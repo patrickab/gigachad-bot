@@ -3,10 +3,10 @@
 import base64
 import hashlib
 import io
+import math
 import os
 from pathlib import Path
-from typing import Optional
-import math
+
 import requests
 import streamlit as st
 from PIL import Image
@@ -28,7 +28,6 @@ from lib.prompts import (
 )
 from llm_client import LLMClient
 from llm_config import (
-    MODELS_EXLLAMA,
     MODELS_GEMINI,
     MODELS_OLLAMA,
     MODELS_OPENAI,
@@ -97,15 +96,6 @@ def model_selector(key: str) -> dict:
     if MODELS_OPENAI != []:
         model_options.append("OpenAI")
         model_configs["OpenAI"] = (MODELS_OPENAI, "openai/")
-    if MODELS_VLLM != []:
-        model_options.append("VLLM")
-        model_configs["VLLM"] = (MODELS_VLLM, "hosted_vllm/")
-    if MODELS_EXLLAMA != []:
-        model_options.append("ExLlama")
-        model_configs["ExLlama"] = (
-            MODELS_EXLLAMA,
-            "openai/",
-        )  # TabbyAPI uses OpenAI-convention
 
     selected_provider = st.radio(
         label="Model Provider",
@@ -126,28 +116,22 @@ def model_selector(key: str) -> dict:
 
 def llm_params_sidebar() -> None:
     """Create LLM parameter sliders in Streamlit expander."""
-    with st.expander("Model Configuration", expanded=False):
-        st.session_state.llm_temperature = st.slider(
-            "Temperature",
-            min_value=0.0,
-            max_value=2.0,
-            value=0.2,
-            step=0.05,
-            key="temperature",
-        )
-        st.session_state.llm_top_p = st.slider(
-            "Top-p (nucleus sampling)",
-            min_value=0.0,
-            max_value=1.0,
-            value=0.95,
-            step=0.05,
-            key="top_p",
-        )
-        st.session_state.llm_reasoning_effort = st.selectbox(
-            "Reasoning Effort",
-            options=["none", "low", "medium", "high"],
-            key="reasoning_effort",
-        )
+    st.session_state.llm_temperature = st.slider(
+        "Temperature",
+        min_value=0.0,
+        max_value=2.0,
+        value=0.2,
+        step=0.05,
+        key="temperature",
+    )
+    st.session_state.llm_top_p = st.slider(
+        "Top-p (nucleus sampling)",
+        min_value=0.0,
+        max_value=1.0,
+        value=0.95,
+        step=0.05,
+        key="top_p",
+    )
 
 
 def render_messages(message_container, client: LLMClient) -> None:  # noqa
@@ -372,33 +356,6 @@ def paste_img_button() -> PasteResult:
 
     st.session_state.pasted_image = paste_result
     return paste_result
-
-
-def editor(
-    text_to_edit: str, language: str, key: str, height: Optional[int] = None
-) -> str:
-    """Create an ACE editor for displaying OCR extracted text."""
-    default_theme = "chaos"
-    selected_theme = st.selectbox(
-        label="Editor Theme",
-        options=THEMES,
-        index=THEMES.index(default_theme),
-        key=f"editor_theme_{key}",
-    )
-
-    line_count = text_to_edit.count("\n") + 1
-    if height is None:
-        height = line_count * 15
-
-    content = st_ace(
-        value=text_to_edit,
-        language=language,
-        height=height,
-        key=f"editor_{key}",
-        theme=selected_theme,
-    )  # noqa
-    content  # noqa
-    return content
 
 
 def write_to_md(filename: str, message: str) -> None:

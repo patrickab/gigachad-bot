@@ -1,7 +1,7 @@
 import os
 
-from st_copy import copy_button
 import streamlit as st
+from st_copy import copy_button
 from streamlit_paste_button import PasteResult
 
 from config import DIRECTORY_CHAT_HISTORIES
@@ -65,8 +65,9 @@ def chat_interface() -> None:
                 kwargs = {
                     "temperature": st.session_state.llm_temperature,
                     "top_p": st.session_state.llm_top_p,
-                    "reasoning_effort": st.session_state.llm_reasoning_effort,
                 }
+                if st.session_state.reasoning_effort != "none":
+                    kwargs["reasoning_effort"] = st.session_state.reasoning_effort
 
                 st.write_stream(
                     client.chat(
@@ -105,16 +106,24 @@ def gigachad_sidebar() -> None:
             list(st.session_state.system_prompts.keys()),
             key="prompt_select",
         )
-        st.markdown("---")
 
-        # ------------------------------------------------------ Model Config ------------------------------------------------------ #
-        llm_params_sidebar()
+        st.session_state.llm_reasoning_effort = st.select_slider(
+            "Reasoning Effort",
+            options=["none", "low", "medium", "high"],
+            key="reasoning_effort",
+        )
+
+        st.markdown("---")
+        with st.expander("Upload Image"):
+            paste_img_button()
 
         # -------------------------------------------------- Options & File Upload -------------------------------------------------- #
         st.markdown("---")
         with st.expander("Options", expanded=False):
-            st.markdown("---")
+            llm_params_sidebar()
+
             if st.button("Reset History", key="reset_history_main"):
+                st.markdown("---")
                 st.session_state.client.reset_history()
 
             if st.session_state.client.messages != []:
@@ -129,15 +138,12 @@ def gigachad_sidebar() -> None:
                         )
                         st.success("Successfully saved chat")
 
-        # ---------------------------------------------- Paste Image & Chat Histories ---------------------------------------------- #
-        st.markdown("---")
-        with st.expander("Upload Image"):
-            paste_img_button()
+        # ---------------------------------------------- Chat Histories ---------------------------------------------- #
 
         if os.path.exists(DIRECTORY_CHAT_HISTORIES):
             chat_histories = [
                 f.replace(".csv", "")
-                for f in os.listdir(DIRECTORY_CHAT_HISTORIES)
+                for f in sorted(os.listdir(DIRECTORY_CHAT_HISTORIES))
                 if f.endswith(".csv")
             ]
         else:
