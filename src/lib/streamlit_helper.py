@@ -3,22 +3,24 @@
 import base64
 import hashlib
 import io
-import math
-import os
 from pathlib import Path
 from typing import Optional
 
-import requests
-import streamlit as st
+from llm_baseclient.config import (
+    AVAILABLE_MODELS,
+    MODELS_GEMINI,
+    MODELS_OLLAMA,
+    MODELS_OPENAI,
+)
 from PIL import Image
 from st_copy import copy_button
+import streamlit as st
 from streamlit_ace import THEMES, st_ace
 from streamlit_paste_button import PasteResult, paste_image_button
 
 from config import (
     DIRECTORY_OBSIDIAN_VAULT,
 )
-from lib.non_user_prompts import SYS_NOTE_TO_OBSIDIAN_YAML
 from lib.prompts import (
     SYS_ADVISOR,
     SYS_ARTICLE,
@@ -29,33 +31,11 @@ from lib.prompts import (
     SYS_TUTOR,
 )
 from llm_client import LLMClient
-from llm_config import (
-    MODELS_GEMINI,
-    MODELS_OLLAMA,
-    MODELS_OPENAI,
-    MODELS_VLLM,
-    NANOTASK_MODEL,
-)
+from llm_config import MODEL_CONFIGS, NANOTASK_MODEL
 
 EMPTY_PASTE_RESULT = PasteResult(image_data=None)
 
-AVAILABLE_LLM_MODELS = []
-
-if os.getenv("GEMINI_API_KEY"):
-    AVAILABLE_LLM_MODELS += MODELS_GEMINI
-
-if os.getenv("OPENAI_API_KEY"):
-    AVAILABLE_LLM_MODELS += MODELS_OPENAI
-
-if MODELS_OLLAMA != []:
-    ignore_models = ["embeddinggemma:300m"]
-    AVAILABLE_LLM_MODELS += MODELS_OLLAMA
-    AVAILABLE_LLM_MODELS = [
-        model for model in AVAILABLE_LLM_MODELS if model not in ignore_models
-    ]
-
-if MODELS_VLLM != []:
-    AVAILABLE_LLM_MODELS += MODELS_VLLM
+AVAILABLE_LLM_MODELS = AVAILABLE_MODELS
 
 AVAILABLE_PROMPTS = {
     "Quick Overview": SYS_QUICK_OVERVIEW,
@@ -78,7 +58,7 @@ def init_session_state() -> None:
 
     if "client" not in st.session_state:
         st.session_state.workspace = "main"
-        st.session_state.client = LLMClient()
+        st.session_state.client = LLMClient(model_configs=MODEL_CONFIGS)
         st.session_state.imgs_sent = [EMPTY_PASTE_RESULT]
         st.session_state.pasted_image = EMPTY_PASTE_RESULT
         st.session_state.selected_prompt = next(iter(AVAILABLE_PROMPTS.keys()))
@@ -86,32 +66,26 @@ def init_session_state() -> None:
 
 def model_selector(key: str) -> dict:
     """Create model selection dropdowns in Streamlit sidebar expanders."""
-    model_options = []
-    model_configs = {}
-
-    if MODELS_OLLAMA != []:
-        model_options.append("Ollama")
-        model_configs["Ollama"] = (MODELS_OLLAMA, "ollama/")
-    if MODELS_GEMINI != []:
-        model_options.append("Gemini")
-        model_configs["Gemini"] = (MODELS_GEMINI, "gemini/")
-    if MODELS_OPENAI != []:
-        model_options.append("OpenAI")
-        model_configs["OpenAI"] = (MODELS_OPENAI, "openai/")
+    configs = {
+        "Ollama": (MODELS_OLLAMA, "ollama/"),
+        "Gemini": (MODELS_GEMINI, "gemini/"),
+        "OpenAI": (MODELS_OPENAI, "openai/"),
+    }
+    active_configs = {k: v for k, v in configs.items() if v[0]}
 
     selected_provider = st.radio(
         label="Model Provider",
-        options=model_options,
+        options=list(active_configs.keys()),
         index=0,
         horizontal=True,
         key=f"model_provider_radio_{key}",
     )
-    models_list, litellm_prefix = model_configs[selected_provider]
+    models_list, prefix = active_configs[selected_provider]
 
     return st.selectbox(
         label=f"Models ({selected_provider})",
         options=models_list,
-        format_func=lambda model: model.replace(litellm_prefix, ""),
+        format_func=lambda m: m.replace(prefix, ""),
         key=f"{selected_provider}_model_select_{key}",
     )
 
@@ -148,14 +122,8 @@ def render_messages(message_container, client: LLMClient) -> None:  # noqa
 
     with message_container:
         for i in range(0, len(messages), 2):
-            is_last = (
-                i == len(messages) - 2
-            )  # expand only the last message / display RAG context
-            label = (
-                f"QA-Pair {i // 2}: "
-                if len(st.session_state.usr_msg_captions) == 0
-                else st.session_state.usr_msg_captions[i // 2]
-            )
+            is_last = i == len(messages) - 2  # expand only the last message / display RAG context
+            label = f"QA-Pair {i // 2}: " if len(st.session_state.usr_msg_captions) == 0 else st.session_state.usr_msg_captions[i // 2]
             user_msg = messages[i]["content"]
             assistant_msg = messages[i + 1]["content"]
 
@@ -180,9 +148,7 @@ def render_messages(message_container, client: LLMClient) -> None:  # noqa
                 )
 
 
-def editor(
-    text_to_edit: str, language: str, key: str, height: Optional[int] = None
-) -> str:
+def editor(text_to_edit: str, language: str, key: str, height: Optional[int] = None) -> str:
     """Create an ACE editor for displaying OCR extracted text."""
     default_theme = "chaos"
     selected_theme = st.selectbox(
@@ -211,80 +177,6 @@ def streamlit_img_to_bytes(img: PasteResult) -> bytes:
     buffer = io.BytesIO()
     img.image_data.save(buffer, format="PNG")
     return buffer.getvalue()
-
-
-def downscale_img(
-    img: str | bytes | Path | Image.Image,
-    max_tokens: int,
-    grid_size: int = 28,
-    tokens_per_patch: int = 1,
-    row_overhead_tokens: int = 1,
-    output_format: str = "JPEG",
-    quality: int = 85,
-) -> str:
-    """
-    Preserves aspect ratio (area-scaling) and aligns to ViT patches (grid_size) for spatial accuracy.
-    Optimizes GPU inference efficiency within token budget.
-
-    JPEG: Fastest TTFT (optimized CPU decoding).
-    PNG: Max fidelity (lossless).
-    """
-    # 1. Normalize Input to PIL Image
-    if isinstance(img, Image.Image):
-        pass
-    elif hasattr(img, "image_data"):  # Streamlit PasteResult
-        img = Image.open(io.BytesIO(streamlit_img_to_bytes(img)))
-    elif isinstance(img, (str, Path)):
-        src = str(img)
-        if src.startswith("http"):
-            img = Image.open(io.BytesIO(requests.get(src, timeout=10).content))
-        elif src.startswith("data:image"):
-            img = Image.open(io.BytesIO(base64.b64decode(src.partition(",")[-1])))
-        else:
-            img = Image.open(Path(src))
-    else:
-        img = Image.open(io.BytesIO(img) if isinstance(img, bytes) else img)
-
-    # 2. Universal Resizing Logic
-    def get_tokens(w: int, h: int) -> int:
-        pw, ph = math.ceil(w / grid_size), math.ceil(h / grid_size)
-        return (pw * ph * tokens_per_patch) + (ph * row_overhead_tokens)
-
-    w, h = img.size
-    curr_tokens = get_tokens(w, h)
-
-    scale = 1.0
-    if curr_tokens > max_tokens:
-        scale = math.sqrt(max_tokens / curr_tokens)
-
-    # Snap to Grid (Preserving Aspect Ratio)
-    fw = max(grid_size, round((w * scale) / grid_size) * grid_size)
-    fh = max(grid_size, round((h * scale) / grid_size) * grid_size)
-
-    # Iterative refinement to guarantee budget compliance
-    while get_tokens(fw, fh) > max_tokens and (fw > grid_size or fh > grid_size):
-        if fw > fh:
-            fw -= grid_size
-        else:
-            fh -= grid_size
-
-    if (fw, fh) != (w, h):
-        img = img.resize((fw, fh), Image.Resampling.LANCZOS)
-
-    # 3. Configurable Encoding (Optimized for Localhost)
-    if output_format.upper() in ["JPEG", "JPG"]:
-        if img.mode != "RGB":
-            img = img.convert("RGB")
-        save_params = {"quality": quality, "optimize": False}
-    elif output_format.upper() == "PNG":
-        save_params = {"optimize": False}
-    else:
-        save_params = {"quality": quality}
-
-    buf = io.BytesIO()
-    img.save(buf, format=output_format, **save_params)
-    b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
-    return f"data:image/{output_format.lower()};base64,{b64}"
 
 
 def get_img_hash(img: PasteResult) -> str:
@@ -366,7 +258,7 @@ def paste_img_button() -> PasteResult:
 
     # 3. Processing and State Control
     if st.session_state.use_resize:
-        st.session_state.api_img = downscale_img(paste_result.image_data, **params)
+        st.session_state.api_img = st.session_state.client.downscale_img(paste_result.image_data, **params)
         st.image(st.session_state.api_img, caption="Pasted Image (resized)")
     else:
         # Raw conversion to Base64 without scaling
@@ -379,9 +271,7 @@ def paste_img_button() -> PasteResult:
         st.image(img, caption="Pasted Image")
 
         b64 = base64.b64encode(buf.getvalue()).decode()
-        st.session_state.api_img = (
-            f"data:image/{params['output_format'].lower()};base64,{b64}"
-        )
+        st.session_state.api_img = f"data:image/{params['output_format'].lower()};base64,{b64}"
 
     st.session_state.pasted_image = paste_result
     return paste_result
@@ -389,33 +279,20 @@ def paste_img_button() -> PasteResult:
 
 def write_to_md(filename: str, message: str) -> None:
     """Write an assistant response to .md (idx: 0 = most recent)."""
-    if not filename.endswith(".md"):
-        filename += ".md"
-
-    sys_prompt = SYS_NOTE_TO_OBSIDIAN_YAML.replace(
-        "{{file_name_no_ext}}", filename.split(".md")[0]
-    )
     llm_client = st.session_state.client
-    response = llm_client.api_query(
+
+    file_path = DIRECTORY_OBSIDIAN_VAULT / f"{filename}.md"
+    llm_client.write_to_obsidian(
+        file_path=file_path,
+        message=message,
         model=NANOTASK_MODEL,
-        user_msg=message,
-        system_prompt=sys_prompt.replace("{{user_notes}}", message),
-        stream=False,
     )
-    yaml_header = response.choices[0]["message"]["content"]
 
-    file_path = os.path.join(DIRECTORY_OBSIDIAN_VAULT, filename)
-    with open(file_path, "w", encoding="utf-8") as f:
-        f.write(yaml_header + "\n" + message)
-
-    os.makedirs("markdown", exist_ok=True)
-    with open(os.path.join("markdown", filename), "w", encoding="utf-8") as f:
-        f.write(yaml_header + "\n" + message)
+    # Also write a copy to the local markdown dir using the simple text writer
+    llm_client.write_to_md(file_path=Path("markdown") / f"{filename}.md", message=file_path.read_text(encoding="utf-8"))
 
 
-def options_message(
-    assistant_message: str, button_key: str, user_message: str = None, index: int = None
-) -> None:  # noqa
+def options_message(assistant_message: str, button_key: str, user_message: str | None = None, index: int | None = None) -> None:  # noqa
     """Uses st.popover for a less intrusive save option."""
     with st.popover("Options"):
         with st.popover("Store answer"):

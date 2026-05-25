@@ -1,7 +1,8 @@
-import os
+from pathlib import Path
+from typing import Dict, List
 
-import streamlit as st
 from st_copy import copy_button
+import streamlit as st
 from streamlit_paste_button import PasteResult
 
 from config import DIRECTORY_CHAT_HISTORIES
@@ -39,7 +40,7 @@ def chat_interface() -> None:
         message_container = st.container()
         render_messages(message_container, client=st.session_state.client)
 
-        with st._bottom:
+        with st.bottom:
             prompt = st.chat_input("Send a message", key="chat_input")
 
         if prompt:
@@ -48,16 +49,11 @@ def chat_interface() -> None:
                 copy_button(prompt)
             with st.chat_message("assistant"):
                 # Can be toggled if "Code Assistant" prompt is selected
-                if (
-                    st.session_state.refactor_code
-                    and st.session_state.selected_prompt == "Code Assistant"
-                ):
+                if st.session_state.refactor_code and st.session_state.selected_prompt == "Code Assistant":
                     prompt = f"Analyze this module for possibilities of more concise implementation - without loss of robustness, compatibility or understandability :\n\n <code>\n{prompt}\n</code>"  # noqa
                     st.session_state.refactor_code = False
 
-                system_prompt = st.session_state.system_prompts[
-                    st.session_state.selected_prompt
-                ]
+                system_prompt = st.session_state.system_prompts[st.session_state.selected_prompt]
 
                 # Defaults to empty image if not provided
                 api_img: PasteResult = st.session_state.api_img
@@ -98,7 +94,7 @@ def gigachad_sidebar() -> None:
     init_chat_variables()
 
     with st.sidebar:
-        # ------------------------------------------------- Model & Prompt Selection ------------------------------------------------- #
+        # --- Model & Prompt Selection ---
         st.session_state.selected_model = model_selector(key="gigachad_bot")
 
         st.session_state.selected_prompt = st.selectbox(
@@ -131,20 +127,17 @@ def gigachad_sidebar() -> None:
                 with st.popover("Save History"):
                     filename = st.text_input("Filename", key="history_filename_input")
                     if st.button("Save Chat History", key="save_chat_history_button"):
-                        if not os.path.exists(DIRECTORY_CHAT_HISTORIES):
-                            os.makedirs(DIRECTORY_CHAT_HISTORIES)
-                        st.session_state.client.store_history(
-                            DIRECTORY_CHAT_HISTORIES + "/" + filename + ".csv"
-                        )
+                        DIRECTORY_CHAT_HISTORIES.mkdir(parents=True, exist_ok=True)
+                        st.session_state.client.store_history(str(DIRECTORY_CHAT_HISTORIES / f"{filename}.json"))
                         st.success("Successfully saved chat")
 
         # ---------------------------------------------- Chat Histories ---------------------------------------------- #
 
-        if os.path.exists(DIRECTORY_CHAT_HISTORIES):
+        if DIRECTORY_CHAT_HISTORIES.exists():
             chat_histories = [
-                f.replace(".csv", "")
-                for f in sorted(os.listdir(DIRECTORY_CHAT_HISTORIES))
-                if f.endswith(".csv")
+                f.relative_to(DIRECTORY_CHAT_HISTORIES)
+                for f in sorted(DIRECTORY_CHAT_HISTORIES.rglob("*.json"))
+                if f.is_file() and "archived" not in f.parts
             ]
         else:
             chat_histories = []
@@ -152,41 +145,44 @@ def gigachad_sidebar() -> None:
         if chat_histories != []:
             st.markdown("---")
             with st.expander("Chat Histories", expanded=False):
-                for history in chat_histories:
-                    with st.expander(history, expanded=False):
-                        col_load, col_delete, col_archive = st.columns(3)
-                        with col_load:
-                            if st.button("⟳", key=f"load_{history}"):
-                                st.session_state.client.load_history(
-                                    os.path.join(
-                                        DIRECTORY_CHAT_HISTORIES, history + ".csv"
-                                    )
+                by_dir: Dict[str, List[Path]] = {}
+                for history_path in chat_histories:
+                    dir_key = str(history_path.parent) if history_path.parent != Path(".") else "."
+                    by_dir.setdefault(dir_key, []).append(history_path)
+
+                for dir_name, files in by_dir.items():
+                    if dir_name == ".":
+                        for history_path in files:
+                            _history_expander(
+                                str(history_path.with_suffix("")),
+                                DIRECTORY_CHAT_HISTORIES / history_path,
+                            )
+                    else:
+                        with st.expander(dir_name, expanded=False):
+                            for history_path in files:
+                                _history_expander(
+                                    str(history_path.with_suffix("")),
+                                    DIRECTORY_CHAT_HISTORIES / history_path,
                                 )
-                        with col_delete:
-                            if st.button("🗑", key=f"delete_{history}"):
-                                os.remove(
-                                    os.path.join(
-                                        DIRECTORY_CHAT_HISTORIES, history + ".csv"
-                                    )
-                                )
-                                st.rerun()
-                        with col_archive:
-                            if st.button("⛁", key=f"archive_{history}"):
-                                if not os.path.exists(
-                                    DIRECTORY_CHAT_HISTORIES + "/archived/"
-                                ):
-                                    os.makedirs(DIRECTORY_CHAT_HISTORIES + "/archived/")
-                                os.rename(
-                                    os.path.join(
-                                        DIRECTORY_CHAT_HISTORIES, history + ".csv"
-                                    ),
-                                    os.path.join(
-                                        DIRECTORY_CHAT_HISTORIES,
-                                        "archived",
-                                        history + ".csv",
-                                    ),
-                                )
-                                st.rerun()
+
+
+def _history_expander(label: str, full_path: Path) -> None:
+    """Render load/delete/archive buttons inside an expander for a single chat history."""
+    with st.expander(label, expanded=False):
+        col_load, col_delete, col_archive = st.columns(3)
+        with col_load:
+            if st.button("⟳", key=f"load_{label}"):
+                st.session_state.client.load_history(str(full_path))
+        with col_delete:
+            if st.button("🗑", key=f"delete_{label}"):
+                full_path.unlink()
+                st.rerun()
+        with col_archive:
+            if st.button("⛁", key=f"archive_{label}"):
+                archive_dir = DIRECTORY_CHAT_HISTORIES / "archived"
+                archive_dir.mkdir(parents=True, exist_ok=True)
+                full_path.rename(archive_dir / full_path.name)
+                st.rerun()
 
 
 if __name__ == "__main__":

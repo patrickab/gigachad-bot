@@ -1,18 +1,19 @@
 import asyncio
 import json
 import os
+from pathlib import Path
 
-import streamlit as st
 from st_copy import copy_button
+import streamlit as st
+
+from lib.streamlit_helper import model_selector
 
 EMBEDDING_DEFAULT = "ollama:nomic-embed-text"
 DEPTH_DEFAULT = 2
 BREADTH_DEFAULT = 4
 OLLAMA_BASE = "http://localhost:11434"
 
-CONFIG_PATH = os.path.join(os.path.dirname(__file__), os.pardir, os.pardir, ".gpt-researcher-config.json")
-
-from lib.streamlit_helper import model_selector
+CONFIG_PATH = Path(__file__).resolve().parent.parent.parent / ".gpt-researcher-config.json"
 
 
 def _get_event_loop() -> asyncio.AbstractEventLoop:
@@ -38,9 +39,9 @@ def _write_config(fast: str, smart: str, strategic: str, depth: int, breadth: in
     }
     if reasoning != "none":
         config["REASONING_EFFORT"] = reasoning
-    with open(CONFIG_PATH, "w") as f:
+    with CONFIG_PATH.open("w") as f:
         json.dump(config, f)
-    return CONFIG_PATH
+    return str(CONFIG_PATH)
 
 
 def _apply_runtime_env(reasoning: str) -> None:
@@ -131,8 +132,14 @@ def deep_research_main() -> None:
         messages_container = st.container()
 
     with messages_container:
-        for i, (query, report, sources, cost) in enumerate(
-            zip(st.session_state.dr_queries, st.session_state.dr_reports, st.session_state.dr_sources_list, st.session_state.dr_costs_list)
+        for _i, (query, report, sources, cost) in enumerate(
+            zip(
+                st.session_state.dr_queries,
+                st.session_state.dr_reports,
+                st.session_state.dr_sources_list,
+                st.session_state.dr_costs_list,
+                strict=False,
+            )
         ):
             with st.chat_message("user"):
                 st.markdown(query)
@@ -164,7 +171,7 @@ def deep_research_main() -> None:
             copy_button(query)
 
         with st.chat_message("assistant"):
-            with st.spinner(f"Researching..."):
+            with st.spinner("Researching..."):
                 try:
                     loop = _get_event_loop()
                     report, sources, costs = loop.run_until_complete(
