@@ -1,9 +1,10 @@
 import type { ChatHistoriesResponse, ChatRequest, Message, ModelsResponse, ResearchRequest } from "./types"
-
-const BASE = "/api"
+import { createSSEStream } from "./sse"
+import type { SSEStreamResult } from "./sse"
+import { API_BASE, DEFAULT_TEMPERATURE, DEFAULT_TOP_P, DEFAULT_DOWNSCALE_IMAGES, IMAGE_DOWNSCALE_MAX } from "./config"
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, options)
+  const res = await fetch(`${API_BASE}${path}`, options)
   if (!res.ok) throw new Error(await res.text())
   return res.json()
 }
@@ -17,26 +18,14 @@ export async function fetchPrompts(): Promise<string[]> {
   return data.prompts
 }
 
-export async function fetchHistory(): Promise<{ messages: Message[] }> {
-  return request("/history")
-}
-
-export async function resetHistory(): Promise<void> {
-  await request("/history", { method: "DELETE" })
-}
-
-export function createChatStream(
-  req: ChatRequest
-): { stream: ReadableStreamDefaultReader<Uint8Array>; abort: () => void } {
-  const controller = new AbortController()
-
+export function createChatStream(req: ChatRequest): SSEStreamResult {
   const body: Record<string, unknown> = {
     model: req.model,
     user_msg: req.user_msg,
     system_prompt: req.system_prompt ?? "",
-    temperature: req.temperature ?? 0.2,
-    top_p: req.top_p ?? 0.95,
-    downscale_images: req.downscale_images ?? true,
+    temperature: req.temperature ?? DEFAULT_TEMPERATURE,
+    top_p: req.top_p ?? DEFAULT_TOP_P,
+    downscale_images: req.downscale_images ?? DEFAULT_DOWNSCALE_IMAGES,
     messages: (req.messages ?? []).map((m: Message) => ({
       role: m.role,
       content: m.content,
@@ -47,62 +36,7 @@ export function createChatStream(
   if (req.reasoning_effort) body.reasoning_effort = req.reasoning_effort
   if (req.img_base64) body.img_base64 = req.img_base64
 
-  const promise = fetch(`${BASE}/chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal: controller.signal,
-  })
-
-  return {
-    stream: new ReadableStream({
-      async start(controller_stream) {
-        const res = await promise
-        if (!res.ok || !res.body) {
-          controller_stream.error(await res.text())
-          return
-        }
-        const reader = res.body.getReader()
-        const decoder = new TextDecoder()
-        let buffer = ""
-        let eventData: string[] = []
-
-        async function pump(): Promise<void> {
-          const { done, value } = await reader.read()
-          if (done) {
-            if (eventData.length > 0) {
-              controller_stream.enqueue(new TextEncoder().encode(eventData.join("\n")))
-            }
-            controller_stream.close()
-            return
-          }
-          buffer += decoder.decode(value, { stream: true })
-          const lines = buffer.split("\n")
-          buffer = lines.pop() ?? ""
-
-          for (let line of lines) {
-            if (line.endsWith("\r")) line = line.slice(0, -1)
-            
-            if (!line) {
-              if (eventData.length > 0) {
-                controller_stream.enqueue(new TextEncoder().encode(eventData.join("\n")))
-                eventData = []
-              }
-              continue
-            }
-            if (line.startsWith("event:")) continue
-            if (line.startsWith("data:")) {
-              let d = line.startsWith("data: ") ? line.slice(6) : line.slice(5)
-              eventData.push(d)
-            }
-          }
-          return pump()
-        }
-        return pump()
-      },
-    }).getReader(),
-    abort: () => controller.abort(),
-  }
+  return createSSEStream("/chat", body)
 }
 
 export async function listChatHistories(): Promise<ChatHistoriesResponse> {
@@ -137,7 +71,7 @@ export async function runResearch(req: ResearchRequest): Promise<{ report: strin
   })
 }
 
-export async function downscaleImage(imgBase64: string, maxTokens: number = 4096): Promise<string> {
+export async function downscaleImage(imgBase64: string, maxTokens: number = IMAGE_DOWNSCALE_MAX): Promise<string> {
   const data = await request<{ img_base64: string }>("/downscale-image", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -149,56 +83,6 @@ export async function downscaleImage(imgBase64: string, maxTokens: number = 4096
 export function createOCRStream(
   imgBase64: string,
   model: string
-): { stream: ReadableStreamDefaultReader<Uint8Array>; abort: () => void } {
-  const controller = new AbortController()
-  const promise = fetch(`${BASE}/ocr`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ img_base64: imgBase64, model }),
-    signal: controller.signal,
-  })
-  return {
-    stream: new ReadableStream({
-      async start(ctrl) {
-        const res = await promise
-        if (!res.ok || !res.body) { ctrl.error(await res.text()); return }
-        const reader = res.body.getReader()
-        const decoder = new TextDecoder()
-        let buffer = ""
-        let eventData: string[] = []
-        async function pump(): Promise<void> {
-          const { done, value } = await reader.read()
-          if (done) { 
-            if (eventData.length > 0) {
-              ctrl.enqueue(new TextEncoder().encode(eventData.join("\n")))
-            }
-            ctrl.close(); 
-            return 
-          }
-          buffer += decoder.decode(value, { stream: true })
-          const lines = buffer.split("\n")
-          buffer = lines.pop() ?? ""
-          for (let line of lines) {
-            if (line.endsWith("\r")) line = line.slice(0, -1)
-            
-            if (!line) {
-              if (eventData.length > 0) {
-                ctrl.enqueue(new TextEncoder().encode(eventData.join("\n")))
-                eventData = []
-              }
-              continue
-            }
-            if (line.startsWith("event:")) continue
-            if (line.startsWith("data:")) {
-              let d = line.startsWith("data: ") ? line.slice(6) : line.slice(5)
-              eventData.push(d)
-            }
-          }
-          return pump()
-        }
-        return pump()
-      },
-    }).getReader(),
-    abort: () => controller.abort(),
-  }
+): SSEStreamResult {
+  return createSSEStream("/ocr", { img_base64: imgBase64, model })
 }

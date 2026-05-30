@@ -1,19 +1,23 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+
 import asyncio
 import json
 import os
-from pathlib import Path
+from pathlib import Path as PathLib
 
 from st_copy import copy_button
 import streamlit as st
 
-from lib.streamlit_helper import model_selector
+from streamlit_helper import model_selector
+from config import OLLAMA_BASE_URL
+from lib.research_config import build_research_config
 
-EMBEDDING_DEFAULT = "ollama:nomic-embed-text"
 DEPTH_DEFAULT = 2
 BREADTH_DEFAULT = 4
-OLLAMA_BASE = "http://localhost:11434"
 
-CONFIG_PATH = Path(__file__).resolve().parent.parent.parent / ".gpt-researcher-config.json"
+CONFIG_PATH = PathLib(__file__).resolve().parent.parent.parent.parent / ".gpt-researcher-config.json"
 
 
 def _get_event_loop() -> asyncio.AbstractEventLoop:
@@ -28,25 +32,22 @@ def _to_litellm_model(raw: str) -> str:
 
 
 def _write_config(fast: str, smart: str, strategic: str, depth: int, breadth: int, reasoning: str) -> str:
-    config = {
-        "RETRIEVER": "tavily",
-        "EMBEDDING": EMBEDDING_DEFAULT,
-        "FAST_LLM": f"litellm:{fast}",
-        "SMART_LLM": f"litellm:{smart}",
-        "STRATEGIC_LLM": f"litellm:{strategic}",
-        "DEEP_RESEARCH_DEPTH": depth,
-        "DEEP_RESEARCH_BREADTH": breadth,
-    }
-    if reasoning != "none":
-        config["REASONING_EFFORT"] = reasoning
+    config = build_research_config(
+        fast_model=fast,
+        smart_model=smart,
+        strategic_model=strategic,
+        depth=depth,
+        breadth=breadth,
+        reasoning_effort=reasoning,
+    )
     with CONFIG_PATH.open("w") as f:
         json.dump(config, f)
     return str(CONFIG_PATH)
 
 
 def _apply_runtime_env(reasoning: str) -> None:
-    os.environ["OLLAMA_API_BASE"] = OLLAMA_BASE
-    os.environ["OLLAMA_BASE_URL"] = OLLAMA_BASE
+    os.environ["OLLAMA_API_BASE"] = OLLAMA_BASE_URL
+    os.environ["OLLAMA_BASE_URL"] = OLLAMA_BASE_URL
     if reasoning != "none":
         os.environ["REASONING_EFFORT"] = reasoning
 
