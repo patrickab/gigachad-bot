@@ -1,8 +1,19 @@
 import type { MorphicResultItem } from "./morphic"
 
+export interface Attachment {
+  name: string
+  mime: string
+  url: string
+  content?: string
+  parsedMd?: string
+
+}
+
 export interface Message {
   role: "user" | "assistant" | "system" | "tool"
   content: string
+  attachments?: Attachment[]
+  hiddenContent?: string
   tool_call_id?: string
   tool_calls?: unknown[]
   morphic_result?: MorphicSearchResult
@@ -116,4 +127,16 @@ export interface MorphicSearchResult {
 export interface OCRRequest {
   img_base64: string
   model: string
+}
+
+export interface MineruResult {
+  filename: string
+  output_dir: string
+  markdown_content: string
+  answer: string | null
+  query: string | null
+}
+
+export interface MineruBatchResponse {
+  results: MineruResult[]
 }
