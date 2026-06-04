@@ -99,6 +99,17 @@ async def _parse_pdf(
         log.info("MinerU already extracted for %s", stem)
         return extracted_md, images_dir
 
+    global_md = DIRECTORY_OUTPUT_MINERU / f"{stem}.md"
+    if global_md.exists():
+        log.info("MinerU already extracted for %s (global cache)", stem)
+        shutil.copy2(global_md, extracted_md)
+        global_images = DIRECTORY_OUTPUT_MINERU / "images"
+        if global_images.exists():
+            for img in global_images.iterdir():
+                if img.is_file() and img.name.startswith(stem):
+                    shutil.copy2(img, images_dir / img.name)
+        return extracted_md, images_dir
+
     if backend == "auto":
         backend = _detect_backend()
     log.info("MinerU using backend: %s", backend)
@@ -177,6 +188,14 @@ async def _parse_pdf(
 
         final_md_path = output_dir / f"{stem}.md"
         final_md_path.write_text(md_content, encoding="utf-8")
+
+    if output_dir != DIRECTORY_OUTPUT_MINERU:
+        global_md_path = DIRECTORY_OUTPUT_MINERU / f"{stem}.md"
+        if not global_md_path.exists():
+            shutil.copy2(final_md_path, global_md_path)
+            for img in images_dir.iterdir():
+                if img.is_file() and img.name.startswith(stem):
+                    shutil.copy2(img, DIRECTORY_OUTPUT_MINERU / "images" / img.name)
 
     return final_md_path, images_dir
 

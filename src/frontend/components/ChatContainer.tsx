@@ -1,16 +1,16 @@
 "use client"
 
-import dynamic from "next/dynamic"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AnimatePresence } from "framer-motion"
 import type { Message, Attachment } from "@/lib/types"
 import { ChatMessage } from "./ChatMessage"
 import { ChatInput } from "./ChatInput"
-import { ContextSidebar, type ExpandedEntry } from "./ContextSidebar"
-import { ChevronRight, ChevronDown, PanelRight } from "lucide-react"
+import { ChatSidebar } from "./ChatSidebar"
+import { getChatSidebarConfig } from "./chatSidebarConfig"
+import { ChevronLeft, ChevronRight, User } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-const SourcesSidebar = dynamic(() => import("./SourcesSidebar").then(m => m.SourcesSidebar), { ssr: false })
+const DEFAULT_EXPANDED_TAIL = 2
 
 interface ChatContainerProps {
   chatId: string
@@ -61,7 +61,9 @@ export function ChatContainer({
   }, [messages])
 
   const [contextOpen, setContextOpen] = useState(false)
-  const [expandedEntries, setExpandedEntries] = useState<ExpandedEntry[]>([])
+  const [expandedEntries, setExpandedEntries] = useState<{ messageIndex: number; attachmentName: string }[]>([])
+  const [sidebarWidth, setSidebarWidth] = useState(320)
+  const [openElements, setOpenElements] = useState<Set<string>>(new Set())
 
   const handleAttachmentClick = useCallback((messageIndex: number, attachment: Attachment) => {
     setContextOpen(true)
@@ -93,7 +95,10 @@ export function ChatContainer({
   const [manualOverrides, setManualOverrides] = useState<Map<number, boolean>>(new Map())
 
   useEffect(() => {
-    if (messages.length === 0) setManualOverrides(new Map())
+    if (messages.length === 0) {
+      setManualOverrides(new Map())
+      setOpenElements(new Set())
+    }
   }, [messages])
 
   const pairs: { user: Message; assistant: Message; globalIndex: number }[] = []
@@ -108,6 +113,9 @@ export function ChatContainer({
   }
 
   const lastGlobalIndex = pairs.length > 0 ? pairs[pairs.length - 1].globalIndex : -1
+  const tailStartGlobalIndex = pairs.length > DEFAULT_EXPANDED_TAIL
+    ? pairs[pairs.length - DEFAULT_EXPANDED_TAIL].globalIndex
+    : (pairs.length > 0 ? pairs[0].globalIndex : -1)
 
   function abbreviate(text: string, msg?: Message): string {
     if (text) {
@@ -126,7 +134,7 @@ export function ChatContainer({
   function isExpanded(idx: number): boolean {
     const override = manualOverrides.get(idx)
     if (override !== undefined) return override
-    return idx === lastGlobalIndex
+    return idx >= tailStartGlobalIndex
   }
 
   function togglePair(idx: number) {
@@ -138,11 +146,41 @@ export function ChatContainer({
     })
   }
 
+  const sidebarElements = useMemo(
+    () =>
+      getChatSidebarConfig({
+        chatId,
+        allAttachments,
+        expandedEntries,
+        onToggleAttachment: handleToggleExpand,
+        onRemoveAttachment: handleRemoveAttachment,
+        lastMorphicResult,
+        isElementOpen: (id) => openElements.has(id),
+        onElementOpenChange: (id, open) => {
+          setOpenElements((prev) => {
+            const next = new Set(prev)
+            if (open) next.add(id)
+            else next.delete(id)
+            return next
+          })
+        },
+      }),
+    [chatId, allAttachments, expandedEntries, handleToggleExpand, handleRemoveAttachment, lastMorphicResult, openElements]
+  )
+
+  const hasSidebarContent = sidebarElements.length > 0
+
+  useEffect(() => {
+    if (!hasSidebarContent) {
+      setContextOpen(false)
+    }
+  }, [hasSidebarContent])
+
   return (
     <div className={cn("flex h-full relative", className)}>
       <div className="flex-1 min-w-0 flex flex-col relative">
         <div className="flex-1 overflow-y-auto pb-6">
-          {pairs.length === 0 && !contextOpen && (
+          {pairs.length === 0 && (
             <div className="flex h-full items-center justify-center">
               <p className="text-sm text-zinc-600">Send a message to start.</p>
             </div>
@@ -154,17 +192,22 @@ export function ChatContainer({
               const qLabel = abbreviate(user.content, user)
               return (
                 <div key={globalIndex} className="group">
-                  {!isLast && (
+                  {!expanded && !isLast && (
                     <button
                       onClick={() => togglePair(globalIndex)}
-                      className="w-full flex items-center gap-2 px-4 py-2 text-sm text-zinc-400 hover:bg-zinc-900/50 transition-colors"
-                    >
-                      {expanded ? (
-                        <ChevronDown className="h-3.5 w-3.5 shrink-0" />
-                      ) : (
-                        <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                      className={cn(
+                        "w-full mx-3 my-1.5 flex items-center gap-2.5 px-3 py-2 rounded-lg",
+                        "border border-zinc-800/60 bg-zinc-900/30",
+                        "text-sm text-zinc-400 hover:bg-zinc-900/70 hover:border-zinc-700 hover:text-zinc-200",
+                        "transition-colors group/pair"
                       )}
-                      <span className="truncate text-left">{qLabel}</span>
+                      style={{ width: "calc(100% - 1.5rem)" }}
+                    >
+                      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-800 shrink-0">
+                        <User className="h-3.5 w-3.5 text-zinc-500" />
+                      </div>
+                      <span className="truncate text-left flex-1">{qLabel}</span>
+                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-zinc-600 group-hover/pair:text-zinc-400" />
                     </button>
                   )}
                   {expanded && (
@@ -176,6 +219,8 @@ export function ChatContainer({
                         index={globalIndex}
                         onAttachmentClick={(att) => handleAttachmentClick(globalIndex, att)}
                         onDelete={onDeletePair}
+                        collapsibleUser={!isLast}
+                        onCollapse={!isLast ? () => togglePair(globalIndex) : undefined}
                       />
                       <ChatMessage
                         role="assistant"
@@ -206,27 +251,30 @@ export function ChatContainer({
             onCancel={onCancel}
           />
         </div>
-        {allAttachments.length > 0 && !contextOpen && (
+        {hasSidebarContent && !contextOpen && (
           <button
-            onClick={() => { setContextOpen(true); setExpandedEntries([]) }}
-            title={`${allAttachments.length} context ${allAttachments.length === 1 ? "file" : "files"}`}
-            className="absolute right-0 top-1/2 -translate-y-1/2 z-20 flex items-center justify-center h-10 w-10 rounded-l-lg border border-r-0 border-zinc-800 bg-zinc-950/80 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 transition-colors"
+            onClick={() => setContextOpen(true)}
+            title="Open sidebar"
+            aria-label="Open sidebar"
+            className="absolute right-0 top-3 z-30 flex items-center justify-center h-12 w-4 rounded-l-md border border-r-0 border-zinc-700 bg-zinc-800/80 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 hover:w-5 transition-all shadow-sm"
           >
-            <PanelRight className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+        )}
+        {hasSidebarContent && contextOpen && (
+          <button
+            onClick={() => setContextOpen(false)}
+            title="Collapse sidebar"
+            aria-label="Collapse sidebar"
+            className="absolute right-0 top-3 z-30 flex items-center justify-center h-12 w-4 rounded-l-md border border-r-0 border-zinc-700 bg-zinc-800/80 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 hover:w-5 transition-all shadow-sm"
+          >
+            <ChevronLeft className="h-4 w-4" />
           </button>
         )}
       </div>
-      {contextOpen && chatId && allAttachments.length > 0 && (
-        <ContextSidebar
-          chatId={chatId}
-          messages={allAttachments}
-          expandedEntries={expandedEntries}
-          onToggle={handleToggleExpand}
-          onRemoveAttachment={handleRemoveAttachment}
-          onClose={() => setContextOpen(false)}
-        />
+      {hasSidebarContent && contextOpen && chatId && (
+        <ChatSidebar elements={sidebarElements} width={sidebarWidth} onWidthChange={setSidebarWidth} />
       )}
-      <SourcesSidebar result={lastMorphicResult} />
     </div>
   )
 }
