@@ -8,9 +8,11 @@ import { ChatInput } from "./ChatInput"
 import { ChatSidebar, MAX_SIDEBAR_WIDTH } from "./ChatSidebar"
 import { getChatSidebarConfig } from "./chatSidebarConfig"
 import { ChevronLeft, ChevronRight, User } from "lucide-react"
+import { LaTeXMarkdown } from "./LaTeXMarkdown"
 import { cn } from "@/lib/utils"
 
 const DEFAULT_EXPANDED_TAIL = 2
+const BOTTOM_GAP_PX = 16 // Gap between last message and chat input, matching my-4 between QA pairs
 
 interface ChatContainerProps {
   chatId: string
@@ -146,6 +148,41 @@ export function ChatContainer({
     })
   }
 
+  const [hoveredPair, setHoveredPair] = useState<number | null>(null)
+  const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const leaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const handleMouseEnter = (globalIndex: number) => {
+    if (leaveTimeoutRef.current) {
+      clearTimeout(leaveTimeoutRef.current)
+      leaveTimeoutRef.current = null
+    }
+    if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current)
+    hoverTimeoutRef.current = setTimeout(() => {
+      setHoveredPair(globalIndex)
+    }, 500)
+  }
+
+  const handleMouseLeave = () => {
+    if (hoverTimeoutRef.current) {
+      clearTimeout(hoverTimeoutRef.current)
+      hoverTimeoutRef.current = null
+    }
+    if (leaveTimeoutRef.current) clearTimeout(leaveTimeoutRef.current)
+    leaveTimeoutRef.current = setTimeout(() => {
+      setHoveredPair(null)
+      leaveTimeoutRef.current = null
+    }, 100)
+  }
+
+  // Clean up timeouts on unmount
+  useEffect(() => {
+    return () => {
+      if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current)
+      if (leaveTimeoutRef.current) clearTimeout(leaveTimeoutRef.current)
+    }
+  }, [])
+
   const sidebarElements = useMemo(
     () =>
       getChatSidebarConfig({
@@ -202,7 +239,7 @@ export function ChatContainer({
   return (
     <div ref={containerRef} className={cn("flex h-full relative", className)}>
       <div className="flex-1 min-w-0 flex flex-col relative">
-        <div className="flex-1 overflow-y-auto" style={{ paddingBottom: Math.max(192, inputAreaHeight + 24) }}>
+        <div className="flex-1 overflow-y-auto" style={{ paddingBottom: inputAreaHeight + BOTTOM_GAP_PX }}>
           <div className="mx-auto" style={{ maxWidth: chatMaxWidth || undefined }}>
           {pairs.length === 0 && (
             <div className="flex h-full items-center justify-center">
@@ -214,28 +251,59 @@ export function ChatContainer({
               const expanded = isExpanded(globalIndex)
               const isLast = globalIndex === lastGlobalIndex
               const qLabel = abbreviate(user.content, user)
+              const showPreview = hoveredPair === globalIndex
               return (
-                <div key={globalIndex} className="group">
+                <div key={globalIndex} className="group relative">
                   {!expanded && !isLast && (
-                    <button
+                    <div
+                      onMouseEnter={() => handleMouseEnter(globalIndex)}
+                      onMouseLeave={handleMouseLeave}
                       onClick={() => togglePair(globalIndex)}
-                      className={cn(
-                        "w-full mx-3 my-1.5 flex items-center gap-2.5 px-3 py-2 rounded-lg",
-                        "border border-zinc-800/60 bg-zinc-900/30",
-                        "text-sm text-zinc-400 hover:bg-zinc-900/70 hover:border-zinc-700 hover:text-zinc-200",
-                        "transition-colors group/pair"
-                      )}
-                      style={{ width: "calc(100% - 1.5rem)" }}
+                      className="mx-3 my-4 rounded-xl border border-zinc-800/40 bg-assistant-message shadow-sm overflow-hidden cursor-pointer transition-all duration-300"
                     >
-                      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-800 shrink-0">
-                        <User className="h-3.5 w-3.5 text-zinc-500" />
+                      <div className="flex gap-3 px-5 py-4 items-start">
+                        <div className="mt-0.5 shrink-0">
+                          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-800">
+                            <User className="h-3.5 w-3.5 text-zinc-400" />
+                          </div>
+                        </div>
+                        <div className="min-w-0 flex-1 flex flex-col">
+                          <div className="mb-0.5 text-xs font-medium text-zinc-500">You</div>
+                          {showPreview ? (
+                            <div className="max-h-[15vh] overflow-y-auto">
+                              <LaTeXMarkdown content={user.content} compact />
+                            </div>
+                          ) : (
+                            <span className="text-sm text-zinc-200 truncate">{qLabel}</span>
+                          )}
+                        </div>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-zinc-600 mt-1" />
                       </div>
-                      <span className="truncate text-left flex-1">{qLabel}</span>
-                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-zinc-600 group-hover/pair:text-zinc-400" />
-                    </button>
+                      <div
+                        className={cn(
+                          "grid transition-[grid-template-rows] duration-300 ease-out",
+                          showPreview ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                        )}
+                      >
+                        <div className="overflow-hidden">
+                          <div className="px-5 pb-4">
+                            {assistant.content && (
+                              <div className="rounded-lg bg-zinc-900 border border-zinc-800/30 shadow-[0_-8px_24px_rgba(0,0,0,0.4)] overflow-hidden">
+                                <div className="px-4 py-3">
+                                  <div className="text-xs font-medium text-zinc-500 mb-1">Assistant</div>
+                        <div className="max-h-[25vh] overflow-y-auto">
+                          <LaTeXMarkdown content={assistant.content} compact />
+                        </div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   )}
                   {expanded && (
-                    <>
+                    <div className="mx-3 my-4 rounded-xl border border-zinc-800/40 bg-assistant-message shadow-sm overflow-hidden">
                       <ChatMessage
                         role="user"
                         content={user.content}
@@ -246,18 +314,20 @@ export function ChatContainer({
                         collapsibleUser={!isLast}
                         onCollapse={!isLast ? () => togglePair(globalIndex) : undefined}
                       />
-                      <ChatMessage
-                        role="assistant"
-                        content={assistant.content}
-                        morphic_result={assistant.morphic_result}
-                        research_steps={assistant.research_steps}
-                        research_progress={assistant.research_progress}
-                        research_trace_id={assistant.research_trace_id}
-                        isStreaming={isStreaming}
-                        index={globalIndex}
-                        onDelete={onDeletePair}
-                      />
-                    </>
+                      <div className="mx-5 mb-5 rounded-lg bg-zinc-900 border border-zinc-800/30 shadow-[0_-8px_24px_rgba(0,0,0,0.4)] overflow-hidden">
+                        <ChatMessage
+                          role="assistant"
+                          content={assistant.content}
+                          morphic_result={assistant.morphic_result}
+                          research_steps={assistant.research_steps}
+                          research_progress={assistant.research_progress}
+                          research_trace_id={assistant.research_trace_id}
+                          isStreaming={isStreaming}
+                          index={globalIndex}
+                          onDelete={onDeletePair}
+                        />
+                      </div>
+                    </div>
                   )}
                 </div>
               )
