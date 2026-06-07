@@ -4,16 +4,16 @@ version = "0.1.0"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    "fastapi>=0.115.0",
-    "gpt-researcher>=0.14.0",
+    "fastapi>=0.136.3",
+    "gpt-researcher>=0.15.1",
     "langchain-litellm>=0.6.0",
-    "langchain-ollama>=0.3.0",
-    "litellm>=1.80.5",
+    "langchain-ollama>=1.1.0",
+    "litellm>=1.87.0",
     "llm-baseclient @ git+https://github.com/patrickab/llm-baseclient.git@main",
-    "mineru[all]>=2.6.0",
+    "mineru[all]>=3.2.2",
     "nodeenv>=1.10.0",
     "python-multipart>=0.0.18",
-    "sse-starlette>=2.2.0",
+    "sse-starlette>=3.4.4",
     "uvicorn[standard]>=0.34.0",
 ]
 
