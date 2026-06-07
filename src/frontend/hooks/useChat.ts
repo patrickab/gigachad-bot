@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import type React from "react"
 import { fetchModels, fetchPrompts } from "@/lib/api"
-import type { ChatRequest, Message, ModelsResponse, MorphicSearchParams } from "@/lib/types"
+import type { ChatRequest, Message, ModelsResponse, MorphicSearchParams, Usage } from "@/lib/types"
 import { useChatStream } from "./useChatStream"
 import { useResearch, type ResearchParams } from "./useResearch"
 import { useMorphicSearch } from "./useMorphicSearch"
@@ -21,6 +21,7 @@ export interface UseChatReturn {
   morphicSearch: (params: MorphicSearchParams) => Promise<void>
   models: ModelsResponse | null
   prompts: string[]
+  rootFiles: string[]
   histories: Record<string, string[]>
   historiesLoading: boolean
   refreshHistories: () => Promise<void>
@@ -29,13 +30,15 @@ export interface UseChatReturn {
   addMessagePair: (userContent: string, assistantContent: string) => void
   setMessages: React.Dispatch<React.SetStateAction<Message[]>>
   error: string | null
+  totalUsage: Usage
+  setTotalUsage: React.Dispatch<React.SetStateAction<Usage>>
 }
 
 export function useChat(): UseChatReturn {
-  const { messages, isStreaming, send, cancel, deleteMessagePair, addMessagePair, setMessages } = useChatStream()
+  const { messages, isStreaming, send, cancel, deleteMessagePair, addMessagePair, setMessages, totalUsage, setTotalUsage } = useChatStream()
   const { research: doResearch, error: researchError } = useResearch()
   const { morphicSearch: doMorphicSearch, error: morphicError } = useMorphicSearch()
-  const { histories, historiesLoading, refreshHistories, loadHistory: loadHistoryRaw } = useHistory()
+  const { rootFiles, histories, historiesLoading, refreshHistories, loadHistory: loadHistoryRaw } = useHistory()
 
   const [models, setModels] = useState<ModelsResponse | null>(null)
   const [prompts, setPrompts] = useState<string[]>([])
@@ -70,7 +73,8 @@ export function useChat(): UseChatReturn {
 
   const reset = useCallback(async () => {
     setMessages([])
-  }, [setMessages])
+    setTotalUsage({ prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 })
+  }, [setMessages, setTotalUsage])
 
   const loadHistory = useCallback(async (filename: string) => {
     const result = await loadHistoryRaw(filename)
@@ -88,6 +92,7 @@ export function useChat(): UseChatReturn {
     morphicSearch,
     models,
     prompts,
+    rootFiles,
     histories,
     historiesLoading,
     refreshHistories,
@@ -96,5 +101,7 @@ export function useChat(): UseChatReturn {
     addMessagePair,
     setMessages,
     error,
+    totalUsage,
+    setTotalUsage,
   }
 }

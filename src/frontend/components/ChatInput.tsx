@@ -23,6 +23,7 @@ interface ChatInputProps {
   disabled?: boolean
   isStreaming?: boolean
   onCancel?: () => void
+  slug?: string | null
 }
 
 function fileIcon(mime: string) {
@@ -38,9 +39,53 @@ export function ChatInput({
   disabled,
   isStreaming,
   onCancel,
+  slug = null,
 }: ChatInputProps) {
   const { researchEnabled, morphicSearchEnabled, ocrEnabled, studyEnabled, toggleResearch, toggleMorphicSearch, toggleOCR, toggleStudy } = useModeState()
   const { ocrModel } = useSettings()
+
+  const tools = [
+    {
+      id: "research",
+      label: "Deep Research",
+      shortLabel: "Research",
+      icon: Search,
+      color: "text-ink",
+      accent: "muted",
+      enabled: researchEnabled,
+      toggle: toggleResearch,
+    },
+    {
+      id: "morphic",
+      label: "Web Search",
+      shortLabel: "Search",
+      icon: Globe,
+      color: "text-ink",
+      accent: "muted",
+      enabled: morphicSearchEnabled,
+      toggle: toggleMorphicSearch,
+    },
+    {
+      id: "ocr",
+      label: "LaTeX OCR",
+      shortLabel: "LaTeX",
+      icon: Sigma,
+      color: "text-ink",
+      accent: "muted",
+      enabled: ocrEnabled,
+      toggle: toggleOCR,
+    },
+    {
+      id: "study",
+      label: "PDF Study",
+      shortLabel: "Study",
+      icon: BookOpen,
+      color: "text-ink",
+      accent: "muted",
+      enabled: studyEnabled,
+      toggle: toggleStudy,
+    },
+  ]
 
   const [text, setText] = useState("")
   const [attachments, setAttachments] = useState<Attachment[]>([])
@@ -113,14 +158,14 @@ export function ChatInput({
         if (!blob) continue
         const name = blob.name || `pasted-image.${item.type.split("/")[1] || "png"}`
         setUploadingNames(prev => new Set(prev).add(name))
-        apiUploadFile(chatId, blob)
+        apiUploadFile(chatId, blob, slug)
           .then(att => setAttachments(prev => [...prev, att]))
           .catch(() => {})
           .finally(() => setUploadingNames(prev => { const n = new Set(prev); n.delete(name); return n }))
         break
       }
     }
-  }, [chatId])
+  }, [chatId, slug])
 
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(e.target.files ?? [])
@@ -128,13 +173,13 @@ export function ChatInput({
     for (const file of selected) {
       const name = file.name
       setUploadingNames(prev => new Set(prev).add(name))
-      apiUploadFile(chatId, file)
+      apiUploadFile(chatId, file, slug)
         .then(att => setAttachments(prev => [...prev, att]))
         .catch(() => {})
         .finally(() => setUploadingNames(prev => { const n = new Set(prev); n.delete(name); return n }))
     }
     e.target.value = ""
-  }, [chatId])
+  }, [chatId, slug])
 
   const toggleListening = useCallback(() => {
     if (isListening) { recognitionRef.current?.stop(); setIsListening(false); return }
@@ -187,18 +232,18 @@ export function ChatInput({
               <motion.div key={att.name} layout className="relative">
                 <div
                   onClick={() => setPreviewAttachment(att)}
-                  className="flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-800 px-2.5 py-1.5 pr-6 cursor-pointer hover:border-zinc-600 transition-colors"
+                  className="flex items-center gap-1.5 rounded-xl border border-divider-strong bg-surface-elevated px-2.5 py-1.5 pr-6 cursor-pointer hover:border-ink-muted transition-colors"
                 >
                   {uploading ? (
-                    <span className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-zinc-600 border-t-zinc-300" />
+                    <span className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-ink-faint border-t-ink" />
                   ) : (
-                    <Icon className="h-3.5 w-3.5 shrink-0 text-blue-400" />
+                    <Icon className="h-3.5 w-3.5 shrink-0 text-ink" />
                   )}
-                  <span className="max-w-[160px] truncate text-xs text-zinc-300">{att.name}</span>
+                  <span className="max-w-[160px] truncate text-xs text-ink">{att.name}</span>
                 </div>
                 <button
                   onClick={() => removeAttachment(att.name)}
-                  className="absolute -right-1 -top-1 rounded-full bg-zinc-800 p-0.5 text-zinc-400 hover:text-red-400"
+                  className="absolute -right-1 -top-1 rounded-full bg-surface-elevated p-0.5 text-ink-muted hover:text-danger"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -208,7 +253,7 @@ export function ChatInput({
         </motion.div>
       )}
 
-      <div className="relative z-20 rounded-2xl border border-zinc-700/40 bg-zinc-900 p-4 transition-colors focus-within:border-zinc-600/50">
+      <div className="relative z-20 rounded-3xl border border-divider-strong/25 bg-surface p-4 transition-all duration-300 shadow-[0_8px_30px_rgba(0,0,0,var(--shadow-strength))] focus-within:border-divider-strong">
           <textarea
             ref={textareaRef}
             rows={1}
@@ -218,7 +263,7 @@ export function ChatInput({
             onPaste={handlePaste}
             disabled={disabled && !isStreaming}
             placeholder="Send a Message"
-            className="w-full resize-none bg-transparent text-base text-zinc-100 placeholder:text-zinc-500 outline-none"
+            className="w-full resize-none bg-transparent text-base text-ink placeholder:text-ink-subtle outline-none"
           />
           <div className="mt-3 flex items-center justify-between">
             <div className="flex items-center gap-1">
@@ -228,56 +273,47 @@ export function ChatInput({
                   onClick={() => setShowAttachMenu(!showAttachMenu)}
                   disabled={disabled}
                   className={cn(
-                    "rounded-full p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 transition-colors disabled:opacity-30",
-                    showAttachMenu && "bg-zinc-800 text-zinc-200"
+                    "rounded-full p-2 text-ink-muted hover:bg-surface-elevated hover:text-ink transition-colors disabled:opacity-30",
+                    showAttachMenu && "bg-surface-elevated text-ink"
                   )}
                   title="Add resources"
                 >
                   <Plus className="h-4 w-4" />
                 </button>
                 {showAttachMenu && (
-                  <div className="absolute bottom-full left-0 mb-2 w-48 rounded-xl border border-zinc-800 bg-zinc-950 p-2 shadow-2xl">
+                  <div className="absolute bottom-full left-0 mb-2 w-48 rounded-xl border border-divider bg-paper p-2 shadow-2xl">
                     <button
                       onClick={() => { fileRef.current?.click(); setShowAttachMenu(false) }}
-                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800/50 transition-colors"
+                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-ink hover:bg-surface-elevated/50 transition-colors"
                     >
-                      <FileUp className="h-3.5 w-3.5 text-zinc-400" />Upload File
+                      <FileUp className="h-3.5 w-3.5 text-ink-muted" />Upload File
                     </button>
                     <button
                       onClick={() => { setShowAttachMenu(false); setShowDrawing(true) }}
-                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800/50 transition-colors"
+                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-ink hover:bg-surface-elevated/50 transition-colors"
                     >
-                      <Pencil className="h-3.5 w-3.5 text-zinc-400" />Drawing
+                      <Pencil className="h-3.5 w-3.5 text-ink-muted" />Drawing
                     </button>
                     <button
                       onClick={() => { setShowAttachMenu(false); setDrawingOcrActive(true); setShowDrawing(true) }}
-                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800/50 transition-colors"
+                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-ink hover:bg-surface-elevated/50 transition-colors"
                     >
-                      <Pencil className="h-3.5 w-3.5 text-emerald-400" />Drawing (OCR)
+                      <Pencil className="h-3.5 w-3.5 text-ink" />Drawing (OCR)
                     </button>
                   </div>
                 )}
               </div>
-              {researchEnabled && (
-                <PillButton accent="amber" active onClick={() => toggleResearch()} icon={<Search className="h-3 w-3" />}>
-                  Research
+              {tools.filter(t => t.enabled).map(t => (
+                <PillButton
+                  key={t.id}
+                  accent={t.accent as any}
+                  active
+                  onClick={() => t.toggle()}
+                  icon={<t.icon className="h-3 w-3" />}
+                >
+                  {t.shortLabel}
                 </PillButton>
-              )}
-              {morphicSearchEnabled && (
-                <PillButton accent="sky" active onClick={() => toggleMorphicSearch()} icon={<Globe className="h-3 w-3" />}>
-                  Search
-                </PillButton>
-              )}
-              {ocrEnabled && (
-                <PillButton accent="emerald" active onClick={() => toggleOCR()} icon={<Sigma className="h-3 w-3" />}>
-                  LaTeX
-                </PillButton>
-              )}
-              {studyEnabled && (
-                <PillButton accent="sky" active onClick={() => toggleStudy()} icon={<BookOpen className="h-3 w-3" />}>
-                  Study
-                </PillButton>
-              )}
+              ))}
             </div>
             <div className="flex items-center gap-1">
               <div className="relative" ref={toolsRef}>
@@ -285,47 +321,24 @@ export function ChatInput({
                   onClick={() => setShowTools(!showTools)}
                   disabled={disabled}
                   className={cn(
-                    "rounded-full p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 transition-colors disabled:opacity-30",
-                    showTools && "bg-zinc-800 text-zinc-200"
+                    "rounded-full p-2 text-ink-muted hover:bg-surface-elevated hover:text-ink transition-colors disabled:opacity-30",
+                    showTools && "bg-surface-elevated text-ink"
                   )}
                   title="Tools"
                 >
                   <LayoutGrid className="h-4 w-4" />
                 </button>
                 {showTools && (
-                  <div className="absolute bottom-full right-0 mb-2 w-56 rounded-xl border border-zinc-800 bg-zinc-950 p-2 shadow-2xl">
-                    {!researchEnabled && (
+                  <div className="absolute bottom-full right-0 mb-2 w-56 rounded-xl border border-divider bg-paper p-2 shadow-2xl">
+                    {tools.filter(t => !t.enabled).map(t => (
                       <button
-                        onClick={() => { toggleResearch(); setShowTools(false) }}
-                        className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800/50 transition-colors"
+                        key={t.id}
+                        onClick={() => { t.toggle(); setShowTools(false) }}
+                        className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-ink hover:bg-surface-elevated/50 transition-colors"
                       >
-                        <Search className="h-3.5 w-3.5 text-amber-400" />Deep Research
+                        <t.icon className={cn("h-3.5 w-3.5", t.color)} />{t.label}
                       </button>
-                    )}
-                    {!morphicSearchEnabled && (
-                      <button
-                        onClick={() => { toggleMorphicSearch(); setShowTools(false) }}
-                        className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800/50 transition-colors"
-                      >
-                        <Globe className="h-3.5 w-3.5 text-sky-400" />Web Search
-                      </button>
-                    )}
-                    {!ocrEnabled && (
-                      <button
-                        onClick={() => { toggleOCR(); setShowTools(false) }}
-                        className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800/50 transition-colors"
-                      >
-                        <Sigma className="h-3.5 w-3.5 text-emerald-400" />LaTeX OCR
-                      </button>
-                    )}
-                    {!studyEnabled && (
-                      <button
-                        onClick={() => { toggleStudy(); setShowTools(false) }}
-                        className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800/50 transition-colors"
-                      >
-                        <BookOpen className="h-3.5 w-3.5 text-sky-400" />PDF Study
-                      </button>
-                    )}
+                    ))}
                   </div>
                 )}
               </div>
@@ -334,7 +347,7 @@ export function ChatInput({
                 disabled={disabled}
                 className={cn(
                   "rounded-full p-2 transition-colors disabled:opacity-30",
-                  isListening ? "bg-red-500/20 text-red-400 hover:bg-red-500/30" : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                  isListening ? "bg-danger-soft text-danger hover:bg-danger-soft" : "text-ink-muted hover:bg-surface-elevated hover:text-ink"
                 )}
                 title="Voice input"
               >
@@ -343,8 +356,7 @@ export function ChatInput({
               {isStreaming ? (
                 <button
                   onClick={onCancel}
-                  className="rounded-full p-2.5 transition-all bg-zinc-50 text-zinc-950 hover:bg-zinc-200"
-                  title="Stop generating"
+                  className="rounded-full p-2.5 transition-all duration-300 bg-ink text-paper hover:opacity-90"                  title="Stop generating"
                 >
                   <Square className="h-4 w-4 fill-current" />
                 </button>
@@ -353,8 +365,8 @@ export function ChatInput({
                   onClick={handleSubmit}
                   disabled={disabled || !canSend}
                   className={cn(
-                    "rounded-full p-2.5 transition-all",
-                    canSend && !disabled ? "bg-zinc-50 text-zinc-950 hover:bg-zinc-200" : "bg-zinc-800 text-zinc-500"
+                    "rounded-full p-2.5 transition-all duration-300",
+                    canSend && !disabled ? "bg-ink text-paper hover:opacity-90" : "bg-surface-elevated text-ink-subtle"
                   )}
                 >
                   <ArrowUp className="h-4 w-4" />
@@ -397,7 +409,7 @@ export function ChatInput({
               const blob = new Blob([output], { type: "text/markdown" })
               const file = new File([blob], `drawing-ocr-${Date.now()}.md`, { type: "text/markdown" })
               try {
-                const att = await apiUploadFile(chatId, file)
+                const att = await apiUploadFile(chatId, file, slug)
                 setAttachments(prev => [...prev, att])
               } catch {}
             }}
@@ -406,7 +418,7 @@ export function ChatInput({
         </div>,
         document.body,
       )}
-      <AttachmentPreview attachment={previewAttachment} chatId={chatId} onClose={() => setPreviewAttachment(null)} />
+      <AttachmentPreview attachment={previewAttachment} chatId={chatId} slug={slug} onClose={() => setPreviewAttachment(null)} />
     </motion.div>
   )
 }

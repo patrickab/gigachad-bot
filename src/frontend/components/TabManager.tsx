@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react"
 import { Plus, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -8,32 +8,78 @@ export interface Tab {
   id: string
   name: string | null
   chatId: string
+  historyFile: string | null
+  title: string | null
+}
+
+interface TabManagerProps {
+  renderContent: (tab: Tab, onModeLabel: (label: string) => void, isActive: boolean) => React.ReactNode
+  onCloseTab?: (tab: Tab) => void
+  onTabsChange?: (tabs: Tab[]) => void
+  ref?: React.Ref<TabManagerHandle>
+}
+
+export interface TabManagerHandle {
+  initTabs: (tabs: Tab[]) => void
+  switchToTab: (tabId: string) => void
+  addTabWithName: (name: string | null, historyFile: string | null) => string
+  getTabs: () => Tab[]
+  updateTabHistoryFile: (tabId: string, historyFile: string) => void
+  updateTabTitle: (tabId: string, title: string | null) => void
 }
 
 let tabIdCounter = 0
 
-function nextTab(): Tab {
-  return { id: `tab-${++tabIdCounter}`, name: null, chatId: crypto.randomUUID() }
-}
-
-interface TabManagerProps {
-  renderContent: (tab: Tab, onModeLabel: (label: string) => void) => React.ReactNode
-  onCloseTab?: (tab: Tab) => void
+export function nextTab(name: string | null = null, historyFile: string | null = null, title: string | null = null): Tab {
+  return { id: `tab-${++tabIdCounter}`, name, chatId: crypto.randomUUID(), historyFile, title }
 }
 
 const INITIAL_TAB: Tab = nextTab()
 
-export function TabManager({ renderContent, onCloseTab }: TabManagerProps) {
+export function TabManager({ renderContent, onCloseTab, onTabsChange, ref }: TabManagerProps) {
   const [tabs, setTabs] = useState<Tab[]>([INITIAL_TAB])
   const [activeTab, setActiveTab] = useState(INITIAL_TAB.id)
   const [editingTab, setEditingTab] = useState<string | null>(null)
   const [modeLabels, setModeLabels] = useState<Record<string, string>>({})
   const [customNames, setCustomNames] = useState<Record<string, string | null>>({})
   const inputRef = useRef<HTMLInputElement>(null)
+  const initInProgressRef = useRef(false)
+  const onTabsChangeRef = useRef(onTabsChange)
+  useEffect(() => { onTabsChangeRef.current = onTabsChange }, [onTabsChange])
+
+  useImperativeHandle(ref, () => ({
+    initTabs: (newTabs: Tab[]) => {
+      initInProgressRef.current = true
+      setTabs(newTabs)
+      if (newTabs.length > 0) setActiveTab(newTabs[0].id)
+    },
+    switchToTab: (tabId: string) => setActiveTab(tabId),
+    addTabWithName: (name: string | null, historyFile: string | null) => {
+      const tab = nextTab(name, historyFile)
+      setTabs((prev) => [...prev, tab])
+      setActiveTab(tab.id)
+      return tab.id
+    },
+    getTabs: () => tabs,
+    updateTabHistoryFile: (tabId: string, historyFile: string) => {
+      setTabs((prev) => prev.map((t) => t.id === tabId ? { ...t, historyFile } : t))
+    },
+    updateTabTitle: (tabId: string, title: string | null) => {
+      setTabs((prev) => prev.map((t) => t.id === tabId ? { ...t, title } : t))
+    },
+  }), [tabs])
 
   useEffect(() => {
     if (editingTab) inputRef.current?.focus()
   }, [editingTab])
+
+  useEffect(() => {
+    if (initInProgressRef.current) {
+      initInProgressRef.current = false
+      return
+    }
+    onTabsChangeRef.current?.(tabs)
+  }, [tabs])
 
   const addTab = useCallback(() => {
     const tab = nextTab()
@@ -146,7 +192,7 @@ export function TabManager({ renderContent, onCloseTab }: TabManagerProps) {
 
   return (
     <div className="flex flex-col h-screen overflow-hidden">
-      <div className="h-8 shrink-0 flex items-center border-b border-zinc-800/50 bg-zinc-950 select-none">
+      <div className="h-8 shrink-0 flex items-center border-b border-divider/50 bg-paper select-none">
         <div className="flex-1 flex items-center h-full min-w-0">
           {tabs.map((tab) => {
             const isActive = tab.id === activeTab
@@ -157,10 +203,10 @@ export function TabManager({ renderContent, onCloseTab }: TabManagerProps) {
               <div
                 key={tab.id}
                 className={cn(
-                  "flex-1 min-w-0 h-full flex items-center justify-between px-3 gap-1 border-r border-zinc-800/50 cursor-pointer transition-colors text-xs whitespace-nowrap",
+                  "flex-1 min-w-0 h-full flex items-center justify-between px-3 gap-1 border-r border-divider/50 cursor-pointer transition-colors text-xs whitespace-nowrap",
                   isActive
-                    ? "bg-zinc-900/50 text-zinc-200"
-                    : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/30"
+                    ? "bg-surface/50 text-ink"
+                    : "text-ink-subtle hover:text-ink hover:bg-surface/30"
                 )}
                 onClick={() => setActiveTab(tab.id)}
                 onContextMenu={(e) => { e.preventDefault(); closeTab(tab.id) }}
@@ -171,7 +217,7 @@ export function TabManager({ renderContent, onCloseTab }: TabManagerProps) {
                     ref={inputRef}
                     autoFocus
                     defaultValue={displayName}
-                    className="flex-1 bg-transparent outline-none text-zinc-200 text-xs min-w-0"
+                    className="flex-1 bg-transparent outline-none text-ink text-xs min-w-0"
                     onBlur={(e) => commitRename(tab.id, e.target.value)}
                     onKeyDown={(e) => handleKeyDown(e, tab.id, (e.target as HTMLInputElement).value)}
                     onClick={(e) => e.stopPropagation()}
@@ -181,7 +227,7 @@ export function TabManager({ renderContent, onCloseTab }: TabManagerProps) {
                 )}
                 {tabs.length > 1 && (
                   <button
-                    className="shrink-0 p-0.5 rounded hover:bg-zinc-700/50 text-zinc-600 hover:text-zinc-300"
+                    className="shrink-0 p-0.5 rounded hover:bg-hover text-ink-faint hover:text-ink"
                     onClick={(e) => {
                       e.stopPropagation()
                       closeTab(tab.id)
@@ -195,7 +241,7 @@ export function TabManager({ renderContent, onCloseTab }: TabManagerProps) {
           })}
         </div>
         <button
-          className="shrink-0 h-full px-2.5 flex items-center justify-center text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800/50 transition-colors"
+          className="shrink-0 h-full px-2.5 flex items-center justify-center text-ink-subtle hover:text-ink hover:bg-surface-elevated/50 transition-colors"
           onClick={addTab}
         >
           <Plus className="h-3.5 w-3.5" />
@@ -203,14 +249,15 @@ export function TabManager({ renderContent, onCloseTab }: TabManagerProps) {
       </div>
       <div className="flex-1 min-h-0 overflow-hidden relative">
         {tabs.map((tab) => {
+          const isActive = tab.id === activeTab
           const hook = (label: string) => updateModeLabel(tab.id, label)
           return (
             <div
               key={tab.id}
               className="h-full"
-              style={{ display: tab.id === activeTab ? undefined : "none" }}
+              style={{ display: isActive ? undefined : "none" }}
             >
-              {renderContent(tab, hook)}
+              {renderContent(tab, hook, isActive)}
             </div>
           )
         })}
