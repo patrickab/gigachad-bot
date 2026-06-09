@@ -3,6 +3,56 @@
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react"
 import { Plus, X } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { DEFAULT_MODEL, DEFAULT_TEMPERATURE } from "@/lib/config"
+import type { SettingsState } from "@/contexts/SettingsContext"
+
+export interface TabConfig {
+  selectedModel: string
+  selectedPrompt: string | null
+  temperature: number
+  reasoningEffort: string
+  downscaleImages: boolean
+  researchFastModel: string
+  researchSmartModel: string
+  researchStrategicModel: string
+  researchDepth: number
+  researchBreadth: number
+  researchReasoning: string
+  researchReportType: string
+  searchDepth: "quick" | "adaptive"
+}
+
+const TAB_CONFIG_KEYS: (keyof TabConfig)[] = [
+  "selectedModel", "selectedPrompt", "temperature", "reasoningEffort",
+  "downscaleImages", "researchFastModel", "researchSmartModel", "researchStrategicModel",
+  "researchDepth", "researchBreadth", "researchReasoning", "researchReportType", "searchDepth",
+]
+
+const DEFAULT_CONFIG: TabConfig = {
+  selectedModel: DEFAULT_MODEL,
+  selectedPrompt: null,
+  temperature: DEFAULT_TEMPERATURE,
+  reasoningEffort: "none",
+  downscaleImages: true,
+  researchFastModel: "",
+  researchSmartModel: "",
+  researchStrategicModel: "",
+  researchDepth: 2,
+  researchBreadth: 4,
+  researchReasoning: "medium",
+  researchReportType: "deep",
+  searchDepth: "adaptive",
+}
+
+export function settingsToTabConfig(settings: SettingsState): TabConfig {
+  const config: Partial<TabConfig> = {}
+  for (const key of TAB_CONFIG_KEYS) {
+    if (key in settings) {
+      (config as Record<string, unknown>)[key] = settings[key as keyof SettingsState]
+    }
+  }
+  return { ...DEFAULT_CONFIG, ...config }
+}
 
 export interface Tab {
   id: string
@@ -10,12 +60,14 @@ export interface Tab {
   chatId: string
   historyFile: string | null
   title: string | null
+  config: TabConfig
 }
 
 interface TabManagerProps {
-  renderContent: (tab: Tab, onModeLabel: (label: string) => void, isActive: boolean) => React.ReactNode
+  renderContent: (tab: Tab, onModeLabel: (label: string) => void, isActive: boolean, onConfigChange: (config: Partial<TabConfig>) => void) => React.ReactNode
   onCloseTab?: (tab: Tab) => void
   onTabsChange?: (tabs: Tab[]) => void
+  defaultConfig?: TabConfig
   ref?: React.Ref<TabManagerHandle>
 }
 
@@ -24,19 +76,22 @@ export interface TabManagerHandle {
   switchToTab: (tabId: string) => void
   addTabWithName: (name: string | null, historyFile: string | null) => string
   getTabs: () => Tab[]
+  getActiveTabId: () => string
   updateTabHistoryFile: (tabId: string, historyFile: string) => void
   updateTabTitle: (tabId: string, title: string | null) => void
+  updateTabConfig: (tabId: string, config: Partial<TabConfig>) => void
 }
 
 let tabIdCounter = 0
 
-export function nextTab(name: string | null = null, historyFile: string | null = null, title: string | null = null): Tab {
-  return { id: `tab-${++tabIdCounter}`, name, chatId: crypto.randomUUID(), historyFile, title }
+export function nextTab(name: string | null = null, historyFile: string | null = null, title: string | null = null, config?: Partial<TabConfig>): Tab {
+  return { id: `tab-${++tabIdCounter}`, name, chatId: crypto.randomUUID(), historyFile, title, config: { ...DEFAULT_CONFIG, ...config } }
 }
 
 const INITIAL_TAB: Tab = nextTab()
+const INITIAL_CONFIG: TabConfig = { ...DEFAULT_CONFIG }
 
-export function TabManager({ renderContent, onCloseTab, onTabsChange, ref }: TabManagerProps) {
+export function TabManager({ renderContent, onCloseTab, onTabsChange, defaultConfig = INITIAL_CONFIG, ref }: TabManagerProps) {
   const [tabs, setTabs] = useState<Tab[]>([INITIAL_TAB])
   const [activeTab, setActiveTab] = useState(INITIAL_TAB.id)
   const [editingTab, setEditingTab] = useState<string | null>(null)
@@ -61,13 +116,17 @@ export function TabManager({ renderContent, onCloseTab, onTabsChange, ref }: Tab
       return tab.id
     },
     getTabs: () => tabs,
+    getActiveTabId: () => activeTab,
     updateTabHistoryFile: (tabId: string, historyFile: string) => {
       setTabs((prev) => prev.map((t) => t.id === tabId ? { ...t, historyFile } : t))
     },
     updateTabTitle: (tabId: string, title: string | null) => {
       setTabs((prev) => prev.map((t) => t.id === tabId ? { ...t, title } : t))
     },
-  }), [tabs])
+    updateTabConfig: (tabId: string, config: Partial<TabConfig>) => {
+      setTabs((prev) => prev.map((t) => t.id === tabId ? { ...t, config: { ...t.config, ...config } } : t))
+    },
+  }), [tabs, activeTab])
 
   useEffect(() => {
     if (editingTab) inputRef.current?.focus()
@@ -82,10 +141,10 @@ export function TabManager({ renderContent, onCloseTab, onTabsChange, ref }: Tab
   }, [tabs])
 
   const addTab = useCallback(() => {
-    const tab = nextTab()
+    const tab = nextTab(null, null, null, defaultConfig)
     setTabs((prev) => [...prev, tab])
     setActiveTab(tab.id)
-  }, [])
+  }, [defaultConfig])
 
   const closeTab = useCallback((id: string) => {
     setTabs((prev) => {
@@ -257,7 +316,9 @@ export function TabManager({ renderContent, onCloseTab, onTabsChange, ref }: Tab
               className="h-full"
               style={{ display: isActive ? undefined : "none" }}
             >
-              {renderContent(tab, hook, isActive)}
+              {renderContent(tab, hook, isActive, (config) => {
+                setTabs((prev) => prev.map((t) => t.id === tab.id ? { ...t, config: { ...t.config, ...config } } : t))
+              })}
             </div>
           )
         })}

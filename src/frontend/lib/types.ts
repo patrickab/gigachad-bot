@@ -36,7 +36,7 @@ export interface ChatRequest {
   reasoning_effort?: string | null
   img_base64?: string | null
   downscale_images?: boolean
-  messages?: Message[]
+  messages?: { role: string; content: string }[]
 }
 
 export interface ModelsResponse {
@@ -49,6 +49,19 @@ export interface ModelsResponse {
 export interface ChatHistoriesResponse {
   files: string[]
   histories: Record<string, string[]>
+}
+
+export interface BranchMeta {
+  chat_id: string | null
+  parent_id: string | null
+  branch_message_idx: number | null
+  children: BranchChild[]
+  qa_count: number
+}
+
+export interface BranchChild {
+  chat_id: string
+  branch_message_idx: number
 }
 
 export type Provider = "Ollama" | "Gemini" | "OpenAI"

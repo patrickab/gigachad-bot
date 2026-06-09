@@ -11,7 +11,7 @@ import { ResearchModelsBar } from "@/components/ResearchModelsBar"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { OCRPanel } from "@/components/OCRPanel"
 import { SaveChatModal } from "@/components/SaveChatModal"
-import { TabManager, nextTab } from "@/components/TabManager"
+import { TabManager, nextTab, settingsToTabConfig, type TabConfig } from "@/components/TabManager"
 import type { Tab, TabManagerHandle } from "@/components/TabManager"
 import { ProjectDashboard } from "@/components/ProjectDashboard"
 import { TokenCounter } from "@/components/TokenCounter"
@@ -19,42 +19,25 @@ import { useChat } from "@/hooks/useChat"
 import { useModeState, ModeProvider } from "@/hooks/useModeState"
 import { useSettings, SettingsProvider } from "@/contexts/SettingsContext"
 import { useProject, ProjectProvider } from "@/contexts/ProjectContext"
+import { useBranches } from "@/hooks/useBranches"
+import { BranchProvider } from "@/contexts/BranchContext"
+import { SidebarProvider } from "@/contexts/SidebarContext"
 import { handleStudyPdf, updateLastMsg as updateLastAssistant } from "@/hooks/useStudyHandler"
 import {
   saveChatHistory as apiSaveChatHistory,
-  deleteChatHistory as apiDeleteChatHistory,
   loadChatHistory as apiLoadChatHistory,
-  deleteChatUploads,
   parseFiles,
   deleteAttachment,
   saveProjectTab,
   deleteProjectTab,
   loadProjectTab,
-  renameChatHistory,
+  parseHistoryFile,
+  buildHistoryFile,
 } from "@/lib/api"
 import { DEFAULT_VISION_MODEL } from "@/lib/config"
 import type { Attachment, Message, Usage } from "@/lib/types"
 
-function shortIdFromChatId(chatId: string): string {
-  const cleaned = chatId.replace(/[^a-zA-Z0-9]/g, "")
-  return cleaned.slice(0, 12).toLowerCase() || "tab"
-}
 
-function buildHistoryFile(filename: string, slug: string | null): string {
-  return slug ? `${slug}/${filename}` : filename
-}
-
-function parseHistoryFile(historyFile: string): { slug: string | null; filename: string } {
-  const parts = historyFile.split("/")
-  if (parts.length > 1) {
-    return { slug: parts[0], filename: parts.slice(1).join("/") }
-  }
-  return { slug: null, filename: historyFile }
-}
-
-function untitledFilename(chatId: string): string {
-  return `untitled-${shortIdFromChatId(chatId)}.json`
-}
 
 function buildLLMMessage(text: string, attachments: Attachment[]): { userMsg: string; hiddenContent: string; imgBase64: string | null } {
   let userMsg = text
@@ -83,32 +66,29 @@ function buildLLMMessage(text: string, attachments: Attachment[]): { userMsg: st
   return { userMsg, hiddenContent, imgBase64 }
 }
 
-function defaultSendParams(settings: ReturnType<typeof useSettings>, overrides: Record<string, unknown> = {}) {
+function defaultSendParams(config: TabConfig, prompts: Record<string, string>, overrides: Record<string, unknown> = {}) {
   return {
-    model: settings.selectedModel,
-    system_prompt: settings.selectedPrompt ?? "",
-    temperature: settings.temperature,
-    reasoning_effort: settings.reasoningEffort === "none" ? null : settings.reasoningEffort,
-    downscale_images: settings.downscaleImages,
+    model: config.selectedModel,
+    system_prompt: config.selectedPrompt ? (prompts[config.selectedPrompt] ?? "") : "",
+    temperature: config.temperature,
+    reasoning_effort: config.reasoningEffort === "none" ? null : config.reasoningEffort,
+    downscale_images: config.downscaleImages,
     img_base64: null,
     ...overrides,
   }
 }
 
-function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleLoaded, onOpenChat, sidebarCollapsed, onSidebarToggle, projectsOpen, onProjectsOpenChange, historiesOpen, onHistoriesOpenChange, activeProject }: {
+function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleLoaded, onOpenChat, activeProject, focusQaIndex, focusKey, onConfigChange }: {
   tab: Tab
   isActive: boolean
   onModeLabel: (label: string) => void
   onHistoryFileChanged: (tabId: string, historyFile: string) => void
   onTitleLoaded: (tabId: string, title: string | null) => void
-  onOpenChat: (historyFile: string) => void
-  sidebarCollapsed: boolean
-  onSidebarToggle: () => void
-  projectsOpen: boolean
-  onProjectsOpenChange: (open: boolean) => void
-  historiesOpen: boolean
-  onHistoriesOpenChange: (open: boolean) => void
+  onOpenChat: (historyFile: string, qaIndex?: number) => void
   activeProject: string | null
+  focusQaIndex: number | null
+  focusKey: number
+  onConfigChange: (config: Partial<TabConfig>) => void
 }) {
   const {
     messages,
@@ -120,16 +100,23 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
     reset,
     models,
     prompts,
-    rootFiles,
-    histories,
-    historiesLoading,
-    refreshHistories,
+    loadHistory,
     deleteMessagePair,
     addMessagePair,
     setMessages,
     totalUsage,
     setTotalUsage,
   } = useChat()
+
+  const {
+    refreshAll,
+    createBranch: doCreateBranch,
+    mergeBranch: doMergeBranch,
+    cascadeDelete: doCascadeDelete,
+    orphanChildren: doOrphanChildren,
+    setActiveFile,
+    setActiveQaIndex,
+  } = useBranches()
 
   const {
     researchEnabled,
@@ -143,13 +130,15 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
   } = useModeState()
 
   const settings = useSettings()
+  const config = tab.config
   const hasUsage = totalUsage.total_tokens > 0 ? totalUsage : undefined
 
   const [ocrImage, setOCRImage] = useState<string | null>(null)
   const [chatId, setChatId] = useState(() => tab.chatId)
+  const [branchMessageIdx, setBranchMessageIdx] = useState<number | null>(null)
   const [saveModalOpen, setSaveModalOpen] = useState(false)
-  const loadedRef = useRef(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const loadIdRef = useRef(0)
   const [measuredWidth, setMeasuredWidth] = useState(0)
 
   useLayoutEffect(() => {
@@ -159,59 +148,39 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
     setMeasuredWidth(el.clientWidth)
   }, [isActive])
 
+  useEffect(() => {
+    if (isActive && tab.historyFile) {
+      setActiveFile(tab.historyFile)
+    }
+  }, [isActive, tab.historyFile, setActiveFile])
+
+  useEffect(() => {
+    if (isActive) {
+      setActiveQaIndex(focusQaIndex)
+    }
+  }, [isActive, focusQaIndex, setActiveQaIndex])
+
   const chatMaxWidth = measuredWidth > 0 ? Math.max(0, measuredWidth - MAX_SIDEBAR_WIDTH) : undefined
 
   useEffect(() => {
-    if (!tab.historyFile || loadedRef.current) return
-    loadedRef.current = true
+    if (!tab.historyFile) return
+    const loadId = ++loadIdRef.current
+    setMessages([])
+    setTotalUsage({ total_tokens: 0, prompt_tokens: 0, completion_tokens: 0 })
+    setBranchMessageIdx(null)
     const { slug, filename } = parseHistoryFile(tab.historyFile)
     const loader = slug && activeProject
       ? loadProjectTab(slug, filename)
       : apiLoadChatHistory(tab.historyFile)
     loader.then((data) => {
+      if (loadIdRef.current !== loadId) return
       if (data.messages.length > 0) setMessages(data.messages)
       if (data.chat_id) setChatId(data.chat_id)
       if (data.title) onTitleLoaded(tab.id, data.title)
       if (data.usage) setTotalUsage(data.usage)
+      setBranchMessageIdx(data.branch_message_idx ?? null)
     }).catch(() => { })
-  }, [tab.historyFile, activeProject, setMessages, onTitleLoaded])
-
-  const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(() => {
-    if (messages.length === 0) return
-
-    // Only untitled conversations in projects are allowed to persist/autosave on disk.
-    // Non-project untitled chats live strictly in memory and are never written to disk.
-    if (!activeProject) return
-
-    // Only autosave to untitled draft files — never overwrite a titled history
-    // automatically. Titled files are modified exclusively via Alt+S (SaveChatModal).
-    if (tab.historyFile) {
-      const { filename } = parseHistoryFile(tab.historyFile)
-      if (!filename.startsWith("untitled-")) return
-    }
-
-    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current)
-    autoSaveTimerRef.current = setTimeout(() => {
-      const filename = tab.historyFile
-        ? parseHistoryFile(tab.historyFile).filename
-        : untitledFilename(chatId)
-      const historyFile = buildHistoryFile(filename, activeProject)
-      if (historyFile !== tab.historyFile) {
-        onHistoryFileChanged(tab.id, historyFile)
-      }
-      const title = tab.title ?? undefined
-      saveProjectTab(activeProject, filename, messages, chatId, tab.name ?? undefined, title, hasUsage).catch(() => { })
-    }, 2000)
-    return () => { if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current) }
-  }, [messages, activeProject, tab.historyFile, tab.name, tab.title, chatId, tab.id, totalUsage, onHistoryFileChanged])
-
-  const handleHistoryLoad = useCallback((filename: string) => {
-    onOpenChat(filename)
-    // Loading is handled by the target tab's init effect — do NOT call loadHistory
-    // here; that would load the clicked history into the current tab's messages,
-    // causing the autosave to overwrite it.
-  }, [onOpenChat])
+  }, [tab.historyFile, activeProject, setMessages, onTitleLoaded, setTotalUsage])
 
   useEffect(() => {
     if (researchEnabled) onModeLabel("Deep Research")
@@ -221,50 +190,50 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
     else onModeLabel("Chat")
   }, [researchEnabled, morphicSearchEnabled, ocrEnabled, studyEnabled, onModeLabel])
 
+  const isTitled = !!tab.historyFile
+
   const openSaveModal = useCallback(() => {
     setSaveModalOpen(true)
   }, [])
 
+  const handleQuickSave = useCallback(async () => {
+    if (!tab.historyFile) return
+    const { slug, filename } = parseHistoryFile(tab.historyFile)
+    const title = tab.title ?? filename.replace(".json", "")
+    if (slug && slug === activeProject) {
+      await saveProjectTab(activeProject!, filename, messages, chatId, tab.name ?? undefined, title, hasUsage)
+    } else {
+      await apiSaveChatHistory(tab.historyFile, messages, chatId, title, hasUsage)
+    }
+    await refreshAll()
+  }, [tab.historyFile, tab.title, tab.name, activeProject, messages, chatId, hasUsage, refreshAll])
+
   const handleSaveSubmit = useCallback(async (name: string) => {
     const newFilename = name + ".json"
-    const oldHistoryFile = tab.historyFile
-    const oldUntitled = oldHistoryFile
-      ? parseHistoryFile(oldHistoryFile).filename
-      : null
-    const wasUntitled = oldUntitled?.startsWith("untitled-") ?? false
 
     if (activeProject) {
-      const targetFilename = newFilename
       try {
-        await saveProjectTab(activeProject, targetFilename, messages, chatId, tab.name ?? undefined, name, hasUsage)
-        if (wasUntitled && oldUntitled) await deleteProjectTab(activeProject, oldUntitled)
+        await saveProjectTab(activeProject, newFilename, messages, chatId, tab.name ?? undefined, name, hasUsage)
       } catch { }
-      onHistoryFileChanged(tab.id, buildHistoryFile(targetFilename, activeProject))
+      onHistoryFileChanged(tab.id, buildHistoryFile(newFilename, activeProject))
     } else {
-      let resultPath = newFilename
       try {
-        if (wasUntitled && oldHistoryFile) {
-          const result = await renameChatHistory(oldHistoryFile, name)
-          resultPath = result.new_path
-          apiSaveChatHistory(result.filename, messages, chatId, name, hasUsage).catch(() => { })
-        } else {
-          await apiSaveChatHistory(newFilename, messages, chatId, name, hasUsage)
-        }
+        await apiSaveChatHistory(newFilename, messages, chatId, name, hasUsage)
       } catch { }
-      onHistoryFileChanged(tab.id, resultPath)
+      onHistoryFileChanged(tab.id, newFilename)
     }
-    refreshHistories()
+    await refreshAll()
     setSaveModalOpen(false)
-  }, [messages, chatId, tab.id, tab.name, tab.historyFile, tab.title, totalUsage, activeProject, refreshHistories, onHistoryFileChanged])
+  }, [messages, chatId, tab.id, tab.name, activeProject, hasUsage, onHistoryFileChanged, refreshAll])
 
   useEffect(() => {
     function handler(e: KeyboardEvent) {
-      if (e.altKey && e.key === "s") { e.preventDefault(); openSaveModal() }
+      if (e.altKey && e.key === "s") { e.preventDefault(); isTitled ? handleQuickSave() : openSaveModal() }
       if (e.altKey && e.key === "r") { e.preventDefault(); reset() }
     }
     document.addEventListener("keydown", handler)
     return () => document.removeEventListener("keydown", handler)
-  }, [openSaveModal, reset])
+  }, [isTitled, handleQuickSave, openSaveModal, reset])
 
   const handleSend = useCallback(
     async (text: string, attachments: Attachment[]) => {
@@ -273,7 +242,7 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
       }
 
       if (studyEnabled && attachments.some(a => a.mime === "application/pdf")) {
-        await handleStudyPdf(text, attachments, chatId, settings.selectedModel, setMessages)
+        await handleStudyPdf(text, attachments, chatId, config.selectedModel, setMessages, activeProject)
         toggleStudy()
         return
       }
@@ -285,22 +254,21 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
           { role: "assistant" as const, content: "" },
         ])
 
-        const pdfNames = attachments.filter(a => a.mime === "application/pdf").map(a => a.name)
+        const needsParsing = attachments.filter(a => !a.mime.startsWith("image/") && !a.content && !a.parsedMd)
         let enriched = attachments
 
-        if (pdfNames.length > 0) {
+        if (needsParsing.length > 0) {
           try {
-            const parsed = await parseFiles(chatId, pdfNames, activeProject)
+            const parsed = await parseFiles(chatId, needsParsing.map(a => a.name), activeProject)
             enriched = attachments.map(a => {
-              if (a.mime !== "application/pdf") return a
+              if (a.content || a.parsedMd || a.mime.startsWith("image/")) return a
               const p = parsed.find(r => r.name === a.name)
               return { ...a, parsedMd: p?.parsedMd ?? undefined }
             })
-            if (!text.trim()) {
-              updateLastAssistant(setMessages, m => ({ ...m, content: "Documents parsed - how can I help you?" }))
-              return
-            }
-          } catch { }
+          } catch {
+            updateLastAssistant(setMessages, m => ({ ...m, content: "Failed to parse attached documents. You can try again or re-upload the file." }))
+            return
+          }
         }
 
         const { hiddenContent } = buildLLMMessage(text, enriched)
@@ -322,23 +290,24 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
           } catch { }
         }
 
-        const llmMsg = hiddenContent ? (text ? `${hiddenContent}\n\n${text}` : hiddenContent) : text
-        send({ ...defaultSendParams(settings), user_msg: llmMsg, img_base64: imgBase64, downscale_images: settings.downscaleImages }, true)
+        const fallbackPrompt = text.trim() ? text : "Please review the attached document and provide a summary."
+        const llmMsg = hiddenContent ? `${hiddenContent}\n\n${fallbackPrompt}` : fallbackPrompt
+        send({ ...defaultSendParams(config, prompts), user_msg: llmMsg, img_base64: imgBase64, downscale_images: config.downscaleImages }, true)
         return
       }
 
       if (morphicSearchEnabled) {
-        morphicSearch({ query: text, searchDepth: settings.searchDepth, model: settings.selectedModel || undefined })
+        morphicSearch({ query: text, searchDepth: settings.searchDepth, model: config.selectedModel || undefined })
       } else if (researchEnabled) {
         research({
-          query: text, fastModel: settings.researchFastModel, smartModel: settings.researchSmartModel, strategicModel: settings.researchStrategicModel,
-          depth: settings.researchDepth, breadth: settings.researchBreadth, reasoningEffort: settings.researchReasoning, reportType: settings.researchReportType,
+          query: text, fastModel: config.researchFastModel, smartModel: config.researchSmartModel, strategicModel: config.researchStrategicModel,
+          depth: config.researchDepth, breadth: config.researchBreadth, reasoningEffort: config.researchReasoning, reportType: config.researchReportType,
         })
       } else {
-        send({ ...defaultSendParams(settings), user_msg: text })
+        send({ ...defaultSendParams(config, prompts), user_msg: text })
       }
     },
-    [morphicSearchEnabled, researchEnabled, studyEnabled, chatId, activeProject, settings, send, research, morphicSearch, setMessages, toggleStudy],
+    [morphicSearchEnabled, researchEnabled, studyEnabled, chatId, activeProject, config, send, research, morphicSearch, setMessages, toggleStudy],
   )
 
   const handleRemoveAttachment = useCallback((messageIndex: number, attachmentName: string) => {
@@ -367,40 +336,49 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
     })
   }, [setMessages])
 
+  const handleCascadeDelete = useCallback(async (filename: string) => {
+    await doCascadeDelete(filename)
+    const { slug, filename: fn } = parseHistoryFile(filename)
+    if (slug) {
+      await deleteProjectTab(slug, fn).catch(() => {})
+    }
+    await refreshAll()
+  }, [doCascadeDelete, refreshAll])
+
+  const handleBranch = useCallback((qaIndex: number) => {
+    if (!tab.historyFile) return
+    doCreateBranch(tab.historyFile, qaIndex).then(({ childFile }) => {
+      onOpenChat(childFile)
+    })
+  }, [tab.historyFile, doCreateBranch, onOpenChat])
+
   return (
     <div ref={containerRef} className="flex h-full overflow-hidden">
       <Sidebar
-        collapsed={sidebarCollapsed}
-        onToggle={onSidebarToggle}
-        rootFiles={rootFiles}
-        histories={histories}
-        historiesLoading={historiesLoading}
-        onHistoryLoad={handleHistoryLoad}
-        onHistoryRefresh={refreshHistories}
+        onOpenChat={onOpenChat}
+        onRefreshAll={refreshAll}
         onSave={openSaveModal}
         onReset={reset}
-        projectsOpen={projectsOpen}
-        onProjectsOpenChange={onProjectsOpenChange}
-        historiesOpen={historiesOpen}
-        onHistoriesOpenChange={onHistoriesOpenChange}
+        onMerge={(childFile) => doMergeBranch(childFile)}
+        onCascadeDelete={handleCascadeDelete}
       />
       <main className="flex-1 min-w-0 flex flex-col relative bg-paper">
         <header className="h-[60px] shrink-0 flex items-center px-4 gap-4 bg-paper z-40 border-b border-divider/50">
           {researchEnabled ? (
             <ResearchModelsBar
               models={models}
-              fastModel={settings.researchFastModel}
-              smartModel={settings.researchSmartModel}
-              strategicModel={settings.researchStrategicModel}
-              onFastModelChange={settings.setResearchFastModel}
-              onSmartModelChange={settings.setResearchSmartModel}
-              onStrategicModelChange={settings.setResearchStrategicModel}
+              fastModel={config.researchFastModel}
+              smartModel={config.researchSmartModel}
+              strategicModel={config.researchStrategicModel}
+              onFastModelChange={(m) => onConfigChange({ researchFastModel: m })}
+              onSmartModelChange={(m) => onConfigChange({ researchSmartModel: m })}
+              onStrategicModelChange={(m) => onConfigChange({ researchStrategicModel: m })}
             />
           ) : (
             <div className="flex items-center gap-4">
-              <ModelDropdown models={models} selectedModel={settings.selectedModel} onSelect={settings.setSelectedModel} />
+              <ModelDropdown models={models} selectedModel={config.selectedModel} onSelect={(m) => onConfigChange({ selectedModel: m })} />
               <div className="w-px h-4 bg-surface-elevated" />
-              <ReasoningSelector reasoningEffort={settings.reasoningEffort} onReasoningChange={settings.setReasoningEffort} />
+              <ReasoningSelector reasoningEffort={config.reasoningEffort} onReasoningChange={(v) => onConfigChange({ reasoningEffort: v })} />
             </div>
           )}
 
@@ -409,7 +387,7 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
           <div className="flex items-center gap-2">
             <TokenCounter usage={totalUsage} />
             <ThemeToggle />
-            <MoreOptionsMenu prompts={prompts} />
+            <MoreOptionsMenu prompts={prompts} config={config} onConfigChange={onConfigChange} searchDepth={settings.searchDepth} onSearchDepthChange={settings.setSearchDepth} />
           </div>
         </header>
         <div className="flex-1 overflow-hidden relative">
@@ -420,6 +398,11 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
             onSend={handleSend}
             onCancel={cancel}
             onDeletePair={deleteMessagePair}
+            onBranch={tab.historyFile ? handleBranch : undefined}
+            focusQaIndex={focusQaIndex}
+            focusKey={focusKey}
+            isActive={isActive}
+            branchMessageIdx={branchMessageIdx}
             onOCRRequest={setOCRImage}
             onRemoveAttachment={handleRemoveAttachment}
             onAttachmentContentChange={handleAttachmentContentChange}
@@ -443,10 +426,10 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
 
 function AppContent() {
   const tabManagerRef = useRef<TabManagerHandle>(null)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(true)
-  const [projectsOpen, setProjectsOpen] = useState(true)
-  const [historiesOpen, setHistoriesOpen] = useState(false)
+  const [focusQaIndex, setFocusQaIndex] = useState<number | null>(null)
+  const [focusKey, setFocusKey] = useState(0)
   const { activeProject, projectData, dashboardOpen, syncTabs, setDashboardOpen, closeProject } = useProject()
+  const settings = useSettings()
   const pendingHistoryRef = useRef<string | null>(null)
 
   const handleHistoryFileChanged = useCallback((tabId: string, historyFile: string) => {
@@ -457,40 +440,35 @@ function AppContent() {
     tabManagerRef.current?.updateTabTitle(tabId, title)
   }, [])
 
-  const handleOpenChat = useCallback((historyFile: string) => {
+  const handleOpenChat = useCallback((historyFile: string, qaIndex?: number) => {
+    if (qaIndex != null) {
+      setFocusQaIndex(qaIndex)
+      setFocusKey((k) => k + 1)
+    } else {
+      setFocusQaIndex(null)
+    }
     const tabs = tabManagerRef.current?.getTabs() ?? []
     const existing = tabs.find((t) => t.historyFile === historyFile)
     if (existing) {
       tabManagerRef.current?.switchToTab(existing.id)
       return
     }
-    // Context switch: clicking a non-project history while a project is active
-    // closes the project first, then opens the history in a fresh tab
-    if (activeProject && !historyFile.includes("/")) {
-      pendingHistoryRef.current = historyFile
-      closeProject()
-      return
+    if (activeProject) {
+      const belongsToActiveProject = historyFile.startsWith(`${activeProject}/`)
+      if (!belongsToActiveProject) {
+        pendingHistoryRef.current = historyFile
+        closeProject()
+        return
+      }
     }
-    const filename = historyFile.includes("/")
-      ? historyFile.split("/").pop()!
-      : historyFile
-    const label = filename.replace(".json", "")
-    tabManagerRef.current?.addTabWithName(label, historyFile)
+    const activeTabId = tabManagerRef.current?.getActiveTabId()
+    if (activeTabId) {
+      tabManagerRef.current?.updateTabHistoryFile(activeTabId, historyFile)
+    }
   }, [activeProject, closeProject])
 
-  const handleTabClose = useCallback((tab: Tab) => {
-    if (tab.historyFile && !tab.title) {
-      const { slug, filename } = parseHistoryFile(tab.historyFile)
-      if (slug && activeProject) {
-        deleteProjectTab(slug, filename).catch(() => { })
-      } else {
-        apiDeleteChatHistory(tab.historyFile).catch(() => { })
-        deleteChatUploads(tab.chatId, null).catch(() => { })
-      }
-    } else if (tab.historyFile && tab.title) {
-      deleteChatUploads(tab.chatId, activeProject).catch(() => { })
-    }
-  }, [activeProject])
+  const handleTabClose = useCallback((_tab: Tab) => {
+  }, [])
 
   const handleTabsChange = useCallback((tabs: Tab[]) => {
     if (!activeProject) return
@@ -513,15 +491,15 @@ function AppContent() {
       if (pending) {
         pendingHistoryRef.current = null
         const label = pending.replace(".json", "")
-        tabManagerRef.current?.initTabs([nextTab(label, pending)])
+        tabManagerRef.current?.initTabs([nextTab(label, pending, null, settingsToTabConfig(settings))])
       } else {
-        tabManagerRef.current?.initTabs([nextTab()])
+        tabManagerRef.current?.initTabs([nextTab(null, null, null, settingsToTabConfig(settings))])
       }
     } else {
       const newTabs: Tab[] = projectData.tabs.map((t) =>
-        nextTab(t.name, `${activeProject}/${t.filename}`, t.title)
+        nextTab(t.name, `${activeProject}/${t.filename}`, t.title, settingsToTabConfig(settings))
       )
-      if (newTabs.length === 0) newTabs.push(nextTab())
+      if (newTabs.length === 0) newTabs.push(nextTab(null, null, null, settingsToTabConfig(settings)))
       tabManagerRef.current?.initTabs(newTabs)
     }
   }, [activeProject, projectData])
@@ -535,31 +513,33 @@ function AppContent() {
   }, [setDashboardOpen, dashboardOpen])
 
   return (
-    <ModeProvider>
-      <TabManager
+    <BranchProvider>
+      <SidebarProvider>
+        <TabManager
         ref={tabManagerRef}
         onCloseTab={handleTabClose}
         onTabsChange={handleTabsChange}
-        renderContent={(tab, onModeLabel, isActive) => (
-          <TabContent
-            tab={tab}
-            isActive={isActive}
-            onModeLabel={onModeLabel}
-            onHistoryFileChanged={handleHistoryFileChanged}
-            onTitleLoaded={handleTitleLoaded}
-            onOpenChat={handleOpenChat}
-            sidebarCollapsed={sidebarCollapsed}
-            onSidebarToggle={() => setSidebarCollapsed((c) => !c)}
-            projectsOpen={projectsOpen}
-            onProjectsOpenChange={setProjectsOpen}
-            historiesOpen={historiesOpen}
-            onHistoriesOpenChange={setHistoriesOpen}
-            activeProject={activeProject}
-          />
+        defaultConfig={settingsToTabConfig(settings)}
+        renderContent={(tab, onModeLabel, isActive, onConfigChange) => (
+          <ModeProvider>
+            <TabContent
+              tab={tab}
+              isActive={isActive}
+              onModeLabel={onModeLabel}
+              onHistoryFileChanged={handleHistoryFileChanged}
+              onTitleLoaded={handleTitleLoaded}
+              onOpenChat={handleOpenChat}
+              activeProject={activeProject}
+              focusQaIndex={focusQaIndex}
+              focusKey={focusKey}
+              onConfigChange={onConfigChange}
+            />
+          </ModeProvider>
         )}
       />
-      {dashboardOpen && <ProjectDashboard />}
-    </ModeProvider>
+        {dashboardOpen && <ProjectDashboard />}
+      </SidebarProvider>
+    </BranchProvider>
   )
 }
 
@@ -567,7 +547,9 @@ export default function Home() {
   return (
     <SettingsProvider>
       <ProjectProvider>
-        <AppContent />
+        <div id="main-content" className="h-dvh">
+          <AppContent />
+        </div>
       </ProjectProvider>
     </SettingsProvider>
   )

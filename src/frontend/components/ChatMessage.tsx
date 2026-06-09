@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic"
 import { motion } from "framer-motion"
 import { memo, useMemo, useState } from "react"
-import { Bot, Brain, Check, Copy, Loader2, Trash2, User } from "lucide-react"
+import { Bot, Brain, Check, Copy, GitFork, Loader2, Trash2, User } from "lucide-react"
 import { LaTeXMarkdown } from "./LaTeXMarkdown"
 import { ResearchTrace } from "./ResearchTrace"
 import { MessageAttachments } from "./MessageAttachments"
@@ -20,6 +20,7 @@ interface ChatMessageProps {
   content: string
   index: number
   onDelete?: (index: number) => void
+  onBranch?: (index: number) => void
   morphic_result?: Message["morphic_result"]
   research_steps?: Message["research_steps"]
   research_progress?: Message["research_progress"]
@@ -91,7 +92,7 @@ export function AssistantMessageContent({
   )
 }
 
-function ChatMessageInner({ role, content, index, onDelete, morphic_result, research_steps, research_progress, research_trace_id, isStreaming, attachments, onAttachmentClick, collapsibleUser, onCollapse }: ChatMessageProps) {
+function ChatMessageInner({ role, content, index, onDelete, onBranch, morphic_result, research_steps, research_progress, research_trace_id, isStreaming, attachments, onAttachmentClick, collapsibleUser, onCollapse }: ChatMessageProps) {
   const isUser = role === "user"
   const [copied, setCopied] = useState(false)
 
@@ -139,13 +140,13 @@ function ChatMessageInner({ role, content, index, onDelete, morphic_result, rese
             morphic_result={morphic_result}
           />
         ) : content ? (
-          <span className="inline-flex items-center gap-1 text-ink text-sm">
-            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-ink" />
+          <span role="status" className="inline-flex items-center gap-1 text-ink text-sm">
+            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-ink" aria-hidden="true" />
             {content}
           </span>
         ) : isStreaming ? (
-          <span className="inline-flex items-center gap-2 text-ink text-sm">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-ink-faint" />
+          <span role="status" className="inline-flex items-center gap-2 text-ink text-sm">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-ink-faint" aria-hidden="true" />
             <span>Processing…</span>
           </span>
         ) : null}
@@ -157,13 +158,13 @@ function ChatMessageInner({ role, content, index, onDelete, morphic_result, rese
             isLive={isStreaming}
           />
         )}
-        <div className="flex items-center justify-end gap-1 mt-1 opacity-0 transition-opacity group-hover:opacity-100">
+        <div className="flex items-center justify-end gap-1 mt-1 opacity-0 transition-opacity group-hover:opacity-100" role="group" aria-label="Message actions">
           {content && !isResearchRunning && (
             <div className="relative">
               <button
                 onClick={(e) => { e.stopPropagation(); handleCopy() }}
-                className="rounded p-1 hover:bg-surface-elevated text-ink-subtle hover:text-ink"
-                title="Copy"
+              className="rounded p-1 hover:bg-surface-elevated text-ink-subtle hover:text-ink"
+              aria-label="Copy message"
               >
                 {copied ? <Check className="h-3.5 w-3.5 text-ink" /> : <Copy className="h-3.5 w-3.5" />}
               </button>
@@ -184,9 +185,18 @@ function ChatMessageInner({ role, content, index, onDelete, morphic_result, rese
             <button
               onClick={(e) => { e.stopPropagation(); onDelete(index) }}
               className="rounded p-1 hover:bg-surface-elevated text-ink-subtle hover:text-danger"
-              title="Delete pair"
+              aria-label="Delete message pair"
             >
               <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+          {!isUser && onBranch && (
+            <button
+              onClick={(e) => { e.stopPropagation(); onBranch(index) }}
+              className="rounded p-1 hover:bg-surface-elevated text-ink-subtle hover:text-ink"
+              aria-label="Branch conversation from this point"
+            >
+              <GitFork className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
