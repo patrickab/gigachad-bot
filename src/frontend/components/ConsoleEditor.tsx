@@ -1,8 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { highlightCode } from "@/lib/markdown-syntax-highlighting"
 import { cn } from "@/lib/utils"
+import { highlightCode } from "@/lib/markdown-syntax-highlighting"
 
 interface ConsoleEditorProps {
   value: string
@@ -29,8 +29,10 @@ export function ConsoleEditor({
 
   useEffect(() => {
     let cancelled = false
-    highlightCode(value || " ", language).then((result) => {
-      if (!cancelled) setHighlightedHtml(result)
+    highlightCode(value, language).then((html) => {
+      if (!cancelled) setHighlightedHtml(html)
+    }).catch(() => {
+      if (!cancelled) setHighlightedHtml("")
     })
     return () => { cancelled = true }
   }, [value, language])
@@ -46,15 +48,23 @@ export function ConsoleEditor({
     <div className={cn("relative flex-1 min-h-0", className)}>
       <div
         ref={backdropRef}
-        className="absolute inset-0 overflow-hidden pointer-events-none [&_pre]:!bg-transparent [&_pre]:!p-4 [&_pre]:!m-0 [&_pre]:!text-xs [&_pre]:!leading-[1.625] [&_pre]:!whitespace-pre-wrap [&_pre]:!break-words [&_pre]:!min-h-full [&_pre]:!font-[inherit] [&_code]:!font-[inherit] [&_code]:!text-[inherit]"
-        style={{ fontFamily: MONO_FONT }}
+        className="absolute inset-0 overflow-hidden pointer-events-none select-none"
         aria-hidden
-        dangerouslySetInnerHTML={{ __html: highlightedHtml }}
-      />
+      >
+        {highlightedHtml ? (
+          <div
+            className="shiki-wrapper min-h-full p-4"
+            style={{ fontSize: "0.75rem", lineHeight: "1.625", fontFamily: MONO_FONT, whiteSpace: "pre-wrap", wordBreak: "break-word", overflowWrap: "break-word" }}
+            dangerouslySetInnerHTML={{ __html: highlightedHtml }}
+          />
+        ) : (
+          <div className="p-4 text-xs text-ink-faint" style={{ fontFamily: MONO_FONT }}>{value}</div>
+        )}
+      </div>
       <textarea
         ref={textareaRef}
-        className="relative w-full h-full resize-none bg-transparent p-4 text-xs leading-[1.625] outline-none text-transparent caret-ink placeholder:text-ink-faint"
-        style={{ fontFamily: MONO_FONT }}
+        className="relative h-full w-full resize-none overflow-auto bg-transparent p-4 text-transparent caret-ink outline-none placeholder:text-ink-faint whitespace-pre-wrap break-words"
+        style={{ fontSize: "0.75rem", lineHeight: "1.625", fontFamily: MONO_FONT }}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onScroll={syncScroll}

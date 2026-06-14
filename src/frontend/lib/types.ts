@@ -37,6 +37,7 @@ export interface ChatRequest {
   img_base64?: string | null
   downscale_images?: boolean
   messages?: { role: string; content: string }[]
+  project_slug?: string | null
 }
 
 export interface ModelsResponse {
@@ -162,4 +163,46 @@ export interface ProjectListItem {
   name: string
   slug: string
   tabs?: ProjectTab[]
+}
+
+export interface ProposedMemory {
+  id: string
+  memory: string
+  scope: "global" | "project"
+  kind?: string
+}
+
+export type MemoryStatus = "pre-existing" | "combined" | "new"
+
+export interface PreviewMemory {
+  id: string
+  text: string
+  kind: string
+  scope: "global" | "project"
+  status?: MemoryStatus
+  created_at?: string
+  updated_at?: string
+}
+
+export interface MemoryExtractResponse {
+  review_id: string
+  global: ProposedMemory[]
+  project: ProposedMemory[] | null
+}
+
+export interface MemoryPreviewResponse {
+  existing_markdown: string
+  revised_markdown: string
+  existing_memories: PreviewMemory[]
+  revised_memories: PreviewMemory[]
+}
+
+export interface MemoryProfileMeta {
+  filepath: string
+  title: string
+}
+
+export interface CategoryDef {
+  name: string
+  description: string
 }

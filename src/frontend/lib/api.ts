@@ -1,4 +1,4 @@
-import type { Attachment, BranchMeta, ChatHistoriesResponse, ChatRequest, KanbanCard, Message, ModelsResponse, ProjectData, ProjectListItem, ProjectStateUpdate, ResearchRequest, StudyProcessRequest, StudyProcessResponse, Usage } from "./types"
+import type { Attachment, BranchMeta, CategoryDef, ChatHistoriesResponse, ChatRequest, KanbanCard, MemoryExtractResponse, MemoryPreviewResponse, MemoryProfileMeta, Message, ModelsResponse, PreviewMemory, ProjectData, ProjectListItem, ProjectStateUpdate, ProposedMemory, ResearchRequest, StudyProcessRequest, StudyProcessResponse, Usage } from "./types"
 import { createSSEStream } from "./sse"
 import type { SSEStreamResult } from "./sse"
 import { API_BASE, DEFAULT_TEMPERATURE, DEFAULT_DOWNSCALE_IMAGES } from "./config"
@@ -26,7 +26,14 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
     try {
       const body = await res.json()
       if (body && typeof body === "object" && "detail" in body) {
-        message = String(body.detail)
+        const detail = body.detail
+        if (Array.isArray(detail)) {
+          message = detail.map((d: any) => d.msg || String(d)).join("; ")
+        } else if (typeof detail === "string") {
+          message = detail
+        } else {
+          message = String(detail)
+        }
       }
     } catch {
       // not json, use status text
@@ -61,6 +68,7 @@ export function createChatStream(req: ChatRequest): SSEStreamResult {
     temperature: req.temperature ?? DEFAULT_TEMPERATURE,
     downscale_images: req.downscale_images ?? DEFAULT_DOWNSCALE_IMAGES,
     messages: req.messages ?? [],
+    project_slug: req.project_slug ?? null,
   }
   if (req.reasoning_effort) body.reasoning_effort = req.reasoning_effort
   if (req.img_base64) body.img_base64 = req.img_base64
@@ -331,4 +339,125 @@ export class Project extends Vault {
   async delete(): Promise<void> {
     await request(`/projects/${encodeURIComponent(this.id)}`, { method: "DELETE" })
   }
+}
+
+// --- Memory API ---
+
+function memoryRequest<T>(path: string, body: Record<string, unknown>): Promise<T> {
+  return request<T>(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  })
+}
+
+export async function extractMemories(
+  messages: { role: string; content: string }[],
+  projectSlug?: string | null,
+): Promise<MemoryExtractResponse> {
+  return memoryRequest<MemoryExtractResponse>("/memory/extract", {
+    messages,
+    project_slug: projectSlug ?? null,
+  })
+}
+
+export async function cancelMemories(reviewId: string, projectSlug?: string | null): Promise<void> {
+  await memoryRequest("/memory/cancel", { review_id: reviewId, project_slug: projectSlug ?? null })
+}
+
+export async function commitMemoryDoc(
+  scope: string,
+  acceptedMemories: ProposedMemory[],
+  projectSlug: string | null,
+  reviewId: string | null,
+  rejectedMemories: ProposedMemory[] | null,
+  revisedMemories?: PreviewMemory[] | null,
+): Promise<void> {
+  await memoryRequest("/memory/commit", {
+    scope,
+    accepted_memories: acceptedMemories,
+    project_slug: projectSlug,
+    review_id: reviewId,
+    rejected_memories: rejectedMemories,
+    ...(revisedMemories ? { revised_memories: revisedMemories } : {}),
+  })
+}
+
+export async function previewMemoryDoc(
+  scope: string,
+  acceptedMemories: ProposedMemory[],
+  projectSlug: string | null,
+): Promise<MemoryPreviewResponse> {
+  return memoryRequest("/memory/preview", {
+    scope,
+    accepted_memories: acceptedMemories,
+    project_slug: projectSlug,
+  })
+}
+
+export async function getMemories(scope: "global" | "project", projectSlug?: string | null): Promise<{ memories: PreviewMemory[] }> {
+  const params = new URLSearchParams({ scope })
+  if (projectSlug) params.set("project_slug", projectSlug)
+  return request<{ memories: PreviewMemory[] }>(`/memory/memories?${params.toString()}`)
+}
+
+export async function listMemoryProfiles(projectSlug?: string | null): Promise<{ profiles: MemoryProfileMeta[] }> {
+  const params = projectSlug ? `?project_slug=${encodeURIComponent(projectSlug)}` : ""
+  return request<{ profiles: MemoryProfileMeta[] }>(`/memory/profiles${params}`)
+}
+
+export async function getMemoryProfileContent(filepath: string): Promise<{ content: string; filepath: string }> {
+  return request(`/memory/content?filepath=${encodeURIComponent(filepath)}`)
+}
+
+export async function getCategories(scope: "global" | "project", projectSlug?: string | null): Promise<{ categories: CategoryDef[] }> {
+  const params = new URLSearchParams({ scope })
+  if (projectSlug) params.set("project_slug", projectSlug)
+  return request<{ categories: CategoryDef[] }>(`/memory/categories?${params.toString()}`)
+}
+
+export async function saveCategories(scope: "global" | "project", categories: CategoryDef[], projectSlug?: string | null): Promise<void> {
+  await request("/memory/categories", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scope, categories, project_slug: projectSlug ?? null }),
+  })
+}
+
+export async function moveMemory(
+  memoryId: string,
+  fromScope: "global" | "project",
+  toScope: "global" | "project",
+  fromProjectSlug?: string | null,
+  toProjectSlug?: string | null,
+): Promise<void> {
+  await request("/memory/move", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      memory_id: memoryId,
+      from_scope: fromScope,
+      to_scope: toScope,
+      from_project_slug: fromProjectSlug ?? null,
+      to_project_slug: toProjectSlug ?? null,
+    }),
+  })
+}
+
+export async function remapOrphanedCategory(
+  scope: "global" | "project",
+  orphanedMemories: PreviewMemory[],
+  remainingCategories: CategoryDef[],
+  projectSlug?: string | null,
+): Promise<{ memories: PreviewMemory[] }> {
+  return request("/memory/remap-category", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      scope,
+      orphaned_memories: orphanedMemories,
+      remaining_categories: remainingCategories,
+      project_slug: projectSlug ?? null,
+    }),
+  })
 }

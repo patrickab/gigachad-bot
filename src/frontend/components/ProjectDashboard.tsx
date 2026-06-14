@@ -1,12 +1,13 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react"
+import { useState, useRef, useEffect, useCallback } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Plus, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useProject } from "@/contexts/ProjectContext"
 import type { KanbanColumnId } from "@/lib/types"
 import { ElevationProvider, ElevatedContainer } from "./ElevatedContainer"
+import { FloatingWindow } from "./FloatingWindow"
 
 const COLUMNS: { id: KanbanColumnId; label: string }[] = [
   { id: "backlog", label: "Backlog" },
@@ -142,6 +143,8 @@ export function ProjectDashboard() {
   const [addModalState, setAddModalState] = useState<KanbanColumnId | null>(null)
   const [draggedCardId, setDraggedCardId] = useState<string | null>(null)
   const [dragOverCol, setDragOverCol] = useState<KanbanColumnId | null>(null)
+  // Per-column drag-enter counter to avoid false dragLeave on child elements.
+  const dragCounters = useRef<Record<string, number>>({ backlog: 0, doing: 0, done: 0 })
 
   useEffect(() => {
     if (addModalState !== null) return
@@ -166,22 +169,7 @@ export function ProjectDashboard() {
         defaultState={addModalState ?? "backlog"}
       />
 
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.15 }}
-        className="fixed inset-0 z-[90] flex items-center justify-center bg-backdrop backdrop-blur-sm"
-        onClick={() => setDashboardOpen(false)}
-      >
-        <motion.div
-          initial={{ opacity: 0, scale: 0.98, y: 10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.98, y: 10 }}
-          transition={{ duration: 0.25, ease: "easeOut" }}
-          onClick={(e) => e.stopPropagation()}
-          className="w-11/12 max-w-6xl h-[85vh] max-h-[800px] rounded-3xl border border-divider/50 overflow-hidden flex flex-col shadow-[var(--shadow-xl)]"
-        >
+      <FloatingWindow onClose={() => setDashboardOpen(false)} panelClassName="w-11/12 bg-transparent backdrop-blur-none">
           <ElevationProvider darkColor="var(--paper)" brightColor="var(--surface-elevated)" numLevels={3}>
             <ElevatedContainer className="w-full h-full flex flex-col overflow-hidden">
               {/* Board Header */}
@@ -231,13 +219,19 @@ export function ProjectDashboard() {
 
                       {/* Drop Zone / Cards List */}
                       <div
-                        onDragOver={(e) => {
+                        onDragOver={(e) => { e.preventDefault() }}
+                        onDragEnter={(e) => {
                           e.preventDefault()
+                          dragCounters.current[col.id] = (dragCounters.current[col.id] ?? 0) + 1
                           setDragOverCol(col.id)
                         }}
-                        onDragLeave={() => setDragOverCol(null)}
+                        onDragLeave={() => {
+                          dragCounters.current[col.id] = Math.max(0, (dragCounters.current[col.id] ?? 1) - 1)
+                          if (dragCounters.current[col.id] === 0) setDragOverCol(null)
+                        }}
                         onDrop={(e) => {
                           const cardId = e.dataTransfer.getData("text/plain")
+                          dragCounters.current[col.id] = 0
                           setDragOverCol(null)
                           setDraggedCardId(null)
                           if (cardId) moveCard(cardId, col.id)
@@ -264,6 +258,7 @@ export function ProjectDashboard() {
                                   setTimeout(() => setDraggedCardId(card.id), 0)
                                 }}
                                 onDragEnd={() => {
+                                  dragCounters.current = { backlog: 0, doing: 0, done: 0 }
                                   setDraggedCardId(null)
                                   setDragOverCol(null)
                                 }}
@@ -311,8 +306,7 @@ export function ProjectDashboard() {
               </div>
             </ElevatedContainer>
           </ElevationProvider>
-        </motion.div>
-      </motion.div>
+      </FloatingWindow>
     </>
   )
 }

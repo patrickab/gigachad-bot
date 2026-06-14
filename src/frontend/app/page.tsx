@@ -1,6 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import type { KeyboardEvent as ReactKeyboardEvent } from "react"
+import { createPortal } from "react-dom"
 import { Sidebar } from "@/components/Sidebar"
 import { ChatContainer } from "@/components/ChatContainer"
 import { MAX_SIDEBAR_WIDTH } from "@/components/ChatSidebar"
@@ -11,6 +13,8 @@ import { ResearchModelsBar } from "@/components/ResearchModelsBar"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { OCRPanel } from "@/components/OCRPanel"
 import { SaveChatModal } from "@/components/SaveChatModal"
+import { MemoryPanel } from "@/components/MemoryPanel"
+import { useCommandBar } from "@/hooks/useCommandBar"
 import { TabManager, nextTab, settingsToTabConfig, type TabConfig } from "@/components/TabManager"
 import type { Tab, TabManagerHandle } from "@/components/TabManager"
 import { ProjectDashboard } from "@/components/ProjectDashboard"
@@ -22,6 +26,8 @@ import { useProject, ProjectProvider } from "@/contexts/ProjectContext"
 import { useBranches } from "@/hooks/useBranches"
 import { BranchProvider } from "@/contexts/BranchContext"
 import { SidebarProvider } from "@/contexts/SidebarContext"
+import { MemoryViewerProvider } from "@/contexts/MemoryViewerContext"
+import { MemoryViewer } from "@/components/MemoryViewer"
 import { handleStudyPdf, updateLastMsg as updateLastAssistant } from "@/hooks/useStudyHandler"
 import {
   saveChatHistory as apiSaveChatHistory,
@@ -84,10 +90,26 @@ function defaultSendParams(config: TabConfig, prompts: Record<string, string>, o
   }
 }
 
+const COMMANDS = [
+  { command: "/memorize", shortcut: "Alt+M" },
+]
+
+function fuzzyMatch(value: string, query: string): boolean {
+  const q = query.trim().toLowerCase()
+  if (!q) return true
+  let i = 0
+  const haystack = value.toLowerCase()
+  for (const ch of haystack) {
+    if (ch === q[i]) i += 1
+    if (i === q.length) return true
+  }
+  return false
+}
+
 function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleLoaded, onOpenChat, activeProject, focusQaIndex, focusKey, onConfigChange }: {
   tab: Tab
   isActive: boolean
-  onModeLabel: (label: string) => void
+  onModeLabel: (label: string, loading?: boolean) => void
   onHistoryFileChanged: (tabId: string, historyFile: string) => void
   onTitleLoaded: (tabId: string, title: string | null) => void
   onOpenChat: (historyFile: string, qaIndex?: number) => void
@@ -139,6 +161,14 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
   const config = tab.config
   const hasUsage = totalUsage.total_tokens > 0 ? totalUsage : undefined
 
+  const commandBar = useCommandBar()
+  const commandInput = commandBar.state.phase === "input" ? commandBar.state.input : ""
+  const commandMemoryCount = commandBar.state.phase === "review" || commandBar.state.phase === "composing"
+    ? commandBar.state.globalMemories.length + (commandBar.state.projectMemories?.length ?? 0)
+    : 0
+  const memoryActions = commandBar.bindProject(activeProject)
+  const commandInputRef = useRef<HTMLInputElement>(null)
+  const [commandMenuSlot, setCommandMenuSlot] = useState<HTMLElement | null>(null)
   const [ocrImage, setOCRImage] = useState<string | null>(null)
   const [chatId, setChatId] = useState(() => tab.chatId)
   const [branchMessageIdx, setBranchMessageIdx] = useState<number | null>(null)
@@ -153,6 +183,29 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
     if (!el) return
     setMeasuredWidth(el.clientWidth)
   }, [isActive])
+
+  useLayoutEffect(() => {
+    setCommandMenuSlot(document.getElementById(`tab-command-menu-${tab.id}`))
+  }, [tab.id])
+
+  useEffect(() => {
+    if (isActive && commandBar.state.phase === "input") {
+      commandInputRef.current?.focus()
+    }
+  }, [isActive, commandBar.state.phase])
+
+  useEffect(() => {
+    if (!isActive || commandBar.state.phase !== "input") return
+    const handler = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return
+      e.preventDefault()
+      e.stopPropagation()
+      e.stopImmediatePropagation()
+      commandBar.close()
+    }
+    document.addEventListener("keydown", handler, true)
+    return () => document.removeEventListener("keydown", handler, true)
+  }, [isActive, commandBar.close, commandBar.state.phase])
 
   useEffect(() => {
     if (isActive && tab.historyFile) {
@@ -188,13 +241,20 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
     }).catch(() => { })
   }, [tab.historyFile, activeProject, setMessages, onTitleLoaded, setTotalUsage])
 
+  const docReviewLoading = commandBar.state.phase === "doc-review" && commandBar.state.loadingScopes.length > 0
   useEffect(() => {
-    if (researchEnabled) onModeLabel("Deep Research")
+    if (commandBar.state.phase === "input") onModeLabel(commandInput.trim() ? `> ${commandInput}` : "> /memorize")
+    else if (commandBar.state.phase === "extracting") onModeLabel("Memory Management", true)
+    else if (commandBar.state.phase === "review") onModeLabel(`${commandMemoryCount} ${commandMemoryCount === 1 ? "memory" : "memories"} proposed`)
+    else if (commandBar.state.phase === "composing") onModeLabel("Updating memory docs", true)
+    else if (commandBar.state.phase === "doc-review") onModeLabel("Review memory docs", docReviewLoading)
+    else if (commandBar.state.phase === "error") onModeLabel("Memory error")
+    else if (researchEnabled) onModeLabel("Deep Research")
     else if (morphicSearchEnabled) onModeLabel("Search")
     else if (ocrEnabled) onModeLabel("LaTeX OCR")
     else if (studyEnabled) onModeLabel("PDF Study")
     else onModeLabel("Chat")
-  }, [researchEnabled, morphicSearchEnabled, ocrEnabled, studyEnabled, onModeLabel])
+  }, [commandBar.state.phase, docReviewLoading, commandInput, commandMemoryCount, researchEnabled, morphicSearchEnabled, ocrEnabled, studyEnabled, onModeLabel])
 
   const isTitled = !!tab.historyFile
 
@@ -233,16 +293,78 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
   }, [messages, chatId, tab.id, tab.name, activeProject, hasUsage, onHistoryFileChanged, refreshAll])
 
   useEffect(() => {
+    if (!isActive) return
+
     function handler(e: KeyboardEvent) {
       if (e.altKey && e.key === "s") { e.preventDefault(); isTitled ? handleQuickSave() : openSaveModal() }
       if (e.altKey && e.key === "r") { e.preventDefault(); reset() }
+      if (e.altKey && e.key.toLowerCase() === "m") {
+        e.preventDefault()
+        if (commandBar.state.phase === "idle") {
+          commandBar.submitCommand(
+            messages.map((m) => ({ role: m.role, content: m.content })),
+            activeProject,
+            "/memorize",
+          )
+        }
+        return
+      }
+
+      const isSlash = e.key === "/" && !e.altKey && !e.ctrlKey && !e.metaKey
+      const isCtrlK = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k"
+
+      if (isSlash || isCtrlK) {
+        const tag = (e.target as HTMLElement).tagName
+        if (isSlash && (tag === "TEXTAREA" || tag === "INPUT" || (e.target as HTMLElement).isContentEditable)) return
+        e.preventDefault()
+        e.stopPropagation()
+        e.stopImmediatePropagation()
+        if (commandBar.state.phase === "idle") { commandBar.open() }
+      }
     }
-    document.addEventListener("keydown", handler)
-    return () => document.removeEventListener("keydown", handler)
-  }, [isTitled, handleQuickSave, openSaveModal, reset])
+    window.addEventListener("keydown", handler, true)
+    return () => {
+      window.removeEventListener("keydown", handler, true)
+    }
+  }, [isActive, isTitled, handleQuickSave, openSaveModal, reset, commandBar.open, commandBar.submitCommand, commandBar.state.phase, messages, activeProject])
+
+  const runCommand = useCallback((command: string) => {
+    commandBar.submitCommand(
+      messages.map((m) => ({ role: m.role, content: m.content })),
+      activeProject,
+      command,
+    )
+  }, [commandBar.submitCommand, messages, activeProject])
+
+  const filteredCommands = COMMANDS.filter((cmd) => fuzzyMatch(cmd.command, commandInput))
+  const firstCommand = filteredCommands[0]?.command
+
+  const handleCommandInputKeyDown = useCallback((e: ReactKeyboardEvent<HTMLInputElement>) => {
+    e.stopPropagation()
+    e.nativeEvent.stopImmediatePropagation()
+    if (e.key === "Escape") {
+      e.preventDefault()
+      commandBar.close()
+      return
+    }
+    if (e.key === "Enter") {
+      e.preventDefault()
+      runCommand(firstCommand ?? commandInput)
+    }
+  }, [commandBar.close, commandInput, firstCommand, runCommand])
 
   const handleSend = useCallback(
     async (text: string, attachments: Attachment[]) => {
+      const trimmed = text.trim()
+      if (trimmed === "/memorize" || trimmed.startsWith("/memorize ")) {
+        await commandBar.submitCommand(
+          messages.map((m) => ({ role: m.role, content: m.content })),
+          activeProject,
+          trimmed,
+        )
+        return
+      }
+
       if (morphicSearchEnabled || researchEnabled) {
         if (attachments.length > 0) return
       }
@@ -298,7 +420,7 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
 
         const fallbackPrompt = text.trim() ? text : "Please review the attached document and provide a summary."
         const llmMsg = hiddenContent ? `${hiddenContent}\n\n${fallbackPrompt}` : fallbackPrompt
-        send({ ...defaultSendParams(config, prompts), user_msg: llmMsg, img_base64: imgBase64, downscale_images: config.downscaleImages }, true)
+        send({ ...defaultSendParams(config, prompts), user_msg: llmMsg, img_base64: imgBase64, downscale_images: config.downscaleImages, project_slug: activeProject }, true)
         return
       }
 
@@ -310,10 +432,10 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
           depth: config.researchDepth, breadth: config.researchBreadth, reasoningEffort: config.researchReasoning, reportType: config.researchReportType,
         })
       } else {
-        send({ ...defaultSendParams(config, prompts), user_msg: text })
+        send({ ...defaultSendParams(config, prompts), user_msg: text, project_slug: activeProject })
       }
     },
-    [morphicSearchEnabled, researchEnabled, studyEnabled, chatId, activeProject, config, send, research, morphicSearch, setMessages, toggleStudy],
+    [morphicSearchEnabled, researchEnabled, studyEnabled, chatId, activeProject, config, send, research, morphicSearch, setMessages, toggleStudy, commandBar.submitCommand, messages],
   )
 
   const handleRemoveAttachment = useCallback((messageIndex: number, attachmentName: string) => {
@@ -362,7 +484,41 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
   }, [tab.historyFile, doCreateBranch, onOpenChat])
 
   return (
-    <div ref={containerRef} className="flex h-full overflow-hidden">
+    <div ref={containerRef} className="relative flex h-full overflow-hidden">
+      {isActive && commandBar.state.phase === "input" && (
+        <input
+          ref={commandInputRef}
+          value={commandInput}
+          onChange={(e) => commandBar.setInput(e.target.value)}
+          onKeyDown={handleCommandInputKeyDown}
+          className="fixed -left-[9999px] top-0 h-px w-px opacity-0"
+          autoComplete="off"
+          spellCheck={false}
+        />
+      )}
+      {isActive && commandMenuSlot && commandBar.state.phase === "input" && createPortal(
+        <div className="absolute left-0 top-0 z-[100] w-[min(420px,calc(100vw-2rem))] rounded-b-lg border border-divider bg-paper shadow-[var(--shadow-lg)]">
+          {filteredCommands.map((cmd) => (
+            <button
+              key={cmd.command}
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.stopPropagation()
+                runCommand(cmd.command)
+              }}
+              className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-surface-elevated transition-colors"
+            >
+              <span className="font-mono text-xs text-ink">{cmd.command}</span>
+              <span className="ml-auto shrink-0 rounded border border-divider px-1.5 py-0.5 text-[10px] text-ink-faint">{cmd.shortcut}</span>
+            </button>
+          ))}
+          {filteredCommands.length === 0 && (
+            <div className="px-3 py-2 text-[11px] text-ink-faint">No commands</div>
+          )}
+        </div>,
+        commandMenuSlot,
+      )}
       <Sidebar
         onOpenChat={onOpenChat}
         onRefreshAll={refreshAll}
@@ -399,7 +555,7 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
             <MoreOptionsMenu prompts={prompts} config={config} onConfigChange={onConfigChange} searchDepth={settings.searchDepth} onSearchDepthChange={settings.setSearchDepth} />
           </div>
         </header>
-        <div className="flex-1 overflow-hidden relative">
+        <div className="flex-1 overflow-hidden relative transition-opacity duration-200">
           <ChatContainer
             chatId={chatId}
             messages={messages}
@@ -429,6 +585,20 @@ function TabContent({ tab, isActive, onModeLabel, onHistoryFileChanged, onTitleL
         </div>
       </main>
       <SaveChatModal open={saveModalOpen} onClose={() => setSaveModalOpen(false)} onSave={handleSaveSubmit} />
+      {commandBar.state.phase === "input" && (
+        <div
+          className="absolute inset-0 z-[70]"
+          onClick={commandBar.close}
+        />
+      )}
+      {isActive && commandBar.state.phase !== "idle" && commandBar.state.phase !== "input" && (
+        <MemoryPanel
+          state={commandBar.state}
+          projectEnabled={!!activeProject}
+          projectSlug={activeProject}
+          actions={memoryActions}
+        />
+      )}
     </div>
   )
 }
@@ -524,6 +694,7 @@ function AppContent() {
   return (
     <BranchProvider>
       <SidebarProvider>
+        <MemoryViewerProvider>
         <TabManager
         ref={tabManagerRef}
         onCloseTab={handleTabClose}
@@ -547,6 +718,8 @@ function AppContent() {
         )}
       />
         {dashboardOpen && <ProjectDashboard />}
+        <MemoryViewer />
+        </MemoryViewerProvider>
       </SidebarProvider>
     </BranchProvider>
   )
