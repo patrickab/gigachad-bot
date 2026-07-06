@@ -2,6 +2,8 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react"
 
+export type AppSurface = "chat" | "canvas"
+
 interface SidebarContextValue {
   collapsed: boolean
   toggleCollapsed: () => void
