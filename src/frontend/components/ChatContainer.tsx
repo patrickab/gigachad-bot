@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { AnimatePresence } from "framer-motion"
 import dynamic from "next/dynamic"
 import type { Message, Attachment, WebSearchResult, ProjectDocument } from "@/lib/types"
@@ -16,6 +16,30 @@ import { ElevationProvider, ElevatedContainer } from "./ElevatedContainer"
 
 const PdfViewer = dynamic(() => import("./PdfViewer").then((m) => ({ default: m.PdfViewer })), { ssr: false })
 import { DocumentEditor } from "./DocumentEditor"
+
+// Document/vault/attachment callbacks the sidebar (Context + Documents
+// elements) needs but ChatContainer itself never touches — provided by
+// TabContent so they don't have to thread through ChatContainerProps.
+export interface ChatSidebarContextValue {
+  onRemoveAttachment?: (messageIndex: number, attachmentName: string) => void
+  onToggleAttachmentActive?: (messageIndex: number, attachmentName: string) => void
+  onAttachmentContentChange?: (messageIndex: number, attachmentName: string, newContent: string) => void
+  vaultEnabled?: boolean
+  onOpenVault?: () => void
+  documents?: ProjectDocument[]
+  onSelectDocument?: (path: string) => void
+  onOpenDocuments?: () => void
+  onCreateDocument?: () => void
+  onDeleteDocument?: (path: string) => void
+  onDocumentSaved?: (filename?: string, content?: string) => void
+  liveCanvasRef?: React.MutableRefObject<{ path: string; content: string } | null>
+  vaultPaths?: Set<string>
+  vaultEditingPath?: string | null
+  onEditVaultDocument?: (path: string | null) => void
+}
+
+const ChatSidebarContext = createContext<ChatSidebarContextValue>({})
+export const ChatSidebarProvider = ChatSidebarContext.Provider
 
 function AttachmentIcon({ mime }: { mime: string }) {
   if (mime.startsWith("image/")) return <ImageIcon className="h-3.5 w-3.5 text-ink shrink-0" />
@@ -95,7 +119,7 @@ function ContextBody({
   expandedEntries: { messageIndex: number; attachmentName: string }[]
   onToggleExpand: (messageIndex: number, attachmentName: string) => void
   onToggleActive?: (messageIndex: number, attachmentName: string) => void
-  onRemoveAttachment: (messageIndex: number, attachmentName: string) => void
+  onRemoveAttachment?: (messageIndex: number, attachmentName: string) => void
   onAttachmentContentChange?: (messageIndex: number, attachmentName: string, newContent: string) => void
   pdfWide?: boolean
   onTogglePdfWide?: () => void
@@ -139,7 +163,7 @@ function ContextBody({
               </button>
               <button
                 type="button"
-                onClick={() => onRemoveAttachment(mi, att.name)}
+                onClick={() => onRemoveAttachment?.(mi, att.name)}
                 className="rounded p-0.5 text-ink-faint hover:text-danger hover:bg-surface-elevated transition-colors shrink-0"
                 aria-label="Remove attachment"
               >
@@ -158,7 +182,7 @@ function ContextBody({
   )
 }
 
-function DocumentsBody({ documents, slug, onSelect, editingPath, onEdit, onDelete, onSaved, onLiveContent, pdfWide, onTogglePdfWide }: { documents: ProjectDocument[]; slug: string | null; onSelect?: (path: string) => void; editingPath?: string | null; onEdit?: (path: string | null) => void; onDelete?: (path: string) => void; onSaved?: (filename?: string, content?: string) => void; onLiveContent?: (path: string, content: string | null) => void; pdfWide?: boolean; onTogglePdfWide?: () => void }) {
+function DocumentsBody({ documents, slug, onSelect, editingPath, onEdit, onDelete, onSaved, onLiveContent, pdfWide, onTogglePdfWide, vaultPaths, vaultEditingPath, onEditVault }: { documents: ProjectDocument[]; slug: string | null; onSelect?: (path: string) => void; editingPath?: string | null; onEdit?: (path: string | null) => void; onDelete?: (path: string) => void; onSaved?: (filename?: string, content?: string) => void; onLiveContent?: (path: string, content: string | null) => void; pdfWide?: boolean; onTogglePdfWide?: () => void; vaultPaths?: Set<string>; vaultEditingPath?: string | null; onEditVault?: (path: string | null) => void }) {
   if (documents.length === 0) {
     return (
       <div className="flex items-center justify-center py-6 text-xs text-ink-faint">
@@ -175,15 +199,22 @@ function DocumentsBody({ documents, slug, onSelect, editingPath, onEdit, onDelet
     <div>
       {documents.map((doc) => {
         const Icon = doc.mime === "application/pdf" ? FileType : FileText
-        const editable = isEditable(doc)
-        const expanded = editingPath === doc.path
+        const isVault = vaultPaths?.has(doc.path) ?? false
         const isPdf = doc.mime === "application/pdf"
+        // Vault PDFs inline-preview like library PDFs; only vault *text* docs
+        // (.md/.tex/.txt) route to the vault-editor overlay (onEditVault).
+        const vaultText = isVault && !isPdf
+        const editable = isEditable(doc) && !vaultText
+        const expanded = editingPath === doc.path || (vaultText && vaultEditingPath === doc.path)
         return (
           <div key={doc.path} className="border-b border-divider/50">
             <div className="flex items-center gap-1 px-2 py-2 hover:bg-surface/50 transition-colors">
               <button
                 type="button"
-                onClick={() => onEdit?.(expanded ? null : doc.path)}
+                onClick={() => {
+                  if (vaultText) onEditVault?.(expanded ? null : doc.path)
+                  else onEdit?.(expanded ? null : doc.path)
+                }}
                 className="rounded p-0.5 text-ink-faint hover:text-ink hover:bg-surface-elevated transition-colors shrink-0"
               >
                 {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
@@ -196,13 +227,15 @@ function DocumentsBody({ documents, slug, onSelect, editingPath, onEdit, onDelet
                 <Icon className="h-3.5 w-3.5 shrink-0 text-ink-faint" />
                 <span className="min-w-0 flex-1 truncate text-[11px] font-medium">{doc.name}</span>
               </button>
-              <button
-                type="button"
-                onClick={() => onDelete?.(doc.path)}
-                className="rounded p-0.5 text-ink-faint hover:text-danger hover:bg-surface-elevated transition-colors shrink-0"
-              >
-                <X className="h-3 w-3" />
-              </button>
+              {!isVault && (
+                <button
+                  type="button"
+                  onClick={() => onDelete?.(doc.path)}
+                  className="rounded p-0.5 text-ink-faint hover:text-danger hover:bg-surface-elevated transition-colors shrink-0"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
             </div>
             {expanded && editable && slug && (
               <DocumentEditor path={doc.path} slug={slug} onClose={() => onEdit?.(null)} onSaved={onSaved} onLiveContent={onLiveContent} availablePdfs={pdfDocs} availableImages={imageDocs} />
@@ -301,57 +334,52 @@ function SourcesBody({ result }: { result: WebSearchResult }) {
   )
 }
 
-function buildSidebarElements({
+export function useSidebarElements({
   chatId,
   slug,
   allAttachments,
   expandedEntries,
   onToggleExpand,
-  onToggleAttachmentActive,
-  onRemoveAttachment,
-  onAttachmentContentChange,
   lastSearchResult,
-  vaultEnabled,
-  onOpenVault,
-  documents,
-  onSelectDocument,
-  onOpenDocuments,
-  onCreateDocument,
   editingDocPath,
   onEditDocument,
-  onDeleteDocument,
-  onDocumentSaved,
   isElementOpen,
   onElementOpenChange,
   pdfWide,
   onTogglePdfWide,
-  liveCanvasRef,
 }: {
   chatId: string
   slug: string | null
   allAttachments: { messageIndex: number; attachment: Attachment }[]
   expandedEntries: { messageIndex: number; attachmentName: string }[]
   onToggleExpand: (messageIndex: number, attachmentName: string) => void
-  onToggleAttachmentActive?: (messageIndex: number, attachmentName: string) => void
-  onRemoveAttachment: (messageIndex: number, attachmentName: string) => void
-  onAttachmentContentChange?: (messageIndex: number, attachmentName: string, newContent: string) => void
   lastSearchResult?: WebSearchResult
-  vaultEnabled?: boolean
-  onOpenVault?: () => void
-  documents?: ProjectDocument[]
-  onSelectDocument?: (path: string) => void
-  onOpenDocuments?: () => void
-  onCreateDocument?: () => void
   editingDocPath?: string | null
   onEditDocument?: (path: string | null) => void
-  onDeleteDocument?: (path: string) => void
-  onDocumentSaved?: (filename?: string, content?: string) => void
   isElementOpen: (id: string) => boolean
   onElementOpenChange: (id: string, open: boolean) => void
   pdfWide?: boolean
   onTogglePdfWide?: () => void
-  liveCanvasRef?: React.MutableRefObject<{ path: string; content: string } | null>
 }): ChatSidebarElementConfig[] {
+  const {
+    onToggleAttachmentActive,
+    onRemoveAttachment,
+    onAttachmentContentChange,
+    vaultEnabled,
+    onOpenVault,
+    documents,
+    onSelectDocument,
+    onOpenDocuments,
+    onCreateDocument,
+    onDeleteDocument,
+    onDocumentSaved,
+    liveCanvasRef,
+    vaultPaths,
+    vaultEditingPath,
+    onEditVaultDocument,
+  } = useContext(ChatSidebarContext)
+
+  return useMemo(() => {
   const elements: ChatSidebarElementConfig[] = []
 
   if (allAttachments.length > 0 || vaultEnabled) {
@@ -421,7 +449,7 @@ function buildSidebarElements({
       open: isElementOpen("documents"),
       onOpenChange: (o) => onElementOpenChange("documents", o),
       body: (
-        <DocumentsBody documents={docs} slug={slug} onSelect={onSelectDocument} editingPath={editingDocPath} onEdit={onEditDocument} onDelete={onDeleteDocument} onSaved={onDocumentSaved} onLiveContent={liveCanvasRef ? (p, c) => { liveCanvasRef.current = c !== null ? { path: p, content: c } : null } : undefined} pdfWide={pdfWide} onTogglePdfWide={onTogglePdfWide} />
+        <DocumentsBody documents={docs} slug={slug} onSelect={onSelectDocument} editingPath={editingDocPath} onEdit={onEditDocument} onDelete={onDeleteDocument} onSaved={onDocumentSaved} onLiveContent={liveCanvasRef ? (p, c) => { liveCanvasRef.current = c !== null ? { path: p, content: c } : null } : undefined} pdfWide={pdfWide} onTogglePdfWide={onTogglePdfWide} vaultPaths={vaultPaths} vaultEditingPath={vaultEditingPath} onEditVault={onEditVaultDocument} />
       ),
     })
   }
@@ -440,7 +468,16 @@ function buildSidebarElements({
     })
   }
 
-  return elements
+    return elements
+  }, [
+    chatId, slug, allAttachments, expandedEntries, onToggleExpand,
+    onToggleAttachmentActive, onRemoveAttachment, onAttachmentContentChange,
+    lastSearchResult, vaultEnabled, onOpenVault,
+    documents, onSelectDocument, onOpenDocuments, onCreateDocument,
+    editingDocPath, onEditDocument, onDeleteDocument, onDocumentSaved,
+    isElementOpen, onElementOpenChange, pdfWide, onTogglePdfWide,
+    liveCanvasRef, vaultPaths, vaultEditingPath, onEditVaultDocument,
+  ])
 }
 
 const DEFAULT_EXPANDED_TAIL = 1
@@ -463,20 +500,8 @@ interface ChatContainerProps {
   slug?: string | null
   chatMaxWidth?: number
   onOCRRequest?: (image: string) => void
-  onRemoveAttachment?: (messageIndex: number, attachmentName: string) => void
-  onToggleAttachmentActive?: (messageIndex: number, attachmentName: string) => void
-  onAttachmentContentChange?: (messageIndex: number, attachmentName: string, newContent: string) => void
-  vaultEnabled?: boolean
-  onOpenVault?: () => void
-  documents?: ProjectDocument[]
-  onSelectDocument?: (path: string) => void
-  onOpenDocuments?: () => void
-  onCreateDocument?: () => void
-  onDeleteDocument?: (path: string) => void
-  onDocumentSaved?: (filename?: string, content?: string) => void
   extracting?: boolean
   chatInputRef?: React.RefObject<ChatInputHandle | null>
-  liveCanvasRef?: React.MutableRefObject<{ path: string; content: string } | null>
 }
 
 export function ChatContainer({
@@ -496,20 +521,8 @@ export function ChatContainer({
   slug = null,
   chatMaxWidth,
   onOCRRequest,
-  onRemoveAttachment,
-  onToggleAttachmentActive,
-  onAttachmentContentChange,
-  vaultEnabled,
-  onOpenVault,
-  documents,
-  onSelectDocument,
-  onOpenDocuments,
-  onCreateDocument,
-  onDeleteDocument,
-  onDocumentSaved,
   extracting,
   chatInputRef,
-  liveCanvasRef,
 }: ChatContainerProps) {
   const bottomRef = useRef<HTMLDivElement>(null)
   const [editingDocPath, setEditingDocPath] = useState<string | null>(null)
@@ -575,10 +588,6 @@ export function ChatContainer({
       return [...prev, { messageIndex: mi, attachmentName: name }]
     })
   }, [])
-
-  const handleRemoveAttachment = useCallback((mi: number, name: string) => {
-    onRemoveAttachment?.(mi, name)
-  }, [onRemoveAttachment])
 
   useEffect(() => {
     const el = scrollContainerRef.current
@@ -782,43 +791,30 @@ export function ChatContainer({
     })
   }, [keyboardFocusIdx, allPairsList])
 
-  const sidebarElements = useMemo(
-    () =>
-      buildSidebarElements({
-        chatId,
-        slug,
-        allAttachments,
-        expandedEntries,
-        onToggleExpand: handleToggleExpand,
-        onToggleAttachmentActive,
-        onRemoveAttachment: handleRemoveAttachment,
-        onAttachmentContentChange,
-        lastSearchResult,
-        vaultEnabled,
-        onOpenVault,
-        documents,
-        onSelectDocument,
-        onOpenDocuments,
-        onCreateDocument,
-        editingDocPath,
-        onEditDocument: setEditingDocPath,
-        onDeleteDocument,
-        onDocumentSaved,
-        isElementOpen: (id) => openElements.has(id),
-        onElementOpenChange: (id, open) => {
-          setOpenElements((prev) => {
-            const next = new Set(prev)
-            if (open) next.add(id)
-            else next.delete(id)
-            return next
-          })
-        },
-        pdfWide,
-        onTogglePdfWide: togglePdfWide,
-        liveCanvasRef,
-      }),
-    [chatId, slug, allAttachments, expandedEntries, handleToggleExpand, onToggleAttachmentActive, handleRemoveAttachment, onAttachmentContentChange, lastSearchResult, vaultEnabled, onOpenVault, documents, onSelectDocument, onOpenDocuments, onCreateDocument, editingDocPath, onDeleteDocument, onDocumentSaved, openElements, pdfWide, togglePdfWide, liveCanvasRef]
-  )
+  const isElementOpen = useCallback((id: string) => openElements.has(id), [openElements])
+  const onElementOpenChange = useCallback((id: string, open: boolean) => {
+    setOpenElements((prev) => {
+      const next = new Set(prev)
+      if (open) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }, [])
+
+  const sidebarElements = useSidebarElements({
+    chatId,
+    slug,
+    allAttachments,
+    expandedEntries,
+    onToggleExpand: handleToggleExpand,
+    lastSearchResult,
+    editingDocPath,
+    onEditDocument: setEditingDocPath,
+    isElementOpen,
+    onElementOpenChange,
+    pdfWide,
+    onTogglePdfWide: togglePdfWide,
+  })
 
   const hasSidebarContent = sidebarElements.length > 0
   const inputAreaRef = useRef<HTMLDivElement>(null)
