@@ -3,6 +3,8 @@ from pathlib import Path
 import shutil
 import sys
 
+from lib.data_store import DataStore, LocalDataStore
+
 # All mutable application data belongs to the backend's storage root.
 # ponytail: one shared workspace for now; user-specific roots can come later.
 REMOTE_ROOT = Path("~/Nextcloud/linux").expanduser()
@@ -46,6 +48,28 @@ DIRECTORY_OUTPUT_DRAWINGS = DOCUMENTS / "Drawings"
 # reference files here rather than copying graph state into their own stores.
 DIRECTORY_OUTPUT_ARCHITECTURE_GRAPHS = DOCUMENTS / "Architecture_Graphs"
 
+_data_store: DataStore | None = None
+
+
+def get_data_store() -> DataStore:
+    """Use authoritative local storage; Nextcloud sync runs independently."""
+    global _data_store
+    if _data_store is None:
+        # ponytail: always use local storage; retain optional WebDAV selection below.
+        _data_store = LocalDataStore(DOCUMENTS)
+        # from lib.data_store import WebDavDataStore
+        # if WebDavDataStore.configured():
+        #     _data_store = WebDavDataStore.from_environment(fallback=_data_store)
+    return _data_store
+
+
+def get_model_defaults() -> dict[str, str]:
+    """Return the editable model defaults, falling back to this module's constants."""
+    from lib.model_provider_store import ModelProviderStore
+
+    return ModelProviderStore(get_data_store()).load_defaults()
+
+
 # Vane (Perplexica) web-search sidecar. Single container, SearXNG bundled internally.
 VANE_URL = os.environ.get("VANE_URL", "http://localhost:3001")
 # Embedding model Vane uses to rerank sources. Must also be configured in Vane's
@@ -60,17 +84,6 @@ SEARX_URL = os.environ.get("SEARX_URL", "http://localhost:8888")
 # spawns one per parse from its own environment — impossible in the frozen
 # desktop sidecar, which excludes the ML stack and requires this to be set.
 MINERU_SERVER_URL = os.environ.get("MINERU_SERVER_URL")
-
-# --- OpenRouter model definitions ---
-MODELS_OPENROUTER = (
-    [
-        "openrouter/glm-5.2",
-        "openrouter/deepseek-v4-pro",
-        "openrouter/deepseek-v4-flash",
-    ]
-    if os.environ.get("OPENROUTER_API_KEY")
-    else []
-)
 
 
 def uploads_dir_for(slug: str | None) -> Path:
@@ -104,19 +117,36 @@ def ensure_directories() -> None:
         # DIRECTORY_PROMPTS is deliberately absent: seed_prompts() copies into it and
         # skips a directory that already exists.
     ]
-    for d in _dirs:
-        d.mkdir(parents=True, exist_ok=True)
-    seed_prompts()
+    store = get_data_store()
+    for directory in _dirs:
+        store.mkdir(directory.relative_to(DOCUMENTS).as_posix())
+    seed_prompts(store)
 
 
-def seed_prompts() -> None:
+def seed_prompts(store: DataStore | None = None) -> None:
     """Initialize editable prompts once from the shipped defaults.
 
     An existing directory is authoritative, including deleted prompts. Defaults
     remain source assets; all subsequent editor writes go to remote storage.
     """
     source = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)) / "prompts"
-    if DIRECTORY_PROMPTS.exists() or not source.is_dir():
+    if not source.is_dir():
+        return
+    if store is not None:
+        # The presence of the directory is authoritative, including an empty
+        # one where a user intentionally deleted every prompt.
+        if store.exists("Prompts"):
+            return
+        store.mkdir("Prompts")
+        for path in source.rglob("*"):
+            relative = path.relative_to(source).as_posix()
+            key = f"Prompts/{relative}"
+            if path.is_dir():
+                store.mkdir(key)
+            else:
+                store.write_bytes(key, path.read_bytes())
+        return
+    if DIRECTORY_PROMPTS.exists():
         return
     # Stage then rename: a copy interrupted half-way must not leave a directory
     # that exists (so seeding never runs again) but is missing prompts.

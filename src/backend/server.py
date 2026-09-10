@@ -113,13 +113,11 @@ app.include_router(projects_router)
 app.include_router(research_router)
 app.include_router(study_router)
 
-app.mount("/mineru/images", StaticFiles(directory=str(DIRECTORY_OUTPUT_MINERU / "images")), name="mineru_images")
-
+if (DIRECTORY_OUTPUT_MINERU / "images").exists():
+    app.mount("/mineru/images", StaticFiles(directory=str(DIRECTORY_OUTPUT_MINERU / "images")), name="mineru_images")
 # Non-project uploads are still served from /chat-uploads for backward compatibility.
 # Project-scoped uploads are served from /chat-histories/<slug>/_uploads/ (mounted below).
 if DIRECTORY_CHAT_UPLOADS.exists():
     app.mount("/chat-uploads", StaticFiles(directory=str(DIRECTORY_CHAT_UPLOADS)), name="chat_uploads")
-
-# Mount chat_histories root for project uploads access.
 if DIRECTORY_CHAT_HISTORIES.exists():
     app.mount("/chat-histories", StaticFiles(directory=str(DIRECTORY_CHAT_HISTORIES), html=False), name="chat_histories")
