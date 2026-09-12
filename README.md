@@ -38,10 +38,54 @@ https://github.com/user-attachments/assets/57864372-dac2-49f3-97f7-5bceecf53c49
 ## Setup
 
 - Clone the repository.
-- Store your `GEMINI_API_KEY`, `DEEPSEEK_API_KEY`, or `OPENROUTER_API_KEY` in environment variables.
-- Run `uv sync` to install Python dependencies.
-- Run `uv run gigachad-install` to install Node.js into the venv and frontend dependencies.
-- Execute `./run.sh` to start the app (backend on `:8001`, frontend on `:2999`).
+- In the deploying user's shell, set:
+
+  ```bash
+  REPO="$HOME/git/gigachad-bot"
+  PROD="$HOME/git/gigachad-bot-prod"
+  ENV="${XDG_CONFIG_HOME:-"$HOME/.config"}/gigachad-bot/env"
+  ```
+
+- Create the private shared runtime configuration at `$ENV` before launching
+  the app. It holds provider credentials and local configuration; see the
+  [deployment runbook](.technical-docs/deployment.md#1-prepare-the-private-host)
+  for its strict `KEY=value` format and secrets policy.
+### Developer launchers
+
+The launchers install the dependencies they own and run in development mode:
+
+| Command | Use |
+| --- | --- |
+| `./run-frontend.sh` | Run only the local Next.js UI on `:2999`. It installs frontend dependencies first. |
+| `./run-backend.sh` | Run only the local FastAPI backend on `127.0.0.1:8001` with reload enabled. It syncs Python dependencies first. |
+| `./run.sh` | Run both local services; this is the usual full-app developer command. |
+
+Both `run-backend.sh` and `run-frontend.sh` load that one configuration file.
+They never evaluate it as shell code, reject malformed records, and leave
+already-exported environment variables unchanged. This lets development and
+production share configuration and the default Documents store while production
+uses separate code.
+
+For a private Tailnet development endpoint, opt in with
+`./run-backend.sh --tailscale` or `./run.sh --tailscale`. This assumes Tailscale
+is already installed and the machine is already joined to the intended Tailnet.
+The option configures private Tailscale Serve for the loopback backend only; it
+does not install Tailscale, log in or join a Tailnet, use `sudo`, configure
+systemd, enable Funnel, or provide public access.
+
+These are developer launchers, not a production deployment method. Production
+uses the systemd backend service and Vercel/Tailscale Serve deployment described
+in [the deployment runbook](.technical-docs/deployment.md).
+
+The development backend and the systemd backend are mutually exclusive: both
+bind `127.0.0.1:8001` and share the same persistent Documents state. Stop one
+before starting the other. The production user unit uses systemd's `%h`
+specifier for the deploying user's home directory and assumes `$PROD`; its
+full setup and update steps are in the runbook.
+
+The unit carries only `GIGACHAD_ENV_FILE` with the nonsecret `$ENV` path. Its
+production runner invokes the strict `deploy/load-env.sh` loader before it
+execs loopback Uvicorn, so provider values never enter the systemd manager.
 
 ### Nextcloud WebDAV storage
 
