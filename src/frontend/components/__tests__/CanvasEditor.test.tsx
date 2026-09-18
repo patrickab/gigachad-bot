@@ -14,6 +14,7 @@
 import { useState } from "react"
 import { describe, it, expect, vi } from "vitest"
 import { render, act, fireEvent } from "@testing-library/react"
+import { TabActiveProvider } from "@/components/TabManager"
 
 vi.mock("@/components/PdfViewer", () => ({ PdfViewer: () => null }))
 vi.mock("./PdfViewer", () => ({ PdfViewer: () => null }))
@@ -24,6 +25,13 @@ const api = vi.hoisted(() => ({
   loadFileViewerText: vi.fn(async () => ""),
   listArchitectureGraphs: vi.fn(async () => []),
   writeDocument: vi.fn(async (_slug: string, _name: string, _content: string) => ({ path: "project/proj/document/notes.canvas", name: "notes.canvas", mime: "application/json" })),
+  ApiError: class ApiError extends Error {
+    status: number
+    constructor(message: string, status: number) {
+      super(message)
+      this.status = status
+    }
+  },
 }))
 vi.mock("@/lib/api", () => api)
 
@@ -40,10 +48,14 @@ class RO {
 }
 globalThis.ResizeObserver ??= RO as unknown as typeof ResizeObserver
 
-function Harness({ seen, slug }: { seen: CanvasDocument[]; slug?: string }) {
+function Harness({ seen, slug, active = true }: { seen: CanvasDocument[]; slug?: string; active?: boolean }) {
   const [doc, setDoc] = useState<CanvasDocument>(emptyCanvasDoc())
   seen.push(doc)
-  return <CanvasEditor doc={doc} onChange={setDoc} slug={slug} docPath="project/proj/document/host.canvas" />
+  return (
+    <TabActiveProvider value={active}>
+      <CanvasEditor doc={doc} onChange={setDoc} slug={slug} docPath="project/proj/document/host.canvas" />
+    </TabActiveProvider>
+  )
 }
 
 // toolbar order: [+, undo, redo, size, color, lasso, camera, text]
@@ -199,6 +211,42 @@ describe("canvas history", () => {
   })
 })
 
+// Backgrounded canvas tabs stay mounted and must ignore keys meant for another tab.
+describe("background tab isolation", () => {
+  const press = (key: string) => act(() => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key, ctrlKey: true, bubbles: true }))
+  })
+
+  it("ignores Ctrl+Z from a backgrounded canvas tab", () => {
+    const seen: CanvasDocument[] = []
+    const { container } = render(<Harness seen={seen} active={false} />)
+
+    addPage(container)
+    expect(latest(seen).frames).toHaveLength(1)
+
+    press("z")
+    expect(latest(seen).frames).toHaveLength(1) // still there — the tab isn't active
+  })
+
+  it("ignores a paste meant for another tab", async () => {
+    api.writeBinaryDocument.mockResolvedValue({ path: "project/proj/document/pasted.png", name: "pasted.png", mime: "image/png" })
+    const file = new File(["fake"], "pasted.png", { type: "image/png" })
+    const item = { type: "image/png", getAsFile: () => file }
+    const dispatchPaste = () => act(() => {
+      window.dispatchEvent(Object.assign(new Event("paste", { bubbles: true, cancelable: true }), { clipboardData: { items: [item] } }))
+    })
+
+    const seen: CanvasDocument[] = []
+    render(<Harness seen={seen} slug="proj" active={false} />)
+    dispatchPaste()
+    expect(api.writeBinaryDocument).not.toHaveBeenCalled()
+
+    render(<Harness seen={seen} slug="proj" active />)
+    dispatchPaste()
+    expect(api.writeBinaryDocument).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe("keyboard text entry", () => {
   it("starts one focused text note at the pointer and keeps the first edit undoable as one action", () => {
     const seen: CanvasDocument[] = []
@@ -297,6 +345,23 @@ describe("nested canvas file", () => {
     const [slug, name, written] = api.writeDocument.mock.calls.at(-1)!
     expect([slug, name]).toEqual(["proj", "notes.canvas"])
     expect(parseCanvasDoc(written).frames).toHaveLength(1)
+  })
+
+  it("does not overwrite the file when its window fails to load", async () => {
+    api.writeDocument.mockClear()
+    api.loadFileViewerText.mockRejectedValueOnce(new api.ApiError("boom", 500))
+    const seen: CanvasDocument[] = []
+    const { container } = render(<Harness seen={seen} slug="proj" />)
+
+    await openCanvas(container, "notes.canvas")
+    const window_ = container.querySelector("[data-canvas-attachment]") as HTMLElement
+    expect(window_.textContent).toMatch(/Failed to load/i)
+
+    // closing would normally flush a save — it must stay inert since nothing loaded
+    const close = Array.from(container.querySelectorAll("button")).find((b) => b.closest("[data-canvas-attachment]") === null && b.querySelector("svg.lucide-x"))!
+    act(() => { close.click() })
+
+    expect(api.writeDocument).not.toHaveBeenCalled()
   })
 })
 

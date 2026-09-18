@@ -1,4 +1,4 @@
-import type { ArchitectureGraphContextReference, Attachment, BackendConfig, BranchMeta, CategoryDef, ChatHistoriesResponse, ChatRequest, KanbanCard, MemoryExtractResponse, MemoryPreviewResponse, Message, ModelDefaults, ModelProvider, ModelsResponse, OmpCatalog, PreviewMemory, ProjectData, ProjectDocument, ProjectListItem, ProjectStateUpdate, ProposedMemory, ReasoningSupport, ResearchRequest, StudyProcessRequest, StudyProcessResponse, Usage, VaultFile, VaultNode } from "./types"
+import type { ArchitectureGraphContextReference, Attachment, BackendConfig, BranchMeta, CategoryDef, ChatHistoriesResponse, ChatRequest, KanbanCard, MemoryExtractResponse, MemoryPreviewResponse, Message, ModelDefaults, ModelProvider, ModelsResponse, OmpCatalog, PreviewMemory, ProjectData, ProjectDocument, ProjectListItem, ProjectStateUpdate, ProposedMemory, ReasoningSupport, ResearchRequest, Usage, VaultFile, VaultNode } from "./types"
 import { createSSEStream } from "./sse"
 import type { SSEStreamResult } from "./sse"
 import { getApiBase } from "./config"
@@ -274,8 +274,13 @@ function uploadsBase(chatId: string, slug: string | null): string {
   return `${getApiBase()}/assets/${prefix}`
 }
 
-export function rewriteImages(content: string, chatId: string, slug: string | null): string {
-  return content.replace(/\(images\/([^)]+)\)/g, `(${uploadsBase(chatId, slug)}/images/$1)`)
+/** Rewrite MinerU's relative ``images/<name>`` markdown refs to the shared,
+ * per-user library cache keyed by the PDF's stem — the same cache every
+ * attach/parse route reads its markdown from, so images resolve regardless
+ * of whether the PDF arrived via direct upload, library, or vault attach. */
+export function rewriteImages(content: string, pdfName: string): string {
+  const stem = encodeURIComponent(pdfName.replace(/\.pdf$/i, ""))
+  return content.replace(/\(images\/([^)]+)\)/g, `(${getApiBase()}/assets/Mineru/images/${stem}/$1)`)
 }
 
 export function chatFileUrl(chatId: string, filename: string, slug: string | null = null): string {
@@ -471,10 +476,6 @@ export async function storeDrawing(filename: string, blob: Blob): Promise<void> 
 export async function generateMindmap(messages: { role: string; content: string }[], model: string, prompt: string = ""): Promise<string> {
   const data = await post<{ mindmap: string }>("/study/mindmap", { messages, model, prompt })
   return data.mindmap
-}
-
-export async function processStudyPdf(req: StudyProcessRequest): Promise<StudyProcessResponse> {
-  return post<StudyProcessResponse>("/study/process", req)
 }
 
 export async function listProjects(): Promise<ProjectListItem[]> {

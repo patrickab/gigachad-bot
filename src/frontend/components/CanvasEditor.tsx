@@ -4,7 +4,7 @@ import { memo, useCallback, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { getStroke } from "perfect-freehand"
 import { type StrokeData, type EmbedRect, getSvgPathFromStroke, renderPageToPng } from "@/lib/drawing"
-import { createArchitectureGraph, fileViewerRawUrl, writeBinaryDocument, listArchitectureGraphs, listProjectDocuments, loadFileViewerText, readArchitectureGraph, writeArchitectureGraph, writeDocument } from "@/lib/api"
+import { createArchitectureGraph, fileViewerRawUrl, writeBinaryDocument, listArchitectureGraphs, listProjectDocuments, loadFileViewerText, readArchitectureGraph, writeArchitectureGraph, writeDocument, ApiError } from "@/lib/api"
 import { emptyArchitectureGraph, parseArchitectureGraph, serializeArchitectureGraph, type ArchitectureGraph } from "@/lib/architectureGraph"
 import { useGraphAutosave } from "@/lib/graphAutosave"
 import { subscribeToChanges } from "@/lib/syncStream"
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils"
 import { Plus, Undo2, Redo2, Trash2, Copy, FileType, ImageIcon, X, Camera, CircleDashed, Type, SquarePen, PenLine, Maximize2, Minimize2 } from "lucide-react"
 import { PdfViewer } from "./PdfViewer"
 import { ArchitectureGraphSurface } from "./ArchitectureGraphSurface"
+import { useTabActive } from "./TabManager"
 
 const A4_W = 794
 const A4_H = 1123
@@ -375,6 +376,8 @@ const StrokeLayer = memo(function StrokeLayer({ strokes, hidden, isDark }: { str
 
 export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, docPath, depth = 0 }: CanvasEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  // gates the window/document key listeners below to the frontmost tab
+  const active = useTabActive()
   const svgRef = useRef<SVGSVGElement>(null)
 
   // latest doc/onChange for the long-lived window drag listeners and for history
@@ -654,12 +657,13 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
   // --- Pan (middle mouse or space+drag) ---
   const spaceDown = useRef(false)
   useEffect(() => {
+    if (!active) return
     const down = (e: KeyboardEvent) => { if (e.code === "Space" && !e.repeat) spaceDown.current = true }
     const up = (e: KeyboardEvent) => { if (e.code === "Space") spaceDown.current = false }
     window.addEventListener("keydown", down)
     window.addEventListener("keyup", up)
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up) }
-  }, [])
+  }, [active])
 
   const handleContainerPointerDown = useCallback((e: React.PointerEvent) => {
     if (e.pointerType === "touch") return
@@ -1106,6 +1110,7 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
   }, [redoStack, restore])
 
   useEffect(() => {
+    if (!active) return
     const handler = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return
       const key = e.key.toLowerCase() // shift uppercases it, so Ctrl+Shift+Z arrives as "Z"
@@ -1121,7 +1126,7 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
     }
     window.addEventListener("keydown", handler)
     return () => window.removeEventListener("keydown", handler)
-  }, [undo, redo])
+  }, [undo, redo, active])
 
   // One history snapshot per focus session of a text note, so typing a sentence is
   // one undo step, not one per keystroke. The first keystroke into a freshly created
@@ -1323,9 +1328,8 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
 
   useEffect(() => {
     const handler = (e: ClipboardEvent) => {
-      // every canvas window listens on `window`; only the outermost may act, or one
-      // paste imports the clipboard image once per open window
-      if (!slug || depth > 0) return
+      // every canvas window listens on `window`; only the outermost, active one may act
+      if (!active || !slug || depth > 0) return
       const items = e.clipboardData?.items
       if (!items) return
       for (const item of items) {
@@ -1345,7 +1349,7 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
     }
     window.addEventListener("paste", handler)
     return () => window.removeEventListener("paste", handler)
-  }, [slug, depth, pointAtCenter, addImageFrameAt, onImageAdded])
+  }, [active, slug, depth, pointAtCenter, addImageFrameAt, onImageAdded])
 
   // --- Shared move / resize for frames + attachments + text notes ---
   const dragRef = useRef<{
@@ -2176,6 +2180,8 @@ function NestedCanvasFile({ path, slug, depth }: {
   depth: number
 }) {
   const [doc, setDoc] = useState<CanvasDocument | null>(null)
+  const [loadError, setLoadError] = useState(false)
+  const [retryToken, setRetryToken] = useState(0)
   const savedRef = useRef<string | null>(null)
   const liveRef = useRef<CanvasDocument | null>(null)
   liveRef.current = doc
@@ -2183,15 +2189,27 @@ function NestedCanvasFile({ path, slug, depth }: {
   useEffect(() => {
     let alive = true
     setDoc(null)
+    setLoadError(false)
     savedRef.current = null
     loadFileViewerText(path).then((text) => {
       if (!alive) return
       const loaded = text.trim() ? parseCanvasDoc(text) : emptyCanvasDoc()
       savedRef.current = serializeCanvasDoc(loaded)
       setDoc(loaded)
-    }).catch(() => { if (alive) setDoc(emptyCanvasDoc()) })
+    }).catch((err) => {
+      if (!alive) return
+      // A confirmed-missing file (never written) legitimately starts blank. Any
+      // other failure must not silently arm the autosave over real stored
+      // content — leave doc/savedRef null so `save()`'s guard keeps it inert.
+      if (err instanceof ApiError && err.status === 404) {
+        setDoc(emptyCanvasDoc())
+        savedRef.current = serializeCanvasDoc(emptyCanvasDoc())
+        return
+      }
+      setLoadError(true)
+    })
     return () => { alive = false }
-  }, [path])
+  }, [path, retryToken])
 
   const save = useCallback(() => {
     const live = liveRef.current
@@ -2214,6 +2232,16 @@ function NestedCanvasFile({ path, slug, depth }: {
   // drawn in the last second.
   useEffect(() => () => save(), [save])
 
+  if (loadError) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-2 text-[10px] text-ink-faint">
+        <span>Failed to load. Stored content was left untouched.</span>
+        <button onClick={() => setRetryToken((n) => n + 1)} className="rounded px-2 py-1 text-ink-subtle hover:text-ink hover:bg-hover transition-colors">
+          Retry
+        </button>
+      </div>
+    )
+  }
   if (!doc) return <div className="flex h-full items-center justify-center text-[10px] text-ink-faint">Loading…</div>
   return (
     <CanvasEditor

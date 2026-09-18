@@ -9,6 +9,7 @@ from starlette.datastructures import Headers, UploadFile
 
 from backend.routes import files
 from backend.routes.assets import get_asset
+from lib import attachment_materialize
 from lib.asset_store import AssetStore
 from lib.db_schema import upgrade
 
@@ -44,6 +45,14 @@ def make_store(pool, login="alice@example.test"):
 @pytest.fixture
 def store(postgres_pool):
     return make_store(postgres_pool)
+
+
+@pytest.fixture(autouse=True)
+def documents_root(tmp_path, monkeypatch):
+    """Point the Nextcloud mirror root at a tmp dir; ``attachment_materialize.py`` reads it at call time."""
+    root = tmp_path / "Documents"
+    monkeypatch.setattr(attachment_materialize, "DOCUMENTS", root, raising=True)
+    return root
 
 
 def upload(content: bytes, filename: str, mime: str) -> UploadFile:
@@ -166,3 +175,19 @@ def test_asset_route_rejects_traversal(store):
 
     assert raised.value.status_code == 404
 
+
+async def test_pdf_chat_upload_mirrors_to_nextcloud_immediately(store, documents_root):
+    """A PDF must reach Nextcloud on upload, whether or not it is ever sent/parsed
+    afterward — deferring the mirror to a successful ``/files/parse`` left an
+    uploaded-but-unsent (or unparseable) PDF without any Nextcloud copy."""
+    await files.upload_file(
+        file=upload(b"%PDF-1.7 body", "paper.pdf", "application/pdf"),
+        chat_id="chat-9",
+        slug=None,
+        overwrite=False,
+        assets=store,
+    )
+
+    asset = store.read("PDFs/paper.pdf")
+    assert (asset.kind, asset.content) == ("pdf", b"%PDF-1.7 body")
+    assert (documents_root / "PDFs" / "paper.pdf").read_bytes() == b"%PDF-1.7 body"
