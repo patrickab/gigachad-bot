@@ -7,7 +7,7 @@ development.
 
 ```text
 Tailnet-enrolled browser ── HTTPS ──> <tailnet-hostname>
-                                      Tailscale Serve ──> 127.0.0.1:8001 FastAPI
+                                      Tailscale Serve ──> 127.0.0.1:8002 FastAPI
 Vercel ── serves the Next.js bundle ──> browser
 ```
 
@@ -91,10 +91,10 @@ Development and production intentionally use the same default Documents tree.
 Do not configure `GIGACHAD_BASE_DIR` in the environment file, service unit, or
 another production artifact. The worktree isolates code, not application state.
 
-### Create the shared runtime environment file
+### Create the shared runtime configuration file
 
-There is exactly one private runtime configuration file for both development
-and production: `$ENV`.
+There is one shared, nonsecret runtime configuration file for both development
+and production: `$ENV`. Backend credentials stay in `~/.secrets`.
 
 Create its parent directory and protect the file as the deploying user:
 
@@ -109,11 +109,10 @@ Its syntax is deliberately strict. Only whitespace-only lines and lines that
 begin with `#` are ignored. Every other line must be `NAME=value`, where `NAME`
 is a shell variable name; values are literal and untrimmed, and may contain
 `=`. Do not use `export`, shell quotes, command substitution, variable
-expansion, or any other shell syntax. The shared loader used by both developer
-launchers rejects every malformed record and never sources or evaluates this
-file. It loads only variables absent from the inherited environment, so an
-already-exported value takes precedence; duplicate non-inherited names resolve
-in file order.
+expansion, or any other shell syntax. The backend runner first sources
+`~/.secrets`, then its shared loader rejects malformed records and never
+sources or evaluates this configuration file. It loads only variables absent
+from the inherited environment, so credentials in `~/.secrets` take precedence.
 
 Use this as a starting file, substituting real values before use:
 
@@ -127,12 +126,6 @@ NEXT_PUBLIC_API_BASE=http://127.0.0.1:8001/api
 
 # Configure only host-local capabilities in use.
 OLLAMA_BASE_URL=http://127.0.0.1:11434
-BRAVE_API_KEY=<secret>
-
-# Provider credentials: uncomment only for providers in use.
-# GEMINI_API_KEY=<secret>
-# OPENROUTER_API_KEY=<secret>
-# OPENAI_API_KEY=<secret>
 ```
 
 | Variable | Required | Secret? | Purpose |
@@ -140,14 +133,14 @@ BRAVE_API_KEY=<secret>
 | `GIGACHAD_CORS_ORIGINS` | Yes | No | Comma-separated exact production and local browser origins. Do not use `*`. |
 | `NEXT_PUBLIC_API_BASE` | For local frontend development | No | Local browser API base; it is intentionally public configuration. |
 | `OLLAMA_BASE_URL` | When using local models | No | Host-local Ollama endpoint. |
-| `BRAVE_API_KEY` | When using web search | **Yes** | Brave LLM Context credential. |
 | `MINERU_SERVER_URL` | No | No | Remote MinerU endpoint. Leave unset for required local OCR. |
-| Provider API keys | Only for their providers | **Yes** | Credentials used by the backend. |
 
-URL and model settings are configuration, not secrets. Provider API keys are
-secrets: keep them only in this `0600` private file; never commit or paste the
-file, put keys in a ticket, or configure them in Vercel. `NEXT_PUBLIC_API_BASE`
-is public browser configuration and is not a secret. Web search calls Brave from
+URL and model settings are configuration, not secrets. Keep every backend
+credential—including `POSTGRES_PASSWORD_DEV`, `POSTGRES_PASSWORD_PROD`,
+`BRAVE_API_KEY`, and provider API keys—only in `~/.secrets` as
+`export NAME=value` records. The backend runner sources it directly, so
+provider values never enter the systemd manager. `NEXT_PUBLIC_API_BASE` is
+public browser configuration and is not a secret. Web search calls Brave from
 the backend, so `BRAVE_API_KEY` never reaches the browser.
 
 ### Provision the systemd services
@@ -178,7 +171,7 @@ first automatically; no separate start step is required:
 ```bash
 systemctl --user start gigachad-bot.service
 systemctl --user status gigachad-bot.service gigachad-bot-omp.service
-curl --fail --show-error http://127.0.0.1:8001/healthz
+curl --fail --show-error http://127.0.0.1:8002/healthz
 ```
 
 `gigachad-bot-omp.service` is best-effort: when the `omp` binary or its
@@ -195,21 +188,21 @@ environment entry is the nonsecret configuration path:
 GIGACHAD_ENV_FILE=$ENV
 ```
 
-It has no `EnvironmentFile`. Its `ExecStart` runs
-`deploy/run-production-backend.sh`, whose strict `deploy/load-env.sh` loader
-parses that shared file before it execs loopback Uvicorn. Provider values are
-never parsed or loaded by the systemd manager; only the backend child receives
-them.
+It has no `EnvironmentFile`. Its `ExecStart` runs `run-backend.sh --prod`,
+which sources `~/.secrets`, loads the shared nonsecret configuration file,
+starts or reuses the production PostgreSQL container, then starts loopback
+Uvicorn without reload. Provider values are never parsed or loaded by the
+systemd manager, only by the backend child.
 
 It intentionally has neither `--reload` nor a non-loopback host. It retains
 restart handling, a stop timeout, `NoNewPrivileges=true`, `PrivateTmp=true`, and
 `UMask=0077` hardening. Do not bind Uvicorn to `0.0.0.0`, a LAN address, or the
 Tailscale address.
 
-**Only one backend may run at a time.** The development backend and the systemd
-backend both bind `127.0.0.1:8001` and share the same Documents state. Stop the
-systemd service before using a development backend, and stop the development
-backend before starting or restarting the service.
+The development backend runs on `127.0.0.1:8001`; the systemd backend runs on
+`127.0.0.1:8002`. They may run concurrently, and each uses its own isolated
+PostgreSQL container and data volume (`gigachad-dev` vs `gigachad-prod`), so
+their stored data never mixes.
 
 The OMP unit follows the same pattern: no `EnvironmentFile`, only
 `GIGACHAD_ENV_FILE` and an explicit `PATH` covering the mise shims directory
@@ -241,13 +234,13 @@ Configure the persistent private HTTPS root proxy with the tracked helper. It
 preserves `/api` and `/healthz`, so no path rewrite is needed:
 
 ```bash
-"$PROD/deploy/tailscale-serve.sh"
+"$PROD/deploy/tailscale-serve.sh" 8002
 tailscale serve status
 ```
 
-The helper runs exactly `tailscale serve --bg --https=443 http://127.0.0.1:8001`.
+The helper runs exactly `tailscale serve --bg --https=443 http://127.0.0.1:8002`.
 
-The status output should show a proxy to `http://127.0.0.1:8001` available only
+The status output should show a proxy to `http://127.0.0.1:8002` available only
 inside the Tailnet. `--bg` persists the Serve configuration across Tailscale
 restarts and reboots. Use `tailscale serve`, never `tailscale funnel`.
 
@@ -324,7 +317,7 @@ For a first deployment or an update:
    `GIGACHAD_BASE_DIR` and `MINERU_SERVER_URL` unset.
 3. Start or restart `gigachad-bot.service` and confirm its loopback health
    check.
-4. Run `"$PROD/deploy/tailscale-serve.sh"` and confirm Tailnet HTTPS health
+4. Run `"$PROD/deploy/tailscale-serve.sh" 8002` and confirm Tailnet HTTPS health
    from another enrolled device.
 5. Configure Vercel's root directory, build settings, and public
    `NEXT_PUBLIC_API_BASE`, then deploy production.
@@ -364,9 +357,9 @@ by its ACL.
    streaming route; a health check alone does not.
 4. **Persistence.** Create a clearly labelled disposable chat, refresh, and
    reopen it. Its messages must remain. Delete the disposable chat afterwards;
-   it belongs in the shared default Documents tree, not either code worktree.
-5. **Boundary.** Confirm `sudo ss -ltnp '( sport = :8001 )'` shows FastAPI only
-   on `127.0.0.1:8001` and `tailscale serve status` shows the private proxy. Do
+   it belongs to the shared Postgres database, not either code worktree.
+5. **Boundary.** Confirm `sudo ss -ltnp '( sport = :8002 )'` shows FastAPI only
+   on `127.0.0.1:8002` and `tailscale serve status` shows the private proxy. Do
    not test with Funnel.
 
 ## 6. Roll back safely
@@ -389,7 +382,7 @@ rollback so clients retain `https://<tailnet-hostname>/api`.
 
    ```bash
    systemctl --user start gigachad-bot.service
-   curl --fail --show-error http://127.0.0.1:8001/healthz
+   curl --fail --show-error http://127.0.0.1:8002/healthz
    ```
 
 4. In Vercel, promote or redeploy the last known-good deployment and ensure its
