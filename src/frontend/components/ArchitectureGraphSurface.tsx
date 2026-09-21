@@ -1,24 +1,32 @@
 "use client"
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import {
-  Background, BaseEdge, ConnectionMode, getSmoothStepPath, Handle, MarkerType, Position, ReactFlow, useEdgesState, useInternalNode, useNodesState,
+  Background, BaseEdge, ConnectionMode, Handle, NodeResizer, Position, ReactFlow, useEdgesState, useInternalNode, useNodesState,
   type Connection, type Edge, type EdgeProps, type InternalNode, type Node, type NodeProps, type OnConnect, type ReactFlowInstance,
 } from "@xyflow/react"
 import "@xyflow/react/dist/style.css"
-import { Maximize, Plus, Trash2 } from "lucide-react"
+import rough from "roughjs"
+import { Maximize, PenLine, Plus, RotateCcw, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useTabActive } from "./TabManager"
 import {
   nextArchitectureGraphId,
   type ArchitectureGraph,
   type ArchitectureGraphEdge,
+  type ArchitectureGraphEdgePath,
   type ArchitectureGraphNode,
+  type ArchitectureGraphNodeShape,
 } from "@/lib/architectureGraph"
 
 type GraphFlowNodeData = ArchitectureGraphNode & Record<string, unknown>
-type GraphFlowEdgeData = ArchitectureGraphEdge & Record<string, unknown>
+interface GraphFlowEdgeData extends ArchitectureGraphEdge, Record<string, unknown> {
+  attachment?: EdgeAttachment
+  onPathChange?: (id: string, path?: ArchitectureGraphEdgePath) => void
+  toFlowPoint?: (x: number, y: number) => { x: number, y: number } | undefined
+}
 type GraphFlowNode = Node<GraphFlowNodeData, "architecture-node">
-type GraphFlowEdge = Edge<GraphFlowEdgeData & { attachment?: EdgeAttachment }, "architecture-edge">
+type GraphFlowEdge = Edge<GraphFlowEdgeData, "architecture-edge">
 
 // The subset of a React Flow node the attachment pass needs: stored position
 // plus whatever React Flow has measured so far.
@@ -37,20 +45,129 @@ export interface ArchitectureGraphSurfaceProps {
 }
 
 interface ArchitectureNodeData extends ArchitectureGraphNode, Record<string, unknown> {
-  onChange: (id: string, patch: Partial<Pick<ArchitectureGraphNode, "title" | "bullets">>) => void
+  onChange: (id: string, patch: Partial<Pick<ArchitectureGraphNode, "title" | "bullets" | "shape" | "width" | "height" | "position">>) => void
 }
 
-// Structural styling stays inline: it must not depend on the stylesheet chunk
-// rebuilding in lockstep, or React Flow measures a zero-height box and hides
-// every node. Colour comes from role tokens, which cascade on their own.
+// Rough.js is the same seeded, multi-stroke renderer Excalidraw uses. Stable
+// seeds keep the drawing still across React renders instead of making it jitter.
+const roughGenerator = rough.generator()
+
+function roughSeed(id: string): number {
+  let hash = 2166136261
+  for (let index = 0; index < id.length; index += 1) hash = Math.imul(hash ^ id.charCodeAt(index), 16777619)
+  return (hash >>> 0) || 1
+}
+
+function roughPaths(d: string, seed: number, strokeWidth = 1.35) {
+  return roughGenerator.toPaths(roughGenerator.path(d, {
+    seed, roughness: 1.25, bowing: 1, stroke: "currentColor", strokeWidth, preserveVertices: true,
+  }))
+}
+
+// Mirrors Excalidraw's generic shapes: a rounded rectangle path, plus rough.js's
+// own ellipse and polygon generators for circle/diamond form factors.
+function nodeSketchPaths(shape: ArchitectureGraphNodeShape, width: number, height: number, seed: number, strokeWidth: number) {
+  const options = { seed, roughness: 1.25, bowing: 1, stroke: "currentColor", strokeWidth, preserveVertices: true }
+  if (shape === "ellipse") return roughGenerator.toPaths(roughGenerator.ellipse(width / 2, height / 2, width, height, options))
+  if (shape === "diamond") {
+    const points: [number, number][] = [[width / 2, 0], [width, height / 2], [width / 2, height], [0, height / 2]]
+    return roughGenerator.toPaths(roughGenerator.polygon(points, options))
+  }
+  const radius = Math.max(0, Math.min(9, (width - 2) / 2, (height - 2) / 2))
+  const d = `M ${radius} 1 H ${width - radius} Q ${width - 1} 1 ${width - 1} ${radius} V ${height - radius} Q ${width - 1} ${height - 1} ${width - radius} ${height - 1} H ${radius} Q 1 ${height - 1} 1 ${height - radius} V ${radius} Q 1 1 ${radius} 1 Z`
+  return roughPaths(d, seed, strokeWidth)
+}
+
+interface DrawnShapeResult {
+  shape: ArchitectureGraphNodeShape
+  box: { x: number, y: number, width: number, height: number }
+}
+
+// A small, self-contained recognizer (not ported from Excalidraw's, which has
+// its own generic-shape math): fit a drawn stroke's points against a
+// rectangle, a diamond, and an ellipse inscribed in its bounding box, and
+// pick whichever the points sit closest to. Rectangle is the forgiving
+// fallback, since a rough freehand box is the most common intent.
+const MIN_DRAW_SIZE = 30
+const MAX_OPEN_GAP_RATIO = 0.3
+const SHAPE_FIT_TOLERANCE = 0.35
+
+function pointToSegmentDistance(p: { x: number, y: number }, a: { x: number, y: number }, b: { x: number, y: number }): number {
+  const length = Math.hypot(b.x - a.x, b.y - a.y) || 1
+  return Math.abs((b.x - a.x) * (a.y - p.y) - (a.x - p.x) * (b.y - a.y)) / length
+}
+
+export function classifyDrawnShape(points: Array<{ x: number, y: number }>): DrawnShapeResult | null {
+  if (points.length < 3) return null
+  const xs = points.map((p) => p.x)
+  const ys = points.map((p) => p.y)
+  const minX = Math.min(...xs), maxX = Math.max(...xs)
+  const minY = Math.min(...ys), maxY = Math.max(...ys)
+  const width = maxX - minX
+  const height = maxY - minY
+  if (Math.max(width, height) < MIN_DRAW_SIZE) return null
+
+  let pathLength = 0
+  for (let index = 1; index < points.length; index += 1) pathLength += Math.hypot(points[index].x - points[index - 1].x, points[index].y - points[index - 1].y)
+  const gap = Math.hypot(points[points.length - 1].x - points[0].x, points[points.length - 1].y - points[0].y)
+  if (pathLength === 0 || gap / pathLength > MAX_OPEN_GAP_RATIO) return null // an open stroke is not a closed shape
+
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2
+  const halfWidth = width / 2 || 1, halfHeight = height / 2 || 1
+  const diamondEdges: Array<[{ x: number, y: number }, { x: number, y: number }]> = [
+    [{ x: cx, y: minY }, { x: maxX, y: cy }], [{ x: maxX, y: cy }, { x: cx, y: maxY }],
+    [{ x: cx, y: maxY }, { x: minX, y: cy }], [{ x: minX, y: cy }, { x: cx, y: minY }],
+  ]
+
+  let rectError = 0, diamondError = 0, ellipseError = 0
+  for (const p of points) {
+    const toRectEdge = Math.min(Math.abs(p.x - minX), Math.abs(p.x - maxX)) / halfWidth
+    const toRectEdgeY = Math.min(Math.abs(p.y - minY), Math.abs(p.y - maxY)) / halfHeight
+    rectError += Math.min(toRectEdge, toRectEdgeY)
+    diamondError += Math.min(...diamondEdges.map(([a, b]) => pointToSegmentDistance(p, a, b))) / Math.min(halfWidth, halfHeight)
+    const r = Math.hypot((p.x - cx) / halfWidth, (p.y - cy) / halfHeight)
+    ellipseError += Math.abs(r - 1)
+  }
+  const fits: Array<[ArchitectureGraphNodeShape, number]> = [
+    ["rectangle", rectError / points.length],
+    ["diamond", diamondError / points.length],
+    ["ellipse", ellipseError / points.length],
+  ]
+  fits.sort((a, b) => a[1] - b[1])
+  const [bestShape, bestError] = fits[0]
+  const shape = bestError <= SHAPE_FIT_TOLERANCE ? bestShape : "rectangle"
+  return { shape, box: { x: minX, y: minY, width, height } }
+}
+
+// Structural styling stays inline: React Flow must measure a real box even if
+// the stylesheet chunk has not loaded yet. The visible border is an SVG sketch.
 const cardStyle: CSSProperties = {
   width: "100%",
-  overflow: "hidden",
-  border: "1px solid var(--architecture-graph-card-border)",
-  borderRadius: 8,
-  boxShadow: "var(--architecture-graph-card-shadow)",
-  transition: "border-color 150ms ease, box-shadow 150ms ease",
+  height: "100%",
+  position: "relative",
+  overflow: "visible",
+  border: 0,
+  transition: "box-shadow 150ms ease",
 }
+
+// Clips the card fill to the sketch outline; unpadded so its own center is
+// always exactly the shape's geometric center (bounding-box center for both
+// diamond and ellipse).
+const SHAPE_CLIP: Record<ArchitectureGraphNodeShape, CSSProperties> = {
+  rectangle: { borderRadius: 8 },
+  ellipse: { borderRadius: "50%" },
+  diamond: { clipPath: "polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)" },
+}
+// Rectangle nodes keep a left-aligned header/body split, since a box reads
+// naturally as a titled container. Round shapes have no flat top edge for a
+// header bar to sit on: their title and bullets shrink-wrap into one plain
+// block, grid-centered on the clip's center, capped so it stays inside the
+// largest axis-aligned box each outline can actually hold.
+const CENTERED_CONTENT_MAX: Partial<Record<ArchitectureGraphNodeShape, CSSProperties>> = {
+  ellipse: { maxWidth: "70%", maxHeight: "80%" },
+  diamond: { maxWidth: "44%", maxHeight: "48%" },
+}
+const CENTERED_SHAPES = new Set<ArchitectureGraphNodeShape>(["ellipse", "diamond"])
 
 interface PendingFocus {
   index: number
@@ -60,11 +177,59 @@ interface PendingFocus {
 // Quiet time before in-progress node text reaches the graph, so an autosave tick
 // persists what is being typed rather than the last blurred value.
 const DRAFT_COMMIT_MS = 300
+const DEFAULT_NODE_WIDTH = 224
+const DEFAULT_NODE_HEIGHT = 96
+// Minimum on-screen size a drawn stroke's bounding box must reach to register,
+// independent of canvas zoom.
+const DRAW_MIN_SCREEN_SIZE = 30
+// New nodes spawn at a 3:2 width:height ratio.
+const NEW_NODE_WIDTH = 240
+const NEW_NODE_HEIGHT = 160
+// Resize floor; rectangles can't shrink below their heading's own width (see
+// the title-measurement effect below), which raises this per-node.
+const NODE_MIN_WIDTH = 80
+const NODE_MIN_HEIGHT = 48
+// Horizontal room the title bar needs beyond the heading text itself: its own
+// padding plus a little slack so the caret has room while editing.
+const TITLE_WIDTH_SLACK = 28
+// Drag/resize commits round to this grid, so autosaved positions stay stable
+// pixel values instead of accumulating sub-pixel drift across edit sessions.
+export const GRID_SIZE = 8
+export const snapToGrid = (value: number) => Math.round(value / GRID_SIZE) * GRID_SIZE
+
+// Clones selected nodes with fresh ids, offset diagonally so the copies read
+// as new objects rather than sitting exactly on top of the originals.
+export function duplicateNodes(existing: ArchitectureGraphNode[], selectedIds: ReadonlySet<string>): ArchitectureGraphNode[] {
+  const clones: ArchitectureGraphNode[] = []
+  for (const node of existing) {
+    if (!selectedIds.has(node.id)) continue
+    const id = nextArchitectureGraphId("node", [...existing, ...clones].map((candidate) => candidate.id))
+    clones.push({ ...node, id, position: { x: snapToGrid(node.position.x + GRID_SIZE * 3), y: snapToGrid(node.position.y + GRID_SIZE * 3) } })
+  }
+  return clones
+}
 
 function ArchitectureNodeCard({ data, selected }: NodeProps<Node<ArchitectureNodeData, "architecture-node">>) {
   const [hovered, setHovered] = useState(false)
   const [editingTitle, setEditingTitle] = useState(false)
   const titleRef = useRef<HTMLInputElement>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const [cardSize, setCardSize] = useState({ width: DEFAULT_NODE_WIDTH, height: DEFAULT_NODE_HEIGHT })
+  useLayoutEffect(() => {
+    const card = cardRef.current
+    if (!card) return
+    const update = (width: number, height: number) => {
+      const next = { width: Math.max(1, Math.round(width)), height: Math.max(1, Math.round(height)) }
+      setCardSize((current) => current.width === next.width && current.height === next.height ? current : next)
+    }
+    update(card.offsetWidth, card.offsetHeight)
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) update(entry.contentRect.width, entry.contentRect.height)
+    })
+    observer.observe(card)
+    return () => observer.disconnect()
+  }, [])
   const bulletRefs = useRef<Array<HTMLTextAreaElement | null>>([])
   const titleFocusedRef = useRef(false)
   const bulletsFocusedRef = useRef(false)
@@ -128,8 +293,25 @@ function ArchitectureNodeCard({ data, selected }: NodeProps<Node<ArchitectureNod
     return () => clearTimeout(id)
   }, [bulletDrafts])
   const border = "color-mix(in srgb, var(--ink-muted), transparent 68%)"
-  const hoverBorder = "color-mix(in srgb, var(--ink-muted), transparent 54%)"
-  const selectedBorder = "color-mix(in srgb, var(--ink-muted), transparent 42%)"
+  const shape: ArchitectureGraphNodeShape = data.shape ?? "rectangle"
+  const centered = CENTERED_SHAPES.has(shape)
+  // Rectangles truncate a heading that's wider than the card with an ellipsis;
+  // measuring it lets the heading act as a resize floor instead. Diamonds and
+  // ellipses already wrap onto a second line, so they keep the plain floor.
+  const titleMeasureRef = useRef<HTMLSpanElement>(null)
+  const [titleWidth, setTitleWidth] = useState(0)
+  useLayoutEffect(() => {
+    setTitleWidth(titleMeasureRef.current?.offsetWidth ?? 0)
+  }, [titleDraft])
+  const minNodeWidth = shape === "rectangle" ? Math.max(NODE_MIN_WIDTH, Math.ceil(titleWidth) + TITLE_WIDTH_SLACK) : NODE_MIN_WIDTH
+  useEffect(() => {
+    const current = data.width ?? DEFAULT_NODE_WIDTH
+    if (minNodeWidth > current) data.onChange(data.id, { width: minNodeWidth })
+  }, [minNodeWidth, data.width, data.id, data.onChange])
+  const nodeSketch = useMemo(
+    () => nodeSketchPaths(shape, cardSize.width, cardSize.height, roughSeed(data.id), selected ? 1.65 : hovered ? 1.5 : 1.3),
+    [shape, cardSize, data.id, hovered, selected],
+  )
   const controlsVisible = hovered || selected
   // Always interactive so pen/touch (no hover state) can tap a handle; opacity still fades
   // in on mouse hover/selection for a decluttered look, but never blocks the tap target.
@@ -152,20 +334,31 @@ function ArchitectureNodeCard({ data, selected }: NodeProps<Node<ArchitectureNod
     if (editingTitle && titleRef.current && document.activeElement !== titleRef.current) titleRef.current.focus()
   }, [editingTitle])
   return (
-    <div className={cn("architecture-graph-node", selected && "architecture-graph-node-selected")} style={{ ...cardStyle, backgroundColor: "var(--surface-elevated)", borderColor: selected ? selectedBorder : hovered ? hoverBorder : border }} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+    <div ref={cardRef} className={cn("architecture-graph-node", selected && "architecture-graph-node-selected")} style={{ ...cardStyle, backgroundColor: "transparent", boxShadow: shape === "rectangle" ? "var(--architecture-graph-card-shadow)" : "none" }} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+      <NodeResizer isVisible={!!selected} minWidth={minNodeWidth} minHeight={NODE_MIN_HEIGHT} color="var(--ink-muted)" onResizeEnd={(_event, params) => {
+        const x = snapToGrid(params.x)
+        const y = snapToGrid(params.y)
+        data.onChange(data.id, { width: snapToGrid(params.x + params.width) - x, height: snapToGrid(params.y + params.height) - y, position: { x, y } })
+      }} />
+      <span ref={titleMeasureRef} aria-hidden="true" className="architecture-graph-title" style={{ position: "absolute", visibility: "hidden", whiteSpace: "nowrap", left: -9999 }}>{titleDraft || "Untitled node"}</span>
+      <svg className="architecture-graph-node-sketch" viewBox={`0 0 ${cardSize.width} ${cardSize.height}`} aria-hidden="true" focusable="false" style={{ position: "absolute", zIndex: 1, inset: 0, width: "100%", height: "100%", overflow: "visible", color: "var(--ink-muted)", pointerEvents: "none" }}>
+        {nodeSketch.map((path, index) => <path key={index} d={path.d} fill="none" stroke="currentColor" strokeWidth={path.strokeWidth} />)}
+      </svg>
       <Handle id="top" type="target" position={Position.Top} className="architecture-graph-handle" style={handleStyle} />
       <Handle id="left" type="target" position={Position.Left} className="architecture-graph-handle" style={handleStyle} />
-      <div className="architecture-graph-node-titlebar architecture-graph-node-header drag-handle" style={{ borderBottomColor: border, backgroundColor: "var(--surface)" }}>
+      <div style={{ position: "relative", height: "100%", display: "grid", overflow: "hidden", backgroundColor: "var(--surface-elevated)", ...SHAPE_CLIP[shape] }}>
+      <div style={centered ? { display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0, justifySelf: "center", alignSelf: "center", ...CENTERED_CONTENT_MAX[shape] } : { display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0, width: "100%", height: "100%" }}>
+      <div className={cn("architecture-graph-node-titlebar architecture-graph-node-header drag-handle", centered && "architecture-graph-node-titlebar-plain")} style={{ borderBottomColor: centered ? "transparent" : border, backgroundColor: centered ? "transparent" : "var(--surface)" }}>
         {editingTitle ? (
           <input ref={titleRef} autoFocus aria-label="Node title" value={titleDraft} onChange={(event) => setTitleDraft(event.target.value)} onFocus={() => { titleFocusedRef.current = true }} onBlur={() => { titleFocusedRef.current = false; commitTitle(); setEditingTitle(false) }} onKeyDown={(event) => { if (event.key !== "Enter") return; event.preventDefault(); event.currentTarget.blur(); if (bulletDrafts.length === 0) setBulletDrafts([""]); focusBullet(0, 0) }} onPointerDown={(event) => event.stopPropagation()} className="nodrag architecture-graph-title architecture-graph-title-input" style={{ color: "var(--ink-muted)" }} />
         ) : (
           <span role="button" tabIndex={0} aria-label="Edit node title" onClick={() => setEditingTitle(true)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setEditingTitle(true) } }} className="architecture-graph-title architecture-graph-title-display" style={{ color: "var(--ink-muted)" }}>{data.title || "Untitled node"}</span>
         )}
       </div>
-      <div className="architecture-graph-node-body">
+      <div className={cn("architecture-graph-node-body nowheel", centered && "architecture-graph-node-body-plain")}>
         {bulletDrafts.map((text, index) => (
           <div key={index} className="architecture-graph-bullet-row">
-            <span className="architecture-graph-bullet-marker" aria-hidden="true">—</span>
+            {!centered && <span className="architecture-graph-bullet-marker" aria-hidden="true">—</span>}
             <textarea
               ref={(el) => { bulletRefs.current[index] = el }}
               aria-label="Node bullet"
@@ -181,6 +374,8 @@ function ArchitectureNodeCard({ data, selected }: NodeProps<Node<ArchitectureNod
           </div>
         ))}
       </div>
+      </div>
+      </div>
       <Handle id="right" type="source" position={Position.Right} className="architecture-graph-handle" style={handleStyle} />
       <Handle id="bottom" type="source" position={Position.Bottom} className="architecture-graph-handle" style={handleStyle} />
     </div>
@@ -190,8 +385,6 @@ function ArchitectureNodeCard({ data, selected }: NodeProps<Node<ArchitectureNod
 // Floating edges: the attachment point is recomputed from the two nodes' live
 // rectangles on every render, so dragging a node re-routes its edges to the
 // nearest side instead of leaving a long way-around path behind.
-const DEFAULT_NODE_WIDTH = 224
-const DEFAULT_NODE_HEIGHT = 96
 
 // Pick the side of `node` facing `toward`, returning that side's midpoint. Used
 // until the slot pass below has geometry for both cards.
@@ -292,21 +485,87 @@ export function edgeAttachments(nodes: readonly RoutableNode[], edges: readonly 
   }))
 }
 
-function ArchitectureEdgePath({ id, source, target, data, selected, markerEnd, markerStart }: EdgeProps<GraphFlowEdge>) {
+function arrowHeadPath(tip: { x: number, y: number }, from: { x: number, y: number }): string {
+  const angle = Math.atan2(tip.y - from.y, tip.x - from.x)
+  const size = 10
+  const wing = 0.58
+  const left = { x: tip.x - Math.cos(angle - wing) * size, y: tip.y - Math.sin(angle - wing) * size }
+  const right = { x: tip.x - Math.cos(angle + wing) * size, y: tip.y - Math.sin(angle + wing) * size }
+  return `M ${left.x} ${left.y} L ${tip.x} ${tip.y} L ${right.x} ${right.y}`
+}
+
+function ArchitectureEdgePath({ id, source, target, data, selected }: EdgeProps<GraphFlowEdge>) {
   const sourceNode = useInternalNode<GraphFlowNode>(source)
   const targetNode = useInternalNode<GraphFlowNode>(target)
-  if (!sourceNode || !targetNode) return null
+  const [dragBend, setDragBend] = useState<number | null>(null)
+  const stopDragRef = useRef<(() => void) | null>(null)
+  useEffect(() => () => stopDragRef.current?.(), [])
 
-  const from = data?.attachment?.source ?? attach(sourceNode, targetNode)
-  const to = data?.attachment?.target ?? attach(targetNode, sourceNode)
-  const [edgePath, labelX, labelY] = getSmoothStepPath({
-    sourceX: from.x, sourceY: from.y, sourcePosition: from.position,
-    targetX: to.x, targetY: to.y, targetPosition: to.position,
-    borderRadius: 8,
-  })
+  // Bend is stored relative to the chord (endpoint-to-endpoint line), not as an
+  // absolute point, so it stays correct as the chord moves when nodes drag.
+  const geometry = useMemo(() => {
+    if (!sourceNode || !targetNode) return null
+    const from = data?.attachment?.source ?? attach(sourceNode, targetNode)
+    const to = data?.attachment?.target ?? attach(targetNode, sourceNode)
+    const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+    const length = Math.hypot(to.x - from.x, to.y - from.y) || 1
+    const normal = { x: -(to.y - from.y) / length, y: (to.x - from.x) / length }
+    const bend = dragBend ?? data?.path?.bend ?? 0
+    // A quadratic Bézier does not pass through its control point, so the
+    // control sits twice as far out as the point the user actually sees.
+    const pathPoint = { x: mid.x + normal.x * bend, y: mid.y + normal.y * bend }
+    const control = { x: mid.x + normal.x * bend * 2, y: mid.y + normal.y * bend * 2 }
+    const edgePath = `M ${from.x} ${from.y} Q ${control.x} ${control.y} ${to.x} ${to.y}`
+    const arrows = `${arrowHeadPath(to, control)}${data?.direction === "bidirectional" ? ` ${arrowHeadPath(from, control)}` : ""}`
+    return { mid, normal, pathPoint, edgePath, arrows }
+  }, [sourceNode, targetNode, data?.attachment, data?.direction, data?.path?.bend, dragBend])
+
+  const sketch = useMemo(
+    () => geometry ? roughPaths(`${geometry.edgePath} ${geometry.arrows}`, roughSeed(id), selected ? 1.6 : 1.3) : [],
+    [geometry, id, selected],
+  )
+
+  if (!geometry) return null
+  const { pathPoint } = geometry
+
+  const startDrag = (event: ReactPointerEvent<SVGCircleElement>) => {
+    event.preventDefault()
+    event.stopPropagation()
+    const { mid, normal } = geometry
+    const move = (pointer: PointerEvent) => {
+      const point = data?.toFlowPoint?.(pointer.clientX, pointer.clientY)
+      if (!point) return
+      setDragBend((point.x - mid.x) * normal.x + (point.y - mid.y) * normal.y)
+    }
+    const stop = () => {
+      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerup", stop)
+      window.removeEventListener("pointercancel", stop)
+      stopDragRef.current = null
+      setDragBend((current) => {
+        if (current !== null) data?.onPathChange?.(id, { bend: current })
+        return null
+      })
+    }
+    stopDragRef.current = stop
+    window.addEventListener("pointermove", move)
+    window.addEventListener("pointerup", stop, { once: true })
+    window.addEventListener("pointercancel", stop, { once: true })
+  }
+  const nudge = (event: KeyboardEvent<SVGCircleElement>) => {
+    const step = event.shiftKey ? 10 : 1
+    const sign = event.key === "ArrowUp" || event.key === "ArrowRight" ? 1
+      : event.key === "ArrowDown" || event.key === "ArrowLeft" ? -1 : null
+    if (sign === null) return
+    event.preventDefault()
+    data?.onPathChange?.(id, { bend: (data?.path?.bend ?? 0) + sign * step })
+  }
+
   return <>
-    <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} markerStart={markerStart} className={cn("architecture-graph-edge", selected && "architecture-graph-edge-selected")} />
-    {data?.label && <text x={labelX} y={labelY} className="architecture-graph-edge-label" textAnchor="middle" dominantBaseline="central">{data.label}</text>}
+    <BaseEdge id={id} path={geometry.edgePath} interactionWidth={20} style={{ stroke: "transparent" }} />
+    {sketch.map((path, index) => <path key={index} d={path.d} fill="none" stroke="currentColor" strokeWidth={path.strokeWidth} className={cn("architecture-graph-edge", selected && "architecture-graph-edge-selected")} pointerEvents="none" />)}
+    {data?.label && <text x={pathPoint.x} y={pathPoint.y - 12} className="architecture-graph-edge-label" textAnchor="middle" dominantBaseline="central">{data.label}</text>}
+    {selected && data?.onPathChange && <circle cx={pathPoint.x} cy={pathPoint.y} r={6} role="button" tabIndex={0} aria-label="Adjust connection curve" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" className="architecture-graph-path-handle nodrag nopan" onPointerDown={startDrag} onKeyDown={nudge} />}
   </>
 }
 
@@ -316,13 +575,24 @@ const edgeTypes = { "architecture-edge": ArchitectureEdgePath }
 function toFlowNodes(nodes: ArchitectureGraphNode[], onNodeChange: ArchitectureNodeData["onChange"]): GraphFlowNode[] {
   return nodes.map((node) => ({
     id: node.id, type: "architecture-node", position: node.position, dragHandle: ".architecture-graph-node-header",
-    style: { width: 224 },
+    // Height is left unset for legacy nodes without an explicit height, so they
+    // keep growing with their content instead of being clamped to a default.
+    style: { width: node.width ?? DEFAULT_NODE_WIDTH, ...(node.height !== undefined ? { height: node.height } : {}) },
     data: { ...node, onChange: onNodeChange },
   }))
 }
 
-function toFlowEdges(edges: ArchitectureGraphEdge[], attachments = new Map<string, EdgeAttachment>()): GraphFlowEdge[] {
-  return edges.map((edge) => ({ ...edge, type: "architecture-edge", data: { ...edge, ...(attachments.has(edge.id) ? { attachment: attachments.get(edge.id) } : {}) }, markerEnd: { type: MarkerType.ArrowClosed, color: "var(--ink-muted)" }, ...(edge.direction === "bidirectional" ? { markerStart: { type: MarkerType.ArrowClosed, color: "var(--ink-muted)" } } : {}) }))
+interface EdgeRuntime {
+  onPathChange?: GraphFlowEdgeData["onPathChange"]
+  toFlowPoint?: GraphFlowEdgeData["toFlowPoint"]
+}
+
+function toFlowEdges(edges: ArchitectureGraphEdge[], attachments = new Map<string, EdgeAttachment>(), runtime: EdgeRuntime = {}): GraphFlowEdge[] {
+  return edges.map((edge) => ({
+    ...edge,
+    type: "architecture-edge",
+    data: { ...edge, ...runtime, ...(attachments.has(edge.id) ? { attachment: attachments.get(edge.id) } : {}) },
+  }))
 }
 
 // Fields React Flow owns on a node/edge; the graph never describes them.
@@ -332,7 +602,7 @@ const RETAINED_BY_FLOW = ["selected", "measured", "dragging"] as const
 // blind replace clears selection and drops measurements on every edit, making
 // edges jump and handles fade mid-interaction. Merging the other way round is
 // just as wrong: it would keep keys the rebuilt item deliberately omits, e.g. a
-// stale markerStart after a bidirectional edge becomes one-way.
+// stale `data.attachment` after the endpoint node moves to a different side.
 function reconcile<T extends { id: string }>(current: T[], next: T[]): T[] {
   const previous = new Map(current.map((item) => [item.id, item as Record<string, unknown>]))
   return next.map((item) => {
@@ -347,15 +617,24 @@ function reconcile<T extends { id: string }>(current: T[], next: T[]): T[] {
 }
 
 export function ArchitectureGraphSurface({ graph, onChange, className, readOnly = false, onOpenDocument }: ArchitectureGraphSurfaceProps) {
+  const active = useTabActive()
   const graphRef = useRef(graph)
   graphRef.current = graph
   const emit = useCallback((patch: Partial<ArchitectureGraph>) => onChange({ ...graphRef.current, ...patch }), [onChange])
-  const changeNode = useCallback((id: string, patch: Partial<Pick<ArchitectureGraphNode, "title" | "bullets">>) => {
+  const changeNode = useCallback((id: string, patch: Partial<Pick<ArchitectureGraphNode, "title" | "bullets" | "shape" | "width" | "height" | "position">>) => {
     emit({ nodes: graphRef.current.nodes.map((node) => node.id === id ? { ...node, ...patch } : node) })
   }, [emit])
-  const [nodes, setNodes, onNodesChange] = useNodesState<GraphFlowNode>(toFlowNodes(graph.nodes, changeNode))
-  const [edges, setEdges, onEdgesChange] = useEdgesState<GraphFlowEdge>(toFlowEdges(graph.edges))
   const [flow, setFlow] = useState<ReactFlowInstance<GraphFlowNode, GraphFlowEdge> | null>(null)
+  const changeEdgePath = useCallback((id: string, path?: ArchitectureGraphEdgePath) => {
+    emit({ edges: graphRef.current.edges.map((edge) => edge.id === id ? { ...edge, path } : edge) })
+  }, [emit])
+  const toFlowPoint = useCallback((x: number, y: number) => flow?.screenToFlowPosition({ x, y }), [flow])
+  const edgeRuntime = useMemo<EdgeRuntime>(() => readOnly ? {} : {
+    onPathChange: changeEdgePath,
+    toFlowPoint,
+  }, [changeEdgePath, readOnly, toFlowPoint])
+  const [nodes, setNodes, onNodesChange] = useNodesState<GraphFlowNode>(toFlowNodes(graph.nodes, changeNode))
+  const [edges, setEdges, onEdgesChange] = useEdgesState<GraphFlowEdge>(toFlowEdges(graph.edges, new Map(), edgeRuntime))
 
   useEffect(() => {
     setNodes((current) => reconcile(current, toFlowNodes(graph.nodes, changeNode)))
@@ -363,16 +642,92 @@ export function ArchitectureGraphSurface({ graph, onChange, className, readOnly 
   // Recomputed from the live node rects, so dragging a card re-slots its edges.
   const attachments = useMemo(() => edgeAttachments(nodes, graph.edges), [nodes, graph.edges])
   useEffect(() => {
-    setEdges((current) => reconcile(current, toFlowEdges(graph.edges, attachments)))
-  }, [graph.edges, attachments, setEdges])
+    setEdges((current) => reconcile(current, toFlowEdges(graph.edges, attachments, edgeRuntime)))
+  }, [graph.edges, attachments, edgeRuntime, setEdges])
 
   const addNode = useCallback(() => {
     const id = nextArchitectureGraphId("node", graphRef.current.nodes.map((node) => node.id))
-    const node: ArchitectureGraphNode = { id, title: "New node", bullets: [], position: { x: 100 + graphRef.current.nodes.length * 28, y: 100 + graphRef.current.nodes.length * 28 } }
+    const node: ArchitectureGraphNode = { id, title: "New node", bullets: [], position: { x: 100 + graphRef.current.nodes.length * 28, y: 100 + graphRef.current.nodes.length * 28 }, width: NEW_NODE_WIDTH, height: NEW_NODE_HEIGHT }
     emit({ nodes: [...graphRef.current.nodes, node] })
   }, [emit])
+  const commitDrawnShape = useCallback((shape: ArchitectureGraphNodeShape, box: { x: number, y: number, width: number, height: number }) => {
+    const id = nextArchitectureGraphId("node", graphRef.current.nodes.map((node) => node.id))
+    const node: ArchitectureGraphNode = { id, title: "New node", bullets: [], position: { x: box.x, y: box.y }, shape, width: Math.max(80, Math.round(box.width)), height: Math.max(48, Math.round(box.height)) }
+    emit({ nodes: [...graphRef.current.nodes, node] })
+  }, [emit])
+  const [drawMode, setDrawMode] = useState(false)
+  useEffect(() => {
+    if (!drawMode) return
+    const onKeyDown = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape") setDrawMode(false) }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [drawMode])
+  // Points accumulate in a ref so every pointer sample doesn't re-render the
+  // whole surface; the preview only syncs to state once per animation frame.
+  const drawPointsRef = useRef<Array<{ x: number, y: number }>>([])
+  const drawFrameRef = useRef<number | null>(null)
+  const [drawPreview, setDrawPreview] = useState<Array<{ x: number, y: number }> | null>(null)
+  const drawOriginRef = useRef({ left: 0, top: 0 })
+  useEffect(() => () => { if (drawFrameRef.current !== null) cancelAnimationFrame(drawFrameRef.current) }, [])
+  const onDrawPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId)
+    const rect = event.currentTarget.getBoundingClientRect()
+    drawOriginRef.current = { left: rect.left, top: rect.top }
+    drawPointsRef.current = [{ x: event.clientX, y: event.clientY }]
+    setDrawPreview(drawPointsRef.current)
+  }, [])
+  const onDrawPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if (drawPointsRef.current.length === 0) return
+    drawPointsRef.current.push({ x: event.clientX, y: event.clientY })
+    if (drawFrameRef.current !== null) return
+    drawFrameRef.current = requestAnimationFrame(() => {
+      drawFrameRef.current = null
+      setDrawPreview([...drawPointsRef.current])
+    })
+  }, [])
+  // Zoom-independent: the size gate runs on screen pixels, before the points
+  // are converted to flow space (where a low zoom would shrink the gesture
+  // needed to register and a high zoom would inflate it).
+  const finishDraw = useCallback((commit: boolean) => {
+    if (drawFrameRef.current !== null) { cancelAnimationFrame(drawFrameRef.current); drawFrameRef.current = null }
+    const points = drawPointsRef.current
+    drawPointsRef.current = []
+    setDrawPreview(null)
+    if (!commit || !flow || points.length === 0) return
+    const xs = points.map((p) => p.x)
+    const ys = points.map((p) => p.y)
+    if (Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) < DRAW_MIN_SCREEN_SIZE) return
+    const result = classifyDrawnShape(points.map((p) => flow.screenToFlowPosition(p)))
+    if (result) { commitDrawnShape(result.shape, result.box); setDrawMode(false) }
+  }, [flow, commitDrawnShape])
+  const onDrawPointerUp = useCallback(() => finishDraw(true), [finishDraw])
+  const onDrawPointerCancel = useCallback(() => finishDraw(false), [finishDraw])
+  const duplicateSelectedNodes = useCallback(() => {
+    const selectedIds = new Set(nodes.filter((node) => node.selected).map((node) => node.id))
+    if (selectedIds.size === 0) return
+    const clones = duplicateNodes(graphRef.current.nodes, selectedIds)
+    if (clones.length === 0) return
+    const cloneIds = new Set(clones.map((clone) => clone.id))
+    emit({ nodes: [...graphRef.current.nodes, ...clones] })
+    // Select the copies, not the originals, so repeated Ctrl+D walks diagonally
+    // instead of stacking every clone on the same spot.
+    setNodes((current) => current.map((node) => ({ ...node, selected: cloneIds.has(node.id) })))
+  }, [nodes, emit, setNodes])
+  useEffect(() => {
+    if (readOnly || !active) return
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "d") return
+      const tag = (event.target as HTMLElement | null)?.tagName
+      if (tag === "INPUT" || tag === "TEXTAREA") return
+      event.preventDefault()
+      duplicateSelectedNodes()
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [readOnly, active, duplicateSelectedNodes])
   const onNodeDragStop = useCallback((_event: MouseEvent | TouchEvent, moved: GraphFlowNode) => {
-    emit({ nodes: graphRef.current.nodes.map((node) => node.id === moved.id ? { ...node, position: moved.position } : node) })
+    const position = { x: snapToGrid(moved.position.x), y: snapToGrid(moved.position.y) }
+    emit({ nodes: graphRef.current.nodes.map((node) => node.id === moved.id ? { ...node, position } : node) })
   }, [emit])
   const onConnect: OnConnect = useCallback((connection: Connection) => {
     if (!connection.source || !connection.target || connection.source === connection.target) return
@@ -388,7 +743,7 @@ export function ArchitectureGraphSurface({ graph, onChange, className, readOnly 
   // React Flow owns selection; the inspector just follows it.
   const selectedEdgeId = edges.find((edge) => edge.selected)?.id
   const selectedEdge = graph.edges.find((edge) => edge.id === selectedEdgeId)
-  const updateSelectedEdge = useCallback((patch: Partial<Pick<ArchitectureGraphEdge, "label" | "direction">>) => {
+  const updateSelectedEdge = useCallback((patch: Partial<Pick<ArchitectureGraphEdge, "label" | "direction" | "path">>) => {
     if (!selectedEdgeId) return
     emit({ edges: graphRef.current.edges.map((edge) => edge.id === selectedEdgeId ? { ...edge, ...patch } : edge) })
   }, [emit, selectedEdgeId])
@@ -403,6 +758,7 @@ export function ArchitectureGraphSurface({ graph, onChange, className, readOnly 
       <div className="architecture-graph-toolbar" style={{ position: "relative", inset: "auto", zIndex: 5, display: "flex", minHeight: 31, flexShrink: 0, alignItems: "center", gap: 6, borderBottom: "1px solid var(--divider)", padding: "0 10px" }}>
         {!readOnly && <>
           <button type="button" onClick={addNode} className="architecture-graph-toolbar-symbol" aria-label="Add node"><Plus size={13} /></button>
+          <button type="button" onClick={() => setDrawMode((current) => !current)} aria-pressed={drawMode} className={cn("architecture-graph-toolbar-symbol", drawMode && "architecture-graph-toolbar-symbol-active")} aria-label="Draw a shape"><PenLine size={13} /></button>
           <span className="architecture-graph-toolbar-delimiter" aria-hidden="true">|</span>
         </>}
         <button type="button" onClick={fitGraph} className="architecture-graph-toolbar-symbol" aria-label="Fit view"><Maximize size={13} /></button>
@@ -415,8 +771,27 @@ export function ArchitectureGraphSurface({ graph, onChange, className, readOnly 
           <option value="one-way">One-way</option>
           <option value="bidirectional">Bidirectional</option>
         </select>
+        {selectedEdge.path && <button type="button" className="architecture-graph-icon-button" onClick={() => updateSelectedEdge({ path: undefined })} aria-label="Reset connection path"><RotateCcw size={14} /></button>}
         <button type="button" className="architecture-graph-icon-button architecture-graph-delete" onClick={deleteSelectedEdge} aria-label="Delete connection"><Trash2 size={14} /></button>
       </div>}
+      {drawMode && !readOnly && (
+        <div
+          className="architecture-graph-draw-overlay"
+          onPointerDown={onDrawPointerDown}
+          onPointerMove={onDrawPointerMove}
+          onPointerUp={onDrawPointerUp}
+          onPointerCancel={onDrawPointerCancel}
+        >
+          {drawPreview && drawPreview.length > 1 && (
+            <svg className="architecture-graph-draw-preview" aria-hidden="true">
+              <path
+                d={`M ${drawPreview.map((p) => `${p.x - drawOriginRef.current.left} ${p.y - drawOriginRef.current.top}`).join(" L ")}`}
+                fill="none"
+              />
+            </svg>
+          )}
+        </div>
+      )}
       <ReactFlow<GraphFlowNode, GraphFlowEdge>
         nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes}
         onInit={setFlow}

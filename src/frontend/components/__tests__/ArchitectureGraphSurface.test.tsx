@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from "react"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
-import { ArchitectureGraphSurface, edgeAttachments } from "@/components/ArchitectureGraphSurface"
+import { ArchitectureGraphSurface, classifyDrawnShape, duplicateNodes, edgeAttachments, snapToGrid } from "@/components/ArchitectureGraphSurface"
 import { emptyArchitectureGraph, type ArchitectureGraph } from "@/lib/architectureGraph"
 
 vi.mock("@xyflow/react", async () => {
@@ -19,6 +19,7 @@ vi.mock("@xyflow/react", async () => {
     })}{children}</div>,
     Background: () => null,
     BaseEdge: () => null,
+    NodeResizer: () => null,
     Handle: () => null,
     getSmoothStepPath: () => ["", 0, 0],
     useInternalNode: () => undefined,
@@ -103,5 +104,74 @@ describe("ArchitectureGraphSurface", () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe("classifyDrawnShape", () => {
+  const perimeter = (points: Array<[number, number]>, steps = 8) => {
+    const out: Array<{ x: number, y: number }> = []
+    for (let i = 0; i < points.length; i += 1) {
+      const [ax, ay] = points[i]
+      const [bx, by] = points[(i + 1) % points.length]
+      for (let s = 0; s < steps; s += 1) out.push({ x: ax + (bx - ax) * (s / steps), y: ay + (by - ay) * (s / steps) })
+    }
+    return out
+  }
+
+  it("recognizes a rough rectangle", () => {
+    const points = perimeter([[0, 0], [100, 0], [100, 60], [0, 60]])
+    const result = classifyDrawnShape(points)
+    expect(result?.shape).toBe("rectangle")
+    expect(result?.box).toEqual({ x: 0, y: 0, width: 100, height: 60 })
+  })
+
+  it("recognizes a diamond", () => {
+    const points = perimeter([[50, 0], [100, 30], [50, 60], [0, 30]])
+    expect(classifyDrawnShape(points)?.shape).toBe("diamond")
+  })
+
+  it("recognizes an ellipse", () => {
+    const points = Array.from({ length: 40 }, (_, i) => {
+      const angle = (i / 40) * Math.PI * 2
+      return { x: 50 + Math.cos(angle) * 50, y: 30 + Math.sin(angle) * 30 }
+    })
+    expect(classifyDrawnShape(points)?.shape).toBe("ellipse")
+  })
+
+  it("rejects an open stroke", () => {
+    const points = Array.from({ length: 10 }, (_, i) => ({ x: i * 10, y: 0 }))
+    expect(classifyDrawnShape(points)).toBeNull()
+  })
+
+  it("rejects a stroke smaller than the minimum draw size", () => {
+    const points = perimeter([[0, 0], [10, 0], [10, 10], [0, 10]])
+    expect(classifyDrawnShape(points)).toBeNull()
+  })
+})
+
+describe("snapToGrid", () => {
+  it("rounds to the nearest 8px grid step", () => {
+    expect(snapToGrid(13)).toBe(16)
+    expect(snapToGrid(11)).toBe(8)
+    expect(snapToGrid(0)).toBe(0)
+  })
+})
+
+describe("duplicateNodes", () => {
+  it("clones only the selected nodes with fresh ids and an offset position", () => {
+    const nodes = [
+      { id: "node-1", title: "A", bullets: [], position: { x: 100, y: 100 } },
+      { id: "node-2", title: "B", bullets: [], position: { x: 300, y: 100 } },
+    ]
+    const clones = duplicateNodes(nodes, new Set(["node-1"]))
+    expect(clones).toHaveLength(1)
+    expect(clones[0].id).not.toBe("node-1")
+    expect(clones[0].title).toBe("A")
+    expect(clones[0].position).toEqual({ x: 128, y: 128 })
+  })
+
+  it("returns no clones when nothing is selected", () => {
+    const nodes = [{ id: "node-1", title: "A", bullets: [], position: { x: 0, y: 0 } }]
+    expect(duplicateNodes(nodes, new Set())).toEqual([])
   })
 })

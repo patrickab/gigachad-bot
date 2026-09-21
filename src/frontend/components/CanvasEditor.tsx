@@ -1165,6 +1165,11 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
 
   const handleCanvasKeyDown = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.nativeEvent.isComposing || Array.from(e.key).length !== 1) return
+    const target = e.target as HTMLElement
+    // Only the bare canvas surface should turn typing into a new text note.
+    // Any nested editable (architecture graph fields, modals, contenteditable) keeps its keystrokes.
+    if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable) return
+
     e.preventDefault()
     const point = lastCanvasPoint.current
       ?? screenToCanvas(containerRef.current?.clientWidth ?? 0, containerRef.current?.clientHeight ?? 0)
@@ -1712,7 +1717,7 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
         ref={containerRef}
         tabIndex={0}
         className={cn("flex-1 min-h-0 overflow-hidden relative", isDrawing || pointerIsPen ? "cursor-none" : isPanning ? "cursor-grabbing" : "cursor-crosshair")}
-        style={{ touchAction: "none", WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none" }}
+        style={{ touchAction: "none", WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", fontFamily: "var(--font-handwriting), cursive" }}
         onKeyDown={handleCanvasKeyDown}
         onPointerDown={handleContainerPointerDown}
         onPointerMove={handleContainerPointerMove}
@@ -2070,7 +2075,6 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
                 onPointerDown={(e) => e.stopPropagation()}
                 className="absolute inset-0 resize-none bg-transparent outline-none border border-transparent focus:border-dashed focus:border-divider-strong rounded px-1"
                 style={{
-                  fontFamily: "var(--font-handwriting), cursive",
                   fontSize: t.size * scale,
                   lineHeight: 1.2,
                   color: inkColor(t.color, isDark),

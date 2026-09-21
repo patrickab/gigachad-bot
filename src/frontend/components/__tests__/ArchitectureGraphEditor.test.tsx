@@ -26,6 +26,7 @@ vi.mock("@xyflow/react", async () => {
     })}{children}</div>,
     Background: () => null,
     BaseEdge: () => null,
+    NodeResizer: () => null,
     Handle: () => null,
     getBezierPath: () => ["", 0, 0],
     useInternalNode: () => undefined,
@@ -79,4 +80,21 @@ describe("ArchitectureGraphEditor autosave", () => {
     expect(api.writeArchitectureGraph).toHaveBeenCalledWith("demo.architecture.yaml", edited)
   })
 
+})
+
+describe("ArchitectureGraphEditor undo/redo", () => {
+  it("undoes and redoes a Diagram-view edit with Ctrl+Z / Ctrl+Shift+Z", async () => {
+    api.readArchitectureGraph.mockResolvedValue({ name: "demo.architecture.yaml", path: "/graphs/demo.architecture.yaml", content: VALID, hasDraft: false })
+    render(<ArchitectureGraphEditor path="/graphs/demo.architecture.yaml" onClose={vi.fn()} />)
+    await act(async () => { await Promise.resolve() })
+
+    fireEvent.click(screen.getByRole("button", { name: "Add node" }))
+    expect(screen.getByText("New node")).toBeInTheDocument()
+
+    fireEvent.keyDown(document, { key: "z", ctrlKey: true })
+    expect(screen.queryByText("New node")).not.toBeInTheDocument()
+
+    fireEvent.keyDown(document, { key: "z", ctrlKey: true, shiftKey: true })
+    expect(screen.getByText("New node")).toBeInTheDocument()
+  })
 })
