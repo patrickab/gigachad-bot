@@ -3,17 +3,18 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { getStroke } from "perfect-freehand"
-import { type StrokeData, type EmbedRect, type CanvasEmbedRect, getSvgPathFromStroke, renderPageToPng } from "@/lib/drawing"
-import { createArchitectureGraph, fileViewerRawUrl, writeBinaryDocument, listArchitectureGraphs, listNotes, listProjectDocuments, loadFileViewerText, readArchitectureGraph, writeArchitectureGraph, renameArchitectureGraph, renameDocument, removeDocument } from "@/lib/api"
-import { emptyArchitectureGraph, parseArchitectureGraph, serializeArchitectureGraph, type ArchitectureGraph } from "@/lib/architectureGraph"
+import { type StrokeData, type EmbedRect, type CanvasEmbedRect, getSvgPathFromStroke, pointInPolygon, renderPageToPng } from "@/lib/drawing"
+import { createArchitectureDiagram, fileViewerRawUrl, writeBinaryDocument, listArchitectureDiagrams, listNotes, listProjectDocuments, loadFileViewerText, readArchitectureDiagram, writeArchitectureDiagram, renameArchitectureDiagram, renameDocument, removeDocument } from "@/lib/api"
+import { emptyArchitectureDiagram, parseArchitectureDiagram, serializeArchitectureDiagram, type ArchitectureDiagram } from "@/lib/architectureDiagram"
 import { useGraphAutosave } from "@/lib/graphAutosave"
 import { useCollaborativeCanvas } from "@/hooks/useCollaborativeCanvas"
+import { useTwoFingerGesture } from "@/hooks/useTwoFingerGesture"
 import { subscribeToChanges } from "@/lib/syncStream"
 import { activeThemeName } from "@/lib/palette"
 import { cn } from "@/lib/utils"
 import { Plus, Undo2, Redo2, Trash2, Copy, FileType, ImageIcon, X, Camera, CircleDashed, Type, SquarePen, PenLine, Pencil, Maximize2, Minimize2 } from "lucide-react"
 import { PdfViewer } from "./PdfViewer"
-import { ArchitectureGraphSurface } from "./ArchitectureGraphSurface"
+import { ArchitectureDiagramSurface } from "./ArchitectureDiagramSurface"
 import { LaTeXMarkdown } from "./LaTeXMarkdown"
 import { PlotElement, type PlotFigure } from "./PlotElement"
 import { cameraToOffset, HostScaleContext, offsetToCamera, reframeCamera, screenToWorld, zoomCamera, type ZoomAnchor } from "./InfiniteViewport"
@@ -47,7 +48,6 @@ const TEXT_DEFAULT_HEIGHT = 80
 const MIN_TEXT_WIDTH = 80
 const MIN_TEXT_HEIGHT = 40
 const STRAIGHTEN_HOLD_MS = 500 // hold the pen still mid-stroke to snap it into a straight line
-const PEN_TOUCH_SUPPRESS_MS = 700 // touch gestures stay suppressed this long after the last pen event (hover included)
 const ZOOM_SETTLE_MS = 250 // attachments re-rasterize at full resolution this long after the zoom stops changing
 const PDF_LAYOUT_CAP = 916 // PdfViewer caps rendering at 900px + scrollbar gutter — wider layout gains no resolution
 const PLOT_MIN_LAYOUT_WIDTH = 960 // plots lay out at least this wide and scale down, so legends/titles never collide
@@ -139,7 +139,7 @@ export interface CanvasAttachment {
   x: number
   y: number
   width: number
-  height?: number // Architecture Graphs own their viewport height; legacy attachments retain their aspect
+  height?: number // Architecture Diagrams own their viewport height; legacy attachments retain their aspect
   title?: string // user label, independent of the backing document filename
   page?: number // selected PDF page, persisted with the canvas
 }
@@ -373,17 +373,6 @@ function distToSegment(px: number, py: number, ax: number, ay: number, bx: numbe
   const lenSq = dx * dx + dy * dy
   const t = lenSq === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq))
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy))
-}
-
-// ray-casting point-in-polygon test — used by the lasso selection tool
-function pointInPolygon(x: number, y: number, poly: [number, number][]): boolean {
-  let inside = false
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i]!
-    const [xj, yj] = poly[j]!
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
-  }
-  return inside
 }
 
 // --- Selection ------------------------------------------------------------
@@ -831,7 +820,7 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
       }, PEN_HOLD_MS)
       return
     }
-    if (e.button === 0 && spaceDown.current) {
+    if ((e.button === 0 && (spaceDown.current || e.pointerType === "mouse")) || (e.button === 2 && e.pointerType === "mouse")) {
       e.preventDefault()
       setIsPanning(true)
       panStart.current = { x: e.clientX, y: e.clientY, ox: offsetRef.current.x, oy: offsetRef.current.y }
@@ -890,92 +879,26 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
     }
   }, [doc.strokes])
 
-  // --- Two-finger touch: pinch-zoom + pan. Implemented with pointer events, not
-  // TouchEvents — some Linux browsers (Firefox) never deliver TouchEvents even
-  // though touch pointer events fire fine. ---
-  const touchRef = useRef<{ dist: number; cx: number; cy: number; scale: number; ox: number; oy: number } | null>(null)
-  useEffect(() => {
-    const el = containerRef.current
-    if (!el) return
-    const touches = new Map<number, { x: number; y: number }>()
-
-    // Palm rejection: touch gestures are suppressed while the pen is in contact
-    // and for PEN_TOUCH_SUPPRESS_MS after any pen event, hover included — the
-    // palm lands just before the tip touches and lingers after it lifts. A pen
-    // hover with no buttons also clears the contact flag, so a missed pointerup
-    // can never leave touch permanently disabled. Capture phase so a
-    // stopPropagation in some handler can't hide pen events from us.
-    let penContact = false
-    let penLastSeen = 0
-    const onPen = (e: PointerEvent) => {
-      if (e.pointerType !== "pen") return
-      penLastSeen = performance.now()
-      penContact = e.type === "pointerdown" || (e.type === "pointermove" && e.buttons !== 0)
-      if (penContact && (touchRef.current || touches.size > 0)) { touchRef.current = null; touches.clear() }
-    }
-    const penEvents = ["pointerdown", "pointermove", "pointerup", "pointercancel"] as const
-    penEvents.forEach((t) => window.addEventListener(t, onPen, true))
-    const penNear = () => penContact || performance.now() - penLastSeen < PEN_TOUCH_SUPPRESS_MS
-
-    const beginGesture = () => {
-      const [a, b] = [...touches.values()]
-      const rect = el.getBoundingClientRect()
-      touchRef.current = {
-        dist: Math.hypot(a!.x - b!.x, a!.y - b!.y),
-        cx: (a!.x + b!.x) / 2 - rect.left,
-        cy: (a!.y + b!.y) / 2 - rect.top,
-        scale: scaleRef.current,
-        ox: offsetRef.current.x,
-        oy: offsetRef.current.y,
-      }
-    }
-    const onDown = (e: PointerEvent) => {
-      if (e.pointerType !== "touch" || penNear()) return
-      // fingers that land in a nested window belong to that window's pinch/pan, not ours
-      if (inOwnAttachment(e.target, el)) return
-      touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      touchRef.current = null
-      if (touches.size === 2) beginGesture()
-    }
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== "touch" || !touches.has(e.pointerId)) return
-      if (penNear()) { touches.clear(); touchRef.current = null; return }
-      touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      const t = touchRef.current
-      if (!t || touches.size !== 2) return
-      const [a, b] = [...touches.values()]
-      const rect = el.getBoundingClientRect()
-      const newDist = Math.hypot(a!.x - b!.x, a!.y - b!.y)
-      const nextScale = Math.min(MAX_SCALE * hostScaleRef.current, Math.max(MIN_SCALE * hostScaleRef.current, t.scale * (newDist / t.dist)))
-      const mx = (a!.x + b!.x) / 2 - rect.left
-      const my = (a!.y + b!.y) / 2 - rect.top
-      const current = offsetToCamera({ x: t.ox, y: t.oy }, t.scale, { width: el.clientWidth, height: el.clientHeight })
-      const camera = zoomCamera(current, nextScale / t.scale, { width: el.clientWidth, height: el.clientHeight }, zoomAnchor, { x: t.cx, y: t.cy })
-      const offset = cameraToOffset(camera, { width: el.clientWidth, height: el.clientHeight })
-      const nextOffset = { x: offset.x + mx - t.cx, y: offset.y + my - t.cy }
+  // --- Two-finger touch: pinch-zoom + pan (shared hook). Fingers that land in a
+  // nested window belong to that window's pinch/pan, not ours. ---
+  useTwoFingerGesture(containerRef, {
+    ignoreTarget: (target) => !!containerRef.current && inOwnAttachment(target, containerRef.current),
+    begin: () => ({ scale: scaleRef.current, ox: offsetRef.current.x, oy: offsetRef.current.y }),
+    update: (t, { ratio, cx, cy, mx, my }) => {
+      const el = containerRef.current
+      if (!el) return
+      const size = { width: el.clientWidth, height: el.clientHeight }
+      const nextScale = Math.min(MAX_SCALE * hostScaleRef.current, Math.max(MIN_SCALE * hostScaleRef.current, t.scale * ratio))
+      const current = offsetToCamera({ x: t.ox, y: t.oy }, t.scale, size)
+      const camera = zoomCamera(current, nextScale / t.scale, size, zoomAnchor, { x: cx, y: cy })
+      const offset = cameraToOffset(camera, size)
+      const nextOffset = { x: offset.x + mx - cx, y: offset.y + my - cy }
       scaleRef.current = camera.scale
       offsetRef.current = nextOffset
       setScale(camera.scale)
       setOffset(nextOffset)
-    }
-    const onUp = (e: PointerEvent) => {
-      if (e.pointerType !== "touch") return
-      touches.delete(e.pointerId)
-      touchRef.current = null
-    }
-
-    el.addEventListener("pointerdown", onDown)
-    el.addEventListener("pointermove", onMove)
-    window.addEventListener("pointerup", onUp)
-    window.addEventListener("pointercancel", onUp)
-    return () => {
-      penEvents.forEach((t) => window.removeEventListener(t, onPen, true))
-      el.removeEventListener("pointerdown", onDown)
-      el.removeEventListener("pointermove", onMove)
-      window.removeEventListener("pointerup", onUp)
-      window.removeEventListener("pointercancel", onUp)
-    }
-  }, [zoomAnchor])
+    },
+  })
 
   // Attachments scale with canvas zoom, but re-rendering the PDF at every zoom
   // frame re-rasterizes all pages (flicker). Instead the gesture scales them as
@@ -1112,6 +1035,8 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
     }
     // drawing/erasing directly on the canvas counts as "outside" the selection
     clearSelection()
+    // The mouse never draws: its drag falls through to the container and pans.
+    if (e.pointerType === "mouse") return
     if (e.button === 5) { setIsErasing(true); return }
     if (e.button !== 0) return
     e.stopPropagation()
@@ -1336,7 +1261,7 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
     if (e.ctrlKey || e.metaKey || e.altKey || e.nativeEvent.isComposing || Array.from(e.key).length !== 1) return
     const target = e.target as HTMLElement
     // Only the bare canvas surface should turn typing into a new text note.
-    // Any nested editable (architecture graph fields, modals, contenteditable) keeps its keystrokes.
+    // Any nested editable (architecture diagram fields, modals, contenteditable) keeps its keystrokes.
     if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable) return
 
     e.preventDefault()
@@ -1367,7 +1292,7 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
   const [projectCanvases, setProjectCanvases] = useState<{ path: string; name: string }[]>([])
   const [projectPdfs, setProjectPdfs] = useState<{ path: string; name: string }[]>([])
   const [projectImages, setProjectImages] = useState<{ path: string; name: string }[]>([])
-  const [architectureGraphs, setArchitectureGraphs] = useState<{ path: string; name: string }[]>([])
+  const [architectureDiagrams, setArchitectureDiagrams] = useState<{ path: string; name: string }[]>([])
   const [documents, setDocuments] = useState<{ path: string; name: string }[]>([])
   useEffect(() => {
     if (!addMenuOpen) return
@@ -1448,7 +1373,7 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
     setAddMenuOpen(false)
   }, [doc, commit, pointAtCenter])
 
-  const addArchitectureGraph = useCallback((path: string) => {
+  const addArchitectureDiagram = useCallback((path: string) => {
     if (doc.attachments.some((attachment) => attachment.path === path)) { setAddMenuOpen(false); return }
     const { cx, cy } = pointAtCenter(DEFAULT_GRAPH_WIDTH, DEFAULT_GRAPH_HEIGHT / DEFAULT_GRAPH_WIDTH)
     commit({ ...doc, attachments: [...doc.attachments, {
@@ -1466,17 +1391,17 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
     setAddMenuOpen(false)
   }, [doc, commit, pointAtCenter])
 
-  const createArchitectureGraphWindow = useCallback(async () => {
-    const title = window.prompt("Architecture Graph name")?.trim()
+  const createArchitectureDiagramWindow = useCallback(async () => {
+    const title = window.prompt("Architecture Diagram name")?.trim()
     if (!title) return
     const stem = title.replace(/\.architecture\.yaml$/, "").trim().replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "")
     if (!stem) return
     const name = `${stem}.architecture.yaml`
     try {
-      const created = await createArchitectureGraph(name, serializeArchitectureGraph(emptyArchitectureGraph(title)), slug)
-      addArchitectureGraph(created.path)
+      const created = await createArchitectureDiagram(name, serializeArchitectureDiagram(emptyArchitectureDiagram(title)), slug)
+      addArchitectureDiagram(created.path)
     } catch { /* name already exists or graph storage unavailable */ }
-  }, [addArchitectureGraph, slug])
+  }, [addArchitectureDiagram, slug])
 
   // ponytail: nested edits bypass the parent's history — the nested editor has its own
   // undo/redo, and snapshotting the whole parent per nested stroke would be absurd.
@@ -1506,7 +1431,7 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
     }
     try {
       const renamed = attachment.kind === "architecture-graph"
-        ? await renameArchitectureGraph(attachment.path.split("/").pop()!, title)
+        ? await renameArchitectureDiagram(attachment.path.split("/").pop()!, title)
         : await renameDocument(slug ?? "", attachment.path, title)
       const cur = liveRef.current.doc
       applyChange({ ...cur, attachments: cur.attachments.map((a) => a.id === id ? { ...a, path: renamed.path, title } : a) })
@@ -1836,20 +1761,20 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
               )}
               <div className="mx-2 my-1 border-t border-divider/50" />
               {/* section label only earns its place once there is a list under it */}
-              {architectureGraphs.length > 0 && (
-                <div className="px-3 py-0.5 text-[9px] text-ink-faint uppercase tracking-wider">Architecture Graphs</div>
+              {architectureDiagrams.length > 0 && (
+                <div className="px-3 py-0.5 text-[9px] text-ink-faint uppercase tracking-wider">Architecture Diagrams</div>
               )}
               <button
-                onClick={createArchitectureGraphWindow}
+                onClick={createArchitectureDiagramWindow}
                 className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[11px] text-ink-muted hover:text-ink hover:bg-hover transition-colors"
               >
                 <Plus className="h-3 w-3 shrink-0 text-ink-faint" />
-                <span>New Architecture Graph</span>
+                <span>New Architecture Diagram</span>
               </button>
-              {architectureGraphs.map((graph) => (
+              {architectureDiagrams.map((graph) => (
                 <button
                   key={graph.path}
-                  onClick={() => addArchitectureGraph(graph.path)}
+                  onClick={() => addArchitectureDiagram(graph.path)}
                   className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[11px] text-ink-muted hover:text-ink hover:bg-hover transition-colors truncate"
                 >
                   <FileType className="h-3 w-3 shrink-0 text-ink-faint" />
@@ -2009,7 +1934,7 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
       <div
         ref={containerRef}
         tabIndex={0}
-        className={cn("flex-1 min-h-0 overflow-hidden relative", isDrawing || pointerIsPen ? "cursor-none" : isPanning ? "cursor-grabbing" : "cursor-crosshair")}
+        className={cn("flex-1 min-h-0 overflow-hidden relative", isDrawing || pointerIsPen ? "cursor-none" : isPanning ? "cursor-grabbing" : textMode || selectionMode || screenshotMode ? "cursor-crosshair" : "cursor-grab")}
         style={{ touchAction: "none", WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", fontFamily: "var(--font-handwriting), cursive" }}
         onKeyDown={handleCanvasKeyDown}
         onPointerDown={handleContainerPointerDown}
@@ -2230,16 +2155,16 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
           const screenX = att.x * scale + offset.x
           const screenY = att.y * scale + offset.y
           const nested = att.kind === "canvas"
-          const architectureGraph = att.kind === "architecture-graph"
+          const architectureDiagram = att.kind === "architecture-graph"
           const isDocument = att.kind === "document"
           const aspect = nested ? CANVAS_ASPECT : (aspects[att.id] ?? FALLBACK_ASPECT)
-          const name = att.title ?? att.path?.split("/").pop() ?? (architectureGraph ? "Architecture Graph" : nested ? "Canvas" : isDocument ? "Document" : "PDF")
+          const name = att.title ?? att.path?.split("/").pop() ?? (architectureDiagram ? "Architecture Diagram" : nested ? "Canvas" : isDocument ? "Document" : "PDF")
           // PDFs rasterize through a settled layout size. Interactive viewport frames
           // use their actual screen size so pointer coordinates stay exact.
           const contentHeight = att.height ?? att.width * CANVAS_ASPECT
           const screenW = att.width * scale
           const screenH = contentHeight * scale
-          const layoutW = nested || architectureGraph || isDocument ? screenW : Math.min(att.width * settledScale, PDF_LAYOUT_CAP)
+          const layoutW = nested || architectureDiagram || isDocument ? screenW : Math.min(att.width * settledScale, PDF_LAYOUT_CAP)
           // Fullscreen only restyles this same wrapper — moving the window elsewhere in
           // the tree would remount the editor inside it and lose whatever it holds.
           const full = fullscreenId === att.id
@@ -2253,7 +2178,7 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
               )}
               style={full
                 ? { inset: 0, transform: "none" }
-                : architectureGraph || isDocument
+                : architectureDiagram || isDocument
                   ? { left: screenX, top: screenY, width: screenW, height: screenH, transform: "none" }
                 : { left: screenX, top: screenY, width: layoutW, transform: `scale(${screenW / layoutW})`, transformOrigin: "top left" }}
             >
@@ -2301,11 +2226,11 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
               <div
                 data-canvas-attachment
                 className={cn(full && "flex-1 min-h-0")}
-                style={{ height: full ? undefined : architectureGraph || isDocument ? screenH - 31 : layoutW * aspect }}
+                style={{ height: full ? undefined : architectureDiagram || isDocument ? screenH - 31 : layoutW * aspect }}
                 onPointerDown={(e) => e.stopPropagation()}
               >
-                {architectureGraph ? (
-                  <CanvasArchitectureGraph path={att.path!} maximized={full} hostScale={scale} />
+                {architectureDiagram ? (
+                  <CanvasArchitectureDiagram path={att.path!} maximized={full} hostScale={full ? 1 : scale} />
                 ) : isDocument ? (
                   <CanvasDocumentAttachment
                     path={att.path!}
@@ -2485,16 +2410,16 @@ export function CanvasEditor({ doc, onChange, slug, onImageAdded, toolbarSlot, d
 // A graph attachment owns only its canvas-local frame; graph content continues to
 // live in the canonical YAML file. It is deliberately rendered at real layout size:
 // CSS scaling would desynchronise React Flow's handles from the pointer.
-function CanvasArchitectureGraph({ path, maximized, hostScale }: { path: string, maximized: boolean, hostScale: number }) {
+function CanvasArchitectureDiagram({ path, maximized, hostScale }: { path: string, maximized: boolean, hostScale: number }) {
   const name = path.split("/").pop() ?? path
-  const [graph, setGraph] = useState<ArchitectureGraph | null>(null)
-  const write = useCallback((content: string) => writeArchitectureGraph(name, content), [name])
+  const [graph, setGraph] = useState<ArchitectureDiagram | null>(null)
+  const write = useCallback((content: string) => writeArchitectureDiagram(name, content), [name])
   const { queue, markSaved, dirty } = useGraphAutosave({ key: name, write })
 
   const load = useCallback(async () => {
-    const document = await readArchitectureGraph(name)
-    const loaded = parseArchitectureGraph(document.content)
-    markSaved(serializeArchitectureGraph(loaded))
+    const document = await readArchitectureDiagram(name)
+    const loaded = parseArchitectureDiagram(document.content)
+    markSaved(serializeArchitectureDiagram(loaded))
     setGraph(loaded)
   }, [name, markSaved])
 
@@ -2516,19 +2441,19 @@ function CanvasArchitectureGraph({ path, maximized, hostScale }: { path: string,
     load().catch(() => {})
   }), [name, load])
 
-  const onChange = useCallback((next: ArchitectureGraph) => {
+  const onChange = useCallback((next: ArchitectureDiagram) => {
     setGraph(next)
-    queue(serializeArchitectureGraph(next))
+    queue(serializeArchitectureDiagram(next))
   }, [queue])
 
-  if (!graph) return <div className="flex h-full items-center justify-center text-[10px] text-ink-faint">Loading Architecture Graph…</div>
-  return <ArchitectureGraphSurface graph={graph} onChange={onChange} className="h-full" autoFit={maximized} hostScale={hostScale} />
+  if (!graph) return <div className="flex h-full items-center justify-center text-[10px] text-ink-faint">Loading Architecture Diagram…</div>
+  return <ArchitectureDiagramSurface graph={graph} onChange={onChange} className="h-full" autoFit={maximized} hostScale={hostScale} />
 }
 
 // A document attachment is a read-only view of a generated chat artifact — a Mermaid
 // or markmap note rendered through the shared markdown renderer, or a Plotly figure
 // through the shared plot renderer. Markdown is laid out at screen size like an
-// Architecture Graph. A plot instead lays out at a zoom-independent width wide enough
+// Architecture Diagram. A plot instead lays out at a zoom-independent width wide enough
 // to avoid overlapping labels, is CSS-scaled into its window, and collapses while a
 // zoom gesture runs: Plotly then redraws at most once per settled zoom, not per frame.
 type DocumentAttachmentState =
