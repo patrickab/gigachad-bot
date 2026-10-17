@@ -12,7 +12,7 @@ const api = vi.hoisted(() => ({
   loadProject: vi.fn(async () => ({ name: "Proj", slug: "proj", kanban: [], tabs: [{ filename: "saved.json", name: null, title: "Saved" }] })),
   updateProjectKanban: vi.fn(async (_slug: string, update: { kanban: []; tabs: unknown[] }) => ({ name: "Proj", slug: "proj", ...update })),
 }))
-vi.mock("@/lib/api", () => ({
+vi.mock("@/lib/backend/api", () => ({
   ...api,
   createProject: vi.fn(), deleteProject: vi.fn(), addProjectCard: vi.fn(), moveProjectCard: vi.fn(), deleteProjectCard: vi.fn(),
 }))
@@ -25,14 +25,14 @@ it("writes project state only when the saved tabs change", async () => {
   const { result } = renderHook(() => useProject(), { wrapper })
   await act(async () => { await result.current.openProject("proj") })
 
-  await act(async () => { await result.current.syncTabs([savedTab, blankTab], vi.fn()) })
+  await act(async () => { await result.current.syncTabs([savedTab, blankTab]) })
   expect(api.updateProjectKanban).not.toHaveBeenCalled()
 
   const renamed = { ...savedTab, title: "Renamed" }
-  await act(async () => { await result.current.syncTabs([renamed, blankTab], vi.fn()) })
+  await act(async () => { await result.current.syncTabs([renamed, blankTab]) })
   expect(api.updateProjectKanban).toHaveBeenCalledTimes(1)
   expect(api.updateProjectKanban).toHaveBeenLastCalledWith("proj", { kanban: [], tabs: [{ filename: "saved.json", name: null, title: "Renamed" }] })
 
-  await act(async () => { await result.current.syncTabs([renamed], vi.fn()) })
+  await act(async () => { await result.current.syncTabs([renamed]) })
   expect(api.updateProjectKanban).toHaveBeenCalledTimes(1)
 })
