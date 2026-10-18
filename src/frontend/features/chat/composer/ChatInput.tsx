@@ -18,6 +18,7 @@ import { AttachmentIcon } from "@/features/chat/context-panel/AttachmentView"
 import { AttachmentPreview } from "./AttachmentPreview"
 import { ImageThumbnail } from "@/features/chat/messages/MessageAttachments"
 import { ToolMenuItem, ToolMenuSection } from "./ToolMenuItem"
+import { CompletionMenu, useCompletions, type CompleteDraft } from "./CompletionMenu"
 
 interface ChatInputProps {
   chatId: string
@@ -27,10 +28,21 @@ interface ChatInputProps {
   isStreaming?: boolean
   onCancel?: () => void
   slug?: string | null
+  /** gigachad's chat tools menu, off where another agent owns the tools (omp tabs). */
+  toolsMenu?: boolean
+  placeholder?: string
+  /** Suggestions while typing (omp commands and files), none without. */
+  complete?: CompleteDraft
+  /** Mode note under the draft, e.g. that `!ls` runs in a shell, null for none. */
+  hint?: (text: string, attachmentCount: number) => string | null
 }
 
 export interface ChatInputHandle {
   addAttachment: (att: Attachment) => void
+  /** Replace the draft text with `update(current)` and focus the input. */
+  updateText: (update: (current: string) => string) => void
+  /** Upload and attach files, like picking them in the file dialog. */
+  addFiles: (files: File[]) => void
 }
 
 /** One recognition alternative; the browser API has no DOM lib typings. */
@@ -69,6 +81,10 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
   isStreaming,
   onCancel,
   slug = null,
+  toolsMenu = true,
+  placeholder = "Send a Message",
+  complete,
+  hint,
 }, ref) {
   const { enabledTools, toggleTool } = useEnabledTools()
   const { ocrModel } = useSettings()
@@ -92,28 +108,12 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
   const [previewAttachment, setPreviewAttachment] = useState<Attachment | null>(null)
   const [isListening, setIsListening] = useState(false)
 
-  useImperativeHandle(ref, () => ({
-    addAttachment: (att: Attachment) => setAttachments(prev => {
-      const existing = prev.findIndex(a => a.name === att.name)
-      if (existing >= 0) { const copy = [...prev]; copy[existing] = att; return copy }
-      return [...prev, att]
-    }),
-  }), [])
-
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const toolsRef = useRef<HTMLDivElement>(null)
   const attachMenuRef = useRef<HTMLDivElement>(null)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   const textRef = useRef(text)
-
-  const closeTools = useCallback(() => setShowTools(false), [])
-  const closeAttachMenu = useCallback(() => setShowAttachMenu(false), [])
-  useClickOutside(toolsRef, closeTools)
-  useClickOutside(attachMenuRef, closeAttachMenu)
-
-  // Mirror of `text` so speech callbacks read the latest value without re-binding
-  useEffect(() => { textRef.current = text }, [text])
 
   const adjustHeight = useCallback(() => {
     const el = textareaRef.current
@@ -123,21 +123,61 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
     el.style.height = `${Math.min(el.scrollHeight, 200)}px`
   }, [])
 
+  const uploadFiles = useCallback((files: File[]) => {
+    for (const file of files) {
+      const name = file.name
+      setUploadingNames(prev => new Set(prev).add(name))
+      apiUploadFile(chatId, file, slug)
+        .then(att => setAttachments(prev => [...prev, att]))
+        .catch(() => {})
+        .finally(() => setUploadingNames(prev => { const n = new Set(prev); n.delete(name); return n }))
+    }
+  }, [chatId, slug])
+
+  const replaceText = useCallback((next: string) => {
+    setText(next)
+    requestAnimationFrame(() => adjustHeight())
+  }, [adjustHeight])
+  const completions = useCompletions(complete, textareaRef, replaceText)
+
+  useImperativeHandle(ref, () => ({
+    addAttachment: (att: Attachment) => setAttachments(prev => {
+      const existing = prev.findIndex(a => a.name === att.name)
+      if (existing >= 0) { const copy = [...prev]; copy[existing] = att; return copy }
+      return [...prev, att]
+    }),
+    updateText: (update) => {
+      setText(update)
+      requestAnimationFrame(() => { adjustHeight(); textareaRef.current?.focus() })
+    },
+    addFiles: uploadFiles,
+  }), [adjustHeight, uploadFiles])
+
+  const closeTools = useCallback(() => setShowTools(false), [])
+  const closeAttachMenu = useCallback(() => setShowAttachMenu(false), [])
+  useClickOutside(toolsRef, closeTools)
+  useClickOutside(attachMenuRef, closeAttachMenu)
+
+  // Mirror of `text` so speech callbacks read the latest value without re-binding
+  useEffect(() => { textRef.current = text }, [text])
+
   const clearAttachments = useCallback(() => setAttachments([]), [])
   const removeAttachment = useCallback((name: string) => setAttachments(prev => prev.filter(a => a.name !== name)), [])
 
   const handleSubmit = useCallback(() => {
     const trimmed = text.trim()
     if (!trimmed && attachments.length === 0) return
+    completions.close()
     onSend(trimmed || "", attachments)
     setText("")
     clearAttachments()
     requestAnimationFrame(() => adjustHeight())
-  }, [text, attachments, onSend, clearAttachments, adjustHeight])
+  }, [text, attachments, onSend, clearAttachments, adjustHeight, completions])
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (completions.handleKey(e, text)) return
     if (e.key === "Enter" && !e.shiftKey && !isStreaming && !extracting) { e.preventDefault(); handleSubmit() }
-  }, [handleSubmit, isStreaming, extracting])
+  }, [handleSubmit, isStreaming, extracting, completions, text])
 
   // Only the first pasted image is attached
   const handlePaste = useCallback((e: React.ClipboardEvent) => {
@@ -159,18 +199,9 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
   }, [chatId, slug])
 
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const selected = Array.from(e.target.files ?? [])
-    if (selected.length === 0) return
-    for (const file of selected) {
-      const name = file.name
-      setUploadingNames(prev => new Set(prev).add(name))
-      apiUploadFile(chatId, file, slug)
-        .then(att => setAttachments(prev => [...prev, att]))
-        .catch(() => {})
-        .finally(() => setUploadingNames(prev => { const n = new Set(prev); n.delete(name); return n }))
-    }
+    uploadFiles(Array.from(e.target.files ?? []))
     e.target.value = ""
-  }, [chatId, slug])
+  }, [uploadFiles])
 
   // Stale `recognitionRef` checks ignore events from a recognizer that was already replaced or stopped
   const toggleListening = useCallback(() => {
@@ -209,6 +240,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
   }, [isListening, adjustHeight])
 
   const canSend = text.trim().length > 0 || attachments.length > 0
+  const hintText = hint?.(text, attachments.length) ?? null
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto w-full max-w-2xl">
@@ -253,15 +285,22 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
       )}
 
       <div className="relative z-20 rounded-2xl border border-divider/50 p-4 transition-all duration-300 bg-surface shadow-[var(--shadow-xl),var(--inner-highlight)] focus-within:shadow-[var(--shadow-xl),var(--inner-highlight-strong)]">
+          <CompletionMenu
+            items={completions.items}
+            activeIndex={completions.activeIndex}
+            onHover={completions.setActiveIndex}
+            onApply={(item) => completions.apply(text, item)}
+          />
           <textarea
             ref={textareaRef}
             rows={1}
             value={text}
-            onChange={(e) => { setText(e.target.value); adjustHeight() }}
+            onChange={(e) => { setText(e.target.value); adjustHeight(); completions.request(e.target.value, e.target.selectionStart) }}
             onKeyDown={handleKeyDown}
+            onBlur={completions.close}
             onPaste={handlePaste}
             disabled={disabled && !isStreaming}
-            placeholder="Send a Message"
+            placeholder={placeholder}
             spellCheck={false}
             autoCorrect="off"
             autoCapitalize="off"
@@ -270,6 +309,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
             data-enable-grammarly="false"
             className="w-full resize-none bg-transparent text-sm text-ink placeholder:text-ink-subtle outline-none"
           />
+          {hintText && <p className="mt-1 text-xs text-ink-muted">{hintText}</p>}
           <div className="mt-3 flex items-center justify-between">
             <div className="flex min-w-0 items-center gap-1">
               <input ref={fileRef} type="file" accept="image/*,application/pdf,.md,.txt,.csv,.json,.xml,.yaml,.yml,.toml,.rst,.log,.py,.js,.ts,.jsx,.tsx,.css,.html,.sh,.bash,.zsh,.go,.rs,.java,.c,.cpp,.h,.hpp,.rb,.php,.sql,.r,.tex,.bib" multiple onChange={handleFileSelect} className="hidden" />
@@ -310,7 +350,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
               </div>
             </div>
             <div className="flex items-center gap-1">
-              <div className="relative" ref={toolsRef}>
+              {toolsMenu && <div className="relative" ref={toolsRef}>
                 <button aria-label="Toggle tools"
                   onClick={() => setShowTools(!showTools)}
                   disabled={disabled}
@@ -332,7 +372,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
                   </div>
                 )}
-              </div>
+              </div>}
               <button aria-label={`${isListening ? "Stop listening" : "Start listening"}`}
                 onClick={toggleListening}
                 disabled={disabled}

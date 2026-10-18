@@ -41,6 +41,9 @@ const api = vi.hoisted(() => ({
   fetchWorktrees: vi.fn<typeof import("@/lib/backend/api").fetchWorktrees>(async () => ({ is_clone: false, default_base: null, branches: [], worktrees: [] })),
   removeWorktree: vi.fn<typeof import("@/lib/backend/api").removeWorktree>(async () => {}),
   deleteWorktreeBranch: vi.fn<typeof import("@/lib/backend/api").deleteWorktreeBranch>(async () => {}),
+  fetchOmpArchive: vi.fn<typeof import("@/lib/backend/api").fetchOmpArchive>(async () => []),
+  archiveOmpSession: vi.fn<typeof import("@/lib/backend/api").archiveOmpSession>(async () => {}),
+  restoreOmpSession: vi.fn<typeof import("@/lib/backend/api").restoreOmpSession>(async () => "restored"),
 }))
 vi.mock("@/lib/backend/api", async (importOriginal) => ({
   ...api,
@@ -63,6 +66,15 @@ vi.mock("@/contexts/ProjectContext", () => ({
 }))
 vi.mock("@/features/memory/MemoryViewerContext", () => ({ useMemoryViewer: () => ({ openMemoryViewer: vi.fn() }) }))
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => ({ schedule: vi.fn(), pending: () => false }) }))
+const omp = vi.hoisted(() => ({ overview: null as import("@/lib/domain/types").OmpOverview | null, refreshOverview: () => {} }))
+vi.mock("@/features/omp/OmpProvider", () => ({ useOmp: () => omp }))
+
+function ompSession(id: string, cwd: string, extra: Partial<import("@/lib/domain/types").OmpSession> = {}) {
+  return {
+    id, path: `/s/${id}.jsonl`, cwd, name: id, created: "2026-01-01", modified: "2026-01-01", message_count: 1,
+    first_message: "", parent_session_id: null, project_root: null, worktree_branch: null, ...extra,
+  }
+}
 
 beforeEach(() => {
   const stored = new Map<string, string>()
@@ -196,6 +208,103 @@ describe("Project navigation", () => {
 
     await waitFor(() => expect(onArchitectureSelect).toHaveBeenCalledWith("empty"))
     expect(vi.mocked((await import("@/lib/backend/api")).createArchitectureSource)).toHaveBeenCalledWith("empty", "system.c4")
+  })
+
+  it("lists the omp sessions of the mount named like a project under its code category and starts new ones there", async () => {
+    const listTree = api.fileRootTree.getMockImplementation()
+    api.fileRootTree.mockImplementation(async () => ({ enabled: true, tree: [{ path: "/git/proj", name: "proj", type: "root", children: [] }] }))
+    omp.overview = {
+      running_session_ids: ["fork"],
+      workspaces: [],
+      sessions: [
+        ompSession("main", "/git/proj/src"),
+        ompSession("fork", "/git/proj", { parent_session_id: "main" }),
+        ompSession("worktree", "/git/proj-worktrees/feat", { project_root: "/git/proj" }),
+        ompSession("elsewhere", "/git/project-old"),
+      ],
+    }
+    try {
+      const onOmpOpen = vi.fn()
+      const view = render(<Sidebar appMode="chat" onOmpOpen={onOmpOpen} />)
+      fireEvent.click(view.getByRole("button", { name: "Expand Proj" }))
+      const code = within(await within(view.getByLabelText("Proj contents")).findByRole("group", { name: "code contents" }))
+      expect(code.getByRole("button", { name: "worktree" })).toBeVisible()
+      expect(code.queryByRole("button", { name: "elsewhere" })).not.toBeInTheDocument()
+
+      fireEvent.click(code.getByRole("button", { name: "main" }))
+      expect(onOmpOpen).toHaveBeenLastCalledWith({ kind: "omp", path: "/git/proj", projectSlug: "proj", omp: { kind: "session", sessionId: "main" } })
+      expect(code.getByRole("button", { name: "fork running" })).toBeVisible()
+
+      fireEvent.click(view.getByRole("button", { name: "New session in Proj" }))
+      expect(onOmpOpen).toHaveBeenLastCalledWith({ kind: "omp", path: "/git/proj", projectSlug: "proj", omp: { kind: "new", cwd: "/git/proj" } }, true)
+    } finally {
+      omp.overview = null
+      api.fileRootTree.mockImplementation(listTree!)
+    }
+  })
+
+  it("lists omp workspaces no project covers in the OMP section, which opens omp settings and hides while omp-web never answered", async () => {
+    const listTree = api.fileRootTree.getMockImplementation()
+    api.fileRootTree.mockImplementation(async () => ({ enabled: true, tree: [{ path: "/git/proj", name: "proj", type: "root", children: [] }] }))
+    omp.overview = {
+      running_session_ids: [],
+      workspaces: [{ path: "/git/proj", alias: null, added_at: null }, { path: "/git/tool", alias: null, added_at: null }],
+      sessions: [ompSession("linked", "/git/proj"), ompSession("tooling", "/git/tool/src")],
+    }
+    try {
+      const onOmpOpen = vi.fn()
+      const view = render(<Sidebar appMode="chat" onOmpOpen={onOmpOpen} />)
+      const section = within(view.getByLabelText("OMP"))
+      await waitFor(() => expect(section.queryByRole("button", { name: "proj" })).not.toBeInTheDocument())
+      fireEvent.click(section.getByRole("button", { name: "tool" }))
+      expect(section.getByRole("button", { name: "tooling" })).toBeVisible()
+      expect(section.queryByRole("button", { name: "linked" })).not.toBeInTheDocument()
+
+      fireEvent.click(section.getByRole("button", { name: "Open omp settings" }))
+      expect(onOmpOpen).toHaveBeenLastCalledWith({ kind: "omp", path: "", projectSlug: null, omp: { kind: "settings" } })
+      fireEvent.click(section.getByRole("button", { name: "New session in tool" }))
+      expect(onOmpOpen).toHaveBeenLastCalledWith({ kind: "omp", path: "/git/tool", projectSlug: null, omp: { kind: "new", cwd: "/git/tool" } }, true)
+
+      omp.overview = null
+      view.rerender(<TabContext.Provider value={{ tab: nextTab(), isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), setAppMode: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+        <Sidebar appMode="chat" onOmpOpen={onOmpOpen} />
+      </TabContext.Provider>)
+      expect(view.queryByLabelText("OMP")).not.toBeInTheDocument()
+    } finally {
+      omp.overview = null
+      api.fileRootTree.mockImplementation(listTree!)
+    }
+  })
+
+  it("archives a session from its row, explains a refusal for sessions with forks and restores from the archive", async () => {
+    const { ApiError } = await vi.importActual<typeof import("@/lib/backend/api")>("@/lib/backend/api")
+    omp.overview = {
+      running_session_ids: [],
+      workspaces: [{ path: "/git/tool", alias: null, added_at: null }],
+      sessions: [ompSession("parent", "/git/tool"), ompSession("child", "/git/tool", { parent_session_id: "parent" }), ompSession("solo", "/git/tool")],
+    }
+    api.fetchOmpArchive.mockImplementation(async () => [{ key: "old.jsonl", id: "old", cwd: "/git/tool", name: "old", created: "", archived_at: "", message_count: 1, first_message: "", status: null }])
+    api.archiveOmpSession.mockRejectedValueOnce(new ApiError("session_has_children", 409))
+    try {
+      const view = render(<Sidebar appMode="chat" />)
+      const section = within(view.getByLabelText("OMP"))
+      fireEvent.click(section.getByRole("button", { name: "tool" }))
+
+      fireEvent.click(section.getByRole("button", { name: "Archive parent" }))
+      expect(await view.findByRole("alert")).toHaveTextContent("Archive the forks of parent first")
+      expect(section.getByRole("button", { name: "parent" })).toBeVisible()
+
+      fireEvent.click(section.getByRole("button", { name: "Archive solo" }))
+      await waitFor(() => expect(section.queryByRole("button", { name: "solo" })).not.toBeInTheDocument())
+      expect(api.archiveOmpSession).toHaveBeenLastCalledWith("solo")
+      expect(view.queryByRole("alert")).not.toBeInTheDocument()
+
+      fireEvent.click(await section.findByRole("button", { name: "archived" }))
+      fireEvent.click(section.getByRole("button", { name: "Restore old" }))
+      await waitFor(() => expect(api.restoreOmpSession).toHaveBeenCalledWith("old.jsonl"))
+    } finally {
+      omp.overview = null
+    }
   })
 
   it("keeps expansion independent from project selection and shares it across mounted views", async () => {

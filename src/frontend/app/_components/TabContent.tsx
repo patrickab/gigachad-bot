@@ -19,6 +19,9 @@ import { DiffViewer } from "@/features/editor/diff/DiffViewer"
 import { CreateDocumentPanel } from "@/features/editor/CreateDocumentPanel"
 import { CanvasWorkspace } from "@/features/editor/canvas/CanvasWorkspace"
 import { ArchitectureWindow } from "@/features/editor/architecture/ArchitectureWindow"
+import { OmpModelSelector, OmpReasoningSelector } from "@/features/omp/OmpComposer"
+import { OmpSurface } from "@/features/omp/OmpSurface"
+import { OmpSystemPrompt } from "@/features/omp/OmpSystemPrompt"
 import { TabSwitcher } from "@/features/navigation/TabManager"
 import { TokenCounter } from "@/features/chat/TokenCounter"
 import { TopBar, TopBarPill, TopBarTransparent } from "@/features/navigation/TopBar"
@@ -47,13 +50,15 @@ export function TabContent({ onOpenChat, onOpenProject, onNewChat, onOpenItem, f
   onOpenChat: (historyFile: string, qaIndex?: number) => void
   onOpenProject: (slug: string) => void
   onNewChat: (slug: string | null) => void
-  onOpenItem: (item: WorkspaceItem) => void
+  onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void
   focus: ChatFocus
 }) {
   const { tab, isActive, setModeLabel, updateConfig, setAppMode, setWorkspaceItem, setHistoryFile, setTitle } = useTab()
   const projectSlug = tab.projectSlug
   const documentItem = tab.workspaceItem?.kind === "document" ? tab.workspaceItem : null
   const diffItem = tab.workspaceItem?.kind === "diff" ? tab.workspaceItem : null
+  const ompItem = tab.workspaceItem?.kind === "omp" ? tab.workspaceItem : null
+  const ompView = ompItem?.omp ?? null
   const chat = useChat()
   const { messages, isStreaming, cancel, reset, models, saveModelProviders, saveModelTabOrder, saveModelDefaults, prompts, setPrompts, setMessages, totalUsage, setTotalUsage } = chat
   const { refreshAll, createBranch, setActiveFile, setActiveQaIndex } = useBranches()
@@ -247,6 +252,7 @@ export function TabContent({ onOpenChat, onOpenProject, onNewChat, onOpenItem, f
         activeDocumentPath={appMode === "document" ? documentItem?.path : null}
         onCanvasSelect={(path, scope) => onOpenItem({ kind: "canvas", path, projectSlug: scope || null })}
         onArchitectureSelect={(slug) => onOpenItem({ kind: "architecture", path: `graph/${slug}/`, projectSlug: slug })}
+        onOmpOpen={onOpenItem}
         renderSettings={() => (
           <SettingsMenu prompts={prompts} config={config} onConfigChange={updateConfig} onEditPrompts={() => setPromptEditorOpen(true)} models={models} researchEnabled={researchEnabled} />
         )}
@@ -268,6 +274,23 @@ export function TabContent({ onOpenChat, onOpenProject, onNewChat, onOpenItem, f
                 <ThemeToggle />
               </TopBarPill>
             </>}
+          />
+        ) : appMode === "omp" ? (
+          <TopBar
+            center={<TabSwitcher />}
+            left={<>
+              <TopBarTransparent>{sidebarToggle}</TopBarTransparent>
+              {ompView && <TopBarPill>
+                <OmpReasoningSelector view={ompView} />
+              </TopBarPill>}
+              {ompView && <TopBarTransparent>
+                <OmpModelSelector view={ompView} models={models} onProvidersChange={saveModelProviders} onTabOrderChange={saveModelTabOrder} onDefaultsChange={saveModelDefaults} placement="below" />
+              </TopBarTransparent>}
+            </>}
+            right={<TopBarPill>
+              {ompView && <OmpSystemPrompt view={ompView} />}
+              <ThemeToggle />
+            </TopBarPill>}
           />
         ) : appMode === "document" ? (
           <TopBar
@@ -310,7 +333,9 @@ export function TabContent({ onOpenChat, onOpenProject, onNewChat, onOpenItem, f
           />
         )}
         <div data-workspace-surface className={`flex-1 min-h-0 relative ${appMode === "canvas" ? "overflow-hidden" : ""}`}>
-          {appMode === "document" && diffItem ? (
+          {appMode === "omp" && ompItem && ompView ? (
+            <OmpSurface view={ompView} onViewChange={(omp) => setWorkspaceItem({ ...ompItem, omp })} />
+          ) : appMode === "document" && diffItem ? (
             <DiffViewer key={diffItem.path} root={diffItem.path} />
           ) : appMode === "document" && documentItem ? (
             documentItem.path.toLowerCase().endsWith(".pdf") ? (
