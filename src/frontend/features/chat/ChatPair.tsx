@@ -1,12 +1,11 @@
 "use client"
 
-import { ChevronRight, User } from "lucide-react"
+import { ChevronRight, User, Wrench } from "lucide-react"
 import type { Attachment, Message } from "@/lib/domain/types"
 import { cn } from "@/lib/utils"
 import { AssistantMessageContent, ChatMessage } from "@/features/chat/messages/ChatMessage"
-import { ElevatedContainer } from "@/components/ui/ElevatedContainer"
-import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ToolCallElement } from "@/features/chat/messages/ToolCallElement"
+import { TOOL_META } from "@/features/chat/tools"
 
 const MAX_LABEL_LENGTH = 80
 
@@ -26,14 +25,10 @@ interface ChatPairProps {
   expanded: boolean
   /** Keyboard focus is on this pair. */
   focused: boolean
-  /** Collapsed header shows the full question and the answer instead of the one-line label. */
-  showPreview: boolean
   isStreaming: boolean
   /** The collapsed header was clicked. */
   onExpand: () => void
   onCollapse: () => void
-  onMouseEnter: () => void
-  onMouseLeave: () => void
   collapsedRef: (el: HTMLDivElement | null) => void
   onAttachmentClick: (attachment: Attachment) => void
   onDelete: (index: number) => void
@@ -48,12 +43,9 @@ export function ChatPair({
   globalIndex,
   expanded,
   focused,
-  showPreview,
   isStreaming,
   onExpand,
   onCollapse,
-  onMouseEnter,
-  onMouseLeave,
   collapsedRef,
   onAttachmentClick,
   onDelete,
@@ -63,59 +55,40 @@ export function ChatPair({
   return (
     <div data-qa-index={globalIndex} className="group relative">
       {!expanded && (
-        <ElevatedContainer
+        <div
           ref={collapsedRef}
-          onMouseEnter={onMouseEnter}
-          onMouseLeave={onMouseLeave}
           onClick={onExpand}
           className={cn(
-            "mx-3 my-4 rounded-xl border border-divider/40 shadow-[var(--shadow-sm)] overflow-hidden cursor-pointer transition-all duration-300",
+            "chat-pair-surface mx-3 my-3 rounded-3xl border border-transparent overflow-hidden cursor-pointer text-ink",
             focused && "ring-1 ring-ink-muted/50"
           )}
         >
-          <div className="flex gap-3 px-5 py-4 items-start">
-            <div className="mt-0.5 shrink-0">
-              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-elevated">
-                <User className="h-3.5 w-3.5 text-ink-muted" />
-              </div>
+          <div className="flex gap-3 p-3.5 items-center">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-elevated">
+              <User className="h-3.5 w-3.5 text-ink-muted" />
             </div>
-            <div className="min-w-0 flex-1 flex flex-col">
-              <div className="mb-0.5 text-xs font-medium text-ink-subtle">You</div>
-              {showPreview ? (
-                <div className="max-h-[12.5vh] overflow-y-auto text-ink-muted">
-                  <LaTeXMarkdown content={user.content} compact />
-                </div>
-              ) : (
-                <span className="text-sm text-ink-muted truncate">{abbreviate(user.content, user)}</span>
-              )}
-            </div>
-            <ChevronRight className="h-4 w-4 shrink-0 text-ink-faint mt-1" />
+            <span className="min-w-0 flex-1 text-sm text-ink-muted truncate">{abbreviate(user.content, user)}</span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-faint" />
           </div>
-          <div
-            className={cn(
-              "grid transition-[grid-template-rows] duration-300 ease-out",
-              showPreview ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-            )}
-          >
-            <div className="overflow-hidden">
-              <div className="px-5 pb-4">
-                {assistant.content && (
-                  <ElevatedContainer className="rounded-lg border border-divider overflow-hidden">
-                    <div className="px-4 py-3">
-                      <div className="text-xs font-medium text-ink-subtle mb-1">Assistant</div>
-                      <div className="max-h-[25vh] overflow-y-auto text-ink-muted">
-                        <AssistantMessageContent content={assistant.content} compact />
-                      </div>
-                    </div>
-                  </ElevatedContainer>
-                )}
+          {(assistant.content || assistant.tool_calls?.length) ? <div className="space-y-1.5 px-3.5 pb-3.5">
+            {assistant.tool_calls?.map((call) => {
+              const meta = TOOL_META[call.name]
+              const Icon = meta?.icon ?? Wrench
+              return <div key={call.id} className="chat-response-surface flex items-center gap-2 rounded-[1.125rem] border border-transparent p-3.5 text-xs text-ink-subtle">
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{meta?.cardLabel ?? call.name}</span>
               </div>
-            </div>
-          </div>
-        </ElevatedContainer>
+            })}
+            {assistant.content && <div className="chat-response-surface rounded-[1.125rem] border border-transparent overflow-hidden p-3.5">
+              <div className="max-h-[12.5vh] overflow-y-auto text-ink-muted">
+                <AssistantMessageContent content={assistant.content} compact />
+              </div>
+            </div>}
+          </div> : null}
+        </div>
       )}
       {expanded && (
-        <ElevatedContainer className={cn("mx-3 my-4 rounded-xl border border-divider/40 overflow-hidden transition-all duration-300", focused && "ring-1 ring-ink-muted/50")}>
+        <div className={cn("chat-pair-surface mx-3 my-4 rounded-3xl border border-transparent overflow-hidden text-ink", focused && "ring-1 ring-ink-muted/50")}>
           <ChatMessage
             role="user"
             content={user.content}
@@ -126,14 +99,12 @@ export function ChatPair({
             collapsibleUser
             onCollapse={onCollapse}
           />
-          {/* Same optic as the answer below: the tool call is a peer of the
-              response inside the pair, not a decoration on it. */}
           {assistant.tool_calls?.map((call) => (
-            <ElevatedContainer key={call.id} className="mx-5 mb-5 rounded-lg border border-divider overflow-hidden">
+            <div key={call.id} className="chat-response-surface mx-5 mb-5 rounded-[1.125rem] border border-transparent overflow-hidden">
               <ToolCallElement call={call} />
-            </ElevatedContainer>
+            </div>
           ))}
-          <ElevatedContainer className="mx-5 mb-5 rounded-lg border border-divider overflow-hidden">
+          <div className="chat-response-surface mx-5 mb-5 rounded-[1.125rem] border border-transparent overflow-hidden">
             <ChatMessage
               role="assistant"
               content={assistant.content}
@@ -147,8 +118,8 @@ export function ChatPair({
               onRegenerate={onRegenerate}
               onBranch={onBranch}
             />
-          </ElevatedContainer>
-        </ElevatedContainer>
+          </div>
+        </div>
       )}
     </div>
   )

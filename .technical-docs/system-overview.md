@@ -42,6 +42,37 @@ none of them are reimplemented in-repo:
 All of the above are optional/user-configured — the app degrades gracefully
 (e.g. web search and OCR just aren't available) when they're not running.
 
+## Theme palette
+
+`src/frontend/app/globals.css` owns the warm dark-mode surface stack: paper at
+13% OKLCH lightness, surface at 16.5%, and elevated panels at 19%. Raised panels
+stay close to the background with low-chroma yellow warmth (hue 70), not red-brown.
+Light mode is independent. Keep the embedded dark tokens in ompweb's
+`custom/theme/palette.css` synchronized with these shell tokens.
+
+## Chat sizing
+
+Q&A columns use the collapsed-sidebar width derived from the viewport, not the
+remaining pane width. Opening navigation or context panels preserves that width
+until the available space cannot fit it, then the column shrinks without horizontal
+overflow. Wide mode continues to fill the available pane.
+
+Q&A pairs use Soft styling: borderless rounded tonal panels, with answers and tool
+outputs on a slightly raised surface. Collapsed previews share the same treatment.
+Q&A interactions are unchanged. Surface colors derive from the shared
+theme tokens in both dark and light modes.
+Collapsed pairs use tighter padding and gaps, omit role headings, and always show a compact answer preview and
+each called tool's icon and name, without hovering. Long previews scroll within
+12.5% of viewport height. Expanded messages use equal 20px padding on every side
+and no role headings, with the first text line centered beside the avatar.
+Actions share the final paragraph line with reserved space so text cannot overlap
+them, appearing on hover or keyboard focus. Other terminal blocks keep actions
+below their content. Collapsed preview panels use equal 14px padding.
+`features/chat/chat.css` owns Soft surfaces and final-line action placement.
+Chat uses plain panels rather than nesting the shared elevation context, which
+remains available to memory and project views. Message action eligibility is
+shared between toolbar rendering and its reserved text space.
+
 ## Canvas background
 
 The dot grid uses small, screen-sized dots and wider spacing at reduced zoom.
@@ -240,14 +271,17 @@ database copy under `graph/<slug>/` is used.
 5h/7d/30d window with the minutes until reset, or `no_limits`. Output is cached
 for 5 minutes. `refresh=true` runs `omp usage invalidate` first. A missing or
 failing `omp` answers 502. The sidebar's `ProviderUsage` (above Settings) shows a
-"Usage" line with the least used subscription (each counted by its fullest window), and opens into one meter per limited
-account (click for each window). Accounts without limits are hidden.
+"Usage" line with the lowest available 5-hour usage across subscriptions. Provider
+rows show only their 5-hour percentage and a muted bar. Missing 5-hour limits show
+`—`, never a weekly fallback. Clicking a provider reveals all windows (including
+weekly usage) and reset times. Account emails stay hidden. Accounts without limits
+are hidden. Only percentage labels at 100% or above turn red, never the bars.
 
 
 ## File mounts
 
 File roots are mounted backend directories, listed in the sidebar's
-"File mounts" section below "General". "Add file mount" opens a directory
+"File mounts" section below "General" and above "OMP". "Add file mount" opens a directory
 picker (`features/navigation/FileMountPicker.tsx`) that starts at the backend
 user's home: clicking a directory opens it, the up button opens its parent, the
 list follows a typed path, and Enter mounts the path in the input. It lists

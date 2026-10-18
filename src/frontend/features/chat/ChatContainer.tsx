@@ -7,7 +7,7 @@ import type { Message, Attachment } from "@/lib/domain/types"
 import { ChatInput, type ChatInputHandle } from "@/features/chat/composer/ChatInput"
 import { SidePanel } from "@/components/ui/SidePanel"
 import { ChevronsLeftRight, ChevronsRightLeft, GitFork, PanelRight, PanelRightClose } from "lucide-react"
-import { ElevationProvider } from "@/components/ui/ElevatedContainer"
+import "./chat.css"
 import { ChatPair } from "./ChatPair"
 import { useSidebarElements, type AttachmentEntry, type ExpandedAttachment } from "@/features/chat/context-panel/ChatContextPanel"
 import { usePairFocus } from "@/features/chat/usePairFocus"
@@ -226,7 +226,7 @@ export function ChatContainer({
     })
   }
 
-  const { hoveredPair, focusedGlobalIndex, clearKeyboardFocus, handleMouseEnter, handleMouseLeave, collapsedRef } = usePairFocus({ pairs, scrollContainerRef, togglePair })
+  const { focusedGlobalIndex, clearKeyboardFocus, collapsedRef } = usePairFocus({ pairs, scrollContainerRef, togglePair })
 
   // Sending re-pins to bottom so the new answer streams into view
   const handleSend = useCallback((text: string, attachments: Attachment[]) => {
@@ -258,19 +258,6 @@ export function ChatContainer({
     onTogglePdfWide: togglePdfWide,
   })
 
-  const [paneWidth, setPaneWidth] = useState(0)
-
-  // Keep the last visible width while background tabs have display: none.
-  useEffect(() => {
-    const el = containerRef.current
-    if (!el) return
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry.contentRect.width > 0) setPaneWidth(entry.contentRect.width)
-    })
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
-
   const hasSidebarContent = sidebarElements.length > 0
   const inputAreaRef = useRef<HTMLDivElement>(null)
   const [inputAreaHeight, setInputAreaHeight] = useState(0)
@@ -292,8 +279,8 @@ export function ChatContainer({
   if (!hasSidebarContent && contextOpen) setContextOpen(false)
   if (!contextOpen && pdfWide) setPdfWide(false)
 
-  // Cap against the full pane, leaving room for the side panel, but never narrower than the composer
-  const effectiveMaxWidth = isWideMode || paneWidth === 0 ? undefined : Math.max(MIN_CHAT_COLUMN_PX, paneWidth - MAX_SIDEBAR_WIDTH)
+  // Match the collapsed-sidebar width, shrinking only when the available column cannot fit it.
+  const effectiveMaxWidth = isWideMode ? undefined : `max(${MIN_CHAT_COLUMN_PX}px, calc(100vw - ${MAX_SIDEBAR_WIDTH}px))`
   const toggleWideMode = useCallback(() => setIsWideMode((w) => !w), [])
 
   return (
@@ -306,7 +293,6 @@ export function ChatContainer({
           style={{ paddingBottom: inputAreaHeight + BOTTOM_GAP_PX }}
         >
           <div ref={onChatColumnChange} className="mx-auto" style={{ maxWidth: effectiveMaxWidth }}>
-          <ElevationProvider startLevel={1}>
             <AnimatePresence>
             {pairs.map(({ user, assistant, globalIndex }, qaIndex) => (
               <Fragment key={globalIndex}>
@@ -316,15 +302,12 @@ export function ChatContainer({
                   globalIndex={globalIndex}
                   expanded={isExpandedNormal(globalIndex)}
                   focused={focusedGlobalIndex === globalIndex}
-                  showPreview={hoveredPair === globalIndex || focusedGlobalIndex === globalIndex}
                   isStreaming={isStreaming}
                   onExpand={() => {
                     togglePair(globalIndex)
                     clearKeyboardFocus()
                   }}
                   onCollapse={() => togglePair(globalIndex)}
-                  onMouseEnter={() => handleMouseEnter(globalIndex)}
-                  onMouseLeave={handleMouseLeave}
                   collapsedRef={collapsedRef(globalIndex)}
                   onAttachmentClick={(att) => handleAttachmentClick(globalIndex, att)}
                   onDelete={onDeletePair}
@@ -341,7 +324,6 @@ export function ChatContainer({
               </Fragment>
             ))}
           </AnimatePresence>
-          </ElevationProvider>
           <div ref={bottomRef} />
           </div>
         </div>
