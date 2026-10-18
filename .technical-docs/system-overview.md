@@ -240,7 +240,7 @@ database copy under `graph/<slug>/` is used.
 5h/7d/30d window with the minutes until reset, or `no_limits`. Output is cached
 for 5 minutes. `refresh=true` runs `omp usage invalidate` first. A missing or
 failing `omp` answers 502. The sidebar's `ProviderUsage` (above Settings) shows a
-"Usage" line with the highest percentage, and opens into one meter per limited
+"Usage" line with the least used subscription (each counted by its fullest window), and opens into one meter per limited
 account (click for each window). Accounts without limits are hidden.
 
 
@@ -268,6 +268,38 @@ project stores the file's absolute path (`POST /api/fileroots/add-to-project`),
 so it always shows the current file, and saving it in the editor writes the
 mounted file. Deleting it from the project only removes the reference, the
 file stays on disk. PDFs still go into the shared PDF library as before.
+
+## Diff viewer
+
+Each file mount's **Open diff** action opens a continuous HEAD-to-working-tree
+diff with green additions and red removals. The file tree jumps to each file.
+`DiffViewer.tsx` uses `/api/fileroots/diff/files`, `/diff` and `/diff/content`,
+served by `routes/file_roots.py` and `lib/git_diff.py` within mounted roots.
+
+With Neovim enabled, **Edit diff** opens read-only HEAD beside editable working
+content. `:w` saves the file, `:qa` returns to the refreshed diff. Deleted,
+binary, oversized and symlinked files cannot be edited this way.
+
+## Worktrees
+
+A file mount holding a `.git` folder is a clone, the integration checkout its
+worktrees branch off. Its "worktrees" folder in the sidebar lists every worktree
+git knows, wherever it was created (`lib/git_worktree.py`, `/api/fileroots/worktrees`).
+Each row shows uncommitted files and commits ahead of and behind the base branch.
+
+- **Switch**: clicking a worktree makes the mount show it. The choice is kept
+  per mount in `localStorage` (`active_worktrees`), `GET /api/fileroots/tree?worktree=`
+  returns that worktree's files with `mount` holding the clone. The file tree,
+  diff and Neovim follow it. `FileRoots` admits the worktrees of clone mounts.
+- **Create**: the base defaults to `dev`, else origin's default branch. The base is
+  fetched and fast-forwarded where it is checked out, then `git worktree add -b`
+  creates `~/git/worktrees/<repo>/<name>`, the layout of the `worktree` agent skill.
+  An existing branch or folder is refused.
+- **Remove**: uncommitted changes need a confirmed force remove. Then "Delete
+  branch?" is opt-in, an unmerged branch needs a second confirmation. The remote
+  branch is never touched.
+
+The project linked to a clone keeps reading the clone's `docs/architecture`.
 
 ## Neovim editor
 
