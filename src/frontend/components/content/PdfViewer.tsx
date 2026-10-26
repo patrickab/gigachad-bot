@@ -1,9 +1,9 @@
 "use client"
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
-import { createPortal, flushSync } from "react-dom"
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
+import { flushSync } from "react-dom"
 import { Document, Page, pdfjs, type DocumentProps } from "react-pdf"
-import { Maximize2, Minimize2, Minus, Moon, Plus, Sun } from "lucide-react"
+import { Minus, Moon, Plus, Sun } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import "react-pdf/dist/esm/Page/AnnotationLayer.css"
 import "react-pdf/dist/esm/Page/TextLayer.css"
@@ -29,10 +29,16 @@ if (typeof window !== "undefined") {
 const RENDER_WIDTH = 900
 const PAGE_GAP = 12
 const CONTROLS_PADDING = 12
+// controls show while the pointer is within this many px of them
+const CONTROLS_VICINITY = 80
 const MIN_ZOOM = 1
 const MAX_ZOOM = 2.5
 const ZOOM_STEP = 0.25
 const ZOOM_PRESETS = [1, 1.25, 1.5, 1.75, 2, 2.5]
+// zoom steps scale the current bitmaps, pages re-rasterize once the zoom rests this long
+const ZOOM_SETTLE_MS = 150
+// pages within one viewport height above or below the visible area keep a rendered canvas
+const MOUNT_MARGIN = "100% 0px"
 
 interface ScrollAnchor {
   mouseX: number
@@ -88,6 +94,23 @@ async function collectImageRects(page: PdfPage): Promise<ImageRect[]> {
   return rects
 }
 
+/** Bounding box of every link annotation, so link text keeps the PDF's own link color. */
+async function collectLinkRects(page: PdfPage): Promise<ImageRect[]> {
+  const vp = page.getViewport({ scale: 1 })
+  const annotations = await page.getAnnotations()
+  return annotations
+    .filter((annotation) => annotation.subtype === "Link")
+    .map((annotation) => {
+      const [x1, y1, x2, y2] = vp.convertToViewportRectangle(annotation.rect)
+      return {
+        left: Math.min(x1, x2) / vp.width,
+        top: Math.min(y1, y2) / vp.height,
+        width: Math.abs(x2 - x1) / vp.width,
+        height: Math.abs(y2 - y1) / vp.height,
+      }
+    })
+}
+
 // vertical scrollbar gutter reserved so a fitted page never triggers horizontal scroll
 const SCROLLBAR = 16
 
@@ -122,53 +145,210 @@ function mapCanvasToDevicePixels(canvas: HTMLCanvasElement | null | undefined, d
   canvas.style.height = `${canvas.height / devicePixelRatio}px`
 }
 
-/** CSS mask that keeps a page-wide color layer off `rects`, so raster images keep their full range. */
-function imageHoleMask(rects: ImageRect[]): React.CSSProperties | undefined {
-  if (!rects.length) return undefined
-  const holes = rects.map((r) => `M${r.left} ${r.top}h${r.width}v${r.height}h${-r.width}Z`).join("")
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'><path fill-rule='evenodd' d='M0 0H1V1H0Z${holes}'/></svg>`
+/** CSS mask for a page-wide color layer: `holes` -> layer everywhere except `rects`, else -> layer only on `rects`. */
+function rectMask(rects: ImageRect[], holes: boolean): React.CSSProperties | undefined {
+  if (!rects.length) return holes ? undefined : { display: "none" }
+  const shapes = rects.map((r) => `M${r.left} ${r.top}h${r.width}v${r.height}h${-r.width}Z`).join("")
+  const path = holes ? `M0 0H1V1H0Z${shapes}` : shapes
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'><path fill-rule='evenodd' d='${path}'/></svg>`
   const image = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
   return { maskImage: image, WebkitMaskImage: image, maskSize: "100% 100%", WebkitMaskSize: "100% 100%" }
 }
 
-function PdfViewerInner({
+/** Free a canvas' bitmap and hide it. */
+function releaseCanvas(canvas: HTMLCanvasElement | null) {
+  if (!canvas) return
+  canvas.width = 0
+  canvas.height = 0
+  canvas.style.display = "none"
+}
+
+/** Every page's height / width, `fallback` for pages that fail to load. */
+async function readPageAspects(pdf: PdfDocument, fallback: number): Promise<number[]> {
+  return Promise.all(Array.from({ length: pdf.numPages }, async (_, index) => {
+    try {
+      const viewport = (await pdf.getPage(index + 1)).getViewport({ scale: 1 })
+      return viewport.height / viewport.width
+    } catch {
+      return fallback
+    }
+  }))
+}
+
+/** Top offset of every page at `pageWidth`, relative to the first page. */
+function pageTops(aspects: number[], pageWidth: number): number[] {
+  const tops: number[] = []
+  let top = 0
+  for (const aspect of aspects) {
+    tops.push(top)
+    top += Math.round(pageWidth * aspect) + PAGE_GAP
+  }
+  return tops
+}
+
+interface PageRegions { images: ImageRect[]; links: ImageRect[] }
+
+/** One page's box at its final size, its canvas exists only while `mounted`.
+ *
+ * - `rasterWidth` is the canvas' render width, CSS-scaled to `width` while a zoom settles
+ * - Re-rasterizing blanks the canvas, a backup copy of the last bitmap covers the page until the new one lands
+ */
+const PdfPageSlot = memo(function PdfPageSlot({
+  pageNumber,
+  width,
+  height,
+  rasterWidth,
+  devicePixelRatio,
+  mounted,
+  snap,
+  registerSlot,
+  renderPageOverlay,
+}: {
+  pageNumber: number
+  width: number
+  height: number
+  rasterWidth: number
+  devicePixelRatio: number
+  mounted: boolean
+  snap: boolean
+  registerSlot: (pageNumber: number, slot: HTMLDivElement | null) => void
+  renderPageOverlay?: (page: number, pageWidth: number) => ReactNode
+}) {
+  const [regions, setRegions] = useState<PageRegions | null>(null)
+  // masks over a blank canvas would show as light boxes
+  const [drawn, setDrawn] = useState(false)
+  if (!mounted && drawn) setDrawn(false)
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const drawnCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const backupRef = useRef<HTMLCanvasElement>(null)
+  const regionsRequestedRef = useRef(false)
+
+  const slotRef = useCallback((slot: HTMLDivElement | null) => registerSlot(pageNumber, slot), [registerSlot, pageNumber])
+
+  // Layout effects run before react-pdf's passive effects clear the canvas, so the last bitmap is still intact here.
+  useLayoutEffect(() => {
+    const drawnCanvas = drawnCanvasRef.current
+    const backup = backupRef.current
+    drawnCanvasRef.current = null
+    // a backup still showing is from an earlier, unfinished re-render, keep it
+    if (!drawnCanvas?.width || !backup || backup.width) return
+    backup.width = drawnCanvas.width
+    backup.height = drawnCanvas.height
+    backup.getContext("2d")?.drawImage(drawnCanvas, 0, 0)
+    backup.style.display = ""
+  }, [rasterWidth, devicePixelRatio])
+
+  useLayoutEffect(() => {
+    if (mounted) return
+    drawnCanvasRef.current = null
+    releaseCanvas(backupRef.current)
+  }, [mounted])
+
+  const onRenderSuccess = useCallback(() => {
+    mapCanvasToDevicePixels(canvasRef.current, devicePixelRatio)
+    drawnCanvasRef.current = canvasRef.current
+    releaseCanvas(backupRef.current)
+    setDrawn(true)
+  }, [devicePixelRatio])
+
+  // Images skip both color layers, link text skips the ink layer. Shares the operator list the canvas render fetches.
+  const collectRegions = useCallback((page: PdfPage) => {
+    if (regionsRequestedRef.current) return
+    regionsRequestedRef.current = true
+    Promise.all([collectImageRects(page), collectLinkRects(page)])
+      .then(([images, links]) => setRegions({ images, links }))
+      .catch(() => { /* page without regions keeps plain layers */ })
+  }, [])
+
+  // The tint skips images, the ink layer also skips links, and the link layer caps link text at one link blue.
+  const masks = useMemo(() => {
+    if (!drawn) return null
+    const images = regions?.images ?? []
+    const links = regions?.links ?? []
+    return { tint: rectMask(images, true), ink: rectMask([...images, ...links], true), link: rectMask(links, false) }
+  }, [drawn, regions])
+
+  const scale = width / rasterWidth
+  return (
+    <div
+      ref={slotRef}
+      className="pdf-page relative"
+      style={{ width, height, marginBottom: PAGE_GAP, scrollSnapAlign: snap ? "start" : undefined }}
+      data-page-number={pageNumber}
+    >
+      <div className="pdf-page-surface">
+        {mounted && (
+          <div style={{ width: rasterWidth, transformOrigin: "0 0", transform: scale === 1 ? undefined : `scale(${scale})` }}>
+            <Page
+              pageNumber={pageNumber}
+              width={rasterWidth}
+              devicePixelRatio={devicePixelRatio}
+              canvasRef={canvasRef}
+              loading={null}
+              onLoadSuccess={collectRegions}
+              onRenderSuccess={onRenderSuccess}
+              renderTextLayer
+            />
+          </div>
+        )}
+        <canvas ref={backupRef} width={0} height={0} aria-hidden className="pdf-page-backup absolute inset-0 h-full w-full pointer-events-none" style={{ display: "none" }} />
+        <div className="pdf-page-tint absolute inset-0 pointer-events-none" style={masks?.tint} />
+        <div className="pdf-page-ink absolute inset-0 pointer-events-none" style={masks?.ink} />
+        <div className="pdf-page-link absolute inset-0 pointer-events-none" style={masks?.link ?? { display: "none" }} />
+        {drawn && regions?.images.map((r, k) => (
+          <div
+            key={k}
+            className="pdf-image-mask absolute pointer-events-none"
+            style={{ left: `${r.left * 100}%`, top: `${r.top * 100}%`, width: `${r.width * 100}%`, height: `${r.height * 100}%` }}
+          />
+        ))}
+      </div>
+      {renderPageOverlay?.(pageNumber, width)}
+    </div>
+  )
+})
+
+/** PDF viewer with zoom and page tracking.
+ *
+ * - `topInset` px of the viewer sit under a floating bar: pages start below it and scroll on underneath
+ * - `renderPageOverlay` draws over each page, unclipped, given the page's rendered width in px
+ * - `onScrollerChange` hands out the scrolling element, e.g. for pointer input over the pages
+ * - Controls show only while the pointer is within CONTROLS_VICINITY px of them
+ * - Only pages near the viewport hold a canvas, the rest are sized placeholders
+ */
+export function PdfViewer({
   url,
-  isFullscreen,
-  onToggleFullscreen,
   fitWidth,
   onPageAspect,
   initialPage = 1,
   onPageChange,
-  topInset,
+  topInset = 0,
   renderPageOverlay,
   onScrollerChange,
 }: {
   url: string
-  isFullscreen: boolean
-  onToggleFullscreen: () => void
   // when set, the parent controls width and the viewer sizes its own height to
   // fit exactly one page. Otherwise it fills its parent in both dimensions.
   fitWidth?: boolean
   onPageAspect?: (ratio: number) => void
   initialPage?: number
   onPageChange?: (page: number) => void
-  topInset: number
+  topInset?: number
   renderPageOverlay?: (page: number, pageWidth: number) => ReactNode
   onScrollerChange?: (scroller: HTMLDivElement | null) => void
 }) {
   const [numPages, setNumPages] = useState<number | null>(null)
-  const [imageRects, setImageRects] = useState<Record<number, ImageRect[]>>({})
-  // pages whose canvas has drawn once; masks over an empty page would show as light boxes
-  const [renderedPages, setRenderedPages] = useState<ReadonlySet<number>>(() => new Set())
+  const [pageAspects, setPageAspects] = useState<number[] | null>(null) // height / width per page
+  const [nearPages, setNearPages] = useState<ReadonlySet<number>>(() => new Set())
+  const documentRef = useRef<PdfDocument | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const [availWidth, setAvailWidth] = useState<number | null>(null)
-  const [pageAspect, setPageAspect] = useState<number | null>(null) // height / width
   const [zoom, setZoom] = useState(1)
+  const [rasterZoom, setRasterZoom] = useState(1)
   const zoomRef = useRef(1)
   const anchorRef = useRef<ScrollAnchor | null>(null)
-  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [controlsVisible, setControlsVisible] = useState(false)
+  const [nearControls, setNearControls] = useState(false)
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [lightPaper, setLightPaper] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -185,7 +365,50 @@ function PdfViewerInner({
     onScrollerChangeRef.current?.(scroller)
   }, [])
   const pageRefs = useRef(new Map<number, HTMLDivElement>())
+  const pageObserverRef = useRef<IntersectionObserver | null>(null)
   const devicePixelRatio = useDevicePixelRatio()
+  const pageAspect = pageAspects?.[0] ?? null
+
+  // Mount pages near the viewport. A hidden scroller (inactive tab) reports nothing visible, its pages stay as they are.
+  useEffect(() => {
+    const scroller = scrollRef.current
+    if (!scroller) return
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries[0]?.rootBounds?.height) return
+      setNearPages((previous) => {
+        const next = new Set(previous)
+        for (const entry of entries) {
+          const pageNumber = Number((entry.target as HTMLElement).dataset.pageNumber)
+          if (entry.isIntersecting) next.add(pageNumber)
+          else next.delete(pageNumber)
+        }
+        return next
+      })
+    }, { root: scroller, rootMargin: MOUNT_MARGIN })
+    pageObserverRef.current = observer
+    for (const slot of pageRefs.current.values()) observer.observe(slot)
+    return () => {
+      observer.disconnect()
+      pageObserverRef.current = null
+    }
+  }, [])
+
+  const registerSlot = useCallback((pageNumber: number, slot: HTMLDivElement | null) => {
+    const previous = pageRefs.current.get(pageNumber)
+    if (previous) pageObserverRef.current?.unobserve(previous)
+    if (slot) {
+      pageRefs.current.set(pageNumber, slot)
+      pageObserverRef.current?.observe(slot)
+    } else {
+      pageRefs.current.delete(pageNumber)
+    }
+  }, [])
+
+  // Re-rasterize once the zoom rests, until then the current bitmaps scale with it.
+  useEffect(() => {
+    const timer = setTimeout(() => setRasterZoom(zoom), ZOOM_SETTLE_MS)
+    return () => clearTimeout(timer)
+  }, [zoom])
 
   // measure the parent-controlled dimension — debounced so resizing doesn't re-render every frame
   useEffect(() => {
@@ -218,15 +441,6 @@ function PdfViewerInner({
     return () => document.removeEventListener("mousedown", handleClick)
   }, [dropdownOpen])
 
-  const showControls = useCallback(() => {
-    if (hideTimerRef.current) clearTimeout(hideTimerRef.current)
-    setControlsVisible(true)
-    hideTimerRef.current = setTimeout(() => {
-      setControlsVisible(false)
-      setDropdownOpen(false)
-    }, 2500)
-  }, [])
-
   /** Zooms to `nextZoom`, keeping the client point under it (default: viewport center) fixed. */
   const zoomAt = useCallback((nextZoom: number, point?: { x: number; y: number }) => {
     const el = scrollRef.current
@@ -247,8 +461,17 @@ function PdfViewerInner({
 
     zoomRef.current = clamped
     setZoom(clamped)
-    showControls()
-  }, [showControls])
+  }, [])
+
+  // Controls show while the pointer is near them, or while the zoom menu is open.
+  const trackControlsVicinity = useCallback((event: React.MouseEvent) => {
+    const rect = dropdownRef.current?.getBoundingClientRect()
+    if (!rect) return
+    const dx = Math.max(rect.left - event.clientX, 0, event.clientX - rect.right)
+    const dy = Math.max(rect.top - event.clientY, 0, event.clientY - rect.bottom)
+    setNearControls(Math.hypot(dx, dy) <= CONTROLS_VICINITY)
+  }, [])
+  const controlsVisible = nearControls || dropdownOpen
 
   useEffect(() => {
     const el = scrollRef.current
@@ -302,28 +525,21 @@ function PdfViewerInner({
 
   const onDocumentLoadSuccess = useCallback(
     async (pdf: PdfDocument) => {
-      setNumPages(pdf.numPages)
-      setImageRects({})
-      setRenderedPages(new Set())
-      // read the real first-page dimensions (works for any page size, not just A4)
+      documentRef.current = pdf
+      // first page's real dimensions (any page size, not just A4) lay out every page until all are read
+      let firstAspect = Math.SQRT2
       try {
-        const page = await pdf.getPage(1)
-        const vp = page.getViewport({ scale: 1 })
-        const ratio = vp.height / vp.width
-        setPageAspect(ratio)
-        onPageAspect?.(ratio)
+        const viewport = (await pdf.getPage(1)).getViewport({ scale: 1 })
+        firstAspect = viewport.height / viewport.width
+        onPageAspect?.(firstAspect)
       } catch {
-        /* leave pageAspect null → falls back to fill-parent rendering */
+        /* lay out at A4 */
       }
-      // collect raster-image regions per page so dark mode can leave them un-inverted.
-      // ponytail: eager loop over all pages — fine for typical docs; lazy per-page on
-      // scroll only if huge PDFs feel slow on open.
-      for (let n = 1; n <= pdf.numPages; n++) {
-        try {
-          const rects = await collectImageRects(await pdf.getPage(n))
-          if (rects.length) setImageRects((prev) => ({ ...prev, [n]: rects }))
-        } catch { /* skip pages that fail to parse */ }
-      }
+      if (documentRef.current !== pdf) return
+      setNumPages(pdf.numPages)
+      setPageAspects(Array.from({ length: pdf.numPages }, () => firstAspect))
+      const aspects = await readPageAspects(pdf, firstAspect)
+      if (documentRef.current === pdf) setPageAspects(aspects)
     },
     [onPageAspect],
   )
@@ -344,28 +560,30 @@ function PdfViewerInner({
     }
   }
 
-  const ready = numPages != null && availWidth != null && (!fitWidth || pageAspect != null)
+  const ready = numPages != null && availWidth != null && pageAspects != null
+  const pageWidth = Math.round(renderWidth * zoom)
+  const rasterPageWidth = Math.round(renderWidth * rasterZoom)
 
   // Keep the document spot at the viewport's top edge fixed across width
   // changes (container resize). Pages scale with width but the PAGE_GAPs
   // don't, so map scrollTop exactly: page index + fraction within that page,
-  // re-projected onto the new page height. Runs before paint; the minHeight
-  // floor below guarantees the new scrollHeight already exists, so the
-  // assignment can't be clamped away. Requires overflow-anchor: none on the
-  // scroller — otherwise native scroll anchoring makes its own correction and
-  // this one lands past the right spot.
+  // re-projected onto the new page height. Runs before paint, page slots have
+  // their final heights, so the assignment can't be clamped away. Requires
+  // overflow-anchor: none on the scroller, otherwise native scroll anchoring
+  // makes its own correction and this one lands past the right spot.
   const prevRenderWidthRef = useRef(renderWidth)
   useLayoutEffect(() => {
     const prev = prevRenderWidthRef.current
     prevRenderWidthRef.current = renderWidth
     const el = scrollRef.current
     if (!el || prev === renderWidth || prev <= 0) return
-    if (pageAspect != null) {
-      const pageOld = prev * zoom * pageAspect
-      const pageNew = renderWidth * zoom * pageAspect
-      const page = Math.floor(el.scrollTop / (pageOld + PAGE_GAP))
-      const frac = (el.scrollTop - page * (pageOld + PAGE_GAP)) / pageOld
-      el.scrollTop = page * (pageNew + PAGE_GAP) + frac * pageNew
+    if (pageAspects?.length) {
+      const oldTops = pageTops(pageAspects, Math.round(prev * zoom))
+      const newTops = pageTops(pageAspects, pageWidth)
+      let page = 0
+      while (page + 1 < oldTops.length && oldTops[page + 1] <= el.scrollTop) page++
+      const fraction = (el.scrollTop - oldTops[page]) / (Math.round(prev * zoom) * pageAspects[page])
+      el.scrollTop = newTops[page] + fraction * pageWidth * pageAspects[page]
     } else {
       el.scrollTop *= renderWidth / prev
     }
@@ -385,7 +603,7 @@ function PdfViewerInner({
     el.scrollTop = pageEl.offsetTop - firstPageEl.offsetTop
     pageRef.current = page
     restoredPageUrlRef.current = url
-  }, [ready, url, initialPage, numPages, renderWidth, zoom, pageAspect])
+  }, [ready, url, initialPage, numPages, renderWidth, zoom, pageAspects])
 
   // Internal links (references within this PDF) jump to their page, which lands just below the floating bar.
   const goToPage = useCallback(({ pageNumber }: { pageNumber: number }) => {
@@ -418,22 +636,15 @@ function PdfViewerInner({
     : { width: "100%", height: "100%", minHeight: 0 }
 
   // Controls sit CONTROLS_PADDING px inside the page's top-right corner (pages are centered in the scroller).
-  const pageRightGap = availWidth == null ? 0 : (availWidth - Math.round(renderWidth * zoom)) / 2
+  const pageRightGap = availWidth == null ? 0 : (availWidth - pageWidth) / 2
   const controlsRight = Math.max(0, pageRightGap) + CONTROLS_PADDING
-
-  // Holes only once a page has drawn: before that the hole would show the bare page background.
-  const overlayMasks = useMemo(() => {
-    const masks: Record<number, React.CSSProperties | undefined> = {}
-    for (const page of renderedPages) masks[page] = imageHoleMask(imageRects[page] ?? [])
-    return masks
-  }, [imageRects, renderedPages])
 
   return (
     <div
       ref={rootRef}
       className={`relative flex flex-col${lightPaper ? " pdf-light-paper" : ""}`}
-      onMouseEnter={showControls}
-      onMouseMove={showControls}
+      onMouseMove={trackControlsVicinity}
+      onMouseLeave={() => setNearControls(false)}
       style={rootStyle}
     >
       <div
@@ -485,7 +696,7 @@ function PdfViewerInner({
         <button aria-label="Zoom in"
           onClick={() => zoomAt(zoomRef.current + ZOOM_STEP)}
           disabled={zoom >= MAX_ZOOM}
-          className="p-1.5 text-ink-subtle hover:text-ink hover:bg-hover disabled:text-ink-faint disabled:pointer-events-none transition-colors"
+          className="p-1.5 text-ink-subtle hover:text-ink hover:bg-hover disabled:text-ink-faint disabled:pointer-events-none transition-colors in-[.light]:rounded-r-lg"
         >
           <Plus className="h-3.5 w-3.5" strokeWidth={2} />
         </button>
@@ -494,19 +705,11 @@ function PdfViewerInner({
           <button
             aria-label={lightPaper ? "Dark PDF pages" : "Light PDF pages"}
             onClick={() => switchColors(() => flushSync(() => setLightPaper((light) => !light)))}
-            className="p-1.5 text-ink-subtle hover:text-ink hover:bg-hover transition-colors"
+            className="rounded-r-lg p-1.5 text-ink-subtle hover:text-ink hover:bg-hover transition-colors"
           >
             {lightPaper ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
           </button>
         </div>
-        <div className="w-px h-4 bg-divider" />
-        <button
-          aria-label={isFullscreen ? "Exit PDF fullscreen" : "Enter PDF fullscreen"}
-          onClick={onToggleFullscreen}
-          className="rounded-r-lg p-1.5 text-ink-subtle hover:text-ink hover:bg-hover transition-colors"
-        >
-          {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-        </button>
       </div>
       <div
         ref={setScroller}
@@ -518,148 +721,27 @@ function PdfViewerInner({
         style={{ overflowAnchor: "none", paddingTop: topInset, ...(fitWidth ? { scrollSnapType: "y proximity" as const } : undefined) }}
       >
         <Document file={url} onLoadSuccess={onDocumentLoadSuccess} onItemClick={goToPage} externalLinkTarget="_blank" externalLinkRel="noopener noreferrer">
-          {ready && (
-            <div style={{ width: Math.round(renderWidth * zoom) }} className="mx-auto">
-              {Array.from({ length: numPages! }, (_, i) => (
-                <div
-                  key={i}
-                  ref={(el) => {
-                    if (el) pageRefs.current.set(i + 1, el)
-                    else pageRefs.current.delete(i + 1)
-                  }}
-                  className="pdf-page relative"
-                  // minHeight floor: react-pdf pages collapse to a tiny placeholder
-                  // while re-rasterizing, which caves in scrollHeight and clamps
-                  // scrollTop to 0 — "the PDF jumped back to page 1". ponytail:
-                  // floor uses the first page's aspect; mixed page sizes drift a
-                  // little but never collapse.
-                  style={{
-                    marginBottom: PAGE_GAP,
-                    minHeight: pageAspect != null ? Math.round(renderWidth * zoom * pageAspect) : undefined,
-                    scrollSnapAlign: fitWidth ? "start" : undefined,
-                  }}
-                  data-page-number={i + 1}
-                >
-                  <div className="pdf-page-surface">
-                    <Page
-                      pageNumber={i + 1}
-                      width={Math.round(renderWidth * zoom)}
-                      devicePixelRatio={devicePixelRatio}
-                      onRenderSuccess={() => {
-                        mapCanvasToDevicePixels(pageRefs.current.get(i + 1)?.querySelector("canvas"), devicePixelRatio)
-                        setRenderedPages((pages) => pages.has(i + 1) ? pages : new Set(pages).add(i + 1))
-                      }}
-                      renderTextLayer
-                    />
-                    <div className="pdf-page-tint absolute inset-0 pointer-events-none" style={overlayMasks[i + 1]} />
-                    <div className="pdf-page-ink absolute inset-0 pointer-events-none" style={overlayMasks[i + 1]} />
-                    {renderedPages.has(i + 1) && (imageRects[i + 1] ?? []).map((r, k) => (
-                      <div
-                        key={k}
-                        className="pdf-image-mask absolute pointer-events-none"
-                        style={{ left: `${r.left * 100}%`, top: `${r.top * 100}%`, width: `${r.width * 100}%`, height: `${r.height * 100}%` }}
-                      />
-                    ))}
-                  </div>
-                  {renderPageOverlay?.(i + 1, Math.round(renderWidth * zoom))}
-                </div>
+          {ready && pageAspects && (
+            <div style={{ width: pageWidth }} className="mx-auto">
+              {pageAspects.map((aspect, index) => (
+                <PdfPageSlot
+                  key={`${url}:${index}`}
+                  pageNumber={index + 1}
+                  width={pageWidth}
+                  height={Math.round(pageWidth * aspect)}
+                  rasterWidth={rasterPageWidth}
+                  devicePixelRatio={devicePixelRatio}
+                  mounted={nearPages.has(index + 1)}
+                  snap={!!fitWidth}
+                  registerSlot={registerSlot}
+                  renderPageOverlay={renderPageOverlay}
+                />
               ))}
             </div>
           )}
         </Document>
       </div>
     </div>
-  )
-}
-
-function subscribeNever() {
-  return () => {}
-}
-
-function getDocumentBody() {
-  return document.body
-}
-
-function getNoBody() {
-  return null
-}
-
-/** PDF viewer with zoom, page tracking and fullscreen. Fullscreen reparents one mounted viewer via a portal.
- *
- * - `topInset` px of the viewer sit under a floating bar: pages start below it and scroll on underneath
- * - `renderPageOverlay` draws over each page, unclipped, given the page's rendered width in px
- * - `onScrollerChange` hands out the scrolling element, e.g. for pointer input over the pages
- */
-export function PdfViewer({
-  url,
-  fitWidth,
-  onPageAspect,
-  initialPage,
-  onPageChange,
-  topInset = 0,
-  renderPageOverlay,
-  onScrollerChange,
-}: {
-  url: string
-  fitWidth?: boolean
-  onPageAspect?: (ratio: number) => void
-  initialPage?: number
-  onPageChange?: (page: number) => void
-  topInset?: number
-  renderPageOverlay?: (page: number, pageWidth: number) => ReactNode
-  onScrollerChange?: (scroller: HTMLDivElement | null) => void
-}) {
-  const [isFullscreen, setIsFullscreen] = useState(false)
-  const [inlineEl, setInlineEl] = useState<HTMLDivElement | null>(null)
-  const [overlayEl, setOverlayEl] = useState<HTMLDivElement | null>(null)
-  // document.body exists only on the client, so the overlay is skipped during SSR and hydration.
-  const body = useSyncExternalStore(subscribeNever, getDocumentBody, getNoBody)
-
-  const toggleFullscreen = useCallback(() => setIsFullscreen((f) => !f), [])
-
-  useEffect(() => {
-    if (!isFullscreen) return
-    function handler(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault()
-        setIsFullscreen(false)
-      }
-    }
-    document.addEventListener("keydown", handler)
-    return () => document.removeEventListener("keydown", handler)
-  }, [isFullscreen])
-
-  const inner = (
-    <PdfViewerInner
-      url={url}
-      isFullscreen={isFullscreen}
-      onToggleFullscreen={toggleFullscreen}
-      fitWidth={isFullscreen ? undefined : fitWidth}
-      onPageAspect={isFullscreen ? undefined : onPageAspect}
-      initialPage={initialPage}
-      onPageChange={onPageChange}
-      topInset={isFullscreen ? 0 : topInset}
-      renderPageOverlay={renderPageOverlay}
-      onScrollerChange={onScrollerChange}
-    />
-  )
-
-  const portalTarget = isFullscreen ? overlayEl : inlineEl
-
-  // Keep one viewer mounted so fullscreen preserves its scroll and zoom state.
-  return (
-    <>
-      <div ref={setInlineEl} className="contents" />
-      {body && createPortal(
-        <div
-          ref={setOverlayEl}
-          className="fixed inset-0 z-[100] bg-backdrop backdrop-blur-xl transition-opacity duration-150"
-          style={{ opacity: isFullscreen ? 1 : 0, pointerEvents: isFullscreen ? "auto" : "none" }}
-        />,
-        body,
-      )}
-      {portalTarget && createPortal(inner, portalTarget)}
-    </>
   )
 }
 
