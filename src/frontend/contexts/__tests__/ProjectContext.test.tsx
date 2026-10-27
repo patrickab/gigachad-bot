@@ -16,7 +16,7 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock("@/lib/backend/api", () => api)
 const sync = vi.hoisted(() => ({ receive: null as null | ((event: { resource_kind: string; resource_key: string }) => void) }))
-vi.mock("@/lib/backend/syncStream", () => ({ subscribeToChanges: (receive: typeof sync.receive) => { sync.receive = receive; return () => { sync.receive = null } } }))
+vi.mock("@/lib/backend/syncStream", () => ({ syncCursorReady: () => Promise.resolve(), subscribeToChanges: (receive: typeof sync.receive) => { sync.receive = receive; return () => { sync.receive = null } } }))
 
 const wrapper = ({ children }: { children: ReactNode }) => <ProjectProvider>{children}</ProjectProvider>
 
@@ -65,4 +65,16 @@ it("refreshes the list when another device changes the project catalog", async (
   expect(result.current.projects[0].slug).toBe("original")
   await act(async () => { sync.receive?.({ resource_kind: "document", resource_key: "chat/projects-meta.json" }) })
   expect(result.current.projects[0].slug).toBe("renamed")
+})
+
+it("keeps the list's identity when a refresh returns it unchanged", async () => {
+  api.listProjects.mockResolvedValue([{ name: "Proj", slug: "proj" }])
+  const { result } = renderHook(() => useProject(), { wrapper })
+  await waitFor(() => expect(result.current.projects).toHaveLength(1))
+  const loaded = result.current.projects
+
+  await act(async () => { await result.current.refreshProjects() })
+
+  expect(api.listProjects).toHaveBeenCalledTimes(2)
+  expect(result.current.projects).toBe(loaded)
 })

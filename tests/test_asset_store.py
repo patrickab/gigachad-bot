@@ -1,3 +1,4 @@
+from dataclasses import replace
 import hashlib
 from uuid import uuid4
 
@@ -91,19 +92,17 @@ def test_one_user_cannot_touch_another_users_identical_path(postgres_pool):
         bob.read_by_id(alice_asset.id)
 
 
-def test_each_mutation_appends_a_change_row(postgres_pool):
+def test_each_mutation_records_a_change_row_superseding_the_last(postgres_pool):
     store, device_id = make_asset_store(postgres_pool)
 
     store.write("upload", "PDFs/a.pdf", b"a")
+    assert changes_for(postgres_pool) == [("PDFs/a.pdf", 1, "write", device_id)]
     store.write("upload", "PDFs/a.pdf", b"aa")
+    assert changes_for(postgres_pool) == [("PDFs/a.pdf", 2, "write", device_id)]
     store.delete("PDFs/a.pdf")
     store.delete("PDFs/absent.pdf")
 
-    assert changes_for(postgres_pool) == [
-        ("PDFs/a.pdf", 1, "write", device_id),
-        ("PDFs/a.pdf", 2, "write", device_id),
-        ("PDFs/a.pdf", None, "delete", device_id),
-    ]
+    assert changes_for(postgres_pool) == [("PDFs/a.pdf", None, "delete", device_id)]
 
 
 def test_mirror_writes_allowed_mineru_asset_bytes_under_root(asset_store, tmp_path):
@@ -132,3 +131,16 @@ def test_mirror_rejects_non_pdf_and_non_mineru_assets(asset_store, tmp_path):
         asset_store.mirror(drawing, tmp_path)
 
     assert list(tmp_path.iterdir()) == []
+
+
+def test_stat_and_read_range_leave_the_content_in_the_database(asset_store):
+    content = b"%PDF-1.7 " + bytes(range(256))
+    written = asset_store.write("pdf", "PDFs/paper.pdf", content)
+
+    stat = asset_store.stat("PDFs/paper.pdf")
+
+    assert stat == replace(written, content=None)
+    assert asset_store.stat("PDFs/missing.pdf") is None
+    assert asset_store.read_range("PDFs/paper.pdf", 9, 4) == content[9:13]
+    with pytest.raises(StorageNotFoundError):
+        asset_store.read_range("PDFs/missing.pdf", 0, 1)

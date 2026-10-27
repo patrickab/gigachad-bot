@@ -33,12 +33,17 @@ class MemoryDataStore:
             raise StorageNotFoundError(key) from exc
         return content, Revision(hashlib.sha256(content).hexdigest())
 
-    def write_bytes(self, key: str, content: bytes, *, expected: Revision | None = None) -> Revision:
-        del expected
+    def write_bytes(
+        self, key: str, content: bytes, *, expected: Revision | None = None, meta: dict[str, Any] | None = None
+    ) -> Revision:
+        del expected, meta
         self._documents[key] = content
         return Revision(hashlib.sha256(content).hexdigest())
 
-    def apply(self, writes: list[tuple[str, bytes, Revision | None]], deletes: list[str]) -> list[Revision]:
+    def apply(
+        self, writes: list[tuple[str, bytes, Revision | None]], deletes: list[str], *, meta: dict[str, dict[str, Any]] | None = None
+    ) -> list[Revision]:
+        del meta
         revisions = [self.write_bytes(key, content, expected=expected) for key, content, expected in writes]
         for key in deletes:
             self.delete(key)
@@ -71,6 +76,10 @@ class StoredAsset:
     kind: str
     mime: str | None
 
+    @property
+    def sha256(self) -> str:
+        return hashlib.sha256(self.content).hexdigest()
+
 
 class MemoryAssetStore:
     """Asset store over a dict keyed by logical path, recording every key it is asked to read."""
@@ -85,6 +94,9 @@ class MemoryAssetStore:
             return self.assets[key]
         except KeyError as exc:
             raise StorageNotFoundError(key) from exc
+
+    def stat(self, key: str) -> StoredAsset | None:
+        return self.assets.get(key)
 
     def list(self, prefix: str = "", *, kind: str | None = None) -> list[StoredAsset]:
         return [asset for key, asset in self.assets.items() if key.startswith(prefix) and kind in (None, asset.kind)]
