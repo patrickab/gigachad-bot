@@ -6,20 +6,24 @@
  * - Every message carries `channel: EMBED_CHANNEL` so unrelated postMessage traffic is ignored
  */
 export const EMBED_CHANNEL = "omp-embed"
-export const EMBED_PROTOCOL_VERSION = 7
+export const EMBED_PROTOCOL_VERSION = 8
 
 export type ThemeMode = "light" | "dark"
 
 /** Key combination the frame hands back to the shell instead of handling it, e.g. Alt+T for a new tab. `key` is `KeyboardEvent.key`. */
 export type KeyChord = { key: string; altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }
 
-/** Message-only view of an omp session tree entry, omp-web's `SessionTreeNode` (`lib/types.ts`). */
+/**
+ * Message-only view of a node of omp-web's projected session tree (`SessionTreeNode`, `lib/types.ts`): roots, branch points and leaves,
+ * each single-child chain contracted into the node it leads to.
+ */
 export type BranchNode = {
   id: string
   /** Entry type from the session file (`message`, `model_change`, `compaction`, ...). */
   type: string
+  /** Role of `preview`'s message, absent when neither the node nor its contracted chain holds one. */
   role?: "user" | "assistant"
-  /** First 80 characters of the message text, empty for non-message entries. */
+  /** Start of the first message text in the node's contracted chain (omp-web's `branchPreview`), else of its own, empty without a message. */
   preview: string
   label?: string
   children: BranchNode[]
@@ -56,6 +60,8 @@ export type ShellMessage =
   | { type: "select-leaf"; sessionId: string; leafId: string | null }
   /** Pixels of shell chrome laid over the frame's top (top bar) and bottom (composer). The transcript scrolls beneath them. Sent after `hello` and on every change. */
   | { type: "insets"; top: number; bottom: number }
+  /** Close the frame's open modal dialog (`modal`) like Escape inside it: the shell's backdrop was clicked or Escape pressed in the shell. */
+  | { type: "close-modal" }
   /**
    * The shell's composer replaces omp-web's hidden one. Each names the session it was typed for (null: new-session screen), a frame showing another one ignores it.
    * `composer-send` submits like omp-web's composer: builtins (`/btw`), then a prompt, a follow-up while the agent is busy.
@@ -90,5 +96,7 @@ export type FrameMessage =
   | { type: "composer-completions"; sessionId: string | null; requestId: number; items: Completion[] }
   /** The user clicked a link to a local file, the shell shows it instead of omp-web's file panel. `path` is absolute. */
   | { type: "open-file"; path: string }
+  /** Whether a modal dialog (e.g. a subagent transcript) is open. The shell dims and blurs its own chrome around the frame alike. */
+  | { type: "modal"; open: boolean }
 
 export type Envelope<Message> = Message & { channel: typeof EMBED_CHANNEL }

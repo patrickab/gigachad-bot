@@ -92,6 +92,14 @@ test("embedded, a skill invocation's turn is a card asking what the user typed, 
   assert.equal(summarizeTurn(skillTurn, 0, 4).question, "/skill:teach diffusion");
 });
 
+test("embedded, a skill invoked after a turn with tools starts its own turn instead of folding into it", () => {
+  setEmbedded(true);
+  const skill = { role: "custom", customType: "skill-prompt", display: true, content: "SKILL BODY", details: { name: "teach" }, timestamp: 3000 };
+  const transcript = [...messages.slice(0, 4), skill, ...messages.slice(1, 4)];
+  const turns = planTranscriptRows(transcript).map(({ kind, userIndex, endIndex }) => ({ kind, userIndex, endIndex }));
+  assert.deepEqual(turns, [{ kind: "group", userIndex: 0, endIndex: 4 }, { kind: "group", userIndex: 4, endIndex: 8 }]);
+});
+
 test("standalone or a non-prompt anchor, the group row renders exactly as upstream", () => {
   const [row] = planTranscriptRows(messages);
   const standalone = renderTranscriptGroupRow(row, groupContext(messages));
@@ -102,12 +110,39 @@ test("standalone or a non-prompt anchor, the group row renders exactly as upstre
   assert.equal(renderTranscriptGroupRow(row, groupContext(summary))[0].key, "message-0");
 });
 
-test("turn previews and copying exclude reasoning and tool results, retaining answer order", () => {
+test("turn copying excludes reasoning and tool results, retaining answer order", () => {
   assert.deepEqual(summarizeTurn(messages, 0, 4), {
     question: "Inspect **this** file", label: "Inspect **this** file",
     answer: "First **finding**.\n\nFinal answer: $x^2$.",
-    tools: [{ name: "read", count: 2 }], endsWithText: true,
+    endsWithText: true,
   });
+});
+
+test("embedded, a compaction anchors a card in context order: what it saved asks, the kept tail and the continuation answer", () => {
+  setEmbedded(true);
+  const compaction = { role: "custom", customType: "compaction", display: true, timestamp: 5000, details: { tokensBefore: 85000, tokensAfter: 44000 },
+    content: "## Goal\n\nDark mode\n\n<read-files>\na.ts\n</read-files>" };
+  const kept = { role: "assistant", content: [{ type: "text", text: "Kept before compaction" }], timestamp: 4000 };
+  const continued = { role: "assistant", content: [{ type: "text", text: "Continued after" }], timestamp: 6000 };
+  const transcript = [compaction, kept, continued, messages[4]];
+  const [row] = planTranscriptRows(transcript);
+  assert.deepEqual({ kind: row.kind, userIndex: row.userIndex, endIndex: row.endIndex }, { kind: "group", userIndex: 0, endIndex: 3 });
+  assert.deepEqual(summarizeTurn(transcript, 0, 3), {
+    question: "## Goal\n\nDark mode", label: "Conversation compacted · 85k → 44k tokens",
+    answer: "Kept before compaction\n\nContinued after", endsWithText: true,
+  });
+});
+
+test("embedded, a collapsed turn previews upstream's answer nodes, tools folded into its Process details row", () => {
+  setEmbedded(true);
+  window.history.replaceState(null, "", "/?session=qa-preview");
+  const [row] = planTranscriptRows(messages);
+  const renderMessage = (idx, options = {}) => React.createElement(MessageView, { key: `${options.keyPrefix ?? "message"}-${idx}`, message: options.messageOverride ?? messages[idx] });
+  const view = render(React.createElement(React.Fragment, null, renderTranscriptGroupRow(row, { ...groupContext(messages), renderMessage })));
+  assert.equal(view.container.querySelector(".gc-turn").dataset.expanded, "false");
+  const preview = view.getByRole("region", { name: "Answer preview" });
+  assert.match(preview.querySelector(".process-details-toggle").textContent, /Process details/);
+  assert.equal(view.queryByRole("list", { name: "Tools used" }), null);
 });
 
 test("preview interactions do not expand a turn, and explicit expansion survives remounting per session", () => {
@@ -117,7 +152,7 @@ test("preview interactions do not expand a turn, and explicit expansion survives
   fireEvent.click(preview);
   fireEvent.scroll(preview, { target: { scrollTop: 40 } });
   assert.equal(view.container.querySelector(".gc-turn").dataset.expanded, "false");
-  assert.ok(view.getByText("read ×2"));
+  assert.ok(view.getByText(/Final answer/));
   fireEvent.click(view.getByRole("button", { name: /Inspect/ }));
   assert.equal(view.container.querySelector(".gc-turn").dataset.expanded, "true");
   assert.ok(view.getByRole("button", { name: "Copy question as markdown" }));

@@ -131,7 +131,7 @@ committed user write -> durable changes row -> PostgreSQL NOTIFY
 
 - `features/chat/ChatPair.tsx` defers collapsed Markdown and equation rendering until within 400px of the viewport or focused. Hidden tabs stay deferred until shown, while headers, tool labels, and screen-reader text remain available.
 - Reserve the 12.5vh preview cap offscreen, allowing short answers to shrink when activated. Expanding a turn renders its full content and plots.
-- `features/chat/useStickToBottom.ts` jumps directly to the end on initial history restoration. Subsequent streaming updates retain smooth scrolling while pinned to the bottom.
+- Chats and omp sessions open at their end and hold it through late layout until reader input (`features/chat/useStickToBottom.ts`, overlay `embed/insets.ts`). Streaming follows while pinned.
 
 ### Sandbox checkpoint boundary
 
@@ -214,12 +214,13 @@ diagram / source edit -> serialized frontend reads/writes -> architecture route
 | Gate | `src/backend/omp_web_gate.py` checks host identity before proxying the production frame. Keep upstream API knowledge out. |
 | Frontend adapter | Only `features/omp/` owns iframe URLs and postMessage details. `OmpProvider` keeps one frame, deep-links the initial session, switches by message without reload/DOM relocation. |
 | Shell composer | Send prompts/images/documents, abort, model/thinking changes, `/` and `@` completion. Merge returned drafts. Lies over the full-height frame with the top bar like a chat, the `insets` message tells the overlay how far to pad the transcript (`embed/insets.ts`, `theme/embed.css`). |
+| Frame dialogs | The overlay reports an open modal dialog (`modal`, `embed/modal.ts`). `OmpProvider` lays `FloatingWindow`'s backdrop over the whole shell and lifts the frame above it, omp-web's backdrop (the shell's scrim, `theme/tokens.css`) covers the frame. A click on it or Escape in the shell sends `close-modal`. |
 | Engine | omp-web owns execution, queueing, shell commands, session creation. Shell does not expose word prediction or busy-run steering/queueing. |
 | Navigation | Group project-linked mount sessions under code, others under OMP. Navigate forks/branches, restore archives, route file links through shell file policy. |
 
-- Keep shared chat rendering/protocol/palette canonical in `packages/chat-ui`. Local and OMP chat share Q&A turns, Markdown/LaTeX, fenced code with Mermaid and Markmap diagrams (each host passes its own `light`/`dark` scheme), source-preserving copy, and role colors.
+- Keep shared chat rendering/protocol/palette canonical in `packages/chat-ui`. Local and OMP chat share Q&A turns, Markdown/LaTeX, fenced code with Mermaid and Markmap diagrams (each host passes its own `light`/`dark` scheme), source-preserving copy, and role colors. An omp compaction anchors a Q&A card in active-context order: the compaction (what it saved, summary folded beneath, overlay `overrides/components/MessageView.tsx`) asks, the kept messages and the continued run answer.
 - Map the palette to each side's tokens. Shell persists its theme preference and propagates it through the bridge.
-- `run-omp-web.sh` packs `packages/chat-ui` and installs it into the served worktree on every start, so overlay and shell always share one commit's package.
+- `run-omp-web.sh` packs `packages/chat-ui` and installs it into the served worktree on every start, so overlay and shell always share one commit's package. A changed package also drops webpack's build cache, which takes `node_modules` packages as immutable per version.
 - Bump `EMBED_PROTOCOL_VERSION` on every message change. No runtime handshake detects mismatches, a running omp-web keeps the old bundle until restarted.
 - Return 503 for unavailable upstream, 502 naming invalid response fields, and preserve explicit upstream refusals. Share HTTP/error plumbing with factory through `lib/upstream.py`.
 - Gate frame URL/API availability by host access. Persisted OMP-message deletion is unsupported. Frame DOCX/PDF previews are blocked by `SAMEORIGIN`. Standalone omp-web keeps its native UI.

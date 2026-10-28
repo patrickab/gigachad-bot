@@ -1,20 +1,15 @@
+import { parseCompactionSummary } from "@/lib/compaction-summary";
+import { formatCompactNumber } from "@/lib/format";
 import type { AgentMessage, AssistantMessage, CustomMessage, UserMessage } from "@/lib/types";
-
-export interface ToolUse {
-  name: string;
-  count: number;
-}
 
 /** What a Q&A card shows and copies, derived from the turn's messages. */
 export interface TurnSummary {
-  /** The prompt's markdown source. */
+  /** The prompt's markdown source, for a compaction its summary. */
   question: string;
-  /** One line for the collapsed header: the prompt's first line, else what it attached. */
+  /** One line for the collapsed header: the prompt's first line, else what it attached, for a compaction what it saved. */
   label: string;
   /** Every text block the agent wrote in the turn, markdown source, in order. */
   answer: string;
-  /** Tools the turn called, by first use. */
-  tools: ToolUse[];
   /** The turn ends with agent text, the only tail the card can put actions beside. */
   endsWithText: boolean;
 }
@@ -47,7 +42,7 @@ function endsInText(message: AgentMessage | undefined): boolean {
 }
 
 /** omp records a skill invocation (`/skill:name args`) as this custom message alone, no user message. */
-function isSkillPrompt(message: AgentMessage): message is CustomMessage {
+export function isSkillPrompt(message: AgentMessage): message is CustomMessage {
   return message.role === "custom" && (message as CustomMessage).customType === "skill-prompt";
 }
 
@@ -60,18 +55,44 @@ export function skillInvocation(message: AgentMessage): string | null {
   return typeof args === "string" && args.trim() ? `${command} ${args}` : command;
 }
 
-/** Turns the card shows: anchored by a typed prompt or a skill invocation. A compaction or branch summary is not one, those render as upstream does. */
+/** omp records a compaction as this custom message, the turn that continues after it is anchored there. */
+export function isCompaction(message: AgentMessage): message is CustomMessage {
+  return message.role === "custom" && (message as CustomMessage).customType === "compaction";
+}
+
+/** The compaction's summary, markdown source, without the trailing file lists. */
+export function compactionSummary(message: CustomMessage): string {
+  const { content } = message;
+  const text = typeof content === "string" ? content : content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
+  return parseCompactionSummary(text).body.trim();
+}
+
+/** "Conversation compacted · 85k → 44k tokens", the counts when the entry records them. */
+export function compactionLabel(message: CustomMessage): string {
+  const { tokensBefore, tokensAfter } = (message.details ?? {}) as { tokensBefore?: unknown; tokensAfter?: unknown };
+  if (typeof tokensBefore !== "number" || typeof tokensAfter !== "number") return "Conversation compacted";
+  return `Conversation compacted · ${formatCompactNumber(tokensBefore)} → ${formatCompactNumber(tokensAfter)} tokens`;
+}
+
+/** Turns the card shows: anchored by a typed prompt, a skill invocation or a compaction. A branch summary is not one, it renders as upstream does. */
 export function isQaTurn(messages: readonly AgentMessage[], userIndex: number): boolean {
   const anchor = messages[userIndex];
-  return (anchor.role === "user" && !anchor.branchSummary) || isSkillPrompt(anchor);
+  return (anchor.role === "user" && !anchor.branchSummary) || isSkillPrompt(anchor) || isCompaction(anchor);
+}
+
+/** The anchor's markdown source and its one-line label. */
+function anchorQuestion(anchor: AgentMessage): { question: string; label: string } {
+  if (isCompaction(anchor)) return { question: compactionSummary(anchor), label: compactionLabel(anchor) };
+  const skill = skillInvocation(anchor);
+  if (skill !== null) return { question: skill, label: questionLabel(skill, 0) };
+  const { text, images } = userBlocks(anchor as UserMessage);
+  return { question: text, label: questionLabel(text, images) };
 }
 
 /** Summarize turn `[userIndex, endIndex)` of `messages`; `messages[userIndex]` must be a Q&A anchor (`isQaTurn`). */
 export function summarizeTurn(messages: readonly AgentMessage[], userIndex: number, endIndex: number): TurnSummary {
-  const skill = skillInvocation(messages[userIndex]);
-  const { text: question, images } = skill === null ? userBlocks(messages[userIndex] as UserMessage) : { text: skill, images: 0 };
+  const { question, label } = anchorQuestion(messages[userIndex]);
   const answers: string[] = [];
-  const counts = new Map<string, number>();
   let lastMessage: AgentMessage | undefined;
   for (let idx = userIndex + 1; idx < endIndex; idx++) {
     const message = messages[idx];
@@ -80,14 +101,12 @@ export function summarizeTurn(messages: readonly AgentMessage[], userIndex: numb
     if (message.role !== "assistant") continue;
     for (const block of (message as AssistantMessage).content ?? []) {
       if (block.type === "text" && block.text.trim()) answers.push(block.text);
-      else if (block.type === "toolCall") counts.set(block.toolName, (counts.get(block.toolName) ?? 0) + 1);
     }
   }
   return {
     question,
-    label: questionLabel(question, images),
+    label,
     answer: answers.join("\n\n"),
-    tools: [...counts].map(([name, count]) => ({ name, count })),
     endsWithText: endsInText(lastMessage),
   };
 }
