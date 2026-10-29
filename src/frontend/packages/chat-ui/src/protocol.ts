@@ -2,11 +2,10 @@
  * postMessage protocol between gigachad-bot's shell (parent window) and omp-web's overlay (`ompweb-overlay/`) in its frame.
  *
  * - The one definition both sides import: the shell from source, the overlay as `@gigachad/chat-ui/protocol`
- * - Bump `EMBED_PROTOCOL_VERSION` with every message change, a running frame may still be an older build
+ * - Unversioned: a running omp-web keeps its old bundle until restarted and drops messages it does not know
  * - Every message carries `channel: EMBED_CHANNEL` so unrelated postMessage traffic is ignored
  */
 export const EMBED_CHANNEL = "omp-embed"
-export const EMBED_PROTOCOL_VERSION = 8
 
 export type ThemeMode = "light" | "dark"
 
@@ -36,11 +35,11 @@ export type ModelRef = { provider: string; modelId: string }
 export type ComposerImage = { data: string; mimeType: string }
 
 /**
- * One autocomplete row: an omp command (`/name`, extensions, prompts and skills only) or a file under the session cwd (`@path`).
+ * One `@` autocomplete row: a file or directory under the session cwd.
  * Applying it replaces `text.slice(from, to)` with `insert` and puts the caret at `from + caretOffset`.
  */
 export type Completion = {
-  kind: "extension" | "prompt" | "skill" | "file" | "directory"
+  kind: "file" | "directory"
   label: string
   detail?: string
   from: number
@@ -49,9 +48,18 @@ export type Completion = {
   caretOffset: number
 }
 
+/** An omp slash command other than a skill (`/name`): an extension command or a prompt template. */
+export type SlashCommand = { name: string; description?: string; kind: "extension" | "prompt" }
+
+/** A skill omp resolves for the session's directory, run as `/skill:<name>`. */
+export type Skill = { name: string; description?: string }
+
+/** An omp extension's `select` request (`ctx.ui.select`), e.g. `/files`. `options` are its labels in the extension's order. */
+export type SelectRequest = { id: string; title: string; options: string[] }
+
 export type ShellMessage =
   /** Sent on every `ready`: the frame learns the shell origin and replays its current state. */
-  | { type: "hello"; version: number; forwardKeys: KeyChord[]; theme: ThemeMode }
+  | { type: "hello"; forwardKeys: KeyChord[]; theme: ThemeMode }
   | { type: "open-session"; sessionId: string }
   /** Opens the new-session composer in `cwd`, like Ctrl+Alt+N. */
   | { type: "new-session"; cwd: string }
@@ -71,12 +79,16 @@ export type ShellMessage =
   | ({ type: "composer-set-model"; sessionId: string | null } & ModelRef)
   /** One of the composer's `thinkingLevels`. */
   | { type: "composer-set-thinking"; sessionId: string | null; level: string }
-  /** Completions for the draft at `caret`, answered by `composer-completions` with the same `requestId`. */
+  /** `@` completions for the draft at `caret`, answered by `composer-completions` with the same `requestId`. */
   | { type: "composer-complete"; sessionId: string | null; requestId: number; text: string; caret: number }
+  /** Load the session's slash commands, reported in `composer-commands`. Resumes the session's omp process when idle, so sent on the first `/` only. */
+  | { type: "composer-load-commands"; sessionId: string }
+  /** Answer to `select`: the picked option, null cancels. Ignored unless `id` is still the request shown for `sessionId`. */
+  | { type: "select-answer"; sessionId: string | null; id: string; value: string | null }
 
 export type FrameMessage =
   /** Posted on every page load, the only message sent before `hello` (target origin "*", no data). */
-  | { type: "ready"; version: number }
+  | { type: "ready" }
   /** Session shown in the chat (null: new-session screen) and whether full-page Settings covers it. */
   | { type: "view"; sessionId: string | null; settingsOpen: boolean }
   | { type: "branch-tree"; sessionId: string; tree: BranchNode[]; activeLeafId: string | null }
@@ -94,9 +106,13 @@ export type FrameMessage =
   | { type: "composer-restore"; sessionId: string | null; text: string; replace: { lead: string; fallback: string } | null; images: ComposerImage[] }
   /** Answer to `composer-complete`, empty when nothing matches or the lookup failed. */
   | { type: "composer-completions"; sessionId: string | null; requestId: number; items: Completion[] }
+  /** Skills of the composer's directory and the session's other slash commands (empty until `composer-load-commands`), on every change. The shell filters its `/` menu from them. */
+  | { type: "composer-commands"; sessionId: string | null; skills: Skill[]; commands: SlashCommand[] }
   /** The user clicked a link to a local file, the shell shows it instead of omp-web's file panel. `path` is absolute. */
   | { type: "open-file"; path: string }
   /** Whether a modal dialog (e.g. a subagent transcript) is open. The shell dims and blurs its own chrome around the frame alike. */
   | { type: "modal"; open: boolean }
+  /** The shown session's pending extension `select` (null: none). The shell picks in its finder, omp-web's own panel stays hidden. */
+  | { type: "select"; sessionId: string | null; request: SelectRequest | null }
 
 export type Envelope<Message> = Message & { channel: typeof EMBED_CHANNEL }

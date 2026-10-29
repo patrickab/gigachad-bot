@@ -10,12 +10,14 @@ import { useRequiredContext } from "@/hooks/useRequiredContext"
 import { useThemeName } from "@/hooks/useThemeName"
 import { fetchOmpOverview } from "@/lib/backend/api"
 import type { OmpOverview, OmpView } from "@/lib/domain/types"
-import type { ComposerState } from "./composer"
-import { EMBED_CHANNEL, EMBED_PROTOCOL_VERSION, type BranchNode, type Envelope, type FrameMessage, type KeyChord, type ShellMessage } from "@gigachad/chat-ui/protocol"
+import type { ComposerCommands, ComposerState } from "./composer"
+import { EMBED_CHANNEL, type BranchNode, type Envelope, type FrameMessage, type KeyChord, type SelectRequest, type ShellMessage } from "@gigachad/chat-ui/protocol"
 
 type ComposerCommand = Extract<ShellMessage, { type: `composer-${string}` }>
 /** Frame messages for one composer, not state: delivered to `onComposerEvent` listeners, never kept. */
 export type ComposerEvent = Extract<FrameMessage, { type: "composer-restore" | "composer-completions" }>
+/** An omp extension's pending `select` and the session it belongs to. */
+export type PendingSelect = Extract<FrameMessage, { type: "select" }> & { request: SelectRequest }
 type ComposerEventListener<T extends ComposerEvent["type"]> = (event: Extract<ComposerEvent, { type: T }>) => void
 
 const OVERVIEW_POLL_MS = 15_000
@@ -62,9 +64,15 @@ interface OmpContextValue {
   reloadFrame: () => void
   /** Composer state of the session the frame shows, null until the frame reported one. */
   composer: ComposerState | null
+  /** Skills and slash commands of the composer the frame shows, null until reported. */
+  composerCommands: ComposerCommands | null
   sendToComposer: (command: ComposerCommand) => void
   /** Listen for composer events of one `type`, returns the unsubscribe. */
   onComposerEvent: <T extends ComposerEvent["type"]>(type: T, listener: ComposerEventListener<T>) => () => void
+  /** Extension `select` waiting in the session the frame shows, null when none. */
+  pendingSelect: PendingSelect | null
+  /** Answer `pendingSelect` with the picked option, null cancels. */
+  answerSelect: (value: string | null) => void
 }
 
 const OmpContext = createContext<OmpContextValue | null>(null)
@@ -184,9 +192,11 @@ export function OmpProvider({ children }: { children: ReactNode }) {
   const [frameKey, setFrameKey] = useState(0)
   const [branchTree, setBranchTree] = useState<BranchTree | null>(null)
   const [composer, setComposer] = useState<ComposerState | null>(null)
+  const [composerCommands, setComposerCommands] = useState<ComposerCommands | null>(null)
   const [insets, setInsets] = useState<FrameInsets>({ top: 0, bottom: 0 })
   /** A modal dialog is open in the frame. */
   const [modalOpen, setModalOpen] = useState(false)
+  const [pendingSelect, setPendingSelect] = useState<PendingSelect | null>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [frame, setFrame] = useState<HTMLIFrameElement | null>(null)
   const attachFrameElement = useCallback((element: HTMLIFrameElement | null) => {
@@ -240,8 +250,10 @@ export function OmpProvider({ children }: { children: ReactNode }) {
     lastNewCwdRef.current = null
     setFrameStatus("ready")
     setComposer(null)
+    setComposerCommands(null)
     setModalOpen(false)
-    post({ type: "hello", version: EMBED_PROTOCOL_VERSION, forwardKeys: FORWARD_KEYS, theme })
+    setPendingSelect(null)
+    post({ type: "hello", forwardKeys: FORWARD_KEYS, theme })
     post({ type: "insets", ...insets })
     if (attachment) navigate(attachment.view, true)
   })
@@ -257,6 +269,7 @@ export function OmpProvider({ children }: { children: ReactNode }) {
       else if (message.type === "view") onFrameView(message)
       else if (message.type === "branch-tree") setBranchTree({ sessionId: message.sessionId, tree: message.tree, activeLeafId: message.activeLeafId })
       else if (message.type === "composer") setComposer(message)
+      else if (message.type === "composer-commands") setComposerCommands(message)
       else if (message.type === "composer-restore" || message.type === "composer-completions") composerListenersRef.current.forEach((listener) => listener(message))
       else if (message.type === "key") {
         const { key, altKey, ctrlKey, metaKey, shiftKey } = message
@@ -264,6 +277,11 @@ export function OmpProvider({ children }: { children: ReactNode }) {
       }
       else if (message.type === "open-file") onOpenFile(message.path)
       else if (message.type === "modal") setModalOpen(message.open)
+      else if (message.type === "select") {
+        const { request, sessionId } = message
+        // A session's withdrawal must not clear the next session's request, its report may arrive first.
+        setPendingSelect((current) => (request ? { ...message, request } : current?.sessionId === sessionId ? null : current))
+      }
     }
     window.addEventListener("message", onMessage)
     return () => window.removeEventListener("message", onMessage)
@@ -316,9 +334,16 @@ export function OmpProvider({ children }: { children: ReactNode }) {
     return () => { listeners.delete(typed) }
   }, [])
 
+  const answerSelect = useCallback((value: string | null) => {
+    if (!pendingSelect) return
+    post({ type: "select-answer", sessionId: pendingSelect.sessionId, id: pendingSelect.request.id, value })
+    setPendingSelect(null)
+  }, [pendingSelect, post])
+
   const value = useMemo<OmpContextValue>(() => ({
-    overview, refreshOverview, frameStatus, ompWebUrl, branchTree, selectLeaf, attachFrame, setFrameInsets, reloadFrame, composer, sendToComposer: post, onComposerEvent,
-  }), [overview, refreshOverview, frameStatus, ompWebUrl, branchTree, selectLeaf, attachFrame, setFrameInsets, reloadFrame, composer, post, onComposerEvent])
+    overview, refreshOverview, frameStatus, ompWebUrl, branchTree, selectLeaf, attachFrame, setFrameInsets, reloadFrame, composer, composerCommands, sendToComposer: post, onComposerEvent,
+    pendingSelect, answerSelect,
+  }), [overview, refreshOverview, frameStatus, ompWebUrl, branchTree, selectLeaf, attachFrame, setFrameInsets, reloadFrame, composer, composerCommands, post, onComposerEvent, pendingSelect, answerSelect])
 
   const visible = attachment !== null && frameStatus === "ready"
   useEffect(() => {
