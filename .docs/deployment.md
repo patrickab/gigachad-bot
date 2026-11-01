@@ -56,6 +56,13 @@ git -C "$REPO" fetch origin master
 git -C "$REPO" worktree add --track -b production "$PROD" origin/master
 ```
 
+Fetch over HTTPS, push over SSH. The settings menu's redeploy runs without an SSH agent, and both repositories are public:
+
+```bash
+git -C "$REPO" remote set-url origin https://github.com/patrickab/gigachad-bot.git
+git -C "$REPO" remote set-url --push origin git@github.com:patrickab/gigachad-bot.git
+```
+
 For each reviewed update:
 
 ```bash
@@ -223,17 +230,19 @@ git clone https://github.com/kahme247/ompweb.git "$HOME/git/ompweb_original"
 ```
 
 - Serve a ref containing the upstream seams the overlay uses. Until PR #332
-  (issue #314) is merged that is the branch `integration_patrick_ab` (upstream
-  `main` plus #332's commits), which a fresh clone lacks. The integrator pushes it
-  to `patrickab/ompweb-fork` after every cherry-pick
-  (`.docs/integration-ompweb.md`). Create it tracking the fork, then use
-  `origin/main` once #332 is merged:
+  (issue #314) is merged that is its branch on `patrickab/ompweb-fork`.
+  Production serves the fork's copy directly (`PRODUCTION_OMP_WEB_REF` in
+  `deploy/lib.sh`, not the env file), so it needs only the remote. Switch the
+  constant to `origin/main` once #332 is merged:
 
 ```bash
-git -C "$HOME/git/ompweb_original" remote add fork git@github.com:patrickab/ompweb-fork.git
+git -C "$HOME/git/ompweb_original" remote add fork https://github.com/patrickab/ompweb-fork.git
+git -C "$HOME/git/ompweb_original" remote set-url --push fork git@github.com:patrickab/ompweb-fork.git
 git -C "$HOME/git/ompweb_original" fetch fork
-git -C "$HOME/git/ompweb_original" branch --track integration_patrick_ab fork/integration_patrick_ab
 ```
+
+- Run `"$PROD/deploy/install-systemd-service.sh"` once after adding a unit (e.g.
+  `gigachad-bot-omp-web-host.service`), `redeploy.sh` then starts it.
 
 - `run-omp-web.sh` serves a detached worktree reset to the ref on each start,
   applies `ompweb-overlay/seams.patch`, copies the overlay to `custom/` and packs
@@ -248,7 +257,7 @@ git -C "$HOME/git/ompweb_original" branch --track integration_patrick_ab fork/in
   branch worktree or offline start keeps the branch and prints one
   `omp-web auto-update:` line why; the start goes on. Details:
   `.docs/integration-ompweb.md`, "Automatic upstream rebase".
-- Install/build initially and rebuild on source changes.
+- Install/build initially and rebuild on source changes (`npm run build`, Bun, seconds).
 - Restart after updates: an existing listener is reused, its update applies at
   its next start.
 
@@ -256,7 +265,7 @@ git -C "$HOME/git/ompweb_original" branch --track integration_patrick_ab fork/in
 | --- | --- |
 | `GIGACHAD_OMP_WEB_REPO` | `~/git/ompweb_original`, upstream checkout |
 | `GIGACHAD_OMP_WEB_DIR` | `~/.local/share/gigachad-bot/ompweb-upstream`, served worktree |
-| `GIGACHAD_OMP_WEB_REF` | `integration_patrick_ab`, a remote-tracking ref (`origin/main`) is fetched by `redeploy.sh` |
+| `GIGACHAD_OMP_WEB_REF` | `refactor/314-ui-customization-seams` (local branch, auto-rebased); production uses `PRODUCTION_OMP_WEB_REF` in `deploy/lib.sh`, `fork/refactor/314-ui-customization-seams`. A remote-tracking ref is fetched by `redeploy.sh` |
 | `GIGACHAD_OMP_WEB_BIND` | `127.0.0.1:30177` |
 | `GIGACHAD_OMP_WEB_FRAME_ANCESTORS` | Local `:2999` origins, production units default to `GIGACHAD_CORS_ORIGINS` |
 | `GIGACHAD_OMP_WEB_URL` | `http://127.0.0.1:30177`, upstream for backend/gate |
@@ -265,6 +274,7 @@ git -C "$HOME/git/ompweb_original" branch --track integration_patrick_ab fork/in
 | `GIGACHAD_OMP_WEB_AUTH` | Optional trusted upstream auth header |
 | `GIGACHAD_OMP_WEB` | `1`, set `0` to skip development startup |
 | `GIGACHAD_AUTO_UPDATE` | `1`, set `0` to serve the ref as is (no fetch, no rebase) |
+| `GIGACHAD_OMP_WEB_HOST` | `1`, set `0` to not start the `ompweb host` daemon from `run-omp-web.sh` (development: log `<GIGACHAD_OMP_WEB_DIR>.host.log`, production units set it, their own unit runs the daemon) |
 
 #### Production: units and the Tailnet gate
 
@@ -285,12 +295,15 @@ GIGACHAD_OMP_WEB_FRAME_URL=https://<tailnet-hostname>:8443
 
 ```bash
 "$PROD/deploy/install-systemd-service.sh"
-systemctl --user start gigachad-bot-omp-web.service gigachad-bot-omp-web-gate.service
+systemctl --user start gigachad-bot-omp-web.service gigachad-bot-omp-web-host.service gigachad-bot-omp-web-gate.service
 "$PROD/deploy/tailscale-serve.sh" 30179 8443
 systemctl --user restart gigachad-bot.service
 ```
 
-- Run both units through `deploy/run-production-omp-web.sh` with `server` or `gate`.
+- Run the units through `deploy/run-production-omp-web.sh` with `server`, `host` or `gate`.
+- The host daemon (`ompweb host`, `gigachad-bot-omp-web-host.service`) runs from the checkout the server serves
+  (`GIGACHAD_OMP_WEB_DIR`, the controlled `GIGACHAD_OMP_WEB_REF`), never from an npm install or the upstream default.
+  The server unit sets `GIGACHAD_OMP_WEB_HOST=0` so the unit owns the daemon.
 - Keep normal `/tmp`, sudo, and file modes available to agents. The server
   deliberately lacks sandboxing flags.
 - Refuse non-host logins at the gate.
@@ -301,26 +314,25 @@ systemctl --user restart gigachad-bot.service
 - Keep protocol, palette, Q&A cards, and Markdown in `src/frontend/packages/chat-ui/`,
   the embed UI in `ompweb-overlay/`. Both ship with the gigachad-bot commit, so
   `redeploy.sh` restarts omp-web when they or the served ref change.
+- Production serves `fork/refactor/314-ui-customization-seams` as pushed: `redeploy.sh`
+  fetches the fork, production never rebases it.
+  Rebase and run the overlay checks locally, then push.
+- `redeploy.sh` exits with an error instead of serving a broken omp-web:
+  - before the restart, when `seams.patch` does not apply to the new commit
+    (checked in a throwaway index, the old omp-web keeps serving)
+  - right after it, when the unit fails to start (systemd restarted it once), printing its log.
+    omp-web is down until a fixed commit is pushed and redeployed, runs survive in the daemon.
 - The protocol is unversioned: a stale omp-web silently drops messages it does
   not know until restarted.
 
 Manual update:
 
-1. Ensure no session is running before restart, which ends agent processes.
-   `curl -s http://127.0.0.1:30177/api/sessions` must show no `runningSessionIds`.
-2. Update Gigachad, whose overlay the restart applies. The restart fetches
-   `origin` and rebases `integration_patrick_ab` onto `origin/main` itself
-   (fetch by hand for a remote-tracking ref such as `origin/main`). It never
-   fetches the fork: when the overlay needs new seam commits, move the branch
-   first (it is not checked out, the served worktree is detached):
-   `git fetch fork && git branch -f integration_patrick_ab fork/integration_patrick_ab`
-   in `~/git/ompweb_original`. SSH agent forwarding (`ssh -A`) gives the host
-   GitHub access. A ref without the seams fails the overlay checks, and omp-web
-   keeps serving the last working version.
-3. Restart `gigachad-bot-omp-web.service` and verify
-   `curl -sf http://127.0.0.1:30177/login`. The worktree follows its configured ref;
-   `journalctl --user -u gigachad-bot-omp-web.service | grep auto-update` shows
-   whether the rebase applied or why it was kept.
+1. Prefer an idle omp-web (`curl -s http://127.0.0.1:30177/api/sessions`, empty
+   `runningSessionIds`). Runs survive a server restart (`gigachad-bot-omp-web-host.service`
+   holds them), never restart the host unit during one.
+2. Push the PR branch to the fork and commit Gigachad, whose overlay the restart applies.
+3. Run `redeploy.sh` (or restart `gigachad-bot-omp-web.service`) and verify
+   `curl -sf http://127.0.0.1:30177/login`.
 4. Reload the frontend.
 5. Smoke session loading, history, turn rendering, and tab switching. Test prompt
    sending, Stop, model/thinking controls, and completion only in an explicitly
