@@ -6,6 +6,7 @@ import { TabManager, type TabManagerHandle } from "@/features/navigation/TabMana
 import { TabList } from "@/features/navigation/TabList"
 import { nextTab } from "@/features/navigation/tabs"
 import { TabContext, useTab } from "@/contexts/TabContext"
+import { onFileChange } from "@/lib/backend/fileEvents"
 import { BranchProvider, useBranches } from "@/features/navigation/BranchContext"
 import type { BranchMeta } from "@/lib/domain/histories"
 
@@ -18,7 +19,7 @@ const render = (element: ReactElement) => testingRender(
 const fixtures = vi.hoisted(() => ({
   projects: [{ slug: "proj", name: "Proj", tabs: [], file_names: { "project/proj/document/plan.md": "Roadmap.md" } }, { slug: "empty", name: "Empty project", tabs: [] }],
   renameProject: vi.fn<(slug: string, name: string) => Promise<string>>(),
-  renameDocument: vi.fn<(slug: string, path: string, name: string) => Promise<{ path: string; name: string; mime: string }>>(),
+  renameDocument: vi.fn<(slug: string, path: string, name: string) => Promise<{ path: string; name: string; mime: string; changed: string[] }>>(),
   documents: [
     { path: "project/proj/document/board.canvas", name: "board.canvas", mime: "text/plain" },
     { path: "graph/proj/backend/backend.c4", name: "backend/backend.c4", mime: "text/plain" },
@@ -52,6 +53,8 @@ const api = vi.hoisted(() => ({
   fetchFactoryRepos: vi.fn<typeof import("@/lib/backend/api").fetchFactoryRepos>(async () => []),
   exportLearnSession: vi.fn<typeof import("@/lib/backend/api").exportLearnSession>(),
   registerFactoryRepo: vi.fn<typeof import("@/lib/backend/api").registerFactoryRepo>(),
+  createTexProjectFile: vi.fn<typeof import("@/lib/backend/api").createTexProjectFile>(),
+  promoteToTexProject: vi.fn<typeof import("@/lib/backend/api").promoteToTexProject>(),
 }))
 const login = vi.hoisted(() => ({ hostAccess: false }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
@@ -233,7 +236,7 @@ describe("Project navigation", () => {
   })
 
   it("opens a file on click and renames it on double-click, then follows it in tabs and lists", async () => {
-    fixtures.renameDocument.mockResolvedValue({ path: "project/proj/document/ideas.md", name: "ideas.md", mime: "text/markdown" })
+    fixtures.renameDocument.mockResolvedValue({ path: "project/proj/document/ideas.md", name: "ideas.md", mime: "text/markdown", changed: [] })
     const onDocumentSelect = vi.fn()
     const onDocumentRenamed = vi.fn()
     const onDocumentsChanged = vi.fn()
@@ -258,6 +261,19 @@ describe("Project navigation", () => {
     expect(api.fileRootTree.mock.calls.length).toBeGreaterThan(1)
     expect(view.queryByRole("textbox", { name: "Rename notes.md" })).not.toBeInTheDocument()
   })
+
+  it("announces the files a rename rewrote to follow it", async () => {
+    fixtures.renameDocument.mockResolvedValue({ path: "project/proj/document/ideas.md", name: "ideas.md", mime: "text/markdown", changed: ["/work/paper.tex", "/work/intro.tex"] })
+    const changed: string[] = []
+    const stop = onFileChange(() => true, (path) => changed.push(path))
+    const view = render(<Sidebar appMode="chat" onDocumentRenamed={vi.fn()} />)
+    fireEvent.doubleClick(await openedProject(view).findByRole("button", { name: "notes.md" }))
+    fireEvent.change(view.getByRole("textbox", { name: "Rename notes.md" }), { target: { value: "ideas" } })
+    fireEvent.keyDown(view.getByRole("textbox", { name: "Rename notes.md" }), { key: "Enter" })
+    await waitFor(() => expect(changed).toEqual(["/work/paper.tex", "/work/intro.tex"]))
+    stop()
+  })
+
 
   it("keeps the input open with the reason when the name is taken, and leaving or Escape keeps the old name", async () => {
     fixtures.renameDocument.mockRejectedValueOnce(new Error("A document with that name already exists there"))
@@ -284,7 +300,7 @@ describe("Project navigation", () => {
   })
 
   it("renames a mounted file of the Code section outside any project when leaving the input", async () => {
-    fixtures.renameDocument.mockResolvedValue({ path: "/source/renamed.md", name: "renamed.md", mime: "text/markdown" })
+    fixtures.renameDocument.mockResolvedValue({ path: "/source/renamed.md", name: "renamed.md", mime: "text/markdown", changed: [] })
     const onDocumentRenamed = vi.fn()
     const view = render(<Sidebar appMode="chat" onDocumentRenamed={onDocumentRenamed} />)
     const code = within(view.getByLabelText("Code"))
@@ -330,6 +346,83 @@ describe("Project navigation", () => {
     expect(tabs.find((tab) => tab.id === document.id)?.workspaceItem?.path).toBe("project/proj/document/ideas.md")
     expect(tabs.find((tab) => tab.id === other.id)).toBe(other)
   })
+
+  it("switches an open LaTeX project's tab to another of its files, and opens files outside in the current tab", () => {
+    const manager = createRef<TabManagerHandle>()
+    render(<TabManager ref={manager}><TabList /></TabManager>)
+    localStorage.setItem("sidebar_tabs_expanded", "true")
+    const project = {
+      ...nextTab(), appMode: "workbench" as const,
+      workspaceItem: { kind: "workbench" as const, path: "/repo/paper/main.tex", projectSlug: null, rootFile: true, texFolder: "/repo/paper" },
+    }
+    act(() => manager.current!.openTab(project))
+    act(() => manager.current!.switchToTab(manager.current!.getTabs()[0].id))
+    const count = manager.current!.getTabs().length
+
+    act(() => manager.current!.showItem({ kind: "workbench", path: "/repo/paper/refs.bib", projectSlug: null, rootFile: true }))
+    expect(manager.current!.getTabs()).toHaveLength(count)
+    expect(manager.current!.getTabs().find((tab) => tab.id === project.id)?.workspaceItem?.path).toBe("/repo/paper/refs.bib")
+
+    act(() => manager.current!.switchToTab(manager.current!.getTabs()[0].id))
+    act(() => manager.current!.showItem({ kind: "workbench", path: "/repo/elsewhere/other.tex", projectSlug: null, rootFile: true }))
+    expect(manager.current!.getTabs()).toHaveLength(count)
+    expect(manager.current!.getTabs().find((tab) => tab.id === project.id)?.workspaceItem?.path).toBe("/repo/paper/refs.bib")
+    expect(manager.current!.getTabs()[0].workspaceItem?.path).toBe("/repo/elsewhere/other.tex")
+  })
+
+  it("offers a new file in mounts and promoted folders that directly hold a .tex, and opens what it creates", async () => {
+    const folder = "/data/workbench/latex/proj/paper"
+    api.listProjectDocuments.mockImplementation(async (slug) => slug === "proj"
+      ? [{
+        path: folder, name: "paper", mime: "inode/directory", children: [
+          { path: `${folder}/main.tex`, name: "main.tex", type: "file" },
+          { path: `${folder}/chapters`, name: "chapters", type: "folder", children: [{ path: `${folder}/chapters/one.TEX`, name: "one.TEX", type: "file" }] },
+          { path: `${folder}/imgs`, name: "imgs", type: "folder", children: [] },
+        ],
+      }]
+      : [])
+    api.fileRootTree.mockResolvedValue({ enabled: true, tree: [
+      { path: "/paper", name: "paper", type: "root", children: [{ path: "/paper/main.tex", name: "main.tex", type: "file" }] },
+      { path: "/source", name: "source", type: "root", children: [] },
+    ] })
+    api.createTexProjectFile.mockResolvedValue(`${folder}/chapters/two.tex`)
+    const onFileSelect = vi.fn()
+    const view = render(<Sidebar appMode="chat" onFileSelect={onFileSelect} />)
+    const code = within(view.getByLabelText("Code"))
+    expect(await code.findByRole("button", { name: "New file in paper" })).toBeInTheDocument()
+    expect(code.queryByRole("button", { name: "New file in source" })).not.toBeInTheDocument()
+    const project = openedProject(view)
+
+    fireEvent.click(await project.findByRole("button", { name: "paper" }))
+    expect(project.getByRole("button", { name: "New file in paper" })).toBeInTheDocument()
+    fireEvent.click(project.getByRole("button", { name: "chapters" }))
+    expect(project.queryByRole("button", { name: "New file in imgs" })).not.toBeInTheDocument()
+    fireEvent.click(project.getByRole("button", { name: "New file in chapters" }))
+    fireEvent.change(project.getByLabelText("File name"), { target: { value: "two" } })
+    fireEvent.keyDown(project.getByLabelText("File name"), { key: "Enter" })
+    await waitFor(() => expect(onFileSelect).toHaveBeenLastCalledWith(`${folder}/chapters/two.tex`))
+    expect(api.createTexProjectFile).toHaveBeenCalledWith(`${folder}/chapters`, "two.tex")
+  })
+
+  it("offers a LaTeX project only on a project's workbench .tex, and promotes it", async () => {
+    api.listProjectDocuments.mockImplementation(async (slug) => slug === "proj"
+      ? [
+        { path: "/data/workbench/latex/proj/paper/paper.tex", name: "paper.tex", mime: "text/x-tex" },
+        { path: "/data/workbench/latex/proj/paper/refs.bib", name: "refs.bib", mime: "text/plain" },
+        { path: "/data/workbench/markdown/proj/plan/plan.md", name: "plan.md", mime: "text/markdown" },
+        { path: "project/proj/document/notes.md", name: "notes.md", mime: "text/markdown" },
+      ]
+      : [])
+    api.promoteToTexProject.mockResolvedValue("/data/workbench/latex/proj/paper")
+    const view = render(<Sidebar appMode="chat" />)
+    await openedProject(view).findByText("paper.tex")
+
+    const promote = view.getAllByRole("button", { name: "Make LaTeX project" })
+    expect(promote).toHaveLength(1)
+    fireEvent.click(promote[0])
+    await waitFor(() => expect(api.promoteToTexProject).toHaveBeenCalledWith("proj", "/data/workbench/latex/proj/paper/paper.tex"))
+  })
+
   it("opens immediate categories by default and lists mounted roots collapsed under Code", async () => {
     localStorage.setItem("expanded_workspace_projects", "[]")
     const view = render(<Sidebar appMode="chat" />)
