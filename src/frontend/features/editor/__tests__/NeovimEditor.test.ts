@@ -4,6 +4,7 @@ import { onFileChange } from "@/lib/backend/fileEvents"
 import { useNeovimTerminal, type NeovimDocument } from "../NeovimEditor"
 
 vi.mock("@xterm/xterm/css/xterm.css", () => ({}))
+const xterm = vi.hoisted(() => ({ keyHandler: null as ((event: KeyboardEvent) => boolean) | null }))
 vi.mock("@xterm/xterm", () => ({
   Terminal: class {
     rows = 24
@@ -13,6 +14,7 @@ vi.mock("@xterm/xterm", () => ({
     onData() {}
     onBinary() {}
     onResize() {}
+    attachCustomKeyEventHandler(handler: (event: KeyboardEvent) => boolean) { xterm.keyHandler = handler }
     open() {}
     write() {}
     resize() {}
@@ -35,6 +37,7 @@ class FakeSocket {
   readyState = FakeSocket.CONNECTING
   binaryType = ""
   sent: string[] = []
+  binary: Uint8Array[] = []
   onopen: (() => void) | null = null
   onmessage: ((event: { data: string }) => void) | null = null
   onclose: (() => void) | null = null
@@ -43,7 +46,10 @@ class FakeSocket {
     FakeSocket.instances.push(this)
   }
 
-  send(data: unknown) { if (typeof data === "string") this.sent.push(data) }
+  send(data: unknown) {
+    if (typeof data === "string") this.sent.push(data)
+    else if (ArrayBuffer.isView(data)) this.binary.push(new Uint8Array(data.buffer, data.byteOffset, data.byteLength))
+  }
   close() {}
 
   open() {
@@ -139,6 +145,72 @@ describe("useNeovimTerminal frames", () => {
 
     await waitFor(() => expect(socket.frames.at(-1)).toEqual({ type: "saved", id: 7, content: "body" }))
     expect(save).toHaveBeenCalledWith("body", "/p/chapter.tex")
+  })
+})
+
+describe("useNeovimTerminal notebook cells", () => {
+  it("sends the notebook frames, keeping them for after the open frame", async () => {
+    const { result, socket } = await connect()
+
+    expect(result.current.setCells("notebook.py", [{ id: "a", text: "x = 1" }, { id: "b", text: "" }])).toBe(true)
+    expect(result.current.focusCell("b", "first")).toBe(true)
+    socket.open()
+    expect(result.current.focusCell("a", "keep")).toBe(true)
+
+    expect(socket.frames.slice(1)).toEqual([
+      { type: "set_cells", filename: "notebook.py", cells: [{ id: "a", text: "x = 1" }, { id: "b", text: "" }] },
+      { type: "focus_cell", id: "b", cursor: "first" },
+      { type: "focus_cell", id: "a", cursor: "keep" },
+    ])
+  })
+
+  it("opens a cell session with its path as the only document data", async () => {
+    const { socket } = await connect({ cellMode: true })
+    socket.open()
+
+    expect(socket.frames[0]).toEqual({ type: "open", cell_mode: true, path: "/p/main.tex", rows: 24, cols: 80, ask_keymap: false })
+  })
+
+  it("hands the notifications of Neovim to the cell options in the order they arrive", async () => {
+    const seen: string[] = []
+    const { socket } = await connect({
+      onCellEdit: (id, text) => seen.push(`edit ${id} ${text}`),
+      onCellFocus: (id) => seen.push(`focus ${id}`),
+      onCellRun: (id, text) => seen.push(`run ${id} ${text}`),
+      onCellSave: () => seen.push("save"),
+    })
+    socket.open()
+
+    socket.receive({ type: "cell_edit", id: "a", text: "x" })
+    socket.receive({ type: "cell_focus", id: "b" })
+    socket.receive({ type: "cell_run", id: "b", text: "xy" })
+    socket.receive({ type: "save_notebook" })
+
+    expect(seen).toEqual(["edit a x", "focus b", "run b xy", "save"])
+    expect(socket.frames).toHaveLength(1)
+  })
+
+  it("sends Shift+Enter as the CSI-u key in cell mode only and leaves other keys to xterm", async () => {
+    const cell = await connect({ cellMode: true })
+    const sendKey = (init: KeyboardEventInit, type = "keydown") => {
+      const event = new KeyboardEvent(type, { cancelable: true, ...init })
+      return { event, handled: xterm.keyHandler?.(event) }
+    }
+
+    cell.socket.open()
+    expect(sendKey({ key: "Enter", shiftKey: true })).toMatchObject({ handled: false })
+    expect(sendKey({ key: "Enter", shiftKey: true }, "keypress")).toMatchObject({ handled: false })
+    expect(sendKey({ key: "Enter" }).handled).toBe(true)
+    expect(sendKey({ key: "Enter", shiftKey: true, ctrlKey: true }).handled).toBe(true)
+    expect(sendKey({ key: "a", shiftKey: true }).handled).toBe(true)
+    expect(cell.socket.binary.map((data) => new TextDecoder().decode(data))).toEqual(["\x1b[13;2u"])
+
+    cell.unmount()
+    FakeSocket.instances = []
+    const plain = await connect()
+    plain.socket.open()
+    expect(sendKey({ key: "Enter", shiftKey: true }).handled).toBe(true)
+    expect(plain.socket.binary).toEqual([])
   })
 })
 

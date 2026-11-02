@@ -30,6 +30,36 @@ bytes both ways, text frames carry JSON control messages:
 The browser persists `:w` through the document's own API, so every save keeps that
 API's validation and side effects. A file-root file changed on disk since Neovim last
 agreed with it saves merged (`NeovimSession`). Disconnecting discards unsaved edits.
+
+A notebook session opens with `"cell_mode": true` instead of a document (`filename` and `content` are ignored). `path`, when it
+names an existing notebook file under the file roots (`disk_file`), picks the working directory and names the buffer
+`<path><extension>` (extension of the first `set_cells` filename, `.py` unless the notebook's language says otherwise): a
+virtual name beside the notebook that is never written (writes are intercepted, no swap or undo file), so the user's LSP finds the
+notebook's project and `.venv`. Any other path (a logical key, outside the roots, missing) gets a private copy. It holds all
+code cells of one notebook as ONE buffer (a `# %%` marker line before each cell, so the user's LSP sees every cell), its window
+is pinned to the active cell (every other line is hidden with `conceal_lines` extmarks and the window's `conceallevel` is raised
+to 2, Neovim 0.11 or newer is required), and the browser keeps the notebook:
+
+- client -> server: `{"type": "set_cells", "filename", "cells": [{"id", "text"}]}` (the authoritative list of code cells in notebook
+  order with unique ids, *filename* only gives the extension and is read when the buffer is created. The first one builds the
+  buffer, later ones replace the text of the cells that differ without a `cell_edit` coming back, and rebuild it when the ids or
+  their order differ, keeping the cursor in its cell where possible) and `{"type": "focus_cell", "id", "cursor": "first" | "last" |
+  "keep"}` (pin the window to that cell, the cursor on its first or last line, or where it is when that is inside the cell, no
+  `cell_focus` comes back). They run in the order they were sent. A malformed frame, a `set_cells` that repeats a cell id
+  included, is dropped with a warning in the log, nothing answers it
+- server -> client: `{"type": "cell_edit", "id", "text"}` (the full text of a changed cell, at most every 40 ms, only when it
+  differs from what the browser knows), `{"type": "cell_focus", "id"}` (the cursor moved into another cell: `j`, `k`, `G`,
+  `gg`, a search, an LSP jump), `{"type": "cell_run", "id", "text"}` (`<S-CR>` in the active cell, Shift+Enter reaches Neovim as
+  CSI-u `ESC [ 13 ; 2 u`) and `{"type": "save_notebook"}` (`:w`, a notification the browser answers with nothing, it saves the
+  notebook). Every frame Neovim notifies (these, `yank`, `selection`, `switched`) is delivered in the order Neovim sent it,
+  and `cell_run` and `save_notebook` come after the `cell_edit`s that brought the cells up to date
+
+Marker lines cannot be changed: an edit that alters, removes or adds one is undone with a short message in Neovim (so a line
+inside a cell that reads `# %%` cannot be edited from Neovim either), and the cursor never rests on one. Lines an edit puts
+above the first marker (an LSP quick fix that adds an import, `:0put`) join the first cell. An edit that replaces the whole
+script is undone. A change of the cells from the browser that adds, removes or moves a cell clears Neovim's undo history, `u`
+only goes back to the last such change. Neovim answers no request while it waits at a prompt, so the session turns `more` off and
+lets messages time out (`messagesopt`) after the user's config ran: what the config itself prints at startup is out of reach.
 """
 
 from __future__ import annotations
@@ -42,7 +72,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, WebSocket
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, model_validator
 from starlette.websockets import WebSocketState
 
 from backend.identity import RequestIdentity, get_request_identity
@@ -63,15 +93,22 @@ _UNSUPPORTED_DATA = 1003
 
 
 class OpenMessage(BaseModel):
-    """`path` is the document's app path: absolute for file-root files, a logical key otherwise."""
+    """`path` is the document's app path: absolute for file-root files, a logical key otherwise. `cell_mode` has no document."""
 
-    path: str
-    filename: str
-    content: str
+    path: str | None = None
+    filename: str | None = None
+    content: str | None = None
     base_content: str | None = None
     ask_keymap: bool = False
+    cell_mode: bool = False
     rows: int = Field(ge=1, le=1000)
     cols: int = Field(ge=1, le=1000)
+
+    @model_validator(mode="after")
+    def _document_unless_cell_mode(self) -> OpenMessage:
+        if not self.cell_mode and None in (self.path, self.filename, self.content):
+            raise ValueError("a document needs path, filename and content")
+        return self
 
 
 def working_directory(roots: FileRoots, path: str) -> Path:
@@ -103,6 +140,8 @@ class _BrowserSaves:
         self._websocket = websocket
         self._pending: dict[int, asyncio.Future[dict]] = {}
         self._next_id = 0
+        # What happens in Neovim, sent by `relay_notices` in the order it happened (one task per frame could reorder them)
+        self._notices: asyncio.Queue[dict] = asyncio.Queue()
 
     async def _ask(self, frame: dict, seconds: float | None = None) -> dict:
         """Send *frame* under a new id and wait for the browser's reply to it."""
@@ -129,17 +168,25 @@ class _BrowserSaves:
         text = reply.get("text")
         return text if isinstance(text, str) else ""
 
-    async def yank(self, text: str) -> None:
-        await self._websocket.send_json({"type": "yank", "content": text})
+    def notice(self, frame: dict) -> None:
+        """Queue *frame* for the browser, behind the notices queued before it."""
+        self._notices.put_nowait(frame)
 
-    async def selection(self, selection: Selection) -> None:
-        await self._websocket.send_json({"type": "selection", **selection})
+    async def relay_notices(self) -> None:
+        while True:
+            await self._websocket.send_json(await self._notices.get())
 
-    async def switched(self, path: str) -> None:
-        await self._websocket.send_json({"type": "switched", "path": path})
+    def yank(self, text: str) -> None:
+        self.notice({"type": "yank", "content": text})
 
-    async def open_failed(self, path: str, message: str) -> None:
-        await self._websocket.send_json({"type": "open_failed", "path": path, "message": message})
+    def selection(self, selection: Selection) -> None:
+        self.notice({"type": "selection", **selection})
+
+    def switched(self, path: str) -> None:
+        self.notice({"type": "switched", "path": path})
+
+    def open_failed(self, path: str, message: str) -> None:
+        self.notice({"type": "open_failed", "path": path, "message": message})
 
     def resolve(self, reply: dict) -> None:
         """The browser's `saved` or `clipboard` answer to the question with the same id."""
@@ -167,7 +214,36 @@ async def _open_file(session: NeovimSession, saves: _BrowserSaves, roots: FileRo
         await session.open_file(path, disk_file(roots, path))
     except (RuntimeError, ConnectionError, TimeoutError) as exc:
         log.warning("Neovim could not open %s: %s", path, exc)
-        await saves.open_failed(path, str(exc))
+        saves.open_failed(path, str(exc))
+
+
+_CURSORS = ("first", "last", "keep")
+_CELL_FRAMES = ("set_cells", "focus_cell")
+_CELL_PLACEHOLDER = "gigachad://cell-session"
+
+
+def _code_cells(value: object) -> list[dict[str, str]] | None:
+    """The `{"id", "text"}` cells of a `set_cells` frame, None when it is malformed or an id repeats (logged)."""
+    if not isinstance(value, list):
+        return None
+    cells = [{"id": cell.get("id"), "text": cell.get("text")} for cell in value if isinstance(cell, dict)]
+    if len(cells) != len(value) or not all(isinstance(text, str) for cell in cells for text in cell.values()):
+        return None
+    if len({cell["id"] for cell in cells}) != len(cells):
+        log.warning("set_cells repeats a cell id, the frame is dropped and Neovim keeps the cells it has")
+        return None
+    return cells
+
+
+def _cell_job(session: NeovimSession, control: dict) -> tuple[str, Coroutine[None, None, None]] | None:
+    """The Neovim work a well-formed notebook frame asks for, with what it does for the log, None for a malformed one."""
+    match control["type"]:
+        case "set_cells" if isinstance(control.get("filename"), str) and (cells := _code_cells(control.get("cells"))) is not None:
+            return "take the cells", session.set_cells(control["filename"], cells)
+        case "focus_cell" if isinstance(control.get("id"), str) and control.get("cursor") in _CURSORS:
+            return "show the cell", session.focus_cell(control["id"], control["cursor"])
+    log.warning("Dropped a malformed %s frame", control["type"])
+    return None
 
 
 async def _relay_input(websocket: WebSocket, session: NeovimSession, saves: _BrowserSaves, roots: FileRoots) -> None:
@@ -180,6 +256,15 @@ async def _relay_input(websocket: WebSocket, session: NeovimSession, saves: _Bro
         updates.add(update)
         update.add_done_callback(updates.discard)
 
+    # Cell frames change Neovim one after the other in the order they arrived, so a `focus_cell` never overtakes its `set_cells`
+    cell_jobs: asyncio.Queue[tuple[str, Coroutine[None, None, None]]] = asyncio.Queue()
+
+    async def run_cell_jobs() -> None:
+        while True:
+            what, job = await cell_jobs.get()
+            await _guarded(what, job)
+
+    cells = asyncio.create_task(run_cell_jobs())
     try:
         while True:
             message = await websocket.receive()
@@ -208,7 +293,12 @@ async def _relay_input(websocket: WebSocket, session: NeovimSession, saves: _Bro
                 await _guarded("take the theme", session.set_background(control["light"]))
             elif kind == "message" and isinstance(control.get("text"), str):
                 beside_relay(_guarded("show the message", session.show_error(control["text"])))
+            elif kind in _CELL_FRAMES and (job := _cell_job(session, control)) is not None:
+                cell_jobs.put_nowait(job)
     finally:
+        cells.cancel()
+        while not cell_jobs.empty():
+            cell_jobs.get_nowait()[1].close()
         for update in updates:
             update.cancel()
 
@@ -219,15 +309,17 @@ async def _run(websocket: WebSocket, session: NeovimSession, roots: FileRoots, *
     relays = [
         asyncio.create_task(_relay_output(websocket, session)),
         asyncio.create_task(_relay_input(websocket, session, saves, roots)),
+        asyncio.create_task(saves.relay_notices()),
     ]
     # Input flows while connecting, so a startup prompt from the user's config can be answered.
     connecting = asyncio.create_task(
         session.connect(
             saves.save,
-            lambda text: asyncio.create_task(saves.yank(text)),
-            (lambda selection: asyncio.create_task(saves.selection(selection))) if ask_keymap else None,
-            lambda path: asyncio.create_task(saves.switched(path)),
+            saves.yank,
+            saves.selection if ask_keymap else None,
+            saves.switched,
             saves.read_clipboard,
+            saves.notice,
         )
     )
     try:
@@ -257,15 +349,21 @@ async def neovim_session(
     except (ValidationError, ValueError):
         await websocket.close(code=_UNSUPPORTED_DATA)
         return
+    cell_mode = opening.cell_mode
+    # A notebook session has no document, its placeholder is wiped by the first cell
+    path = (opening.path or "") if cell_mode else str(opening.path)
     session = NeovimSession.spawn(
-        opening.filename,
-        opening.content,
+        "placeholder.txt" if cell_mode else str(opening.filename),
+        "" if cell_mode else str(opening.content),
         base_content=opening.base_content,
         rows=opening.rows,
         cols=opening.cols,
-        cwd=working_directory(roots, opening.path),
-        disk_path=disk_file(roots, opening.path),
-        path=opening.path,
+        cwd=working_directory(roots, path),
+        disk_path=None if cell_mode else disk_file(roots, path),
+        path=_CELL_PLACEHOLDER if cell_mode else path,
+        cell_session=cell_mode,
+        # The buffer's name comes from the validated file, never from the raw path of the browser
+        notebook_path=disk_file(roots, path) if cell_mode else None,
     )
     try:
         await _run(websocket, session, roots, ask_keymap=opening.ask_keymap)
