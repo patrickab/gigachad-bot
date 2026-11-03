@@ -4,7 +4,6 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 import logging
 from pathlib import Path
-import signal
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -59,6 +58,7 @@ from backend.routes.workbench import router as workbench_router
 from backend.sync import get_change_broker
 from lib.db_schema import database_url, upgrade
 from lib.postgres_pool import close_postgres_pool
+from lib.process_owner import reap_orphans, stop_owned
 from lib.workbench import mirror_omp
 import config
 from config import CORS_ORIGINS, is_cors_unsafe_for_production
@@ -68,15 +68,6 @@ log = logging.getLogger(__name__)
 if is_cors_unsafe_for_production():
     raise RuntimeError("GIGACHAD_CORS_ORIGINS must list exact browser origins in production, never `*`")
 
-
-# Kill MinerU child servers before exiting so they do not outlive the API.
-def _signal_handler(signum: int, frame: object) -> None:
-    kill_all_mineru_servers()
-    sys.exit(128 + signum)
-
-
-signal.signal(signal.SIGTERM, _signal_handler)
-signal.signal(signal.SIGINT, _signal_handler)
 
 # `asyncio.to_thread` runs on the loop's default executor, only `min(32, cpus + 4)` workers (12 on 8 cores).
 # Streaming chats hold one worker per pending token, sandbox runs and Neovim sessions one for their whole
@@ -94,6 +85,8 @@ def widen_default_executor() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if reaped := reap_orphans():  # children an earlier backend left behind when it died without stopping them
+        log.warning("Stopped %d processes an earlier backend left running: %s", len(reaped), reaped)
     widen_default_executor()
     # Must precede the first LiteLLM call: it teaches the `litellm_proxy/`
     # prefix where the local OMP gateway lives, which is how OMP-sourced
@@ -114,6 +107,8 @@ async def lifespan(app: FastAPI):
     shutdown_client()
     kill_all_mineru_servers()
     await jupyter.shutdown()
+    if stopped := stop_owned():  # what the Jupyter Server and Neovim sessions left running: language servers, programs they ran
+        log.info("Stopped %d processes the backend's children left running: %s", len(stopped), stopped)
     await extract_queue.stop()
     await get_change_broker().stop()
     close_postgres_pool()
