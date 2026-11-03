@@ -5,6 +5,8 @@
  * (`@jupyter/ydoc` 4.x, `notebook.sharedModel`) must satisfy it.
  */
 
+import { isRecord } from "@/lib/utils"
+
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
 export type JsonObject = { [key: string]: JsonValue }
 
@@ -29,7 +31,8 @@ export interface NotebookContent {
 
 /** The `@jupyter/ydoc` `YCodeCell`, `YMarkdownCell` and `YRawCell` members this file uses. */
 export interface SharedCellLike {
-  readonly id: string
+  /** Undefined for a cell loaded without one: jupyter-react keeps no id of a notebook below nbformat 4.5 and makes none for a cell that lacks it. */
+  readonly id: string | undefined
   readonly cell_type: string
   getSource(): string
   updateSource(start: number, end: number, value?: string): void
@@ -80,7 +83,7 @@ export type NotebookOp =
   | { type: "cellMetadata"; index: number; set: JsonObject; remove: string[] }
   | { type: "notebookMetadata"; set: JsonObject; remove: string[] }
 
-const isObject = (value: unknown): value is JsonObject => typeof value === "object" && value !== null && !Array.isArray(value)
+const isObject = isRecord<JsonValue>
 const isString = (value: unknown): value is string => typeof value === "string"
 const isLines = (value: unknown): value is string[] => Array.isArray(value) && value.every(isString)
 
