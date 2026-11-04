@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic"
 import { useEffect, useState } from "react"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
-import type { CellTerminal } from "./cellTerminal"
+import type { NotebookTextStore } from "./notebookTextStore"
 import { onFileMove, type FileMove } from "@/lib/backend/fileEvents"
 
 // The notebook libraries touch `document` while they load, so the editor is a client-only chunk.
@@ -29,8 +29,8 @@ export function useEditorPath(path: string): EditorPath {
 
 /**
  * A notebook (`.ipynb`) of the file `editor` (`useEditorPath`), shown by the tab `tabId`. Keyed by the tab and the generation, so a rename never remounts the editor and
- * another file gets a fresh one. A `cellTerminal` edits the active cell in Neovim, without one the cells are CodeMirror.
+ * another file gets a fresh one. Its model is bound into `textStore` while it is loaded.
  */
-export function NotebookDocument({ editor, tabId, cellTerminal = null }: { editor: EditorPath; tabId: string; cellTerminal?: CellTerminal | null }) {
-  return <NotebookEditor key={`${tabId}:${editor.generation}`} path={editor.path} tabId={tabId} cellTerminal={cellTerminal} />
+export function NotebookDocument({ editor, tabId, textStore }: { editor: EditorPath; tabId: string; textStore: NotebookTextStore }) {
+  return <NotebookEditor key={`${tabId}:${editor.generation}`} path={editor.path} tabId={tabId} textStore={textStore} />
 }

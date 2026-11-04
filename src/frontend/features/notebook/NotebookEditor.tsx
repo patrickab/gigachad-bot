@@ -1,6 +1,6 @@
 "use client"
 
-import { JupyterReactTheme, Notebook } from "@datalayer/jupyter-react"
+import { JupyterReactTheme, Notebook, NotebookCommandIds, notebookStore } from "@datalayer/jupyter-react"
 import type { INotebookContent } from "@jupyterlab/nbformat"
 import type { NotebookModel } from "@jupyterlab/notebook"
 import type { ServiceManager, Session } from "@jupyterlab/services"
@@ -10,8 +10,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { useThemeName } from "@/hooks/useThemeName"
 import { PANE_TOP_PX } from "@/features/workbench/WorkbenchSplit"
 import { appMarkdownFactory } from "./markdownRenderer"
-import { ActiveCellTerminal } from "./ActiveCellTerminal"
-import type { CellTerminal } from "./cellTerminal"
+import type { NotebookTextStore } from "./notebookTextStore"
 import { NotebookToolbar } from "./NotebookToolbar"
 import { createNotebookServiceManager } from "./serviceManager"
 import { NOTEBOOK_EDITOR_EXTENSIONS } from "./syntaxHighlight"
@@ -25,7 +24,7 @@ const RENDERERS = [appMarkdownFactory]
 const NOTEBOOK_TOP = { "--gc-nb-top": `${PANE_TOP_PX}px` } as React.CSSProperties
 
 /** Ctrl or Cmd+S inside `root` saves through the file API: the library's own save command talks to a Jupyter contents API this app does not expose. */
-function useSaveShortcut(root: React.RefObject<HTMLElement | null>, save: () => Promise<void>) {
+function useSaveShortcut(root: React.RefObject<HTMLElement | null>, save: () => Promise<unknown>) {
   const latest = useRef(save)
   useEffect(() => { latest.current = save })
   useEffect(() => {
@@ -55,8 +54,18 @@ function useNotebookServiceManager(): ServiceManager {
   return manager
 }
 
-/** One notebook of the file at `path`, shown by the tab `tabId`: JupyterLab's notebook panel on this app's file, kernel and theme. With a `cellTerminal` the active cell is edited in Neovim. */
-export function NotebookEditor({ path, tabId, cellTerminal }: { path: string; tabId: string; cellTerminal: CellTerminal | null }) {
+/** Make the cell at `index` of the notebook of tab `tabId` active, scroll it into view and run it, without taking the focus. */
+function runCellOf(tabId: string, index: number) {
+  const adapter = notebookStore.getState().notebooks.get(tabId)?.adapter
+  if (!adapter || index >= adapter.notebook.widgets.length) return
+  adapter.notebook.activeCellIndex = index
+  adapter.notebook.deselectAll()
+  void adapter.notebook.scrollToItem(index, "auto")
+  void adapter.commands.execute(NotebookCommandIds.run)
+}
+
+/** One notebook of the file at `path`, shown by the tab `tabId`: JupyterLab's notebook panel on this app's file, kernel and theme. Its model is bound into `textStore` for Neovim. */
+export function NotebookEditor({ path, tabId, textStore }: { path: string; tabId: string; textStore: NotebookTextStore }) {
   const file = useNotebookFile(path)
   const kernel = useNotebookKernel(path, file.initial !== null)
   const theme = useThemeName()
@@ -67,13 +76,17 @@ export function NotebookEditor({ path, tabId, cellTerminal }: { path: string; ta
   // The library reads `nbformat` once per model: `initial` never changes, later file changes reach the open model through `bindModel`.
   const initial = file.initial as unknown as INotebookContent | null
 
-  const bindRef = useRef(file.bindModel)
-  useEffect(() => { bindRef.current = file.bindModel })
+  const fileRef = useRef(file)
+  useEffect(() => { fileRef.current = file })
   const modelRef = useRef<NotebookModel | null>(null)
+  const [shared, setShared] = useState<SharedNotebookLike | null>(null)
   const onModel = useCallback((model: NotebookModel | null) => {
     modelRef.current = model
-    bindRef.current(model ? model.sharedModel as unknown as SharedNotebookLike : null)
+    const next = model ? model.sharedModel as unknown as SharedNotebookLike : null
+    fileRef.current.bindModel(next)
+    setShared(next)
   }, [])
+  useEffect(() => (shared ? textStore.bind(shared, () => fileRef.current.save(), (index) => runCellOf(tabId, index)) : undefined), [shared, textStore, tabId])
 
   const sessionRef = useRef<Session.ISessionConnection | undefined>(undefined)
   const onSession = useCallback((session: Session.ISessionConnection | undefined) => { sessionRef.current = session }, [])
@@ -134,7 +147,6 @@ export function NotebookEditor({ path, tabId, cellTerminal }: { path: string; ta
             </JupyterReactTheme>
           </div>
         ) : <LoadingPlaceholder />}
-        {initial && cellTerminal && <ActiveCellTerminal tabId={tabId} terminal={cellTerminal} save={file.save} />}
       </div>
     </div>
   )
