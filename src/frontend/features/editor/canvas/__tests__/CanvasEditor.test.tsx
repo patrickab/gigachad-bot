@@ -36,8 +36,8 @@ function TabActiveProvider({ value, children }: { value: boolean; children: Reac
   return <TabContext.Provider value={tab}>{children}</TabContext.Provider>
 }
 
-vi.mock("@/features/editor/pdf/AnnotatedPdfViewer", () => ({
-  AnnotatedPdfViewer: ({ initialPage = 1, onPageChange }: { initialPage?: number; onPageChange?: (page: number) => void }) =>
+vi.mock("@/features/editor/pdf/LazyAnnotatedPdfViewer", () => ({
+  LazyAnnotatedPdfViewer: ({ initialPage = 1, onPageChange }: { initialPage?: number; onPageChange?: (page: number) => void }) =>
     <button type="button" data-testid="pdf-viewer" onClick={() => onPageChange?.(4)}>{initialPage}</button>,
 }))
 vi.mock("@/components/content/LaTeXMarkdown", () => ({
@@ -47,8 +47,8 @@ vi.mock("@/components/content/PlotElement", () => ({
   PlotElement: ({ figure }: { figure: unknown }) => <div data-testid="document-plot">{JSON.stringify(figure)}</div>,
 }))
 // The architecture window and the text editor have their own tests; here they only report what the canvas hands them.
-vi.mock("@/features/editor/architecture/ArchitectureWindow", () => ({
-  ArchitectureWindow: ({ path, onNavigate }: { path: string; onNavigate: (path: string) => void }) =>
+vi.mock("@/features/editor/architecture/LazyArchitectureWindow", () => ({
+  LazyArchitectureWindow: ({ path, onNavigate }: { path: string; onNavigate: (path: string) => void }) =>
     <button type="button" data-testid="architecture-window" onClick={() => onNavigate("graph/proj/backend/backend.c4")}>{path}</button>,
 }))
 vi.mock("@/features/editor/DocumentEditor", () => ({

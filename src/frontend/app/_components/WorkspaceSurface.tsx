@@ -12,9 +12,9 @@ import { DiffViewer } from "@/features/editor/diff/DiffViewer"
 import { FilePanelToggle } from "@/features/editor/FilePanel"
 import { PdfAssistant } from "@/features/editor/pdf/PdfAssistant"
 import { LazyAnnotatedPdfViewer } from "@/features/editor/pdf/LazyAnnotatedPdfViewer"
-import { CanvasWorkspace } from "@/features/editor/canvas/CanvasWorkspace"
+import { LazyCanvasWorkspace } from "@/features/editor/canvas/LazyCanvas"
 import type { useCanvasView } from "@/features/editor/canvas/useCanvasView"
-import { ArchitectureWindow } from "@/features/editor/architecture/ArchitectureWindow"
+import { LazyArchitectureWindow } from "@/features/editor/architecture/LazyArchitectureWindow"
 import { FactorySurface } from "@/features/factory/FactorySurface"
 import { LearnModelSelector, LearnReasoningSelector } from "@/features/learn/LearnModel"
 import { LearnPlanButton } from "@/features/learn/LearnPlanButton"
@@ -185,8 +185,8 @@ export function WorkspaceSurface({ sidebarToggle, canvas, modelProps, reasoningL
       runsUnderTopBar: canvas.view.kind !== "architecture",
       raised: true,
       body: canvas.view.kind === "architecture"
-        ? <ArchitectureWindow path={canvas.view.path} maximized hostScale={1} edgeStyle={canvas.architectureEdgeStyle} onEdgeStyleChange={canvas.setArchitectureEdgeStyle} onNavigate={canvas.navigateArchitecture} />
-        : <CanvasWorkspace
+        ? <LazyArchitectureWindow path={canvas.view.path} maximized hostScale={1} edgeStyle={canvas.architectureEdgeStyle} onEdgeStyleChange={canvas.setArchitectureEdgeStyle} onNavigate={canvas.navigateArchitecture} />
+        : <LazyCanvasWorkspace
           selected={canvas.view.selection}
           slug={projectSlug}
           onCloseEditor={canvas.closeCanvas}

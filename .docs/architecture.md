@@ -23,7 +23,7 @@ change log + SSE        LikeC4  omp-web   factory
 | --- | --- |
 | Frontend | Workspace tabs, feature state, API clients. Use server-issued paths, never browser filesystem authority. |
 | FastAPI | Identity, per-user storage, filesystem access, integrations. Keep routes at HTTP/WebSocket boundaries and reuse domain services. Store and file IO blocks, so a handler that calls it is a plain `def` (FastAPI's threadpool) or moves the call into `asyncio.to_thread`; a blocking call inside `async def` stalls every request and SSE stream (`tests/test_route_concurrency.py`). |
-| Startup | Reap host processes an earlier backend left behind (see Host processes), configure the OMP LiteLLM proxy before model calls, apply database migrations, start extraction and change brokers, mirror the workbench omp prompts (`workbench.mirror_omp`, failures logged, never fatal). Shutdown closes clients/pool, stops workers, MinerU children and the Jupyter Server, then whatever host processes the backend's children left running. |
+| Startup | Reap host processes an earlier backend left behind (see Host processes), configure the OMP LiteLLM proxy before model calls, apply database migrations, start extraction and change brokers, mirror the workbench omp prompts (`workbench.mirror_omp`, failures logged, never fatal). LiteLLM (about 1.5 s of import, most of the backend's) loads beside serving: modules import `LLMClient` and `litellm` only for type checking or inside the function that calls them, and startup creates the client (`deps.get_client`, locked) in an executor thread. A module-level `litellm` import brings the delay back, `python -X importtime -c "import backend.server"` shows it. Shutdown closes clients/pool, stops workers, MinerU children and the Jupyter Server, then whatever host processes the backend's children left running. |
 | LikeC4 | Stateless model parsing and syntax-tree operations. Backend launcher starts/stops it and waits for health before FastAPI. Architecture routes return 503 if unavailable, but managed launch fails when startup health fails and tears down/restarts both processes if LikeC4 exits. |
 
 | Listener | Development | Production |
@@ -35,6 +35,7 @@ change log + SSE        LikeC4  omp-web   factory
 | Factory | `127.0.0.1:8090` | Same default, separate production configuration/database |
 
 - `TransferMiddleware` (`backend/http_plumbing.py`) handles every whole `200` JSON/text body without its own `ETag` or encoding: GET gets a weak body-hash `ETag` with `private, no-cache`, so an unchanged reread answers `304` without the body; bodies of 1 KiB and up are gzipped (level 1) for clients that accept it. Bodies over 256 KiB hash/compress in a thread. SSE, streamed proxies, files, ranges and routes with their own validator (`/fileviewer/raw`) pass through. A 304 still runs the handler, it saves transfer, not server work.
+- The same middleware inflates `Content-Encoding: gzip` request bodies before any route reads them (400 for a corrupt body, 413 past 512 MiB inflated). `lib/backend/api.ts` `jsonInit` gzips JSON bodies of 64 KiB and up with `CompressionStream`, so a long chat's save, which resends every message, uploads about a quarter of its bytes. Browsers without `CompressionStream` send the body as is.
 
 ### Host processes
 
@@ -57,6 +58,23 @@ Every long-lived process the backend starts ends with it, also when the backend 
 - Abort timed-out or disposed requests and ignore obsolete responses. Do not add automatic retries to these startup reads.
 - Keep streams, uploads, writes, and explicit post-mutation refreshes unchanged. OMP retains focus and interval polling through the bounded read, only for host-access logins.
 - `ProjectProvider` keeps the project list's identity when a refresh returns it unchanged, so startup refreshes (change-feed replay, first branch metadata) do not re-run reads keyed on it, such as the sidebar's per-project document lists.
+- Startup reads only what the first view needs. Each chat tab's mounted-file picker reads `GET /api/fileroots/enabled` (no walk) at startup and lists every root's files (`/fileroots/files`) only when it opens: walking the roots in the startup burst competes with the sidebar tree and other reads for the backend's CPU.
+
+## Frontend first load
+
+The page bundle of `/` holds the shell, chat and markdown (streamdown, KaTeX). Heavy surfaces load on first use:
+
+| Module | Loaded through |
+| --- | --- |
+| pdf.js / react-pdf | `components/content/LazyPdfViewer.tsx`, `features/editor/pdf/LazyAnnotatedPdfViewer.ts` |
+| Canvas editor (workspace, collaborative and file-root canvases) | `features/editor/canvas/LazyCanvas.ts` |
+| React Flow, libavoid, LikeC4 diagram surface | `features/editor/architecture/LazyArchitectureWindow.ts` |
+| Shiki grammars and themes | `packages/chat-ui/src/shikiBundle.ts`, imported by `syntaxHighlighting.ts` on the first highlight |
+| Mermaid, Markmap, pdf-lib, notebook | `import()` at the point of use |
+
+- A dynamic import splits only while nothing imports the target statically, so callers use the `Lazy*` module (own file, `next/dynamic` with `ssr: false`), never the component itself.
+- Tests that mock a lazily loaded component mock its `Lazy*` module, a mock of the inner module renders only after the dynamic import resolves.
+- Measure with a production build (`next build --webpack`, a copy of `src/frontend` with `node_modules` symlinked keeps the dev server's `.next`): the `<script>` chunks in `.next/server/app/index.html` are the first-load JS, except `polyfills-*.js` (`noModule`, legacy browsers only).
 
 ## Identity and filesystem policy
 
