@@ -146,8 +146,9 @@ Use this file to locate the owner of a change. Read [system overview](system-ove
 |   |   |-- latex_templates.py        `TemplateSet`s of `templates/latex/`: presentation detection (`presentation_theme`), primitives, document population, image macro
 |   |   |-- synctex.py                `synctex edit`/`view` wrappers: inverse and forward search, beamer frame refinement, `slide_end` for slide insertion
 |   |   |-- tex_source.py             Plain-text TeX helpers: comment stripping, beamer frame bounds and new-frame insertion point, image placeholder fill
-|   |   |-- learnharness.py           LearnHarness URL/response-contract owner
-|   |   |-- workbench/                Workbench kinds, folders, omp prompt and template-set mirror, rename folder moves
+|   |   |-- learnharness.py           LearnHarness URL/response-contract owner (sessions adapter)
+|   |   |-- learnharness_config.py    `python -m lib.learnharness_config`: LiteLLM proxy config, LearnHarness settings and auth binding, master key
+|   |   |-- workbench/                Workbench kinds, folders, omp prompt and template-set mirror, rename folder moves, `links.py` (sole owner of `workbench/sessions.json`)
 |   |   `-- prompts/                  Internal, non-user-facing prompts
 |   |       `-- non_user_prompts.py
 |   |-- c4/                           Separate stateless TypeScript LikeC4 service
@@ -174,6 +175,7 @@ Use this file to locate the owner of a change. Read [system overview](system-ove
 |       |   `-- _components/
 |       |       |-- AppShell.tsx      Cross-feature composition and workspace navigation
 |       |       |-- TabContent.tsx    Tab layout: sidebar, surface, overlays and modals
+|       |       |-- TabSidebar.tsx    The tab's Sidebar apart from its chat: memoized, so stream tokens never re-render navigation
 |       |       |-- WorkspaceSurface.tsx Per-mode table of top-bar controls and surface body
 |       |       |-- useTabChat.ts     Tab chat hooks, kept mounted in every mode
 |       |       |-- deepLink.ts       Preview/open-target parsing
@@ -293,18 +295,21 @@ Use this file to locate the owner of a change. Read [system overview](system-ove
 |       |-- hooks/                    Feature-independent interaction hooks
 |       |   |-- useEventListener.ts, useEscapeLayer.ts, useOutsidePress.ts
 |       |   |-- useFollowFiles.ts     Follow absolute files and folders on disk, `onChange(path)`
+|       |   |-- useResource.ts        `useResource`, `useResourceState`, `useResourceFamily`: subscribe to a shared resource, first read as a startup read
 |       |   |-- useFrameOverSlot.ts, useFrameAttachment.ts Lay the shared omp/learn frame over a tab's slot, previewed tab first
 |       |   `-- usePolling.ts, useViewportReframe.ts, useSelectionAction.ts, ...
 |       |-- lib/
 |       |   |-- backend/              HTTP, URL, runtime API base and stream clients
-|       |   |   |-- api.ts                Resource endpoints over one fetch core
+|       |   |   |-- api/                  Resource endpoints: `index.ts` (public entry `@/lib/backend/api`), `http.ts` (fetch core), one client per route family
+|       |   |   |-- resources.ts          Shared instances of user-global reads (models, prompts, usage, sidebar lists), `refresh*` helpers, `forgetProjectDocuments`, `revalidateOnActivation`, `watchDocumentLists` (takes this device's change events too)
 |       |   |   |-- references.ts         Live document references (attach, write back)
 |       |   |   |-- config.ts
 |       |   |   |-- urls.ts
 |       |   |   |-- canvasStream.ts
 |       |   |   |-- fileEvents.ts         File move and file change events: this device's announcements and other devices' change events
 |       |   |   |-- fileWatch.ts          One ref-counted WebSocket per tab to `/api/files/watch`, reconnect with catch-up, changes into `fileEvents`
-|       |   |   `-- syncStream.ts
+|       |   |   `-- syncStream.ts         Change feed: `subscribeToChanges(listener, { ownDevice })`, `syncCursorReady`
+|       |   |-- resource.ts           `createResource`, `resourceFamily`: one cached value and one request for every tab, `set`/`invalidate`/`refresh` restart a running read, `revalidateStale`
 |       |   |-- domain/               Browser domain types and pure document/graph logic
 |       |   |   |-- types.ts              Chat core, models, omp
 |       |   |   |-- files.ts, projects.ts, histories.ts, memory.ts, factory.ts, pairs.ts    `files.ts` holds `isNewFileIn`, a folder entry of a project lists `children`
@@ -429,7 +434,7 @@ Full paths are repository-relative. Abbreviated sibling filenames share the prec
 | SyncTeX, presentation templates, slides or present mode | `src/lib/synctex.py`, `tex_source.py`, `latex_templates.py`, `templates/latex/`, `features/latex/useSynctex.ts`, `AddSlide.tsx`, `features/latex/present/` | `templates/latex/AGENTS.md` (re-render after every change), `components/content/pdf/pdfText.ts`, `routes/workbench.py` (create from a set, image references), `neovim_rpc.py` (slide/image insertion); `tests/test_synctex.py`, `tests/test_tex_source.py`, `tests/test_latex_templates.py`, present `__tests__/` |
 | Jupyter notebooks (editor, kernels, proxy, file sync) | `src/lib/jupyter.py`, `src/backend/routes/jupyter.py`, `src/frontend/features/notebook/` | `src/backend/reverse_proxy.py`, `websocket_origin.py` (`require_trusted_request`), rename/delete hooks in `routes/documents.py`, `lib/domain/jupyter.ts`, `hooks/useRootFileDocument.ts`, `lib/backend/fileEvents.ts` (`announceFileClosed`), `next.config.mjs`, `AGENTS.md` "Jupyter notebooks"; Neovim on the notebook: `features/workbench/NotebookWorkbench.tsx`, `WorkbenchFrame.tsx`, `features/notebook/notebookText.ts`, `notebookTextStore.ts`, `NeovimEditor.tsx`, `routes/neovim.py`, `tests/test_neovim.py`; `tests/test_jupyter.py`, notebook and workbench `__tests__/` |
 | File chat sidebar (omp sessions per file or LaTeX project folder) | `src/frontend/features/omp/OmpChatPanel.tsx`, `useFileChat.ts`, `fileLead.ts`, `ChatSessionMenu.tsx`, `OmpFileChat.tsx` | `routes/workbench.py` session links, `features/editor/FilePanel.tsx`; omp `__tests__/useFileChat.test.tsx`, `tests/test_workbench.py` |
-| Learn mode | `src/lib/learnharness.py`, `routes/learn.py`, `features/learn/`, `learnharness-overlay/` | `.docs/integration-learnharness.md`, `run-learnharness.sh`, `run-litellm-proxy.sh` |
+| Learn mode | `src/lib/learnharness.py`, `src/lib/learnharness_config.py`, `routes/learn.py`, `features/learn/`, `learnharness-overlay/` | `.docs/integration-learnharness.md`, `run-learnharness.sh`, `run-litellm-proxy.sh` |
 | Projects, kanban, rename, archive or persisted tabs | `src/lib/project_store.py`, `project_rename.py`, `src/backend/routes/projects.py`, `src/frontend/features/projects/` | `src/frontend/contexts/ProjectContext.tsx`, `features/navigation/TabManager.tsx`, `useProjectActions.ts`; `tests/test_document_state.py`, `tests/test_project_rename.py`, projects/context `__tests__/` |
 | Memory extraction/review/scope | `src/lib/memory_store.py`, `memory_extract.py`, `memory_context.py`, `src/backend/routes/memory.py`, `src/frontend/features/memory/` | Chat request project scope and `src/frontend/contexts/ProjectContext.tsx` |
 | Model providers, reasoning or prompts | `src/lib/model_provider_store.py`, `reasoning_levels.py`, `prompt_store.py`, `src/backend/routes/models.py`, `src/frontend/features/settings/` | `templates/prompts/` for user seeds, `src/lib/prompts/` for internal instructions; `tests/test_model_provider_store.py`, `tests/test_reasoning_levels.py` |
