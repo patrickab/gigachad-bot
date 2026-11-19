@@ -180,7 +180,7 @@ export interface ModelsResponse {
 /** Ordered `reasoning_effort` values the model accepts, `none` = off, empty = can't reason. */
 export interface ReasoningLevels { levels: string[] }
 
-export interface ModelDefaults { default_model: string; small_model: string; vision_model: string; memory_model: string; omp_model: string }
+export interface ModelDefaults { default_model: string; small_model: string; vision_model: string; memory_model: string; sandbox_model: string }
 
 export interface ModelProvider {
   label: string
@@ -242,7 +242,7 @@ export interface ProviderUsageReport {
   provider: string
   account: string | null
   no_limits: boolean
-  /** omp could not read this account's usage this time, e.g. a rate-limited usage API. */
+  /** pi-host could not read this account's usage this time, e.g. a rate-limited usage API. */
   unavailable?: boolean
   windows: ProviderUsageWindow[]
 }
