@@ -13,12 +13,13 @@ function modelKey(model: PiModel): string {
 /**
  * The session's model, picked from Pi's `get_available_models`, one tab per provider (D10, F10).
  *
- * `selected` is the session's current model: Pi's default for a new session, nothing selected before Pi reports it.
+ * `selected` is the session's current model: Pi's default for a new session, nothing selected before Pi reports it. `compact` shortens its name for a side panel.
  */
-export function PiModelSelector({ models, selected, onSelect }: {
+export function PiModelSelector({ models, selected, onSelect, compact = false }: {
   models: PiModel[]
   selected: PiModel | null
   onSelect: (model: PiModel) => void
+  compact?: boolean
 }) {
   const categories = useMemo(() => {
     const byProvider = new Map<string, PiModel[]>()
@@ -31,8 +32,8 @@ export function PiModelSelector({ models, selected, onSelect }: {
   return (
     <PopoverSelector
       triggerLabel={`Model: ${label}`}
-      triggerClassName="gap-1.5 px-2.5"
-      triggerContent={<><Cpu className="h-3 w-3 shrink-0" aria-hidden="true" /><span className="block max-w-40 truncate">{label}</span></>}
+      triggerClassName={compact ? "max-w-full gap-1.5 overflow-hidden px-2.5" : "gap-1.5 px-2.5"}
+      triggerContent={<><Cpu className="h-3 w-3 shrink-0" aria-hidden="true" /><span className={compact ? "block min-w-0 max-w-24 truncate" : "block max-w-40 truncate"}>{label}</span></>}
       label="Model"
       categories={categories}
       itemKey={modelKey}

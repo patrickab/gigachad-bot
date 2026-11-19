@@ -1,4 +1,4 @@
-"""The omp sessions linked to each workbench file or LaTeX project folder, one user's `workbench/sessions.json`.
+"""The Pi `document` sessions linked to each workbench file or LaTeX project folder, one user's in `workbench/chats.json` (G4).
 
 Consumes the user's `DataStore`, read and written through `JsonDocs` against the revision read, and `FileRoots` to find
 the root file of a LaTeX project. Provides `Link`, `SessionLinks` and `owe_new_paths` for relocations.
@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 from lib import latex
 from lib.data_store import DataStore, Revision, StorageNotFoundError
 from lib.json_docs import JsonDocs
-from lib.storage_namespace import WORKBENCH_SESSIONS
+from lib.storage_namespace import WORKBENCH_CHATS
 from lib.workbench import kind_of
 
 if TYPE_CHECKING:
@@ -46,13 +46,16 @@ class Link:
         return cls(active=active if isinstance(active, str) else None, sessions=sessions, moved=moved)
 
     def stored(self) -> dict[str, object]:
-        """The `sessions.json` value of this link, without an empty `moved`."""
+        """The stored value of this link, without an empty `moved`."""
         stored: dict[str, object] = {"active": self.active, "sessions": list(self.sessions)}
         return {**stored, "moved": list(self.moved)} if self.moved else stored
 
 
 class SessionLinks:
-    """One user's session links. Every write expects the revision it read, so a concurrent change raises `StorageConflictError`."""
+    """One user's session links (`WORKBENCH_CHATS`).
+
+    Every write expects the revision it read, so a concurrent change raises `StorageConflictError`.
+    """
 
     def __init__(self, docs: DataStore) -> None:
         self._json = JsonDocs(docs)
@@ -68,7 +71,7 @@ class SessionLinks:
             adopted = _adopted(links, path, roots)
             if adopted is not None:
                 merged, link = adopted
-                self._json.write(WORKBENCH_SESSIONS, merged, expected=revision)
+                self._json.write(WORKBENCH_CHATS, merged, expected=revision)
                 return link
         return Link.parse(links.get(path))
 
@@ -85,17 +88,27 @@ class SessionLinks:
         """Record that *session* knows where the file *path* is now."""
         return self._update(path, lambda current: replace(current, moved=tuple(owed for owed in current.moved if owed != session)))
 
+    def discard(self, path: str, session: str) -> Link:
+        """Unlink *session* from the file *path*, it is no longer the active one either."""
+        def discarded(current: Link) -> Link:
+            return Link(
+                active=None if current.active == session else current.active,
+                sessions=tuple(kept for kept in current.sessions if kept != session),
+                moved=tuple(owed for owed in current.moved if owed != session),
+            )
+        return self._update(path, discarded)
+
     def forget_inside(self, folders: list[Path]) -> None:
         """Remove the links of the *folders* and of the files inside them."""
         links, revision = self._read()
         kept = {key: link for key, link in links.items() if not any(Path(key).is_relative_to(folder) for folder in folders)}
         if kept != links:
-            self._json.write(WORKBENCH_SESSIONS, kept, expected=revision)
+            self._json.write(WORKBENCH_CHATS, kept, expected=revision)
 
     def _read(self) -> tuple[dict, Revision | None]:
-        """The stored links and their revision, empty and unrevised when there are none."""
+        """The links and their revision, empty and unrevised when there are none."""
         try:
-            links, revision = self._json.read_with_revision(WORKBENCH_SESSIONS)
+            links, revision = self._json.read_with_revision(WORKBENCH_CHATS)
         except (StorageNotFoundError, ValueError):
             return {}, None
         return (links if isinstance(links, dict) else {}), revision
@@ -106,7 +119,7 @@ class SessionLinks:
         current = Link.parse(links.get(path))
         link = change(current)
         if link != current or not isinstance(links.get(path), dict):
-            self._json.write(WORKBENCH_SESSIONS, {**links, path: link.stored()}, expected=revision)
+            self._json.write(WORKBENCH_CHATS, {**links, path: link.stored()}, expected=revision)
         return link
 
 
