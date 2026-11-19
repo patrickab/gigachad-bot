@@ -1,12 +1,14 @@
 /**
- * The supervisor behind `createSupervisor()`: live session registry, `POST /sessions`, `/ws` multiplexing, eviction.
+ * The supervisor behind `createSupervisor()`: live session registry, `POST /sessions`, `/ws` multiplexing, eviction,
+ * and the `sessions_changed` broadcast (M25).
  *
- * - Consumes: `SupervisorConfig`, the `Host` (spawn, session lock, session metadata), Catalog's `sessionInfo`
+ * - Consumes: `SupervisorConfig`, the `Host` (spawn, session lock, session metadata, fork, session watcher), Catalog's
+ *   `sessionInfo` and `copyPrivateState`
  * - Provides: `SupervisorHost`, the `Supervisor` implementation (HTTP rows owned by Supervisor, WS `/ws`, M18)
  */
 import { isAbsolute, resolve } from "node:path";
 import type { ServerWebSocket, WebSocketHandler } from "bun";
-import { sessionInfo, type SessionInfo } from "../catalog/index.ts";
+import { copyPrivateState, sessionInfo, type SessionInfo } from "../catalog/index.ts";
 import { isPlainObject as isRecord } from "../catalog/state.ts";
 import { PROFILES, type Host, type Profile, type SessionMeta } from "../host/index.ts";
 import type { SupervisorConfig } from "./config.ts";
@@ -14,7 +16,8 @@ import type { Health, SocketData, Supervisor } from "./index.ts";
 import { SessionLock } from "./lock.ts";
 import { envelope, LiveSession, stamp, type LiveStatus } from "./session.ts";
 
-type Resume = null | "continue" | { sessionPath: string };
+type ForkOf = { sessionPath: string; entryId: string };
+type Resume = null | "continue" | { sessionPath: string } | { forkOf: ForkOf };
 type StartRequest = {
   cwd: string;
   profile: Profile;
@@ -47,7 +50,13 @@ async function parseStartRequest(body: unknown, host: Host): Promise<StartReques
     resume === null ||
     resume === undefined ||
     resume === "continue" ||
-    (isRecord(resume) && typeof resume.sessionPath === "string" && isAbsolute(resume.sessionPath));
+    (isRecord(resume) && typeof resume.sessionPath === "string" && isAbsolute(resume.sessionPath)) ||
+    (isRecord(resume) &&
+      isRecord(resume.forkOf) &&
+      typeof resume.forkOf.sessionPath === "string" &&
+      isAbsolute(resume.forkOf.sessionPath) &&
+      typeof resume.forkOf.entryId === "string" &&
+      resume.forkOf.entryId !== "");
   if (!validResume) return fail(400, "invalid_resume");
   if (model !== undefined && !(isRecord(model) && typeof model.provider === "string" && typeof model.id === "string")) {
     return fail(400, "invalid_model");
@@ -67,11 +76,15 @@ export class SupervisorHost implements Supervisor {
   private readonly byPath = new Map<string, LiveSession>();
   private readonly starting = new Map<string, Promise<StartOutcome>>();
   private readonly evictionTimer: Timer;
+  private readonly sockets = new Set<ServerWebSocket<SocketData>>();
+  private readonly stopWatching: () => void;
   private evicting = false;
 
   readonly websocket: WebSocketHandler<SocketData> = {
+    open: (ws) => void this.sockets.add(ws),
     message: (ws, message) => this.onSocketMessage(ws, message),
     close: (ws) => {
+      this.sockets.delete(ws);
       for (const session of this.byId.values()) session.disconnect(ws);
     },
     backpressureLimit: BACKPRESSURE_LIMIT_BYTES,
@@ -88,6 +101,11 @@ export class SupervisorHost implements Supervisor {
     const interval = Math.min(MAX_EVICTION_INTERVAL_MS, Math.max(MIN_EVICTION_INTERVAL_MS, config.idleMs / 4));
     this.evictionTimer = setInterval(() => void this.evictIdle(), interval);
     this.evictionTimer.unref();
+    // A host frame for every connected client, attached or not: session lists change outside any session.
+    this.stopWatching = host.watchSessions((sessionPaths) => {
+      const frame = JSON.stringify({ type: "sessions_changed", sessionPaths });
+      for (const ws of this.sockets) ws.send(frame);
+    });
   }
 
   socketData(): SocketData {
@@ -111,6 +129,15 @@ export class SupervisorHost implements Supervisor {
     return this.byPath.get(resolve(sessionPath))?.liveStatus();
   }
 
+  /** Archive/restore (C7): close a detached idle child through the orderly close path, never a running, attached or asking one. */
+  async closeIfIdle(sessionPath: string): Promise<boolean> {
+    const session = this.byPath.get(resolve(sessionPath));
+    if (!session) return true;
+    if (!session.closing && !session.isIdle(Date.now(), 0)) return false;
+    await session.close();
+    return true;
+  }
+
   async handle(request: Request, url: URL): Promise<Response | undefined> {
     if (url.pathname === "/sessions" && request.method === "POST") {
       const parsed = await parseStartRequest(await request.json().catch(() => undefined), this.host);
@@ -129,6 +156,7 @@ export class SupervisorHost implements Supervisor {
 
   async shutdown(): Promise<void> {
     clearInterval(this.evictionTimer);
+    this.stopWatching();
     for (const session of this.byId.values()) session.terminate();
   }
 
@@ -168,12 +196,20 @@ export class SupervisorHost implements Supervisor {
     };
   }
 
-  /** Resolve the session file to resume, then return its live child or spawn one. */
+  /** Resolve the session file to resume (writing it first for a fork), then return its live child or spawn one. */
   private async start(request: StartRequest): Promise<StartOutcome> {
     let meta: SessionMeta | undefined;
     let cwd = request.cwd;
     if (request.resume === "continue") {
       meta = (await this.host.listSessions(cwd, false))[0];
+    } else if (request.resume && "forkOf" in request.resume) {
+      const { forkOf } = request.resume;
+      const forked = await this.host.forkSession(forkOf);
+      if (!forked.ok) return fail(404, forked.error);
+      await copyPrivateState(this.host, forkOf.sessionPath, forked.path);
+      meta = await this.host.sessionMeta(forked.path);
+      if (!meta) return fail(404, "not_found");
+      cwd = meta.cwd;
     } else if (request.resume) {
       meta = await this.host.sessionMeta(request.resume.sessionPath);
       if (!meta) return fail(404, "not_found");

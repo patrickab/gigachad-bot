@@ -1,7 +1,18 @@
 /** Supervisor and catalog against an in-memory fake `Host` (M23): no process, file or lock outside the seam. */
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Server } from "bun";
-import type { Host, LockResult, MoveResult, PiChild, PrivateState, SessionMeta, SpawnRequest } from "../src/host/index.ts";
+import type {
+  ForkRequest,
+  ForkResult,
+  Host,
+  LockResult,
+  MoveResult,
+  PiChild,
+  PrivateState,
+  SearchMatch,
+  SessionMeta,
+  SpawnRequest,
+} from "../src/host/index.ts";
 import { startServer } from "../src/server.ts";
 import { PINNED_PI_VERSION } from "../src/supervisor/config.ts";
 import { createSupervisor, type SocketData, type Supervisor } from "../src/supervisor/index.ts";
@@ -81,8 +92,8 @@ class FakeHost implements Host {
     return path === CWD;
   }
 
-  async listSessions(cwd: string, archived: boolean): Promise<SessionMeta[]> {
-    return [...this.sessions.values()].filter((meta) => meta.cwd === cwd && meta.archived === archived);
+  async listSessions(cwd: string | null, archived: boolean): Promise<SessionMeta[]> {
+    return [...this.sessions.values()].filter((meta) => (cwd === null || meta.cwd === cwd) && meta.archived === archived);
   }
 
   async sessionMeta(sessionPath: string): Promise<SessionMeta | undefined> {
@@ -104,6 +115,16 @@ class FakeHost implements Host {
     return { ok: true, path };
   }
 
+  async forkSession(request: ForkRequest): Promise<ForkResult> {
+    const source = this.sessions.get(request.sessionPath);
+    if (!source) return { ok: false, error: "not_found" };
+    if (request.entryId !== "e1") return { ok: false, error: "no_entry" };
+    const path = `${LIVE_ROOT}/project/fork.jsonl`;
+    const sessionId = "01a1f3fe-0000-7000-8000-00000000000c";
+    this.sessions.set(path, { ...source, sessionId, sessionPath: path, realPath: path, parentSession: request.sessionPath });
+    return { ok: true, path };
+  }
+
   async readState(sessionPath: string): Promise<PrivateState> {
     return this.states.get(sessionPath) ?? { revision: 0, pinned: false, data: {} };
   }
@@ -114,6 +135,20 @@ class FakeHost implements Host {
 
   async listFiles(_cwd: string): Promise<string[]> {
     return ["README.md", "src/main.ts"];
+  }
+
+  async searchSessions(query: string, limit: number): Promise<SearchMatch[]> {
+    return [...this.sessions.values()]
+      .filter((meta) => !meta.archived && meta.firstMessage.includes(query))
+      .slice(0, limit)
+      .map((meta) => ({ sessionPath: meta.sessionPath, entryId: "e1", snippet: meta.firstMessage, score: 1 }));
+  }
+
+  readonly watchers = new Set<(sessionPaths: string[]) => void>();
+
+  watchSessions(onChange: (sessionPaths: string[]) => void): () => void {
+    this.watchers.add(onChange);
+    return () => this.watchers.delete(onChange);
   }
 }
 
@@ -128,14 +163,6 @@ async function api(path: string, init: RequestInit = {}): Promise<any> {
     headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
   });
   return { status: response.status, body: response.status === 204 ? null : await response.json() };
-}
-
-async function until(probe: () => boolean, timeoutMs = 5000): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
-  while (!probe()) {
-    if (Date.now() > deadline) throw new Error("timed out");
-    await Bun.sleep(10);
-  }
 }
 
 beforeAll(async () => {
@@ -173,12 +200,10 @@ test("supervisor and catalog run every machine action through the Host", async (
   expect(started.body.session).toMatchObject({ sessionId: SESSION_ID, machine: "box-1", live: { attached: 0 } });
   expect(host.spawned).toEqual([{ profile: "coding", cwd: CWD, piArgs: ["--mode", "rpc", "--session", sessionPath] }]);
   expect([...host.locks.values()]).toEqual([sessionPath]);
-  expect((await api(`/sessions/${SESSION_ID}/archive`, { method: "POST" })).body).toEqual({ error: "live" });
 
-  expect((await api(`/sessions/${SESSION_ID}/close`, { method: "POST" })).status).toBe(204);
-  await until(() => host.locks.size === 0);
-
+  // The child is detached and idle: archive closes it (releasing the Host lock) and moves the file
   const archived = await api(`/sessions/${SESSION_ID}/archive`, { method: "POST" });
+  expect(host.locks.size).toBe(0);
   expect(archived.body.session).toMatchObject({ archived: true, machine: "box-1", sessionPath: sessionPath.replace(LIVE_ROOT, ARCHIVE_ROOT) });
   const pinned = await api(`/sessions/${SESSION_ID}/pin`, { method: "PUT", body: JSON.stringify({ pinned: true }) });
   expect(pinned.body.session.pinned).toBe(true);
@@ -195,4 +220,72 @@ test("a new session is identified from the child and carries the host's machine 
   expect(started.status).toBe(200);
   expect(started.body.session).toMatchObject({ sessionPath: `${LIVE_ROOT}/new.jsonl`, machine: "box-1", cwd: CWD });
   expect(host.spawned.at(-1)).toEqual({ profile: "coding", cwd: CWD, piArgs: ["--mode", "rpc"] });
+});
+
+/** The socket's next `type` event. */
+function nextEvent(socket: WebSocket, type: "open" | "message"): Promise<Event> {
+  const { promise, resolve } = Promise.withResolvers<Event>();
+  socket.addEventListener(type, resolve, { once: true });
+  return promise;
+}
+
+test("listing without a cwd, search and the sessions_changed broadcast go through the Host", async () => {
+  const otherPath = `${LIVE_ROOT}/other/2026-11-19_other.jsonl`;
+  host.sessions.set(otherPath, {
+    sessionId: "01a1f3fe-0000-7000-8000-00000000000b",
+    sessionPath: otherPath,
+    realPath: otherPath,
+    cwd: "/remote/other",
+    createdAt: "2026-11-19T11:00:00.000Z",
+    modifiedAt: "2026-11-19T11:05:00.000Z",
+    firstMessage: "hello other",
+    messageCount: 1,
+    archived: false,
+  });
+  const listed = await api("/sessions");
+  expect(listed.body.sessions.map((session: { cwd: string }) => session.cwd)).toContain("/remote/other");
+  expect((await api("/sessions?cwd=relative")).status).toBe(400);
+
+  const searched = await api("/search?q=other");
+  expect(searched.body).toEqual({
+    hits: [{ session: expect.objectContaining({ sessionPath: otherPath, machine: "box-1" }), snippet: "hello other", entryId: "e1" }],
+  });
+  expect((await api("/search?q=")).body).toEqual({ hits: [] });
+
+  const options = { headers: { authorization: `Bearer ${TOKEN}` } } as unknown as string[];
+  const sockets = [0, 1].map(() => new WebSocket(`ws://127.0.0.1:${server.port}/ws`, options));
+  const received = sockets.map((socket) => nextEvent(socket, "message"));
+  await Promise.all(sockets.map((socket) => nextEvent(socket, "open")));
+  for (const notify of host.watchers) notify([otherPath]);
+  const frames = (await Promise.all(received)).map((event) => JSON.parse(String((event as MessageEvent).data)));
+  expect(frames).toEqual([0, 1].map(() => ({ type: "sessions_changed", sessionPaths: [otherPath] })));
+  for (const socket of sockets) socket.close();
+});
+
+test("a fork is written by the Host, gets the source's private data and runs under a lock on the new file", async () => {
+  const sourcePath = `${LIVE_ROOT}/project/2026-11-19_source.jsonl`;
+  host.sessions.set(sourcePath, {
+    sessionId: "01a1f3fe-0000-7000-8000-00000000000d",
+    sessionPath: sourcePath,
+    realPath: sourcePath,
+    cwd: CWD,
+    createdAt: "2026-11-19T12:00:00.000Z",
+    modifiedAt: "2026-11-19T12:05:00.000Z",
+    firstMessage: "fork me",
+    messageCount: 2,
+    archived: false,
+  });
+  host.states.set(sourcePath, { revision: 3, pinned: true, data: { draft: "x" } });
+  const fork = (entryId: string) =>
+    api("/sessions", { method: "POST", body: JSON.stringify({ cwd: CWD, profile: "coding", resume: { forkOf: { sessionPath: sourcePath, entryId } } }) });
+
+  expect(await fork("nope")).toEqual({ status: 404, body: { error: "no_entry" } });
+  const started = await fork("e1");
+  const forkPath = `${LIVE_ROOT}/project/fork.jsonl`;
+  expect(started.status).toBe(200);
+  expect(started.body.session).toMatchObject({ sessionPath: forkPath, parentSession: sourcePath, machine: "box-1" });
+  expect(host.spawned.at(-1)).toEqual({ profile: "coding", cwd: CWD, piArgs: ["--mode", "rpc", "--session", forkPath] });
+  expect([...host.locks.values()]).toContain(forkPath);
+  expect(host.states.get(forkPath)).toEqual({ revision: 0, pinned: false, data: { draft: "x" } });
+  expect(host.states.get(sourcePath)).toEqual({ revision: 3, pinned: true, data: { draft: "x" } });
 });

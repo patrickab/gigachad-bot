@@ -71,10 +71,12 @@ export function opensBesideWorkbench(active: Tab | undefined, item: WorkspaceIte
   return item.kind === "document" && kindOf(item.path) === "image" && shown?.kind === "workbench" && workbenchKindOf(shown.path) === "latex"
 }
 
-/** The tab already showing file `item`, the active one first: opening it again switches there instead of duplicating it. */
+/** The tab already showing file `item` or Pi session `item`, the active one first: opening it again switches there instead of duplicating it. */
 export function tabShowingItem(tabs: Tab[], item: WorkspaceItem, activeId: string): Tab | undefined {
-  if (!FILE_ITEM_KINDS.includes(item.kind)) return undefined
-  const shows = ({ workspaceItem }: Tab) => workspaceItem?.kind === item.kind && workspaceItem.path === item.path
+  const sessionId = item.kind === "pi" ? item.pi?.sessionId : null
+  if (!sessionId && !FILE_ITEM_KINDS.includes(item.kind)) return undefined
+  const shows = ({ workspaceItem }: Tab) => workspaceItem?.kind === item.kind
+    && (sessionId ? workspaceItem.pi?.sessionId === sessionId : workspaceItem.path === item.path)
   return tabs.find((tab) => tab.id === activeId && shows(tab)) ?? tabs.find(shows)
 }
 
@@ -134,10 +136,18 @@ export function tabAfterClosing(tabs: Tab[], id: string): string {
   return remaining[Math.max(0, tabs.findIndex((tab) => tab.id === id) - 1)]?.id ?? ""
 }
 
+/** The Pi session `tab` shows, null for other tabs and a Pi tab before its first message. */
+export function piSessionOf(tab: Tab): string | null {
+  return tab.appMode === "pi" ? tab.workspaceItem?.pi?.sessionId ?? null : null
+}
+
 /** Describe the visible surface, not a background item retained by the tab; `shownName` resolves project display names. */
 export function tabLocation(tab: Tab, shownName: ShownName) {
   if (tab.appMode === "omp") {
     return { category: tab.projectSlug ? "code" : "omp", file: tab.name ?? tab.title ?? "omp" }
+  }
+  if (tab.appMode === "pi") {
+    return { category: "code", file: tab.name ?? tab.title ?? tab.workspaceItem?.pi?.repo ?? "Pi" }
   }
   if (tab.appMode === "workbench") {
     const kind = tab.workspaceItem ? workbenchKindOf(tab.workspaceItem.path) : null
@@ -167,6 +177,7 @@ export function tabLocation(tab: Tab, shownName: ShownName) {
 export function tabLabel(tab: Tab, modeLabel: string | undefined, shownName: ShownName): string {
   if (tab.appMode !== "chat" && tab.workspaceItem) {
     if (tab.appMode === "omp") return tab.name ?? tab.title ?? "omp"
+    if (tab.appMode === "pi") return tab.name ?? tab.title ?? tab.workspaceItem.pi?.repo ?? "Pi"
     if (tab.appMode === "learn") return tab.name ?? tab.title ?? "Learn"
     if (tab.appMode === "workbench") return tab.name ?? baseName(tab.workspaceItem.path)
     if (tab.appMode === "factory") return tab.name ?? "Factory"

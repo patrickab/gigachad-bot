@@ -97,7 +97,18 @@ class ResumeFromFile(ContractModel):
     session_path: str
 
 
-Resume = Literal["continue"] | ResumeFromFile | None
+class ForkPoint(ContractModel):
+    session_path: str
+    entry_id: str
+
+
+class ResumeFork(ContractModel):
+    """A new session with the branch of *session_path* from the root to *entry_id* (inclusive); the leaf clones."""
+
+    fork_of: ForkPoint
+
+
+Resume = Literal["continue"] | ResumeFromFile | ResumeFork | None
 
 
 class SessionState(ContractModel):
@@ -118,6 +129,18 @@ class FileMatch(ContractModel):
 
 class FileList(ContractModel):
     files: list[FileMatch]
+
+
+class SearchHit(ContractModel):
+    """A session matching a transcript search (M24): the text around the hit and the entry holding it."""
+
+    session: SessionInfo
+    snippet: str
+    entry_id: str
+
+
+class SearchResult(ContractModel):
+    hits: list[SearchHit]
 
 
 class Health(ContractModel):
@@ -209,11 +232,12 @@ async def list_sessions(cwd: str | None, *, archived: bool) -> list[SessionInfo]
 async def open_session(
     cwd: str, resume: Resume, *, model: ModelChoice | None = None, thinking: str | None = None
 ) -> SessionInfo:
-    """Spawn a coding session in *cwd*, or return the live one. A session file held elsewhere answers 409 `locked`."""
+    """Spawn a coding session in *cwd*, or return the live one; a fork writes its file first. A session file held
+    elsewhere answers 409 `locked`, an unknown fork source or entry 404."""
     body: dict[str, object] = {
         "cwd": cwd,
         "profile": "coding",
-        "resume": resume.model_dump(by_alias=True) if isinstance(resume, ResumeFromFile) else resume,
+        "resume": resume.model_dump(by_alias=True) if isinstance(resume, ContractModel) else resume,
     }
     if model is not None:
         body["model"] = model.model_dump(by_alias=True)
@@ -251,10 +275,19 @@ async def write_session_state(session_id: str, state: SessionState) -> int:
     return (await _request("PUT", f"/sessions/{session_id}/state", StateRevision, json=body)).revision
 
 
-async def find_files(cwd: str, query: str, limit: int = 50) -> list[FileMatch]:
-    """Files of *cwd* fuzzy-ranked against *query*, relative paths (M7)."""
-    params: dict[str, str | int] = {"cwd": cwd, "q": query, "limit": limit}
+async def find_files(cwd: str, query: str, limit: int | None = None) -> list[FileMatch]:
+    """Files of *cwd* fuzzy-ranked against *query*, relative paths (M7). A blank *query* answers the cached list
+    unranked, whole unless *limit* is given (K6: the UI ranks it)."""
+    params: dict[str, str | int] = {"cwd": cwd, "q": query}
+    if limit is not None:
+        params["limit"] = limit
     return (await _request("GET", "/files", FileList, params=params)).files
+
+
+async def search_sessions(query: str, limit: int = 20) -> list[SearchHit]:
+    """Live sessions whose user and assistant text matches *query*, best first, newest first on ties (M24)."""
+    params: dict[str, str | int] = {"q": query, "limit": limit}
+    return (await _request("GET", "/search", SearchResult, params=params)).hits
 
 
 async def open_websocket() -> ClientConnection:

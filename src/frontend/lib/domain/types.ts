@@ -197,6 +197,8 @@ interface PiModel {
   name: string
   vision: boolean
   context_window: number | null
+  /** Pi's thinking ladder for the model, empty when it cannot reason. */
+  thinking_levels: string[]
 }
 
 interface PiProvider {
@@ -342,6 +344,12 @@ export type OmpView =
   /** New-session composer in `cwd`. */
   | { kind: "new"; cwd: string }
   | { kind: "settings" }
+
+/** What a Pi tab shows: a session in `repo` (a checkout name under `~/git`, as `/api/pi/repos` lists it), `sessionId` null until its first message creates one. */
+export interface PiView {
+  sessionId: string | null
+  repo: string
+}
 
 /** What a learn tab shows in LearnHarness's shared frame. */
 export type LearnView =
