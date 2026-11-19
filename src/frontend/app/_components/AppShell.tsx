@@ -1,6 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
+import { installClickHints } from "@gigachad/chat-ui/hints"
+import "@gigachad/chat-ui/hints.css"
 import type { ChatFocus } from "@/features/chat/ChatContainer"
 import { MemoryViewer } from "@/features/memory/MemoryViewer"
 import { ProjectDashboard } from "@/features/projects/ProjectDashboard"
@@ -16,7 +18,6 @@ import { useSettings } from "@/contexts/SettingsContext"
 import { ProviderUsagePoll } from "@/features/navigation/ProviderUsage"
 import { SidebarProvider } from "@/features/navigation/SidebarContext"
 import { useEventListener } from "@/hooks/useEventListener"
-import { OmpProvider } from "@/features/omp/OmpProvider"
 import { LearnProvider } from "@/features/learn/LearnProvider"
 import { markPiSessionRead, PiSessionsProvider } from "@/features/pi/sessionStore"
 import { startPiNotifications } from "@/features/pi/notifications"
@@ -155,6 +156,9 @@ export function AppShell() {
   // Every tab's sidebar shows the same lists, one subscription keeps them current
   useEffect(() => watchDocumentLists(), [])
 
+  // Click hints (`f`) for the whole app, the shell's clickables only
+  useEffect(() => installClickHints(), [])
+
   useEventListener("document", "keydown", (event) => {
     if (!event.altKey || event.key !== "d") return
     event.preventDefault()
@@ -169,19 +173,17 @@ export function AppShell() {
       <BranchProvider onFileClick={handleOpenChat} onHistoriesMoved={handleHistoriesMoved}>
         <SidebarProvider>
           <MemoryViewerProvider>
-            <OmpProvider>
-              <PiSessionsProvider>
-                <LearnProvider onOpenItem={handleOpenItem}>
-                  <TabManager ref={tabManagerRef} onTabsChange={handleTabsChange} onActiveTabChange={handleActiveTabChange} defaultConfig={settings.tabDefaults}>
-                    <EnabledToolsProvider>
-                      <FilePanelProvider>
-                        <TabContent onOpenChat={handleOpenChat} onOpenProject={handleOpenProject} onProjectRenamed={handleProjectRenamed} onDocumentRenamed={handleDocumentRenamed} onNewChat={handleNewChat} onOpenItem={handleOpenItem} focus={focus} />
-                      </FilePanelProvider>
-                    </EnabledToolsProvider>
-                  </TabManager>
-                </LearnProvider>
-              </PiSessionsProvider>
-            </OmpProvider>
+            <PiSessionsProvider>
+              <LearnProvider onOpenItem={handleOpenItem}>
+                <TabManager ref={tabManagerRef} onTabsChange={handleTabsChange} onActiveTabChange={handleActiveTabChange} defaultConfig={settings.tabDefaults}>
+                  <EnabledToolsProvider>
+                    <FilePanelProvider>
+                      <TabContent onOpenChat={handleOpenChat} onOpenProject={handleOpenProject} onProjectRenamed={handleProjectRenamed} onDocumentRenamed={handleDocumentRenamed} onNewChat={handleNewChat} onOpenItem={handleOpenItem} focus={focus} />
+                    </FilePanelProvider>
+                  </EnabledToolsProvider>
+                </TabManager>
+              </LearnProvider>
+            </PiSessionsProvider>
             {dashboardSlug && <ProjectDashboard key={dashboardSlug} slug={dashboardSlug} onClose={closeDashboard} />}
             <ProjectListSync />
             <ProviderUsagePoll />
