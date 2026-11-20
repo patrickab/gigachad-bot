@@ -14,7 +14,7 @@ import type { Host, Profile, SessionMeta } from "../host/index.ts";
 import type { SupervisorConfig } from "./config.ts";
 import type { Health, SocketData, Supervisor } from "./index.ts";
 import { SessionLock } from "./lock.ts";
-import { childModel, parseProfileSpec, profileArgs, sameProfile, type ModelRef, type ProfileSpec } from "./profiles.ts";
+import { childModels, parseProfileSpec, profileArgs, sameProfile, type ModelRef, type ProfileSpec } from "./profiles.ts";
 import { envelope, LiveSession, stamp, type LiveStatus } from "./session.ts";
 
 type ForkOf = { sessionPath: string; entryId: string };
@@ -37,6 +37,12 @@ const BACKPRESSURE_LIMIT_BYTES = 512 * 1024 * 1024;
 
 function fail(status: number, error: string, extra: Record<string, unknown> = {}): Failure {
   return { status, body: { error, ...extra } };
+}
+
+/** True when `live` differs from `spec` only in its document prompt or tools and nothing is in flight. */
+function isRestartable(live: LiveSession, spec: ProfileSpec): boolean {
+  const { running, waiting } = live.liveStatus();
+  return live.spec.profile === spec.profile && !running && !waiting;
 }
 
 /** Validated `POST /sessions` body, or the failure to answer with. */
@@ -222,10 +228,10 @@ export class SupervisorHost implements Supervisor {
     } else if (resume) {
       // A new session has no file before its first message, only its live child knows the id.
       const liveById = "sessionId" in resume ? this.byId.get(resume.sessionId) : undefined;
-      if (liveById && !liveById.closing) return this.reuse(liveById, spec);
+      if (liveById && !liveById.closing && sameProfile(liveById.spec, spec)) return this.reuse(liveById, spec);
       const sessionPath = "sessionId" in resume ? await this.host.findSession(resume.sessionId) : resume.sessionPath;
       meta = sessionPath === undefined ? undefined : await this.host.sessionMeta(sessionPath);
-      if (!meta) return fail(404, "not_found");
+      if (!meta) return liveById && !liveById.closing ? fail(409, "profile_mismatch") : fail(404, "not_found");
       if (meta.archived) return fail(409, "archived");
       if ((await profileOf(this.host, meta.sessionPath)) !== spec.profile) return fail(409, "profile_mismatch");
       cwd = meta.cwd;
@@ -234,8 +240,12 @@ export class SupervisorHost implements Supervisor {
     const sessionPath = meta.realPath;
 
     const live = this.byPath.get(sessionPath) ?? this.byPath.get(meta.sessionPath);
-    if (live && !live.closing) return this.reuse(live, spec);
-    if (live) await live.exited;
+    if (live && !live.closing) {
+      if (sameProfile(live.spec, spec)) return this.reuse(live, spec);
+      // A document prompt or tool change (a template edit, a new AGENTS.md) restarts an idle child with the new spec
+      if (!isRestartable(live, spec)) return fail(409, "profile_mismatch");
+      await live.close();
+    } else if (live) await live.exited;
     const inFlight = this.starting.get(sessionPath);
     if (inFlight) {
       const outcome = await inFlight;
@@ -293,17 +303,22 @@ export class SupervisorHost implements Supervisor {
     }
     session.identify(data.sessionId, sessionPath ?? resolve(data.sessionFile));
 
-    const settings: [string, Record<string, unknown>][] = [];
     if (request.model) {
-      const { provider, id } = childModel(request.spec, request.model);
-      settings.push(["model", { type: "set_model", provider, modelId: id }]);
-    }
-    if (request.thinking) settings.push(["thinking", { type: "set_thinking_level", level: request.thinking }]);
-    for (const [error, command] of settings) {
-      const response = await session.requestAsync(command);
+      let response: Record<string, unknown> = {};
+      for (const { provider, id } of childModels(request.spec, request.model)) {
+        response = await session.requestAsync({ type: "set_model", provider, modelId: id });
+        if (response.success === true) break;
+      }
       if (response.success !== true) {
         await session.close();
-        return fail(400, error, { message: String(response.error ?? "rejected") });
+        return fail(400, "model", { message: String(response.error ?? "rejected") });
+      }
+    }
+    if (request.thinking) {
+      const response = await session.requestAsync({ type: "set_thinking_level", level: request.thinking });
+      if (response.success !== true) {
+        await session.close();
+        return fail(400, "thinking", { message: String(response.error ?? "rejected") });
       }
     }
 
