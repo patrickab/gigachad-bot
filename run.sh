@@ -47,9 +47,9 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 0' INT TERM
 
-# Install sandbox-only Python packages into the shared venv before the services start. The
-# scripts started below skip their own sync, which would race this one.
-sync_python_deps --extra sandbox-plot
+# Sync the shared venv once before the services start. The scripts started below skip their
+# own sync, which would race this one.
+sync_python_deps
 export GIGACHAD_DEPS_SYNCED=1
 
 # `npm ci` rewrites src/frontend/node_modules: finish it before anything packs chat-ui with its tsc and before the
@@ -62,13 +62,6 @@ export GIGACHAD_FRONTEND_DEPS_INSTALLED=1
 # use, reusing an instance already on its port. Started before the backend so its first requests find it.
 if [[ "${GIGACHAD_PI_HOST:-1}" != "0" ]]; then
     "$root_dir/run-pi-host.sh" &
-    service_pids+=($!)
-fi
-
-# Opt out with GIGACHAD_LEARNHARNESS=0. Serves learn mode (LearnHarness, started below) and the
-# LiteLLM proxy its models go through, each reusing an instance already on its port.
-if [[ "${GIGACHAD_LEARNHARNESS:-1}" != "0" ]]; then
-    "$root_dir/run-litellm-proxy.sh" &
     service_pids+=($!)
 fi
 
@@ -87,8 +80,8 @@ backend_pid=$!
 "$root_dir/run-frontend.sh" &
 frontend_pid=$!
 
-# LearnHarness runs as a sandboxed systemd user unit: the TERM cleanup sends its
-# launcher stops the unit it started (a reused instance is left alone).
+# Opt out with GIGACHAD_LEARNHARNESS=0. LearnHarness runs as a sandboxed systemd user unit: the TERM cleanup sends its
+# launcher stops the unit it started (a reused instance is left alone). Its models go through pi-host's gateway.
 if [[ "${GIGACHAD_LEARNHARNESS:-1}" != "0" ]]; then
     "$root_dir/run-learnharness.sh" &
     service_pids+=($!)
