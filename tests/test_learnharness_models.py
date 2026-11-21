@@ -237,7 +237,10 @@ def test_a_tier_naming_a_stored_selector_keeps_its_pick_under_the_gateway_id(mod
         json.dumps(
             {
                 "models": {
-                    "strong": {"model": {"provider": "custom", "id": "litellm_proxy/anthropic/claude-3-haiku"}, "thinkingLevel": "high"},
+                    "strong": {
+                        "model": {"provider": "custom", "id": "litellm_proxy/anthropic/claude-3-haiku"},
+                        "thinkingLevel": "high",
+                    },
                     "cheap": {"model": {"provider": "custom", "id": "gemini/gemini-3.5-flash"}, "thinkingLevel": "low"},
                 }
             }

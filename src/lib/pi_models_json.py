@@ -1,4 +1,4 @@
-"""Pi's `models.json`, which two syncs edit: Ollama's provider (`ollama_models`) and catalog models Pi lacks (`pi_catalog_models`).
+"""Pi's `models.json`, where `ollama_models` keeps the provider `ollama`: the only thing this app writes into Pi's agent dir.
 
 - Consumes `$PI_CODING_AGENT_DIR` (default `~/.pi/agent`) like Pi resolves it
 - Provides `update`, a locked read-change-write of the file's `providers` that keeps every other key, and
@@ -19,8 +19,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-# Both syncs read, change and rewrite the whole file: one at a time, or one would drop the other's change.
-# Reentrant, so a sync can hold it across `update` and its own bookkeeping.
+# The sync reads, changes and rewrites the whole file: one at a time.
 lock = threading.RLock()
 
 
