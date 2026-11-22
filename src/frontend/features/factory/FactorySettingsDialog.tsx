@@ -3,6 +3,8 @@
 import { useCallback, useState } from "react"
 import { Settings } from "lucide-react"
 import { Dialog } from "@/components/ui/Dialog"
+import { PillTabs } from "@/components/ui/PillTabs"
+import { Switch } from "@/components/ui/Switch"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { errorMessage } from "@/lib/utils"
@@ -12,19 +14,25 @@ import { useResetOnOpen } from "@/hooks/useResetOnChange"
 import { fetchModels, getFactorySettings, listFactoryBranches, putFactorySettings } from "@/lib/backend/api"
 import type { ModelsResponse } from "@/lib/domain/types"
 import { gatewayModelId, qualifiedModelIds } from "@/lib/models"
-import type { FactoryMergeMode, FactoryModels, FactorySettings } from "@/lib/domain/factory"
+import type { FactoryModels, FactorySettings } from "@/lib/domain/factory"
 import { Field } from "@/components/ui/Field"
-import { FIELD_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./styles"
+import { COMPACT_FIELD_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./styles"
 
-const MERGE_OPTIONS = [
-  { value: "review", label: "Review" },
-  { value: "auto", label: "Auto" },
-]
+/** The merge mode as pills: merge on its own, or wait for the user's approve. */
+export const MERGE_OPTIONS = [{ value: "auto", label: "Auto" }, { value: "review", label: "Approve" }] as const
 
 const MAX_ROUNDS_LIMITS = { min: 1, max: 20 }
 
 /** The two agents of a task, in pipeline order. */
-const AGENTS = ["coder", "reviewer"] as const satisfies readonly (keyof FactoryModels)[]
+export const AGENTS = ["coder", "reviewer"] as const satisfies readonly (keyof FactoryModels)[]
+
+/** Every model of the chat model selector the gateway serves, sorted, as the `<provider>/<id>` Pi's registry resolves. */
+export function factoryModelIds(catalog: ModelsResponse | null): string[] {
+  if (!catalog) return []
+  const unavailable = new Set(catalog.unavailable)
+  const selectors = [...catalog.ollama, ...catalog.providers.flatMap(qualifiedModelIds)]
+  return [...new Set(selectors.filter((selector) => !unavailable.has(selector)).map(gatewayModelId))].sort((a, b) => a.localeCompare(b))
+}
 
 /** A branch the user filled in, null for an empty field: the default branch. */
 export function branchOrDefault(branch: string | null): string | null {
@@ -56,7 +64,7 @@ export function BranchSelect({ label, value, fallback, branches, disabled, onCha
 }) {
   return (
     <Field label={label}>
-      <StyledSelect ariaLabel={label} value={value} options={branchOptions(fallback, branches, value)} disabled={disabled} onChange={onChange} />
+      <StyledSelect quiet ariaLabel={label} value={value} options={branchOptions(fallback, branches, value)} disabled={disabled} onChange={onChange} />
     </Field>
   )
 }
@@ -75,15 +83,36 @@ function validRounds(rounds: number): boolean {
   return Number.isInteger(rounds) && rounds >= MAX_ROUNDS_LIMITS.min && rounds <= MAX_ROUNDS_LIMITS.max
 }
 
-/** Labelled checkbox of the factory dialogs. */
-export function Toggle({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }) {
+/** The label of a choice row: one width, so the pills and switches of a column line up. */
+const CHOICE_LABEL_CLASS = "w-20 shrink-0 text-[11px] text-ink-subtle"
+
+/** A labelled row of pills of the factory dialogs, one of `options` selected. */
+export function PillChoice<T extends string>({ label, options, value, disabled, onChange }: {
+  label: string
+  options: readonly { value: T; label: string }[]
+  value: T
+  disabled?: boolean
+  onChange: (value: T) => void
+}) {
   return (
-    <label className="flex items-center gap-2 text-sm text-ink">
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} className="h-3.5 w-3.5 accent-ink" />
-      {label}
-    </label>
+    <div role="group" aria-label={label} className="flex h-7 items-center">
+      <span className={CHOICE_LABEL_CLASS}>{label}</span>
+      <PillTabs quiet options={options} value={value} onChange={onChange} disabled={disabled} />
+    </div>
   )
 }
+
+/** A labelled on/off choice of the factory dialogs, the app's `Switch`. */
+export function SwitchChoice({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <div className="flex h-7 items-center">
+      <span aria-hidden className={CHOICE_LABEL_CLASS}>{label}</span>
+      <Switch label={label} checked={checked} disabled={disabled} onToggle={() => onChange(!checked)} />
+    </div>
+  )
+}
+
+export const WORKSPACE_OPTIONS = [{ value: "worktree", label: "Worktree" }, { value: "checkout", label: "Checkout" }] as const
 
 /** Modal that edits the factory settings of the repo at path `repo`: merge, rounds, source and target branch, review, worktree, preview and a model per agent. */
 export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; open: boolean; onClose: () => void }) {
@@ -118,13 +147,9 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
   const changeModel = (agent: keyof FactoryModels, selector: string) =>
     setDraft((current) => current && { ...current, models: { ...current.models, [agent]: selector } })
 
-  // Every model of the chat model selector the gateway serves, sorted as it lists them, as the `<provider>/<id>` Pi's registry resolves.
-  const unavailable = new Set(catalog?.unavailable)
-  const selectors = catalog ? [...catalog.ollama, ...catalog.providers.flatMap(qualifiedModelIds)] : []
-  const gatewayIds = [...new Set(selectors.filter((selector) => !unavailable.has(selector)).map(gatewayModelId))].sort((a, b) => a.localeCompare(b))
   const modelOptions = [
     { value: "", label: "Pi default" },
-    ...gatewayIds.map((model) => ({ value: model, label: model })),
+    ...factoryModelIds(catalog).map((model) => ({ value: model, label: model })),
   ]
 
   const canSave = draft !== null && !busy && validRounds(draft.max_rounds)
@@ -138,20 +163,32 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
         {draft ? (
           <>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Merge">
-                <StyledSelect ariaLabel="Merge" value={draft.merge} onChange={(value) => change({ merge: value as FactoryMergeMode })} options={MERGE_OPTIONS} />
-              </Field>
-              <Field label="Max rounds">
-                <input
-                  type="number"
-                  aria-label="Max rounds"
-                  min={MAX_ROUNDS_LIMITS.min}
-                  max={MAX_ROUNDS_LIMITS.max}
-                  value={Number.isNaN(draft.max_rounds) ? "" : draft.max_rounds}
-                  onChange={(event) => change({ max_rounds: event.target.valueAsNumber })}
-                  className={FIELD_CLASS}
-                />
-              </Field>
+              {AGENTS.map((agent) => {
+                const selected = draft.models[agent] ?? ""
+                const options = modelOptions.some((option) => option.value === selected)
+                  ? modelOptions
+                  : [...modelOptions, { value: selected, label: `${selected} (saved, not added)` }]
+                return (
+                  <Field key={agent} label={agent === "coder" ? "Coder" : "Reviewer"}>
+                    <StyledSelect
+                      quiet
+                      ariaLabel={`Model of ${agent}`}
+                      value={selected}
+                      disabled={agent === "reviewer" && !draft.review}
+                      onChange={(value) => changeModel(agent, value)}
+                      options={options}
+                    />
+                  </Field>
+                )
+              })}
+            </div>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+              <PillChoice label="Workspace" options={WORKSPACE_OPTIONS} value={draft.worktree ? "worktree" : "checkout"} onChange={(workspace) => change({ worktree: workspace === "worktree" })} />
+              <SwitchChoice label="Review" checked={draft.review} onChange={(review) => change({ review })} />
+              <PillChoice label="Merge" options={MERGE_OPTIONS} value={draft.merge} onChange={(merge) => change({ merge })} />
+              <SwitchChoice label="Preview" checked={draft.preview} onChange={(preview) => change({ preview })} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
               <BranchSelect
                 label="Source branch"
                 value={draft.source_branch ?? ""}
@@ -166,24 +203,17 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
                 branches={branches}
                 onChange={(target_branch) => change({ target_branch })}
               />
-            </div>
-            <div className="flex gap-6">
-              <Toggle label="Review" checked={draft.review} onChange={(review) => change({ review })} />
-              <Toggle label="Worktree" checked={draft.worktree} onChange={(worktree) => change({ worktree })} />
-              <Toggle label="Preview" checked={draft.preview} onChange={(preview) => change({ preview })} />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              {AGENTS.map((agent) => {
-                const selected = draft.models[agent] ?? ""
-                const options = modelOptions.some((option) => option.value === selected)
-                  ? modelOptions
-                  : [...modelOptions, { value: selected, label: `${selected} (saved, not added)` }]
-                return (
-                  <Field key={agent} label={`Model of ${agent}`}>
-                    <StyledSelect ariaLabel={`Model of ${agent}`} value={selected} onChange={(value) => changeModel(agent, value)} options={options} />
-                  </Field>
-                )
-              })}
+              <Field label="Max rounds">
+                <input
+                  type="number"
+                  aria-label="Max rounds"
+                  min={MAX_ROUNDS_LIMITS.min}
+                  max={MAX_ROUNDS_LIMITS.max}
+                  value={Number.isNaN(draft.max_rounds) ? "" : draft.max_rounds}
+                  onChange={(event) => change({ max_rounds: event.target.valueAsNumber })}
+                  className={COMPACT_FIELD_CLASS}
+                />
+              </Field>
             </div>
             <ErrorText>{branchError}</ErrorText>
             <ErrorText>{modelError}</ErrorText>

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
-import { fireEvent, render, waitFor } from "@testing-library/react"
+import { fireEvent, render, waitFor, within } from "@testing-library/react"
 import type { ModelsResponse } from "@/lib/domain/types"
 import type { FactorySettings } from "@/lib/domain/factory"
 
@@ -44,14 +44,16 @@ describe("FactorySettingsDialog", () => {
     const rounds = await view.findByLabelText("Max rounds")
     expect(api.getFactorySettings).toHaveBeenCalledWith(REPO)
 
+    const pill = (group: string, name: string) => within(view.getByRole("group", { name: group })).getByRole("button", { name })
     fireEvent.change(rounds, { target: { value: "5" } })
-    fireEvent.click(view.getByLabelText("Merge"))
-    fireEvent.click(view.getByRole("option", { name: "Auto" }))
-    fireEvent.click(view.getByLabelText("Review"))
-    fireEvent.click(view.getByLabelText("Worktree"))
-    fireEvent.click(view.getByLabelText("Preview"))
+    fireEvent.click(pill("Merge", "Auto"))
+    // The reviewer's model is picked while review is on: off, its select is disabled.
     fireEvent.click(view.getByLabelText("Model of reviewer"))
     fireEvent.click(await view.findByRole("option", { name: "openai-codex/fast" }))
+    fireEvent.click(view.getByRole("switch", { name: "Review" }))
+    expect(view.getByLabelText("Model of reviewer")).toBeDisabled()
+    fireEvent.click(pill("Workspace", "Checkout"))
+    fireEvent.click(view.getByRole("switch", { name: "Preview" }))
     fireEvent.click(view.getByLabelText("Model of coder"))
     fireEvent.click(view.getByRole("option", { name: "Pi default" }))
     fireEvent.click(view.getByRole("button", { name: "Save" }))
