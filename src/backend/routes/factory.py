@@ -3,7 +3,10 @@
 - Consumes `lib.pi_host.factory_call`/`factory_actions`: pi-host runs the action in the factory plugin's core, which owns
   repos, settings, `factory.yaml`, tasks and their runners. This backend keeps no factory state
 - Provides `POST /api/factory/call {action, params}` (the core's result as it is) and `GET /api/factory/actions` (`{actions}`)
-- The one behaviour of its own: after a successful `tasks.remove` it stops the removed task's preview
+- `tasks.remove` of a merged (`done`) task: a dry run (`git merge-tree`) first refuses a conflicting revert with 409
+  `refused`, then, after the core removed the task, `git revert` of its merge commit in the repo's checkout
+  (`lib.factory_revert`). Reverting last matters: it rewrites the checkout, which reloads a dev server mid-request
+- Another behaviour of its own: after a successful `tasks.remove` it stops the removed task's preview
   (`lib.factory_preview`, keyed by the result's `removed`), so a refused removal keeps the preview
 - `POST /api/factory/images` stores an image for a task's request or message (`lib.factory_images`) and answers its
   absolute `{path}`, which the frontend appends to the text: the core takes text only. No png/jpg/gif/webp 400, over 20 MB 413
@@ -25,7 +28,7 @@ from pydantic import BaseModel, ConfigDict
 from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
 from backend.routes.upstream import call_upstream
-from lib import factory_images, factory_preview, pi_host
+from lib import factory_images, factory_preview, factory_revert, pi_host
 
 router = APIRouter(prefix="/api/factory", tags=["factory"], dependencies=[host_access_only("the factory")])
 
@@ -71,12 +74,42 @@ async def _stop_removed_preview(task_id: str) -> None:
         raise _error(502, "failed", f"Task {task_id} was removed, its preview did not stop: {exc}") from exc
 
 
+async def _commit_to_revert(params: dict[str, Any]) -> tuple[str, str] | None:
+    """`(repo, commit)` of a merged task's code that deleting it must drop, None when there is none.
+
+    A revert that would conflict refuses the delete here, before anything is removed."""
+    task = await factory_result(pi_host.factory_call("tasks.get", {"id": params.get("id")}))
+    if task.get("state") != "done" or task.get("reason") == "no_changes":
+        return None
+    timeline = await factory_result(pi_host.factory_call("tasks.timeline", {"id": task["id"]}))
+    commit = factory_revert.merged_commit(timeline["entries"])
+    if commit is None:
+        return None
+    try:
+        pending = await asyncio.to_thread(factory_revert.check_revert, task["repo"], commit)
+    except factory_revert.RevertError as exc:
+        raise _error(409, "refused", f"{exc}. The task was not deleted") from exc
+    return (task["repo"], commit) if pending else None
+
+
+async def _revert_after_removal(repo: str, commit: str) -> None:
+    """Revert the commit once the task is gone: the revert rewrites the checkout, which reloads a dev server and
+    would cut a request still waiting to delete."""
+    try:
+        await asyncio.to_thread(factory_revert.revert_merge, repo, commit)
+    except factory_revert.RevertError as exc:
+        raise _error(409, "failed", f"The task was deleted, its code stays: {exc}") from exc
+
+
 @router.post("/call")
 async def post_call(body: FactoryCall) -> Any:  # noqa: ANN401 - the core's JSON, as each action shapes it
     """Run the core action *action* with *params*; the answer is its result."""
+    revert = await _commit_to_revert(body.params) if body.action == "tasks.remove" else None
     result = await factory_result(pi_host.factory_call(body.action, body.params))
     if body.action == "tasks.remove":
         await _stop_removed_preview(result["removed"])
+        if revert is not None:
+            await _revert_after_removal(*revert)
     return result
 
 
