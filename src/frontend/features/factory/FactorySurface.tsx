@@ -1,6 +1,7 @@
 "use client"
 
 import { useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { piSessionItem } from "@/features/pi/usePiSidebar"
 import { FactoryBoard } from "./FactoryBoard"
 import { factoryItem, parseFactoryPath } from "./items"
 import { TaskView } from "./TaskView"
@@ -11,11 +12,12 @@ export function FactorySurface({ item }: { item: WorkspaceItem }) {
   const { setWorkspaceItem } = useTab()
   const { repo, taskId } = parseFactoryPath(item.path)
   // Read here, so the task view's `useFactoryTask` stays current as well as the board.
-  const { tasks, error, refresh } = useFactoryTasks(repo)
+  const { tasks, waves, error, refresh } = useFactoryTasks(repo)
   const openTask = (id: string) => setWorkspaceItem(factoryItem(repo, id))
+  const openSession = (sessionId: string) => setWorkspaceItem(piSessionItem({ sessionId }, repo, null))
   return taskId ? (
     <TaskView key={taskId} repo={repo} taskId={taskId} onBack={() => setWorkspaceItem(factoryItem(repo))} onOpenTask={openTask} />
   ) : (
-    <FactoryBoard key={repo} repo={repo} tasks={tasks} error={error} refresh={refresh} onOpenTask={openTask} />
+    <FactoryBoard key={repo} repo={repo} tasks={tasks} waves={waves} error={error} refresh={refresh} onOpenTask={openTask} onOpenSession={openSession} />
   )
 }

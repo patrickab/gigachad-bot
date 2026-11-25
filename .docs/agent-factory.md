@@ -70,10 +70,11 @@ behavior. Implementation contracts: `.docs/architecture.md` ("Agent factory" row
   A plain message to a resting task opens new rounds.
 - **Questions**: the coder may ask (`factory_ask_supervisor`): the task waits in `waiting_answer` with its `question`,
   and the next message answers it, continuing the same round.
-- **Merge requests** (`kind: "merge_request"`, `source` an existing branch): no coder turn. The source is rebased
-  without squashing, gated, always reviewed and merged by the queue; a rejection, conflict or failed gate blocks it,
-  `retry` runs it again. It takes no message.
-- **Tags**: every task has a `tag`, a login or a plan path down to its wave (`plugin/m1/w1`), and may name its plan's
+- **Waves**: a supervisor declares a wave (`waves.start`): a tag, a title, the reviewer's instructions and its tasks
+  with which waits for which. The factory builds them on the wave's own branch, then reviews and merges the whole
+  branch. A task joins a wave only through `waves.start`/`waves.add` and carries its `wave` id; the core has no merge
+  request kind any more.
+- **Tags**: every task has a `tag`, a login or, in a wave, the wave's tag (`plugin/m1/w1`), and may name its plan's
   memory_store (`plan`).
 
 ## Branches
@@ -130,16 +131,28 @@ One per repository, shared by every task's session through ticket files in `<git
 
 ## Observability
 
-- **Board card**: state, round, blocked reason, the open question, a merge request's source branch, total tokens and
-  cost (coder plus reviews). `waiting_answer` sits in Waiting.
-- **Plan tree** (above the columns, `tagGroups.ts`, `TagTree.tsx`): tasks whose tag has two or more segments leave the
-  columns. One closed row per segment (name, task count; a wave also its counts per state), an open wave lists its
-  task cards. A group's description is the document `plan/<tag prefix>.md` of the plan's memory_store
-  (`GET /api/memory/read`), read when the group opens; its `Description` row appears only for a non-empty document.
-  Tasks tagged with a login, or without a tag (an older plugin), stay in the columns.
-- **Timeline** (task view): a merge request's source and target, then per round the trigger, the coder's turn (model,
-  tokens, cost, last message, earlier ones collapsed), its questions, each gate with duration and failed output, the
-  review with findings, the merge. A merge request's view has no message box.
+- **Board card**: state, round, blocked reason, the open question, total tokens and cost (coder plus reviews).
+  `waiting_answer` sits in Waiting.
+- **Waves on the board** (`waveTree.ts`, `WaveTree.tsx`): built from `waves.list`, read with `tasks.list` on the same
+  refresh events. Nothing sits above the columns: a wave is a card-shaped container inside a column (`waveColumn`):
+  `building` (once a task of it is done), `reviewing`, `merging` in Merging; `rejected`, `blocked`, `waiting_approve`
+  or interrupted in Waiting; `merged`, `cancelled` in Finished, closed by default. Its header (a `Disclosure`):
+  `done/total`, the wave's title, stage, tokens and cost. Inside: the wave's done tasks as task cards (they leave
+  Finished), then a link to the declaring supervisor's Pi session (`origin`), the outcome (`WaveOutcome.tsx`): reviews
+  newest first in the task timeline's review row (`ReviewStep.tsx`; model, usage, duration, verdict, findings, a link
+  to the reviewer's session), failed gate runs only, the merged commit range (`from..to`, short), the remote request's
+  link; and the description. Declared tasks not started yet count only in the total. A wave's other tasks are ordinary
+  cards in the columns of their states with a quiet line naming the wave (its tag's last segment).
+  Waves of one column sharing a tag prefix are wrapped in one container per prefix segment (track, milestone):
+  `merged waves/waves`, the title (first line of the prefix's description, heading marks stripped, else the segment),
+  summed tokens and cost. A one-segment tag has no outer container. A session link appears only when its id exists
+  and opens the session as a Pi workspace item (`piSessionItem`). A description is the document
+  `plan/<tag or prefix>.md` of the plan's memory_store (`GET /api/memory/read`); its `Description` row appears only for
+  a non-empty document.
+  Tasks without a wave (or of a wave the list lacks) behave as before whatever their tag. A factory without
+  `waves.list` (`unknown action`) shows no waves and no error.
+- **Timeline** (task view): per round the trigger, the coder's turn (model, tokens, cost, last message, earlier ones
+  collapsed), its questions, each gate with duration and failed output, the review with findings, the merge.
 - Tokens count cache reads and writes as input; cost is the provider's figure.
 - Logs: the backend logs failed or slow (> 5 s) pi-host calls, pi-host slow RPCs, requests and event-loop stalls.
 
