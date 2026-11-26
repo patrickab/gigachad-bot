@@ -1,4 +1,4 @@
-import { Archive, FilePlus, FolderPlus, GitCompare, Upload } from "lucide-react"
+import { Archive, FileText, FolderPlus, GitCompare, MessageSquare, Shapes, Upload } from "lucide-react"
 import { ArchitectureIcon } from "@/components/ui/ArchitectureIcon"
 import { DEFAULT_DRAG_KIND, type FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import type { useInlineRename } from "@/components/ui/file-tree/useInlineRename"
@@ -32,7 +32,7 @@ type FolderRowContext =
 
 /** Everything the Projects tree shows and does. */
 type ProjectTreeContext =
-  & Pick<ReturnType<typeof useWorkspaceDocuments>, "documents" | "notes" | "move" | "createAndOpen" | "selectDocument" | "createFile" | "newFileChoice" | "remove" | "promote" | "importFiles" | "uploadFiles" | "hasArchitecture" | "openArchitecture" | "setCreateTarget">
+  & Pick<ReturnType<typeof useWorkspaceDocuments>, "documents" | "notes" | "move" | "createAndOpen" | "selectDocument" | "createFile" | "newFileChoice" | "remove" | "promote" | "importFiles" | "uploadFiles" | "hasArchitecture" | "openArchitecture">
   & Pick<ReturnType<typeof useProjectActions>, "renameProjectTo" | "removeProject" | "changeArchive">
   & FolderRowContext
   & Pick<ReturnType<typeof useBranches>, "branchMeta" | "visibleRootFiles" | "activeFile" | "activeQaIndex" | "onFileClick">
@@ -91,7 +91,6 @@ export function owningProject(path: string, documents: Record<string, ProjectDoc
 /** Project roots followed by the shared "general" root. */
 export function projectItems(context: ProjectTreeContext): FileTreeItem<string>[] {
   const { projects, pending, hasArchitecture, move, importFiles } = context
-  const [generalChats, ...generalCategories] = categoryItems(context, null)
   return [
     ...projects.filter((project) => !project.archived && !pending(`project:${project.slug}`)).map((project): FileTreeItem<string> => ({
       id: project.slug, label: project.name, type: "root", isActive: context.activeProjectSlug === project.slug,
@@ -99,7 +98,6 @@ export function projectItems(context: ProjectTreeContext): FileTreeItem<string>[
       rename: context.renameOf(`project:${project.slug}`, (name) => context.renameProjectTo(project, name)),
       onDelete: () => context.removeProject(project),
       actions: [
-        { label: `New document in ${project.name}`, menuLabel: "New document", icon: FilePlus, onClick: () => context.setCreateTarget(project.slug) },
         { label: `Archive ${project.name}`, menuLabel: "Archive", icon: Archive, onClick: () => context.changeArchive(project.slug, true) },
         { label: `${hasArchitecture(project.slug) ? "Open" : "Create"} architecture for ${project.name}`,
           menuLabel: `${hasArchitecture(project.slug) ? "Open" : "Create"} architecture`, icon: ArchitectureIcon,
@@ -108,13 +106,14 @@ export function projectItems(context: ProjectTreeContext): FileTreeItem<string>[
       onMoveHere: (path) => move(path, project.slug),
       accepts: [DEFAULT_DRAG_KIND, PROJECT_FILE_DRAG_KIND],
       onDropFiles: (paths) => importFiles(project.slug, paths),
-      children: categoryItems(context, project),
+      sections: categoryItems(context, project),
+      children: [],
     })),
     {
       id: "shared", label: "general", type: "root",
-      create: generalChats.create,
       onMoveHere: (path) => move(path, ""),
-      children: [...generalCategories, ...(generalChats.children ?? [])],
+      sections: categoryItems(context, null),
+      children: [],
     },
   ]
 }
@@ -138,7 +137,7 @@ function categoryItems(context: ProjectTreeContext, project: ProjectListItem | n
   const chats = project ? projectChats(project, branchMeta) : context.visibleRootFiles.map((path) => ({ path, label: path.replace(/\.json$/, "") }))
   return [
     {
-      id: `${prefix}:chats`, label: "chats", type: "folder",
+      id: `${prefix}:chats`, label: "Chats", icon: MessageSquare, type: "folder",
       create: { label: `New chat in ${owner}`, onClick: () => context.onNewChat?.(scope || null) },
       onMoveHere: (path) => move(path, scope),
       children: chats.filter((chat) => !pending(`history:${chat.path}`)).map((chat) => {
@@ -153,7 +152,7 @@ function categoryItems(context: ProjectTreeContext, project: ProjectListItem | n
       }),
     },
     {
-      id: `${prefix}:canvases`, label: "canvases", type: "folder",
+      id: `${prefix}:canvases`, label: "Canvases", icon: Shapes, type: "folder",
       onMoveHere: (path) => move(path, scope),
       create: {
         label: `New canvas in ${owner}`, placeholder: "Canvas name",
@@ -167,7 +166,7 @@ function categoryItems(context: ProjectTreeContext, project: ProjectListItem | n
       })),
     },
     ...(project ? [{
-      id: `${prefix}:files`, label: "files", type: "folder" as const,
+      id: `${prefix}:files`, label: "Files", icon: FileText, type: "folder" as const,
       actions: [{ label: `Upload files to ${owner}`, icon: Upload, onClick: () => void context.uploadFiles(scope) }],
       create: {
         label: `New file in ${owner}`, placeholder: "File name",
@@ -227,9 +226,31 @@ function projectChats(project: ProjectListItem, branchMeta: Record<string, Branc
   })
 }
 
-/** Mount rows and checkouts with Pi sessions outside every mount. */
-export function codeItems(context: CodeTreeContext): FileTreeItem<string>[] {
-  return [...mountItems(context), ...unmountedItems(context), ...unusedItems(context)]
+/**
+ * One tree of projects and code: `projectRoots` (projects, then "general") with the mount, unmounted and unused rows.
+ * - A project with a linked mount is one root: its Chats, Canvases, Files, then the mount's Worktrees, Sessions and files
+ * - Mounts without a visible project sit between the projects and "general"
+ */
+export function workspaceItems(projectRoots: FileTreeItem<string>[], context: CodeTreeContext): FileTreeItem<string>[] {
+  const mountRoots = new Map(mountItems(context).map((root) => [root.id, root]))
+  const linked = new Set<string>()
+  const roots = projectRoots.map((root) => {
+    const project = context.projects.find((candidate) => candidate.slug === root.id)
+    const folder = project && (project.linked_root ?? projectMount(project.slug, context.mounts))
+    const mount = folder ? mountRoots.get(folder) : undefined
+    if (!mount) return root
+    linked.add(mount.id)
+    // The project's own Archive and Delete stand for the whole root
+    const mountActions = (mount.actions ?? []).filter((action) => action.menuLabel !== "Archive")
+    return { ...root, actions: [...mountActions, ...(root.actions ?? [])], sections: [...(root.sections ?? []), ...(mount.sections ?? [])], children: mount.children }
+  })
+  const general = roots.filter((root) => root.id === "shared")
+  return [
+    ...roots.filter((root) => root.id !== "shared"),
+    ...[...mountRoots.values()].filter((root) => !linked.has(root.id)),
+    ...general,
+    ...unmountedItems(context), ...unusedItems(context),
+  ]
 }
 
 /** Mounts keep their registered path as id, so switching worktrees keeps them expanded. */
@@ -254,7 +275,8 @@ function mountItems(context: CodeTreeContext): FileTreeItem<string>[] {
         onDelete: () => context.removeMount(mount, node.name),
         onMoveHere: (path) => context.moveToFolder(path, node.path),
         accepts: [PROJECT_FILE_DRAG_KIND],
-        children: [...generatedRows([context.folder(mount), code]), ...rootFileItems(context, node.children ?? [])],
+        sections: [context.folder(mount), code].filter((section) => section !== null),
+        children: rootFileItems(context, node.children ?? []),
       }
     })
 }
@@ -300,7 +322,8 @@ function unmountedItems({ unmounted, archived, sessions, setArchived }: CodeTree
           { label: `Archive ${workspace.label}`, menuLabel: "Archive", icon: Archive, onClick: () => setArchived(workspace.path, true) },
           ...sessions.directoryActions(workspace.path, workspace.label),
         ],
-        children: [code],
+        sections: [code],
+        children: [],
       }
     })
 }
@@ -333,10 +356,4 @@ export function directoryEntries({ rootTreeData, unmounted, pending, archived }:
     ...rootTreeData.filter((node) => !pending(`root:${mountOf(node)}`)).map((node) => ({ key: mountOf(node), name: node.name })),
     ...unmounted.map((workspace) => ({ key: workspace.path, name: workspace.label })),
   ].map((entry) => ({ ...entry, archived: archived.has(entry.key) }))
-}
-
-/** Worktrees and Sessions rows that exist, the last one spaced from the files below it. */
-function generatedRows(rows: (FileTreeItem<string> | null)[]): FileTreeItem<string>[] {
-  const present = rows.filter((row) => row !== null)
-  return present.map((row, index) => index === present.length - 1 ? { ...row, gapAfter: true } : row)
 }
