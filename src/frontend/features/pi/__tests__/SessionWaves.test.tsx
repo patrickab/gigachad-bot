@@ -44,12 +44,13 @@ describe("SessionWaves", () => {
     const stored = new Map<string, string>()
     vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value) }, removeItem: (key: string) => { stored.delete(key) } })
     let answer: (value: { waves: FactoryWave[] }) => void = () => undefined
-    api.callFactory.mockResolvedValueOnce({ waves: [wave("w1")] }).mockResolvedValueOnce({ tasks: [] })
+    const others = (action: string) => (action === "decisions.list" ? { decisions: [] } : { tasks: [] })
+    api.callFactory.mockImplementation(async (action: string) => (action === "waves.list" ? { waves: [wave("w1")] } : others(action)))
     const first = render(<SessionWavesPanel sessionId="me" onOpenTask={vi.fn()} />)
     await screen.findByRole("button", { name: /p\/w1/ })
     first.unmount()
     api.callFactory.mockReset()
-    api.callFactory.mockReturnValueOnce(new Promise((resolve) => { answer = resolve })).mockResolvedValue({ tasks: [] })
+    api.callFactory.mockImplementation((action: string) => (action === "waves.list" ? new Promise((resolve) => { answer = resolve }) : Promise.resolve(others(action))))
     renderPanel()
     expect(screen.getByRole("button", { name: /p\/w1/ })).toBeTruthy()
     answer({ waves: [wave("w2")] })
@@ -75,9 +76,9 @@ describe("SessionWaves", () => {
     expect(row.textContent).toContain("$4.10")
     const header = screen.getByRole("button", { name: /^Factory/ })
     expect(header.getAttribute("aria-expanded")).toBe("true")
-    expect(header.textContent).toContain("Factory · 2 active · 1 needs you")
-    expect(header.textContent).toContain("$4.10")
-    expect(screen.getByText("1 needs you").className).toContain("text-warning")
+    // Wave states do not count: only the transcript's cards waiting for a ruling do
+    expect(header.textContent).toContain("Factory · 2 active")
+    expect(header.textContent).not.toContain("needs you")
     expect(screen.getByText("rejected").className).toContain("text-warning")
     expect(screen.getByText("building").className).not.toContain("text-warning")
     expect(screen.queryByText(/finished/)).toBeNull()
@@ -113,7 +114,7 @@ describe("SessionWaves", () => {
       ]}
       onOpenTask={vi.fn()}
     />)
-    expect(screen.getByRole("button", { name: /^Factory/ }).textContent).toContain("Factory · 3 active · 1 needs you")
+    expect(screen.getByRole("button", { name: /^Factory/ }).textContent).toContain("Factory · 3 active")
     const tags = screen.getAllByText(/^p\//).map((node) => node.textContent)
     expect(tags).toEqual(["p/stuck", "p/new", "p/old"])
     const finished = screen.getByRole("button", { name: /^2 finished/ })
@@ -175,13 +176,74 @@ describe("SessionWaves", () => {
   })
 
   it("reads again on a factory change", async () => {
-    api.callFactory.mockResolvedValueOnce({ waves: [] }).mockResolvedValueOnce({ waves: [wave("w1")] }).mockResolvedValue({ tasks: [] })
+    let lists = 0
+    api.callFactory.mockImplementation(async (action: string) => {
+      if (action === "waves.list") return { waves: lists++ === 0 ? [] : [wave("w1")] }
+      return action === "decisions.list" ? { decisions: [] } : { tasks: [] }
+    })
     renderPanel()
-    await waitFor(() => expect(api.callFactory).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(lists).toBe(1))
     act(() => {
       for (const observer of socket.observers) observer.onHostEvent?.({ type: "sessions_changed", sessionPaths: ["/agent/factory/waves/w1.jsonl"] })
     })
     expect(await screen.findByRole("button", { name: /p\/w1/ })).toBeTruthy()
+  })
+})
+
+describe("SessionWaves above the composer", () => {
+  it("caps its height and scrolls inside", () => {
+    render(<SessionWaves waves={[wave("w1")]} onOpenTask={vi.fn()} />)
+    const cls = screen.getByRole("region", { name: "Waves" }).className
+    expect(cls).toContain("max-h-[40vh]")
+    expect(cls).toContain("overflow-y-auto")
+  })
+
+  const decision = (answers: string, title = "answered the coder") => ({ at: "t", answers, card: { v: 1 as const, kind: "decision" as const, tone: "quiet" as const, title, answers } })
+
+  it("counts the transcript's attention cards no decision answers, not wave or task states", () => {
+    const cards = { notices: new Set(["k1", "k2", "k3"]), waiting: ["k1", "k2"], revealNotice: vi.fn() }
+    render(<SessionWaves waves={[wave("w1", { stage: "rejected", running: false }), wave("w2", { tasks: [task("a", { state: "waiting_answer" })] })]} decisions={[decision("k2")]} cards={cards} onOpenTask={vi.fn()} />)
+    expect(screen.getByRole("button", { name: /^Factory/ }).textContent).toContain("Factory · 2 active · 1 needs you")
+  })
+
+  it("shows with decisions but no waves, its Decisions entry jumping through the transcript", () => {
+    const cards = { notices: new Set(["k1"]), waiting: [], revealNotice: vi.fn() }
+    render(<SessionWaves waves={[]} decisions={[decision("k1"), decision("gone", "answered another")]} cards={cards} onOpenTask={vi.fn()} />)
+    const header = screen.getByRole("button", { name: /^Factory/ })
+    expect(header.textContent).not.toContain("needs you")
+    fireEvent.click(header)
+    fireEvent.click(screen.getByRole("button", { name: /Decisions · 2/ }))
+    fireEvent.click(screen.getByRole("button", { name: "answered the coder" }))
+    expect(cards.revealNotice).toHaveBeenCalledWith("k1")
+    // Its card is not in this transcript: no jump offered
+    expect(screen.queryByRole("button", { name: "answered another" })).toBeNull()
+    expect(screen.getByText("answered another")).toBeTruthy()
+  })
+
+  it("lists the decisions from decisions.list", async () => {
+    api.callFactory.mockImplementation(async (action: string, params: unknown) => {
+      if (action === "decisions.list") {
+        expect(params).toEqual({ origin: "me" })
+        return { decisions: [decision("k1")] }
+      }
+      return action === "waves.list" ? { waves: [wave("w1")] } : { tasks: [] }
+    })
+    renderPanel()
+    fireEvent.click(await screen.findByRole("button", { name: /Decisions/ }))
+    expect(screen.getByText("answered the coder")).toBeTruthy()
+  })
+
+  it("has no Decisions entry and no error when the action is unknown", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    api.callFactory.mockImplementation(async (action: string) => {
+      if (action === "decisions.list") throw new Error("unknown action: decisions.list")
+      return action === "waves.list" ? { waves: [wave("w1")] } : { tasks: [] }
+    })
+    renderPanel()
+    await screen.findByRole("button", { name: /p\/w1/ })
+    expect(screen.queryByRole("button", { name: /Decisions/ })).toBeNull()
+    expect(error).not.toHaveBeenCalled()
+    error.mockRestore()
   })
 })
 

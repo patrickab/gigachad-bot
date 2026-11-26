@@ -2,13 +2,13 @@
 
 import { HeldMessages } from "./HeldMessages"
 import type { HeldMessage } from "./outbox"
-import { createContext, Fragment, memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { createContext, Fragment, memo, useCallback, useContext, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react"
 import { Brain, ChevronRight, FoldVertical, Sparkles, TerminalSquare } from "lucide-react"
 import { PREVIEW_HEAD_CHARS, previewHead, TurnPreview, TurnSurface, usePreviewInteraction } from "@gigachad/chat-ui"
 import "@gigachad/chat-ui/turn.css"
 import { LaTeXMarkdown, type FileLinks } from "@/components/content/LaTeXMarkdown"
 import { useEventListener } from "@/hooks/useEventListener"
-import { useTabActive } from "@/contexts/TabContext"
+import { TabContext, useTabActive } from "@/contexts/TabContext"
 import { MessageAttachments } from "@/features/chat/messages/MessageAttachments"
 import { AttachmentPreview } from "@/features/chat/preview/AttachmentPreview"
 import { ConversationColumn, type ConversationReveal, type ConversationTurn } from "@/features/conversation/ConversationColumn"
@@ -16,6 +16,9 @@ import { TurnAnswer, TurnEditsPaused, TurnQuestion } from "@/features/conversati
 import { scrollToRange } from "@/features/conversation/useTextHighlights"
 import type { Attachment } from "@/lib/domain/types"
 import { resolveLocalFileHref } from "@/lib/fileLinks"
+import { isRecord } from "@/lib/utils"
+import { factoryRulings } from "./factoryCard"
+import { createNoticeKeys, FactoryViewProvider, useTabAgentText, type FactoryView } from "./factoryView"
 import { PiSearchBar } from "./PiSearchBar"
 import { clearPiSearchHit, stepPiSearchHit, type PiSearchFocus } from "./searchFocus"
 import { currentRange, ENTRY_TEXT, useSearchHighlights } from "./useSearchHighlights"
@@ -151,13 +154,18 @@ function MarksLine({ marks, retried }: { marks: MessageMarks; retried?: string }
   return <p className="my-1 text-xs text-ink-faint">{parts.join(" · ")}</p>
 }
 
-const fileOpeners = new WeakMap<FileLinks, (path: string) => void>()
+type NoticeJump = (key: string) => void
 
-/** One opener per `fileLinks`: a tool row is memoized on it, a new function per render would re-render every row of a live turn on each streamed frame. */
-function fileOpener(fileLinks: FileLinks): (path: string) => void {
+const fileOpeners = new WeakMap<FileLinks, (path: string, line?: number) => void>()
+
+/**
+ * One opener per `fileLinks`: a tool row is memoized on it, a new function per render would re-render every row of a live turn on each streamed frame.
+ * A `line` (a finding's `file:line`) goes to `fileLinks.open`, which opens the file there where it can.
+ */
+function fileOpener(fileLinks: FileLinks): (path: string, line?: number) => void {
   let open = fileOpeners.get(fileLinks)
   if (!open) {
-    open = (path) => fileLinks.open(resolveLocalFileHref(path, fileLinks.base) ?? path)
+    open = (path, line) => fileLinks.open(resolveLocalFileHref(path, fileLinks.base) ?? path, line)
     fileOpeners.set(fileLinks, open)
   }
   return open
@@ -436,7 +444,7 @@ interface PiColumnTurn extends ConversationTurn {
  * - `onColumnChange` gets the turn column, for the top bar's model name to make way for it like a chat's
  * - `readOnly` (a session preview): keys never reach its column
  */
-export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld, fileLinks, search = null, onBranch, onDeleteTurn, onEditTurn, paddingBottom, onColumnChange, readOnly }: {
+export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld, fileLinks, search = null, onBranch, onDeleteTurn, onEditTurn, paddingBottom, onColumnChange, readOnly, revealNoticeRef }: {
   transcript: Transcript
   /** Sent but unconfirmed messages, shown below the turns. */
   held?: readonly HeldMessage[]
@@ -451,6 +459,8 @@ export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld,
   paddingBottom?: number
   onColumnChange?: (column: HTMLDivElement | null) => void
   readOnly?: boolean
+  /** Receives the jump to a factory notice's card (by its key), for the tab's waves strip: it reveals the notice's turn, mounted or not. */
+  revealNoticeRef?: Ref<NoticeJump | null>
 }) {
   const { messages: confirmedMessages, unconfirmed, optimistic, entryIds, marks, streaming, running, runs: liveRuns } = transcript
   // Derived from the fields that change per message, not per streamed delta, so settled turns keep their props
@@ -506,6 +516,44 @@ export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld,
       return true
     },
   } : null), [search, hit, hitKey])
+
+  // Factory events: the tab's view switch (Alt+V), their files, and a decision's jump to the notice it answers
+  const tabId = useContext(TabContext)?.tab.id ?? null
+  const agentText = useTabAgentText(tabId, tabActive && !readOnly)
+  const navRef = useRef({ messages, turns, columnTurns, search })
+  useLayoutEffect(() => { navRef.current = { messages, turns, columnTurns, search } }, [messages, turns, columnTurns, search])
+  const jumpSeq = useRef(0)
+  const [jump, setJump] = useState<{ reveal: ConversationReveal; search: PiSearchFocus | null } | null>(null)
+  const revealNotice = useCallback((noticeKey: string) => {
+    const { messages, turns, columnTurns, search } = navRef.current
+    const index = messages.findIndex((message) => message.role === "custom" && (message as CustomMessage).customType === "factory-notice"
+      && isRecord((message as CustomMessage).details) && ((message as CustomMessage).details as Record<string, unknown>).key === noticeKey)
+    const turnIndex = index < 0 ? -1 : turns.findIndex((turn) => turn.start <= index && index < turn.end)
+    if (turnIndex < 0) return
+    // Negative: a search hit's seq counts up from 1, the column reveals once per seq
+    jumpSeq.current -= 1
+    setJump({
+      search,
+      reveal: {
+        key: columnTurns[turnIndex].key,
+        seq: jumpSeq.current,
+        scroll: (root) => {
+          const target = root.querySelector(`[data-factory-notice="${CSS.escape(noticeKey)}"]`)
+          if (!target) return false
+          target.scrollIntoView({ block: "center", behavior: "instant" })
+          return true
+        },
+      },
+    })
+  }, [])
+  useImperativeHandle<NoticeJump | null, NoticeJump | null>(revealNoticeRef, () => (readOnly ? null : revealNotice), [readOnly, revealNotice])
+  // The notice keys live in one object: a new notice re-renders only the decisions that answer it
+  const [notices] = useState(createNoticeKeys)
+  const noticeKeys = useMemo(() => factoryRulings(messages).notices, [messages])
+  useLayoutEffect(() => notices.set(noticeKeys), [notices, noticeKeys])
+  const factoryView = useMemo<FactoryView>(() => ({ agentText, openFile: fileOpener(fileLinks), revealNotice: readOnly ? undefined : revealNotice, notices }), [agentText, fileLinks, revealNotice, readOnly, notices])
+  // The newer of the two: a jump holds until the next search hit
+  const shownReveal = jump && jump.search === search ? jump.reveal : reveal
   // Enter and Shift+Enter step, Escape clears: from the page or the transcript, never from a text field or a button
   useEventListener("window", "keydown", (event) => {
     const target = event.target
@@ -534,24 +582,26 @@ export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld,
 
   return (
     <PreviewContext.Provider value={setPreview}>
-      {/* While a run is live no turn is edited or deleted: the host refuses a running session */}
-      <TurnEditsPaused.Provider value={liveTail}>
-        <ConversationColumn
-          turns={columnTurns}
-          renderPreview={renderPreview}
-          renderBody={renderBody}
-          header={search && <PiSearchBar search={search} />}
-          footer={<>
-            <HeldMessages held={held} onRetry={(id) => onRetryHeld?.(id)} onDelete={(id) => onDeleteHeld?.(id)} onOpenImage={setPreview} />
-            <AttachmentPreview attachment={preview} onClose={() => setPreview(null)} />
-          </>}
-          reveal={reveal}
-          paddingBottom={paddingBottom}
-          onColumnChange={onColumnChange}
-          scrollRef={scrollRef}
-          readOnly={readOnly}
-        />
-      </TurnEditsPaused.Provider>
+      <FactoryViewProvider value={factoryView}>
+        {/* While a run is live no turn is edited or deleted: the host refuses a running session */}
+        <TurnEditsPaused.Provider value={liveTail}>
+          <ConversationColumn
+            turns={columnTurns}
+            renderPreview={renderPreview}
+            renderBody={renderBody}
+            header={search && <PiSearchBar search={search} />}
+            footer={<>
+              <HeldMessages held={held} onRetry={(id) => onRetryHeld?.(id)} onDelete={(id) => onDeleteHeld?.(id)} onOpenImage={setPreview} />
+              <AttachmentPreview attachment={preview} onClose={() => setPreview(null)} />
+            </>}
+            reveal={shownReveal}
+            paddingBottom={paddingBottom}
+            onColumnChange={onColumnChange}
+            scrollRef={scrollRef}
+            readOnly={readOnly}
+          />
+        </TurnEditsPaused.Provider>
+      </FactoryViewProvider>
     </PreviewContext.Provider>
   )
 }
