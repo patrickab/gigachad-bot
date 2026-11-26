@@ -24,12 +24,11 @@ export interface UseChatStreamReturn {
   isStreaming: boolean
   /** `skipAddMessages` streams into the existing trailing assistant message instead of appending a user/assistant pair. */
   send: (req: ChatRequest, skipAddMessages?: boolean) => Promise<ChatStreamCompletion | null>
-  regenerateAt: (userIndex: number, req: ChatRequest) => Promise<ChatStreamCompletion | null>
   cancel: () => void
-  /** Take the pair starting at `user` out of the chat; the returned restore puts it back before the message that followed it, or at its old index (clamped) once that is gone. Null when `user` heads no pair. */
-  removePair: (user: Message) => (() => void) | null
+  /** Take the pair starting at `user` out of the chat, with every later pair when `through` is "end". Returns the new list, null when `user` is not in the chat. */
+  removePairs: (user: Message, through: "pair" | "end") => Message[] | null
   setMessages: React.Dispatch<React.SetStateAction<Message[]>>
-  /** Update the latest messages so a `send` or `regenerateAt` right after builds its history from them, without waiting for a render. Returns the result. */
+  /** Update the latest messages so a `send` right after builds its history from them, without waiting for a render. Returns the result. */
   replaceMessages: (update: (current: Message[]) => Message[]) => Message[]
   totalUsage: Usage
   setTotalUsage: React.Dispatch<React.SetStateAction<Usage>>
@@ -50,7 +49,16 @@ function buildHistory(msgs: Message[]): { role: string; content: string }[] {
     })
 }
 
-/** Own the message list and stream one assistant reply at a time. `send` and `regenerateAt` resolve to null when cancelled, failed, or not completed. */
+/** `messages` without the pair whose question is `user` (`"pair"`), or without it and every later one (`"end"`); null when `user` is not there. */
+export function withoutPairs(messages: Message[], user: Message, through: "pair" | "end"): Message[] | null {
+  const index = messages.indexOf(user)
+  if (index < 0) return null
+  // A pair whose answer is missing is the user message alone
+  const end = through === "end" ? messages.length : index + (messages[index + 1]?.role === "assistant" ? 2 : 1)
+  return [...messages.slice(0, index), ...messages.slice(end)]
+}
+
+/** Own the message list and stream one assistant reply at a time. `send` resolves to null when cancelled, failed, or not completed. */
 export function useChatStream(): UseChatStreamReturn {
   const [messages, setMessages] = useState<Message[]>([])
   const [totalUsage, setTotalUsage] = useState<Usage>({ prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 })
@@ -172,24 +180,6 @@ export function useChatStream(): UseChatStreamReturn {
     [streamAssistantReply]
   )
 
-  const regenerateAt = useCallback(
-    async (userIndex: number, req: ChatRequest) => {
-      const current = messagesRef.current
-      const userMsg = current[userIndex]
-      if (!userMsg || userMsg.role !== "user") return null
-
-      const assistantMsg: Message = { role: "assistant", content: "" }
-      const truncated = current.slice(0, userIndex + 1)
-      const next = [...truncated, assistantMsg]
-      messagesRef.current = next
-      setMessages(next)
-
-      const history = buildHistory(truncated)
-      return streamAssistantReply(req, history, assistantMsg)
-    },
-    [streamAssistantReply]
-  )
-
   const cancel = useCallback(() => {
     abortRef.current?.()
     setIsStreaming(false)
@@ -202,23 +192,10 @@ export function useChatStream(): UseChatStreamReturn {
     return next
   }, [])
 
-  const removePair = useCallback((user: Message) => {
-    const current = messagesRef.current
-    const index = current.indexOf(user)
-    if (index < 0 || !current[index + 1]) return null
-    const pair = current.slice(index, index + 2)
-    const follower = current[index + 2]
-    replaceMessages((latest) => latest.filter((m) => !pair.includes(m)))
-    return () => {
-      replaceMessages((latest) => {
-        if (latest.includes(user)) return latest
-        const at = follower ? latest.indexOf(follower) : -1
-        const insertAt = at < 0 ? Math.min(index, latest.length) : at
-        return [...latest.slice(0, insertAt), ...pair, ...latest.slice(insertAt)]
-      })
-    }
+  const removePairs = useCallback((user: Message, through: "pair" | "end") => {
+    const next = withoutPairs(messagesRef.current, user, through)
+    return next && replaceMessages(() => next)
   }, [replaceMessages])
 
-
-  return { messages, isStreaming, send, regenerateAt, cancel, removePair, setMessages, replaceMessages, totalUsage, setTotalUsage }
+  return { messages, isStreaming, send, cancel, removePairs, setMessages, replaceMessages, totalUsage, setTotalUsage }
 }

@@ -6,7 +6,7 @@ import type { FileLinks } from "@/components/content/LaTeXMarkdown"
 import { LoadFailure } from "@/components/ui/DocumentLoadState"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import { useOpenFile } from "@/features/editor/FilePanel"
-import { ApiError, fetchPiCatalog, fetchPiSessions, openPiSession, restorePiSession, type PiFileScope, type PiSessionInfo, type PiSessionOptions } from "@/lib/backend/api"
+import { ApiError, deletePiTurn, fetchPiCatalog, fetchPiSessions, openPiSession, restorePiSession, type PiFileScope, type PiSessionInfo, type PiSessionOptions } from "@/lib/backend/api"
 import type { Attachment, PiCatalog, PiView } from "@/lib/domain/types"
 import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
 import { BtwPanel } from "./BtwPanel"
@@ -20,7 +20,7 @@ import { SubagentRoster, useSubagentRoster } from "./SubagentRoster"
 import { refreshPiSessions } from "./sessionStore"
 import { PiSessionDot } from "./usePiSidebar"
 import type { SubagentRow } from "./subagents"
-import type { PiCommand, PiModel } from "./types"
+import type { ImageContent, PiCommand, PiModel } from "./types"
 import { usePiSession, type Notice } from "./usePiSession"
 
 /** First message of a Pi tab started from a chat, sent once the tab's session is ready. */
@@ -51,6 +51,22 @@ function piOpenError(reason: unknown, repo?: string): string {
   if (reason instanceof ApiError && reason.status === 409) return "Another Pi process holds this session"
   if (reason instanceof ApiError && reason.status === 404 && repo !== undefined && reason.message.startsWith("Unknown repository")) return `${repo} is not a folder`
   return reason instanceof Error ? reason.message : String(reason)
+}
+
+/** The sentence a refused or failed turn delete shows: a 409's reason in words, any other failure's reason as it came. */
+export function piTurnError(reason: unknown): string {
+  if (reason instanceof ApiError && reason.status === 409) {
+    if (reason.code === "running") return "Wait for the run to finish"
+    if (reason.code === "compacted") return "A compaction already summarized this turn"
+    if (reason.code === "locked" || reason.code === "changed") return "The session file is in use"
+  }
+  return reason instanceof Error ? reason.message : String(reason)
+}
+
+/** The notice of a turn delete whose cleanup could not remove `paths` (pastes, media hashes). */
+export function piLeftOnDisk(paths: string[]): string {
+  const files = paths.length === 1 ? "1 file" : `${paths.length} files`
+  return `The turn is deleted, but ${files} of it could not be removed from disk: ${paths.join(", ")}`
 }
 
 /** Session `sessionId` of `repo` to resume: a listed one, or an archived one restored first. */
@@ -118,7 +134,9 @@ export function withLead(text: string, lead: string | undefined): string {
  * - `firstSubmit` runs once the session attaches, then reported through `onFirstSubmitted`
  * - `insertion` goes into the composer once it is enabled (a quote, a canvas screenshot), `onInserted` follows
  * - `lead` leads the next prompt once (a PDF chat's `Text: <path>`, a renamed file's new path), `onLeadSent` follows. Commands never carry it
- * - Each settled turn branches through `onBranch` (D11), Edit with its prompt for the branch's composer; a failed branch shows as a notice
+ * - Each settled turn branches through `onBranch` (D11); a failed branch shows as a notice
+ * - A turn's delete and edit rewrite the session file (`deletePiTurn`), the transcript follows the host's resync. An edit then
+ *   sends its text with the turn's images; a refusal shows as a notice, a failed send puts the text into the composer
  * - A closed session's reason shows with the composer's notices
  * - `docked` keeps the composer at the bottom of an empty session, without the greeting (a side panel)
  * - `composerLeading` renders the composer's controls after its "+" menu from the header
@@ -132,7 +150,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
   composerLeading?: (header: PiSessionHeader) => ReactNode
   firstSubmit?: PiSubmit | null
   onFirstSubmitted?: () => void
-  onBranch?: (fork: PiFork, prompt?: string) => Promise<void>
+  onBranch?: (fork: PiFork) => Promise<void>
   insertion?: PiInsertion | null
   onInserted?: () => void
   lead?: string
@@ -157,6 +175,26 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
   const dock = useComposerDock(empty && !docked)
   const { mountColumn } = dock
   const notices = useMemo(() => status.kind === "closed" ? [...session.notices, { id: "closed", text: status.reason, tone: "error" as const }] : session.notices, [status, session.notices])
+
+  // An edit's text whose send failed goes into the composer, before the owner's insertion
+  const [editInsertion, setEditInsertion] = useState<PiInsertion | null>(null)
+  const editInserted = useCallback(() => setEditInsertion(null), [])
+  // A delete whose cleanup left files on disk says so once: delete means deleted entirely
+  const deleteRange = useCallback(async (entryId: string, through: "turn" | "end") => {
+    const { notRemoved } = await deletePiTurn(sessionId, entryId, through)
+    if (notRemoved.length > 0) notify(piLeftOnDisk(notRemoved), "warning")
+  }, [sessionId, notify])
+  const deleteTurn = useCallback((entryId: string) => {
+    deleteRange(entryId, "turn").catch((reason: unknown) => notify(piTurnError(reason), "error"))
+  }, [deleteRange, notify])
+  const editTurn = useCallback(async (entryId: string, text: string, images: ImageContent[]) => {
+    try {
+      await deleteRange(entryId, "end")
+    } catch (reason) {
+      return notify(piTurnError(reason), "error")
+    }
+    if (!(await send(text, images))) setEditInsertion({ id: Date.now(), text })
+  }, [deleteRange, notify, send])
 
   // The lead already sent: one the owner has not cleared yet never leads a second prompt
   const sentLead = useRef<string | null>(null)
@@ -201,8 +239,8 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
   const sessionFile = state?.sessionFile
   const branch = useMemo(() => {
     if (!onBranch || !sessionFile) return undefined
-    return (entryId: string, prompt?: string) => {
-      onBranch({ sessionPath: sessionFile, entryId }, prompt).catch((reason: unknown) => notify(piOpenError(reason), "error"))
+    return (entryId: string) => {
+      onBranch({ sessionPath: sessionFile, entryId }).catch((reason: unknown) => notify(piOpenError(reason), "error"))
     }
   }, [onBranch, sessionFile, notify])
 
@@ -224,7 +262,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
   return (
     <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       {renderHeader(header)}
-      <PiTranscript transcript={transcript} held={session.held} onRetryHeld={session.retryHeld} onDeleteHeld={session.deleteHeld} fileLinks={fileLinks} search={search} onBranch={branch} paddingBottom={dock.paddingBottom} onColumnChange={setColumn} />
+      <PiTranscript transcript={transcript} held={session.held} onRetryHeld={session.retryHeld} onDeleteHeld={session.deleteHeld} fileLinks={fileLinks} search={search} onBranch={branch} onDeleteTurn={deleteTurn} onEditTurn={editTurn} paddingBottom={dock.paddingBottom} onColumnChange={setColumn} />
       <ComposerDock dock={dock}>
         <BtwPanel threads={session.btw.threads} actions={session.btw} fileLinks={fileLinks} />
         <PiComposer
@@ -239,8 +277,8 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
           statusLines={session.statusLines}
           roster={<>{waves}<SubagentRoster rows={roster.rows} onDismiss={roster.dismiss} onClear={roster.clear} inspect={inspectRow} /></>}
           editorText={session.editorText}
-          insertion={insertion}
-          onInserted={onInserted}
+          insertion={editInsertion ?? insertion}
+          onInserted={editInsertion ? editInserted : onInserted}
           leading={composerLeading?.(header)}
           onSubmit={(request) => void submit(request)}
           onAbort={session.abort}
@@ -260,7 +298,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
  * - The top bar picks the model from the user's catalog (`modelProps`, the chats' dropdown with Manage models) among those Pi offers, the thinking
  *   level from the model's ladder
  * - A tab with a session resumes it (spawns its Pi process when none runs), an archived one is restored first
- * - A turn's branch action forks the session into a new one that opens in this tab, Edit puts the turn's prompt into its composer
+ * - A turn's branch action forks the session into a new one that opens in this tab
  * - The repo and live dot sit in the composer's action row, where an empty chat picks its project
  * - `launch` (a chat's first message) starts the session like a send, then `onLaunched` clears it
  * - With `onOpenTask`, the factory waves the session declared sit above the composer, a wave's task opens through it (`repo`, task id).
@@ -277,7 +315,6 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
 }) {
   const [opened, setOpened] = useState<{ sessionId: string; cwd: string } | null>(null)
   const [firstSubmit, setFirstSubmit] = useState<PiSubmit | null>(null)
-  const [insertion, setInsertion] = useState<PiInsertion | null>(null)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Bumped by Retry after a resume failed, so the resume runs again
@@ -320,10 +357,9 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
     }
   }, [repo, onViewChange, chosenModel, chosenThinking])
 
-  const branch = useCallback(async (forkOf: PiFork, prompt?: string) => {
+  const branch = useCallback(async (forkOf: PiFork) => {
     const session = await openPiSession(repo, { forkOf })
     setFirstSubmit(null)
-    setInsertion(prompt ? { id: Date.now(), text: prompt } : null)
     setOpened({ sessionId: session.sessionId, cwd: session.cwd })
     onViewChange({ repo, sessionId: session.sessionId })
   }, [repo, onViewChange])
@@ -342,7 +378,6 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
   }, [launch, sessionId, start, onLaunched, catalogSettled, catalogLevels, chosenThinking])
 
   const clearFirstSubmit = useCallback(() => setFirstSubmit(null), [])
-  const clearInsertion = useCallback(() => setInsertion(null), [])
   const shown = opened && opened.sessionId === sessionId ? opened : null
   useTabWorkingDirectory(shown?.cwd)
   const dock = useComposerDock(!sessionId)
@@ -362,8 +397,6 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
         firstSubmit={firstSubmit}
         onFirstSubmitted={clearFirstSubmit}
         onBranch={branch}
-        insertion={insertion}
-        onInserted={clearInsertion}
         waves={onOpenTask && <SessionWavesPanel sessionId={shown.sessionId} onOpenTask={onOpenTask} />}
       />
     )

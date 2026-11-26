@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { FolderOpen, Library } from "lucide-react"
 import { ArchitectureIcon } from "@/components/ui/ArchitectureIcon"
-import type { ChatFocus } from "@/features/chat/ChatContainer"
+import type { ChatReveal } from "@/features/chat/ChatContainer"
 import type { AttachMenuItem, ChatInputHandle } from "@/features/chat/composer/ChatInput"
 import { effectiveReasoningEffort, useReasoningLevels } from "@/features/settings/ReasoningSelector"
 import { useBranches } from "@/features/navigation/BranchContext"
@@ -19,7 +19,7 @@ import { useBusyCount } from "@/hooks/useBusyCount"
 import { useEventListener } from "@/hooks/useEventListener"
 
 /** Run one tab's chat (history, turns, attachments, shortcuts); called in every mode so the chat survives mode switches. */
-export function useTabChat({ focus, onOpenChat, onOpenItem }: { focus: ChatFocus; onOpenChat: (historyFile: string) => void; onOpenItem: (item: WorkspaceItem) => void }) {
+export function useTabChat({ reveal, onOpenChat, onOpenItem }: { reveal: ChatReveal; onOpenChat: (historyFile: string) => void; onOpenItem: (item: WorkspaceItem) => void }) {
   const { tab, isActive, updateConfig, setHistoryFile, setTitle } = useTab()
   const { projectSlug, config, appMode } = tab
   const chat = useChat()
@@ -50,6 +50,7 @@ export function useTabChat({ focus, onOpenChat, onOpenItem }: { focus: ChatFocus
     config,
     reasoningEffort,
     prompts,
+    save: persistence.handleSave,
     autosave: persistence.handleAutosave,
   })
   const { syncReferences } = turns
@@ -64,9 +65,11 @@ export function useTabChat({ focus, onOpenChat, onOpenItem }: { focus: ChatFocus
     if (isActive) setActiveFile(tab.historyFile)
   }, [isActive, tab.historyFile, setActiveFile])
 
+  // Another chat's reveal marks no question of this one
+  const revealedQa = reveal.historyFile === tab.historyFile ? reveal.qaIndex : null
   useEffect(() => {
-    if (isActive) setActiveQaIndex(focus.qaIndex)
-  }, [isActive, focus.qaIndex, setActiveQaIndex])
+    if (isActive) setActiveQaIndex(revealedQa)
+  }, [isActive, revealedQa, setActiveQaIndex])
   useEffect(() => cancel, [cancel])
 
   useEffect(() => {
@@ -107,6 +110,7 @@ export function useTabChat({ focus, onOpenChat, onOpenItem }: { focus: ChatFocus
     }
   }, { active: isActive && appMode === "chat", capture: true })
 
+  // One object per chat: its members read the latest messages through refs, so the settled pairs they reach skip streamed frames
   const attachmentActions = useMemo(() => ({
     onToggleActive: turns.handleToggleAttachmentActive,
     onRemove: turns.handleRemoveAttachment,
@@ -128,9 +132,18 @@ export function useTabChat({ focus, onOpenChat, onOpenItem }: { focus: ChatFocus
     })
   }, [tab.historyFile, createBranch, onOpenChat])
 
+  // A send that failed after the cut keeps the edited text: it goes into the composer, ahead of any draft there. A cut that
+  // failed leaves the pair, and `turns.turnError` says why
+  const { handleEditPair } = turns
+  const onEditPair = useCallback((index: number, text: string) => {
+    void handleEditPair(index, text).then((outcome) => {
+      if (outcome === "unsent") chatInputRef.current?.updateText((draft) => (draft ? `${text}\n\n${draft}` : text))
+    })
+  }, [handleEditPair])
+
   return {
     chat, chatId, branchMessageIdx, historyLoading, extracting, chatInputRef, reasoningLevels, reasoningEffort,
-    filePicker, docs, persistence, turns, attachmentActions, attachMenuItems,
+    filePicker, docs, persistence, turns, attachmentActions, attachMenuItems, onEditPair,
     onBranch: tab.historyFile ? handleBranch : undefined,
   }
 }

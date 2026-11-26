@@ -1,27 +1,26 @@
 "use client"
 
-import { useColumnWidth, CHAT_COLUMN_MAX_PX } from "@/components/ui/columnResize"
-import { Fragment, useCallback, useMemo, useRef, useState, type ReactNode } from "react"
+import { CHAT_COLUMN_MAX_PX } from "@/components/ui/columnResize"
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import type { Message, Attachment } from "@/lib/domain/types"
 import { ChatInput, type AttachMenuItem, type ChatContext, type ChatInputHandle } from "@/features/chat/composer/ChatInput"
 import { AttachmentPreview } from "@/features/chat/preview/AttachmentPreview"
 import { GitFork } from "lucide-react"
-import { ChatPair } from "./ChatPair"
+import { ConversationColumn, type ConversationReveal, type ConversationTurn } from "@/features/conversation/ConversationColumn"
+import { TurnEditsPaused } from "@/features/conversation/TurnQuestion"
+import { ChatPairBody, chatPairPreview, pairLabel } from "./ChatPair"
 import { findAttachment } from "@/features/chat/attachments"
-import { usePairExpansion } from "@/features/chat/usePairExpansion"
-import { usePairFocus } from "@/features/chat/usePairFocus"
-import { useStickToBottom } from "@/features/chat/useStickToBottom"
-import { pairMessages } from "@/lib/domain/pairs"
+import { keyPairs, pairMessages, type Pair } from "@/lib/domain/pairs"
 import { ComposerDock, useComposerDock } from "./ComposerDock"
-import { WideModeToggle } from "./WideModeToggle"
 
 /** Max width of a chat's Q&A column outside wide mode, shared with the Pi transcript. */
 export { CHAT_COLUMN_MAX_PX }
 
-/** Asks the chat to expand and scroll to one question; a new `key` re-fires the request for the same index. */
-export interface ChatFocus {
+/** Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires it for the same index. */
+export interface ChatReveal {
+  historyFile: string | null
   qaIndex: number | null
-  key: number
+  seq: number
 }
 
 /** What the chat does with its attachments: composer chips and the previews of message attachments. */
@@ -37,16 +36,20 @@ interface ChatContainerProps {
   chatId: string
   /** Conversation the composer keeps its unsent text for, see `ChatInput`. */
   draftKey?: string | null
+  /** The saved history shown, null for an unsaved chat: only a reveal for it applies here. */
+  historyFile?: string | null
   messages: Message[]
   /** The chat's saved history is still loading: its empty `messages` must not show the empty state. */
   historyLoading?: boolean
   isStreaming: boolean
   onSend: (text: string, attachments: Attachment[]) => void
   onCancel: () => void
+  /** Delete the pair whose question is at message `index`, confirmed by the user. */
   onDeletePair: (index: number) => void
-  onRegenerate?: (index: number) => void
+  /** Replace the pair whose question is at message `index`, and every later one, by the edited `text`. Unset -> no edit. */
+  onEditPair?: (index: number, text: string) => void
   onBranch?: (qaIndex: number) => void
-  focus?: ChatFocus
+  reveal?: ChatReveal
   branchMessageIdx?: number | null
   slug?: string | null
   extracting?: boolean
@@ -63,18 +66,44 @@ interface ChatContainerProps {
   onChatColumnChange?: (element: HTMLDivElement | null) => void
 }
 
+/** A pair as the column's turn. */
+interface ChatTurn extends ConversationTurn {
+  pair: Pair
+}
+
+/** Keys of `pairs` that survive the delete of an earlier pair, see `keyPairs`. */
+function usePairKeys(pairs: Pair[]): string[] {
+  const [state, setState] = useState(() => ({ pairs, ...keyPairs(pairs) }))
+  if (state.pairs === pairs) return state.keys
+  const next = { pairs, ...keyPairs(pairs, state) }
+  setState(next)
+  return next.keys
+}
+
+/** Where a branched chat left its parent: after the pair it branched at. */
+function BranchSeparator({ at }: { at: number }) {
+  return (
+    <div role="separator" className="flex items-center gap-2 mx-3 my-3">
+      <GitFork className="h-3.5 w-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
+      <span className="text-[10px] font-medium text-ink-muted tabular-nums">branched@{at}</span>
+      <div className="flex-1 h-px bg-divider-strong" />
+    </div>
+  )
+}
+
 export function ChatContainer({
   chatId,
   draftKey,
+  historyFile = null,
   messages,
   historyLoading = false,
   isStreaming,
   onSend,
   onCancel,
   onDeletePair,
-  onRegenerate,
+  onEditPair,
   onBranch,
-  focus,
+  reveal,
   branchMessageIdx,
   slug = null,
   extracting,
@@ -85,18 +114,37 @@ export function ChatContainer({
   composerNotice,
   onChatColumnChange,
 }: ChatContainerProps) {
-  const bottomRef = useRef<HTMLDivElement>(null)
-  const scrollContainerRef = useRef<HTMLDivElement>(null)
-  const [isWideMode, setIsWideMode] = useState(false)
   // The chat whose first message was sent here: only that move to the bottom animates, a loading history jumps
   const [launchedChatId, setLaunchedChatId] = useState<string | null>(null)
   const [previewTarget, setPreviewTarget] = useState<{ messageIndex: number; name: string } | null>(null)
   const previewAttachment = previewTarget ? findAttachment(messages[previewTarget.messageIndex], previewTarget.name) ?? null : null
+  // Bumped on send: the column follows the end again
+  const [followSeq, setFollowSeq] = useState(0)
+  // Held here, not in the column that remounts per chat: wide mode stays when another chat opens
+  const [wide, setWide] = useState(false)
 
   const pairs = useMemo(() => pairMessages(messages), [messages])
-  const { pin } = useStickToBottom(scrollContainerRef, bottomRef, chatId, messages, focus)
-  const { isExpanded, toggle: togglePair } = usePairExpansion({ pairs, focus, messageCount: messages.length, scrollContainerRef })
-  const { focusedGlobalIndex, clearKeyboardFocus, collapsedRef } = usePairFocus({ pairs, scrollContainerRef, togglePair })
+  // Read when an edit is submitted: a count handed to each pair would change for every settled pair on each send and delete
+  const pairsRef = useRef(pairs)
+  useLayoutEffect(() => { pairsRef.current = pairs }, [pairs])
+  const laterTurnsOf = useCallback((index: number) => pairsRef.current.filter((pair) => pair.globalIndex > index).length, [])
+  const keys = usePairKeys(pairs)
+  const turns = useMemo(() => pairs.map((pair, index): ChatTurn => ({
+    key: keys[index],
+    label: pairLabel(pair.user),
+    live: isStreaming && index === pairs.length - 1,
+    pair,
+  })), [pairs, keys, isStreaming])
+  // A reveal is settled once, when its own chat has loaded: there its pair's key, or nothing when the pair does not exist.
+  // Another chat's reveal never applies here, and a settled one does not wait for later messages
+  const [settled, setSettled] = useState<{ seq: number | null; historyFile: string | null; reveal: ConversationReveal | null }>({ seq: null, historyFile, reveal: null })
+  if (settled.historyFile !== historyFile) {
+    setSettled({ seq: settled.seq, historyFile, reveal: null })
+  } else if (reveal && historyFile !== null && reveal.historyFile === historyFile && reveal.seq !== settled.seq && !historyLoading) {
+    const key = reveal.qaIndex === null ? undefined : turns[reveal.qaIndex]?.key
+    setSettled({ seq: reveal.seq, historyFile, reveal: key === undefined ? null : { key, seq: reveal.seq } })
+  }
+  const columnReveal = settled.historyFile === historyFile ? settled.reveal : null
 
   // A chat known to be empty lifts the composer to just below the column's middle. A loading one keeps it at the bottom
   const dock = useComposerDock(messages.length === 0 && !historyLoading)
@@ -112,10 +160,21 @@ export function ChatContainer({
 
   // Sending re-pins to bottom so the new answer streams into view
   const handleSend = useCallback((text: string, attachments: Attachment[]) => {
-    pin()
+    setFollowSeq((seq) => seq + 1)
     if (messages.length === 0) setLaunchedChatId(chatId)
     onSend(text, attachments)
-  }, [pin, onSend, messages.length, chatId])
+  }, [onSend, messages.length, chatId])
+
+  // An open preview of a removed message, or of one whose index moves, closes with it
+  const handleDelete = useCallback((index: number) => {
+    setPreviewTarget((target) => (target && target.messageIndex >= index ? null : target))
+    onDeletePair(index)
+  }, [onDeletePair])
+  const handleEdit = useMemo(() => onEditPair && ((index: number, text: string) => {
+    setPreviewTarget((target) => (target && target.messageIndex >= index ? null : target))
+    setFollowSeq((seq) => seq + 1)
+    onEditPair(index, text)
+  }), [onEditPair])
 
   const context = useMemo<ChatContext | undefined>(
     () => attachmentActions && {
@@ -127,53 +186,46 @@ export function ChatContainer({
     [attachmentActions, messages, openPreview],
   )
 
-  const { width: columnWidth, startResize } = useColumnWidth()
-  const effectiveMaxWidth = isWideMode ? undefined : columnWidth
-  const toggleWideMode = useCallback(() => setIsWideMode((w) => !w), [])
+  // Settled pairs get equal props each streamed frame, send and delete of another pair, so the column skips them
+  const renderPreview = (turn: ChatTurn) => chatPairPreview(turn.pair.assistant)
+  const previewText = (turn: ChatTurn) => turn.pair.assistant.content
+  const renderBody = (turn: ChatTurn, _index: number, collapse: (() => void) | undefined) => (
+    <ChatPairBody
+      user={turn.pair.user}
+      assistant={turn.pair.assistant}
+      globalIndex={turn.pair.globalIndex}
+      qaIndex={turn.pair.qaIndex}
+      isStreaming={turn.live}
+      onCollapse={collapse}
+      onAttachmentClick={openPreview}
+      onDelete={handleDelete}
+      onEdit={handleEdit}
+      laterTurnsOf={laterTurnsOf}
+      onBranch={onBranch}
+    />
+  )
+  const renderAfter = (turn: ChatTurn) => (branchMessageIdx != null && turn.pair.qaIndex === branchMessageIdx ? <BranchSeparator at={branchMessageIdx} /> : null)
 
   return (
     <div className="absolute inset-0 flex">
       <div ref={mountColumn} className="flex-1 min-w-0 flex flex-col relative">
-        <div
-          ref={scrollContainerRef}
-          tabIndex={-1}
-          className="flex-1 overflow-y-auto text-ink outline-none"
-          style={{ paddingBottom: dock.paddingBottom }}
-        >
-          <div ref={onChatColumnChange} data-chat-column className="mx-auto" style={{ maxWidth: effectiveMaxWidth }}>
-            {pairs.map(({ user, assistant, globalIndex, qaIndex }) => (
-              <Fragment key={globalIndex}>
-                <ChatPair
-                  user={user}
-                  assistant={assistant}
-                  globalIndex={globalIndex}
-                  expanded={isExpanded(globalIndex)}
-                  focused={focusedGlobalIndex === globalIndex}
-                  isStreaming={isStreaming}
-                  onExpand={() => {
-                    togglePair(globalIndex)
-                    clearKeyboardFocus()
-                  }}
-                  onCollapse={() => togglePair(globalIndex)}
-                  collapsedRef={collapsedRef(globalIndex)}
-                  onAttachmentClick={(att) => void openPreview(globalIndex, att)}
-                  onDelete={onDeletePair}
-                  onRegenerate={onRegenerate}
-                  onBranch={onBranch ? () => onBranch(qaIndex) : undefined}
-                  onResizeStart={isWideMode ? undefined : startResize}
-                />
-                {branchMessageIdx != null && qaIndex === branchMessageIdx && (
-                  <div role="separator" className="flex items-center gap-2 mx-3 my-3">
-                    <GitFork className="h-3.5 w-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
-                    <span className="text-[10px] font-medium text-ink-muted tabular-nums">branched@{branchMessageIdx}</span>
-                    <div className="flex-1 h-px bg-divider-strong" />
-                  </div>
-                )}
-              </Fragment>
-            ))}
-          <div ref={bottomRef} />
-          </div>
-        </div>
+        {/* Another chat opens at its end again. No pair is edited or deleted while a reply streams */}
+        <TurnEditsPaused.Provider value={isStreaming}>
+          <ConversationColumn
+            key={chatId}
+            turns={turns}
+            renderPreview={renderPreview}
+            previewText={previewText}
+            renderBody={renderBody}
+            renderAfter={renderAfter}
+            reveal={columnReveal}
+            wide={wide}
+            onWideChange={setWide}
+            followSeq={followSeq}
+            paddingBottom={dock.paddingBottom}
+            onColumnChange={onChatColumnChange}
+          />
+        </TurnEditsPaused.Provider>
         <ComposerDock dock={dock} animate={launchedChatId === chatId}>
           <ChatInput
             ref={chatInputRef}
@@ -191,7 +243,6 @@ export function ChatContainer({
             hint={composerNotice ? () => composerNotice : undefined}
           />
         </ComposerDock>
-        <WideModeToggle wide={isWideMode} onToggle={toggleWideMode} />
       </div>
       <AttachmentPreview
         attachment={previewAttachment}
