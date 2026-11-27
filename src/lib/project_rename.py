@@ -25,14 +25,14 @@ from lib.storage_namespace import (
     ATTACHMENT,
     CHAT,
     GRAPH,
-    META_JSON,
     NOTE,
     PROJECT,
-    PROJECT_JSON,
+    PROJECTS_META,
     PROMPT,
     SANDBOX,
     WORKBENCH,
     WORKBENCH_CHATS,
+    project_json,
 )
 from lib.workbench.links import owe_new_paths
 
@@ -158,12 +158,11 @@ def renamed_documents(
     - Catalog entry and `project.json` take the new name
     - A disk folder linked by the old slug's folder name stays linked through `linked_root`
     """
-    meta_key = f"{CHAT}/{META_JSON}"
-    project_key = f"{CHAT}/{refs.old}/{PROJECT_JSON}"
+    project_key = project_json(refs.old)
     for key, content, is_dir in rows:
         target = refs.key(key)
         updated = content if is_dir else refs.content(key, content)
-        if key == meta_key:
+        if key == PROJECTS_META:
             meta = json.loads(updated)
             entry = next(project for project in meta["projects"] if project["slug"] == refs.new)
             entry.update(name=name, updatedAt=utc_now_iso())
@@ -182,13 +181,12 @@ def renamed_documents(
 class PostgresProjectRenamer:
     """Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations.
 
-    Workbench folders under *workbench_root* (`config.WORKBENCH` by default) move first and move back when the transaction fails.
+    Workbench folders under `config.WORKBENCH` move first and move back when the transaction fails.
     The project's memory_store in *memory_root* (the login's memory root) follows after the transaction commits.
     """
 
-    def __init__(self, scope: UserScope, workbench_root: Path | None = None, memory_root: Path | None = None) -> None:
+    def __init__(self, scope: UserScope, memory_root: Path | None = None) -> None:
         self._scope = scope
-        self._workbench_root = workbench_root
         self._memory_root = memory_root
 
     def rename(self, slug: str, new_slug: str, name: str) -> None:
@@ -196,7 +194,7 @@ class PostgresProjectRenamer:
 
         - A folder that cannot move aborts the rename before the database changes, a taken one with StorageConflictError
         """
-        root = self._workbench_root or config.WORKBENCH
+        root = config.WORKBENCH
         refs = ProjectReferences(slug, new_slug, workbench.directory_moves(root, slug, new_slug))
         try:
             moves = workbench.move_project_directories(root, slug, new_slug)
@@ -237,7 +235,7 @@ class PostgresProjectRenamer:
                     "SELECT path FROM vault_roots WHERE user_id = %s ORDER BY created_at, path", (user_id,),
                 ).fetchall()]
                 documents = [(key, bytes(content), is_dir) for key, content, is_dir in rows]
-                new_project_key = f"{CHAT}/{refs.new}/{PROJECT_JSON}"
+                new_project_key = project_json(refs.new)
                 for source, target, content in renamed_documents(documents, refs, name, roots):
                     if target == new_project_key:
                         linked = bool(json.loads(content).get("linked_root"))

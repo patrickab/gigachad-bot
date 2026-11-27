@@ -3,7 +3,7 @@
  *
  * - Consumes: a `Host` (spawn, session lock, session metadata; Pi version checked at start, M13), Catalog's helpers
  * - Provides: `createSupervisor()`, the `Supervisor` HTTP rows (`GET /health` with live sessions, `POST /sessions`,
- *   `POST /sessions/:id/close`, `POST /sessions/:id/prompt`, `DELETE /sessions/:id`), the multiplexed `/ws` handler
+ *   `POST /sessions/:id/close`, `DELETE /sessions/:id`), the multiplexed `/ws` handler
  *   (M16, M18, resync M2), `GET|PUT /settings` and `resumeInterrupted()` (auto-resume, `resume.ts`) and `LiveSessions` (live status, closing an idle child before archive) for the catalog
  *
  * Liveness (M17): Pi exposes no liveness registry over RPC, so an extension with background work keeps its session
@@ -16,6 +16,7 @@ import { LocalHost } from "../host/local/index.ts";
 import { loadConfig, type SupervisorConfig } from "./config.ts";
 import { SupervisorHost, type ResumeOutcome } from "./host.ts";
 import type { ResumeState } from "./resume.ts";
+import type { LiveStatus } from "./session.ts";
 
 export type SocketData = { clientId: string };
 
@@ -26,7 +27,7 @@ export type Health = { ok: true; piVersion: string; sessions: LiveSessionHealth[
 /** What the catalog needs to know about running sessions. */
 export interface LiveSessions {
   /** Live status of a session file, undefined when no child holds it. */
-  liveStatus(sessionPath: string): { running: boolean; waiting: boolean; attached: number } | undefined;
+  liveStatus(sessionPath: string): LiveStatus | undefined;
   /** Close the child holding a session file when nothing needs it now (no run, client, dialog or liveness status). True once no child holds it. */
   closeIfIdle(sessionPath: string): Promise<boolean>;
 }

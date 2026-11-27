@@ -1,18 +1,19 @@
 "use client"
 
 import { ArrowLeft, Check, ChevronDown, ChevronRight, Plus, Trash2 } from "lucide-react"
-import { useCallback, useEffect, useRef, useState } from "react"
-import { fetchPiCatalog } from "@/lib/backend/api"
+import { useCallback, useRef, useState } from "react"
+import { piCatalogResource } from "@/lib/backend/resources"
 import { displayName, PI_MODEL_SOURCE, PI_PROVIDER_LABEL } from "@/lib/models"
 import type { ModelDefaults, ModelProvider, ModelsResponse, PiCatalog } from "@/lib/domain/types"
 import { errorMessage, cn } from "@/lib/utils"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
+import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 
 type SettingsTab = "providers" | "defaults"
 
 /** State of the model admin view, kept for the whole dropdown lifetime so the tab, draft defaults and Pi catalog survive closing it. */
-export function useModelSettings(onProvidersChange: (providers: ModelProvider[]) => Promise<void>, onDefaultsChange: (defaults: ModelDefaults) => Promise<void>): ModelSettings {
+export function useModelSettings(onProvidersChange: (providers: ModelProvider[]) => Promise<void>, onDefaultsChange: (defaults: ModelDefaults) => Promise<void>) {
   const [configuring, setConfiguring] = useState(false)
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("providers")
   const [error, setError] = useState<string | null>(null)
@@ -20,6 +21,7 @@ export function useModelSettings(onProvidersChange: (providers: ModelProvider[])
   const [piCatalog, setPiCatalog] = useState<PiCatalog | null>(null)
   // Default-model edits are buffered and flushed once on close, not saved per keystroke.
   const pendingDefaults = useRef<ModelDefaults | null>(null)
+  /** Leave the admin view and flush buffered default-model edits. */
   const close = useCallback(() => {
     setConfiguring(false)
     const defaults = pendingDefaults.current
@@ -30,10 +32,7 @@ export function useModelSettings(onProvidersChange: (providers: ModelProvider[])
   // Loaded when the settings panel opens, not on mount: pi-host is optional, so
   // probing its gateway for every chat view would cost a request nobody asked
   // for. A failed probe stays null and simply hides the section.
-  useEffect(() => {
-    if (!configuring || piCatalog) return
-    fetchPiCatalog().then(setPiCatalog).catch(() => undefined)
-  }, [configuring, piCatalog])
+  useLoadWhile(configuring && !piCatalog, piCatalogResource.load, setPiCatalog)
 
   const persist = async (next: ModelProvider[]) => {
     setError(null)
@@ -45,20 +44,7 @@ export function useModelSettings(onProvidersChange: (providers: ModelProvider[])
 }
 
 /** Admin view state shared by the dropdown (open/close, error line) and the panel. */
-export interface ModelSettings {
-  configuring: boolean
-  setConfiguring: (configuring: boolean) => void
-  settingsTab: SettingsTab
-  setSettingsTab: (tab: SettingsTab) => void
-  error: string | null
-  setError: (error: string | null) => void
-  draftDefaults: ModelDefaults | null
-  piCatalog: PiCatalog | null
-  persist: (next: ModelProvider[]) => Promise<boolean>
-  updateDefaults: (defaults: ModelDefaults) => void
-  /** Leave the admin view and flush buffered default-model edits. */
-  close: () => void
-}
+export type ModelSettings = ReturnType<typeof useModelSettings>
 
 /** Provider/model admin view of the model dropdown: providers, Pi picks and default models. */
 export function ModelSettingsPanel({ settings, models, choices }: { settings: ModelSettings; models: ModelsResponse; choices: string[] }) {

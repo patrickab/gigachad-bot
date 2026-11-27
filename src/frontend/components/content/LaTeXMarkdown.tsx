@@ -1,6 +1,6 @@
 "use client"
 
-import { CodeBlock, MarkdownRenderer, MarkmapDiagram, MermaidDiagram, type CodeBlockProps, type CodeRenderers, type LinkPolicy, type MarkdownComponents, type MarkmapViewport } from "@gigachad/chat-ui"
+import { CodeBlock, MarkdownRenderer, MarkmapDiagram, MermaidDiagram, type CodeBlockProps, type CodeRenderers, type MarkdownComponents, type MarkmapViewport } from "@gigachad/chat-ui"
 import { memo, useContext, useMemo, useRef, type CSSProperties, type RefObject } from "react"
 import { HostScaleContext } from "@/contexts/HostScaleContext"
 import { useThemeName } from "@/hooks/useThemeName"
@@ -8,7 +8,6 @@ import { useViewportReframe } from "@/hooks/useViewportReframe"
 import { apiRoot, fileViewerRawUrl } from "@/lib/backend/urls"
 import { offsetToCamera } from "@/lib/domain/viewport"
 import { remarkInlineCodeFileLinks, resolveLocalFileHref } from "@/lib/fileLinks"
-import { CitationPill, type CitationSource } from "./diagrams/CitationPill"
 import "katex/dist/katex.min.css"
 import "@gigachad/chat-ui/markdown.css"
 import "@gigachad/chat-ui/code.css"
@@ -57,13 +56,11 @@ function imageUrl(src: unknown, imageDirectory: string | undefined): unknown {
 
 function imageComponent(imageDirectory: string | undefined): MarkdownComponents["img"] {
   return function Image({ src, alt, ...props }) {
-    // eslint-disable-next-line @next/next/no-img-element -- backend/blob URLs resolved at runtime under Tauri static export, next/image can't optimize them
+    // eslint-disable-next-line @next/next/no-img-element -- backend/blob URLs resolved at runtime, next/image can't optimize them
     return <img alt={alt ?? ""} src={imageUrl(src, imageDirectory) as typeof src} {...props} />
   }
 }
 
-// Streamdown's hardening blocks relative image and link paths, a document that resolves them itself turns it off.
-const RELATIVE_LINKS: LinkPolicy = { harden: false }
 const FILE_LINK_PLUGINS = [remarkInlineCodeFileLinks]
 
 /** Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. */
@@ -75,7 +72,6 @@ export interface FileLinks {
 
 function LaTeXMarkdownInner({
   content,
-  citationMap,
   streaming,
   compact,
   onContentChange,
@@ -84,7 +80,6 @@ function LaTeXMarkdownInner({
   fileLinks,
 }: {
   content: string
-  citationMap?: Record<string, CitationSource>
   streaming?: boolean
   compact?: boolean
   onContentChange?: (newContent: string) => void
@@ -97,15 +92,13 @@ function LaTeXMarkdownInner({
   const components = useMemo<MarkdownComponents>(() => ({
     img: imageComponent(imageDirectory),
     a({ children, ...props }) {
-      const info = citationMap?.[String(children)]
-      if (info) return <CitationPill source={info}>{children}</CitationPill>
       const path = fileLinks && props.href ? resolveLocalFileHref(props.href, fileLinks.base) : null
       if (path && fileLinks) {
         return <a {...props} title={path} onClick={(event) => { event.preventDefault(); fileLinks.open(path) }}>{children}</a>
       }
       return <a {...props}>{children}</a>
     },
-  }), [citationMap, imageDirectory, fileLinks])
+  }), [imageDirectory, fileLinks])
 
   return (
     <MarkdownRenderer
@@ -116,7 +109,7 @@ function LaTeXMarkdownInner({
       codeRenderers={CODE_RENDERERS}
       components={components}
       remarkPlugins={fileLinks ? FILE_LINK_PLUGINS : undefined}
-      linkPolicy={imageDirectory === undefined && !fileLinks ? undefined : RELATIVE_LINKS}
+      hardenLinks={imageDirectory === undefined && !fileLinks}
       onContentChange={onContentChange}
       checkboxClassName="mr-1.5 accent-ink cursor-pointer"
     />

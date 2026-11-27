@@ -118,11 +118,6 @@ export function transcriptOfEntries(entries: SessionEntries): Transcript {
   return transcriptReducer(EMPTY_TRANSCRIPT, { kind: "snapshot", entries, running: false, queue: { steering: [], followUp: [] } })
 }
 
-/** The active branch's messages, root to leaf, including what compactions summarized (the transcript shows the whole history). */
-export function messagesOfEntries(entries: SessionEntries): AgentMessage[] {
-  return appendEntries(NO_CONFIRMED, branchEntries(entries)).messages
-}
-
 /** Identity of a message across live events and persisted entries: `role:timestamp[:toolCallId]`. */
 function messageKey(message: AgentMessage): string {
   return `${message.role}:${message.timestamp}:${message.role === "toolResult" ? (message as ToolResultMessage).toolCallId : ""}`
@@ -370,4 +365,12 @@ export function turnsOf(messages: AgentMessage[]): Turn[] {
 export function textOf(content: string | { type: string; text?: string }[]): string {
   if (typeof content === "string") return content
   return content.flatMap((block) => (block.type === "text" && block.text ? [block.text] : [])).join("\n")
+}
+
+export interface SkillBlock { name: string; body: string }
+
+/** Pi's expansion of `/skill:<name> <args>`: the skill's file in a `<skill>` block, then the args. */
+export function splitSkill(text: string): { skill?: SkillBlock; text: string } {
+  const match = /^<skill name="([^"]*)"[^>]*>\n([\s\S]*?)\n<\/skill>(?:\n\n([\s\S]*))?$/.exec(text)
+  return match ? { skill: { name: match[1], body: match[2] }, text: match[3] ?? "" } : { text }
 }

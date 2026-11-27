@@ -5,8 +5,8 @@ import type { Attachment, Message } from "@/lib/domain/types"
 import { previewHead, TurnPreview, TurnSurface, usePreviewInteraction } from "@gigachad/chat-ui"
 import "@gigachad/chat-ui/turn.css"
 import { AssistantMessageContent, ChatMessage } from "@/features/chat/messages/ChatMessage"
-import { toolDisplayOf } from "@/features/conversation/tools/renderers"
-import { CHAT_TOOL_SOURCE, ChatToolCall } from "@/features/chat/toolRenderers"
+import { ChatToolCall } from "@/features/chat/toolRenderers"
+import { toolDisplay } from "./tools"
 
 const MAX_LABEL_LENGTH = 80
 
@@ -19,9 +19,9 @@ export function pairLabel(user: Message): string {
 }
 
 /** The head of a collapsed answer until the reader scrolls or focuses the preview: a collapsed card then holds a fraction of its elements. */
-function CollapsedAnswer({ content, search_result }: { content: string; search_result: Message["search_result"] }) {
+function CollapsedAnswer({ content }: { content: string }) {
   const { full, attach } = usePreviewInteraction()
-  return <div ref={attach} className="contents"><AssistantMessageContent content={full ? content : previewHead(content)} search_result={search_result} compact /></div>
+  return <div ref={attach} className="contents"><AssistantMessageContent content={full ? content : previewHead(content)} compact /></div>
 }
 
 /** A collapsed pair's preview: the tools its answer used and the answer's head, null for an empty answer without tools. The column renders it near the viewport only. */
@@ -31,13 +31,12 @@ export function chatPairPreview(assistant: Message): ReactNode {
 
 export function ChatPairPreview({ assistant }: { assistant: Message }) {
   const tools = (assistant.tool_calls ?? []).map((call) => {
-    const display = toolDisplayOf(CHAT_TOOL_SOURCE, call.name)
-    const Icon = display?.icon
-    return { key: call.id, label: display?.label ?? call.name, icon: Icon ? <Icon size={14} aria-hidden="true" /> : null }
+    const { icon: Icon, label } = toolDisplay(call.name)
+    return { key: call.id, label, icon: <Icon size={14} aria-hidden="true" /> }
   })
   return (
     <TurnPreview tools={tools}>
-      {assistant.content ? <CollapsedAnswer content={assistant.content} search_result={assistant.search_result} /> : null}
+      {assistant.content ? <CollapsedAnswer content={assistant.content} /> : null}
     </TurnPreview>
   )
 }
@@ -90,9 +89,6 @@ export function ChatPairBody({ user, assistant, globalIndex, qaIndex, isStreamin
         <ChatMessage
           role="assistant"
           content={assistant.content}
-          search_result={assistant.search_result}
-          research_steps={assistant.research_steps}
-          research_progress={assistant.research_progress}
           toolRunning={assistant.tool_calls?.some((c) => c.status === "running")}
           isStreaming={isStreaming}
           index={globalIndex}

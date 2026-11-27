@@ -32,6 +32,7 @@ WORKBENCH_CHATS = f"{WORKBENCH}/chats.json"
 PROJECT_JSON = "project.json"
 # The project catalog (names, slugs, archived flags), at the chat namespace root.
 META_JSON = "projects-meta.json"
+PROJECTS_META = f"{CHAT}/{META_JSON}"
 DEFAULT_SANDBOX_SCOPE = "workspace"
 
 
@@ -57,11 +58,6 @@ def project_document_prefix(slug: str) -> str:
 def project_json(slug: str) -> str:
     """Per-project state (name, kanban, tabs, files, linked root) in the chat namespace."""
     return f"{CHAT}/{_part(slug, 'project slug')}/{PROJECT_JSON}"
-
-
-def chat_root() -> str:
-    """Root of every chat file, project directories included."""
-    return CHAT
 
 
 def project_dir(slug: str) -> str:
@@ -119,10 +115,6 @@ def sandbox_scope(scope: str) -> str:
 
 def sandbox_prefix(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str:
     return f"{SANDBOX}/{_part(chat_id, 'chat ID')}/{sandbox_scope(scope)}"
-
-
-def sandbox_slot(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str:
-    return f"{sandbox_prefix(chat_id, scope)}/slot.json"
 
 
 def sandbox_active(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str:
