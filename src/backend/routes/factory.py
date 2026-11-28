@@ -15,7 +15,7 @@
   absolute `{path}`, which the frontend appends to the text: the core takes text only. No png/jpg/gif/webp 400, over 20 MB 413
 - A core refusal answers `{"detail": {"code", "message", "detail"?}}` (`detail` the core's hint, e.g. `{"force": true}`)
   with 400 `invalid`, 404 `not_found`, 409 `busy`/`refused`, 500 `failed`; 503 `factory_plugin_missing`; a preview that
-  does not stop after the removal 502 `failed`. pi-host unreachable 503, an unknown answer 502 (`call_upstream`)
+  does not stop after the removal 502 `failed`. pi-host unreachable 503, an unknown answer 502 (`routes/upstream.py` `UPSTREAM_ERRORS`)
 
 Host code execution: `host_access_only`.
 """
@@ -31,7 +31,6 @@ from pydantic import BaseModel, ConfigDict
 
 from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
-from backend.routes.upstream import call_upstream
 from lib import factory_images, factory_preview, factory_revert, pi_host
 
 router = APIRouter(prefix="/api/factory", tags=["factory"], dependencies=[host_access_only("the factory")])
@@ -60,10 +59,10 @@ def _error(status: int, code: str, message: str, detail: dict[str, Any] | None =
 
 
 async def factory_result[Result](request: Awaitable[Result]) -> Result:
-    """Await a factory call, its refusals as `{"detail": {"code", "message", "detail"?}}`, pi-host's failures as
-    `call_upstream` maps them."""
+    """Await a factory call, its refusals as `{"detail": {"code", "message", "detail"?}}`, pi-host's failures escape to
+    `UPSTREAM_ERRORS`."""
     try:
-        return await call_upstream(request)
+        return await request
     except pi_host.FactoryCallError as exc:
         raise _error(FACTORY_ERROR_STATUS[exc.code], exc.code, exc.message, exc.detail) from exc
     except pi_host.FactoryPluginMissing as exc:
