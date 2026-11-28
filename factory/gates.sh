@@ -4,6 +4,9 @@
 #   factory/gates.sh                      every step
 #   factory/gates.sh STEP...              some of: lint types python frontend pi-host
 #   factory/gates.sh --changed [STEP...]  only the steps (and frontend tests) the change since the target branch reaches
+#   factory/gates.sh TEST_FILE...         only these test files, paths from the repository root: `tests/*.py` (pytest, with
+#                                         the throwaway database), `src/frontend/**` (vitest), `pi-host/**` (bun test).
+#                                         Prints each step's full output
 #   factory/gates.sh --reuse ...          skip a step that passed on this exact tree before (the factory's gates)
 #
 # - Hermetic: the steps run under `env -i` with only HOME, USER, PATH, LANG, TERM and TMPDIR, so nothing a parent
@@ -68,11 +71,24 @@ while [[ ${1:-} == --* ]]; do
     esac
     shift
 done
-steps=("$@")
-[[ ${#steps[@]} -eq 0 ]] && steps=("${all_steps[@]}")
-for step in "${steps[@]}"; do
-    [[ " ${all_steps[*]} " == *" $step "* ]] || { printf 'unknown step %s (one of: %s)\n' "$step" "${all_steps[*]}" >&2; exit 2; }
+# Arguments that are files are test files: each runs in the step that owns its folder, alone.
+steps=() python_files=() frontend_files=() pi_host_files=()
+for arg in "$@"; do
+    if [[ -f $arg ]]; then
+        case "$arg" in
+            tests/*.py) python_files+=("$arg"); step=python ;;
+            src/frontend/*) frontend_files+=("${arg#src/frontend/}"); step=frontend ;;
+            pi-host/*) pi_host_files+=("${arg#pi-host/}"); step=pi-host ;;
+            *) printf 'no step runs %s (a test file is under tests/, src/frontend/ or pi-host/)\n' "$arg" >&2; exit 2 ;;
+        esac
+    else
+        step="$arg"
+        [[ " ${all_steps[*]} " == *" $step "* ]] || { printf 'unknown step or file %s (steps: %s)\n' "$step" "${all_steps[*]}" >&2; exit 2; }
+    fi
+    [[ " ${steps[*]} " == *" $step "* ]] || steps+=("$step")
 done
+test_files=$((${#python_files[@]} + ${#frontend_files[@]} + ${#pi_host_files[@]}))
+[[ ${#steps[@]} -eq 0 ]] && steps=("${all_steps[@]}")
 
 primary="$(dirname -- "$(cd -- "$(git rev-parse --git-common-dir)" && pwd)")"
 
@@ -286,7 +302,11 @@ step_python() {
     cache="$(mktemp -d)"
     # One worker per core but one, each on a database of its own (tests/conftest.py). The factory's merge queue runs
     # one test suite per repository at a time, so it may take the machine.
-    slot_run env POSTGRES_TEST_DATABASE_URL="$url" "$python" -m pytest -q -o cache_dir="$cache" -n "$workers" --dist loadfile || status=$?
+    if [[ ${#python_files[@]} -gt 0 ]]; then
+        slot_run env POSTGRES_TEST_DATABASE_URL="$url" "$python" -m pytest -q -o cache_dir="$cache" "${python_files[@]}" || status=$?
+    else
+        slot_run env POSTGRES_TEST_DATABASE_URL="$url" "$python" -m pytest -q -o cache_dir="$cache" -n "$workers" --dist loadfile || status=$?
+    fi
     # Exit 1 is failed tests: those run once more, alone. Anything else (collection, usage) is not flaky.
     if [[ $status -eq 1 ]]; then
         printf '\n-- rerunning the failed tests once\n'
@@ -301,7 +321,11 @@ step_python() {
 step_frontend() {
     local args=(run --retry=1)
     need_node_modules src/frontend || return
-    [[ $frontend_all -eq 0 ]] && args+=(--changed "$base" --passWithNoTests)
+    if [[ ${#frontend_files[@]} -gt 0 ]]; then
+        args+=("${frontend_files[@]}")
+    elif [[ $frontend_all -eq 0 ]]; then
+        args+=(--changed "$base" --passWithNoTests)
+    fi
     # Beside other steps, vitest gets half the cores: oversubscribed, its tests hit their timeouts.
     [[ ${#steps[@]} -gt 1 || -n ${FACTORY_TEST_JOBS:-} ]] && args+=(--maxWorkers="${FACTORY_TEST_JOBS:-50%}")
     # A test that is slow on a loaded machine is not failing: 15 s instead of vitest's 5 s.
@@ -312,7 +336,7 @@ step_frontend() {
 step_pi_host() {
     local status=0
     need_node_modules pi-host || return
-    (cd pi-host && slot_run bun test) || status=1
+    (cd pi-host && slot_run bun test "${pi_host_files[@]}") || status=1
     return "$status"
 }
 
@@ -383,6 +407,10 @@ done
 for step in "${failed[@]}"; do
     printf '\n== %s: failed\n%s\n(full log: %s)\n' "$step" "$(summary "$step" "$logs/$step")" "$kept/$step"
 done
+# Named test files: the reader wants what they printed, not only the verdict.
+if [[ $test_files -gt 0 ]]; then
+    for step in "${steps[@]}"; do printf '\n-- %s\n%s\n' "$step" "$(tail -n 200 "$logs/$step")"; done
+fi
 for step in "${broken[@]}"; do
     printf '\n== %s: broken environment\n%s\n' "$step" "$(tail -n 20 "$logs/$step")"
 done
