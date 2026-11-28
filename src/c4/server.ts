@@ -115,7 +115,16 @@ export const createC4Server = () => createServer((request, response) => {
   })
 })
 
-if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+/** Whether this module is the script Node was started with, also through a symlinked folder. */
+function isEntry(): boolean {
+  try {
+    return realpathSync(process.argv[1] ?? '') === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false // argv[1] names no file (`node -e`, a runner's argument)
+  }
+}
+
+if (isEntry()) {
   const port = Number(process.env.C4_SERVICE_PORT ?? 8011)
   const host = process.env.C4_SERVICE_HOST ?? '127.0.0.1'
   createC4Server().listen(port, host, () => console.log(JSON.stringify({ event: 'ready', host, port })))

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { AddressInfo } from 'node:net'
 import { spawn } from 'node:child_process'
-import { mkdtempSync, symlinkSync } from 'node:fs'
+import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { after, it } from 'node:test'
@@ -32,14 +32,20 @@ it('answers a repeated /model without parsing the workspace again', async () => 
 })
 
 it('listens only when run as the entry, also through a symlinked directory', async () => {
-  const link = `${mkdtempSync(`${tmpdir()}/c4-`)}/c4`
+  const folder = mkdtempSync(`${tmpdir()}/c4-`)
+  const link = `${folder}/c4`
   symlinkSync(fileURLToPath(new URL('.', import.meta.url)), link)
+  // A child that never prints `ready`, or listens when it should not, is killed: the test fails instead of hanging.
   const run = (args: string[]) => new Promise<string>((resolve) => {
-    const child = spawn('node', args, { env: { ...process.env, C4_SERVICE_PORT: '0' } })
+    const child = spawn(process.execPath, args, { env: { ...process.env, C4_SERVICE_PORT: '0' }, timeout: 20_000 })
     let out = ''
     child.stdout.on('data', (chunk) => { out += chunk; if (args[0] === `${link}/server.ts`) child.kill() })
     child.on('close', () => resolve(out))
   })
-  assert.match(await run([`${link}/server.ts`]), /"event":"ready"/)
-  assert.equal(await run(['--input-type=module', '-e', `await import(${JSON.stringify(`${link}/server.ts`)})`]), '')
+  try {
+    assert.match(await run([`${link}/server.ts`]), /"event":"ready"/)
+    assert.equal(await run(['--input-type=module', '-e', `await import(${JSON.stringify(`${link}/server.ts`)})`]), '')
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
 })
