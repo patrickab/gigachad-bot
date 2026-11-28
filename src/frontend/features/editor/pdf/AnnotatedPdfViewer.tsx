@@ -1,6 +1,8 @@
 "use client"
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react"
+import { Download } from "lucide-react"
+import { IconButton } from "@/components/ui/IconButton"
 import { PdfViewer } from "@/components/content/PdfViewer"
 import { useTabActive } from "@/contexts/TabContext"
 import { InkTools, SEPARATOR, UndoRedoButtons, useInkSettings } from "@/features/editor/canvas/CanvasToolbar"
@@ -12,11 +14,12 @@ import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useLoaded } from "@/hooks/useLoaded"
 import { useUndoRedoKeys } from "@/hooks/useUndoRedoKeys"
 import { canvasEndpoint, openPdfAnnotations } from "@/lib/backend/api"
+import { saveBlob } from "@/lib/download"
 import { fileViewerRawUrl } from "@/lib/backend/urls"
 import { emptyCanvasDoc } from "@/lib/domain/canvasDocument"
 import { inkOutlinePath, strokePath, type StrokeData } from "@/lib/drawing"
 import { cn } from "@/lib/utils"
-import { PAGE_UNITS, pageAt, strokesByPage, toPagePoint, type PageBox } from "./pdfInk"
+import { PAGE_UNITS, annotatedFileName, pageAt, strokesByPage, toPagePoint, type PageBox } from "./pdfInk"
 
 const EMPTY_DOC = emptyCanvasDoc()
 
@@ -46,7 +49,7 @@ export function AnnotatedPdfViewer({ path, pen, clipToPages = false, ...viewerPr
   return (
     <>
       <PdfViewer key={path} url={fileViewerRawUrl(path)} {...viewerProps} renderPageOverlay={renderPageOverlay} onScrollerChange={setScroller} />
-      {canvasKey && <PdfInk canvasKey={canvasKey} scroller={scroller} pen={pen} clipToPages={clipToPages} onPageOverlay={publishPageOverlay} />}
+      {canvasKey && <PdfInk path={path} canvasKey={canvasKey} scroller={scroller} pen={pen} clipToPages={clipToPages} onPageOverlay={publishPageOverlay} />}
     </>
   )
 }
@@ -62,7 +65,8 @@ type LiveStroke = { page: number; highlight: boolean; color: string }
  *
  * - Memoized: publishing the overlay re-renders the host, which must not re-render this with it
  */
-const PdfInk = memo(function PdfInk({ canvasKey, scroller, pen, clipToPages, onPageOverlay }: {
+const PdfInk = memo(function PdfInk({ path, canvasKey, scroller, pen, clipToPages, onPageOverlay }: {
+  path: string
   canvasKey: string
   scroller: HTMLDivElement | null
   pen?: HostPen
@@ -221,11 +225,39 @@ const PdfInk = memo(function PdfInk({ canvasKey, scroller, pen, clipToPages, onP
         <InkTools ink={ink} />
         {SEPARATOR}
         <UndoRedoButtons onUndo={undo} onRedo={redo} canUndo={canUndo} canRedo={canRedo} />
+        {SEPARATOR}
+        <DownloadAnnotatedPdfButton path={path} strokes={loaded ? doc.strokes : null} />
         {saveFailed && <span role="status" className="ml-1 text-[10px] text-danger">Annotations not saved</span>}
       </div>
     </InTopBar>
   )
 })
+
+/** Saves the PDF with its annotations drawn into the pages. Disabled until the annotations load, red after a failed download until the next one works. */
+function DownloadAnnotatedPdfButton({ path, strokes }: { path: string; strokes: StrokeData[] | null }) {
+  const [failed, setFailed] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  const download = async () => {
+    if (!strokes || busy) return
+    setBusy(true)
+    try {
+      const response = await fetch(fileViewerRawUrl(path))
+      if (!response.ok) throw new Error(response.statusText)
+      // pdf-lib loads on the first download only, the viewer's bundle stays as it was.
+      const { annotatedPdfBytes } = await import("./annotatedPdfExport")
+      const bytes = await annotatedPdfBytes(await response.arrayBuffer(), strokes)
+      saveBlob(new Blob([bytes as BlobPart], { type: "application/pdf" }), annotatedFileName(path))
+      setFailed(false)
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <IconButton icon={Download} label="Download annotated PDF" onClick={() => void download()} disabled={!strokes || busy} danger={failed} />
+}
 
 /** One page's ink: highlights blend into the page under the pen strokes. Unclipped strokes spill into the margins. */
 const PageInk = memo(function PageInk({ strokes, scale, clip, live, livePathRef }: {

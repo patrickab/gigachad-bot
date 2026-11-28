@@ -46,3 +46,9 @@ export function toPagePoint(rect: DOMRect, clientX: number, clientY: number): [n
   const unitsPerPixel = PAGE_UNITS / rect.width
   return [(clientX - rect.left) * unitsPerPixel, (clientY - rect.top) * unitsPerPixel]
 }
+
+/** Download name of a PDF with its annotations: `notes/paper.pdf` -> `paper-annotated.pdf`. */
+export function annotatedFileName(path: string): string {
+  const name = path.split("/").pop() || "document.pdf"
+  return `${name.replace(/\.pdf$/i, "")}-annotated.pdf`
+}
