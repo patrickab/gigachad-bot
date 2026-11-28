@@ -57,6 +57,7 @@ function renderPicker(onOpenItem = vi.fn()) {
 }
 
 afterEach(() => {
+  sessionStorage.clear()
   cleanup()
   pi.sessions = []
   pi.repositories = []
@@ -183,6 +184,5 @@ describe("PiSessionPicker", () => {
     </ChromeTabContext.Provider>)
     fireEvent.keyDown(window, { key: "a", altKey: true })
     await waitFor(() => expect(document.querySelector("[data-agent-text]")).not.toBeNull())
-    sessionStorage.clear()
   })
 })
