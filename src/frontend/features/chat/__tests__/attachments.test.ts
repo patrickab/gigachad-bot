@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 
-import { applyReferenceReads, liveReferencePaths, normalizeAttachment, readReferences, withAttachments, type AttachReference } from "@/features/chat/attachments"
+import { applyReferenceReads, liveReferencePaths, normalizeAttachment, readReferences, withAttachments, withParsedAttachments, type AttachReference } from "@/features/chat/attachments"
 import { ApiError } from "@/lib/backend/api"
 import type { Attachment, Message } from "@/lib/domain/types"
 
@@ -104,5 +104,17 @@ describe("reference refresh", () => {
     expect(sent).toEqual([missing, inactive])
     expect(previewed[0].attachments?.[0]).toMatchObject({ content: "back", missing: undefined })
     expect(read).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("withParsedAttachments", () => {
+  it("never parses a PDF whose extraction was declined", async () => {
+    const pdf = (name: string, noExtract?: boolean): Attachment => ({ name, mime: "application/pdf", url: "", active: true, noExtract })
+    const parse = vi.fn(async (_chatId: string, names: string[]) => names.map((name) => ({ name, parsedMd: `# ${name}` })))
+
+    const parsed = await withParsedAttachments([pdf("kept.pdf"), pdf("declined.pdf", true)], "c1", null, parse)
+
+    expect(parse).toHaveBeenCalledWith("c1", ["kept.pdf"], null)
+    expect(parsed.map((a) => a.parsedMd)).toEqual(["# kept.pdf", undefined])
   })
 })

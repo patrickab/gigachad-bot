@@ -203,18 +203,18 @@ describe("ChatInput drawing", () => {
   })
 })
 
-describe("ChatInput PDF text choice", () => {
+describe("ChatInput PDF extraction choice", () => {
   afterEach(cleanup)
 
   async function uploadPdf(onSend: (text: string, attachments: Attachment[]) => void) {
-    vi.mocked(uploadFile).mockResolvedValueOnce({ name: "paper.pdf", mime: "application/pdf", url: "/paper.pdf", active: true, textLayer: "Own text" })
+    vi.mocked(uploadFile).mockResolvedValueOnce({ name: "paper.pdf", mime: "application/pdf", url: "/paper.pdf", active: true })
     const ref = { current: null as import("../ChatInput").ChatInputHandle | null }
     render(<ChatInput ref={ref} chatId="c1" onSend={onSend} />)
     await act(async () => { ref.current?.addFiles([new File(["%PDF"], "paper.pdf", { type: "application/pdf" })]) })
-    return screen.getByRole("group", { name: "paper.pdf has text. Extract it with MinerU instead?" })
+    return screen.getByRole("group", { name: "Extract the text of paper.pdf with MinerU?" })
   }
 
-  it("Escape sends the PDF's own text, no MinerU parse", async () => {
+  it("Escape sends the PDF without any text extraction", async () => {
     const onSend = vi.fn()
     await uploadPdf(onSend)
     const draft = screen.getByRole("textbox")
@@ -226,8 +226,7 @@ describe("ChatInput PDF text choice", () => {
 
     expect(screen.queryByRole("group")).toBeNull()
     const [sent] = onSend.mock.calls[0][1] as Attachment[]
-    expect(sent.parsedMd).toBe("Own text")
-    expect(sent.textLayer).toBeUndefined()
+    expect(sent.noExtract).toBe(true)
   })
 
   it("Enter leaves the PDF to MinerU", async () => {
@@ -238,7 +237,6 @@ describe("ChatInput PDF text choice", () => {
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" })
 
     const [sent] = onSend.mock.calls[0][1] as Attachment[]
-    expect(sent.parsedMd).toBeUndefined()
-    expect(sent.textLayer).toBeUndefined()
+    expect(sent.noExtract).toBeUndefined()
   })
 })

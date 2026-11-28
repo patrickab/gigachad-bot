@@ -12,6 +12,8 @@ export function useDraftAttachments(chatId: string, slug: string | null) {
   const [uploadingNames, setUploadingNames] = useState<ReadonlySet<string>>(new Set())
   // Name of the draft attachment whose full preview is open. Earlier messages' chips open the chat's preview.
   const [previewName, setPreviewName] = useState<string | null>(null)
+  // Uploaded PDFs whose MinerU extraction the user has not yet accepted or declined.
+  const [unchosen, setUnchosen] = useState<ReadonlySet<string>>(new Set())
 
   const replaceNamed = (name: string, update: (attachment: Attachment) => Attachment) =>
     setAttachments((prev) => prev.map((a) => a.name === name ? update(a) : a))
@@ -31,17 +33,19 @@ export function useDraftAttachments(chatId: string, slug: string | null) {
   const upload = useCallback((file: File, name: string) => {
     setUploadingNames((prev) => new Set(prev).add(name))
     uploadFile(chatId, file, slug)
-      .then((att) => setAttachments((prev) => [...prev, att]))
+      .then((att) => {
+        setAttachments((prev) => [...prev, att])
+        if (att.mime === "application/pdf") setUnchosen((prev) => new Set(prev).add(att.name))
+      })
       .catch(() => {})
       .finally(() => setUploadingNames((prev) => { const next = new Set(prev); next.delete(name); return next }))
   }, [chatId, slug])
 
-  /** Settle the PDF `name`'s text choice: its own text layer as `parsedMd`, or (`mineru`) a MinerU extraction at send. */
-  const chooseText = useCallback((name: string, mineru: boolean) => setAttachments((prev) => prev.map((a) => {
-    if (a.name !== name || !a.textLayer) return a
-    const { textLayer, ...rest } = a
-    return mineru ? rest : { ...rest, parsedMd: textLayer }
-  })), [])
+  /** Settle the PDF `name`'s choice: a MinerU extraction at send (`extract`), or no text at all. */
+  const chooseExtraction = useCallback((name: string, extract: boolean) => {
+    setUnchosen((prev) => { const next = new Set(prev); next.delete(name); return next })
+    if (!extract) setAttachments((prev) => prev.map((a) => a.name === name ? { ...a, noExtract: true } : a))
+  }, [])
 
   const edit = async (name: string, content: string) => {
     const attachment = attachments.find((a) => a.name === name)
@@ -66,9 +70,9 @@ export function useDraftAttachments(chatId: string, slug: string | null) {
     remove,
     clear,
     upload,
-    /** The first PDF whose text layer awaits the choice between it and MinerU, null when none does. */
-    textChoice: attachments.find((a) => Boolean(a.textLayer)) ?? null,
-    chooseText,
+    /** The first uploaded PDF awaiting the choice whether MinerU extracts its text, null when none does. */
+    extractionChoice: attachments.find((a) => unchosen.has(a.name)) ?? null,
+    chooseExtraction,
     // Resolved each render so the window follows edits and closes once its attachment is removed.
     preview: attachments.find((a) => a.name === previewName) ?? null,
     openPreview,
