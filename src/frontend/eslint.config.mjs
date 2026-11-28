@@ -73,7 +73,7 @@ export default defineConfig([
     },
   },
   {
-    // JupyterLab and Datalayer's notebook libraries speak the Jupyter protocol and own the notebook model: `features/notebook/` is the one place that knows them (`AGENTS.md`, "Jupyter exception").
+    // JupyterLab and Datalayer's notebook libraries speak the Jupyter protocol and own the notebook model: `features/notebook/` is the one place that knows them (`.docs/architecture.md`, "Jupyter notebooks").
     files: ["{app,components,contexts,features,hooks,lib}/**/*.{ts,tsx}"],
     ignores: ["features/notebook/**"],
     rules: {
