@@ -274,6 +274,8 @@ export interface FactoryWaveTask {
   sessionId: string | null
   state: string
   usage: FactoryUsage | null
+  /** Its wall time so far in ms, 0 before it started. */
+  time?: number
 }
 
 /** One review of a wave's whole diff. */

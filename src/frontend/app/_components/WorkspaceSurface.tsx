@@ -303,7 +303,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
         }),
         body: shown.pi ? (
           <div className="flex h-full min-h-0 flex-col">
-            <PiTab view={shown.pi} onViewChange={(pi) => setWorkspaceItem({ ...shown, pi })} modelProps={modelProps} slots={piSlots} launch={launch} onLaunched={onLaunched} onOpenTask={(repo, taskId) => setWorkspaceItem(factoryTaskItem(repo, taskId))} />
+            <PiTab view={shown.pi} onViewChange={(pi) => setWorkspaceItem({ ...shown, pi })} modelProps={modelProps} slots={piSlots} launch={launch} onLaunched={onLaunched} onOpenTask={(repo, taskId) => setWorkspaceItem(factoryTaskItem(repo, taskId, "brief"))} />
           </div>
         ) : chatBody,
       }

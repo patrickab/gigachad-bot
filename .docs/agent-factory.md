@@ -356,13 +356,17 @@ settings once at `waves.start`.
   session's decisions, each jumping to the card it answers while that card is in the transcript (entries without a
   valid card are dropped). Below it the waves are one tree, a line per row: tracks and milestones from the tag
   prefixes (a group holding one wave joins its label), waves, their tasks in declared order. A row has a mark (working,
-  done, cancelled, needs the user, failed, waiting) and its facts: a group its merged waves, workers and cost; a wave
-  its tasks done, stage, what it waits for, workers, rejections, duration and cost; a task the coder's model (from
-  `tasks.list`), state, what it waits for and cost. What needs the user comes first; merged and cancelled waves sit
+  done, cancelled, needs the user, failed, waiting), right after it its cost and time, then label, title and facts: a
+  group its merged waves and workers; a wave its tasks done, what it waits for, workers and rejections; a task the
+  coder's model (from `tasks.list`) and what it waits for. A row names its state only when it needs the user or failed.
+  What needs the user comes first; merged and cancelled waves sit
   behind one closed `<n> finished` row per group. A click opens or closes a row, one on a started task opens its task
   view (the coder's session, brief and handoff). Without waves, decisions or waiting cards it is absent.
 - **Timeline** (task view): per round the trigger, the coder's turn (model, tokens, cost, last message), its
   questions, each gate with duration and failed output, the review with findings, the merge.
+- **Brief** (task view pane, `taskBrief.ts`): the task's request as markdown, its final message once it is finished,
+  then what was said to and by its coder in order: messages sent to it, its questions, the message that ended each of
+  its turns, failed gates, rejecting reviews.
 - **Terminal**: `factory-tui` (read-only), or `factory waves.list`, `factory tasks.list`, `factory waves.get`.
 - **Logs**: the backend logs failed or slow (> 5 s) pi-host calls, pi-host slow RPCs, requests and event-loop stalls.
   A runner logs next to its record under `<agent dir>/factory/`.

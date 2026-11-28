@@ -21,6 +21,8 @@ export interface WorkspaceItem {
   chat?: { sessionId: string }
   /** What a `pi` item shows: its repo and session. */
   pi?: PiView
+  /** A `factory` task item opened on its brief instead of its session. */
+  taskPane?: "brief"
   /** What a `learn` item shows in LearnHarness's frame. */
   learn?: LearnView
 }

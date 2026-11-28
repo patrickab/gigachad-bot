@@ -26,6 +26,9 @@ export interface OutlineRow {
   lead: string
   open: boolean | null
   mark: OutlineMark | null
+  /** Right after the mark: what it cost and how long it took, "" when unknown. The mark says the state: the facts name it only when it needs the user. */
+  cost: string
+  time: string
   label: string
   /** A track or milestone: its label carries weight. */
   group: boolean
@@ -55,8 +58,9 @@ function count(n: number, one: string): string {
   return `${n} ${one}${n === 1 ? "" : "s"}`
 }
 
-/** `42s`, `8m`, `1h05m`. */
+/** `42s`, `8m`, `1h05m`; nothing for no time at all. */
 function duration(ms: number): string {
+  if (ms <= 0) return ""
   const minutes = Math.floor(ms / 60_000)
   if (minutes < 1) return `${Math.max(0, Math.floor(ms / 1000))}s`
   return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, "0")}m`
@@ -149,15 +153,13 @@ export function outlineOfWaves(waves: readonly FactoryWave[], toggled: ReadonlyS
     const rejections = wave.reviews.filter((review) => review.verdict === "rejected").length
     const after = wave.stage === "queued" ? (wave.after ?? []).map((other) => byId.get(other)?.tag ?? other.slice(0, 8)).join(", ") : ""
     rows.push({
-      key: id, toggle: open === null ? null : id, task: null, lead, open, mark, label, group: false, title: wave.title,
+      key: id, toggle: open === null ? null : id, task: null, lead, open, mark, cost: cost([wave]), time: elapsed(wave, now), label, group: false, title: wave.title,
       facts: [
         ...fact(`${wave.counts.done}/${wave.counts.total} tasks`),
-        ...fact(waveStageLabel(wave), MARK_TONE[mark]),
+        ...fact(mark === "attention" || mark === "failed" ? waveStageLabel(wave) : "", MARK_TONE[mark]),
         ...fact(after && `after ${after}`),
         ...fact(busy > 0 ? count(busy, "worker") : "", "muted"),
         ...fact(rejections > 0 ? count(rejections, "rejection") : ""),
-        ...fact(elapsed(wave, now)),
-        ...fact(cost([wave])),
       ],
     })
     if (!open) return
@@ -165,12 +167,11 @@ export function outlineOfWaves(waves: readonly FactoryWave[], toggled: ReadonlyS
       const taskState = taskMark(task)
       rows.push({
         key: `${id}/${task.key}`, toggle: null, task: task.taskId ? { repo: wave.repo, taskId: task.taskId } : null, lead: `${below}${index === wave.tasks.length - 1 ? "└─ " : "├─ "}`, open: null, mark: taskState,
-        label: task.key, group: false, title: task.title,
+        cost: task.usage ? formatCost(task.usage.cost) : "", time: duration(task.time ?? 0), label: task.key, group: false, title: task.title,
         facts: [
           ...fact(task.taskId ? models[task.taskId] ?? "" : ""),
-          ...fact(task.state.replace(/_/g, " "), MARK_TONE[taskState]),
+          ...fact(taskState === "attention" || taskState === "failed" ? task.state.replace(/_/g, " ") : "", MARK_TONE[taskState]),
           ...fact(task.state === "pending" && task.after.length > 0 ? `after ${task.after.join(", ")}` : ""),
-          ...fact(task.usage ? formatCost(task.usage.cost) : ""),
         ],
       })
     })
@@ -194,8 +195,8 @@ export function outlineOfWaves(waves: readonly FactoryWave[], toggled: ReadonlyS
       const busy = sum(inside, workers)
       const mark: OutlineMark = inside.some(failed) ? "failed" : inside.some(waveNeedsUser) ? "attention" : inside.every(finished) ? "done" : inside.every((wave) => finished(wave) || wave.stage === "queued") ? "waiting" : "working"
       rows.push({
-        key: id, toggle: id, task: null, lead, open, mark, label: entry.label, group: true, title: "",
-        facts: [...fact(`${inside.filter((wave) => wave.stage === "merged").length}/${inside.length} waves`), ...fact(busy > 0 ? count(busy, "worker") : "", "muted"), ...fact(cost(inside))],
+        key: id, toggle: id, task: null, lead, open, mark, cost: cost(inside), time: "", label: entry.label, group: true, title: "",
+        facts: [...fact(`${inside.filter((wave) => wave.stage === "merged").length}/${inside.length} waves`), ...fact(busy > 0 ? count(busy, "worker") : "", "muted")],
       })
       if (open) level(entriesOf(entry.group), below, fold, `${entry.group.path}/`)
     })
@@ -203,7 +204,7 @@ export function outlineOfWaves(waves: readonly FactoryWave[], toggled: ReadonlyS
     const inside = rest.flatMap(wavesOf)
     const id = `finished:${path}`
     const open = isOpen(id, false)
-    rows.push({ key: id, toggle: id, task: null, lead: `${indent}└─ `, open, mark: null, label: `${inside.length} finished`, group: false, title: "", facts: fact(cost(inside)) })
+    rows.push({ key: id, toggle: id, task: null, lead: `${indent}└─ `, open, mark: null, cost: cost(inside), time: "", label: `${inside.length} finished`, group: false, title: "", facts: [] })
     if (open) level(rest, `${indent}   `, false, `${id}/`)
   }
   level(entriesOf(treeOfWaves(waves)), "", true, "")
@@ -213,7 +214,7 @@ export function outlineOfWaves(waves: readonly FactoryWave[], toggled: ReadonlyS
   return {
     rows,
     summary: [
-      ...fact(cost(waves), "ink"),
+      ...fact(cost(waves), "warning"),
       ...fact(busy > 0 ? count(busy, "worker") : "", "muted"),
       ...fact(active.length > 0 ? `${active.length} active` : `${waves.length} finished`),
     ],

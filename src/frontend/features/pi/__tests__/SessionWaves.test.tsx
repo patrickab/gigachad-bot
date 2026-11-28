@@ -72,7 +72,6 @@ describe("SessionWaves", () => {
     expect(api.callFactory).toHaveBeenCalledWith("waves.list", {})
     expect(row.textContent).toContain("title w1")
     expect(row.textContent).toContain("2/8 tasks")
-    expect(row.textContent).toContain("building")
     expect(row.textContent).toContain("$4.10")
     const header = screen.getByRole("button", { name: /^Factory/ })
     expect(header.getAttribute("aria-expanded")).toBe("true")
@@ -80,7 +79,7 @@ describe("SessionWaves", () => {
     expect(header.textContent).toContain("Factory · $4.10 · 2 active")
     expect(header.textContent).not.toContain("needs you")
     expect(screen.getByText("rejected").className).toContain("text-warning")
-    expect(screen.getByText("building").className).not.toContain("text-warning")
+    expect(screen.queryByText("building")).toBeNull()
     expect(screen.queryByText(/finished/)).toBeNull()
     for (const hidden of ["w2", "w3"]) expect(screen.queryByText(hidden)).toBeNull()
     fireEvent.click(header)
@@ -98,7 +97,7 @@ describe("SessionWaves", () => {
     expect(header.getAttribute("aria-expanded")).toBe("false")
     expect(screen.queryByText("w4")).toBeNull()
     fireEvent.click(header)
-    const finished = screen.getByRole("button", { name: /^2 finished/ })
+    const finished = screen.getByRole("button", { name: /^(\$3\.00 · )?2 finished/ })
     expect(finished.textContent).toContain("$3.00")
     expect(finished.getAttribute("aria-expanded")).toBe("false")
   })
@@ -117,13 +116,13 @@ describe("SessionWaves", () => {
     expect(screen.getByRole("button", { name: /^Factory/ }).textContent).toContain("Factory · 3 active")
     const names = () => screen.getAllByText(/^(stuck|new|old|m1|m2)$/).map((node) => node.textContent)
     expect(names()).toEqual(["stuck", "new", "old"])
-    const finished = screen.getByRole("button", { name: /^2 finished/ })
+    const finished = screen.getByRole("button", { name: /^(\$3\.00 · )?2 finished/ })
     fireEvent.click(finished)
     expect(names()).toEqual(["stuck", "new", "old", "m1", "m2"])
-    expect(screen.getByText("m1").closest("li")!.textContent).toContain("2/2 tasks · merged")
+    expect(screen.getByText("m1").closest("li")!.textContent).toContain("2/2 tasks")
   })
 
-  it("shows an active wave's tasks in declared order with model, state and cost; a started one opens its task, the wave's row closes them", () => {
+  it("shows an active wave's tasks in declared order, cost before the name, no state the mark already says; a started one opens its task, the wave's row closes them", () => {
     const onOpenTask = vi.fn()
     const tasks = [
       task("a", { title: "feat: running one", state: "running", taskId: "t-a", sessionId: "s-a", usage: { input: 200, output: 3400, cost: 1 } }),
@@ -132,7 +131,8 @@ describe("SessionWaves", () => {
     ]
     render(<SessionWaves waves={[wave("w1", { tasks })]} models={{ "t-a": "claude-opus-5-5" }} onOpenTask={onOpenTask} />)
     const rows = screen.getAllByText(/^feat: /).map((node) => node.closest("li")!.textContent)
-    expect(rows.map((text) => text?.match(/feat: \w+ one.*/)?.[0])).toEqual(["feat: running one · claude-opus-5-5 · running · $1.00", "feat: pending one · pending · after a", "feat: done one · done"])
+    expect(rows.map((text) => text?.match(/feat: \w+ one.*/)?.[0])).toEqual(["feat: running one · claude-opus-5-5", "feat: pending one · after a", "feat: done one"])
+    expect(rows[0]).toContain("$1.00 · a")
     expect(screen.queryByRole("button", { name: /feat: pending one/ })).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: /feat: running one/ }))
     expect(onOpenTask).toHaveBeenCalledWith("/git/repo", "t-a")

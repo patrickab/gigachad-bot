@@ -157,14 +157,20 @@ function Facts({ facts }: { facts: readonly OutlineFact[] }) {
 const OUTLINE_ROW = "flex h-5 w-full min-w-0 items-center rounded text-left"
 const INTERACTIVE = "hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
-/** One line of the tree: tree lines, mark, label, title, facts. A row with rows below opens and closes them, a started task opens its task view. */
+/** One line of the tree: tree lines, mark, cost, time, label, title, facts. A row with rows below opens and closes them, a started task opens its task view. */
 function OutlineLine({ row, onToggle, onOpenTask }: { row: OutlineRow; onToggle: (id: string) => void; onOpenTask: (repo: string, taskId: string) => void }) {
   const quiet = row.mark === "done" || row.mark === "cancelled" || row.mark === "waiting"
   const content = (
     <>
       <span aria-hidden="true" className="shrink-0 whitespace-pre text-ink-faint">{row.lead}{row.open === null ? "" : row.open ? "▾ " : "▸ "}</span>
       {row.mark && <Mark mark={row.mark} />}
-      <span className={cn("shrink-0", row.mark && "ml-1.5", row.group ? "font-semibold text-ink" : quiet || row.mark === null ? "text-ink-muted" : "text-ink")}>{row.label}</span>
+      {(row.cost || row.time) && (
+        <span className={cn("shrink-0 whitespace-pre tabular-nums", row.mark && "ml-1.5")}>
+          {row.cost && <><span className="text-warning">{row.cost}</span><span className="text-ink-faint"> · </span></>}
+          {row.time && <span className="text-ink-faint">{row.time} · </span>}
+        </span>
+      )}
+      <span className={cn("shrink-0", row.mark && !row.cost && !row.time && "ml-1.5", row.group ? "font-semibold text-ink" : quiet || row.mark === null ? "text-ink-muted" : "text-ink")}>{row.label}</span>
       {row.title && <span className={cn("ml-3 min-w-0 truncate", quiet ? "text-ink-faint" : "text-ink-muted")}>{row.title}</span>}
       <Facts facts={row.facts} />
     </>

@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { ArrowLeft } from "lucide-react"
+import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
@@ -14,6 +15,7 @@ import type { FactoryTask, FactoryTaskAction, FactoryTaskCommand } from "@/lib/d
 import { cn } from "@/lib/utils"
 import { AgentPanel } from "./AgentPanel"
 import { PreviewPane } from "./PreviewPane"
+import { taskBrief } from "./taskBrief"
 import { TaskHandoff, handoffOf } from "./TaskHandoff"
 import { TaskSession } from "./TaskSession"
 import { shownState, statusTone, taskStatusLine } from "./states"
@@ -25,10 +27,11 @@ import { useTaskDiff } from "./useTaskDiff"
 import { useTaskSession } from "./useTaskSession"
 import { useTaskTimeline } from "./useTaskTimeline"
 
-type TaskPane = "session" | "handoff" | "changes" | "preview"
+type TaskPane = "session" | "brief" | "handoff" | "changes" | "preview"
 
 const PANES: readonly { value: TaskPane; label: string }[] = [
   { value: "session", label: "Session" },
+  { value: "brief", label: "Brief" },
   { value: "handoff", label: "Handoff" },
   { value: "changes", label: "Changes" },
   { value: "preview", label: "Preview" },
@@ -48,7 +51,7 @@ function taskRevision(task: FactoryTask | undefined): string {
 const commandFailure = (command: FactoryTaskCommand) => `Could not ${command} the task`
 
 /**
- * One task: its diff as the surface (or its preview), its timeline and a message box to its coder in the tab's file panel.
+ * One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`), its timeline and a message box to its coder in the tab's file panel.
  *
  * - The task comes from its repo's task list (`useFactoryTasks` keeps it current), undefined until the list has it
  * - The timeline is read on whenever the task moves and, while a runner holds it, on a poll; the diff whenever the
@@ -57,9 +60,11 @@ const commandFailure = (command: FactoryTaskCommand) => `Could not ${command} th
  * - Review comments on the diff go out as one message with "Send review", the round it opens arrives the same way
  * - `onOpenTask` opens another task of the repo: one the coder started from the timeline
  */
-export function TaskView({ repo, taskId, onBack, onOpenTask }: {
+export function TaskView({ repo, taskId, initialPane = "session", onBack, onOpenTask }: {
   repo: string
   taskId: string
+  /** The pane it opens on. */
+  initialPane?: "session" | "brief"
   onBack: () => void
   onOpenTask: (taskId: string) => void
 }) {
@@ -70,7 +75,7 @@ export function TaskView({ repo, taskId, onBack, onOpenTask }: {
   const diff = useTaskDiff(taskId, timeline.entries.length, task !== undefined && task.state !== null)
   const session = useTaskSession(task?.sessionId ?? "", taskRevision(task), task?.running ?? false)
   const handoff = task?.running ? undefined : handoffOf(timeline.entries)
-  const [chosen, setPane] = useState<TaskPane>("session")
+  const [chosen, setPane] = useState<TaskPane>(initialPane)
   const pane = chosen === "handoff" && handoff === undefined ? "session" : chosen
   const panes = PANES.filter((one) => one.value !== "handoff" || handoff !== undefined)
   const [panelOpen, setPanelOpen] = useState(true)
@@ -133,6 +138,10 @@ export function TaskView({ repo, taskId, onBack, onOpenTask }: {
             <PreviewPane taskId={task.id} />
           ) : pane === "session" ? (
             <TaskSession transcript={session.transcript} />
+          ) : pane === "brief" ? (
+            <div className="h-full overflow-y-auto scrollbar-thin">
+              <article aria-label="Task brief" className="mx-auto max-w-3xl px-6 py-8 text-sm text-ink"><LaTeXMarkdown content={taskBrief(task, timeline.entries)} /></article>
+            </div>
           ) : pane === "handoff" && handoff !== undefined ? (
             <TaskHandoff task={task} text={handoff} files={diff.files ?? []} onShowChanges={() => setPane("changes")} />
           ) : (
