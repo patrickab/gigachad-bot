@@ -27,7 +27,7 @@ Implementation, persistence, access boundaries, contracts and failure semantics:
 ## Prerequisites
 
 - Linux with Bash, Python 3.12 or 3.13, `uv`, and running Docker with Compose accessible to the user. The launcher installs dependencies, including Node.js; the default local MinerU OCR stack makes first installation large.
-- Start with `./run.sh` or the individual launchers (agents: [AGENTS.md](../AGENTS.md#running-the-dev-server)). UI at `localhost:2999`, API at `127.0.0.1:8001`. LikeC4, pi-host and the preview gate are supporting services, not alternate workspaces.
+- Start with `./run.sh` or the individual launchers (agents: [AGENTS.md](../AGENTS.md#dev-server)). UI at `localhost:2999`, API at `127.0.0.1:8001`. LikeC4, pi-host and the preview gate are supporting services, not alternate workspaces.
 - Startup reuses PostgreSQL credentials and data. If `POSTGRES_PASSWORD_DEV` is missing, setup asks before generating credentials and creating the database; declining stops startup without changes. Restore an existing database's original password rather than replacing it.
 - Provider credentials go in private `~/.secrets` or the environment; optional nonsecret configuration in `${XDG_CONFIG_HOME:-$HOME/.config}/gigachad-bot/env`.
 - Pi tabs need `pi` at the version `pi-host/package.json` pins on the backend's `PATH`. `run.sh` starts pi-host (`GIGACHAD_PI_HOST=0` skips it) and the factory preview gate (`GIGACHAD_FACTORY=0` skips it).

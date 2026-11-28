@@ -1,0 +1,22 @@
+# UI
+
+Clean, calm UI that lets the user focus on the content (chat, document, canvas).
+
+## Style
+
+- **Content first**: the work surface gets the space. Chrome stays small and quiet.
+- **Minimal**: no decoration without a function. Remove an element before adding one.
+- **Low noise**: muted colors, no heavy borders, no badges or animation for their own sake.
+- **Progressive disclosure**: secondary controls appear on hover or focus, and common actions stay one click away.
+- **Consistent**: new controls copy the shape, size, colors and states of their neighbors.
+- **Stable**: adding a control must not shift or resize existing ones.
+- **Shared primitives**: reuse the components in `src/frontend/components/ui/` before writing custom markup. Extend a primitive if it falls short, rather than forking a one-off.
+- **Sidebars**: every sidebar is a `SidePanel` with a `SidePanelScroll` for its scrolling content. No hand-rolled `<aside>` panels.
+- **Accessible**: icon-only buttons have an `aria-label`. Keyboard focus is always visible.
+
+## Hints
+
+- Prefer intuitive, minimal UI over explanatory hints for every input or keybinding. Do not add routine helper text or instructional placeholders.
+- Use consistent keybindings: Enter confirms, Esc cancels or closes, Shift+Enter inserts a newline in multiline inputs.
+- Keep accessible labels and meaningful errors, they are not instructional hints.
+- No hover tooltips, except on rendered markdown.
