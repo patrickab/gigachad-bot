@@ -132,7 +132,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   // Staged chips go after the typed text, verbatim
   const handleSubmit = () => {
     const trimmed = text.trim()
-    if (drafts.textChoice || (!trimmed && attachments.length === 0 && chips.chips.length === 0)) return
+    if (drafts.extractionChoice || (!trimmed && attachments.length === 0 && chips.chips.length === 0)) return
     completions.close()
     const sentChips = chips.chips
     const sentAttachments = attachments
@@ -210,10 +210,10 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   const activeContext = context?.attachments.filter(({ attachment }) => attachment.active) ?? []
   const inactiveContext = context?.attachments.filter(({ attachment }) => !attachment.active) ?? []
   const canSend = !picker && (text.trim().length > 0 || attachments.length > 0 || chips.chips.length > 0)
-  const submitBlocked = Boolean(extracting) || (Boolean(isStreaming) && !sendWhileStreaming) || drafts.textChoice !== null
-  /** Settle the pending PDF's text choice and return to the draft. */
-  const answerTextChoice = (mineru: boolean) => {
-    if (drafts.textChoice) drafts.chooseText(drafts.textChoice.name, mineru)
+  const submitBlocked = Boolean(extracting) || (Boolean(isStreaming) && !sendWhileStreaming) || drafts.extractionChoice !== null
+  /** Settle the pending PDF's extraction choice and return to the draft. */
+  const answerExtraction = (extract: boolean) => {
+    if (drafts.extractionChoice) drafts.chooseExtraction(drafts.extractionChoice.name, extract)
     textareaRef.current?.focus()
   }
   const showStop = Boolean(isStreaming) && !(sendWhileStreaming && canSend)
@@ -245,11 +245,11 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
           )}
         </div>
       )}
-      {drafts.textChoice && (
+      {drafts.extractionChoice && (
         <InlineConfirm
-          question={`${drafts.textChoice.name} has text. Extract it with MinerU instead?`}
-          onYes={() => answerTextChoice(true)}
-          onNo={() => answerTextChoice(false)}
+          question={`Extract the text of ${drafts.extractionChoice.name} with MinerU?`}
+          onYes={() => answerExtraction(true)}
+          onNo={() => answerExtraction(false)}
         />
       )}
 

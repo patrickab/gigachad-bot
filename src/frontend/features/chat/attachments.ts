@@ -108,9 +108,9 @@ export function collectActiveImagePaths(messages: Message[]): string[] {
 
 type ParseAttachments = (chatId: string, names: string[], slug: string | null) => Promise<{ name: string; parsedMd: string | null }[]>
 
-/** Parse the uploaded non-image attachments that carry no text yet (PDFs) and merge the markdown in. */
+/** Parse the uploaded non-image attachments that carry no text yet (PDFs, unless declined) and merge the markdown in. */
 export async function withParsedAttachments(attachments: Attachment[], chatId: string, slug: string | null, parse: ParseAttachments): Promise<Attachment[]> {
-  const needsParsing = attachments.filter((a) => !isImageAttachment(a) && !a.vaultPath && !a.content && !a.parsedMd)
+  const needsParsing = attachments.filter((a) => !isImageAttachment(a) && !a.vaultPath && !a.content && !a.parsedMd && !a.noExtract)
   if (needsParsing.length === 0) return attachments
   const parsed = await parse(chatId, needsParsing.map((a) => a.name), slug)
   return attachments.map((a) => {
