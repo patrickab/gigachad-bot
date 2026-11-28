@@ -77,6 +77,8 @@ _KERNEL_CULL_INTERVAL_SECONDS = 60
 # Runs in the server process, which ends with the backend even when that dies without stopping it (`kill -9`, reload): a thread
 # watches the parent, stops the server like SIGTERM does (kernels end) and exits once the grace period is over. Kernels get SIGKILL
 # whenever the server ends (Linux parent-death signal): ipykernel's own parent check misses a server that died while it started.
+# A kernel starts with SIGINT ignored: the server interrupts a kernel before it shuts it down, and a SIGINT that lands while
+# the kernel still imports its native modules crashes it (SIGSEGV in their init). ipykernel handles SIGINT itself once it runs.
 # The token arrives on stdin: not in argv or the environment (every kernel inherits that, and `/proc/<pid>/environ` stays readable).
 _BOOTSTRAP = """
 import os, signal, sys, threading, time
@@ -96,6 +98,7 @@ if sys.platform == "linux":
     prctl = ctypes.CDLL(None, use_errno=True).prctl
     def die_with_server():
         prctl(1, signal.SIGKILL)  # PR_SET_PDEATHSIG, kept across exec
+        signal.signal(signal.SIGINT, signal.SIG_IGN)  # kept across exec, until ipykernel sets its own handlers
         if os.getppid() != server:
             os._exit(1)
     launch = local_provisioner.launch_kernel
@@ -524,7 +527,8 @@ class JupyterHost:
             raise UpstreamRequestFailed(502, f"{installing} failed: {result.stderr.strip()[-_LOG_TAIL_BYTES:]}")
 
     def start_kernel(self, path: str, name: str, directory: str) -> KernelRef:
-        """The kernel of the notebook at *path* running kernelspec *name*: the running one, or a new one in the absolute *directory* replacing another."""
+        """The kernel of the notebook at *path* running kernelspec *name*: the running one, or a new one in the absolute
+        *directory* replacing another."""
         notebook = notebook_path(path)
         listed = self.kernelspecs(str(notebook))
         if name not in {spec.name for spec in listed.specs}:
@@ -578,7 +582,8 @@ class JupyterHost:
 
     def check_session(self, method: str, body: bytes) -> None:
         """Refuse a browser's session request that would start a kernel or bind one this host did not start."""
-        # A session only ties a kernel this host started to the library's session path: its body names that kernel by id and nothing else.
+        # A session only ties a kernel this host started to the library's session path: its body names that kernel by id
+        # and nothing else.
         try:
             model = json.loads(body)
         except ValueError as exc:
@@ -612,7 +617,8 @@ class JupyterHost:
         headers: Iterable[tuple[str, str]],
         body: AsyncIterator[bytes] | None,
     ) -> httpx.Response:
-        """Send the browser's request to upstream *path* and return the streaming response, the caller closes it, `UpstreamUnavailable` when the server cannot be reached."""
+        """Send the browser's request to upstream *path* and return the streaming response, the caller closes it,
+        `UpstreamUnavailable` when the server cannot be reached."""
         server = await asyncio.to_thread(self.ensure_running)
         if self._async_client is None:
             self._async_client = httpx.AsyncClient(trust_env=False, timeout=httpx.Timeout(_REQUEST_SECONDS, read=None))
