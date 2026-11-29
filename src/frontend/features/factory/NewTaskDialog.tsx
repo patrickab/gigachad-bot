@@ -12,23 +12,23 @@ import { useResetOnOpen } from "@/hooks/useResetOnChange"
 import { Field } from "@/components/ui/Field"
 import { AttachImageButton, ImageChips, useRequestImages } from "./requestImages"
 import { launchTask } from "./useFactoryTasks"
-import { AGENTS, agentModelOptions, BranchSelect, branchOrDefault, loadBranchNames, loadFactoryModels, loadRepoSettings, MERGE_OPTIONS, NO_FACTORY_MODELS, PillChoice, SwitchChoice } from "./FactorySettingsDialog"
+import { agentModelOptions, BranchSelect, branchOrDefault, loadBranchNames, loadFactoryModels, loadRepoSettings, MERGE_OPTIONS, NO_FACTORY_MODELS, PillChoice, SwitchChoice } from "./FactorySettingsDialog"
 import { FIELD_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./styles"
-import type { FactoryMergeMode, FactoryModels, FactoryResolvedSettings, FactoryTaskOverrides } from "@/lib/domain/factory"
+import type { FactoryMergeMode, FactoryResolvedSettings, FactoryTaskOverrides, FactoryTier, FactoryTierModels } from "@/lib/domain/factory"
 
 const INHERIT = ""
 
-/** What the user picked in the dialog, null (or a missing model) where the repo's setting applies. */
+/** What the user picked in the dialog, null (or a missing tier model) where the repo's setting applies. */
 interface TaskChoices {
   branch: string | null
   merge: FactoryMergeMode | null
   review: boolean | null
-  models: FactoryModels
+  models: Partial<FactoryTierModels>
 }
 
 /** The overrides of a new task: only the choices that differ from the repo's `settings`. */
 export function changedOverrides(settings: FactoryResolvedSettings, choices: TaskChoices): FactoryTaskOverrides {
-  const models = Object.fromEntries(Object.entries(choices.models).filter(([agent, model]) => model !== settings.models[agent as keyof FactoryModels]))
+  const models = Object.fromEntries(Object.entries(choices.models).filter(([tier, model]) => model !== settings.models[tier as FactoryTier]))
   return {
     ...(choices.branch !== null && choices.branch !== settings.branch ? { branch: choices.branch } : {}),
     ...(choices.merge !== null && choices.merge !== settings.merge ? { merge: choices.merge } : {}),
@@ -45,7 +45,7 @@ export function changedOverrides(settings: FactoryResolvedSettings, choices: Tas
  * - Start closes the dialog at once: the start runs on as a launch on the board (`launchTask`), which shows a refusal
  * - Everything starts at the repo's settings. Only a choice that differs from them is sent as an override ("Repo
  *   default" names the setting)
- * - The model selects offer the factory models list; while it is empty the core refuses a start, so Start is off
+ * - The big model select offers the factory models list; while it is empty the core refuses a start, so Start is off
  */
 export function NewTaskDialog({ repo, open, onClose }: {
   repo: string
@@ -60,7 +60,7 @@ export function NewTaskDialog({ repo, open, onClose }: {
   const [branch, setBranch] = useState("")
   const [branches, setBranches] = useState<string[] | null>(null)
   const [mergeChoice, setMergeChoice] = useState<FactoryMergeMode | null>(null)
-  const [models, setModels] = useState<FactoryModels>({})
+  const [models, setModels] = useState<Partial<FactoryTierModels>>({})
   /** The factory models list, null until loaded. */
   const [factoryModels, setFactoryModels] = useState<string[] | null>(null)
   const [error, setError] = useState("")
@@ -133,30 +133,21 @@ export function NewTaskDialog({ repo, open, onClose }: {
           className={cn(FIELD_CLASS, "resize-none")}
         />
         <ImageChips images={pictures.images} onRemove={pictures.remove} />
-        <div className="grid grid-cols-2 gap-3">
-          {AGENTS.map((agent) => (
-            <Field key={agent} label={agent === "big" ? "Big model" : "Reviewer"}>
-              <StyledSelect
-                quiet
-                ariaLabel={`Model of ${agent}`}
-                value={models[agent] ?? INHERIT}
-                disabled={settings === null || (agent === "reviewer" && !review)}
-                onChange={(value) => setModels((current) => {
-                  const next = { ...current }
-                  if (value === INHERIT) delete next[agent]
-                  else next[agent] = value
-                  return next
-                })}
-                options={agentModelOptions(`Repo default (${settings?.models[agent] ?? "Pi default"})`, factoryModels ?? [], models[agent] ?? INHERIT)}
-              />
-            </Field>
-          ))}
-        </div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-2">
           <PillChoice label="Merge" options={MERGE_OPTIONS} value={merge} disabled={settings === null} onChange={setMergeChoice} />
           <SwitchChoice label="Review" checked={review} disabled={settings === null} onChange={setReviewChoice} />
         </div>
         <div className="grid grid-cols-2 gap-3">
+          <Field label="Big model">
+            <StyledSelect
+              quiet
+              ariaLabel="Model of big"
+              value={models.big ?? INHERIT}
+              disabled={settings === null}
+              onChange={(value) => setModels(value === INHERIT ? {} : { big: value })}
+              options={agentModelOptions(`Repo default${settings ? ` (${settings.models.big})` : ""}`, factoryModels ?? [], models.big ?? INHERIT)}
+            />
+          </Field>
           <BranchSelect
             label="Branch"
             value={branch}

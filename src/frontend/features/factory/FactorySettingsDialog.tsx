@@ -15,31 +15,51 @@ import { useResetOnOpen } from "@/hooks/useResetOnChange"
 import { callFactory, fetchModels, getFactoryActions } from "@/lib/backend/api"
 import type { ModelsResponse } from "@/lib/domain/types"
 import { gatewayModelId, qualifiedModelIds } from "@/lib/models"
-import type { FactoryActions, FactoryBranch, FactoryMergeMode, FactoryModelList, FactoryModels, FactoryParamSchema, FactoryRepoSettings, FactoryStoredSettings } from "@/lib/domain/factory"
+import type { FactoryActions, FactoryBranch, FactoryMergeMode, FactoryModelList, FactoryParamSchema, FactoryRepoSettings, FactoryRoles, FactoryStoredSettings, FactoryTier } from "@/lib/domain/factory"
+import { FACTORY_TIERS } from "@/lib/domain/factory"
 import { Field } from "@/components/ui/Field"
 import { COMPACT_FIELD_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./styles"
 
 /** The merge mode as pills: merge on its own, or wait for the user's approve. */
 export const MERGE_OPTIONS = [{ value: "auto", label: "Auto" }, { value: "review", label: "Approve" }] as const
 
-/** The two models a task override sets: the big model (the coder) and the reviewer. */
-export const AGENTS = ["big", "reviewer"] as const satisfies readonly (keyof FactoryModels)[]
+/** The labels of the tier model selects. */
+const TIER_MODEL_LABELS: Record<FactoryTier, string> = { small: "Small model", big: "Big model", huge: "Huge model" }
 
-/** The project's two model sizes: easy tasks of a wave run on small, everything else and the reviewer on big. */
-export const MODEL_SIZES = [{ key: "small", label: "Small model" }, { key: "big", label: "Big model" }] as const
+/** The roles with a single tier, with their select's label. */
+const SINGLE_TIER_ROLES = [{ key: "reviewer", label: "Reviewer" }, { key: "advisor", label: "Advisor" }, { key: "scout", label: "Scout" }] as const
+type SingleTierRole = (typeof SINGLE_TIER_ROLES)[number]["key"]
 
-/** The sizes the dialog edits, "" for none. */
-type SizeModels = Record<(typeof MODEL_SIZES)[number]["key"], string>
+/** A select's value: "" for the factory's default, else the repository's own. */
+type TierModelDraft = Record<FactoryTier, string>
+type RoleDraft = Record<SingleTierRole | "coder", string>
 
-/** The sizes of stored `models`. */
-export function sizeModelsOf(models: FactoryModels): SizeModels {
-  return { small: models.small ?? "", big: models.big ?? "" }
+/** The tiers of a coder list as its select value (joined by `,`) or label (joined by `, `). */
+const coderValue = (tiers: readonly FactoryTier[]) => tiers.join(",")
+const coderLabel = (tiers: readonly FactoryTier[]) => tiers.join(", ")
+
+/** Every coder tier list that differs in what matters (its members and its last tier): the others in tier order, the default last. */
+const CODER_TIER_LISTS: FactoryTier[][] = FACTORY_TIERS.flatMap((_, index) => index + 1)
+  .flatMap((size) => tierSubsets(size))
+  .flatMap((subset) => subset.map((last) => [...subset.filter((tier) => tier !== last), last]))
+
+function tierSubsets(size: number): FactoryTier[][] {
+  const subsetsFrom = (start: number, left: number): FactoryTier[][] =>
+    left === 0 ? [[]] : FACTORY_TIERS.slice(start).flatMap((tier, offset) => subsetsFrom(start + offset + 1, left - 1).map((rest) => [tier, ...rest]))
+  return subsetsFrom(0, size)
 }
 
-/** The stored `models` of the sizes: the reviewer runs on big, an empty size is left out (Pi's default). */
-export function storedModelsOf({ small, big }: SizeModels): FactoryModels {
-  return { ...(small.trim() ? { small } : {}), ...(big.trim() ? { big, reviewer: big } : {}) }
+/** The select value of a stored coder list: the generated list with its members and last tier, "" when none is stored. */
+function coderDraftOf(stored: readonly FactoryTier[] | undefined): string {
+  if (!stored?.length) return ""
+  const members = new Set(stored)
+  const last = stored[stored.length - 1]
+  const matching = CODER_TIER_LISTS.find((tiers) => tiers.length === members.size && tiers.every((tier) => members.has(tier)) && tiers[tiers.length - 1] === last)
+  return matching ? coderValue(matching) : coderValue(stored)
 }
+
+const CODER_OPTIONS = CODER_TIER_LISTS.map((tiers) => ({ value: coderValue(tiers), label: coderLabel(tiers) }))
+const TIER_OPTIONS = FACTORY_TIERS.map((tier) => ({ value: tier, label: tier }))
 
 /** Every model of the chat model selector the gateway serves, sorted, as the `<provider>/<id>` Pi's registry resolves: what the factory models list can add. */
 export function factoryModelIds(catalog: ModelsResponse | null): string[] {
@@ -115,13 +135,14 @@ export function maxRoundsLimits(actions: FactoryActions | null): { min?: number;
   return { min: schema?.minimum, max: schema?.maximum }
 }
 
-/** What the dialog edits: every setting at its resolved value, the models and branch only as stored ("" for none). */
+/** What the dialog edits: every setting at its resolved value; tier models, roles and branch only as stored ("" for the default). */
 interface SettingsDraft {
   merge: FactoryMergeMode
   maxRounds: number
   review: boolean
   preview: boolean
-  models: SizeModels
+  models: TierModelDraft
+  roles: RoleDraft
   branch: string
   /** The branch an unset one falls back to (the repo's default). */
   defaultBranch: string
@@ -129,13 +150,20 @@ interface SettingsDraft {
   loaded: FactoryRepoSettings
 }
 
+/** The draft of loaded settings: a tier or role the file does not hold is "", the factory's default. */
 function draftOf({ stored, resolved, defaults }: FactoryRepoSettings): SettingsDraft {
   return {
     merge: resolved.merge,
     maxRounds: resolved.maxRounds,
     review: resolved.review,
     preview: resolved.preview,
-    models: sizeModelsOf(stored.models ?? {}),
+    models: { small: stored.models?.small ?? "", big: stored.models?.big ?? "", huge: stored.models?.huge ?? "" },
+    roles: {
+      coder: coderDraftOf(stored.roles?.coder),
+      reviewer: stored.roles?.reviewer ?? "",
+      advisor: stored.roles?.advisor ?? "",
+      scout: stored.roles?.scout ?? "",
+    },
     branch: stored.branch ?? "",
     defaultBranch: defaults.branch,
     loaded: { stored, resolved, defaults },
@@ -145,18 +173,30 @@ function draftOf({ stored, resolved, defaults }: FactoryRepoSettings): SettingsD
 /** Keys the dialog shows at their resolved value. */
 const RESOLVED_KEYS = ["merge", "maxRounds", "review", "preview"] as const
 
+/** Stored keys the draft rebuilds itself instead of carrying them over. */
+const DRAFT_BUILT_KEYS = new Set(["branch", "models", "roles"])
+
+/** The entries of `values` that are the repository's own (not ""). */
+function ownValues<Key extends string>(values: Record<Key, string>): Partial<Record<Key, string>> {
+  return Object.fromEntries(Object.entries<string>(values).filter(([, value]) => value !== "")) as Partial<Record<Key, string>>
+}
+
 /**
  * The settings file `draft` saves: the stored settings the dialog does not show (`squash`) as they are, a setting the file held or the user changed (one left at its default stays unset,
- * so it follows the defaults), models the user filled in (an empty one runs Pi's default), a branch only when picked.
+ * so it follows the defaults), only the tier models and roles that are the repository's own (built from the draft alone, so a reset or legacy one is dropped), a branch only when picked.
  */
 function storedOf(draft: SettingsDraft): FactoryStoredSettings {
   const { stored, resolved } = draft.loaded
   const branch = branchOrDefault(draft.branch)
+  const models = ownValues(draft.models)
+  const { coder, ...singleTierRoles } = ownValues(draft.roles)
+  const roles: Partial<FactoryRoles> = { ...(coder ? { coder: coder.split(",") as FactoryTier[] } : {}), ...(singleTierRoles as Partial<FactoryRoles>) }
   const kept = RESOLVED_KEYS.filter((key) => stored[key] !== undefined || draft[key] !== resolved[key])
   return {
-    ...Object.fromEntries(Object.entries(stored).filter(([key]) => key !== "branch")),
+    ...Object.fromEntries(Object.entries(stored).filter(([key]) => !DRAFT_BUILT_KEYS.has(key))),
     ...Object.fromEntries(kept.map((key) => [key, draft[key]])),
-    models: storedModelsOf(draft.models),
+    ...(Object.keys(models).length ? { models } : {}),
+    ...(Object.keys(roles).length ? { roles } : {}),
     ...(branch ? { branch } : {}),
   }
 }
@@ -226,8 +266,8 @@ function FactoryModelsField({ models, known, onChange }: { models: readonly stri
 }
 
 /**
- * Modal that edits the factory settings of the repo at path `repo` (merge, rounds, branch, review, preview and a model
- * per agent) and the user's factory models list, which every repo shares: Save stores a changed list before the settings.
+ * Modal that edits the factory settings of the repo at path `repo` (merge, rounds, branch, review, preview, a model per
+ * tier and a tier per role, each at the factory's default or the repository's own) and the user's factory models list, which every repo shares: Save stores a changed list before the settings.
  */
 export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; open: boolean; onClose: () => void }) {
   const [draft, setDraft] = useState<SettingsDraft | null>(null)
@@ -276,8 +316,10 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
   useLoadWhile(open, loadBranches, setBranches, (cause) => setBranchError(errorMessage(cause, "Could not load the branches")))
 
   const change = (changed: Partial<SettingsDraft>) => setDraft((current) => current && { ...current, ...changed })
-  const changeModel = (size: keyof SizeModels, selector: string) =>
-    setDraft((current) => current && { ...current, models: { ...current.models, [size]: selector } })
+  const changeModel = (tier: FactoryTier, selector: string) =>
+    setDraft((current) => current && { ...current, models: { ...current.models, [tier]: selector } })
+  const changeRole = (role: keyof RoleDraft, tiers: string) =>
+    setDraft((current) => current && { ...current, roles: { ...current.roles, [role]: tiers } })
 
   const canSave = draft !== null && !busy && validRounds(draft.maxRounds, roundsLimits)
   const save = () => {
@@ -290,20 +332,43 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
         {draft ? (
           <>
             <div className="grid grid-cols-2 gap-3">
-              {MODEL_SIZES.map(({ key, label }) => {
-                const selected = draft.models[key]
+              {FACTORY_TIERS.map((tier) => {
+                const label = TIER_MODEL_LABELS[tier]
+                const selected = draft.models[tier]
                 return (
-                  <Field key={key} label={label}>
+                  <Field key={tier} label={label}>
                     <StyledSelect
                       quiet
                       ariaLabel={label}
                       value={selected}
-                      onChange={(value) => changeModel(key, value)}
-                      options={agentModelOptions("Pi default", factoryModels ?? [], selected)}
+                      onChange={(value) => changeModel(tier, value)}
+                      options={agentModelOptions(`Default (${draft.loaded.defaults.models[tier]})`, factoryModels ?? [], selected)}
                     />
                   </Field>
                 )
               })}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Coder tiers, default last">
+                <StyledSelect
+                  quiet
+                  ariaLabel="Coder tiers"
+                  value={draft.roles.coder}
+                  onChange={(value) => changeRole("coder", value)}
+                  options={[{ value: "", label: `Default (${coderLabel(draft.loaded.defaults.roles.coder)})` }, ...CODER_OPTIONS]}
+                />
+              </Field>
+              {SINGLE_TIER_ROLES.map(({ key, label }) => (
+                <Field key={key} label={label}>
+                  <StyledSelect
+                    quiet
+                    ariaLabel={label}
+                    value={draft.roles[key]}
+                    onChange={(value) => changeRole(key, value)}
+                    options={[{ value: "", label: `Default (${draft.loaded.defaults.roles[key]})` }, ...TIER_OPTIONS]}
+                  />
+                </Field>
+              ))}
             </div>
             <div className="grid grid-cols-2 gap-x-3 gap-y-2">
               <PillChoice label="Merge" options={MERGE_OPTIONS} value={draft.merge} onChange={(merge) => change({ merge })} />

@@ -34,7 +34,7 @@ import { NewTaskDialog } from "@/features/factory/NewTaskDialog"
 
 const REPO = "/home/me/git/gigachad-bot"
 
-const SETTINGS: FactoryResolvedSettings = { merge: "review", maxRounds: 3, review: true, preview: false, models: {}, branch: "main" }
+const SETTINGS: FactoryResolvedSettings = { merge: "review", maxRounds: 3, review: true, preview: false, models: { small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", advisor: "huge", scout: "small" }, branch: "main" }
 
 beforeEach(() => {
   core.startTask.mockReset().mockResolvedValue({})
@@ -117,13 +117,11 @@ describe("NewTaskDialog", () => {
     expect(core.startTask.mock.calls[0][0].overrides).toEqual({ review: false, merge: "auto" })
   })
 
-  it("sends the model picked per role, the others stay the repo's; the reviewer's only matters with review on", async () => {
-    core.getSettings.mockResolvedValue({ ...SETTINGS, review: false, models: { big: "anthropic/claude-sonnet-5-5" } })
+  it("offers only the big model and sends it when it differs from the repo's", async () => {
+    core.getSettings.mockResolvedValue({ ...SETTINGS, models: { ...SETTINGS.models, big: "anthropic/claude-sonnet-5-5" } })
     const view = render(<NewTaskDialog repo={REPO} open onClose={vi.fn()} />)
     await waitFor(() => expect(view.getByRole("switch", { name: "Review" })).toBeEnabled())
-    expect(view.getByLabelText("Model of reviewer")).toBeDisabled()
-    fireEvent.click(view.getByRole("switch", { name: "Review" }))
-    expect(view.getByLabelText("Model of reviewer")).toBeEnabled()
+    expect(view.queryByLabelText("Model of reviewer")).toBeNull()
 
     fill(view)
     fireEvent.click(view.getByLabelText("Model of big"))
@@ -135,12 +133,25 @@ describe("NewTaskDialog", () => {
     expect(core.startTask.mock.calls[0][0].overrides?.models).toEqual({ big: "anthropic/claude-opus-5-5" })
   })
 
-  it("offers exactly the factory models list per agent", async () => {
+  it("sends no models when the big model picked is the repo's", async () => {
+    core.getSettings.mockResolvedValue({ ...SETTINGS, models: { ...SETTINGS.models, big: "anthropic/claude-sonnet-5-5" } })
+    const view = render(<NewTaskDialog repo={REPO} open onClose={vi.fn()} />)
+    await waitFor(() => expect(view.getByRole("switch", { name: "Review" })).toBeEnabled())
+    fill(view)
+    fireEvent.click(view.getByLabelText("Model of big"))
+    fireEvent.click(await view.findByRole("option", { name: "anthropic/claude-sonnet-5-5" }))
+    fireEvent.click(view.getByRole("button", { name: "Start" }))
+
+    await waitFor(() => expect(core.startTask).toHaveBeenCalled())
+    expect(core.startTask.mock.calls[0][0].overrides?.models).toBeUndefined()
+  })
+
+  it("offers exactly the factory models list", async () => {
     const view = render(<NewTaskDialog repo={REPO} open onClose={vi.fn()} />)
     await waitFor(() => expect(view.getByRole("switch", { name: "Review" })).toBeEnabled())
     fireEvent.click(view.getByLabelText("Model of big"))
     await waitFor(() => expect(view.getAllByRole("option").map((option) => option.textContent)).toEqual([
-      "Repo default (Pi default)", "anthropic/claude-sonnet-5-5", "anthropic/claude-opus-5-5",
+      "Repo default (anthropic/claude-opus-5-5)", "anthropic/claude-sonnet-5-5", "anthropic/claude-opus-5-5",
     ]))
   })
 
