@@ -9,6 +9,10 @@
 # running a turn (M4, `running` in pi-host's /health; idle and pinned sessions resume after it).
 # Whatever pi version is installed runs: Pi updates itself (mise), nothing pins it here.
 #
+# The production agent-factory clone (pi-host and the `factory` CLI load it) moves only here: fast-forwarded to
+# origin/master, then bun install and a cleared cache. Skipped when it is already there, or while a factory
+# wave or task runs, since code a running wave loads must not change under it.
+#
 # Then learn mode, unless a learn session is busy: restarts LearnHarness when the commit
 # its launcher would serve moved (the newest release tag passing the overlay checks, or
 # the pinned GIGACHAD_LEARNHARNESS_REF: run-learnharness.sh --select) or
@@ -21,6 +25,10 @@ set -euo pipefail
 unit=gigachad-bot.service
 prod="${GIGACHAD_PROD_DIR:-$HOME/git/gigachad-bot-prod}"
 port=8002
+factory_dir="${GIGACHAD_FACTORY_DIR:-$HOME/git/agent-factory}"
+factory_cache="$HOME/.pi/agent/factory/cache"
+factory_updated=false
+pi_host_restarted=false
 
 pi_host_unit=gigachad-bot-pi-host.service
 pi_host_url=http://127.0.0.1:8301
@@ -33,7 +41,7 @@ preview_gate_url=http://127.0.0.1:30185
 
 if [[ -z ${GIGACHAD_REDEPLOY_FRESH:-} ]]; then
     exec env -i \
-        GIGACHAD_REDEPLOY_FRESH=1 GIGACHAD_PROD_DIR="$prod" \
+        GIGACHAD_REDEPLOY_FRESH=1 GIGACHAD_PROD_DIR="$prod" GIGACHAD_FACTORY_DIR="$factory_dir" \
         HOME="$HOME" USER="$(id -un)" LANG="${LANG:-C.UTF-8}" \
         PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin" \
         XDG_RUNTIME_DIR="/run/user/$(id -u)" \
@@ -119,6 +127,37 @@ print("" if sessions is None else sum(1 for session in sessions if session.get("
     printf '%s\n' "$count"
 }
 
+open_factory_waves() {
+    bun "$factory_dir/src/cli.ts" waves.list '{"open":true}' \
+        | python3 -c 'import json, sys; print(len(json.load(sys.stdin)["waves"]))'
+}
+
+update_factory() {
+    if [[ ! -d $factory_dir/.git ]]; then
+        printf "Factory not updated: no clone at %s\n" "$factory_dir"
+        return
+    fi
+    if [[ -n $(git -C "$factory_dir" status --porcelain --untracked-files=no) ]]; then
+        printf "Factory clone has uncommitted changes: %s\n" "$factory_dir" >&2
+        exit 1
+    fi
+    git -C "$factory_dir" fetch origin
+    if [[ $(git -C "$factory_dir" rev-parse HEAD) == "$(git -C "$factory_dir" rev-parse origin/master)" ]]; then
+        printf "Factory already at origin/master\n"
+        return
+    fi
+    if [[ $(factory_runners) != 0 || $(open_factory_waves) != 0 ]]; then
+        printf "Factory not updated: a wave or task is running\n"
+        return
+    fi
+    git -C "$factory_dir" checkout master
+    git -C "$factory_dir" merge --ff-only origin/master
+    (cd "$factory_dir" && bun install --frozen-lockfile)
+    rm -rf "$factory_cache"
+    factory_updated=true
+    printf "Factory updated to %s\n" "$(git -C "$factory_dir" rev-parse --short HEAD)"
+}
+
 old="$(git -C "$prod" rev-parse HEAD)"
 git -C "$prod" fetch origin master
 git -C "$prod" rebase origin/master
@@ -144,6 +183,8 @@ if ! git diff --quiet "$old" "$new" -- deploy; then
     printf "deploy/ changed: run deploy/install-systemd-service.sh to reinstall the units\n" >&2
 fi
 
+update_factory
+
 # pi-host, before the backend that talks to it
 if ! systemctl --user cat "$pi_host_unit" >/dev/null 2>&1; then
     printf "%s is not installed: run %s/deploy/install-systemd-service.sh\n" "$pi_host_unit" "$prod" >&2
@@ -164,6 +205,7 @@ if [[ -z $pi_served || $pi_served != "$pi_installed" ]] || ! git diff --quiet "$
     else
         printf "Restarting %s with Pi %s\n" "$pi_host_unit" "$pi_installed"
         systemctl --user restart "$pi_host_unit"
+        pi_host_restarted=true
         # The first start installs pi-host's dependencies (bun install).
         if ! wait_until 300 1 pi_host_up; then
             journalctl --user -u "$pi_host_unit" -n 30 --no-pager -o cat >&2 || true
@@ -258,3 +300,6 @@ if ! wait_until 30 1 preview_gate_up; then
     exit 1
 fi
 printf "%s is up on %s\n" "$preview_gate_unit" "$preview_gate_url"
+if [[ $factory_updated == true && $pi_host_restarted == false ]]; then
+    printf "pi-host still runs the older factory code: restart %s when no Pi session is running\n" "$pi_host_unit" >&2
+fi

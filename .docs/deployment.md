@@ -169,6 +169,9 @@ Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not 
 - Restarts pi-host before the backend, only when `pi-host/` changed (code, manifest, lockfile), the installed `pi --version` differs from `/health`'s, or pi-host is down.
 - Never restarts while a Pi session runs a turn (`/health`; older pi-host: a `pi` child in the unit's cgroup) or a factory runner is alive (`pgrep -f` on `agent-factory/src/runner.ts` and the old `extensions/factory/runner.ts`); prints the restart command instead.
 - Without any `pi` on `PATH`, stops before a restart.
+- Agent-factory update (`GIGACHAD_FACTORY_DIR`, default `~/git/agent-factory`; development happens in `~/git/agent-factory-dev`): the running clone moves only here. Fetches, fast-forwards `master` to `origin/master`, `bun install --frozen-lockfile`, removes `~/.pi/agent/factory/cache`. Fails on local changes or a non-fast-forward.
+- The update is skipped with one line when the clone is missing or already at `origin/master`, or while a factory runner or open wave exists (`factory waves.list '{"open":true}'`).
+- pi-host loads the factory at start: when the update ran but pi-host was not restarted, the closing output says it still runs older factory code.
 - The installer stops, disables and removes the retired `gigachad-bot-omp.service`, and the omp-web units once no omp session runs (see "Retire omp-web").
 
 | Service | Development | Production |
