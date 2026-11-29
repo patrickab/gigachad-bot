@@ -322,13 +322,14 @@ Per repo in the core (`settings.get|set`, one file per repo, which also register
 `preview` (boolean) is stored there for gigachad only. A task keeps the settings it started with; a wave resolves its
 settings once at `waves.start`.
 
-- **Small and big model**: a wave's task declared `model: "small"` runs on the project's small model, everything else
-  and the reviewer on the big one. `small`, `big` and `reviewer` are the stored names.
-  With nothing stored a task runs on Pi's session model. The package's `defaults.yaml` only says what `small` means
-  where a project names none.
-- **The settings dialog** shows two pickers, Small model and Big model. It reads `big` and saves
-  `models: {small, big, reviewer: <big>}`, an empty picker leaving its keys out. A save keeps every stored setting
-  the dialog does not show (`squash`).
+- **Tiers and roles**: `models` names a `provider/model` per tier (`small`, `big`, `huge`); `roles` names the tier of
+  each role: `coder` the tiers a task may use (the last one its default), `reviewer`, `advisor`, `scout` one each.
+  Both resolve per name over the factory's `defaults.yaml`. A wave's task runs on the tier its `model` names (one of
+  `roles.coder`, default its last); the reviewer, advisor and scouts on their role's tier.
+- **The settings dialog**: seven selects (three tier models, four roles). The first option `Default (<value>)` is the
+  factory's default and resets the value; anything else is the repository's own. Save sends only own values and keeps
+  every stored setting the dialog does not show (`squash`); a legacy `models.reviewer` is neither shown nor written.
+- **The new-task dialog** overrides the big tier's model for one task.
 - **Factory models** (`models.get|set`): the list of `provider/model` ids tasks and settings may use.
 
 ## Observability

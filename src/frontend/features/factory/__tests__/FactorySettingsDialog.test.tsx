@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { fireEvent, render, waitFor, within } from "@testing-library/react"
 import type { ModelsResponse } from "@/lib/domain/types"
-import type { FactoryActions, FactoryRepoSettings, FactoryStoredSettings } from "@/lib/domain/factory"
+import type { FactoryActions, FactoryRepoSettings, FactoryRoles, FactoryStoredSettings, FactoryTierModels } from "@/lib/domain/factory"
 
 const core = vi.hoisted(() => ({
   getSettings: vi.fn<(repo: string) => Promise<FactoryRepoSettings>>(),
@@ -44,13 +44,21 @@ import { FactorySettingsDialog } from "@/features/factory/FactorySettingsDialog"
 
 const REPO = "/home/me/git/gigachad-bot"
 
-const STORED: FactoryStoredSettings = { merge: "review", maxRounds: 3, review: true, preview: true, models: { big: "old-model" } }
+const STORED_WITHOUT_MODELS: FactoryStoredSettings = { merge: "review", maxRounds: 3, review: true, preview: true }
+const STORED: FactoryStoredSettings = { ...STORED_WITHOUT_MODELS, models: { big: "old-model" } }
+
+const DEFAULT_MODELS: FactoryTierModels = { small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }
+const DEFAULT_ROLES: FactoryRoles = { coder: ["small", "big"], reviewer: "big", advisor: "huge", scout: "small" }
 
 function settings(stored: FactoryStoredSettings): FactoryRepoSettings {
   return {
     stored,
-    resolved: { merge: "auto", maxRounds: 2, review: false, preview: false, branch: "main", ...stored, models: stored.models ?? {} },
-    defaults: { merge: "auto", maxRounds: 2, review: false, preview: false, models: {}, branch: "main" },
+    resolved: {
+      merge: "auto", maxRounds: 2, review: false, preview: false, branch: "main", ...stored,
+      models: { ...DEFAULT_MODELS, ...stored.models },
+      roles: { ...DEFAULT_ROLES, ...stored.roles },
+    },
+    defaults: { merge: "auto", maxRounds: 2, review: false, preview: false, models: DEFAULT_MODELS, roles: DEFAULT_ROLES, branch: "main" },
   }
 }
 
@@ -95,7 +103,7 @@ describe("FactorySettingsDialog", () => {
     fireEvent.click(view.getByRole("switch", { name: "Review" }))
     fireEvent.click(view.getByRole("switch", { name: "Preview" }))
     fireEvent.click(view.getByLabelText("Big model"))
-    fireEvent.click(view.getByRole("option", { name: "Pi default" }))
+    fireEvent.click(view.getByRole("option", { name: "Default (anthropic/claude-opus-5-5)" }))
     fireEvent.click(view.getByRole("button", { name: "Save" }))
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
@@ -136,7 +144,7 @@ describe("FactorySettingsDialog", () => {
     fireEvent.click(view.getByRole("button", { name: "Save" }))
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(core.setSettings).toHaveBeenCalledWith(REPO, { preview: true, models: {} })
+    expect(core.setSettings).toHaveBeenCalledWith(REPO, { preview: true })
   })
 
   it("shows the core's refusal inline and stays open", async () => {
@@ -151,11 +159,49 @@ describe("FactorySettingsDialog", () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
-  it("shows a Small and a Big model picker in place of the coder and reviewer pickers", async () => {
+  it("shows a select per tier model and per role in place of the coder and reviewer pickers", async () => {
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
     await view.findByLabelText("Big model")
-    expect(view.getByLabelText("Small model")).toHaveTextContent("Pi default")
+    for (const label of ["Small model", "Big model", "Huge model", "Coder tiers", "Reviewer", "Advisor", "Scout"]) expect(view.getByLabelText(label)).toBeInTheDocument()
     for (const label of ["Model of coder", "Model of reviewer"]) expect(view.queryByLabelText(label)).toBeNull()
+  })
+
+  it("saves untouched tier models and roles as they were, writing no default", async () => {
+    core.getSettings.mockResolvedValue(settings({ models: { big: "openai-codex/fast" }, roles: { scout: "big" }, maxRounds: 3 }))
+    const onClose = vi.fn()
+    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
+    fireEvent.change(await view.findByLabelText("Max rounds"), { target: { value: "5" } })
+    fireEvent.click(view.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(core.setSettings).toHaveBeenCalledWith(REPO, { models: { big: "openai-codex/fast" }, roles: { scout: "big" }, maxRounds: 5 })
+  })
+
+  it("offers every coder tier list, shows a stored one by its members and last tier, and saves the pick", async () => {
+    core.getSettings.mockResolvedValue(settings({ roles: { coder: ["huge", "small", "big"] } }))
+    const onClose = vi.fn()
+    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
+    const coder = await view.findByLabelText("Coder tiers")
+    expect(coder).toHaveTextContent("small, huge, big")
+    fireEvent.click(coder)
+    expect(view.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Default (small, big)", "small", "big", "huge", "big, small", "small, big", "huge, small", "small, huge",
+      "huge, big", "big, huge", "big, huge, small", "small, huge, big", "small, big, huge",
+    ])
+    fireEvent.click(view.getByRole("option", { name: "big" }))
+    fireEvent.click(view.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(core.setSettings.mock.calls[0][1].roles?.coder).toEqual(["big"])
+
+    view.unmount()
+    core.getSettings.mockResolvedValue(settings({ roles: { coder: [] } }))
+    const next = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
+    expect(await next.findByLabelText("Coder tiers")).toHaveTextContent("Default (small, big)")
+  })
+
+  it("offers a role's default and the three tiers", async () => {
+    const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
+    fireEvent.click(await view.findByLabelText("Reviewer"))
+    expect(view.getAllByRole("option").map((option) => option.textContent)).toEqual(["Default (big)", "small", "big", "huge"])
   })
 
   it("keeps a stored setting the dialog does not show, squash, on save", async () => {
@@ -168,7 +214,7 @@ describe("FactorySettingsDialog", () => {
   })
 
   it("reads the sizes from small and big", async () => {
-    core.getSettings.mockResolvedValue(settings({ models: { small: "openai-codex/fast", big: "openrouter/vendor/model", reviewer: "other" } }))
+    core.getSettings.mockResolvedValue(settings({ models: { small: "openai-codex/fast", big: "openrouter/vendor/model", reviewer: "other" } as FactoryStoredSettings["models"] }))
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
     await waitFor(() => expect(view.getByLabelText("Big model")).toHaveTextContent("openrouter/vendor/model"))
     expect(view.getByLabelText("Small model")).toHaveTextContent("openai-codex/fast")
@@ -185,7 +231,7 @@ describe("FactorySettingsDialog", () => {
     expect(core.setSettings).toHaveBeenCalledWith(REPO, expect.objectContaining({ squash: true, review: false }))
   })
 
-  it("saves models as {small, big, reviewer: big}", async () => {
+  it("saves models as {small, big}", async () => {
     const onClose = vi.fn()
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
     fireEvent.click(await view.findByLabelText("Small model"))
@@ -196,7 +242,7 @@ describe("FactorySettingsDialog", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(core.setSettings).toHaveBeenCalledWith(REPO, {
       ...STORED,
-      models: { small: "openai-codex/fast", big: "openrouter/vendor/model", reviewer: "openrouter/vendor/model" },
+      models: { small: "openai-codex/fast", big: "openrouter/vendor/model" },
     })
   })
 
@@ -206,32 +252,32 @@ describe("FactorySettingsDialog", () => {
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
     await waitFor(() => expect(view.getByLabelText("Small model")).toHaveTextContent("openai-codex/fast"))
     fireEvent.click(view.getByLabelText("Small model"))
-    fireEvent.click(view.getByRole("option", { name: "Pi default" }))
+    fireEvent.click(view.getByRole("option", { name: "Default (anthropic/claude-sonnet-5-5)" }))
     fireEvent.click(view.getByRole("button", { name: "Save" }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(core.setSettings).toHaveBeenLastCalledWith(REPO, { models: { big: "openrouter/vendor/model", reviewer: "openrouter/vendor/model" } })
+    expect(core.setSettings).toHaveBeenLastCalledWith(REPO, { models: { big: "openrouter/vendor/model" } })
 
     core.getSettings.mockResolvedValue(settings({ models: { big: "openrouter/vendor/model" } }))
     view.unmount()
     const next = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
     await waitFor(() => expect(next.getByLabelText("Big model")).toHaveTextContent("openrouter/vendor/model"))
     fireEvent.click(next.getByLabelText("Big model"))
-    fireEvent.click(next.getByRole("option", { name: "Pi default" }))
+    fireEvent.click(next.getByRole("option", { name: "Default (anthropic/claude-opus-5-5)" }))
     fireEvent.click(next.getByRole("button", { name: "Save" }))
     await waitFor(() => expect(core.setSettings).toHaveBeenCalledTimes(2))
-    expect(core.setSettings).toHaveBeenLastCalledWith(REPO, { models: {} })
+    expect(core.setSettings).toHaveBeenLastCalledWith(REPO, {})
   })
 
   it("offers exactly the factory models list per picker, a saved model not on it marked", async () => {
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
     fireEvent.click(await view.findByLabelText("Big model"))
     await waitFor(() => expect(view.getAllByRole("option").map((option) => option.textContent)).toEqual([
-      "Pi default", "openai-codex/fast", "openrouter/vendor/model", "old-model (not in the list)",
+      "Default (anthropic/claude-opus-5-5)", "openai-codex/fast", "openrouter/vendor/model", "old-model (not in the list)",
     ]))
     expect(view.getByRole("option", { name: "old-model (not in the list)" })).toHaveAttribute("aria-selected", "true")
     fireEvent.click(view.getByRole("option", { name: "openrouter/vendor/model" }))
     fireEvent.click(view.getByRole("button", { name: "Save" }))
-    await waitFor(() => expect(core.setSettings).toHaveBeenCalledWith(REPO, { ...STORED, models: { big: "openrouter/vendor/model", reviewer: "openrouter/vendor/model" } }))
+    await waitFor(() => expect(core.setSettings).toHaveBeenCalledWith(REPO, { ...STORED, models: { big: "openrouter/vendor/model" } }))
     expect(core.setModels).not.toHaveBeenCalled()
   })
 
@@ -251,14 +297,14 @@ describe("FactorySettingsDialog", () => {
     expect(within(list).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["openrouter/vendor/model", "google/gemini-pro"])
 
     fireEvent.click(view.getByLabelText("Small model"))
-    expect(view.getAllByRole("option").map((option) => option.textContent)).toEqual(["Pi default", "openrouter/vendor/model", "google/gemini-pro"])
+    expect(view.getAllByRole("option").map((option) => option.textContent)).toEqual(["Default (anthropic/claude-sonnet-5-5)", "openrouter/vendor/model", "google/gemini-pro"])
     fireEvent.click(view.getByRole("option", { name: "google/gemini-pro" }))
     fireEvent.click(view.getByRole("button", { name: "Save" }))
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(core.setModels).toHaveBeenCalledWith(["openrouter/vendor/model", "google/gemini-pro"])
     expect(core.calls.indexOf("models.set")).toBeLessThan(core.calls.indexOf("settings.set"))
-    expect(core.setSettings).toHaveBeenCalledWith(REPO, { ...STORED, models: { small: "google/gemini-pro", big: "old-model", reviewer: "old-model" } })
+    expect(core.setSettings).toHaveBeenCalledWith(REPO, { ...STORED, models: { small: "google/gemini-pro", big: "old-model" } })
   })
 
   it("keeps saved selections when loading the factory models fails and permits clearing them", async () => {
@@ -268,9 +314,9 @@ describe("FactorySettingsDialog", () => {
     expect(view.queryByLabelText("Add model")).toBeNull()
     fireEvent.click(view.getByLabelText("Big model"))
     expect(view.getByRole("option", { name: "old-model (not in the list)" })).toHaveAttribute("aria-selected", "true")
-    fireEvent.click(view.getByRole("option", { name: "Pi default" }))
+    fireEvent.click(view.getByRole("option", { name: "Default (anthropic/claude-opus-5-5)" }))
     fireEvent.click(view.getByRole("button", { name: "Save" }))
-    await waitFor(() => expect(core.setSettings).toHaveBeenCalledWith(REPO, { ...STORED, models: {} }))
+    await waitFor(() => expect(core.setSettings).toHaveBeenCalledWith(REPO, STORED_WITHOUT_MODELS))
     expect(core.setModels).not.toHaveBeenCalled()
   })
 

@@ -56,10 +56,7 @@ export interface FactoryModelList {
   models: string[]
 }
 
-/**
- * Model ids (`provider/model`), Pi's default where one is missing: per agent of a task, and the project's two sizes
- * (easy tasks of a wave run on `small`, everything else on `big`).
- */
+/** The models (`provider/model`) of a started task's settings, Pi's default where one is missing. */
 export interface FactoryModels {
   reviewer?: string
   small?: string
@@ -75,11 +72,35 @@ export interface FactorySettings {
   models: FactoryModels
 }
 
+/** The factory's model tiers, smallest first (its `settings.ts` `TIERS`). */
+export const FACTORY_TIERS = ["small", "big", "huge"] as const
+export type FactoryTier = (typeof FACTORY_TIERS)[number]
+
+/** The model (`provider/model`) of each tier. */
+export type FactoryTierModels = Record<FactoryTier, string>
+
+/** The tier each role runs on; `coder`: the tiers a task's model may name, the last one its default. */
+export interface FactoryRoles {
+  coder: FactoryTier[]
+  reviewer: FactoryTier
+  advisor: FactoryTier
+  scout: FactoryTier
+}
+
 /** A repo's settings over the defaults, with `preview`, which only gigachad reads (the core's `ResolvedSettings`). */
-export type FactoryResolvedSettings = FactorySettings & { preview: boolean }
+export interface FactoryResolvedSettings extends Pick<FactorySettings, "branch" | "merge" | "maxRounds" | "review"> {
+  preview: boolean
+  models: FactoryTierModels
+  roles: FactoryRoles
+}
 
 /** What a repo's settings file holds: only the keys set (the core's `StoredSettings`). */
-export type FactoryStoredSettings = Partial<Omit<FactorySettings, "models">> & { models?: FactoryModels; preview?: boolean; squash?: boolean }
+export type FactoryStoredSettings = Partial<Pick<FactorySettings, "branch" | "merge" | "maxRounds" | "review">> & {
+  models?: Partial<FactoryTierModels>
+  roles?: Partial<FactoryRoles>
+  preview?: boolean
+  squash?: boolean
+}
 
 /** `settings.get` and `settings.set`. */
 export interface FactoryRepoSettings {
@@ -154,7 +175,7 @@ export interface FactoryTask {
 }
 
 /** Settings over the repo's stored ones for one new task. */
-export type FactoryTaskOverrides = Partial<Omit<FactorySettings, "models">> & { models?: FactoryModels }
+export type FactoryTaskOverrides = Partial<Pick<FactorySettings, "branch" | "merge" | "maxRounds" | "review">> & { models?: Partial<FactoryTierModels> }
 
 /** The params of `tasks.start`. */
 export interface FactoryTaskStart {
@@ -277,7 +298,7 @@ export interface FactoryWaveTask {
   /** Its wall time so far in ms, 0 before it started. */
   time?: number
   /** Which of the wave's models its coder runs with, absent from an older factory. */
-  model?: "small" | "big"
+  model?: FactoryTier
   /** The tokens its coder's session holds now, null before it has one; absent from an older factory. */
   context?: number | null
 }
@@ -353,7 +374,7 @@ export interface FactoryWave {
 export interface FactoryAdvisor {
   /** The plan's memory_store. */
   plan: string
-  tier: "small" | "big" | "huge"
+  tier: FactoryTier
   usage: FactoryUsage | null
   /** The tokens its session holds now. */
   context: number | null
