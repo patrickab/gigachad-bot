@@ -128,20 +128,21 @@ export function withLead(text: string, lead: string | undefined): string {
 }
 
 /**
- * What the session's subagents and the factory waves it declared cost, and how many of them work now.
+ * What the session's subagents and everything the factory ran for it cost (`sessions.cost`, else its waves until that
+ * answers), and how many of them work now.
  *
  * A subagent's cost is kept at its highest seen, so dismissing a finished child or the next run's clearing of the roster does not lower the total.
  */
 function useSubSessions(sessionId: string, rows: readonly SubagentRow[]): { subCost: number; subActive: number } {
   const [seen, setSeen] = useState<Record<string, number>>({})
-  const { waves } = useSessionWaves(sessionId)
+  const { waves, factoryCost } = useSessionWaves(sessionId)
   let highest = seen
   for (const row of rows) {
     if ((row.cost ?? 0) > (highest[row.id] ?? 0)) highest = { ...highest, [row.id]: row.cost ?? 0 }
   }
   // Adjusted while rendering: a child's cost rose
   if (highest !== seen) setSeen(highest)
-  let total = waves.reduce((sum, wave) => sum + (wave.usage?.cost ?? 0), 0)
+  let total = factoryCost ?? waves.reduce((sum, wave) => sum + (wave.usage?.cost ?? 0), 0)
   for (const cost of Object.values(highest)) total += cost
   const activeTasks = waves.flatMap((wave) => wave.tasks).filter((task) => task.state === "running" || task.state === "merging").length
   return { subCost: total, subActive: rows.filter((row) => isActive(row.status)).length + activeTasks }
