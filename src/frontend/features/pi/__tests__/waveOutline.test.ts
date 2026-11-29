@@ -96,7 +96,7 @@ describe("outlineOfWaves: stages, advisors, scouts and context", () => {
 
   it.each([
     [
-      { usage: { input: 1, output: 1, cost: 1.25 }, context: 84400, time: 510000, doing: { wave: "p/w1" }, waiting: { waves: 1, questions: 2 } },
+      { usage: { input: 1, output: 1, cost: 1.25 }, context: 84400, time: 510000, doing: "advising", tag: "p/w1", waiting: { waves: 1, questions: 2 } },
       { key: "advisor:team/plan", advisor: "team/plan", lead: "", toggle: null, task: null, mark: "working", cost: "$1.25", context: "84k", time: "8m", model: "huge", label: "advisor", title: "advising p/w1" },
       ["waiting: 1 wave, 2 questions"],
     ],
