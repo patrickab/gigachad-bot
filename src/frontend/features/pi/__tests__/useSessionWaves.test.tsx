@@ -1,0 +1,83 @@
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { cleanup, render, waitFor } from "@testing-library/react"
+import type { FactoryTask, FactoryWave, FactoryWaveList } from "@/lib/domain/factory"
+
+const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
+
+vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/features/pi/piSocket", () => ({ observePiSocket: () => () => {} }))
+
+import { taskModels, useSessionWaves, type SessionFactory } from "../useSessionWaves"
+
+afterEach(() => {
+  cleanup()
+  api.callFactory.mockReset()
+  vi.unstubAllGlobals()
+})
+
+const STORE_KEY = "gigachad:session-waves:me"
+
+const wave = { id: "w1", repo: "/git/repo", tag: "p/w1", origin: "me", stage: "building", tasks: [] } as unknown as FactoryWave
+
+const LIST: FactoryWaveList = {
+  waves: [wave],
+  orchestrators: [{ wave: "w1", tag: "p/w1", plan: "team/plan", tier: "big", usage: null, context: null, time: 0, doing: null, contracts: [], tasks: [], questions: [] }],
+  planners: [{ plan: "team/plan", tier: "huge", usage: null, context: null, time: 0, doing: null, turns: [], agents: [] }],
+  tree: {
+    header: { time: 1000, count: { done: 0, total: 1, of: "waves" }, cost: 1.25, active: 1, tasks: 0, costPerTask: null, timePerTask: null },
+    rows: [{ id: "wave:w1", kind: "wave", mark: "working", time: 1000, context: null, tier: null, count: null, type: "wave", name: "w1", description: "", at: null, facts: [], cost: 1.25, status: "building", open: true, detail: null, rows: [] }],
+  },
+  agents: { rows: [], foot: [] },
+}
+
+/** Renders the hook for session `me`, its latest result in `latest.current`. */
+function renderHook(): { current: SessionFactory | null } {
+  const latest: { current: SessionFactory | null } = { current: null }
+  function Probe() {
+    latest.current = useSessionWaves("me")
+    return null
+  }
+  render(<Probe />)
+  return latest
+}
+
+function stubStorage(stored: string | null) {
+  vi.stubGlobal("localStorage", { getItem: (key: string) => (key === STORE_KEY ? stored : null), setItem: () => {}, removeItem: () => {} })
+}
+
+describe("useSessionWaves", () => {
+  it("keeps the whole waves.list answer of its session and never asks sessions.cost", async () => {
+    api.callFactory.mockImplementation(async (action: string) => (action === "waves.list" ? LIST : action === "decisions.list" ? { decisions: [] } : { tasks: [] }))
+    const result = renderHook()
+    await waitFor(() => expect(result.current?.tree).toEqual(LIST.tree))
+    const listCalls = api.callFactory.mock.calls.filter(([action]) => action === "waves.list")
+    expect(listCalls).toEqual([["waves.list", { origin: "me" }]])
+    expect(result.current).toMatchObject({ waves: LIST.waves, agents: LIST.agents, orchestrators: LIST.orchestrators, planners: LIST.planners })
+    expect(api.callFactory.mock.calls.some(([action]) => action === "sessions.cost")).toBe(false)
+  })
+
+  it.each([
+    ["a whole stored list", JSON.stringify(LIST), true],
+    ["an array of waves of an older build", JSON.stringify([wave]), false],
+    ["broken JSON", "{", false],
+    ["nothing", null, false],
+  ])("shows %s until the first read answers", (_name, stored, isShown) => {
+    stubStorage(stored)
+    api.callFactory.mockImplementation(() => new Promise(() => {}))
+    const result = renderHook()
+    if (isShown) expect(result.current).toMatchObject({ waves: LIST.waves, tree: LIST.tree })
+    else expect(result.current).toMatchObject({ waves: [], tree: null, agents: null })
+  })
+})
+
+describe("taskModels", () => {
+  it("names each task's coder model without its provider", () => {
+    const listed = [
+      { id: "t-a", settings: { models: { coder: "anthropic/claude-opus-5-5" } } },
+      { id: "t-b", settings: { models: { coder: "x/y/z" } } },
+      { id: "t-c", settings: { models: {} } },
+      { id: "t-d", settings: null },
+    ] as unknown as FactoryTask[]
+    expect(taskModels(listed)).toEqual({ "t-a": "claude-opus-5-5", "t-b": "z" })
+  })
+})

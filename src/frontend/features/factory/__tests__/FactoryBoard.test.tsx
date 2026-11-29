@@ -34,8 +34,8 @@ const REPO = "/home/me/git/gigachad-bot"
 
 const SETTINGS: FactoryRepoSettings = {
   stored: {},
-  resolved: { merge: "review", maxRounds: 3, review: true, preview: false, models: { small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", advisor: "huge", scout: "small" }, branch: "main" },
-  defaults: { merge: "auto", maxRounds: 2, review: false, preview: false, models: { small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", advisor: "huge", scout: "small" }, branch: "main" },
+  resolved: { merge: "review", maxRounds: 3, review: true, preview: false, models: { small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", planner: "small" }, branch: "main" },
+  defaults: { merge: "auto", maxRounds: 2, review: false, preview: false, models: { small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", planner: "small" }, branch: "main" },
 }
 
 let minute = 0
@@ -361,7 +361,7 @@ describe("FactoryBoard", () => {
   })
 
   it("shows no model line on a card", () => {
-    const settings = { branch: "master", merge: "auto", maxRounds: 3, review: true, models: { big: "anthropic/claude-opus-4" } } as const
+    const settings = { branch: "master", merge: "auto", maxRounds: 3, review: true, models: { coder: "anthropic/claude-opus-4" } } as const
     const { card } = renderBoard([task("Task modelled", "running", { settings })])
     expect(card("Task modelled")).not.toHaveTextContent("anthropic/claude-opus-4")
   })

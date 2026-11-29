@@ -16,7 +16,7 @@ export function FactorySurface({ item }: { item: WorkspaceItem }) {
   const openTask = (id: string) => setWorkspaceItem(factoryItem(repo, id))
   const openSession = (sessionId: string) => setWorkspaceItem(piSessionItem({ sessionId }, repo, null))
   return taskId ? (
-    <TaskView key={taskId} repo={repo} taskId={taskId} onBack={() => setWorkspaceItem(factoryItem(repo))} onOpenTask={openTask} />
+    <TaskView key={taskId} repo={repo} taskId={taskId} onBack={() => setWorkspaceItem(factoryItem(repo))} />
   ) : (
     <FactoryBoard key={repo} repo={repo} tasks={tasks} waves={waves} error={error} refresh={refresh} onOpenTask={openTask} onOpenSession={openSession} />
   )

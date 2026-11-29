@@ -77,7 +77,7 @@ const ROUND: FactoryTimelineEntry = { at: "", kind: "round", data: { round: 1, t
 const GATE: FactoryTimelineEntry = { at: "", kind: "gate", data: { round: 1, phase: "gates", argv: ["check"], exitCode: 0, killed: false, durationMs: 1, outputTail: "" } }
 
 function view() {
-  return <TaskView repo="/home/u/git/demo" taskId="t1" onBack={vi.fn()} onOpenTask={vi.fn()} />
+  return <TaskView repo="/home/u/git/demo" taskId="t1" onBack={vi.fn()} />
 }
 
 /** Renders the task view on its Changes pane (it opens on the session). */

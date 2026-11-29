@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import type { FactoryAdvisor } from "@/lib/domain/factory"
-import { AdvisorWindow, advisorDetail } from "../AdvisorWindow"
+import type { FactoryOrchestrator } from "@/lib/domain/factory"
+import { OrchestratorWindow, orchestratorDetail } from "../OrchestratorWindow"
 
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: ({ content }: { content: string }) => <div>{content}</div> }))
 
-const advisor = (overrides: Partial<FactoryAdvisor> = {}): FactoryAdvisor => ({
-  plan: "team/plan", tier: "small", usage: null, context: null, time: 0, doing: null,
-  waiting: { waves: 0, questions: 0 }, contracts: [], tasks: [], questions: [], ...overrides,
+const orchestrator = (overrides: Partial<FactoryOrchestrator> = {}): FactoryOrchestrator => ({
+  wave: "w1", tag: "team/w1", plan: "team/plan", tier: "small", usage: null, context: null, time: 0, doing: null,
+  contracts: [], tasks: [], questions: [], ...overrides,
 })
 
 const indexesOf = (text: string, parts: string[]) => parts.map((part) => text.indexOf(part))
@@ -15,9 +15,9 @@ const isAscending = (indexes: number[]) => indexes.every((index, i) => index >= 
 
 afterEach(cleanup)
 
-describe("advisorDetail", () => {
+describe("orchestratorDetail", () => {
   it("writes contracts, tasks and trimmed questions in order", () => {
-    const text = advisorDetail(advisor({
+    const text = orchestratorDetail(orchestrator({
       contracts: [{ name: "api", op: { op: "write_doc", text: "T" } }, { name: "ui", op: { op: "add", path: "row" } }],
       tasks: [{ key: "types", title: "feat: types" }, { key: "outline", title: "feat: outline" }],
       questions: [{ task: "outline", question: " which order? ", answer: " cost first " }, { task: "types", question: "optional?", answer: "" }],
@@ -30,17 +30,23 @@ describe("advisorDetail", () => {
   })
 
   it("marks empty sections", () => {
-    expect(advisorDetail(advisor())).toBe("## Contracts\n\n_none_\n\n## Tasks\n\n_none_\n\n## Questions\n\n_none_")
+    expect(orchestratorDetail(orchestrator())).toBe("## Contracts\n\n_none_\n\n## Tasks\n\n_none_\n\n## Questions\n\n_none_")
   })
 })
 
-describe("AdvisorWindow", () => {
-  it("shows the plan and detail, and closes on Escape", () => {
+describe("OrchestratorWindow", () => {
+  it("shows the wave's tag and detail, and closes on Escape", () => {
     const onClose = vi.fn()
-    render(<AdvisorWindow advisor={advisor({ tasks: [{ key: "types", title: "feat: types" }] })} onClose={onClose} />)
-    const dialog = screen.getByRole("dialog", { name: "Advisor" })
-    expect(dialog.textContent).toContain("team/plan")
+    render(<OrchestratorWindow orchestrator={orchestrator({
+      contracts: [{ name: "api", op: { op: "write_doc" } }],
+      tasks: [{ key: "types", title: "feat: types" }],
+      questions: [{ task: "types", question: "which order?", answer: "cost first" }, { task: "types", question: "optional?", answer: "" }],
+    })} onClose={onClose} />)
+    const dialog = screen.getByRole("dialog", { name: "Orchestrator" })
+    expect(dialog.textContent).toContain("team/w1")
     expect(dialog.textContent).toContain("feat: types")
+    expect(isAscending(indexesOf(dialog.textContent ?? "", ["## Contracts", "## Tasks", "## Questions"]))).toBe(true)
+    expect(dialog.textContent).not.toMatch(/advisor/i)
     fireEvent.keyDown(window, { key: "Escape" })
     expect(onClose).toHaveBeenCalled()
   })

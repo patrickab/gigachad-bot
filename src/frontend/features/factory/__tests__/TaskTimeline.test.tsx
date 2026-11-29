@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest"
-import { fireEvent, render, within } from "@testing-library/react"
+import { describe, expect, it } from "vitest"
+import { render, within } from "@testing-library/react"
 import type { FactoryTimelineEntry } from "@/lib/domain/factory"
 import { TaskTimeline } from "@/features/factory/TaskTimeline"
 
@@ -29,7 +29,7 @@ describe("TaskTimeline", () => {
       ...ENTRIES.slice(1),
     ] as unknown as FactoryTimelineEntry[]
 
-    const view = render(<TaskTimeline entries={entries} usage={{ input: 4500, output: 605, cost: 1.75 }} error="" onOpenTask={vi.fn()} />)
+    const view = render(<TaskTimeline entries={entries} usage={{ input: 4500, output: 605, cost: 1.75 }} error="" />)
 
     const first = within(view.getByLabelText("Round 1"))
     expect(first.getByText("coder")).toBeTruthy()
@@ -49,7 +49,7 @@ describe("TaskTimeline", () => {
       { at: "", kind: "user", data: { text: "Drop it." } },
     ] as unknown as FactoryTimelineEntry[]
 
-    const first = within(render(<TaskTimeline entries={entries} usage={null} error="" onOpenTask={vi.fn()} />).getByLabelText("Round 1"))
+    const first = within(render(<TaskTimeline entries={entries} usage={null} error="" />).getByLabelText("Round 1"))
 
     expect(first.getByText("question")).toBeTruthy()
     expect(first.getByText("Keep the old flag?")).toBeTruthy()
@@ -58,7 +58,7 @@ describe("TaskTimeline", () => {
   })
 
   it("shows the totals and each round with its trigger and status", () => {
-    const view = render(<TaskTimeline entries={ENTRIES} usage={{ input: 10, output: 5, cost: 0.25 }} error="" onOpenTask={vi.fn()} />)
+    const view = render(<TaskTimeline entries={ENTRIES} usage={{ input: 10, output: 5, cost: 0.25 }} error="" />)
 
     expect(view.getByLabelText("Totals").textContent).toBe("2 rounds · 10 in / 5 out · $0.25 (review $0.25)")
     const first = within(view.getByLabelText("Round 1"))
@@ -71,7 +71,7 @@ describe("TaskTimeline", () => {
   })
 
   it("shows each gate with its result and duration, a failed one's output collapsed", () => {
-    const view = render(<TaskTimeline entries={ENTRIES} usage={null} error="" onOpenTask={vi.fn()} />)
+    const view = render(<TaskTimeline entries={ENTRIES} usage={null} error="" />)
     const first = within(view.getByLabelText("Round 1"))
 
     expect(first.getByText("ruff format")).toBeTruthy()
@@ -89,7 +89,7 @@ describe("TaskTimeline", () => {
     const entries = [
       { at: "", kind: "gate", data: { round: 1, phase: "after_merge", argv: ["uv", "sync"], exitCode: null, killed: false, durationMs: 100, outputTail: "spawn ENOENT" } },
     ] as unknown as FactoryTimelineEntry[]
-    const round = within(render(<TaskTimeline entries={entries} usage={null} error="" onOpenTask={vi.fn()} />).getByLabelText("Round 1"))
+    const round = within(render(<TaskTimeline entries={entries} usage={null} error="" />).getByLabelText("Round 1"))
 
     expect(round.getByText("after merge")).toBeTruthy()
     expect(round.getByText("failed")).toBeTruthy()
@@ -97,7 +97,7 @@ describe("TaskTimeline", () => {
   })
 
   it("shows the review with verdict, cost and findings, open for the current round", () => {
-    const view = render(<TaskTimeline entries={ENTRIES} usage={null} error="" onOpenTask={vi.fn()} />)
+    const view = render(<TaskTimeline entries={ENTRIES} usage={null} error="" />)
     const second = within(view.getByLabelText("Round 2"))
 
     expect(second.getByText("rejected")).toBeTruthy()
@@ -112,33 +112,37 @@ describe("TaskTimeline", () => {
       ...ENTRIES,
       { at: "", kind: "merge", data: { ok: false, commit: "", error: "rebase conflict", depsSynced: false } },
     ] as unknown as FactoryTimelineEntry[]
-    const second = within(render(<TaskTimeline entries={merged} usage={null} error="" onOpenTask={vi.fn()} />).getByLabelText("Round 2"))
+    const second = within(render(<TaskTimeline entries={merged} usage={null} error="" />).getByLabelText("Round 2"))
 
     expect(second.getByText("merge")).toBeTruthy()
     expect(second.getByText("failed")).toBeTruthy()
     expect(second.getByText("rebase conflict").closest("details")!.open).toBe(false)
   })
 
-  it("names a task the coder started in the newest round and opens it on click", () => {
-    const onOpenTask = vi.fn()
-    const spawned = [
-      ...ENTRIES,
-      { at: "", kind: "spawn", data: { id: "t9", title: "fix(ui): align the header" } },
+  it("reads the trigger tests and a review without model, session file or finding line", () => {
+    const entries = [
+      { at: "", kind: "round", data: { round: 1, trigger: "tests" } },
+      {
+        at: "", kind: "review",
+        data: { round: 1, status: "ok", approved: false, findings: [{ file: "src/b.ts", line: null, severity: "major", text: "Misses a case" }], model: null, sessionFile: null, usage: USAGE, wallMs: 1000 },
+      },
     ] as unknown as FactoryTimelineEntry[]
-    const second = within(render(<TaskTimeline entries={spawned} usage={null} error="" onOpenTask={onOpenTask} />).getByLabelText("Round 2"))
+    const view = render(<TaskTimeline entries={entries} usage={null} error="" />)
+    const round = within(view.getByLabelText("Round 1"))
 
-    expect(second.getByText("new task")).toBeTruthy()
-    fireEvent.click(second.getByRole("button", { name: "fix(ui): align the header" }))
-    expect(onOpenTask).toHaveBeenCalledWith("t9")
+    expect(round.getByText("after failed tests")).toBeTruthy()
+    expect(round.getByText("src/b.ts")).toBeTruthy()
+    expect(round.getByText("Misses a case")).toBeTruthy()
+    expect(view.container.textContent).not.toContain("null")
   })
 
   it("leaves the usage out of the totals before a model answered", () => {
-    const view = render(<TaskTimeline entries={ENTRIES.slice(0, 2)} usage={null} error="" onOpenTask={vi.fn()} />)
+    const view = render(<TaskTimeline entries={ENTRIES.slice(0, 2)} usage={null} error="" />)
     expect(view.getByLabelText("Totals").textContent).toBe("1 round")
   })
 
   it("shows nothing but the error for a task without entries", () => {
-    const view = render(<TaskTimeline entries={[]} usage={null} error="Could not load the timeline" onOpenTask={vi.fn()} />)
+    const view = render(<TaskTimeline entries={[]} usage={null} error="Could not load the timeline" />)
 
     expect(view.queryByLabelText("Totals")).toBeNull()
     expect(view.getByRole("alert").textContent).toBe("Could not load the timeline")

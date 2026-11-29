@@ -53,7 +53,7 @@ The factory's own rules are in its `AGENTS.md` (`~/git/agent-factory`). What the
 
 | Repository | What it is | What it brings |
 |---|---|---|
-| [`patrickab/agent-factory`](https://github.com/patrickab/agent-factory) (locally `~/git/agent-factory`) | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with one review and one merge · a merge queue per repository · notices into the session that declared the work · a small and a big model per project |
+| [`patrickab/agent-factory`](https://github.com/patrickab/agent-factory) (locally `~/git/agent-factory`) | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with one review and one merge · a merge queue per repository · notices into the session that declared the work · three model tiers (small, big, huge) and a tier per role per project |
 | [`patrickab/memory-store`](https://github.com/patrickab/memory-store) (locally `~/git/memory-store`) | Memory as plain files: JSON fact lists and markdown documents, reached by CLI, MCP or as a Python library | A plan's memory (`plan`, `run/contract.md`, `map`) every agent of a run reads · the descriptions the board shows for a wave · the chat's memory in gigachad · no database, no daemon |
 | this repo | The client | Board and task view · factory settings per project · previews of a task's branch · revert of a merged task · `factory.yaml` and `factory/gates.sh` for this repo |
 
@@ -323,10 +323,11 @@ Per repo in the core (`settings.get|set`, one file per repo, which also register
 settings once at `waves.start`.
 
 - **Tiers and roles**: `models` names a `provider/model` per tier (`small`, `big`, `huge`); `roles` names the tier of
-  each role: `coder` the tiers a task may use (the last one its default), `reviewer`, `advisor`, `scout` one each.
-  Both resolve per name over the factory's `defaults.yaml`. A wave's task runs on the tier its `model` names (one of
-  `roles.coder`, default its last); the reviewer, advisor and scouts on their role's tier.
-- **The settings dialog**: seven selects (three tier models, four roles). The first option `Default (<value>)` is the
+  each role: `coder` the tiers a task may use (the last one its default), `reviewer`, `orchestrator`, `scout`,
+  `planner` one each. Both resolve per name over the factory's `defaults.yaml`. A wave's task runs on the tier its
+  `model` names (one of `roles.coder`, default its last); the reviewer, orchestrator, scouts and planner on their
+  role's tier. A stored `roles.advisor` of an older settings file is read by the factory as `roles.orchestrator`.
+- **The settings dialog**: eight selects (three tier models, five roles). The first option `Default (<value>)` is the
   factory's default and resets the value; anything else is the repository's own. Save sends only own values and keeps
   every stored setting the dialog does not show (`squash`); a legacy `models.reviewer` is neither shown nor written.
 - **The new-task dialog** overrides the big tier's model for one task.
@@ -348,19 +349,20 @@ settings once at `waves.start`.
   runs, the merged commit range). Its description is the document `plan/<tag or prefix>.md`
   of the plan's memory_store, read when its toggle opens (`GET /api/memory/read`). Waves of one column sharing a tag
   prefix are wrapped in one container per prefix segment; a group holding a single wave has no container of its own.
-- **Waves in a Pi tab** (`features/pi/SessionWaves.tsx`, `waveOutline.ts`): above the composer, one `Factory` element
-  for the waves the tab's session declared, in whatever repository (`waves.list` without a repo), at most 40% of the
+- **Waves in a Pi tab** (`features/pi/SessionWaves.tsx`, `useSessionWaves.ts`, `waveOutline.ts`): above the composer, one `Factory` element
+  for the waves the tab's session declared, in whatever repository. `useSessionWaves.ts` reads them with `waves.list`
+  (`origin`: the session); the answer also carries `orchestrators`, `planners`, `tree` and `agents`. At most 40% of the
   view high, scrolling beyond. Its header gives the spend of all of them, the coders and reviewers at work and the
   active waves (`<n> finished` without active ones), and collapses the element (open while a wave is active); it counts
   nothing that needs the user. A `Decisions · <n>` entry lists the session's decisions (`decisions.list`, `origin`: the
   session), each jumping to the card it answers while that card is in the transcript (entries without a valid card are
-  dropped). Above the tree one row per advisor of the session's plans (`waves.list`'s `advisors`): what it does now and
-  what waits for it; a click floats its detail (`AdvisorWindow.tsx`: contracts, tasks, questions with answers), current
+  dropped). Above the tree one row per orchestrator of the session's waves (`waves.list`'s `orchestrators`, one per wave):
+  what it does now; a click floats its detail (`OrchestratorWindow.tsx`: contracts, tasks, questions with answers), current
   with each read. The waves are one tree, a line per row: tracks and milestones from the tag prefixes (a group holding
   one wave joins its label), waves, under a wave its tasks in declared order, then its scouts while the view lists them.
   A wave names its active stages as the view lists them (`stages`): the frontend holds no stage names. A row's cells:
   mark (working, done, cancelled, needs the user, `?` for a task's open question, failed, waiting), cost, context
-  (`<n>k` for an advisor, task or scout), time, model, label, title, facts. A row names its state only when it needs
+  (`<n>k` for an orchestrator, task or scout), time, model, label, title, facts. A row names its state only when it needs
   the user or failed. What needs the user comes first; merged and cancelled waves sit behind one closed `<n> finished`
   row per group. A click opens or closes a row, one on a started task opens its task view (the coder's session, brief
   and handoff). Without waves and decisions it is absent.

@@ -165,7 +165,7 @@ describe("WaveContainers", () => {
   })
 
   it("shows the merged commit range short", () => {
-    renderTree([factoryWave("a", { tag: "w1", stage: "merged", merge: { at: "2026-01-01T03:00:00Z", from: "0123456789abcdef", to: "fedcba9876543210", queueMs: 0 } })])
+    renderTree([factoryWave("a", { tag: "w1", stage: "merged", merge: { at: "2026-01-01T03:00:00Z", from: "0123456789abcdef", to: "fedcba9876543210" } })])
     expect(screen.getByLabelText("Merged range")).toHaveTextContent("01234567..fedcba98")
   })
 
@@ -202,9 +202,11 @@ describe("WaveContainers", () => {
     expect(screen.queryByRole("button", { name: "Open reviewer session" })).toBeNull()
   })
 
-  it("links the remote request", () => {
-    renderTree([factoryWave("a", { tag: "w1", remote: { number: 42, url: "https://example.com/pr/42", pushed: null, error: null } })])
-    expect(screen.getByRole("link", { name: "#42" })).toHaveAttribute("href", "https://example.com/pr/42")
+  it("lists the merged range of a merged wave and no remote row", () => {
+    renderTree([factoryWave("a", { tag: "w1", stage: "merged", merge: { at: "2026-01-01T03:00:00Z", from: "0123456789abcdef", to: "fedcba9876543210" } })])
+    const outcome = screen.getByRole("list", { name: "Outcome" })
+    expect(within(outcome).getByLabelText("Merged range")).toHaveTextContent("01234567..fedcba98")
+    expect(outcome).not.toHaveTextContent("remote")
   })
 
   it("reads a wave's description by its tag", async () => {

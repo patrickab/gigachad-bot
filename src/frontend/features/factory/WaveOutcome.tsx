@@ -33,14 +33,13 @@ const short = (sha: string) => sha.slice(0, 8)
 
 /**
  * What happened to a wave as a whole, below its tasks: its reviews newest first (the newest one's findings open, a link
- * to the reviewer's session when its id is known), the gate runs that failed, the commit range that reached the target
- * and the remote request. Nothing when none of them happened yet.
+ * to the reviewer's session when its id is known), the gate runs that failed, the commit range that reached the target.
+ * Nothing when none of them happened yet.
  */
 export function WaveOutcome({ wave, onOpenSession }: { wave: FactoryWave; onOpenSession: (sessionId: string) => void }) {
   const reviews = [...wave.reviews].sort(newestFirst)
   const failedGates = wave.gates.filter((gate) => !gate.passed)
-  const remoteUrl = wave.remote?.url ?? null
-  if (reviews.length === 0 && !wave.merge && failedGates.length === 0 && !remoteUrl) return null
+  if (reviews.length === 0 && !wave.merge && failedGates.length === 0) return null
   return (
     <ul aria-label="Outcome" className="flex flex-col gap-1.5 py-1 text-[11px]">
       {reviews.map((review, index) => (
@@ -71,19 +70,6 @@ export function WaveOutcome({ wave, onOpenSession }: { wave: FactoryWave; onOpen
         <li className={ROW_CLASS}>
           <span className={KIND_CLASS}>merge</span>
           <code aria-label="Merged range" className="min-w-0 flex-1 truncate font-mono text-ink-muted">{short(wave.merge.from)}..{short(wave.merge.to)}</code>
-        </li>
-      )}
-      {remoteUrl && (
-        <li className={ROW_CLASS}>
-          <span className={KIND_CLASS}>remote</span>
-          <a
-            href={remoteUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="min-w-0 flex-1 truncate text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
-          >
-            {wave.remote?.number != null ? `#${wave.remote.number}` : remoteUrl}
-          </a>
         </li>
       )}
     </ul>

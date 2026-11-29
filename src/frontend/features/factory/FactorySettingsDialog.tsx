@@ -27,7 +27,7 @@ export const MERGE_OPTIONS = [{ value: "auto", label: "Auto" }, { value: "review
 const TIER_MODEL_LABELS: Record<FactoryTier, string> = { small: "Small model", big: "Big model", huge: "Huge model" }
 
 /** The roles with a single tier, with their select's label. */
-const SINGLE_TIER_ROLES = [{ key: "reviewer", label: "Reviewer" }, { key: "advisor", label: "Advisor" }, { key: "scout", label: "Scout" }] as const
+const SINGLE_TIER_ROLES = [{ key: "reviewer", label: "Reviewer" }, { key: "orchestrator", label: "Orchestrator" }, { key: "scout", label: "Scout" }, { key: "planner", label: "Planner" }] as const
 type SingleTierRole = (typeof SINGLE_TIER_ROLES)[number]["key"]
 
 /** A select's value: "" for the factory's default, else the repository's own. */
@@ -161,7 +161,8 @@ function draftOf({ stored, resolved, defaults }: FactoryRepoSettings): SettingsD
     roles: {
       coder: coderDraftOf(stored.roles?.coder),
       reviewer: stored.roles?.reviewer ?? "",
-      advisor: stored.roles?.advisor ?? "",
+      orchestrator: stored.roles?.orchestrator ?? "",
+      planner: stored.roles?.planner ?? "",
       scout: stored.roles?.scout ?? "",
     },
     branch: stored.branch ?? "",

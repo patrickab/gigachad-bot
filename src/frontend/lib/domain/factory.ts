@@ -13,6 +13,7 @@ export type FactoryActionName =
   | "waves.start" | "waves.add" | "waves.get" | "waves.list"
   | "waves.retry" | "waves.approve" | "waves.cancel" | "waves.remove"
   | "decisions.list" | "sessions.cost"
+  | "plans.get" | "waves.message"
 
 /** Codes of the core's refusals, in the `detail.code` of a failed call. */
 export type FactoryErrorCode = "invalid" | "not_found" | "busy" | "refused" | "failed" | "factory_plugin_missing"
@@ -56,11 +57,10 @@ export interface FactoryModelList {
   models: string[]
 }
 
-/** The models (`provider/model`) of a started task's settings, Pi's default where one is missing. */
+/** A started task's role models (`provider/model`), Pi's default where one is missing. */
 export interface FactoryModels {
+  coder?: string
   reviewer?: string
-  small?: string
-  big?: string
 }
 
 /** The settings a task runs with (the core's `Settings`): `branch` is the one it starts from and merges into. */
@@ -79,12 +79,17 @@ export type FactoryTier = (typeof FACTORY_TIERS)[number]
 /** The model (`provider/model`) of each tier. */
 export type FactoryTierModels = Record<FactoryTier, string>
 
+/** The factory's agent roles (its `settings.ts` `ModelRole`). */
+export const FACTORY_ROLES = ["coder", "reviewer", "orchestrator", "scout", "planner"] as const
+export type FactoryRole = (typeof FACTORY_ROLES)[number]
+
 /** The tier each role runs on; `coder`: the tiers a task's model may name, the last one its default. */
 export interface FactoryRoles {
   coder: FactoryTier[]
   reviewer: FactoryTier
-  advisor: FactoryTier
+  orchestrator: FactoryTier
   scout: FactoryTier
+  planner: FactoryTier
 }
 
 /** A repo's settings over the defaults, with `preview`, which only gigachad reads (the core's `ResolvedSettings`). */
@@ -127,7 +132,7 @@ export interface FactoryConfig {
 /** The factory's task states (its `state.ts`); `reviewing`: gates passed, waiting for the wave's reviewer. */
 export type FactoryTaskState = "running" | "waiting_approve" | "waiting_answer" | "blocked" | "merging" | "done" | "cancelled" | "reviewing"
 
-/** Tokens and dollars of the coder and the reviews; `input` is uncached input tokens. */
+/** Tokens and dollars (rounded to cents) of the coder and the reviews; `input` is uncached input tokens. */
 export interface FactoryUsage {
   input: number
   output: number
@@ -209,7 +214,7 @@ export interface FactoryPreview {
   error: string | null
 }
 
-export type FactoryRoundTrigger = "start" | "hooks" | "gates" | "review" | "protected" | "message" | "retry" | "conflict"
+export type FactoryRoundTrigger = "start" | "hooks" | "gates" | "review" | "protected" | "message" | "retry" | "conflict" | "tests"
 
 export type FactoryGatePhase = "hooks" | "gates" | "merge_gates" | "after_merge"
 
@@ -217,7 +222,7 @@ export type FactoryReviewStatus = "ok" | "malformed" | "timeout" | "aborted" | "
 
 export interface FactoryReviewFinding {
   file: string
-  line: number
+  line: number | null
   severity: "blocker" | "major" | "minor"
   text: string
 }
@@ -255,14 +260,12 @@ export interface FactoryTimelineData {
     status: FactoryReviewStatus
     approved: boolean
     findings: FactoryReviewFinding[]
-    model: string
-    sessionFile: string
+    model: string | null
+    sessionFile: string | null
     usage: FactoryReviewUsage
     wallMs: number
   }
-  merge: { ok: boolean; commit: string; error: string; depsSynced: boolean }
-  /** A task the coder started from a follow-up on this merged task. */
-  spawn: { id: string; title: string }
+  merge: { ok: boolean; commit: string | null; error: string | null; depsSynced: boolean }
   state: { state: FactoryTaskState; round: number; reason: string }
   coder: { text: string }
   user: { text: string }
@@ -283,24 +286,37 @@ export interface FactoryTimeline {
   next: number
 }
 
-/** Where a wave is (the factory's `waves.ts`): waiting for other waves, advising (its advisor writes its contracts and tasks), building its tasks, in review, merging, or resting in one of the others. */
-export type FactoryWaveStage = "queued" | "advising" | "building" | "reviewing" | "rejected" | "merging" | "waiting_approve" | "merged" | "blocked" | "cancelled"
+/** Where a wave is (the factory's `waves.ts`): waiting for other waves, orchestrating (its orchestrator writes its contracts and tasks), building its tasks, in review, merging, or resting in one of the others. */
+export type FactoryWaveStage = "queued" | "orchestrating" | "building" | "reviewing" | "rejected" | "merging" | "waiting_approve" | "merged" | "blocked" | "cancelled"
+
+/** A wave's open points (the core's `PointsSummary`): minors fixed and left, open points of the wave and of its plan. */
+export interface FactoryPointsSummary {
+  fixed: number
+  left: number
+  open: number
+  planOpen: number
+}
 
 /** One declared task of a wave and, once started, its task (`taskId`) and state ("pending" before the start). */
 export interface FactoryWaveTask {
+  /** The task's id, a pending one's too. */
+  id: string
   key: string
   title: string
   after: string[]
+  /** Keys of the tasks a started, unfinished task's branch was started on, else []. */
+  stackedOn: string[]
   taskId: string | null
   sessionId: string | null
   state: string
+  interrupted: boolean
   usage: FactoryUsage | null
   /** Its wall time so far in ms, 0 before it started. */
-  time?: number
-  /** Which of the wave's models its coder runs with, absent from an older factory. */
+  time: number
+  /** Which of the wave's models its coder runs with. */
   model?: FactoryTier
-  /** The tokens its coder's session holds now, null before it has one; absent from an older factory. */
-  context?: number | null
+  /** The tokens its coder's session holds now, null before it has one. */
+  context: number | null
 }
 
 /** One review of a wave's whole diff. */
@@ -339,63 +355,280 @@ export interface FactoryWave {
   request: string
   branch: string
   target: string
-  /** The commit the wave branched from. */
-  base: string
   /** The declaring Pi session's id. */
   origin: string | null
   createdAt: string
-  /** The ids of the waves it waits for while `queued`. */
-  after?: string[]
+  /** The ids of the waves it waits for while `queued`, `[]` when none. */
+  after: string[]
+  /** The ids of the unmerged `after` waves whose change its branch was started on, else []. */
+  stackedOn: string[]
   stage: FactoryWaveStage
-  /** Every stage active now, in the order to show them, several at once possible; `stage` is the stored one. Absent from an older factory and from a read stored before it. */
-  stages?: string[]
+  /** Every stage active now, in the order to show them, several at once possible; `stage` is the stored one. */
+  stages: string[]
   /** Only when blocked. */
   reason: "conflict" | "gates" | "dirty" | "infra" | "review_failed" | null
+  /** Why the wave is at its stage, when its last stage event says; null otherwise. */
+  detail: string | null
+  /** Ids of the waves holding files of tasks its orchestrator could not add: it does not review while not empty. */
+  heldBy: string[]
   running: boolean
   /** Not resting and no runner. */
   interrupted: boolean
+  /** It builds with tasks that can never start, or is queued after a cancelled or removed wave: it rests. */
+  stuck: boolean
+  /** It waits for the supervisor: interrupted, stuck, or in a stage that needs the user. */
+  attention: boolean
+  /** The slot its runner waits for (a test slot or an agent slot); absent otherwise. */
+  waitingForSlot?: string
+  /** The ids of the plan goals it serves. */
+  goals?: string[]
   tasks: FactoryWaveTask[]
-  /** Its scouts while one runs or the wave is advised, else `[]`. Absent from an older factory and from a read stored before it. */
-  scouts?: FactoryScout[]
+  /** Its scouts while one runs or the wave is orchestrating, else `[]`. */
+  scouts: FactoryScout[]
   /** Cancelled tasks are in neither. */
   counts: { total: number; done: number }
   reviews: FactoryWaveReview[]
   gates: { at: string; phase: "review" | "merge"; passed: boolean; wallMs: number; log: string | null }[]
   /** The commit range that reached the target. */
-  merge: { at: string; from: string; to: string; queueMs: number } | null
-  remote: { number: number | null; url: string | null; pushed: string | null; error: string | null } | null
-  /** Reviews and tasks, summed. */
+  merge: { at: string; from: string; to: string; ref?: string; commits?: number; subjects?: string[] } | null
+  points: FactoryPointsSummary | null
+  /** Reviews and tasks, summed; `cost` in dollars. */
   usage: FactoryUsage | null
+  /** While its reviewer is at work: the reviewer's last write (ISO), null otherwise. */
+  silentSince: string | null
   /** The `waves.*` actions valid now. */
   actions: string[]
 }
 
-/** A plan's advisor as every client sees it (the core's `AdvisorView`), from `waves.list`'s `advisors`. */
-export interface FactoryAdvisor {
+export type FactoryTreeRowKind = "planner" | "milestone" | "wave" | "planned" | "finished" | "orchestrator" | "reviewer" | "task" | "scout" | "why"
+export type FactoryTreeRowType = FactoryRole | "plan" | "milestone" | "wave"
+export type FactoryTreeMark = "working" | "done" | "cancelled" | "attention" | "question" | "waiting"
+
+/** How many of a row's tasks or waves are done. */
+export interface FactoryTreeCount {
+  done: number
+  total: number
+  of: "tasks" | "waves"
+}
+
+/** What a click on a tree row opens. */
+export interface FactoryTreeDetail {
+  kind: "task" | "orchestrator" | "reviewer" | "planner"
+  id: string
+}
+
+/** One row of the factory tree (the core's `TreeRow`), computed by the factory. */
+export interface FactoryTreeRow {
+  /** Unique and stable across reads: open state is keyed on it. */
+  id: string
+  kind: FactoryTreeRowKind
+  mark: FactoryTreeMark | null
+  /** In ms. */
+  time: number | null
+  /** Tokens; null on a row that is no single agent. */
+  context: number | null
+  tier: FactoryTier | null
+  /** On a row that is no single agent, shown where context and tier are. */
+  count: FactoryTreeCount | null
+  type: FactoryTreeRowType | null
+  /** Whole, never cut by the data. */
+  name: string
+  description: string
+  /** ISO; only on the row of a planner not at work: when it last planned. */
+  at: string | null
+  facts: string[]
+  /** In dollars. */
+  cost: number | null
+  /** "" = none. */
+  status: string
+  /** The default open state. */
+  open: boolean
+  detail: FactoryTreeDetail | null
+  rows: FactoryTreeRow[]
+}
+
+/** The tree's sums (the core's `TreeHeader`). */
+export interface FactoryTreeHeader {
+  /** In ms. */
+  time: number
+  count: FactoryTreeCount
+  /** In dollars. */
+  cost: number
+  active: number
+  /** Tasks done. */
+  tasks: number
+  /** In dollars. */
+  costPerTask: number | null
+  /** In ms. */
+  timePerTask: number | null
+}
+
+export interface FactoryTree {
+  header: FactoryTreeHeader
+  rows: FactoryTreeRow[]
+}
+
+/** One agent of the agents table (the core's `AgentRow`). */
+export interface FactoryAgentRow {
+  /** `<type>:<id>`. */
+  id: string
+  type: FactoryRole
+  /** ISO, its first call. */
+  started: string
+  /** Its own working time in ms. */
+  time: number
+  tier: FactoryTier
+  /** Its wave's tag; null outside a wave. */
+  wave: string | null
+  /** Its own model calls; `cost` in dollars is the cost column. */
+  usage: FactoryUsage | null
+  context: number | null
+  /** Rate 0..1. */
+  cacheHit: number | null
+  status: string
+  active: boolean
+  name: string
+  description: string
+}
+
+/** One sum per agent type of the agents table; `cost` in dollars, `time` in ms. */
+export interface FactoryAgentFoot {
+  type: FactoryRole
+  count: number
+  cost: number
+  time: number
+}
+
+/** `rows` oldest `started` first; `foot` one per type present. */
+export interface FactoryAgentTable {
+  rows: FactoryAgentRow[]
+  foot: FactoryAgentFoot[]
+}
+
+/** A wave's orchestrator (the core's `OrchestratorView`). */
+export interface FactoryOrchestrator {
+  /** The id of the wave it orchestrates: the key of an orchestrator. */
+  wave: string
+  tag: string
+  plan: string
+  tier: FactoryTier
+  /** `cost` in dollars. */
+  usage: FactoryUsage | null
+  context: number | null
+  /** In ms. */
+  time: number
+  /** What its running turn does, or the task whose question it answers; null while idle. */
+  doing: "orchestrating" | "ruling" | { task: string } | null
+  contracts: { name: string; op: unknown }[]
+  tasks: { key: string; title: string }[]
+  /** Coders' questions; `answer` is "" until answered. */
+  questions: { task: string; question: string; answer: string }[]
+}
+
+/** One turn of a plan's planner. */
+export interface FactoryPlannerTurn {
+  id: string
+  at: string
+  origin: string | null
+  cause: "plan_file" | "milestone" | "asked"
+  state: "running" | "done" | "failed" | "interrupted"
+  error: string | null
+  /** Planned waves it could not declare. */
+  undeclared: { tag: string; error: string }[]
+}
+
+/** A plan's planner (the core's `PlannerView`). */
+export interface FactoryPlanner {
   /** The plan's memory_store. */
   plan: string
   tier: FactoryTier
+  /** `cost` in dollars. */
   usage: FactoryUsage | null
-  /** The tokens its session holds now. */
   context: number | null
-  /** Its turns' wall time in ms. */
+  /** In ms. */
   time: number
-  /** The wave it serves (one advisor per wave): its id and tag. */
-  wave?: string
-  tag?: string
-  /** What its running turn does: the kind of turn, or the task whose question it answers; null while idle. */
-  doing: string | { task: string } | null
-  /** Only from a factory with one advisor per plan: waves to advise and coders' questions waiting for it. */
-  waiting?: { waves: number; questions: number }
-  /** What it wrote and was asked, each in order of writing; `answer` is "" until it answered. */
-  contracts: { name: string; op: unknown }[]
-  tasks: { key: string; title: string }[]
-  questions: { task: string; question: string; answer: string }[]
+  /** The cause of its running turn; null while idle. */
+  doing: FactoryPlannerTurn["cause"] | null
+  turns: FactoryPlannerTurn[]
+  agents: FactoryAgentRow[]
+}
+
+/** `waves.list`. */
+export interface FactoryWaveList {
+  waves: FactoryWave[]
+  orchestrators: FactoryOrchestrator[]
+  planners: FactoryPlanner[]
+  tree: FactoryTree
+  agents: FactoryAgentTable
+}
+
+/** A review of one task of a wave. */
+export type FactoryWaveTaskReview = FactoryWaveReview & { key: string; taskId: string }
+
+/** `waves.get` answers `{ wave: FactoryWaveDetail }`. */
+export interface FactoryWaveDetail extends Omit<FactoryWave, "tasks"> {
+  tasks: (FactoryWaveTask & { request: string; files?: string[] })[]
+  /** Oldest first, beside `reviews` (the wave's own passes). */
+  taskReviews: FactoryWaveTaskReview[]
+  contracts: string[]
+}
+
+/** A goal of a plan with what it cost (dollars) and its waves' tags, oldest first. */
+export interface FactoryPlanGoal {
+  id: string
+  title: string
+  today?: string[]
+  requirements: string[]
+  constraints?: string[]
+  cost: number
+  waves: string[]
+}
+
+/** A declared wave of a plan; `cost` in dollars. */
+export interface FactoryPlanWave {
+  id: string
+  tag: string
+  title: string
+  stage: FactoryWaveStage
+  goals: string[]
+  cost: number
+  tasks: { key: string; title: string; state: string; commit: string | null; files: string[] }[]
+}
+
+/** An entry of a plan's execution plan (the core's `PlannedState`); `wave` its id once declared, `waits` the tags it waits for. */
+export interface FactoryPlannedWave {
+  tag: string
+  title: string
+  goals: string[]
+  scope: string
+  after: string[]
+  reading: string[]
+  tasks: (string | { key: string; title: string })[]
+  orchestrated: boolean
+  thinking?: string
+  state: FactoryWaveStage | "planned"
+  wave: string | null
+  waits: string[]
+}
+
+/** `plans.get {plan: <store>}`. */
+export interface FactoryPlan {
+  store: string
+  at: string | null
+  goals: FactoryPlanGoal[]
+  waves: FactoryPlanWave[]
+  execution: { at: string; by: "planner" | "supervisor"; waves: FactoryPlannedWave[] } | null
+}
+
+/** `waves.message {id: <wave id>, text}`: `question` is the orchestrator's open question it answers, null when none was open. */
+export interface FactoryWaveMessage {
+  wave: FactoryWave
+  question: string | null
 }
 
 const WAVE_STAGE_LABELS: Record<FactoryWaveStage, string> = {
   queued: "queued",
-  advising: "advising",
+  orchestrating: "orchestrating",
   building: "building",
   reviewing: "reviewing",
   rejected: "rejected",

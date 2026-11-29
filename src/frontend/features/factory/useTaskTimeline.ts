@@ -8,8 +8,8 @@ import { errorMessage } from "@/lib/utils"
 /** How often the timeline of a task a runner holds is read on: the coder's messages land in its session file. */
 export const TIMELINE_POLL_MS = 2000
 
-/** What ran in a round: a hook or gate, the review, the merge, a task the coder started. */
-export type TimelineStep = Extract<FactoryTimelineEntry, { kind: "gate" | "review" | "merge" | "spawn" }>
+/** What ran in a round: a hook or gate, the review, the merge. */
+export type TimelineStep = Extract<FactoryTimelineEntry, { kind: "gate" | "review" | "merge" }>
 
 /** A message of the round's conversation: the user's or the coder's text, or the coder's question to the user. */
 export type TimelineMessage = Extract<FactoryTimelineEntry, { kind: "coder" | "user" | "question" }>
@@ -69,7 +69,6 @@ export function groupTimeline(entries: readonly FactoryTimelineEntry[]): Timelin
         review.cost += entry.data.usage.cost
         break
       case "merge":
-      case "spawn":
         roundOf(rounds.at(-1)?.round ?? 0).steps.push(entry)
         break
       case "state":
