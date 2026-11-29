@@ -18,7 +18,7 @@ import { AgentPanel } from "@/features/factory/AgentPanel"
 function renderPanel(canMessage = true, task = factoryTask("t1")) {
   const onSent = vi.fn()
   const entries = [{ at: "", kind: "coder", data: { text: "Added the toggle." } }] as const
-  render(<AgentPanel task={task} entries={entries} timelineError="" canMessage={canMessage} onSent={onSent} onOpenTask={vi.fn()} onClose={vi.fn()} />)
+  render(<AgentPanel task={task} entries={entries} timelineError="" canMessage={canMessage} onSent={onSent} onClose={vi.fn()} />)
   return { onSent, box: screen.queryByLabelText("Message to the coder")! }
 }
 

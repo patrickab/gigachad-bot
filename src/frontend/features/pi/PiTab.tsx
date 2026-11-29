@@ -19,7 +19,8 @@ import { PiTranscript } from "./PiTranscript"
 import type { Transcript } from "./transcript"
 import { usePiSearchFocus } from "./searchFocus"
 import { factoryRulings } from "./factoryCard"
-import { SessionWavesPanel, useSessionWaves, type SessionCards } from "./SessionWaves"
+import { SessionWaves, type SessionCards } from "./SessionWaves"
+import { useSessionWaves, type SessionFactory } from "./useSessionWaves"
 import { SubagentRoster, useSubagentRoster } from "./SubagentRoster"
 import { refreshPiSessions } from "./sessionStore"
 import { PiSessionDot } from "./usePiSidebar"
@@ -128,24 +129,23 @@ export function withLead(text: string, lead: string | undefined): string {
 }
 
 /**
- * What the session's subagents and everything the factory ran for it cost (`sessions.cost`, else its waves until that
- * answers), and how many of them work now.
+ * What the session's subagents and everything the factory ran for it cost, and how many of them work now (the factory's
+ * part from its tree header).
  *
  * A subagent's cost is kept at its highest seen, so dismissing a finished child or the next run's clearing of the roster does not lower the total.
  */
-function useSubSessions(sessionId: string, rows: readonly SubagentRow[]): { subCost: number; subActive: number } {
+function useSubSessions(tree: SessionFactory["tree"], rows: readonly SubagentRow[]): { subCost: number; subActive: number } {
   const [seen, setSeen] = useState<Record<string, number>>({})
-  const { waves, factoryCost } = useSessionWaves(sessionId)
   let highest = seen
   for (const row of rows) {
     if ((row.cost ?? 0) > (highest[row.id] ?? 0)) highest = { ...highest, [row.id]: row.cost ?? 0 }
   }
   // Adjusted while rendering: a child's cost rose
   if (highest !== seen) setSeen(highest)
-  let total = factoryCost ?? waves.reduce((sum, wave) => sum + (wave.usage?.cost ?? 0), 0)
+  let total = tree?.header.cost ?? 0
   for (const cost of Object.values(highest)) total += cost
-  const activeTasks = waves.flatMap((wave) => wave.tasks).filter((task) => task.state === "running" || task.state === "merging").length
-  return { subCost: total, subActive: rows.filter((row) => isActive(row.status)).length + activeTasks }
+  const factoryActive = tree?.header.active ?? 0
+  return { subCost: total, subActive: rows.filter((row) => isActive(row.status)).length + factoryActive }
 }
 
 /** A transcript without turns: nothing confirmed, live, sent or running. */
@@ -221,7 +221,8 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
   const cards = useMemo<SessionCards>(() => ({ ...rulings, revealNotice }), [rulings, revealNotice])
   const roster = useSubagentRoster(runs, session.widgets, running)
   const { inspectSubagent } = session
-  const { subCost, subActive } = useSubSessions(sessionId, roster.rows)
+  const sessionFactory = useSessionWaves(sessionId)
+  const { subCost, subActive } = useSubSessions(sessionFactory.tree, roster.rows)
   const inspectRow = useCallback((row: SubagentRow) => inspectSubagent(row.inspect!), [inspectSubagent])
 
   // Known to be empty only once attached: a connecting session keeps the composer at the bottom, like a chat whose history loads
@@ -329,7 +330,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
           queue={queue}
           notices={notices}
           statusLines={session.statusLines}
-          roster={<>{onOpenTask && <SessionWavesPanel sessionId={sessionId} cards={cards} onOpenTask={onOpenTask} />}<SubagentRoster rows={roster.rows} onDismiss={roster.dismiss} onClear={roster.clear} inspect={inspectRow} /></>}
+          roster={<>{onOpenTask && <SessionWaves waves={sessionFactory.waves} orchestrators={sessionFactory.orchestrators} models={sessionFactory.models} decisions={sessionFactory.decisions} cards={cards} onOpenTask={onOpenTask} />}<SubagentRoster rows={roster.rows} onDismiss={roster.dismiss} onClear={roster.clear} inspect={inspectRow} /></>}
           editorText={session.editorText}
           insertion={editInsertion ?? insertion}
           onInserted={editInsertion ? editInserted : onInserted}

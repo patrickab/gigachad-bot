@@ -1,8 +1,8 @@
-// Waves as one tree, a line per row (a Pi tab's `SessionWaves`). Consumes the core's waves and plan advisors, provides
+// Waves as one tree, a line per row (a Pi tab's `SessionWaves`). Consumes the core's waves and wave orchestrators, provides
 // `outlineOfWaves`: the summary (spend, workers, active or finished waves) and the rows, each with its tree lines, mark,
 // cost, context, time, model, label, title and facts.
 //
-// - The plans' advisors come first, one row each: what it does now and what waits for it
+// - The waves' orchestrators come first, one row each: what it does now
 // - A wave names its active stages as the view lists them; under it its tasks, then its scouts
 // - A task's mark `?` is its open question
 //
@@ -13,7 +13,7 @@
 // - In a group: what needs the user first; what is finished (`merged`, `cancelled`, a group of only those) under one
 //   `<n> finished` row
 // - Open unless toggled: groups, and waves that are neither queued nor finished. The `finished` rows start closed
-import { waveNeedsUser, waveStageLabel, type FactoryAdvisor, type FactoryScout, type FactoryWave, type FactoryWaveTask } from "@/lib/domain/factory"
+import { waveNeedsUser, waveStageLabel, type FactoryOrchestrator, type FactoryScout, type FactoryWave, type FactoryWaveTask } from "@/lib/domain/factory"
 import { formatCost } from "./subagents"
 
 export type OutlineMark = "working" | "done" | "cancelled" | "attention" | "question" | "failed" | "waiting"
@@ -41,8 +41,8 @@ export interface OutlineRow {
   group: boolean
   title: string
   facts: OutlineFact[]
-  /** The plan of the advisor a click opens, null for every other row. */
-  advisor: string | null
+  /** The wave id of the orchestrator a click opens, null for every other row. */
+  orchestrator: string | null
 }
 
 /** The widths, in characters, the rows with a mark line up to: tree lines with twisty, cost, context, time, model, label. */
@@ -133,17 +133,13 @@ const MARK_TONE: Record<OutlineMark, OutlineTone> = { working: "muted", done: "f
 
 const SCOUT_MARK: Record<FactoryScout["state"], OutlineMark> = { queued: "waiting", running: "working", done: "done", cancelled: "cancelled", failed: "failed", interrupted: "failed" }
 
-function advisorRow(advisor: FactoryAdvisor): OutlineRow {
-  const { doing, tag } = advisor
+function orchestratorRow(orchestrator: FactoryOrchestrator): OutlineRow {
+  const { doing, tag } = orchestrator
   const subject = doing === null ? "idle" : typeof doing === "string" ? doing : `answering ${doing.task}`
-  const title = tag === undefined ? subject : `${subject} ${tag}`
-  // The factory before one advisor per wave sent what waits for the plan's advisor.
-  const waiting = advisor.waiting ?? { waves: 0, questions: 0 }
-  const waitingParts = [waiting.waves > 0 ? count(waiting.waves, "wave") : "", waiting.questions > 0 ? count(waiting.questions, "question") : ""].filter(Boolean)
   return {
-    key: advisor.wave === undefined ? `advisor:${advisor.plan}` : `advisor:${advisor.plan}:${advisor.wave}`, advisor: advisor.plan, toggle: null, task: null, lead: "", open: null, mark: doing === null ? "waiting" : "working",
-    cost: usageCost(advisor.usage), context: contextSize(advisor.context), time: duration(advisor.time), model: advisor.tier, label: "advisor", group: false, title,
-    facts: fact(waitingParts.length > 0 ? `waiting: ${waitingParts.join(", ")}` : ""),
+    key: `orchestrator:${orchestrator.wave}`, orchestrator: orchestrator.wave, toggle: null, task: null, lead: "", open: null, mark: doing === null ? "waiting" : "working",
+    cost: usageCost(orchestrator.usage), context: contextSize(orchestrator.context), time: duration(orchestrator.time), model: orchestrator.tier, label: "orchestrator", group: false,
+    title: `${subject} ${tag}`, facts: [],
   }
 }
 
@@ -185,7 +181,7 @@ function wavesOf(entry: Entry): FactoryWave[] {
 }
 
 /**
- * `advisors`, then `waves` as an outline. `toggled`: the rows whose open state is the opposite of their default;
+ * `orchestrators`, then `waves` as an outline. `toggled`: the rows whose open state is the opposite of their default;
  * `models`: the coder model of a task by task id.
  */
 export function outlineOfWaves(
@@ -193,9 +189,9 @@ export function outlineOfWaves(
   toggled: ReadonlySet<string>,
   now: number,
   models: Readonly<Record<string, string>>,
-  advisors: readonly FactoryAdvisor[] = [],
+  orchestrators: readonly FactoryOrchestrator[] = [],
 ): Outline {
-  const rows: OutlineRow[] = advisors.map(advisorRow)
+  const rows: OutlineRow[] = orchestrators.map(orchestratorRow)
   const isOpen = (id: string, byDefault: boolean) => byDefault !== toggled.has(id)
   const byId = new Map(waves.map((wave) => [wave.id, wave]))
 
@@ -209,7 +205,7 @@ export function outlineOfWaves(
     const rejections = wave.reviews.filter((review) => review.verdict === "rejected").length
     const after = wave.stage === "queued" ? (wave.after ?? []).map((other) => byId.get(other)?.tag ?? other.slice(0, 8)).join(", ") : ""
     rows.push({
-      key: id, toggle: open === null ? null : id, task: null, advisor: null, lead, open, mark, cost: cost([wave]), context: "", time: elapsed(wave, now), model: "", label, group: false, title: wave.title,
+      key: id, toggle: open === null ? null : id, task: null, orchestrator: null, lead, open, mark, cost: cost([wave]), context: "", time: elapsed(wave, now), model: "", label, group: false, title: wave.title,
       facts: [
         ...fact(`${wave.counts.done}/${wave.counts.total} tasks`),
         ...fact((wave.stages ?? []).join(", "), "muted"),
@@ -224,7 +220,7 @@ export function outlineOfWaves(
     wave.tasks.forEach((task, index) => {
       const taskState = taskMark(task)
       rows.push({
-        key: `${id}/${task.key}`, toggle: null, task: task.taskId ? { repo: wave.repo, taskId: task.taskId } : null, advisor: null, lead: leadAt(index), open: null, mark: taskState,
+        key: `${id}/${task.key}`, toggle: null, task: task.taskId ? { repo: wave.repo, taskId: task.taskId } : null, orchestrator: null, lead: leadAt(index), open: null, mark: taskState,
         cost: usageCost(task.usage), context: contextSize(task.context), time: duration(task.time ?? 0), model: task.model ?? "big", label: task.key, group: false, title: task.title,
         facts: [
           ...fact(task.taskId ? models[task.taskId] ?? "" : ""),
@@ -236,7 +232,7 @@ export function outlineOfWaves(
     scouts.forEach((scout, index) => {
       const scoutMark = SCOUT_MARK[scout.state]
       rows.push({
-        key: `${id}/scout:${scout.id}`, toggle: null, task: null, advisor: null, lead: leadAt(wave.tasks.length + index), open: null, mark: scoutMark,
+        key: `${id}/scout:${scout.id}`, toggle: null, task: null, orchestrator: null, lead: leadAt(wave.tasks.length + index), open: null, mark: scoutMark,
         cost: usageCost(scout.usage), context: contextSize(scout.context), time: "", model: "", label: "scout", group: false, title: scout.concern,
         facts: fact(scout.state === "failed" || scout.state === "interrupted" ? scout.state : "", MARK_TONE[scoutMark]),
       })
@@ -261,7 +257,7 @@ export function outlineOfWaves(
       const busy = sum(inside, workers)
       const mark: OutlineMark = inside.some(failed) ? "failed" : inside.some(waveNeedsUser) ? "attention" : inside.every(finished) ? "done" : inside.every((wave) => finished(wave) || wave.stage === "queued") ? "waiting" : "working"
       rows.push({
-        key: id, toggle: id, task: null, advisor: null, lead, open, mark, cost: cost(inside), context: "", time: "", model: "", label: entry.label, group: true, title: "",
+        key: id, toggle: id, task: null, orchestrator: null, lead, open, mark, cost: cost(inside), context: "", time: "", model: "", label: entry.label, group: true, title: "",
         facts: [...fact(`${inside.filter((wave) => wave.stage === "merged").length}/${inside.length} waves`), ...fact(busy > 0 ? count(busy, "worker") : "", "muted")],
       })
       if (open) level(entriesOf(entry.group), below, fold, `${entry.group.path}/`)
@@ -270,7 +266,7 @@ export function outlineOfWaves(
     const inside = rest.flatMap(wavesOf)
     const id = `finished:${path}`
     const open = isOpen(id, false)
-    rows.push({ key: id, toggle: id, task: null, lead: `${indent}└─ `, open, mark: null, cost: cost(inside), context: "", advisor: null, time: "", model: "", label: `${inside.length} finished`, group: false, title: "", facts: [] })
+    rows.push({ key: id, toggle: id, task: null, lead: `${indent}└─ `, open, mark: null, cost: cost(inside), context: "", orchestrator: null, time: "", model: "", label: `${inside.length} finished`, group: false, title: "", facts: [] })
     if (open) level(rest, `${indent}   `, false, `${id}/`)
   }
   level(entriesOf(treeOfWaves(waves)), "", true, "")

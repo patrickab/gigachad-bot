@@ -22,6 +22,7 @@ const TRIGGER_LABELS: Record<FactoryRoundTrigger, string> = {
   message: "after a message",
   retry: "retry",
   conflict: "after a merge conflict",
+  tests: "after failed tests",
 }
 
 const PHASE_LABELS: Record<FactoryTimelineData["gate"]["phase"], string> = { hooks: "hook", gates: "gate", merge_gates: "merge gate", after_merge: "after merge" }
@@ -130,7 +131,7 @@ function MergeStep({ merge }: { merge: FactoryTimelineData["merge"] }) {
     <li>
       <div className={ROW_CLASS}>
         <span className={KIND_CLASS}>merge</span>
-        <code className="min-w-0 flex-1 truncate font-mono text-ink-muted">{merge.ok ? merge.commit.slice(0, 8) : ""}</code>
+        <code className="min-w-0 flex-1 truncate font-mono text-ink-muted">{merge.ok ? merge.commit?.slice(0, 8) : ""}</code>
         <Verdict ok={merge.ok}>{merge.ok ? "done" : "failed"}</Verdict>
       </div>
       {!merge.ok && merge.error && (
@@ -143,20 +144,9 @@ function MergeStep({ merge }: { merge: FactoryTimelineData["merge"] }) {
   )
 }
 
-/** A task the coder started: its title, which opens it. */
-function SpawnStep({ spawn, onOpenTask }: { spawn: FactoryTimelineData["spawn"]; onOpenTask: (taskId: string) => void }) {
-  return (
-    <li className={ROW_CLASS}>
-      <span className={KIND_CLASS}>new task</span>
-      <button type="button" onClick={() => onOpenTask(spawn.id)} className="min-w-0 flex-1 truncate text-left text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">{spawn.title}</button>
-    </li>
-  )
-}
-
-function Step({ step, current, onOpenTask }: { step: TimelineStep; current: boolean; onOpenTask: (taskId: string) => void }) {
+function Step({ step, current }: { step: TimelineStep; current: boolean }) {
   if (step.kind === "gate") return <GateStep gate={step.data} />
   if (step.kind === "review") return <TaskReviewStep review={step.data} current={current} />
-  if (step.kind === "spawn") return <SpawnStep spawn={step.data} onOpenTask={onOpenTask} />
   return <MergeStep merge={step.data} />
 }
 
@@ -166,7 +156,7 @@ function Step({ step, current, onOpenTask }: { step: TimelineStep; current: bool
  * - The status is the round's newest state. An earlier round still recorded as running was ended by the next one, whose
  *   trigger says how: it shows no status
  */
-function Round({ round, current, onOpenTask }: { round: TimelineRound; current: boolean; onOpenTask: (taskId: string) => void }) {
+function Round({ round, current }: { round: TimelineRound; current: boolean }) {
   const state = round.state && (current || round.state.state !== "running") ? round.state : null
   const said = conversation(round.messages)
   return (
@@ -184,7 +174,7 @@ function Round({ round, current, onOpenTask }: { round: TimelineRound; current: 
       {(said.length > 0 || round.steps.length > 0) && (
         <ul className="mt-1.5 flex flex-col gap-1.5 text-[11px]">
           {said.map((one, index) => <SaidStep key={`said-${index}`} said={one} />)}
-          {round.steps.map((step, index) => <Step key={`step-${index}`} step={step} current={current} onOpenTask={onOpenTask} />)}
+          {round.steps.map((step, index) => <Step key={`step-${index}`} step={step} current={current} />)}
         </ul>
       )}
     </li>
@@ -193,17 +183,15 @@ function Round({ round, current, onOpenTask }: { round: TimelineRound; current: 
 
 /**
  * A task's pipeline, compact: a merge request's branches, totals, then each round with its trigger, status, what the
- * user and the coder wrote, the coder's questions, gates, review, merge and the tasks the coder started.
+ * user and the coder wrote, the coder's questions, gates, review, and merge.
  *
  * - `entries` are the task's timeline in append order (`useTaskTimeline`), `usage` the core's total of the task
- * - A started task's title opens it (`onOpenTask`)
  * - Details stay behind disclosures: a failed command's output, a merge error, the findings of earlier rounds
  */
-export function TaskTimeline({ entries, usage, error, onOpenTask }: {
+export function TaskTimeline({ entries, usage, error }: {
   entries: readonly FactoryTimelineEntry[]
   usage: FactoryUsage | null
   error: string
-  onOpenTask: (taskId: string) => void
 }) {
   const { rounds, review } = useMemo(() => groupTimeline(entries), [entries])
   const brief = useMemo(() => entries.find((entry) => entry.kind === "task")?.data.request ?? "", [entries])
@@ -225,7 +213,7 @@ export function TaskTimeline({ entries, usage, error, onOpenTask }: {
           </p>
         )}
         <ol aria-label="Rounds" className="flex flex-col gap-4">
-          {rounds.map((round, index) => <Round key={round.round} round={round} current={index === rounds.length - 1} onOpenTask={onOpenTask} />)}
+          {rounds.map((round, index) => <Round key={round.round} round={round} current={index === rounds.length - 1} />)}
         </ol>
       </div>
     </SidePanelScroll>

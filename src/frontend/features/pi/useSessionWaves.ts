@@ -1,0 +1,127 @@
+// The data of a Pi session's factory panel. Consumes the core's `waves.list {origin}`, `tasks.list` and `decisions.list`,
+// provides `useSessionWaves`: the session's waves, tree, agents, orchestrators and planners as the factory answered them.
+import { useEffect, useMemo, useState } from "react"
+import { callFactory } from "@/lib/backend/api"
+import { concernsFactory, type FactoryTask, type FactoryWaveList } from "@/lib/domain/factory"
+import { observePiSocket } from "./piSocket"
+import { factoryCard, type FactoryCard } from "./factoryCard"
+
+/** A ruling the supervisor gave in this session, from `decisions.list`. */
+export interface FactoryDecision { at: string; key?: string; answers?: string; card: FactoryCard }
+
+/** The notice key a decision answers: the one place it is read (the decision's own `key` is never a notice key). */
+export function decisionAnswers(decision: FactoryDecision): string | undefined {
+  return decision.answers ?? decision.card.answers
+}
+
+/** The decisions of a `decisions.list` answer, each card validated by `factoryCard`; malformed entries are dropped. */
+function validDecisions(listed: unknown): FactoryDecision[] {
+  if (!Array.isArray(listed)) return []
+  return listed.flatMap((entry: unknown) => {
+    if (typeof entry !== "object" || entry === null) return []
+    const card = factoryCard({ card: (entry as { card?: unknown }).card })
+    return card ? [{ ...(entry as FactoryDecision), card }] : []
+  })
+}
+
+/** The coder model of a task by task id, without its provider. */
+export type TaskModels = Record<string, string>
+
+/** Each task's coder model (`provider/model` shown as `model`); a task without one is left out. */
+export function taskModels(tasks: readonly FactoryTask[]): TaskModels {
+  const models: TaskModels = {}
+  for (const task of tasks) {
+    const model = task.settings?.models.coder
+    if (model) models[task.id] = model.slice(model.lastIndexOf("/") + 1)
+  }
+  return models
+}
+
+/** The factory's part of a session's panel. */
+export type SessionFactory = Omit<FactoryWaveList, "tree" | "agents"> & {
+  /** Null until a read answered and nothing is stored. */
+  tree: FactoryWaveList["tree"] | null
+  /** Null with `tree`. */
+  agents: FactoryWaveList["agents"] | null
+  models: TaskModels
+  /** Null until `decisions.list` answered. */
+  decisions: FactoryDecision[] | null
+}
+
+const storeKey = (sessionId: string) => `gigachad:session-waves:${sessionId}`
+
+const isWaveList = (value: unknown): value is FactoryWaveList =>
+  typeof value === "object" && value !== null && Array.isArray((value as FactoryWaveList).waves)
+  && typeof (value as FactoryWaveList).tree === "object" && (value as FactoryWaveList).tree !== null
+
+/** The session's `waves.list` answer as last read in this browser: shown until the first read answers (it takes seconds). */
+function storedWaveList(sessionId: string): FactoryWaveList | null {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(storeKey(sessionId)) ?? "null")
+    return isWaveList(stored) ? stored : null
+  } catch {
+    // No store (server render, a blocked store) or a broken entry: nothing to show early.
+    return null
+  }
+}
+
+function storeWaveList(sessionId: string, answer: FactoryWaveList): void {
+  try {
+    if (answer.waves.length === 0 && answer.tree.rows.length === 0) localStorage.removeItem(storeKey(sessionId))
+    else localStorage.setItem(storeKey(sessionId), JSON.stringify(answer))
+  } catch {
+    // A full or unavailable store only costs the early display.
+  }
+}
+
+const NO_LIST = { waves: [], orchestrators: [], planners: [], tree: null, agents: null }
+
+/**
+ * The factory's part of session `sessionId`: the factory selects its waves and builds tree, agents, orchestrators and planners.
+ *
+ * - Read on mount, and again on pi-host's `sessions_changed` notice of a factory path and on a reopened socket
+ * - Until the first read answers, the answer this browser last stored for the session (`localStorage`)
+ * - A failed read keeps the last answer and is reported with `console.error`
+ * - `models`: the coder model of each task by task id, from `tasks.list` of each repository the session has waves in
+ */
+export function useSessionWaves(sessionId: string): SessionFactory {
+  const [decisions, setDecisions] = useState<FactoryDecision[] | null>(null)
+  const [answered, setAnswered] = useState<{ sessionId: string; list: FactoryWaveList } | null>(null)
+  const [models, setModels] = useState<TaskModels>({})
+  useEffect(() => {
+    let cancelled = false
+    let latest = 0
+    const read = () => {
+      const call = ++latest
+      const current = () => !cancelled && call === latest
+      callFactory<FactoryWaveList>("waves.list", { origin: sessionId }).then(
+        (answer) => {
+          if (!current()) return
+          setAnswered({ sessionId, list: answer })
+          storeWaveList(sessionId, answer)
+          const repos = [...new Set(answer.waves.map((wave) => wave.repo))]
+          Promise.all(repos.map((repo) => callFactory<{ tasks: FactoryTask[] }>("tasks.list", { repo }))).then(
+            (listed) => { if (current()) setModels(taskModels(listed.flatMap((answer) => answer.tasks ?? []))) },
+            (cause: unknown) => console.error("tasks.list failed", cause),
+          )
+        },
+        (cause: unknown) => { if (current()) console.error("waves.list failed", cause) },
+      )
+      callFactory<{ decisions?: unknown }>("decisions.list", { origin: sessionId }).then(
+        (answer) => { if (current()) setDecisions(validDecisions(answer.decisions)) },
+        (cause: unknown) => { if (current()) console.error("decisions.list failed", cause) },
+      )
+    }
+    read()
+    const stop = observePiSocket({ onHostEvent: (event) => { if (concernsFactory(event)) read() }, onOpen: read }, { hold: true })
+    return () => {
+      cancelled = true
+      stop()
+    }
+  }, [sessionId])
+  return useMemo(() => {
+    const list = answered?.sessionId === sessionId ? answered.list : storedWaveList(sessionId)
+    const { waves, orchestrators, planners, tree, agents } = list ?? NO_LIST
+    return { waves, orchestrators, planners, tree, agents, models, decisions }
+  }, [answered, sessionId, models, decisions])
+}

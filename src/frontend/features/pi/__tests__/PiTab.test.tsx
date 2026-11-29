@@ -20,7 +20,7 @@ vi.mock("@/lib/backend/api", async (importOriginal) => ({
   fetchPiCatalog: vi.fn(),
   openPiSession: vi.fn(),
   restorePiSession: vi.fn(),
-  callFactory: vi.fn(async () => ({ waves: [] })),
+  callFactory: vi.fn(async () => ({ waves: [], orchestrators: [], planners: [], tree: { header: { time: 0, count: { done: 0, total: 0, of: "waves" }, cost: 0, active: 0, tasks: 0, costPerTask: null, timePerTask: null }, rows: [] }, agents: { rows: [], foot: [] } })),
 }))
 vi.mock("../sessionStore", () => ({
   refreshPiSessions: vi.fn(),
@@ -198,7 +198,7 @@ describe("PiTab", () => {
     vi.mocked(openPiSession).mockResolvedValue(sessionInfo("s1"))
     render(<PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} onOpenTask={vi.fn()} />)
 
-    await waitFor(() => expect(callFactory).toHaveBeenCalledWith("waves.list", {}))
+    await waitFor(() => expect(callFactory).toHaveBeenCalledWith("waves.list", { origin: "s1" }))
   })
 
   it("shows a session another Pi process holds read-only, and any other refusal as the load failure", async () => {

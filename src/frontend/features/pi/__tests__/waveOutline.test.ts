@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest"
 import { outlineOfWaves } from "@/features/pi/waveOutline"
-import type { FactoryAdvisor, FactoryScout, FactoryWave, FactoryWaveTask } from "@/lib/domain/factory"
+import type { FactoryOrchestrator, FactoryScout, FactoryWave, FactoryWaveTask } from "@/lib/domain/factory"
 
 function waveTask(key: string, fields: Partial<FactoryWaveTask> = {}): FactoryWaveTask {
-  return { key, title: key, after: [], taskId: null, sessionId: null, state: "pending", usage: null, ...fields }
+  return { id: key, key, title: key, after: [], stackedOn: [], taskId: null, sessionId: null, state: "pending", interrupted: false, usage: null, time: 0, context: null, ...fields }
 }
 
 function factoryWave(id: string, fields: Partial<FactoryWave> = {}): FactoryWave {
   return {
-    id, repo: "/git/repo", tag: `p/${id}`, plan: null, title: id, request: "", branch: `master-p-${id}`, target: "master", base: "abc",
-    origin: null, createdAt: "2026-01-01T00:00:00Z", stage: "building", reason: null, running: true, interrupted: false,
-    tasks: [], counts: { total: 0, done: 0 }, reviews: [], gates: [], merge: null, remote: null, usage: null, actions: [], ...fields,
+    id, repo: "/git/repo", tag: `p/${id}`, plan: null, title: id, request: "", branch: `master-p-${id}`, target: "master",
+    origin: null, createdAt: "2026-01-01T00:00:00Z", after: [], stackedOn: [], stage: "building", stages: [], reason: null, detail: null, heldBy: [], running: true, interrupted: false,
+    stuck: false, attention: false, tasks: [], scouts: [], counts: { total: 0, done: 0 }, reviews: [], gates: [], merge: null, points: null, usage: null, silentSince: null, actions: [], ...fields,
   }
 }
 
@@ -74,21 +74,21 @@ describe("outlineOfWaves", () => {
   })
 })
 
-function advisor(fields: Partial<FactoryAdvisor> = {}): FactoryAdvisor {
-  return { plan: "team/plan", tier: "huge", usage: null, context: null, time: 0, doing: null, waiting: { waves: 0, questions: 0 }, contracts: [], tasks: [], questions: [], ...fields }
+function orchestrator(fields: Partial<FactoryOrchestrator> = {}): FactoryOrchestrator {
+  return { wave: "w1", tag: "p/w1", plan: "team/plan", tier: "huge", usage: null, context: null, time: 0, doing: null, contracts: [], tasks: [], questions: [], ...fields }
 }
 
 function scout(id: string, fields: Partial<FactoryScout> = {}): FactoryScout {
   return { id, concern: id, state: "running", usage: null, context: null, ...fields }
 }
 
-const outline = (waves: FactoryWave[], advisors?: FactoryAdvisor[], models: Record<string, string> = {}) => outlineOfWaves(waves, new Set(), NOW, models, advisors)
+const outline = (waves: FactoryWave[], orchestrators?: FactoryOrchestrator[], models: Record<string, string> = {}) => outlineOfWaves(waves, new Set(), NOW, models, orchestrators)
 const factTexts = (row: { facts: { text: string }[] }) => row.facts.map((item) => item.text)
 
-describe("outlineOfWaves: stages, advisors, scouts and context", () => {
+describe("outlineOfWaves: stages, orchestrators, scouts and context", () => {
   it("names a wave's active stages as the view lists them", () => {
     const waveFacts = (fields: Partial<FactoryWave>) => factTexts(outline([factoryWave("w", { tag: "w", running: false, ...fields })]).rows[0])
-    expect(waveFacts({ stages: ["advising", "building"], counts: { total: 3, done: 1 } }).slice(0, 2)).toEqual(["1/3 tasks", "advising, building"])
+    expect(waveFacts({ stages: ["orchestrating", "building"], counts: { total: 3, done: 1 } }).slice(0, 2)).toEqual(["1/3 tasks", "orchestrating, building"])
     expect(waveFacts({ stages: ["some-stage-the-frontend-never-heard-of"] })).toContain("some-stage-the-frontend-never-heard-of")
     expect(waveFacts({ stages: [] })).toEqual(["0/0 tasks"])
     expect(waveFacts({})).toEqual(["0/0 tasks"])
@@ -96,23 +96,23 @@ describe("outlineOfWaves: stages, advisors, scouts and context", () => {
 
   it.each([
     [
-      { usage: { input: 1, output: 1, cost: 1.25 }, context: 84400, time: 510000, doing: "advising", tag: "p/w1", waiting: { waves: 1, questions: 2 } },
-      { key: "advisor:team/plan", advisor: "team/plan", lead: "", toggle: null, task: null, mark: "working", cost: "$1.25", context: "84k", time: "8m", model: "huge", label: "advisor", title: "advising p/w1" },
-      ["waiting: 1 wave, 2 questions"],
+      { usage: { input: 1, output: 1, cost: 1.25 }, context: 84400, time: 510000, doing: "orchestrating" },
+      { key: "orchestrator:w1", orchestrator: "w1", lead: "", toggle: null, task: null, mark: "working", cost: "$1.25", context: "84k", time: "8m", model: "huge", label: "orchestrator", title: "orchestrating p/w1" },
     ],
-    [{ doing: { task: "outline" }, waiting: { waves: 0, questions: 1 } }, { title: "answering outline" }, ["waiting: 1 question"]],
-    [{ doing: null, usage: null, context: null, time: 0 }, { mark: "waiting", title: "idle", cost: "", context: "", time: "" }, []],
-  ] as [Partial<FactoryAdvisor>, object, string[]][])("draws an advisor row %#", (fields, expected, facts) => {
-    const [row] = outline([], [advisor(fields)]).rows
+    [{ doing: "ruling" }, { mark: "working", title: "ruling p/w1" }],
+    [{ doing: { task: "a" } }, { mark: "working", title: "answering a p/w1" }],
+    [{ doing: null, usage: null, context: null, time: 0 }, { key: "orchestrator:w1", orchestrator: "w1", label: "orchestrator", model: "huge", mark: "waiting", title: "idle p/w1", cost: "", context: "", time: "" }],
+  ] as [Partial<FactoryOrchestrator>, object][])("draws an orchestrator row %#", (fields, expected) => {
+    const [row] = outline([], [orchestrator(fields)]).rows
     expect(row).toMatchObject(expected)
-    expect(factTexts(row)).toEqual(facts)
+    expect(factTexts(row)).toEqual([])
   })
 
-  it("puts the advisor rows before the tree, and none without advisors", () => {
-    const keys = outline(WAVES, [advisor(), advisor({ plan: "other" })]).rows.map((row) => row.key)
-    expect(keys.slice(0, 2)).toEqual(["advisor:team/plan", "advisor:other"])
-    expect(keys.slice(2).some((key) => key.startsWith("advisor:"))).toBe(false)
-    expect(outline(WAVES).rows.some((row) => row.advisor !== null)).toBe(false)
+  it("puts the orchestrator rows before the tree, and none without orchestrators", () => {
+    const keys = outline(WAVES, [orchestrator(), orchestrator({ wave: "w2" })]).rows.map((row) => row.key)
+    expect(keys.slice(0, 2)).toEqual(["orchestrator:w1", "orchestrator:w2"])
+    expect(keys.slice(2).some((key) => key.startsWith("orchestrator:"))).toBe(false)
+    expect(outline(WAVES).rows.some((row) => row.orchestrator !== null)).toBe(false)
   })
 
   it("draws a wave's scouts under it, after its tasks", () => {
@@ -120,7 +120,7 @@ describe("outlineOfWaves: stages, advisors, scouts and context", () => {
       scout("s1", { concern: "how the dock is laid out", usage: { input: 1, output: 1, cost: 0.16 }, context: 12400 }),
       scout("s2", { concern: "resize patterns", state: "failed" }),
     ]
-    const [waveRow, first, second] = outline([factoryWave("w", { tag: "w", stage: "advising", scouts })]).rows
+    const [waveRow, first, second] = outline([factoryWave("w", { tag: "w", stage: "orchestrating", scouts })]).rows
     expect(waveRow).toMatchObject({ open: true, toggle: "wave:w" })
     expect(first).toMatchObject({ label: "scout", title: "how the dock is laid out", mark: "working", cost: "$0.16", context: "12k" })
     expect(second).toMatchObject({ label: "scout", title: "resize patterns", mark: "failed", cost: "", context: "" })
@@ -159,7 +159,7 @@ describe("outlineOfWaves: stages, advisors, scouts and context", () => {
 
   it("sizes the context column to the widest context", () => {
     const tasks = [waveTask("a", { state: "running", context: 152300 })]
-    expect(outline([factoryWave("w", { tag: "w", tasks })], [advisor({ context: 84400 })]).columns.context).toBe(4)
+    expect(outline([factoryWave("w", { tag: "w", tasks })], [orchestrator({ context: 84400 })]).columns.context).toBe(4)
     expect(outline(WAVES).columns.context).toBe(0)
   })
 })

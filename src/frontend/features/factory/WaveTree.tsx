@@ -114,7 +114,7 @@ interface ContainerProps {
 
 /**
  * One wave in its column: `done/total`, title, stage and spend, then while open its done tasks as cards and what
- * happened to it: the declaring supervisor's session, its description, reviews, failed gates, merge and remote.
+ * happened to it: the declaring supervisor's session, its description, reviews, failed gates and merge.
  */
 function WaveContainer({ wave, doneTasks, renderTask, onOpenSession, defaultOpen }: ContainerProps & { wave: FactoryWave }) {
   const done = doneTasks.get(wave.id) ?? []

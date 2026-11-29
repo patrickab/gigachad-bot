@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { SocketObserver } from "@/features/pi/piSocket"
-import type { FactoryAdvisor, FactoryTask, FactoryWave, FactoryWaveTask } from "@/lib/domain/factory"
+import type { FactoryOrchestrator, FactoryWave, FactoryWaveList, FactoryWaveTask } from "@/lib/domain/factory"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 const socket = vi.hoisted(() => ({ observers: new Set<SocketObserver>() }))
@@ -15,7 +15,7 @@ vi.mock("@/features/pi/piSocket", () => ({
   },
 }))
 
-import { SessionWaves, SessionWavesPanel, taskModels } from "../SessionWaves"
+import { SessionWaves, SessionWavesPanel } from "../SessionWaves"
 
 afterEach(() => {
   cleanup()
@@ -24,19 +24,25 @@ afterEach(() => {
 })
 
 function task(key: string, fields: Partial<FactoryWaveTask> = {}): FactoryWaveTask {
-  return { key, title: key, after: [], taskId: null, sessionId: null, state: "pending", usage: null, ...fields }
+  return { id: key, key, title: key, after: [], stackedOn: [], taskId: null, sessionId: null, state: "pending", interrupted: false, usage: null, time: 0, context: null, ...fields }
 }
 
 function wave(id: string, fields: Partial<FactoryWave> = {}): FactoryWave {
   return {
-    id, repo: "/git/repo", tag: `p/${id}`, plan: null, title: `title ${id}`, request: "", branch: `master-p-${id}`, target: "master", base: "abc",
-    origin: "me", createdAt: "2026-01-01T00:00:00Z", stage: "building", reason: null, running: true, interrupted: false,
-    tasks: [], counts: { total: 0, done: 0 }, reviews: [], gates: [], merge: null, remote: null, usage: null, actions: [], ...fields,
+    id, repo: "/git/repo", tag: `p/${id}`, plan: null, title: `title ${id}`, request: "", branch: `master-p-${id}`, target: "master",
+    origin: "me", createdAt: "2026-01-01T00:00:00Z", after: [], stackedOn: [], stage: "building", stages: [], reason: null, detail: null, heldBy: [], running: true, interrupted: false,
+    stuck: false, attention: false, tasks: [], scouts: [], counts: { total: 0, done: 0 }, reviews: [], gates: [], merge: null, points: null, usage: null, silentSince: null, actions: [], ...fields,
   }
 }
 
-function advisor(plan: string, fields: Partial<FactoryAdvisor> = {}): FactoryAdvisor {
-  return { plan, tier: "big", usage: null, context: null, time: 0, doing: null, waiting: { waves: 0, questions: 0 }, contracts: [], tasks: [], questions: [], ...fields }
+function orchestrator(waveId: string, fields: Partial<FactoryOrchestrator> = {}): FactoryOrchestrator {
+  return { wave: waveId, tag: `p/${waveId}`, plan: "team/plan", tier: "big", usage: null, context: null, time: 0, doing: null, contracts: [], tasks: [], questions: [], ...fields }
+}
+
+/** A `waves.list` answer holding `waves`. */
+function waveList(waves: FactoryWave[], fields: Partial<FactoryWaveList> = {}): FactoryWaveList {
+  const header = { time: 0, count: { done: 0, total: waves.length, of: "waves" as const }, cost: 0, active: 0, tasks: 0, costPerTask: null, timePerTask: null }
+  return { waves, orchestrators: [], planners: [], tree: { header, rows: [] }, agents: { rows: [], foot: [] }, ...fields }
 }
 
 function renderPanel(onOpenTask = vi.fn()) {
@@ -48,9 +54,9 @@ describe("SessionWaves", () => {
   it("shows the waves it last read at once, before the first read answers, then the fresh ones", async () => {
     const stored = new Map<string, string>()
     vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value) }, removeItem: (key: string) => { stored.delete(key) } })
-    let answer: (value: { waves: FactoryWave[] }) => void = () => undefined
+    let answer: (value: FactoryWaveList) => void = () => undefined
     const others = (action: string) => (action === "decisions.list" ? { decisions: [] } : { tasks: [] })
-    api.callFactory.mockImplementation(async (action: string) => (action === "waves.list" ? { waves: [wave("w1")] } : others(action)))
+    api.callFactory.mockImplementation(async (action: string) => (action === "waves.list" ? waveList([wave("w1")]) : others(action)))
     const first = render(<SessionWavesPanel sessionId="me" onOpenTask={vi.fn()} />)
     await screen.findByText("p/w1")
     first.unmount()
@@ -58,23 +64,19 @@ describe("SessionWaves", () => {
     api.callFactory.mockImplementation((action: string) => (action === "waves.list" ? new Promise((resolve) => { answer = resolve }) : Promise.resolve(others(action))))
     renderPanel()
     expect(screen.getByText("p/w1")).toBeTruthy()
-    answer({ waves: [wave("w2")] })
+    answer(waveList([wave("w2")]))
     await screen.findByText("p/w2")
     expect(screen.queryByText("p/w1")).toBeNull()
   })
 
-  it("shows only this session's waves, the active ones open", async () => {
-    api.callFactory.mockResolvedValue({
-      waves: [
-        wave("w1", { counts: { total: 8, done: 2 }, usage: { input: 1, output: 1, cost: 4.1 } }),
-        wave("w2", { origin: "other" }),
-        wave("w3", { origin: null }),
-        wave("w6", { stage: "rejected", running: false }),
-      ],
-    })
+  it("shows the session's waves the factory answers, the active ones open", async () => {
+    api.callFactory.mockResolvedValue(waveList([
+      wave("w1", { counts: { total: 8, done: 2 }, usage: { input: 1, output: 1, cost: 4.1 } }),
+      wave("w6", { stage: "rejected", running: false }),
+    ]))
     renderPanel()
     const row = (await screen.findByText("w1")).closest("li")!
-    expect(api.callFactory).toHaveBeenCalledWith("waves.list", {})
+    expect(api.callFactory).toHaveBeenCalledWith("waves.list", { origin: "me" })
     expect(row.textContent).toContain("title w1")
     expect(row.textContent).toContain("2/8 tasks")
     expect(row.textContent).toContain("$4.10")
@@ -86,7 +88,6 @@ describe("SessionWaves", () => {
     expect(screen.getByText("rejected").className).toContain("text-warning")
     expect(screen.queryByText("building")).toBeNull()
     expect(screen.queryByText(/finished/)).toBeNull()
-    for (const hidden of ["w2", "w3"]) expect(screen.queryByText(hidden)).toBeNull()
     fireEvent.click(header)
     expect(screen.queryByText("w1")).toBeNull()
   })
@@ -146,7 +147,7 @@ describe("SessionWaves", () => {
   })
 
   it("renders nothing without waves", async () => {
-    api.callFactory.mockResolvedValue({ waves: [] })
+    api.callFactory.mockResolvedValue(waveList([]))
     const { container } = render(<SessionWavesPanel sessionId="me" onOpenTask={vi.fn()} />)
     await waitFor(() => expect(api.callFactory).toHaveBeenCalled())
     expect(container.innerHTML).toBe("")
@@ -164,7 +165,7 @@ describe("SessionWaves", () => {
   it("reads again on a factory change", async () => {
     let lists = 0
     api.callFactory.mockImplementation(async (action: string) => {
-      if (action === "waves.list") return { waves: lists++ === 0 ? [] : [wave("w1")] }
+      if (action === "waves.list") return waveList(lists++ === 0 ? [] : [wave("w1")])
       return action === "decisions.list" ? { decisions: [] } : { tasks: [] }
     })
     renderPanel()
@@ -176,19 +177,13 @@ describe("SessionWaves", () => {
   })
 })
 
-describe("SessionWaves advisors", () => {
-  it("shows only the advisors of this session's plans, none from a factory without advisors", async () => {
-    const waves = [wave("w1", { plan: "team/plan" }), wave("w9", { origin: "other", plan: "other/plan" })]
+describe("SessionWaves orchestrators", () => {
+  it("shows the orchestrators the factory answers for the session", async () => {
     const others = (action: string) => (action === "decisions.list" ? { decisions: [] } : { tasks: [] })
-    api.callFactory.mockImplementation(async (action: string) => (action === "waves.list" ? { waves, advisors: [advisor("team/plan"), advisor("other/plan")] } : others(action)))
-    const first = render(<SessionWavesPanel sessionId="me" onOpenTask={vi.fn()} />)
-    await screen.findByText("advisor")
-    expect(screen.getAllByText("advisor")).toHaveLength(1)
-    first.unmount()
-    api.callFactory.mockImplementation(async (action: string) => (action === "waves.list" ? { waves } : others(action)))
+    api.callFactory.mockImplementation(async (action: string) => (action === "waves.list" ? waveList([wave("w1")], { orchestrators: [orchestrator("w1")] }) : others(action)))
     renderPanel()
-    await screen.findByText("p/w1")
-    expect(screen.queryByText("advisor")).toBeNull()
+    await screen.findByText("orchestrator")
+    expect(screen.getAllByText("orchestrator")).toHaveLength(1)
   })
 })
 
@@ -210,20 +205,34 @@ describe("SessionWaves above the composer", () => {
     expect(header).not.toContain("needs you")
   })
 
-  it("shows the advisor's detail on a click, kept current until it is closed or no longer listed", () => {
-    const asked = advisor("team/plan", { questions: [{ task: "a", question: "which order?", answer: "" }] })
+  it("shows the orchestrator's detail on a click, kept current until it is closed or no longer listed", () => {
+    const asked = orchestrator("w1", { questions: [{ task: "a", question: "which order?", answer: "" }] })
     const waves = [wave("w1", { plan: "team/plan" })]
-    const { rerender } = render(<SessionWaves waves={waves} advisors={[asked]} onOpenTask={vi.fn()} />)
-    const openAdvisor = () => fireEvent.click(screen.getByText("advisor").closest("button")!)
-    openAdvisor()
-    expect(screen.getByRole("dialog", { name: "Advisor" }).textContent).toContain("which order?")
+    const { rerender } = render(<SessionWaves waves={waves} orchestrators={[asked]} onOpenTask={vi.fn()} />)
+    const openOrchestrator = () => fireEvent.click(screen.getByText("orchestrator").closest("button")!)
+    openOrchestrator()
+    expect(screen.getByRole("dialog", { name: "Orchestrator" }).textContent).toContain("which order?")
     const answered = { ...asked, questions: [{ task: "a", question: "which order?", answer: "cost first" }] }
-    rerender(<SessionWaves waves={waves} advisors={[answered]} onOpenTask={vi.fn()} />)
-    expect(screen.getByRole("dialog", { name: "Advisor" }).textContent).toContain("cost first")
+    rerender(<SessionWaves waves={waves} orchestrators={[answered]} onOpenTask={vi.fn()} />)
+    expect(screen.getByRole("dialog", { name: "Orchestrator" }).textContent).toContain("cost first")
     fireEvent.keyDown(window, { key: "Escape" })
     expect(screen.queryByRole("dialog")).toBeNull()
-    openAdvisor()
-    rerender(<SessionWaves waves={waves} advisors={[]} onOpenTask={vi.fn()} />)
+    openOrchestrator()
+    rerender(<SessionWaves waves={waves} orchestrators={[]} onOpenTask={vi.fn()} />)
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("opens the clicked wave's orchestrator of a plan with two waves, gone once it is no longer listed", () => {
+    const waves = [wave("w1", { plan: "team/plan" }), wave("w2", { plan: "team/plan" })]
+    const first = orchestrator("w1", { tasks: [{ key: "one", title: "feat: first wave task" }] })
+    const second = orchestrator("w2", { tasks: [{ key: "two", title: "feat: second wave task" }] })
+    const { rerender } = render(<SessionWaves waves={waves} orchestrators={[first, second]} onOpenTask={vi.fn()} />)
+    fireEvent.click(screen.getByText("idle p/w2").closest("button")!)
+    const detail = screen.getByRole("dialog", { name: "Orchestrator" }).textContent
+    expect(detail).toContain("p/w2")
+    expect(detail).toContain("feat: second wave task")
+    expect(detail).not.toContain("feat: first wave task")
+    rerender(<SessionWaves waves={waves} orchestrators={[first]} onOpenTask={vi.fn()} />)
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
@@ -247,7 +256,7 @@ describe("SessionWaves above the composer", () => {
         expect(params).toEqual({ origin: "me" })
         return { decisions: [decision("k1")] }
       }
-      return action === "waves.list" ? { waves: [wave("w1")] } : { tasks: [] }
+      return action === "waves.list" ? waveList([wave("w1")]) : { tasks: [] }
     })
     renderPanel()
     fireEvent.click(await screen.findByRole("button", { name: /Decisions/ }))
@@ -257,22 +266,11 @@ describe("SessionWaves above the composer", () => {
   it("drops a decisions.list entry without a card", async () => {
     api.callFactory.mockImplementation(async (action: string) => {
       if (action === "decisions.list") return { decisions: [{ at: "t", answers: "k0" }, decision("k1")] }
-      return action === "waves.list" ? { waves: [wave("w1")] } : { tasks: [] }
+      return action === "waves.list" ? waveList([wave("w1")]) : { tasks: [] }
     })
     renderPanel()
     fireEvent.click(await screen.findByRole("button", { name: /Decisions · 1/ }))
     expect(screen.getByText("answered the coder")).toBeTruthy()
-  })
-})
-
-describe("taskModels", () => {
-  it("names each task's coder model without its provider", () => {
-    const listed = [
-      { id: "t-a", settings: { models: { big: "anthropic/claude-opus-5-5" } } },
-      { id: "t-b", settings: { models: { big: "x/y/z" } } },
-      { id: "t-c", settings: null },
-    ] as unknown as FactoryTask[]
-    expect(taskModels(listed)).toEqual({ "t-a": "claude-opus-5-5", "t-b": "z" })
   })
 })
 
