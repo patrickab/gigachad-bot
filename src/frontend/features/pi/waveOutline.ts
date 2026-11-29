@@ -141,7 +141,7 @@ function advisorRow(advisor: FactoryAdvisor): OutlineRow {
   const waiting = advisor.waiting ?? { waves: 0, questions: 0 }
   const waitingParts = [waiting.waves > 0 ? count(waiting.waves, "wave") : "", waiting.questions > 0 ? count(waiting.questions, "question") : ""].filter(Boolean)
   return {
-    key: `advisor:${advisor.plan}:${advisor.wave ?? ""}`, advisor: advisor.plan, toggle: null, task: null, lead: "", open: null, mark: doing === null ? "waiting" : "working",
+    key: advisor.wave === undefined ? `advisor:${advisor.plan}` : `advisor:${advisor.plan}:${advisor.wave}`, advisor: advisor.plan, toggle: null, task: null, lead: "", open: null, mark: doing === null ? "waiting" : "working",
     cost: usageCost(advisor.usage), context: contextSize(advisor.context), time: duration(advisor.time), model: advisor.tier, label: "advisor", group: false, title,
     facts: fact(waitingParts.length > 0 ? `waiting: ${waitingParts.join(", ")}` : ""),
   }
