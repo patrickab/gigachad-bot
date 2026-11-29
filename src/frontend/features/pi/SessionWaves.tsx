@@ -98,9 +98,12 @@ const NO_ADVISORS: FactoryAdvisor[] = []
  * - `models`: the coder model of each task by task id, from `tasks.list` of each repository the session has waves in
  * - `advisors`: the advisors of the plans of the session's waves, from the same `waves.list` answer; none until it answers
  *   and from an older factory. Not stored
+ * - `factoryCost`: what the factory spent for the session (`sessions.cost`: waves, tasks, planners, scouts), null until
+ *   it answers and from an older factory
  */
-export function useSessionWaves(sessionId: string): { waves: FactoryWave[]; advisors: FactoryAdvisor[]; models: TaskModels; decisions: FactoryDecision[] | null } {
+export function useSessionWaves(sessionId: string): { waves: FactoryWave[]; advisors: FactoryAdvisor[]; models: TaskModels; decisions: FactoryDecision[] | null; factoryCost: number | null } {
   const [decisions, setDecisions] = useState<FactoryDecision[] | null>(null)
+  const [factoryCost, setFactoryCost] = useState<{ sessionId: string; cost: number } | null>(null)
   const [answered, setAnswered] = useState<{ sessionId: string; waves: FactoryWave[]; advisors: FactoryAdvisor[] } | null>(null)
   const [models, setModels] = useState<TaskModels>({})
   useEffect(() => {
@@ -123,6 +126,10 @@ export function useSessionWaves(sessionId: string): { waves: FactoryWave[]; advi
         },
         (cause: unknown) => { if (current()) console.error("waves.list failed", cause) },
       )
+      callFactory<{ cost: number }>("sessions.cost", { origin: sessionId }).then(
+        (answer) => { if (current()) setFactoryCost({ sessionId, cost: answer.cost }) },
+        (cause: unknown) => { if (current()) console.error("sessions.cost failed", cause) },
+      )
       callFactory<{ decisions?: unknown }>("decisions.list", { origin: sessionId }).then(
         (answer) => { if (current()) setDecisions(validDecisions(answer.decisions)) },
         (cause: unknown) => { if (current()) console.error("decisions.list failed", cause) },
@@ -142,8 +149,9 @@ export function useSessionWaves(sessionId: string): { waves: FactoryWave[]; advi
       advisors: isCurrent ? answered.advisors : NO_ADVISORS,
       models,
       decisions,
+      factoryCost: factoryCost?.sessionId === sessionId ? factoryCost.cost : null,
     }
-  }, [answered, sessionId, models, decisions])
+  }, [answered, sessionId, models, decisions, factoryCost])
 }
 
 const TONE_CLASS: Record<OutlineTone, string> = { ink: "text-ink", muted: "text-ink-muted", faint: "text-ink-faint", warning: "text-warning", danger: "text-danger" }
