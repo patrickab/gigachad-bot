@@ -5,32 +5,43 @@ import { useStoredString } from "@/hooks/useStoredString"
 
 /** Default chat column width, also the narrowest a dragged column gets. */
 export const CHAT_COLUMN_MAX_PX = 960
-const STORAGE_KEY = "chat-column-width"
 
 export type ResizeStart = (e: ReactPointerEvent, side: "left" | "right") => void
 
+/** A centered box whose width the user drags, kept in localStorage. */
+export interface ResizableWidth {
+  storageKey: string
+  /** CSS selector of the box, found from a drag strip with `closest`. Its parent element bounds the width. */
+  boxSelector: string
+  defaultPx: number
+  minPx: number
+}
+
 /**
- * The chat column width the user dragged, shared by every chat and Pi session and kept in `localStorage`.
+ * The width the user dragged for `box`, kept in `localStorage` under `box.storageKey`.
  *
- * - `width` is the default until a card edge is dragged
- * - `startResize` goes on a card edge's `onPointerDown`: both sides move equally, within the default and the scroller's width
- * - The column is the closest `[data-chat-column]`, its parent the scroller
+ * - `width` is `defaultPx` until an edge is dragged, or when the stored value is below `minPx`
+ * - `startResize` goes on an edge's `onPointerDown`: both sides move equally, within `minPx` and the box's parent width
+ * - The box is the closest `boxSelector` of the dragged edge
  */
-export function useColumnWidth(): { width: number; startResize: ResizeStart } {
-  const [stored, store] = useStoredString(STORAGE_KEY)
+export function useResizableWidth(box: ResizableWidth): { width: number; startResize: ResizeStart } {
+  const { storageKey, boxSelector, defaultPx, minPx } = box
+  const [stored, store] = useStoredString(storageKey)
   const parsed = Number(stored)
-  const width = stored !== null && Number.isFinite(parsed) && parsed >= CHAT_COLUMN_MAX_PX ? parsed : CHAT_COLUMN_MAX_PX
+  const isStoredWidthValid = stored !== null && Number.isFinite(parsed) && parsed >= minPx
+  const width = isStoredWidthValid ? parsed : defaultPx
   const startResize = useCallback<ResizeStart>((e, side) => {
-    const column = e.currentTarget.closest<HTMLElement>("[data-chat-column]")
-    const scroller = column?.parentElement
-    if (!column || !scroller) return
+    const element = e.currentTarget.closest<HTMLElement>(boxSelector)
+    const bounds = element?.parentElement
+    if (!element || !bounds) return
     e.preventDefault()
     const startX = e.clientX
-    const startWidth = column.offsetWidth
+    const startWidth = element.offsetWidth
     const sign = side === "right" ? 2 : -2
     const move = (ev: PointerEvent) => {
       const next = startWidth + sign * (ev.clientX - startX)
-      store(String(Math.round(Math.min(Math.max(scroller.clientWidth, CHAT_COLUMN_MAX_PX), Math.max(CHAT_COLUMN_MAX_PX, next)))))
+      const maxPx = Math.max(bounds.clientWidth, minPx)
+      store(String(Math.round(Math.min(maxPx, Math.max(minPx, next)))))
     }
     const up = () => {
       window.removeEventListener("pointermove", move)
@@ -38,8 +49,20 @@ export function useColumnWidth(): { width: number; startResize: ResizeStart } {
     }
     window.addEventListener("pointermove", move)
     window.addEventListener("pointerup", up)
-  }, [store])
+  }, [boxSelector, minPx, store])
   return { width, startResize }
+}
+
+const CHAT_COLUMN: ResizableWidth = {
+  storageKey: "chat-column-width",
+  boxSelector: "[data-chat-column]",
+  defaultPx: CHAT_COLUMN_MAX_PX,
+  minPx: CHAT_COLUMN_MAX_PX,
+}
+
+/** The chat column width, shared by every chat and Pi session: the `[data-chat-column]` box, never narrower than its default. */
+export function useColumnWidth(): { width: number; startResize: ResizeStart } {
+  return useResizableWidth(CHAT_COLUMN)
 }
 
 /** Invisible drag strips on a card's side edges; the card's wrapper must be `relative`. */

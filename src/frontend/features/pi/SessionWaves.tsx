@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { Disclosure } from "@/components/ui/Disclosure"
+import { ResizeEdges, useResizableWidth, type ResizableWidth } from "@/components/ui/columnResize"
 import { leadOf, outlineOfWaves, type OutlineColumns, type OutlineFact, type OutlineMark, type OutlineRow, type OutlineTone } from "./waveOutline"
 import { useNowMs } from "@/hooks/useNowMs"
 import { callFactory } from "@/lib/backend/api"
@@ -26,6 +27,14 @@ function validDecisions(listed: unknown): FactoryDecision[] {
     const card = factoryCard({ card: (entry as { card?: unknown }).card })
     return card ? [{ ...(entry as FactoryDecision), card }] : []
   })
+}
+
+/** The widget's dragged width, one for every session; the default is the composer's width. */
+const WIDGET_WIDTH: ResizableWidth = {
+  storageKey: "gigachad:session-waves-width",
+  boxSelector: "[data-session-waves]",
+  defaultPx: 672,
+  minPx: 320,
 }
 
 const RESTING = new Set(["merged", "cancelled"])
@@ -244,6 +253,7 @@ function DecisionsEntry({ decisions, cards }: { decisions: readonly FactoryDecis
  *   (one in the transcript or from `decisions.list`)
  * - A `Decisions` entry lists `decisions`, each jumping to the card it answers through `cards.revealNotice`
  * - Renders nothing without waves, decisions or waiting cards
+ * - Its width follows a drag on its left or right edge and is remembered across reloads
  */
 export function SessionWaves({ waves, models = NO_MODELS, decisions = null, cards = NO_CARDS, onOpenTask }: {
   waves: FactoryWave[]
@@ -261,6 +271,7 @@ export function SessionWaves({ waves, models = NO_MODELS, decisions = null, card
     return cards.waiting.filter((key) => !answered.has(key)).length
   }, [decisions, cards.waiting])
   const hasDecisions = !!decisions && decisions.length > 0
+  const { width, startResize } = useResizableWidth(WIDGET_WIDTH)
   if (waves.length === 0 && !hasDecisions && needsUser === 0) return null
   const toggle = (id: string) => setToggled((ids) => {
     const next = new Set(ids)
@@ -274,16 +285,19 @@ export function SessionWaves({ waves, models = NO_MODELS, decisions = null, card
     </span>
   )
   return (
-    <section aria-label="Waves" className="mx-auto mb-2 flex max-h-[40vh] w-full max-w-2xl flex-col overflow-y-auto rounded-xl bg-paper px-3 py-1.5 text-xs">
-      <Disclosure key={active ? "active" : "finished"} summary={header} summaryClassName={ROW} defaultOpen={active || (waves.length === 0 && needsUser > 0)}>
-        <ul className="flex flex-col">
-          {hasDecisions && <DecisionsEntry decisions={decisions} cards={cards} />}
-        </ul>
-        <ul aria-label="Waves" className="flex flex-col font-mono">
-          {outline.rows.map((row) => <OutlineLine key={row.key} row={row} columns={outline.columns} onToggle={toggle} onOpenTask={onOpenTask} />)}
-        </ul>
-      </Disclosure>
-    </section>
+    <div data-session-waves="" className="pointer-events-auto relative mx-auto mb-2 w-full rounded-xl bg-paper px-2" style={{ maxWidth: width }}>
+      <ResizeEdges onResizeStart={startResize} />
+      <section aria-label="Waves" className="flex max-h-[40vh] flex-col overflow-y-auto px-1 py-1.5 text-xs">
+        <Disclosure key={active ? "active" : "finished"} summary={header} summaryClassName={ROW} defaultOpen={active || (waves.length === 0 && needsUser > 0)}>
+          <ul className="flex flex-col">
+            {hasDecisions && <DecisionsEntry decisions={decisions} cards={cards} />}
+          </ul>
+          <ul aria-label="Waves" className="flex flex-col font-mono">
+            {outline.rows.map((row) => <OutlineLine key={row.key} row={row} columns={outline.columns} onToggle={toggle} onOpenTask={onOpenTask} />)}
+          </ul>
+        </Disclosure>
+      </section>
+    </div>
   )
 }
 

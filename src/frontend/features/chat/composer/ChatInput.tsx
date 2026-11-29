@@ -226,7 +226,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   ]
 
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} data-composer className="mx-auto w-full max-w-2xl">
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} data-composer className="pointer-events-auto mx-auto w-full max-w-2xl">
       {((context?.attachments.length ?? 0) > 0 || attachments.length > 0 || chips.chips.length > 0) && (
         <div className="relative z-10 mb-2 flex flex-wrap gap-1.5">
           {activeContext.map(contextChip)}

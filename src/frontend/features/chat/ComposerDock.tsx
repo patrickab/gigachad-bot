@@ -59,7 +59,7 @@ export function useComposerDock(empty: boolean): ComposerDockLayout {
   return { mountColumn, mountInputArea, paddingBottom: inputAreaHeight + BOTTOM_GAP_PX, lift, showGreeting: isLifted }
 }
 
-/** The composer `children` floating at the bottom of `dock`'s column, with the greeting above it while lifted. `animate` eases its move to the bottom (a first send). */
+/** The composer `children` floating at the bottom of `dock`'s column, with the greeting above it while lifted. The dock takes no pointer events itself: every box in it sets `pointer-events-auto`. `animate` eases its move to the bottom (a first send). */
 export function ComposerDock({ dock, animate = false, children }: { dock: ComposerDockLayout; animate?: boolean; children: ReactNode }) {
   const { mountInputArea, lift, showGreeting } = dock
   return (
@@ -74,7 +74,7 @@ export function ComposerDock({ dock, animate = false, children }: { dock: Compos
       >
         {EMPTY_GREETING}
       </p>
-      <div className="relative px-4 pb-6 pointer-events-auto">
+      <div className="relative px-4 pb-6">
         {children}
       </div>
     </div>

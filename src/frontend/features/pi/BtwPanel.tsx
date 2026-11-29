@@ -59,7 +59,7 @@ export function BtwPanel({ threads, actions, fileLinks }: { threads: BtwThread[]
   const streaming = current.status === "streaming"
   const last = current.followUps.at(-1)
   return (
-    <section aria-label="Side question" className="mx-auto mb-2 flex max-h-[40vh] w-full max-w-2xl flex-col gap-2 overflow-y-auto rounded-xl bg-paper px-3 py-2 text-sm">
+    <section aria-label="Side question" className="pointer-events-auto mx-auto mb-2 flex max-h-[40vh] w-full max-w-2xl flex-col gap-2 overflow-y-auto rounded-xl bg-paper px-3 py-2 text-sm">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <Exchange question={current.question} answer={current.answer} streaming={streaming && !last} error={!last && current.status === "error" ? current.error : undefined} fileLinks={fileLinks} />
