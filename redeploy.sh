@@ -128,7 +128,7 @@ print("" if sessions is None else sum(1 for session in sessions if session.get("
 }
 
 open_factory_waves() {
-    bun "$factory_dir/src/cli.ts" waves.list '{"open":true}' \
+    bun "$factory_dir/src/cli.ts" waves.list '{"open":true}' --json \
         | python3 -c 'import json, sys; print(len(json.load(sys.stdin)["waves"]))'
 }
 
