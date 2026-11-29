@@ -274,6 +274,10 @@ export interface FactoryWaveTask {
   sessionId: string | null
   state: string
   usage: FactoryUsage | null
+  /** Its wall time so far in ms, 0 before it started. */
+  time?: number
+  /** Which of the wave's models its coder runs with, absent from an older factory. */
+  model?: "small" | "big"
 }
 
 /** One review of a wave's whole diff. */
