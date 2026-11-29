@@ -262,8 +262,8 @@ export interface FactoryTimeline {
   next: number
 }
 
-/** Where a wave is (the factory's `waves.ts`): waiting for other waves, building its tasks, in review, merging, or resting in one of the others. */
-export type FactoryWaveStage = "queued" | "building" | "reviewing" | "rejected" | "merging" | "waiting_approve" | "merged" | "blocked" | "cancelled"
+/** Where a wave is (the factory's `waves.ts`): waiting for other waves, advising (its advisor writes its contracts and tasks), building its tasks, in review, merging, or resting in one of the others. */
+export type FactoryWaveStage = "queued" | "advising" | "building" | "reviewing" | "rejected" | "merging" | "waiting_approve" | "merged" | "blocked" | "cancelled"
 
 /** One declared task of a wave and, once started, its task (`taskId`) and state ("pending" before the start). */
 export interface FactoryWaveTask {
@@ -278,6 +278,8 @@ export interface FactoryWaveTask {
   time?: number
   /** Which of the wave's models its coder runs with, absent from an older factory. */
   model?: "small" | "big"
+  /** The tokens its coder's session holds now, null before it has one; absent from an older factory. */
+  context?: number | null
 }
 
 /** One review of a wave's whole diff. */
@@ -291,6 +293,16 @@ export interface FactoryWaveReview {
   findings: { severity: "blocker" | "major" | "minor"; file: string; line: number | null; text: string }[]
   usage: FactoryUsage | null
   wallMs: number
+}
+
+/** A scout of a wave as a row of its view (the core's `ScoutRow`). */
+export interface FactoryScout {
+  id: string
+  concern: string
+  state: "queued" | "running" | "done" | "failed" | "cancelled" | "interrupted"
+  usage: FactoryUsage | null
+  /** The tokens its session holds now. */
+  context: number | null
 }
 
 /** A wave as every client sees it (the core's `WaveView`): tasks on one branch, reviewed and merged as a whole. */
@@ -314,12 +326,16 @@ export interface FactoryWave {
   /** The ids of the waves it waits for while `queued`. */
   after?: string[]
   stage: FactoryWaveStage
+  /** Every stage active now, in the order to show them, several at once possible; `stage` is the stored one. Absent from an older factory and from a read stored before it. */
+  stages?: string[]
   /** Only when blocked. */
   reason: "conflict" | "gates" | "dirty" | "infra" | "review_failed" | null
   running: boolean
   /** Not resting and no runner. */
   interrupted: boolean
   tasks: FactoryWaveTask[]
+  /** Its scouts while one runs or the wave is advised, else `[]`. Absent from an older factory and from a read stored before it. */
+  scouts?: FactoryScout[]
   /** Cancelled tasks are in neither. */
   counts: { total: number; done: number }
   reviews: FactoryWaveReview[]
@@ -333,8 +349,29 @@ export interface FactoryWave {
   actions: string[]
 }
 
+/** A plan's advisor as every client sees it (the core's `AdvisorView`), from `waves.list`'s `advisors`. */
+export interface FactoryAdvisor {
+  /** The plan's memory_store. */
+  plan: string
+  tier: "small" | "big" | "huge"
+  usage: FactoryUsage | null
+  /** The tokens its session holds now. */
+  context: number | null
+  /** Its turns' wall time in ms. */
+  time: number
+  /** What its running turn works on: a wave's tag or a task's key; null while idle. */
+  doing: { wave: string } | { task: string } | null
+  /** What waits for it: waves to advise and coders' questions. */
+  waiting: { waves: number; questions: number }
+  /** What it wrote and was asked, each in order of writing; `answer` is "" until it answered. */
+  contracts: { name: string; op: unknown }[]
+  tasks: { key: string; title: string }[]
+  questions: { task: string; question: string; answer: string }[]
+}
+
 const WAVE_STAGE_LABELS: Record<FactoryWaveStage, string> = {
   queued: "queued",
+  advising: "advising",
   building: "building",
   reviewing: "reviewing",
   rejected: "rejected",

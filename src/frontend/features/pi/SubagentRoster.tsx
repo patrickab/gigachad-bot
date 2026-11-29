@@ -119,7 +119,7 @@ export function SubagentRoster({ rows, onDismiss, onClear, inspect }: {
   const summary = [`${rows.length} subagent${rows.length === 1 ? "" : "s"}`, running > 0 ? `${running} running` : null, finished > 0 && running > 0 ? `${finished} done` : null].filter(Boolean).join(" · ")
   const Chevron = collapsed ? ChevronRight : ChevronDown
   return (
-    <section aria-label="Subagents" className="mx-auto mb-2 flex w-full max-w-2xl flex-col rounded-xl bg-paper px-3 py-1.5 text-xs">
+    <section aria-label="Subagents" className="pointer-events-auto mx-auto mb-2 flex w-full max-w-2xl flex-col rounded-xl bg-paper px-3 py-1.5 text-xs">
       <div className="flex items-center justify-between">
         <button type="button" aria-expanded={!collapsed} onClick={() => setCollapsed((value) => !value)} className="flex items-center gap-1 rounded text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
           <Chevron size={12} aria-hidden="true" />
