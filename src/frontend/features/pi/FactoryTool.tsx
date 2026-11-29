@@ -87,7 +87,7 @@ const VERBS: Record<string, string> = {
   "waves.start": "start wave", "waves.add": "add tasks", "waves.get": "wave", "waves.list": "waves",
   "waves.retry": "retry wave", "waves.approve": "approve wave",
   "waves.cancel": "cancel wave", "waves.remove": "remove wave",
-  "tasks.start": "start task", "tasks.message": "message", "tasks.get": "task", "tasks.list": "tasks",
+  "tasks.start": "start task", "tasks.message": "message", "waves.message": "message orchestrator", "plans.get": "plan", "tasks.get": "task", "tasks.list": "tasks",
   "tasks.wait": "wait", "tasks.timeline": "timeline", "tasks.diff": "diff",
   "tasks.retry": "retry task", "tasks.cancel": "cancel task", "tasks.approve": "approve task", "tasks.remove": "remove task",
   "settings.get": "settings", "settings.set": "set settings", "models.get": "models", "models.set": "set models",
@@ -98,7 +98,7 @@ const VERBS: Record<string, string> = {
 /** Long text fields shown behind a disclosure of their own, with their label per action. */
 function longTextLabel(action: string, key: string): string | null {
   if (key === "request") return action.startsWith("waves.") ? "Reviewer instructions" : "Request"
-  if (key === "text") return action === "tasks.message" ? "Message" : action === "config.write" ? "factory.yaml" : "Text"
+  if (key === "text") return action === "tasks.message" || action === "waves.message" ? "Message" : action === "config.write" ? "factory.yaml" : "Text"
   return null
 }
 
@@ -122,6 +122,7 @@ function factorySummary(action: string, params: Record<string, unknown>, tasks: 
   const ids = Array.isArray(params.ids) ? params.ids.map(shortId).filter(Boolean).join(", ") : undefined
   const named = [params.tag, params.title].find((value): value is string => typeof value === "string" && value !== "")
     ?? shortId(params.id) ?? shortId(params.wave) ?? (ids || undefined)
+    ?? (typeof params.plan === "string" && params.plan ? params.plan : undefined)
   return [verb, named, tasks ? plural(tasks.length, "task") : undefined].filter(Boolean).join(" · ")
 }
 

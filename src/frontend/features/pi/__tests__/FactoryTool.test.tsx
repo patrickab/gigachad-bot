@@ -114,4 +114,14 @@ describe("memory rows", () => {
     show("apply_memory_ops", { ops: [{ path: "x" }] })
     expect(screen.getAllByText("default row")).toHaveLength(2)
   })
+
+  it("names orchestrator messages and plan reads", () => {
+    const id = "2a9081c8d4e5f607"
+    show("factory", { action: "waves.message", id, text: "first\nsecond" })
+    expect(screen.getByRole("button", { name: /message orchestrator · 2a9081c8/ })).toBeTruthy()
+    open(/message orchestrator/)
+    expect(screen.getByRole("button", { name: "Message" })).toBeTruthy()
+    show("factory", { action: "plans.get", plan: "gigachad-bot/factory-views" })
+    expect(screen.getByRole("button", { name: /plan · gigachad-bot\/factory-views/ })).toBeTruthy()
+  })
 })

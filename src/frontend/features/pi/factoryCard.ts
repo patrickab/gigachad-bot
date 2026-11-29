@@ -77,6 +77,68 @@ export function factoryCard(details: unknown): FactoryCard | null {
   }
 }
 
+export const CHANGE_KINDS = ["added", "changed", "removed"] as const
+export type FactoryCardChangeKind = (typeof CHANGE_KINDS)[number]
+/** One changed part of a contract: `place` is the row's text (`<path>` or `<path> · <section>`), shown as it is. */
+export interface FactoryCardChange { kind: FactoryCardChangeKind; place: string; old?: string; new?: string }
+/** A card's rows split into the contract changes and the rows that are none, both in the card's order. */
+export interface FactoryCardBody { changes: FactoryCardChange[]; rows: FactoryCardRow[] }
+
+/** The contract changes of `card` (a change row, then its `old` and `new` rows) and its remaining rows. */
+export function cardBody(card: FactoryCard): FactoryCardBody {
+  const cardRows = rowsWithoutPoints(card)
+  if (card.kind !== "contract") return { changes: [], rows: cardRows }
+  const changes: FactoryCardChange[] = []
+  const rows: FactoryCardRow[] = []
+  let index = 0
+  while (index < cardRows.length) {
+    const { label, text } = cardRows[index++]
+    if (!includes(CHANGE_KINDS, label)) {
+      rows.push({ label, text })
+      continue
+    }
+    const change: FactoryCardChange = { kind: label, place: text }
+    if (cardRows[index]?.label === "old") change.old = cardRows[index++].text
+    if (cardRows[index]?.label === "new") change.new = cardRows[index++].text
+    changes.push(change)
+  }
+  return { changes, rows }
+}
+
+/** The counts a card carries in its rows `minors` and `open points`; null = the card does not say. */
+export interface FactoryCardPoints { fixed: number | null; left: number | null; open: number; planOpen: number | null }
+
+const OPEN_POINTS_LABEL = "open points"
+const MINORS_LABEL = "minors"
+const OPEN_COUNT = /^(\d+)/
+const PLAN_OPEN_COUNT = /(\d+) in the plan/
+const MINORS_COUNTS = /^fixed (\d+), left (\d+)$/
+
+const rowText = (card: FactoryCard, label: string) => card.rows?.find((cardRow) => cardRow.label === label)?.text
+
+/** The card's points, or null when it has no row `open points` whose text starts with a count. */
+export function cardPoints(card: FactoryCard): FactoryCardPoints | null {
+  const openMatch = OPEN_COUNT.exec(rowText(card, OPEN_POINTS_LABEL) ?? "")
+  if (!openMatch) return null
+  const planOpenMatch = PLAN_OPEN_COUNT.exec(rowText(card, OPEN_POINTS_LABEL) ?? "")
+  const minorsMatch = MINORS_COUNTS.exec(rowText(card, MINORS_LABEL) ?? "")
+  return {
+    fixed: minorsMatch ? Number(minorsMatch[1]) : null,
+    left: minorsMatch ? Number(minorsMatch[2]) : null,
+    open: Number(openMatch[1]),
+    planOpen: planOpenMatch ? Number(planOpenMatch[1]) : null,
+  }
+}
+
+/** The card's rows without those `cardPoints` read, so the counts are not shown twice. */
+function rowsWithoutPoints(card: FactoryCard): FactoryCardRow[] {
+  const cardRows = card.rows ?? []
+  const points = cardPoints(card)
+  if (!points) return cardRows
+  const isMinorsRead = points.fixed !== null
+  return cardRows.filter((cardRow) => cardRow.label !== OPEN_POINTS_LABEL && !(isMinorsRead && cardRow.label === MINORS_LABEL))
+}
+
 /** What a transcript's factory events say about rulings: the keys of its notices with a card. */
 export interface FactoryRulings {
   notices: ReadonlySet<string>

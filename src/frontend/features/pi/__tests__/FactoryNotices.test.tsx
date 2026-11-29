@@ -23,4 +23,14 @@ describe("factory notices", () => {
     show("")
     expect(screen.getByText("raw text")).toBeTruthy()
   })
+
+  it("shows an orchestrator question open, in the warning ink", () => {
+    const title = "the orchestrator of wave ui/2 asks: answer it with waves.message"
+    const card = { v: 1, kind: "wave", tone: "attention", title, tag: "ui/2", id: "2a9081c8", text: "Should the **row** be shown?", rows: [{ label: "next", text: "waves.message" }] }
+    render(<>{renderCustomMessage({ role: "custom", customType: "factory-notice", content: `factory: ${title}`, display: true, timestamp: 0, details: { key: "wave:2a9081c8:question", card } } as CustomMessage, () => <p>raw text</p>)}</>)
+    expect(screen.getByText(title).closest(".text-warning")).toBeTruthy()
+    expect(screen.getByText(/Should the/)).toBeTruthy()
+    expect(screen.getByText("next")).toBeTruthy()
+    expect(screen.getByText("waves.message")).toBeTruthy()
+  })
 })

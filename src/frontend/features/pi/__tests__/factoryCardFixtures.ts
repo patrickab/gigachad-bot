@@ -81,3 +81,52 @@ export const CARD_FIXTURES = {
     cost: 512,
   },
 } satisfies Record<FactoryCardKind, FactoryCard & Record<string, unknown>>
+
+/** A contract change notice as the factory sends it: per changed part a change row, then its `old` and `new` rows. */
+export const CONTRACT_CHANGES_CARD = {
+  v: 1,
+  kind: "contract",
+  tone: "quiet",
+  title: "contract cards changed",
+  tag: "pi/m1/w1",
+  id: "a1b2c3d4",
+  rows: [
+    { label: "changed", text: "run/contract/wave-m1-notices/card-data · Invariants" },
+    { label: "old", text: "- rows stay\n  - in order" },
+    { label: "new", text: "- rows stay unchanged\n  - in order\n- no field added" },
+    { label: "added", text: "run/contract/wave-m1-notices/contract-changes" },
+    { label: "new", text: "export function cardBody(card)\n  answers changes and rows" },
+    { label: "removed", text: "run/contract/wave-m1-notices/legacy" },
+    { label: "old", text: "the old rule\nover two lines" },
+    { label: "done tasks", text: "cards" },
+    { label: "next", text: "contracts.apply" },
+  ],
+} satisfies FactoryCard
+
+/** A merged wave's notice as the factory sends it: its minors and open points as rows. */
+export const MERGED_POINTS_CARD = {
+  v: 1,
+  kind: "wave",
+  tone: "quiet",
+  title: "wave ui/2 was merged",
+  tag: "ui/2",
+  id: "2a9081c8",
+  state: "merged",
+  progress: { done: 3, total: 3 },
+  cost: 512,
+  rows: [
+    { label: "merged", text: "3 commits into master" },
+    { label: "minors", text: "fixed 2, left 1" },
+    { label: "open points", text: "3 of this wave, 5 in the plan: plans.report lists them" },
+    { label: "next", text: "plans.report" },
+  ],
+} satisfies FactoryCard
+
+/** A milestone notice as the factory sends it: its open points as its only row. */
+export const MILESTONE_POINTS_CARD = {
+  v: 1,
+  kind: "action",
+  tone: "quiet",
+  title: "milestone pi/m1 is done",
+  rows: [{ label: "open points", text: "4 left open by the milestone's waves" }],
+} satisfies FactoryCard
