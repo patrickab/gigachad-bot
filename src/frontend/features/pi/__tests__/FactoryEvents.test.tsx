@@ -136,8 +136,6 @@ describe("factory events in a Pi tab", () => {
       {inTab(settled, ref)}
       <SessionWaves waves={[]} decisions={decisions} cards={{ ...rulings, revealNotice: (key) => ref.current?.(key) }} onOpenTask={vi.fn()} />
     </>)
-    // The question was answered in this transcript: nothing waits
-    expect(rulings.waiting).toEqual([])
     fireEvent.click(screen.getByRole("button", { name: /^Factory/ }))
     fireEvent.click(screen.getByRole("button", { name: /Decisions · 1/ }))
     act(() => fireEvent.click(within(screen.getByRole("list", { name: "Decisions" })).getByRole("button", { name: CARD_FIXTURES.decision.title })))

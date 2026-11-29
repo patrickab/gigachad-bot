@@ -349,19 +349,20 @@ settings once at `waves.start`.
   prefix are wrapped in one container per prefix segment; a group holding a single wave has no container of its own.
 - **Waves in a Pi tab** (`features/pi/SessionWaves.tsx`, `waveOutline.ts`): above the composer, one `Factory` element
   for the waves the tab's session declared, in whatever repository (`waves.list` without a repo), at most 40% of the
-  view high, scrolling beyond. Its header gives the spend of all of them, the coders and reviewers at work, the active
-  waves (`<n> finished` without active ones) and the cards that need the user (warning colour), and collapses the
-  element (open while a wave is active). `<n> needs you` counts the transcript's attention cards that no decision
-  answers, in the transcript or from `decisions.list` (`origin`: the session). A `Decisions · <n>` entry lists the
-  session's decisions, each jumping to the card it answers while that card is in the transcript (entries without a
-  valid card are dropped). Below it the waves are one tree, a line per row: tracks and milestones from the tag
-  prefixes (a group holding one wave joins its label), waves, their tasks in declared order. A row has a mark (working,
-  done, cancelled, needs the user, failed, waiting), right after it its cost and time, then label, title and facts: a
-  group its merged waves and workers; a wave its tasks done, what it waits for, workers and rejections; a task the
-  coder's model (from `tasks.list`) and what it waits for. A row names its state only when it needs the user or failed.
-  What needs the user comes first; merged and cancelled waves sit
-  behind one closed `<n> finished` row per group. A click opens or closes a row, one on a started task opens its task
-  view (the coder's session, brief and handoff). Without waves, decisions or waiting cards it is absent.
+  view high, scrolling beyond. Its header gives the spend of all of them, the coders and reviewers at work and the
+  active waves (`<n> finished` without active ones), and collapses the element (open while a wave is active); it counts
+  nothing that needs the user. A `Decisions · <n>` entry lists the session's decisions (`decisions.list`, `origin`: the
+  session), each jumping to the card it answers while that card is in the transcript (entries without a valid card are
+  dropped). Above the tree one row per advisor of the session's plans (`waves.list`'s `advisors`): what it does now and
+  what waits for it; a click floats its detail (`AdvisorWindow.tsx`: contracts, tasks, questions with answers), current
+  with each read. The waves are one tree, a line per row: tracks and milestones from the tag prefixes (a group holding
+  one wave joins its label), waves, under a wave its tasks in declared order, then its scouts while the view lists them.
+  A wave names its active stages as the view lists them (`stages`): the frontend holds no stage names. A row's cells:
+  mark (working, done, cancelled, needs the user, `?` for a task's open question, failed, waiting), cost, context
+  (`<n>k` for an advisor, task or scout), time, model, label, title, facts. A row names its state only when it needs
+  the user or failed. What needs the user comes first; merged and cancelled waves sit behind one closed `<n> finished`
+  row per group. A click opens or closes a row, one on a started task opens its task view (the coder's session, brief
+  and handoff). Without waves and decisions it is absent.
 - **Timeline** (task view): per round the trigger, the coder's turn (model, tokens, cost, last message), its
   questions, each gate with duration and failed output, the review with findings, the merge.
 - **Brief** (task view pane, `taskBrief.ts`): the task's request as markdown, its final message once it is finished,
