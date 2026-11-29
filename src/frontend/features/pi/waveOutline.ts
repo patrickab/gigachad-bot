@@ -134,11 +134,14 @@ const MARK_TONE: Record<OutlineMark, OutlineTone> = { working: "muted", done: "f
 const SCOUT_MARK: Record<FactoryScout["state"], OutlineMark> = { queued: "waiting", running: "working", done: "done", cancelled: "cancelled", failed: "failed", interrupted: "failed" }
 
 function advisorRow(advisor: FactoryAdvisor): OutlineRow {
-  const { doing, waiting } = advisor
-  const title = doing === null ? "idle" : "wave" in doing ? `advising ${doing.wave}` : `answering ${doing.task}`
+  const { doing, tag } = advisor
+  const subject = doing === null ? "idle" : typeof doing === "string" ? doing : `answering ${doing.task}`
+  const title = tag === undefined ? subject : `${subject} ${tag}`
+  // The factory before one advisor per wave sent what waits for the plan's advisor.
+  const waiting = advisor.waiting ?? { waves: 0, questions: 0 }
   const waitingParts = [waiting.waves > 0 ? count(waiting.waves, "wave") : "", waiting.questions > 0 ? count(waiting.questions, "question") : ""].filter(Boolean)
   return {
-    key: `advisor:${advisor.plan}`, advisor: advisor.plan, toggle: null, task: null, lead: "", open: null, mark: doing === null ? "waiting" : "working",
+    key: `advisor:${advisor.plan}:${advisor.wave ?? ""}`, advisor: advisor.plan, toggle: null, task: null, lead: "", open: null, mark: doing === null ? "waiting" : "working",
     cost: usageCost(advisor.usage), context: contextSize(advisor.context), time: duration(advisor.time), model: advisor.tier, label: "advisor", group: false, title,
     facts: fact(waitingParts.length > 0 ? `waiting: ${waitingParts.join(", ")}` : ""),
   }

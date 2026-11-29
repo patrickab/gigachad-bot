@@ -380,10 +380,13 @@ export interface FactoryAdvisor {
   context: number | null
   /** Its turns' wall time in ms. */
   time: number
-  /** What its running turn works on: a wave's tag or a task's key; null while idle. */
-  doing: { wave: string } | { task: string } | null
-  /** What waits for it: waves to advise and coders' questions. */
-  waiting: { waves: number; questions: number }
+  /** The wave it serves (one advisor per wave): its id and tag. */
+  wave?: string
+  tag?: string
+  /** What its running turn does: the kind of turn, or the task whose question it answers; null while idle. */
+  doing: string | { task: string } | null
+  /** Only from a factory with one advisor per plan: waves to advise and coders' questions waiting for it. */
+  waiting?: { waves: number; questions: number }
   /** What it wrote and was asked, each in order of writing; `answer` is "" until it answered. */
   contracts: { name: string; op: unknown }[]
   tasks: { key: string; title: string }[]
