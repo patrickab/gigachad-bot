@@ -2,7 +2,7 @@
  * The supervisor behind `createSupervisor()`: live session registry, `POST /sessions`, `/ws` multiplexing, eviction,
  * and the `sessions_changed` broadcast (M25).
  *
- * - Consumes: `SupervisorConfig`, the `Host` (spawn, session lock, session metadata, fork, delete, session watcher),
+ * - Consumes: `SupervisorConfig`, the `Host` (spawn, session lock, holder markers, session metadata, fork, delete, session watcher),
  *   Catalog's `sessionInfo`, `copyPrivateState` and the profile marker (G5), `profiles.ts` for each profile's Pi
  *   arguments
  * - Provides: `SupervisorHost`, the `Supervisor` implementation (HTTP rows owned by Supervisor, WS `/ws`, M18). The
@@ -322,8 +322,8 @@ export class SupervisorHost implements Supervisor {
   /**
    * On start: take the run lists of dead pi-hosts and, when `autoResume` is on, reopen those sessions with a short
    * resume prompt. Always claims, so a list never waits for the setting to be switched on. A session another holder
-   * has (live here, locked by the Pi TUI or another pi-host), an archived one and one the user aborted (no record)
-   * are left alone.
+   * has (live here, `held` by another Pi process, `locked` by another pi-host), an archived one and one the user
+   * aborted (no record) are left alone.
    */
   async resumeInterrupted(): Promise<ResumeOutcome[]> {
     if (!this.resume) return [];
@@ -401,6 +401,7 @@ export class SupervisorHost implements Supervisor {
   /**
    * Resolve the session file to resume (writing it first for a fork), then return its live child or spawn one. A
    * session started with another profile, or a live child with another system prompt or tools, is `profile_mismatch`.
+   * An existing file without a live child here that another Pi process holds (its holder marker, M28) is `held`.
    */
   private async start(request: StartRequest): Promise<StartOutcome> {
     const { resume, spec } = request;
@@ -446,13 +447,22 @@ export class SupervisorHost implements Supervisor {
       const next = this.starting.get(sessionPath);
       inFlight = next === inFlight ? undefined : next;
     }
-    const started = this.spawn(request, cwd, sessionPath);
+    // A fork's file is new, so no foreign process can hold it
+    const isFork = !!resume && "forkOf" in resume;
+    const started = isFork ? this.spawn(request, cwd, sessionPath) : this.spawnUnlessHeld(request, cwd, sessionPath);
     this.starting.set(sessionPath, started);
     try {
       return await started;
     } finally {
       this.starting.delete(sessionPath);
     }
+  }
+
+  /** Spawn a child on an existing file unless a foreign Pi process holds it (M28): two writers would fork its history. */
+  private async spawnUnlessHeld(request: StartRequest, cwd: string, sessionPath: string): Promise<StartOutcome> {
+    const holder = await this.host.sessionHolder(sessionPath);
+    if (holder) return fail(409, "held", { holder: { pid: holder.pid } });
+    return this.spawn(request, cwd, sessionPath);
   }
 
   /** A live child for a request, unchanged, when it runs with the requested profile, prompt and tools. */

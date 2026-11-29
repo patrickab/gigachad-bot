@@ -10,7 +10,9 @@ import type { PiChild } from "../src/host/index.ts";
 import { childEnv, gatewayEnv, sandboxEnv } from "../src/host/local/env.ts";
 import { GATEWAY_EXTENSION } from "../src/host/local/index.ts";
 import { tryLockFile } from "../src/host/local/lock.ts";
+import { holdersDir } from "../src/host/local/holders.ts";
 import { cwdDirName } from "../src/host/local/paths.ts";
+import { processStartIdentity } from "../src/supervisor/process-identity.ts";
 import { createSupervisor, type SocketData, type Supervisor } from "../src/supervisor/index.ts";
 import type { SupervisorHost } from "../src/supervisor/host.ts";
 import { LiveSession } from "../src/supervisor/session.ts";
@@ -1166,6 +1168,61 @@ describe("spawn strategies (C5, C6)", () => {
       ANTHROPIC_API_KEY: "secret",
     });
     expect(env).toEqual({ PATH: "/bin", HOME: "/home/someone", XDG_RUNTIME_DIR: "/run/user/1000", PI_GATEWAY_TOKEN: "gw" });
+  });
+});
+
+describe("a session another Pi process holds (M28)", () => {
+  /** A holder marker of `pid` naming `sessionFile`; this test process is the live foreign holder. */
+  async function writeHolder(sessionFile: string, pid = process.pid, start?: string | null): Promise<string> {
+    mkdirSync(holdersDir(), { recursive: true });
+    const path = join(holdersDir(), `${pid}.json`);
+    writeFileSync(path, JSON.stringify({ pid, start: start ?? (await processStartIdentity(pid)), sessionFile }));
+    return path;
+  }
+
+  async function livePaths(): Promise<string[]> {
+    const health = await (await api("/health")).json();
+    return health.sessions.map((session: { sessionPath: string }) => session.sessionPath);
+  }
+
+  test("a live marker gives 409 held without a child, its removal lets the resume start", async () => {
+    const cwd = workdir("held-live");
+    const { sessionId, sessionPath } = writeSessionFile(cwd, [messageEntry("u1", null, "user", "hi")]);
+    const marker = await writeHolder(sessionPath);
+
+    const held = await startSession({ cwd, resume: { sessionPath } });
+    expect(held.status).toBe(409);
+    expect(await held.json()).toEqual({ error: "held", holder: { pid: process.pid } });
+    expect(await livePaths()).not.toContain(sessionPath);
+
+    rmSync(marker);
+    const resumed = await startSession({ cwd, resume: { sessionPath } });
+    expect(resumed.status).toBe(200);
+    expect((await resumed.json()).session).toMatchObject({ sessionId, sessionPath });
+  });
+
+  test("a stale marker does not hold the session", async () => {
+    const cwd = workdir("held-stale");
+    const { sessionId, sessionPath } = writeSessionFile(cwd, [messageEntry("u1", null, "user", "hi")]);
+    const ended = Bun.spawn(["true"]);
+    await ended.exited;
+    await writeHolder(sessionPath, ended.pid, "linux:ended:1");
+
+    const resumed = await startSession({ cwd, resume: { sessionPath } });
+    expect(resumed.status).toBe(200);
+    expect((await resumed.json()).session).toMatchObject({ sessionId, sessionPath });
+  });
+
+  test("a live child here is reused whatever a marker says", async () => {
+    const cwd = workdir("held-reuse");
+    const { sessionId, sessionPath } = writeSessionFile(cwd, [messageEntry("u1", null, "user", "hi")]);
+    expect((await startSession({ cwd, resume: { sessionPath } })).status).toBe(200);
+    const marker = await writeHolder(sessionPath);
+
+    const again = await startSession({ cwd, resume: { sessionPath } });
+    expect(again.status).toBe(200);
+    expect((await again.json()).session).toMatchObject({ sessionId, sessionPath });
+    rmSync(marker);
   });
 });
 

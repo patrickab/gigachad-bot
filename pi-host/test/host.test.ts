@@ -95,6 +95,10 @@ class FakeHost implements Host {
     this.locks.delete(lockId);
   }
 
+  async sessionHolder(): Promise<{ pid: number } | undefined> {
+    return undefined;
+  }
+
   async isDirectory(path: string): Promise<boolean> {
     return path === CWD;
   }

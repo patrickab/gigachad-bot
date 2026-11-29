@@ -187,7 +187,14 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
       <div className="pointer-events-auto mx-auto mb-2 flex w-full max-w-2xl flex-col gap-1 rounded-xl bg-paper px-3 py-1.5 text-xs empty:hidden">
         <ErrorText>{refusal ?? pasteError}</ErrorText>
         {notices.map((notice) => (
-          <p key={notice.id} role="status" className={notice.tone === "error" ? "text-danger" : notice.tone === "warning" ? "text-warning" : "text-ink-muted"}>{notice.text}</p>
+          <p key={notice.id} role="status" className={notice.tone === "error" ? "text-danger" : notice.tone === "warning" ? "text-warning" : "text-ink-muted"}>
+            {notice.text}
+            {notice.action && (
+              <button type="button" disabled={notice.action.disabled} onClick={notice.action.run} className="ml-2 rounded px-0.5 hover:text-ink focus-visible:outline focus-visible:outline-1 disabled:opacity-50">
+                {notice.action.label}
+              </button>
+            )}
+          </p>
         ))}
         {queued.map((entry, index) => (
           <p key={`${entry.kind}-${index}`} className="truncate text-ink-muted"><span className="text-ink-faint">{entry.kind}</span> {entry.text}</p>

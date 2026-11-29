@@ -16,6 +16,7 @@ vi.mock("@/lib/backend/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/backend/api")>(),
   fetchPiFiles: vi.fn(async () => []),
   fetchPiSessions: vi.fn(async () => []),
+  fetchPiSessionEntries: vi.fn(async () => ({ entries: [], leafId: null })),
   fetchPiCatalog: vi.fn(),
   openPiSession: vi.fn(),
   restorePiSession: vi.fn(),
@@ -198,5 +199,19 @@ describe("PiTab", () => {
     render(<PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} onOpenTask={vi.fn()} />)
 
     await waitFor(() => expect(callFactory).toHaveBeenCalledWith("waves.list", {}))
+  })
+
+  it("shows a session another Pi process holds read-only, and any other refusal as the load failure", async () => {
+    vi.mocked(fetchPiSessions).mockResolvedValue([sessionInfo("s1")])
+    vi.mocked(openPiSession).mockRejectedValue(new ApiError("held", 409, "held"))
+    render(<PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
+    expect(await screen.findByText("This session is open in another Pi process")).toBeInTheDocument()
+    expect(screen.queryByText("Another Pi process holds this session")).toBeNull()
+    cleanup()
+
+    vi.mocked(openPiSession).mockRejectedValue(new ApiError("profile_mismatch", 409, "profile_mismatch"))
+    render(<PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
+    expect(await screen.findByText("Another Pi process holds this session")).toBeInTheDocument()
+    expect(screen.queryByText("This session is open in another Pi process")).toBeNull()
   })
 })

@@ -11,6 +11,7 @@ import { ApiError, deletePiTurn, fetchPiCatalog, fetchPiSessions, openPiSession,
 import type { Attachment, PiCatalog, PiView } from "@/lib/domain/types"
 import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
 import { BtwPanel } from "./BtwPanel"
+import { HeldSession } from "./HeldSession"
 import { isBtwCommand } from "./btw"
 import { imageOf, PiComposer, type PiInsertion, type PiSubmit } from "./PiComposer"
 import { piGatewayId, PiRepoLabel, PiTopBar, type PiCatalogProps, type PiModelControls, type PiSessionHeader, type PiTopBarSlots } from "./PiTopBar"
@@ -73,6 +74,9 @@ export function piLeftOnDisk(paths: string[]): string {
   const files = paths.length === 1 ? "1 file" : `${paths.length} files`
   return `The turn is deleted, but ${files} of it could not be removed from disk: ${paths.join(", ")}`
 }
+
+/** An open refused because another Pi process (a terminal) holds the session. */
+const isHeldElsewhere = (reason: unknown) => reason instanceof ApiError && reason.status === 409 && reason.code === "held"
 
 /** Session `sessionId` of `repo` to resume: a listed one, or an archived one restored first. */
 async function resumableSession(repo: string, sessionId: string): Promise<PiSessionInfo> {
@@ -346,7 +350,8 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
  *   `onViewChange`. Its draft is kept per repo, a failed start shows with the composer's notices
  * - The top bar picks the model from the user's catalog (`modelProps`, the chats' dropdown with Manage models) among those Pi offers, the thinking
  *   level from the model's ladder
- * - A tab with a session resumes it (spawns its Pi process when none runs), an archived one is restored first
+ * - A tab with a session resumes it (spawns its Pi process when none runs), an archived one is restored first.
+ *   One another Pi process holds shows read-only (`HeldSession`) until its "Open here" resumes it
  * - A turn's branch action forks the session into a new one that opens in this tab
  * - The repo and live dot sit in the composer's action row, where an empty chat picks its project
  * - `launch` (a chat's first message) starts the session like a send, then `onLaunched` clears it
@@ -368,6 +373,9 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
   const [error, setError] = useState<string | null>(null)
   // Bumped by Retry after a resume failed, so the resume runs again
   const [resumeAttempt, setResumeAttempt] = useState(0)
+  // The session another Pi process held at the last resume; `stillHeld` once a retry was refused again
+  const [held, setHeld] = useState<{ sessionId: string; cwd: string; stillHeld: boolean } | null>(null)
+  const [opening, setOpening] = useState(false)
   const { sessionId, repo } = view
   const newSession = useNewSessionModels(!sessionId)
   const [choice, setChoice] = useState<{ model: PiModel | null; thinking: string }>({ model: null, thinking: NEW_SESSION_OPTIONS.thinking ?? "medium" })
@@ -377,9 +385,25 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
   useEffect(() => {
     if (!sessionId || opened?.sessionId === sessionId) return
     let cancelled = false
-    resumableSession(repo, sessionId)
-      .then((session) => openPiSession(repo, { sessionPath: session.sessionPath }))
-      .then((session) => cancelled || setOpened({ sessionId: session.sessionId, cwd: session.cwd }), (reason: unknown) => cancelled || setError(piOpenError(reason, repo)))
+    const resume = async () => {
+      const session = await resumableSession(repo, sessionId)
+      try {
+        const live = await openPiSession(repo, { sessionPath: session.sessionPath })
+        if (cancelled) return
+        setOpened({ sessionId: live.sessionId, cwd: live.cwd })
+        setHeld(null)
+      } catch (reason) {
+        if (!isHeldElsewhere(reason)) throw reason
+        if (!cancelled) setHeld((current) => ({ sessionId, cwd: session.cwd, stillHeld: current?.sessionId === sessionId }))
+      }
+    }
+    resume()
+      .catch((reason: unknown) => {
+        if (cancelled) return
+        setHeld(null)
+        setError(piOpenError(reason, repo))
+      })
+      .finally(() => cancelled || setOpening(false))
     return () => {
       cancelled = true
     }
@@ -428,7 +452,8 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
 
   const clearFirstSubmit = useCallback(() => setFirstSubmit(null), [])
   const shown = opened && opened.sessionId === sessionId ? opened : null
-  useTabWorkingDirectory(shown?.cwd)
+  const shownHeld = !shown && held?.sessionId === sessionId ? held : null
+  useTabWorkingDirectory(shown?.cwd ?? shownHeld?.cwd)
   const dock = useComposerDock(!sessionId)
   const { mountColumn } = dock
 
@@ -458,6 +483,20 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
     thinkingLevels: choiceLevels,
     onModel: (model) => setChoice((current) => ({ model, thinking: clampThinking(current.thinking, newSession.levels.get(piGatewayId(model)) ?? []) })),
     onThinking: (thinking) => setChoice((current) => ({ ...current, thinking })),
+  }
+
+  if (shownHeld) {
+    return (
+      <HeldSession
+        sessionId={shownHeld.sessionId}
+        cwd={shownHeld.cwd}
+        repo={repo}
+        topBar={<PiTopBar slots={slots} header={null} modelProps={modelProps} />}
+        stillHeld={shownHeld.stillHeld}
+        opening={opening}
+        onOpenHere={() => { setOpening(true); setResumeAttempt((value) => value + 1) }}
+      />
+    )
   }
 
   if (sessionId) {

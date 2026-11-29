@@ -41,6 +41,7 @@ import { deleteTurn } from "./delete-turn.ts";
 import { childEnv, gatewayEnv } from "./env.ts";
 import { listFiles } from "./files.ts";
 import { forkSession } from "./fork.ts";
+import { sessionHolder } from "./holders.ts";
 import { tryLockFile, type FileLock } from "./lock.ts";
 import { spawnSandboxed } from "./sandbox.ts";
 import { searchSessions, sessionMatches } from "./search.ts";
@@ -176,6 +177,10 @@ export class LocalHost implements Host {
   async unlockSession(lockId: string): Promise<void> {
     this.locks.get(lockId)?.release();
     this.locks.delete(lockId);
+  }
+
+  sessionHolder(sessionPath: string): Promise<{ pid: number } | undefined> {
+    return sessionHolder(sessionPath);
   }
 
   async isDirectory(path: string): Promise<boolean> {
