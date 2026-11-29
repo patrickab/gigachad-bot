@@ -26,9 +26,10 @@ hooks:
 # means a broken environment (missing packages or tools): the factory blocks the task as `infra` instead of a round.
 gates:
   - [bash, factory/gates.sh, --changed, --reuse, lint, types]
+# Once before a wave (or a task outside a wave) merges: every step in full, the only stage that runs the whole suites.
 merge_gates:
-  - [bash, factory/gates.sh, --changed, --reuse]
-# When a wave's task merges into the wave's branch: the same checks. merge_gates then run once for the whole wave.
+  - [bash, factory/gates.sh]
+# When a wave's task merges into the wave's branch: only what the change reaches.
 task_gates:
   - [bash, factory/gates.sh, --changed, --reuse]
 # The browser reaches a preview only through the preview gate (`src/backend/preview_gate.py`), which picks it by the port in
