@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { clearChips, stageChip } from "@/features/chat/composer/composerChips"
 import { fetchPiFiles, pastePiVideo, type PiFileScope } from "@/lib/backend/api"
 import { PiComposer, type PiInsertion, type PiSubmit } from "../PiComposer"
+import type { Notice } from "../liveSession"
 
 vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
@@ -187,5 +188,31 @@ describe("PiComposer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add attachment" }))
     expect(screen.getByRole("button", { name: "Drawing" })).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Drawing (OCR)" })).toBeNull()
+  })
+})
+
+describe("a composer notice", () => {
+  afterEach(cleanup)
+  const renderNotices = (notices: Notice[]) => render(
+    <PiComposer sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled commands={[]} dialog={undefined} queue={{ steering: [], followUp: [] }}
+      notices={notices} statusLines={{}} editorText={null} onSubmit={() => {}} onAbort={async () => []} onAnswerDialog={() => {}} />,
+  )
+
+  it("offers its action as a button", () => {
+    const run = vi.fn()
+    renderNotices([{ id: "held", text: "Held", tone: "info", action: { label: "Open here", run } }])
+    fireEvent.click(screen.getByRole("button", { name: "Open here" }))
+    expect(run).toHaveBeenCalledOnce()
+  })
+
+  it("disables a disabled action", () => {
+    renderNotices([{ id: "held", text: "Held", tone: "info", action: { label: "Open here", run: () => {}, disabled: true } }])
+    expect(screen.getByRole("button", { name: "Open here" })).toBeDisabled()
+  })
+
+  it("shows no button without an action", () => {
+    renderNotices([{ id: "plain", text: "Plain", tone: "info" }])
+    expect(screen.getByRole("status")).toHaveTextContent("Plain")
+    expect(screen.queryByRole("button", { name: "Open here" })).toBeNull()
   })
 })

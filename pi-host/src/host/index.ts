@@ -164,6 +164,8 @@ export interface Host {
   spawn(request: SpawnRequest): Promise<PiChild>;
   lockSession(sessionPath: string): Promise<LockResult>;
   unlockSession(lockId: string): Promise<void>;
+  /** The live process another Pi holds `sessionPath` with (its holder marker), undefined when none does. Stale markers are removed. */
+  sessionHolder(sessionPath: string): Promise<{ pid: number } | undefined>;
   isDirectory(path: string): Promise<boolean>;
   /** Sessions whose header cwd is `cwd` (every cwd when null), newest first; never one of the factory root. */
   listSessions(cwd: string | null, archived: boolean): Promise<SessionMeta[]>;

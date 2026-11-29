@@ -115,13 +115,20 @@ export async function pastePiVideo(video: File, scope: PiFileScope): Promise<str
 }
 
 /**
- * Spawn a session in `repo`, or get the already-live one. Rejects with status 409 while another process holds the file.
+ * Spawn a session in `repo`, or get the already-live one.
+ * A 409 rejects with an ApiError whose `code` and `message` are pi-host's reason: `"held"` (another Pi process, e.g. a terminal, holds the
+ * session), `"locked"`, `"profile_mismatch"`, `"archived"`, `"factory"`.
  * Resuming a session file is safe to repeat, so it waits out a restarting backend. A new session or a fork is sent once.
  */
 export async function openPiSession(repo: string, resume: PiResume, options: PiSessionOptions = {}): Promise<PiSessionInfo> {
   const retryOffline = resume !== null && typeof resume === "object" && "sessionPath" in resume
-  const { session } = await post<{ session: PiSessionInfo }>("/pi/sessions", { repo, resume, ...options }, { retryOffline })
-  return session
+  try {
+    const { session } = await post<{ session: PiSessionInfo }>("/pi/sessions", { repo, resume, ...options }, { retryOffline })
+    return session
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409) throw new ApiError(error.message, 409, error.message)
+    throw error
+  }
 }
 
 /** Delete a session file for good. */

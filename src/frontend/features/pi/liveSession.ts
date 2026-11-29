@@ -11,7 +11,13 @@ import { isDialogRequest, type ExtensionDialog, type ImageContent, type PiComman
 
 export type ConnectionStatus = { kind: "connecting" } | { kind: "ready" } | { kind: "closed"; reason: string }
 
-export interface Notice { id: string; text: string; tone: "info" | "warning" | "error" }
+export interface Notice {
+  id: string
+  text: string
+  tone: "info" | "warning" | "error"
+  /** A button after the text, e.g. "Open here". */
+  action?: { label: string; run: () => void; disabled?: boolean }
+}
 
 /** How a message sent while a run streams is queued: delivered after the current tool calls, or once the run ends (F4). */
 export type QueueMode = "steer" | "followUp"
