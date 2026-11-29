@@ -43,7 +43,7 @@ export function taskCommands(actions: readonly FactoryTaskAction[]): Record<Fact
 }
 
 /** What moves when the task's session grows: its state, its runner and its usage. */
-function taskRevision(task: FactoryTask | undefined): string {
+export function taskRevision(task: FactoryTask | undefined): string {
   if (!task) return ""
   return `${task.state ?? ""}|${task.round ?? ""}|${task.at ?? ""}|${Number(task.running)}|${task.usage?.output ?? ""}`
 }
@@ -60,11 +60,9 @@ const commandFailure = (command: FactoryTaskCommand) => `Could not ${command} th
  * - Review comments on the diff go out as one message with "Send review", the round it opens arrives the same way
  * - `onOpenTask` opens another task of the repo: one the coder started from the timeline
  */
-export function TaskView({ repo, taskId, initialPane = "session", onBack, onOpenTask }: {
+export function TaskView({ repo, taskId, onBack, onOpenTask }: {
   repo: string
   taskId: string
-  /** The pane it opens on. */
-  initialPane?: "session" | "brief"
   onBack: () => void
   onOpenTask: (taskId: string) => void
 }) {
@@ -75,7 +73,7 @@ export function TaskView({ repo, taskId, initialPane = "session", onBack, onOpen
   const diff = useTaskDiff(taskId, timeline.entries.length, task !== undefined && task.state !== null)
   const session = useTaskSession(task?.sessionId ?? "", taskRevision(task), task?.running ?? false)
   const handoff = task?.running ? undefined : handoffOf(timeline.entries)
-  const [chosen, setPane] = useState<TaskPane>(initialPane)
+  const [chosen, setPane] = useState<TaskPane>("session")
   const pane = chosen === "handoff" && handoff === undefined ? "session" : chosen
   const panes = PANES.filter((one) => one.value !== "handoff" || handoff !== undefined)
   const [panelOpen, setPanelOpen] = useState(true)

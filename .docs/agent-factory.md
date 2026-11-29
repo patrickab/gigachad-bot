@@ -366,7 +366,8 @@ settings once at `waves.start`.
   questions, each gate with duration and failed output, the review with findings, the merge.
 - **Brief** (task view pane, `taskBrief.ts`): the task's request as markdown, its final message once it is finished,
   then what was said to and by its coder in order: messages sent to it, its questions, the message that ended each of
-  its turns, failed gates, rejecting reviews.
+  its turns, failed gates, rejecting reviews. A click on a task in a Pi tab's waves tree floats the same text in a window
+  (`TaskBriefWindow.tsx`): j and k scroll, h and l step through the wave's started tasks, "Open task" opens the task view.
 - **Terminal**: `factory-tui` (read-only), or `factory waves.list`, `factory tasks.list`, `factory waves.get`.
 - **Logs**: the backend logs failed or slow (> 5 s) pi-host calls, pi-host slow RPCs, requests and event-loop stalls.
   A runner logs next to its record under `<agent dir>/factory/`.

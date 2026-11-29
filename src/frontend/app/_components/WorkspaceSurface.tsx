@@ -32,6 +32,7 @@ import { ChatContextUsage } from "@/features/chat/ContextUsage"
 import { TopBar, TopBarPill, TopBarTransparent } from "@/features/navigation/TopBar"
 import { useSidebar } from "@/features/navigation/SidebarContext"
 import { factoryItem as factoryTaskItem } from "@/features/factory/items"
+import { TaskBriefWindow } from "@/features/factory/TaskBriefWindow"
 import { TopBarSlot, useTopBarSlot } from "@/features/navigation/TopBarSlots"
 import { fileItem, shownItem, tabSurface, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useHostAccess } from "@/contexts/SettingsContext"
@@ -129,6 +130,8 @@ function WorkbenchItemBody({ item, onItemChange, onModeLabel, drawerOpen, onDraw
 export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasoningEffort, chat, chatColumn, chatBody, launch, piStart, onLaunched }: WorkspaceSurfaceProps) {
   const { tab, setModeLabel, updateConfig, hideItem, setWorkspaceItem } = useTab()
   const [pdfChatOpen, setPdfChatOpen] = useState(false)
+  /** The task whose brief floats over the Pi tab, from a click in its waves tree. */
+  const [briefTask, setBriefTask] = useState<{ repo: string; taskId: string } | null>(null)
   // The workbench's Pi chats need host access, other logins keep the PDF's local assistant
   const hostAccess = useHostAccess()
   const [workbenchDrawerOpen, setWorkbenchDrawerOpen] = useState(true)
@@ -303,7 +306,18 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
         }),
         body: shown.pi ? (
           <div className="flex h-full min-h-0 flex-col">
-            <PiTab view={shown.pi} onViewChange={(pi) => setWorkspaceItem({ ...shown, pi })} modelProps={modelProps} slots={piSlots} launch={launch} onLaunched={onLaunched} onOpenTask={(repo, taskId) => setWorkspaceItem(factoryTaskItem(repo, taskId, "brief"))} />
+            <PiTab view={shown.pi} onViewChange={(pi) => setWorkspaceItem({ ...shown, pi })} modelProps={modelProps} slots={piSlots} launch={launch} onLaunched={onLaunched} onOpenTask={(repo, taskId) => setBriefTask({ repo, taskId })} />
+            {briefTask && (
+              <TaskBriefWindow
+                repo={briefTask.repo}
+                taskId={briefTask.taskId}
+                onClose={() => setBriefTask(null)}
+                onOpenTask={(taskId) => {
+                  setBriefTask(null)
+                  setWorkspaceItem(factoryTaskItem(briefTask.repo, taskId))
+                }}
+              />
+            )}
           </div>
         ) : chatBody,
       }

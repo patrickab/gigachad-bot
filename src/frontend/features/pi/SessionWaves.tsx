@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { Disclosure } from "@/components/ui/Disclosure"
-import { outlineOfWaves, type OutlineFact, type OutlineMark, type OutlineRow, type OutlineTone } from "./waveOutline"
+import { leadOf, outlineOfWaves, type OutlineColumns, type OutlineFact, type OutlineMark, type OutlineRow, type OutlineTone } from "./waveOutline"
 import { useNowMs } from "@/hooks/useNowMs"
 import { callFactory } from "@/lib/backend/api"
 import { concernsFactory, type FactoryTask, type FactoryWave } from "@/lib/domain/factory"
@@ -158,19 +158,30 @@ const OUTLINE_ROW = "flex h-5 w-full min-w-0 items-center rounded text-left"
 const INTERACTIVE = "hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
 /** One line of the tree: tree lines, mark, cost, time, label, title, facts. A row with rows below opens and closes them, a started task opens its task view. */
-function OutlineLine({ row, onToggle, onOpenTask }: { row: OutlineRow; onToggle: (id: string) => void; onOpenTask: (repo: string, taskId: string) => void }) {
+/** A cell `width` characters wide (the outline is monospace), numbers right-aligned; none when the column is empty in every row. */
+function Cell({ text, width, end = false, className }: { text: string; width: number; end?: boolean; className?: string }) {
+  if (width === 0) return null
+  return <span style={{ width: `${width}ch` }} className={cn("ml-2 shrink-0 whitespace-pre tabular-nums", end && "text-right", className)}>{text}</span>
+}
+
+function OutlineLine({ row, columns, onToggle, onOpenTask }: { row: OutlineRow; columns: OutlineColumns; onToggle: (id: string) => void; onOpenTask: (repo: string, taskId: string) => void }) {
   const quiet = row.mark === "done" || row.mark === "cancelled" || row.mark === "waiting"
+  const isAligned = row.mark !== null
+  const labelClass = row.group ? "font-semibold text-ink" : quiet || row.mark === null ? "text-ink-muted" : "text-ink"
   const content = (
     <>
-      <span aria-hidden="true" className="shrink-0 whitespace-pre text-ink-faint">{row.lead}{row.open === null ? "" : row.open ? "▾ " : "▸ "}</span>
+      <span aria-hidden="true" style={isAligned ? { width: `${columns.lead}ch` } : undefined} className="shrink-0 whitespace-pre text-ink-faint">{leadOf(row)}</span>
       {row.mark && <Mark mark={row.mark} />}
-      {(row.cost || row.time) && (
-        <span className={cn("shrink-0 whitespace-pre tabular-nums", row.mark && "ml-1.5")}>
-          {row.cost && <><span className="text-warning">{row.cost}</span><span className="text-ink-faint"> · </span></>}
-          {row.time && <span className="text-ink-faint">{row.time} · </span>}
-        </span>
+      {isAligned ? (
+        <>
+          <Cell text={row.cost} width={columns.cost} end className="text-warning" />
+          <Cell text={row.time} width={columns.time} end className="text-ink-faint" />
+          <Cell text={row.model} width={columns.model} className="text-ink-faint" />
+        </>
+      ) : (
+        row.cost && <span className="shrink-0 whitespace-pre tabular-nums"><span className="text-warning">{row.cost}</span><span className="text-ink-faint"> · </span></span>
       )}
-      <span className={cn("shrink-0", row.mark && !row.cost && !row.time && "ml-1.5", row.group ? "font-semibold text-ink" : quiet || row.mark === null ? "text-ink-muted" : "text-ink")}>{row.label}</span>
+      {isAligned && row.title ? <Cell text={row.label} width={columns.label} className={cn("truncate", labelClass)} /> : <span className={cn("shrink-0", row.mark && "ml-2", labelClass)}>{row.label}</span>}
       {row.title && <span className={cn("ml-3 min-w-0 truncate", quiet ? "text-ink-faint" : "text-ink-muted")}>{row.title}</span>}
       <Facts facts={row.facts} />
     </>
@@ -269,7 +280,7 @@ export function SessionWaves({ waves, models = NO_MODELS, decisions = null, card
           {hasDecisions && <DecisionsEntry decisions={decisions} cards={cards} />}
         </ul>
         <ul aria-label="Waves" className="flex flex-col font-mono">
-          {outline.rows.map((row) => <OutlineLine key={row.key} row={row} onToggle={toggle} onOpenTask={onOpenTask} />)}
+          {outline.rows.map((row) => <OutlineLine key={row.key} row={row} columns={outline.columns} onToggle={toggle} onOpenTask={onOpenTask} />)}
         </ul>
       </Disclosure>
     </section>

@@ -132,7 +132,7 @@ describe("SessionWaves", () => {
     render(<SessionWaves waves={[wave("w1", { tasks })]} models={{ "t-a": "claude-opus-5-5" }} onOpenTask={onOpenTask} />)
     const rows = screen.getAllByText(/^feat: /).map((node) => node.closest("li")!.textContent)
     expect(rows.map((text) => text?.match(/feat: \w+ one.*/)?.[0])).toEqual(["feat: running one · claude-opus-5-5", "feat: pending one · after a", "feat: done one"])
-    expect(rows[0]).toContain("$1.00 · a")
+    expect(rows[0]).toMatch(/\$1\.00\s*big\s*a/)
     expect(screen.queryByRole("button", { name: /feat: pending one/ })).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: /feat: running one/ }))
     expect(onOpenTask).toHaveBeenCalledWith("/git/repo", "t-a")
