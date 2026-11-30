@@ -76,6 +76,12 @@ export function clockText(iso: string): string {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`
 }
 
+/** Day and 24-hour time in European order, e.g. `29.11. 16:05`: rows of several days stay readable when sorted. */
+export function dayClockText(iso: string): string {
+  const date = new Date(iso)
+  return `${String(date.getDate()).padStart(2, "0")}.${String(date.getMonth() + 1).padStart(2, "0")}. ${clockText(iso)}`
+}
+
 function joinNonEmpty(parts: readonly string[]): string {
   return parts.filter((part) => part !== "").join(" · ")
 }

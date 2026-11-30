@@ -75,7 +75,7 @@ describe("sortedRows", () => {
 describe("cellText", () => {
   const nullRow = agentRow("n", { wave: null, usage: null, context: null, cacheHit: null })
   it.each([
-    ["started", agentRow("r"), "10:05"],
+    ["started", agentRow("r"), "01.01. 10:05"],
     ["time", agentRow("r"), "1m"],
     ["cost", agentRow("r"), "$0.25"],
     ["context", agentRow("r"), "12k"],

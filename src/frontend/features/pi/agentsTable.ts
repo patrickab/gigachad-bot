@@ -1,6 +1,6 @@
 /** Agents table model: columns, cell texts, sort, hidden columns and order of the stored view (no React). */
 import type { FactoryAgentRow } from "@/lib/domain/factory"
-import { clockText, contextText, timeText } from "./factoryGrid"
+import { contextText, dayClockText, timeText } from "./factoryGrid"
 import { formatCost } from "./subagents"
 
 export const AGENT_COLUMNS = ["started", "time", "type", "tier", "wave", "cost", "context", "cacheHit", "status"] as const
@@ -95,7 +95,7 @@ export function sortedRows(rows: readonly FactoryAgentRow[], sort: AgentsTableVi
 
 export function cellText(row: FactoryAgentRow, column: AgentColumn): string {
   switch (column) {
-    case "started": return clockText(row.started)
+    case "started": return dayClockText(row.started)
     case "time": return timeText(row.time)
     case "wave": return row.wave ?? ""
     case "cost": return row.usage === null ? "" : formatCost(row.usage.cost)
