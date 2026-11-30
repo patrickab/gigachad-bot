@@ -1,6 +1,8 @@
 // The factory core's JSON shapes (the plugin's `core.ts`) with its field names, as `POST /api/factory/call` answers
 // them, and the backend's task preview.
 
+import type { ChainRef } from "./chain"
+
 /** Every action of the core, called as `callFactory(action, params)`. */
 export type FactoryActionName =
   | "repos.list" | "repos.add"
@@ -14,6 +16,7 @@ export type FactoryActionName =
   | "waves.retry" | "waves.approve" | "waves.cancel" | "waves.remove"
   | "decisions.list" | "sessions.cost"
   | "plans.get" | "waves.message"
+  | "chain.get" | "chain.call" | "chain.flush"
 
 /** Codes of the core's refusals, in the `detail.code` of a failed call. */
 export type FactoryErrorCode = "invalid" | "not_found" | "busy" | "refused" | "failed" | "factory_plugin_missing"
@@ -552,6 +555,8 @@ export interface FactoryWaveList {
   planners: FactoryPlanner[]
   tree: FactoryTree
   agents: FactoryAgentTable
+  /** The repository and store of the session's chain; null or absent (a core before the chain logs) = no chain. */
+  chain?: ChainRef | null
 }
 
 /** A review of one task of a wave. */

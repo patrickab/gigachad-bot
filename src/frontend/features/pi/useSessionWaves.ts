@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { callFactory } from "@/lib/backend/api"
 import { concernsFactory, type FactoryTask, type FactoryWaveList } from "@/lib/domain/factory"
+import type { ChainRef } from "@/lib/domain/chain"
 import { observePiSocket } from "./piSocket"
 import { factoryCard, type FactoryCard } from "./factoryCard"
 
@@ -38,7 +39,7 @@ export function taskModels(tasks: readonly FactoryTask[]): TaskModels {
 }
 
 /** The factory's part of a session's panel. */
-export type SessionFactory = Omit<FactoryWaveList, "tree" | "agents"> & {
+export type SessionFactory = Omit<FactoryWaveList, "tree" | "agents" | "chain"> & {
   /** Null until a read answered and nothing is stored. */
   tree: FactoryWaveList["tree"] | null
   /** Null with `tree`. */
@@ -46,6 +47,8 @@ export type SessionFactory = Omit<FactoryWaveList, "tree" | "agents"> & {
   models: TaskModels
   /** Null until `decisions.list` answered. */
   decisions: FactoryDecision[] | null
+  /** The session's chain; a factory session iff not null. */
+  chain: ChainRef | null
 }
 
 const storeKey = (sessionId: string) => `gigachad:session-waves:${sessionId}`
@@ -67,14 +70,15 @@ function storedWaveList(sessionId: string): FactoryWaveList | null {
 
 function storeWaveList(sessionId: string, answer: FactoryWaveList): void {
   try {
-    if (answer.waves.length === 0 && answer.tree.rows.length === 0) localStorage.removeItem(storeKey(sessionId))
+    const isEmpty = answer.waves.length === 0 && answer.tree.rows.length === 0 && !answer.chain
+    if (isEmpty) localStorage.removeItem(storeKey(sessionId))
     else localStorage.setItem(storeKey(sessionId), JSON.stringify(answer))
   } catch {
     // A full or unavailable store only costs the early display.
   }
 }
 
-const NO_LIST = { waves: [], orchestrators: [], planners: [], tree: null, agents: null }
+const NO_LIST = { waves: [], orchestrators: [], planners: [], tree: null, agents: null, chain: null }
 
 /**
  * The factory's part of session `sessionId`: the factory selects its waves and builds tree, agents, orchestrators and planners.
@@ -121,7 +125,7 @@ export function useSessionWaves(sessionId: string): SessionFactory {
   }, [sessionId])
   return useMemo(() => {
     const list = answered?.sessionId === sessionId ? answered.list : storedWaveList(sessionId)
-    const { waves, orchestrators, planners, tree, agents } = list ?? NO_LIST
-    return { waves, orchestrators, planners, tree, agents, models, decisions }
+    const { waves, orchestrators, planners, tree, agents, chain } = list ?? NO_LIST
+    return { waves, orchestrators, planners, tree, agents, models, decisions, chain: chain ?? null }
   }, [answered, sessionId, models, decisions])
 }

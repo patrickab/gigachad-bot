@@ -1,9 +1,9 @@
 /**
  * Where Pi keeps session files on this machine, resolved the way Pi 1.5.2 does.
  *
- * - Consumes: `PI_CODING_AGENT_DIR` (default `~/.pi/agent`) and `PI_CODING_AGENT_SESSION_DIR`
+ * - Consumes: `PI_CODING_AGENT_DIR` (default `~/.pi/agent`), `PI_CODING_AGENT_SESSION_DIR` and `MEMORY_STORE_ROOT`
  * - Provides: the live and archive session roots (C7), the factory plugin's data root and its session root, and the
- *   directory holding one cwd's sessions
+ *   directory holding one cwd's sessions, and the memory-store root
  */
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
@@ -54,6 +54,12 @@ export function factorySessionsRoot(): string {
 /** The factory's waves: a wave reviewer's sessions lie in `<wave id>.reviews/`, one level down. */
 export function factoryWavesRoot(): string {
   return join(factoryRoot(), "waves");
+}
+
+/** The factory core's memory-store root: `MEMORY_STORE_ROOT`, else `~/.pi/memory_store`. */
+export function memoryStoreRoot(): string {
+  const override = process.env.MEMORY_STORE_ROOT;
+  return override ? expandHome(override) : join(homedir(), ".pi", "memory_store");
 }
 
 /** Pi's per-cwd directory name: leading separator dropped, `/`, `\` and `:` replaced by `-`. */

@@ -70,6 +70,27 @@ describe("useSessionWaves", () => {
   })
 })
 
+describe("useSessionWaves chain", () => {
+  const CHAIN_LIST: FactoryWaveList = { ...LIST, waves: [], tree: { ...LIST.tree, rows: [] }, chain: { repo: "/git/repo", store: "repo/chain" } }
+
+  it.each([
+    ["with a chain", CHAIN_LIST, CHAIN_LIST.chain],
+    ["without a chain field", LIST, null],
+  ])("exposes the chain of an answer %s", async (_name, answer, chain) => {
+    const stored: Record<string, string> = {}
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => stored[key] ?? null,
+      setItem: (key: string, value: string) => { stored[key] = value },
+      removeItem: (key: string) => { delete stored[key] },
+    })
+    api.callFactory.mockImplementation(async (action: string) => (action === "waves.list" ? answer : action === "decisions.list" ? { decisions: [] } : { tasks: [] }))
+    const result = renderHook()
+    await waitFor(() => expect(result.current?.tree).toEqual(answer.tree))
+    expect(result.current?.chain).toEqual(chain)
+    expect(JSON.parse(stored[STORE_KEY]).chain ?? null).toEqual(chain)
+  })
+})
+
 describe("taskModels", () => {
   it("names each task's coder model without its provider", () => {
     const listed = [
