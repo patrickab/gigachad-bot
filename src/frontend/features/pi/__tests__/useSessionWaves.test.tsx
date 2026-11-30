@@ -1,3 +1,4 @@
+import type { Brainstorm } from "@/lib/domain/brainstorm"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, render, waitFor } from "@testing-library/react"
 import type { FactoryTask, FactoryWave, FactoryWaveList } from "@/lib/domain/factory"
@@ -67,6 +68,36 @@ describe("useSessionWaves", () => {
     const result = renderHook()
     if (isShown) expect(result.current).toMatchObject({ waves: LIST.waves, tree: LIST.tree })
     else expect(result.current).toMatchObject({ waves: [], tree: null, agents: null })
+  })
+})
+
+describe("useSessionWaves brainstorm", () => {
+  const BRAINSTORM: Brainstorm = {
+    repo: "/git/repo",
+    store: "repo/brainstorm",
+    logs: {
+      idea: { seq: 0, items: [] }, question: { seq: 0, items: [] }, decision: { seq: 0, items: [] },
+      plan: { seq: 0, items: [] }, specification: { seq: 0, items: [] },
+    },
+    tree: { plans: [], ideas: [], questions: [], decisions: [] },
+  }
+  const BRAINSTORM_LIST: FactoryWaveList = { ...LIST, waves: [], tree: { ...LIST.tree, rows: [] }, brainstorm: BRAINSTORM }
+
+  it.each([
+    ["with a brainstorm", BRAINSTORM_LIST, { repo: "/git/repo", store: "repo/brainstorm" }],
+    ["without a brainstorm field", LIST, null],
+  ])("exposes the brainstorm of an answer %s", async (_name, answer, brainstormRef) => {
+    const stored: Record<string, string> = {}
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => stored[key] ?? null,
+      setItem: (key: string, value: string) => { stored[key] = value },
+      removeItem: (key: string) => { delete stored[key] },
+    })
+    api.callFactory.mockImplementation(async (action: string) => (action === "waves.list" ? answer : action === "decisions.list" ? { decisions: [] } : { tasks: [] }))
+    const result = renderHook()
+    await waitFor(() => expect(result.current?.tree).toEqual(answer.tree))
+    expect(result.current?.brainstorm).toEqual(brainstormRef)
+    expect(JSON.parse(stored[STORE_KEY]).brainstorm ?? null).toEqual(answer.brainstorm ?? null)
   })
 })
 
