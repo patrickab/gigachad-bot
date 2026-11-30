@@ -300,6 +300,9 @@ turn there. No session has to poll.
   row flips that card alone.
 - **Decisions**: a `decision` card names the notice it answers (`answers`); while that notice is in the transcript its
   row offers "Show what this answers", which reveals and scrolls to the notice's card, mounting or opening its turn.
+- **Orchestrator question**: its card (row next `waves.message`) has an "Answer the orchestrator" button that opens an
+  input sending `waves.message` to the wave. The answer is not remembered across reloads: a message the app sends is
+  logged as no decision.
 
 ## Failures
 
@@ -358,8 +361,9 @@ settings once at `waves.start`.
   the planner row, waves with their orchestrator and reviewer rows first, tasks, scouts, a closed `Finished` row, planned
   waves dim. A click toggles a row with rows; on a started task it opens its task view, on an orchestrator, reviewer
   or planner row it floats `FactoryDetailWindow.tsx` (markdown from `factoryDetail.ts`: contracts and questions, task
-  and wave reviews via `waves.get`, the execution plan via `plans.get`). Width drags on its sides, height on its upper
-  edge (else at most 40% of the view), both remembered. Without tree rows and decisions it is absent.
+  and wave reviews via `waves.get`, the plan via `plans.get`: each goal with what was asked, its cost, its waves and
+  tasks, then the execution plan). Width drags on its sides, height on its upper edge (else at most 40% of the view),
+  both remembered. Without tree rows and decisions it is absent.
 - **Timeline** (task view): per round the trigger, the coder's turn (model, tokens, cost, last message), its
   questions, each gate with duration and failed output, the review with findings, the merge.
 - **Brief** (task view pane, `taskBrief.ts`): the task's request as markdown, its final message once it is finished,

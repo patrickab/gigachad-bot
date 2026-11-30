@@ -5,13 +5,16 @@
 // sessionStorage), a card's own switch flips just that card.
 
 import { createContext, useContext, useState, useSyncExternalStore } from "react"
-import { CornerUpLeft, Factory, FileText, LayoutList } from "lucide-react"
+import { CornerUpLeft, Factory, FileText, LayoutList, Reply } from "lucide-react"
 import { Disclosure } from "@/components/ui/Disclosure"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
+import { callFactory } from "@/lib/backend/api"
+import type { FactoryWaveMessage } from "@/lib/domain/factory"
 import { useEventListener } from "@/hooks/useEventListener"
 import { isAltOnly, isTerminalKeyEvent } from "@/lib/utils"
 import { FactoryCard } from "./FactoryCard"
-import type { FactoryCard as Card } from "./factoryCard"
+import { orchestratorQuestionWave, type FactoryCard as Card } from "./factoryCard"
 
 /** sessionStorage key prefix of a tab's switch, the tab id follows. */
 export const FACTORY_VIEW_STORAGE_KEY = "gc.pi.factoryView"
@@ -108,8 +111,11 @@ export function FactoryEvent({ card, text, noticeKey }: FactoryEventProps) {
   const answers = card.answers
   // Offered only while the answered notice is in this transcript
   const answered = useSyncExternalStore(notices?.subscribe ?? NO_NOTICES, () => !!answers && !!notices?.has(answers), () => false)
+  const questionWave = orchestratorQuestionWave(card)
+  const [answering, setAnswering] = useState(false)
   const actions = (
     <>
+      {questionWave !== null && <IconButton icon={Reply} label="Answer the orchestrator" onClick={() => setAnswering(true)} />}
       {answers && answered && revealNotice && <IconButton icon={CornerUpLeft} label="Show what this answers" onClick={() => revealNotice(answers)} />}
       <IconButton icon={agentText ? LayoutList : FileText} label={agentText ? "Show the card" : "Show the agent's text"} onClick={() => setFlipped((value) => !value)} />
     </>
@@ -124,6 +130,60 @@ export function FactoryEvent({ card, text, noticeKey }: FactoryEventProps) {
       ) : (
         <FactoryCard card={card} onOpenFile={openFile} actions={actions} className="" />
       )}
+      {questionWave !== null && <OrchestratorAnswer wave={questionWave} open={answering} onClose={() => setAnswering(false)} />}
     </div>
+  )
+}
+
+/** The answer to an orchestrator's question: a single-line input sending `waves.message`, then the sent text. */
+function OrchestratorAnswer({ wave, open, onClose }: { wave: string; open: boolean; onClose: () => void }) {
+  const [draft, setDraft] = useState("")
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [answered, setAnswered] = useState<string | null>(null)
+
+  const send = async (text: string) => {
+    setSending(true)
+    setError(null)
+    try {
+      await callFactory<FactoryWaveMessage>("waves.message", { id: wave, text })
+      setAnswered(text)
+      setDraft("")
+      onClose()
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure))
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return (
+    <>
+      {open && (
+        <div className="pl-5">
+          <input
+            aria-label="Answer"
+            autoFocus
+            value={draft}
+            disabled={sending}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing) return
+              if (event.key === "Escape") {
+                event.preventDefault()
+                event.stopPropagation()
+                onClose()
+              } else if (event.key === "Enter" && !event.shiftKey && draft.trim()) {
+                event.preventDefault()
+                void send(draft.trim())
+              }
+            }}
+            className="w-full rounded-md bg-transparent px-1 py-1 text-ink outline-none focus-visible:outline-1 focus-visible:outline-ink-muted disabled:opacity-40"
+          />
+          <ErrorText>{error}</ErrorText>
+        </div>
+      )}
+      {answered !== null && <p className="pl-5 text-xs text-ink-muted">answered: {answered}</p>}
+    </>
   )
 }

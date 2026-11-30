@@ -1,8 +1,19 @@
 import { fireEvent, render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import "../FactoryNotices"
 import { renderCustomMessage } from "../renderers"
 import type { CustomMessage } from "../types"
+
+const callFactory = vi.hoisted(() => vi.fn())
+vi.mock("@/lib/backend/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/backend/api")>(),
+  callFactory,
+}))
+
+const showCard = (card: Record<string, unknown>) =>
+  render(<>{renderCustomMessage({ role: "custom", customType: "factory-notice", content: `factory: ${card.title}`, display: true, timestamp: 0, details: { key: `wave:${card.id}`, card } } as CustomMessage, () => <p>raw text</p>)}</>)
+
+const QUESTION_CARD = { v: 1, kind: "wave", tone: "attention", title: "the orchestrator asks", id: "abcd1234", text: "Which route?", rows: [{ label: "next", text: "waves.message" }] }
 
 const show = (content: string) =>
   render(<>{renderCustomMessage({ role: "custom", customType: "factory-notice", content, display: true, timestamp: 0 } as CustomMessage, () => <p>raw text</p>)}</>)
@@ -32,5 +43,38 @@ describe("factory notices", () => {
     expect(screen.getByText(/Should the/)).toBeTruthy()
     expect(screen.getByText("next")).toBeTruthy()
     expect(screen.getByText("waves.message")).toBeTruthy()
+  })
+
+  describe("answering the orchestrator", () => {
+    beforeEach(() => callFactory.mockReset())
+
+    const answer = (text: string) => {
+      fireEvent.click(screen.getByRole("button", { name: "Answer the orchestrator" }))
+      const input = screen.getByRole("textbox", { name: "Answer" })
+      fireEvent.change(input, { target: { value: text } })
+      fireEvent.keyDown(input, { key: "Enter" })
+    }
+
+    it("sends waves.message and shows the answer", async () => {
+      callFactory.mockResolvedValueOnce({})
+      showCard(QUESTION_CARD)
+      answer("use the old route")
+      expect(await screen.findByText("answered: use the old route")).toBeTruthy()
+      expect(callFactory).toHaveBeenCalledWith("waves.message", { id: "abcd1234", text: "use the old route" })
+      expect(screen.queryByRole("textbox", { name: "Answer" })).toBeNull()
+    })
+
+    it("keeps the text and shows the error when sending fails", async () => {
+      callFactory.mockRejectedValueOnce(new Error("wave abcd1234 is merged"))
+      showCard(QUESTION_CARD)
+      answer("use the old route")
+      expect(await screen.findByText("wave abcd1234 is merged")).toBeTruthy()
+      expect((screen.getByRole("textbox", { name: "Answer" }) as HTMLInputElement).value).toBe("use the old route")
+    })
+
+    it("offers no answer on another wave card", () => {
+      showCard({ v: 1, kind: "wave", tone: "quiet", title: "wave ui/2 was merged", id: "abcd1234", rows: [{ label: "state", text: "merged" }] })
+      expect(screen.queryByRole("button", { name: "Answer the orchestrator" })).toBeNull()
+    })
   })
 })

@@ -77,6 +77,12 @@ export function factoryCard(details: unknown): FactoryCard | null {
   }
 }
 
+/** The wave id (prefix) an orchestrator-question card asks for, null for any other card. */
+export function orchestratorQuestionWave(card: FactoryCard): string | null {
+  const asksForMessage = card.rows?.some((entry) => entry.label === "next" && entry.text === "waves.message") ?? false
+  return card.kind === "wave" && card.id !== undefined && asksForMessage ? card.id : null
+}
+
 export const CHANGE_KINDS = ["added", "changed", "removed"] as const
 export type FactoryCardChangeKind = (typeof CHANGE_KINDS)[number]
 /** One changed part of a contract: `place` is the row's text (`<path>` or `<path> · <section>`), shown as it is. */

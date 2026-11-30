@@ -6,7 +6,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { callFactory } from "@/lib/backend/api"
 import type { FactoryOrchestrator, FactoryPlan, FactoryWaveDetail } from "@/lib/domain/factory"
-import { orchestratorDetail, plannerDetail, reviewerDetail } from "./factoryDetail"
+import { orchestratorDetail, planDetail, reviewerDetail } from "./factoryDetail"
 
 /** A row's detail the panel floats; a task row opens the task brief through `onOpenTask` instead. */
 export type FactoryDetailTarget = { kind: "orchestrator" | "reviewer" | "planner"; id: string }
@@ -74,7 +74,7 @@ function PlannerDetail({ store, onClose }: { store: string; onClose: () => void 
   const read = useFactoryRead(store, () => callFactory<FactoryPlan>("plans.get", { plan: store }))
   return (
     <DetailFrame label={KIND_LABEL.planner} subject={store} onClose={onClose}>
-      <ReadBody read={read} render={plannerDetail} />
+      <ReadBody read={read} render={planDetail} />
     </DetailFrame>
   )
 }

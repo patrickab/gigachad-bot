@@ -1,4 +1,4 @@
-import type { FactoryOrchestrator, FactoryPlan, FactoryPlannedWave, FactoryWaveDetail, FactoryWaveReview } from "@/lib/domain/factory"
+import type { FactoryOrchestrator, FactoryPlan, FactoryPlanGoal, FactoryPlannedWave, FactoryPlanWave, FactoryWaveDetail, FactoryWaveReview } from "@/lib/domain/factory"
 import { formatCost } from "./subagents"
 
 /** Pure markdown builders for the factory panel's detail windows, ported from the factory's own (agent-factory src/task-detail.ts). */
@@ -90,4 +90,48 @@ export function plannerDetail(plan: FactoryPlan): string {
   if (execution === null) return "_no execution plan yet_"
   const entries = execution.waves.flatMap(plannedMarkdown).join("\n")
   return `execution plan written by the ${execution.by}${clock(execution.at)}\n\n${entries}`
+}
+
+function planTaskLine({ key, title, state, commit, files }: FactoryPlanWave["tasks"][number]): string {
+  const commitPart = commit === null ? "" : ` ${commit.slice(0, 8)}`
+  const filesPart = files.length ? ` (${files.join(", ")})` : ""
+  return `  - ${key}: ${state}${commitPart}, ${title}${filesPart}`
+}
+
+function planWaveLines(wave: FactoryPlanWave): string[] {
+  return [`- ${wave.tag}: ${wave.stage}, ${formatCost(wave.cost)}`, ...wave.tasks.map(planTaskLine)]
+}
+
+function goalMarkdown(goal: FactoryPlanGoal, waves: FactoryPlanWave[]): string[] {
+  const asked: [string, string[] | undefined][] = [
+    ["Today", goal.today],
+    ["Requirements", goal.requirements],
+    ["Constraints", goal.constraints],
+  ]
+  const askedLines = asked.flatMap(([heading, entries]) =>
+    entries?.length ? [`### ${heading}`, ...entries.map((entry) => `- ${entry}`), ""] : [],
+  )
+  const servingWaves = waves.filter((wave) => goal.waves.includes(wave.tag))
+  return [
+    `## ${goal.id}: ${goal.title}`,
+    "",
+    ...askedLines,
+    "### State",
+    `cost: ${formatCost(goal.cost)}`,
+    ...servingWaves.flatMap(planWaveLines),
+    "",
+  ]
+}
+
+/** The plan by goal (what was asked, then where it stands), the waves serving no goal, then the execution plan. */
+export function planDetail(plan: FactoryPlan): string {
+  const goalLines = plan.goals.length
+    ? plan.goals.flatMap((goal) => goalMarkdown(goal, plan.waves))
+    : ["_no goals yet_", ""]
+  const goallessWaves = plan.waves.filter((wave) => wave.goals.length === 0)
+  const goallessLines = goallessWaves.length
+    ? ["## Waves serving no goal", "", ...goallessWaves.flatMap(planWaveLines), ""]
+    : []
+  const lines = [...goalLines, ...goallessLines, "## Execution plan", "", plannerDetail(plan)]
+  return lines.join("\n").replace(/\n+$/, "")
 }
