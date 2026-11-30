@@ -349,23 +349,17 @@ settings once at `waves.start`.
   runs, the merged commit range). Its description is the document `plan/<tag or prefix>.md`
   of the plan's memory_store, read when its toggle opens (`GET /api/memory/read`). Waves of one column sharing a tag
   prefix are wrapped in one container per prefix segment; a group holding a single wave has no container of its own.
-- **Waves in a Pi tab** (`features/pi/SessionWaves.tsx`, `useSessionWaves.ts`, `waveOutline.ts`): above the composer, one `Factory` element
-  for the waves the tab's session declared, in whatever repository. `useSessionWaves.ts` reads them with `waves.list`
-  (`origin`: the session); the answer also carries `orchestrators`, `planners`, `tree` and `agents`. At most 40% of the
-  view high, scrolling beyond. Its header gives the spend of all of them, the coders and reviewers at work and the
-  active waves (`<n> finished` without active ones), and collapses the element (open while a wave is active); it counts
-  nothing that needs the user. A `Decisions · <n>` entry lists the session's decisions (`decisions.list`, `origin`: the
-  session), each jumping to the card it answers while that card is in the transcript (entries without a valid card are
-  dropped). Above the tree one row per orchestrator of the session's waves (`waves.list`'s `orchestrators`, one per wave):
-  what it does now; a click floats its detail (`OrchestratorWindow.tsx`: contracts, tasks, questions with answers), current
-  with each read. The waves are one tree, a line per row: tracks and milestones from the tag prefixes (a group holding
-  one wave joins its label), waves, under a wave its tasks in declared order, then its scouts while the view lists them.
-  A wave names its active stages as the view lists them (`stages`): the frontend holds no stage names. A row's cells:
-  mark (working, done, cancelled, needs the user, `?` for a task's open question, failed, waiting), cost, context
-  (`<n>k` for an orchestrator, task or scout), time, model, label, title, facts. A row names its state only when it needs
-  the user or failed. What needs the user comes first; merged and cancelled waves sit behind one closed `<n> finished`
-  row per group. A click opens or closes a row, one on a started task opens its task view (the coder's session, brief
-  and handoff). Without waves and decisions it is absent.
+- **Waves in a Pi tab** (`features/pi/SessionWaves.tsx`, `useSessionWaves.ts`, `factoryGrid.ts`): above the composer, the
+  factory's `tree` of `waves.list` (`origin`: the session) drawn as one monospace grid; the frontend computes no row,
+  mark, count or sum. Columns on every line: tree marks, mark, time, context (or a `d/n` count), tier, type, name (cut
+  at the 90th percentile name width), description (cut first), cost and status at the right edge. The header line holds
+  the totals (waves done, time, cost, `<n> active`, cost and time per task) and collapses the panel (open while a wave is
+  active). Below it the `Decisions · <n>` entry (`decisions.list`, each jumping to the card it answers), then the tree:
+  the planner row, waves with their orchestrator and reviewer rows first, tasks, scouts, a closed `Finished` row, planned
+  waves dim. A click toggles a row with rows; on a started task it opens its task view, on an orchestrator, reviewer
+  or planner row it floats `FactoryDetailWindow.tsx` (markdown from `factoryDetail.ts`: contracts and questions, task
+  and wave reviews via `waves.get`, the execution plan via `plans.get`). Width drags on its sides, height on its upper
+  edge (else at most 40% of the view), both remembered. Without tree rows and decisions it is absent.
 - **Timeline** (task view): per round the trigger, the coder's turn (model, tokens, cost, last message), its
   questions, each gate with duration and failed output, the review with findings, the merge.
 - **Brief** (task view pane, `taskBrief.ts`): the task's request as markdown, its final message once it is finished,

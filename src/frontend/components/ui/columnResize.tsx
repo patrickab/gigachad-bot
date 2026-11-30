@@ -77,3 +77,55 @@ export function ResizeEdges({ onResizeStart }: { onResizeStart?: ResizeStart }) 
     />
   ))
 }
+
+export type HeightResizeStart = (e: ReactPointerEvent) => void
+
+/** A box whose most height the user drags by its upper edge, kept in localStorage. */
+export interface ResizableHeight {
+  storageKey: string
+  /** CSS selector of the box, found from the drag strip with `closest`. */
+  boxSelector: string
+  minPx: number
+  /** The most height as a share of `window.innerHeight` (0..1). */
+  maxViewportShare: number
+}
+
+/** `maxHeight`: px, null until dragged (or a stored value that is no number or below `minPx`): the box keeps its own CSS limit. */
+export function useResizableHeight(box: ResizableHeight): { maxHeight: number | null; startResize: HeightResizeStart } {
+  const { storageKey, boxSelector, minPx, maxViewportShare } = box
+  const [stored, store] = useStoredString(storageKey)
+  const parsed = Number(stored)
+  const isStoredHeightValid = stored !== null && Number.isFinite(parsed) && parsed >= minPx
+  const maxHeight = isStoredHeightValid ? parsed : null
+  const startResize = useCallback<HeightResizeStart>((e) => {
+    const element = e.currentTarget.closest<HTMLElement>(boxSelector)
+    if (!element) return
+    e.preventDefault()
+    const startY = e.clientY
+    const startHeight = element.offsetHeight
+    const move = (ev: PointerEvent) => {
+      const next = startHeight + (startY - ev.clientY)
+      const maxPx = Math.max(maxViewportShare * window.innerHeight, minPx)
+      store(String(Math.round(Math.min(maxPx, Math.max(minPx, next)))))
+    }
+    const up = () => {
+      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerup", up)
+    }
+    window.addEventListener("pointermove", move)
+    window.addEventListener("pointerup", up)
+  }, [boxSelector, minPx, maxViewportShare, store])
+  return { maxHeight, startResize }
+}
+
+/** An invisible drag strip on a box's upper edge; the box must be `relative`. */
+export function ResizeTopEdge({ onResizeStart }: { onResizeStart?: HeightResizeStart }) {
+  if (!onResizeStart) return null
+  return (
+    <div
+      aria-hidden="true"
+      onPointerDown={onResizeStart}
+      className="absolute top-0 left-0 right-0 z-10 h-2 cursor-row-resize touch-none"
+    />
+  )
+}
