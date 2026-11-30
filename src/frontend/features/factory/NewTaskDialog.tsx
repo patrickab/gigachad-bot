@@ -12,7 +12,7 @@ import { useResetOnOpen } from "@/hooks/useResetOnChange"
 import { Field } from "@/components/ui/Field"
 import { AttachImageButton, ImageChips, useRequestImages } from "./requestImages"
 import { launchTask } from "./useFactoryTasks"
-import { agentModelOptions, BranchSelect, branchOrDefault, loadBranchNames, loadFactoryModels, loadRepoSettings, MERGE_OPTIONS, NO_FACTORY_MODELS, PillChoice, SwitchChoice } from "./FactorySettingsDialog"
+import { agentModelOptions, loadFactoryModels, loadRepoSettings, MERGE_OPTIONS, NO_FACTORY_MODELS, PillChoice, SwitchChoice } from "./FactorySettingsDialog"
 import { FIELD_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./styles"
 import type { FactoryMergeMode, FactoryResolvedSettings, FactoryTaskOverrides, FactoryTier, FactoryTierModels } from "@/lib/domain/factory"
 
@@ -20,7 +20,6 @@ const INHERIT = ""
 
 /** What the user picked in the dialog, null (or a missing tier model) where the repo's setting applies. */
 interface TaskChoices {
-  branch: string | null
   merge: FactoryMergeMode | null
   review: boolean | null
   models: Partial<FactoryTierModels>
@@ -30,7 +29,6 @@ interface TaskChoices {
 export function changedOverrides(settings: FactoryResolvedSettings, choices: TaskChoices): FactoryTaskOverrides {
   const models = Object.fromEntries(Object.entries(choices.models).filter(([tier, model]) => model !== settings.models[tier as FactoryTier]))
   return {
-    ...(choices.branch !== null && choices.branch !== settings.branch ? { branch: choices.branch } : {}),
     ...(choices.merge !== null && choices.merge !== settings.merge ? { merge: choices.merge } : {}),
     ...(choices.review !== null && choices.review !== settings.review ? { review: choices.review } : {}),
     ...(Object.keys(models).length > 0 ? { models } : {}),
@@ -38,8 +36,7 @@ export function changedOverrides(settings: FactoryResolvedSettings, choices: Tas
 }
 
 /**
- * Modal that starts a factory task in the repo at path `repo` from a title and a request, in a worktree off a branch
- * it also merges into.
+ * Modal that starts a factory task in the repo at path `repo` from a title and a request, in its own worktree.
  *
  * - Images (picked or pasted into the request) are stored on the host when Start is pressed, their paths join the request
  * - Start closes the dialog at once: the start runs on as a launch on the board (`launchTask`), which shows a refusal
@@ -56,9 +53,6 @@ export function NewTaskDialog({ repo, open, onClose }: {
   const [settings, setSettings] = useState<FactoryResolvedSettings | null>(null)
   const [title, setTitle] = useState("")
   const [request, setRequest] = useState("")
-  /** The branch the user picked, empty for the repo's setting. */
-  const [branch, setBranch] = useState("")
-  const [branches, setBranches] = useState<string[] | null>(null)
   const [mergeChoice, setMergeChoice] = useState<FactoryMergeMode | null>(null)
   const [models, setModels] = useState<Partial<FactoryTierModels>>({})
   /** The factory models list, null until loaded. */
@@ -77,8 +71,6 @@ export function NewTaskDialog({ repo, open, onClose }: {
     setTitle("")
     setRequest("")
     setReviewChoice(null)
-    setBranch("")
-    setBranches(null)
     setMergeChoice(null)
     setModels({})
     setFactoryModels(null)
@@ -88,8 +80,6 @@ export function NewTaskDialog({ repo, open, onClose }: {
 
   const loadSettings = useCallback(async () => (await loadRepoSettings(repo)).resolved, [repo])
   useLoadWhile(open, loadSettings, setSettings, (cause) => setError(errorMessage(cause, "Could not load the settings")))
-  const loadBranches = useCallback(() => loadBranchNames(repo), [repo])
-  useLoadWhile(open, loadBranches, setBranches, (cause) => setError(errorMessage(cause, "Could not load the branches")))
   useLoadWhile(open, loadFactoryModels, setFactoryModels, (cause) => setError(errorMessage(cause, "Could not load the factory models")))
 
   const noFactoryModels = factoryModels?.length === 0
@@ -102,7 +92,7 @@ export function NewTaskDialog({ repo, open, onClose }: {
   const canSubmit = !starting && settings !== null && !noFactoryModels && title.trim() !== "" && request.trim() !== ""
   const submit = () => {
     if (!canSubmit || settings === null) return
-    const overrides = changedOverrides(settings, { branch: branchOrDefault(branch), merge: mergeChoice, review: reviewChoice, models })
+    const overrides = changedOverrides(settings, { merge: mergeChoice, review: reviewChoice, models })
     void start(overrides)
   }
 
@@ -148,14 +138,6 @@ export function NewTaskDialog({ repo, open, onClose }: {
               options={agentModelOptions(`Repo default${settings ? ` (${settings.models.big})` : ""}`, factoryModels ?? [], models.big ?? INHERIT)}
             />
           </Field>
-          <BranchSelect
-            label="Branch"
-            value={branch}
-            fallback={`Repo default${settings ? ` (${settings.branch})` : ""}`}
-            branches={branches}
-            disabled={settings === null}
-            onChange={setBranch}
-          />
         </div>
         <ErrorText>{error || startError || (noFactoryModels ? NO_FACTORY_MODELS : "")}</ErrorText>
         <div className="flex items-center justify-end gap-2 pt-1">

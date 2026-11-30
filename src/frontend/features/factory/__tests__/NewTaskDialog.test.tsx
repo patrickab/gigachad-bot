@@ -6,7 +6,6 @@ const core = vi.hoisted(() => ({
   startTask: vi.fn<(body: FactoryTaskStart) => Promise<unknown>>(),
   listTasks: vi.fn<(repo: string) => Promise<unknown[]>>(),
   getSettings: vi.fn<(repo: string) => Promise<FactoryResolvedSettings>>(),
-  listBranches: vi.fn<(repo: string) => Promise<string[]>>(),
   getModels: vi.fn<() => Promise<string[]>>(),
 }))
 const api = vi.hoisted(() => ({
@@ -18,9 +17,8 @@ const api = vi.hoisted(() => ({
     if (action === "tasks.list") return { tasks: await core.listTasks(repo) }
     if (action === "settings.get") {
       const resolved = await core.getSettings(repo)
-      return { stored: {}, resolved, defaults: { ...resolved, branch: "main" } }
+      return { stored: {}, resolved, defaults: resolved }
     }
-    if (action === "branches.list") return { branches: (await core.listBranches(repo)).map((name) => ({ name, default: name === "main", hasConfig: true })) }
     throw new Error(`unexpected ${action}`)
   }),
 }))
@@ -34,13 +32,12 @@ import { NewTaskDialog } from "@/features/factory/NewTaskDialog"
 
 const REPO = "/home/me/git/gigachad-bot"
 
-const SETTINGS: FactoryResolvedSettings = { merge: "review", maxRounds: 3, review: true, preview: false, models: { small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", planner: "small" }, branch: "main" }
+const SETTINGS: FactoryResolvedSettings = { merge: "review", maxRounds: 3, review: true, preview: false, models: { small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", planner: "small" } }
 
 beforeEach(() => {
   core.startTask.mockReset().mockResolvedValue({})
   core.getSettings.mockReset().mockResolvedValue(SETTINGS)
   core.listTasks.mockReset().mockResolvedValue([])
-  core.listBranches.mockReset().mockResolvedValue(["develop", "feature/x", "main", "release"])
   core.getModels.mockReset().mockResolvedValue(MODELS)
 })
 
@@ -94,8 +91,6 @@ describe("NewTaskDialog", () => {
     fireEvent.click(review)
     fireEvent.click(pill(view, "Merge", "Auto"))
     fireEvent.click(pill(view, "Merge", "Approve"))
-    fireEvent.click(view.getByLabelText("Branch"))
-    fireEvent.click(view.getByRole("option", { name: "main" }))
     fireEvent.click(view.getByRole("button", { name: "Start" }))
 
     await waitFor(() => expect(core.startTask).toHaveBeenCalled())
@@ -205,19 +200,14 @@ describe("NewTaskDialog", () => {
     expect(core.startTask).toHaveBeenCalledTimes(1)
   })
 
-  it("offers the repo's branches alphabetically after its default, and sends the branch only when picked", async () => {
-    core.getSettings.mockResolvedValue({ ...SETTINGS, branch: "develop" })
+  it("offers no branch and starts a task without a branch override", async () => {
     const view = render(<NewTaskDialog repo={REPO} open onClose={vi.fn()} />)
-    await waitFor(() => expect(view.getByLabelText("Branch")).toHaveTextContent("Repo default (develop)"))
-    expect(core.listBranches).toHaveBeenCalledWith(REPO)
+    await waitFor(() => expect(view.getByRole("switch", { name: "Review" })).toBeEnabled())
+    expect(view.queryByLabelText("Branch")).toBeNull()
     fill(view)
-
-    fireEvent.click(view.getByLabelText("Branch"))
-    expect(view.getAllByRole("option").map((option) => option.textContent)).toEqual(["Repo default (develop)", "develop", "feature/x", "main", "release"])
-    fireEvent.click(view.getByRole("option", { name: "feature/x" }))
     fireEvent.click(view.getByRole("button", { name: "Start" }))
 
     await waitFor(() => expect(core.startTask).toHaveBeenCalled())
-    expect(core.startTask.mock.calls[0][0].overrides).toEqual({ branch: "feature/x" })
+    expect(core.startTask.mock.calls[0][0].overrides ?? {}).not.toHaveProperty("branch")
   })
 })

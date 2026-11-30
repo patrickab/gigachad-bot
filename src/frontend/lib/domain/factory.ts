@@ -63,9 +63,8 @@ export interface FactoryModels {
   reviewer?: string
 }
 
-/** The settings a task runs with (the core's `Settings`): `branch` is the one it starts from and merges into. */
+/** The settings a task runs with (the core's `Settings`). */
 export interface FactorySettings {
-  branch: string
   merge: FactoryMergeMode
   maxRounds: number
   review: boolean
@@ -93,14 +92,14 @@ export interface FactoryRoles {
 }
 
 /** A repo's settings over the defaults, with `preview`, which only gigachad reads (the core's `ResolvedSettings`). */
-export interface FactoryResolvedSettings extends Pick<FactorySettings, "branch" | "merge" | "maxRounds" | "review"> {
+export interface FactoryResolvedSettings extends Pick<FactorySettings, "merge" | "maxRounds" | "review"> {
   preview: boolean
   models: FactoryTierModels
   roles: FactoryRoles
 }
 
 /** What a repo's settings file holds: only the keys set (the core's `StoredSettings`). */
-export type FactoryStoredSettings = Partial<Pick<FactorySettings, "branch" | "merge" | "maxRounds" | "review">> & {
+export type FactoryStoredSettings = Partial<Pick<FactorySettings, "merge" | "maxRounds" | "review">> & {
   models?: Partial<FactoryTierModels>
   roles?: Partial<FactoryRoles>
   preview?: boolean
@@ -112,13 +111,6 @@ export interface FactoryRepoSettings {
   stored: FactoryStoredSettings
   resolved: FactoryResolvedSettings
   defaults: FactoryResolvedSettings
-}
-
-/** One local branch of `branches.list`. */
-export interface FactoryBranch {
-  name: string
-  default: boolean
-  hasConfig: boolean
 }
 
 /** `config.get`: the repo's `factory.yaml`, or a draft of one with the files it was drawn from. */
@@ -180,7 +172,7 @@ export interface FactoryTask {
 }
 
 /** Settings over the repo's stored ones for one new task. */
-export type FactoryTaskOverrides = Partial<Pick<FactorySettings, "branch" | "merge" | "maxRounds" | "review">> & { models?: Partial<FactoryTierModels> }
+export type FactoryTaskOverrides = Partial<Pick<FactorySettings, "merge" | "maxRounds" | "review">> & { models?: Partial<FactoryTierModels> }
 
 /** The params of `tasks.start`. */
 export interface FactoryTaskStart {
@@ -353,8 +345,6 @@ export interface FactoryWave {
   title: string
   /** The reviewer's instructions. */
   request: string
-  branch: string
-  target: string
   /** The declaring Pi session's id. */
   origin: string | null
   createdAt: string
