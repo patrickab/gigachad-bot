@@ -15,7 +15,7 @@ import { useResetOnOpen } from "@/hooks/useResetOnChange"
 import { callFactory, fetchModels, getFactoryActions } from "@/lib/backend/api"
 import type { ModelsResponse } from "@/lib/domain/types"
 import { gatewayModelId, qualifiedModelIds } from "@/lib/models"
-import type { FactoryActions, FactoryBranch, FactoryMergeMode, FactoryModelList, FactoryParamSchema, FactoryRepoSettings, FactoryRoles, FactoryStoredSettings, FactoryTier } from "@/lib/domain/factory"
+import type { FactoryActions, FactoryMergeMode, FactoryModelList, FactoryParamSchema, FactoryRepoSettings, FactoryRoles, FactoryStoredSettings, FactoryTier } from "@/lib/domain/factory"
 import { FACTORY_TIERS } from "@/lib/domain/factory"
 import { Field } from "@/components/ui/Field"
 import { COMPACT_FIELD_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./styles"
@@ -87,46 +87,9 @@ export function agentModelOptions(fallback: string, models: readonly string[], s
   return [...options, { value: selected, label: `${selected} (not in the list)` }]
 }
 
-/** A branch the user filled in, null for an empty field: the default branch. */
-export function branchOrDefault(branch: string | null): string | null {
-  return branch?.trim() || null
-}
-
 /** The repo's settings through the core. */
 export function loadRepoSettings(repo: string): Promise<FactoryRepoSettings> {
   return callFactory<FactoryRepoSettings>("settings.get", { repo })
-}
-
-/** The names of the repo's local branches through the core. */
-export async function loadBranchNames(repo: string): Promise<string[]> {
-  const { branches } = await callFactory<{ branches: FactoryBranch[] }>("branches.list", { repo })
-  return branches.map((branch) => branch.name)
-}
-
-/**
- * Options of a branch select: `fallback` for no branch (the value ""), then `branches`. A `value` that is not among
- * the loaded branches stays selectable, marked missing; while they load (null) it is shown as it is.
- */
-export function branchOptions(fallback: string, branches: string[] | null, value: string): { value: string; label: string }[] {
-  const options = [{ value: "", label: fallback }, ...(branches ?? []).map((branch) => ({ value: branch, label: branch }))]
-  if (value === "" || branches?.includes(value)) return options
-  return [...options, { value, label: branches ? `${value} (missing)` : value }]
-}
-
-/** Labelled select of a branch of the repo, "" for the fallback. */
-export function BranchSelect({ label, value, fallback, branches, disabled, onChange }: {
-  label: string
-  value: string
-  fallback: string
-  branches: string[] | null
-  disabled?: boolean
-  onChange: (value: string) => void
-}) {
-  return (
-    <Field label={label}>
-      <StyledSelect quiet ariaLabel={label} value={value} options={branchOptions(fallback, branches, value)} disabled={disabled} onChange={onChange} />
-    </Field>
-  )
 }
 
 /** The bounds of `maxRounds` the core's `settings.set` declares, none while unknown. */
@@ -135,7 +98,7 @@ export function maxRoundsLimits(actions: FactoryActions | null): { min?: number;
   return { min: schema?.minimum, max: schema?.maximum }
 }
 
-/** What the dialog edits: every setting at its resolved value; tier models, roles and branch only as stored ("" for the default). */
+/** What the dialog edits: every setting at its resolved value; tier models and roles only as stored ("" for the default). */
 interface SettingsDraft {
   merge: FactoryMergeMode
   maxRounds: number
@@ -143,9 +106,6 @@ interface SettingsDraft {
   preview: boolean
   models: TierModelDraft
   roles: RoleDraft
-  branch: string
-  /** The branch an unset one falls back to (the repo's default). */
-  defaultBranch: string
   /** The settings as loaded: what the file holds and what they resolve to. */
   loaded: FactoryRepoSettings
 }
@@ -165,8 +125,6 @@ function draftOf({ stored, resolved, defaults }: FactoryRepoSettings): SettingsD
       planner: stored.roles?.planner ?? "",
       scout: stored.roles?.scout ?? "",
     },
-    branch: stored.branch ?? "",
-    defaultBranch: defaults.branch,
     loaded: { stored, resolved, defaults },
   }
 }
@@ -174,7 +132,7 @@ function draftOf({ stored, resolved, defaults }: FactoryRepoSettings): SettingsD
 /** Keys the dialog shows at their resolved value. */
 const RESOLVED_KEYS = ["merge", "maxRounds", "review", "preview"] as const
 
-/** Stored keys the draft rebuilds itself instead of carrying them over. */
+/** Stored keys the draft does not carry over: tier models and roles it rebuilds, a legacy branch (the factory targets the supervisor's branch). */
 const DRAFT_BUILT_KEYS = new Set(["branch", "models", "roles"])
 
 /** The entries of `values` that are the repository's own (not ""). */
@@ -184,11 +142,10 @@ function ownValues<Key extends string>(values: Record<Key, string>): Partial<Rec
 
 /**
  * The settings file `draft` saves: the stored settings the dialog does not show (`squash`) as they are, a setting the file held or the user changed (one left at its default stays unset,
- * so it follows the defaults), only the tier models and roles that are the repository's own (built from the draft alone, so a reset or legacy one is dropped), a branch only when picked.
+ * so it follows the defaults), only the tier models and roles that are the repository's own (built from the draft alone, so a reset or legacy one is dropped).
  */
 function storedOf(draft: SettingsDraft): FactoryStoredSettings {
   const { stored, resolved } = draft.loaded
-  const branch = branchOrDefault(draft.branch)
   const models = ownValues(draft.models)
   const { coder, ...singleTierRoles } = ownValues(draft.roles)
   const roles: Partial<FactoryRoles> = { ...(coder ? { coder: coder.split(",") as FactoryTier[] } : {}), ...(singleTierRoles as Partial<FactoryRoles>) }
@@ -198,7 +155,6 @@ function storedOf(draft: SettingsDraft): FactoryStoredSettings {
     ...Object.fromEntries(kept.map((key) => [key, draft[key]])),
     ...(Object.keys(models).length ? { models } : {}),
     ...(Object.keys(roles).length ? { roles } : {}),
-    ...(branch ? { branch } : {}),
   }
 }
 
@@ -267,7 +223,7 @@ function FactoryModelsField({ models, known, onChange }: { models: readonly stri
 }
 
 /**
- * Modal that edits the factory settings of the repo at path `repo` (merge, rounds, branch, review, preview, a model per
+ * Modal that edits the factory settings of the repo at path `repo` (merge, rounds, review, preview, a model per
  * tier and a tier per role, each at the factory's default or the repository's own) and the user's factory models list, which every repo shares: Save stores a changed list before the settings.
  */
 export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; open: boolean; onClose: () => void }) {
@@ -278,8 +234,6 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
   const [factoryModels, setFactoryModels] = useState<string[] | null>(null)
   const [savedFactoryModels, setSavedFactoryModels] = useState<string[] | null>(null)
   const [factoryModelsError, setFactoryModelsError] = useState("")
-  const [branches, setBranches] = useState<string[] | null>(null)
-  const [branchError, setBranchError] = useState("")
   const [actions, setActions] = useState<FactoryActions | null>(null)
   const { run: persist, pending: busy, error, setError } = useAsyncAction(async () => {
     if (!draft) return
@@ -299,8 +253,6 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
     setFactoryModels(null)
     setSavedFactoryModels(null)
     setFactoryModelsError("")
-    setBranches(null)
-    setBranchError("")
     setError("")
   })
 
@@ -313,8 +265,6 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
   }, (cause) => setFactoryModelsError(errorMessage(cause, "Could not load the factory models")))
   useLoadWhile(open, getFactoryActions, setActions)
   const roundsLimits = maxRoundsLimits(actions)
-  const loadBranches = useCallback(() => loadBranchNames(repo), [repo])
-  useLoadWhile(open, loadBranches, setBranches, (cause) => setBranchError(errorMessage(cause, "Could not load the branches")))
 
   const change = (changed: Partial<SettingsDraft>) => setDraft((current) => current && { ...current, ...changed })
   const changeModel = (tier: FactoryTier, selector: string) =>
@@ -377,13 +327,6 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
               <SwitchChoice label="Preview" checked={draft.preview} onChange={(preview) => change({ preview })} />
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <BranchSelect
-                label="Branch"
-                value={draft.branch}
-                fallback={`Default (${draft.defaultBranch})`}
-                branches={branches}
-                onChange={(branch) => change({ branch })}
-              />
               <Field label="Max rounds">
                 <input
                   type="number"
@@ -397,7 +340,6 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
               </Field>
             </div>
             {factoryModels && <FactoryModelsField models={factoryModels} known={factoryModelIds(catalog)} onChange={setFactoryModels} />}
-            <ErrorText>{branchError}</ErrorText>
             <ErrorText>{factoryModelsError}</ErrorText>
             <ErrorText>{modelError}</ErrorText>
           </>

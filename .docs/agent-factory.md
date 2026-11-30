@@ -97,7 +97,7 @@ sequenceDiagram
 ```
 
 - **Declared once**: `waves.start {repo, tag, title, request, tasks: [{key, title, request, after?, model?}]}`. The
-  wave's branch is `<target>-<tag with "/" as "-">`.
+  wave's branch is named from the supervisor's branch and the tag.
 - **The reviewer only judges.** Findings go to the supervisor, who decides and adds fix tasks. The factory never
   creates fix tasks and never talks back to a finished coder.
 - **A wave never waits silently.** Whatever needs the supervisor rests in a state the factory reports
@@ -239,8 +239,7 @@ stateDiagram-v2
 
 ## Branches
 
-- Source: the setting, else the repo's default branch (origin's `HEAD`), else `main`, else `master`. Target: the
-  setting, else the source.
+- The target is the branch of the supervisor's session; it is not chosen by the user.
 - A task's worktree is rebased onto its target when a run opens and again at merge.
 - A wave's branch is rebased onto the target before its review, without squashing: every task's commit survives.
   With the setting `squash` (off by default) the merged wave lands on the target as one commit instead.
@@ -321,7 +320,7 @@ turn there. No session has to poll.
 ## Settings and models
 
 Per repo in the core (`settings.get|set`, one file per repo, which also registers it), overridable per task or wave:
-`merge`, `maxRounds`, `review`, `branch`, `models`, `squash`; `settings.get` answers `{stored, resolved, defaults}`.
+`merge`, `maxRounds`, `review`, `models`, `squash`; `settings.get` answers `{stored, resolved, defaults}`.
 `preview` (boolean) is stored there for gigachad only. A task keeps the settings it started with; a wave resolves its
 settings once at `waves.start`.
 

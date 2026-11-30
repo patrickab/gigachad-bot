@@ -6,7 +6,6 @@ import type { FactoryActions, FactoryRepoSettings, FactoryRoles, FactoryStoredSe
 const core = vi.hoisted(() => ({
   getSettings: vi.fn<(repo: string) => Promise<FactoryRepoSettings>>(),
   setSettings: vi.fn<(repo: string, settings: FactoryStoredSettings) => Promise<unknown>>(),
-  listBranches: vi.fn<(repo: string) => Promise<string[]>>(),
   getModels: vi.fn<() => Promise<string[]>>(),
   setModels: vi.fn<(models: string[]) => Promise<string[]>>(),
   calls: [] as string[],
@@ -19,7 +18,6 @@ const api = vi.hoisted(() => ({
     if (action === "models.set") return { models: await core.setModels(params.models as string[]) }
     if (action === "settings.get") return core.getSettings(repo)
     if (action === "settings.set") return core.setSettings(repo, params.settings as FactoryStoredSettings)
-    if (action === "branches.list") return { branches: (await core.listBranches(repo)).map((name) => ({ name, default: name === "main", hasConfig: true })) }
     throw new Error(`unexpected ${action}`)
   }),
   fetchModels: vi.fn<() => Promise<ModelsResponse>>(),
@@ -54,11 +52,11 @@ function settings(stored: FactoryStoredSettings): FactoryRepoSettings {
   return {
     stored,
     resolved: {
-      merge: "auto", maxRounds: 2, review: false, preview: false, branch: "main", ...stored,
+      merge: "auto", maxRounds: 2, review: false, preview: false, ...stored,
       models: { ...DEFAULT_MODELS, ...stored.models },
       roles: { ...DEFAULT_ROLES, ...stored.roles },
     },
-    defaults: { merge: "auto", maxRounds: 2, review: false, preview: false, models: DEFAULT_MODELS, roles: DEFAULT_ROLES, branch: "main" },
+    defaults: { merge: "auto", maxRounds: 2, review: false, preview: false, models: DEFAULT_MODELS, roles: DEFAULT_ROLES },
   }
 }
 
@@ -81,7 +79,6 @@ beforeEach(() => {
   core.calls = []
   core.getModels.mockReset().mockResolvedValue(MODELS)
   core.setModels.mockReset().mockImplementation(async (models) => models)
-  core.listBranches.mockReset().mockResolvedValue(["develop", "feature/x", "main", "release"])
   core.getSettings.mockReset().mockResolvedValue(settings(STORED))
   api.fetchModels.mockReset().mockResolvedValue(CATALOG)
   api.getFactoryActions.mockReset().mockResolvedValue(ACTIONS)
@@ -335,31 +332,13 @@ describe("FactorySettingsDialog", () => {
     expect(core.setModels).not.toHaveBeenCalled()
   })
 
-  it("picks the branch from the repo's branches, the default saved as no branch", async () => {
-    core.getSettings.mockResolvedValue(settings({ ...STORED, branch: "develop" }))
+  it("offers no branch and drops a legacy stored one on save", async () => {
+    const storedWithBranch = { ...STORED, branch: "develop" } as FactoryStoredSettings
+    core.getSettings.mockResolvedValue(settings(storedWithBranch))
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
-    const branch = await view.findByLabelText("Branch")
-    expect(branch).toHaveTextContent("develop")
-    expect(core.listBranches).toHaveBeenCalledWith(REPO)
-
-    fireEvent.click(branch)
-    await waitFor(() => expect(view.getAllByRole("option").map((option) => option.textContent)).toEqual(["Default (main)", "develop", "feature/x", "main", "release"]))
-    fireEvent.click(view.getByRole("option", { name: "release" }))
-    fireEvent.click(view.getByRole("button", { name: "Save" }))
+    fireEvent.click(await view.findByRole("button", { name: "Save" }))
     await waitFor(() => expect(core.setSettings).toHaveBeenCalledTimes(1))
-    expect(core.setSettings.mock.calls[0][1]).toMatchObject({ branch: "release" })
-
-    fireEvent.click(branch)
-    fireEvent.click(view.getByRole("option", { name: "Default (main)" }))
-    fireEvent.click(view.getByRole("button", { name: "Save" }))
-    await waitFor(() => expect(core.setSettings).toHaveBeenCalledTimes(2))
-    expect(core.setSettings.mock.calls[1][1]).not.toHaveProperty("branch")
-  })
-
-  it("keeps a saved branch that no longer exists selectable, marked missing", async () => {
-    core.getSettings.mockResolvedValue(settings({ ...STORED, branch: "gone" }))
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
-    const branch = await view.findByLabelText("Branch")
-    await waitFor(() => expect(branch).toHaveTextContent("gone (missing)"))
+    expect(view.queryByLabelText("Branch")).toBeNull()
+    expect(core.setSettings.mock.calls[0][1]).not.toHaveProperty("branch")
   })
 })
