@@ -19,7 +19,7 @@
  * - `readState` / `writeState`: the private state sidecar (M19, M20)
  * - `listFiles`: `@` completion candidates of a cwd (M7)
  * - `searchSessions`: full-text search over live session transcripts, factory tasks left out (M24)
- * - `watchSessions`: changed session files of the live root and changed files of the factory's data and chain logs of the memory stores, debounced (M25)
+ * - `watchSessions`: changed session files of the live root and changed files of the factory's data and brainstorm logs of the memory stores, debounced (M25)
  *
  * Inputs and outputs are plain serializable data, so a future `RemoteHost` proxies each operation over a link.
  * Two exceptions: `PiChild`, a narrow stdio stream type a transport can carry as a byte pipe, and the
@@ -204,8 +204,8 @@ export interface Host {
   sessionMatches(sessionPath: string, query: string, limit: number): Promise<SessionMatchPage | undefined>;
   /**
    * Call `onChange` with the session files changed in the live root and the session and task record files changed in
-   * the factory's data (`<agent dir>/factory/`) and the chain logs of the memory stores
-   * (`<memory-store root>/<repo>/chain/run/*.jsonl`), at most once per debounce window; an empty list means the changed
+   * the factory's data (`<agent dir>/factory/`) and the brainstorm logs of the memory stores
+   * (`<memory-store root>/<repo>/brainstorm/run/*.jsonl`), at most once per debounce window; an empty list means the changed
    * files are unknown (the watch overflowed). Returns the function that stops watching.
    */
   watchSessions(onChange: (sessionPaths: string[]) => void): () => void;

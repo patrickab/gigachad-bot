@@ -1,7 +1,7 @@
 /**
  * Sessions-directory watcher (M25): reports session files written by anyone, the Pi TUI included, so lists update
  * live, and the factory plugin's session, task record and runner lock files, so the factory board follows tasks a
- * CLI creates, advances or removes, and sees a runner end (it removes its lock on exit), and the chain logs of the memory stores (`<repo>/chain/run/<name>.jsonl`), so the sidebar follows chain edits. It only reports changed files; it is not a code-reload watcher (M4).
+ * CLI creates, advances or removes, and sees a runner end (it removes its lock on exit), and the brainstorm logs of the memory stores (`<repo>/brainstorm/run/<name>.jsonl`), so the sidebar follows brainstorm edits. It only reports changed files; it is not a code-reload watcher (M4).
  *
  * - Consumes: a recursive `fs.watch` on the live session root, the factory's data root and the memory-store root from `paths.ts`
  * - Provides: `watchSessions(onChange)` behind `LocalHost.watchSessions`
@@ -20,15 +20,15 @@ import { factoryRoot, memoryStoreRoot, sessionsRoot } from "./paths.ts";
 export const DEBOUNCE_MS = 500;
 const RETRY_MS = 5_000;
 
-/** A chain log of a memory store: `<one or more segments>/chain/run/<file>.jsonl`, relative to the root. */
-const CHAIN_LOG = new RegExp(`^.+\\${sep}chain\\${sep}run\\${sep}[^\\${sep}]+\\.jsonl$`);
+/** A brainstorm log of a memory store: `<one or more segments>/brainstorm/run/<file>.jsonl`, relative to the root. */
+const BRAINSTORM_LOG = new RegExp(`^.+\\${sep}brainstorm\\${sep}run\\${sep}[^\\${sep}]+\\.jsonl$`);
 
 /**
- * A changed file worth a report: under the memory-store root only a chain log; elsewhere a session file, or one of the factory's task records (`tasks/<id>.json`)
+ * A changed file worth a report: under the memory-store root only a brainstorm log; elsewhere a session file, or one of the factory's task records (`tasks/<id>.json`)
  * or runner locks (`tasks/<id>.lock`).
  */
 function isReported(root: string, filename: string): boolean {
-  if (root === memoryStoreRoot()) return CHAIN_LOG.test(filename);
+  if (root === memoryStoreRoot()) return BRAINSTORM_LOG.test(filename);
   if (filename.endsWith(".jsonl")) return true;
   return root === factoryRoot() && filename.startsWith(`tasks${sep}`) && (filename.endsWith(".json") || filename.endsWith(".lock"));
 }
