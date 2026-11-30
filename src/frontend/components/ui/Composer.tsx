@@ -114,7 +114,7 @@ export function ComposerTextarea({ ref, ...props }: ComponentProps<"textarea"> &
       data-gramm="false"
       data-gramm_editor="false"
       data-enable-grammarly="false"
-      className="w-full resize-none bg-transparent text-sm leading-6 text-ink placeholder:text-ink-faint outline-none"
+      className="w-full resize-none bg-transparent text-sm leading-6 text-ink-muted placeholder:text-ink-faint outline-none"
     />
   )
 }

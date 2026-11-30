@@ -14,7 +14,7 @@ import { BtwPanel } from "./BtwPanel"
 import { HeldSession } from "./HeldSession"
 import { isBtwCommand } from "./btw"
 import { imageOf, PiComposer, type PiInsertion, type PiSubmit } from "./PiComposer"
-import { piGatewayId, PiRepoLabel, PiTopBar, type PiCatalogProps, type PiModelControls, type PiSessionHeader, type PiTopBarSlots } from "./PiTopBar"
+import { piGatewayId, PiComposerUsage, PiRepoLabel, PiTopBar, type PiCatalogProps, type PiModelControls, type PiSessionHeader, type PiTopBarSlots } from "./PiTopBar"
 import { PiTranscript } from "./PiTranscript"
 import type { Transcript } from "./transcript"
 import { usePiSearchFocus } from "./searchFocus"
@@ -467,9 +467,12 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
         cwd={shown.cwd}
         files={{ repo }}
         renderHeader={(header) => <PiTopBar slots={slots} header={header} modelProps={modelProps} />}
-        composerLeading={(header) => <PiRepoLabel repo={repo} tone={header.tone}
-          // Connected, the session's own state shows; connecting or closed, the connection's
-          mark={header.tone === "active" || header.tone === "ready" ? <PiSessionDot sessionId={shown.sessionId} /> : undefined} />}
+        composerLeading={(header) => <>
+          <PiRepoLabel repo={repo} tone={header.tone}
+            // Connected, the session's own state shows; connecting or closed, the connection's
+            mark={header.tone === "active" || header.tone === "ready" ? <PiSessionDot sessionId={shown.sessionId} /> : undefined} />
+          <PiComposerUsage stats={header.controls.stats} />
+        </>}
         firstSubmit={firstSubmit}
         onFirstSubmitted={clearFirstSubmit}
         onBranch={branch}

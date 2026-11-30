@@ -106,31 +106,41 @@ export function cacheHitRate(tokens: PiSessionStats["tokens"]): number | null {
 
 const Dot = () => <span aria-hidden="true" className="px-1.5 text-ink-subtle">·</span>
 
+function formatCached(rate: number | null) {
+  return rate === null ? null : `${Math.round(rate * 100)}% cached`
+}
+
 /**
- * The telemetry readout as one line, `⟳2 · 0.48$ (0.00$) · 62.8k (6%) · 82% cached`: working subsessions (only while some work), session
- * cost, context tokens and use (F3) coloured by `contextTone`, cache hit rate. Nothing before Pi reports them.
+ * The top bar's readout as one line, `⟳2 · 62.8k (6%)`: working subsessions (only while some work), context tokens and use (F3)
+ * coloured by `contextTone`. Cost and cached share are in `PiComposerUsage`. Nothing before Pi reports them.
  */
 export function PiUsage({ stats }: { stats: PiSessionStats | null }) {
   if (!stats) return null
   const usage = stats.contextUsage
   const active = stats.subActive ?? 0
-  const cost = formatSessionCost(stats.cost, stats.subCost ?? 0)
   const tokens = usage ? (usage.tokens === null ? "?" : compactTokens(usage.tokens)) : null
   const percent = usage ? (usage.percent === null ? "?" : `${Math.round(usage.percent)}%`) : null
-  const rate = cacheHitRate(stats.tokens)
-  const cached = rate === null ? null : `${Math.round(rate * 100)}% cached`
   const label = [
     active > 0 && `${active} subsessions working`,
-    `Cost ${cost}`,
     usage && `context ${tokens} tokens, ${percent} of ${compactTokens(usage.contextWindow)}`,
-    cached,
   ].filter(Boolean).join(", ")
   return (
     <span aria-label={label} className="flex shrink-0 items-center whitespace-nowrap px-3 font-mono text-xs tabular-nums text-ink-faint">
-      {active > 0 && <><span className="flex items-center gap-1"><LoaderCircle size={11} aria-hidden="true" className="animate-spin" />{active}</span><Dot /></>}
+      {active > 0 && <><span className="flex items-center gap-1"><LoaderCircle size={11} aria-hidden="true" className="animate-spin" />{active}</span>{usage && <Dot />}</>}
+      {usage && <span className={contextTone(usage.percent)}>{tokens} ({percent})</span>}
+    </span>
+  )
+}
+
+/** The session's cached share and cost beside the composer's mount label, `75% cached · 0.16$ (0.40$)`. */
+export function PiComposerUsage({ stats }: { stats: PiSessionStats | null }) {
+  if (!stats) return null
+  const cached = formatCached(cacheHitRate(stats.tokens))
+  const cost = formatSessionCost(stats.cost, stats.subCost ?? 0)
+  return (
+    <span className="flex h-8 shrink-0 items-center whitespace-nowrap font-mono text-xs tabular-nums text-ink-faint">
+      {cached && <>{cached}<Dot /></>}
       {cost}
-      {usage && <><Dot /><span className={contextTone(usage.percent)}>{tokens} ({percent})</span></>}
-      {cached && <><Dot />{cached}</>}
     </span>
   )
 }
@@ -163,7 +173,7 @@ export function PiTopBar({ slots, header, controls, modelProps }: { slots: PiTop
 /** The mount a composer runs in, after its state: a `tone` dot, or `mark` (e.g. the session's live dot) when given. */
 export function PiRepoLabel({ repo, tone, mark }: { repo: string; tone?: StatusTone; mark?: ReactNode }) {
   return (
-    <span className="flex h-8 min-w-0 items-center gap-1.5 px-2 text-xs text-ink">
+    <span className="flex h-8 min-w-0 items-center gap-1.5 px-2 text-xs text-ink-faint">
       {mark ?? (tone && <StatusDot tone={tone} />)}
       <span className="truncate">{baseName(repo)}</span>
     </span>
