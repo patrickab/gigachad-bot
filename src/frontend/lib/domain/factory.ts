@@ -459,6 +459,8 @@ export interface FactoryTreeHeader {
   tasks: number
   /** In dollars. */
   costPerTask: number | null
+  /** Goals with a pending plan-file change, and the plans holding them; absent from a factory older than this field. */
+  pending?: { goals: number; plans: string[] }
   /** In ms. */
   timePerTask: number | null
 }

@@ -42,6 +42,7 @@ export function TaskBriefWindow({ repo, taskId, onClose, onOpenTask }: { repo: s
   const scroller = useRef<HTMLDivElement>(null)
   const task = useFactoryTask(shownId)
   const siblings = waveSiblings(waves, shownId)
+  const taskKey = waves.flatMap((wave) => wave.tasks).find((candidate) => candidate.taskId === shownId)?.key
   const position = siblings.indexOf(shownId)
 
   useEffect(() => {
@@ -61,6 +62,7 @@ export function TaskBriefWindow({ repo, taskId, onClose, onOpenTask }: { repo: s
   return (
     <FloatingWindow onClose={onClose} label="Task brief" panelClassName="max-w-3xl">
       <header className="flex items-center gap-3 border-b border-divider/50 px-6 py-3 text-sm">
+        {taskKey && <span className="shrink-0 max-w-full break-all font-mono text-ink-muted">{taskKey}</span>}
         <span className="min-w-0 flex-1 truncate font-medium text-ink">{task?.title ?? shownId.slice(0, 8)}</span>
         {siblings.length > 1 && <span className="shrink-0 tabular-nums text-ink-faint">task {position + 1}/{siblings.length}</span>}
         <button type="button" onClick={() => onOpenTask(shownId)} className="shrink-0 rounded-lg px-2 py-1 text-ink-muted hover:bg-surface-elevated hover:text-ink">Open task</button>

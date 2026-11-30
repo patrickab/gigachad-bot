@@ -134,7 +134,7 @@ describe("factory events in a Pi tab", () => {
     const decisions = [{ at: "t", answers: "task:c8eb1223:question:1", card: CARD_FIXTURES.decision }]
     const { container } = render(<>
       {inTab(settled, ref)}
-      <SessionWaves waves={[]} decisions={decisions} cards={{ ...rulings, revealNotice: (key) => ref.current?.(key) }} onOpenTask={vi.fn()} />
+      <SessionWaves tree={null} waves={[]} decisions={decisions} cards={{ ...rulings, revealNotice: (key) => ref.current?.(key) }} onOpenTask={vi.fn()} />
     </>)
     fireEvent.click(screen.getByRole("button", { name: /^Factory/ }))
     fireEvent.click(screen.getByRole("button", { name: /Decisions · 1/ }))

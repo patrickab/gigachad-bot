@@ -1,0 +1,79 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import type { FactoryAgentRow, FactoryAgentTable } from "@/lib/domain/factory"
+import { AgentsTable } from "../AgentsTable"
+
+function agentRow(id: string, type: string, time: number, cost: number): FactoryAgentRow {
+  return {
+    id, type, started: "2025-01-01T10:00:00", time, tier: "big", wave: "w/1",
+    usage: { input: 0, output: 0, cost }, context: 1000, cacheHit: 0.5,
+    status: id, active: false, name: id, description: "",
+  } as FactoryAgentRow
+}
+
+const AGENTS: FactoryAgentTable = {
+  rows: [agentRow("r1", "coder", 120_000, 0.5), agentRow("r2", "reviewer", 60_000, 0.2), agentRow("r3", "coder", 180_000, 1)],
+  foot: [
+    { type: "coder", count: 2, cost: 1.5, time: 300_000 },
+    { type: "reviewer", count: 1, cost: 0.2, time: 60_000 },
+  ] as FactoryAgentTable["foot"],
+}
+
+const table = () => screen.getByRole("table", { name: "Agents" })
+const headLabels = () => within(table()).getAllByRole("columnheader").map((head) => head.textContent)
+const head = (label: string) => within(table()).getByRole("columnheader", { name: new RegExp(`^${label}`) })
+const statusOrder = () => {
+  const statusIndex = headLabels().findIndex((label) => label?.startsWith("status"))
+  const bodyRows = within(table()).getAllByRole("row").slice(1, 1 + AGENTS.rows.length)
+  return bodyRows.map((row) => within(row).getAllByRole("cell")[statusIndex].textContent)
+}
+
+describe("AgentsTable", () => {
+  beforeEach(() => {
+    const stored = new Map<string, string>()
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => { stored.set(key, value) },
+      removeItem: (key: string) => { stored.delete(key) },
+    })
+  })
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it("sorts, hides, shows, reorders and keeps the view across renders", () => {
+    render(<AgentsTable agents={AGENTS} />)
+
+    fireEvent.click(head("time"))
+    expect(head("time").getAttribute("aria-sort")).toBe("ascending")
+    expect(statusOrder()).toEqual(["r2", "r1", "r3"])
+    fireEvent.click(head("time"))
+    expect(head("time").getAttribute("aria-sort")).toBe("descending")
+    expect(statusOrder()).toEqual(["r3", "r1", "r2"])
+
+    fireEvent.contextMenu(head("tier"))
+    expect(headLabels()).not.toContain("tier")
+    expect(within(table()).queryByText("big")).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "tier" }))
+    expect(headLabels()).toContain("tier")
+    fireEvent.contextMenu(head("wave"))
+
+    fireEvent.dragStart(head("status"))
+    fireEvent.drop(head("started"))
+    expect(headLabels()[0]).toBe("status")
+
+    const footRows = within(table()).getAllByRole("row").slice(-2)
+    expect(footRows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining("coder · 2"), expect.stringContaining("reviewer · 1"),
+    ])
+    expect(footRows[0].textContent).toContain("5m")
+    expect(footRows[0].textContent).toContain("$1.50")
+
+    cleanup()
+    render(<AgentsTable agents={AGENTS} />)
+    expect(headLabels()).toEqual(["status", "started", "time ▼", "type", "tier", "cost", "context", "cache hit"])
+    expect(statusOrder()).toEqual(["r3", "r1", "r2"])
+    expect(screen.getByRole("button", { name: "wave" })).toBeTruthy()
+  })
+})
