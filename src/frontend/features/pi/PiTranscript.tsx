@@ -29,6 +29,7 @@ import { toolImageAttachments, toolImagesOf, userImageAttachments } from "./tool
 import { committedRunsOf, shownMessages, splitSkill, textOf, turnsOf, withLiveRuns, type MessageMarks, type SkillBlock, type Transcript, type Turn } from "./transcript"
 import type { AgentMessage, AssistantMessage, BashExecutionMessage, CompactionSummaryMessage, CustomMessage, ImageContent, ToolCall, ToolRun } from "./types"
 import "./FactoryNotices"
+import "./ChainDiffNotice"
 import "./FactoryTool"
 import "./MemoryTool"
 import { isSilentShellNotice } from "./ShellNotices"

@@ -1,0 +1,31 @@
+import { fireEvent, render, screen } from "@testing-library/react"
+import { describe, expect, it } from "vitest"
+import "../ChainDiffNotice"
+import { renderCustomMessage } from "../renderers"
+import type { CustomMessage } from "../types"
+
+const show = (details: unknown, content = "idea-3 added") =>
+  render(<>{renderCustomMessage({ role: "custom", customType: "chain-diff", content, display: true, timestamp: 0, details } as CustomMessage, () => <p>raw text</p>)}</>)
+
+describe("chain diff notice", () => {
+  it("shows a collapsed card that opens to the rows and text", () => {
+    show({ repo: "gigachad-bot", logs: { plan: { from_seq: 2, to_seq: 4 }, idea: { from_seq: 3, to_seq: 5 } } })
+    const card = screen.getByRole("button", { name: "Received: idea, plan" })
+    expect(screen.queryByText("idea-3 added")).toBeNull()
+    fireEvent.click(card)
+    expect(screen.getByText("seq 3 → 5")).toBeTruthy()
+    expect(screen.getByText("seq 2 → 4")).toBeTruthy()
+    expect(screen.getByText("idea-3 added")).toBeTruthy()
+  })
+
+  it.each([
+    undefined,
+    { repo: 1, logs: {} },
+    { repo: "r", logs: {} },
+    { repo: "r", logs: { nonsense: { from_seq: 1, to_seq: 2 }, idea: { from_seq: "1", to_seq: 2 } } },
+  ])("falls back for malformed details %#", (details) => {
+    show(details)
+    expect(screen.getByText("raw text")).toBeTruthy()
+    expect(screen.queryByRole("button")).toBeNull()
+  })
+})
