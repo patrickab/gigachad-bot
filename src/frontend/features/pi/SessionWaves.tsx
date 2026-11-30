@@ -4,8 +4,9 @@ import { useMemo, useState } from "react"
 import { createPortal } from "react-dom"
 import { Disclosure } from "@/components/ui/Disclosure"
 import { ResizeEdges, ResizeTopEdge, useResizableHeight, useResizableWidth, type ResizableHeight, type ResizableWidth } from "@/components/ui/columnResize"
-import type { FactoryOrchestrator, FactoryTree, FactoryTreeMark, FactoryWave } from "@/lib/domain/factory"
+import type { FactoryAgentTable, FactoryOrchestrator, FactoryTree, FactoryTreeMark, FactoryWave } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
+import { AgentsTable } from "./AgentsTable"
 import { FactoryDetailWindow, type FactoryDetailTarget } from "./FactoryDetailWindow"
 import { GRID_GAP_CH, gridOfTree, type GridLine, type GridWidths } from "./factoryGrid"
 import { decisionAnswers, useSessionWaves, type FactoryDecision } from "./useSessionWaves"
@@ -148,11 +149,12 @@ const EMPTY_TREE: FactoryTree = {
  * - Renders nothing without tree rows and decisions
  * - Width drag on its left and right edges, height drag on its upper edge, both remembered across reloads
  */
-export function SessionWaves({ tree, waves, orchestrators = NO_ORCHESTRATORS, decisions = null, cards = NO_CARDS, onOpenTask }: {
+export function SessionWaves({ tree, waves, orchestrators = NO_ORCHESTRATORS, decisions = null, agents = null, cards = NO_CARDS, onOpenTask }: {
   tree: FactoryTree | null
   waves: readonly FactoryWave[]
   orchestrators?: readonly FactoryOrchestrator[]
   decisions?: readonly FactoryDecision[] | null
+  agents?: FactoryAgentTable | null
   cards?: SessionCards
   onOpenTask: (repo: string, taskId: string) => void
 }) {
@@ -192,7 +194,11 @@ export function SessionWaves({ tree, waves, orchestrators = NO_ORCHESTRATORS, de
         </button>
         {isExpanded && (
           <>
-            {/* The agents section mounts here, above the tree. */}
+            {agents && agents.rows.length > 0 && (
+              <Disclosure summary={<span className="min-w-0 flex-1">Agents · {agents.rows.length}</span>} summaryClassName={ROW}>
+                <AgentsTable agents={agents} />
+              </Disclosure>
+            )}
             {hasDecisions && <ul className="flex flex-col"><DecisionsEntry decisions={decisions} cards={cards} /></ul>}
             <ul aria-label="Waves" className="flex flex-col font-mono">
               {lines.map((line) => {
@@ -220,6 +226,6 @@ export function SessionWaves({ tree, waves, orchestrators = NO_ORCHESTRATORS, de
 
 /** The waves of session `sessionId`, read and shown. */
 export function SessionWavesPanel({ sessionId, cards, onOpenTask }: { sessionId: string; cards?: SessionCards; onOpenTask: (repo: string, taskId: string) => void }) {
-  const { tree, waves, orchestrators, decisions } = useSessionWaves(sessionId)
-  return <SessionWaves tree={tree} waves={waves} orchestrators={orchestrators} decisions={decisions} cards={cards} onOpenTask={onOpenTask} />
+  const { tree, waves, orchestrators, decisions, agents } = useSessionWaves(sessionId)
+  return <SessionWaves tree={tree} waves={waves} orchestrators={orchestrators} decisions={decisions} agents={agents} cards={cards} onOpenTask={onOpenTask} />
 }

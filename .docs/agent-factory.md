@@ -354,7 +354,7 @@ settings once at `waves.start`.
   mark, count or sum. Columns on every line: tree marks, mark, time, context (or a `d/n` count), tier, type, name (cut
   at the 90th percentile name width), description (cut first), cost and status at the right edge. The header line holds
   the totals (waves done, time, cost, `<n> active`, cost and time per task) and collapses the panel (open while a wave is
-  active). Below it the `Decisions · <n>` entry (`decisions.list`, each jumping to the card it answers), then the tree:
+  active). Below it a closed `Agents · <n>` section (`AgentsTable.tsx`: the `agents` table of `waves.list`, every agent of the session in order of first call, a foot per type; head click sorts, right-click hides, drag reorders, all remembered), the `Decisions · <n>` entry (`decisions.list`, each jumping to the card it answers), then the tree:
   the planner row, waves with their orchestrator and reviewer rows first, tasks, scouts, a closed `Finished` row, planned
   waves dim. A click toggles a row with rows; on a started task it opens its task view, on an orchestrator, reviewer
   or planner row it floats `FactoryDetailWindow.tsx` (markdown from `factoryDetail.ts`: contracts and questions, task

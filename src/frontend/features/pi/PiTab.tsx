@@ -330,7 +330,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
           queue={queue}
           notices={notices}
           statusLines={session.statusLines}
-          roster={<>{onOpenTask && <SessionWaves tree={sessionFactory.tree} waves={sessionFactory.waves} orchestrators={sessionFactory.orchestrators} decisions={sessionFactory.decisions} cards={cards} onOpenTask={onOpenTask} />}<SubagentRoster rows={roster.rows} onDismiss={roster.dismiss} onClear={roster.clear} inspect={inspectRow} /></>}
+          roster={<>{onOpenTask && <SessionWaves tree={sessionFactory.tree} waves={sessionFactory.waves} orchestrators={sessionFactory.orchestrators} decisions={sessionFactory.decisions} agents={sessionFactory.agents} cards={cards} onOpenTask={onOpenTask} />}<SubagentRoster rows={roster.rows} onDismiss={roster.dismiss} onClear={roster.clear} inspect={inspectRow} /></>}
           editorText={session.editorText}
           insertion={editInsertion ?? insertion}
           onInserted={editInsertion ? editInserted : onInserted}

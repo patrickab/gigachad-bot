@@ -55,14 +55,14 @@ export interface FactoryGrid {
 }
 
 /** `42s`, `8m`, `1h05m`; "" for no time, `0s` for zero. */
-function timeText(ms: number | null): string {
+export function timeText(ms: number | null): string {
   if (ms === null) return ""
   const minutes = Math.floor(ms / 60_000)
   if (minutes < 1) return `${Math.max(0, Math.floor(ms / 1000))}s`
   return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, "0")}m`
 }
 
-function contextText(tokens: number | null): string {
+export function contextText(tokens: number | null): string {
   return tokens === null ? "" : `${Math.round(tokens / 1000)}k`
 }
 
@@ -71,7 +71,7 @@ function countText(count: FactoryTreeCount): string {
 }
 
 /** HH:MM in local time. */
-function clockText(iso: string): string {
+export function clockText(iso: string): string {
   const date = new Date(iso)
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`
 }

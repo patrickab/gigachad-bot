@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { SocketObserver } from "@/features/pi/piSocket"
-import type { FactoryOrchestrator, FactoryTree, FactoryTreeRow, FactoryWave, FactoryWaveList, FactoryWaveTask } from "@/lib/domain/factory"
+import type { FactoryAgentTable, FactoryOrchestrator, FactoryTree, FactoryTreeRow, FactoryWave, FactoryWaveList, FactoryWaveTask } from "@/lib/domain/factory"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 const socket = vi.hoisted(() => ({ observers: new Set<SocketObserver>() }))
@@ -167,6 +167,17 @@ describe("SessionWaves above the composer", () => {
     // Its card is not in this transcript: no jump offered
     expect(screen.queryByRole("button", { name: "answered another" })).toBeNull()
     expect(screen.getByText("answered another")).toBeTruthy()
+  })
+
+  it("rendered <SessionWaves> with tree rows and an agents table of two rows", () => {
+    const agent = (id: string) => ({ id: `coder:${id}`, type: "coder", started: "2026-01-01T10:00:00Z", time: 1000, tier: "high", wave: null, usage: null, context: null, cacheHit: null, status: "done" })
+    const agents = { rows: [agent("a"), agent("b")], foot: [] } as unknown as FactoryAgentTable
+    render(<SessionWaves tree={tree([waveRow("w1")])} waves={[wave("w1")]} agents={agents} onOpenTask={vi.fn()} />)
+    const summary = screen.getByRole("button", { name: /Agents · 2/ })
+    expect(screen.queryByRole("table", { name: "Agents" })).toBeNull()
+    expect(summary.compareDocumentPosition(screen.getByText("p/w1")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(summary)
+    expect(within(screen.getByRole("table", { name: "Agents" })).getAllByText("coder")).toHaveLength(2)
   })
 
   it("lists the decisions from decisions.list", async () => {
