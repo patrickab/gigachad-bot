@@ -19,6 +19,7 @@ import { PiTranscript } from "./PiTranscript"
 import type { Transcript } from "./transcript"
 import { usePiSearchFocus } from "./searchFocus"
 import { factoryRulings } from "./factoryCard"
+import { FactorySidebar } from "./FactorySidebar"
 import { SessionWaves, type SessionCards } from "./SessionWaves"
 import { useSessionWaves, type SessionFactory } from "./useSessionWaves"
 import { SubagentRoster, useSubagentRoster } from "./SubagentRoster"
@@ -314,33 +315,38 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
     column,
   }
 
+  // Only a factory session in a tab that opens tasks has the sidebar
+  const sidebarChain = onOpenTask ? sessionFactory.chain : null
   return (
-    <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-      {renderHeader(header)}
-      <LiveTranscript sessionId={sessionId} fileLinks={fileLinks} search={search} onBranch={branch} onDeleteTurn={deleteTurn} onEditTurn={editTurn} paddingBottom={dock.paddingBottom} onColumnChange={setColumn} revealNoticeRef={revealNoticeRef} />
-      <ComposerDock dock={dock}>
-        <BtwPanel threads={session.btw.threads} actions={session.btw} fileLinks={fileLinks} />
-        <PiComposer
-          sessionKey={sessionId}
-          files={files}
-          running={running}
-          disabled={status.kind !== "ready" && !(status.kind === "connecting" && running)}
-          commands={session.commands}
-          dialog={session.dialogs[0]}
-          queue={queue}
-          notices={notices}
-          statusLines={session.statusLines}
-          roster={<>{onOpenTask && <SessionWaves tree={sessionFactory.tree} waves={sessionFactory.waves} orchestrators={sessionFactory.orchestrators} decisions={sessionFactory.decisions} agents={sessionFactory.agents} cards={cards} onOpenTask={onOpenTask} />}<SubagentRoster rows={roster.rows} onDismiss={roster.dismiss} onClear={roster.clear} inspect={inspectRow} /></>}
-          editorText={session.editorText}
-          insertion={editInsertion ?? insertion}
-          onInserted={editInsertion ? editInserted : onInserted}
-          leading={composerLeading?.(header)}
-          onSubmit={(request) => void submit(request)}
-          onAbort={session.abort}
-          onAnswerDialog={session.answerDialog}
-        />
-      </ComposerDock>
-    </section>
+    <div className="flex min-h-0 min-w-0 flex-1">
+      <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        {renderHeader(header)}
+        <LiveTranscript sessionId={sessionId} fileLinks={fileLinks} search={search} onBranch={branch} onDeleteTurn={deleteTurn} onEditTurn={editTurn} paddingBottom={dock.paddingBottom} onColumnChange={setColumn} revealNoticeRef={revealNoticeRef} />
+        <ComposerDock dock={dock}>
+          <BtwPanel threads={session.btw.threads} actions={session.btw} fileLinks={fileLinks} />
+          <PiComposer
+            sessionKey={sessionId}
+            files={files}
+            running={running}
+            disabled={status.kind !== "ready" && !(status.kind === "connecting" && running)}
+            commands={session.commands}
+            dialog={session.dialogs[0]}
+            queue={queue}
+            notices={notices}
+            statusLines={session.statusLines}
+            roster={<>{onOpenTask && <SessionWaves tree={sessionFactory.tree} waves={sessionFactory.waves} orchestrators={sessionFactory.orchestrators} decisions={sessionFactory.decisions} agents={sessionFactory.agents} cards={cards} onOpenTask={onOpenTask} />}<SubagentRoster rows={roster.rows} onDismiss={roster.dismiss} onClear={roster.clear} inspect={inspectRow} /></>}
+            editorText={session.editorText}
+            insertion={editInsertion ?? insertion}
+            onInserted={editInsertion ? editInserted : onInserted}
+            leading={composerLeading?.(header)}
+            onSubmit={(request) => void submit(request)}
+            onAbort={session.abort}
+            onAnswerDialog={session.answerDialog}
+          />
+        </ComposerDock>
+      </section>
+      {sidebarChain && <FactorySidebar chainRef={sidebarChain} />}
+    </div>
   )
 }
 

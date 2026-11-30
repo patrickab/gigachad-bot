@@ -363,6 +363,13 @@ settings once at `waves.start`.
   and wave reviews via `waves.get`, the plan via `plans.get`: each goal with what was asked, its cost, its waves and
   tasks, then the execution plan). Width drags on its sides, height on its upper edge (else at most 40% of the view),
   both remembered. Without tree rows and decisions it is absent.
+- **Factory sidebar** (`features/pi/FactorySidebar.tsx`, `ChainCards.tsx`, `useChain.ts`): a right panel in a Pi tab
+  whose session has a chain (`waves.list`'s `chain`); groups Ideas, To discuss, Decisions, Plans, In factory (read-only
+  factory cards of plans `plans.get` knows).
+  - The owner renames (pencil), edits bodies in place, adds (plus, new items on top), deletes, drags ideas, decisions,
+    plans and specifications to reorder, approves a plan (its dot) and flushes an approved one; a refused edit shows
+    the core's message with its diff at the top
+  - A green dot marks a group with news; opening it marks it seen, per store in localStorage (`gigachad:chain-seen:<store>`)
 - **Timeline** (task view): per round the trigger, the coder's turn (model, tokens, cost, last message), its
   questions, each gate with duration and failed output, the review with findings, the merge.
 - **Brief** (task view pane, `taskBrief.ts`): the task's request as markdown, its final message once it is finished,
