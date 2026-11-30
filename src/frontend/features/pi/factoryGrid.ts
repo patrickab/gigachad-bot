@@ -90,10 +90,11 @@ function headerLine(tree: FactoryTree): GridLine {
   const { header } = tree
   const costPerTask = header.costPerTask === null ? "" : `${formatCost(header.costPerTask)}/task`
   const timePerTask = header.timePerTask === null ? "" : `${timeText(header.timePerTask)}/task`
+  const pending = header.pending === undefined || header.pending.goals === 0 ? "" : `${header.pending.goals} pending (${header.pending.plans.join(", ")})`
   return {
     id: "header", kind: "header", lead: "", open: null, mark: null,
     time: timeText(header.time), context: "", tier: "", count: countText(header.count),
-    type: "plan", name: "Factory", description: joinNonEmpty([costPerTask, timePerTask]),
+    type: "plan", name: "Factory", description: joinNonEmpty([costPerTask, timePerTask, pending]),
     cost: formatCost(header.cost), status: `${header.active} active`, isDim: false, detail: null,
   }
 }
