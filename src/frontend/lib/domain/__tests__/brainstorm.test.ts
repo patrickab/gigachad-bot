@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 import {
-  chainGroups, concernsChain, markGroupSeen, NOTHING_SEEN, priorityEdits,
-  type Chain, type ChainSeen, type InFactoryPlan,
-} from "@/lib/domain/chain"
+  brainstormGroups, concernsBrainstorm, markGroupSeen, NOTHING_SEEN, planStore, priorityEdits,
+  type Brainstorm, type BrainstormSeen, type InFactoryPlan,
+} from "@/lib/domain/brainstorm"
 import type { FactoryPlan } from "@/lib/domain/factory"
 
 const meta = (id: string, seq: number) => ({ id, seq, at: "2025-01-01T00:00:00Z", by: "owner" })
@@ -39,54 +39,79 @@ describe("priorityEdits", () => {
   })
 })
 
-const chain: Chain = {
+const brainstorm: Brainstorm = {
   repo: "repo",
-  store: "repo/chain",
+  store: "repo/brainstorm",
   logs: {
     idea: { seq: 2, items: [{ ...meta("idea-1", 1), title: "A", text: "", priority: 1 }, { ...meta("idea-2", 2), title: "B", text: "", priority: 0 }] },
-    point: {
+    question: {
       seq: 5,
       items: [
-        { ...meta("point-1", 5), title: "open", text: "", idea: ["idea-2", "idea-9"], state: "open" },
-        { ...meta("point-2", 3), title: "closed", text: "", idea: [], state: "closed" },
+        { ...meta("question-1", 3), title: "answered", text: "", idea: [], state: "answered" },
+        { ...meta("question-2", 5), title: "open", text: "", idea: ["idea-2", "idea-9"], state: "open" },
+        { ...meta("question-3", 4), title: "answered too", text: "", idea: [], state: "answered" },
+        { ...meta("question-4", 2), title: "open too", text: "", idea: [], state: "open" },
       ],
     },
-    decision: { seq: 4, items: [{ ...meta("decision-1", 4), title: "D", text: "", closes_points: ["point-2"], priority: 0 }] },
+    decision: {
+      seq: 4,
+      items: [{
+        ...meta("decision-1", 4), title: "D", text: "", priority: 0,
+        closes_questions: ["question-3", "question-9", "question-1"], ideas: ["idea-2", "idea-9", "idea-1"],
+      }],
+    },
     plan: { seq: 6, items: [{ ...meta("plan-1", 6), plan_name: "alpha", approved: "yes", priority: 0 }] },
     specification: {
       seq: 9,
       items: ["alpha", "beta", "alpha"].map((plan_name, index) => ({
         ...meta(`specification-${index + 1}`, 7 + index), plan_name, title: `S${index + 1}`,
-        today: [], requirements: [], constraints: [], priority: 0,
+        ideas: index === 0 ? ["idea-1"] : [], today: [], requirements: [], constraints: [], priority: 0,
       })),
     },
   },
+  tree: { plans: [], ideas: [], questions: [], decisions: [] },
 }
-const inFactory: InFactoryPlan[] = [{ plan: chain.logs.plan.items[0], factory: {} as FactoryPlan }]
+const inFactory: InFactoryPlan[] = [{ plan: brainstorm.logs.plan.items[0], factory: {} as FactoryPlan }]
+const idsOf = (items: readonly { id: string }[]) => items.map((item) => item.id)
 
-describe("chainGroups", () => {
-  const seen: ChainSeen = { logs: { idea: 2, point: 0, decision: 4, plan: 6, specification: 9 }, factory: ["alpha"] }
+describe("brainstormGroups", () => {
+  const seen: BrainstormSeen = { logs: { idea: 2, question: 0, decision: 4, plan: 6, specification: 9 }, factory: ["alpha"] }
 
   it("resolves refs and flags only unseen groups", () => {
-    const groups = chainGroups(chain, inFactory, seen)
-    expect(groups.discuss.items.map((point) => [point.id, point.ideas.map((idea) => idea.id)])).toEqual([["point-1", ["idea-2"]]])
-    expect(groups.decisions.items[0].closedPoints.map((point) => point.id)).toEqual(["point-2"])
-    expect(groups.plans.items[0].specifications.map((spec) => spec.id)).toEqual(["specification-1", "specification-3"])
+    const groups = brainstormGroups(brainstorm, inFactory, seen)
+    expect(groups.discuss.items.map((question) => [question.id, idsOf(question.ideaItems)])).toEqual([
+      ["question-2", ["idea-2"]], ["question-4", []], ["question-1", []], ["question-3", []],
+    ])
+    expect(groups.discuss.count).toBe(2)
+    expect(groups.ideas.count).toBe(2)
+    expect(idsOf(groups.decisions.items[0].questionItems)).toEqual(["question-3", "question-1"])
+    expect(idsOf(groups.decisions.items[0].ideaItems)).toEqual(["idea-2", "idea-1"])
+    const specifications = groups.plans.items[0].specifications
+    expect(idsOf(specifications)).toEqual(["specification-1", "specification-3"])
+    expect(idsOf(specifications[0].ideaItems)).toEqual(["idea-1"])
     expect(groups.factory.items).toEqual(inFactory)
     const flagged = (g: typeof groups) => Object.entries(g).filter(([, group]) => group.hasNew).map(([key]) => key)
     expect(flagged(groups)).toEqual(["discuss"])
-    expect(flagged(chainGroups(chain, inFactory, markGroupSeen(seen, "discuss", chain, inFactory)))).toEqual([])
-    expect(flagged(chainGroups(chain, inFactory, NOTHING_SEEN))).toEqual(["ideas", "discuss", "decisions", "plans", "factory"])
+    const markedSeen = markGroupSeen(seen, "discuss", brainstorm, inFactory)
+    expect(markedSeen.logs.question).toBe(brainstorm.logs.question.seq)
+    expect(flagged(brainstormGroups(brainstorm, inFactory, markedSeen))).toEqual([])
+    expect(flagged(brainstormGroups(brainstorm, inFactory, NOTHING_SEEN))).toEqual(["ideas", "discuss", "decisions", "plans", "factory"])
   })
 })
 
-describe("concernsChain", () => {
+describe("planStore", () => {
+  it("names the plan store by the repository's directory", () => {
+    expect(planStore({ repo: "/home/u/git/repo", store: "repo/brainstorm" }, "backlog")).toBe("repo/backlog")
+  })
+})
+
+describe("concernsBrainstorm", () => {
   it.each([
-    [{ type: "sessions_changed", sessionPaths: ["/root/repo/chain/run/idea.jsonl"] }, true],
+    [{ type: "sessions_changed", sessionPaths: ["/root/repo/brainstorm/run/idea.jsonl"] }, true],
     [{ type: "sessions_changed", sessionPaths: ["/home/x/.pi/sessions/a.jsonl"] }, false],
     [{ type: "sessions_changed", sessionPaths: [] }, true],
     [{ type: "other" }, false],
   ])("%j -> %s", (event, expected) => {
-    expect(concernsChain(event, "repo/chain")).toBe(expected)
+    expect(concernsBrainstorm(event, "repo/brainstorm")).toBe(expected)
   })
 })

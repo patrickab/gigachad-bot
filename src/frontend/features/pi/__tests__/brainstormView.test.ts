@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
-import type { InFactoryPlan } from "@/lib/domain/chain"
+import type { InFactoryPlan } from "@/lib/domain/brainstorm"
 import type { FactoryPlan, FactoryPlanWave } from "@/lib/domain/factory"
-import { inFactoryCard } from "../chainView"
+import { inFactoryCard } from "../brainstormView"
 
 const wave = (tag: string, stage: FactoryPlanWave["stage"], cost: number): FactoryPlanWave =>
   ({ id: tag, tag, title: tag, stage, goals: [], cost, tasks: [] })

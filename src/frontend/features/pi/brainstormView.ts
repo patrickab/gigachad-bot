@@ -1,6 +1,6 @@
-// Pure views of the chain for the factory sidebar. Consumes lib/domain/chain.ts (contract chain-data), provides the
+// Pure views of the brainstorm for the factory sidebar. Consumes lib/domain/brainstorm.ts (contract brainstorm-data), provides the
 // In factory card (contract wave-m1-sidebar-ui).
-import type { InFactoryPlan } from "@/lib/domain/chain"
+import type { InFactoryPlan } from "@/lib/domain/brainstorm"
 import { waveStageLabel, type FactoryPlanWave } from "@/lib/domain/factory"
 import type { FactoryCard } from "./factoryCard"
 import { formatCost } from "./subagents"

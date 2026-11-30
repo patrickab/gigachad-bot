@@ -1,7 +1,7 @@
 "use client"
 
-// The factory sidebar of a factory Pi session (contract wave-m1-sidebar-ui): the session's chain in five groups.
-// Consumes `useChain` (contract chain-data).
+// The factory sidebar of a factory Pi session (contract wave-m1-sidebar-ui): the session's brainstorm in five groups.
+// Consumes `useBrainstorm` (contract brainstorm-data).
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { Plus, X } from "lucide-react"
 import { Disclosure } from "@/components/ui/Disclosure"
@@ -10,13 +10,13 @@ import { IconButton } from "@/components/ui/IconButton"
 import { SidePanel, SidePanelScroll } from "@/components/ui/SidePanel"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { useStoredString } from "@/hooks/useStoredString"
-import type { ChainGroup, ChainGroupKey, ChainRef } from "@/lib/domain/chain"
+import type { BrainstormGroup, BrainstormGroupKey, BrainstormRef } from "@/lib/domain/brainstorm"
 import { ApiError } from "@/lib/backend/api"
 import {
-  AddRow, ChainActionsContext, DecisionCard, IdeaCard, InFactoryCard, PlanCard, PointCard, ReorderList, type ChainActions,
-} from "./ChainCards"
-import { topPriority } from "./chainView"
-import { useChain } from "./useChain"
+  AddRow, BrainstormActionsContext, DecisionCard, IdeaCard, InFactoryCard, PlanCard, QuestionCard, ReorderList, type BrainstormActions,
+} from "./BrainstormCards"
+import { topPriority } from "./brainstormView"
+import { useBrainstorm } from "./useBrainstorm"
 
 const WIDTH_KEY = "gigachad:factory-sidebar-width"
 const DEFAULT_WIDTH_PX = 320
@@ -27,7 +27,7 @@ function storedWidth(stored: string | null): number {
 }
 
 /** A group's open content: marks the group seen whenever it shows new items. */
-function SeenContent({ groupKey, hasNew, markSeen, children }: { groupKey: ChainGroupKey; hasNew: boolean; markSeen: (group: ChainGroupKey) => void; children: ReactNode }) {
+function SeenContent({ groupKey, hasNew, markSeen, children }: { groupKey: BrainstormGroupKey; hasNew: boolean; markSeen: (group: BrainstormGroupKey) => void; children: ReactNode }) {
   useEffect(() => {
     if (hasNew) markSeen(groupKey)
   }, [groupKey, hasNew, markSeen])
@@ -40,9 +40,9 @@ function errorMessage(error: unknown): string {
 
 function Group<T>({ label, groupKey, group, markSeen, add, children }: {
   label: string
-  groupKey: ChainGroupKey
-  group: ChainGroup<T>
-  markSeen: (group: ChainGroupKey) => void
+  groupKey: BrainstormGroupKey
+  group: BrainstormGroup<T>
+  markSeen: (group: BrainstormGroupKey) => void
   /** The group's Add action: its label and what a typed line adds. */
   add?: { label: string; onAdd: (line: string) => Promise<boolean> }
   children: ReactNode
@@ -51,7 +51,7 @@ function Group<T>({ label, groupKey, group, markSeen, add, children }: {
   const summary = (
     <>
       <span>{label}</span>
-      <span className="tabular-nums text-ink-faint">{group.items.length}</span>
+      <span className="tabular-nums text-ink-faint">{group.count}</span>
       {group.hasNew && <span role="img" aria-label="new"><StatusDot tone="done" /></span>}
     </>
   )
@@ -66,9 +66,9 @@ function Group<T>({ label, groupKey, group, markSeen, add, children }: {
   )
 }
 
-export function FactorySidebar({ chainRef }: { chainRef: ChainRef }) {
-  const chain = useChain(chainRef)
-  const { groups, markSeen } = chain
+export function FactorySidebar({ brainstormRef }: { brainstormRef: BrainstormRef }) {
+  const brainstorm = useBrainstorm(brainstormRef)
+  const { groups, markSeen } = brainstorm
   const [stored, setStored] = useStoredString(WIDTH_KEY)
   const [error, setError] = useState<string | null>(null)
 
@@ -82,7 +82,7 @@ export function FactorySidebar({ chainRef }: { chainRef: ChainRef }) {
       return false
     }
   }, [])
-  const actions: ChainActions = useMemo(() => ({ chain, run }), [chain, run])
+  const actions: BrainstormActions = useMemo(() => ({ brainstorm, run }), [brainstorm, run])
   return (
     // The Pi body runs under the top bar: start below it
     <SidePanel side="right" open label="Factory" width={storedWidth(stored)} onWidthChange={(width) => setStored(String(width))} className="mt-16">
@@ -94,35 +94,35 @@ export function FactorySidebar({ chainRef }: { chainRef: ChainRef }) {
           </div>
         )}
         {groups && (
-          <ChainActionsContext.Provider value={actions}>
+          <BrainstormActionsContext.Provider value={actions}>
             <Group label="Ideas" group={groups.ideas} groupKey="ideas" markSeen={markSeen} add={{
               label: "Add idea",
-              onAdd: (title) => run(() => chain.add("idea", { title, text: "", priority: topPriority(groups.ideas.items) })),
+              onAdd: (title) => run(() => brainstorm.add("idea", { title, text: "", priority: topPriority(groups.ideas.items) })),
             }}>
               <ReorderList record="idea" items={groups.ideas.items}>{(idea) => <IdeaCard idea={idea} />}</ReorderList>
             </Group>
             <Group label="To discuss" group={groups.discuss} groupKey="discuss" markSeen={markSeen} add={{
-              label: "Add point",
-              onAdd: (title) => run(() => chain.add("point", { title, text: "", idea: [], state: "open" })),
+              label: "Add question",
+              onAdd: (title) => run(() => brainstorm.add("question", { title, text: "", idea: [], state: "open" })),
             }}>
-              {groups.discuss.items.map((point) => <PointCard key={point.id} point={point} />)}
+              {groups.discuss.items.map((question) => <QuestionCard key={question.id} question={question} />)}
             </Group>
             <Group label="Decisions" group={groups.decisions} groupKey="decisions" markSeen={markSeen} add={{
               label: "Add decision",
-              onAdd: (title) => run(() => chain.add("decision", { title, text: "", closes_points: [], priority: topPriority(groups.decisions.items) })),
+              onAdd: (title) => run(() => brainstorm.add("decision", { title, text: "", closes_questions: [], ideas: [], priority: topPriority(groups.decisions.items) })),
             }}>
               <ReorderList record="decision" items={groups.decisions.items}>{(decision) => <DecisionCard decision={decision} />}</ReorderList>
             </Group>
             <Group label="Plans" group={groups.plans} groupKey="plans" markSeen={markSeen} add={{
               label: "Add plan",
-              onAdd: (planName) => run(() => chain.add("plan", { plan_name: planName, approved: "no", priority: topPriority(groups.plans.items) })),
+              onAdd: (planName) => run(() => brainstorm.add("plan", { plan_name: planName, approved: "no", priority: topPriority(groups.plans.items) })),
             }}>
               <ReorderList record="plan" items={groups.plans.items}>{(plan) => <PlanCard plan={plan} />}</ReorderList>
             </Group>
             <Group label="In factory" group={groups.factory} groupKey="factory" markSeen={markSeen}>
               {groups.factory.items.map((entry) => <InFactoryCard key={entry.plan.id} entry={entry} />)}
             </Group>
-          </ChainActionsContext.Provider>
+          </BrainstormActionsContext.Provider>
         )}
       </SidePanelScroll>
     </SidePanel>

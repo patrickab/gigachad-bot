@@ -1,7 +1,7 @@
 // The factory core's JSON shapes (the plugin's `core.ts`) with its field names, as `POST /api/factory/call` answers
 // them, and the backend's task preview.
 
-import type { ChainRef } from "./chain"
+import type { Brainstorm } from "./brainstorm"
 
 /** Every action of the core, called as `callFactory(action, params)`. */
 export type FactoryActionName =
@@ -16,7 +16,7 @@ export type FactoryActionName =
   | "waves.retry" | "waves.approve" | "waves.cancel" | "waves.remove"
   | "decisions.list" | "sessions.cost"
   | "plans.get" | "waves.message"
-  | "chain.get" | "chain.call" | "chain.flush"
+  | "brainstorm.get" | "brainstorm.call" | "brainstorm.flush"
 
 /** Codes of the core's refusals, in the `detail.code` of a failed call. */
 export type FactoryErrorCode = "invalid" | "not_found" | "busy" | "refused" | "failed" | "factory_plugin_missing"
@@ -393,7 +393,7 @@ export interface FactoryWave {
   actions: string[]
 }
 
-export type FactoryTreeRowKind = "planner" | "milestone" | "wave" | "planned" | "finished" | "orchestrator" | "reviewer" | "task" | "scout" | "why"
+export type FactoryTreeRowKind = "planner" | "milestone" | "wave" | "planned" | "finished" | "orchestrator" | "reviewer" | "task" | "scout" | "why" | "brainstorm" | "brainstorm-item"
 export type FactoryTreeRowType = FactoryRole | "plan" | "milestone" | "wave"
 export type FactoryTreeMark = "working" | "done" | "cancelled" | "attention" | "question" | "waiting"
 
@@ -555,8 +555,8 @@ export interface FactoryWaveList {
   planners: FactoryPlanner[]
   tree: FactoryTree
   agents: FactoryAgentTable
-  /** The repository and store of the session's chain; null or absent (a core before the chain logs) = no chain. */
-  chain?: ChainRef | null
+  /** The session's brainstorm as `brainstorm.get` answers it; null = not a factory session. */
+  brainstorm?: Brainstorm | null
 }
 
 /** A review of one task of a wave. */

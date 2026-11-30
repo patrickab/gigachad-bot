@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import type { Chain, ChainRef } from "@/lib/domain/chain"
+import type { Brainstorm, BrainstormRef } from "@/lib/domain/brainstorm"
 import type { FactoryPlan } from "@/lib/domain/factory"
 
 const api = vi.hoisted(() => {
@@ -15,22 +15,22 @@ vi.mock("@/features/pi/piSocket", () => ({ observePiSocket: () => () => {} }))
 
 import { FactorySidebar } from "../FactorySidebar"
 
-const REF: ChainRef = { repo: "/git/repo", store: "repo/chain" }
+const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 const meta = (id: string, seq: number) => ({ id, seq, at: "2025-01-01", by: "me" })
-const spec = (id: string, seq: number, title: string) =>
-  ({ ...meta(id, seq), plan_name: "p1", title, today: [], requirements: ["r"], constraints: [], priority: 0 })
-const CHAIN: Chain = {
+const spec = (id: string, seq: number, title: string, ideas: string[] = []) =>
+  ({ ...meta(id, seq), plan_name: "p1", title, ideas, today: [], requirements: ["r"], constraints: [], priority: 0 })
+const BRAINSTORM: Brainstorm = {
   repo: REF.repo, store: REF.store,
   logs: {
     idea: { seq: 2, items: [{ ...meta("i2", 2), title: "Idea B", text: "", priority: 1 }, { ...meta("i1", 1), title: "Idea A", text: "", priority: 0 }] },
-    point: {
+    question: {
       seq: 4,
       items: [
-        { ...meta("pt1", 3), title: "Open point", text: "", idea: ["i1"], state: "open" },
-        { ...meta("pt2", 4), title: "Closed point", text: "", idea: [], state: "closed" },
+        { ...meta("q1", 3), title: "Open question", text: "", idea: ["i1"], state: "open" },
+        { ...meta("q2", 4), title: "Answered question", text: "", idea: [], state: "answered" },
       ],
     },
-    decision: { seq: 5, items: [{ ...meta("d1", 5), title: "Decision", text: "", closes_points: ["pt2"], priority: 0 }] },
+    decision: { seq: 5, items: [{ ...meta("d1", 5), title: "Decision", text: "", closes_questions: ["q2"], ideas: ["i1"], priority: 0 }] },
     plan: {
       seq: 7,
       items: [
@@ -38,11 +38,12 @@ const CHAIN: Chain = {
         { ...meta("p2", 7), plan_name: "p2", approved: "no", priority: 0 },
       ],
     },
-    specification: { seq: 9, items: [spec("s1", 8, "Spec one"), spec("s2", 9, "Spec two")] },
+    specification: { seq: 9, items: [spec("s1", 8, "Spec one", ["i1"]), spec("s2", 9, "Spec two")] },
   },
+  tree: { plans: [], ideas: [], questions: [], decisions: [] },
 }
 const PLAN_1 = {
-  store: "team/p1", at: "2025-01-02", goals: [], execution: null,
+  store: "repo/p1", at: "2025-01-02", goals: [], execution: null,
   waves: [{ id: "w1", tag: "p1/w1", title: "w", stage: "building", goals: [], cost: 1, tasks: [] }],
 } as FactoryPlan
 
@@ -55,8 +56,8 @@ beforeEach(() => {
     removeItem: (key: string) => { delete store[key] },
   })
   api.callFactory.mockImplementation(async (action: string, params: { plan?: string }) => {
-    if (action === "chain.get") return CHAIN
-    if (action === "plans.get" && params.plan === "p1") return PLAN_1
+    if (action === "brainstorm.get") return BRAINSTORM
+    if (action === "plans.get" && params.plan === "repo/p1") return PLAN_1
     throw new api.ApiError("no plan", 404, "not_found")
   })
 })
@@ -72,7 +73,7 @@ const hasNewDot = (label: string) => within(groupButton(label)).queryByRole("img
 
 describe("FactorySidebar", () => {
   it("shows the groups with counts and new dots, and marks an opened group seen", async () => {
-    render(<FactorySidebar chainRef={REF} />)
+    render(<FactorySidebar brainstormRef={REF} />)
     await waitFor(() => expect(groupButton("In factory")).toHaveTextContent("In factory1"))
 
     const groups = [["Ideas", 2], ["To discuss", 1], ["Decisions", 1], ["Plans", 2], ["In factory", 1]] as const
@@ -82,7 +83,7 @@ describe("FactorySidebar", () => {
 
     fireEvent.click(groupButton("Ideas"))
     await waitFor(() => expect(hasNewDot("Ideas")).toBe(false))
-    expect(JSON.parse(store[`gigachad:chain-seen:${REF.store}`]!).logs.idea).toBe(2)
+    expect(JSON.parse(store[`gigachad:brainstorm-seen:${REF.store}`]!).logs.idea).toBe(2)
     expect(hasNewDot("To discuss")).toBe(true)
 
     fireEvent.click(groupButton("Plans"))
@@ -92,5 +93,27 @@ describe("FactorySidebar", () => {
 
     fireEvent.click(groupButton("In factory"))
     expect(screen.getAllByText("p1").length).toBeGreaterThan(1)
+  })
+
+  it("lists every question with its state and resolves the refs of decisions and specifications", async () => {
+    render(<FactorySidebar brainstormRef={REF} />)
+    await waitFor(() => expect(groupButton("To discuss")).toHaveTextContent("To discuss1"))
+
+    fireEvent.click(groupButton("To discuss"))
+    const openRow = screen.getByRole("button", { name: /^Open question/ })
+    const answeredRow = screen.getByRole("button", { name: /^Answered question/ })
+    expect(within(openRow).getByRole("img", { name: "open" })).toBeInTheDocument()
+    expect(within(answeredRow).getByRole("img", { name: "answered" })).toBeInTheDocument()
+
+    fireEvent.click(groupButton("Decisions"))
+    fireEvent.click(screen.getByRole("button", { name: "Decision" }))
+    expect(within(screen.getByRole("list", { name: "Answers" })).getByText("Answered question")).toBeInTheDocument()
+    expect(within(screen.getByRole("list", { name: "Ideas" })).getByText("Idea A")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Decision" }))
+
+    fireEvent.click(groupButton("Plans"))
+    fireEvent.click(screen.getByRole("button", { name: "p1" }))
+    fireEvent.click(screen.getByRole("button", { name: "Spec one" }))
+    expect(within(screen.getByRole("list", { name: "Ideas" })).getByText("Idea A")).toBeInTheDocument()
   })
 })

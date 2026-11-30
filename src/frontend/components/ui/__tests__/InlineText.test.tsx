@@ -19,7 +19,7 @@ describe("InlineText", () => {
     fireEvent.change(editor(), { target: { value: "New" } })
     await press("Enter")
     expect(onSave).toHaveBeenCalledTimes(1)
-    expect(onSave).toHaveBeenCalledWith("New")
+    expect(onSave).toHaveBeenCalledWith("New", "")
     expect(screen.queryByRole("textbox")).toBeNull()
     expect(onDone).toHaveBeenCalledTimes(1)
   })
@@ -47,7 +47,7 @@ describe("InlineText", () => {
     expect(onSave).not.toHaveBeenCalled()
     fireEvent.change(editor(), { target: { value: "a\nb" } })
     await press("Enter")
-    expect(onSave).toHaveBeenCalledWith("a\nb")
+    expect(onSave).toHaveBeenCalledWith("a\nb", "")
   })
 
   it("starts focused and stays open when the save is refused", async () => {
@@ -57,8 +57,45 @@ describe("InlineText", () => {
     expect(document.activeElement).toBe(editor())
     fireEvent.change(editor(), { target: { value: "x" } })
     await press("Enter")
-    expect(onSave).toHaveBeenCalledWith("x")
+    expect(onSave).toHaveBeenCalledWith("x", "")
     expect(editor().value).toBe("x")
     expect(onDone).not.toHaveBeenCalled()
+  })
+
+  describe("InlineText rendered with withReason and a mocked onSave", () => {
+    const reasonInput = () => screen.getByRole("textbox", { name: "Reason" }) as HTMLInputElement
+
+    function renderOpen(onSave = vi.fn().mockResolvedValue(true)) {
+      render(<><InlineText value="Old" label="Title" withReason onSave={onSave} /><button>outside</button></>)
+      fireEvent.click(screen.getByRole("button", { name: "Title" }))
+      return onSave
+    }
+
+    it("does not save when focus moves to the Reason input, then saves value and reason on Enter there", async () => {
+      const onSave = renderOpen()
+      fireEvent.change(editor(), { target: { value: "New" } })
+      await act(async () => { fireEvent.blur(editor(), { relatedTarget: reasonInput() }) })
+      expect(onSave).not.toHaveBeenCalled()
+      fireEvent.change(reasonInput(), { target: { value: "why" } })
+      await act(async () => { fireEvent.keyDown(reasonInput(), { key: "Enter" }) })
+      expect(onSave).toHaveBeenCalledTimes(1)
+      expect(onSave).toHaveBeenCalledWith("New", "why")
+      expect(screen.queryByRole("textbox")).toBeNull()
+    })
+
+    it("saves with an empty reason when focus leaves the editor", async () => {
+      const onSave = renderOpen()
+      fireEvent.change(editor(), { target: { value: "New" } })
+      await act(async () => { fireEvent.blur(editor(), { relatedTarget: screen.getByRole("button", { name: "outside" }) }) })
+      expect(onSave).toHaveBeenCalledWith("New", "")
+    })
+
+    it.each(["Enter", "Escape"])("ends editing without saving the unchanged value on %s in the Reason input", async (key) => {
+      const onSave = renderOpen()
+      fireEvent.change(reasonInput(), { target: { value: "why" } })
+      await act(async () => { fireEvent.keyDown(reasonInput(), { key }) })
+      expect(onSave).not.toHaveBeenCalled()
+      expect(screen.queryByRole("textbox")).toBeNull()
+    })
   })
 })

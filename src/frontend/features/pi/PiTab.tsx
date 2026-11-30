@@ -316,7 +316,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
   }
 
   // Only a factory session in a tab that opens tasks has the sidebar
-  const sidebarChain = onOpenTask ? sessionFactory.chain : null
+  const sidebarBrainstorm = onOpenTask ? sessionFactory.brainstorm : null
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
@@ -345,7 +345,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
           />
         </ComposerDock>
       </section>
-      {sidebarChain && <FactorySidebar chainRef={sidebarChain} />}
+      {sidebarBrainstorm && <FactorySidebar brainstormRef={sidebarBrainstorm} />}
     </div>
   )
 }

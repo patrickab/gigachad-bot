@@ -1,6 +1,6 @@
 "use client"
 
-import { CHAIN_DIFF_TYPE, CHAIN_RECORDS, type ChainRecord } from "@/lib/domain/chain"
+import { BRAINSTORM_DIFF_TYPE, BRAINSTORM_RECORDS, type BrainstormRecord } from "@/lib/domain/brainstorm"
 import { isRecord } from "@/lib/utils"
 import { FactoryCard } from "./FactoryCard"
 import { factoryCard } from "./factoryCard"
@@ -9,12 +9,12 @@ import { textOf } from "./transcript"
 
 const isSeq = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value)
 
-/** The chain logs the supervisor received at a turn (`chain-diff`), as a collapsed card of seq ranges per record. */
-registerMessageRenderer(CHAIN_DIFF_TYPE, (message, next) => {
+/** The brainstorm logs the supervisor received at a turn (`brainstorm-diff`), as a collapsed card of seq ranges per record. */
+registerMessageRenderer(BRAINSTORM_DIFF_TYPE, (message, next) => {
   const details = message.details
   if (!isRecord(details) || typeof details.repo !== "string" || !isRecord(details.logs)) return next()
   const logs = details.logs
-  const rows = CHAIN_RECORDS.flatMap((record: ChainRecord) => {
+  const rows = BRAINSTORM_RECORDS.flatMap((record: BrainstormRecord) => {
     const range = logs[record]
     if (!isRecord(range) || !isSeq(range.from_seq) || !isSeq(range.to_seq)) return []
     return [{ label: record, text: `seq ${range.from_seq} → ${range.to_seq}` }]

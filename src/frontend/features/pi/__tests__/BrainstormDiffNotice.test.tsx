@@ -1,21 +1,21 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
-import "../ChainDiffNotice"
+import "../BrainstormDiffNotice"
 import { renderCustomMessage } from "../renderers"
 import type { CustomMessage } from "../types"
 
-const show = (details: unknown, content = "idea-3 added") =>
-  render(<>{renderCustomMessage({ role: "custom", customType: "chain-diff", content, display: true, timestamp: 0, details } as CustomMessage, () => <p>raw text</p>)}</>)
+const show = (details: unknown, content = "question-3 added") =>
+  render(<>{renderCustomMessage({ role: "custom", customType: "brainstorm-diff", content, display: true, timestamp: 0, details } as CustomMessage, () => <p>raw text</p>)}</>)
 
-describe("chain diff notice", () => {
+describe("brainstorm diff notice", () => {
   it("shows a collapsed card that opens to the rows and text", () => {
-    show({ repo: "gigachad-bot", logs: { plan: { from_seq: 2, to_seq: 4 }, idea: { from_seq: 3, to_seq: 5 } } })
-    const card = screen.getByRole("button", { name: "Received: idea, plan" })
-    expect(screen.queryByText("idea-3 added")).toBeNull()
+    show({ repo: "gigachad-bot", logs: { plan: { from_seq: 2, to_seq: 4 }, question: { from_seq: 3, to_seq: 5 } } })
+    const card = screen.getByRole("button", { name: "Received: question, plan" })
+    expect(screen.queryByText("question-3 added")).toBeNull()
     fireEvent.click(card)
     expect(screen.getByText("seq 3 → 5")).toBeTruthy()
     expect(screen.getByText("seq 2 → 4")).toBeTruthy()
-    expect(screen.getByText("idea-3 added")).toBeTruthy()
+    expect(screen.getByText("question-3 added")).toBeTruthy()
   })
 
   it.each([
