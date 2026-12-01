@@ -28,8 +28,8 @@ export async function deleteWorktreeBranch(root: string, branch: string, force =
 }
 
 /** Files of the git working tree at a mounted root that differ from HEAD. */
-export async function fetchRootDiffFiles(root: string): Promise<RootDiffFiles> {
-  return request(`/fileroots/diff/files${toQuery({ root })}`)
+export async function fetchRootDiffFiles(root: string, counts = true): Promise<RootDiffFiles> {
+  return request(`/fileroots/diff/files${toQuery(counts ? { root } : { root, counts })}`)
 }
 
 /** Unified patch of one changed file, `supported` is false for binary or oversized files. */

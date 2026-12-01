@@ -70,6 +70,20 @@ const NO_TOUCH_CONTEXTMENU_SCRIPT = `
   })()
 `
 
+// crypto.randomUUID exists only in secure contexts (https, localhost). Over plain http the app would crash, so fill it with getRandomValues, which is cryptographically secure everywhere (RFC 4122 v4).
+const RANDOM_UUID_SCRIPT = `
+  (function() {
+    if (!window.crypto || window.crypto.randomUUID || !window.crypto.getRandomValues) return
+    window.crypto.randomUUID = function() {
+      var b = window.crypto.getRandomValues(new Uint8Array(16))
+      b[6] = (b[6] & 0x0f) | 0x40
+      b[8] = (b[8] & 0x3f) | 0x80
+      var h = Array.prototype.map.call(b, function(x) { return (x + 0x100).toString(16).slice(1) }).join('')
+      return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20)
+    }
+  })()
+`
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${outfit.variable} ${jetbrainsMono.variable} ${architectsDaughter.variable} ${symbolsNerdFont.variable}`}>
@@ -77,6 +91,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* The ~/.os color scheme from the backend (the browser calls it directly, like every API), 404 (ignored) without it; overrides the fallback in chat-ui scheme.css */}
         {/* eslint-disable-next-line @next/next/no-css-tags -- runtime file from the backend, not a bundled stylesheet */}
         <link rel="stylesheet" href={`${process.env.NEXT_PUBLIC_API_BASE || "/api"}/theme.css`} />
+        <script dangerouslySetInnerHTML={{ __html: RANDOM_UUID_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: NO_TOUCH_CONTEXTMENU_SCRIPT }} />
       </head>
