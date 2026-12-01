@@ -84,14 +84,8 @@
 
 .gc-markdown strong,
 .gc-markdown-compact strong {
-  color: color-mix(in oklab, var(--md-strong, var(--ink)) var(--md-mix), var(--ink));
+  color: inherit;
   font-weight: 600;
-}
-
-/* Dark bold stays a faint white: mixed toward the prose ink, whatever --md-strong the palette sets. */
-html:root:not(.light) .gc-markdown strong,
-html:root:not(.light) .gc-markdown-compact strong {
-  color: color-mix(in oklab, var(--md-strong, var(--ink)) var(--md-mix-muted), var(--ink-muted));
 }
 
 .gc-markdown h1,
