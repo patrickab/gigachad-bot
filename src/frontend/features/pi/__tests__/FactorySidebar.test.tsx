@@ -7,13 +7,19 @@ const api = vi.hoisted(() => {
   class ApiError extends Error {
     constructor(message: string, readonly status: number, readonly code?: string) { super(message) }
   }
-  return { callFactory: vi.fn(), ApiError }
+  return { callFactory: vi.fn(), loadFileViewerText: vi.fn(), writeRootFile: vi.fn(), ApiError }
 })
 
 vi.mock("@/lib/backend/api", () => api)
 vi.mock("@/features/pi/piSocket", () => ({ observePiSocket: () => () => {} }))
+vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
-import { FactorySidebar } from "../FactorySidebar"
+import { TabContext, type TabContextValue } from "@/contexts/TabContext"
+import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
+import { FilePanelProvider, FilePanelSlot, useOpenFile } from "@/features/editor/FilePanel"
+import { BtwTab } from "../BtwPanel"
+import type { BtwThread } from "../btw"
+import { FactoryBrainstorm, FactorySidebar } from "../FactorySidebar"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 const meta = (id: string, seq: number) => ({ id, seq, at: "2025-01-01", by: "me" })
@@ -73,7 +79,7 @@ const hasNewDot = (label: string) => within(groupButton(label)).queryByRole("img
 
 describe("FactorySidebar", () => {
   it("shows the groups with counts and new dots, and marks an opened group seen", async () => {
-    render(<FactorySidebar brainstormRef={REF} />)
+    render(<FactoryBrainstorm brainstormRef={REF} />)
     await waitFor(() => expect(groupButton("In factory")).toHaveTextContent("In factory1"))
 
     const groups = [["Ideas", 2], ["To discuss", 1], ["Decisions", 1], ["Plans", 2], ["In factory", 1]] as const
@@ -96,7 +102,7 @@ describe("FactorySidebar", () => {
   })
 
   it("lists every question with its state and resolves the refs of decisions and specifications", async () => {
-    render(<FactorySidebar brainstormRef={REF} />)
+    render(<FactoryBrainstorm brainstormRef={REF} />)
     await waitFor(() => expect(groupButton("To discuss")).toHaveTextContent("To discuss1"))
 
     fireEvent.click(groupButton("To discuss"))
@@ -115,5 +121,50 @@ describe("FactorySidebar", () => {
     fireEvent.click(screen.getByRole("button", { name: "p1" }))
     fireEvent.click(screen.getByRole("button", { name: "Spec one" }))
     expect(within(screen.getByRole("list", { name: "Ideas" })).getByText("Idea A")).toBeInTheDocument()
+  })
+})
+
+function WorkingDirectory({ directory }: { directory: string }) {
+  useTabWorkingDirectory(directory)
+  return null
+}
+
+function OpenFileButton({ path }: { path: string }) {
+  const openFile = useOpenFile()
+  return <button onClick={() => openFile(path)}>open file</button>
+}
+
+describe("FactorySidebar in the file panel", () => {
+  it("shares one panel with btw and an open file: tabs in order, the file named relative to the working directory", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
+    const tab = { tab: { id: "tab-1" } } as TabContextValue
+    const btwThread: BtwThread = { id: "btw-1", question: "why?", answer: "", status: "streaming", followUps: [], createdAt: "2026-01-01T00:00:00Z" }
+    const btwActions = { followUp: vi.fn(), cancel: vi.fn(), dismiss: vi.fn() }
+    render(
+      <TabContext.Provider value={tab}>
+        <FilePanelProvider>
+          <WorkingDirectory directory="/git/repo" />
+          <FactorySidebar brainstormRef={REF} />
+          <BtwTab threads={[btwThread]} actions={btwActions} />
+          <OpenFileButton path="/git/repo/docs/plot.png" />
+          <FilePanelSlot />
+        </FilePanelProvider>
+      </TabContext.Provider>,
+    )
+    const tabNames = () => screen.getAllByRole("tab").map((tabButton) => tabButton.textContent)
+    expect(tabNames()).toEqual(["Brainstorm", "btw"])
+    expect(screen.getByRole("tab", { name: "btw" })).toHaveAttribute("aria-selected", "true")
+
+    fireEvent.click(screen.getByRole("button", { name: "open file" }))
+    expect(screen.getAllByRole("complementary", { name: "File panel" })).toHaveLength(1)
+    expect(tabNames()).toEqual(["Brainstorm", "btw", "docs/plot.png"])
+    expect(screen.getByRole("tab", { name: "docs/plot.png" })).toHaveAttribute("aria-selected", "true")
+
+    fireEvent.click(screen.getByRole("tab", { name: "Brainstorm" }))
+    expect(screen.getByRole("tab", { name: "Brainstorm" })).toHaveAttribute("aria-selected", "true")
+    await waitFor(() => expect(groupButton("Ideas")).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole("button", { name: "Close btw" }))
+    expect(btwActions.dismiss).toHaveBeenCalledWith("btw-1")
   })
 })

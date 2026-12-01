@@ -217,7 +217,8 @@ Use this file to locate the owner of a change. Read [system overview](system-ove
 |       |   |   |-- TextDocumentEditor.tsx Markdown/text save and preview owner (EditorShell, EditorViewSwitch, useEditorView)
 |       |   |   |-- useRootFileDocument.ts Load, dirty, remote reload and chained saves of one file, codec-aware
 |       |   |   |-- FileViewer.tsx    File and document picker on `FloatingPicker`: fuzzy search, folder drill-down, file preview window
-|       |   |   |-- FilePanel.tsx     Per-tab side panel slot (Neovim, PDF assistant), one owner at a time
+|       |   |   |-- FilePanel.tsx     Per-tab side panel slot (Neovim, PDF assistant), one owner at a time, pinned tabs before it (`PinnedPanel`: a Pi session's brainstorm and `/btw` conversation), files opened later join the Neovim session as buffers
+|       |   |   |-- useWorkbenchEditor.ts One Neovim session over several buffers: `openFile`, saves per path, renames, every open file follows disk changes into Neovim (`hooks/useFollowFiles`); used by `FilePanel` and the workbench
 |       |   |   |-- NeovimEditor.tsx  `useNeovimTerminal`: terminal hook of every Neovim surface, browser clipboard, `NeovimStopped`
 |       |   |   |-- ShellTerminal.tsx `ShellTerminals`: one floating login shell per tab (host access only)
 |       |   |   |-- terminalSlot.ts   `TerminalHandle`: a running xterm whose host element survives React remounts, `POLICY_VIOLATION`
@@ -276,7 +277,6 @@ Use this file to locate the owner of a change. Read [system overview](system-ove
 |       |   |   |-- pages.ts           `EDITOR_PAGE`/`PREVIEW_PAGE`: the panel classes of the Neovim panel and the preview page, shared with `NotebookWorkbench` and the notebook's markdown cells
 |       |   |   |-- WorkbenchSplit.tsx Editor/split/preview view and switch, shared page box (`usePaneLayout`, `PANE_TOP_PX`)
 |       |   |   |-- usePreparedWorkbench.ts Prepare once per path
-|       |   |   |-- useWorkbenchEditor.ts One Neovim session over several buffers: `openFile`, saves per path, renames, every open file follows disk changes into Neovim (`hooks/useFollowFiles`)
 |       |   |   |-- NotebookWorkbench.tsx A notebook tab on `WorkbenchFrame`: Neovim on the notebook text, the notebook, the chat drawer
 |       |   |   `-- MarkdownWorkbench.tsx Markdown kind
 |       |   |-- notebook/             Jupyter notebook kind, the only importer of `@datalayer/*`, `@jupyterlab/*`, `@jupyter/*` and `@lumino/*`

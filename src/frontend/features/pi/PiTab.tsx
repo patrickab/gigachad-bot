@@ -10,7 +10,7 @@ import { useOpenFile } from "@/features/editor/FilePanel"
 import { ApiError, deletePiTurn, fetchPiCatalog, fetchPiSessions, openPiSession, restorePiSession, type PiFileScope, type PiSessionInfo, type PiSessionOptions } from "@/lib/backend/api"
 import type { Attachment, PiCatalog, PiView } from "@/lib/domain/types"
 import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
-import { BtwPanel } from "./BtwPanel"
+import { BtwTab } from "./BtwPanel"
 import { HeldSession } from "./HeldSession"
 import { isBtwCommand } from "./btw"
 import { imageOf, PiComposer, type PiInsertion, type PiSubmit } from "./PiComposer"
@@ -325,7 +325,6 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
         {renderHeader(header)}
         <LiveTranscript sessionId={sessionId} fileLinks={fileLinks} search={search} onBranch={branch} onDeleteTurn={deleteTurn} onEditTurn={editTurn} paddingBottom={dock.paddingBottom} onColumnChange={setColumn} revealNoticeRef={revealNoticeRef} />
         <ComposerDock dock={dock}>
-          <BtwPanel threads={session.btw.threads} actions={session.btw} fileLinks={fileLinks} />
           <PiComposer
             sessionKey={sessionId}
             files={files}
@@ -349,6 +348,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
         </ComposerDock>
       </section>
       {sidebarBrainstorm && <FactorySidebar brainstormRef={sidebarBrainstorm} />}
+      <BtwTab threads={session.btw.threads} actions={session.btw} fileLinks={fileLinks} />
     </div>
   )
 }
