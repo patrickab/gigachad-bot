@@ -166,12 +166,23 @@ Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not 
 
 `redeploy.sh` and pi-host (M4, M14):
 
-- Restarts pi-host before the backend, only when `pi-host/` changed (code, manifest, lockfile), the installed `pi --version` differs from `/health`'s, or pi-host is down.
-- Never restarts while a Pi session runs a turn (`/health`; older pi-host: a `pi` child in the unit's cgroup) or a factory runner is alive (`pgrep -f` on `agent-factory/src/runner.ts` and the old `extensions/factory/runner.ts`); prints the restart command instead.
-- Without any `pi` on `PATH`, stops before a restart.
+- Full deploy (`redeploy.sh`, no arguments, also started by `POST /api/deploy/redeploy`): every area; each run writes a report (below). Usage error exits 2, a failed step 1.
+- pi-host restart is deferred: the backend restarts first and never waits for pi-host.
+  - Requested when `pi-host/` or the factory clone changed, the installed `pi --version` differs from `/health`'s, or pi-host is down.
+  - Request = `systemd-run --user --unit=gigachad-bot-pi-host-restart bash redeploy.sh restart-pi-host <report file>`; one job at a time (an active unit reports `deferred pi-host: already pending`).
+  - The job polls every 10 s, no deadline, until no Pi turn runs (`/health`; older pi-host: a `pi` child in the unit's cgroup) and no factory runner is alive (`pgrep -f` on `agent-factory/src/runner.ts` and the old `extensions/factory/runner.ts`); then updates the factory clone and restarts pi-host (waits up to 5 min for it).
+  - It always does both steps, so one pending job satisfies later requests. Without `pi` on `PATH` it fails at once.
+- `redeploy.sh landed <gigachad|factory> <repo dir> <branch> <commit>`: deploys a landed plan (called by the factory's hook).
+  - Refuses (exit 1) unless `<commit>` is an ancestor of `<branch>` in `<repo dir>`; pushes only `<commit>:refs/heads/<branch>` to `origin`.
+  - Production follows `master`: another branch is pushed and the deploy skipped.
+  - Range = what production runs .. `origin/master` after a fetch (gigachad: prod HEAD; factory: factory clone HEAD), so earlier pushed commits go out too.
+  - Areas of a gigachad range, first match per path: learn (`learnharness-overlay/`, `run-learnharness.sh`, chat-ui shipped files) · nothing, push alone (other `src/frontend/`, `.docs/`, `tests/`, `factory/`, `factory.yaml`, top-level `*.md`) · pi-host (`pi-host/`) · backend (everything else). Factory kind: pi-host restart job only.
+  - Any of backend/learn/pi-host first updates the production clone (rebase, `uv sync`, `npm ci` on changed lockfiles).
+- Every mode takes `~/.local/state/gigachad-bot/deploy.lock` (waits), except `restart-pi-host`.
+- Report: `~/.local/state/gigachad-bot/deploys/<UTC time>-<full|landed>.log`, path printed first. Header `deploy <full|landed> [<kind> <branch>] <old>..<new> <time>`, then `<ran|skipped|deferred|failed> <step>: <detail>` per step (push, production clone, deps, systemd units, backend, preview gate, learn mode, learn gate, pi-host, factory clone). The deferred job appends its lines.
 - Agent-factory update (`GIGACHAD_FACTORY_DIR`, default `~/git/agent-factory`; development happens in `~/git/agent-factory-dev`): the running clone moves only here. Fetches, fast-forwards `master` to `origin/master`, `bun install --frozen-lockfile`, removes `~/.pi/agent/factory/cache`. Fails on local changes or a non-fast-forward.
 - The update is skipped with one line when the clone is missing or already at `origin/master`, or while a factory runner or open wave exists (`factory waves.list '{"open":true}'`).
-- pi-host loads the factory at start: when the update ran but pi-host was not restarted, the closing output says it still runs older factory code.
+- pi-host loads the factory at start: the deferred job updates the clone and restarts pi-host together.
 - The installer stops, disables and removes the retired `gigachad-bot-omp.service`, and the omp-web units once no omp session runs (see "Retire omp-web").
 
 | Service | Development | Production |

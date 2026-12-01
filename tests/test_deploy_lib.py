@@ -3,6 +3,8 @@
 from pathlib import Path
 import subprocess
 
+import pytest
+
 from tests.shell import REPOSITORY
 
 
@@ -33,3 +35,43 @@ echo "$start $EPOCHREALTIME"
     assert 1.5 < end - start < 3.5
     assert _gone(parent) and _gone(child)
     assert str(child) in done.stderr
+
+
+AREA_CASES = [
+    ("gigachad", ["src/frontend/app/page.tsx"], []),
+    ("gigachad", [".docs/x.md"], []),
+    ("gigachad", ["src/frontend/packages/chat-ui/src/palette.css"], ["learn"]),
+    ("gigachad", ["learnharness-overlay/a"], ["learn"]),
+    ("gigachad", ["pi-host/src/server.ts"], ["pi-host"]),
+    ("gigachad", ["src/backend/server.py"], ["backend"]),
+    ("gigachad", ["uv.lock"], ["backend"]),
+    ("gigachad", ["pi-extensions/x.ts"], ["backend"]),
+    ("gigachad", ["pi-host/a.ts", "src/frontend/b.tsx", "src/lib/c.py", "pi-host/d.ts"], ["backend", "pi-host"]),
+    ("factory", ["README.md"], ["factory"]),
+    ("gigachad", [], []),
+]
+
+
+@pytest.mark.parametrize(("kind", "paths", "areas"), AREA_CASES)
+def test_deploy_areas_maps_changed_paths_to_areas(kind: str, paths: list[str], areas: list[str]):
+    done = subprocess.run(
+        ["bash", "-c", f'source {REPOSITORY / "deploy/lib.sh"}; deploy_areas {kind}'],
+        input="".join(f"{path}\n" for path in paths),
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+
+    assert done.stdout.splitlines() == areas
+
+
+def test_deploy_areas_refuses_an_unknown_kind():
+    done = subprocess.run(
+        ["bash", "-c", f'source {REPOSITORY / "deploy/lib.sh"}; deploy_areas other'],
+        input="x\n",
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+    assert done.returncode == 2

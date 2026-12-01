@@ -166,7 +166,7 @@ Deeper behavior from here on.
 - **Runners**: a detached process per task (`bun runner.ts`, drives `pi --mode rpc`) and per wave
   (`bun wave-runner.ts`, no Pi session). With `systemd-run` available each runs in a systemd user scope of its own,
   outside pi-host's unit, so a pi-host restart leaves it running. `redeploy.sh` still counts live runners as running
-  sessions and does not restart pi-host while one runs. A factory process sees and signals only runners that carry its
+  sessions: its deferred pi-host restart waits until none runs. A factory process sees and signals only runners that carry its
   own marker (`FACTORY_MARKER`; unset = the real factory), so a test run cannot touch real work.
 - **Pi extension** (the package's `src/pi/`): runs the pipeline inside the task's own Pi session, every step a
   `custom` entry in the session file (the task is rebuilt from them after a restart); gives every Pi session the
@@ -243,6 +243,7 @@ stateDiagram-v2
 - A task's worktree is rebased onto its target when a run opens and again at merge.
 - A wave's branch is rebased onto the target before its review, without squashing: every task's commit survives.
   With the setting `squash` (off by default) the merged wave lands on the target as one commit instead.
+- A landed plan is deployed by calling `redeploy.sh landed <kind> <repo dir> <branch> <commit>` of the production checkout; the hook that calls it lives in agent-factory.
 - Nothing reaches a live wave's branch except through that wave's tasks: `tasks.start` refuses it as a target.
 
 ## Merge queue

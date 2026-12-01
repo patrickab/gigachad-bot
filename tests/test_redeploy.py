@@ -1,0 +1,257 @@
+"""redeploy.sh's full, landed and restart-pi-host modes against real git repositories and fake services."""
+
+from dataclasses import dataclass
+from pathlib import Path
+import subprocess
+
+import pytest
+
+from tests.shell import REPOSITORY, environment_with, fake_command
+
+ACTIVE_UNITS = "gigachad-bot.service gigachad-bot-pi-host.service gigachad-bot-preview-gate.service " + (
+    "gigachad-bot-learnharness.service gigachad-bot-learnharness-gate.service"
+)
+GIGACHAD_FILES = {
+    "src/backend/server.py": "app = 1\n",
+    "src/frontend/app/page.tsx": "page\n",
+    "pi-host/src/server.ts": "serve\n",
+    "deploy/load-env.sh": "",
+    "deploy/run-production-learnharness.sh": "#!/usr/bin/env bash\n",
+    "run-learnharness.sh": "#!/usr/bin/env bash\necho abc\n",
+}
+
+
+@dataclass
+class Deployment:
+    """Repositories and fake services of one test."""
+
+    root: Path
+    environment: dict[str, str]
+    gigachad_origin: Path
+    landed: Path
+    prod: Path
+    factory_origin: Path
+    factory_landed: Path
+    factory: Path
+
+    def run(self, *arguments: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["bash", str(REPOSITORY / "redeploy.sh"), *arguments],
+            env=self.environment,
+            text=True,
+            capture_output=True,
+            timeout=60,
+            check=False,
+        )
+
+    def calls(self, command: str) -> list[str]:
+        log = self.root / "log" / command
+        return log.read_text().splitlines() if log.exists() else []
+
+
+def git(repository: Path, *arguments: str) -> str:
+    return subprocess.run(
+        ["git", "-C", str(repository), *arguments], text=True, capture_output=True, check=True
+    ).stdout.strip()
+
+
+def commit(repository: Path, path: str, content: str) -> str:
+    file = repository / path
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(content)
+    git(repository, "add", path)
+    git(repository, "commit", "-qm", f"change {path}")
+    return git(repository, "rev-parse", "HEAD")
+
+
+def seeded_origin(root: Path, name: str, files: dict[str, str]) -> Path:
+    origin = root / f"{name}.git"
+    git(root, "init", "-q", "--bare", "-b", "master", str(origin))
+    seed = root / f"{name}-seed"
+    git(root, "clone", "-q", str(origin), str(seed))
+    for path, content in files.items():
+        file = seed / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(content)
+    git(seed, "add", ".")
+    git(seed, "commit", "-qm", "seed")
+    git(seed, "push", "-q", "origin", "HEAD:master")
+    return origin
+
+
+def clone(origin: Path, target: Path) -> Path:
+    git(origin.parent, "clone", "-q", str(origin), str(target))
+    return target
+
+
+def install_fake_services(binaries: Path, log: Path) -> None:
+    binaries.mkdir()
+    log.mkdir()
+    fake_command(
+        binaries,
+        "systemctl",
+        f"""echo "$*" >>{log}/systemctl
+case " $* " in
+    *" is-active "*) [[ " $ACTIVE_UNITS " == *" ${{@: -1}} "* ]] ;;
+esac
+""",
+    )
+    fake_command(
+        binaries,
+        "curl",
+        """case " $* " in
+    *" -w "*) echo 403 ;;
+    */health*) echo '{"ok": true, "piVersion": "1", "sessions": []}' ;;
+    */api/chats*) echo '{"chats": []}' ;;
+esac
+""",
+    )
+    fake_command(binaries, "systemd-run", f'echo "$*" >>{log}/systemd-run\n')
+    fake_command(binaries, "pgrep", "echo 0\nexit 1\n")
+    fake_command(binaries, "bun", """[[ $* == *waves.list* ]] && echo '{"waves": []}'\nexit 0\n""")
+    fake_command(binaries, "pi", "echo 1\n")
+    for name in ("uv", "npm", "journalctl"):
+        fake_command(binaries, name, "exit 0\n")
+
+
+@pytest.fixture
+def deployment(tmp_path: Path) -> Deployment:
+    home = tmp_path / "home"
+    home.mkdir()
+    binaries, log = tmp_path / "bin", tmp_path / "log"
+    install_fake_services(binaries, log)
+
+    gigachad_origin = seeded_origin(tmp_path, "gigachad", GIGACHAD_FILES)
+    landed = clone(gigachad_origin, tmp_path / "landed")
+    prod = clone(gigachad_origin, tmp_path / "prod")
+    for dependencies in ("src/c4/node_modules", "src/frontend/node_modules"):
+        (prod / dependencies).mkdir(parents=True)
+    factory_origin = seeded_origin(tmp_path, "factory", {"README.md": "factory\n"})
+    factory_landed = clone(factory_origin, tmp_path / "factory-landed")
+    factory = clone(factory_origin, tmp_path / "factory")
+
+    environment = environment_with(
+        binaries,
+        GIGACHAD_REDEPLOY_FRESH="1",
+        HOME=str(home),
+        GIGACHAD_PROD_DIR=str(prod),
+        GIGACHAD_FACTORY_DIR=str(factory),
+        ACTIVE_UNITS=ACTIVE_UNITS,
+        GIT_AUTHOR_NAME="t",
+        GIT_AUTHOR_EMAIL="t@t",
+        GIT_COMMITTER_NAME="t",
+        GIT_COMMITTER_EMAIL="t@t",
+    )
+    for repository in (landed, factory_landed, tmp_path / "gigachad-seed", tmp_path / "factory-seed"):
+        git(repository, "config", "user.name", "t")
+        git(repository, "config", "user.email", "t@t")
+    return Deployment(tmp_path, environment, gigachad_origin, landed, prod, factory_origin, factory_landed, factory)
+
+
+def report_lines(done: subprocess.CompletedProcess[str]) -> list[str]:
+    first_line = done.stdout.splitlines()[0]
+    assert first_line.startswith("report: ")
+    return Path(first_line.removeprefix("report: ")).read_text().splitlines()
+
+
+def has_line(lines: list[str], prefix: str) -> bool:
+    return any(line.startswith(prefix) for line in lines)
+
+
+def test_landed_frontend_change_is_pushed_without_a_deploy(deployment: Deployment):
+    prod_head = git(deployment.prod, "rev-parse", "HEAD")
+    landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "new page\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 0, done.stderr
+    assert git(deployment.gigachad_origin, "rev-parse", "master") == landed_commit
+    assert git(deployment.prod, "rev-parse", "HEAD") == prod_head
+    assert not [call for call in deployment.calls("systemctl") if "restart" in call]
+    assert deployment.calls("systemd-run") == []
+    lines = report_lines(done)
+    assert has_line(lines, "ran push")
+    assert has_line(lines, "skipped backend: unchanged")
+
+
+def test_landed_backend_change_restarts_the_backend(deployment: Deployment):
+    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 2\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 0, done.stderr
+    assert git(deployment.prod, "rev-parse", "HEAD") == landed_commit
+    assert "--user restart gigachad-bot.service" in deployment.calls("systemctl")
+    assert deployment.calls("systemd-run") == []
+    lines = report_lines(done)
+    assert has_line(lines, "ran backend")
+    assert has_line(lines, "skipped pi-host: unchanged")
+
+
+def test_landed_pi_host_change_requests_the_deferred_restart(deployment: Deployment):
+    landed_commit = commit(deployment.landed, "pi-host/src/server.ts", "serve again\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 0, done.stderr
+    report_file = done.stdout.splitlines()[0].removeprefix("report: ")
+    [request] = deployment.calls("systemd-run")
+    assert "--unit=gigachad-bot-pi-host-restart" in request
+    assert request.endswith(f"restart-pi-host {report_file}")
+    assert "--user restart gigachad-bot-pi-host.service" not in deployment.calls("systemctl")
+    assert has_line(report_lines(done), "deferred pi-host")
+
+
+def test_landed_factory_commit_is_pushed_and_requests_the_pi_host_restart(deployment: Deployment):
+    prod_head = git(deployment.prod, "rev-parse", "HEAD")
+    landed_commit = commit(deployment.factory_landed, "src/cli.ts", "cli\n")
+
+    done = deployment.run("landed", "factory", str(deployment.factory_landed), "master", landed_commit)
+
+    assert done.returncode == 0, done.stderr
+    assert git(deployment.factory_origin, "rev-parse", "master") == landed_commit
+    assert git(deployment.prod, "rev-parse", "HEAD") == prod_head
+    assert any("--unit=gigachad-bot-pi-host-restart" in call for call in deployment.calls("systemd-run"))
+    lines = report_lines(done)
+    assert has_line(lines, "ran push")
+    assert has_line(lines, "deferred pi-host")
+
+
+def test_landed_commit_not_on_the_branch_is_refused(deployment: Deployment):
+    origin_master = git(deployment.gigachad_origin, "rev-parse", "master")
+    git(deployment.landed, "checkout", "-qb", "side")
+    side_commit = commit(deployment.landed, "src/backend/server.py", "app = 3\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", side_commit)
+
+    assert done.returncode == 1
+    assert git(deployment.gigachad_origin, "rev-parse", "master") == origin_master
+
+
+def test_restart_job_updates_the_factory_clone_and_restarts_pi_host(deployment: Deployment):
+    factory_tip = commit(deployment.factory_landed, "src/cli.ts", "cli\n")
+    git(deployment.factory_landed, "push", "-q", "origin", "master")
+    report_file = deployment.root / "report.log"
+
+    done = deployment.run("restart-pi-host", str(report_file))
+
+    assert done.returncode == 0, done.stderr
+    assert git(deployment.factory, "rev-parse", "HEAD") == factory_tip
+    assert "--user restart gigachad-bot-pi-host.service" in deployment.calls("systemctl")
+    lines = report_file.read_text().splitlines()
+    assert has_line(lines, "ran factory clone")
+    assert has_line(lines, "ran pi-host")
+
+
+def test_full_deploy_restarts_the_backend_and_the_preview_gate(deployment: Deployment):
+    backend_commit = commit(deployment.landed, "src/backend/server.py", "app = 4\n")
+    git(deployment.landed, "push", "-q", "origin", "master")
+
+    done = deployment.run()
+
+    assert done.returncode == 0, done.stderr
+    assert git(deployment.prod, "rev-parse", "HEAD") == backend_commit
+    restarts = deployment.calls("systemctl")
+    assert "--user restart gigachad-bot.service" in restarts
+    assert "--user restart gigachad-bot-preview-gate.service" in restarts
+    assert report_lines(done)[0].startswith("deploy full")
