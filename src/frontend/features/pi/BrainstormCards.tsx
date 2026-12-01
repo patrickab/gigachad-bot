@@ -7,7 +7,7 @@ import { createContext, useContext, useState, type ReactNode } from "react"
 import { CircleDot, ClipboardList, FileText, Gavel, Lightbulb, Pencil, Plus, Send, Trash2, X, type LucideIcon } from "lucide-react"
 import { Disclosure } from "@/components/ui/Disclosure"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { IconButton } from "@/components/ui/IconButton"
+import { TreeActionButton } from "@/components/ui/file-tree/FileTree"
 import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { InlineText } from "@/components/ui/InlineText"
 import { StatusDot } from "@/components/ui/StatusDot"
@@ -20,7 +20,6 @@ import { FactoryCard } from "./FactoryCard"
 import { inFactoryCard, splitLines, topPriority } from "./brainstormView"
 import type { BrainstormData } from "./useBrainstorm"
 
-const CARD_CLASS = "my-1"
 const BODY_CLASS = "flex flex-col gap-1 pb-1 pl-5 text-xs text-ink-muted"
 const LIST_CLASS = "flex list-disc flex-col gap-0.5 pl-4"
 
@@ -115,13 +114,13 @@ function EditableCard({ icon, name, nameSuffix, onRename, onPurge, actions, betw
   const [isRenaming, setIsRenaming] = useState(false)
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
   if (isRenaming) {
-    return <InlineText startEditing withReason label="Rename" value={name} onSave={onRename} onDone={() => setIsRenaming(false)} className="my-1 block" />
+    return <InlineText startEditing withReason label="Rename" value={name} onSave={onRename} onDone={() => setIsRenaming(false)} className="block" />
   }
   const cardActions = (
     <>
-      <IconButton icon={Pencil} label="Rename" onClick={() => setIsRenaming(true)} />
+      <TreeActionButton icon={Pencil} label="Rename" onClick={() => setIsRenaming(true)} />
       {actions}
-      <IconButton icon={Trash2} label="Delete" onClick={() => setIsConfirmingDelete(true)} />
+      <TreeActionButton icon={Trash2} label="Delete" onClick={() => setIsConfirmingDelete(true)} danger />
     </>
   )
   const deleteConfirm = isConfirmingDelete && (
@@ -132,7 +131,7 @@ function EditableCard({ icon, name, nameSuffix, onRename, onPurge, actions, betw
     />
   )
   return (
-    <Disclosure className={CARD_CLASS} icon={icon} summary={<Title text={name} suffix={nameSuffix} />} actions={cardActions} between={<>{deleteConfirm}{between}</>}>
+    <Disclosure icon={icon} summary={<Title text={name} suffix={nameSuffix} />} actions={cardActions} between={<>{deleteConfirm}{between}</>}>
       {children}
     </Disclosure>
   )
@@ -163,7 +162,7 @@ export function ReorderList<R extends PrioritizedRecord, T extends BrainstormIte
       onDragLeave={() => setOverIndex(null)}
       onDrop={(event) => { event.preventDefault(); drop(index) }}
       onDragEnd={endDrag}
-      className={cn("rounded", overIndex === index && dragIndex !== index && "bg-hover")}
+      className={cn("rounded-md", overIndex === index && dragIndex !== index && "bg-surface-elevated ring-1 ring-ink-muted")}
     >
       {children(item)}
     </div>
@@ -260,8 +259,8 @@ export function PlanCard({ plan }: { plan: ListedPlan }) {
   }))
   const actions = (
     <>
-      <IconButton icon={Plus} label="Add specification" onClick={() => setIsAddingSpecification(true)} />
-      <IconButton icon={Send} label="Flush plan" disabled={!isApproved} onClick={() => void flush()} />
+      <TreeActionButton icon={Plus} label="Add specification" onClick={() => setIsAddingSpecification(true)} />
+      <TreeActionButton icon={Send} label="Flush plan" disabled={!isApproved} onClick={() => void flush()} />
     </>
   )
   const addRow = isAddingSpecification && (
@@ -270,7 +269,7 @@ export function PlanCard({ plan }: { plan: ListedPlan }) {
   const flushErrorRow = flushError !== null && (
     <div className="flex items-start gap-1 pl-5">
       <ErrorText className="min-w-0 flex-1 whitespace-pre-wrap break-words">{flushError}</ErrorText>
-      <IconButton icon={X} label="Dismiss" onClick={() => setFlushError(null)} />
+      <TreeActionButton icon={X} label="Dismiss" onClick={() => setFlushError(null)} />
     </div>
   )
   return (
@@ -280,14 +279,14 @@ export function PlanCard({ plan }: { plan: ListedPlan }) {
         aria-label={isApproved ? "Withdraw approval" : "Approve plan"}
         aria-pressed={isApproved}
         onClick={() => void run(() => brainstorm.edit("plan", plan, { approved: isApproved ? "no" : "yes" }))}
-        className="my-1 flex h-7 w-3 shrink-0 items-center justify-center rounded focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+        className="flex h-7 w-3 shrink-0 items-center justify-center rounded focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
       >
         {isApproved ? <StatusDot tone="done" /> : <StatusDot tone="idle" hollow />}
       </button>
       <div className="min-w-0 flex-1">
         <EditableCard icon={ClipboardList} name={plan.plan_name} onRename={rename}
           onPurge={() => run(() => brainstorm.purge("plan", plan.id))} actions={actions} between={<>{addRow}{flushErrorRow}</>}>
-          <div className="pl-5">
+          <div className="pl-4">
             <ReorderList record="specification" items={plan.specifications}>
               {(specification) => <SpecificationCard specification={specification} />}
             </ReorderList>

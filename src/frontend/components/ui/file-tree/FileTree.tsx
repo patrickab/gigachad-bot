@@ -121,6 +121,21 @@ const INDENT_STEP = 16
 // An open "…" menu inside keeps the actions shown and lets the menu overflow the row. Touch screens, which cannot hover, always show them.
 const ACTIONS_CLASS = "flex shrink-0 items-center gap-0.5 max-w-0 overflow-hidden opacity-0 transition-opacity group-hover/row:max-w-32 group-hover/row:opacity-100 group-focus-within/row:max-w-32 group-focus-within/row:opacity-100 has-[[aria-expanded=true]]:max-w-32 has-[[aria-expanded=true]]:overflow-visible has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:max-w-32 [@media(hover:none)]:opacity-100"
 const ACTION_CLASS = "shrink-0 rounded p-1 text-ink-faint hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+
+/** A sidebar row's small icon action: faint ink, brighter on hover, red on hover when `danger`. */
+export function TreeActionButton({ icon: Icon, label, onClick, disabled, danger }: {
+  icon: ElementType
+  /** Accessible name, the button has no visible text. */
+  label: string
+  onClick: () => void
+  disabled?: boolean
+  danger?: boolean
+}) {
+  return <button type="button" aria-label={label} disabled={disabled} onClick={onClick}
+    className={cn(ACTION_CLASS, "disabled:pointer-events-none disabled:opacity-40", danger && "hover:text-danger")}>
+    <Icon aria-hidden className="h-3 w-3" />
+  </button>
+}
 const MENU_ITEM_CLASS = "flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus:bg-hover focus:text-ink focus:outline-none"
 
 /** Rows under a nested branch (depth 2+, e.g. a project's files) sit tighter, so a group reads as one. */
@@ -413,9 +428,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
       <div className="flex items-center gap-0.5">
         {headerActions}
         {create && <div className={ACTIONS_CLASS}>
-          <button aria-label={create.label} onClick={() => { void startCreate(null, create) }} className={ACTION_CLASS}>
-            <Plus className="h-3 w-3" />
-          </button>
+          <TreeActionButton icon={Plus} label={create.label} onClick={() => { void startCreate(null, create) }} />
         </div>}
       </div>
     </div>
@@ -458,18 +471,12 @@ function RowActions<T>({ item, section, onCreate }: { item: FileTreeItem<T>; sec
   const Wrapper = section ? "span" : "div"
   return <>
     {(inline.length > 0 || menu.length > 0 || onDelete) && <Wrapper className={ACTIONS_CLASS}>
-      {inline.map((action) => <button key={action.label} aria-label={action.label} onClick={action.onClick} className={ACTION_CLASS}>
-        <action.icon className="h-3 w-3" />
-      </button>)}
+      {inline.map((action) => <TreeActionButton key={action.label} icon={action.icon} label={action.label} onClick={action.onClick} />)}
       {menu.length > 0 && <RowMenu label={item.label} actions={menu} />}
-      {onDelete && <button aria-label={`Delete ${item.label}`} onClick={onDelete} className={cn(ACTION_CLASS, "hover:text-danger")}>
-        <Trash2 className="h-3 w-3" />
-      </button>}
+      {onDelete && <TreeActionButton icon={Trash2} label={`Delete ${item.label}`} onClick={onDelete} danger />}
     </Wrapper>}
     {/* Creating is the row's main action, so it stays visible at the row end while the rest appears on hover. */}
-    {item.create && <button aria-label={item.create.label} onClick={onCreate} className={ACTION_CLASS}>
-      <Plus className="h-3 w-3" />
-    </button>}
+    {item.create && <TreeActionButton icon={Plus} label={item.create.label} onClick={onCreate} />}
   </>
 }
 
