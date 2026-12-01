@@ -194,11 +194,11 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
               ? <PiThinkingSelector controls={piStart} />
               : <ReasoningSelector levels={reasoningLevels} reasoningEffort={reasoningEffort} onReasoningChange={(v) => updateConfig({ reasoningEffort: v })} placement="below" />}
           </TopBarPill>,
-          model: <TopBarTransparent>
+          model: <TopBarPill>
             {piStart
               ? <PiModelDropdown controls={piStart} modelProps={modelProps} chatColumn={chatColumn} />
               : <ModelDropdown selectedModel={config.selectedModel} onSelect={(m) => updateConfig({ selectedModel: m })} {...modelProps} chatColumn={chatColumn} />}
-          </TopBarTransparent>,
+          </TopBarPill>,
           usage: <ChatContextUsage chat={chat} model={config.selectedModel} />,
         }),
         body: chatBody,
@@ -301,7 +301,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
         // The Pi tab renders its thinking, model and usage into the places a chat's bar has its own
         ...conversationBar({
           reasoning: <TopBarSlot name="reasoning">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
-          model: <TopBarSlot name="model">{(ref) => <TopBarTransparent ref={ref} />}</TopBarSlot>,
+          model: <TopBarSlot name="model">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
           usage: <TopBarSlot name="usage">{(ref) => <div ref={ref} className="contents" />}</TopBarSlot>,
         }),
         body: shown.pi ? (

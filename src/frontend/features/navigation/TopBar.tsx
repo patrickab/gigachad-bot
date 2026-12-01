@@ -33,10 +33,10 @@ export function TopBar({ left, center, right, raised = false }: { left?: ReactNo
 }
 
 /**
- * Group controls on a composer-styled card (surface, border, shadow). Hidden when empty. `ref` serves as a portal slot.
+ * Group controls on a raised surface (the composer's background token). Hidden when empty. `ref` serves as a portal slot.
  */
 export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; raised?: boolean }) {
-  return <div ref={ref} className="pointer-events-auto relative flex h-8.5 min-w-0 items-center gap-1 rounded-2xl border border-divider/50 bg-surface px-2 shadow-[var(--shadow-md),var(--inner-highlight)] empty:hidden">
+  return <div ref={ref} className="pointer-events-auto relative flex h-8.5 min-w-0 items-center gap-1 rounded-full bg-surface empty:hidden">
     {children}
   </div>
 }
