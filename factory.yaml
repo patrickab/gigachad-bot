@@ -11,6 +11,9 @@ hooks:
   after_create:
     - [bash, -c, 'main=$(git worktree list --porcelain | sed -n "1s/^worktree //p"); for d in src/frontend pi-host; do [ -d "$d/node_modules" ] && continue; stage="$PWD.$(basename "$d").node_modules"; rm -rf "$stage"; cp -a --reflink=auto "$main/$d/node_modules" "$stage" && mv "$stage" "$d/node_modules"; done']
   after_code: []
+  # Once a plan has landed: push it and deploy only what it changed (gigachad-bot's redeploy.sh, see its .docs/deployment.md).
+  after_land:
+    - [bash, -c, 'exec "$HOME/git/gigachad-bot/redeploy.sh" landed gigachad "$FACTORY_REPO" "$FACTORY_BRANCH" "$FACTORY_COMMIT"']
   # Run in the main checkout after a merge that changed a lockfile, so its packages (the ones every worktree shares or
   # copies) match the merged lockfiles. Never run `uv sync` in a worktree: it would rebuild the overlay as a full venv.
   # The dev servers may be running from that checkout, so every command installs in place: no `npm ci`, which deletes

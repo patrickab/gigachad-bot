@@ -240,8 +240,8 @@ update_production_clone() {
     else
         report skipped "frontend deps" unchanged
     fi
-    if ! git -C "$prod" diff --quiet "$old" "$new" -- deploy; then
-        report skipped "systemd units" "deploy/ changed: run deploy/install-systemd-service.sh"
+    if ! git -C "$prod" diff --quiet "$old" "$new" -- 'deploy/*.service' 'deploy/*.timer' deploy/install-systemd-service.sh; then
+        report skipped "systemd units" "unit files changed: run deploy/install-systemd-service.sh"
     fi
 }
 
