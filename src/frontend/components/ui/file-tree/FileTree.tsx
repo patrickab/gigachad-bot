@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type ElementType, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react"
 import { createPortal } from "react-dom"
 import { ChevronDown, ChevronRight, Ellipsis, Plus, Trash2 } from "lucide-react"
+import type { DiffStatus } from "@/lib/domain/files"
 import { cn, errorMessage, toggled } from "@/lib/utils"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
@@ -66,6 +67,8 @@ export interface FileTreeItem<T = unknown> {
   signal?: ReactNode
   /** Right-aligned row end, e.g. line change counts. The label truncates first. */
   meta?: ReactNode
+  /** Git state of a file, or "dirty" for a folder holding changes: tints the label and adds a letter or dot at the row end. */
+  git?: DiffStatus | "dirty"
   draggable?: boolean
   /** What dragging this row carries, matched against `accepts` of drop targets. Default "item". */
   dragKind?: string
@@ -117,6 +120,11 @@ export const DEFAULT_DRAG_KIND = "item"
 /** Whether a drag with data `types` carries one of the `accepted` kinds. */
 const carriesKind = (types: readonly string[], accepted: string[] = [DEFAULT_DRAG_KIND]) =>
   accepted.some((kind) => types.includes(DRAG_KIND_TYPE_PREFIX + kind))
+const GIT_TONE: Record<NonNullable<FileTreeItem["git"]>, string> = {
+  modified: "text-[oklch(76%_0.12_80)]", renamed: "text-[oklch(76%_0.12_80)]", dirty: "text-[oklch(76%_0.12_80)]",
+  added: "text-diff-added", untracked: "text-diff-added", deleted: "text-danger", conflict: "text-danger",
+}
+const GIT_MARK: Record<NonNullable<FileTreeItem["git"]>, string> = { modified: "M", added: "A", untracked: "U", deleted: "D", renamed: "R", conflict: "!", dirty: "●" }
 const INDENT_BASE = 8
 const INDENT_STEP = 16
 // An open "…" menu inside keeps the actions shown and lets the menu overflow the row. Touch screens, which cannot hover, always show them.
@@ -337,10 +345,11 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
               (item.type === "element" && item.isActive || selected) && "bg-surface-elevated/70")}
           >
             {item.prefix && <span className="-mr-1 min-w-0 shrink-[2] truncate text-ink-faint">{`${item.prefix} `}</span>}
-            <span className="truncate">{item.label}</span>
+            <span className={cn("truncate", item.git && GIT_TONE[item.git])}>{item.label}</span>
             {item.badge != null && <span className="shrink-0 text-[10px] text-ink-faint">{item.badge}</span>}
           </span>
           {item.meta != null && <span className="ml-auto flex shrink-0 gap-1.5 text-[10px] tabular-nums">{item.meta}</span>}
+          {item.git && <span aria-label={`Git: ${item.git}`} className={cn("shrink-0 text-[10px] font-medium", item.meta == null && "ml-auto", GIT_TONE[item.git])}>{GIT_MARK[item.git]}</span>}
           </>}
         </button>}
         {item.description && <span id={`${descriptionId}-${item.id}`} className="sr-only">{item.description}</span>}

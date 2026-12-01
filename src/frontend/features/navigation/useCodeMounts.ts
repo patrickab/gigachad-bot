@@ -17,6 +17,7 @@ import { isInside, trimSlash } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 import { useArchivedDirectories } from "./useArchivedDirectories"
 import { useSidebar } from "./SidebarContext"
+import { useGitStatus } from "./useGitStatus"
 import { useWorktrees } from "./useWorktrees"
 
 /** The tree before its first read. */
@@ -79,6 +80,8 @@ export function useCodeMounts({ onItemOpen }: CodeMountsOptions) {
 
   const removeMount = (mount: string, name: string) => schedule(`root:${mount}`, name, () => mountThen(() => removeFileRoot(mount)))
 
+  const gitOf = useGitStatus(rootTreeData.map((node) => node.path), !collapsed)
+
   const unmounted = sessions.unmountedWorkspaces(mounts)
   // Neither mounted nor holding a session: reachable only by mounting
   const unused = repositories.filter((repository) => !mounts.some((mount) => isInside(repository.path, mount)) && !unmounted.some((workspace) => workspace.path === trimSlash(repository.path)))
@@ -86,6 +89,6 @@ export function useCodeMounts({ onItemOpen }: CodeMountsOptions) {
 
   return {
     hostAccess, sessions, rootTreeData, mounts, unmounted, unused, mountRepository, folder: worktrees.folder,
-    archived, setArchived, mountThen, removeMount,
+    archived, setArchived, mountThen, removeMount, gitOf,
   }
 }

@@ -96,17 +96,19 @@ def _checkout(worktree: git_worktree.Worktree) -> RootFile:
 
 
 @router.get("/diff/files", response_model=DiffStatusResponse)
-def list_changed_files(root: str = Query(...), roots: FileRoots = Depends(get_file_roots)) -> DiffStatusResponse:
-    """Files of the git working tree at *root* that differ from HEAD."""
+def list_changed_files(
+    root: str = Query(...), counts: bool = Query(True), roots: FileRoots = Depends(get_file_roots),
+) -> DiffStatusResponse:
+    """Files of the git working tree at *root* that differ from HEAD; `counts=false` skips line counts and stamps."""
     directory = _git_directory(root, roots)
     files = git_diff.changed_files(directory)
     if files is None:
         return DiffStatusResponse(is_git_repository=False, files=[])
-    counts = git_diff.line_counts(directory, files)
+    line_counts = git_diff.line_counts(directory, files) if counts else {}
     changed: list[DiffFile] = []
     for file in files:
-        added, removed = counts.get(file.path, (None, None))
-        stamp = git_diff.file_stamp(directory, file.path)
+        added, removed = line_counts.get(file.path, (None, None))
+        stamp = git_diff.file_stamp(directory, file.path) if counts else ""
         changed.append(DiffFile(path=file.path, status=file.status, stamp=stamp, added=added, removed=removed))
     return DiffStatusResponse(is_git_repository=True, files=changed)
 

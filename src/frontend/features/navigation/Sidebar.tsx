@@ -103,6 +103,7 @@ export function Sidebar(props: SidebarProps) {
   const folderRows = {
     onFileSelect: selectFile,
     isExpanded: controller.isExpanded,
+    gitOf: code.gitOf,
     moveToFolder: async (path: string, folder: string) => {
       await documents.moveToFolder(path, folder)
       await refreshRootTree()

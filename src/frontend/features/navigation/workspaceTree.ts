@@ -30,6 +30,8 @@ type FolderRowContext =
     createLatexFile: (folder: string, name: string) => Promise<void>
     /** Whether the folder `id` is open: the rows of a closed folder are not built. */
     isExpanded: (id: string) => boolean
+    /** Git mark of a file or folder on disk, undefined when clean or outside a repository. */
+    gitOf?: (path: string) => FileTreeItem<string>["git"]
   }
 
 /** Everything the Projects tree shows and does. */
@@ -313,6 +315,7 @@ function rootFileItems(context: FolderRowContext, nodes: FileTreeNode[]): FileTr
     id: node.path,
     label: node.name,
     type: node.type === "file" ? "element" : "folder",
+    git: context.gitOf?.(node.path),
     onMoveHere: node.type === "file" ? undefined : (path: string) => context.moveToFolder(path, node.path),
     accepts: [PROJECT_FILE_DRAG_KIND],
     multiSelect: true,
