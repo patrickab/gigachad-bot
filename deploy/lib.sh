@@ -128,3 +128,58 @@ postgres_profile() {
         pg_host=127.0.0.1 pg_port=5432 password_var=POSTGRES_PASSWORD_DEV
     fi
 }
+
+# What the chat-ui tarball LearnHarness is built from is made of: only these change learn mode's build.
+CHAT_UI_SHIPPED=(
+    src/frontend/packages/chat-ui/package.json src/frontend/packages/chat-ui/pack.mjs
+    src/frontend/packages/chat-ui/tsconfig.build.json src/frontend/packages/chat-ui/src/learn-protocol.ts
+    src/frontend/packages/chat-ui/src/markdown.css src/frontend/packages/chat-ui/src/palette.css
+    src/frontend/packages/chat-ui/src/fonts.css src/frontend/packages/chat-ui/src/fonts
+)
+# Paths whose change restarts learn mode.
+LEARN_PATHS=(learnharness-overlay run-learnharness.sh "${CHAT_UI_SHIPPED[@]}")
+
+# Succeeds when the repository path is one of LEARN_PATHS or lies under one.
+is_learn_path() {
+    local learn_path
+    for learn_path in "${LEARN_PATHS[@]}"; do
+        [[ $1 == "$learn_path" || $1 == "$learn_path"/* ]] && return 0
+    done
+    return 1
+}
+
+# Reads changed repository paths on stdin, prints each deploy area they need once, in the order
+# backend, learn, pi-host, factory. Kind `gigachad` maps paths; kind `factory` needs `factory` for any path.
+# A path no rule names needs the backend (fail safe); frontend, docs and tests need nothing (Vercel builds).
+deploy_areas() {
+    local kind=$1 path backend=false learn=false pi_host=false factory=false
+    if [[ $kind != gigachad && $kind != factory ]]; then
+        printf "deploy_areas: unknown kind %s, expected gigachad or factory\n" "$kind" >&2
+        return 2
+    fi
+    while IFS= read -r path; do
+        [[ -z $path ]] && continue
+        if [[ $kind == factory ]]; then
+            factory=true
+        elif is_learn_path "$path"; then
+            learn=true
+        elif [[ $path == pi-host/* ]]; then
+            pi_host=true
+        elif ! is_push_only_path "$path"; then
+            backend=true
+        fi
+    done
+    [[ $backend == true ]] && echo backend
+    [[ $learn == true ]] && echo learn
+    [[ $pi_host == true ]] && echo pi-host
+    [[ $factory == true ]] && echo factory
+    return 0
+}
+
+# Succeeds for a path production does not run: pushing it is its whole deploy.
+is_push_only_path() {
+    case $1 in
+        src/frontend/* | .docs/* | tests/* | factory/* | factory.yaml) return 0 ;;
+    esac
+    [[ $1 != */* && $1 == *.md ]]
+}
