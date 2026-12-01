@@ -21,11 +21,11 @@ import type { ReactNode, Ref } from "react"
  */
 export function TopBar({ left, center, right, raised = false }: { left?: ReactNode; center?: ReactNode; right?: ReactNode; raised?: boolean }) {
   // The bar ignores pointer events so clicks between controls reach the content beneath.
-  if (center === undefined) return <header data-raised={raised} className="group/topbar pointer-events-none absolute inset-x-0 top-0 z-40 flex h-11 items-center justify-between gap-3 px-3">
+  if (center === undefined) return <header data-raised={raised} className="group/topbar pointer-events-none absolute inset-x-0 top-3.5 z-40 flex h-10 items-center justify-between gap-3 px-3">
     <div className="relative z-10 flex min-w-0 items-center gap-3">{left}</div>
     <div className="relative z-10 flex shrink-0 items-center justify-end gap-3">{right}</div>
   </header>
-  return <header data-raised={raised} className="group/topbar pointer-events-none absolute inset-x-0 top-0 z-40 grid h-11 grid-cols-[1fr_auto_1fr] items-center gap-3 px-3">
+  return <header data-raised={raised} className="group/topbar pointer-events-none absolute inset-x-0 top-3.5 z-40 grid h-10 grid-cols-[1fr_auto_1fr] items-center gap-3 px-3">
     <div className="relative z-10 flex items-center gap-3">{left}</div>
     <div className="relative z-10 flex items-center gap-3">{center}</div>
     <div className="relative z-10 flex items-center justify-end gap-3">{right}</div>
@@ -33,11 +33,10 @@ export function TopBar({ left, center, right, raised = false }: { left?: ReactNo
 }
 
 /**
- * Group controls on a solid pill that masks content scrolling underneath. Hidden when empty. `ref` serves as a portal slot.
- * A `raised` bar lifts every pill off busy content (`chip-raised`), `raised` on the pill lifts only this one.
+ * Group controls on a composer-styled card (surface, border, shadow). Hidden when empty. `ref` serves as a portal slot.
  */
-export function TopBarPill({ children, ref, raised = false }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; raised?: boolean }) {
-  return <div ref={ref} className={`pointer-events-auto relative isolate flex h-8.5 min-w-0 items-center gap-1 empty:hidden before:pointer-events-none before:absolute before:-inset-x-2 before:inset-y-0 before:-z-10 before:rounded-full ${raised ? "before:chip-raised" : "before:bg-paper before:glass-blur-paper group-data-[raised=true]/topbar:before:chip-raised"}`}>
+export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; raised?: boolean }) {
+  return <div ref={ref} className="pointer-events-auto relative flex h-8.5 min-w-0 items-center gap-1 rounded-2xl border border-divider/50 bg-surface px-2 shadow-[var(--shadow-md),var(--inner-highlight)] empty:hidden">
     {children}
   </div>
 }
