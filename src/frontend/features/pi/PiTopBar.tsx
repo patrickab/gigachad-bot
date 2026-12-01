@@ -91,9 +91,10 @@ function formatDollars(amount: number): string {
   return `${amount >= WHOLE_DOLLAR_FROM ? Math.round(amount) : amount.toFixed(2)}$`
 }
 
-/** `521$ (486$)` or `0.16$ (0.40$)`: the main agent's cost, then its subagents' and factory tasks' in brackets; whole dollars from 10$. */
+/** `521$ (486$)` or `0.16$ (0.40$)`: the main agent's cost, then its subagents' and factory tasks' in brackets, left out when they cost
+ * nothing to the cent; whole dollars from 10$. */
 export function formatSessionCost(cost: number, subCost: number): string {
-  return `${formatDollars(cost)} (${formatDollars(subCost)})`
+  return subCost >= 0.005 ? `${formatDollars(cost)} (${formatDollars(subCost)})` : formatDollars(cost)
 }
 
 /** Context use colour: muted to 20%, then highlighted, yellow from 40%, red from 60%. */
