@@ -153,10 +153,8 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
       <TopBarSlot name="wideToggle">{(ref) => <TopBarTransparent ref={ref} />}</TopBarSlot>
     </>,
     right: <>
-      <TopBarPill>
-        {usage}
-        <ThemeToggle />
-      </TopBarPill>
+      <TopBarPill>{usage}</TopBarPill>
+      <TopBarPill><ThemeToggle /></TopBarPill>
       {filePanelToggle}
     </>,
     runsUnderTopBar: true,
