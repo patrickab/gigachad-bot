@@ -186,14 +186,16 @@ function LiveTranscript({ sessionId, ...props }: { sessionId: string } & Omit<Co
  * - A closed session's reason shows with the composer's notices
  * - `docked` keeps the composer at the bottom of an empty session, without the greeting (a side panel)
  * - `composerLeading` renders the composer's controls after its "+" menu from the header
+ * - `composerTrailing` renders the readout before the dictation button
  * - With `onOpenTask` the session's factory waves and decisions sit above the subagent roster, given the transcript's factory cards and its jump to a notice
  */
-export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLeading, firstSubmit, onFirstSubmitted, onBranch, insertion, onInserted, lead, onLeadSent, docked = false, onOpenTask }: {
+export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLeading, composerTrailing, firstSubmit, onFirstSubmitted, onBranch, insertion, onInserted, lead, onLeadSent, docked = false, onOpenTask }: {
   sessionId: string
   cwd: string
   files: PiFileScope
   renderHeader: (header: PiSessionHeader) => ReactNode
   composerLeading?: (header: PiSessionHeader) => ReactNode
+  composerTrailing?: (header: PiSessionHeader) => ReactNode
   firstSubmit?: PiSubmit | null
   onFirstSubmitted?: () => void
   onBranch?: (fork: PiFork) => Promise<void>
@@ -339,6 +341,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
             insertion={editInsertion ?? insertion}
             onInserted={editInsertion ? editInserted : onInserted}
             leading={composerLeading?.(header)}
+            trailing={composerTrailing?.(header)}
             onSubmit={(request) => void submit(request)}
             onAbort={session.abort}
             onAnswerDialog={session.answerDialog}
@@ -477,8 +480,8 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
           <PiRepoLabel repo={repo} tone={header.tone}
             // Connected, the session's own state shows; connecting or closed, the connection's
             mark={header.tone === "active" || header.tone === "ready" ? <PiSessionDot sessionId={shown.sessionId} /> : undefined} />
-          <PiComposerUsage stats={header.controls.stats} />
         </>}
+        composerTrailing={(header) => <PiComposerUsage stats={header.controls.stats} />}
         firstSubmit={firstSubmit}
         onFirstSubmitted={clearFirstSubmit}
         onBranch={branch}

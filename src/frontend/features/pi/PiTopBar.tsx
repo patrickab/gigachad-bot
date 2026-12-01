@@ -85,9 +85,15 @@ export function PiModelDropdown({ controls, modelProps, chatColumn }: { controls
   )
 }
 
-/** `0.16$ (0.40$)`: the main agent's cost, then its subagents' and factory tasks' in brackets. */
+const WHOLE_DOLLAR_FROM = 10
+
+function formatDollars(amount: number): string {
+  return `${amount >= WHOLE_DOLLAR_FROM ? Math.round(amount) : amount.toFixed(2)}$`
+}
+
+/** `521$ (486$)` or `0.16$ (0.40$)`: the main agent's cost, then its subagents' and factory tasks' in brackets; whole dollars from 10$. */
 export function formatSessionCost(cost: number, subCost: number): string {
-  return `${cost.toFixed(2)}$ (${subCost.toFixed(2)}$)`
+  return `${formatDollars(cost)} (${formatDollars(subCost)})`
 }
 
 /** Context use colour: muted to 20%, then highlighted, yellow from 40%, red from 60%. */
@@ -132,15 +138,15 @@ export function PiUsage({ stats }: { stats: PiSessionStats | null }) {
   )
 }
 
-/** The session's cached share and cost beside the composer's mount label, `75% cached · 0.16$ (0.40$)`. */
+/** The session's cached share and cost before the composer's dictation button, `0.16$ (0.40$) · 75% cached`. */
 export function PiComposerUsage({ stats }: { stats: PiSessionStats | null }) {
   if (!stats) return null
   const cached = formatCached(cacheHitRate(stats.tokens))
   const cost = formatSessionCost(stats.cost, stats.subCost ?? 0)
   return (
     <span className="flex h-8 shrink-0 items-center whitespace-nowrap font-mono text-xs tabular-nums text-ink-faint">
-      {cached && <>{cached}<Dot /></>}
       {cost}
+      {cached && <><Dot />{cached}</>}
     </span>
   )
 }

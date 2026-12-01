@@ -106,6 +106,8 @@ interface PiComposerProps {
   onInserted?: () => void
   /** Controls of the action row after the "+" menu, e.g. the session's folder. */
   leading?: ReactNode
+  /** Readout of the action row before the dictation button, e.g. the session's cost. */
+  trailing?: ReactNode
   /** Settles `false` when the send was refused (e.g. its session could not start), the composer then takes the draft back. */
   onSubmit: (submit: PiSubmit) => void | Promise<boolean>
   onAbort: () => Promise<string[]>
@@ -123,7 +125,7 @@ interface PiComposerProps {
  * - A pasted, dropped or attached video is stored in the session folder's `.pi/pastes/` and mentioned as `@<path>`,
  *   the user's Pi extension `~/.pi/agent/extensions/video-paste.ts` (from `~/.os`) turns the mention into frames
  */
-export function PiComposer({ sessionKey, files: fileScope, running, disabled, commands, dialog, queue, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
+export function PiComposer({ sessionKey, files: fileScope, running, disabled, commands, dialog, queue, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
   const inputRef = useRef<ChatInputHandle>(null)
   const draftKey = `pi:${sessionKey}`
   const chips = useComposerChips(draftKey)
@@ -227,6 +229,7 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
         accept={acceptsFile}
         onRefused={refuse}
         leading={leading}
+        trailing={trailing}
       />
     </div>
   )
