@@ -44,6 +44,8 @@ interface ChatInputProps {
   attachMenuItems?: AttachMenuItem[]
   /** Extra controls of the action row after the "+" menu, e.g. the folder a Pi session starts in. */
   leading?: ReactNode
+  /** Readout of the action row right before the dictation button, e.g. a Pi session's cost. */
+  trailing?: ReactNode
   /** Takes pasted, dropped and attached videos (a Pi tab stores them for an `@` mention), without it they upload like other files. */
   onVideo?: (video: File) => void
   /** Refuses attached, pasted and dropped files it returns `false` for (videos go to `onVideo` first), they are reported to `onRefused` and not uploaded. */
@@ -92,6 +94,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   context,
   attachMenuItems = [],
   leading,
+  trailing,
   onVideo,
   accept,
   onRefused,
@@ -289,6 +292,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
             </div>
             <div className="flex items-center gap-0.5">
               {toolsMenu && <ToolsMenu disabled={disabled} />}
+              {trailing}
               <ComposerMicButton value={text} onValueChange={setText} disabled={disabled} />
               <ComposerSendButton isStreaming={showStop} busy={extracting} ready={canSend && !disabled} onStop={onCancel} onSend={handleSubmit} />
             </div>
