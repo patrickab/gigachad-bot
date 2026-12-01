@@ -12,7 +12,7 @@ const api = vi.hoisted(() => {
 vi.mock("@/lib/backend/api", () => api)
 vi.mock("@/features/pi/piSocket", () => ({ observePiSocket: () => () => {} }))
 
-import { FactorySidebar } from "../FactorySidebar"
+import { FactoryBrainstorm } from "../FactorySidebar"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 const meta = (id: string, seq: number) => ({ id, seq, at: "2025-01-01", by: "me" })
@@ -86,7 +86,7 @@ const sentOp = (record: string, op: string) =>
 describe("FactorySidebar edits", () => {
   it("renames an idea, and on a refusal shows the diff and keeps the typed text", async () => {
     brainstorm = brainstormOf({ idea: [idea("idea-1", 5, "Old", 2)] })
-    render(<FactorySidebar brainstormRef={REF} />)
+    render(<FactoryBrainstorm brainstormRef={REF} />)
     await openGroup("Ideas")
     fireEvent.click(button("Rename"))
     typeAndEnter("Rename", "New")
@@ -106,7 +106,7 @@ describe("FactorySidebar edits", () => {
 
   it("sends the typed reason with a rename, and no reason key without one", async () => {
     brainstorm = brainstormOf({ idea: [idea("idea-1", 5, "Old", 2)] })
-    render(<FactorySidebar brainstormRef={REF} />)
+    render(<FactoryBrainstorm brainstormRef={REF} />)
     await openGroup("Ideas")
     fireEvent.click(button("Rename"))
     fireEvent.change(screen.getByRole("textbox", { name: "Rename" }), { target: { value: "New" } })
@@ -124,7 +124,7 @@ describe("FactorySidebar edits", () => {
 
   it("shows a refused flush inside the plan card until dismissed or flushed", async () => {
     brainstorm = brainstormOf({ plan: [{ ...PLAN_P, approved: "yes" }] })
-    render(<FactorySidebar brainstormRef={REF} />)
+    render(<FactoryBrainstorm brainstormRef={REF} />)
     await openGroup("Plans")
     refuseFlush = true
     fireEvent.click(button("Flush plan"))
@@ -148,7 +148,7 @@ describe("FactorySidebar edits", () => {
       plan: [PLAN_P],
       specification: [spec("s", 7, "s", 4)],
     })
-    render(<FactorySidebar brainstormRef={REF} />)
+    render(<FactoryBrainstorm brainstormRef={REF} />)
     await openGroup("Ideas")
     fireEvent.click(button("Add idea"))
     typeAndEnter("Title", "Fresh")
@@ -170,7 +170,7 @@ describe("FactorySidebar edits", () => {
 
   it("approves, flushes and renames a plan with its specifications", async () => {
     brainstorm = brainstormOf({ plan: [PLAN_P], specification: [spec("s1", 8, "One", 1), spec("s2", 9, "Two", 0)] })
-    render(<FactorySidebar brainstormRef={REF} />)
+    render(<FactoryBrainstorm brainstormRef={REF} />)
     await openGroup("Plans")
     expect(button("Flush plan")).toBeDisabled()
 
@@ -197,7 +197,7 @@ describe("FactorySidebar edits", () => {
       decision: [decision("d1", 1, "First", 3), decision("d2", 2, "Second", 2), decision("d3", 3, "Third", 1)],
       idea: [idea("idea-x", 4, "Doomed", 0)],
     })
-    render(<FactorySidebar brainstormRef={REF} />)
+    render(<FactoryBrainstorm brainstormRef={REF} />)
     await openGroup("Decisions")
     const wrapperOf = (title: string) => button(title).closest("[draggable]")!
     fireEvent.dragStart(wrapperOf("Third"))

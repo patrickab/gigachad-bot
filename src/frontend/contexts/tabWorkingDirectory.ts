@@ -1,11 +1,29 @@
-import { useContext, useEffect } from "react"
+import { useContext, useEffect, useSyncExternalStore } from "react"
 import { TabContext } from "@/contexts/TabContext"
 
 const directories = new Map<string, string>()
+const listeners = new Set<() => void>()
 
-/** The working directory of tab `tabId`: the folder of the project its surface shows, undefined when it shows none. Read when needed, never rendered from. */
+function setDirectory(tabId: string, directory: string | null): void {
+  if (directory === null) directories.delete(tabId)
+  else directories.set(tabId, directory)
+  listeners.forEach((listener) => listener())
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+/** The working directory of tab `tabId`: the folder of the project its surface shows, undefined when it shows none. Read when needed. */
 export function tabWorkingDirectory(tabId: string): string | undefined {
   return directories.get(tabId)
+}
+
+/** The working directory of tab `tabId` for rendering: re-renders when it changes, undefined without a tab or a claim. */
+export function useWorkingDirectory(tabId: string | null): string | undefined {
+  const read = () => (tabId === null ? undefined : directories.get(tabId))
+  return useSyncExternalStore(subscribe, read, read)
 }
 
 /**
@@ -18,9 +36,9 @@ export function useTabWorkingDirectory(directory: string | null | undefined): vo
   const tabId = useContext(TabContext)?.tab.id
   useEffect(() => {
     if (!tabId || !directory) return
-    directories.set(tabId, directory)
+    setDirectory(tabId, directory)
     return () => {
-      if (directories.get(tabId) === directory) directories.delete(tabId)
+      if (directories.get(tabId) === directory) setDirectory(tabId, null)
     }
   }, [tabId, directory])
 }

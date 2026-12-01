@@ -1,10 +1,15 @@
 "use client"
 
 import { useState } from "react"
-import { Square, X } from "lucide-react"
+import { MessageCircleQuestion, Square, X } from "lucide-react"
 import { LaTeXMarkdown, type FileLinks } from "@/components/content/LaTeXMarkdown"
 import { IconButton } from "@/components/ui/IconButton"
+import { SidePanelScroll } from "@/components/ui/SidePanel"
+import { PinnedPanel } from "@/features/editor/FilePanel"
 import type { BtwThread } from "./btw"
+
+/** The file panel's pinned tab after the brainstorm (0). */
+const BTW_TAB_ORDER = 1
 
 export interface BtwActions {
   followUp: (id: string, question: string) => void
@@ -49,7 +54,24 @@ function FollowUpInput({ onSend, onClose, disabled }: { onSend: (question: strin
 }
 
 /**
- * The `/btw` side questions above the composer: the newest thread (question, streaming answer, follow-ups, a follow-up input,
+ * The `/btw` conversation as a tab of the tab's file panel, present while a thread exists.
+ *
+ * - A new question shows the tab, its close dismisses the newest thread like the panel's own close
+ */
+export function BtwTab({ threads, actions, fileLinks }: { threads: BtwThread[]; actions: BtwActions; fileLinks?: FileLinks }) {
+  const current = threads.at(-1)
+  if (!current) return null
+  return (
+    <PinnedPanel id="btw" label="btw" icon={MessageCircleQuestion} order={BTW_TAB_ORDER} onClose={() => actions.dismiss(current.id)} revealKey={current.id}>
+      <SidePanelScroll className="px-4 pb-3">
+        <BtwPanel threads={threads} actions={actions} fileLinks={fileLinks} />
+      </SidePanelScroll>
+    </PinnedPanel>
+  )
+}
+
+/**
+ * The `/btw` side questions: the newest thread (question, streaming answer, follow-ups, a follow-up input,
  * Stop while it streams, close to dismiss it), older ones collapsed. A thin client of the `btw` extension's state.
  */
 export function BtwPanel({ threads, actions, fileLinks }: { threads: BtwThread[]; actions: BtwActions; fileLinks?: FileLinks }) {
@@ -59,7 +81,7 @@ export function BtwPanel({ threads, actions, fileLinks }: { threads: BtwThread[]
   const streaming = current.status === "streaming"
   const last = current.followUps.at(-1)
   return (
-    <section aria-label="Side question" className="pointer-events-auto mx-auto mb-2 flex max-h-[40vh] w-full max-w-2xl flex-col gap-2 overflow-y-auto rounded-xl bg-paper px-3 py-2 text-sm">
+    <section aria-label="Side question" className="flex flex-col gap-2 text-sm">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <Exchange question={current.question} answer={current.answer} streaming={streaming && !last} error={!last && current.status === "error" ? current.error : undefined} fileLinks={fileLinks} />

@@ -1,8 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react"
-import { useNeovimTerminal, type NeovimSelection, type NeovimStatus, type NeovimTerminal } from "@/features/editor/NeovimEditor"
-import type { NeovimCommand } from "@/features/editor/neovimProtocol"
+import { useNeovimTerminal, type NeovimSelection, type NeovimStatus, type NeovimTerminal } from "./NeovimEditor"
+import type { NeovimCommand } from "./neovimProtocol"
 import { useFollowFiles } from "@/hooks/useFollowFiles"
 import { loadFailureOf, type FileLoadFailure } from "@/hooks/useRootFileDocument"
 import { loadFileViewerText, writeRootFile } from "@/lib/backend/api"
@@ -25,7 +25,8 @@ interface WorkbenchEditorOptions {
   onSaved?: (text: string, path: string) => void
   /** `:q` in Neovim. */
   onClose: () => void
-  onSelection: (selection: NeovimSelection) => void
+  /** Visual-mode `<leader>a` picked lines; without it the keymap is not installed. */
+  onSelection?: (selection: NeovimSelection) => void
   /** Normal-mode `<leader>v` in a `.tex` buffer asked for the PDF spot of 1-based `line` of the file at `path`. */
   onForwardSearch?: (path: string, line: number) => void
   /** What went wrong beside the editor (a file that did not open, a command Neovim could not take), null after the next success. */
@@ -124,7 +125,7 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
   const startText = synced.get(startPath)
   const opening = enabled && startText !== undefined ? { key: sessionKey, path: startPath, filename: baseName(startPath), content: startText } : null
   const editor = useNeovimTerminal(opening, save, onClose, {
-    askKeymap: true,
+    askKeymap: onSelection !== undefined,
     shownPath: () => shown.current,
     on: {
       selection: onSelection,
