@@ -108,7 +108,7 @@ export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WID
       inert={!open}
       style={{ width: cardWidth, [side === "left" ? "marginLeft" : "marginRight"]: gutter }}
       // Fades with the width's easing, closed it casts no shadow
-      className={cn("relative my-5 flex shrink-0 overflow-hidden transition-opacity duration-200 ease-out",
+      className={cn("relative mb-5 mt-3.5 flex shrink-0 overflow-hidden transition-opacity duration-200 ease-out",
         SIDEBAR_CARD_CLASS, !open && "opacity-0", side === "right" && "justify-end", className)}
     >
       <motion.div style={{ width: contentWidth }} className="flex min-h-0 shrink-0 flex-col">

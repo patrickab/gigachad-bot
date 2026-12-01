@@ -46,7 +46,7 @@ export function ReasoningSelector({ levels, reasoningEffort, onReasoningChange, 
   return <PopoverSelector
     triggerLabel={`Reasoning: ${levelLabel(reasoningEffort)}`}
     triggerContent={<ReasoningGlyph level={reasoningEffort} />}
-    triggerClassName="px-2.5"
+    triggerClassName="size-8.5 justify-center px-0"
     label="Reasoning"
     categories={[{ key: "levels", label: "Reasoning", items: levels }]}
     itemKey={(level) => level}
