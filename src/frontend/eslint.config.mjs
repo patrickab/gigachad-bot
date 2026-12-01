@@ -48,6 +48,7 @@ export default defineConfig([
           crossFeature("chat", "editor"),
           crossFeature("chat", "learn"),
           crossFeature("editor", "navigation"),
+          crossFeature("editor", "notebook"),
           crossFeature("editor", "sharing"),
           crossFeature("factory", "navigation"),
           crossFeature("factory", "editor"),

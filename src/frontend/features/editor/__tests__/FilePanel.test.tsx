@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest"
 import { FilePanel, FilePanelProvider, FilePanelSlot, FilePanelToggle, useOpenFile } from "../FilePanel"
 
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
+vi.mock("@/contexts/TabContext", () => ({ useTabId: () => "tab-1" }))
 vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
 
 /** An attachment-like panel owner next to a file link, both in one tab. */
@@ -47,4 +48,33 @@ it("opening the shown file again expands a collapsed panel", () => {
   fireEvent.click(screen.getByRole("button", { name: "Close file panel" }))
   fireEvent.click(screen.getByRole("button", { name: "open file" }))
   expect(screen.getByRole("button", { name: "Close file panel" })).toBeInTheDocument()
+})
+
+vi.mock("@/features/notebook/NotebookDocument", () => ({
+  useEditorPath: (path: string) => ({ path, generation: 0 }),
+  NotebookDocument: ({ editor }: { editor: { path: string } }) => <div>notebook view {editor.path}</div>,
+}))
+vi.mock("../useWorkbenchEditor", () => ({
+  useWorkbenchEditor: ({ path }: { path: string }) => ({ content: `editor ${path}`, loadError: null, terminal: null, reveal: () => {} }),
+}))
+
+function OpenButtons() {
+  const openFile = useOpenFile()
+  return (
+    <>
+      <button onClick={() => openFile("/repo/x.ipynb")}>open notebook</button>
+      <button onClick={() => openFile("/repo/x.py")}>open python</button>
+      <FilePanelSlot />
+    </>
+  )
+}
+
+it("opens an .ipynb link in the notebook view and other files in the editor", () => {
+  render(<FilePanelProvider><OpenButtons /></FilePanelProvider>)
+  fireEvent.click(screen.getByRole("button", { name: "open notebook" }))
+  expect(screen.getByText("notebook view /repo/x.ipynb")).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole("button", { name: "open python" }))
+  expect(screen.queryByText(/notebook view/)).toBeNull()
+  expect(screen.getByText(/editor \/repo\/x\.py/)).toBeInTheDocument()
 })
