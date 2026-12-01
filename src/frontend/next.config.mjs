@@ -25,6 +25,12 @@ const nextConfig = {
   outputFileTracingRoot: frontendDir,
   // A factory preview is served under a path of the preview gate (factory.yaml sets it), `appPath` reads the same variable.
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
+  // The dev stack is also reached over the tailnet (Tailscale Serve, port 8447): let it load dev assets. `*` matches one label.
+  allowedDevOrigins: ["*.tail8cc40f.ts.net"],
+  // Without a configured API base the page names `/api/theme.css` (app/layout.tsx): in dev it reaches the local backend.
+  async rewrites() {
+    return process.env.NEXT_PUBLIC_API_BASE ? [] : [{ source: "/api/theme.css", destination: "http://127.0.0.1:8001/api/theme.css" }];
+  },
   // The notebook editor is client-only (`features/notebook`), these are the build seams `@datalayer/jupyter-react` needs
   // (see its `examples/next-js/next.config.mjs`). `options.webpack` is Next's own webpack: a second copy breaks every module.
   transpilePackages: ["@jupyterlab/settingregistry", "@jupyterlite/settings"],
