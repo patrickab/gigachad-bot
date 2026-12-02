@@ -16,7 +16,7 @@
  */
 import type { Dirent } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
-import { homedir } from "node:os";
+import { createHash } from "node:crypto";
 import { basename, dirname, join, resolve } from "node:path";
 import { DefaultPackageManager, SettingsManager } from "@earendil-works/pi-coding-agent";
 import { loadToken } from "../../auth.ts";
@@ -47,6 +47,7 @@ import { spawnSandboxed } from "./sandbox.ts";
 import { searchSessions, sessionMatches } from "./search.ts";
 import { deleteSession, findSession, listSessions, readEntries, moveSession, sessionMeta } from "./sessions.ts";
 import { readState, writeState } from "./state.ts";
+import { agentDir } from "./paths.ts";
 import { watchSessions } from "./watch.ts";
 
 export type LocalHostOptions = {
@@ -108,24 +109,64 @@ function extensionNames(path: string, source: string): string[] {
   return [source, path, file === "index" ? basename(dirname(path)) : file];
 }
 
+type UserExtension = { path: string; source: string };
+
+/** Pi's enabled user-scope extensions for `cwd`. Project-scope ones are dropped: an RPC child cannot grant project trust. */
+async function userExtensions(cwd: string): Promise<UserExtension[]> {
+  const settingsManager = SettingsManager.create(cwd, agentDir());
+  const manager = new DefaultPackageManager({ cwd, agentDir: agentDir(), settingsManager, builtinExtensions: BUILTIN_EXTENSIONS });
+  const { extensions } = await manager.resolve(async () => "skip");
+  return extensions
+    .filter(({ enabled, metadata }) => enabled && metadata.scope === "user")
+    .map(({ path, metadata }) => ({ path, source: metadata.source }));
+}
+
 /**
  * The extensions Pi would load for `cwd` minus `excluded`, as `--no-extensions` plus `-e` each, so excluded ones are
- * never imported (faster child start). Project-scope extensions are dropped: an RPC child cannot grant project trust.
+ * never imported (faster child start).
  */
 async function filteredExtensionArgs(cwd: string, excluded: Set<string>): Promise<string[]> {
-  const agentDir = process.env.PI_CODING_AGENT_DIR || join(homedir(), ".pi/agent");
-  const settingsManager = SettingsManager.create(cwd, agentDir);
-  const manager = new DefaultPackageManager({ cwd, agentDir, settingsManager, builtinExtensions: BUILTIN_EXTENSIONS });
-  const { extensions } = await manager.resolve(async () => "skip");
-  const kept = extensions.filter(
-    ({ path, enabled, metadata }) =>
-      enabled && metadata.scope === "user" && !extensionNames(path, metadata.source).some((name) => excluded.has(name)),
-  );
+  const kept = (await userExtensions(cwd)).filter(({ path, source }) => !extensionNames(path, source).some((name) => excluded.has(name)));
   return ["--no-extensions", ...kept.flatMap(({ path }) => ["-e", path])];
+}
+
+/** The extension arguments of a local child in `cwd`: none when its Pi arguments carry `--no-extensions`. */
+async function childExtensionArgs(extensionsDir: string, cwd: string, piArgs: string[]): Promise<string[]> {
+  if (piArgs.includes("--no-extensions")) return [];
+  const excluded = await excludedNames(extensionsDir);
+  const extensions = await extensionArgs(extensionsDir);
+  if (excluded.size > 0) extensions.unshift(...(await filteredExtensionArgs(cwd, excluded)));
+  return extensions;
+}
+
+/** Context file names Pi reads from the agent dir and from `cwd` and each of its parents (Pi `configuration.md`). */
+const CONTEXT_FILES = ["AGENTS.override.md", "AGENTS.md", "AGENTS.MD", "CLAUDE.md", "CLAUDE.MD"];
+const SYSTEM_PROMPT_FILES = ["SYSTEM.md", "APPEND_SYSTEM.md"];
+
+/** Every file that shapes the system prompt of a child in `cwd`. */
+function systemPromptInputs(cwd: string): string[] {
+  const inputs = [...CONTEXT_FILES, ...SYSTEM_PROMPT_FILES].map((name) => join(agentDir(), name));
+  inputs.push(...SYSTEM_PROMPT_FILES.map((name) => join(cwd, ".pi", name)));
+  for (let dir = resolve(cwd); ; dir = dirname(dir)) {
+    inputs.push(...CONTEXT_FILES.map((name) => join(dir, name)));
+    if (dir === dirname(dir)) break;
+  }
+  return inputs;
+}
+
+/** A file's content, null when it is missing (distinct from an empty file). */
+async function contentOrNull(path: string): Promise<string | null> {
+  return readFile(path, "utf8").catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT" || error.code === "ENOTDIR") return null;
+    throw error;
+  });
 }
 
 /** pi-host's own extension registering the provider `gateway` in local children. */
 export const GATEWAY_EXTENSION = resolve(import.meta.dir, "../../../extensions/gateway-provider.ts");
+
+/** The Pi arguments of a new `coding` child (`supervisor/profiles.ts` adds none for it). */
+const CODING_PI_ARGS = ["--mode", "rpc"];
 
 export class LocalHost implements Host {
   readonly machine = "local";
@@ -146,10 +187,7 @@ export class LocalHost implements Host {
 
   async spawn({ profile, cwd, piArgs }: SpawnRequest): Promise<PiChild> {
     if (profile === "sandboxed") return spawnSandboxed(this.options, cwd, piArgs);
-    const restricted = piArgs.includes("--no-extensions");
-    const excluded = restricted ? new Set<string>() : await excludedNames(this.options.extensionsDir);
-    const extensions = restricted ? [] : await extensionArgs(this.options.extensionsDir);
-    if (excluded.size > 0) extensions.unshift(...(await filteredExtensionArgs(cwd, excluded)));
+    const extensions = await childExtensionArgs(this.options.extensionsDir, cwd, piArgs);
     const gateway = gatewayEnv(this.options.gatewayPort, await loadToken(this.options.gatewayTokenPath));
     return Bun.spawn([this.options.piBin, ...piArgs, "-e", GATEWAY_EXTENSION, ...extensions], {
       cwd,
@@ -158,6 +196,19 @@ export class LocalHost implements Host {
       stdout: "pipe",
       stderr: "pipe",
     });
+  }
+
+  async spawnSetup(cwd: string): Promise<string> {
+    const { extensionsDir } = this.options;
+    const prompts = await Promise.all(systemPromptInputs(cwd).map(async (path) => [path, await contentOrNull(path)]));
+    const setup = {
+      piVersion: await this.piVersion(),
+      extensions: await childExtensionArgs(extensionsDir, cwd, CODING_PI_ARGS),
+      userExtensions: (await userExtensions(cwd)).map(({ path }) => path),
+      excluded: [...(await excludedNames(extensionsDir))].sort(),
+      prompts,
+    };
+    return createHash("sha256").update(JSON.stringify(setup)).digest("hex");
   }
 
   async lockSession(sessionPath: string): Promise<LockResult> {

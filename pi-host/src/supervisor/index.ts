@@ -43,6 +43,8 @@ export interface Supervisor extends LiveSessions {
   shutdown(): Promise<void>;
   /** Resume the sessions a dead pi-host left mid-run, when the `autoResume` setting is on. Call once after start. */
   resumeInterrupted(): Promise<ResumeOutcome[]>;
+  /** Keep a started `coding` child per recently used directory for its next new session (`spares.ts`). Call once after start. */
+  startSpares(): void;
 }
 
 export type SupervisorOptions = Partial<SupervisorConfig> & {

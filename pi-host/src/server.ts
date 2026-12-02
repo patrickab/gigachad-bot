@@ -93,6 +93,7 @@ if (import.meta.main) {
     tokens,
     supervisor,
   });
+  supervisor.startSpares();
   console.log(`pi-host listening on http://${server.hostname}:${server.port}`);
   watchEventLoop();
   void supervisor.resumeInterrupted().catch((error) => console.error(`pi-host: resume failed: ${String(error)}`));
