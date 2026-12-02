@@ -2,5 +2,6 @@
   "chips",
   "context-usage",
   "minimal-ui",
-  "models-picker"
+  "models-picker",
+  "omp-ui"
 ]
