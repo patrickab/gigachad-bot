@@ -38,7 +38,7 @@ function Placeholder({ children }: { children: string }) {
  * A task's changes as the editor's diff view shows a checkout's: the changed files as a tree, one section per file,
  * unified or split, laid out like `DiffViewer`. `files` come parsed from `useTaskDiff` (undefined while the first read runs).
  *
- * - `root` names the checkout in the tree's label
+ * - `root` names the task's branch in the tree's label
  * - Selected code offers a comment on its line; comments show under their line, those whose line or file left the diff
  *   above their file or under the tree
  */

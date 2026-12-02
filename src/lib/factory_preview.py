@@ -1,16 +1,20 @@
-"""On-demand previews of a factory task's workspace, and where the browser reaches them.
+"""On-demand previews of a factory task's code, and where the browser reaches them.
 
-- Consumes the `preview` section of the task worktree's `factory.yaml` (the factory core owns the rest of the file),
+- A preview runs in `<state dir>/<task id>/checkout`, a plain-file export of the task's code taken at start (a restart
+  refreshes it). Nothing runs in or writes to the task's worktree, which the factory may hand to another task
+- Consumes the `preview` section of that checkout's `factory.yaml` (the factory core owns the rest of the file),
   `GIGACHAD_DATABASE_URL` (the server a preview's throwaway database is made on) and `GIGACHAD_PREVIEW_URL`, where
   the browser reaches the preview gate (default 127.0.0.1:30185)
 - Provides `start_preview`, `get_preview` and `stop_preview`: the processes of one task on loopback ports
   `PREVIEW_PORTS`, each in its own process group and session, with an empty database and a data directory of their own.
   They get PATH, HOME, USER and LANG plus the config's `env`, nothing else of the backend's environment
-- Placeholders in `argv`, `ready_url`, `env` and `url`: `{port.<process name>}`, `{repo_path}` (the primary checkout),
-  `{database_url}` (with `database: true`) and `{data_dir}`
+- Placeholders in `argv`, `ready_url`, `env` and `url`: `{port.<process name>}`, `{repo_path}` (the task's primary
+  repository checkout, for its shared packages), `{database_url}` (with `database: true`) and `{data_dir}`
+- The section's optional `setup` commands run one after the other in the checkout before the processes start (the
+  export has no installed packages); each must exit 0 within `SETUP_TIMEOUT_SECONDS`
 - State is one directory per task under `$XDG_STATE_HOME/gigachad-bot/factory-previews`: `state.json`, a log per
-  process and `data/`. Every backend worker reads it and a preview outlives a backend reload, nothing stops it but
-  `stop_preview`. A lock file beside the directories makes starts and stops take turns across workers
+  process, `setup.log`, `checkout/` and `data/`. Every backend worker reads it and a preview outlives a backend reload,
+  nothing stops it but `stop_preview`. A lock file beside the directories makes starts and stops take turns across workers
 - A recorded process counts only while `/proc` shows it with the start time and boot it was recorded with, so state
   left by a reboot or a reused pid reads as `failed` and its process group is never signalled (Linux only)
 - `through_gate` moves a preview's loopback URL onto the gate (`backend/preview_gate.py`): the browser cannot reach
@@ -21,7 +25,6 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
-from dataclasses import dataclass
 import fcntl
 import http.client
 import os
@@ -44,6 +47,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 import yaml
 
 from lib.db_schema import database_url
+from lib.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, export_task_code
+from lib.git import GitError
 from lib.upstream import upstream_url
 
 CONFIG_NAME = "factory.yaml"
@@ -56,6 +61,7 @@ READY_REQUEST_TIMEOUT_SECONDS = 2.0
 TERMINATE_WAIT_SECONDS = 5.0
 KILL_WAIT_SECONDS = 2.0
 LOG_TAIL_BYTES = 1500
+SETUP_TIMEOUT_SECONDS = 300
 # A PostgreSQL that does not answer must not hold the preview lock, and every start, stop and task delete behind it.
 DATABASE_CONNECT_TIMEOUT_SECONDS = 10
 _PLACEHOLDER = re.compile(r"\{(port\.[^{}\s]+|repo_path|database_url|data_dir)\}")
@@ -71,16 +77,6 @@ class PreviewError(RuntimeError):
 
 class PreviewNotConfigured(LookupError):
     """The workspace's `factory.yaml` has no `preview` section."""
-
-
-@dataclass(frozen=True)
-class PreviewTask:
-    """The factory task a preview runs for, from the core's `tasks.get`: `id` keys its state, `worktree` is where its
-    processes run, `repo` (the primary checkout) fills `{repo_path}`."""
-
-    id: str
-    repo: str
-    worktree: str
 
 
 class ConfigModel(BaseModel):
@@ -112,6 +108,7 @@ class PreviewConfig(ConfigModel):
     """The `preview` section of `factory.yaml`."""
 
     processes: Annotated[list[PreviewProcess], Field(min_length=1)]
+    setup: list[Argv] = []
     env: dict[str, str] = Field(default_factory=dict)
     database: bool = False
     url: str
@@ -163,13 +160,13 @@ def through_gate(url: str) -> str:
     return f"{preview_gate_url()}{url.removeprefix(f'{parts.scheme}://{parts.netloc}')}"
 
 
-def start_preview(task: PreviewTask) -> Preview:
-    """Start the preview of *task* in its workspace and answer `starting` at once, `get_preview` tells when it serves.
+def start_preview(task: FactoryTaskRef) -> Preview:
+    """Start the preview of *task* in a fresh export of its code and answer `starting` at once, `get_preview` tells when it serves.
 
     A preview that already starts or serves is answered as it is, a failed one is torn down and started again.
-    `PreviewNotConfigured` without a `preview` section, `PreviewError` when a port, the database or a process fails.
+    `PreviewNotConfigured` without a `preview` section, `PreviewError` when the task's code, a port, the database, a
+    setup command or a process fails.
     """
-    config = _preview_config(Path(task.worktree))
     with _locked():
         _reap()
         existing = _read_state(task.id)
@@ -179,34 +176,46 @@ def start_preview(task: PreviewTask) -> Preview:
                 return preview
             _tear_down(existing)
         directory = _task_directory(task.id)
-        data_dir = directory / "data"
-        ports = _allocate_ports([process.name for process in config.processes])
-        values = {"repo_path": task.repo, "data_dir": str(data_dir)}
-        values.update({f"port.{name}": str(port) for name, port in ports.items()})
-        database = f"gigachad_preview_{task.id}" if config.database else None
-        if database is not None:
-            values["database_url"] = make_conninfo(database_url(), dbname=database)
-        environment = {name: os.environ[name] for name in INHERITED_ENVIRONMENT if name in os.environ}
-        environment.update({name: _filled(value, values) for name, value in config.env.items()})
-        commands = [
-            (process.name, [_filled(argument, values) for argument in process.argv], _filled(process.ready_url, values))
-            for process in config.processes
-        ]
-        state = PreviewState(
-            task_id=task.id, boot_id=_boot_id(), url=_filled(config.url, values), started_at=time.time(),
-            ready_timeout_s=config.ready_timeout_s, ports=ports, database=database, data_dir=str(data_dir),
-        )
-        if database is not None:
-            _admin(database, "created", "DROP DATABASE IF EXISTS {} WITH (FORCE)", "CREATE DATABASE {}")  # replaces a crashed start's
+        checkout = directory / "checkout"
+        config = _exported_config(task, checkout)
+        try:
+            data_dir = directory / "data"
+            ports = _allocate_ports([process.name for process in config.processes])
+            values = {"repo_path": task.repo, "data_dir": str(data_dir)}
+            values.update({f"port.{name}": str(port) for name, port in ports.items()})
+            database = f"gigachad_preview_{task.id}" if config.database else None
+            if database is not None:
+                values["database_url"] = make_conninfo(database_url(), dbname=database)
+            environment = {name: os.environ[name] for name in INHERITED_ENVIRONMENT if name in os.environ}
+            environment.update({name: _filled(value, values) for name, value in config.env.items()})
+            setup_commands = [[_filled(argument, values) for argument in argv] for argv in config.setup]
+            commands = [
+                (process.name, [_filled(argument, values) for argument in process.argv], _filled(process.ready_url, values))
+                for process in config.processes
+            ]
+            state = PreviewState(
+                task_id=task.id, boot_id=_boot_id(), url=_filled(config.url, values), started_at=time.time(),
+                ready_timeout_s=config.ready_timeout_s, ports=ports, database=database, data_dir=str(data_dir),
+            )
+            if database is not None:
+                # Replaces a crashed start's database.
+                _admin(database, "created", "DROP DATABASE IF EXISTS {} WITH (FORCE)", "CREATE DATABASE {}")
+        except Exception:
+            shutil.rmtree(directory, ignore_errors=True)  # only the export so far
+            raise
         try:
             data_dir.mkdir(parents=True, exist_ok=True)
             _write_state(state)
+            _run_setup(setup_commands, checkout, environment, directory / "setup.log")
             for name, argv, ready_url in commands:
-                state.processes.append(_spawn(name, argv, ready_url, Path(task.worktree), environment, directory / f"{name}.log"))
+                state.processes.append(_spawn(name, argv, ready_url, checkout, environment, directory / f"{name}.log"))
                 _write_state(state)
         except OSError as exc:
             _tear_down(state)
             raise PreviewError(f"The preview did not start: {exc}") from exc
+        except PreviewError:
+            _tear_down(state)
+            raise
         return Preview(state="starting", url=through_gate(state.url))
 
 
@@ -232,6 +241,37 @@ def stop_preview(task_id: str) -> None:
         state = _read_state(task_id)
         if state is not None:
             _tear_down(state)
+
+
+def _exported_config(task: FactoryTaskRef, checkout: Path) -> PreviewConfig:
+    """Export the task's code to *checkout* and read its preview section. On failure nothing of the task is left."""
+    shutil.rmtree(checkout.parent, ignore_errors=True)  # a start that died before writing its state
+    try:
+        export_task_code(task, checkout)
+        return _preview_config(checkout)
+    except (TaskCodeUnavailable, GitError) as exc:
+        shutil.rmtree(checkout.parent, ignore_errors=True)
+        raise PreviewError(f"The task's code could not be exported: {exc}") from exc
+    except (PreviewError, PreviewNotConfigured):
+        shutil.rmtree(checkout.parent, ignore_errors=True)
+        raise
+
+
+def _run_setup(commands: list[list[str]], checkout: Path, environment: dict[str, str], log: Path) -> None:
+    """Run the setup *commands* in turn in *checkout*, output to *log*. `PreviewError` with the log tail on a failure."""
+    with log.open("ab") as output:
+        for argv in commands:
+            try:
+                completed = subprocess.run(
+                    argv, cwd=checkout, env=environment, stdin=subprocess.DEVNULL, stdout=output,
+                    stderr=subprocess.STDOUT, timeout=SETUP_TIMEOUT_SECONDS, check=False,
+                )
+            except subprocess.TimeoutExpired:
+                output.flush()
+                raise PreviewError(f"The preview setup {argv[0]} took over {SETUP_TIMEOUT_SECONDS} s{_log_tail(str(log))}") from None
+            if completed.returncode != 0:
+                output.flush()
+                raise PreviewError(f"The preview setup {argv[0]} exited with {completed.returncode}{_log_tail(str(log))}")
 
 
 def _preview_config(workspace: Path) -> PreviewConfig:

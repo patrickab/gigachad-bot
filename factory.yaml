@@ -39,6 +39,9 @@ task_gates:
 # the path: the frontend is served under `/preview/<port>`, its API base is the gate path of the backend (a path, resolved
 # against the gate's origin in the browser). Both processes listen on loopback only, they run agent-written code.
 preview:
+  # The preview runs in a plain export of the task's code, which has no `node_modules`.
+  setup:
+    - [cp, -a, --reflink=auto, "{repo_path}/src/frontend/node_modules", src/frontend/node_modules]
   processes:
     - name: backend
       argv: ["{repo_path}/.venv/bin/python3", -m, uvicorn, src.backend.server:app, --host, 127.0.0.1, --port, "{port.backend}"]

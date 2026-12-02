@@ -1,0 +1,107 @@
+"""`lib.factory_task_code` locates a task's code from the repo's refs, reading its folder only while it holds the task."""
+
+from dataclasses import replace
+from pathlib import Path
+import subprocess
+
+import pytest
+
+from lib.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, export_task_code, task_diff
+
+TASK_ID = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
+
+
+def _git(directory: Path, *args: str) -> str:
+    return subprocess.run(["git", "-C", str(directory), *args], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def _commit(directory: Path, message: str, files: dict[str, str]) -> str:
+    for name, content in files.items():
+        (directory / name).write_text(content)
+    _git(directory, "add", ".")
+    _git(directory, "commit", "-qm", message)
+    return _git(directory, "rev-parse", "HEAD")
+
+
+@pytest.fixture
+def task(tmp_path) -> FactoryTaskRef:
+    """A repo on `main`, task branch `task` in a linked worktree with one commit, an edit and an untracked file."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    _git(repo, "config", "user.email", "t@t")
+    _git(repo, "config", "user.name", "t")
+    _commit(repo, "base", {"a.txt": "one\n", "edit.txt": "old\n"})
+    worktree = tmp_path / "worktree"
+    _git(repo, "worktree", "add", "-q", "-b", "task", str(worktree))
+    _commit(worktree, "task", {"feature.txt": "f1\nf2\n"})
+    _commit(repo, "main moves on", {"a.txt": "two\n"})
+    (worktree / "edit.txt").write_text("new\nmore\n")
+    (worktree / "untracked.txt").write_text("u\n")
+    return FactoryTaskRef(id=TASK_ID, repo=str(repo), worktree=str(worktree), branch="task", target="main", merged=None)
+
+
+def _counts(task: FactoryTaskRef) -> dict[str, tuple[int, int]]:
+    return {file.path: (file.added, file.removed) for file in task_diff(task).files}
+
+
+BRANCH_ONLY = {"feature.txt": (2, 0)}
+
+
+def test_a_live_worktree_diffs_its_snapshot_and_stays_untouched(task):
+    worktree = Path(task.worktree)
+    index = Path(_git(worktree, "rev-parse", "--path-format=absolute", "--git-path", "index"))
+    status, index_bytes = _git(worktree, "status", "--porcelain"), index.read_bytes()
+
+    diff = task_diff(task)
+
+    counts = {file.path: (file.added, file.removed) for file in diff.files}
+    assert counts == {"feature.txt": (2, 0), "edit.txt": (2, 1), "untracked.txt": (1, 0)}
+    assert diff.base == _git(Path(task.repo), "merge-base", "task", "main")
+    assert "b/untracked.txt" in diff.diff
+    assert (_git(worktree, "status", "--porcelain"), index.read_bytes()) == (status, index_bytes)
+
+
+def test_a_folder_holding_another_branch_diffs_the_task_branch(task):
+    worktree = Path(task.worktree)
+    _git(worktree, "switch", "-q", "-c", "other")
+    _commit(worktree, "other", {"other.txt": "x\n"})
+
+    assert _counts(task) == BRANCH_ONLY
+
+
+def test_a_removed_worktree_diffs_the_branch(task):
+    _git(Path(task.repo), "worktree", "remove", "--force", task.worktree)
+
+    assert _counts(task) == BRANCH_ONLY
+
+
+def test_a_merged_task_diffs_its_commit_against_its_parent(task):
+    repo = Path(task.repo)
+    _git(repo, "worktree", "remove", "--force", task.worktree)
+    _git(repo, "branch", "-D", "task")
+    merged = _commit(repo, "landed", {"landed.txt": "l\n"})
+
+    assert _counts(replace(task, merged=merged)) == {"landed.txt": (1, 0)}
+
+
+@pytest.mark.parametrize("gone", ["branch", "target"])
+def test_missing_code_or_target_is_unavailable(task, gone):
+    if gone == "branch":
+        _git(Path(task.repo), "worktree", "remove", "--force", task.worktree)
+        _git(Path(task.repo), "branch", "-D", "task")
+    unavailable = task if gone == "branch" else replace(task, target=None)
+
+    with pytest.raises(TaskCodeUnavailable):
+        task_diff(unavailable)
+
+
+def test_export_writes_the_snapshot_as_plain_files(task, tmp_path):
+    worktrees = _git(Path(task.repo), "worktree", "list")
+    destination = tmp_path / "export"
+
+    export_task_code(task, destination)
+
+    names = {path.relative_to(destination).as_posix() for path in destination.rglob("*")}
+    assert names == {"a.txt", "edit.txt", "feature.txt", "untracked.txt"}
+    assert _git(Path(task.repo), "worktree", "list") == worktrees

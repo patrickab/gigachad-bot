@@ -1,8 +1,8 @@
-// A task's changes. Consumes the core's `tasks.diff` (its changed files with line counts and one unified diff against
-// its base), provides `parseTaskDiff` (the core's files with their diff sections, as the diff components render them)
+// A task's changes. Consumes the backend's task diff, read from the task's branch (its changed files with line counts and one unified diff against
+// its base), provides `parseTaskDiff` (the files with their diff sections, as the diff components render them)
 // and `useTaskDiff` (the files, refetched on demand).
 import { useEffect, useState } from "react"
-import { callFactory } from "@/lib/backend/api"
+import { getFactoryTaskDiff } from "@/lib/backend/api"
 import type { FactoryTaskDiff } from "@/lib/domain/factory"
 import type { FilePatch } from "@/features/editor/diff/useRootDiff"
 import type { DiffStatus } from "@/lib/domain/files"
@@ -13,7 +13,7 @@ import { errorMessage } from "@/lib/utils"
 export interface TaskDiffFile {
   path: string
   status: DiffStatus
-  /** Line counts as the core counts them (0 for a binary file). */
+  /** Line counts as git counts them (0 for a binary file). */
   added: number | null
   removed: number | null
   /** The file's section of the diff text, "" when the diff was cut before it: an unchanged file keeps its parsed lines across refetches. */
@@ -54,7 +54,7 @@ function fileOf({ path, added, removed }: FactoryTaskDiff["files"][number], sect
 }
 
 /**
- * The core's `files` of a `tasks.diff` answer, in its order, each with its section of the diff (the core takes the
+ * The `files` of a task diff answer, in its order, each with its section of the diff (the backend takes the
  * diff without renames, so one path names one section). A file equal to one in `previous` (path, counts, section) is
  * that same object, so its rendered lines are not rebuilt.
  */
@@ -86,7 +86,7 @@ export function useTaskDiff(taskId: string, revision: number, started: boolean):
   useEffect(() => {
     if (!started) return
     let cancelled = false
-    callFactory<FactoryTaskDiff>("tasks.diff", { id: taskId }).then(
+    getFactoryTaskDiff(taskId).then(
       (answer) => {
         if (cancelled) return
         setFiles((shown) => parseTaskDiff(answer, shown))

@@ -13,13 +13,13 @@ const api = vi.hoisted(() => ({
   callFactory: vi.fn(async (action: string, params: Record<string, unknown>) => {
     const id = params.id as string
     if (action === "tasks.message") return core.message(id, params.text as string)
-    if (action === "tasks.diff") {
-      const diff = await core.diff(id)
-      return { base: "abc", diff, files: [...diff.matchAll(/^\+\+\+ b\/(.+)$/gm)].map(([, path]) => ({ path, added: 1, removed: 1 })) }
-    }
     if (action === "tasks.timeline") return core.timeline(id, params.since as number)
     if (["tasks.approve", "tasks.retry", "tasks.cancel"].includes(action)) return core.command(action, id)
     throw new Error(`unexpected ${action}`)
+  }),
+  getFactoryTaskDiff: vi.fn(async (id: string) => {
+    const diff = await core.diff(id)
+    return { base: "abc", diff, files: [...diff.matchAll(/^\+\+\+ b\/(.+)$/gm)].map(([, path]) => ({ path, added: 1, removed: 1 })) }
   }),
   getFactoryPreview: vi.fn<(id: string) => Promise<FactoryPreview | null>>(),
   fetchPiSessionEntries: vi.fn(async () => ({ entries: [], leafId: null })),
@@ -143,6 +143,14 @@ describe("TaskView", () => {
     expect(screen.getByRole("heading", { name: "Fix the header" })).toBeTruthy()
     expect(screen.getByLabelText("Task state").textContent).toBe("Working · round 2 · factory/fix-header")
     await waitFor(() => expect(screen.getByText("No changes")).toBeTruthy())
+  })
+
+  it("labels the Changes tree with the task's branch, not its worktree", async () => {
+    store.task = task("running")
+    core.diff.mockResolvedValue(DIFF("a.ts"))
+    renderView()
+    await waitFor(() => expect(screen.getByLabelText("Changes in fix-header")).toBeTruthy())
+    expect(screen.queryByLabelText("Changes in t1")).toBeNull()
   })
 
   it("approves a task that waits for approval", async () => {

@@ -1,7 +1,7 @@
-// Factory routes: every factory action through the core (`POST /api/factory/call`), and the task previews the backend
-// serves itself (`backend/routes/factory_preview.py`).
+// Factory routes: every factory action through the core (`POST /api/factory/call`), and the task previews and task
+// diffs the backend serves itself (`backend/routes/factory_preview.py`, `backend/routes/factory.py`).
 import { fileForm, post, request } from "./http"
-import type { FactoryActionName, FactoryActions, FactoryPreview } from "@/lib/domain/factory"
+import type { FactoryActionName, FactoryActions, FactoryPreview, FactoryTaskDiff } from "@/lib/domain/factory"
 
 /**
  * Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the
@@ -15,6 +15,11 @@ export function callFactory<T>(action: FactoryActionName, params: Record<string,
 /** The core's actions with their parameter schemas. */
 export function getFactoryActions(): Promise<FactoryActions> {
   return request<FactoryActions>("/factory/actions")
+}
+
+/** The backend's diff of the task's code against where it branched off its target. */
+export function getFactoryTaskDiff(id: string): Promise<FactoryTaskDiff> {
+  return request<FactoryTaskDiff>(`/factory/tasks/${encodeURIComponent(id)}/diff`)
 }
 
 function previewPath(id: string): string {
