@@ -1,6 +1,7 @@
 """A factory task's preview starts from its workspace's `factory.yaml`, reads `ready` or `failed`, and stops clean.
 
-- The workspace is a throwaway git checkout, the preview process `python -m http.server` or a shell line
+- The task's code is a branch of a throwaway git repository whose checkout stays on `main`, the
+  preview process `python -m http.server` or a shell line
 - State goes to a scratch `XDG_STATE_HOME`, ports come from a few free ones instead of 8100-8199, and whatever a test
   leaves running is stopped after it
 - The database tests need the test database (`POSTGRES_TEST_DATABASE_URL`), without one they skip; the routes find
@@ -28,7 +29,8 @@ import yaml
 from backend.identity import get_request_identity
 from backend.routes.factory_preview import router
 from lib import factory_preview, pi_host
-from lib.factory_preview import Preview, PreviewError, PreviewNotConfigured, PreviewTask, get_preview, start_preview, stop_preview
+from lib.factory_preview import Preview, PreviewError, PreviewNotConfigured, get_preview, start_preview, stop_preview
+from lib.factory_task_code import FactoryTaskRef
 from tests.conftest import git, is_running, request_identity, requires_proc, route_client, still_running
 
 pytestmark = requires_proc
@@ -57,12 +59,17 @@ def previews(tmp_path, monkeypatch) -> Path:
             stop_preview(directory.name)
 
 
-def _task(tmp_path: Path, preview: dict[str, Any] | None, task_id: str = "task0001") -> PreviewTask:
-    """A task working in a checkout of its own whose `factory.yaml` has *preview*."""
+def _task(tmp_path: Path, preview: dict[str, Any] | None, task_id: str = "task0001") -> FactoryTaskRef:
+    """A task whose branch has a committed `factory.yaml` with *preview*; its recorded worktree is the checkout on `main`."""
     checkout = (tmp_path / f"repo-{task_id}").resolve()
     git(tmp_path, "init", "-q", "-b", "main", str(checkout))
+    git(checkout, "commit", "-q", "--allow-empty", "-m", "base")
+    git(checkout, "switch", "-q", "-c", "task")
     (checkout / "factory.yaml").write_text(yaml.safe_dump({"preview": preview} if preview else {"gates": []}))
-    return PreviewTask(id=task_id, repo=str(checkout), worktree=str(checkout))
+    git(checkout, "add", "factory.yaml")
+    git(checkout, "commit", "-q", "-m", "task")
+    git(checkout, "switch", "-q", "main")
+    return FactoryTaskRef(id=task_id, repo=str(checkout), worktree=str(checkout), branch="task", target="main", merged=None)
 
 
 def _shell(line: str, **section: Any) -> dict[str, Any]:
@@ -285,20 +292,23 @@ PLAIN_ID = "0d1e2f3a-4d5e-4f60-8a7b-9c0d1e2f3a4b"
 
 
 @pytest.fixture
-def tasks(tmp_path, monkeypatch) -> dict[str, PreviewTask]:
+def tasks(tmp_path, monkeypatch) -> dict[str, FactoryTaskRef]:
     """The core's tasks behind a fake pi-host `tasks.get` (by id prefix, like the core)."""
     token = tmp_path / "pi-host.token"
     token.write_text("secret-token\n")
     monkeypatch.setenv("PI_HOST_TOKEN_FILE", str(token))
-    known: dict[str, PreviewTask] = {}
+    known: dict[str, FactoryTaskRef] = {}
 
     def handle(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
-        assert (request.url.path, body["action"]) == ("/factory/call", "tasks.get")
+        assert request.url.path == "/factory/call"
+        if body["action"] == "tasks.timeline":
+            return httpx.Response(200, json={"result": {"entries": [{"kind": "task", "data": {"mainBranch": "main"}}]}})
+        assert body["action"] == "tasks.get"
         task = next((task for task_id, task in known.items() if task_id.startswith(body["params"]["id"])), None)
         if task is None:
             return httpx.Response(404, json={"error": "not_found", "message": "no task has that id"})
-        view = {"id": task.id, "repo": task.repo, "worktree": task.worktree, "branch": "task", "state": "done", "running": False}
+        view = {"id": task.id, "repo": task.repo, "worktree": task.worktree, "branch": "task", "state": "running", "running": False}
         return httpx.Response(200, json={"result": view})
 
     monkeypatch.setattr(pi_host, "_transport", httpx.MockTransport(handle))
@@ -346,3 +356,32 @@ def test_the_routes_refuse_unknown_tasks_missing_previews_and_logins_without_hos
     assert outsider.get(f"/api/factory/tasks/{plain.id}/preview").status_code == 403
     assert outsider.post(f"/api/factory/tasks/{plain.id}/preview/start").status_code == 403
     assert outsider.post(f"/api/factory/tasks/{plain.id}/preview/stop").status_code == 403
+
+
+def test_a_preview_runs_in_an_export_of_the_task_branch_and_never_touches_the_worktree(tmp_path, previews):
+    line = f"echo marked > marker && exec {' '.join(SERVER)}"
+    task = _task(tmp_path, _shell(line))
+    worktrees_before = git(task.repo, "worktree", "list")
+
+    start_preview(task)
+    _wait_for(task.id, "ready")
+
+    checkout = previews / task.id / "checkout"
+    assert (checkout / "marker").read_text() == "marked\n"
+    assert (checkout / "factory.yaml").is_file()
+    assert git(task.worktree, "status", "--porcelain") == ""
+
+    stop_preview(task.id)
+
+    assert not (previews / task.id).exists()
+    assert git(task.repo, "worktree", "list") == worktrees_before
+
+
+def test_a_failing_setup_command_raises_with_its_output_and_leaves_nothing(tmp_path, previews):
+    task = _task(tmp_path, {**SERVED, "setup": [["sh", "-c", "echo setup went wrong; exit 1"]]})
+
+    with pytest.raises(PreviewError) as raised:
+        start_preview(task)
+
+    assert str(raised.value).endswith("setup went wrong")
+    assert not (previews / task.id).exists()

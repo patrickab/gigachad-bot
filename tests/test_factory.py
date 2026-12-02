@@ -244,6 +244,7 @@ def test_a_task_whose_commit_is_not_on_the_checkout_is_kept(client, host, stoppe
     """A task of a squash wave: its commit stayed on the wave's branch, only the squash commit reached the target."""
     repo, commit = _repo_with_merged_task(tmp_path)
     _git(repo, "reset", "-q", "--hard", "HEAD^")
+    _git(repo, "branch", "-M", "main")
     (repo / "feature.txt").write_text("feature\n")
     _git(repo, "add", ".")
     _git(repo, "commit", "-qm", "wave (squash)")
@@ -312,3 +313,27 @@ async def test_factory_call_errors_are_the_cores_codes(host):
         await pi_host.factory_call("tasks.get", {"id": "6f1c"})
 
     assert await pi_host.factory_actions() == ACTIONS
+
+
+def test_the_task_diff_route_diffs_the_branch_and_refuses_without_a_target(client, host, tmp_path, monkeypatch):
+    repo, _ = _repo_with_merged_task(tmp_path)
+    _git(repo, "branch", "task")
+    _git(repo, "reset", "-q", "--hard", "HEAD^")
+    _git(repo, "branch", "-M", "main")
+    host.tasks[TASK_ID] = _view(state="working") | {"repo": str(repo), "worktree": str(tmp_path / "gone")}
+    timeline = {"entries": [{"at": "t", "kind": "task", "data": {"mainBranch": "main", "baseSha": "x"}}], "next": 1}
+    answer = host._call
+    monkeypatch.setattr(host, "_call", lambda action, params: (
+        httpx.Response(200, json={"result": timeline}) if action == "tasks.timeline" else answer(action, params)
+    ))
+
+    response = client.get(f"/api/factory/tasks/{TASK_ID}/diff")
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["files"] == [{"path": "feature.txt", "added": 1, "removed": 0}]
+    assert body["base"] == _git(repo, "rev-parse", "main")
+    assert "b/feature.txt" in body["diff"]
+
+    timeline["entries"] = []
+    assert client.get(f"/api/factory/tasks/{TASK_ID}/diff").status_code == 409

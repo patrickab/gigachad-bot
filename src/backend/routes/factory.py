@@ -3,6 +3,8 @@
 - Consumes `lib.pi_host.factory_call`/`factory_actions`: pi-host runs the action in the factory plugin's core, which owns
   repos, settings, `factory.yaml`, tasks and their runners. This backend keeps no factory state
 - Provides `POST /api/factory/call {action, params}` (the core's result as it is) and `GET /api/factory/actions` (`{actions}`)
+- Provides `GET /api/factory/tasks/{task_id}/diff`: the task's `TaskDiff` computed here from the repo's refs
+  (`lib.factory_task_code`), not the core's worktree diff; code gone or no target yet 409, a git failure 500
 - `tasks.start` without a `tag` gets the requesting login as its tag: the core would fall back to the host's system
   user, which every login shares. Characters the core refuses in a tag segment become `-` (`login_tag`)
 - `tasks.remove` of a `done` task with a `merged` commit: a dry run (`git merge-tree`) first refuses a revert that
@@ -26,12 +28,14 @@ from datetime import datetime
 import re
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Path, UploadFile
 from pydantic import BaseModel, ConfigDict
 
 from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
 from lib import factory_images, factory_preview, factory_revert, pi_host
+from lib.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, TaskDiff, task_diff
+from lib.git import GitError
 
 router = APIRouter(prefix="/api/factory", tags=["factory"], dependencies=[host_access_only("the factory")])
 
@@ -42,6 +46,8 @@ FACTORY_ERROR_STATUS: dict[pi_host.FactoryErrorCode, int] = {
     "refused": 409,
     "failed": 500,
 }
+
+TaskId = Annotated[str, Path(pattern=r"^[0-9a-f-]{1,36}$")]
 
 
 class FactoryCall(BaseModel):
@@ -140,3 +146,23 @@ async def post_image(file: Annotated[UploadFile, File()]) -> dict[str, str]:
         raise HTTPException(status_code=413, detail="Images are at most 20 MB")
     stored = await asyncio.to_thread(factory_images.store_image, filename, suffix, content, datetime.now())
     return {"path": str(stored)}
+
+
+async def factory_task_ref(task_id: str) -> FactoryTaskRef:
+    """The task *task_id* (id or unique prefix) as the core and its timeline know it."""
+    task = await factory_result(pi_host.factory_call("tasks.get", {"id": task_id}))
+    timeline = await factory_result(pi_host.factory_call("tasks.timeline", {"id": task["id"]}))
+    task_entry = next((entry for entry in timeline["entries"] if entry.get("kind") == "task"), None)
+    target = task_entry["data"]["mainBranch"] if task_entry else None
+    merged = task.get("merged") if task.get("state") == "done" else None
+    return FactoryTaskRef(
+        id=task["id"], repo=task["repo"], worktree=task["worktree"], branch=task["branch"], target=target, merged=merged,
+    )
+
+
+@router.get("/tasks/{task_id}/diff")
+async def get_task_diff(task_id: TaskId) -> TaskDiff:
+    """The task's code against where it branched off its target."""
+    task = await factory_task_ref(task_id)
+    with http_errors((TaskCodeUnavailable, 409, None), (GitError, 500, None)):
+        return await asyncio.to_thread(task_diff, task)

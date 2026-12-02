@@ -55,7 +55,7 @@ The factory's own rules are in its `AGENTS.md` (`~/git/agent-factory`). What the
 |---|---|---|
 | [`patrickab/agent-factory`](https://github.com/patrickab/agent-factory) (locally `~/git/agent-factory`) | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with one review and one merge · a merge queue per repository · notices into the session that declared the work · three model tiers (small, big, huge) and a tier per role per project |
 | [`patrickab/memory-store`](https://github.com/patrickab/memory-store) (locally `~/git/memory-store`) | Memory as plain files: JSON fact lists and markdown documents, reached by CLI, MCP or as a Python library | A plan's memory (`plan`, `run/contract.md`, `map`) every agent of a run reads · the descriptions the board shows for a wave · the chat's memory in gigachad · no database, no daemon |
-| this repo | The client | Board and task view · factory settings per project · previews of a task's branch · revert of a merged task · `factory.yaml` and `factory/gates.sh` for this repo |
+| this repo | The client | Board and task view · factory settings per project · task code and previews · revert of a merged task · `factory.yaml` and `factory/gates.sh` for this repo |
 
 - **Installed from clones.** The `factory` CLI is on pi-host's PATH (or named by env `AGENT_FACTORY_CLI`; production:
   `.docs/deployment.md`, "Provision the agent factory"), and the clone is a Pi package (`pi install <clone>`), so
@@ -188,11 +188,17 @@ Deeper behavior from here on.
     conflicting revert, or a commit that is not on the checkout's branch: a task of a squash wave, whose code reached
     the target only in the wave's squash commit; then, once the core removed the task, `git revert` in the repo's
     checkout; last, because the revert reloads the dev server)
-  - previews of a task's branch (ports 8100-8199, behind `preview_gate.py`, stopped after a successful `tasks.remove`)
+  - a task's code read by gigachad (`lib/factory_task_code.py`, `GET /api/factory/tasks/{id}/diff`): the landed commit of
+    a done task, else the task worktree while it still holds the task's branch, else the branch; nothing is written
+    into a task's worktree
+  - previews of a task (ports 8100-8199, behind `preview_gate.py`, stopped after a successful `tasks.remove`): the
+    processes run in an export of the task's code in the preview's state directory, exported at each start (the
+    `preview.setup` commands run there before the processes); never in the task's worktree
   - images attached to a request or message: `POST /api/factory/images` (`lib/factory_images.py`, stored in
     `~/.cache/gigachad/factory-images/`), their absolute paths appended to the text for the coder to open
 - **Frontend** (`src/frontend/features/factory/`): board, task view (timeline plus a message box), settings, all
-  through `callFactory(action, params)`. `features/pi` shows a session's waves and notices and never imports
+  through `callFactory(action, params)`, except the task diff (the backend route above). The task view's shell opens in
+  the repo's checkout. `features/pi` shows a session's waves and notices and never imports
   `features/factory`; what both need lives in `lib/domain/factory.ts`.
 - **Repo** (`factory.yaml`, `.factory/agents/{coder,reviewer}.md`): hooks, gates, protected paths, preview, role
   prompts.

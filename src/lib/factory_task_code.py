@@ -1,0 +1,166 @@
+"""A factory task's code and diff, computed from the repo's refs instead of the core's worktree folder.
+
+- Consumes the core's `TaskView` (`repo`, `worktree`, `branch`, `merged`) and the timeline's target branch, as
+  `FactoryTaskRef`, and `git` in the repo's checkout. The factory reuses worktree folders, so a folder is read only
+  while `git worktree list` still shows it on the task's branch
+- Provides `task_head` (the commit or tree of the task's code now), `task_diff` (`TaskDiff` against where it branched)
+  and `export_task_code` (the head's files as plain files in a new folder). `TaskCodeUnavailable` when the code is gone
+  or the task has no target yet
+- Never writes into the worktree: its snapshot is staged in a scratch copy of the folder's index
+- Blocking git: async callers use `asyncio.to_thread`
+"""
+
+from dataclasses import dataclass
+import io
+from pathlib import Path
+import shutil
+import tarfile
+import tempfile
+
+from pydantic import BaseModel, ConfigDict
+
+from lib.git import GitError, git_text, run_git
+from lib.git_worktree import list_worktrees
+
+MAX_PATCH_CHARS = 1_000_000
+LOCKFILE_NAMES = ("uv.lock", "package-lock.json", "bun.lock", "bun.lockb")
+SHORT_ID_LENGTH = 8
+
+
+@dataclass(frozen=True)
+class FactoryTaskRef:
+    """What locates a task's code: its core view and the target branch of its timeline."""
+
+    id: str
+    repo: str
+    worktree: str
+    branch: str
+    target: str | None
+    merged: str | None
+
+
+class TaskCodeUnavailable(LookupError):
+    """The task's code or its base cannot be found any more (or yet)."""
+
+
+class FileCounts(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    path: str
+    added: int
+    removed: int
+
+
+class TaskDiff(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    base: str
+    diff: str
+    files: list[FileCounts]
+
+
+def _has_ref(repo: Path, ref: str) -> bool:
+    return run_git(repo, "rev-parse", "--verify", "--quiet", ref, check=False).returncode == 0
+
+
+def _holds_task(task: FactoryTaskRef) -> bool:
+    """Whether the recorded worktree folder still has the task's branch checked out."""
+    folder = Path(task.worktree).resolve()
+    return any(Path(entry.path) == folder and entry.branch == task.branch for entry in list_worktrees(Path(task.repo)))
+
+
+def _nested_repositories(folder: Path) -> list[str]:
+    """Untracked folders of *folder* that are git repositories of their own."""
+    untracked = git_text(folder, "ls-files", "--others", "--exclude-standard", "--directory", "-z").split("\0")
+    return [path for path in untracked if path.endswith("/") and (folder / path / ".git").exists()]
+
+
+def _snapshot_tree(folder: Path) -> str:
+    """Tree of *folder*'s tracked and untracked files, staged in a scratch copy of its index."""
+    index = Path(git_text(folder, "rev-parse", "--path-format=absolute", "--git-path", "index").strip())
+    excluded = [f":(exclude){path}" for path in _nested_repositories(folder)]
+    with tempfile.TemporaryDirectory(prefix="factory-task-index-") as scratch:
+        scratch_index = Path(scratch) / "index"
+        if index.exists():
+            shutil.copy2(index, scratch_index)
+        env = {"GIT_INDEX_FILE": str(scratch_index)}
+        git_text(folder, "add", "-A", "--", ".", *excluded, env=env, timeout=None)
+        return git_text(folder, "write-tree", env=env).strip()
+
+
+def task_head(task: FactoryTaskRef) -> str:
+    """Commit or tree id of the task's code now."""
+    if task.merged:
+        return task.merged
+    if _holds_task(task):
+        return _snapshot_tree(Path(task.worktree))
+    branch_ref = f"refs/heads/{task.branch}"
+    if _has_ref(Path(task.repo), branch_ref):
+        return git_text(Path(task.repo), "rev-parse", branch_ref).strip()
+    raise TaskCodeUnavailable(f"Branch {task.branch} of task {task.id[:SHORT_ID_LENGTH]} is gone")
+
+
+def _target_ref(task: FactoryTaskRef) -> str:
+    if task.target is None:
+        raise TaskCodeUnavailable(f"Task {task.id[:SHORT_ID_LENGTH]} has not started yet: it has no target branch")
+    target_ref = f"refs/heads/{task.target}"
+    if not _has_ref(Path(task.repo), target_ref):
+        raise TaskCodeUnavailable(f"Target branch {task.target} of task {task.id[:SHORT_ID_LENGTH]} is gone")
+    return target_ref
+
+
+def _base_and_head(task: FactoryTaskRef) -> tuple[str, str]:
+    repo = Path(task.repo)
+    if task.merged:
+        return git_text(repo, "rev-parse", f"{task.merged}^").strip(), task.merged
+    target_ref = _target_ref(task)
+    head = task_head(task)
+    branch_tip = f"refs/heads/{task.branch}" if _holds_task(task) else head
+    return git_text(repo, "merge-base", branch_tip, target_ref).strip(), head
+
+
+def _is_lockfile(path: str) -> bool:
+    return Path(path).name in LOCKFILE_NAMES
+
+
+def _file_counts(repo: Path, base: str, head: str) -> list[FileCounts]:
+    numstat = git_text(repo, "diff", "--no-renames", "--no-ext-diff", "--numstat", "-z", base, head)
+    files = []
+    for record in numstat.split("\0"):
+        if not record:
+            continue
+        added, removed, path = record.split("\t", 2)
+        is_binary = added == "-"
+        files.append(FileCounts(path=path, added=0 if is_binary else int(added), removed=0 if is_binary else int(removed)))
+    return files
+
+
+def _patch(repo: Path, base: str, head: str, pathspecs: list[str]) -> str:
+    return git_text(
+        repo, "diff", "--no-color", "--no-ext-diff", "--no-renames", "--src-prefix=a/", "--dst-prefix=b/",
+        base, head, "--", *pathspecs, timeout=None,
+    )
+
+
+def task_diff(task: FactoryTaskRef) -> TaskDiff:
+    """The task's code against where it branched off its target, lockfiles last."""
+    repo = Path(task.repo)
+    base, head = _base_and_head(task)
+    files = _file_counts(repo, base, head)
+    lockfile_pathspecs = [f":(glob)**/{name}" for name in LOCKFILE_NAMES]
+    source_pathspecs = [".", *(f":(exclude,glob)**/{name}" for name in LOCKFILE_NAMES)]
+    patch = _patch(repo, base, head, source_pathspecs) + _patch(repo, base, head, lockfile_pathspecs)
+    return TaskDiff(base=base, diff=patch[:MAX_PATCH_CHARS], files=files)
+
+
+def export_task_code(task: FactoryTaskRef, destination: Path) -> None:
+    """Write the files of the task's head into *destination*, which must not exist yet."""
+    if destination.exists():
+        raise FileExistsError(f"Export destination {destination} exists already")
+    head = task_head(task)
+    archive = run_git(Path(task.repo), "archive", "--format=tar", head, text=False, check=False, timeout=None)
+    if archive.returncode != 0:
+        raise GitError(archive.stderr.decode(errors="replace").strip())
+    destination.mkdir(parents=True)
+    with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as code:
+        code.extractall(destination, filter="data")

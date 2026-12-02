@@ -4,10 +4,7 @@ import type { FactoryTaskDiff } from "@/lib/domain/factory"
 
 const core = vi.hoisted(() => ({ diff: vi.fn<(id: string) => Promise<FactoryTaskDiff>>() }))
 const api = vi.hoisted(() => ({
-  callFactory: vi.fn(async (action: string, params: Record<string, unknown>) => {
-    if (action !== "tasks.diff") throw new Error(`unexpected ${action}`)
-    return core.diff(params.id as string)
-  }),
+  getFactoryTaskDiff: vi.fn((id: string) => core.diff(id)),
 }))
 
 vi.mock("@/lib/backend/api", () => api)
@@ -103,7 +100,7 @@ describe("useTaskDiff", () => {
     const hook = renderHook(({ revision }) => useTaskDiff("t1", revision, true), { initialProps: { revision: 0 } })
     expect(hook.result.current.files).toBeUndefined()
     await waitFor(() => expect(hook.result.current.files).toHaveLength(1))
-    expect(api.callFactory).toHaveBeenLastCalledWith("tasks.diff", { id: "t1" })
+    expect(api.getFactoryTaskDiff).toHaveBeenLastCalledWith("t1")
     expect(core.diff).toHaveBeenCalledTimes(1)
 
     let answer: (answered: FactoryTaskDiff) => void = () => {}

@@ -190,7 +190,7 @@ export interface FactoryTaskStart {
 /** Transitions the core takes with the task id alone (`tasks.<command>`). */
 export type FactoryTaskCommand = "approve" | "retry" | "cancel"
 
-/** `tasks.diff`: the task's worktree against where it branched off its target, untracked files as new files. */
+/** The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it branched off its target. */
 export interface FactoryTaskDiff {
   base: string
   diff: string

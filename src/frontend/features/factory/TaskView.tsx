@@ -66,7 +66,7 @@ export function TaskView({ repo, taskId, onBack }: {
 }) {
   const { error: tasksError, refresh } = useFactoryTasks(repo)
   const task = useFactoryTask(taskId)
-  useTabWorkingDirectory(task?.worktree)
+  useTabWorkingDirectory(task?.repo)
   const timeline = useTaskTimeline(taskId, taskRevision(task), task?.running ?? false)
   const diff = useTaskDiff(taskId, timeline.entries.length, task !== undefined && task.state !== null)
   const session = useTaskSession(task?.sessionId ?? "", taskRevision(task), task?.running ?? false)
@@ -141,7 +141,7 @@ export function TaskView({ repo, taskId, onBack }: {
           ) : pane === "handoff" && handoff !== undefined ? (
             <TaskHandoff task={task} text={handoff} files={diff.files ?? []} onShowChanges={() => setPane("changes")} />
           ) : (
-            <TaskDiff files={diff.files} root={task.worktree} review={review} />
+            <TaskDiff files={diff.files} root={task.branch} review={review} />
           )}
         </div>
       </div>
