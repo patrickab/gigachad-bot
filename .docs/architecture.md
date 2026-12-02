@@ -272,6 +272,7 @@ Bun service (`pi-host/`, `run-pi-host.sh`, `gigachad-bot-pi-host.service`): one 
 
 - Factory task sessions (`<agent dir>/factory/sessions/`) belong to the factory runners: never listed, archived or searched; resuming one with a `factory-state` entry is 409 `factory`.
 - `autoResume` (default off, `GET/PUT /api/pi/settings`): on start, resumes sessions a dead pi-host left mid-run (`active-runs-<pid>.json`, owner checked by pid and `/proc` start time).
+- Warm spares: an idle `coding` child per recently used directory makes a new coding session start fast; kept apart from live sessions and handed over only when its setup digest matches (M29 in `pi-migration.md`).
 
 | Profile | Children |
 | --- | --- |

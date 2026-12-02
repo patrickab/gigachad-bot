@@ -83,6 +83,10 @@ class FakeHost implements Host {
     return fakeChild(meta?.sessionId ?? crypto.randomUUID(), resumed ?? `${LIVE_ROOT}/new.jsonl`);
   }
 
+  async spawnSetup(): Promise<string> {
+    return "fake-setup";
+  }
+
   async lockSession(sessionPath: string): Promise<LockResult> {
     if (!this.sessions.has(sessionPath)) return { ok: false, error: "missing" };
     if ([...this.locks.values()].includes(sessionPath)) return { ok: false, error: "busy" };

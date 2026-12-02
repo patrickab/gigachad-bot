@@ -25,6 +25,7 @@ import type { Health, LiveStatus, SocketData, Supervisor } from "./index.ts";
 import { SessionLock } from "./lock.ts";
 import { childModels, parseProfileSpec, profileArgs, sameProfile, type ModelRef, type ProfileSpec } from "./profiles.ts";
 import { envelope, LiveSession, stamp, type FrameSink } from "./session.ts";
+import { Spares } from "./spares.ts";
 
 type ForkOf = { sessionPath: string; entryId: string };
 type Resume = null | { sessionPath: string } | { sessionId: string } | { forkOf: ForkOf };
@@ -37,6 +38,8 @@ type StartRequest = {
 };
 type Failure = { status: number; body: Record<string, unknown> };
 type StartOutcome = { session: LiveSession } | Failure;
+/** The spec of a new `coding` session, the only kind a spare serves. */
+const CODING_SPEC: ProfileSpec = { profile: "coding" };
 type DeleteTurnAnswer = Extract<DeleteTurnResult, { ok: true }>;
 
 /** HTTP answer of each `Host.deleteTurn` refusal. */
@@ -118,6 +121,8 @@ export class SupervisorHost implements Supervisor {
   private readonly stopWatching: () => void;
   private evicting = false;
   private shuttingDown = false;
+  /** Started `coding` children waiting for the next new session in their directory, apart from the live sessions. */
+  readonly spares: Spares;
 
   readonly websocket: WebSocketHandler<SocketData> = {
     open: (ws) => void this.sockets.add(ws),
@@ -142,11 +147,16 @@ export class SupervisorHost implements Supervisor {
     const interval = Math.min(MAX_EVICTION_INTERVAL_MS, Math.max(MIN_EVICTION_INTERVAL_MS, config.idleMs / 4));
     this.evictionTimer = setInterval(() => void this.evictIdle(), interval);
     this.evictionTimer.unref();
+    this.spares = new Spares(host, (cwd) => this.launchSpare(cwd));
     // A host frame for every connected client, attached or not: session lists change outside any session.
     this.stopWatching = host.watchSessions((sessionPaths) => {
       const frame = JSON.stringify({ type: "sessions_changed", sessionPaths });
       for (const ws of this.sockets) ws.send(frame);
     });
+  }
+
+  startSpares(): void {
+    this.spares.start();
   }
 
   socketData(): SocketData {
@@ -315,6 +325,7 @@ export class SupervisorHost implements Supervisor {
     this.shuttingDown = true;
     clearInterval(this.evictionTimer);
     this.stopWatching();
+    this.spares.shutdown();
     for (const session of this.byId.values()) session.terminate();
     await this.resume?.flush();
   }
@@ -429,7 +440,7 @@ export class SupervisorHost implements Supervisor {
       if ((await profileOf(this.host, meta.sessionPath)) !== spec.profile) return fail(409, "profile_mismatch");
       cwd = meta.cwd;
     }
-    if (!meta) return this.spawn(request, cwd, undefined);
+    if (!meta) return resume === null && spec.profile === "coding" ? this.startNew(request, cwd) : this.spawn(request, cwd, undefined);
     const sessionPath = meta.realPath;
 
     const live = this.byPath.get(sessionPath) ?? this.byPath.get(meta.sessionPath);
@@ -473,8 +484,34 @@ export class SupervisorHost implements Supervisor {
     return { session: live };
   }
 
-  /** Lock (M1, before the child starts, which excludes a concurrent archive), spawn, identify, register. */
+  /** A new `coding` session on the directory's spare when it has a usable one, else cold; then its next spare. */
+  private async startNew(request: StartRequest, cwd: string): Promise<StartOutcome> {
+    const spare = await this.spares.take(cwd);
+    const outcome = spare ? await this.configure(spare, request) : await this.spawn(request, cwd, undefined);
+    // The client's attach follows; an eviction tick in between must not take the child.
+    if ("session" in outcome) {
+      outcome.session.lastActivity = Date.now();
+      this.spares.ensure(cwd);
+    }
+    return outcome;
+  }
+
+  /** A spare's launch: the cold start's launch step for a new `coding` session; a failure is logged. */
+  private async launchSpare(cwd: string): Promise<LiveSession | undefined> {
+    const launched = await this.launch({ cwd, spec: CODING_SPEC, resume: null }, cwd, undefined);
+    if ("session" in launched) return launched.session;
+    console.warn(`pi-host: spare for ${cwd} not started: ${JSON.stringify(launched.body)}`);
+    return undefined;
+  }
+
+  /** Cold start: launch, then configure. */
   private async spawn(request: StartRequest, cwd: string, sessionPath: string | undefined): Promise<StartOutcome> {
+    const launched = await this.launch(request, cwd, sessionPath);
+    return "session" in launched ? this.configure(launched.session, request) : launched;
+  }
+
+  /** Lock (M1, before the child starts, which excludes a concurrent archive), spawn, identify. */
+  private async launch(request: StartRequest, cwd: string, sessionPath: string | undefined): Promise<StartOutcome> {
     const lock = new SessionLock(this.host);
     if (sessionPath) {
       const taken = await lock.take(sessionPath);
@@ -499,7 +536,11 @@ export class SupervisorHost implements Supervisor {
       return fail(502, "spawn_failed", { message: String(state.error ?? "no session file"), stderrTail: session.stderrTail });
     }
     session.identify(data.sessionId, sessionPath ?? resolve(data.sessionFile));
+    return { session };
+  }
 
+  /** Model, thinking level, profile marker, register; a failure closes the child. */
+  private async configure(session: LiveSession, request: StartRequest): Promise<StartOutcome> {
     if (request.model) {
       let response: Record<string, unknown> = {};
       for (const { provider, id } of childModels(request.spec, request.model)) {
@@ -537,6 +578,7 @@ export class SupervisorHost implements Supervisor {
   }
 
   private forget(session: LiveSession): void {
+    if (this.spares.forget(session)) return;
     this.onRun(session, false);
     if (this.byId.get(session.sessionId) === session) this.byId.delete(session.sessionId);
     if (this.byPath.get(session.sessionPath) === session) this.byPath.delete(session.sessionPath);

@@ -8,6 +8,7 @@
  * - `piVersion`: version the machine's Pi binary reports
  * - `spawn`: start a `pi --mode rpc` child for a profile through its spawn strategy (the Pi binary, or an AiB container
  *   for `sandboxed`, D5)
+ * - `spawnSetup`: digest of what shapes a `coding` child in a cwd, so a spare child started earlier can be checked
  * - `lockSession` / `unlockSession`: the M1 lock on a session file
  * - `isDirectory`: check a working directory before the per-cwd operations
  * - `listSessions`, `sessionMeta`, `findSession`: session listing per cwd or across all cwds, header and entry
@@ -162,6 +163,11 @@ export interface Host {
   readonly machine: string;
   piVersion(): Promise<string>;
   spawn(request: SpawnRequest): Promise<PiChild>;
+  /**
+   * Opaque digest of every input shaping a `coding` child started in `cwd` (Pi version, extensions, system-prompt
+   * files): equal digests mean a child started earlier serves a new session there.
+   */
+  spawnSetup(cwd: string): Promise<string>;
   lockSession(sessionPath: string): Promise<LockResult>;
   unlockSession(lockId: string): Promise<void>;
   /** The live process another Pi holds `sessionPath` with (its holder marker), undefined when none does. Stale markers are removed. */
