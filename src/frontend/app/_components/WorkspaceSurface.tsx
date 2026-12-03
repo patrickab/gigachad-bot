@@ -26,7 +26,6 @@ import { usePreparedWorkbench } from "@/features/workbench/usePreparedWorkbench"
 import { canvasLead } from "@/features/workbench/fileLead"
 import { FileChat } from "@/features/workbench/FileChat"
 import { PiTab, type PiLaunch } from "@/features/pi/PiTab"
-import { PiModelDropdown, PiThinkingSelector, type PiModelControls } from "@/features/pi/PiTopBar"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import { ChatContextUsage } from "@/features/chat/ContextUsage"
 import { TopBar, TopBarPill, TopBarTransparent } from "@/features/navigation/TopBar"
@@ -58,8 +57,6 @@ interface WorkspaceSurfaceProps {
   chatBody: ReactNode
   /** First message of a Pi session started from the chat, sent by the Pi tab once its session is ready. */
   launch: PiLaunch | null
-  /** Pi's model and thinking pickers for an empty chat with a folder picked, they replace the chat's. */
-  piStart: PiModelControls | null
   onLaunched: () => void
 }
 
@@ -127,7 +124,7 @@ function WorkbenchItemBody({ item, onItemChange, onModeLabel, drawerOpen, onDraw
 }
 
 /** The top bar and the surface of the tab's current mode. */
-export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasoningEffort, chat, chatColumn, chatBody, launch, piStart, onLaunched }: WorkspaceSurfaceProps) {
+export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasoningEffort, chat, chatColumn, chatBody, launch, onLaunched }: WorkspaceSurfaceProps) {
   const { tab, setModeLabel, updateConfig, hideItem, setWorkspaceItem } = useTab()
   const [pdfChatOpen, setPdfChatOpen] = useState(false)
   /** The task whose brief floats over the Pi tab, from a click in its waves tree. */
@@ -188,14 +185,10 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
       case undefined: return {
         ...conversationBar({
           reasoning: <TopBarPill>
-            {piStart
-              ? <PiThinkingSelector controls={piStart} />
-              : <ReasoningSelector levels={reasoningLevels} reasoningEffort={reasoningEffort} onReasoningChange={(v) => updateConfig({ reasoningEffort: v })} placement="below" />}
+            <ReasoningSelector levels={reasoningLevels} reasoningEffort={reasoningEffort} onReasoningChange={(v) => updateConfig({ reasoningEffort: v })} placement="below" />
           </TopBarPill>,
           model: <TopBarPill>
-            {piStart
-              ? <PiModelDropdown controls={piStart} modelProps={modelProps} chatColumn={chatColumn} />
-              : <ModelDropdown selectedModel={config.selectedModel} onSelect={(m) => updateConfig({ selectedModel: m })} {...modelProps} chatColumn={chatColumn} />}
+            <ModelDropdown selectedModel={config.selectedModel} onSelect={(m) => updateConfig({ selectedModel: m })} {...modelProps} chatColumn={chatColumn} />
           </TopBarPill>,
           usage: <ChatContextUsage chat={chat} model={config.selectedModel} />,
         }),
