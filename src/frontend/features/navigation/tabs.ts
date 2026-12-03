@@ -1,6 +1,6 @@
 import { createContext } from "react"
 import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
-import { itemOf, scratchItem, showingItem, shownItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
+import { scratchItem, showingItem, shownItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
 import { parseFactoryPath } from "@/features/factory/items"
 import { relocatedWorkbenchPath, workbenchKindOf } from "@/lib/domain/workbench"
 import { baseName, isInside, kindOf } from "@/lib/paths"
@@ -144,11 +144,6 @@ export function tabsAfterRemoval(tabs: Tab[], path: string, activeId: string, fr
 export function tabAfterClosing(tabs: Tab[], id: string): string {
   const remaining = tabs.filter((tab) => tab.id !== id)
   return remaining[Math.max(0, tabs.findIndex((tab) => tab.id === id) - 1)]?.id ?? ""
-}
-
-/** The Pi session `tab` shows, null for other tabs and a Pi tab before its first message. */
-export function piSessionOf(tab: Tab): string | null {
-  return itemOf(tab, "pi")?.pi?.sessionId ?? null
 }
 
 /** Describe the visible surface, not a background item retained by the tab; `shownName` resolves project display names. */

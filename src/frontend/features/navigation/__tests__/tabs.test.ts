@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { newPiItem, showingItem, tabSurface, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
+import { newPiItem, piSessionOf, showingItem, tabSurface, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
 import { factoryItem } from "@/features/factory/items"
-import { nextTab, parseSavedTabs, piSessionOf, relocatedTab, renamedTab, tabLabel, tabLocation, tabShowingItem, tabsAfterRemoval, texBufferShown, texProjectTab } from "../tabs"
+import { nextTab, parseSavedTabs, relocatedTab, renamedTab, tabLabel, tabLocation, tabShowingItem, tabsAfterRemoval, texBufferShown, texProjectTab } from "../tabs"
 
 const tabWith = (item: WorkspaceItem) => ({ ...nextTab(), ...showingItem(item) })
 

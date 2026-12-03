@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { FloatingPicker, isRemoveRowKey, neighbourKey, useAltKeyPicker, type PickerGroup } from "@/components/ui/CommandPicker"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useHostAccess } from "@/contexts/SettingsContext"
-import type { WorkspaceItem } from "@/contexts/TabContext"
+import { piSessionOf, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
 import { useNowMs } from "@/hooks/useNowMs"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
@@ -80,7 +80,7 @@ function SessionRow({ entry: { session, snippet, hit, first = true }, repositori
 }
 
 /**
- * Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first; a hovered session previews its transcript.
+ * Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first, the front tab's session highlighted; a hovered session previews its transcript.
  *
  * - Typing filters by title and directory and searches the transcripts, matches show the text they matched
  * - A content match lists the session's best hits, picking one opens the session at that hit (`focusPiSearchHit`)
@@ -91,6 +91,7 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   const { sessions: listed, error: listError } = usePiSessions({ profile: "coding" })
   const repositories = usePiRepositories()
   const now = useNowMs()
+  const { tab } = useTab()
   const [query, setQuery] = useState("")
   const [archiving, setArchiving] = useState<ReadonlySet<string>>(() => new Set())
   const [archiveError, setArchiveError] = useState("")
@@ -140,6 +141,7 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
     onClose={close}
     groups={groups}
     itemKey={entryKey}
+    initialKey={piSessionOf(tab) ?? undefined}
     searchPlaceholder="Search sessions…"
     query={query}
     onQueryChange={setQuery}
