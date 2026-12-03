@@ -67,6 +67,7 @@ Use this file to locate the owner of a change. Read [system overview](system-ove
 |   |       |-- models.py             Models, providers, usage, defaults and prompts
 |   |       |-- config.py             Browser configuration and capability flags
 |   |       |-- ocr.py                Image OCR generation
+|   |       |-- dictation.py          Dictation: browser WAV transcribed by the host's voxtype
 |   |       |-- neovim.py             Neovim terminal WebSocket: typed control frames in, browser notifications out through one ordered queue, notebook text validation
 |   |       |-- terminal.py           `WS /api/terminal/session`: login shell on a PTY, `open` (with the tab's `cwd`)/`resize`/`escape` in, `leave`/`exit` out
 |   |       |-- jupyter.py            Kernelspecs, `POST`/`DELETE /api/jupyter/kernel`, HTTP and WebSocket proxy `/api/jupyter/server/` (trusted-request and host-access gates)
@@ -205,7 +206,7 @@ Use this file to locate the owner of a change. Read [system overview](system-ove
 |       |   |   |-- ChatPicker.tsx, useChatPicker.ts Chat picker (Alt+C): every chat by project, full-text search with a row per hit
 |       |   |   |-- toolRun.tsx, toolRenderers.tsx Chat tool calls as conversation tool rows: record -> `{call, run}` adapter, chat renderers and display
 |       |   |   |-- attachments.ts
-|       |   |   |-- composer/         Input, completions, drawings and attachment chips (useDraftAttachments, dictation via hooks/useSpeechInput)
+|       |   |   |-- composer/         Input, completions, drawings and attachment chips (useDraftAttachments, dictation via hooks/useSpeechInput → routes/dictation.py, host voxtype)
 |       |   |   |-- messages/         Question/answer messages, rich output rendering
 |       |   |   `-- preview/          Attachment previews
 |       |   |-- conversation/         What the chat and Pi share
