@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
-import type { FileLinks } from "@/components/content/LaTeXMarkdown"
+import { ConversationColumn } from "@/features/conversation/ConversationColumn"
+import { LaTeXMarkdown, type FileLinks } from "@/components/content/LaTeXMarkdown"
 import { LoadFailure } from "@/components/ui/DocumentLoadState"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
@@ -10,11 +11,12 @@ import { useOpenFile } from "@/features/editor/FilePanel"
 import { ApiError, deletePiTurn, fetchPiCatalog, fetchPiSessions, openPiSession, restorePiSession, type PiFileScope, type PiSessionInfo, type PiSessionOptions } from "@/lib/backend/api"
 import type { Attachment, PiCatalog, PiView } from "@/lib/domain/types"
 import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
+import { TurnQuestion } from "@/features/conversation/TurnQuestion"
 import { BtwTab } from "./BtwPanel"
 import { HeldSession } from "./HeldSession"
 import { isBtwCommand } from "./btw"
 import { imageOf, PiComposer, type PiInsertion, type PiSubmit } from "./PiComposer"
-import { piGatewayId, PiComposerUsage, PiRepoLabel, PiTopBar, type PiCatalogProps, type PiModelControls, type PiSessionHeader, type PiTopBarSlots } from "./PiTopBar"
+import { piGatewayId, piModelFor, PiComposerUsage, PiRepoLabel, PiTopBar, type PiCatalogProps, type PiModelControls, type PiSessionHeader, type PiTopBarSlots } from "./PiTopBar"
 import { PiTranscript } from "./PiTranscript"
 import type { Transcript } from "./transcript"
 import { usePiSearchFocus } from "./searchFocus"
@@ -35,8 +37,8 @@ import { usePiSession, usePiTranscript } from "./usePiSession"
 export interface PiLaunch {
   text: string
   attachments: Attachment[]
-  /** The Pi model and thinking level picked on the start screen, the session starts on them. */
-  model?: PiModel | null
+  /** The chat's selected model, as its catalog names it; the session starts on the Pi model it maps to, else Pi's default. */
+  model?: string | null
   thinking?: string
 }
 
@@ -171,6 +173,26 @@ function LiveTranscript({ sessionId, ...props }: { sessionId: string } & Omit<Co
   return <PiTranscript transcript={transcript} held={held} onRetryHeld={liveSession(sessionId).retryHeld} onDeleteHeld={(id) => removeHeld(sessionId, [id])} {...props} />
 }
 
+const PENDING_TURNS = [{ key: "pending-prompt", label: "", live: true }]
+const noPreview = () => null
+
+/** The launched prompt as the transcript's own first turn (the same card), until the session's transcript holds it. */
+function PendingPrompt({ text, fileLinks, paddingBottom }: { text: string; fileLinks: FileLinks; paddingBottom?: number }) {
+  return (
+    <ConversationColumn
+      turns={PENDING_TURNS}
+      renderPreview={noPreview}
+      paddingBottom={paddingBottom}
+      renderBody={() => (
+        <TurnQuestion text={text} live>
+          <LaTeXMarkdown content={text} fileLinks={fileLinks} />
+        </TurnQuestion>
+      )}
+    />
+  )
+}
+
+
 /**
  * One open Pi session: its header (`renderHeader`), transcript and composer, shared by Pi tabs, the `/pi` page and workbench chats.
  *
@@ -189,7 +211,7 @@ function LiveTranscript({ sessionId, ...props }: { sessionId: string } & Omit<Co
  * - `composerTrailing` renders the readout before the dictation button
  * - With `onOpenTask` the session's factory waves and decisions sit above the subagent roster, given the transcript's factory cards and its jump to a notice
  */
-export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLeading, composerTrailing, firstSubmit, onFirstSubmitted, onBranch, insertion, onInserted, lead, onLeadSent, docked = false, onOpenTask }: {
+export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLeading, composerTrailing, firstSubmit, onFirstSubmitted, pendingPrompt, onPromptShown, onBranch, insertion, onInserted, lead, onLeadSent, docked = false, onOpenTask }: {
   sessionId: string
   cwd: string
   files: PiFileScope
@@ -198,6 +220,9 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
   composerTrailing?: (header: PiSessionHeader) => ReactNode
   firstSubmit?: PiSubmit | null
   onFirstSubmitted?: () => void
+  /** The chat-launched prompt, shown as a card until the transcript holds it; `onPromptShown` tells the owner it does */
+  pendingPrompt?: string | null
+  onPromptShown?: () => void
   onBranch?: (fork: PiFork) => Promise<void>
   insertion?: PiInsertion | null
   onInserted?: () => void
@@ -213,6 +238,12 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
   const running = usePiTranscript(sessionId, (transcript) => transcript.running)
   const queue = usePiTranscript(sessionId, (transcript) => transcript.queue)
   const messages = usePiTranscript(sessionId, (transcript) => transcript.messages)
+  // A resync may drop the optimistic prompt before Pi echoes it, so the card waits for a confirmed user message
+  const confirmedUser = usePiTranscript(sessionId, (transcript) => transcript.messages.some((message) => message.role === "user") || transcript.unconfirmed.some((message) => message.role === "user"))
+  const hasUserMessage = usePiTranscript(sessionId, (transcript) => transcript.optimistic !== null) || confirmedUser
+  useEffect(() => {
+    if (confirmedUser) onPromptShown?.()
+  }, [confirmedUser, onPromptShown])
   const runs = usePiTranscript(sessionId, useMemo(() => rosterRunsSelector(), []))
   const fileLinks = useMemo<FileLinks>(() => ({ base: cwd, open: openFile }), [cwd, openFile])
   const tone: StatusTone = status.kind === "ready" ? (running ? "active" : "ready") : status.kind === "connecting" ? "idle" : "error"
@@ -323,6 +354,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
     <div className="flex min-h-0 min-w-0 flex-1">
       <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {renderHeader(header)}
+        {pendingPrompt && !hasUserMessage && <PendingPrompt text={pendingPrompt} fileLinks={fileLinks} paddingBottom={dock.paddingBottom} />}
         <LiveTranscript sessionId={sessionId} fileLinks={fileLinks} search={search} onBranch={branch} onDeleteTurn={deleteTurn} onEditTurn={editTurn} paddingBottom={dock.paddingBottom} onColumnChange={setColumn} revealNoticeRef={revealNoticeRef} />
         <ComposerDock dock={dock}>
           <PiComposer
@@ -390,7 +422,6 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
   const { sessionId, repo } = view
   const newSession = useNewSessionModels(!sessionId)
   const [choice, setChoice] = useState<{ model: PiModel | null; thinking: string }>({ model: null, thinking: NEW_SESSION_OPTIONS.thinking ?? "medium" })
-  const choiceLevels = choice.model ? newSession.levels.get(piGatewayId(choice.model)) ?? [] : newSession.defaultLevels
 
   // Resume the view's session unless this tab opened it
   useEffect(() => {
@@ -449,24 +480,29 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
   }, [repo, onViewChange])
 
   const launched = useRef(false)
-  const { settled: catalogSettled, levels: catalogLevels } = newSession
+  const { settled: catalogSettled, levels: catalogLevels, models: catalogModels } = newSession
   useEffect(() => {
     if (!launch || sessionId || launched.current || !catalogSettled) return
     launched.current = true
-    const model = launch.model ?? null
+    const model = launch.model ? piModelFor(catalogModels, launch.model) : null
     const thinking = clampThinking(launch.thinking || chosenThinking, model ? catalogLevels.get(piGatewayId(model)) ?? [] : [])
     const images = launch.attachments.filter((attachment) => attachment.mime.startsWith("image/")).map(imageOf)
     void Promise.all(images)
       .then((converted) => start({ action: { kind: "prompt", text: launch.text }, images: converted, mode: "steer" }, { model, thinking }))
-      .finally(() => onLaunched?.())
-  }, [launch, sessionId, start, onLaunched, catalogSettled, catalogLevels, chosenThinking])
+      .then((started) => { if (!started) onLaunched?.() })
+      .catch(() => onLaunched?.())
+  }, [launch, sessionId, start, onLaunched, catalogSettled, catalogLevels, catalogModels, chosenThinking])
 
   const clearFirstSubmit = useCallback(() => setFirstSubmit(null), [])
   const shown = opened && opened.sessionId === sessionId ? opened : null
   const shownHeld = !shown && held?.sessionId === sessionId ? held : null
   useTabWorkingDirectory(shown?.cwd ?? shownHeld?.cwd)
-  const dock = useComposerDock(!sessionId)
+  // A chat's launch is in flight: its prompt card sits at the top, the composer docks at the bottom while the session opens
+  const launching = launch && !shown ? launch : null
+  const dock = useComposerDock(!sessionId && launching === null)
   const { mountColumn } = dock
+  const openFile = useOpenFile()
+  const fileLinks = useMemo<FileLinks>(() => ({ base: shown?.cwd ?? repo, open: openFile }), [shown?.cwd, repo, openFile])
 
   if (shown) {
     return (
@@ -484,17 +520,24 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
         composerTrailing={(header) => <PiComposerUsage stats={header.controls.stats} />}
         firstSubmit={firstSubmit}
         onFirstSubmitted={clearFirstSubmit}
+        pendingPrompt={launch?.text ?? null}
+        onPromptShown={onLaunched}
         onBranch={branch}
         onOpenTask={onOpenTask}
       />
     )
   }
 
+  // The selector shows the launch's model while the session opens, instead of resetting to none
+  const shownModel = (launching?.model ? piModelFor(newSession.models, launching.model) : null) ?? choice.model
+  const shownLevels = shownModel ? newSession.levels.get(piGatewayId(shownModel)) ?? [] : newSession.defaultLevels
+  const shownThinking = launching ? clampThinking(launching.thinking || choice.thinking, shownLevels) : choice.thinking
+
   const newControls: PiModelControls = {
-    model: choice.model,
+    model: shownModel,
     models: newSession.models,
-    thinkingLevel: choice.thinking,
-    thinkingLevels: choiceLevels,
+    thinkingLevel: shownThinking,
+    thinkingLevels: shownLevels,
     onModel: (model) => setChoice((current) => ({ model, thinking: clampThinking(current.thinking, newSession.levels.get(piGatewayId(model)) ?? []) })),
     onThinking: (thinking) => setChoice((current) => ({ ...current, thinking })),
   }
@@ -515,8 +558,9 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
 
   if (sessionId) {
     return (
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center">
+      <section className={launching ? "flex min-h-0 min-w-0 flex-1 flex-col" : "flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center"}>
         <PiTopBar slots={slots} header={null} modelProps={modelProps} />
+        {launching && <PendingPrompt text={launching.text} fileLinks={fileLinks} />}
         {error && <LoadFailure message={error} onRetry={() => { setError(null); setResumeAttempt((value) => value + 1) }} />}
       </section>
     )
@@ -525,12 +569,13 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
   return (
     <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       <PiTopBar slots={slots} header={null} controls={newControls} modelProps={modelProps} />
-      <ComposerDock dock={dock}>
+      {launching && <PendingPrompt text={launching.text} fileLinks={fileLinks} paddingBottom={dock.paddingBottom} />}
+      <ComposerDock dock={dock} animate={launching !== null}>
         <PiComposer
           sessionKey={`new:${repo}`}
           files={{ repo }}
           running={false}
-          disabled={starting}
+          disabled={starting || launching !== null}
           commands={NO_COMMANDS}
           dialog={undefined}
           queue={EMPTY_QUEUE}

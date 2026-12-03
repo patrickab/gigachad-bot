@@ -16,9 +16,7 @@ import { TopBarSlotProvider } from "@/features/navigation/TopBarSlots"
 import { RawFileView } from "@/features/editor/RawFileView"
 import { newPiItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import type { Attachment } from "@/lib/domain/types"
-import { clampThinking, useNewSessionModels, type PiLaunch } from "@/features/pi/PiTab"
-import { piGatewayId, type PiModelControls } from "@/features/pi/PiTopBar"
-import type { PiModel } from "@/features/pi/types"
+import type { PiLaunch } from "@/features/pi/PiTab"
 import { PiWorkspacePicker } from "@/features/pi/PiWorkspacePicker"
 import { piSessionItem } from "@/features/pi/usePiSidebar"
 import { useCanvasView } from "@/features/editor/canvas/useCanvasView"
@@ -110,24 +108,13 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
   const pickFolder = (picked: string | null) => setFolder(picked === null ? null : picked.replace(/\/+$/, "") || "/")
   const [launch, setLaunch] = useState<PiLaunch | null>(null)
   const isEmptyChat = !hasMessages && !historyLoading && !isStreaming
-  // With a folder picked the model and thinking pickers offer Pi's catalog, the first message starts the session on them
-  const piStartActive = folder !== null && isEmptyChat
-  const piCatalog = useNewSessionModels(piStartActive)
-  const [piChoice, setPiChoice] = useState<{ model: PiModel | null; thinking: string }>({ model: null, thinking: "medium" })
-  const piStart: PiModelControls | null = piStartActive ? {
-    model: piChoice.model,
-    models: piCatalog.models,
-    thinkingLevel: piChoice.thinking,
-    thinkingLevels: piChoice.model ? piCatalog.levels.get(piGatewayId(piChoice.model)) ?? [] : piCatalog.defaultLevels,
-    onModel: (model) => setPiChoice((current) => ({ model, thinking: clampThinking(current.thinking, piCatalog.levels.get(piGatewayId(model)) ?? []) })),
-    onThinking: (thinking) => setPiChoice((current) => ({ ...current, thinking })),
-  } : null
   const handleSend = (text: string, attachments: Attachment[]) => {
     if (folder === null || !isEmptyChat) {
       turns.handleSend(text, attachments)
       return
     }
-    setLaunch({ text, attachments, model: piChoice.model, thinking: piChoice.thinking })
+    // The Pi tab starts the session on the chat's selected model (when Pi offers it) and thinking level
+    setLaunch({ text, attachments, model: config.selectedModel || null, thinking: reasoningEffort })
     pickFolder(null)
     onOpenItem(newPiItem(folder, projectSlug))
   }
@@ -170,7 +157,6 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
           chatColumn={chatColumn}
           chatBody={chatBody}
           launch={launch}
-          piStart={piStart}
           onLaunched={() => setLaunch(null)}
         />
         {isActive && standaloneFile && (

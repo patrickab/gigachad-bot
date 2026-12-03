@@ -159,6 +159,18 @@ describe("PiTab", () => {
     expect(stored.get("gigachad:draft:pi:new:repo")).toBe("half a thought")
   })
 
+  it("shows a chat's launch as a prompt card at the top while the session opens", async () => {
+    vi.mocked(openPiSession).mockReturnValue(new Promise(() => {}))
+    render(<PiTab
+      view={{ repo: "repo", sessionId: null }}
+      onViewChange={vi.fn()}
+      modelProps={MODEL_PROPS}
+      launch={{ text: "hi there", attachments: [], model: "litellm_proxy/anthropic/claude-haiku-4-5", thinking: "medium" }}
+    />)
+    expect(await screen.findByText("hi there")).toBeInTheDocument()
+    expect(openPiSession).not.toHaveBeenCalled()
+  })
+
   it("restores an archived session before reopening it", async () => {
     vi.mocked(fetchPiSessions).mockImplementation(async (_repo, options) => (options?.archived ? [{ ...sessionInfo("s1"), archived: true }] : []))
     vi.mocked(restorePiSession).mockResolvedValue(sessionInfo("s1"))
