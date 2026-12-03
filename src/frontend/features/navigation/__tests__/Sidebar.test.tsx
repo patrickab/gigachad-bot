@@ -1235,7 +1235,7 @@ describe("Tab picker", () => {
     expect(parseFloat(preview.style.width) / parseFloat(preview.style.height)).toBeCloseTo(1)
   })
 
-  it("closes the highlighted background tab with Delete or Alt+W and opens one with Alt+T, the picker stays open, the current tab stays", () => {
+  it("closes the highlighted tab with Delete or Alt+W and opens one with Alt+T, the picker stays open, the current tab closes into the start page", () => {
     const manager = createRef<TabManagerHandle>()
     const view = render(<TabManager ref={manager}><TabPicker /></TabManager>)
     act(() => { for (const name of ["Alpha", "Beta", "Gamma"]) manager.current!.openTab({ ...nextTab(), title: name }) })
@@ -1252,34 +1252,41 @@ describe("Tab picker", () => {
     expect(rowNames(view)).not.toContain("general / chats / Beta")
     expect(search()).toHaveFocus()
 
-    // Gamma is the current tab: neither key closes it, nor does `TabManager`'s own Alt+W
+    // Gamma is the current tab: the picker closes it too, the start page takes its place and the picker stays open
     fireEvent.mouseMove(tabRow(view, "general / chats / Gamma"), { clientX: 2, clientY: 0 })
     fireEvent.keyDown(search(), { key: "Delete" })
-    fireEvent.keyDown(search(), { key: "w", altKey: true })
-    expect(rowNames(view)).toContain("general / chats / Gamma")
-    expect(manager.current!.getTabs()).toHaveLength(2)
+    expect(rowNames(view)).not.toContain("general / chats / Gamma")
+    expect(manager.current!.getTabs()).toHaveLength(1)
+    expect(view.getByRole("listbox", { name: "Tabs" })).toBeInTheDocument()
+    expect(activeRow(view)).toBe("general / chats / New chat")
 
     fireEvent.keyDown(search(), { key: "t", altKey: true })
-    expect(manager.current!.getTabs()).toHaveLength(3)
-    expect(activeRow(view)).toBe("general / chats / Gamma")
-    expect(highlightedRow()).toBe(`general / chats / New chat`)
-    expect(highlightedRow()).not.toBe(activeRow(view))
+    expect(manager.current!.getTabs()).toHaveLength(2)
+    expect(activeRow(view)).toBe("general / chats / New chat")
     expect(search()).toHaveFocus()
   })
 
-  it("switches on pick, closes other tabs and never closes the last tab", () => {
+  it("switches on pick, closes tabs on their row's button, the last one into the start page with the picker open", () => {
     const manager = createRef<TabManagerHandle>()
-    const view = render(<TabManager ref={manager}><TabPicker /></TabManager>)
+    // In the app's chrome like the real app, so the picker survives the front tab closing
+    const view = testingRender(<TabManager ref={manager} chrome={(stack) => <>{stack}<TabPicker /></>}>{null}</TabManager>)
     tabRows(view)
-    expect(view.queryByRole("button", { name: /^Close / })).not.toBeInTheDocument()
+    expect(view.getByRole("button", { name: /^Close / })).toBeInTheDocument()
     act(() => manager.current!.openTab({ ...nextTab(), title: "Other" }))
     expect(activeRow(view)).toBe("general / chats / Other")
 
     fireEvent.click(tabRow(view, "general / chats / New chat"))
     expect(activeRow(view)).toBe("general / chats / New chat")
+    tabRows(view)
     fireEvent.click(view.getByRole("button", { name: "Close general / chats / Other" }))
     expect(manager.current!.getTabs()).toHaveLength(1)
-    expect(view.queryByRole("button", { name: /^Close / })).not.toBeInTheDocument()
+
+    // The last tab closes into the plain start page, the picker stays open
+    tabRows(view)
+    fireEvent.click(view.getByRole("button", { name: /^Close / }))
+    expect(manager.current!.getTabs()).toHaveLength(1)
+    expect(manager.current!.getTabs()[0].workspaceItem).toBeNull()
+    expect(view.getByRole("listbox", { name: "Tabs" })).toBeInTheDocument()
   })
 
   it("turns the last tab into a fresh chat on Alt+W", () => {

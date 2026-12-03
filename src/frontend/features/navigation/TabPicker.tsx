@@ -45,9 +45,9 @@ function isCloseTabKey(event: ReactKeyboardEvent<HTMLInputElement>): boolean {
  * Open state of the tab picker: a tapped Space opens it.
  *
  * - Opens on release, a press held through a pointer press is the canvas's pan, not a tap
- * - Listens only while its tab is frontmost, and closes when the tab goes to the background or, in the app's chrome, another comes to the front
+ * - Listens only while its tab is frontmost, and closes when the tab goes to the background or, in the app's chrome, another comes to the front — unless the picker itself closed the front tab (`stayOpen`), it then stays open over the start page
  */
-function useSpaceToOpen(isActive: boolean, tabId: string) {
+function useSpaceToOpen(isActive: boolean, tabId: string, stayOpen: boolean, clearStayOpen: () => void) {
   const [open, setOpen] = useState(false)
   const armed = useRef(false)
   useEventListener("window", "keydown", (event) => {
@@ -62,7 +62,10 @@ function useSpaceToOpen(isActive: boolean, tabId: string) {
     armed.current = false
     setOpen(true)
   }, { active: isActive && !open })
-  useResetOnChange(isActive && tabId, () => setOpen(false))
+  useResetOnChange(isActive && tabId, () => {
+    if (stayOpen) { clearStayOpen(); return }
+    setOpen(false)
+  })
   return { open, close: () => setOpen(false) }
 }
 
@@ -93,18 +96,18 @@ function TabPeekSlot({ tabId, peek }: { tabId: string; peek: TabStripValue["peek
   return <div ref={slotRef} className="h-full w-full" />
 }
 
-/** Picker over every open tab, opened by Space: grouped by project, the highlighted background tab shown live in the preview window. */
+/** Picker over every open tab, opened by Space: grouped by project, the highlighted background tab shown live in the preview window. Closing the front tab leaves the start page in its place and keeps the picker open. */
 export function TabPicker() {
   const strip = useContext(TabStripContext)
   const { tab, isActive } = useTab()
   const { projects } = useProject()
   const shownName = useDisplayName()
-  const { open, close } = useSpaceToOpen(isActive && strip !== null, tab.id)
+  const [stayOpen, setStayOpen] = useState(false)
+  const { open, close } = useSpaceToOpen(isActive && strip !== null, tab.id, stayOpen, () => setStayOpen(false))
   if (!strip || !open) return null
 
   const projectName = (slug: string | null) => projects.find((project) => project.slug === slug)?.name ?? slug ?? GENERAL
   const entries = strip.tabs.map((tab) => ({ tab, project: projectName(tab.projectSlug), ...tabLocation(tab, shownName) }))
-  const closable = strip.tabs.length > 1
 
   return <FloatingPicker<TabEntry>
     label="Tabs"
@@ -123,11 +126,11 @@ export function TabPicker() {
         <span className="shrink-0 text-[10px] text-ink-faint">{entry.category}{entry.tab.id === strip.activeTabId && " · current"}</span>
       </span>
       {strip.isLoading(entry.tab) && <Spinner />}
-      {closable && <button type="button" aria-label={`Close ${entry.project} / ${entry.category} / ${entry.file}`}
-        onClick={(event) => { event.stopPropagation(); strip.close(entry.tab.id) }}
+      <button type="button" aria-label={`Close ${entry.project} / ${entry.category} / ${entry.file}`}
+        onClick={(event) => { event.stopPropagation(); if (entry.tab.id === strip.activeTabId) setStayOpen(true); strip.close(entry.tab.id) }}
         className="rounded p-0.5 text-ink-faint opacity-0 hover:text-ink focus-visible:opacity-100 in-data-highlighted:opacity-100">
         <X aria-hidden className="h-3 w-3" />
-      </button>}
+      </button>
     </>}
     renderPreview={(entry) => entry.tab.id === strip.activeTabId ? null : <TabPeekSlot tabId={entry.tab.id} peek={strip.peek} />}
     previewAspect={strip.stackAspect()}
@@ -142,10 +145,11 @@ export function TabPicker() {
         list.highlight(strip.add({ activate: false }))
         return true
       }
-      // The current tab holds this picker, it stays
-      if (!entry || !closable || entry.tab.id === strip.activeTabId) return true
+      // The front tab can close too: the start page takes its place, the picker stays open to pick another tab or Esc
+      if (!entry) return true
       const neighbour = neighbourKey(list, entry.tab.id)
       if (neighbour) list.highlight(neighbour)
+      if (entry.tab.id === strip.activeTabId) setStayOpen(true)
       strip.close(entry.tab.id)
       return true
     }}

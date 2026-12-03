@@ -136,6 +136,11 @@ export function deletePiSession(sessionId: string): Promise<void> {
   return requestVoid(`/pi/sessions/${encodeURIComponent(sessionId)}`, { method: "DELETE" })
 }
 
+/** Stop the session's Pi child, its file stays. */
+export function closePiSession(sessionId: string): Promise<void> {
+  return requestVoid(`/pi/sessions/${encodeURIComponent(sessionId)}/close`, { method: "POST" })
+}
+
 /**
  * Delete the turn that `entryId` (a user prompt) starts for good: `through: "turn"` that turn, `"end"` it and every later one.
  * `notRemoved`: the pastes and media files a cleanup after the rewrite could not remove, still on disk.

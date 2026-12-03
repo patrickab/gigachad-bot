@@ -8,7 +8,7 @@ import { piSessionOf, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
 import { useNowMs } from "@/hooks/useNowMs"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
-import { archivePiSession, type PiRepository, type PiSessionInfo, type PiSessionMatch } from "@/lib/backend/api"
+import { ApiError, archivePiSession, closePiSession, type PiRepository, type PiSessionInfo, type PiSessionMatch } from "@/lib/backend/api"
 import { abbreviatePath, shortPath } from "@/lib/paths"
 import { cn, compactElapsed } from "@/lib/utils"
 import { focusPiSearchHit } from "./searchFocus"
@@ -84,14 +84,14 @@ function SessionRow({ entry: { session, snippet, hit, first = true }, repositori
  *
  * - Typing filters by title and directory and searches the transcripts, matches show the text they matched
  * - A content match lists the session's best hits, picking one opens the session at that hit (`focusPiSearchHit`)
- * - Picking a session opens it, or switches to the tab already showing it; Delete at the search's end archives the highlighted one
+ * - Picking a session opens it, or switches to the tab already showing it; Delete at the search's end archives the highlighted one, the front tab showing it falls back to the start page, the picker stays open
  */
 export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void }) {
   const hostAccess = useHostAccess()
   const { sessions: listed, error: listError } = usePiSessions({ profile: "coding" })
   const repositories = usePiRepositories()
   const now = useNowMs()
-  const { tab } = useTab()
+  const { tab, dropItem } = useTab()
   const [query, setQuery] = useState("")
   const [archiving, setArchiving] = useState<ReadonlySet<string>>(() => new Set())
   const [archiveError, setArchiveError] = useState("")
@@ -108,8 +108,18 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
     setArchiveError("")
     setArchiving((current) => new Set(current).add(session.sessionId))
     try {
-      await archivePiSession(session.sessionId)
+      // A running session refuses to archive (409 "live"): stop its child first, then move the file
+      if (session.live) await closePiSession(session.sessionId)
+      try {
+        await archivePiSession(session.sessionId)
+      } catch (cause) {
+        if (!(cause instanceof ApiError && cause.status === 409 && cause.message === "live")) throw cause
+        await closePiSession(session.sessionId)
+        await archivePiSession(session.sessionId)
+      }
       refreshPiSessions()
+      // The front tab showing the archived session falls back to the start page
+      if (piSessionOf(tab) === session.sessionId) dropItem()
     } catch (cause) {
       setArchiving((current) => new Set([...current].filter((id) => id !== session.sessionId)))
       setArchiveError(piSessionError(cause, "Could not archive this session"))

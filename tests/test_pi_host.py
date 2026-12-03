@@ -461,6 +461,7 @@ def test_session_actions_reach_their_pi_host_routes(monkeypatch, repositories):
             f"POST /sessions/{SESSION_ID}/archive": (200, {"session": {**SESSION, "live": None, "archived": True}}),
             f"POST /sessions/{SESSION_ID}/restore": (200, {"session": {**SESSION, "live": None}}),
             f"PUT /sessions/{SESSION_ID}/pin": (200, {"session": {**SESSION, "pinned": True}}),
+            f"POST /sessions/{SESSION_ID}/close": (204, None),
             "GET /files": (200, {"files": [{"path": "src/app.py", "score": 0.9}]}),
         },
     )
@@ -470,9 +471,11 @@ def test_session_actions_reach_their_pi_host_routes(monkeypatch, repositories):
     assert client.post(f"/api/pi/sessions/{SESSION_ID}/restore").json()["session"]["live"] is None
     assert client.put(f"/api/pi/sessions/{SESSION_ID}/pin", json={"pinned": True}).json()["session"]["pinned"] is True
     assert client.get("/api/pi/files", params={"repo": "app"}).json() == {"files": [{"path": "src/app.py", "score": 0.9}]}
+    assert client.post(f"/api/pi/sessions/{SESSION_ID}/close").status_code == 204
     assert json.loads(host.requests[2].content) == {"pinned": True}
     # K6: pi-host answers the whole cached list, the UI ranks it.
     assert dict(host.requests[3].url.params) == {"cwd": str(repositories / "app")}
+    assert (host.requests[4].method, host.requests[4].url.path) == ("POST", f"/sessions/{SESSION_ID}/close")
 
 
 def test_session_ids_outside_the_uuid_alphabet_are_refused(monkeypatch):
