@@ -1,5 +1,6 @@
 "use client"
 
+import { useTopBarFit } from "@/components/ui/TopBarFit"
 import { Cpu, Settings2 } from "lucide-react"
 import { displayName, orderProviders, qualifiedModelIds } from "@/lib/models"
 import type { ModelDefaults, ModelProvider, ModelsResponse } from "@/lib/domain/types"
@@ -45,7 +46,11 @@ function providerTabs(models: ModelsResponse): ProviderTab[] {
 }
 
 export function ModelDropdown({ models, pickModels, loadError, selectedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, placement = "above", chatColumn }: ModelDropdownProps) {
-  const { compact, rootRef, labelRef, contentRef } = useCompactLabel(chatColumn, models === null)
+  const own = useCompactLabel(chatColumn, models === null)
+  const { rootRef, labelRef, contentRef } = own
+  // Inside a conversation bar the bar decides (it knows the right side too), elsewhere the label measures itself
+  const fit = useTopBarFit()
+  const compact = fit ? fit.left : own.compact
   const settings = useModelSettings(onProvidersChange, onDefaultsChange)
 
   if (models === null) return loadError
@@ -63,8 +68,8 @@ export function ModelDropdown({ models, pickModels, loadError, selectedModel, on
     triggerClassName="h-8.5 gap-0 px-[11px]"
     triggerContent={<>
       <Cpu className="h-3 w-3 shrink-0" />
-      <span ref={labelRef} className="block max-w-[146px] overflow-hidden opacity-100 transition-[max-width,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none group-[[data-compact=true]:not(:hover):not(:focus-within)]/model:max-w-0 group-[[data-compact=true]:not(:hover):not(:focus-within)]/model:opacity-0">
-        <span ref={contentRef} className="block w-max pl-1.5">
+      <span ref={labelRef} data-extra-outer className="block max-w-[146px] overflow-hidden opacity-100 transition-[max-width,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none group-[[data-compact=true]:not(:hover):not(:focus-within)]/model:max-w-0 group-[[data-compact=true]:not(:hover):not(:focus-within)]/model:opacity-0">
+        <span ref={contentRef} data-extra-inner className="block w-max pl-1.5">
           <span className="block max-w-[140px] truncate">{selectedModel ? shortName(selectedModel) : fullLabel}</span>
         </span>
       </span>

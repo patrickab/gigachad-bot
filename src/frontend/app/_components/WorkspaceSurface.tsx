@@ -28,6 +28,7 @@ import { FileChat } from "@/features/workbench/FileChat"
 import { PiTab, type PiLaunch } from "@/features/pi/PiTab"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import { ChatContextUsage } from "@/features/chat/ContextUsage"
+import { NO_TOP_BAR_FIT, TopBarFitContext, type TopBarFit } from "@/components/ui/TopBarFit"
 import { TopBar, TopBarPill, TopBarTransparent } from "@/features/navigation/TopBar"
 import { useSidebar } from "@/features/navigation/SidebarContext"
 import { factoryItem as factoryTaskItem } from "@/features/factory/items"
@@ -127,6 +128,8 @@ function WorkbenchItemBody({ item, onItemChange, onModeLabel, drawerOpen, onDraw
 export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasoningEffort, chat, chatColumn, chatBody, launch, onLaunched }: WorkspaceSurfaceProps) {
   const { tab, setModeLabel, updateConfig, hideItem, setWorkspaceItem } = useTab()
   const [pdfChatOpen, setPdfChatOpen] = useState(false)
+  /** How the conversation bar fits against the chat column (collapsed names, or a card), see `TopBarFit`. */
+  const [barFit, setBarFit] = useState<TopBarFit>(NO_TOP_BAR_FIT)
   /** The task whose brief floats over the Pi tab, from a click in its waves tree. */
   const [briefTask, setBriefTask] = useState<{ repo: string; taskId: string } | null>(null)
   // The workbench's Pi chats need host access, other logins keep the PDF's local assistant
@@ -147,7 +150,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
     left: <>
       {reasoning}
       {model}
-      <TopBarSlot name="wideToggle">{(ref) => <TopBarTransparent ref={ref} />}</TopBarSlot>
+      <TopBarSlot name="wideToggle">{(ref) => <TopBarTransparent ref={ref} fitIgnore />}</TopBarSlot>
     </>,
     right: <>
       <TopBarPill>{usage}</TopBarPill>
@@ -355,21 +358,25 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
     }
   }
   const surface = surfaceFor()
+  // A chat and a Pi tab have a column the bar fits against
+  const conversation = shown?.kind === undefined || shown.kind === "pi"
 
-  return <>
+  return <TopBarFitContext.Provider value={barFit}>
     <TopBar
       left={<><TopBarTransparent><div className="flex items-center gap-3"><SidebarOpenButton /></div></TopBarTransparent>{surface.left}</>}
       center={surface.center}
       right={surface.right}
       raised={surface.raised}
+      adaptive={conversation}
+      onFit={setBarFit}
     />
     <div
       data-workspace-surface
       // Isolated so its own z-indices stay under the left sidebar card (z-10)
-      className={`absolute inset-x-0 bottom-0 ${surface.runsUnderSidebars ? "isolate" : ""} ${surface.runsUnderTopBar ? "top-0" : "top-11"} ${tabSurface(tab) === "canvas" ? "overflow-hidden" : ""}`}
+      className={`absolute inset-x-0 bottom-0 ${surface.runsUnderSidebars ? "isolate" : ""} ${surface.runsUnderTopBar ? "top-0" : "top-11"} ${tabSurface(tab) === "canvas" ? "overflow-hidden" : ""} ${conversation && barFit.card ? "[--topbar-clearance:3.25rem]" : ""}`}
       style={surface.runsUnderSidebars ? { left: "calc(-1 * var(--under-left, 0px))", right: "calc(-1 * var(--under-right, 0px))" } : undefined}
     >
       {surface.body}
     </div>
-  </>
+  </TopBarFitContext.Provider>
 }

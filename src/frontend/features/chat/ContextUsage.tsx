@@ -1,5 +1,6 @@
 "use client"
 
+import { TopBarExtra, useTopBarFit } from "@/components/ui/TopBarFit"
 import type { ChatStore } from "@/features/chat/chatStore"
 import { useResource } from "@/hooks/useResource"
 import { useStore } from "@/hooks/useStore"
@@ -13,6 +14,7 @@ export function compactTokens(tokens: number): string {
 /** A chat's readout, `12.3k | 1%`: the last turn's tokens against the selected model's context window, tokens only when it is unknown. Hidden before the first turn. */
 export function ChatContextUsage({ chat, model }: { chat: ChatStore; model: string }) {
   const usage = useStore(chat, (state) => state.usage)
+  const compact = useTopBarFit()?.right ?? false
   const catalog = useResource(null, piCatalogResource)
   if (!usage.total_tokens) return null
   const gatewayId = gatewayModelId(model)
@@ -21,9 +23,12 @@ export function ChatContextUsage({ chat, model }: { chat: ChatStore; model: stri
   const tokensText = compactTokens(usage.total_tokens)
   const percentText = percent === undefined ? null : `${Math.round(percent)}%`
   const label = `Context ${tokensText} tokens${percentText ? `, ${percentText}` : ""}${contextWindow ? ` of ${compactTokens(contextWindow)}` : ""}`
+  // The tokens give way to the share where the bar is short of room
   return (
-    <span aria-label={label} className="shrink-0 whitespace-nowrap px-3 font-mono text-xs tabular-nums text-ink-faint">
-      {tokensText}{percentText && ` | ${percentText}`}
+    <span aria-label={label} className="inline-flex shrink-0 items-center whitespace-nowrap px-3 font-mono text-xs tabular-nums text-ink-faint">
+      {percentText
+        ? <><TopBarExtra collapsed={compact}>{`${tokensText} | `}</TopBarExtra>{percentText}</>
+        : tokensText}
     </span>
   )
 }

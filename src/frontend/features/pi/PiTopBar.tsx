@@ -5,6 +5,7 @@ import type { ComponentProps, ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { compactTokens } from "@/features/chat/ContextUsage"
+import { TopBarExtra, useTopBarFit } from "@/components/ui/TopBarFit"
 import { ModelDropdown } from "@/features/settings/ModelDropdown"
 import { ReasoningSelector } from "@/features/settings/ReasoningSelector"
 import { catalogOffering, gatewayModelId, selectorIdOf } from "@/lib/models"
@@ -122,6 +123,7 @@ function formatCached(rate: number | null) {
  * coloured by `contextTone`. Cost and cached share are in `PiComposerUsage`. Nothing before Pi reports them.
  */
 export function PiUsage({ stats }: { stats: PiSessionStats | null }) {
+  const compact = useTopBarFit()?.right ?? false
   if (!stats) return null
   const usage = stats.contextUsage
   const active = stats.subActive ?? 0
@@ -134,7 +136,7 @@ export function PiUsage({ stats }: { stats: PiSessionStats | null }) {
   return (
     <span aria-label={label} className="flex shrink-0 items-center whitespace-nowrap px-3 font-mono text-xs tabular-nums text-ink-faint">
       {active > 0 && <><span className="flex items-center gap-1"><LoaderCircle size={11} aria-hidden="true" className="animate-spin" />{active}</span>{usage && <Dot />}</>}
-      {usage && <span className={contextTone(usage.percent)}>{tokens} ({percent})</span>}
+      {usage && <span className={`inline-flex items-center ${contextTone(usage.percent)}`}><TopBarExtra collapsed={compact}>{`${tokens} (`}</TopBarExtra>{percent}<TopBarExtra collapsed={compact}>)</TopBarExtra></span>}
     </span>
   )
 }
