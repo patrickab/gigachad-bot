@@ -1,7 +1,7 @@
-// Backend config, provider usage, OCR stream and redeploy routes.
+// Backend config, provider usage, OCR stream, dictation and redeploy routes.
 import type { SSEStreamResult } from "../sse"
 import { toQuery } from "../urls"
-import { jsonInit, request, requestVoid, sseStream } from "./http"
+import { fileForm, jsonInit, request, requestVoid, sseStream } from "./http"
 import type { BackendConfig, ProviderUsageReport } from "@/lib/domain/types"
 
 /** Subscription usage per Pi login; `refresh` skips the server's 5 minute cache. */
@@ -23,6 +23,11 @@ export function createOCRStream(
   model?: string
 ): SSEStreamResult {
   return sseStream("/ocr", { img_base64: imgBase64, model })
+}
+
+/** Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence. */
+export async function transcribeDictation(wav: Blob): Promise<string> {
+  return (await request<{ text: string }>("/dictation", { method: "POST", body: fileForm(wav, "speech.wav") })).text
 }
 
 /** Start the production redeploy, the backend restarts shortly after. Host-access logins only. */

@@ -74,6 +74,7 @@ Use the Arch package; the universal installer may not recognize Omarchy.
 - **Never use `run.sh` in production**: it installs dev dependencies, starts reload mode and a development frontend.
 - Services do not resync Python on restart.
 - Production sync includes local OCR. Leave `MINERU_SERVER_URL` unset unless you intend remote OCR.
+- Dictation runs `voxtype transcribe` on the backend host and uses that user's voxtype config (`~/.config/voxtype/config.toml`). Without voxtype on `PATH` the mic button answers 503.
 - **Never set `GIGACHAD_BASE_DIR`** in production artifacts: keep the shared default Documents mirror.
 
 ### Dependency supply chain

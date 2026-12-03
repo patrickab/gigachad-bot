@@ -119,17 +119,43 @@ export function ComposerTextarea({ ref, ...props }: ComponentProps<"textarea"> &
   )
 }
 
-/** Dictation toggle that writes into `value`. */
+/**
+ * Dictation toggle that writes into `value`.
+ *
+ * - Mic starts recording, the button turns into stop
+ * - While recording, a panel above the composer card streams the transcript, settled words normal and tentative ones faint; nothing enters `value` yet
+ * - Stop transcribes the last segment and appends the whole transcript to `value`
+ * - The panel is positioned against the card, whose class is `relative`
+ */
 export function ComposerMicButton({ value, onValueChange, disabled }: { value: string; onValueChange: (value: string) => void; disabled?: boolean }) {
-  const { isListening, toggleListening } = useSpeechInput(value, onValueChange)
+  const { isListening, isTranscribing, preview, toggleListening } = useSpeechInput(value, onValueChange)
   return (
-    <button aria-label={isListening ? "Stop listening" : "Start listening"}
-      onClick={toggleListening}
-      disabled={disabled}
-      className={cn(COMPOSER_ICON_BUTTON, isListening && "bg-danger-soft text-danger hover:bg-danger-soft hover:text-danger")}
-    >
-      <Mic className={cn("h-4 w-4", isListening && "animate-pulse")} />
-    </button>
+    <>
+      {(isListening || isTranscribing) && (
+        <div role="status" aria-live="polite"
+          className="absolute inset-x-0 bottom-full mb-2 flex max-h-40 items-start gap-2 overflow-y-auto rounded-xl border border-divider/50 bg-surface px-3 py-2 text-sm leading-6 text-ink-muted shadow-[var(--shadow-md)]"
+        >
+          {isTranscribing
+            ? <Loader2 className="mt-1 h-3.5 w-3.5 shrink-0 animate-spin text-ink-faint" />
+            : <span className="mt-2 h-2 w-2 shrink-0 animate-pulse rounded-full bg-danger" />}
+          <span className={cn(!preview.settled && !preview.tentative && "text-ink-faint")}>
+            {preview.settled}
+            {preview.settled && preview.tentative && " "}
+            <span className="text-ink-faint">{preview.tentative}</span>
+            {!preview.settled && !preview.tentative && "…"}
+          </span>
+        </div>
+      )}
+      <button aria-label={isListening ? "Stop dictation" : isTranscribing ? "Transcribing" : "Start dictation"}
+        onClick={() => void toggleListening()}
+        disabled={disabled || isTranscribing}
+        className={cn(COMPOSER_ICON_BUTTON, isListening && "bg-danger-soft text-danger hover:bg-danger-soft hover:text-danger")}
+      >
+        {isTranscribing ? <Loader2 className="h-4 w-4 animate-spin" />
+          : isListening ? <Square className="h-4 w-4 fill-current" />
+          : <Mic className="h-4 w-4" />}
+      </button>
+    </>
   )
 }
 
