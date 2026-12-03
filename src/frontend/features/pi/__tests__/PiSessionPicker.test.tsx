@@ -13,6 +13,7 @@ const pi = vi.hoisted(() => ({
   statuses: {} as Record<string, PiSessionStatus>,
   search: vi.fn<(query: string, filter?: { profile?: string }) => Promise<PiSearchHit[]>>(),
   archive: vi.fn<(sessionId: string) => Promise<PiSessionInfo>>(),
+  close: vi.fn<(sessionId: string) => Promise<void>>(),
   focus: vi.fn(),
   entries: vi.fn(async () => ({ entries: [], leafId: null })),
 }))
@@ -31,6 +32,7 @@ vi.mock("../searchFocus", () => ({ focusPiSearchHit: (...args: unknown[]) => pi.
 vi.mock("@/lib/backend/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/backend/api")>(),
   archivePiSession: (sessionId: string) => pi.archive(sessionId),
+  closePiSession: (sessionId: string) => pi.close(sessionId),
   fetchPiSessionEntries: pi.entries,
 }))
 
@@ -64,7 +66,7 @@ afterEach(() => {
   pi.statuses = {}
   pi.search.mockReset()
   pi.archive.mockReset()
-  pi.entries.mockClear()
+  pi.close.mockReset()
 })
 
 describe("PiSessionPicker", () => {
@@ -95,6 +97,67 @@ describe("PiSessionPicker", () => {
 
     expect(screen.getByRole("option", { name: /old/ })).toHaveAttribute("aria-selected", "true")
     expect(screen.getByRole("option", { name: /busy/ })).toHaveAttribute("aria-selected", "false")
+  })
+
+  it("archiving the front tab's session drops the tab to the start page and keeps the picker open", async () => {
+    pi.sessions = [piSession("current", HOUR), piSession("other", 2 * HOUR)]
+    pi.archive.mockImplementation(async (sessionId) => piSession(sessionId, HOUR, { archived: true }))
+    const dropItem = vi.fn()
+    const tab: Tab = { ...TAB, workspaceItem: { kind: "pi", path: "proj", projectSlug: null, pi: { sessionId: "current", repo: "proj" } } }
+    render(<TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem, setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+      <PiSessionPicker onOpenItem={vi.fn()} />
+    </TabContext.Provider>)
+    fireEvent.keyDown(window, { key: "a", altKey: true })
+
+    // The front tab's session starts highlighted, Delete archives it
+    await act(async () => { fireEvent.keyDown(screen.getByRole("combobox", { name: "Search sessions…" }), { key: "Delete" }) })
+    expect(pi.archive).toHaveBeenCalledWith("current")
+    expect(dropItem).toHaveBeenCalled()
+    expect(screen.getByRole("dialog", { name: "Agents" })).toBeInTheDocument()
+  })
+
+  it("archiving another session leaves the front tab alone", async () => {
+    pi.sessions = [piSession("current", HOUR), piSession("other", 2 * HOUR)]
+    pi.archive.mockImplementation(async (sessionId) => piSession(sessionId, HOUR, { archived: true }))
+    const dropItem = vi.fn()
+    const tab: Tab = { ...TAB, workspaceItem: { kind: "pi", path: "proj", projectSlug: null, pi: { sessionId: "current", repo: "proj" } } }
+    render(<TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem, setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+      <PiSessionPicker onOpenItem={vi.fn()} />
+    </TabContext.Provider>)
+    fireEvent.keyDown(window, { key: "a", altKey: true })
+
+    const search = screen.getByRole("combobox", { name: "Search sessions…" })
+    fireEvent.keyDown(search, { key: "ArrowDown" })
+    await act(async () => { fireEvent.keyDown(search, { key: "Delete" }) })
+    expect(pi.archive).toHaveBeenCalledWith("other")
+    expect(dropItem).not.toHaveBeenCalled()
+  })
+
+  it("stops a running session's child before archiving it, the front tab falls back to the start page", async () => {
+    pi.sessions = [piSession("current", HOUR, { live })]
+    pi.archive.mockImplementation(async (sessionId) => piSession(sessionId, HOUR, { archived: true }))
+    const dropItem = vi.fn()
+    const tab: Tab = { ...TAB, workspaceItem: { kind: "pi", path: "proj", projectSlug: null, pi: { sessionId: "current", repo: "proj" } } }
+    render(<TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem, setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+      <PiSessionPicker onOpenItem={vi.fn()} />
+    </TabContext.Provider>)
+    fireEvent.keyDown(window, { key: "a", altKey: true })
+
+    await act(async () => { fireEvent.keyDown(screen.getByRole("combobox", { name: "Search sessions…" }), { key: "Delete" }) })
+    expect(pi.close).toHaveBeenCalledWith("current")
+    expect(pi.archive).toHaveBeenCalledWith("current")
+    expect(dropItem).toHaveBeenCalled()
+    expect(screen.getByRole("dialog", { name: "Agents" })).toBeInTheDocument()
+  })
+
+  it("stops the child and retries when a running session races the archive (409 live)", async () => {
+    pi.sessions = [piSession("current", HOUR)]
+    pi.archive.mockRejectedValueOnce(new ApiError("live", 409)).mockImplementation(async (sessionId) => piSession(sessionId, HOUR, { archived: true }))
+    renderPicker()
+
+    await act(async () => { fireEvent.keyDown(screen.getByRole("combobox", { name: "Search sessions…" }), { key: "Delete" }) })
+    expect(pi.close).toHaveBeenCalledWith("current")
+    expect(pi.archive).toHaveBeenCalledTimes(2)
   })
 
   it("searches the transcripts while typing and shows the matched text of each hit beside title matches", async () => {

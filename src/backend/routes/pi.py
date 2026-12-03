@@ -150,6 +150,12 @@ async def delete_session(session_id: SessionId) -> None:
     await pi_host.delete_session(session_id)
 
 
+@http_router.post("/sessions/{session_id}/close", status_code=204)
+async def post_close(session_id: SessionId) -> None:
+    """Stop the session's Pi child, its file stays."""
+    await pi_host.close_session(session_id)
+
+
 @http_router.post("/sessions/{session_id}/archive")
 async def post_archive(session_id: SessionId) -> pi_host.SessionAnswer:
     return pi_host.SessionAnswer(session=await pi_host.archive_session(session_id))

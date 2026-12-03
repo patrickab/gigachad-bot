@@ -216,3 +216,38 @@ describe("a tab switch in the app's one sidebar", () => {
     expect(view.getByRole("listbox", { name: "Tabs" })).toBeInTheDocument()
   })
 })
+
+describe("the tab picker closing the front tab", () => {
+  const openPicker = (view: RenderResult) => {
+    const target = document.activeElement ?? document.body
+    fireEvent.keyDown(target, { key: " ", code: "Space" })
+    fireEvent.keyUp(target, { key: " ", code: "Space" })
+    return view.getByRole("combobox", { name: "Search tabs…" })
+  }
+
+  it("closes the highlighted front tab on Alt+W and stays open over the tab that took its place", async () => {
+    const { manager, view, note } = await renderWorkspace()
+    const search = openPicker(view)
+
+    fireEvent.keyDown(search, { key: "w", altKey: true })
+    expect(manager.current!.getTabs().map((tab) => tab.id)).not.toContain(note.id)
+    expect(view.getByRole("listbox", { name: "Tabs" })).toBeInTheDocument()
+
+    // Esc closes the picker and the app goes on with the tab that took the front
+    fireEvent.keyDown(search, { key: "Escape" })
+    expect(view.queryByRole("listbox", { name: "Tabs" })).not.toBeInTheDocument()
+    expect(manager.current!.getTabs().map((tab) => tab.id)).not.toContain(note.id)
+  })
+
+  it("closing the only tab leaves the plain start page and keeps the picker open", async () => {
+    const { manager, view, initial } = await renderWorkspace(false)
+    const search = openPicker(view)
+
+    fireEvent.keyDown(search, { key: "w", altKey: true })
+    const tabs = manager.current!.getTabs()
+    expect(tabs).toHaveLength(1)
+    expect(tabs[0].id).not.toBe(initial.id)
+    expect(tabs[0].workspaceItem).toBeNull()
+    expect(view.getByRole("listbox", { name: "Tabs" })).toBeInTheDocument()
+  })
+})
