@@ -48,8 +48,8 @@ const live = { running: true, waiting: false, attached: 1 }
 
 const TAB: Tab = { id: "tab", chatId: "chat", historyFile: null, title: null, config: {} as Tab["config"], projectSlug: null, workspaceItem: null, itemHidden: false }
 
-function renderPicker(onOpenItem = vi.fn()) {
-  render(<TabContext.Provider value={{ tab: TAB, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+function renderPicker(onOpenItem = vi.fn(), tab: Tab = TAB) {
+  render(<TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
     <PiSessionPicker onOpenItem={onOpenItem} />
   </TabContext.Provider>)
   fireEvent.keyDown(window, { key: "a", altKey: true })
@@ -86,6 +86,15 @@ describe("PiSessionPicker", () => {
 
     fireEvent.click(screen.getByRole("option", { name: /fresh/ }))
     expect(onOpenItem).toHaveBeenCalledWith({ kind: "pi", path: "proj", projectSlug: null, pi: { sessionId: "fresh", repo: "proj" } })
+  })
+
+  it("starts highlighted on the front tab's session, not the newest one", () => {
+    pi.sessions = [piSession("old", 3 * HOUR), piSession("busy", 2 * HOUR)]
+    const tab: Tab = { ...TAB, workspaceItem: { kind: "pi", path: "proj", projectSlug: null, pi: { sessionId: "old", repo: "proj" } } }
+    renderPicker(vi.fn(), tab)
+
+    expect(screen.getByRole("option", { name: /old/ })).toHaveAttribute("aria-selected", "true")
+    expect(screen.getByRole("option", { name: /busy/ })).toHaveAttribute("aria-selected", "false")
   })
 
   it("searches the transcripts while typing and shows the matched text of each hit beside title matches", async () => {

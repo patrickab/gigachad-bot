@@ -3,14 +3,14 @@
 import { useContext, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
 import { Plus, X } from "lucide-react"
 import { FloatingPicker, isRemoveRowKey, neighbourKey } from "@/components/ui/CommandPicker"
-import { useTab, type Tab } from "@/contexts/TabContext"
+import { piSessionOf, useTab, type Tab } from "@/contexts/TabContext"
 import { useDisplayName, useProject } from "@/contexts/ProjectContext"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { PATH_COLLATOR } from "@/lib/paths"
 import { isAltOnly, isEditableTarget } from "@/lib/utils"
 import { usePiSessionStatus } from "@/features/pi/sessionStore"
-import { TabStripContext, piSessionOf, tabLocation, type TabStripValue } from "./tabs"
+import { TabStripContext, tabLocation, type TabStripValue } from "./tabs"
 
 const GENERAL = "general"
 

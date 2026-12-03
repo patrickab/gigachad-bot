@@ -65,6 +65,15 @@ describe("ChatPicker", () => {
     expect(titles(groups[1])).toEqual(["Loose", "Other"])
   })
 
+  it("starts highlighted on the active tab's chat, not the newest one", async () => {
+    api.chats = [chat("loose.json", "Loose", 2), chat("other.json", "Other", 1)]
+    render(inTab({ ...TAB, historyFile: "loose.json" }, true, <ChatPicker onOpenChat={vi.fn()} />))
+    fireEvent.keyDown(window, { key: "c", altKey: true })
+
+    expect(await screen.findByRole("option", { name: /Loose/ })).toHaveAttribute("aria-selected", "true")
+    expect(screen.getByRole("option", { name: /Other/ })).toHaveAttribute("aria-selected", "false")
+  })
+
   it("opens a picked chat without a pair to reveal", async () => {
     api.chats = [chat("loose.json", "Loose", 2)]
     const onOpenChat = renderPicker()

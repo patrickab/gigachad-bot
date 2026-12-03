@@ -79,6 +79,11 @@ export function itemOf<K extends WorkspaceItem["kind"]>(tab: Tab, kind: K): (Wor
   return item?.kind === kind ? item as WorkspaceItem & { kind: K } : null
 }
 
+/** The Pi session the tab shows, null on any other surface. */
+export function piSessionOf(tab: Tab): string | null {
+  return itemOf(tab, "pi")?.pi?.sessionId ?? null
+}
+
 /** Tab fields that show `item` on its surface, in its project. */
 export function showingItem(item: WorkspaceItem): Pick<Tab, "workspaceItem" | "projectSlug" | "itemHidden"> {
   return { workspaceItem: item, projectSlug: item.projectSlug, itemHidden: false }

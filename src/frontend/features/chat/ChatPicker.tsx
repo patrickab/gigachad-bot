@@ -4,6 +4,7 @@ import { useState } from "react"
 import { FloatingPicker, useAltKeyPicker, type PickerGroup } from "@/components/ui/CommandPicker"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useProject } from "@/contexts/ProjectContext"
+import { useTab } from "@/contexts/TabContext"
 import { useNowMs } from "@/hooks/useNowMs"
 import type { ChatListing, ChatSearchMatch } from "@/lib/backend/api"
 import type { ChatRevealHit } from "./ChatContainer"
@@ -59,7 +60,7 @@ function ChatRow({ entry: { chat, match, first = true }, query, now }: { entry: 
 }
 
 /**
- * Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar.
+ * Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's chat highlighted.
  *
  * - No query: the chats grouped by project, the group with the newest chat first, chats newest first
  * - A query: chats whose title holds every word, each followed by its own content hits, then every content hit of the other chats, one row each
@@ -74,6 +75,7 @@ export function ChatPicker({ onOpenChat }: { onOpenChat: OpenChat }) {
 function ChatPickerPanel({ onOpenChat, onClose }: { onOpenChat: OpenChat; onClose: () => void }) {
   const { projects } = useProject()
   const now = useNowMs()
+  const { tab } = useTab()
   const [query, setQuery] = useState("")
   const { chats, error: listError } = useAllChats()
   const search = useChatSearch(query)
@@ -106,6 +108,7 @@ function ChatPickerPanel({ onOpenChat, onClose }: { onOpenChat: OpenChat; onClos
     onClose={onClose}
     groups={groups}
     itemKey={entryKey}
+    initialKey={tab.historyFile ?? undefined}
     searchPlaceholder="Search chats…"
     query={query}
     onQueryChange={setQuery}
