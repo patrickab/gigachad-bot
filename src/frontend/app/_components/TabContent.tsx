@@ -10,7 +10,7 @@ import { newChatDraftKey } from "@/features/chat/composer/useComposerDraft"
 import { useContentAreaRef } from "@/components/ui/ContentArea"
 import { FileViewer } from "@/features/editor/FileViewer"
 import { DocumentPicker } from "@/features/editor/DocumentPicker"
-import { DocumentEditor } from "@/features/editor/DocumentEditor"
+import { LazyDocumentEditor } from "@/features/editor/LazyDocumentEditor"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
 import { TopBarSlotProvider } from "@/features/navigation/TopBarSlots"
 import { RawFileView } from "@/features/editor/RawFileView"
@@ -165,7 +165,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
             {/* Its own scope: a canvas opened here keeps its toolbar inline, the top bar belongs to the surface underneath. */}
             {standaloneFile.kind === "edit" && (
               <TopBarSlotProvider>
-                <DocumentEditor
+                <LazyDocumentEditor
                   path={standaloneFile.path}
                   slug=""
                   onClose={() => filePicker.setStandaloneFile(null)}

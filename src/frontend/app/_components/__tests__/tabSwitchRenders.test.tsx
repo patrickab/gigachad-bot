@@ -146,9 +146,9 @@ describe("chrome mounts, tab switch and chat save renders", () => {
 
   // Before the app's chrome every piece mounted 3 times, the sidebar until it joined the chrome.
   // The Save As dialog stays one per tab: it keeps that tab's typed name, and renders nothing while closed
-  it("mounts the sidebar, pickers and prompt editor once, the surface and Save As dialog once per tab", () => {
+  it("mounts the sidebar and pickers once, the surface and Save As dialog once per tab", () => {
     expect(Object.fromEntries(mounts)).toEqual({
-      Sidebar: 1, TabPicker: 1, ChatPicker: 1, PiSessionPicker: 1, PromptEditor: 1, SaveAsModal: 3, WorkspaceSurface: 3,
+      Sidebar: 1, TabPicker: 1, ChatPicker: 1, PiSessionPicker: 1, SaveAsModal: 3, WorkspaceSurface: 3,
     })
   })
 
@@ -233,5 +233,7 @@ describe("dialogs across a tab switch", () => {
     await switchTab()
     expect(screen.getByPlaceholderText<HTMLTextAreaElement>("Write your prompt...").value).toBe("draft")
     expect(promptLists).toHaveBeenCalledTimes(1)
+    // Mounted on its first open, once for every tab
+    expect(mounts.get("PromptEditor")).toBe(1)
   })
 })

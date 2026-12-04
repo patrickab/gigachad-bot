@@ -1,15 +1,21 @@
 "use client"
 
-import { useCallback, useState } from "react"
+import { useState } from "react"
+import dynamic from "next/dynamic"
 import { X } from "lucide-react"
 import type { Attachment } from "@/lib/domain/types"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { useNeovimSetting, type NeovimSetting } from "@/contexts/SettingsContext"
 import { FilePanel } from "@/features/editor/FilePanel"
 import { ViewSwitch } from "@/components/ui/ViewSwitch"
-import { NeovimEditor, useNeovimTerminal } from "@/features/editor/NeovimEditor"
 import { PDF_MIME, RawAttachment, RenderedAttachment, isMarkdownAttachment, renderableMarkdown, type ContentChange } from "./AttachmentView"
 import { useAttachmentLabel } from "@/features/chat/useAttachmentLabel"
+
+// Loaded with the first Neovim view: a static import would put the terminal session in the start page's bundle.
+const LazyNeovimAttachment = dynamic(
+  () => import("./NeovimAttachment").then((m) => ({ default: m.NeovimAttachment })),
+  { ssr: false },
+)
 
 type PreviewView = "raw" | "rendered" | "neovim"
 
@@ -31,22 +37,6 @@ function viewLabel(view: PreviewView, attachment: Attachment): string {
   return view === "neovim" ? "Neovim" : "Rendered"
 }
 
-/** Text attachment in Neovim: `:w` stores the buffer through `onContentChange` (read-only without it), `:q` closes. */
-function NeovimAttachment({ attachment, content, onContentChange, onClose }: {
-  attachment: Attachment
-  content: string
-  onContentChange?: ContentChange
-  onClose: () => void
-}) {
-  const save = useCallback(async (text: string) => {
-    if (!onContentChange) return content
-    await onContentChange(text)
-    return text
-  }, [content, onContentChange])
-  const session = useNeovimTerminal({ key: attachment.name, path: attachment.name, filename: attachment.name, content }, save, onClose)
-  return <NeovimEditor terminal={session.terminal} status={session.status} onRestart={session.restart} />
-}
-
 function AttachmentPanel({ attachment, onClose, onContentChange }: {
   attachment: Attachment
   onClose: () => void
@@ -66,7 +56,7 @@ function AttachmentPanel({ attachment, onClose, onContentChange }: {
   return (
     <FilePanel label={label} onClose={onClose} actions={viewPicker}>
       {view === "raw" ? <RawAttachment attachment={attachment} />
-        : view === "neovim" && attachment.content != null ? <NeovimAttachment attachment={attachment} content={attachment.content} onContentChange={onContentChange} onClose={onClose} />
+        : view === "neovim" && attachment.content != null ? <LazyNeovimAttachment attachment={attachment} content={attachment.content} onContentChange={onContentChange} onClose={onClose} />
           : view === "rendered" && markdown != null ? <RenderedAttachment attachment={attachment} markdown={markdown} onContentChange={isMarkdownAttachment(attachment) ? onContentChange : undefined} />
             : <div className="flex flex-1 items-center justify-center text-sm text-ink-subtle">No preview available</div>}
     </FilePanel>

@@ -22,13 +22,13 @@ function Tab() {
 
 afterEach(cleanup)
 
-it("shows one item at a time: opening a file closes the shown attachment", () => {
+it("shows one item at a time: opening a file closes the shown attachment", async () => {
   render(<FilePanelProvider><Tab /></FilePanelProvider>)
   expect(screen.getByText("attachment body")).toBeVisible()
 
   fireEvent.click(screen.getByRole("button", { name: "open file" }))
+  expect(await screen.findByRole("img", { name: "plot.png" })).toBeInTheDocument()
   expect(screen.queryByText("attachment body")).toBeNull()
-  expect(screen.getByRole("img", { name: "plot.png" })).toBeInTheDocument()
 
   fireEvent.click(screen.getByRole("button", { name: "Close panel" }))
   expect(screen.queryByRole("region", { name: "/repo/plot.png" })).toBeNull()
@@ -69,10 +69,10 @@ function OpenButtons() {
   )
 }
 
-it("opens an .ipynb link in the notebook view and other files in the editor", () => {
+it("opens an .ipynb link in the notebook view and other files in the editor", async () => {
   render(<FilePanelProvider><OpenButtons /></FilePanelProvider>)
   fireEvent.click(screen.getByRole("button", { name: "open notebook" }))
-  expect(screen.getByText("notebook view /repo/x.ipynb")).toBeInTheDocument()
+  expect(await screen.findByText("notebook view /repo/x.ipynb")).toBeInTheDocument()
 
   fireEvent.click(screen.getByRole("button", { name: "open python" }))
   expect(screen.queryByText(/notebook view/)).toBeNull()

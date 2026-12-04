@@ -4,9 +4,9 @@ import { useState } from "react"
 import { createPortal } from "react-dom"
 import { blobToDataUrl } from "@/lib/utils"
 import { useSettings } from "@/contexts/SettingsContext"
-import { OCRPanel } from "@/features/editor/OCRPanel"
+import { LazyOCRPanel } from "@/features/editor/LazyOCRPanel"
 import type { Attachment } from "@/lib/domain/types"
-import { DrawingCanvas } from "./DrawingCanvas"
+import { LazyDrawingCanvas } from "./LazyDrawingCanvas"
 
 /** What a confirmed drawing becomes: the image itself, or the markdown the OCR panel reads from it. */
 export type DrawingMode = "attach" | "ocr"
@@ -30,7 +30,7 @@ export function DrawingAttach({ mode, chatId, slug, onClose, onAttach, onUpload 
   return (
     <>
       {mode && (
-        <DrawingCanvas
+        <LazyDrawingCanvas
           chatId={chatId}
           slug={slug}
           onConfirm={(att) => {
@@ -52,7 +52,7 @@ export function DrawingAttach({ mode, chatId, slug, onClose, onAttach, onUpload 
       )}
       {ocrImage && createPortal(
         <div className="fixed inset-0 z-[90]">
-          <OCRPanel
+          <LazyOCRPanel
             image={ocrImage}
             model={ocrModel}
             onComplete={(output) => {

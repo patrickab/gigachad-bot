@@ -156,6 +156,7 @@ describe("FactorySidebar in the file panel", () => {
     expect(screen.getByRole("tab", { name: "btw" })).toHaveAttribute("aria-selected", "true")
 
     fireEvent.click(screen.getByRole("button", { name: "open file" }))
+    expect(await screen.findByRole("tab", { name: "docs/plot.png" })).toBeInTheDocument()
     expect(screen.getAllByRole("complementary", { name: "File panel" })).toHaveLength(1)
     expect(tabNames()).toEqual(["Brainstorm", "btw", "docs/plot.png"])
     expect(screen.getByRole("tab", { name: "docs/plot.png" })).toHaveAttribute("aria-selected", "true")

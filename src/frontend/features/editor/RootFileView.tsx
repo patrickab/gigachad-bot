@@ -1,0 +1,88 @@
+"use client"
+
+import { useEffect, useEffectEvent, useState } from "react"
+import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import { ErrorText } from "@/components/ui/ErrorText"
+import { useNeovimSetting } from "@/contexts/SettingsContext"
+import { useTabId } from "@/contexts/TabContext"
+import { useWorkingDirectory } from "@/contexts/tabWorkingDirectory"
+import { extOf, isInside, isNotebookPath, kindOf, relativeIn, shortPath } from "@/lib/paths"
+import { fenceCode } from "@gigachad/chat-ui"
+import { NotebookDocument, useEditorPath } from "@/features/notebook/NotebookDocument"
+import { createNotebookTextStore } from "@/features/notebook/notebookTextStore"
+import { FilePanel, LOAD_MESSAGES } from "./FilePanel"
+import { NeovimEditor } from "./NeovimEditor"
+import { RawFileView } from "./RawFileView"
+import { useWorkbenchEditor } from "./useWorkbenchEditor"
+
+/** Markdown renders as itself, any other text as a code block highlighted by its extension. */
+function asMarkdown(path: string, content: string): string {
+  return kindOf(path) === "markdown" ? content : fenceCode(extOf(path), content)
+}
+
+/** `path` as the panel names it: relative to the tab's working directory when inside it, else with `~` for the home directory. */
+function useFileLabel(path: string): string {
+  const workingDirectory = useWorkingDirectory(useTabId())
+  const isInWorkingDirectory = workingDirectory !== undefined && isInside(path, workingDirectory)
+  return isInWorkingDirectory ? relativeIn(workingDirectory, path) : shortPath(path)
+}
+
+export interface RootFileViewProps {
+  path: string
+  at: { line: number } | null
+  /** Neovim shows another of its buffers, or goes back to the shown one when a file did not open. */
+  onPathChange: (path: string) => void
+  onClose: () => void
+}
+
+/** Show `path` (absolute, inside a file root): image and PDF as such, text in Neovim (setting on) or read-only. */
+export function RootFileView(props: RootFileViewProps) {
+  const label = useFileLabel(props.path)
+  const kind = kindOf(props.path)
+  if (kind === "image" || kind === "pdf") return <FilePanel label={label} onClose={props.onClose}><RawFileView path={props.path} kind={kind} /></FilePanel>
+  if (isNotebookPath(props.path)) return <NotebookFileView path={props.path} label={label} onClose={props.onClose} />
+  return <TextFileView {...props} label={label} />
+}
+
+/** Notebook: the app's notebook editor, without Neovim. */
+function NotebookFileView({ path, label, onClose }: { path: string; label: string; onClose: () => void }) {
+  const editor = useEditorPath(path)
+  const [textStore] = useState(createNotebookTextStore)
+  const tabId = useTabId()
+  if (tabId === null) throw new Error("A notebook opens only inside a tab")
+  return (
+    <FilePanel label={label} onClose={onClose}>
+      <NotebookDocument editor={editor} tabId={tabId} textStore={textStore} />
+    </FilePanel>
+  )
+}
+
+/** Text file: in Neovim `:w` saves the buffer in place and `:q` closes the panel, `at` puts the cursor on its line, `path` changes switch Neovim's buffer. */
+function TextFileView({ path, at, onPathChange, onClose, label }: RootFileViewProps & { label: string }) {
+  const neovim = useNeovimSetting()
+  const [notice, setNotice] = useState<string | null>(null)
+  const editor = useWorkbenchEditor({ path, enabled: neovim.enabled, onPathChange, onClose, onNotice: setNotice })
+  const revealLine = useEffectEvent((line: number) => editor.reveal(path, line))
+  // Once the session takes commands (its terminal is set)
+  const { terminal } = editor
+  useEffect(() => {
+    if (terminal && at) revealLine(at.line)
+  }, [terminal, at])
+
+  return (
+    <FilePanel label={label} onClose={onClose}>
+      <ErrorText className="px-4 pb-1">{notice}</ErrorText>
+      {editor.loadError ? (
+        <div className="flex flex-1 items-center justify-center text-xs text-ink-faint">{LOAD_MESSAGES[editor.loadError]}</div>
+      ) : editor.content === null ? (
+        <div className="flex flex-1 items-center justify-center text-xs text-ink-faint">Loading…</div>
+      ) : neovim.enabled ? (
+        <NeovimEditor terminal={editor.terminal} status={editor.status} onRestart={editor.restart} />
+      ) : (
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+          <LaTeXMarkdown content={asMarkdown(path, editor.content)} />
+        </div>
+      )}
+    </FilePanel>
+  )
+}

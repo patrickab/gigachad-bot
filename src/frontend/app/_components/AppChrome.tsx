@@ -7,7 +7,7 @@ import type { ChatReveal, ChatRevealHit } from "@/features/chat/ChatContainer"
 import { ChatPicker } from "@/features/chat/ChatPicker"
 import { TabPicker } from "@/features/navigation/TabPicker"
 import { PiSessionPicker } from "@/features/pi/PiSessionPicker"
-import { PromptEditor } from "@/features/settings/PromptEditor"
+import { LazyPromptEditor } from "@/features/settings/LazySettings"
 import { AppSidebar } from "./AppSidebar"
 
 interface AppChromeProps {
@@ -37,7 +37,7 @@ export function AppChrome({ onOpenChat, onOpenProject, onProjectRenamed, onNewCh
         <TabPicker />
         <ChatPicker onOpenChat={onOpenChat} />
         <PiSessionPicker onOpenItem={onOpenItem} />
-        <PromptEditor open={promptEditorOpen} onClose={() => setPromptEditorOpen(false)} />
+        {promptEditorOpen && <LazyPromptEditor open onClose={() => setPromptEditorOpen(false)} />}
       </ErrorBoundary>
     </div>
   )

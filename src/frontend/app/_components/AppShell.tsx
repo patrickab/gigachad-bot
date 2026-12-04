@@ -5,7 +5,7 @@ import { installClickHints } from "@gigachad/chat-ui/hints"
 import "@gigachad/chat-ui/hints.css"
 import type { ChatReveal, ChatRevealHit } from "@/features/chat/ChatContainer"
 import { MemoryViewer } from "@/features/memory/MemoryViewer"
-import { ProjectDashboard } from "@/features/projects/ProjectDashboard"
+import { LazyProjectDashboard } from "@/features/projects/LazyProjectDashboard"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { nextTab, tabLabel } from "@/features/navigation/tabs"
 import { BranchProvider } from "@/features/navigation/BranchContext"
@@ -183,7 +183,7 @@ export function AppShell() {
                 </EnabledToolsProvider>
               </LearnProvider>
             </PiSessionsProvider>
-            {dashboardSlug && <ProjectDashboard key={dashboardSlug} slug={dashboardSlug} onClose={closeDashboard} />}
+            {dashboardSlug && <LazyProjectDashboard key={dashboardSlug} slug={dashboardSlug} onClose={closeDashboard} />}
             <ProviderUsagePoll />
             <MemoryViewer />
             <ShellTerminals activeTabId={activeTabId} tabIds={tabIds} />
