@@ -65,6 +65,7 @@
     "@types/react-plotly.js": "^2.6.4",
     "@types/turndown": "^5.0.6",
     "@vitejs/plugin-react": "^6.1.1",
+    "babel-plugin-react-compiler": "^1.0.0",
     "buffer": "^6.0.3",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.2",
