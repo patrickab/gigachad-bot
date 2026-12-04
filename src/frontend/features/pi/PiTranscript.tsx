@@ -24,7 +24,7 @@ import { PiSearchBar } from "./PiSearchBar"
 import { clearPiSearchHit, stepPiSearchHit, type PiSearchFocus } from "./searchFocus"
 import { currentRange, ENTRY_TEXT, useSearchHighlights } from "./useSearchHighlights"
 import { renderCustomMessage, renderToolCall } from "./renderers"
-import { ProcessDetails } from "@/features/conversation/tools/ProcessDetails"
+import { ProcessDetails, ProcessSummary } from "@/features/conversation/tools/ProcessDetails"
 import { ToolCallRow } from "@/features/conversation/tools/ToolCallRow"
 import { toolImageAttachments, toolImagesOf, userImageAttachments } from "./toolImages"
 import { committedRunsOf, shownMessages, splitSkill, textOf, turnsOf, withLiveRuns, type MessageMarks, type SkillBlock, type Transcript, type Turn } from "./transcript"
@@ -201,6 +201,11 @@ function renderPiece(piece: Piece, runs: Record<string, ToolRun>, live: boolean,
   }
 }
 
+/** The messages a run of pieces came from. */
+function messageCount(pieces: Piece[]): number {
+  return new Set(pieces.flatMap((piece) => ("messageKey" in piece ? [piece.messageKey] : [piece.key]))).size
+}
+
 /** Newest pieces of a live turn's last run of activity that stay unfolded, so tool progress is in view. */
 const LIVE_FLAT_PIECES = 12
 
@@ -221,7 +226,7 @@ function Answer({ pieces, runs, live, fileLinks }: { pieces: Piece[]; runs: Reco
       rendered.push(
         <ProcessDetails
           key={`activity-${group[0].key}`}
-          messageCount={new Set(group.flatMap((piece) => ("messageKey" in piece ? [piece.messageKey] : [piece.key]))).size}
+          messageCount={messageCount(group)}
           toolCallCount={group.filter((piece) => piece.kind === "tool").length}
         >
           {() => group.map((piece) => renderPiece(piece, runs, live, fileLinks))}
@@ -260,10 +265,25 @@ function headPieces(pieces: Piece[]): Piece[] {
   return head
 }
 
-/** A collapsed turn's answer: its head, the whole once the reader scrolls or focuses the preview. A long agent turn then holds a fraction of its elements while collapsed. */
+/** Thinking, shell commands and every tool call, a `read` too: a collapsed turn counts them in one line. */
+function isProcess(piece: Piece): boolean {
+  return piece.kind === "thinking" || piece.kind === "bash" || piece.kind === "tool"
+}
+
+/**
+ * A collapsed turn's answer: one line counting its activity, then its texts. Their head only, the whole once the reader
+ * scrolls or focuses the preview. A long agent turn then holds a fraction of its elements while collapsed.
+ */
 function CollapsedAnswer({ pieces, runs, fileLinks }: { pieces: Piece[]; runs: Record<string, ToolRun>; fileLinks: FileLinks }) {
   const { full, attach } = usePreviewInteraction()
-  return <div ref={attach} className="contents"><Answer pieces={full ? pieces : headPieces(pieces)} runs={runs} live={false} fileLinks={fileLinks} /></div>
+  const process = pieces.filter(isProcess)
+  const shown = pieces.filter((piece) => !isProcess(piece))
+  return (
+    <div ref={attach} className="contents">
+      {process.length > 0 && <ProcessSummary messageCount={messageCount(process)} toolCallCount={process.filter((piece) => piece.kind === "tool").length} />}
+      <Answer pieces={full ? shown : headPieces(shown)} runs={runs} live={false} fileLinks={fileLinks} />
+    </div>
+  )
 }
 
 function clip(text: string): string {

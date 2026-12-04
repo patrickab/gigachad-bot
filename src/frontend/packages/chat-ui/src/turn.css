@@ -80,7 +80,7 @@
 }
 .gc-turn-preview > .gc-turn-surface {
   margin: 0;
-  padding: 14px;
+  padding: 0 14px;
 }
 .gc-turn-tools {
   display: flex;
@@ -105,10 +105,19 @@
 .gc-turn-tool > svg {
   flex: none;
 }
+/* The preview fades out at both edges instead of cutting a line. The padding is as tall as the fade,
+   so the start and the end of the answer are never dimmed. The scrollbar shows only while the preview is in use. */
 .gc-turn-preview-scroll {
-  max-height: 15vh;
+  --gc-turn-preview-fade: 20px;
+  max-height: 30vh;
+  padding: var(--gc-turn-preview-fade) 0;
   overflow-y: auto;
   color: var(--ink-muted);
+  scrollbar-color: transparent transparent;
+  mask-image: linear-gradient(to bottom, transparent, black var(--gc-turn-preview-fade), black calc(100% - var(--gc-turn-preview-fade)), transparent);
+}
+.gc-turn-preview-scroll:is(:hover, :focus-within) {
+  scrollbar-color: var(--divider-strong) transparent;
 }
 
 /* Expanded: question region, then inset surfaces for tools and the answer, --gc-turn-pad all round */
@@ -119,6 +128,17 @@
   overflow: hidden;
   background-color: var(--gc-turn-inset-fill, color-mix(in oklab, var(--surface-elevated) 45%, var(--surface)));
   box-shadow: var(--shadow-sm);
+}
+/* A host marks the turn that arrives live (`data-turn-arriving`): its insets grow in from the question above */
+[data-turn-arriving] .gc-turn-surface {
+  transform-origin: top center;
+  animation: gc-turn-surface-in 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes gc-turn-surface-in {
+  from { opacity: 0; transform: translateY(-8px) scale(0.985); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-turn-arriving] .gc-turn-surface { animation: none; }
 }
 .gc-turn-region {
   position: relative;

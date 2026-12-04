@@ -87,6 +87,9 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
   // Edits and tool images are always shown; a click on the header overrides that.
   const [userToggled, setUserToggled] = useState<boolean | null>(null)
   const [inputExpanded, setInputExpanded] = useState(false)
+  // A call seen running draws its check when it ends; history shows the check at once
+  const [ran, setRan] = useState(isRunning)
+  if (isRunning && !ran) setRan(true)
   const detailsId = useId()
   const inputId = useId()
 
@@ -114,7 +117,7 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
   }
 
   return (
-    <div className="pi-activity-row" data-activity-operation="true">
+    <div className="pi-activity-row" data-activity-operation="true" data-status={status}>
       {/* Clicks anywhere on the header toggle; the trigger button's own click (mouse or keyboard) bubbles here. */}
       <div className="pi-activity-row-header" onClick={() => setUserToggled(!isOpen)}>
         <button
@@ -128,7 +131,7 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
             {isError ? (
               <CircleAlert size={12} strokeWidth={1.8} />
             ) : isDone ? (
-              <Check size={12} strokeWidth={2} />
+              <Check size={12} strokeWidth={2} className={ran ? "pi-activity-row-check-draw" : undefined} />
             ) : isRunning || streaming ? (
               <LoaderCircle size={12} strokeWidth={1.8} className="pi-activity-row-spinner" />
             ) : (

@@ -168,7 +168,7 @@ export function TopBar({ left, center, right, raised = false, adaptive = false, 
   const fit = useContext(TopBarFitContext) ?? NO_TOP_BAR_FIT
   const state = fit.card ? "card" : fit.left || fit.right ? "compact" : "full"
   // The bar ignores pointer events so clicks between controls reach the content beneath.
-  const bar = `group/topbar pointer-events-none absolute inset-x-0 top-3.5 z-40 h-10 items-center gap-3 px-3 data-[fit=card]:inset-x-3.5 data-[fit=card]:h-11 data-[fit=card]:rounded-2xl data-[fit=card]:border data-[fit=card]:border-divider/50 data-[fit=card]:bg-surface data-[fit=card]:shadow-[var(--shadow-md),var(--inner-highlight)]`
+  const bar = `group/topbar pointer-events-none absolute inset-x-0 top-3.5 z-40 h-10 items-center gap-3 px-3 data-[fit=card]:inset-x-3.5 data-[fit=card]:h-11 data-[fit=card]:rounded-2xl data-[fit=card]:bg-surface-elevated data-[fit=card]:shadow-[var(--shadow-lg),var(--inner-highlight)]`
   if (center === undefined) return <header ref={headerRef} data-raised={raised} data-fit={state} className={`${bar} flex justify-between`}>
     <div ref={leftRef} className="relative z-10 flex min-w-0 items-center gap-3">{left}</div>
     <div ref={rightRef} className="relative z-10 flex shrink-0 items-center justify-end gap-3">{right}</div>
@@ -181,10 +181,10 @@ export function TopBar({ left, center, right, raised = false, adaptive = false, 
 }
 
 /**
- * Group controls on a raised surface (the composer's background token). Hidden when empty. `ref` serves as a portal slot.
+ * Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a portal slot.
  */
 export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; raised?: boolean }) {
-  return <div ref={ref} className="pointer-events-auto relative flex h-8.5 min-w-0 items-center gap-1 rounded-full bg-surface shadow-[var(--shadow-sm)] group-data-[fit=compact]/topbar:bg-surface-elevated empty:hidden">
+  return <div ref={ref} className="pointer-events-auto relative flex h-8.5 min-w-0 items-center gap-1 rounded-full bg-surface-elevated shadow-[var(--shadow-md),var(--inner-highlight)] group-data-[fit=card]/topbar:shadow-[var(--shadow-sm)] empty:hidden">
     {children}
   </div>
 }

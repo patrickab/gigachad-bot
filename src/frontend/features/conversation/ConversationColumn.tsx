@@ -148,6 +148,7 @@ const ColumnTurn = memo(function ColumnTurn({ turnKey, label, icon, open, atEnd,
     <motion.div
       data-turn-key={turnKey}
       data-turn-end={atEnd || undefined}
+      data-turn-arriving={(arrives && live) || undefined}
       className={open ? "relative" : undefined}
       onFocus={open ? undefined : () => setWoken(true)}
       initial={arrives && !reduceMotion ? { opacity: 0, y: 8 } : false}
