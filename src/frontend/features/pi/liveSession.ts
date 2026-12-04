@@ -1,6 +1,6 @@
 import { createStore, type Store } from "@/lib/store"
 import { BTW_WIDGET_KEY, parseBtwWidget, isBtwCommand, type BtwThread } from "./btw"
-import { createTranscriptCoalescer } from "./coalescer"
+import { createTranscriptCoalescer, scheduleAtDisplayRate, scheduleWhileUnseen } from "./coalescer"
 import { confirmFromTranscript, heldOf, hold, patchHeld, takeBack, takeHeld } from "./outbox"
 import { sendPiCommand, sendPiFrame, subscribePiSession } from "./piSocket"
 import type { AttachedUi, HostFrame, PiRecord, PiResponse, PiSessionStats } from "./protocol"
@@ -152,13 +152,15 @@ function createLiveSession(sessionId: string) {
     state.set({ ...current, ...change })
   }
 
+  /** Views of the session the user can see: while there is none, streamed deltas render at the unseen rate. */
+  let seenBy = 0
   const coalescer = createTranscriptCoalescer((action) => {
     const before = transcript.get()
     const after = transcriptReducer(before, action)
     if (after === before) return
     transcript.set(after)
     if (after.messages !== before.messages || after.queue !== before.queue) confirmFromTranscript(sessionId, after)
-  })
+  }, (flush) => seenBy > 0 ? scheduleAtDisplayRate(flush) : scheduleWhileUnseen(flush))
   const dispatch = coalescer.push
 
   const notify = (text: string, tone: Notice["tone"]) => {
@@ -405,13 +407,20 @@ function createLiveSession(sessionId: string) {
   return {
     /** Everything but the transcript: a new object per change. */
     state,
-    /** A new object per reducer step, at most one per animation frame while a reply streams. */
+    /** A new object per reducer step, at most one per animation frame while a reply streams to a seen view, two a second while none sees it. */
     transcript,
     /** Keep the session attached until the returned release runs. The first holder attaches, the last detaches and drops the state. */
     attach() {
       if (++holders === 1) connect()
       return () => {
         if (--holders === 0) disconnect()
+      }
+    },
+    /** Count a view the user can see until the returned release runs. The first one brings the buffered deltas in at once. */
+    show() {
+      if (++seenBy === 1) coalescer.flush()
+      return () => {
+        seenBy -= 1
       }
     },
     /** Called with the path of every `Open file: ` notice. */

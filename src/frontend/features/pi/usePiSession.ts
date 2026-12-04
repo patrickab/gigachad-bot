@@ -1,15 +1,23 @@
 "use client"
 
-import { useEffect, useEffectEvent, useMemo } from "react"
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo } from "react"
+import { useTabVisible } from "@/contexts/TabContext"
 import { useStore } from "@/hooks/useStore"
 import { liveSession } from "./liveSession"
 import type { Transcript } from "./transcript"
 
-/** Hold session `sessionId` attached while mounted (`liveSession.ts`): its state and commands. */
+/** Hold session `sessionId` attached while mounted (`liveSession.ts`), seen while its tab is: its state and commands. */
 export function usePiSession(sessionId: string, onOpenFile: (path: string) => void) {
   const live = liveSession(sessionId)
   const { btwThreads, ...state } = useStore(live.state)
   const openFile = useEffectEvent(onOpenFile)
+  const isVisible = useTabVisible()
+
+  // Before paint: a tab that turns visible shows its transcript current on its first frame
+  useLayoutEffect(() => {
+    if (!isVisible) return
+    return live.show()
+  }, [live, isVisible])
 
   useEffect(() => {
     const stopOpening = live.onOpenFile((path) => openFile(path))
