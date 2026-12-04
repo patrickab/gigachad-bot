@@ -122,6 +122,7 @@
   border-radius: 18px;
   overflow: hidden;
   background-color: var(--gc-turn-inset-fill, color-mix(in oklab, var(--surface-elevated) 45%, var(--surface)));
+  box-shadow: var(--shadow-sm);
 }
 .gc-turn-region {
   position: relative;

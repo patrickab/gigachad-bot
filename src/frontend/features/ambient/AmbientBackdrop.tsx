@@ -39,7 +39,68 @@ function toRgb(cssColor: string): [number, number, number] {
  */
 export function AmbientBackdrop() {
   // Nothing is drawn until the stored setting is known, so a user who turned it off never sees it start
-  return useAnimatedBackground() ? <NightOcean /> : null
+  const animated = useAnimatedBackground()
+  if (animated === null) return null
+  return animated ? <NightOcean /> : <Grain />
+}
+
+/** The ocean's film grain (night-ocean `GRAIN`, `GRAIN_FPS` and the sky's 0.55 weight), alone, for a page without the sea. */
+const GRAIN_AMPLITUDE = 0.03 * 0.55
+const GRAIN_FPS = 24
+const GRAIN_TILE = 256
+const GRAIN_TILES = 4
+
+/**
+ * Per-pixel grain in the theme's ink, redrawn 24 times a second like the sea's: a white or black speck per pixel, as opaque as its grain is strong.
+ * Plain alpha cannot add light, so it is lightened where the grain is positive and darkened where it is negative.
+ * Reduced motion gets one still pattern.
+ */
+function Grain() {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const context = canvas?.getContext("2d")
+    if (!canvas || !context) return
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
+    const tiles = Array.from({ length: GRAIN_TILES }, () => {
+      const tile = document.createElement("canvas")
+      tile.width = tile.height = GRAIN_TILE
+      const tileContext = tile.getContext("2d")
+      const image = new ImageData(GRAIN_TILE, GRAIN_TILE)
+      for (let i = 0; i < image.data.length; i += 4) {
+        const grain = Math.random() + Math.random() - 1
+        const value = grain > 0 ? 255 : 0
+        image.data[i] = image.data[i + 1] = image.data[i + 2] = value
+        image.data[i + 3] = Math.round(Math.abs(grain) * GRAIN_AMPLITUDE * 255 * 2)
+      }
+      tileContext?.putImageData(image, 0, 0)
+      return context.createPattern(tile, "repeat")
+    })
+    const draw = () => {
+      const pattern = tiles[Math.floor(Math.random() * tiles.length)]
+      if (!pattern) return
+      context.setTransform(1, 0, 0, 1, 0, 0)
+      context.clearRect(0, 0, canvas.width, canvas.height)
+      context.translate(Math.floor(Math.random() * GRAIN_TILE), Math.floor(Math.random() * GRAIN_TILE))
+      context.fillStyle = pattern
+      context.fillRect(-GRAIN_TILE, -GRAIN_TILE, canvas.width + GRAIN_TILE, canvas.height + GRAIN_TILE)
+    }
+    const resize = () => {
+      canvas.width = Math.round(window.innerWidth * window.devicePixelRatio)
+      canvas.height = Math.round(window.innerHeight * window.devicePixelRatio)
+      draw()
+    }
+    resize()
+    window.addEventListener("resize", resize)
+    const timer = still ? undefined : setInterval(draw, 1000 / GRAIN_FPS)
+    return () => {
+      window.removeEventListener("resize", resize)
+      clearInterval(timer)
+    }
+  }, [])
+
+  return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 h-full w-full" />
 }
 
 function NightOcean() {
