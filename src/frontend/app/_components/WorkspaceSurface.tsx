@@ -7,24 +7,20 @@ import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadSta
 import { ModelDropdown } from "@/features/settings/ModelDropdown"
 import { ReasoningSelector } from "@/features/settings/ReasoningSelector"
 import { ThemeToggle } from "@/features/settings/ThemeToggle"
-import { DocumentEditor } from "@/features/editor/DocumentEditor"
-import { DiffViewer } from "@/features/editor/diff/DiffViewer"
+import { LazyDocumentEditor } from "@/features/editor/LazyDocumentEditor"
+import { LazyDiffViewer } from "@/features/editor/diff/LazyDiffViewer"
 import { FilePanelToggle } from "@/features/editor/FilePanel"
-import { PdfAssistant } from "@/features/editor/pdf/PdfAssistant"
+import { LazyPdfAssistant } from "@/features/editor/pdf/LazyPdfAssistant"
 import { LazyAnnotatedPdfViewer } from "@/features/editor/pdf/LazyAnnotatedPdfViewer"
 import { CanvasCaptureContext, LazyCanvasWorkspace } from "@/features/editor/canvas/LazyCanvas"
 import type { useCanvasView } from "@/features/editor/canvas/useCanvasView"
 import { LazyArchitectureWindow } from "@/features/editor/architecture/LazyArchitectureWindow"
-import { FactorySurface } from "@/features/factory/FactorySurface"
-import { LearnModelSelector, LearnReasoningSelector } from "@/features/learn/LearnModel"
-import { LearnPlanButton } from "@/features/learn/LearnPlanButton"
-import { LearnSurface } from "@/features/learn/LearnSurface"
-import { LatexWorkbench } from "@/features/latex/LatexWorkbench"
-import { MarkdownWorkbench } from "@/features/workbench/MarkdownWorkbench"
-import { NotebookWorkbench } from "@/features/workbench/NotebookWorkbench"
+import { LazyFactorySurface, LazyTaskBriefWindow } from "@/features/factory/LazyFactory"
+import { LazyLearnModelSelector, LazyLearnPlanButton, LazyLearnReasoningSelector, LazyLearnSurface } from "@/features/learn/LazyLearn"
+import { LazyLatexWorkbench } from "@/features/latex/LazyLatexWorkbench"
+import { LazyFileChat, LazyMarkdownWorkbench, LazyNotebookWorkbench } from "@/features/workbench/LazyWorkbench"
 import { usePreparedWorkbench } from "@/features/workbench/usePreparedWorkbench"
 import { canvasLead } from "@/features/workbench/fileLead"
-import { FileChat } from "@/features/workbench/FileChat"
 import { PiTab, type PiLaunch } from "@/features/pi/PiTab"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import { ChatContextUsage } from "@/features/chat/ContextUsage"
@@ -32,7 +28,6 @@ import { NO_TOP_BAR_FIT, TopBarFitContext, type TopBarFit } from "@/components/u
 import { TopBar, TopBarPill, TopBarTransparent } from "@/features/navigation/TopBar"
 import { useSidebar } from "@/features/navigation/SidebarContext"
 import { factoryItem as factoryTaskItem } from "@/features/factory/items"
-import { TaskBriefWindow } from "@/features/factory/TaskBriefWindow"
 import { TopBarSlot, useTopBarSlot } from "@/features/navigation/TopBarSlots"
 import { fileItem, shownItem, tabSurface, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useHostAccess } from "@/contexts/SettingsContext"
@@ -120,8 +115,8 @@ function WorkbenchItemBody({ item, onItemChange, onModeLabel, drawerOpen, onDraw
   }
   const navigate = (path: string) => onItemChange(fileItem(path, item.projectSlug, true))
   return workbenchKindOf(item.path) === "latex"
-    ? <LatexWorkbench key={sessionKey} {...props} texFolder={item.texFolder} onTexFolder={(texFolder) => onItemChange({ ...item, texFolder })} />
-    : <MarkdownWorkbench key={sessionKey} {...props} projectSlug={item.projectSlug} onNavigate={navigate} onModeLabel={onModeLabel} />
+    ? <LazyLatexWorkbench key={sessionKey} {...props} texFolder={item.texFolder} onTexFolder={(texFolder) => onItemChange({ ...item, texFolder })} />
+    : <LazyMarkdownWorkbench key={sessionKey} {...props} projectSlug={item.projectSlug} onNavigate={navigate} onModeLabel={onModeLabel} />
 }
 
 /** The top bar and the surface of the tab's current mode. */
@@ -224,7 +219,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
               editorModel={config.selectedModel}
             />
             {canvasChatPath && canvasChatOpen && (
-              <FileChat
+              <LazyFileChat
                 path={canvasChatPath}
                 width={CANVAS_CHAT_WIDTH_PX}
                 onClose={() => setCanvasChatOpen(false)}
@@ -241,7 +236,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
         if (shown.kind === "document" && isNotebookPath(shown.path)) return {
           ...workbenchBar,
           runsUnderTopBar: true,
-          body: <NotebookWorkbench
+          body: <LazyNotebookWorkbench
             path={shown.path}
             tabId={tab.id}
             chatSessionId={shown.chat?.sessionId}
@@ -265,22 +260,22 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
           </>,
           runsUnderTopBar: isPdfDocument,
           raised: isPdfDocument,
-          body: shown.kind === "diff" ? <DiffViewer key={shown.path} root={shown.path} />
+          body: shown.kind === "diff" ? <LazyDiffViewer key={shown.path} root={shown.path} />
             : isPdfDocument ? (
-              <PdfAssistant
+              <LazyPdfAssistant
                 key={shown.path}
                 path={shown.path}
                 model={config.selectedModel}
                 chatOpen={pdfChatOpen}
                 onChatOpenChange={setPdfChatOpen}
                 renderChat={hostAccess ? ({ width, onClose }) => (
-                  <FileChat path={shown.path} width={width} onClose={onClose} modelProps={modelProps} />
+                  <LazyFileChat path={shown.path} width={width} onClose={onClose} modelProps={modelProps} />
                 ) : undefined}
               >
                 <LazyAnnotatedPdfViewer path={shown.path} topInset={44} />
-              </PdfAssistant>
+              </LazyPdfAssistant>
             ) : (
-              <DocumentEditor
+              <LazyDocumentEditor
                 path={shown.path}
                 slug={shown.projectSlug ?? ""}
                 onClose={hideItem}
@@ -302,7 +297,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
           <div className="flex h-full min-h-0 flex-col">
             <PiTab view={shown.pi} onViewChange={(pi) => setWorkspaceItem({ ...shown, pi })} modelProps={modelProps} slots={piSlots} launch={launch} onLaunched={onLaunched} onOpenTask={(repo, taskId) => setBriefTask({ repo, taskId })} />
             {briefTask && (
-              <TaskBriefWindow
+              <LazyTaskBriefWindow
                 repo={briefTask.repo}
                 taskId={briefTask.taskId}
                 onClose={() => setBriefTask(null)}
@@ -334,25 +329,25 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
         center: <TopBarSlot name="center">{(ref) => <TopBarTransparent ref={ref} />}</TopBarSlot>,
         right: <><TopBarPill><ThemeToggle /></TopBarPill>{filePanelToggle}</>,
         runsUnderTopBar: false,
-        body: <FactorySurface item={shown} />,
+        body: <LazyFactorySurface item={shown} />,
       }
       case "learn": {
         const learnView = shown.learn ?? null
         return {
           left: learnView && <>
             <TopBarPill>
-              <LearnReasoningSelector view={learnView} />
+              <LazyLearnReasoningSelector view={learnView} />
             </TopBarPill>
             <TopBarTransparent>
-              <LearnModelSelector view={learnView} {...modelProps} />
+              <LazyLearnModelSelector view={learnView} {...modelProps} />
             </TopBarTransparent>
           </>,
           right: <TopBarPill>
-            {learnView && <LearnPlanButton view={learnView} />}
+            {learnView && <LazyLearnPlanButton view={learnView} />}
             <ThemeToggle />
           </TopBarPill>,
           runsUnderTopBar: false,
-          body: learnView ? <LearnSurface view={learnView} onViewChange={(learn) => setWorkspaceItem({ ...shown, learn })} /> : chatBody,
+          body: learnView ? <LazyLearnSurface view={learnView} onViewChange={(learn) => setWorkspaceItem({ ...shown, learn })} /> : chatBody,
         }
       }
     }

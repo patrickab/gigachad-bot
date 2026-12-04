@@ -113,6 +113,8 @@ interface ColumnTurnProps {
   label: string
   icon: ReactNode
   open: boolean
+  /** The live or last turn: never skipped off screen (see globals.css), so following the end always measures it. */
+  atEnd: boolean
   /** Keyboard focus is on this turn. */
   focused: boolean
   /** The preview when collapsed, the card content when open. */
@@ -123,28 +125,28 @@ interface ColumnTurnProps {
   onResizeStart?: ResizeStart
 }
 
-/** One turn's card; skipped while its props hold, so a streamed frame re-renders the live turn only. */
-const ColumnTurn = memo(function ColumnTurn({ turnKey, label, icon, open, focused, content, pendingText, onExpand, onResizeStart }: ColumnTurnProps) {
+/**
+ * One turn's card; skipped while its props hold, so a streamed frame re-renders the live turn only.
+ * Open or collapsed, it is the same card element: a toggled card on screen stays rendered, so the column measures its real size.
+ */
+const ColumnTurn = memo(function ColumnTurn({ turnKey, label, icon, open, atEnd, focused, content, pendingText, onExpand, onResizeStart }: ColumnTurnProps) {
   // Focus inside the card (its header by Tab) loads the preview, so the next Tab reaches it
   const [woken, setWoken] = useState(false)
-  if (!open) {
-    return (
-      <div data-turn-key={turnKey} onFocus={() => setWoken(true)}>
-        <TurnCard expanded={false} focused={focused}>
-          <TurnHeader label={label} icon={icon} onExpand={onExpand} />
-          <LazyPreview wake={woken || focused} text={pendingText}>{content}</LazyPreview>
-        </TurnCard>
-      </div>
-    )
-  }
   return (
-    <div data-turn-key={turnKey} className="relative">
-      <ResizeEdges onResizeStart={onResizeStart} />
-      <TurnCard expanded focused={focused}>{content}</TurnCard>
+    <div data-turn-key={turnKey} data-turn-end={atEnd || undefined} className={open ? "relative" : undefined} onFocus={open ? undefined : () => setWoken(true)}>
+      {open && <ResizeEdges onResizeStart={onResizeStart} />}
+      <TurnCard expanded={open} focused={focused}>
+        {open ? content : (
+          <>
+            <TurnHeader label={label} icon={icon} onExpand={onExpand} />
+            <LazyPreview wake={woken || focused} text={pendingText}>{content}</LazyPreview>
+          </>
+        )}
+      </TurnCard>
     </div>
   )
-}, (prev, next) => prev.turnKey === next.turnKey && prev.label === next.label && prev.open === next.open && prev.focused === next.focused && prev.pendingText === next.pendingText
-  && prev.onExpand === next.onExpand && prev.onResizeStart === next.onResizeStart && sameNode(prev.icon, next.icon) && sameNode(prev.content, next.content))
+}, (prev, next) => prev.turnKey === next.turnKey && prev.label === next.label && prev.open === next.open && prev.atEnd === next.atEnd && prev.focused === next.focused
+  && prev.pendingText === next.pendingText && prev.onExpand === next.onExpand && prev.onResizeStart === next.onResizeStart && sameNode(prev.icon, next.icon) && sameNode(prev.content, next.content))
 
 /** The mounted card of the turn `key`. */
 function turnElement(root: HTMLElement, key: string): Element | undefined {
@@ -434,6 +436,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
                 label={turn.label}
                 icon={turn.icon}
                 open={open}
+                atEnd={turn.live || index === turns.length - 1}
                 focused={turn.key === focusedKey}
                 content={open ? renderBody(turn, index, turn.live ? undefined : collapse) : renderPreview(turn, index)}
                 pendingText={open ? undefined : previewText?.(turn, index)}

@@ -8,6 +8,7 @@ from fastapi.responses import StreamingResponse
 from fastapi.testclient import TestClient
 import httpx
 import pytest
+from starlette.types import Message, Receive, Scope, Send
 
 from backend import http_plumbing
 from backend.http_plumbing import TransferMiddleware
@@ -32,6 +33,15 @@ def posted_json() -> dict:
 def echo(body: dict) -> dict:
     return body
 
+
+@app.get("/small")
+def small_json() -> dict:
+    return {"ok": True}
+
+
+@app.get("/image")
+def image() -> Response:
+    return Response(b"\x89PNG" + b"\0" * 4096, media_type="image/png")
 
 
 @app.get("/stream")
@@ -83,6 +93,36 @@ def test_streams_and_ranges_pass_through_unchanged():
     assert (ranged_response.status_code, ranged_response.content) == (206, b"x" * 4096)
     assert "content-encoding" not in ranged_response.headers
     assert "etag" not in ranged_response.headers
+
+
+def test_small_and_binary_responses_stay_uncompressed():
+    for path in ("/small", "/image"):
+        response = client.get(path, headers={"Accept-Encoding": "gzip"})
+        assert "content-encoding" not in response.headers, path
+
+
+async def test_streamed_json_chunks_are_forwarded_before_the_stream_ends():
+    sent: list[Message] = []
+    first_chunk = {"type": "http.response.body", "body": b'{"a": 1}\n', "more_body": True}
+
+    async def streaming_app(_scope: Scope, _receive: Receive, send: Send) -> None:
+        await send({"type": "http.response.start", "status": 200, "headers": [(b"content-type", b"application/json")]})
+        await send(first_chunk)
+        assert sent == [sent[0], first_chunk], "the first chunk must reach the client before the next one is produced"
+        await send({"type": "http.response.body", "body": b'{"b": 2}\n'})
+
+    async def record(message: Message) -> None:
+        sent.append(message)
+
+    scope = {"type": "http", "method": "GET", "headers": [(b"accept-encoding", b"gzip")]}
+    await TransferMiddleware(streaming_app)(scope, _no_request_body, record)
+
+    assert [message.get("body") for message in sent[1:]] == [b'{"a": 1}\n', b'{"b": 2}\n']
+    assert b"content-encoding" not in dict(sent[0]["headers"])
+
+
+async def _no_request_body() -> Message:
+    return {"type": "http.request", "body": b""}
 
 
 def _gzip_put(payload: bytes) -> httpx.Response:

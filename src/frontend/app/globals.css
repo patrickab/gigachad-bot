@@ -951,3 +951,17 @@ code {
 ::highlight(pi-search-current) { background-color: var(--ink); color: var(--paper); }
 ::highlight(chat-search) { background-color: color-mix(in oklab, var(--ink) 18%, transparent); color: inherit; }
 ::highlight(chat-search-current) { background-color: var(--ink); color: var(--paper); }
+
+/* Conversation turn cards off screen skip layout and paint (features/conversation/ConversationColumn.tsx).
+   - The estimate is a collapsed card before its preview loads: the 56px header over LazyPreview's 15vh placeholder,
+     so skipping a never-rendered card changes no scroll height; `auto` keeps a card's last rendered size once seen
+   - Every card remembers its size, the end turn too: when a new turn arrives it is skipped at its real size, not the estimate
+   - The end turn (live or last) is never skipped: following the end always measures it
+   - On the card, not its wrapper: the card already clips (`overflow: hidden`) and draws its own shadow and focus ring,
+     the wrapper's resize edges stay outside the containment, and the cards' margins still collapse */
+[data-chat-column] > [data-turn-key] > .gc-turn {
+  contain-intrinsic-height: auto calc(56px + 15vh);
+}
+[data-chat-column] > [data-turn-key]:not([data-turn-end]) > .gc-turn {
+  content-visibility: auto;
+}

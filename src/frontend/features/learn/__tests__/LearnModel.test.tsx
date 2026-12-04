@@ -102,7 +102,7 @@ it("narrows only the pick list: Manage models edits and saves the full catalog",
   fireEvent.click(modelButton()!)
   expect(screen.getAllByRole("menuitemradio").map((item) => item.textContent)).toEqual(["gemini-3.5-flash"])
   fireEvent.click(screen.getByRole("button", { name: "Manage models" }))
-  fireEvent.click(screen.getByRole("button", { name: "Expand Gemini" }))
+  fireEvent.click(await screen.findByRole("button", { name: "Expand Gemini" }))
   expect(screen.getByText("gemini-3.1-pro")).toBeInTheDocument()
   fireEvent.change(screen.getByRole("textbox", { name: "Model name" }), { target: { value: "gemini-4" } })
   fireEvent.click(screen.getByRole("button", { name: "Add model" }))

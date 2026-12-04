@@ -28,6 +28,7 @@ from websockets.exceptions import WebSocketException
 
 from lib.upstream import (
     TIMEOUT_SECONDS,
+    UpstreamClient,
     UpstreamContractError,
     UpstreamRequestFailed,
     UpstreamUnavailable,
@@ -56,6 +57,10 @@ SCAN_SKIP = frozenset({"node_modules", ".cache", ".local", ".cargo", ".rustup", 
 
 # Tests swap in an `httpx.MockTransport`, None is the real network.
 _transport: httpx.AsyncBaseTransport | None = None
+# Pooled connections of every HTTP call, closed with the app's lifespan (`upstream.close_clients`).
+_client = UpstreamClient(env="GIGACHAD_PI_HOST_URL", default=DEFAULT_URL, label=LABEL)
+# The token by file and modification time: re-read only when the file changed.
+_token_cache: tuple[Path, int, str] | None = None
 
 
 class PiHostUnavailable(UpstreamUnavailable):
@@ -293,13 +298,18 @@ def _token_file() -> Path:
 
 def token() -> str:
     """The shared bearer token pi-host wrote on first start, `PiHostUnavailable` when there is none."""
+    global _token_cache
     path = _token_file()
     try:
+        modified_ns = path.stat().st_mtime_ns
+        if _token_cache is not None and _token_cache[:2] == (path, modified_ns):
+            return _token_cache[2]
         value = path.read_text().strip()
     except OSError as exc:
         raise PiHostUnavailable(f"{LABEL} token {path} is unreadable, is pi-host running? ({exc})") from exc
     if not value:
         raise PiHostUnavailable(f"{LABEL} token {path} is empty")
+    _token_cache = (path, modified_ns, value)
     return value
 
 
@@ -340,8 +350,10 @@ async def _send(
     headers = _auth_headers()
     started = time.monotonic()
     try:
-        async with httpx.AsyncClient(base_url=base_url(), timeout=timeout, headers=headers, transport=_transport) as client:
-            response = await client.request(method, path, json=json, params=params)
+        _client.transport = _transport
+        response = await _client.http().request(
+            method, f"{base_url()}{path}", json=json, params=params, headers=headers, timeout=timeout
+        )
     except httpx.HTTPError as exc:
         elapsed = time.monotonic() - started
         kind = type(exc).__name__

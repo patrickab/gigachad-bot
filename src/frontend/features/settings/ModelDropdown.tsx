@@ -7,7 +7,8 @@ import type { ModelDefaults, ModelProvider, ModelsResponse } from "@/lib/domain/
 import { errorMessage } from "@/lib/utils"
 import { PopoverSelector } from "@/components/ui/PopoverSelector"
 import { Skeleton } from "@/components/ui/Skeleton"
-import { ModelSettingsError, ModelSettingsPanel, useModelSettings } from "@/features/settings/ModelSettingsPanel"
+import { LazyModelSettingsPanel } from "@/features/settings/LazySettings"
+import { ModelSettingsError, useModelSettings } from "@/features/settings/useModelSettings"
 import { useCompactLabel } from "@/features/settings/useCompactLabel"
 
 interface ProviderTab { label: string; models: string[] }
@@ -83,7 +84,7 @@ export function ModelDropdown({ models, pickModels, loadError, selectedModel, on
     onReorderCategories={reorderProviders}
     headerAction={{ icon: Settings2, label: "Manage models", onClick: () => settings.setConfiguring(true) }}
     footer={settings.error && <ModelSettingsError error={settings.error} />}
-    view={settings.configuring ? <ModelSettingsPanel settings={settings} models={models} choices={choices} /> : undefined}
+    view={settings.configuring ? <LazyModelSettingsPanel settings={settings} models={models} choices={choices} /> : undefined}
     emptyText="No models added yet"
     placement={placement}
     panelClassName={settings.configuring ? "w-max min-w-72" : undefined}

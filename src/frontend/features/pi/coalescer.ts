@@ -32,9 +32,20 @@ export function scheduleAtDisplayRate(flush: () => void): () => void {
   return () => clearTimeout(id)
 }
 
+/** Delay of a flush while no view shows the transcript: it stays near current at about two renders a second. */
+const UNSEEN_FLUSH_MS = 500
+
+/** A trailing `UNSEEN_FLUSH_MS` timer, for a transcript no view shows. */
+export function scheduleWhileUnseen(flush: () => void): () => void {
+  const id = setTimeout(flush, UNSEEN_FLUSH_MS)
+  return () => clearTimeout(id)
+}
+
 export interface TranscriptCoalescer {
   /** Buffer a streaming record until the next flush, or flush the buffer and dispatch any other action right away. */
   push(action: TranscriptAction): void
+  /** Dispatch the buffer now and cancel the scheduled flush. */
+  flush(): void
   /** Drop the buffer and cancel the scheduled flush (unmount). */
   reset(): void
 }
@@ -68,6 +79,7 @@ export function createTranscriptCoalescer(dispatch: (action: TranscriptAction) =
       flush()
       dispatch(action)
     },
+    flush,
     reset() {
       cancelScheduled?.()
       cancelScheduled = null

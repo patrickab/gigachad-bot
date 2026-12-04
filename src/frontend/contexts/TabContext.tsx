@@ -145,3 +145,10 @@ export function useIsPeeked(): boolean {
   const { tab } = useTab()
   return useContext(TabPeekContext) === tab.id
 }
+
+/** Whether the user can see the enclosing tab: frontmost or previewed by the tab picker; true outside a tab. */
+export function useTabVisible(): boolean {
+  const value = useTabValue()
+  const peekedTabId = useContext(TabPeekContext)
+  return !value || value.isActive || peekedTabId === value.tab.id
+}

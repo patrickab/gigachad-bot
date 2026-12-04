@@ -22,6 +22,8 @@ const jupyterLoader = (name) => require.resolve(`./features/notebook/turbopack/$
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  // Automatic memoization at build time; a file opts out with the directive "use no memo".
+  reactCompiler: true,
   outputFileTracingRoot: frontendDir,
   // A factory preview is served under a path of the preview gate (factory.yaml sets it), `appPath` reads the same variable.
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,

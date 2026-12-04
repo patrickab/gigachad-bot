@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { File as FileIcon } from "lucide-react"
 import type { Attachment } from "@/lib/domain/types"
 import { uploadFile } from "@/lib/backend/api"
@@ -192,6 +192,7 @@ describe("ChatInput drawing", () => {
     render(<ChatInput chatId="c1" slug="physics" onSend={() => {}} />)
     fireEvent.click(screen.getByRole("button", { name: "Add attachment" }))
     fireEvent.click(screen.getByText("Drawing"))
+    await waitFor(() => expect(document.querySelector("svg.w-full")).not.toBeNull())
     const canvas = document.querySelector("svg.w-full") as SVGSVGElement
     canvas.setPointerCapture = () => {}
     fireEvent.pointerDown(canvas, { button: 0, pointerType: "mouse", clientX: 1, clientY: 1 })

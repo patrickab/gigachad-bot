@@ -1,6 +1,8 @@
 // A task's timeline. Consumes the core's `tasks.timeline` (the task's session as entries, read on from a cursor),
 // provides `useTaskTimeline` (the entries, read incrementally) and `groupTimeline` (the entries by round).
 import { useEffect, useState } from "react"
+import { useTabActive } from "@/contexts/TabContext"
+import { usePolling } from "@/hooks/usePolling"
 import { callFactory } from "@/lib/backend/api"
 import type { FactoryRoundTrigger, FactoryTimeline, FactoryTimelineData, FactoryTimelineEntry, FactoryUsage } from "@/lib/domain/factory"
 import { errorMessage } from "@/lib/utils"
@@ -116,6 +118,7 @@ function timelineReader(taskId: string, append: (entries: FactoryTimelineEntry[]
  *
  * - Reads all of it once, then on from the last answer's `next` whenever `revision` changes (the owner passes a value
  *   that moves with the task) and every `TIMELINE_POLL_MS` while `running` and no read is pending
+ *   (paused while the page is hidden or the app tab is not in front, one read when either returns)
  * - Reads run one after another, so no entry arrives twice
  * - `taskId` is fixed per mount: key the owner by task
  * - A failed read keeps the entries and sets `error`, the next successful one clears it
@@ -125,17 +128,15 @@ export function useTaskTimeline(taskId: string, revision: string, running: boole
   const [error, setError] = useState("")
   const [reader] = useState(() => timelineReader(taskId, (appended) => setEntries((known) => [...known, ...appended]), setError))
 
+  const isTabActive = useTabActive()
+
   useEffect(() => {
     reader.read()
   }, [reader, revision])
 
-  useEffect(() => {
-    if (!running) return
-    const timer = setInterval(() => {
-      if (reader.queued() === 0) reader.read()
-    }, TIMELINE_POLL_MS)
-    return () => clearInterval(timer)
-  }, [reader, running])
+  usePolling(() => {
+    if (reader.queued() === 0) reader.read()
+  }, { intervalMs: TIMELINE_POLL_MS, active: running && isTabActive })
 
   return { entries, error }
 }

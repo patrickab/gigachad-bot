@@ -1,5 +1,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react"
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { createElement, type ReactNode } from "react"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { TabContext, TabPeekContext, type Tab } from "@/contexts/TabContext"
 import { liveSession, liveStatus, observeLiveSessions } from "../liveSession"
 import { clearOutbox, heldOf } from "../outbox"
 import { usePiSession, usePiTranscript } from "../usePiSession"
@@ -265,6 +267,82 @@ describe("a live session's run state", () => {
       expect(seen).toEqual([false])
       stop()
       release()
+    })
+
+    describe("while no view sees it", () => {
+      const UNSEEN_FLUSH_MS = 500
+      const streamDeltas = (socket: FakeSocket, ids: string[], texts: string[]) => {
+        for (const text of texts) {
+          for (const id of ids) socket.emit(piRecord(id, delta(text)))
+          runFrame()
+        }
+      }
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+      })
+      afterEach(() => {
+        vi.useRealTimers()
+      })
+
+      it("applies streamed deltas twice a second, every frame where a view sees the session", () => {
+        const unseen = streamingSession("s14")
+        const seen = streamingSession("s15")
+        const hideSeen = seen.session.show()
+        const renders = { unseen: 0, seen: 0 }
+        unseen.session.transcript.subscribe(() => renders.unseen++)
+        seen.session.transcript.subscribe(() => renders.seen++)
+        streamDeltas(seen.socket, ["s14", "s15"], ["a", "b", "c", "d", "e"])
+        expect(renders).toEqual({ unseen: 0, seen: 5 })
+        act(() => vi.advanceTimersByTime(UNSEEN_FLUSH_MS))
+        expect(renders).toEqual({ unseen: 1, seen: 5 })
+        hideSeen()
+        unseen.release()
+        seen.release()
+      })
+
+      it("still updates its status, dialogs and notices at once", () => {
+        const { session, release, socket } = streamingSession("s16")
+        socket.emit(piRecord("s16", delta("a")))
+        socket.emit(piRecord("s16", { type: "extension_ui_request", id: "d1", method: "confirm", title: "Ok?" }))
+        socket.emit(piRecord("s16", { type: "extension_ui_request", id: "n1", method: "notify", message: "Heads up" }))
+        expect(liveStatus("s16")).toMatchObject({ running: true, waiting: true })
+        expect(session.state.get().notices.map((notice) => notice.text)).toEqual(["Heads up"])
+        socket.emit(piRecord("s16", { type: "agent_end", messages: [] }))
+        socket.emit(piRecord("s16", { type: "agent_settled" }))
+        expect(liveStatus("s16")).toMatchObject({ running: false })
+        release()
+      })
+
+      it("is current as soon as its tab is peeked, in the state a seen session reaches", () => {
+        const tab = { id: "tab-1" } as Tab
+        let peekedTabId: string | null = null
+        const tabValue = { tab, isActive: false, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }
+        const wrapper = ({ children }: { children: ReactNode }) =>
+          createElement(TabContext.Provider, { value: tabValue }, createElement(TabPeekContext.Provider, { value: peekedTabId }, children))
+        const view = renderHook(() => {
+          usePiSession("s17", vi.fn())
+          return usePiTranscript("s17")
+        }, { wrapper })
+        const seen = streamingSession("s18")
+        const hideSeen = seen.session.show()
+        const { socket } = seen
+        const both = (record: object) => ["s17", "s18"].forEach((id) => socket.emit(piRecord(id, record)))
+        socket.emit(attached("s17", true))
+        both({ type: "message_start", message: { role: "assistant", content: [], timestamp: 3 } })
+        streamDeltas(socket, ["s17", "s18"], ["a", "b"])
+        both({ type: "message_end", message: { role: "assistant", content: [{ type: "text", text: "ab" }], stopReason: "stop", timestamp: 3 } })
+        both({ type: "message_start", message: { role: "assistant", content: [], timestamp: 4 } })
+        streamDeltas(socket, ["s17", "s18"], ["c", "d"])
+        expect(view.result.current.streaming?.content).toEqual([])
+
+        peekedTabId = tab.id
+        view.rerender()
+        expect(view.result.current.streaming?.content).toEqual([{ type: "text", text: "cd" }])
+        expect(view.result.current).toEqual(seen.session.transcript.get())
+        view.unmount()
+        hideSeen()
+        seen.release()
+      })
     })
   })
 })
