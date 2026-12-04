@@ -18,6 +18,7 @@ import {
   safeJson,
   type ToolCategory,
 } from "./format"
+import { Collapse } from "@/components/ui/Collapse"
 import "./tools.css"
 
 interface ToolCallRowProps {
@@ -153,55 +154,53 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
         <ChevronDown size={12} strokeWidth={1.8} aria-hidden className="pi-activity-row-chevron" data-expanded={isOpen || undefined} />
       </div>
       {!isOpen && isRunning && lastLine && <div className="pi-tool-call-live-tail" data-tool-live-tail="true">{lastLine}</div>}
-      {isOpen && (
-        <div id={detailsId} className="pi-tool-call-details" data-error={isError || undefined}>
-          <div className="pi-tool-call-command">
-            <span className="pi-tool-call-command-prompt" aria-hidden>$</span>
-            <code>{formatToolCommand(call)}</code>
-            <button
-              type="button"
-              className="pi-tool-call-input-toggle"
-              aria-expanded={inputExpanded}
-              aria-controls={inputId}
-              onClick={() => setInputExpanded((value) => !value)}
-            >
-              {inputExpanded ? "Collapse input" : "Show full input"}
-            </button>
-          </div>
-          <div id={inputId} hidden={!inputExpanded} className="pi-tool-call-input">
-            {inputExpanded && (Object.keys(call.arguments).length > 0 ? (
-              <dl>
-                {Object.entries(call.arguments).map(([key, value]) => (
-                  <div key={key}>
-                    <dt>{key}</dt>
-                    <dd><pre>{typeof value === "string" ? value : safeJson(value)}</pre></dd>
-                  </div>
-                ))}
-              </dl>
-            ) : <pre>{safeJson(call.arguments)}</pre>)}
-          </div>
-          {todoSummary && (
-            <div className="pi-tool-call-todo-badge">
-              <span className="pi-todo-op-tag" data-op={todoSummary.op}>{todoSummary.action}</span>
-              <span className="pi-todo-task-name">{todoSummary.task ?? todoSummary.label}</span>
-            </div>
-          )}
-          {isRunning && (resultText ?? "").trim() === "" ? (
-            // No output yet: say so instead of "(no output)", which would claim the tool finished with nothing.
-            <div className="pi-tool-call-running" data-tool-running="true">Running…</div>
-          ) : run?.result ? (
-            resultDiff ? (
-              <PairedDiffResult text={resultDiff} />
-            ) : (
-              <>
-                {!(resultIsEmpty && hasImages) && (
-                  <PairedResult text={resultText ?? ""} isEmpty={resultIsEmpty} isError={isError} />
-                )}
-              </>
-            )
-          ) : null}
+      <Collapse open={isOpen} id={detailsId} className="pi-tool-call-details" data-error={isError || undefined}>
+        <div className="pi-tool-call-command">
+          <span className="pi-tool-call-command-prompt" aria-hidden>$</span>
+          <code>{formatToolCommand(call)}</code>
+          <button
+            type="button"
+            className="pi-tool-call-input-toggle"
+            aria-expanded={inputExpanded}
+            aria-controls={inputId}
+            onClick={() => setInputExpanded((value) => !value)}
+          >
+            {inputExpanded ? "Collapse input" : "Show full input"}
+          </button>
         </div>
-      )}
+        <div id={inputId} hidden={!inputExpanded} className="pi-tool-call-input">
+          {inputExpanded && (Object.keys(call.arguments).length > 0 ? (
+            <dl>
+              {Object.entries(call.arguments).map(([key, value]) => (
+                <div key={key}>
+                  <dt>{key}</dt>
+                  <dd><pre>{typeof value === "string" ? value : safeJson(value)}</pre></dd>
+                </div>
+              ))}
+            </dl>
+          ) : <pre>{safeJson(call.arguments)}</pre>)}
+        </div>
+        {todoSummary && (
+          <div className="pi-tool-call-todo-badge">
+            <span className="pi-todo-op-tag" data-op={todoSummary.op}>{todoSummary.action}</span>
+            <span className="pi-todo-task-name">{todoSummary.task ?? todoSummary.label}</span>
+          </div>
+        )}
+        {isRunning && (resultText ?? "").trim() === "" ? (
+          // No output yet: say so instead of "(no output)", which would claim the tool finished with nothing.
+          <div className="pi-tool-call-running" data-tool-running="true">Running…</div>
+        ) : run?.result ? (
+          resultDiff ? (
+            <PairedDiffResult text={resultDiff} />
+          ) : (
+            <>
+              {!(resultIsEmpty && hasImages) && (
+                <PairedResult text={resultText ?? ""} isEmpty={resultIsEmpty} isError={isError} />
+              )}
+            </>
+          )
+        ) : null}
+      </Collapse>
     </div>
   )
 }, sameRow)

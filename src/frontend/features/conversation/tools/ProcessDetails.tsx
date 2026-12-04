@@ -1,6 +1,7 @@
 // Ported from kahme247/ompweb components/ChatWindow-transcript-group-row.tsx (MIT, Copyright (c) 2026 agegr).
 "use client"
 
+import { Collapse } from "@/components/ui/Collapse"
 import { useId, useState, type JSX, type ReactNode } from "react"
 import { ChevronDown, Layers } from "lucide-react"
 import "./tools.css"
@@ -25,7 +26,7 @@ export function ProcessDetails({ messageCount, toolCallCount, children }: { mess
         <ChevronDown size={12} strokeWidth={1.8} aria-hidden className="pi-process-details-chevron" data-expanded={expanded || undefined} />
         <span className="pi-process-details-label">{parts.join(" · ")}</span>
       </button>
-      {expanded && <div id={contentId} className="pi-process-details-content">{children()}</div>}
+      <Collapse open={expanded} id={contentId} className="pi-process-details-content">{expanded ? children() : null}</Collapse>
     </div>
   )
 }

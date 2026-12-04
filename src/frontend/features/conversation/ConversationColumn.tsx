@@ -1,6 +1,7 @@
 "use client"
 
 import { Fragment, isValidElement, memo, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
+import { motion, useReducedMotion } from "framer-motion"
 import { TurnCard, TurnHeader } from "@gigachad/chat-ui"
 import "@gigachad/chat-ui/turn.css"
 import { ResizeEdges, useColumnWidth, type ResizeStart } from "@/components/ui/columnResize"
@@ -115,6 +116,8 @@ interface ColumnTurnProps {
   open: boolean
   /** The live or last turn: never skipped off screen (see globals.css), so following the end always measures it. */
   atEnd: boolean
+  /** The turn is streaming right now: one that mounts live eases in, history does not. */
+  live: boolean
   /** Keyboard focus is on this turn. */
   focused: boolean
   /** The preview when collapsed, the card content when open. */
@@ -129,21 +132,45 @@ interface ColumnTurnProps {
  * One turn's card; skipped while its props hold, so a streamed frame re-renders the live turn only.
  * Open or collapsed, it is the same card element: a toggled card on screen stays rendered, so the column measures its real size.
  */
-const ColumnTurn = memo(function ColumnTurn({ turnKey, label, icon, open, atEnd, focused, content, pendingText, onExpand, onResizeStart }: ColumnTurnProps) {
+const ColumnTurn = memo(function ColumnTurn({ turnKey, label, icon, open, atEnd, live, focused, content, pendingText, onExpand, onResizeStart }: ColumnTurnProps) {
   // Focus inside the card (its header by Tab) loads the preview, so the next Tab reaches it
   const [woken, setWoken] = useState(false)
+  const [arrives] = useState(live)
+  // The card's content eases in when the user toggles it, never when the turn first mounts
+  const reduceMotion = useReducedMotion()
+  const [shownOpen, setShownOpen] = useState(open)
+  const [toggledByUser, setToggledByUser] = useState(false)
+  if (shownOpen !== open) {
+    setShownOpen(open)
+    setToggledByUser(true)
+  }
   return (
-    <div data-turn-key={turnKey} data-turn-end={atEnd || undefined} className={open ? "relative" : undefined} onFocus={open ? undefined : () => setWoken(true)}>
+    <motion.div
+      data-turn-key={turnKey}
+      data-turn-end={atEnd || undefined}
+      className={open ? "relative" : undefined}
+      onFocus={open ? undefined : () => setWoken(true)}
+      initial={arrives && !reduceMotion ? { opacity: 0, y: 8 } : false}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: "easeOut" }}
+    >
       {open && <ResizeEdges onResizeStart={onResizeStart} />}
       <TurnCard expanded={open} focused={focused}>
-        {open ? content : (
-          <>
-            <TurnHeader label={label} icon={icon} onExpand={onExpand} />
-            <LazyPreview wake={woken || focused} text={pendingText}>{content}</LazyPreview>
-          </>
-        )}
+        <motion.div
+          key={open ? "open" : "closed"}
+          initial={toggledByUser && !reduceMotion ? { opacity: 0, y: open ? 6 : -4 } : false}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, ease: "easeOut" }}
+        >
+          {open ? content : (
+            <>
+              <TurnHeader label={label} icon={icon} onExpand={onExpand} />
+              <LazyPreview wake={woken || focused} text={pendingText}>{content}</LazyPreview>
+            </>
+          )}
+        </motion.div>
       </TurnCard>
-    </div>
+    </motion.div>
   )
 }, (prev, next) => prev.turnKey === next.turnKey && prev.label === next.label && prev.open === next.open && prev.atEnd === next.atEnd && prev.focused === next.focused
   && prev.pendingText === next.pendingText && prev.onExpand === next.onExpand && prev.onResizeStart === next.onResizeStart && sameNode(prev.icon, next.icon) && sameNode(prev.content, next.content))
@@ -437,6 +464,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
                 icon={turn.icon}
                 open={open}
                 atEnd={turn.live || index === turns.length - 1}
+                live={turn.live}
                 focused={turn.key === focusedKey}
                 content={open ? renderBody(turn, index, turn.live ? undefined : collapse) : renderPreview(turn, index)}
                 pendingText={open ? undefined : previewText?.(turn, index)}

@@ -3,6 +3,8 @@
 import { useEffect, useId, useRef, useState, type ElementType, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react"
 import { createPortal } from "react-dom"
 import { ChevronDown, ChevronRight, Ellipsis, Plus, Trash2 } from "lucide-react"
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { Collapse, COLLAPSE_TRANSITION } from "@/components/ui/Collapse"
 import type { DiffStatus } from "@/lib/domain/files"
 import { cn, errorMessage, toggled } from "@/lib/utils"
 import { ErrorText } from "@/components/ui/ErrorText"
@@ -291,6 +293,12 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
     onDrop: (event: React.DragEvent) => { void handleDrop(event, item) },
   })
 
+  // A row added or removed after the tree showed eases in or out; rows present at first render, and a folder's rows as it opens, do not (its `Collapse` does that)
+  const reduceMotion = useReducedMotion()
+  const rowMotion = reduceMotion
+    ? { initial: false as const, animate: undefined, exit: undefined, transition: undefined }
+    : { initial: { height: 0, opacity: 0 }, animate: { height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }, exit: { height: 0, opacity: 0, overflow: "hidden" }, transition: COLLAPSE_TRANSITION }
+
   const renderItems = (nodes: FileTreeItem<T>[], depth: number, ancestors: ReadonlySet<string> = new Set()): ReactNode => nodes.filter((item) => !ancestors.has(item.id)).map((item) => {
     const branch = item.type !== "element"
     const expanded = branch && controller.isExpanded(item.id)
@@ -301,7 +309,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
     const disclosure = item.icon
       ? <item.icon className={cn("h-3 w-3 shrink-0 transition-colors", expanded ? "text-ink" : "text-ink-faint")} />
       : <ChevronRight className={cn("h-3 w-3 shrink-0 transition-transform", expanded && "rotate-90")} />
-    return <div key={item.id}>
+    return <motion.div key={item.id} initial={rowMotion.initial} exit={rowMotion.exit} animate={rowMotion.animate} transition={rowMotion.transition}>
       {!branch && renderBeforeItem && <div style={{ paddingLeft: paddingLeft + 20 }}>
         {renderBeforeItem(item)}
       </div>}
@@ -359,16 +367,16 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
         <ErrorText className="px-1 py-0.5">{renameError.message}</ErrorText>
       </div>}
       {item.detail && <div style={{ marginLeft: paddingLeft + 20 }}>{item.detail}</div>}
-      {expanded && <div role="group" aria-label={`${item.label} contents`} className="motion-expand-in">
+      <Collapse open={expanded} role="group" aria-label={`${item.label} contents`}>
         {item.sections?.length ? renderSections(item, item.sections, depth + 1, ancestors) : null}
         {renderContents(item, depth, ancestors, !item.sections?.length)}
-      </div>}
-    </div>
+      </Collapse>
+    </motion.div>
   })
 
   /** The children of `item` at `depth + 1`, "Empty" when it has none unless `showEmpty` is off, its "Show more" and its create form. */
   const renderContents = (item: FileTreeItem<T>, depth: number, ancestors: ReadonlySet<string>, showEmpty = true): ReactNode => <>
-    {renderItems(visibleChildren(item, uncappedIds.has(item.id)), depth + 1, new Set(ancestors).add(item.id))}
+    <AnimatePresence initial={false}>{renderItems(visibleChildren(item, uncappedIds.has(item.id)), depth + 1, new Set(ancestors).add(item.id))}</AnimatePresence>
     {showEmpty && item.children?.length === 0 && creation?.parentId !== item.id && <div
       style={{ marginLeft: INDENT_BASE + (depth + 1) * INDENT_STEP + 20 }} className={cn("flex items-center px-1 text-xs text-ink-faint", rowHeight(depth + 1))}>Empty</div>}
     <CapToggle item={item} depth={depth + 1} uncapped={uncappedIds.has(item.id)} onToggle={() => toggleCap(item.id)} />
@@ -452,7 +460,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
           event.dataTransfer.dropEffect = "move"
         }}
         onDrop={(event) => { if (event.target === event.currentTarget) void handleDrop(event) }}
-      >{renderItems(items, 0)}</div>}
+      ><AnimatePresence initial={false}>{renderItems(items, 0)}</AnimatePresence></div>}
     <ErrorText className="px-2 py-1">{actionError}</ErrorText>
   </div>
 }

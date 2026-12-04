@@ -4,6 +4,7 @@ import { HeldMessages } from "./HeldMessages"
 import type { HeldMessage } from "./outbox"
 import { createContext, Fragment, memo, useCallback, useContext, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react"
 import { Brain, ChevronRight, FoldVertical, Sparkles, TerminalSquare, type LucideIcon } from "lucide-react"
+import { Collapse } from "@/components/ui/Collapse"
 import { PREVIEW_HEAD_CHARS, previewHead, TurnPreview, TurnSurface, usePreviewInteraction } from "@gigachad/chat-ui"
 import "@gigachad/chat-ui/turn.css"
 import { LaTeXMarkdown, type FileLinks } from "@/components/content/LaTeXMarkdown"
@@ -126,7 +127,7 @@ function Fold({ icon: Icon, label, children }: { icon: LucideIcon; label: ReactN
         <ChevronRight size={12} aria-hidden="true" className={open ? "rotate-90 transition-transform" : "transition-transform"} />
         {label}
       </button>
-      {open && children}
+      <Collapse open={open}>{children}</Collapse>
     </div>
   )
 }
