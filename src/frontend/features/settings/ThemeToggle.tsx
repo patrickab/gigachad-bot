@@ -25,7 +25,7 @@ export function ThemeToggle() {
       type="button"
       aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
       onClick={toggle}
-      className="flex size-8.5 items-center justify-center rounded-full text-ink-subtle hover:text-ink hover:bg-hover transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-divider-strong"
+      className="flex size-8.5 items-center justify-center rounded-full text-ink-muted hover:text-ink hover:bg-hover transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-divider-strong"
     >
       <span className="relative block h-4 w-4">
         <Sun aria-hidden className={cn(iconClass, theme === "dark" ? "rotate-0 opacity-100" : "-rotate-90 scale-75 opacity-0")} />

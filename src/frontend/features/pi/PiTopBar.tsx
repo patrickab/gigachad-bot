@@ -4,7 +4,7 @@ import { LoaderCircle } from "lucide-react"
 import type { ComponentProps, ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
-import { compactTokens } from "@/features/chat/ContextUsage"
+import { compactTokens, contextTone } from "@/features/chat/ContextUsage"
 import { TopBarExtra, useTopBarFit } from "@/components/ui/TopBarFit"
 import { ModelDropdown } from "@/features/settings/ModelDropdown"
 import { ReasoningSelector } from "@/features/settings/ReasoningSelector"
@@ -98,13 +98,6 @@ export function formatSessionCost(cost: number, subCost: number): string {
   return subCost >= 0.005 ? `${formatDollars(cost)} (${formatDollars(subCost)})` : formatDollars(cost)
 }
 
-/** Context use colour: muted to 20%, then highlighted, yellow from 40%, red from 60%. */
-export function contextTone(percent: number | null): string {
-  if (percent === null || percent < 20) return "text-ink-faint"
-  if (percent < 40) return "text-ink"
-  return percent < 60 ? "text-warning" : "text-danger"
-}
-
 /** Share of the session's prompt tokens read from cache, null before any. */
 export function cacheHitRate(tokens: PiSessionStats["tokens"]): number | null {
   if (!tokens) return null
@@ -120,7 +113,7 @@ function formatCached(rate: number | null) {
 
 /**
  * The top bar's readout as one line, `⟳2 · 62.8k (6%)`: working subsessions (only while some work), context tokens and use (F3)
- * coloured by `contextTone`. Cost and cached share are in `PiComposerUsage`. Nothing before Pi reports them.
+ * toned by `contextTone`. Cost and cached share are in `PiComposerUsage`. Nothing before Pi reports them.
  */
 export function PiUsage({ stats }: { stats: PiSessionStats | null }) {
   const compact = useTopBarFit()?.right ?? false
@@ -134,9 +127,9 @@ export function PiUsage({ stats }: { stats: PiSessionStats | null }) {
     usage && `context ${tokens} tokens, ${percent} of ${compactTokens(usage.contextWindow)}`,
   ].filter(Boolean).join(", ")
   return (
-    <span aria-label={label} className="flex shrink-0 items-center whitespace-nowrap px-3 font-mono text-xs tabular-nums text-ink-faint">
+    <span aria-label={label} className="flex shrink-0 items-center whitespace-nowrap px-3 text-xs tabular-nums text-ink-muted">
       {active > 0 && <><span className="flex items-center gap-1"><LoaderCircle size={11} aria-hidden="true" className="animate-spin" />{active}</span>{usage && <Dot />}</>}
-      {usage && <span className={`inline-flex items-center ${contextTone(usage.percent)}`}><TopBarExtra collapsed={compact}>{`${tokens} (`}</TopBarExtra>{percent}<TopBarExtra collapsed={compact}>)</TopBarExtra></span>}
+      {usage && <span className={`inline-flex items-center ${contextTone(usage.tokens)}`}><TopBarExtra collapsed={compact}>{`${tokens} (`}</TopBarExtra>{percent}<TopBarExtra collapsed={compact}>)</TopBarExtra></span>}
     </span>
   )
 }
@@ -147,7 +140,7 @@ export function PiComposerUsage({ stats }: { stats: PiSessionStats | null }) {
   const cached = formatCached(cacheHitRate(stats.tokens))
   const cost = formatSessionCost(stats.cost, stats.subCost ?? 0)
   return (
-    <span className="flex h-8 shrink-0 items-center whitespace-nowrap font-mono text-xs tabular-nums text-ink-faint">
+    <span className="flex h-8 shrink-0 items-center whitespace-nowrap text-xs tabular-nums text-ink-muted">
       {cost}
       {cached && <><Dot />{cached}</>}
     </span>
@@ -182,7 +175,7 @@ export function PiTopBar({ slots, header, controls, modelProps }: { slots: PiTop
 /** The mount a composer runs in, after its state: a `tone` dot, or `mark` (e.g. the session's live dot) when given. */
 export function PiRepoLabel({ repo, tone, mark }: { repo: string; tone?: StatusTone; mark?: ReactNode }) {
   return (
-    <span className="flex h-8 min-w-0 items-center gap-1.5 px-2 text-xs text-ink-faint">
+    <span className="flex h-8 min-w-0 items-center gap-1.5 px-2 text-xs text-ink-muted">
       {mark ?? (tone && <StatusDot tone={tone} />)}
       <span className="truncate">{baseName(repo)}</span>
     </span>

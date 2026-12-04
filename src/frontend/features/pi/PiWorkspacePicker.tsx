@@ -157,7 +157,7 @@ export function PiWorkspacePicker({ folder, onChange, onOpenSession }: {
     triggerContent={<>
       <span className="max-w-32 truncate text-[13px]">{name ?? "None"}</span>
     </>}
-    triggerClassName="h-8 px-2 text-ink-faint hover:bg-surface-elevated hover:text-ink-muted"
+    triggerClassName="h-8 px-2 text-ink-muted hover:bg-surface-elevated hover:text-ink"
     label="Project"
     placement="below"
     popover={popover}

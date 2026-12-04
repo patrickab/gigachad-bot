@@ -55,6 +55,8 @@
    --overlay:          oklch(10.5% 0.005 70);
 
    --danger:      var(--gc-dark-danger);
+   /* Yellow, a caution short of danger (e.g. a filling context window) */
+   --warning:     oklch(85% 0.15 90);
    --diff-added:   oklch(76% 0.16 150);
    --diff-removed: oklch(73% 0.17 25);
 
@@ -105,6 +107,7 @@
     --overlay:          oklch(96%   0.015 85);
   
     --danger:      var(--gc-light-danger);
+    --warning:     oklch(58% 0.14 80);
     --diff-added:   oklch(43% 0.13 150);
     --diff-removed: oklch(48% 0.19 25);
   
@@ -160,6 +163,7 @@
   /* Danger (red — destructive only) */
   --color-danger:      var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-warning:     var(--warning);
 
   /* Diff changes */
   --color-diff-added: var(--diff-added);

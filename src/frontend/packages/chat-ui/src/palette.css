@@ -14,9 +14,14 @@
   --gc-dark-ink-muted: oklch(75% 0.013 70);
   --gc-dark-ink-subtle: oklch(59% 0.012 65);
   --gc-dark-ink-faint: oklch(48% 0.010 60);
-  --gc-dark-paper: oklch(13% 0.006 70);
-  --gc-dark-surface: oklch(16.5% 0.007 70);
-  --gc-dark-surface-elevated: oklch(19% 0.008 70);
+  /* Surface levels: set the darkest (paper), the lightest (surface-elevated) and where the middle sits between them.
+     The middle sits near the top, so both raised levels stand well off the background and close to each other */
+  --gc-dark-level-low: 13%;
+  --gc-dark-level-high: 21.5%;
+  --gc-dark-level-split: 0.7;
+  --gc-dark-paper: oklch(var(--gc-dark-level-low) 0.006 70);
+  --gc-dark-surface: oklch(calc(var(--gc-dark-level-low) + (var(--gc-dark-level-high) - var(--gc-dark-level-low)) * var(--gc-dark-level-split)) 0.007 70);
+  --gc-dark-surface-elevated: oklch(var(--gc-dark-level-high) 0.008 70);
   /* Red, reserved for destructive actions */
   --gc-dark-danger: oklch(68% 0.20 25);
   --gc-dark-divider: color-mix(in oklab, var(--gc-dark-ink) 11%, transparent);
