@@ -40,7 +40,7 @@ export function SaveAsModal({ open, onClose, onSave, title = "Save Chat", icon =
           onChange={(e) => setName(e.target.value)}
           className={cn(
             "w-full rounded-lg border border-divider bg-surface/60 px-3 py-2.5 text-sm text-ink placeholder-ink-faint",
-            "outline-none transition-all duration-200",
+            "outline-none transition-all",
             "focus:border-ink-muted"
           )}
           autoComplete="off"

@@ -65,12 +65,12 @@ export function ComposerDock({ dock, animate = false, children }: { dock: Compos
   return (
     <div
       ref={mountInputArea}
-      className={`absolute bottom-0 left-0 right-0 z-10 pointer-events-none ${animate ? "transition-transform duration-200 ease-out motion-reduce:transition-none" : ""}`}
+      className={`absolute bottom-0 left-0 right-0 z-10 pointer-events-none ${animate ? "transition-transform ease-out motion-reduce:transition-none" : ""}`}
       style={{ transform: `translateY(${-lift}px)` }}
     >
       <p
         aria-hidden={!showGreeting}
-        className={`absolute inset-x-0 bottom-full mb-5 text-center text-lg text-ink-subtle transition-opacity duration-200 ease-out motion-reduce:transition-none ${showGreeting ? "opacity-100" : "opacity-0"}`}
+        className={`absolute inset-x-0 bottom-full mb-5 text-center text-lg text-ink-subtle transition-opacity ease-out motion-reduce:transition-none ${showGreeting ? "opacity-100" : "opacity-0"}`}
       >
         {EMPTY_GREETING}
       </p>

@@ -14,11 +14,11 @@ export function ThemeToggle() {
       const root = document.documentElement
       const light = !root.classList.contains("light")
       root.classList.toggle("light", light)
-      try { localStorage.setItem(STORAGE_KEY_THEME, light ? "light" : "dark") } catch {}
+      try { localStorage.setItem(STORAGE_KEY_THEME, light ? "light" : "dark") } catch { /* storage blocked: the theme still switches for this session */ }
     })
   }
 
-  const iconClass = "absolute inset-0 h-4 w-4 transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none"
+  const iconClass = "absolute inset-0 h-4 w-4 transition-[opacity,transform] ease-out motion-reduce:transition-none"
   // Both icons stay mounted so the switch cross-fades them with a slight turn.
   return (
     <button

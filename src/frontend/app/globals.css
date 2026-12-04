@@ -593,7 +593,7 @@ p, li {
   border: 1px solid var(--sketch-canvas);
   border-radius: 50%;
   background: var(--sketch-ink-soft);
-  transition: width 100ms ease, height 100ms ease;
+  transition: width 150ms ease, height 150ms ease;
   pointer-events: none;
 }
 .architecture-diagram-handle:hover::after,
@@ -626,7 +626,7 @@ p, li {
 .architecture-diagram-node .react-flow__resize-control.handle.bottom.left { transform: translate(calc(-50% + 3px), calc(-50% - 3px)); }
 .architecture-diagram-node .react-flow__resize-control.handle.bottom.right { transform: translate(calc(-50% - 3px), calc(-50% - 3px)); }
 
-.architecture-diagram-edge { color: var(--sketch-ink-soft); transition: color 100ms ease; }
+.architecture-diagram-edge { color: var(--sketch-ink-soft); transition: color 150ms ease; }
 .react-flow__edge:hover .architecture-diagram-edge { color: var(--sketch-ink); }
 .architecture-diagram-edge-selected { color: var(--sketch-ink); }
 .architecture-diagram-path-handle {

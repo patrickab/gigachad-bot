@@ -108,7 +108,7 @@ export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WID
       inert={!open}
       style={{ width: cardWidth, [side === "left" ? "marginLeft" : "marginRight"]: gutter }}
       // Fades with the width's easing, closed it casts no shadow
-      className={cn("relative mb-5 mt-3.5 flex shrink-0 overflow-hidden transition-opacity duration-200 ease-out",
+      className={cn("relative mb-5 mt-3.5 flex shrink-0 overflow-hidden transition-opacity ease-out",
         SIDEBAR_CARD_CLASS, !open && "opacity-0", side === "right" && "justify-end", className)}
     >
       <motion.div style={{ width: contentWidth }} className="flex min-h-0 shrink-0 flex-col">
@@ -217,7 +217,7 @@ export function SidePanelScroll({ className, children }: { className?: string; c
         aria-hidden
         onPointerDown={onThumbPointerDown}
         className={cn(
-          "absolute right-0.5 top-0 w-1 rounded-full bg-ink-faint/50 transition-[opacity,width] duration-200 hover:w-1.5 active:w-1.5",
+          "absolute right-0.5 top-0 w-1 rounded-full bg-ink-faint/50 transition-[opacity,width] hover:w-1.5 active:w-1.5",
           scrolling ? "opacity-100" : "opacity-0 group-hover/scroll:opacity-100",
         )}
       />

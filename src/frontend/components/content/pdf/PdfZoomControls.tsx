@@ -42,7 +42,7 @@ export function PdfZoomControls({ hostRef, zoom, topInset, pageRightGap, lightPa
     <div
       ref={menuRef}
       style={{ top: topInset + CONTROLS_PADDING, right: Math.max(0, pageRightGap) + CONTROLS_PADDING }}
-      className={`absolute z-10 flex items-center gap-1 rounded-lg bg-surface-elevated/90 backdrop-blur-sm border border-divider/60 shadow-[var(--shadow-md)] transition-opacity duration-300 pointer-events-auto ${visible ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+      className={`absolute z-10 flex items-center gap-1 rounded-lg bg-surface-elevated/90 backdrop-blur-sm border border-divider/60 shadow-[var(--shadow-md)] transition-opacity pointer-events-auto ${visible ? "opacity-100" : "opacity-0 pointer-events-none"}`}
     >
       <button aria-label="Zoom out"
         onClick={() => zoom.step(-1)}

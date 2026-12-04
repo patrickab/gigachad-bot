@@ -306,7 +306,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
         {renderBeforeItem(item)}
       </div>}
       <div
-        className={cn("group/row flex min-w-0 items-center gap-2 rounded-md pr-1 transition-colors duration-160 motion-reduce:transition-none", rowHeight(depth),
+        className={cn("group/row flex min-w-0 items-center gap-2 rounded-md pr-1 transition-colors motion-reduce:transition-none", rowHeight(depth),
           dragOverId === item.id && "ring-1 ring-ink-muted bg-surface-elevated",
           item.multiSelect && "select-none")}
         style={{ marginLeft: paddingLeft }}
@@ -341,7 +341,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
           {!(branch && item.onSelect) && (branch ? disclosure : <span className="w-3 shrink-0" />)}
           <span
             data-workspace-highlight={item.type === "element" && item.isActive || selected || undefined}
-            className={cn("flex min-w-0 items-center gap-2 rounded px-1 transition-colors duration-160 motion-reduce:transition-none",
+            className={cn("flex min-w-0 items-center gap-2 rounded px-1 transition-colors motion-reduce:transition-none",
               (item.type === "element" && item.isActive || selected) && "bg-surface-elevated/70")}
           >
             {item.prefix && <span className="-mr-1 min-w-0 shrink-[2] truncate text-ink-faint">{`${item.prefix} `}</span>}
@@ -409,7 +409,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
             tabIndex={isOpen || (!open && section === sections[0]) ? 0 : -1}
             onClick={() => choose(section)}
             {...dropTarget(section)}
-            className={cn("relative shrink-0 rounded-md p-1 transition-colors duration-160 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted motion-reduce:transition-none",
+            className={cn("relative shrink-0 rounded-md p-1 transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted motion-reduce:transition-none",
               isOpen ? "bg-surface-elevated text-ink" : section.children?.length === 0 ? "text-ink-faint/50 hover:text-ink" : "text-ink-faint hover:text-ink",
               dragOverId === section.id && "ring-1 ring-ink-muted bg-surface-elevated")}>
             <Icon aria-hidden className="h-3 w-3" />
@@ -668,6 +668,6 @@ function RenameInput({ label, rename, onError }: { label: string; rename: Inline
       void save(false)
     }}
     onBlur={() => { void save(true) }}
-    className="h-5 min-w-0 flex-1 rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-ink-muted/40 transition-[box-shadow,opacity] duration-160 focus:ring-ink-muted/70 aria-busy:opacity-60 motion-reduce:transition-none"
+    className="h-5 min-w-0 flex-1 rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-ink-muted/40 transition-[box-shadow,opacity] focus:ring-ink-muted/70 aria-busy:opacity-60 motion-reduce:transition-none"
   />
 }

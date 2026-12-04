@@ -35,7 +35,7 @@ const PREV_STATE: Record<KanbanColumnId, KanbanColumnId> = {
 
 const INPUT_CLASS = cn(
   "w-full rounded-lg border border-divider-strong bg-surface-elevated/60 px-3 py-2.5 text-sm text-ink placeholder-ink-faint",
-  "outline-none transition-all duration-200 focus:border-ink-muted"
+  "outline-none transition-all focus:border-ink-muted"
 )
 
 const emptyCounters = () => ({ backlog: 0, doing: 0, done: 0 })
@@ -194,11 +194,11 @@ export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () 
                       key={col.id}
                       title={col.label}
                       count={cards.length}
-                      className={cn("min-w-0 transition-all duration-200", isOver ? "border-divider-strong" : "border-divider/40")}
+                      className={cn("min-w-0 transition-all", isOver ? "border-divider-strong" : "border-divider/40")}
                       action={
                         <button aria-label={`Add card to ${col.label}`}
                           onClick={() => setAddModalState(col.id)}
-                          className="p-1 rounded-md text-ink-subtle hover:text-ink hover:bg-hover transition-all duration-200"
+                          className="p-1 rounded-md text-ink-subtle hover:text-ink hover:bg-hover transition-all"
                         >
                           <Plus className="h-4 w-4" />
                         </button>
@@ -221,7 +221,7 @@ export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () 
                           setDraggedCardId(null)
                           if (cardId) moveCard(cardId, col.id)
                         },
-                        className: "flex-1 space-y-2.5 transition-all duration-200",
+                        className: "flex-1 space-y-2.5 transition-all",
                       }}
                       footer={
                         // Placeholder showing where the dragged card will land
@@ -262,7 +262,7 @@ export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () 
                               moveCard(card.id, PREV_STATE[col.id])
                             }}
                             hoverLift
-                            className="group relative w-full rounded-xl border border-divider/40 overflow-hidden cursor-grab active:cursor-grabbing select-none transition-all duration-300 shadow-[var(--shadow-md)]"
+                            className="group relative w-full rounded-xl border border-divider/40 overflow-hidden cursor-grab active:cursor-grabbing select-none transition-all shadow-[var(--shadow-md)]"
                           >
                             <div className="p-4 flex flex-col gap-1 pr-6">
                               <span className="text-sm font-semibold text-ink">

@@ -21,7 +21,7 @@ export function CanvasDotGrid({ offset, scale, active }: { offset: Point; scale:
   const opacity = 0.85 + 0.1 * Math.min(1, scale)
   const cell = 2 * spacing
   return (
-    <svg className={`absolute inset-0 w-full h-full pointer-events-none transition-opacity ease-out motion-reduce:transition-none ${active ? "opacity-100 duration-150" : "opacity-40 duration-700"}`} aria-hidden>
+    <svg className={`absolute inset-0 w-full h-full pointer-events-none transition-opacity ease-out motion-reduce:transition-none ${active ? "opacity-100" : "opacity-40 duration-700"}`} aria-hidden>
       <defs>
         <pattern id={patternId} x={offset.x % cell} y={offset.y % cell} width={cell} height={cell} patternUnits="userSpaceOnUse">
           <g className="fill-ink-muted dark:fill-ink-faint" opacity={opacity}>
