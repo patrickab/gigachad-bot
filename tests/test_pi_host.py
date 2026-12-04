@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 import json
+import os
 import threading
 
 from fastapi.testclient import TestClient
@@ -19,7 +20,7 @@ from backend.identity import get_request_identity
 from backend.routes.deps import get_file_roots
 from backend.routes.pi import router
 import config
-from lib import pi_host, pi_media
+from lib import pi_host, pi_media, upstream
 from lib.file_roots import FileRoots
 from tests.conftest import mounted_roots, request_identity, route_client
 
@@ -113,6 +114,44 @@ async def test_a_missing_token_file_means_pi_host_is_unavailable(monkeypatch, to
 
     with pytest.raises(pi_host.PiHostUnavailable, match="token"):
         await pi_host.health()
+
+
+async def test_consecutive_calls_share_one_pooled_client(monkeypatch):
+    _serve(monkeypatch, {"GET /health": (200, {"ok": True, "piVersion": "1.5.2"})})
+
+    await pi_host.health()
+    first = pi_host._client.built[1]
+    await pi_host.health()
+
+    assert pi_host._client.built[1] is first
+
+
+async def test_a_call_after_the_pool_was_closed_builds_a_new_client(monkeypatch):
+    host = _serve(monkeypatch, {"GET /health": (200, {"ok": True, "piVersion": "1.5.2"})})
+    await pi_host.health()
+    await upstream.close_clients()
+
+    health = await pi_host.health()
+
+    assert health.pi_version == "1.5.2"
+    assert len(host.requests) == 2
+
+
+async def test_a_down_host_is_unavailable_on_a_pooled_client(monkeypatch):
+    _serve(monkeypatch, {})
+    with pytest.raises(pi_host.PiHostUnavailable):
+        await pi_host.health()
+
+
+async def test_a_changed_token_file_is_picked_up(monkeypatch, token_file):
+    host = _serve(monkeypatch, {"GET /health": (200, {"ok": True, "piVersion": "1.5.2"})})
+    await pi_host.health()
+
+    token_file.write_text("rotated\n")
+    os.utime(token_file, ns=(1, 1))
+    await pi_host.health()
+
+    assert host.requests[-1].headers["authorization"] == "Bearer rotated"
 
 
 def test_the_gateway_token_is_its_own_file(monkeypatch, tmp_path):

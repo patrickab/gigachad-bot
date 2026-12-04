@@ -75,10 +75,15 @@ def unreachable(service: str) -> Iterator[None]:
         raise UpstreamUnavailable(f"{service} does not answer: {exc}") from exc
 
 
+@cache
+def _adapter[Result](result: type[Result]) -> TypeAdapter[Result]:
+    return TypeAdapter(result)
+
+
 def validate_answer[Result](result: type[Result], content: bytes, *, label: str, path: str) -> Result:
     """The JSON *content* of *label*'s answer to *path* as *result*, `UpstreamContractError` naming the first bad field otherwise."""
     try:
-        return TypeAdapter(result).validate_json(content)
+        return _adapter(result).validate_json(content)
     except ValidationError as exc:
         first = exc.errors()[0]
         field = ".".join(str(part) for part in first["loc"]) or "<root>"
@@ -111,15 +116,27 @@ class UpstreamClient:
         """Base URL, read from the environment on every access."""
         return upstream_url(self._env, self._default)
 
-    async def send(self, method: str, path: str, *, timeout: float | httpx.Timeout | None = None, **kwargs: object) -> httpx.Response:
-        """Send one request (*kwargs* of `httpx.AsyncClient.request`) and return the answer, raising a refusal."""
+    def http(self) -> httpx.AsyncClient:
+        """The pooled client, built anew for a swapped transport or a new event loop."""
+        key = (self.transport, asyncio.get_running_loop())
+        if self.built is None or self.built[0] != key:
+            self.built = (key, httpx.AsyncClient(transport=self.transport, verify=tls_context()))
+        return self.built[1]
+
+    async def send(
+        self,
+        method: str,
+        path: str,
+        *,
+        timeout: float | httpx.Timeout | None = None,
+        json: object = None,
+        params: dict[str, str | int] | None = None,
+    ) -> httpx.Response:
+        """Send one request and return the answer, raising a refusal."""
         url = self.url
         with unreachable(f"{self._label} at {url}"):
-            key = (self.transport, asyncio.get_running_loop())
-            if self.built is None or self.built[0] != key:
-                self.built = (key, httpx.AsyncClient(transport=self.transport, verify=tls_context()))
             timeout = self._timeout if timeout is None else timeout
-            response = await self.built[1].request(method, f"{url}{path}", timeout=timeout, **kwargs)
+            response = await self.http().request(method, f"{url}{path}", timeout=timeout, json=json, params=params)
         if response.is_error:
             raise UpstreamRequestFailed(response.status_code, error_message(response))
         return response
