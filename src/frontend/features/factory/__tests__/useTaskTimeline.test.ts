@@ -151,11 +151,33 @@ describe("useTaskTimeline", () => {
 
     hook.rerender({ running: true })
     await act(async () => { await vi.advanceTimersByTimeAsync(2 * TIMELINE_POLL_MS) })
-    expect(core.timeline).toHaveBeenCalledTimes(3)
+    expect(core.timeline).toHaveBeenCalledTimes(4)
 
     hook.rerender({ running: false })
     await act(async () => { await vi.advanceTimersByTimeAsync(5 * TIMELINE_POLL_MS) })
-    expect(core.timeline).toHaveBeenCalledTimes(3)
+    expect(core.timeline).toHaveBeenCalledTimes(4)
+  })
+
+  it("does not poll while the page is hidden and reads once when it shows again", async () => {
+    vi.useFakeTimers()
+    core.timeline.mockResolvedValue({ entries: [], next: 0 })
+    const setVisibility = (state: "hidden" | "visible") => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: state })
+      Object.defineProperty(document, "hidden", { configurable: true, value: state === "hidden" })
+      document.dispatchEvent(new Event("visibilitychange"))
+    }
+    setVisibility("hidden")
+    try {
+      renderHook(() => useTaskTimeline("t1", "a", true))
+      await act(async () => { await vi.advanceTimersByTimeAsync(5 * TIMELINE_POLL_MS) })
+      expect(core.timeline).toHaveBeenCalledTimes(1)
+
+      setVisibility("visible")
+      await act(async () => {})
+      expect(core.timeline).toHaveBeenCalledTimes(2)
+    } finally {
+      setVisibility("visible")
+    }
   })
 
   it("keeps the entries and reports a failed read, the next read clears the error", async () => {
