@@ -49,6 +49,13 @@ export function childEnv(extraNames: string[], env: NodeJS.ProcessEnv = process.
   return result;
 }
 
+/**
+ * Marks a Pi child as a session a person drives through pi-host, unlike the Pi processes agents start (factory
+ * coders, subagents). The user's `session-titles` Pi extension names only such sessions and drops the variable from
+ * its own process, so nothing the session starts inherits it.
+ */
+export const USER_SESSION_ENV = { PI_USER_SESSION: "1" } as const;
+
 /** What a local child's `gateway-provider` extension reads: this pi-host's `/v1` and the gateway-only token (C1, D17). */
 export function gatewayEnv(gatewayPort: number, gatewayToken: string): Record<string, string> {
   return { PI_GATEWAY_URL: `http://127.0.0.1:${gatewayPort}/v1`, PI_GATEWAY_TOKEN: gatewayToken };
