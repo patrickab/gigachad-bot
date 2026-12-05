@@ -30,7 +30,7 @@ export function TopBarExtra({ collapsed, children }: { collapsed: boolean; child
   return <span
     data-extra-outer
     data-collapsed={collapsed}
-    className="inline-block max-w-40 overflow-hidden whitespace-pre opacity-100 transition-[max-width,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none data-[collapsed=true]:max-w-0 data-[collapsed=true]:opacity-0"
+    className="inline-block max-w-40 overflow-hidden whitespace-pre opacity-100 transition-[max-width,opacity] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none data-[collapsed=true]:max-w-0 data-[collapsed=true]:opacity-0"
   >
     <span data-extra-inner className="inline-block w-max">{children}</span>
   </span>

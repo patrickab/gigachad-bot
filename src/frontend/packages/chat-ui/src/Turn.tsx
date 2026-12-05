@@ -1,5 +1,5 @@
 import { Children, type CSSProperties, type ReactNode, type Ref } from "react"
-import { Bot, Check, ChevronDown, ChevronRight, Copy, GitFork, User, Wrench } from "lucide-react"
+import { Check, ChevronDown, ChevronRight, Copy, GitFork, Wrench } from "lucide-react"
 import { useCopyFeedback } from "./useCopyFeedback.ts"
 
 const ACTION_SIZE_PX = 22
@@ -30,11 +30,11 @@ export function TurnCard({ expanded, focused, ref, children }: {
   )
 }
 
-/** Collapsed header: avatar (the question's unless `icon` is given), one-line label and the expand chevron. */
+/** Collapsed header: `icon` (a question that is no typed prompt), one-line label and the expand chevron. */
 export function TurnHeader({ label, icon, onExpand, ref }: { label: string; icon?: ReactNode; onExpand: () => void; ref?: Ref<HTMLButtonElement> }) {
   return (
     <button type="button" ref={ref} className="gc-turn-header" aria-expanded={false} onClick={onExpand}>
-      <span className="gc-turn-avatar">{icon ?? <User size={14} aria-hidden="true" />}</span>
+      {icon && <span className="gc-turn-icon">{icon}</span>}
       <span className="gc-turn-label">{label}</span>
       <ChevronRight className="gc-turn-chevron" size={16} aria-hidden="true" />
     </button>
@@ -71,11 +71,11 @@ export function TurnSurface({ children }: { children: ReactNode }) {
 }
 
 /**
- * Avatar, content and hover actions for one side of a turn.
+ * Content and hover actions for one side of a turn.
  *
  * - `tail="text"`: the content may end in a paragraph, whose last line then also holds the actions
- * - `onCollapse`: makes the avatar, the strip above the content and the chevron collapse the turn, the content stays selectable
- * - `icon` replaces the role's avatar, for a question that is no typed prompt
+ * - `onCollapse`: makes the strip above the content and the chevron collapse the turn, the content stays selectable
+ * - `icon` marks a question that is no typed prompt
  */
 export function TurnRegion({ role, tail = "text", actions, onCollapse, icon, children }: {
   role: TurnRole
@@ -87,18 +87,10 @@ export function TurnRegion({ role, tail = "text", actions, onCollapse, icon, chi
 }) {
   const actionCount = Children.toArray(actions).length
   const actionSpace = actionCount * ACTION_SIZE_PX + Math.max(0, actionCount - 1) * ACTION_GAP_PX + ACTION_END_GUTTER_PX
-  const Avatar = role === "question" ? User : Bot
-  const avatarIcon = icon ?? <Avatar size={14} aria-hidden="true" />
   return (
     <div className="gc-turn-region" data-role={role}>
       {onCollapse && <span className="gc-turn-collapse-strip" aria-hidden="true" onClick={onCollapse} />}
-      {onCollapse ? (
-        <button type="button" className="gc-turn-avatar gc-turn-avatar-button" tabIndex={-1} onClick={onCollapse} aria-label="Collapse question and answer">
-          {avatarIcon}
-        </button>
-      ) : (
-        <span className="gc-turn-avatar">{avatarIcon}</span>
-      )}
+      {icon && <span className="gc-turn-icon">{icon}</span>}
       <div className="gc-turn-body" data-tail={tail} style={{ "--gc-turn-actions-space": `${actionSpace}px` } as CSSProperties}>
         <div className="gc-turn-content">{children}</div>
         {actionCount > 0 && (

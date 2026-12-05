@@ -29,7 +29,7 @@ export function ElevatedContainer({ hoverLift = false, className, children, ref,
       <div
         ref={ref}
         className={cn(
-          "relative transition-all duration-200 text-ink",
+          "relative transition-all text-ink",
           ELEVATION_LADDER[Math.min(level, ELEVATION_LADDER.length - 1)],
           level === 1 && "shadow-[var(--shadow-sm),var(--inner-highlight)]",
           level >= 2 && "shadow-[var(--shadow-md),var(--inner-highlight)]",

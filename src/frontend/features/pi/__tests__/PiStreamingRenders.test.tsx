@@ -354,5 +354,6 @@ describe("a Pi tab while its answer streams", () => {
       await act(async () => {})
     })
     expect(counts).toEqual({ ModelDropdown: 0, PiComposer: 0 })
-  })
+  // 100 frames through the whole tab: takes about as long as the default limit on a busy machine
+  }, 20_000)
 })

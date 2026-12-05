@@ -6,14 +6,14 @@ import { useSpeechInput } from "@/hooks/useSpeechInput"
 import { cn } from "@/lib/utils"
 
 /** Round icon button of the composer's action row, e.g. its "+" and tools menus. */
-export const COMPOSER_ICON_BUTTON = "rounded-full p-1.5 text-ink-faint transition-colors hover:bg-surface-elevated hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:opacity-30"
+export const COMPOSER_ICON_BUTTON = "rounded-full p-1.5 text-ink-faint transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:opacity-30"
 /** Send and stop share one circle: raised surface when actionable, outlined when not. */
-const SEND_BUTTON = "ml-1.5 flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink-muted"
-const SEND_READY = "border-divider bg-surface-elevated text-ink hover:border-divider-strong active:scale-[0.96]"
+const SEND_BUTTON = "ml-1.5 flex h-8 w-8 items-center justify-center rounded-full border transition-all focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink-muted"
+const SEND_READY = "border-divider bg-hover-strong text-ink hover:border-divider-strong active:scale-[0.96]"
 const SEND_IDLE = "border-divider/50 text-ink-faint"
 
-/** The composer's card around its textarea and action row. */
-export const COMPOSER_CARD_CLASS = "relative z-20 rounded-2xl border border-divider/50 px-4 pb-2.5 pt-3.5 transition-all duration-300 bg-surface shadow-[var(--shadow-md),var(--inner-highlight)] focus-within:border-divider focus-within:shadow-[var(--shadow-md),var(--inner-highlight-strong)]"
+/** The composer's card around its textarea and action row. It floats over turns of every level, so a hairline edge, not its fill (the middle rung), sets it apart; its depth lifts it and focus deepens the shadow. */
+export const COMPOSER_CARD_CLASS = "relative z-20 rounded-2xl border border-divider px-4 pb-2.5 pt-3.5 transition-[box-shadow,border-color] bg-surface shadow-[var(--shadow-lg),var(--inner-highlight)] focus-within:border-divider-strong focus-within:shadow-[var(--shadow-xl),var(--inner-highlight)]"
 
 /** Class of the composer's send/stop circle, raised when `ready`. */
 function composerSendButton(ready: boolean): string {

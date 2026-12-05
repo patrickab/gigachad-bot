@@ -3,6 +3,8 @@
 import { useEffect, useId, useRef, useState, type ElementType, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react"
 import { createPortal } from "react-dom"
 import { ChevronDown, ChevronRight, Ellipsis, Plus, Trash2 } from "lucide-react"
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { Collapse, COLLAPSE_TRANSITION } from "@/components/ui/Collapse"
 import type { DiffStatus } from "@/lib/domain/files"
 import { cn, errorMessage, toggled } from "@/lib/utils"
 import { ErrorText } from "@/components/ui/ErrorText"
@@ -67,7 +69,7 @@ export interface FileTreeItem<T = unknown> {
   signal?: ReactNode
   /** Right-aligned row end, e.g. line change counts. The label truncates first. */
   meta?: ReactNode
-  /** Git state of a file, or "dirty" for a folder holding changes: tints the label and adds a letter or dot at the row end. */
+  /** Git state of a file, or "dirty" for a folder holding changes: tints the label and, for a file, adds a letter at the row end (a folder only gets the tint). */
   git?: DiffStatus | "dirty"
   draggable?: boolean
   /** What dragging this row carries, matched against `accepts` of drop targets. Default "item". */
@@ -124,7 +126,7 @@ const GIT_TONE: Record<NonNullable<FileTreeItem["git"]>, string> = {
   modified: "text-[oklch(76%_0.12_80)]", renamed: "text-[oklch(76%_0.12_80)]", dirty: "text-[oklch(76%_0.12_80)]",
   added: "text-diff-added", untracked: "text-diff-added", deleted: "text-danger", conflict: "text-danger",
 }
-const GIT_MARK: Record<NonNullable<FileTreeItem["git"]>, string> = { modified: "M", added: "A", untracked: "U", deleted: "D", renamed: "R", conflict: "!", dirty: "●" }
+const GIT_MARK: Record<Exclude<NonNullable<FileTreeItem["git"]>, "dirty">, string> = { modified: "M", added: "A", untracked: "U", deleted: "D", renamed: "R", conflict: "!" }
 const INDENT_BASE = 8
 const INDENT_STEP = 16
 // An open "…" menu inside keeps the actions shown and lets the menu overflow the row. Touch screens, which cannot hover, always show them.
@@ -291,6 +293,12 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
     onDrop: (event: React.DragEvent) => { void handleDrop(event, item) },
   })
 
+  // A row added or removed after the tree showed eases in or out; rows present at first render, and a folder's rows as it opens, do not (its `Collapse` does that)
+  const reduceMotion = useReducedMotion()
+  const rowMotion = reduceMotion
+    ? { initial: false as const, animate: undefined, exit: undefined, transition: undefined }
+    : { initial: { height: 0, opacity: 0 }, animate: { height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }, exit: { height: 0, opacity: 0, overflow: "hidden" }, transition: COLLAPSE_TRANSITION }
+
   const renderItems = (nodes: FileTreeItem<T>[], depth: number, ancestors: ReadonlySet<string> = new Set()): ReactNode => nodes.filter((item) => !ancestors.has(item.id)).map((item) => {
     const branch = item.type !== "element"
     const expanded = branch && controller.isExpanded(item.id)
@@ -301,12 +309,12 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
     const disclosure = item.icon
       ? <item.icon className={cn("h-3 w-3 shrink-0 transition-colors", expanded ? "text-ink" : "text-ink-faint")} />
       : <ChevronRight className={cn("h-3 w-3 shrink-0 transition-transform", expanded && "rotate-90")} />
-    return <div key={item.id}>
+    return <motion.div key={item.id} initial={rowMotion.initial} exit={rowMotion.exit} animate={rowMotion.animate} transition={rowMotion.transition}>
       {!branch && renderBeforeItem && <div style={{ paddingLeft: paddingLeft + 20 }}>
         {renderBeforeItem(item)}
       </div>}
       <div
-        className={cn("group/row flex min-w-0 items-center gap-2 rounded-md pr-1 transition-colors duration-160 motion-reduce:transition-none", rowHeight(depth),
+        className={cn("group/row flex min-w-0 items-center gap-2 rounded-md pr-1 transition-colors motion-reduce:transition-none", rowHeight(depth),
           dragOverId === item.id && "ring-1 ring-ink-muted bg-surface-elevated",
           item.multiSelect && "select-none")}
         style={{ marginLeft: paddingLeft }}
@@ -341,7 +349,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
           {!(branch && item.onSelect) && (branch ? disclosure : <span className="w-3 shrink-0" />)}
           <span
             data-workspace-highlight={item.type === "element" && item.isActive || selected || undefined}
-            className={cn("flex min-w-0 items-center gap-2 rounded px-1 transition-colors duration-160 motion-reduce:transition-none",
+            className={cn("flex min-w-0 items-center gap-2 rounded px-1 transition-colors motion-reduce:transition-none",
               (item.type === "element" && item.isActive || selected) && "bg-surface-elevated/70")}
           >
             {item.prefix && <span className="-mr-1 min-w-0 shrink-[2] truncate text-ink-faint">{`${item.prefix} `}</span>}
@@ -349,7 +357,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
             {item.badge != null && <span className="shrink-0 text-[10px] text-ink-faint">{item.badge}</span>}
           </span>
           {item.meta != null && <span className="ml-auto flex shrink-0 gap-1.5 text-[10px] tabular-nums">{item.meta}</span>}
-          {item.git && <span aria-label={`Git: ${item.git}`} className={cn("shrink-0 text-[10px] font-medium", item.meta == null && "ml-auto", GIT_TONE[item.git])}>{GIT_MARK[item.git]}</span>}
+          {item.git && item.git !== "dirty" && <span aria-label={`Git: ${item.git}`} className={cn("shrink-0 text-[10px] font-medium", item.meta == null && "ml-auto", GIT_TONE[item.git])}>{GIT_MARK[item.git]}</span>}
           </>}
         </button>}
         {item.description && <span id={`${descriptionId}-${item.id}`} className="sr-only">{item.description}</span>}
@@ -359,16 +367,16 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
         <ErrorText className="px-1 py-0.5">{renameError.message}</ErrorText>
       </div>}
       {item.detail && <div style={{ marginLeft: paddingLeft + 20 }}>{item.detail}</div>}
-      {expanded && <div role="group" aria-label={`${item.label} contents`} className="motion-expand-in">
+      <Collapse open={expanded} role="group" aria-label={`${item.label} contents`}>
         {item.sections?.length ? renderSections(item, item.sections, depth + 1, ancestors) : null}
         {renderContents(item, depth, ancestors, !item.sections?.length)}
-      </div>}
-    </div>
+      </Collapse>
+    </motion.div>
   })
 
   /** The children of `item` at `depth + 1`, "Empty" when it has none unless `showEmpty` is off, its "Show more" and its create form. */
   const renderContents = (item: FileTreeItem<T>, depth: number, ancestors: ReadonlySet<string>, showEmpty = true): ReactNode => <>
-    {renderItems(visibleChildren(item, uncappedIds.has(item.id)), depth + 1, new Set(ancestors).add(item.id))}
+    <AnimatePresence initial={false}>{renderItems(visibleChildren(item, uncappedIds.has(item.id)), depth + 1, new Set(ancestors).add(item.id))}</AnimatePresence>
     {showEmpty && item.children?.length === 0 && creation?.parentId !== item.id && <div
       style={{ marginLeft: INDENT_BASE + (depth + 1) * INDENT_STEP + 20 }} className={cn("flex items-center px-1 text-xs text-ink-faint", rowHeight(depth + 1))}>Empty</div>}
     <CapToggle item={item} depth={depth + 1} uncapped={uncappedIds.has(item.id)} onToggle={() => toggleCap(item.id)} />
@@ -409,7 +417,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
             tabIndex={isOpen || (!open && section === sections[0]) ? 0 : -1}
             onClick={() => choose(section)}
             {...dropTarget(section)}
-            className={cn("relative shrink-0 rounded-md p-1 transition-colors duration-160 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted motion-reduce:transition-none",
+            className={cn("relative shrink-0 rounded-md p-1 transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted motion-reduce:transition-none",
               isOpen ? "bg-surface-elevated text-ink" : section.children?.length === 0 ? "text-ink-faint/50 hover:text-ink" : "text-ink-faint hover:text-ink",
               dragOverId === section.id && "ring-1 ring-ink-muted bg-surface-elevated")}>
             <Icon aria-hidden className="h-3 w-3" />
@@ -452,7 +460,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
           event.dataTransfer.dropEffect = "move"
         }}
         onDrop={(event) => { if (event.target === event.currentTarget) void handleDrop(event) }}
-      >{renderItems(items, 0)}</div>}
+      ><AnimatePresence initial={false}>{renderItems(items, 0)}</AnimatePresence></div>}
     <ErrorText className="px-2 py-1">{actionError}</ErrorText>
   </div>
 }
@@ -668,6 +676,6 @@ function RenameInput({ label, rename, onError }: { label: string; rename: Inline
       void save(false)
     }}
     onBlur={() => { void save(true) }}
-    className="h-5 min-w-0 flex-1 rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-ink-muted/40 transition-[box-shadow,opacity] duration-160 focus:ring-ink-muted/70 aria-busy:opacity-60 motion-reduce:transition-none"
+    className="h-5 min-w-0 flex-1 rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-ink-muted/40 transition-[box-shadow,opacity] focus:ring-ink-muted/70 aria-busy:opacity-60 motion-reduce:transition-none"
   />
 }

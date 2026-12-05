@@ -16,7 +16,7 @@ interface FloatingWindowProps {
 }
 
 /** Look of a floating window's panel, shared by `FloatingWindow` and the picker preview. */
-export const FLOATING_PANEL_CLASS = "flex flex-col overflow-hidden rounded-3xl border border-divider/50 bg-paper shadow-[var(--shadow-xl)] outline-none"
+export const FLOATING_PANEL_CLASS = "flex flex-col overflow-hidden rounded-2xl bg-paper shadow-[var(--shadow-xl),var(--inner-highlight)] outline-none"
 
 /** A floating window's panel: fades and grows in, instantly under reduced motion. */
 export function FloatingPanel({ children, className, style, ref, onClick, ...aria }: {

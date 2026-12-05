@@ -36,6 +36,13 @@
 .pi-process-details-toggle:hover {
   color: var(--ink);
 }
+/* A collapsed turn's count line: the toggle's look, nothing to click */
+.pi-process-summary,
+.pi-process-summary:hover {
+  display: flex;
+  color: var(--ink-muted);
+  cursor: default;
+}
 .pi-process-details-icon {
   flex-shrink: 0;
   color: var(--ink);
@@ -185,11 +192,40 @@
   outline-offset: 2px;
   border-radius: 3px;
 }
+/* A running call: light sweeps across its name. A call that ends in view draws its check. */
+.pi-activity-row[data-status="running"] .pi-activity-row-tool {
+  background: linear-gradient(90deg, var(--ink-muted) 35%, var(--ink) 50%, var(--ink-muted) 65%) 0 0 / 250% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: pi-activity-row-shimmer 1.8s linear infinite;
+}
+.pi-activity-row-check-draw path {
+  stroke-dasharray: 24;
+  animation: pi-activity-row-check-draw 280ms ease-out backwards;
+}
+/* A count that changed while in view rolls in from below */
+.pi-count-roll {
+  display: inline-block;
+  animation: pi-count-roll 180ms ease-out backwards;
+}
+@keyframes pi-activity-row-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -66% 0; }
+}
+@keyframes pi-activity-row-check-draw {
+  from { stroke-dashoffset: 24; }
+}
+@keyframes pi-count-roll {
+  from { opacity: 0; transform: translateY(4px); }
+}
 @keyframes pi-activity-row-spin {
   to { transform: rotate(360deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pi-activity-row-spinner { animation: none; }
+  .pi-activity-row-spinner,
+  .pi-activity-row-check-draw path,
+  .pi-count-roll { animation: none; }
+  .pi-activity-row[data-status="running"] .pi-activity-row-tool { animation: none; background: none; color: inherit; }
   .pi-process-details-chevron,
   .pi-activity-row-chevron { transition: none; }
 }

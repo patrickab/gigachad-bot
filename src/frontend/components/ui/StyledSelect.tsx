@@ -59,7 +59,7 @@ export function StyledSelect({ options, value, onChange, ariaLabel = "Select opt
         <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 text-ink-subtle transition-transform", open && "rotate-180")} />
       </>}
     </button>
-    {open && !disabled && <div role="listbox" aria-label={ariaLabel} className={cn("absolute z-50 mt-1 max-h-52 overflow-y-auto rounded-lg border border-divider bg-surface p-1 shadow-[var(--shadow-lg)]", inline ? "left-0 w-max" : "w-full")}>
+    {open && !disabled && <div role="listbox" aria-label={ariaLabel} className={cn("absolute z-50 mt-1 max-h-52 overflow-y-auto rounded-xl bg-surface p-1 shadow-[var(--shadow-lg),var(--inner-highlight)]", inline ? "left-0 w-max" : "w-full")}>
       {options.map((option) => <button key={option.value} type="button" role="option" aria-selected={option.value === value} onClick={() => select(option.value)} className={cn("flex w-full items-center gap-2 rounded-md text-left transition-colors", inline ? "px-2 py-1 text-[11px]" : "px-2 py-1.5 text-xs", option.value === value ? "bg-surface-elevated text-ink" : "text-ink-muted hover:bg-surface-elevated hover:text-ink")}>
         <span className="min-w-0 flex-1 truncate">{option.label}</span>
         {option.value === value && <Check className={cn("shrink-0", inline ? "h-3 w-3" : "h-3.5 w-3.5")} />}

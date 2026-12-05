@@ -5,7 +5,7 @@ import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { ModalBackdrop } from "@/components/ui/ModalBackdrop"
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
 
-const DEFAULT_PANEL_CLASS = "rounded-xl border border-divider bg-paper shadow-[var(--shadow-xl)]"
+const DEFAULT_PANEL_CLASS = "rounded-2xl bg-paper shadow-[var(--shadow-xl),var(--inner-highlight)]"
 
 interface DialogProps {
   open: boolean

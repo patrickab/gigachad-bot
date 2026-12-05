@@ -1,9 +1,13 @@
 "use client"
 
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
+import { animate, useReducedMotion } from "framer-motion"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useOutsidePress } from "@/hooks/useOutsidePress"
 import { cn } from "@/lib/utils"
+
+/** How long a closed menu fades out before it unmounts. */
+const MENU_EXIT_S = 0.12
 
 interface MenuPopoverState {
   /** Wraps the trigger and the menu; a press outside it closes the menu. */
@@ -74,6 +78,7 @@ function useFlipUp(ref: RefObject<HTMLDivElement | null>, open: boolean) {
  *
  * - `trigger` renders the button, `children` the menu; both get the open state, so the menu decides how it appears (conditionally, or inside `AnimatePresence`)
  * - The menu, the element after the trigger, fades and rises from the trigger on mount (`motion-popover` in globals.css): up from a `bottom-full` menu, down otherwise
+ * - On close the menu stays mounted for a short fade and sink back towards the trigger (`children` still gets `true` meanwhile), instantly under reduced motion
  * - A downward menu without room below in its scroll container or the viewport opens upward instead
  */
 export function MenuPopover({ trigger, children, className }: {
@@ -82,11 +87,39 @@ export function MenuPopover({ trigger, children, className }: {
   className?: string
 }) {
   const { ref, open, toggle, close } = useMenuPopover()
-  useFlipUp(ref, open)
+  const reduceMotion = useReducedMotion()
+  // `leaving`: the menu has just closed and fades out before it unmounts
+  const [wasOpen, setWasOpen] = useState(open)
+  const [leaving, setLeaving] = useState(false)
+  if (wasOpen !== open) {
+    setWasOpen(open)
+    setLeaving(!open && !reduceMotion)
+  }
+  const shown = open || leaving
+  useFlipUp(ref, shown)
+  useLayoutEffect(() => {
+    const menu = ref.current?.children[1]
+    if (!(menu instanceof HTMLElement)) return
+    if (open) {
+      // Reopened mid-fade: hand the menu back to its own entrance
+      menu.style.removeProperty("opacity")
+      menu.style.removeProperty("transform")
+      return
+    }
+    if (!leaving) return
+    const up = menu.classList.contains("bottom-full") || menu.style.bottom !== ""
+    const fade = animate(menu, { opacity: 0, y: up ? 4 : -4, scale: 0.98 }, { duration: MENU_EXIT_S, ease: "easeIn" })
+    // The timer, not the animation, unmounts the menu: it also runs where nothing animates
+    const done = setTimeout(() => setLeaving(false), MENU_EXIT_S * 1000 + 30)
+    return () => {
+      fade.stop()
+      clearTimeout(done)
+    }
+  }, [ref, open, leaving])
   return (
     <div ref={ref} data-menu-popover className={cn("relative", className)}>
       {trigger(open, toggle)}
-      {children(open, close)}
+      {children(shown, close)}
     </div>
   )
 }

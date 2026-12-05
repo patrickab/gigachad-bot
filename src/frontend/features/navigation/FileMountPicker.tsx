@@ -164,7 +164,7 @@ export function FileMountPicker({ open, onClose, onConfirm, onClone }: {
           onKeyDown={onKeyDown}
           autoComplete="off"
           spellCheck={false}
-          className="min-w-0 flex-1 rounded-lg border border-divider bg-surface/60 px-3 py-2 font-mono text-xs text-ink placeholder-ink-faint outline-none transition-all duration-200 focus:border-ink-muted"
+          className="min-w-0 flex-1 rounded-lg border border-divider bg-surface/60 px-3 py-2 font-mono text-xs text-ink placeholder-ink-faint outline-none transition-all focus:border-ink-muted"
         />
         <button
           type="submit"
@@ -185,7 +185,7 @@ export function FileMountPicker({ open, onClose, onConfirm, onClone }: {
               onClick={() => openDirectory(childPath(name))}
               onMouseMove={() => setActive(shown.indexOf(name))}
               className={cn(
-                "flex h-8 w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] text-ink-muted transition-colors duration-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted",
+                "flex h-8 w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] text-ink-muted transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted",
                 name === highlighted && "bg-surface-elevated text-ink",
               )}
             >

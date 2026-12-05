@@ -6,12 +6,19 @@ import { useResource } from "@/hooks/useResource"
 import { useStore } from "@/hooks/useStore"
 import { piCatalogResource } from "@/lib/backend/resources"
 import { gatewayModelId } from "@/lib/models"
+import { cn } from "@/lib/utils"
 
 export function compactTokens(tokens: number): string {
   return tokens >= 1000 ? `${(tokens / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(tokens)
 }
 
-/** A chat's readout, `12.3k | 1%`: the last turn's tokens against the selected model's context window, tokens only when it is unknown. Hidden before the first turn. */
+/** Context readout tone, by tokens not share: long contexts get slow, costly and forgetful whatever the window. Bold past 200k, yellow past 400k. */
+export function contextTone(tokens: number | null): string {
+  if (tokens === null || tokens <= 200_000) return ""
+  return tokens <= 400_000 ? "font-semibold" : "font-semibold text-warning"
+}
+
+/** A chat's readout, `12.3k | 1%`: the last turn's tokens against the selected model's context window, tokens only when it is unknown. Hidden before the first turn. Styled like the model chip's label. */
 export function ChatContextUsage({ chat, model }: { chat: ChatStore; model: string }) {
   const usage = useStore(chat, (state) => state.usage)
   const compact = useTopBarFit()?.right ?? false
@@ -25,7 +32,7 @@ export function ChatContextUsage({ chat, model }: { chat: ChatStore; model: stri
   const label = `Context ${tokensText} tokens${percentText ? `, ${percentText}` : ""}${contextWindow ? ` of ${compactTokens(contextWindow)}` : ""}`
   // The tokens give way to the share where the bar is short of room
   return (
-    <span aria-label={label} className="inline-flex shrink-0 items-center whitespace-nowrap px-3 font-mono text-xs tabular-nums text-ink-faint">
+    <span aria-label={label} className={cn("inline-flex shrink-0 items-center whitespace-nowrap px-3 text-xs tabular-nums text-ink-muted", contextTone(usage.total_tokens))}>
       {percentText
         ? <><TopBarExtra collapsed={compact}>{`${tokensText} | `}</TopBarExtra>{percentText}</>
         : tokensText}

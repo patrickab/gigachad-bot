@@ -23,7 +23,7 @@ export function ToolMenuItem({ icon: Icon, label, active, onClick }: ToolMenuIte
     >
       <Icon className={cn("h-3.5 w-3.5 shrink-0 transition-colors", active ? "text-ink" : "text-ink-faint")} />
       <span className={cn("min-w-0 flex-1 truncate transition-colors", active ? "text-ink" : "text-ink-muted")}>{label}</span>
-      <Check className={cn("h-3.5 w-3.5 shrink-0 text-ink-muted transition-opacity duration-150 ease-out", active ? "opacity-100" : "opacity-0")} />
+      <Check className={cn("h-3.5 w-3.5 shrink-0 text-ink-muted transition-opacity ease-out", active ? "opacity-100" : "opacity-0")} />
     </button>
   )
 }

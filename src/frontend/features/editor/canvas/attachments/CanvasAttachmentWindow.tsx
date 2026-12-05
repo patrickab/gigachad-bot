@@ -82,7 +82,7 @@ export function CanvasAttachmentWindow({
   return (
     <div
       className={cn(
-        "canvas-card absolute flex flex-col overflow-hidden bg-surface transition-shadow duration-200 ease-out motion-reduce:transition-none",
+        "canvas-card absolute flex flex-col overflow-hidden bg-surface transition-shadow ease-out motion-reduce:transition-none",
         full ? "z-20" : "rounded-2xl",
         lifted ? "shadow-[var(--shadow-xl),var(--inner-highlight)]" : "shadow-[var(--shadow-md),var(--inner-highlight)]",
         inert && "pointer-events-none",

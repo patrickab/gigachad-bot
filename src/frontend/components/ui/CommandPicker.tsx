@@ -16,8 +16,8 @@ import { AmbientCopy } from "./AmbientCopy"
 import { SIDEBAR_CARD_CLASS, SidePanelScroll } from "./SidePanel"
 import { PillPopover, usePillPopover, type PillPopoverState } from "./PillPopover"
 
-/** Look of the list and the preview window alike, the floating window's panel at a radius that suits a small list. */
-const PICKER_PANEL_CLASS = cn(FLOATING_PANEL_CLASS, "rounded-2xl")
+/** Look of the list and the preview window alike: the floating window's panel. */
+const PICKER_PANEL_CLASS = FLOATING_PANEL_CLASS
 /** Corner radius of `PICKER_PANEL_CLASS` (rounded-2xl), a tab previewed in the window is clipped to it. */
 export const PICKER_PANEL_RADIUS_PX = 16
 
@@ -268,7 +268,7 @@ function PickerList<T>({
       }}
       data-highlighted={isHighlighted || undefined}
       className={cn(
-        "group flex w-full cursor-default items-center gap-2 rounded-md px-2 py-1 text-left text-xs transition-colors duration-100",
+        "group flex w-full cursor-default items-center gap-2 rounded-md px-2 py-1 text-left text-xs transition-colors",
         isHighlighted ? "bg-surface-elevated text-ink" : "text-ink-muted",
       )}
     >{renderItem(item)}</div>

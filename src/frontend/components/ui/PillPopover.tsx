@@ -7,7 +7,7 @@ import { useEventListener } from "@/hooks/useEventListener"
 import { cn } from "@/lib/utils"
 
 /** Raised card look shared by the panel and anything shown beside it. */
-export const surfaceClass = "rounded-xl border border-divider bg-surface shadow-[var(--shadow-lg)]"
+export const surfaceClass = "rounded-xl bg-surface shadow-[var(--shadow-lg),var(--inner-highlight)]"
 
 /** Popover motion: fades in and grows out of its trigger, leaves faster; instant under reduced motion. */
 const POPOVER_ENTER = { duration: 0.16, ease: "easeOut" } as const
