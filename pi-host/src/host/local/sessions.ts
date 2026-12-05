@@ -15,12 +15,13 @@ import { moveSidecar, removeSidecar } from "./state.ts";
 
 type Summary = Pick<
   SessionMeta,
-  "sessionId" | "cwd" | "createdAt" | "firstMessage" | "messageCount" | "tokens" | "parentSession" | "factory" | "usage" | "lastCache"
+  "sessionId" | "cwd" | "createdAt" | "name" | "firstMessage" | "messageCount" | "tokens" | "parentSession" | "factory" | "usage" | "lastCache"
 >;
 type Header = Pick<Summary, "sessionId" | "cwd" | "createdAt" | "parentSession">;
 
 const FIRST_MESSAGE_MAX_CHARS = 300;
 const MESSAGE_LINE_PREFIX = '{"type":"message"';
+const SESSION_INFO_LINE_PREFIX = '{"type":"session_info"';
 /** Pi writes entries with `JSON.stringify`, so a `factory-state` line holds exactly these two substrings. */
 const CUSTOM_LINE_PREFIX = '{"type":"custom",';
 const FACTORY_STATE_MARK = '"customType":"factory-state"';
@@ -103,6 +104,19 @@ function factoryState(line: string): FactoryState | undefined {
   }
 }
 
+/**
+ * The session name a `session_info` line sets (`/name`, `pi.setSessionName()`): the trimmed name, `null` when the line
+ * clears it, undefined when the line does not parse (the name before it stays).
+ */
+function sessionName(line: string): string | null | undefined {
+  try {
+    const name = JSON.parse(line)?.name;
+    return typeof name === "string" && name.trim() ? name.trim() : null;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Header fields of a session file's first line, undefined when it is not a Pi session header. */
 function parseHeader(line: string): Header | undefined {
   try {
@@ -120,14 +134,16 @@ function parseHeader(line: string): Header | undefined {
 }
 
 /**
- * Stream a session file once: parse the header, count message lines by prefix, parse only until the first user text
- * and the `factory-state` lines (matched by substring first, the last valid one in file order wins).
+ * Stream a session file once: parse the header, count message lines by prefix, parse only until the first user text,
+ * the `session_info` lines (the last one names the session) and the `factory-state` lines (matched by substring first,
+ * the last valid one in file order wins).
  */
 async function scanSession(sessionPath: string): Promise<Summary | undefined> {
   const decoder = new TextDecoder();
   let header: Header | undefined;
   let factory: FactoryState | undefined;
   let firstMessage = "";
+  let name: string | null = null;
   let messageCount = 0;
   let tokens = 0;
   let lastCache: LastCache | undefined;
@@ -147,6 +163,10 @@ async function scanSession(sessionPath: string): Promise<Summary | undefined> {
       return header !== undefined;
     }
     if (!line.startsWith(MESSAGE_LINE_PREFIX)) {
+      if (line.startsWith(SESSION_INFO_LINE_PREFIX)) {
+        const next = sessionName(line);
+        if (next !== undefined) name = next;
+      }
       if (line.startsWith(CUSTOM_LINE_PREFIX) && line.includes(FACTORY_STATE_MARK)) factory = factoryState(line) ?? factory;
       if (line.startsWith(CUSTOM_LINE_PREFIX) && line.includes(FACTORY_REVIEW_MARK)) add(reviewUsage(line));
       return true;
@@ -175,6 +195,7 @@ async function scanSession(sessionPath: string): Promise<Summary | undefined> {
     ...header,
     firstMessage: firstText.length > FIRST_MESSAGE_MAX_CHARS ? `${firstText.slice(0, FIRST_MESSAGE_MAX_CHARS)}…` : firstText,
     messageCount,
+    ...(name ? { name } : {}),
     tokens,
     ...(factory ? { factory } : {}),
     ...(usage.input + usage.output > 0 ? { usage } : {}),

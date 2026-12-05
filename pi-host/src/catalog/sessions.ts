@@ -15,6 +15,8 @@ export type SessionInfo = {
   machine: string;
   createdAt: string;
   modifiedAt: string;
+  /** The session's name, absent when it has none: titles fall back to the first message. */
+  name?: string;
   firstMessage: string;
   messageCount: number;
   /** Context size after the last answer, 0 before one. */

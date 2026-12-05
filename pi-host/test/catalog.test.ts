@@ -166,6 +166,18 @@ describe("session listing", () => {
     expect(json.sessions[1].parentSession).toBeUndefined();
   });
 
+  test("name is the last session_info entry's, absent when none set it or the last cleared it", async () => {
+    const named = (id: string, entries: Record<string, unknown>[]) =>
+      writeSession(id, sessionLines(id, projectDir, "2026-11-19T10:00:00.000Z", [message(`${id}-u`, "user", "the prompt"), ...entries]), new Date("2026-11-19T10:00:00.000Z"));
+    const info = (id: string, name: string | undefined) => ({ type: "session_info", id: `${id}-${name}`, parentId: null, timestamp: "2026-11-19T10:01:00.000Z", ...(name === undefined ? {} : { name }) });
+    const renamed = await named(OLD_ID, [info(OLD_ID, "First name"), info(OLD_ID, "  Fix retry queue  ")]);
+    const cleared = await named(NEW_ID, [info(NEW_ID, "Gone"), info(NEW_ID, "")]);
+    const { json } = await call("GET", `/sessions?cwd=${encodeURIComponent(projectDir)}`);
+    const byPath = new Map(json.sessions.map((session: { sessionPath: string }) => [session.sessionPath, session]));
+    expect(byPath.get(renamed)).toMatchObject({ name: "Fix retry queue", firstMessage: "the prompt" });
+    expect(byPath.get(cleared)).not.toHaveProperty("name");
+  });
+
   test("usage sums the assistant answers and the reviews a factory task recorded, absent before any answer", async () => {
     const answered = (id: string, input: number, output: number, cacheRead: number, total: number) => ({
       type: "message",

@@ -149,6 +149,8 @@ class SessionInfo(ContractModel):
     machine: Literal["local"]
     created_at: str
     modified_at: str
+    # The session's name (Pi's `/name` or an extension), absent when it has none.
+    name: str | None = None
     first_message: str
     message_count: int
     # Context size after the last answer, 0 before one.
