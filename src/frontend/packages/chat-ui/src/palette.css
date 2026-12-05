@@ -16,8 +16,8 @@
   --gc-dark-ink-faint: oklch(48% 0.010 60);
   /* Surface levels: set the darkest (paper), the lightest (surface-elevated) and where the middle sits between them.
      The middle sits near the top, so both raised levels stand well off the background and close to each other */
-  --gc-dark-level-low: 13%;
-  --gc-dark-level-high: 21.5%;
+  --gc-dark-level-low: 10.5%;
+  --gc-dark-level-high: 19%;
   --gc-dark-level-split: 0.7;
   --gc-dark-paper: oklch(var(--gc-dark-level-low) 0.006 70);
   --gc-dark-surface: oklch(calc(var(--gc-dark-level-low) + (var(--gc-dark-level-high) - var(--gc-dark-level-low)) * var(--gc-dark-level-split)) 0.007 70);
