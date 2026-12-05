@@ -1,0 +1,94 @@
+import { afterEach, describe, expect, it } from "vitest"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { contextBar, formatCount, formatShare, parseContextUsage, type ContextBreakdown } from "../contextUsage"
+import { PiUsage } from "../PiTopBar"
+import type { PiSessionStats } from "../protocol"
+
+const category = (id: string, group: "prompt" | "conversation", chars: number, extra: object = {}) => ({ id, label: id, group, chars, images: 0, ...extra })
+
+const BREAKDOWN = {
+  model: "anthropic/claude-opus-5-5",
+  contextWindow: 1_000,
+  usedTokens: 400,
+  compaction: { enabled: true, reserveTokens: 100 },
+  totalChars: 1_000,
+  categories: [
+    category("system", "prompt", 100, { items: [{ name: "rules", chars: 60 }, { name: "docs", chars: 40 }] }),
+    category("tools", "prompt", 300, { items: Array.from({ length: 10 }, (_, index) => ({ name: `tool${index}`, chars: 30 })) }),
+    category("skills", "prompt", 0),
+    category("toolResults", "conversation", 600, { images: 2 }),
+  ],
+}
+
+/** The widget line the extension publishes. */
+const line = (breakdown: object = BREAKDOWN, envelope: object = {}) => [JSON.stringify({ type: "context_usage", version: 1, breakdown, ...envelope })]
+
+const parsed = () => parseContextUsage(line())!
+
+describe("parseContextUsage", () => {
+  it("reads the breakdown of a context_usage widget line", () => {
+    expect(parsed()).toMatchObject({ model: "anthropic/claude-opus-5-5", usedTokens: 400, totalChars: 1_000, compaction: { enabled: true, reserveTokens: 100 } })
+    expect(parsed().categories.map((entry) => entry.id)).toEqual(["system", "tools", "skills", "toolResults"])
+  })
+
+  it("is null without lines, for another version or a malformed line", () => {
+    expect(parseContextUsage(undefined)).toBeNull()
+    expect(parseContextUsage([])).toBeNull()
+    expect(parseContextUsage(line(BREAKDOWN, { version: 2 }))).toBeNull()
+    expect(parseContextUsage(["{not json"])).toBeNull()
+  })
+
+  it("drops unknown categories and sums the characters it keeps", () => {
+    const breakdown = parseContextUsage(line({ ...BREAKDOWN, categories: [...BREAKDOWN.categories, category("bogus", "prompt", 5)] }))!
+    expect(breakdown.categories).toHaveLength(4)
+    expect(breakdown.totalChars).toBe(1_000)
+  })
+})
+
+describe("contextBar", () => {
+  it("fills the used share by characters, then free space and the buffer", () => {
+    const bar = contextBar(parsed())
+    const share = Object.fromEntries(bar.segments.map((segment) => [segment.id, segment.share]))
+    expect(share).toEqual({ system: expect.closeTo(0.04), tools: expect.closeTo(0.12), toolResults: expect.closeTo(0.24), free: expect.closeTo(0.5), buffer: expect.closeTo(0.1) })
+    expect(bar.measured).toBe(true)
+    expect(bar.compactAt).toBeCloseTo(0.9)
+  })
+
+  it("splits by characters alone before Pi measured the tokens", () => {
+    const bar = contextBar({ ...parsed(), usedTokens: null })
+    expect(bar.measured).toBe(false)
+    expect(bar.segments.map((segment) => segment.id)).toEqual(["system", "tools", "toolResults"])
+    expect(bar.segments.reduce((sum, segment) => sum + segment.share, 0)).toBeCloseTo(1)
+  })
+
+  it("formats counts and shares", () => {
+    expect([950, 11_500, 1_048_576].map(formatCount)).toEqual(["950", "11.5k", "1.05M"])
+    expect([formatShare(1, 1_000), formatShare(37, 100), formatShare(0, 10)]).toEqual(["<1%", "37%", "0%"])
+  })
+})
+
+describe("PiUsage with a breakdown", () => {
+  afterEach(cleanup)
+
+  const stats: PiSessionStats = { cost: 0.5, contextUsage: { tokens: 400, contextWindow: 1_000, percent: 40 } }
+
+  it("opens the breakdown from the context readout and unfolds a part's items", () => {
+    render(<PiUsage stats={stats} context={parsed() as ContextBreakdown} />)
+    fireEvent.click(screen.getByRole("button", { name: /Context breakdown/ }))
+    const panel = screen.getByRole("dialog", { name: "Context breakdown" })
+    expect(within(panel).getByText("40.0%")).toBeTruthy()
+    expect(within(panel).getByText("400 of 1k tokens")).toBeTruthy()
+    // Empty parts are left out
+    expect(within(panel).queryByText("skills")).toBeNull()
+    expect(within(panel).getByText("Free space")).toBeTruthy()
+    fireEvent.click(within(panel).getByRole("button", { name: "tools: 300 characters, 10 parts" }))
+    expect(within(panel).getByText("tool0")).toBeTruthy()
+    expect(within(panel).getByText("+2 more")).toBeTruthy()
+  })
+
+  it("stays a plain readout without a breakdown", () => {
+    const { container } = render(<PiUsage stats={stats} />)
+    expect(screen.queryByRole("button")).toBeNull()
+    expect(container.textContent).toContain("400 (40%)")
+  })
+})

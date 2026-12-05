@@ -165,7 +165,7 @@ Reference implementation for M2, M18, M22-M25, notifications and streaming: `~/g
 | Extension | Plan |
 |---|---|
 | `files` (`pi-extensions/`, from `~/.omp/agent/extensions/files.ts`) | Record `edit`/`write` targets per session, `/files` selects one. In RPC mode it emits the path for the shell to open in the file panel, in the TUI it hands the terminal to `$EDITOR` (`ctx.mode === "tui"`) |
-| `context-usage` (`~/.pi/agent/extensions/context-usage.ts`) | `ctx.getContextUsage()` into a `setStatus` line, for the TUI. The shell's own meter uses `get_session_stats` (F3) |
+| `context-usage` (`~/.pi/agent/extensions/context-usage/`) | Exact characters per context part (prompt sections, context files, skills, tools, conversation kinds) next to Pi's tokens, as the `context_usage` widget. The shell's meter stays `get_session_stats` (F3); clicking it opens the breakdown (`ContextUsagePopover`) |
 | Video paste (`~/.pi/agent/extensions/video-paste.ts`) | An input handler turns an `@…/pastes/<video>` mention into up to 8 frames picked at scene changes (ffmpeg) plus metadata and emits a preview `custom` message (F2), with `POST /api/pi/pastes` and the `video-preview` card |
 | `pi-usage-meters` | pi-host depends on it (pinned `0.6.4`, not installed in Pi). Its core renders text only, so pi-host calls `GET /api/oauth/usage` itself with the core's `tokenFor`/`getJson` and maps `limits[]` to the backend's report shape: session -> `5h`, weekly -> `7d`, a model-scoped weekly limit keeps its model label. One process-wide cache, the backend keeps its stale-report fallback (429s carry no numbers) |
 | JS tool | Pi's built-in `codemode` package (`defaultTools`) |
