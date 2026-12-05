@@ -12,9 +12,9 @@ import { refreshPiSessions, usePiRepositories, usePiSessions, usePiSessionsSumma
 /** Session rows a Sessions folder shows before "Show more". */
 const SESSION_LIMIT = 5
 
-/** Sidebar, picker and tab title of a session: the first line of its first prompt. */
-export function piSessionTitle(session: Pick<PiSessionInfo, "firstMessage">): string {
-  return session.firstMessage.trim().split("\n")[0] || "Untitled session"
+/** Sidebar, picker and tab title of a session: its name when it has one, else the first line of its first prompt. */
+export function piSessionTitle(session: Pick<PiSessionInfo, "name" | "firstMessage">): string {
+  return session.name?.trim() || session.firstMessage.trim().split("\n")[0] || "Untitled session"
 }
 
 /** pi-host's error codes for archive, restore and pin, as the error line says them. */

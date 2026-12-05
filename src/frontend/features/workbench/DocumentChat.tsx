@@ -17,9 +17,9 @@ import type { DocumentChat as DocumentChatState } from "./useDocumentChat"
 const CENTERED_NOTE = "flex flex-1 items-center justify-center text-xs text-ink-faint"
 const ICON_BUTTON = "rounded-md p-1 text-ink-subtle transition-colors hover:bg-surface-elevated hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
-/** A session's title in the menu: its first request without the lead that named the file. */
+/** A session's title in the menu: its name when it has one, else its first request without the lead that named the file. */
 function titleOf(session: PiSessionInfo): string {
-  return withoutFileLead(session.firstMessage).trim() || "New session"
+  return session.name?.trim() || withoutFileLead(session.firstMessage).trim() || "New session"
 }
 
 /** What a new session starts on: the shown session's model and thinking level. */

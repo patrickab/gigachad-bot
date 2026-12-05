@@ -73,6 +73,8 @@ export type SessionMeta = {
   cwd: string;
   createdAt: string;
   modifiedAt: string;
+  /** The session's name (Pi's last `session_info` entry: `/name` or an extension), absent when it has none. */
+  name?: string;
   firstMessage: string;
   messageCount: number;
   /** Context size after the last answer, 0 before one. */

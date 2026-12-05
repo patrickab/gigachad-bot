@@ -34,6 +34,7 @@ SESSION = {
     "machine": "local",
     "createdAt": "2026-11-19T10:00:00.000Z",
     "modifiedAt": "2026-11-19T10:05:00.000Z",
+    "name": "Fix failing tests",
     "firstMessage": "Fix the tests",
     "messageCount": 4,
     "tokens": 84300,
