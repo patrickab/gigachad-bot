@@ -150,8 +150,8 @@ function useBarFit(enabled: boolean, onFit: ((fit: TopBarFit) => void) | undefin
  * `adaptive` (a conversation's bar) fits the bar against the cards under it, see `TopBarFit`, and reports it to `onFit`:
  * 1. Nothing covers the column: the bar floats as it is.
  * 2. Names would: the model name and the context collapse and the pills get a brighter fill (`data-fit="compact"`).
- * 3. Even collapsed they would: the bar is a card like the composer's, inset from the sides, with everything in full (`data-fit="card"`).
- *    The surface below puts clearance above its first card, see `--topbar-clearance`.
+ * 3. Even collapsed they would: the bar keeps only its pills, in full and without a card behind them (`data-fit="card"`).
+ *    The surface below starts under the bar and fades its top edge, so the content scrolls away under the controls.
  */
 export function TopBar({ left, center, right, raised = false, adaptive = false, onFit }: {
   left?: ReactNode
@@ -168,7 +168,7 @@ export function TopBar({ left, center, right, raised = false, adaptive = false, 
   const fit = useContext(TopBarFitContext) ?? NO_TOP_BAR_FIT
   const state = fit.card ? "card" : fit.left || fit.right ? "compact" : "full"
   // The bar ignores pointer events so clicks between controls reach the content beneath.
-  const bar = `group/topbar pointer-events-none absolute inset-x-0 top-3.5 z-40 h-10 items-center gap-3 px-3 data-[fit=card]:inset-x-3.5 data-[fit=card]:h-11 data-[fit=card]:rounded-2xl data-[fit=card]:bg-surface-elevated data-[fit=card]:shadow-[var(--shadow-lg),var(--inner-highlight)]`
+  const bar = `group/topbar pointer-events-none absolute inset-x-0 top-3.5 z-40 h-10 items-center gap-3 px-3`
   if (center === undefined) return <header ref={headerRef} data-raised={raised} data-fit={state} className={`${bar} flex justify-between`}>
     <div ref={leftRef} className="relative z-10 flex min-w-0 items-center gap-3">{left}</div>
     <div ref={rightRef} className="relative z-10 flex shrink-0 items-center justify-end gap-3">{right}</div>

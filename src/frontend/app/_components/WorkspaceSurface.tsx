@@ -368,7 +368,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
     <div
       data-workspace-surface
       // Isolated so its own z-indices stay under the left sidebar card (z-10)
-      className={`absolute inset-x-0 bottom-0 ${surface.runsUnderSidebars ? "isolate" : ""} ${surface.runsUnderTopBar ? "top-0" : "top-11"} ${tabSurface(tab) === "canvas" ? "overflow-hidden" : ""} ${conversation && barFit.card ? "[--topbar-clearance:3.25rem]" : ""}`}
+      className={`absolute inset-x-0 bottom-0 ${surface.runsUnderSidebars ? "isolate" : ""} ${conversation && barFit.card ? "top-[3.75rem] [mask-image:linear-gradient(to_bottom,transparent,black_1.25rem)]" : surface.runsUnderTopBar ? "top-0" : "top-11"} ${tabSurface(tab) === "canvas" ? "overflow-hidden" : ""}`}
       style={surface.runsUnderSidebars ? { left: "calc(-1 * var(--under-left, 0px))", right: "calc(-1 * var(--under-right, 0px))" } : undefined}
     >
       {surface.body}
