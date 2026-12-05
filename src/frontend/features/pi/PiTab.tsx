@@ -15,6 +15,7 @@ import { TurnQuestion } from "@/features/conversation/TurnQuestion"
 import { BtwTab } from "./BtwPanel"
 import { HeldSession } from "./HeldSession"
 import { isBtwCommand } from "./btw"
+import { CONTEXT_USAGE_WIDGET_KEY, parseContextUsage } from "./contextUsage"
 import { imageOf, PiComposer, type PiInsertion, type PiSubmit } from "./PiComposer"
 import { piGatewayId, piModelFor, PiComposerUsage, PiRepoLabel, PiTopBar, type PiCatalogProps, type PiModelControls, type PiSessionHeader, type PiTopBarSlots } from "./PiTopBar"
 import { PiTranscript } from "./PiTranscript"
@@ -254,6 +255,8 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
   const rulings = useMemo(() => factoryRulings(messages), [messages])
   const cards = useMemo<SessionCards>(() => ({ ...rulings, revealNotice }), [rulings, revealNotice])
   const roster = useSubagentRoster(runs, session.widgets, running)
+  const contextLines = session.widgets[CONTEXT_USAGE_WIDGET_KEY]
+  const context = useMemo(() => parseContextUsage(contextLines), [contextLines])
   const { inspectSubagent } = session
   const sessionFactory = useSessionWaves(sessionId)
   const { subCost, subActive } = useSubSessions(sessionFactory.tree, roster.rows)
@@ -342,6 +345,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
       thinkingLevel: state?.thinkingLevel ?? null,
       thinkingLevels: session.thinkingLevels,
       stats: session.stats && { ...session.stats, subCost, subActive },
+      context,
       onModel: (model) => void setModel(model),
       onThinking: (level) => void setThinking(level),
     },

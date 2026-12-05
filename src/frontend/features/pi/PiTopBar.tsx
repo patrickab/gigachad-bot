@@ -12,6 +12,8 @@ import { catalogOffering, gatewayModelId, selectorIdOf } from "@/lib/models"
 import { baseName } from "@/lib/paths"
 import type { PiModel } from "./types"
 import type { PiSessionStats } from "./protocol"
+import type { ContextBreakdown } from "./contextUsage"
+import { ContextUsagePopover } from "./ContextUsagePopover"
 
 /** The session's model and thinking level as a header shows and changes them, with every model Pi offers it (`get_available_models`). */
 export interface PiModelControls {
@@ -27,6 +29,8 @@ export interface PiModelControls {
 /** The session's model, thinking and usage. */
 export interface PiSessionControls extends PiModelControls {
   stats: PiSessionStats | null
+  /** What the context is made of, from the user's `context-usage` extension; absent without it. */
+  context?: ContextBreakdown | null
 }
 
 /** The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models. */
@@ -114,22 +118,28 @@ function formatCached(rate: number | null) {
 /**
  * The top bar's readout as one line, `⟳2 · 62.8k (6%)`: working subsessions (only while some work), context tokens and use (F3)
  * toned by `contextTone`. Cost and cached share are in `PiComposerUsage`. Nothing before Pi reports them.
+ * With `context` the context part opens its breakdown (`ContextUsagePopover`).
  */
-export function PiUsage({ stats }: { stats: PiSessionStats | null }) {
+export function PiUsage({ stats, context }: { stats: PiSessionStats | null; context?: ContextBreakdown | null }) {
   const compact = useTopBarFit()?.right ?? false
   if (!stats) return null
   const usage = stats.contextUsage
   const active = stats.subActive ?? 0
   const tokens = usage ? (usage.tokens === null ? "?" : compactTokens(usage.tokens)) : null
   const percent = usage ? (usage.percent === null ? "?" : `${Math.round(usage.percent)}%`) : null
+  const contextLabel = usage && `context ${tokens} tokens, ${percent} of ${compactTokens(usage.contextWindow)}`
   const label = [
     active > 0 && `${active} subsessions working`,
-    usage && `context ${tokens} tokens, ${percent} of ${compactTokens(usage.contextWindow)}`,
+    contextLabel,
   ].filter(Boolean).join(", ")
+  const readout = usage && <><TopBarExtra collapsed={compact}>{`${tokens} (`}</TopBarExtra>{percent}<TopBarExtra collapsed={compact}>)</TopBarExtra></>
+  const tone = usage ? `inline-flex items-center ${contextTone(usage.tokens)}` : ""
   return (
     <span aria-label={label} className="flex shrink-0 items-center whitespace-nowrap px-3 text-xs tabular-nums text-ink-muted">
       {active > 0 && <><span className="flex items-center gap-1"><LoaderCircle size={11} aria-hidden="true" className="animate-spin" />{active}</span>{usage && <Dot />}</>}
-      {usage && <span className={`inline-flex items-center ${contextTone(usage.tokens)}`}><TopBarExtra collapsed={compact}>{`${tokens} (`}</TopBarExtra>{percent}<TopBarExtra collapsed={compact}>)</TopBarExtra></span>}
+      {usage && (context
+        ? <ContextUsagePopover breakdown={context} triggerContent={readout} triggerLabel={`Context breakdown, ${contextLabel}`} triggerClassName={tone} />
+        : <span className={tone}>{readout}</span>)}
     </span>
   )
 }
@@ -167,7 +177,7 @@ export function PiTopBar({ slots, header, controls, modelProps }: { slots: PiTop
       {shown && <PiModelDropdown controls={shown} modelProps={modelProps} chatColumn={header?.column} />}
       {header?.sessionName && <span className="ml-2 truncate text-sm text-ink-muted">{header.sessionName}</span>}
     </>, slots.model)}
-    {slots.usage && header && createPortal(<PiUsage stats={header.controls.stats} />, slots.usage)}
+    {slots.usage && header && createPortal(<PiUsage stats={header.controls.stats} context={header.controls.context} />, slots.usage)}
   </>
 }
 
@@ -195,7 +205,7 @@ export function PiPanelBar({ header, modelProps, actions }: { header: PiSessionH
       {shown && <PiModelDropdown controls={shown} modelProps={modelProps} />}
       {header?.sessionName && <span className="min-w-0 truncate text-xs text-ink-muted">{header.sessionName}</span>}
       <div className="ml-auto flex shrink-0 items-center">
-        <PiUsage stats={header?.controls.stats ?? null} />
+        <PiUsage stats={header?.controls.stats ?? null} context={header?.controls.context} />
         {actions}
       </div>
     </div>

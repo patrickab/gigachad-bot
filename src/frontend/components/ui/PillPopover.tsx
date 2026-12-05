@@ -67,9 +67,11 @@ export function usePillPopover(onClose: () => void = closeNothing): PillPopoverS
  *     Set -> the panel renders in `document.body` (`fixed`, z-60), above layers the top bar sits under, e.g. a picker's dimmed page.
  *     "trigger" -> placed at the trigger.
  *     "docked" -> placed by `panelClassName` alone.
+ * align : "start" | "end"
+ *     Which trigger edge the panel lines up with: "start" (default) its left, "end" its right, for a trigger at the right of a bar.
  */
 export function PillPopover({
-  popover, triggerLabel, triggerContent, triggerClassName, label, placement = "above", panelClassName, onKeyDown, portal, children,
+  popover, triggerLabel, triggerContent, triggerClassName, label, placement = "above", align = "start", panelClassName, onKeyDown, portal, children,
 }: {
   popover: PillPopoverState
   triggerLabel: string
@@ -77,6 +79,7 @@ export function PillPopover({
   triggerClassName?: string
   label: string
   placement?: "above" | "below"
+  align?: "start" | "end"
   panelClassName?: string
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void
   portal?: "trigger" | "docked"
@@ -91,8 +94,9 @@ export function PillPopover({
   const placeAnchor = useCallback(() => {
     const box = triggerRef.current?.getBoundingClientRect()
     if (!box) return
-    setAnchor(placement === "below" ? { left: box.left, top: box.bottom + 8 } : { left: box.left, bottom: window.innerHeight - box.top + 8 })
-  }, [placement, triggerRef])
+    const edge = align === "end" ? { right: window.innerWidth - box.right } : { left: box.left }
+    setAnchor(placement === "below" ? { ...edge, top: box.bottom + 8 } : { ...edge, bottom: window.innerHeight - box.top + 8 })
+  }, [placement, align, triggerRef])
   const atTrigger = portal === "trigger"
   useLayoutEffect(() => { if (atTrigger && open) placeAnchor() }, [atTrigger, open, placeAnchor])
   useEventListener("window", "resize", placeAnchor, { active: atTrigger && open })
@@ -108,9 +112,9 @@ export function PillPopover({
     style={atTrigger ? anchor ?? undefined : undefined}
     className={cn(
       "flex w-64 flex-col",
-      portal ? "fixed z-[60]" : "absolute left-0 z-50",
+      portal ? "fixed z-[60]" : cn("absolute z-50", align === "end" ? "right-0" : "left-0"),
       surfaceClass,
-      placement === "below" ? "origin-top" : "origin-bottom",
+      placement === "below" ? (align === "end" ? "origin-top-right" : "origin-top") : (align === "end" ? "origin-bottom-right" : "origin-bottom"),
       !portal && (placement === "below" ? "top-full mt-2" : "bottom-full mb-2"),
       panelClassName,
     )}
