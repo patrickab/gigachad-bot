@@ -2,7 +2,7 @@
 
 import { useTopBarFit } from "@/components/ui/TopBarFit"
 import { Cpu, Settings2 } from "lucide-react"
-import { displayName, orderProviders, qualifiedModelIds } from "@/lib/models"
+import { displayName, orderProviders, PI_LITELLM_ID, PI_MODEL_SOURCE, PI_PROVIDER_LABEL, qualifiedModelIds } from "@/lib/models"
 import type { ModelDefaults, ModelProvider, ModelsResponse } from "@/lib/domain/types"
 import { errorMessage } from "@/lib/utils"
 import { PopoverSelector } from "@/components/ui/PopoverSelector"
@@ -37,12 +37,30 @@ function shortName(model: string): string {
 
 const byDisplayName = (a: string, b: string) => displayName(a).localeCompare(displayName(b))
 
+/** Pi picks (`litellm_proxy/<pi-provider>/<id>`) grouped into one tab per Pi provider: `Anthropic`, `Mistral`. */
+function piProviderTabs(ids: string[]): ProviderTab[] {
+  const tabs = new Map<string, string[]>()
+  for (const id of ids) {
+    const name = displayName(id)
+    const slash = name.indexOf("/")
+    const label = slash === -1 ? PI_PROVIDER_LABEL : name.slice(0, slash)
+    tabs.set(label, [...(tabs.get(label) ?? []), id])
+  }
+  return [...tabs].map(([label, models]) => ({ label: label === PI_PROVIDER_LABEL ? label : label.charAt(0).toUpperCase() + label.slice(1), models }))
+}
+
+/** Row text: a Pi pick drops its provider segment, the tab already names it. */
+function rowName(model: string): string {
+  const name = displayName(model)
+  return model.startsWith(`${PI_LITELLM_ID}/`) ? name.slice(name.indexOf("/") + 1) : name
+}
+
 /** One tab per provider (Ollama first), models sorted by display name, those the gateway does not list left out. */
 function providerTabs(models: ModelsResponse): ProviderTab[] {
   const unavailable = new Set(models.unavailable)
   return [
     { label: "Ollama", models: models.ollama },
-    ...models.providers.map((provider) => ({ label: provider.label, models: qualifiedModelIds(provider) })),
+    ...models.providers.flatMap((provider) => provider.source === PI_MODEL_SOURCE ? piProviderTabs(qualifiedModelIds(provider)) : [{ label: provider.label, models: qualifiedModelIds(provider) }]),
   ].map((tab) => ({ label: tab.label, models: tab.models.filter((model) => !unavailable.has(model)).sort(byDisplayName) }))
 }
 
@@ -79,7 +97,7 @@ export function ModelDropdown({ models, pickModels, loadError, selectedModel, on
     categories={orderedProviders.map((provider) => ({ key: provider.label, label: provider.label, items: provider.models }))}
     itemKey={(model) => model}
     isSelected={(model) => model === selectedModel}
-    renderItem={(model) => <span className="flex-1 truncate">{displayName(model)}</span>}
+    renderItem={(model) => <span className="flex-1 truncate">{rowName(model)}</span>}
     onSelect={onSelect}
     onReorderCategories={reorderProviders}
     headerAction={{ icon: Settings2, label: "Manage models", onClick: () => settings.setConfiguring(true) }}
