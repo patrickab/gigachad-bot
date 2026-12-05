@@ -178,6 +178,24 @@ test("spawnSetup changes with each input of a coding child and only then", async
   }
 });
 
+test("a coding child is marked as a session a person drives (PI_USER_SESSION)", async () => {
+  const printEnv = join(testRoot, "print-env.sh");
+  writeFileSync(printEnv, '#!/bin/sh\nprintf "%s" "$PI_USER_SESSION"\n');
+  chmodSync(printEnv, 0o755);
+  writeFileSync(join(testRoot, "gateway.token"), "gw\n");
+  const host = new LocalHost({
+    piBin: printEnv,
+    extraChildEnv: [],
+    extensionsDir,
+    agentSandboxBin: "agent-sandbox",
+    sandboxProfile: "test",
+    gatewayPort: 0,
+    gatewayTokenPath: join(testRoot, "gateway.token"),
+  });
+  const child = await host.spawn({ profile: "coding", cwd: workdir("marked"), piArgs: [] });
+  expect(await new Response(child.stdout as ReadableStream).text()).toBe("1");
+});
+
 test("the first sync holds a spare only for recent coding directories, unseen by health and listing", async () => {
   const dirA = workdir("a");
   const dirD = workdir("d");

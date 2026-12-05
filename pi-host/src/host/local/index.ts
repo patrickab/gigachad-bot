@@ -38,7 +38,7 @@ import type {
   SpawnRequest,
 } from "../index.ts";
 import { deleteTurn } from "./delete-turn.ts";
-import { childEnv, gatewayEnv } from "./env.ts";
+import { childEnv, gatewayEnv, USER_SESSION_ENV } from "./env.ts";
 import { listFiles } from "./files.ts";
 import { forkSession } from "./fork.ts";
 import { sessionHolder } from "./holders.ts";
@@ -191,7 +191,7 @@ export class LocalHost implements Host {
     const gateway = gatewayEnv(this.options.gatewayPort, await loadToken(this.options.gatewayTokenPath));
     return Bun.spawn([this.options.piBin, ...piArgs, "-e", GATEWAY_EXTENSION, ...extensions], {
       cwd,
-      env: { ...childEnv(this.options.extraChildEnv), ...gateway },
+      env: { ...childEnv(this.options.extraChildEnv), ...gateway, ...USER_SESSION_ENV },
       stdin: "pipe",
       stdout: "pipe",
       stderr: "pipe",
