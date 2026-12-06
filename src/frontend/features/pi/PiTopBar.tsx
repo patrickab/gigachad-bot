@@ -165,7 +165,7 @@ export interface PiTopBarSlots {
 }
 
 /**
- * A Pi tab's controls in the tab's top bar, placed like a chat's: thinking, then the model and the session name, the context readout at the right.
+ * A Pi tab's controls in the tab's top bar, placed like a chat's: thinking, then the model, the context readout at the right.
  *
  * They show the running session's (`header`), or before it runs `controls`, what a new session starts on.
  */
@@ -175,7 +175,6 @@ export function PiTopBar({ slots, header, controls, modelProps }: { slots: PiTop
     {slots.thinking && shown && createPortal(<PiThinkingSelector controls={shown} />, slots.thinking)}
     {slots.model && createPortal(<>
       {shown && <PiModelDropdown controls={shown} modelProps={modelProps} chatColumn={header?.column} />}
-      {header?.sessionName && <span className="ml-2 truncate text-sm text-ink-muted">{header.sessionName}</span>}
     </>, slots.model)}
     {slots.usage && header && createPortal(<PiUsage stats={header.controls.stats} context={header.controls.context} />, slots.usage)}
   </>
@@ -193,7 +192,7 @@ export function PiRepoLabel({ repo, tone, mark }: { repo: string; tone?: StatusT
 }
 
 /**
- * The header of a session in a side panel (a workbench chat), ordered like a chat's top bar: live dot, thinking, model and session name, then
+ * The header of a session in a side panel (a workbench chat), ordered like a chat's top bar: live dot, thinking, model, then
  * the context readout and `actions`.
  */
 export function PiPanelBar({ header, modelProps, actions }: { header: PiSessionHeader | null; modelProps: PiCatalogProps; actions?: ReactNode }) {
@@ -203,7 +202,6 @@ export function PiPanelBar({ header, modelProps, actions }: { header: PiSessionH
       {header && <span className="flex shrink-0 px-1"><StatusDot tone={header.tone} /></span>}
       {shown && <PiThinkingSelector controls={shown} />}
       {shown && <PiModelDropdown controls={shown} modelProps={modelProps} />}
-      {header?.sessionName && <span className="min-w-0 truncate text-xs text-ink-muted">{header.sessionName}</span>}
       <div className="ml-auto flex shrink-0 items-center">
         <PiUsage stats={header?.controls.stats ?? null} context={header?.controls.context} />
         {actions}
