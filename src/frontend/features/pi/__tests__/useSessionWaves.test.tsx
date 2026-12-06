@@ -101,6 +101,36 @@ describe("useSessionWaves brainstorm", () => {
   })
 })
 
+describe("useSessionWaves failed reads", () => {
+  const answerWith = (waveList: unknown) => async (action: string) => {
+    if (action === "waves.list") {
+      if (waveList instanceof Error) throw waveList
+      return waveList
+    }
+    return action === "decisions.list" ? { decisions: [] } : { tasks: [] }
+  }
+
+  it.each([
+    ["a failed call", new Error("502 upstream"), "waves.list failed: 502 upstream"],
+    ["an answer of an unknown shape", { waves: [], brainstorm: { repo: "/r", store: "r/b" } }, "waves.list answered an unknown shape"],
+  ])("reports %s and keeps the stored list", async (_name, answer, message) => {
+    stubStorage(JSON.stringify(LIST))
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    api.callFactory.mockImplementation(answerWith(answer))
+    const result = renderHook()
+    await waitFor(() => expect(result.current?.error).toContain(message))
+    expect(result.current).toMatchObject({ waves: LIST.waves, brainstorm: null })
+  })
+
+  it("clears the error after a good read", async () => {
+    stubStorage(null)
+    api.callFactory.mockImplementation(answerWith(LIST))
+    const result = renderHook()
+    await waitFor(() => expect(result.current?.tree).toEqual(LIST.tree))
+    expect(result.current?.error).toBeNull()
+  })
+})
+
 describe("taskModels", () => {
   it("names each task's coder model without its provider", () => {
     const listed = [

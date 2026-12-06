@@ -49,6 +49,8 @@ export type SessionFactory = Omit<FactoryWaveList, "tree" | "agents" | "brainsto
   decisions: FactoryDecision[] | null
   /** The repository and store of the session's brainstorm; a factory session iff not null. */
   brainstorm: BrainstormRef | null
+  /** Why the last `waves.list` read failed or was refused, null after a good one; the list shown is then the last good one. */
+  error: string | null
 }
 
 const storeKey = (sessionId: string) => `gigachad:session-waves:${sessionId}`
@@ -78,6 +80,8 @@ function storeWaveList(sessionId: string, answer: FactoryWaveList): void {
   }
 }
 
+const describeFailure = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
+
 const NO_LIST = { waves: [], orchestrators: [], planners: [], tree: null, agents: null, brainstorm: null }
 
 /**
@@ -85,12 +89,13 @@ const NO_LIST = { waves: [], orchestrators: [], planners: [], tree: null, agents
  *
  * - Read on mount, and again on pi-host's `sessions_changed` notice of a factory path and on a reopened socket
  * - Until the first read answers, the answer this browser last stored for the session (`localStorage`)
- * - A failed read keeps the last answer and is reported with `console.error`
+ * - A failed or malformed read keeps the last answer and is reported in `error` and with `console.error`
  * - `models`: the coder model of each task by task id, from `tasks.list` of each repository the session has waves in
  */
 export function useSessionWaves(sessionId: string): SessionFactory {
   const [decisions, setDecisions] = useState<FactoryDecision[] | null>(null)
   const [answered, setAnswered] = useState<{ sessionId: string; list: FactoryWaveList } | null>(null)
+  const [error, setError] = useState<{ sessionId: string; message: string } | null>(null)
   const [models, setModels] = useState<TaskModels>({})
   useEffect(() => {
     let cancelled = false
@@ -101,6 +106,13 @@ export function useSessionWaves(sessionId: string): SessionFactory {
       callFactory<FactoryWaveList>("waves.list", { origin: sessionId }).then(
         (answer) => {
           if (!current()) return
+          if (!isWaveList(answer)) {
+            const message = "waves.list answered an unknown shape (no waves or tree)"
+            console.error(message, answer)
+            setError({ sessionId, message })
+            return
+          }
+          setError(null)
           setAnswered({ sessionId, list: answer })
           storeWaveList(sessionId, answer)
           const repos = [...new Set(answer.waves.map((wave) => wave.repo))]
@@ -109,7 +121,11 @@ export function useSessionWaves(sessionId: string): SessionFactory {
             (cause: unknown) => console.error("tasks.list failed", cause),
           )
         },
-        (cause: unknown) => { if (current()) console.error("waves.list failed", cause) },
+        (cause: unknown) => {
+          if (!current()) return
+          console.error("waves.list failed", cause)
+          setError({ sessionId, message: `waves.list failed: ${describeFailure(cause)}` })
+        },
       )
       callFactory<{ decisions?: unknown }>("decisions.list", { origin: sessionId }).then(
         (answer) => { if (current()) setDecisions(validDecisions(answer.decisions)) },
@@ -127,6 +143,6 @@ export function useSessionWaves(sessionId: string): SessionFactory {
     const list = answered?.sessionId === sessionId ? answered.list : storedWaveList(sessionId)
     const { waves, orchestrators, planners, tree, agents, brainstorm } = list ?? NO_LIST
     const brainstormRef = brainstorm ? { repo: brainstorm.repo, store: brainstorm.store } : null
-    return { waves, orchestrators, planners, tree, agents, models, decisions, brainstorm: brainstormRef }
-  }, [answered, sessionId, models, decisions])
+    return { waves, orchestrators, planners, tree, agents, models, decisions, brainstorm: brainstormRef, error: error?.sessionId === sessionId ? error.message : null }
+  }, [answered, sessionId, models, decisions, error])
 }
