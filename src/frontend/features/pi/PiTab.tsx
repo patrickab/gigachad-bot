@@ -5,6 +5,7 @@ import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { ConversationColumn } from "@/features/conversation/ConversationColumn"
 import { LaTeXMarkdown, type FileLinks } from "@/components/content/LaTeXMarkdown"
 import { LoadFailure } from "@/components/ui/DocumentLoadState"
+import { ErrorText } from "@/components/ui/ErrorText"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { useOpenFile } from "@/features/editor/FilePanel"
@@ -371,7 +372,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
             queue={queue}
             notices={notices}
             statusLines={session.statusLines}
-            roster={<>{onOpenTask && <SessionWaves tree={sessionFactory.tree} waves={sessionFactory.waves} orchestrators={sessionFactory.orchestrators} decisions={sessionFactory.decisions} agents={sessionFactory.agents} cards={cards} onOpenTask={onOpenTask} />}<SubagentRoster rows={roster.rows} onDismiss={roster.dismiss} onClear={roster.clear} inspect={inspectRow} /></>}
+            roster={<>{sessionFactory.error && <ErrorText className="px-3 py-1">Factory panel not updated: {sessionFactory.error}</ErrorText>}{onOpenTask && <SessionWaves tree={sessionFactory.tree} waves={sessionFactory.waves} orchestrators={sessionFactory.orchestrators} decisions={sessionFactory.decisions} agents={sessionFactory.agents} cards={cards} onOpenTask={onOpenTask} />}<SubagentRoster rows={roster.rows} onDismiss={roster.dismiss} onClear={roster.clear} inspect={inspectRow} /></>}
             editorText={session.editorText}
             insertion={editInsertion ?? insertion}
             onInserted={editInsertion ? editInserted : onInserted}
