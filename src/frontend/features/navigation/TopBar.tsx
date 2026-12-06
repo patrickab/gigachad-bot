@@ -151,7 +151,7 @@ function useBarFit(enabled: boolean, onFit: ((fit: TopBarFit) => void) | undefin
  * 1. Nothing covers the column: the bar floats as it is.
  * 2. Names would: the model name and the context collapse and the pills get a brighter fill (`data-fit="compact"`).
  * 3. Even collapsed they would: the bar keeps only its pills, in full and without a card behind them (`data-fit="card"`).
- *    The surface below starts under the bar and fades its top edge, so the content scrolls away under the controls.
+ *    The surface below starts under the bar and clips its content there with a hard edge, so nothing scrolls under the controls.
  */
 export function TopBar({ left, center, right, raised = false, adaptive = false, onFit }: {
   left?: ReactNode
