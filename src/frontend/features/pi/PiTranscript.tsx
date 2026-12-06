@@ -383,7 +383,8 @@ interface PiTurnProps {
 const PiTurnPreview = memo(function PiTurnPreview({ view, fileLinks }: PiTurnProps) {
   const { messages, turn, confirmed, runs } = view
   const pieces = answerPieces(messages, turn, null, confirmed, runs)
-  return <TurnPreview tools={[]}>{pieces.length > 0 ? <CollapsedAnswer pieces={pieces} runs={runs} fileLinks={fileLinks} /> : null}</TurnPreview>
+  const promptImages = useMemo(() => userImageAttachments((messages[turn.start] as { content?: unknown }).content), [messages, turn.start])
+  return <TurnPreview tools={[]}>{promptImages.length > 0 && <ToolImages attachments={promptImages} />}{pieces.length > 0 ? <CollapsedAnswer pieces={pieces} runs={runs} fileLinks={fileLinks} /> : null}</TurnPreview>
 })
 
 /** One open turn's question and answer; memoized so a streamed delta re-renders the newest turn only. */
