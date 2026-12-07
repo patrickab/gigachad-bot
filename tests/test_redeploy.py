@@ -33,6 +33,8 @@ class Deployment:
     factory_origin: Path
     factory_landed: Path
     factory: Path
+    main: Path
+    factory_main: Path
 
     def run(self, *arguments: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
@@ -50,9 +52,7 @@ class Deployment:
 
 
 def git(repository: Path, *arguments: str) -> str:
-    return subprocess.run(
-        ["git", "-C", str(repository), *arguments], text=True, capture_output=True, check=True
-    ).stdout.strip()
+    return subprocess.run(["git", "-C", str(repository), *arguments], text=True, capture_output=True, check=True).stdout.strip()
 
 
 def commit(repository: Path, path: str, content: str) -> str:
@@ -110,8 +110,27 @@ esac
     fake_command(binaries, "pgrep", "echo 0\nexit 1\n")
     fake_command(binaries, "bun", """[[ $* == *waves.list* ]] && echo '{"waves": []}'\nexit 0\n""")
     fake_command(binaries, "pi", "echo 1\n")
-    for name in ("uv", "npm", "journalctl"):
-        fake_command(binaries, name, "exit 0\n")
+    fake_command(
+        binaries,
+        "agent-subvol",
+        f"""echo "$*" >>{log}/agent-subvol
+case $1 in
+    clone) cp -a "$2" "$3" ;;
+    drop) rm -rf "${{@:2}}" ;;
+esac
+""",
+    )
+    fake_command(
+        binaries,
+        "agent-venv",
+        f"""echo "$PWD" >>{log}/agent-venv
+mkdir -p .venv/lib/python3/site-packages
+touch .venv/lib/python3/site-packages/_primary_venv.pth
+""",
+    )
+    for name in ("uv", "npm"):
+        fake_command(binaries, name, f'echo "$*" >>{log}/{name}\n')
+    fake_command(binaries, "journalctl", "exit 0\n")
 
 
 @pytest.fixture
@@ -129,6 +148,12 @@ def deployment(tmp_path: Path) -> Deployment:
     factory_origin = seeded_origin(tmp_path, "factory", {"README.md": "factory\n"})
     factory_landed = clone(factory_origin, tmp_path / "factory-landed")
     factory = clone(factory_origin, tmp_path / "factory")
+    main, factory_main = tmp_path / "main", tmp_path / "factory-main"
+    for dependencies in ("src/c4/node_modules", "src/frontend/node_modules"):
+        (main / dependencies).mkdir(parents=True)
+        (main / dependencies / "package").write_text("from main\n")
+    (factory_main / "node_modules").mkdir(parents=True)
+    (factory_main / "node_modules" / "package").write_text("from main\n")
 
     environment = environment_with(
         binaries,
@@ -136,6 +161,8 @@ def deployment(tmp_path: Path) -> Deployment:
         HOME=str(home),
         GIGACHAD_PROD_DIR=str(prod),
         GIGACHAD_FACTORY_DIR=str(factory),
+        GIGACHAD_MAIN_DIR=str(main),
+        GIGACHAD_FACTORY_MAIN_DIR=str(factory_main),
         ACTIVE_UNITS=ACTIVE_UNITS,
         GIT_AUTHOR_NAME="t",
         GIT_AUTHOR_EMAIL="t@t",
@@ -145,7 +172,9 @@ def deployment(tmp_path: Path) -> Deployment:
     for repository in (landed, factory_landed, tmp_path / "gigachad-seed", tmp_path / "factory-seed"):
         git(repository, "config", "user.name", "t")
         git(repository, "config", "user.email", "t@t")
-    return Deployment(tmp_path, environment, gigachad_origin, landed, prod, factory_origin, factory_landed, factory)
+    return Deployment(
+        tmp_path, environment, gigachad_origin, landed, prod, factory_origin, factory_landed, factory, main, factory_main
+    )
 
 
 def report_lines(done: subprocess.CompletedProcess[str]) -> list[str]:
@@ -255,3 +284,42 @@ def test_full_deploy_restarts_the_backend_and_the_preview_gate(deployment: Deplo
     assert "--user restart gigachad-bot.service" in restarts
     assert "--user restart gigachad-bot-preview-gate.service" in restarts
     assert report_lines(done)[0].startswith("deploy full")
+
+
+def test_lockfile_change_takes_the_main_checkouts_packages_without_installing(deployment: Deployment):
+    (deployment.main / "src/frontend/package-lock.json").write_text("lock 2\n")
+    commit(deployment.landed, "src/frontend/package-lock.json", "lock 2\n")
+    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 5\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 0, done.stderr
+    assert (deployment.prod / "src/frontend/node_modules/package").read_text() == "from main\n"
+    assert not (deployment.prod / "src/frontend/node_modules.previous").exists()
+    assert has_line(report_lines(done), "ran frontend deps")
+    assert has_line(report_lines(done), "skipped c4 deps")
+    assert deployment.calls("npm") == [] and deployment.calls("uv") == []
+
+
+def test_lockfile_differing_from_the_main_checkout_stops_before_the_switch(deployment: Deployment):
+    prod_head = git(deployment.prod, "rev-parse", "HEAD")
+    (deployment.main / "uv.lock").write_text("old\n")
+    landed_commit = commit(deployment.landed, "uv.lock", "new\n")
+    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 6\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 1
+    assert git(deployment.prod, "rev-parse", "HEAD") == prod_head
+    assert has_line(report_lines(done), "failed main checkout: uv.lock differs")
+    assert not [call for call in deployment.calls("systemctl") if "restart" in call]
+
+
+def test_factory_clone_takes_the_main_checkouts_node_modules(deployment: Deployment):
+    commit(deployment.factory_landed, "src/cli.ts", "cli\n")
+    git(deployment.factory_landed, "push", "-q", "origin", "master")
+
+    done = deployment.run("restart-pi-host", str(deployment.root / "report.log"))
+
+    assert done.returncode == 0, done.stderr
+    assert (deployment.factory / "node_modules/package").read_text() == "from main\n"
