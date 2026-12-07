@@ -21,6 +21,11 @@
 #   The full deploy also requests it when the installed pi differs from the served one, pi-host is down, or the
 #   factory clone is behind. Whatever pi version is installed runs: Pi updates itself (mise).
 #
+# Production never installs dependencies: it takes them from the main checkout's snapshot, as agent-worktree does for a
+# worktree (`agent-subvol clone` of each node_modules, `agent-venv` overlay for .venv). The main checkout's after_merge
+# hook installs after a lockfile change; a deploy whose commit has other lockfiles than the main checkout stops before
+# anything is switched.
+#
 # A landed deploy deploys production's HEAD..origin/master, so earlier pushed but undeployed commits go too.
 # Production follows master: a landed branch other than master is pushed, its deploy skipped.
 # Exit 0 when no step failed (skips and deferrals included), 1 when one failed, 2 on a usage error.
@@ -30,6 +35,8 @@ unit=gigachad-bot.service
 prod="${GIGACHAD_PROD_DIR:-$HOME/git/gigachad-bot-prod}"
 port=8002
 factory_dir="${GIGACHAD_FACTORY_DIR:-$HOME/git/agent-factory}"
+main_dir="${GIGACHAD_MAIN_DIR:-$HOME/git/gigachad-bot}"
+factory_main_dir="${GIGACHAD_FACTORY_MAIN_DIR:-$HOME/git/agent-factory-dev}"
 factory_cache="$HOME/.pi/agent/factory/cache"
 state_dir="$HOME/.local/state/gigachad-bot"
 
@@ -46,6 +53,7 @@ preview_gate_url=http://127.0.0.1:30185
 if [[ -z ${GIGACHAD_REDEPLOY_FRESH:-} ]]; then
     exec env -i \
         GIGACHAD_REDEPLOY_FRESH=1 GIGACHAD_PROD_DIR="$prod" GIGACHAD_FACTORY_DIR="$factory_dir" \
+        GIGACHAD_MAIN_DIR="$main_dir" GIGACHAD_FACTORY_MAIN_DIR="$factory_main_dir" \
         HOME="$HOME" USER="$(id -un)" LANG="${LANG:-C.UTF-8}" \
         PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin" \
         XDG_RUNTIME_DIR="/run/user/$(id -u)" \
@@ -149,6 +157,42 @@ open_factory_waves() {
         | python3 -c 'import json, sys; print(len(json.load(sys.stdin)["waves"]))'
 }
 
+# Stops the run when a lockfile of <commit> in <repo> differs from the main checkout's, whose packages production takes.
+require_main_lockfiles() {
+    local repo=$1 commit=$2 main=$3 lockfile
+    shift 3
+    for lockfile in "$@"; do
+        git -C "$repo" cat-file -e "$commit:$lockfile" 2>/dev/null || continue
+        if ! git -C "$repo" show "$commit:$lockfile" | cmp -s - "$main/$lockfile"; then
+            fail "main checkout" "$lockfile differs from $(short "$repo" "$commit"): the main checkout $main is not at the lockfile to deploy, update it (after_merge installs)"
+        fi
+    done
+}
+
+# Replaces <dest>/<folder> with a snapshot of the main checkout's (agent-worktree's mechanism).
+take_node_modules() {
+    local main=$1 dest=$2 folder=$3
+    if [[ ! -d $main/$folder ]]; then
+        fail "dependencies" "no $folder in the main checkout $main: install there first"
+    fi
+    rm -rf "$dest/$folder.next" "$dest/$folder.previous"
+    agent-subvol clone "$main/$folder" "$dest/$folder.next"
+    [[ ! -e $dest/$folder ]] || mv -T "$dest/$folder" "$dest/$folder.previous"
+    mv -T "$dest/$folder.next" "$dest/$folder"
+    agent-subvol drop "$dest/$folder.previous"
+    rm -rf "$dest/$folder.previous"
+}
+
+# Production's .venv as an overlay on the main checkout's, as for a worktree (production is one of its worktrees).
+take_python_environment() {
+    rm -rf "$prod/.venv"
+    (cd "$prod" && agent-venv >/dev/null)
+}
+
+is_python_overlay() {
+    compgen -G "$prod/.venv/lib/python*/site-packages/_primary_venv.pth" >/dev/null
+}
+
 # Fast-forwards the production factory clone to origin/master, unless a wave or task runs on its code.
 update_factory() {
     if [[ ! -d $factory_dir/.git ]]; then
@@ -167,9 +211,10 @@ update_factory() {
         report skipped "factory clone" "a wave or task is running"
         return
     fi
+    require_main_lockfiles "$factory_dir" origin/master "$factory_main_dir" bun.lock
     git -C "$factory_dir" checkout master
     git -C "$factory_dir" merge --ff-only origin/master
-    (cd "$factory_dir" && bun install --frozen-lockfile)
+    take_node_modules "$factory_main_dir" "$factory_dir" node_modules
     rm -rf "$factory_cache"
     report ran "factory clone" "updated to $(git -C "$factory_dir" rev-parse --short HEAD)"
 }
@@ -215,28 +260,33 @@ request_pi_host_restart() {
     report deferred pi-host "waits for idle Pi sessions"
 }
 
-# Rebases the production worktree onto origin/master (fetched) and installs what the range changed.
+# Rebases the production worktree onto origin/master (fetched) and takes the main checkout's packages the range changed.
 update_production_clone() {
     local old=$1 new=$2
     if [[ -n $(git -C "$prod" status --porcelain --untracked-files=no) ]]; then
         fail "production clone" "uncommitted changes in $prod"
     fi
+    require_main_lockfiles "$prod" "$new" "$main_dir" uv.lock src/frontend/package-lock.json src/c4/package-lock.json
     git -C "$prod" rebase origin/master
     git -C "$prod" submodule update --init
     git -C "$prod" --no-pager log --oneline "$old..$new"
     report ran "production clone" "at $(git -C "$prod" rev-parse --short HEAD)"
-    (cd "$prod" && uv sync --python 3.12 --no-dev)
-    report ran "python deps" "uv sync"
+    if ! is_python_overlay || ! git -C "$prod" diff --quiet "$old" "$new" -- uv.lock; then
+        take_python_environment
+        report ran "python deps" "overlay on $main_dir/.venv"
+    else
+        report skipped "python deps" unchanged
+    fi
     if [[ ! -d $prod/src/c4/node_modules ]] || ! git -C "$prod" diff --quiet "$old" "$new" -- src/c4/package-lock.json; then
-        npm ci --prefix "$prod/src/c4" --no-audit --no-fund
-        report ran "c4 deps" "npm ci"
+        take_node_modules "$main_dir" "$prod" src/c4/node_modules
+        report ran "c4 deps" "snapshot of the main checkout"
     else
         report skipped "c4 deps" unchanged
     fi
-    # run-learnharness.sh packs @gigachad/chat-ui with src/frontend's tsc and types. Scripts stay off, only tsc runs.
+    # run-learnharness.sh packs @gigachad/chat-ui with src/frontend's tsc and types.
     if [[ ! -d $prod/src/frontend/node_modules ]] || ! git -C "$prod" diff --quiet "$old" "$new" -- src/frontend/package-lock.json; then
-        npm ci --prefix "$prod/src/frontend" --ignore-scripts --no-audit --no-fund
-        report ran "frontend deps" "npm ci"
+        take_node_modules "$main_dir" "$prod" src/frontend/node_modules
+        report ran "frontend deps" "snapshot of the main checkout"
     else
         report skipped "frontend deps" unchanged
     fi
