@@ -6,6 +6,7 @@ import { Disclosure } from "@/components/ui/Disclosure"
 import { ResizeEdges, ResizeTopEdge, useResizableHeight, useResizableWidth, type ResizableHeight, type ResizableWidth } from "@/components/ui/columnResize"
 import type { FactoryAgentTable, FactoryOrchestrator, FactoryTree, FactoryTreeMark, FactoryWave } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
+import type { OpenContext } from "./agentContext"
 import { AgentsTable } from "./AgentsTable"
 import { FactoryDetailWindow, type FactoryDetailTarget } from "./FactoryDetailWindow"
 import { GRID_GAP_CH, gridOfTree, type GridLine, type GridWidths } from "./factoryGrid"
@@ -146,10 +147,11 @@ const EMPTY_TREE: FactoryTree = {
  * - Below: the place of the agents section, the `Decisions · <n>` entry, then the tree lines
  * - A line with rows opens or closes them; a started task opens its task view through `onOpenTask`;
  *   an orchestrator, reviewer or planner line floats its detail (`FactoryDetailWindow`)
+ * - `onOpenContext` makes each agents table row open that agent's context
  * - Renders nothing without tree rows and decisions
  * - Width drag on its left and right edges, height drag on its upper edge, both remembered across reloads
  */
-export function SessionWaves({ tree, waves, orchestrators = NO_ORCHESTRATORS, decisions = null, agents = null, cards = NO_CARDS, onOpenTask }: {
+export function SessionWaves({ tree, waves, orchestrators = NO_ORCHESTRATORS, decisions = null, agents = null, cards = NO_CARDS, onOpenTask, onOpenContext }: {
   tree: FactoryTree | null
   waves: readonly FactoryWave[]
   orchestrators?: readonly FactoryOrchestrator[]
@@ -157,6 +159,7 @@ export function SessionWaves({ tree, waves, orchestrators = NO_ORCHESTRATORS, de
   agents?: FactoryAgentTable | null
   cards?: SessionCards
   onOpenTask: (repo: string, taskId: string) => void
+  onOpenContext?: OpenContext
 }) {
   const [toggled, setToggled] = useState<ReadonlySet<string>>(() => new Set())
   const [shownDetail, setShownDetail] = useState<FactoryDetailTarget | null>(null)
@@ -196,7 +199,7 @@ export function SessionWaves({ tree, waves, orchestrators = NO_ORCHESTRATORS, de
           <>
             {agents && agents.rows.length > 0 && (
               <Disclosure summary={<span className="min-w-0 flex-1">Agents · {agents.rows.length}</span>} summaryClassName={ROW}>
-                <AgentsTable agents={agents} />
+                <AgentsTable agents={agents} onOpenContext={onOpenContext} />
               </Disclosure>
             )}
             {hasDecisions && <ul className="flex flex-col"><DecisionsEntry decisions={decisions} cards={cards} /></ul>}

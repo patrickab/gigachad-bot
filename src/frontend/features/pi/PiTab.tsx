@@ -13,7 +13,9 @@ import { ApiError, deletePiTurn, fetchPiCatalog, fetchPiSessions, openPiSession,
 import type { Attachment, PiCatalog, PiView } from "@/lib/domain/types"
 import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
 import { TurnQuestion } from "@/features/conversation/TurnQuestion"
+import { useContextPanel } from "./agentContext"
 import { BtwTab } from "./BtwPanel"
+import { ContextPanel } from "./ContextPanel"
 import { HeldSession } from "./HeldSession"
 import { isBtwCommand } from "./btw"
 import { CONTEXT_USAGE_WIDGET_KEY, parseContextUsage } from "./contextUsage"
@@ -260,6 +262,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
   const context = useMemo(() => parseContextUsage(contextLines), [contextLines])
   const { inspectSubagent } = session
   const sessionFactory = useSessionWaves(sessionId)
+  const contextPanel = useContextPanel()
   const { subCost, subActive } = useSubSessions(sessionFactory.tree, roster.rows)
   const inspectRow = useCallback((row: SubagentRow) => inspectSubagent(row.inspect!), [inspectSubagent])
 
@@ -372,7 +375,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
             queue={queue}
             notices={notices}
             statusLines={session.statusLines}
-            roster={<>{sessionFactory.error && <ErrorText className="px-3 py-1">Factory panel not updated: {sessionFactory.error}</ErrorText>}{onOpenTask && <SessionWaves tree={sessionFactory.tree} waves={sessionFactory.waves} orchestrators={sessionFactory.orchestrators} decisions={sessionFactory.decisions} agents={sessionFactory.agents} cards={cards} onOpenTask={onOpenTask} />}<SubagentRoster rows={roster.rows} onDismiss={roster.dismiss} onClear={roster.clear} inspect={inspectRow} /></>}
+            roster={<>{sessionFactory.error && <ErrorText className="px-3 py-1">Factory panel not updated: {sessionFactory.error}</ErrorText>}{onOpenTask && <SessionWaves tree={sessionFactory.tree} waves={sessionFactory.waves} orchestrators={sessionFactory.orchestrators} decisions={sessionFactory.decisions} agents={sessionFactory.agents} cards={cards} onOpenTask={onOpenTask} onOpenContext={contextPanel.open} />}<SubagentRoster rows={roster.rows} onDismiss={roster.dismiss} onClear={roster.clear} inspect={inspectRow} /></>}
             editorText={session.editorText}
             insertion={editInsertion ?? insertion}
             onInserted={editInsertion ? editInserted : onInserted}
@@ -386,6 +389,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
       </section>
       {sidebarBrainstorm && <FactorySidebar brainstormRef={sidebarBrainstorm} />}
       <BtwTab threads={session.btw.threads} actions={session.btw} fileLinks={fileLinks} />
+      {contextPanel.target && <ContextPanel target={contextPanel.target} request={contextPanel.request} onClose={contextPanel.close} />}
     </div>
   )
 }
