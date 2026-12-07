@@ -7,7 +7,6 @@ import { useState } from "react"
 import {
   Bot, Check, CircleHelp, ClipboardList, ExternalLink, FileText, Gavel, Lightbulb, Pencil, SquareCheck, Trash2, Waves, Zap,
 } from "lucide-react"
-import { cn } from "@/lib/utils"
 import { Disclosure } from "@/components/ui/Disclosure"
 import { CardMeta, Container } from "@/components/ui/ContainerCard"
 import { TreeActionButton } from "@/components/ui/file-tree/FileTree"
@@ -136,20 +135,21 @@ function CardActions({ card, editable, actions, onRename, onDelete }: {
 
 const isOrContains = (card: GraphCard, id: string): boolean => card.node.id === id || card.children.some((child) => isOrContains(child, id))
 
-/** The kind indicator at a card's title: a question's open in the attention ink, answered muted with a check. */
-function KindIcon({ node, graph }: { node: GraphCard["node"]; graph: Brainstorm["graph"] }) {
-  const CLASS = "h-3 w-3 shrink-0 self-center"
-  if (node.kind === "question") {
-    const isOpen = node.state === "open"
-    return (
-      <span role="img" aria-label="question" className={cn("flex shrink-0 items-center gap-0.5", isOpen ? "text-warning" : "text-ink-faint")}>
-        <CircleHelp aria-hidden className={CLASS} />
-        {!isOpen && <Check aria-hidden className="h-2.5 w-2.5" />}
-      </span>
-    )
-  }
-  const Icon = isFastLaneTask(node, graph) ? Zap : KIND_ICON[node.kind]
-  return <Icon role="img" aria-label={isFastLaneTask(node, graph) ? "fast-lane task" : node.kind} className={cn(CLASS, "text-ink-faint")} />
+/** The kind indicator at a card's title: a small muted icon and the kind in faint text; an open question adds one accent dot. */
+function KindIndicator({ node, graph }: { node: GraphCard["node"]; graph: Brainstorm["graph"] }) {
+  const isFastLane = isFastLaneTask(node, graph)
+  const Icon = isFastLane ? Zap : node.kind === "question" ? CircleHelp : KIND_ICON[node.kind]
+  const name = isFastLane ? "fast lane" : node.kind
+  const isOpenQuestion = node.kind === "question" && node.state === "open"
+  const isAnsweredQuestion = node.kind === "question" && !isOpenQuestion
+  return (
+    <span className="flex shrink-0 items-center gap-1 self-center text-[11px] font-normal text-ink-faint">
+      <Icon aria-hidden className="h-3 w-3 text-ink-muted" />
+      {isAnsweredQuestion && <Check aria-hidden className="h-3 w-3 text-ink-muted" />}
+      <span>{name}</span>
+      {isOpenQuestion && <span role="img" aria-label="open" className="h-1.5 w-1.5 rounded-full bg-warning" />}
+    </span>
+  )
 }
 
 /** One line per reference, each a button that scrolls to and highlights the card it names. */
@@ -214,7 +214,7 @@ export function BrainstormCard({ card, actions }: { card: GraphCard; actions: Gr
       key={hasFocusBelow ? "open" : "rest"}
       nodeId={node.id}
       className={isFocused ? "ring-1 ring-ink-muted" : undefined}
-      icon={brainstorm && <KindIcon node={node} graph={brainstorm.graph} />}
+      icon={brainstorm && <KindIndicator node={node} graph={brainstorm.graph} />}
       label={node.title}
       count={facts.counts}
       defaultOpen={hasFocusBelow || (hasChildren && !isNodeFinished(node))}
