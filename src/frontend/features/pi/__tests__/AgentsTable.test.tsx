@@ -76,4 +76,17 @@ describe("AgentsTable", () => {
     expect(statusOrder()).toEqual(["r3", "r1", "r2"])
     expect(screen.getByRole("button", { name: "wave" })).toBeTruthy()
   })
+
+  it("opens an agent's context on click and Enter, only with onOpenContext", () => {
+    const onOpenContext = vi.fn()
+    const { unmount } = render(<AgentsTable agents={{ ...AGENTS, rows: [agentRow("orchestrator:w1", "orchestrator", 1, 0), agentRow("coder:t1", "coder", 1, 0)] }} onOpenContext={onOpenContext} />)
+    fireEvent.click(screen.getByRole("row", { name: "Context of coder:t1" }))
+    const orchestratorRow = screen.getByRole("row", { name: "Context of orchestrator:w1" })
+    orchestratorRow.focus()
+    fireEvent.keyDown(orchestratorRow, { key: "Enter" })
+    expect(onOpenContext.mock.calls).toEqual([[{ kind: "agent", handle: "coder:t1" }], [{ kind: "agent", handle: "orchestrator:w1" }]])
+    unmount()
+    render(<AgentsTable agents={AGENTS} />)
+    expect(screen.queryByRole("row", { name: /^Context of/ })).toBeNull()
+  })
 })

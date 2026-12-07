@@ -1,7 +1,7 @@
 "use client"
 
 /** The factory's agents table: sortable, hideable and reorderable columns, the view kept in localStorage. */
-import { useState, type DragEvent, type MouseEvent } from "react"
+import { useState, type DragEvent, type KeyboardEvent, type MouseEvent } from "react"
 import { useStoredJson } from "@/hooks/useStoredJson"
 import type { FactoryAgentFoot, FactoryAgentTable } from "@/lib/domain/factory"
 import {
@@ -15,6 +15,7 @@ import {
   sortedBy,
   sortedRows,
 } from "./agentsTable"
+import type { OpenContext } from "./agentContext"
 import { timeText } from "./factoryGrid"
 import { formatCost } from "./subagents"
 
@@ -27,7 +28,7 @@ function footText(foot: FactoryAgentFoot, column: AgentColumn): string {
   return ""
 }
 
-export function AgentsTable({ agents }: { agents: FactoryAgentTable }) {
+export function AgentsTable({ agents, onOpenContext }: { agents: FactoryAgentTable; onOpenContext?: OpenContext }) {
   const [view, updateView] = useStoredJson(AGENTS_TABLE_STORAGE_KEY, parseAgentsTableView)
   const [dragged, setDragged] = useState<AgentColumn | null>(null)
   const shown = view.order.filter((column) => !view.hidden.includes(column))
@@ -73,7 +74,18 @@ export function AgentsTable({ agents }: { agents: FactoryAgentTable }) {
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.id}>
+            <tr
+              key={row.id}
+              {...(onOpenContext && {
+                tabIndex: 0,
+                "aria-label": `Context of ${row.id}`,
+                onClick: () => onOpenContext({ kind: "agent", handle: row.id }),
+                onKeyDown: (event: KeyboardEvent<HTMLTableRowElement>) => {
+                  if (event.key === "Enter") onOpenContext({ kind: "agent", handle: row.id })
+                },
+                className: "cursor-pointer hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-faint",
+              })}
+            >
               {shown.map((column) => <td key={column} className={CELL}>{cellText(row, column)}</td>)}
             </tr>
           ))}

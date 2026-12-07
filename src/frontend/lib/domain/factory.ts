@@ -17,6 +17,7 @@ export type FactoryActionName =
   | "decisions.list" | "sessions.cost"
   | "plans.get" | "waves.message"
   | "brainstorm.get" | "brainstorm.call" | "brainstorm.flush"
+  | "contexts.get"
 
 /** Codes of the core's refusals, in the `detail.code` of a failed call. */
 export type FactoryErrorCode = "invalid" | "not_found" | "busy" | "refused" | "failed" | "factory_plugin_missing"
@@ -139,6 +140,8 @@ export interface FactoryUsage {
 /** A task as every client sees it (the core's `TaskView`). */
 export interface FactoryTask {
   id: string
+  /** `contexts.get` handles of the task's agents: coder `<role>:<id>` (e.g. `documenter:<id>`), reviewer `reviewer:<wave or id>`. */
+  contextHandles: { coder: string; reviewer: string }
   /** Path of the repo's primary checkout. */
   repo: string
   worktree: string
@@ -656,4 +659,28 @@ export function concernsFactory(event: { type: string; sessionPaths?: unknown })
   const paths = event.sessionPaths
   if (!Array.isArray(paths) || paths.length === 0) return true
   return paths.some((path) => typeof path === "string" && path.includes("/factory/"))
+}
+
+/** One part of a recorded first context: `stable` = system prompt part, else first message part; `tokens` = ceil(chars / 4). */
+export interface FactoryContextPart {
+  name: string
+  source: string
+  stable: boolean
+  chars: number
+  tokens: number
+  text: string
+}
+
+/** One recorded launch of an agent; `cacheShare` 0..1 of its first request's input read from cache, null when unknown. */
+export interface FactoryAgentContext {
+  role: string
+  at: string
+  parts: FactoryContextPart[]
+  cacheShare: number | null
+}
+
+/** `contexts.get` (params `{agent: "<type>:<id>"}`): the agent's launches oldest first, [] when none was recorded. */
+export interface FactoryContexts {
+  agent: string
+  contexts: FactoryAgentContext[]
 }
