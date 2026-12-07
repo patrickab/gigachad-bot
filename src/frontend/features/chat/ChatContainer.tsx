@@ -8,7 +8,7 @@ import { GitFork } from "lucide-react"
 import { ConversationColumn, scrollToTurn, type ConversationReveal, type ConversationTurn } from "@/features/conversation/ConversationColumn"
 import { currentRange, scrollToRange, useTextHighlights, type TextHighlight, type TextMatcher } from "@/features/conversation/useTextHighlights"
 import { TurnEditsPaused } from "@/features/conversation/TurnQuestion"
-import { ChatPairBody, chatPairPreview, pairLabel, questionImages } from "./ChatPair"
+import { ChatPairBody, chatPairPreview, pairLabel } from "./ChatPair"
 import { findAttachment } from "@/features/chat/attachments"
 import { keyPairs, pairMessages, type Pair } from "@/lib/domain/pairs"
 import { ComposerDock, useComposerDock } from "./ComposerDock"
@@ -235,7 +235,12 @@ export function ChatContainer({
   )
 
   // Settled pairs get equal props each streamed frame, send and delete of another pair, so the column skips them
-  const renderPreview = (turn: ChatTurn) => chatPairPreview(turn.pair.assistant, questionImages(turn.pair.user), (attachment) => void openPreview(turn.pair.globalIndex, attachment))
+  const renderPreview = (turn: ChatTurn) => chatPairPreview({
+    user: turn.pair.user,
+    assistant: turn.pair.assistant,
+    globalIndex: turn.pair.globalIndex,
+    onAttachmentClick: openPreview,
+  })
   const previewText = (turn: ChatTurn) => turn.pair.assistant.content
   const renderBody = (turn: ChatTurn, _index: number, collapse: (() => void) | undefined) => (
     <ChatPairBody

@@ -58,8 +58,8 @@ describe("PiTopBar", () => {
     const props = controls({ models: offered })
     render(<PiTopBar slots={topBarSlots()} header={header({ controls: props })} modelProps={MODEL_PROPS} />)
     fireEvent.click(screen.getByRole("button", { name: "Model: anthropic/claude-opus-4-5" }))
-    expect(screen.getByRole("menuitemradio", { name: "anthropic/claude-opus-4-5" })).toHaveAttribute("aria-checked", "true")
-    expect(screen.queryByRole("menuitemradio", { name: "anthropic/claude-haiku-4-5" })).toBeNull()
+    expect(screen.getByRole("menuitemradio", { name: "claude-opus-4-5" })).toHaveAttribute("aria-checked", "true")
+    expect(screen.queryByRole("menuitemradio", { name: "claude-haiku-4-5" })).toBeNull()
     expect(screen.queryByRole("menuitemradio", { name: "gpt-5" })).toBeNull()
 
     fireEvent.click(screen.getByRole("button", { name: "OpenRouter" }))
