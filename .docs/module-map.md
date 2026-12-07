@@ -57,7 +57,7 @@
   - run-production-pi-host.sh — ?
   - tailscale-serve.sh — ?
 - factory.yaml — ?
-- factory/ — ?
+- factory/ — The one test/lint pipeline shared by local runs, factory gates and redeploy
   - gates.sh — ?
 - learnharness-overlay/ — ?
   - chrome.test.mjs — ?
@@ -103,20 +103,20 @@
   - exclude.json — ?
   - files.ts — ?
   - tsconfig.json — ?
-- pi-host/ — ?
+- pi-host/ — ★ Bun service hosting Pi sessions: supervisor, session host, model gateway, factory bridge
   - bun.lock — ?
   - extensions/ — ?
     - gateway-provider.ts — ?
     - session-holder.ts — ?
   - package.json — ?
-  - src/ — ?
+  - src/ — pi-host sources: HTTP/WS server, routes, catalog, host, supervisor, gateway, factory bridge
     - auth.ts — ?
     - catalog/ — ?
       - cache.ts — ?
       - entries.ts — ?
       - index.ts — ?
       - sessions.ts — ?
-    - factory.ts — ?
+    - factory.ts — Bridge POST /factory/call and GET /factory/actions to the agent-factory core, no logic of its own
     - gateway/ — ?
       - completions.ts — ?
       - index.ts — ?
@@ -128,10 +128,10 @@
       - response.ts — ?
       - runtime.ts — ?
       - usage.ts — ?
-    - host/ — ?
+    - host/ — Session host interface and its implementations: spawn, locks, metadata, fork, delete, watch
       - entries.ts — ?
       - index.ts — ?
-      - local/ — ?
+      - local/ — Local disk host: session files, turns, locks, holders, sandbox, search, file watcher
         - delete-turn.ts — ?
         - env.ts — ?
         - files.ts — ?
@@ -146,15 +146,15 @@
         - sessions.ts — ?
         - state.ts — ?
         - turns.ts — ?
-        - watch.ts — ?
+        - watch.ts — Watch session, factory and brainstorm log files; report changes in 500 ms batches
     - json.ts — ?
     - media.ts — ?
     - routes.ts — ?
     - server.ts — ?
     - sidecar.ts — ?
-    - supervisor/ — ?
+    - supervisor/ — Supervise live pi children: registry, spawn profiles, spares, resume, locks, /ws multiplexing
       - config.ts — ?
-      - host.ts — ?
+      - host.ts — Supervisor: live session registry, POST /sessions, /ws, eviction, sessions_changed broadcast
       - index.ts — ?
       - lock.ts — ?
       - process-identity.ts — ?
@@ -194,8 +194,8 @@
   - dev-db-from-prod.sh — ?
   - migrate_memory.py — ?
   - setup-postgres.sh — ?
-- src/ — ?
-  - backend/ — ?
+- src/ — The app: Python backend and lib, Next.js frontend, C4 diagram service, config
+  - backend/ — ★ FastAPI backend: server, routes, gates, reverse proxy, identity
     - __init__.py — ?
     - http_plumbing.py — ?
     - identity.py — ?
@@ -204,7 +204,7 @@
     - learnharness_gate.py — ?
     - preview_gate.py — ?
     - reverse_proxy.py — ?
-    - routes/ — ?
+    - routes/ — FastAPI routers, one per feature area under /api
       - __init__.py — ?
       - architecture.py — ?
       - assets.py — ?
@@ -215,7 +215,7 @@
       - deps.py — ?
       - dictation.py — ?
       - documents.py — ?
-      - factory.py — ?
+      - factory.py — /api/factory: pass factory core actions through pi-host (host access only), task diffs
       - factory_preview.py — ?
       - file_attach.py — ?
       - file_git.py — ?
@@ -270,7 +270,7 @@
     - tsconfig.json — ?
     - workspace.ts — ?
   - config.py — ?
-  - frontend/ — ?
+  - frontend/ — ★ Next.js frontend: app shell, features, shared components, hooks, lib, packages
     - .npmrc — ?
     - AGENTS.md — ?
     - CLAUDE.md — ?
@@ -965,7 +965,7 @@
       - useTwoFingerGesture.ts — ?
       - useUndoRedoKeys.ts — ?
       - useViewportReframe.ts — ?
-    - lib/ — ?
+    - lib/ — Shared frontend logic: backend API clients, domain types, utilities
       - __tests__/ — ?
         - canvasExport.test.ts — ?
         - diff.test.ts — ?
@@ -1015,7 +1015,7 @@
         - urls.ts — ?
       - canvasExport.ts — ?
       - diff.ts — ?
-      - domain/ — ?
+      - domain/ — Domain types and pure logic shared across features (factory, brainstorm, canvas, files...)
         - __tests__/ — ?
           - brainstorm.test.ts — ?
           - canvasDocument.test.ts — ?
@@ -1023,12 +1023,12 @@
           - viewport.test.ts — ?
         - architecture.ts — ?
         - architecturePaths.ts — ?
-        - brainstorm.ts — ?
+        - brainstorm.ts — Brainstorm answer types, sidebar groups, priority edits, live-refresh predicate
         - canvasAttachments.ts — ?
         - canvasDocument.ts — ?
         - canvasRender.ts — ?
         - edgeRouting.ts — ?
-        - factory.ts — ?
+        - factory.ts — Factory core JSON shapes as /api/factory/call answers them, action names, refresh predicate
         - files.ts — ?
         - histories.ts — ?
         - historyFile.ts — ?
@@ -1110,7 +1110,7 @@
       - assets/ — ?
         - icon.png — ?
     - tsconfig.json — ?
-    - vitest.config.ts — ?
+    - vitest.config.ts — Vitest setup for frontend tests: jsdom, __tests__ globs, path aliases
     - vitest.setup.ts — ?
   - lib/ — ?
     - agent_sandbox_adapter.py — ?
