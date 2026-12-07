@@ -1,83 +1,57 @@
 "use client"
 
-// The brainstorm of a factory Pi session (contract wave-m1-sidebar-ui) in five groups, the pinned tab of the tab's file panel.
-// Consumes `useBrainstorm` (contract brainstorm-data).
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
-import { Lightbulb, Plus, X } from "lucide-react"
-import { Disclosure } from "@/components/ui/Disclosure"
+// The brainstorm of a factory Pi session as a card tree with the owner's edits, the pinned tab of the tab's file panel (contract brainstorm-graph).
+// Consumes `useBrainstorm`; opens tasks, wave details and agent or .docs contexts.
+import { useCallback, useMemo, useState } from "react"
+import { createPortal } from "react-dom"
+import { BookOpen, Filter, Lightbulb, X } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { TreeActionButton } from "@/components/ui/file-tree/FileTree"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
-import { StatusDot } from "@/components/ui/StatusDot"
 import { PinnedPanel } from "@/features/editor/FilePanel"
-import type { BrainstormGroup, BrainstormGroupKey, BrainstormRef } from "@/lib/domain/brainstorm"
+import { graphCards, openCards, type BrainstormRef } from "@/lib/domain/brainstorm"
 import { ApiError } from "@/lib/backend/api"
-import {
-  AddRow, BrainstormActionsContext, DecisionCard, IdeaCard, InFactoryCard, PlanCard, QuestionCard, ReorderList, type BrainstormActions,
-} from "./BrainstormCards"
-import { topPriority } from "./brainstormView"
+import { cn } from "@/lib/utils"
+import type { OpenContext } from "./agentContext"
+import { BrainstormCard, type GraphCardActions } from "./BrainstormCards"
+import { FactoryDetailWindow, type FactoryDetailTarget } from "./FactoryDetailWindow"
 import { useBrainstorm } from "./useBrainstorm"
 
-/** A group's open content: marks the group seen whenever it shows new items. */
-function SeenContent({ groupKey, hasNew, markSeen, children }: { groupKey: BrainstormGroupKey; hasNew: boolean; markSeen: (group: BrainstormGroupKey) => void; children: ReactNode }) {
-  useEffect(() => {
-    if (hasNew) markSeen(groupKey)
-  }, [groupKey, hasNew, markSeen])
-  // One indent step of the chat sidebar's tree
-  return <div className="pl-4">{children}</div>
+/** First of the file panel's pinned tabs, before `/btw`. */
+const BRAINSTORM_TAB_ORDER = 0
+const BUTTON_CLASS = "flex items-center gap-1 rounded-md px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink"
+
+interface FactoryBrainstormProps {
+  brainstormRef: BrainstormRef
+  onOpenTask: (repo: string, taskId: string) => void
+  onOpenContext: OpenContext
+}
+
+/** The session's brainstorm as the first tab of the tab's file panel. */
+export function FactorySidebar(props: FactoryBrainstormProps) {
+  return (
+    <PinnedPanel id="brainstorm" label="Brainstorm" icon={Lightbulb} order={BRAINSTORM_TAB_ORDER}>
+      <FactoryBrainstorm {...props} />
+    </PinnedPanel>
+  )
 }
 
 function errorMessage(error: unknown): string {
   return error instanceof ApiError || error instanceof Error ? error.message : String(error)
 }
 
-function Group<T>({ label, groupKey, group, markSeen, add, children }: {
-  label: string
-  groupKey: BrainstormGroupKey
-  group: BrainstormGroup<T>
-  markSeen: (group: BrainstormGroupKey) => void
-  /** The group's Add action: its label and what a typed line adds. */
-  add?: { label: string; onAdd: (line: string) => Promise<boolean> }
-  children: ReactNode
-}) {
-  const [isAdding, setIsAdding] = useState(false)
-  const summary = (
-    <>
-      <span className="truncate">{label}</span>
-      <span className="shrink-0 text-[10px] tabular-nums text-ink-faint">{group.count}</span>
-      {group.hasNew && <span role="img" aria-label="new"><StatusDot tone="done" /></span>}
-    </>
-  )
-  return (
-    <Disclosure
-      summary={summary}
-      summaryClassName="font-medium text-ink-subtle"
-      actions={add && <TreeActionButton icon={Plus} label={add.label} onClick={() => setIsAdding(true)} />}
-      between={add && isAdding && <AddRow label="Title" onAdd={add.onAdd} onDone={() => setIsAdding(false)} />}
-    >
-      <SeenContent groupKey={groupKey} hasNew={group.hasNew} markSeen={markSeen}>{children}</SeenContent>
-    </Disclosure>
-  )
-}
-
-/** First of the file panel's pinned tabs, before `/btw`. */
-const BRAINSTORM_TAB_ORDER = 0
-
-/** The session's brainstorm as the first tab of the tab's file panel. */
-export function FactorySidebar({ brainstormRef }: { brainstormRef: BrainstormRef }) {
-  return (
-    <PinnedPanel id="brainstorm" label="Brainstorm" icon={Lightbulb} order={BRAINSTORM_TAB_ORDER}>
-      <FactoryBrainstorm brainstormRef={brainstormRef} />
-    </PinnedPanel>
-  )
-}
-
-/** The brainstorm's groups with their edits and the last failed action. */
-export function FactoryBrainstorm({ brainstormRef }: { brainstormRef: BrainstormRef }) {
+/** The last failed edit, the Docs and Only open row, and the brainstorm's cards. */
+export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: FactoryBrainstormProps) {
   const brainstorm = useBrainstorm(brainstormRef)
-  const { groups, markSeen } = brainstorm
+  const [isOnlyOpen, setIsOnlyOpen] = useState(false)
+  const [shownWave, setShownWave] = useState<FactoryDetailTarget | null>(null)
   const [error, setError] = useState<string | null>(null)
-
+  const graph = brainstorm.brainstorm?.graph ?? null
+  const cards = useMemo(() => {
+    if (graph === null) return []
+    const allCards = graphCards(graph)
+    return isOnlyOpen ? openCards(allCards) : allCards
+  }, [graph, isOnlyOpen])
   const run = useCallback(async (action: () => Promise<unknown>) => {
     try {
       await action()
@@ -88,7 +62,14 @@ export function FactoryBrainstorm({ brainstormRef }: { brainstormRef: Brainstorm
       return false
     }
   }, [])
-  const actions: BrainstormActions = useMemo(() => ({ brainstorm, run }), [brainstorm, run])
+  const actions: GraphCardActions | null = graph && {
+    brainstorm,
+    brainstormRef,
+    run,
+    onOpenTask,
+    onOpenWave: (waveId) => setShownWave({ kind: "reviewer", id: waveId }),
+    onOpenContext,
+  }
   return (
     <SidePanelScroll className="px-2 pb-3">
       {error !== null && (
@@ -97,36 +78,18 @@ export function FactoryBrainstorm({ brainstormRef }: { brainstormRef: Brainstorm
           <TreeActionButton icon={X} label="Dismiss" onClick={() => setError(null)} />
         </div>
       )}
-      {groups && (
-        <BrainstormActionsContext.Provider value={actions}>
-          <Group label="Ideas" group={groups.ideas} groupKey="ideas" markSeen={markSeen} add={{
-            label: "Add idea",
-            onAdd: (title) => run(() => brainstorm.add("idea", { title, text: "", priority: topPriority(groups.ideas.items) })),
-          }}>
-            <ReorderList record="idea" items={groups.ideas.items}>{(idea) => <IdeaCard idea={idea} />}</ReorderList>
-          </Group>
-          <Group label="To discuss" group={groups.discuss} groupKey="discuss" markSeen={markSeen} add={{
-            label: "Add question",
-            onAdd: (title) => run(() => brainstorm.add("question", { title, text: "", idea: [], state: "open" })),
-          }}>
-            {groups.discuss.items.map((question) => <QuestionCard key={question.id} question={question} />)}
-          </Group>
-          <Group label="Decisions" group={groups.decisions} groupKey="decisions" markSeen={markSeen} add={{
-            label: "Add decision",
-            onAdd: (title) => run(() => brainstorm.add("decision", { title, text: "", closes_questions: [], ideas: [], priority: topPriority(groups.decisions.items) })),
-          }}>
-            <ReorderList record="decision" items={groups.decisions.items}>{(decision) => <DecisionCard decision={decision} />}</ReorderList>
-          </Group>
-          <Group label="Plans" group={groups.plans} groupKey="plans" markSeen={markSeen} add={{
-            label: "Add plan",
-            onAdd: (planName) => run(() => brainstorm.add("plan", { plan_name: planName, approved: "no", priority: topPriority(groups.plans.items) })),
-          }}>
-            <ReorderList record="plan" items={groups.plans.items}>{(plan) => <PlanCard plan={plan} />}</ReorderList>
-          </Group>
-          <Group label="In factory" group={groups.factory} groupKey="factory" markSeen={markSeen}>
-            {groups.factory.items.map((entry) => <InFactoryCard key={entry.plan.id} entry={entry} />)}
-          </Group>
-        </BrainstormActionsContext.Provider>
+      <div className="flex items-center gap-1 py-1">
+        <button type="button" className={BUTTON_CLASS} onClick={() => onOpenContext({ kind: "docs", repo: brainstormRef.repo })}>
+          <BookOpen aria-hidden className="h-3 w-3" />Docs
+        </button>
+        <button type="button" aria-pressed={isOnlyOpen} className={cn(BUTTON_CLASS, isOnlyOpen && "bg-surface-elevated text-ink")}
+          onClick={() => setIsOnlyOpen((shown) => !shown)}>
+          <Filter aria-hidden className="h-3 w-3" />Only open
+        </button>
+      </div>
+      {actions && cards.map((card) => <BrainstormCard key={card.key} card={card} actions={actions} />)}
+      {shownWave !== null && createPortal(
+        <FactoryDetailWindow target={shownWave} orchestrators={[]} onClose={() => setShownWave(null)} />, document.body,
       )}
     </SidePanelScroll>
   )

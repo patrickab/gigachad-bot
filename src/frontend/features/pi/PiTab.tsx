@@ -387,7 +387,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
           />
         </ComposerDock>
       </section>
-      {sidebarBrainstorm && <FactorySidebar brainstormRef={sidebarBrainstorm} />}
+      {sidebarBrainstorm && onOpenTask && <FactorySidebar brainstormRef={sidebarBrainstorm} onOpenTask={onOpenTask} onOpenContext={contextPanel.open} />}
       <BtwTab threads={session.btw.threads} actions={session.btw} fileLinks={fileLinks} />
       {contextPanel.target && <ContextPanel target={contextPanel.target} request={contextPanel.request} onClose={contextPanel.close} />}
     </div>

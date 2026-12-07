@@ -79,7 +79,7 @@ describe("useSessionWaves brainstorm", () => {
       idea: { seq: 0, items: [] }, question: { seq: 0, items: [] }, decision: { seq: 0, items: [] },
       plan: { seq: 0, items: [] }, specification: { seq: 0, items: [] },
     },
-    tree: { plans: [], ideas: [], questions: [], decisions: [] },
+    graph: { nodes: [], roots: [] },
   }
   const BRAINSTORM_LIST: FactoryWaveList = { ...LIST, waves: [], tree: { ...LIST.tree, rows: [] }, brainstorm: BRAINSTORM }
 
