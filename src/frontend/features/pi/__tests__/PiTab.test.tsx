@@ -126,7 +126,8 @@ describe("PiTab", () => {
     render(<PiTab view={{ repo: "repo", sessionId: null }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} slots={slots} />)
 
     fireEvent.click(await screen.findByRole("button", { name: "Model: Select model" }))
-    fireEvent.click(screen.getByRole("menuitemradio", { name: "anthropic/claude-haiku-4-5" }))
+    fireEvent.click(screen.getByRole("button", { name: "Anthropic" }))
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "claude-haiku-4-5" }))
     await waitFor(() => expect(screen.getByRole("button", { name: "Model: anthropic/claude-haiku-4-5" })).toBeInTheDocument())
     fireEvent.click(screen.getByRole("button", { name: "Reasoning: medium" }))
     fireEvent.click(screen.getByRole("menuitemradio", { name: "high" }))

@@ -13,11 +13,6 @@ import { toolDisplay } from "./tools"
 const MAX_LABEL_LENGTH = 80
 
 /** One-line label for a collapsed question: its first line, else the attachment names. */
-/** The question's image attachments, what a collapsed card previews. */
-export function questionImages(user: Message): Attachment[] {
-  return (user.attachments ?? []).filter(isImageAttachment)
-}
-
 export function pairLabel(user: Message): string {
   const clip = (s: string) => (s.length <= MAX_LABEL_LENGTH ? s : s.slice(0, MAX_LABEL_LENGTH) + "\u2026")
   if (user.content) return clip(user.content.split("\n")[0])
@@ -31,20 +26,38 @@ function CollapsedAnswer({ content }: { content: string }) {
   return <div ref={attach} className="contents"><AssistantMessageContent content={full ? content : previewHead(content)} compact /></div>
 }
 
-/** A collapsed pair's preview: the tools its answer used and the answer's head, null for an empty answer without tools. The column renders it near the viewport only. */
-export function chatPairPreview(assistant: Message, images: Attachment[] = [], onImageClick?: (attachment: Attachment) => void): ReactNode {
-  return assistant.content || assistant.tool_calls?.length || images.length ? <ChatPairPreview assistant={assistant} images={images} onImageClick={onImageClick} /> : null
+interface ChatPairPreviewProps {
+  user: Message
+  assistant: Message
+  /** Index of the user message in the full message list. */
+  globalIndex: number
+  onAttachmentClick?: (messageIndex: number, attachment: Attachment) => void
 }
 
-/** `images`: the question's image attachments, shown first in the collapsed card. */
-export function ChatPairPreview({ assistant, images = [], onImageClick }: { assistant: Message; images?: Attachment[]; onImageClick?: (attachment: Attachment) => void }) {
+/** The question's image attachments, what a collapsed card previews. */
+function questionImages(user: Message): Attachment[] {
+  return (user.attachments ?? []).filter(isImageAttachment)
+}
+
+/**
+ * A collapsed pair's preview: the question's images, the tools its answer used and the answer's head; null when it has none of them.
+ * The column renders it near the viewport only. Props stay equal for a settled pair, so a streamed frame skips it.
+ */
+export function chatPairPreview(props: ChatPairPreviewProps): ReactNode {
+  const { user, assistant } = props
+  const hasPreview = assistant.content || assistant.tool_calls?.length || questionImages(user).length
+  return hasPreview ? <ChatPairPreview {...props} /> : null
+}
+
+function ChatPairPreview({ user, assistant, globalIndex, onAttachmentClick }: ChatPairPreviewProps) {
+  const images = questionImages(user)
   const tools = (assistant.tool_calls ?? []).map((call) => {
     const { icon: Icon, label } = toolDisplay(call.name)
     return { key: call.id, label, icon: <Icon size={14} aria-hidden="true" /> }
   })
   return (
     <TurnPreview tools={tools}>
-      {images.length > 0 && <MessageAttachments attachments={images} onClick={(attachment) => onImageClick?.(attachment)} />}
+      {images.length > 0 && <MessageAttachments attachments={images} onClick={(attachment) => onAttachmentClick?.(globalIndex, attachment)} />}
       {assistant.content ? <CollapsedAnswer content={assistant.content} /> : null}
     </TurnPreview>
   )

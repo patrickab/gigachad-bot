@@ -8,12 +8,12 @@ afterEach(cleanup)
 const stats = (tokens: PiSessionStats["tokens"]) => ({ cost: 0.16, subCost: 0.4, tokens }) as PiSessionStats
 
 describe("the top bar usage element rendered from PiSessionStats", () => {
-  const withContext = { ...stats({ input: 100, output: 5, cacheRead: 300, cacheWrite: 0 }), subActive: 2, contextUsage: { tokens: 62800, percent: 45, contextWindow: 200000 } } as PiSessionStats
+  const withContext = { ...stats({ input: 100, output: 5, cacheRead: 300, cacheWrite: 0 }), subActive: 2, contextUsage: { tokens: 450000, percent: 45, contextWindow: 1000000 } } as PiSessionStats
 
   it("shows the context readout in its warning tone and the active subsessions, without cost or cached share", () => {
     const { container } = render(<PiUsage stats={withContext} />)
     expect(container.textContent).toContain("2")
-    expect(container.textContent).toContain("62.8k (45%)")
+    expect(container.textContent).toContain("450k (45%)")
     expect(container.querySelector(".text-warning")).not.toBeNull()
     expect(container.textContent).not.toContain("$")
     expect(container.textContent).not.toContain("cached")
