@@ -80,6 +80,7 @@ describe("FactoryBrainstorm edits", () => {
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "Rename" })).toBeNull())
 
     fireEvent.click(screen.getByText("Spec"))
+    fireEvent.click(within(screen.getByRole("group", { name: "Spec" })).getByRole("button", { name: "Description" }))
     fireEvent.click(screen.getByRole("button", { name: "Requirements" }))
     typeAndEnter("Requirements", "a\n\n b ")
     await waitFor(() => expect(sentCalls()).toContainEqual(expect.objectContaining(

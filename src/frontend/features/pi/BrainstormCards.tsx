@@ -3,11 +3,12 @@
 // The card of a brainstorm graph node, nested over its children, with the owner's edits of a record node (contract brainstorm-graph).
 // Consumes the card tree and EDITABLE_FIELDS of lib/domain/brainstorm.ts, the node views of ./brainstormView and the edits of
 // `useBrainstorm`; rows mirror FactoryCard so the tab reads like the factory panel.
-import { useState, type ReactNode } from "react"
+import { useState } from "react"
 import {
   Bot, Check, CircleDot, ClipboardList, ExternalLink, FileText, Gavel, Layers, Lightbulb, ListChecks, Pencil, Trash2, type LucideIcon,
 } from "lucide-react"
 import { Disclosure } from "@/components/ui/Disclosure"
+import { CardMeta, Container } from "@/components/ui/ContainerCard"
 import { TreeActionButton } from "@/components/ui/file-tree/FileTree"
 import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { InlineText } from "@/components/ui/InlineText"
@@ -18,8 +19,8 @@ import {
   type GraphCard, type GraphNodeKind,
 } from "@/lib/domain/brainstorm"
 import type { OpenContext } from "./agentContext"
-import { nodeAgents, nodeStatus } from "./brainstormView"
 import { formatCost } from "./subagents"
+import { nodeAgents, nodeStatus } from "./brainstormView"
 import type { BrainstormData } from "./useBrainstorm"
 
 const KIND_ICON: Record<GraphNodeKind, LucideIcon> = {
@@ -130,7 +131,30 @@ function CardActions({ card, editable, actions, onRename, onDelete }: {
   )
 }
 
-/** One node with its status dot and cost; text fields and children open below, open unless the node is finished. */
+const plural = (kind: GraphNodeKind, total: number) => (total === 1 ? kind : `${kind}s`)
+
+/** Finished/total of the related entities per kind, e.g. `1/2 questions · 0/3 tasks`. */
+function relatedCounts(children: readonly GraphCard[]): string {
+  const kinds = [...new Set(children.map((child) => child.node.kind))]
+  return kinds.map((kind) => {
+    const related = children.filter((child) => child.node.kind === kind)
+    const finished = related.filter((child) => isNodeFinished(child.node)).length
+    return `${finished}/${related.length} ${plural(kind, related.length)}`
+  }).join(" · ")
+}
+
+/** The node's text fields behind a collapsed "Description". */
+function Description({ editable, actions }: { editable: EditableRecord; actions: GraphCardActions }) {
+  return (
+    <Disclosure summary="Description" summaryClassName="text-ink-subtle">
+      <div className="flex flex-col gap-1 pb-1 pl-1 text-xs text-ink-muted">
+        {editable.texts.map((text) => <TextField key={String(text.field)} editable={editable} text={text} actions={actions} />)}
+      </div>
+    </Disclosure>
+  )
+}
+
+/** One node as a factory container card: title and related counts, description, kind and state, cost; related nodes nested inside. */
 export function BrainstormCard({ card, actions }: { card: GraphCard; actions: GraphCardActions }) {
   const [isRenaming, setIsRenaming] = useState(false)
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
@@ -143,13 +167,14 @@ export function BrainstormCard({ card, actions }: { card: GraphCard; actions: Gr
     )
   }
   const status = nodeStatus(node)
-  const summary = (
-    <span className="flex min-w-0 flex-1 items-center gap-1.5">
-      <span className="min-w-0 truncate">{node.title}</span>
+  const Icon = KIND_ICON[node.kind]
+  const lead = (
+    <span className="flex shrink-0 items-center gap-1.5 text-ink-faint">
+      <Icon aria-label={node.kind} role="img" className="h-3 w-3" />
       <span role="img" aria-label={status.label}><StatusDot tone={status.tone} hollow={status.hollow} /></span>
-      {node.cost > 0 && <span className="shrink-0 tabular-nums text-ink-faint">{formatCost(node.cost)}</span>}
     </span>
   )
+  const stage = { label: status.label, failed: status.tone === "error" }
   const deleteConfirm = isConfirmingDelete && editable && (
     <InlineConfirm
       question={`Delete ${node.title}?`}
@@ -157,24 +182,19 @@ export function BrainstormCard({ card, actions }: { card: GraphCard; actions: Gr
       onNo={() => setIsConfirmingDelete(false)}
     />
   )
-  const texts = editable?.texts ?? []
   const hasChildren = card.children.length > 0
-  const content: ReactNode = texts.length > 0 || hasChildren ? (
-    <div className="pl-4">
-      {texts.length > 0 && editable && (
-        <div className="flex flex-col gap-1 pb-1 pl-1 text-xs text-ink-muted">
-          {texts.map((text) => <TextField key={String(text.field)} editable={editable} text={text} actions={actions} />)}
-        </div>
-      )}
-      {card.children.map((child) => <BrainstormCard key={child.key} card={child} actions={actions} />)}
-    </div>
-  ) : undefined
   return (
-    <Disclosure icon={KIND_ICON[node.kind]} summary={summary} summaryClassName="text-xs" between={deleteConfirm}
+    <Container
+      label={node.title}
+      count={relatedCounts(card.children)}
       defaultOpen={hasChildren && !isNodeFinished(node)}
+      description={editable && editable.texts.length > 0 && <Description editable={editable} actions={actions} />}
+      meta={<CardMeta lead={lead} stage={stage} trailing={node.cost > 0 ? formatCost(node.cost) : null} trailingLabel="Cost" />}
+      aside={deleteConfirm}
       actions={<CardActions card={card} editable={editable} actions={actions}
-        onRename={() => setIsRenaming(true)} onDelete={() => setIsConfirmingDelete(true)} />}>
-      {content}
-    </Disclosure>
+        onRename={() => setIsRenaming(true)} onDelete={() => setIsConfirmingDelete(true)} />}
+    >
+      {hasChildren && card.children.map((child) => <BrainstormCard key={child.key} card={child} actions={actions} />)}
+    </Container>
   )
 }
