@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import type { BrainstormGraph, BrainstormRef, GraphNode } from "@/lib/domain/brainstorm"
-import { nodeAgents, nodeStatus } from "../brainstormView"
+import type { Brainstorm, BrainstormGraph, BrainstormRef, GraphNode } from "@/lib/domain/brainstorm"
+import { cardFacts, isFastLaneTask, nodeAgents, nodeStatus } from "../brainstormView"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 const node = (kind: GraphNode["kind"], id: string, state: string, from: string[] = []): GraphNode =>
@@ -23,7 +23,7 @@ const GRAPH: BrainstormGraph = { nodes: Object.values(NODES), roots: [] }
 
 describe("nodeStatus and nodeAgents", () => {
   it.each([
-    { name: "plan in factory", node: NODES.planFactory, tone: "active", label: "running", agents: ["planner:repo/p1"] },
+    { name: "plan in factory", node: NODES.planFactory, tone: "active", label: "in factory", agents: ["planner:repo/p1"] },
     { name: "plan landed", node: NODES.planLanded, tone: "done", label: "landed", agents: ["planner:repo/p2"] },
     { name: "plan brainstorm", node: NODES.planBrainstorm, tone: "idle", label: "brainstorm", agents: [] },
     { name: "plan planned", node: NODES.planPlanned, tone: "idle", label: "planned", agents: ["planner:repo/p4"] },
@@ -40,5 +40,38 @@ describe("nodeStatus and nodeAgents", () => {
     expect(status.tone).toBe(tone)
     if (label !== undefined) expect(status.label).toBe(label)
     expect(nodeAgents(graphNode, GRAPH, REF).map((agent) => agent.handle)).toEqual(agents)
+  })
+})
+
+describe("cardFacts", () => {
+  const meta = { seq: 1, at: "", by: "" }
+  const brainstorm = {
+    logs: {
+      idea: { seq: 1, items: [] },
+      question: { seq: 1, items: [{ ...meta, id: "q1", title: "Q", text: "", idea: ["i1"], state: "answered" }] },
+      decision: { seq: 1, items: [{ ...meta, id: "d1", title: "D", text: "", closes_questions: ["q1"], ideas: [], priority: 0 }] },
+      plan: { seq: 0, items: [] },
+      specification: { seq: 0, items: [] },
+    },
+    graph: { nodes: [node("idea", "i1", "brainstorm"), node("question", "q1", "answered", ["i1"]), node("decision", "d1", "landed")], roots: ["i1", "d1"] },
+  } as unknown as Brainstorm
+  const nodeOf = (id: string) => brainstorm.graph.nodes.find((candidate) => candidate.id === id)!
+  const cardOf = (id: string, children: { node: GraphNode; key: string; children: [] }[] = []) => ({ key: id, node: nodeOf(id), children })
+
+  it("links a question to its idea and the decision that closed it, and a decision to its questions", () => {
+    expect(cardFacts(cardOf("q1"), brainstorm).references.map(({ label, id }) => `${label} ${id}`)).toEqual(["raised by i1", "answered by d1"])
+    expect(cardFacts(cardOf("d1"), brainstorm)).toMatchObject({ counts: "1 question", references: [{ label: "closes", id: "q1" }] })
+  })
+
+  it("counts an idea's open questions and a plan's done waves", () => {
+    const openQuestion = { key: "i1/q2", node: node("question", "q2", "open", ["i1"]), children: [] as [] }
+    expect(cardFacts(cardOf("i1", [openQuestion]), brainstorm).counts).toBe("1 open question")
+    const wave = { key: "w", node: node("wave", "w1", "merged"), children: [] as [] }
+    expect(cardFacts({ key: "p", node: node("plan", "p1", "factory"), children: [wave] }, brainstorm).counts).toBe("1/1 waves")
+  })
+
+  it("tells a fast-lane task from one in a wave", () => {
+    const graph: BrainstormGraph = { nodes: [node("wave", "w1", "building"), node("task", "t1", "running", ["w1"]), node("task", "t2", "running", ["i1"])], roots: [] }
+    expect(graph.nodes.slice(1).map((task) => isFastLaneTask(task, graph))).toEqual([false, true])
   })
 })

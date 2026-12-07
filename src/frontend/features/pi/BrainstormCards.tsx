@@ -5,8 +5,9 @@
 // `useBrainstorm`; rows mirror FactoryCard so the tab reads like the factory panel.
 import { useState } from "react"
 import {
-  Bot, Check, CircleDot, ClipboardList, ExternalLink, FileText, Gavel, Layers, Lightbulb, ListChecks, Pencil, Trash2, type LucideIcon,
+  Bot, Check, CircleHelp, ClipboardList, ExternalLink, FileText, Gavel, Lightbulb, Pencil, SquareCheck, Trash2, Waves, Zap,
 } from "lucide-react"
+import { cn } from "@/lib/utils"
 import { Disclosure } from "@/components/ui/Disclosure"
 import { CardMeta, Container } from "@/components/ui/ContainerCard"
 import { TreeActionButton } from "@/components/ui/file-tree/FileTree"
@@ -16,21 +17,20 @@ import { StatusDot } from "@/components/ui/StatusDot"
 import {
   EDITABLE_FIELDS, isNodeFinished, recordItem,
   type BrainstormFields, type BrainstormItem, type BrainstormPlan, type BrainstormRecord, type BrainstormRef, type EditableText,
-  type GraphCard, type GraphNodeKind,
+  type Brainstorm, type GraphCard,
 } from "@/lib/domain/brainstorm"
 import type { OpenContext } from "./agentContext"
 import { formatCost } from "./subagents"
-import { nodeAgents, nodeStatus } from "./brainstormView"
+import { cardFacts, isFastLaneTask, nodeAgents, nodeStatus, type CardReference } from "./brainstormView"
 import type { BrainstormData } from "./useBrainstorm"
 
-const KIND_ICON: Record<GraphNodeKind, LucideIcon> = {
+const KIND_ICON = {
   idea: Lightbulb,
-  question: CircleDot,
   decision: Gavel,
   plan: ClipboardList,
   specification: FileText,
-  wave: Layers,
-  task: ListChecks,
+  wave: Waves,
+  task: SquareCheck,
 }
 
 const TOGGLE_CLASS = "flex h-5 w-5 items-center justify-center rounded text-ink-faint hover:text-ink aria-pressed:text-ink"
@@ -43,6 +43,9 @@ export interface GraphCardActions {
   onOpenTask: (repo: string, taskId: string) => void
   onOpenWave: (waveId: string) => void
   onOpenContext: OpenContext
+  /** The card a reference led to, highlighted; its ancestors start open. */
+  focusedId: string | null
+  onFocusCard: (id: string) => void
 }
 
 type AnyItem = BrainstormItem<BrainstormRecord>
@@ -131,16 +134,40 @@ function CardActions({ card, editable, actions, onRename, onDelete }: {
   )
 }
 
-const plural = (kind: GraphNodeKind, total: number) => (total === 1 ? kind : `${kind}s`)
+const isOrContains = (card: GraphCard, id: string): boolean => card.node.id === id || card.children.some((child) => isOrContains(child, id))
 
-/** Finished/total of the related entities per kind, e.g. `1/2 questions · 0/3 tasks`. */
-function relatedCounts(children: readonly GraphCard[]): string {
-  const kinds = [...new Set(children.map((child) => child.node.kind))]
-  return kinds.map((kind) => {
-    const related = children.filter((child) => child.node.kind === kind)
-    const finished = related.filter((child) => isNodeFinished(child.node)).length
-    return `${finished}/${related.length} ${plural(kind, related.length)}`
-  }).join(" · ")
+/** The kind indicator at a card's title: a question's open in the attention ink, answered muted with a check. */
+function KindIcon({ node, graph }: { node: GraphCard["node"]; graph: Brainstorm["graph"] }) {
+  const CLASS = "h-3 w-3 shrink-0 self-center"
+  if (node.kind === "question") {
+    const isOpen = node.state === "open"
+    return (
+      <span role="img" aria-label="question" className={cn("flex shrink-0 items-center gap-0.5", isOpen ? "text-warning" : "text-ink-faint")}>
+        <CircleHelp aria-hidden className={CLASS} />
+        {!isOpen && <Check aria-hidden className="h-2.5 w-2.5" />}
+      </span>
+    )
+  }
+  const Icon = isFastLaneTask(node, graph) ? Zap : KIND_ICON[node.kind]
+  return <Icon role="img" aria-label={isFastLaneTask(node, graph) ? "fast-lane task" : node.kind} className={cn(CLASS, "text-ink-faint")} />
+}
+
+/** One line per reference, each a button that scrolls to and highlights the card it names. */
+function References({ references, actions }: { references: CardReference[]; actions: GraphCardActions }) {
+  if (references.length === 0) return null
+  return (
+    <ul className="flex flex-col px-3 pl-[1.625rem] text-[11px] text-ink-faint">
+      {references.map((reference) => (
+        <li key={`${reference.label}/${reference.id}`} className="flex min-w-0 gap-1">
+          <span className="shrink-0">{reference.label}</span>
+          <button type="button" title={reference.title} onClick={() => actions.onFocusCard(reference.id)}
+            className="min-w-0 truncate rounded text-ink-muted underline-offset-2 hover:text-ink hover:underline">
+            {reference.title}
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 /** The node's text fields behind a collapsed "Description". */
@@ -167,13 +194,9 @@ export function BrainstormCard({ card, actions }: { card: GraphCard; actions: Gr
     )
   }
   const status = nodeStatus(node)
-  const Icon = KIND_ICON[node.kind]
-  const lead = (
-    <span className="flex shrink-0 items-center gap-1.5 text-ink-faint">
-      <Icon aria-label={node.kind} role="img" className="h-3 w-3" />
-      <span role="img" aria-label={status.label}><StatusDot tone={status.tone} hollow={status.hollow} /></span>
-    </span>
-  )
+  const brainstorm = actions.brainstorm.brainstorm
+  const facts = brainstorm ? cardFacts(card, brainstorm) : { counts: "", references: [] }
+  const lead = <span role="img" aria-label={status.label}><StatusDot tone={status.tone} hollow={status.hollow} /></span>
   const stage = { label: status.label, failed: status.tone === "error" }
   const deleteConfirm = isConfirmingDelete && editable && (
     <InlineConfirm
@@ -183,14 +206,21 @@ export function BrainstormCard({ card, actions }: { card: GraphCard; actions: Gr
     />
   )
   const hasChildren = card.children.length > 0
+  const isFocused = actions.focusedId === node.id
+  const hasFocusBelow = actions.focusedId !== null && card.children.some((child) => isOrContains(child, actions.focusedId as string))
   return (
     <Container
+      // A card holding the focused one remounts open, since a closed card has not mounted its children.
+      key={hasFocusBelow ? "open" : "rest"}
+      nodeId={node.id}
+      className={isFocused ? "ring-1 ring-ink-muted" : undefined}
+      icon={brainstorm && <KindIcon node={node} graph={brainstorm.graph} />}
       label={node.title}
-      count={relatedCounts(card.children)}
-      defaultOpen={hasChildren && !isNodeFinished(node)}
+      count={facts.counts}
+      defaultOpen={hasFocusBelow || (hasChildren && !isNodeFinished(node))}
       description={editable && editable.texts.length > 0 && <Description editable={editable} actions={actions} />}
       meta={<CardMeta lead={lead} stage={stage} trailing={node.cost > 0 ? formatCost(node.cost) : null} trailingLabel="Cost" />}
-      aside={deleteConfirm}
+      aside={<>{deleteConfirm}<References references={facts.references} actions={actions} /></>}
       actions={<CardActions card={card} editable={editable} actions={actions}
         onRename={() => setIsRenaming(true)} onDelete={() => setIsConfirmingDelete(true)} />}
     >

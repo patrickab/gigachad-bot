@@ -28,8 +28,10 @@ export function CardMeta({ stage, lead, trailing, trailingLabel }: {
  * A card-shaped container in a column. Top to bottom: the title row (a button that opens and closes the container:
  * title left, truncating, `count` right), the description toggle, the meta line, then while open its content.
  */
-export function Container({ label, count, description, meta, defaultOpen, actions, aside, children }: {
+export function Container({ label, icon, count, description, meta, defaultOpen, actions, aside, className, nodeId, children }: {
   label: string
+  /** Indicator before the title, e.g. what kind of thing the card is. */
+  icon?: ReactNode
   count: string
   description: ReactNode
   meta: ReactNode
@@ -38,16 +40,21 @@ export function Container({ label, count, description, meta, defaultOpen, action
   actions?: ReactNode
   /** Drawn under the title row, e.g. a delete confirmation. */
   aside?: ReactNode
+  className?: string
+  /** Stamped as `data-node-id`, so a reference can find the card. */
+  nodeId?: string
   children?: ReactNode
 }) {
   return (
-    <ElevatedContainer role="group" aria-label={label} className="min-w-0 rounded-xl border border-divider/40 shadow-[var(--shadow-md)]">
+    <ElevatedContainer role="group" aria-label={label} data-node-id={nodeId}
+      className={cn("min-w-0 rounded-xl border border-divider/40 shadow-[var(--shadow-md)]", className)}>
       <Disclosure
         defaultOpen={defaultOpen}
         actions={actions}
         summaryClassName="h-auto items-baseline rounded-xl px-3 pb-1 pt-2.5"
         summary={
           <>
+            {icon}
             <span className="min-w-0 flex-1 break-words text-xs font-semibold text-ink">{label}</span>
             <span aria-label="Progress" className="shrink-0 text-[11px] tabular-nums text-ink-faint">{count}</span>
           </>

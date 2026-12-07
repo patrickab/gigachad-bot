@@ -1,7 +1,7 @@
 // Pure views of a brainstorm graph node for the Brainstorm tab: its status dot and the agents whose context it opens.
 // Consumes the graph of lib/domain/brainstorm.ts (contract brainstorm-graph).
 import type { StatusTone } from "@/components/ui/StatusDot"
-import { planStore, type BrainstormGraph, type BrainstormRef, type GraphNode } from "@/lib/domain/brainstorm"
+import { planStore, recordItem, type Brainstorm, type BrainstormDecision, type BrainstormGraph, type BrainstormQuestion, type BrainstormRef, type GraphCard, type GraphNode } from "@/lib/domain/brainstorm"
 import { waveStageLabel, type FactoryWaveStage } from "@/lib/domain/factory"
 
 export interface NodeStatus { tone: StatusTone; hollow: boolean; label: string }
@@ -14,7 +14,7 @@ const QUESTION_STATUS: Record<string, NodeStatus> = {
 const WORK_STATUS: Record<string, NodeStatus> = {
   brainstorm: { tone: "idle", hollow: true, label: "brainstorm" },
   planned: { tone: "idle", hollow: false, label: "planned" },
-  factory: { tone: "active", hollow: false, label: "running" },
+  factory: { tone: "active", hollow: false, label: "in factory" },
   landed: { tone: "done", hollow: false, label: "landed" },
 }
 
@@ -84,4 +84,52 @@ export function nodeAgents(node: GraphNode, graph: BrainstormGraph, ref: Brainst
     return [{ label: "Planner", handle: `planner:${planStore(ref, node.title)}` }]
   }
   return []
+}
+
+/** A line of a card that names another card: `label` its relation ("raised by", "closes"), `id` the card it leads to. */
+export interface CardReference { label: string; id: string; title: string }
+
+export interface CardFacts { counts: string; references: CardReference[] }
+
+const count = (total: number, noun: string) => `${total} ${noun}${total === 1 ? "" : "s"}`
+const countDone = (cards: readonly GraphCard[]) => cards.filter((card) => card.node.state === "done" || card.node.state === "merged").length
+
+/** Whether a task has no wave above it: a fast-lane task. */
+export function isFastLaneTask(node: GraphNode, graph: BrainstormGraph): boolean {
+  const waveIds = new Set(graph.nodes.filter((candidate) => candidate.kind === "wave").map((wave) => wave.id))
+  return node.kind === "task" && !node.from.some((id) => waveIds.has(id))
+}
+
+/** What helps trace a card at a glance: the counts at its top right and the cards it points to, by kind. */
+export function cardFacts(card: GraphCard, brainstorm: Brainstorm): CardFacts {
+  const { node, children } = card
+  const titleOf = (id: string) => brainstorm.graph.nodes.find((candidate) => candidate.id === id)?.title
+  const references = (label: string, ids: readonly string[]): CardReference[] =>
+    ids.flatMap((id) => { const title = titleOf(id); return title === undefined ? [] : [{ label, id, title }] })
+  const item = recordItem(brainstorm, node)
+  switch (node.kind) {
+    case "idea": {
+      const open = children.filter((child) => child.node.kind === "question" && child.node.state === "open").length
+      return { counts: count(open, "open question"), references: [] }
+    }
+    case "question": {
+      const question = item as BrainstormQuestion | null
+      const closers = brainstorm.logs.decision.items.filter((decision) => decision.closes_questions.includes(node.id))
+      return { counts: "", references: [...references("raised by", question?.idea ?? []), ...references("answered by", closers.map((decision) => decision.id))] }
+    }
+    case "decision": {
+      const closes = (item as BrainstormDecision | null)?.closes_questions ?? []
+      return { counts: count(closes.length, "question"), references: references("closes", closes) }
+    }
+    case "plan": {
+      const waves = children.filter((child) => child.node.kind === "wave")
+      return { counts: `${countDone(waves)}/${waves.length} waves`, references: [] }
+    }
+    case "wave": {
+      const tasks = children.filter((child) => child.node.kind === "task")
+      return { counts: `${countDone(tasks)}/${tasks.length}`, references: [] }
+    }
+    default:
+      return { counts: "", references: [] }
+  }
 }
