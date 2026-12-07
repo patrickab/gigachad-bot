@@ -22,9 +22,11 @@
 #   factory clone is behind. Whatever pi version is installed runs: Pi updates itself (mise).
 #
 # Production never installs dependencies: it takes them from the main checkout's snapshot, as agent-worktree does for a
-# worktree (`agent-subvol clone` of each node_modules, `agent-venv` overlay for .venv). The main checkout's after_merge
-# hook installs after a lockfile change; a deploy whose commit has other lockfiles than the main checkout stops before
-# anything is switched.
+# worktree (`agent-subvol clone` of each node_modules, `agent-venv` overlay for .venv plus the main venv's console
+# scripts). The main checkout's after_merge hook installs after a lockfile change; a deploy whose commit has other
+# lockfiles than the main checkout stops before anything is switched. When the switched dependencies cannot run
+# (no working uvicorn, a factory dependency missing), the clone installs its own (`uv sync --frozen`,
+# `bun install --frozen-lockfile`) and reports it; when that fails too, the run fails before any restart.
 #
 # A landed deploy deploys production's HEAD..origin/master, so earlier pushed but undeployed commits go too.
 # Production follows master: a landed branch other than master is pushed, its deploy skipped.
@@ -34,6 +36,8 @@ set -euo pipefail
 unit=gigachad-bot.service
 prod="${GIGACHAD_PROD_DIR:-$HOME/git/gigachad-bot-prod}"
 port=8002
+# Console scripts run-backend.sh calls from the production venv.
+backend_entry_points=(uvicorn)
 factory_dir="${GIGACHAD_FACTORY_DIR:-$HOME/git/agent-factory}"
 main_dir="${GIGACHAD_MAIN_DIR:-$HOME/git/gigachad-bot}"
 factory_main_dir="${GIGACHAD_FACTORY_MAIN_DIR:-$HOME/git/agent-factory-dev}"
@@ -186,11 +190,66 @@ take_node_modules() {
 # Production's .venv as an overlay on the main checkout's, as for a worktree (production is one of its worktrees).
 take_python_environment() {
     rm -rf "$prod/.venv"
-    (cd "$prod" && agent-venv >/dev/null)
+    (cd "$prod" && agent-venv >/dev/null) && add_entry_points
+}
+
+# The overlay sees the main venv's packages through a .pth file, but its bin/ holds only python and the activate
+# scripts: the console scripts (uvicorn) stay in the main venv's bin/, their shebang naming the main venv's python.
+# Each one the overlay lacks is copied with the shebang pointed at the overlay's python, any other executable linked.
+add_entry_points() {
+    local main_bin=$main_dir/.venv/bin overlay_bin=$prod/.venv/bin entry_point target first_line
+    for entry_point in "$main_bin"/*; do
+        target=$overlay_bin/${entry_point##*/}
+        [[ ! -e $target ]] || continue
+        IFS= read -r first_line <"$entry_point" || true
+        if [[ $first_line == "#!$main_bin/python"* ]]; then
+            sed "1s|^#!$main_bin/|#!$overlay_bin/|" "$entry_point" >"$target"
+            chmod +x "$target"
+        else
+            ln -s "$entry_point" "$target"
+        fi
+    done
 }
 
 is_python_overlay() {
     compgen -G "$prod/.venv/lib/python*/site-packages/_primary_venv.pth" >/dev/null
+}
+
+# Succeeds when the production venv runs every console script run-backend.sh calls.
+has_backend_entry_points() {
+    local entry_point
+    for entry_point in "${backend_entry_points[@]}"; do
+        "$prod/.venv/bin/$entry_point" --version >/dev/null 2>&1 || return 1
+    done
+}
+
+# Installs production's own venv when the one it has cannot start the backend.
+ensure_backend_entry_points() {
+    has_backend_entry_points && return
+    rm -rf "$prod/.venv"
+    if ! (cd "$prod" && uv sync --frozen) || ! has_backend_entry_points; then
+        fail "python deps" "no working ${backend_entry_points[*]} in $prod/.venv, not even after uv sync --frozen"
+    fi
+    report ran "python deps" "uv sync --frozen: the venv had no working ${backend_entry_points[*]}"
+}
+
+# Succeeds when every dependency of the factory clone's package.json is in its node_modules.
+has_factory_dependencies() {
+    python3 - "$factory_dir" <<'EOF'
+import json, pathlib, sys
+clone = pathlib.Path(sys.argv[1])
+dependencies = json.loads((clone / "package.json").read_text()).get("dependencies", {})
+sys.exit(any(not (clone / "node_modules" / name / "package.json").is_file() for name in dependencies))
+EOF
+}
+
+# Installs the factory clone's own node_modules when the snapshot lacks a dependency.
+ensure_factory_dependencies() {
+    has_factory_dependencies && return
+    if ! (cd "$factory_dir" && bun install --frozen-lockfile) || ! has_factory_dependencies; then
+        fail "factory deps" "a dependency is missing in $factory_dir/node_modules, not even after bun install --frozen-lockfile"
+    fi
+    report ran "factory deps" "bun install --frozen-lockfile: the snapshot lacked a dependency"
 }
 
 # Fast-forwards the production factory clone to origin/master, unless a wave or task runs on its code.
@@ -215,6 +274,7 @@ update_factory() {
     git -C "$factory_dir" checkout master
     git -C "$factory_dir" merge --ff-only origin/master
     take_node_modules "$factory_main_dir" "$factory_dir" node_modules
+    ensure_factory_dependencies
     rm -rf "$factory_cache"
     report ran "factory clone" "updated to $(git -C "$factory_dir" rev-parse --short HEAD)"
 }
@@ -272,11 +332,14 @@ update_production_clone() {
     git -C "$prod" --no-pager log --oneline "$old..$new"
     report ran "production clone" "at $(git -C "$prod" rev-parse --short HEAD)"
     if ! is_python_overlay || ! git -C "$prod" diff --quiet "$old" "$new" -- uv.lock; then
-        take_python_environment
-        report ran "python deps" "overlay on $main_dir/.venv"
+        # A failed overlay leaves the fallback below to install production's own venv.
+        if take_python_environment; then
+            report ran "python deps" "overlay on $main_dir/.venv"
+        fi
     else
         report skipped "python deps" unchanged
     fi
+    ensure_backend_entry_points
     if [[ ! -d $prod/src/c4/node_modules ]] || ! git -C "$prod" diff --quiet "$old" "$new" -- src/c4/package-lock.json; then
         take_node_modules "$main_dir" "$prod" src/c4/node_modules
         report ran "c4 deps" "snapshot of the main checkout"

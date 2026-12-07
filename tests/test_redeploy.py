@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 import subprocess
+import sys
 
 import pytest
 
@@ -124,13 +125,24 @@ esac
         binaries,
         "agent-venv",
         f"""echo "$PWD" >>{log}/agent-venv
-mkdir -p .venv/lib/python3/site-packages
+mkdir -p .venv/bin .venv/lib/python3/site-packages
+ln -s {sys.executable} .venv/bin/python
 touch .venv/lib/python3/site-packages/_primary_venv.pth
 """,
     )
     for name in ("uv", "npm"):
         fake_command(binaries, name, f'echo "$*" >>{log}/{name}\n')
     fake_command(binaries, "journalctl", "exit 0\n")
+
+
+def install_python_environment(checkout: Path) -> None:
+    """A venv whose console script, like uv's, names the venv's python in its shebang."""
+    binaries = checkout / ".venv" / "bin"
+    binaries.mkdir(parents=True)
+    (binaries / "python").symlink_to(sys.executable)
+    uvicorn = binaries / "uvicorn"
+    uvicorn.write_text(f"#!{binaries}/python\nimport sys\n")
+    uvicorn.chmod(0o755)
 
 
 @pytest.fixture
@@ -145,13 +157,14 @@ def deployment(tmp_path: Path) -> Deployment:
     prod = clone(gigachad_origin, tmp_path / "prod")
     for dependencies in ("src/c4/node_modules", "src/frontend/node_modules"):
         (prod / dependencies).mkdir(parents=True)
-    factory_origin = seeded_origin(tmp_path, "factory", {"README.md": "factory\n"})
+    factory_origin = seeded_origin(tmp_path, "factory", {"README.md": "factory\n", "package.json": "{}\n"})
     factory_landed = clone(factory_origin, tmp_path / "factory-landed")
     factory = clone(factory_origin, tmp_path / "factory")
     main, factory_main = tmp_path / "main", tmp_path / "factory-main"
     for dependencies in ("src/c4/node_modules", "src/frontend/node_modules"):
         (main / dependencies).mkdir(parents=True)
         (main / dependencies / "package").write_text("from main\n")
+    install_python_environment(main)
     (factory_main / "node_modules").mkdir(parents=True)
     (factory_main / "node_modules" / "package").write_text("from main\n")
 
@@ -323,3 +336,61 @@ def test_factory_clone_takes_the_main_checkouts_node_modules(deployment: Deploym
 
     assert done.returncode == 0, done.stderr
     assert (deployment.factory / "node_modules/package").read_text() == "from main\n"
+
+
+def test_python_overlay_runs_the_main_checkouts_entry_points(deployment: Deployment):
+    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 7\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 0, done.stderr
+    subprocess.run([deployment.prod / ".venv/bin/uvicorn", "--version"], check=True)
+    assert has_line(report_lines(done), "ran python deps: overlay")
+    assert deployment.calls("uv") == []
+
+
+@pytest.mark.parametrize("does_uv_install", [True, False])
+def test_missing_entry_point_falls_back_to_uv_sync(deployment: Deployment, does_uv_install: bool):
+    (deployment.main / ".venv/bin/uvicorn").unlink()
+    if does_uv_install:
+        fake_command(
+            deployment.root / "bin",
+            "uv",
+            f"""echo "$*" >>{deployment.root}/log/uv
+mkdir -p .venv/bin && printf '#!/bin/sh\\n' >.venv/bin/uvicorn && chmod +x .venv/bin/uvicorn
+""",
+        )
+    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 8\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert deployment.calls("uv") == ["sync --frozen"]
+    restarts = [call for call in deployment.calls("systemctl") if "restart" in call]
+    if does_uv_install:
+        assert done.returncode == 0, done.stderr
+        assert has_line(report_lines(done), "ran python deps: uv sync --frozen")
+        assert "--user restart gigachad-bot.service" in restarts
+    else:
+        assert done.returncode == 1
+        assert has_line(report_lines(done), "failed python deps")
+        assert restarts == []
+
+
+def test_factory_dependency_missing_from_the_snapshot_falls_back_to_bun_install(deployment: Deployment):
+    commit(deployment.factory_landed, "package.json", '{"dependencies": {"needed": "1"}}\n')
+    git(deployment.factory_landed, "push", "-q", "origin", "master")
+    fake_command(
+        deployment.root / "bin",
+        "bun",
+        """[[ $* == *waves.list* ]] && echo '{"waves": []}'
+[[ $1 == install ]] && mkdir -p node_modules/needed && echo '{}' >node_modules/needed/package.json
+exit 0
+""",
+    )
+    report_file = deployment.root / "report.log"
+
+    done = deployment.run("restart-pi-host", str(report_file))
+
+    assert done.returncode == 0, done.stderr
+    assert (deployment.factory / "node_modules/needed/package.json").is_file()
+    assert has_line(report_file.read_text().splitlines(), "ran factory deps: bun install --frozen-lockfile")
