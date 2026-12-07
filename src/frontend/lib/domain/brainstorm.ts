@@ -1,5 +1,5 @@
 // The factory's brainstorm as `brainstorm.get {repo}` and `waves.list`'s `brainstorm` answer it: the item logs, the graph (mirrors
-// agent-factory-dev src/brainstorm-graph.ts), what a card edits, the card tree and open filter, and the live-refresh predicate.
+// agent-factory-dev src/brainstorm-graph.ts), what a card edits, the card tree, its order and filters, and the live-refresh predicate.
 
 export type BrainstormRecord = "idea" | "question" | "decision" | "plan" | "specification"
 export const BRAINSTORM_RECORDS: readonly BrainstormRecord[] = ["idea", "question", "decision", "plan", "specification"]
@@ -9,7 +9,7 @@ export interface BrainstormItemMeta { id: string; seq: number; at: string; by: s
 
 /** The editable fields per record. Refs are item ids. */
 export interface BrainstormFields {
-  idea: { title: string; text: string; priority: number }
+  idea: { title: string; text: string; priority: number; parked: "yes" | "no" }
   question: { title: string; text: string; idea: string[]; state: "open" | "answered" }
   decision: { title: string; text: string; closes_questions: string[]; ideas: string[]; priority: number }
   plan: { plan_name: string; approved: "yes" | "no"; priority: number }
@@ -28,18 +28,50 @@ export type BrainstormSpecification = BrainstormItem<"specification">
 export interface BrainstormLog<R extends BrainstormRecord> { seq: number; items: BrainstormItem<R>[] }
 export type BrainstormLogs = { [R in BrainstormRecord]: BrainstormLog<R> }
 
-export type GraphNodeKind = BrainstormRecord | "wave" | "task"
+export type GraphNodeKind = BrainstormRecord | "wave" | "task" | "agent"
 /** The state of an idea, decision, specification or plan. */
 export type WorkState = "brainstorm" | "planned" | "factory" | "landed"
+
+/** The steps a node's subtree goes through, in order; `parked` stands outside them. */
+export const PIPELINE_STATUSES = ["open", "decided", "planned", "building", "landed"] as const
+export type PipelineStatus = (typeof PIPELINE_STATUSES)[number]
+export type GraphStatus = PipelineStatus | "parked"
+export const GRAPH_STATUSES: readonly GraphStatus[] = [...PIPELINE_STATUSES, "parked"]
+
+/** An agent node's launch (nulls while none is recorded), its first-request cache share 0..1 and its `contexts.get` handle. */
+export interface GraphAgent {
+  /** The core's agent type: planner, architect, orchestrator, reviewer, coder, documenter, scout, ... */
+  role: string
+  tier: string | null
+  model: string | null
+  thinking: string | null
+  cacheShare: number | null
+  handle: string
+}
 
 /**
  * One node of the graph.
  *
- * - `state`: question open|answered, a WorkState, a wave's FactoryWaveStage, a task's FactoryTaskState or "pending"
- * - `title`: a plan's plan_name, a wave's `<tag>: <title>`; `cost` in dollars
+ * - `state`: question open|answered, a WorkState, a wave's FactoryWaveStage, a task's FactoryTaskState or "pending", an agent's own words
+ * - `title`: a plan's plan_name, a wave's `<tag>: <title>`, an agent's description
+ * - `cost` in dollars and `tokens`: an agent's own; a plan's, wave's and task's the sum of its agents
  * - `from`: parent ids, deduped, may form cycles
+ * - `status`: derived for its subtree; `needsOwner`: an open question or an unapproved plan
+ * - `needsOwnerCount` (roots only): nodes needing the owner in the root's subtree, the root included
  */
-export interface GraphNode { kind: GraphNodeKind; id: string; title: string; state: string; cost: number; from: string[] }
+export interface GraphNode {
+  kind: GraphNodeKind
+  id: string
+  title: string
+  state: string
+  cost: number
+  tokens: { input: number; output: number }
+  from: string[]
+  status: GraphStatus
+  needsOwner: boolean
+  needsOwnerCount?: number
+  agent?: GraphAgent
+}
 /** `roots`: the ids with empty `from`, in node order. */
 export interface BrainstormGraph { nodes: GraphNode[]; roots: string[] }
 
@@ -61,7 +93,7 @@ export function planStore(ref: BrainstormRef, planName: string): string {
 
 const isRecordKind = (kind: GraphNodeKind): kind is BrainstormRecord => (BRAINSTORM_RECORDS as readonly string[]).includes(kind)
 
-/** The log item of a record node; null for a wave or task node and for an item missing from its log. */
+/** The log item of a record node; null for a wave, task or agent node and for an item missing from its log. */
 export function recordItem(brainstorm: Brainstorm, node: GraphNode): BrainstormItem<BrainstormRecord> | null {
   if (!isRecordKind(node.kind)) return null
   const items: readonly BrainstormItem<BrainstormRecord>[] = brainstorm.logs[node.kind].items
@@ -129,6 +161,30 @@ export function openCards(cards: readonly GraphCard[]): GraphCard[] {
     const isKept = !isNodeFinished(card.node) || children.length > 0
     return isKept ? [{ ...card, children }] : []
   })
+}
+
+/** Whether a top-level card waits on the owner somewhere in its subtree. */
+export function needsOwnerBelow(node: GraphNode): boolean {
+  return (node.needsOwnerCount ?? 0) > 0
+}
+
+/** Top-level cards in the order the owner reads them; parked comes last even when it holds open questions. */
+const TOP_LEVEL_ORDER: readonly GraphStatus[] = ["open", "building", "planned", "decided", "landed", "parked"]
+
+/** The top-level cards needing the owner first, then by status (TOP_LEVEL_ORDER); node order within each. */
+export function orderTopLevel(cards: readonly GraphCard[]): GraphCard[] {
+  const rank = ({ node }: GraphCard) => {
+    const isWaitingOnOwner = needsOwnerBelow(node) && node.status !== "parked"
+    return isWaitingOnOwner ? -1 : TOP_LEVEL_ORDER.indexOf(node.status)
+  }
+  return [...cards].sort((first, second) => rank(first) - rank(second))
+}
+
+/** How many of `cards` have each status. */
+export function statusCounts(cards: readonly GraphCard[]): Record<GraphStatus, number> {
+  const counts = Object.fromEntries(GRAPH_STATUSES.map((status) => [status, 0])) as Record<GraphStatus, number>
+  for (const { node } of cards) counts[node.status] += 1
+  return counts
 }
 
 /** Whether a pi-host `sessions_changed` notice may concern the brainstorm store `store`: a path under `/<store>/run/`, or no paths (unknown). */

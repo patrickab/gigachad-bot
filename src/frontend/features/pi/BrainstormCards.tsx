@@ -1,11 +1,13 @@
 "use client"
 
 // The card of a brainstorm graph node, nested over its children, with the owner's edits of a record node (contract brainstorm-graph).
+// A root card shows its place in the pipeline, a node waiting on the owner a needs-you dot, an agent card opens its context.
 // Consumes the card tree and EDITABLE_FIELDS of lib/domain/brainstorm.ts, the node views of ./brainstormView and the edits of
 // `useBrainstorm`; rows mirror FactoryCard so the tab reads like the factory panel.
 import { useState } from "react"
 import {
-  Bot, Check, CircleHelp, ClipboardList, ExternalLink, FileText, Gavel, Lightbulb, Pencil, SquareCheck, Trash2, Waves, Zap,
+  Archive, ArchiveRestore, BookOpen, Bot, Check, CircleHelp, ClipboardList, Code, Compass, DraftingCompass, ExternalLink, Eye, FileText,
+  Gavel, Lightbulb, Network, Pencil, Search, SquareCheck, Trash2, Waves, Zap, type LucideIcon,
 } from "lucide-react"
 import { Disclosure } from "@/components/ui/Disclosure"
 import { CardMeta, Container } from "@/components/ui/ContainerCard"
@@ -14,22 +16,37 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { InlineText } from "@/components/ui/InlineText"
 import { StatusDot } from "@/components/ui/StatusDot"
 import {
-  EDITABLE_FIELDS, isNodeFinished, recordItem,
-  type BrainstormFields, type BrainstormItem, type BrainstormPlan, type BrainstormRecord, type BrainstormRef, type EditableText,
-  type Brainstorm, type GraphCard,
+  EDITABLE_FIELDS, PIPELINE_STATUSES, recordItem,
+  type BrainstormFields, type BrainstormIdea, type BrainstormItem, type BrainstormPlan, type BrainstormRecord, type BrainstormRef,
+  type EditableText, type Brainstorm, type GraphAgent, type GraphCard, type GraphNode, type GraphNodeKind, type GraphStatus,
 } from "@/lib/domain/brainstorm"
+import { cn } from "@/lib/utils"
 import type { OpenContext } from "./agentContext"
-import { formatCost } from "./subagents"
-import { cardFacts, isFastLaneTask, nodeAgents, nodeStatus, type CardReference } from "./brainstormView"
+import {
+  agentLaunch, cardFacts, formatCacheShare, formatSpend, isFastLaneTask, isOpenByDefault, nodeAgents, nodeStatus, type CardReference,
+} from "./brainstormView"
 import type { BrainstormData } from "./useBrainstorm"
 
-const KIND_ICON = {
+const KIND_ICON: Record<GraphNodeKind, LucideIcon> = {
   idea: Lightbulb,
+  question: CircleHelp,
   decision: Gavel,
   plan: ClipboardList,
   specification: FileText,
   wave: Waves,
   task: SquareCheck,
+  agent: Bot,
+}
+
+/** Per agent role; a role missing here shows the agent kind's icon. */
+const AGENT_ICON: Partial<Record<string, LucideIcon>> = {
+  planner: Compass,
+  architect: DraftingCompass,
+  orchestrator: Network,
+  reviewer: Eye,
+  coder: Code,
+  documenter: BookOpen,
+  scout: Search,
 }
 
 const TOGGLE_CLASS = "flex h-5 w-5 items-center justify-center rounded text-ink-faint hover:text-ink aria-pressed:text-ink"
@@ -105,6 +122,12 @@ function ApproveToggle({ plan, actions }: { plan: BrainstormPlan; actions: Graph
   )
 }
 
+function ParkToggle({ idea, actions }: { idea: BrainstormIdea; actions: GraphCardActions }) {
+  const isParked = idea.parked === "yes"
+  const toggle = () => actions.run(() => actions.brainstorm.edit("idea", idea, { parked: isParked ? "no" : "yes" }))
+  return <TreeActionButton icon={isParked ? ArchiveRestore : Archive} label={isParked ? "Unpark" : "Park"} onClick={() => void toggle()} />
+}
+
 function CardActions({ card, editable, actions, onRename, onDelete }: {
   card: GraphCard
   editable: EditableRecord | null
@@ -122,6 +145,7 @@ function CardActions({ card, editable, actions, onRename, onDelete }: {
   return (
     <>
       {editable?.record === "plan" && <ApproveToggle plan={editable.item as BrainstormPlan} actions={actions} />}
+      {editable?.record === "idea" && <ParkToggle idea={editable.item as BrainstormIdea} actions={actions} />}
       {editable && <TreeActionButton icon={Pencil} label="Rename" onClick={onRename} />}
       {open && <TreeActionButton icon={ExternalLink} label="Open" onClick={open} />}
       {agents.map((agent) => (
@@ -135,20 +159,49 @@ function CardActions({ card, editable, actions, onRename, onDelete }: {
 
 const isOrContains = (card: GraphCard, id: string): boolean => card.node.id === id || card.children.some((child) => isOrContains(child, id))
 
-/** The kind indicator at a card's title: a small muted icon and the kind in faint text; an open question adds one accent dot. */
-function KindIndicator({ node, graph }: { node: GraphCard["node"]; graph: Brainstorm["graph"] }) {
+/** One accent dot on a node waiting on the owner; on a root, with the count of such nodes in its subtree. */
+function NeedsOwnerMarker({ node }: { node: GraphNode }) {
+  const isRoot = node.from.length === 0
+  const count = isRoot ? node.needsOwnerCount ?? 0 : Number(node.needsOwner)
+  if (count === 0) return null
+  const label = isRoot ? `${count} ${count === 1 ? "needs" : "need"} you` : "needs you"
+  return (
+    <span role="img" aria-label={label} className="flex items-center gap-0.5 text-ink-muted">
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-warning" />
+      {isRoot && <span aria-hidden className="tabular-nums">{count}</span>}
+    </span>
+  )
+}
+
+/** The kind indicator at a card's title: a small muted icon and the kind (an agent's role) in faint text, then the needs-you marker. */
+function KindIndicator({ node, graph }: { node: GraphNode; graph: Brainstorm["graph"] }) {
   const isFastLane = isFastLaneTask(node, graph)
-  const Icon = isFastLane ? Zap : node.kind === "question" ? CircleHelp : KIND_ICON[node.kind]
-  const name = isFastLane ? "fast lane" : node.kind
-  const isOpenQuestion = node.kind === "question" && node.state === "open"
-  const isAnsweredQuestion = node.kind === "question" && !isOpenQuestion
+  const roleIcon = node.agent && AGENT_ICON[node.agent.role]
+  const Icon = isFastLane ? Zap : roleIcon ?? KIND_ICON[node.kind]
+  const name = isFastLane ? "fast lane" : node.agent?.role ?? node.kind
+  const isAnsweredQuestion = node.kind === "question" && node.state === "answered"
   return (
     <span className="flex shrink-0 items-center gap-1 self-center text-[11px] font-normal text-ink-faint">
       <Icon aria-hidden className="h-3 w-3 text-ink-muted" />
       {isAnsweredQuestion && <Check aria-hidden className="h-3 w-3 text-ink-muted" />}
       <span>{name}</span>
-      {isOpenQuestion && <span role="img" aria-label="open" className="h-1.5 w-1.5 rounded-full bg-warning" />}
+      <NeedsOwnerMarker node={node} />
     </span>
+  )
+}
+
+/** A root's step in the pipeline open › decided › planned › building › landed, the current one in ink; a parked root shows parked alone. */
+function Pipeline({ status }: { status: GraphStatus }) {
+  const steps: readonly GraphStatus[] = status === "parked" ? ["parked"] : PIPELINE_STATUSES
+  return (
+    <ol aria-label="Pipeline" className="flex min-w-0 items-center gap-1 overflow-hidden text-ink-faint">
+      {steps.map((step, index) => (
+        <li key={step} aria-current={step === status ? "step" : undefined} className="flex shrink-0 items-center gap-1">
+          {index > 0 && <span aria-hidden>›</span>}
+          <span className={cn(step === status && "text-ink")}>{step}</span>
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -181,8 +234,39 @@ function Description({ editable, actions }: { editable: EditableRecord; actions:
   )
 }
 
-/** One node as a factory container card: title and related counts, description, kind and state, cost; related nodes nested inside. */
+function StatusLead({ node }: { node: GraphNode }) {
+  const status = nodeStatus(node)
+  return <span role="img" aria-label={status.label}><StatusDot tone={status.tone} hollow={status.hollow} /></span>
+}
+
+/** An agent of the factory chain: role, launch and cache share, state and spend; its title row opens its context. */
+function AgentCard({ node, agent, actions }: { node: GraphNode; agent: GraphAgent; actions: GraphCardActions }) {
+  const status = nodeStatus(node)
+  const launch = agentLaunch(agent)
+  const graph = actions.brainstorm.brainstorm?.graph
+  return (
+    <Container
+      nodeId={node.id}
+      icon={graph && <KindIndicator node={node} graph={graph} />}
+      label={node.title}
+      count={formatCacheShare(agent)}
+      defaultOpen={false}
+      description={launch && <p className="text-[11px] text-ink-faint">{launch}</p>}
+      meta={<CardMeta lead={<StatusLead node={node} />} stage={{ label: status.label, failed: status.tone === "error" }}
+        trailing={formatSpend(node)} trailingLabel="Tokens and cost" />}
+      onSelect={() => actions.onOpenContext({ kind: "agent", handle: agent.handle })}
+    />
+  )
+}
+
+/** One node as a factory container card: title and related counts, description, kind and state, spend; related nodes nested inside. */
 export function BrainstormCard({ card, actions }: { card: GraphCard; actions: GraphCardActions }) {
+  if (card.node.agent) return <AgentCard node={card.node} agent={card.node.agent} actions={actions} />
+  return <RecordOrWorkCard card={card} actions={actions} />
+}
+
+/** The card of a brainstorm record, wave or task. */
+function RecordOrWorkCard({ card, actions }: { card: GraphCard; actions: GraphCardActions }) {
   const [isRenaming, setIsRenaming] = useState(false)
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
   const { node } = card
@@ -196,8 +280,9 @@ export function BrainstormCard({ card, actions }: { card: GraphCard; actions: Gr
   const status = nodeStatus(node)
   const brainstorm = actions.brainstorm.brainstorm
   const facts = brainstorm ? cardFacts(card, brainstorm) : { counts: "", references: [] }
-  const lead = <span role="img" aria-label={status.label}><StatusDot tone={status.tone} hollow={status.hollow} /></span>
-  const stage = { label: status.label, failed: status.tone === "error" }
+  const isRoot = node.from.length === 0
+  const lead = <><StatusLead node={node} />{isRoot && <Pipeline status={node.status} />}</>
+  const stage = isRoot ? undefined : { label: status.label, failed: status.tone === "error" }
   const deleteConfirm = isConfirmingDelete && editable && (
     <InlineConfirm
       question={`Delete ${node.title}?`}
@@ -217,9 +302,9 @@ export function BrainstormCard({ card, actions }: { card: GraphCard; actions: Gr
       icon={brainstorm && <KindIndicator node={node} graph={brainstorm.graph} />}
       label={node.title}
       count={facts.counts}
-      defaultOpen={hasFocusBelow || (hasChildren && !isNodeFinished(node))}
+      defaultOpen={hasFocusBelow || (hasChildren && isOpenByDefault(node))}
       description={editable && editable.texts.length > 0 && <Description editable={editable} actions={actions} />}
-      meta={<CardMeta lead={lead} stage={stage} trailing={node.cost > 0 ? formatCost(node.cost) : null} trailingLabel="Cost" />}
+      meta={<CardMeta lead={lead} stage={stage} trailing={formatSpend(node)} trailingLabel="Tokens and cost" />}
       aside={<>{deleteConfirm}<References references={facts.references} actions={actions} /></>}
       actions={<CardActions card={card} editable={editable} actions={actions}
         onRename={() => setIsRenaming(true)} onDelete={() => setIsConfirmingDelete(true)} />}

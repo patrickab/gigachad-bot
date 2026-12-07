@@ -1,8 +1,13 @@
-// Pure views of a brainstorm graph node for the Brainstorm tab: its status dot and the agents whose context it opens.
-// Consumes the graph of lib/domain/brainstorm.ts (contract brainstorm-graph).
+// Pure views of a brainstorm graph node for the Brainstorm tab: its status dot, spend, whether its card starts open, an agent's
+// launch and the agents whose context it opens. Consumes the graph of lib/domain/brainstorm.ts (contract brainstorm-graph).
 import type { StatusTone } from "@/components/ui/StatusDot"
-import { planStore, recordItem, type Brainstorm, type BrainstormDecision, type BrainstormGraph, type BrainstormQuestion, type BrainstormRef, type GraphCard, type GraphNode } from "@/lib/domain/brainstorm"
+import {
+  isNodeFinished, planStore, recordItem,
+  type Brainstorm, type BrainstormDecision, type BrainstormGraph, type BrainstormQuestion, type BrainstormRef, type GraphAgent, type GraphCard,
+  type GraphNode, type GraphNodeKind,
+} from "@/lib/domain/brainstorm"
 import { waveStageLabel, type FactoryWaveStage } from "@/lib/domain/factory"
+import { formatCost, formatTokens } from "./subagents"
 
 export interface NodeStatus { tone: StatusTone; hollow: boolean; label: string }
 
@@ -58,13 +63,45 @@ function knownStatus(node: GraphNode): NodeStatus | undefined {
   switch (node.kind) {
     case "question": return QUESTION_STATUS[node.state]
     case "wave": return waveStatus(node.state)
-    case "task": return taskStatus(node.state)
+    case "task":
+    case "agent": return taskStatus(node.state)
     default: return WORK_STATUS[node.state]
   }
 }
 
 export function nodeStatus(node: GraphNode): NodeStatus {
   return knownStatus(node) ?? { tone: "idle", hollow: false, label: node.state }
+}
+
+/** Kinds whose cards start closed: below the plan level, so the tab stays readable. */
+const COLLAPSED_KINDS: ReadonlySet<GraphNodeKind> = new Set(["wave", "task", "agent"])
+
+/** Whether a card starts open: at or above the plan level, and neither finished, landed nor parked. */
+export function isOpenByDefault(node: GraphNode): boolean {
+  if (COLLAPSED_KINDS.has(node.kind)) return false
+  const isSetAside = node.status === "landed" || node.status === "parked"
+  return !isNodeFinished(node) && !isSetAside
+}
+
+/** Tokens and cost at a card's bottom right, `↑12k ↓3.1k · $0.42`; null when nothing is spent. */
+export function formatSpend(node: GraphNode): string | null {
+  const { input, output } = node.tokens
+  const hasTokens = input + output > 0
+  if (!hasTokens && node.cost === 0) return null
+  const cost = formatCost(node.cost)
+  return hasTokens ? `↑${formatTokens(input)} ↓${formatTokens(output)} · ${cost}` : cost
+}
+
+/** An agent's recorded launch, `small · claude-sonnet-4 · high` with the model's provider dropped; null while none is recorded. */
+export function agentLaunch(agent: GraphAgent): string | null {
+  const model = agent.model?.split("/").pop() ?? null
+  const parts = [agent.tier, model, agent.thinking].filter((part) => part !== null)
+  return parts.length > 0 ? parts.join(" · ") : null
+}
+
+/** An agent's first-request cache share, `85% cache`; empty without one. */
+export function formatCacheShare(agent: GraphAgent): string {
+  return agent.cacheShare === null ? "" : `${Math.round(agent.cacheShare * 100)}% cache`
 }
 
 export interface NodeAgent { label: string; handle: string }

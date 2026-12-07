@@ -17,11 +17,11 @@ import { FactoryBrainstorm } from "../FactorySidebar"
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 const meta = (id: string, seq: number) => ({ id, seq, at: "2025-01-01", by: "me" })
 const node = (kind: GraphNode["kind"], id: string, title: string, from: string[] = []): GraphNode =>
-  ({ kind, id, title, state: "brainstorm", cost: 0, from })
+  ({ kind, id, title, state: "brainstorm", cost: 0, tokens: { input: 0, output: 0 }, status: "decided", needsOwner: false, from })
 const BRAINSTORM: Brainstorm = {
   repo: REF.repo, store: REF.store,
   logs: {
-    idea: { seq: 5, items: [{ ...meta("i1", 5), title: "Old", text: "", priority: 0 }] },
+    idea: { seq: 5, items: [{ ...meta("i1", 5), title: "Old", text: "", priority: 0, parked: "no" }] },
     question: { seq: 0, items: [] },
     decision: { seq: 0, items: [] },
     plan: { seq: 6, items: [{ ...meta("p1", 6), plan_name: "p1", approved: "no", priority: 0 }] },
@@ -110,5 +110,21 @@ describe("FactoryBrainstorm edits", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(REFUSAL)
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }))
     expect(screen.queryByRole("alert")).toBeNull()
+  })
+
+  it.each([
+    { parked: "no" as const, button: "Park", sent: "yes" },
+    { parked: "yes" as const, button: "Unpark", sent: "no" },
+  ])("$button sends the idea's parked flag as an edit", async ({ parked, button, sent }) => {
+    const idea = { ...BRAINSTORM.logs.idea.items[0], parked }
+    const brainstorm = { ...BRAINSTORM, logs: { ...BRAINSTORM.logs, idea: { seq: 5, items: [idea] } } }
+    api.callFactory.mockImplementation(async (action: string) => (action === "brainstorm.get" ? brainstorm : {}))
+    render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
+    await screen.findByText("Old")
+
+    fireEvent.click(within(cardRow("Old")).getByRole("button", { name: button }))
+    await waitFor(() => expect(sentCalls()).toContainEqual(
+      { repo: REF.repo, record: "idea", op: "edit", id: "i1", based_on_seq: 5, data: { parked: sent } },
+    ))
   })
 })

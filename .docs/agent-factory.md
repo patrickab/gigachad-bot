@@ -373,13 +373,18 @@ settings once at `waves.start`.
 - **Factory sidebar** (`features/pi/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the Brainstorm tab,
   a right panel in a Pi tab whose session has a brainstorm (`waves.list`'s `brainstorm`)
   - A tree of cards built from the factory's `graph`: every root with the entities that come from it layered inside,
-    down to waves and tasks; an entity with several parents shows under each
-  - A kind icon and a state dot per card; a plan's dot shows planned, running or landed, not approval; open questions
-    are marked, "Only open" shows just what is open, landed subtrees show done and collapse
+    down to waves, tasks and their agents; an entity with several parents shows under each
+  - Roots in order: needing the owner first, then open, building, planned, decided, landed, parked last; each root shows
+    its pipeline step (open › decided › planned › building › landed, or parked) and how many nodes below need the owner
+  - A row of status counts filters the roots by status, beside "Only open"
+  - A kind icon and a state dot per card; open questions and unapproved plans carry a needs-you dot; landed and parked
+    subtrees collapse, and so does everything below the plan level
+  - Agent cards (role, tier and model, cache share, state, tokens and cost) open their context on click; plans, waves
+    and tasks show the sum of their agents
   - Wave and task cards open as in the waves tree (task view, detail window)
   - Agent buttons on a card and the Docs entry open the context panel
-  - The owner renames (pencil), edits bodies in place, deletes, and approves a plan (check); every edit takes an
-    optional Reason stored on the log line; a refused edit shows the core's message at the top until dismissed
+  - The owner renames (pencil), edits bodies in place, deletes, approves a plan (check) and parks or unparks an idea;
+    every edit takes an optional Reason stored on the log line; a refused edit shows the core's message at the top until dismissed
 - **Context panel** (`features/pi/ContextPanel.tsx`, `agentContext.ts`): a pinned right-panel tab showing an agent's
   first context (`contexts.get`, agent handle `<type>:<id>`)
   - A bar of its parts in order with tokens and cached share; each part expands to its text; a picker when the agent

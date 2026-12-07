@@ -16,14 +16,14 @@ vi.mock("@/features/pi/piSocket", () => ({
 import { useBrainstorm } from "../useBrainstorm"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
-const IDEA: BrainstormIdea = { id: "i1", seq: 1, at: "2025-01-01", by: "me", title: "A", text: "", priority: 0 }
+const IDEA: BrainstormIdea = { id: "i1", seq: 1, at: "2025-01-01", by: "me", title: "A", text: "", priority: 0, parked: "no" }
 const BRAINSTORM: Brainstorm = {
   repo: REF.repo, store: REF.store,
   logs: {
     idea: { seq: 1, items: [IDEA] }, question: { seq: 0, items: [] }, decision: { seq: 0, items: [] },
     plan: { seq: 0, items: [] }, specification: { seq: 0, items: [] },
   },
-  graph: { nodes: [{ kind: "idea", id: "i1", title: "A", state: "brainstorm", cost: 0, from: [] }], roots: ["i1"] },
+  graph: { nodes: [{ kind: "idea", id: "i1", title: "A", state: "brainstorm", cost: 0, tokens: { input: 0, output: 0 }, status: "decided", needsOwner: false, from: [] }], roots: ["i1"] },
 }
 const brainstormReads = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.get")
 

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
-import type { Brainstorm, BrainstormGraph, BrainstormRef, GraphNode } from "@/lib/domain/brainstorm"
-import { cardFacts, isFastLaneTask, nodeAgents, nodeStatus } from "../brainstormView"
+import type { Brainstorm, BrainstormGraph, BrainstormRef, GraphAgent, GraphNode } from "@/lib/domain/brainstorm"
+import { agentLaunch, cardFacts, formatCacheShare, formatSpend, isFastLaneTask, isOpenByDefault, nodeAgents, nodeStatus } from "../brainstormView"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 const node = (kind: GraphNode["kind"], id: string, state: string, from: string[] = []): GraphNode =>
-  ({ kind, id, title: id, state, cost: 0, from })
+  ({ kind, id, title: id, state, cost: 0, tokens: { input: 0, output: 0 }, status: "decided", needsOwner: false, from })
 const NODES = {
   planFactory: node("plan", "p1", "factory"),
   planLanded: node("plan", "p2", "landed"),
@@ -73,5 +73,37 @@ describe("cardFacts", () => {
   it("tells a fast-lane task from one in a wave", () => {
     const graph: BrainstormGraph = { nodes: [node("wave", "w1", "building"), node("task", "t1", "running", ["w1"]), node("task", "t2", "running", ["i1"])], roots: [] }
     expect(graph.nodes.slice(1).map((task) => isFastLaneTask(task, graph))).toEqual([false, true])
+  })
+})
+
+describe("isOpenByDefault", () => {
+  it.each([
+    { name: "open plan", node: node("plan", "p", "factory"), isOpen: true },
+    { name: "idea in brainstorm", node: node("idea", "i", "brainstorm"), isOpen: true },
+    { name: "landed plan", node: node("plan", "p", "landed"), isOpen: false },
+    { name: "parked idea", node: { ...node("idea", "i", "brainstorm"), status: "parked" as const }, isOpen: false },
+    { name: "landed status", node: { ...node("decision", "d", "factory"), status: "landed" as const }, isOpen: false },
+    { name: "running wave", node: node("wave", "w", "building"), isOpen: false },
+    { name: "running task", node: node("task", "t", "running"), isOpen: false },
+  ])("$name", ({ node: graphNode, isOpen }) => {
+    expect(isOpenByDefault(graphNode)).toBe(isOpen)
+  })
+})
+
+describe("agent views", () => {
+  const agent: GraphAgent = { role: "coder", tier: "small", model: "anthropic/claude-sonnet", thinking: "high", cacheShare: 0.856, handle: "coder:t1" }
+
+  it("shows an agent's launch without the provider, its cache share and its state", () => {
+    expect(agentLaunch(agent)).toBe("small · claude-sonnet · high")
+    expect(agentLaunch({ ...agent, tier: null, model: null, thinking: null })).toBeNull()
+    expect(formatCacheShare(agent)).toBe("86% cache")
+    expect(formatCacheShare({ ...agent, cacheShare: null })).toBe("")
+    expect(nodeStatus(node("agent", "coder:t1", "running"))).toMatchObject({ tone: "active", label: "running" })
+  })
+
+  it("formats tokens and cost, cost alone without tokens, nothing without spend", () => {
+    expect(formatSpend({ ...node("agent", "a", "done"), cost: 0.12, tokens: { input: 1200, output: 34 } })).toBe("↑1.2k ↓34 · $0.12")
+    expect(formatSpend({ ...node("idea", "i", "brainstorm"), cost: 0.5 })).toBe("$0.50")
+    expect(formatSpend(node("idea", "i", "brainstorm"))).toBeNull()
   })
 })

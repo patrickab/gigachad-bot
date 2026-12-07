@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { concernsBrainstorm, graphCards, openCards, planStore, type GraphCard, type GraphNode } from "@/lib/domain/brainstorm"
+import {
+  concernsBrainstorm, graphCards, openCards, orderTopLevel, planStore, statusCounts, type GraphCard, type GraphNode, type GraphStatus,
+} from "@/lib/domain/brainstorm"
 
 const node = (kind: GraphNode["kind"], id: string, state: string, from: string[] = []): GraphNode =>
-  ({ kind, id, title: id, state, cost: 0, from })
+  ({ kind, id, title: id, state, cost: 0, tokens: { input: 0, output: 0 }, status: "decided", needsOwner: false, from })
 const rootsOf = (nodes: GraphNode[]) => nodes.filter((entry) => entry.from.length === 0).map((entry) => entry.id)
 
 function allCards(cards: readonly GraphCard[]): GraphCard[] {
@@ -46,6 +48,25 @@ describe("openCards", () => {
     ]
     const open = openCards(graphCards({ nodes, roots: rootsOf(nodes) }))
     expect(open.map(shape)).toEqual([{ i1: [{ q2: [] }] }])
+  })
+})
+
+describe("orderTopLevel and statusCounts", () => {
+  const root = (id: string, status: GraphStatus, needsOwnerCount = 0): GraphCard =>
+    ({ key: id, node: { ...node("idea", id, "brainstorm"), status, needsOwnerCount }, children: [] })
+  const cards = [
+    root("parked-asking", "parked", 1), root("landed", "landed"), root("decided", "decided"), root("planned", "planned"),
+    root("building", "building"), root("open", "open"), root("planned-asking", "planned", 2), root("open-later", "open"),
+  ]
+
+  it("puts roots needing the owner first, then open, building, planned, decided, landed, and parked last", () => {
+    expect(orderTopLevel(cards).map((card) => card.node.id)).toEqual([
+      "planned-asking", "open", "open-later", "building", "planned", "decided", "landed", "parked-asking",
+    ])
+  })
+
+  it("counts the cards per status", () => {
+    expect(statusCounts(cards)).toEqual({ open: 2, decided: 1, planned: 2, building: 1, landed: 1, parked: 1 })
   })
 })
 
