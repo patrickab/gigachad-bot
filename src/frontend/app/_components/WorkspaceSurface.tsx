@@ -131,7 +131,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
   const hostAccess = useHostAccess()
   const [workbenchDrawerOpen, setWorkbenchDrawerOpen] = useState(true)
   const { config, projectSlug } = tab
-  const piSlots = { thinking: useTopBarSlot("reasoning"), model: useTopBarSlot("model"), usage: useTopBarSlot("usage") }
+  const piSlots = { thinking: useTopBarSlot("reasoning"), model: useTopBarSlot("model"), usage: useTopBarSlot("usage"), brainstorm: useTopBarSlot("brainstorm") }
   const filePanelToggle = <TopBarTransparent><FilePanelToggle /></TopBarTransparent>
   const closeFile = <TopBarTransparent>
     <ThemeToggle />
@@ -141,7 +141,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
   </TopBarTransparent>
   const openChat = (open: () => void) => <TopBarTransparent><PanelToggleButton open={false} onClick={open} openLabel="Open chat" closeLabel="Close chat" /></TopBarTransparent>
   // A conversation's bar, a chat's and a Pi tab's: reasoning, model and wide mode at the left, the context readout and theme toggle at the right
-  const conversationBar = ({ reasoning, model, usage }: { reasoning: ReactNode; model: ReactNode; usage: ReactNode }) => ({
+  const conversationBar = ({ reasoning, model, usage, brainstorm }: { reasoning: ReactNode; model: ReactNode; usage: ReactNode; brainstorm?: ReactNode }) => ({
     left: <>
       {reasoning}
       {model}
@@ -149,6 +149,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
     </>,
     right: <>
       <TopBarPill>{usage}</TopBarPill>
+      {brainstorm}
       <TopBarPill><ThemeToggle /></TopBarPill>
       {filePanelToggle}
     </>,
@@ -292,6 +293,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
           reasoning: <TopBarSlot name="reasoning">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
           model: <TopBarSlot name="model">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
           usage: <TopBarSlot name="usage">{(ref) => <div ref={ref} className="contents" />}</TopBarSlot>,
+          brainstorm: <TopBarSlot name="brainstorm">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
         }),
         body: shown.pi ? (
           <div className="flex h-full min-h-0 flex-col">

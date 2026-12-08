@@ -338,6 +338,7 @@
         - Collapse.tsx — ?
         - CommandPicker.tsx — ?
         - Composer.tsx — ?
+        - ContainerCard.tsx — ?
         - ContentArea.tsx — ?
         - Dialog.tsx — ?
         - Disclosure.tsx — ?
@@ -394,7 +395,7 @@
         - UndoDeleteContext.test.tsx — ?
       - tabWorkingDirectory.ts — ?
     - eslint.config.mjs — ?
-    - features/ — ?
+    - features/ — Feature folders, one per product area; cross-feature imports only where eslint boundaries allow
       - ambient/ — ?
         - AmbientBackdrop.tsx — ?
       - chat/ — ?
@@ -774,11 +775,12 @@
         - useNotebookFile.ts — ?
         - useNotebookKernel.ts — ?
         - webpackGlobals.ts — ?
-      - pi/ — ?
+      - pi/ — Pi tab: live session view, transcript, composer, factory waves/cards, Brainstorm and context panels
         - AgentsTable.tsx — ?
         - BrainstormCards.tsx — ?
         - BrainstormDiffNotice.tsx — ?
         - BtwPanel.tsx — ?
+        - ContextPanel.tsx — ?
         - ContextUsagePopover.tsx — ?
         - FactoryCard.tsx — ?
         - FactoryDetailWindow.tsx — ?
@@ -804,6 +806,7 @@
         - __tests__/ — ?
           - AgentsTable.test.tsx — ?
           - BrainstormDiffNotice.test.tsx — ?
+          - ContextPanel.test.tsx — ?
           - FactoryCard.test.tsx — ?
           - FactoryDetailWindow.test.tsx — ?
           - FactoryEvents.test.tsx — ?
@@ -811,6 +814,7 @@
           - FactorySidebar.test.tsx — ?
           - FactorySidebarEdits.test.tsx — ?
           - FactoryTool.test.tsx — ?
+          - PiBrainstormButton.test.tsx — ?
           - PiComposer.test.tsx — ?
           - PiSessionPicker.test.tsx — ?
           - PiSessionView.test.tsx — ?
@@ -826,6 +830,7 @@
           - SubagentMessages.test.tsx — ?
           - SubagentRoster.test.tsx — ?
           - VideoPreview.test.tsx — ?
+          - agentContext.test.ts — ?
           - agentsTable.test.ts — ?
           - brainstormView.test.ts — ?
           - btw.test.tsx — ?
@@ -848,13 +853,14 @@
           - usePiSidebar.test.ts — ?
           - useSessionFile.test.tsx — ?
           - useSessionWaves.test.tsx — ?
+        - agentContext.ts — ?
         - agentsTable.ts — ?
         - brainstormView.ts — ?
         - btw.ts — ?
         - coalescer.ts — ?
         - composerInput.ts — ?
         - contextUsage.ts — ?
-        - factoryCard.ts — ?
+        - factoryCard.ts — Parse the factory's card contract v1 of notices and factory tool results into typed cards
         - factoryDetail.ts — ?
         - factoryGrid.ts — ?
         - factoryView.tsx — ?

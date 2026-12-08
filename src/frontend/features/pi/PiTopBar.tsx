@@ -1,6 +1,6 @@
 "use client"
 
-import { LoaderCircle } from "lucide-react"
+import { Lightbulb, LoaderCircle } from "lucide-react"
 import type { ComponentProps, ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
@@ -58,6 +58,8 @@ export interface PiSessionHeader {
   controls: PiSessionControls
   /** The transcript's turn column, which the model dropdown's name makes way for like a chat's. */
   column: HTMLElement | null
+  /** Opens the right panel on the Brainstorm tab; absent where the session has no factory panel. */
+  onOpenBrainstorm?: () => void
 }
 
 /** The session's thinking level: the chats' reasoning selector over the model's ladder. Nothing for a model without reasoning (`["off"]`). */
@@ -162,6 +164,21 @@ export interface PiTopBarSlots {
   thinking: HTMLElement | null
   model: HTMLElement | null
   usage: HTMLElement | null
+  brainstorm: HTMLElement | null
+}
+
+function BrainstormButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label="Brainstorm"
+      title="Brainstorm"
+      onClick={onClick}
+      className="flex size-8.5 items-center justify-center rounded-full text-ink-muted hover:text-ink hover:bg-hover transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-divider-strong"
+    >
+      <Lightbulb aria-hidden className="h-4 w-4" />
+    </button>
+  )
 }
 
 /**
@@ -177,6 +194,7 @@ export function PiTopBar({ slots, header, controls, modelProps }: { slots: PiTop
       {shown && <PiModelDropdown controls={shown} modelProps={modelProps} chatColumn={header?.column} />}
     </>, slots.model)}
     {slots.usage && header && createPortal(<PiUsage stats={header.controls.stats} context={header.controls.context} />, slots.usage)}
+    {slots.brainstorm && header?.onOpenBrainstorm && createPortal(<BrainstormButton onClick={header.onOpenBrainstorm} />, slots.brainstorm)}
   </>
 }
 

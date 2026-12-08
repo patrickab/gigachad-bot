@@ -1,0 +1,95 @@
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { callFactory, fetchPiSessions, openPiSession, type PiSessionInfo } from "@/lib/backend/api"
+import { FilePanelProvider, FilePanelSlot, PinnedPanel } from "@/features/editor/FilePanel"
+import { MessageCircleQuestion } from "lucide-react"
+import { PiTab } from "../PiTab"
+import { EMPTY_TRANSCRIPT } from "../transcript"
+
+vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
+vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
+  useSettings: () => ({ ocrModel: "" }),
+  useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
+}))
+vi.mock("@/contexts/TabContext", async (importOriginal) => ({ ...await importOriginal<typeof import("@/contexts/TabContext")>(), useTabId: () => "tab-1" }))
+vi.mock("@/lib/backend/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/backend/api")>(),
+  fetchPiFiles: vi.fn(async () => []),
+  fetchPiSessions: vi.fn(),
+  fetchPiSessionEntries: vi.fn(async () => ({ entries: [], leafId: null })),
+  fetchPiCatalog: vi.fn(async () => ({ installed: true, online: true, gateway: "", provider_id: "", error: null, providers: [] })),
+  openPiSession: vi.fn(),
+  callFactory: vi.fn(),
+}))
+vi.mock("../sessionStore", () => ({
+  refreshPiSessions: vi.fn(),
+  usePiSessionStatus: () => ({ running: false, waiting: false, unread: false, failed: false }),
+}))
+vi.mock("../piSocket", async (importOriginal) => ({ ...await importOriginal<typeof import("../piSocket")>(), observePiSocket: () => () => {} }))
+vi.mock("../PiTranscript", () => ({ PiTranscript: () => null }))
+vi.mock("../FactorySidebar", async () => {
+  const { PinnedPanel: Pinned } = await import("@/features/editor/FilePanel")
+  const { Lightbulb: Bulb } = await import("lucide-react")
+  return { FactorySidebar: ({ revealKey }: { revealKey: string | null }) => <Pinned id="brainstorm" label="Brainstorm" icon={Bulb} order={1} revealKey={revealKey}>brainstorm body</Pinned> }
+})
+const NO_WIDGETS = {}
+vi.mock("../usePiSession", () => ({
+  usePiTranscript: (_id: string, select = (t: unknown) => t) => select(EMPTY_TRANSCRIPT),
+  usePiSession: () => ({
+    transcript: EMPTY_TRANSCRIPT, status: { kind: "ready" }, state: { model: null, thinkingLevel: "medium", isStreaming: false, sessionId: "s1", sessionFile: "/sessions/s1.jsonl" },
+    btw: { threads: [], followUp: () => {}, cancel: () => {}, dismiss: () => {} }, commands: [], dialogs: [], notices: [], statusLines: {}, widgets: NO_WIDGETS,
+    inspectSubagent: vi.fn(), editorText: null, models: [], thinkingLevels: [], stats: null,
+    send: async () => {}, abort: async () => [], runBash: async () => {}, compact: async () => {}, setModel: async () => {}, setThinking: async () => {},
+    answerDialog: () => {}, notify: () => {},
+  }),
+}))
+vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
+
+const EMPTY_LIST = { waves: [], orchestrators: [], planners: [], tree: { header: { time: 0, count: { done: 0, total: 0, of: "waves" }, cost: 0, active: 0, tasks: 0, costPerTask: null, timePerTask: null }, rows: [] }, agents: { rows: [], foot: [] } }
+const SESSION: PiSessionInfo = {
+  sessionId: "s1", sessionPath: "/sessions/s1.jsonl", cwd: "/home/u/git/repo", machine: "local", createdAt: "", modifiedAt: "",
+  firstMessage: "", messageCount: 0, tokens: 0, live: null, pinned: false, archived: false,
+}
+const MODEL_PROPS = { models: null, onProvidersChange: async () => {}, onDefaultsChange: async () => {}, placement: "below" as const }
+
+function renderTab(waves: object) {
+  vi.mocked(callFactory).mockImplementation((async (action: string) => (action === "waves.list" ? waves : {})) as typeof callFactory)
+  vi.mocked(fetchPiSessions).mockResolvedValue([SESSION])
+  vi.mocked(openPiSession).mockResolvedValue(SESSION)
+  const brainstormSlot = document.body.appendChild(document.createElement("div"))
+  const slots = { thinking: null, model: null, usage: null, brainstorm: brainstormSlot }
+  render(
+    <FilePanelProvider>
+      <PinnedPanel id="btw" label="btw" icon={MessageCircleQuestion} order={0}>btw body</PinnedPanel>
+      <PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} slots={slots} onOpenTask={vi.fn()} />
+      <FilePanelSlot />
+    </FilePanelProvider>,
+  )
+}
+
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+  document.body.replaceChildren()
+})
+
+describe("Brainstorm top bar button", () => {
+  it("opens the collapsed panel on the Brainstorm tab", async () => {
+    renderTab({ ...EMPTY_LIST, brainstorm: { repo: "/home/u/git/repo", store: "s" } })
+    fireEvent.click(await screen.findByRole("button", { name: "Close file panel" }))
+    expect(screen.queryByRole("button", { name: "Close file panel" })).toBeNull()
+
+    fireEvent.click(await screen.findByRole("button", { name: "Brainstorm" }))
+
+    expect(await screen.findByRole("region", { name: "Brainstorm" })).toBeVisible()
+    expect(callFactory).not.toHaveBeenCalledWith("brainstorm.open", expect.anything())
+  })
+
+  it("opens the session's brainstorm first when it has none", async () => {
+    renderTab(EMPTY_LIST)
+    fireEvent.click(await screen.findByRole("button", { name: "Brainstorm" }))
+
+    await waitFor(() => expect(callFactory).toHaveBeenCalledWith("brainstorm.open", { repo: "/home/u/git/repo", origin: "s1" }))
+  })
+})

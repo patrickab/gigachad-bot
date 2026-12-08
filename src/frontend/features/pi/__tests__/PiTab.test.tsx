@@ -121,7 +121,7 @@ describe("PiTab", () => {
   it("starts a new session on the catalog model and thinking level picked in the empty tab's top bar", async () => {
     vi.mocked(openPiSession).mockResolvedValue(sessionInfo("s1"))
     const topBar = document.createElement("div")
-    const slots = { thinking: topBar.appendChild(document.createElement("div")), model: topBar.appendChild(document.createElement("div")), usage: null }
+    const slots = { thinking: topBar.appendChild(document.createElement("div")), model: topBar.appendChild(document.createElement("div")), usage: null, brainstorm: null }
     document.body.append(topBar)
     render(<PiTab view={{ repo: "repo", sessionId: null }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} slots={slots} />)
 
@@ -140,7 +140,7 @@ describe("PiTab", () => {
   it("offers only the catalog models Pi serves and starts on a typed OpenRouter model", async () => {
     vi.mocked(openPiSession).mockResolvedValue(sessionInfo("s1"))
     const topBar = document.createElement("div")
-    const slots = { thinking: topBar.appendChild(document.createElement("div")), model: topBar.appendChild(document.createElement("div")), usage: null }
+    const slots = { thinking: topBar.appendChild(document.createElement("div")), model: topBar.appendChild(document.createElement("div")), usage: null, brainstorm: null }
     document.body.append(topBar)
     render(<PiTab view={{ repo: "repo", sessionId: null }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} slots={slots} />)
 

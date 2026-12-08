@@ -3,11 +3,10 @@
 import { useCallback, useState, type ReactNode } from "react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { Disclosure } from "@/components/ui/Disclosure"
-import { ElevatedContainer } from "@/components/ui/ElevatedContainer"
+import { CardMeta, Container } from "@/components/ui/ContainerCard"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { readMemory } from "@/lib/backend/api"
 import { waveStageLabel, type FactoryTask, type FactoryUsage, type FactoryWave } from "@/lib/domain/factory"
-import { cn } from "@/lib/utils"
 import { formatFlow } from "./usage"
 import { SessionButton, WaveOutcome } from "./WaveOutcome"
 import { descriptionPath, descriptionTitle, type WaveGroup } from "./waveTree"
@@ -55,51 +54,9 @@ export function TagGroupDescription({ plan, path }: { plan: string; path: string
   )
 }
 
-/** A container's meta line: its stage and spend on a quiet line under the title and the description toggle. */
+/** A container's meta line: its stage and spend. */
 function ContainerMeta({ stage, usage }: { stage?: { label: string; failed: boolean }; usage: FactoryUsage | null }) {
-  if (!stage && !usage) return null
-  return (
-    <div className="flex min-w-0 items-baseline gap-2 px-3 pb-1.5 pl-[1.625rem] text-[11px]">
-      {stage && <span aria-label="Stage" className={cn("min-w-0 truncate", stage.failed ? "text-danger" : "text-ink-faint")}>{stage.label}</span>}
-      {usage && <span aria-label="Tokens and cost" className="ml-auto shrink-0 tabular-nums text-ink-faint">{formatFlow(usage)}</span>}
-    </div>
-  )
-}
-
-/**
- * A card-shaped container in a column. Top to bottom: the title row (a button that opens and closes the container:
- * title left, truncating, `count` right), the description toggle, the meta line, then while open its content.
- */
-function Container({ label, count, description, meta, defaultOpen, children }: {
-  label: string
-  count: string
-  description: ReactNode
-  meta: ReactNode
-  defaultOpen: boolean
-  children: ReactNode
-}) {
-  return (
-    <ElevatedContainer role="group" aria-label={label} className="min-w-0 rounded-xl border border-divider/40 shadow-[var(--shadow-md)]">
-      <Disclosure
-        defaultOpen={defaultOpen}
-        summaryClassName="h-auto items-baseline rounded-xl px-3 pb-1 pt-2.5"
-        summary={
-          <>
-            <span className="min-w-0 flex-1 break-words text-xs font-semibold text-ink">{label}</span>
-            <span aria-label="Progress" className="shrink-0 text-[11px] tabular-nums text-ink-faint">{count}</span>
-          </>
-        }
-        between={
-          <>
-            {description && <div className="px-3 pl-[1.625rem]">{description}</div>}
-            {meta}
-          </>
-        }
-      >
-        <div className="flex min-w-0 flex-col gap-2 px-2 pb-2">{children}</div>
-      </Disclosure>
-    </ElevatedContainer>
-  )
+  return <CardMeta stage={stage} trailing={usage && formatFlow(usage)} trailingLabel="Tokens and cost" />
 }
 
 /** What every container passes down: the done tasks per wave, how to draw one, how to open a Pi session. */

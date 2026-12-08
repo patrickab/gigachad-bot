@@ -370,16 +370,27 @@ settings once at `waves.start`.
   and wave reviews via `waves.get`, the plan via `plans.get`: each goal with what was asked, its cost, its waves and
   tasks, then the execution plan). Width drags on its sides, height on its upper edge (else at most 40% of the view),
   both remembered. Without tree rows and decisions it is absent.
-- **Factory sidebar** (`features/pi/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): a right panel in a
-  Pi tab whose session has a brainstorm (`waves.list`'s `brainstorm`); groups Ideas, To discuss, Decisions, Plans, In
-  factory (read-only factory cards of plans `plans.get` knows under `<repo dir>/<plan_name>`).
-  - To discuss lists every question with its state (open first) and counts the open ones
-  - The owner renames (pencil), edits bodies in place, adds (plus, new items on top), deletes, drags ideas, decisions,
-    plans and specifications to reorder, approves a plan (its dot) and flushes an approved one; a refused edit shows
-    the core's message with its diff at the top
-  - Every edit of an existing item takes an optional Reason, stored on the log line; a refused flush (e.g. the plan's
-    open questions, named by the factory) shows inside that plan's card until dismissed or the next flush succeeds
-  - A green dot marks a group with news; opening it marks it seen, per store in localStorage (`gigachad:brainstorm-seen:<store>`)
+- **Factory sidebar** (`features/pi/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the Brainstorm tab,
+  a right panel in a Pi tab whose session has a brainstorm (`waves.list`'s `brainstorm`)
+  - A tree of cards built from the factory's `graph`: every root with the entities that come from it layered inside,
+    down to waves, tasks and their agents; an entity with several parents shows under each
+  - Roots in order: needing the owner first, then open, building, planned, decided, landed, parked last; each root shows
+    its pipeline step (open › decided › planned › building › landed, or parked) and how many nodes below need the owner
+  - A row of status counts filters the roots by status, beside "Only open"
+  - A kind icon and a state dot per card; open questions and unapproved plans carry a needs-you dot; landed and parked
+    subtrees collapse, and so does everything below the plan level
+  - Agent cards (role, tier and model, cache share, state, tokens and cost) open their context on click; plans, waves
+    and tasks show the sum of their agents
+  - Wave and task cards open as in the waves tree (task view, detail window)
+  - Agent buttons on a card and the Docs entry open the context panel
+  - The owner renames (pencil), edits bodies in place, deletes, approves a plan (check) and parks or unparks an idea;
+    every edit takes an optional Reason stored on the log line; a refused edit shows the core's message at the top until dismissed
+- **Context panel** (`features/pi/ContextPanel.tsx`, `agentContext.ts`): a pinned right-panel tab showing an agent's
+  first context (`contexts.get`, agent handle `<type>:<id>`)
+  - A bar of its parts in order with tokens and cached share; each part expands to its text; a picker when the agent
+    has several launches
+  - Opened from a card's agent button in the Brainstorm tab and from a row of the agents table
+  - The per-repository `.docs/` entry is built client-side from the repo's rendered `.docs` markdown, tokens estimated as chars/4
 - **Timeline** (task view): per round the trigger, the coder's turn (model, tokens, cost, last message), its
   questions, each gate with duration and failed output, the review with findings, the merge.
 - **Brief** (task view pane, `taskBrief.ts`): the task's request as markdown, its final message once it is finished,

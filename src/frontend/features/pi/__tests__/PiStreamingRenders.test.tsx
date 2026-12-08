@@ -286,7 +286,7 @@ async function streamingTab() {
   ]).flat()
   const entries = messages.map((message, index) => ({ type: "message", id: `e${index}`, parentId: index ? `e${index - 1}` : null, timestamp: new Date(message.timestamp).toISOString(), message }))
   const topBar = document.body.appendChild(document.createElement("div"))
-  const slots = { thinking: topBar.appendChild(document.createElement("div")), model: topBar.appendChild(document.createElement("div")), usage: topBar.appendChild(document.createElement("div")) }
+  const slots = { thinking: topBar.appendChild(document.createElement("div")), model: topBar.appendChild(document.createElement("div")), usage: topBar.appendChild(document.createElement("div")), brainstorm: null }
   render(
     <Profiler id="tab" onRender={profile}>
       <PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={noop} modelProps={modelProps} slots={slots} />

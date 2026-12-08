@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import type { Brainstorm, BrainstormRef } from "@/lib/domain/brainstorm"
-import type { FactoryPlan } from "@/lib/domain/factory"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import type { Brainstorm, BrainstormRef, GraphNode } from "@/lib/domain/brainstorm"
 
 const api = vi.hoisted(() => {
   class ApiError extends Error {
@@ -22,105 +21,126 @@ import type { BtwThread } from "../btw"
 import { FactoryBrainstorm, FactorySidebar } from "../FactorySidebar"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
-const meta = (id: string, seq: number) => ({ id, seq, at: "2025-01-01", by: "me" })
-const spec = (id: string, seq: number, title: string, ideas: string[] = []) =>
-  ({ ...meta(id, seq), plan_name: "p1", title, ideas, today: [], requirements: ["r"], constraints: [], priority: 0 })
+const node = (kind: GraphNode["kind"], id: string, title: string, state: string, from: string[] = []): GraphNode =>
+  ({ kind, id, title, state, cost: 0, tokens: { input: 0, output: 0 }, status: "decided", needsOwner: false, from })
+const NODES = [
+  node("idea", "i1", "An idea", "brainstorm"),
+  node("idea", "i2", "Other idea", "planned"),
+  node("question", "q1", "Shared question", "open", ["i1", "i2"]),
+  node("plan", "p1", "Landed plan", "landed"),
+  node("wave", "w1", "m1/w1: Wave", "merged", ["p1"]),
+  node("task", "t1", "Task one", "done", ["w1"]),
+]
 const BRAINSTORM: Brainstorm = {
   repo: REF.repo, store: REF.store,
   logs: {
-    idea: { seq: 2, items: [{ ...meta("i2", 2), title: "Idea B", text: "", priority: 1 }, { ...meta("i1", 1), title: "Idea A", text: "", priority: 0 }] },
-    question: {
-      seq: 4,
-      items: [
-        { ...meta("q1", 3), title: "Open question", text: "", idea: ["i1"], state: "open" },
-        { ...meta("q2", 4), title: "Answered question", text: "", idea: [], state: "answered" },
-      ],
-    },
-    decision: { seq: 5, items: [{ ...meta("d1", 5), title: "Decision", text: "", closes_questions: ["q2"], ideas: ["i1"], priority: 0 }] },
-    plan: {
-      seq: 7,
-      items: [
-        { ...meta("p1", 6), plan_name: "p1", approved: "yes", priority: 1 },
-        { ...meta("p2", 7), plan_name: "p2", approved: "no", priority: 0 },
-      ],
-    },
-    specification: { seq: 9, items: [spec("s1", 8, "Spec one", ["i1"]), spec("s2", 9, "Spec two")] },
+    idea: { seq: 0, items: [] }, question: { seq: 0, items: [] }, decision: { seq: 0, items: [] },
+    plan: { seq: 0, items: [] }, specification: { seq: 0, items: [] },
   },
-  tree: { plans: [], ideas: [], questions: [], decisions: [] },
+  graph: { nodes: NODES, roots: ["i1", "i2", "p1"] },
 }
-const PLAN_1 = {
-  store: "repo/p1", at: "2025-01-02", goals: [], execution: null,
-  waves: [{ id: "w1", tag: "p1/w1", title: "w", stage: "building", goals: [], cost: 1, tasks: [] }],
-} as FactoryPlan
-
-const store: Record<string, string> = {}
 
 beforeEach(() => {
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => store[key] ?? null,
-    setItem: (key: string, value: string) => { store[key] = value },
-    removeItem: (key: string) => { delete store[key] },
-  })
-  api.callFactory.mockImplementation(async (action: string, params: { plan?: string }) => {
+  api.callFactory.mockImplementation(async (action: string) => {
     if (action === "brainstorm.get") return BRAINSTORM
-    if (action === "plans.get" && params.plan === "repo/p1") return PLAN_1
-    throw new api.ApiError("no plan", 404, "not_found")
+    throw new api.ApiError("unknown", 404, "not_found")
   })
 })
 
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
-  for (const key of Object.keys(store)) delete store[key]
 })
 
-const groupButton = (label: string) => screen.getByRole("button", { name: new RegExp(`^${label} \\d`) })
-const hasNewDot = (label: string) => within(groupButton(label)).queryByRole("img", { name: "new" }) !== null
+/** The row of the card titled `title` (its summary button), and the action buttons beside it. */
+function cardRow(title: string, index = 0): HTMLElement {
+  const row = screen.getAllByText(title)[index].closest(".group\\/row")
+  if (!(row instanceof HTMLElement)) throw new Error(`No card row for ${title}`)
+  return row
+}
 
-describe("FactorySidebar", () => {
-  it("shows the groups with counts and new dots, and marks an opened group seen", async () => {
-    render(<FactoryBrainstorm brainstormRef={REF} />)
-    await waitFor(() => expect(groupButton("In factory")).toHaveTextContent("In factory1"))
+describe("FactoryBrainstorm", () => {
+  it("renders the graph as cards, filters open ones and opens tasks and contexts", async () => {
+    const onOpenTask = vi.fn()
+    const onOpenContext = vi.fn()
+    render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={onOpenTask} onOpenContext={onOpenContext} />)
 
-    const groups = [["Ideas", 2], ["To discuss", 1], ["Decisions", 1], ["Plans", 2], ["In factory", 1]] as const
-    const names = screen.getAllByRole("button").filter((button) => button.hasAttribute("aria-expanded")).map((button) => button.textContent)
-    expect(names).toEqual(groups.map(([label, count]) => `${label}${count}`))
-    for (const [label] of groups) expect(hasNewDot(label)).toBe(true)
+    expect(await screen.findAllByText("An idea")).not.toHaveLength(0)
+    expect(screen.getAllByText("Shared question")).toHaveLength(2)
 
-    fireEvent.click(groupButton("Ideas"))
-    await waitFor(() => expect(hasNewDot("Ideas")).toBe(false))
-    expect(JSON.parse(store[`gigachad:brainstorm-seen:${REF.store}`]!).logs.idea).toBe(2)
-    expect(hasNewDot("To discuss")).toBe(true)
+    fireEvent.click(screen.getByText("Landed plan"))
+    fireEvent.click(screen.getByText("m1/w1: Wave"))
+    fireEvent.click(within(cardRow("Task one")).getByRole("button", { name: "Open" }))
+    expect(onOpenTask).toHaveBeenCalledWith("/git/repo", "t1")
+    fireEvent.click(within(cardRow("Task one")).getByRole("button", { name: "Coder context" }))
+    expect(onOpenContext).toHaveBeenCalledWith({ kind: "agent", handle: "coder:t1" })
+    fireEvent.click(within(cardRow("m1/w1: Wave")).getByRole("button", { name: "Orchestrator context" }))
+    expect(onOpenContext).toHaveBeenCalledWith({ kind: "agent", handle: "orchestrator:w1" })
+    fireEvent.click(screen.getByRole("button", { name: "Docs" }))
+    expect(onOpenContext).toHaveBeenCalledWith({ kind: "docs", repo: "/git/repo" })
 
-    fireEvent.click(groupButton("Plans"))
-    fireEvent.click(screen.getByRole("button", { name: "p1" }))
-    expect(screen.getByRole("button", { name: "Spec one" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Spec two" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Only open" }))
+    expect(screen.getByRole("button", { name: "Only open" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.queryByText("Landed plan")).not.toBeInTheDocument()
+    expect(screen.getAllByText("Shared question")).toHaveLength(2)
+  })
+})
 
-    fireEvent.click(groupButton("In factory"))
-    expect(screen.getAllByText("p1").length).toBeGreaterThan(1)
+describe("FactoryBrainstorm status, needs-you and the factory chain", () => {
+  const withStatus = (base: GraphNode, extra: Partial<GraphNode>): GraphNode => ({ ...base, ...extra })
+  const planner = withStatus(node("agent", "planner:repo/p1", "Plan the work", "done", ["p1"]), {
+    cost: 0.12, tokens: { input: 1200, output: 34 }, status: "building",
+    agent: { role: "planner", tier: "small", model: "anthropic/claude-sonnet", thinking: null, cacheShare: 0.15, handle: "planner:repo/p1" },
+  })
+  const nodes = [
+    withStatus(node("idea", "i1", "Open idea", "brainstorm"), { status: "open", needsOwnerCount: 1 }),
+    withStatus(node("question", "q1", "Which way?", "open", ["i1"]), { status: "open", needsOwner: true }),
+    withStatus(node("plan", "p1", "Building plan", "factory"), { status: "building", needsOwnerCount: 0 }),
+    withStatus(node("wave", "w1", "m1/w1: Wave", "building", ["p1"]), { status: "building" }),
+    withStatus(node("task", "t1", "Task one", "running", ["w1"]), { status: "building" }),
+    planner,
+    withStatus(node("idea", "i2", "Landed idea", "landed"), { status: "landed", needsOwnerCount: 0 }),
+    withStatus(node("idea", "i3", "Parked idea", "brainstorm"), { status: "parked", needsOwnerCount: 0 }),
+  ]
+  const brainstorm: Brainstorm = { ...BRAINSTORM, graph: { nodes, roots: ["i1", "p1", "i2", "i3"] } }
+  const currentStep = (title: string) =>
+    within(within(screen.getByRole("group", { name: title })).getByRole("list", { name: "Pipeline" })).getByRole("listitem", { current: "step" })
+
+  beforeEach(() => {
+    api.callFactory.mockImplementation(async () => brainstorm)
   })
 
-  it("lists every question with its state and resolves the refs of decisions and specifications", async () => {
-    render(<FactoryBrainstorm brainstormRef={REF} />)
-    await waitFor(() => expect(groupButton("To discuss")).toHaveTextContent("To discuss1"))
+  it("shows each root's pipeline step and the needs-you markers, and filters roots by status", async () => {
+    render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
+    await screen.findByText("Open idea")
 
-    fireEvent.click(groupButton("To discuss"))
-    const openRow = screen.getByRole("button", { name: /^Open question/ })
-    const answeredRow = screen.getByRole("button", { name: /^Answered question/ })
-    expect(within(openRow).getByRole("img", { name: "open" })).toBeInTheDocument()
-    expect(within(answeredRow).getByRole("img", { name: "answered" })).toBeInTheDocument()
+    expect(currentStep("Building plan")).toHaveTextContent("building")
+    expect(currentStep("Parked idea")).toHaveTextContent("parked")
+    expect(within(screen.getByRole("group", { name: "Open idea" })).getByRole("img", { name: "1 needs you" })).toBeInTheDocument()
+    expect(within(screen.getByRole("group", { name: "Which way?" })).getByRole("img", { name: "needs you" })).toBeInTheDocument()
 
-    fireEvent.click(groupButton("Decisions"))
-    fireEvent.click(screen.getByRole("button", { name: "Decision" }))
-    expect(within(screen.getByRole("list", { name: "Answers" })).getByText("Answered question")).toBeInTheDocument()
-    expect(within(screen.getByRole("list", { name: "Ideas" })).getByText("Idea A")).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: "Decision" }))
+    fireEvent.click(screen.getByRole("button", { name: "landed 1" }))
+    expect(screen.getByText("Landed idea")).toBeInTheDocument()
+    expect(screen.queryByText("Open idea")).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "open 1" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "landed 1" }))
+    expect(screen.getByText("Open idea")).toBeInTheDocument()
+  })
 
-    fireEvent.click(groupButton("Plans"))
-    fireEvent.click(screen.getByRole("button", { name: "p1" }))
-    fireEvent.click(screen.getByRole("button", { name: "Spec one" }))
-    expect(within(screen.getByRole("list", { name: "Ideas" })).getByText("Idea A")).toBeInTheDocument()
+  it("nests agent cards under their plan with role, launch and spend, opens their context and keeps waves closed", async () => {
+    const onOpenContext = vi.fn()
+    render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={onOpenContext} />)
+    const agentCard = await screen.findByRole("group", { name: "Plan the work" })
+
+    expect(agentCard).toHaveTextContent("planner")
+    expect(agentCard).toHaveTextContent("small · claude-sonnet")
+    expect(agentCard).toHaveTextContent("15% cache")
+    expect(within(agentCard).getByLabelText("Tokens and cost")).toHaveTextContent("↑1.2k ↓34 · $0.12")
+    fireEvent.click(within(agentCard).getByRole("button", { name: /Plan the work/ }))
+    expect(onOpenContext).toHaveBeenCalledWith({ kind: "agent", handle: "planner:repo/p1" })
+
+    expect(screen.getByText("m1/w1: Wave")).toBeInTheDocument()
+    expect(screen.queryByText("Task one")).not.toBeInTheDocument()
   })
 })
 
@@ -144,7 +164,7 @@ describe("FactorySidebar in the file panel", () => {
       <TabContext.Provider value={tab}>
         <FilePanelProvider>
           <WorkingDirectory directory="/git/repo" />
-          <FactorySidebar brainstormRef={REF} />
+          <FactorySidebar brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />
           <BtwTab threads={[btwThread]} actions={btwActions} />
           <OpenFileButton path="/git/repo/docs/plot.png" />
           <FilePanelSlot />
@@ -163,7 +183,7 @@ describe("FactorySidebar in the file panel", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Brainstorm" }))
     expect(screen.getByRole("tab", { name: "Brainstorm" })).toHaveAttribute("aria-selected", "true")
-    await waitFor(() => expect(groupButton("Ideas")).toBeInTheDocument())
+    expect(await screen.findAllByText("An idea")).not.toHaveLength(0)
 
     fireEvent.click(screen.getByRole("button", { name: "Close btw" }))
     expect(btwActions.dismiss).toHaveBeenCalledWith("btw-1")
