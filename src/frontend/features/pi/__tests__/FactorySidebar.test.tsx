@@ -65,7 +65,7 @@ describe("FactoryBrainstorm", () => {
     const onOpenContext = vi.fn()
     render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={onOpenTask} onOpenContext={onOpenContext} />)
 
-    expect(await screen.findByText("An idea")).toBeInTheDocument()
+    expect(await screen.findAllByText("An idea")).not.toHaveLength(0)
     expect(screen.getAllByText("Shared question")).toHaveLength(2)
 
     fireEvent.click(screen.getByText("Landed plan"))
@@ -183,7 +183,7 @@ describe("FactorySidebar in the file panel", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Brainstorm" }))
     expect(screen.getByRole("tab", { name: "Brainstorm" })).toHaveAttribute("aria-selected", "true")
-    expect(await screen.findByText("An idea")).toBeInTheDocument()
+    expect(await screen.findAllByText("An idea")).not.toHaveLength(0)
 
     fireEvent.click(screen.getByRole("button", { name: "Close btw" }))
     expect(btwActions.dismiss).toHaveBeenCalledWith("btw-1")

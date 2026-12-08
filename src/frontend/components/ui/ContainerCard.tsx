@@ -30,7 +30,7 @@ export function CardMeta({ stage, lead, trailing, trailingLabel }: {
  */
 export function Container({ label, icon, count, description, meta, defaultOpen, actions, aside, className, nodeId, onSelect, children }: {
   label: string
-  /** Indicator before the title, e.g. what kind of thing the card is. */
+  /** Indicator above the title, e.g. what kind of thing the card is. */
   icon?: ReactNode
   count: string
   description: ReactNode
@@ -50,14 +50,14 @@ export function Container({ label, icon, count, description, meta, defaultOpen, 
   return (
     <ElevatedContainer role="group" aria-label={label} data-node-id={nodeId}
       className={cn("min-w-0 rounded-xl border border-divider/40 shadow-[var(--shadow-md)]", className)}>
+      {icon && <div className="px-3 pl-[1.625rem] pt-2.5">{icon}</div>}
       <Disclosure
         defaultOpen={defaultOpen}
         actions={actions}
         onSelect={onSelect}
-        summaryClassName="h-auto items-baseline rounded-xl px-3 pb-1 pt-2.5"
+        summaryClassName={cn("h-auto items-baseline rounded-xl px-3 pb-1", icon ? "pt-1" : "pt-2.5")}
         summary={
           <>
-            {icon}
             <span className="min-w-0 flex-1 break-words text-xs font-semibold text-ink">{label}</span>
             <span aria-label="Progress" className="shrink-0 text-[11px] tabular-nums text-ink-faint">{count}</span>
           </>

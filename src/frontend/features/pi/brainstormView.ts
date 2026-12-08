@@ -3,7 +3,7 @@
 import type { StatusTone } from "@/components/ui/StatusDot"
 import {
   isNodeFinished, planStore, recordItem,
-  type Brainstorm, type BrainstormDecision, type BrainstormGraph, type BrainstormQuestion, type BrainstormRef, type GraphAgent, type GraphCard,
+  type Brainstorm, type BrainstormDecision, type BrainstormGraph, type BrainstormRef, type GraphAgent, type GraphCard,
   type GraphNode, type GraphNodeKind,
 } from "@/lib/domain/brainstorm"
 import { waveStageLabel, type FactoryWaveStage } from "@/lib/domain/factory"
@@ -12,7 +12,7 @@ import { formatCost, formatTokens } from "./subagents"
 export interface NodeStatus { tone: StatusTone; hollow: boolean; label: string }
 
 const QUESTION_STATUS: Record<string, NodeStatus> = {
-  open: { tone: "attention", hollow: false, label: "open" },
+  open: { tone: "idle", hollow: false, label: "open" },
   answered: { tone: "done", hollow: false, label: "answered" },
 }
 
@@ -59,18 +59,32 @@ function taskStatus(state: string): NodeStatus {
   return { tone: TASK_TONE[state] ?? "idle", hollow: state === "pending", label: state.replaceAll("_", " ") }
 }
 
-function knownStatus(node: GraphNode): NodeStatus | undefined {
+const DECIDED_STATUS: NodeStatus = { tone: "done", hollow: false, label: "decided" }
+const READY_STATUS: NodeStatus = { tone: "done", hollow: false, label: "ready" }
+
+const isOpenQuestion = (card: GraphCard) => card.node.kind === "question" && card.node.state === "open"
+
+/** Before any factory work: a decision is decided, an idea or specification is ready once no open question is left under it. */
+function brainstormStatus(node: GraphNode, children: readonly GraphCard[]): NodeStatus {
+  if (node.kind === "decision") return DECIDED_STATUS
+  const isAskable = node.kind === "idea" || node.kind === "specification"
+  if (isAskable && !children.some(isOpenQuestion)) return READY_STATUS
+  return WORK_STATUS.brainstorm
+}
+
+function knownStatus(node: GraphNode, children: readonly GraphCard[]): NodeStatus | undefined {
   switch (node.kind) {
     case "question": return QUESTION_STATUS[node.state]
     case "wave": return waveStatus(node.state)
     case "task":
     case "agent": return taskStatus(node.state)
-    default: return WORK_STATUS[node.state]
+    default: return node.state === "brainstorm" ? brainstormStatus(node, children) : WORK_STATUS[node.state]
   }
 }
 
-export function nodeStatus(node: GraphNode): NodeStatus {
-  return knownStatus(node) ?? { tone: "idle", hollow: false, label: node.state }
+/** The status dot and word of a node; `children` are the cards nested under it, which tell whether an idea has open questions. */
+export function nodeStatus(node: GraphNode, children: readonly GraphCard[] = []): NodeStatus {
+  return knownStatus(node, children) ?? { tone: "idle", hollow: false, label: node.state }
 }
 
 /** Kinds whose cards start closed: below the plan level, so the tab stays readable. */
@@ -123,7 +137,7 @@ export function nodeAgents(node: GraphNode, graph: BrainstormGraph, ref: Brainst
   return []
 }
 
-/** A line of a card that names another card: `label` its relation ("raised by", "closes"), `id` the card it leads to. */
+/** A line of a card that names another card its nesting does not show: `label` its relation, `id` the card it leads to. */
 export interface CardReference { label: string; id: string; title: string }
 
 export interface CardFacts { counts: string; references: CardReference[] }
@@ -137,36 +151,34 @@ export function isFastLaneTask(node: GraphNode, graph: BrainstormGraph): boolean
   return node.kind === "task" && !node.from.some((id) => waveIds.has(id))
 }
 
-/** What helps trace a card at a glance: the counts at its top right and the cards it points to, by kind. */
+/** What helps trace a card at a glance: the counts at its top right and the other parents of a node nested under several. */
 export function cardFacts(card: GraphCard, brainstorm: Brainstorm): CardFacts {
   const { node, children } = card
   const titleOf = (id: string) => brainstorm.graph.nodes.find((candidate) => candidate.id === id)?.title
   const references = (label: string, ids: readonly string[]): CardReference[] =>
     ids.flatMap((id) => { const title = titleOf(id); return title === undefined ? [] : [{ label, id, title }] })
+  const parentId = card.key.split("/").at(-2)
+  const otherParents = node.from.length > 1 ? node.from.filter((id) => id !== parentId) : []
+  const alsoUnder = references("also under", otherParents)
   const item = recordItem(brainstorm, node)
   switch (node.kind) {
     case "idea": {
       const open = children.filter((child) => child.node.kind === "question" && child.node.state === "open").length
-      return { counts: count(open, "open question"), references: [] }
-    }
-    case "question": {
-      const question = item as BrainstormQuestion | null
-      const closers = brainstorm.logs.decision.items.filter((decision) => decision.closes_questions.includes(node.id))
-      return { counts: "", references: [...references("raised by", question?.idea ?? []), ...references("answered by", closers.map((decision) => decision.id))] }
+      return { counts: count(open, "open question"), references: alsoUnder }
     }
     case "decision": {
       const closes = (item as BrainstormDecision | null)?.closes_questions ?? []
-      return { counts: count(closes.length, "question"), references: references("closes", closes) }
+      return { counts: count(closes.length, "question"), references: alsoUnder }
     }
     case "plan": {
       const waves = children.filter((child) => child.node.kind === "wave")
-      return { counts: `${countDone(waves)}/${waves.length} waves`, references: [] }
+      return { counts: `${countDone(waves)}/${waves.length} waves`, references: alsoUnder }
     }
     case "wave": {
       const tasks = children.filter((child) => child.node.kind === "task")
-      return { counts: `${countDone(tasks)}/${tasks.length}`, references: [] }
+      return { counts: `${countDone(tasks)}/${tasks.length}`, references: alsoUnder }
     }
     default:
-      return { counts: "", references: [] }
+      return { counts: "", references: alsoUnder }
   }
 }

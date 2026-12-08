@@ -79,6 +79,7 @@ function editableRecord(card: GraphCard, actions: GraphCardActions): EditableRec
   return { record, item, title: fields.title, texts: fields.texts }
 }
 
+// SAFETY: record items are plain JSON objects; callers pass a field name taken from EDITABLE_FIELDS of the item's own record.
 const fieldOf = (item: AnyItem, field: PropertyKey) => (item as unknown as Record<PropertyKey, unknown>)[field]
 
 function TextField({ editable, text, actions }: { editable: EditableRecord; text: EditableText<BrainstormRecord>; actions: GraphCardActions }) {
@@ -179,11 +180,9 @@ function KindIndicator({ node, graph }: { node: GraphNode; graph: Brainstorm["gr
   const roleIcon = node.agent && AGENT_ICON[node.agent.role]
   const Icon = isFastLane ? Zap : roleIcon ?? KIND_ICON[node.kind]
   const name = isFastLane ? "fast lane" : node.agent?.role ?? node.kind
-  const isAnsweredQuestion = node.kind === "question" && node.state === "answered"
   return (
     <span className="flex shrink-0 items-center gap-1 self-center text-[11px] font-normal text-ink-faint">
       <Icon aria-hidden className="h-3 w-3 text-ink-muted" />
-      {isAnsweredQuestion && <Check aria-hidden className="h-3 w-3 text-ink-muted" />}
       <span>{name}</span>
       <NeedsOwnerMarker node={node} />
     </span>
@@ -223,6 +222,12 @@ function References({ references, actions }: { references: CardReference[]; acti
   )
 }
 
+const hasText = (editable: EditableRecord): boolean =>
+  editable.texts.some((text) => {
+    const value = fieldOf(editable.item, text.field)
+    return text.isLines ? (value as string[]).length > 0 : (value as string).trim() !== ""
+  })
+
 /** The node's text fields behind a collapsed "Description". */
 function Description({ editable, actions }: { editable: EditableRecord; actions: GraphCardActions }) {
   return (
@@ -234,8 +239,8 @@ function Description({ editable, actions }: { editable: EditableRecord; actions:
   )
 }
 
-function StatusLead({ node }: { node: GraphNode }) {
-  const status = nodeStatus(node)
+function StatusLead({ node, nested = [] }: { node: GraphNode; nested?: readonly GraphCard[] }) {
+  const status = nodeStatus(node, nested)
   return <span role="img" aria-label={status.label}><StatusDot tone={status.tone} hollow={status.hollow} /></span>
 }
 
@@ -277,11 +282,11 @@ function RecordOrWorkCard({ card, actions }: { card: GraphCard; actions: GraphCa
         onSave={(title, reason) => rename(editable, actions, title, reason)} onDone={() => setIsRenaming(false)} />
     )
   }
-  const status = nodeStatus(node)
+  const status = nodeStatus(node, card.children)
   const brainstorm = actions.brainstorm.brainstorm
   const facts = brainstorm ? cardFacts(card, brainstorm) : { counts: "", references: [] }
   const isRoot = node.from.length === 0
-  const lead = <><StatusLead node={node} />{isRoot && <Pipeline status={node.status} />}</>
+  const lead = <><StatusLead node={node} nested={card.children} />{isRoot && <Pipeline status={node.status} />}</>
   const stage = isRoot ? undefined : { label: status.label, failed: status.tone === "error" }
   const deleteConfirm = isConfirmingDelete && editable && (
     <InlineConfirm
@@ -303,7 +308,7 @@ function RecordOrWorkCard({ card, actions }: { card: GraphCard; actions: GraphCa
       label={node.title}
       count={facts.counts}
       defaultOpen={hasFocusBelow || (hasChildren && isOpenByDefault(node))}
-      description={editable && editable.texts.length > 0 && <Description editable={editable} actions={actions} />}
+      description={editable && hasText(editable) && <Description editable={editable} actions={actions} />}
       meta={<CardMeta lead={lead} stage={stage} trailing={formatSpend(node)} trailingLabel="Tokens and cost" />}
       aside={<>{deleteConfirm}<References references={facts.references} actions={actions} /></>}
       actions={<CardActions card={card} editable={editable} actions={actions}

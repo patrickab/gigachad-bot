@@ -27,20 +27,26 @@ describe("nodeStatus and nodeAgents", () => {
     { name: "plan landed", node: NODES.planLanded, tone: "done", label: "landed", agents: ["planner:repo/p2"] },
     { name: "plan brainstorm", node: NODES.planBrainstorm, tone: "idle", label: "brainstorm", agents: [] },
     { name: "plan planned", node: NODES.planPlanned, tone: "idle", label: "planned", agents: ["planner:repo/p4"] },
-    { name: "question open", node: NODES.questionOpen, tone: "attention", label: "open", agents: [] },
+    { name: "question open", node: NODES.questionOpen, tone: "idle", label: "open", agents: [] },
     { name: "question answered", node: NODES.questionAnswered, tone: "done", label: "answered", agents: [] },
     { name: "wave merged", node: NODES.waveMerged, tone: "done", label: undefined, agents: ["orchestrator:w1", "reviewer:w1"] },
     { name: "wave building", node: NODES.waveBuilding, tone: "active", label: undefined, agents: ["orchestrator:w2", "reviewer:w2"] },
     { name: "pending task", node: NODES.taskPending, tone: "idle", label: "pending", agents: [] },
     { name: "task in a wave", node: NODES.taskInWave, tone: "active", label: "running", agents: ["coder:t2"] },
     { name: "standalone task", node: NODES.taskStandalone, tone: "active", label: "running", agents: ["coder:t3", "reviewer:t3"] },
-    { name: "idea", node: NODES.idea, tone: "idle", label: "brainstorm", agents: [] },
+    { name: "idea without open questions", node: NODES.idea, tone: "done", label: "ready", agents: [] },
+    { name: "decision without work", node: node("decision", "d9", "brainstorm"), tone: "done", label: "decided", agents: [] },
   ])("$name", ({ node: graphNode, tone, label, agents }) => {
     const status = nodeStatus(graphNode)
     expect(status.tone).toBe(tone)
     if (label !== undefined) expect(status.label).toBe(label)
     expect(nodeAgents(graphNode, GRAPH, REF).map((agent) => agent.handle)).toEqual(agents)
   })
+})
+
+it("shows an idea with an open question as not yet ready", () => {
+  const open = { key: "i1/q1", node: NODES.questionOpen, children: [] }
+  expect(nodeStatus(NODES.idea, [open])).toMatchObject({ tone: "idle", label: "brainstorm" })
 })
 
 describe("cardFacts", () => {
@@ -58,9 +64,13 @@ describe("cardFacts", () => {
   const nodeOf = (id: string) => brainstorm.graph.nodes.find((candidate) => candidate.id === id)!
   const cardOf = (id: string, children: { node: GraphNode; key: string; children: [] }[] = []) => ({ key: id, node: nodeOf(id), children })
 
-  it("links a question to its idea and the decision that closed it, and a decision to its questions", () => {
-    expect(cardFacts(cardOf("q1"), brainstorm).references.map(({ label, id }) => `${label} ${id}`)).toEqual(["raised by i1", "answered by d1"])
-    expect(cardFacts(cardOf("d1"), brainstorm)).toMatchObject({ counts: "1 question", references: [{ label: "closes", id: "q1" }] })
+  it("names only the parents a nested card does not sit under", () => {
+    const twoParents = { ...node("question", "q1", "open", ["i1", "i2"]) }
+    const facts = cardFacts({ key: "i1/q1", node: twoParents, children: [] }, brainstorm)
+    expect(facts.references).toEqual([])
+    const withTitles = { ...brainstorm, graph: { ...brainstorm.graph, nodes: [...brainstorm.graph.nodes, node("idea", "i2", "brainstorm")] } }
+    expect(cardFacts({ key: "i1/q1", node: twoParents, children: [] }, withTitles).references).toMatchObject([{ label: "also under", id: "i2" }])
+    expect(cardFacts(cardOf("d1"), brainstorm)).toMatchObject({ counts: "1 question", references: [] })
   })
 
   it("counts an idea's open questions and a plan's done waves", () => {
