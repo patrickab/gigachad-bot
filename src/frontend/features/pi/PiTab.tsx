@@ -9,7 +9,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { useOpenFile } from "@/features/editor/FilePanel"
-import { ApiError, deletePiTurn, fetchPiCatalog, fetchPiSessions, openPiSession, restorePiSession, type PiFileScope, type PiSessionInfo, type PiSessionOptions } from "@/lib/backend/api"
+import { ApiError, callFactory, deletePiTurn, fetchPiCatalog, fetchPiSessions, openPiSession, restorePiSession, type PiFileScope, type PiSessionInfo, type PiSessionOptions } from "@/lib/backend/api"
 import type { Attachment, PiCatalog, PiView } from "@/lib/domain/types"
 import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
 import { TurnQuestion } from "@/features/conversation/TurnQuestion"
@@ -58,7 +58,7 @@ const NEW_SESSION_OPTIONS: PiSessionOptions = { thinking: "medium" }
 const EMPTY_QUEUE = { steering: [], followUp: [] }
 const NO_COMMANDS: PiCommand[] = []
 const NO_NOTICES: Notice[] = []
-const NO_SLOTS: PiTopBarSlots = { thinking: null, model: null, usage: null }
+const NO_SLOTS: PiTopBarSlots = { thinking: null, model: null, usage: null, brainstorm: null }
 
 /** The message an open in `repo` that failed shows. */
 function piOpenError(reason: unknown, repo?: string): string {
@@ -340,6 +340,21 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
     }
   }, [onBranch, sessionFile, notify])
 
+  // Counts the owner's clicks: the sidebar reveals its tab on each, also when it mounts once the brainstorm exists
+  const [brainstormRequests, setBrainstormRequests] = useState(0)
+  const { brainstorm: sessionBrainstorm, refresh: refreshFactory } = sessionFactory
+  const openBrainstorm = useCallback(async () => {
+    try {
+      if (!sessionBrainstorm) {
+        await callFactory("brainstorm.open", { repo: cwd, origin: sessionId })
+        refreshFactory()
+      }
+      setBrainstormRequests((count) => count + 1)
+    } catch (reason) {
+      notify(reason instanceof Error ? reason.message : String(reason), "error")
+    }
+  }, [sessionBrainstorm, refreshFactory, cwd, sessionId, notify])
+
   const header: PiSessionHeader = {
     tone,
     sessionName: state?.sessionName,
@@ -354,6 +369,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
       onThinking: (level) => void setThinking(level),
     },
     column,
+    onOpenBrainstorm: onOpenTask ? openBrainstorm : undefined,
   }
 
   // Only a factory session in a tab that opens tasks has the sidebar
@@ -387,7 +403,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
           />
         </ComposerDock>
       </section>
-      {sidebarBrainstorm && onOpenTask && <FactorySidebar brainstormRef={sidebarBrainstorm} onOpenTask={onOpenTask} onOpenContext={contextPanel.open} />}
+      {sidebarBrainstorm && onOpenTask && <FactorySidebar brainstormRef={sidebarBrainstorm} revealKey={brainstormRequests > 0 ? String(brainstormRequests) : null} onOpenTask={onOpenTask} onOpenContext={contextPanel.open} />}
       <BtwTab threads={session.btw.threads} actions={session.btw} fileLinks={fileLinks} />
       {contextPanel.target && <ContextPanel target={contextPanel.target} request={contextPanel.request} onClose={contextPanel.close} />}
     </div>

@@ -32,10 +32,10 @@ interface FactoryBrainstormProps {
   onOpenContext: OpenContext
 }
 
-/** The session's brainstorm as the first tab of the tab's file panel. */
-export function FactorySidebar(props: FactoryBrainstormProps) {
+/** The session's brainstorm as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the panel. */
+export function FactorySidebar({ revealKey = null, ...props }: FactoryBrainstormProps & { revealKey?: string | null }) {
   return (
-    <PinnedPanel id="brainstorm" label="Brainstorm" icon={Lightbulb} order={BRAINSTORM_TAB_ORDER}>
+    <PinnedPanel id="brainstorm" label="Brainstorm" icon={Lightbulb} order={BRAINSTORM_TAB_ORDER} revealKey={revealKey}>
       <FactoryBrainstorm {...props} />
     </PinnedPanel>
   )

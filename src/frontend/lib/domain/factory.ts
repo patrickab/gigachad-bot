@@ -16,7 +16,7 @@ export type FactoryActionName =
   | "waves.retry" | "waves.approve" | "waves.cancel" | "waves.remove"
   | "decisions.list" | "sessions.cost"
   | "plans.get" | "waves.message"
-  | "brainstorm.get" | "brainstorm.call" | "brainstorm.flush"
+  | "brainstorm.open" | "brainstorm.get" | "brainstorm.call" | "brainstorm.flush"
   | "contexts.get"
 
 /** Codes of the core's refusals, in the `detail.code` of a failed call. */

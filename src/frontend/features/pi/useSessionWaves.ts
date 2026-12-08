@@ -1,6 +1,6 @@
 // The data of a Pi session's factory panel. Consumes the core's `waves.list {origin}`, `tasks.list` and `decisions.list`,
 // provides `useSessionWaves`: the session's waves, tree, agents, orchestrators and planners as the factory answered them.
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { callFactory } from "@/lib/backend/api"
 import { concernsFactory, type FactoryTask, type FactoryWaveList } from "@/lib/domain/factory"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
@@ -51,6 +51,8 @@ export type SessionFactory = Omit<FactoryWaveList, "tree" | "agents" | "brainsto
   brainstorm: BrainstormRef | null
   /** Why the last `waves.list` read failed or was refused, null after a good one; the list shown is then the last good one. */
   error: string | null
+  /** Read `waves.list` again now, e.g. after the owner opened the brainstorm. */
+  refresh: () => void
 }
 
 const storeKey = (sessionId: string) => `gigachad:session-waves:${sessionId}`
@@ -97,6 +99,8 @@ export function useSessionWaves(sessionId: string): SessionFactory {
   const [answered, setAnswered] = useState<{ sessionId: string; list: FactoryWaveList } | null>(null)
   const [error, setError] = useState<{ sessionId: string; message: string } | null>(null)
   const [models, setModels] = useState<TaskModels>({})
+  const readRef = useRef<() => void>(() => {})
+  const refresh = useCallback(() => readRef.current(), [])
   useEffect(() => {
     let cancelled = false
     let latest = 0
@@ -132,6 +136,7 @@ export function useSessionWaves(sessionId: string): SessionFactory {
         (cause: unknown) => { if (current()) console.error("decisions.list failed", cause) },
       )
     }
+    readRef.current = read
     read()
     const stop = observePiSocket({ onHostEvent: (event) => { if (concernsFactory(event)) read() }, onOpen: read }, { hold: true })
     return () => {
@@ -143,6 +148,6 @@ export function useSessionWaves(sessionId: string): SessionFactory {
     const list = answered?.sessionId === sessionId ? answered.list : storedWaveList(sessionId)
     const { waves, orchestrators, planners, tree, agents, brainstorm } = list ?? NO_LIST
     const brainstormRef = brainstorm ? { repo: brainstorm.repo, store: brainstorm.store } : null
-    return { waves, orchestrators, planners, tree, agents, models, decisions, brainstorm: brainstormRef, error: error?.sessionId === sessionId ? error.message : null }
-  }, [answered, sessionId, models, decisions, error])
+    return { waves, orchestrators, planners, tree, agents, models, decisions, brainstorm: brainstormRef, error: error?.sessionId === sessionId ? error.message : null, refresh }
+  }, [answered, sessionId, models, decisions, error, refresh])
 }
