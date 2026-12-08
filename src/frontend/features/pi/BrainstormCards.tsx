@@ -23,7 +23,7 @@ import {
 import { cn } from "@/lib/utils"
 import type { OpenContext } from "./agentContext"
 import {
-  agentLaunch, cardFacts, formatCacheShare, formatSpend, isFastLaneTask, isOpenByDefault, nodeAgents, nodeStatus, type CardReference,
+  agentLaunch, answerView, cardFacts, formatCacheShare, formatSpend, isFastLaneTask, isOpenByDefault, nodeAgents, nodeStatus, type CardReference,
 } from "./brainstormView"
 import type { BrainstormData } from "./useBrainstorm"
 
@@ -70,11 +70,11 @@ type AnyChanges = Partial<BrainstormFields[BrainstormRecord]>
 /** A record node's item with what its card edits. */
 interface EditableRecord { record: BrainstormRecord; item: AnyItem; title: string; texts: EditableText<BrainstormRecord>[] }
 
-function editableRecord(card: GraphCard, actions: GraphCardActions): EditableRecord | null {
+function editableRecord(node: GraphNode, actions: GraphCardActions): EditableRecord | null {
   const brainstorm = actions.brainstorm.brainstorm
-  const item = brainstorm && recordItem(brainstorm, card.node)
+  const item = brainstorm && recordItem(brainstorm, node)
   if (!item) return null
-  const record = card.node.kind as BrainstormRecord
+  const record = node.kind as BrainstormRecord
   const fields = EDITABLE_FIELDS[record] as { title: string; texts: EditableText<BrainstormRecord>[] }
   return { record, item, title: fields.title, texts: fields.texts }
 }
@@ -83,6 +83,7 @@ function editableRecord(card: GraphCard, actions: GraphCardActions): EditableRec
 const fieldOf = (item: AnyItem, field: PropertyKey) => (item as unknown as Record<PropertyKey, unknown>)[field]
 
 function TextField({ editable, text, actions }: { editable: EditableRecord; text: EditableText<BrainstormRecord>; actions: GraphCardActions }) {
+  const label = editable.record === "decision" ? "Decision" : text.label
   const value = fieldOf(editable.item, text.field)
   const shown = text.isLines ? (value as string[]).join("\n") : (value as string)
   const save = (typed: string, reason: string) => {
@@ -92,8 +93,8 @@ function TextField({ editable, text, actions }: { editable: EditableRecord; text
   }
   return (
     <div>
-      <p className="text-ink-faint">{text.label}</p>
-      <InlineText multiline withReason label={text.label} value={shown} onSave={save} />
+      <p className="text-ink-faint">{label}</p>
+      <InlineText multiline withReason label={label} value={shown} onSave={save} />
     </div>
   )
 }
@@ -204,6 +205,16 @@ function Pipeline({ status }: { status: GraphStatus }) {
   )
 }
 
+/** The decisions that answered a question, one `→ title` line each. */
+function Answers({ decisions }: { decisions: GraphNode[] }) {
+  if (decisions.length === 0) return null
+  return (
+    <ul className="px-3 pl-[1.625rem] text-[11px] text-ink-muted">
+      {decisions.map((decision) => <li key={decision.id} className="truncate" title={decision.title}>→ {decision.title}</li>)}
+    </ul>
+  )
+}
+
 /** One line per reference, each a button that scrolls to and highlights the card it names. */
 function References({ references, actions }: { references: CardReference[]; actions: GraphCardActions }) {
   if (references.length === 0) return null
@@ -228,14 +239,36 @@ const hasText = (editable: EditableRecord): boolean =>
     return text.isLines ? (value as string[]).length > 0 : (value as string).trim() !== ""
   })
 
-/** The node's text fields behind a collapsed "Description". */
-function Description({ editable, actions }: { editable: EditableRecord; actions: GraphCardActions }) {
+/** The text fields of a node, and of the decisions folded into it, behind a collapsed "Description". */
+function Description({ editables, actions }: { editables: EditableRecord[]; actions: GraphCardActions }) {
   return (
     <Disclosure summary="Description" summaryClassName="text-ink-subtle">
       <div className="flex flex-col gap-1 pb-1 pl-1 text-xs text-ink-muted">
-        {editable.texts.map((text) => <TextField key={String(text.field)} editable={editable} text={text} actions={actions} />)}
+        {editables.flatMap((editable) => editable.texts.map((text) => (
+          <TextField key={`${editable.item.id}/${String(text.field)}`} editable={editable} text={text} actions={actions} />
+        )))}
       </div>
     </Disclosure>
+  )
+}
+
+/** Child cards; answered questions fold into one expanding line once no question under the card is open. */
+function ChildCards({ cards, actions }: { cards: GraphCard[]; actions: GraphCardActions }) {
+  const isAnswered = (card: GraphCard) => card.node.kind === "question" && card.node.state === "answered"
+  const hasOpenQuestion = cards.some((card) => card.node.kind === "question" && card.node.state === "open")
+  const folded = hasOpenQuestion ? [] : cards.filter(isAnswered)
+  const hasFocusInside = actions.focusedId !== null && folded.some((card) => isOrContains(card, actions.focusedId as string))
+  const render = (card: GraphCard) => <BrainstormCard key={card.key} card={card} actions={actions} />
+  return (
+    <>
+      {folded.length > 0 && (
+        <Disclosure key={hasFocusInside ? "open" : "rest"} defaultOpen={hasFocusInside} summaryClassName="px-1 text-ink-faint"
+          summary={`${folded.length} ${folded.length === 1 ? "question" : "questions"} answered`}>
+          <div className="flex flex-col gap-2 pt-1">{folded.map(render)}</div>
+        </Disclosure>
+      )}
+      {cards.filter((card) => !folded.includes(card)).map(render)}
+    </>
   )
 }
 
@@ -275,18 +308,20 @@ function RecordOrWorkCard({ card, actions }: { card: GraphCard; actions: GraphCa
   const [isRenaming, setIsRenaming] = useState(false)
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
   const { node } = card
-  const editable = editableRecord(card, actions)
+  const editable = editableRecord(node, actions)
   if (isRenaming && editable) {
     return (
       <InlineText startEditing withReason label="Rename" value={node.title} className="block"
         onSave={(title, reason) => rename(editable, actions, title, reason)} onDone={() => setIsRenaming(false)} />
     )
   }
-  const status = nodeStatus(node, card.children)
   const brainstorm = actions.brainstorm.brainstorm
-  const facts = brainstorm ? cardFacts(card, brainstorm) : { counts: "", references: [] }
+  const facts = brainstorm ? cardFacts(card, brainstorm) : { counts: "", references: [], summary: "" }
+  const { decisions, children } = brainstorm ? answerView(card, brainstorm) : { decisions: [], children: card.children }
+  const editables = [editable, ...decisions.map((decision) => editableRecord(decision, actions))].filter((entry) => entry !== null)
+  const status = nodeStatus(node, children)
   const isRoot = node.from.length === 0
-  const lead = <><StatusLead node={node} nested={card.children} />{isRoot && <Pipeline status={node.status} />}</>
+  const lead = <><StatusLead node={node} nested={children} />{isRoot && <Pipeline status={node.status} />}</>
   const stage = isRoot ? undefined : { label: status.label, failed: status.tone === "error" }
   const deleteConfirm = isConfirmingDelete && editable && (
     <InlineConfirm
@@ -295,9 +330,9 @@ function RecordOrWorkCard({ card, actions }: { card: GraphCard; actions: GraphCa
       onNo={() => setIsConfirmingDelete(false)}
     />
   )
-  const hasChildren = card.children.length > 0
+  const hasChildren = children.length > 0
   const isFocused = actions.focusedId === node.id
-  const hasFocusBelow = actions.focusedId !== null && card.children.some((child) => isOrContains(child, actions.focusedId as string))
+  const hasFocusBelow = actions.focusedId !== null && children.some((child) => isOrContains(child, actions.focusedId as string))
   return (
     <Container
       // A card holding the focused one remounts open, since a closed card has not mounted its children.
@@ -308,13 +343,15 @@ function RecordOrWorkCard({ card, actions }: { card: GraphCard; actions: GraphCa
       label={node.title}
       count={facts.counts}
       defaultOpen={hasFocusBelow || (hasChildren && isOpenByDefault(node))}
-      description={editable && hasText(editable) && <Description editable={editable} actions={actions} />}
+      description={editables.some(hasText) && <Description editables={editables} actions={actions} />}
       meta={<CardMeta lead={lead} stage={stage} trailing={formatSpend(node)} trailingLabel="Tokens and cost" />}
-      aside={<>{deleteConfirm}<References references={facts.references} actions={actions} /></>}
+      aside={<>{deleteConfirm}<Answers decisions={decisions} />
+        {facts.summary && <p className="truncate px-3 pl-[1.625rem] text-[11px] text-ink-muted" title={facts.summary}>{facts.summary}</p>}
+        <References references={facts.references} actions={actions} /></>}
       actions={<CardActions card={card} editable={editable} actions={actions}
         onRename={() => setIsRenaming(true)} onDelete={() => setIsConfirmingDelete(true)} />}
     >
-      {hasChildren && card.children.map((child) => <BrainstormCard key={child.key} card={child} actions={actions} />)}
+      {hasChildren && <ChildCards cards={children} actions={actions} />}
     </Container>
   )
 }

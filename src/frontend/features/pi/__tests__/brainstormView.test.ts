@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Brainstorm, BrainstormGraph, BrainstormRef, GraphAgent, GraphNode } from "@/lib/domain/brainstorm"
-import { agentLaunch, cardFacts, formatCacheShare, formatSpend, isFastLaneTask, isOpenByDefault, nodeAgents, nodeStatus } from "../brainstormView"
+import { agentLaunch, answerView, cardFacts, formatCacheShare, formatSpend, isFastLaneTask, isOpenByDefault, nodeAgents, nodeStatus } from "../brainstormView"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 const node = (kind: GraphNode["kind"], id: string, state: string, from: string[] = []): GraphNode =>
@@ -70,14 +70,30 @@ describe("cardFacts", () => {
     expect(facts.references).toEqual([])
     const withTitles = { ...brainstorm, graph: { ...brainstorm.graph, nodes: [...brainstorm.graph.nodes, node("idea", "i2", "brainstorm")] } }
     expect(cardFacts({ key: "i1/q1", node: twoParents, children: [] }, withTitles).references).toMatchObject([{ label: "also under", id: "i2" }])
-    expect(cardFacts(cardOf("d1"), brainstorm)).toMatchObject({ counts: "1 question", references: [] })
+    expect(cardFacts(cardOf("d1"), brainstorm)).toMatchObject({ counts: "1 question", references: [], summary: "" })
   })
 
-  it("counts an idea's open questions and a plan's done waves", () => {
+  it("counts an idea's answered questions and a plan's done waves", () => {
     const openQuestion = { key: "i1/q2", node: node("question", "q2", "open", ["i1"]), children: [] as [] }
-    expect(cardFacts(cardOf("i1", [openQuestion]), brainstorm).counts).toBe("1 open question")
+    expect(cardFacts(cardOf("i1", [openQuestion]), brainstorm).counts).toBe("0/1 answered")
     const wave = { key: "w", node: node("wave", "w1", "merged"), children: [] as [] }
     expect(cardFacts({ key: "p", node: node("plan", "p1", "factory"), children: [wave] }, brainstorm).counts).toBe("1/1 waves")
+  })
+
+  it("adds the cost of an idea's factory work and shows a specification's first requirement", () => {
+    const plan = { key: "i1/p", node: { ...node("plan", "p1", "factory"), cost: 1.5 }, children: [{ key: "i1/p/w", node: { ...node("wave", "w1", "merged"), cost: 1.5 }, children: [] }] }
+    expect(cardFacts({ key: "i1", node: nodeOf("i1"), children: [plan, plan] }, brainstorm).counts).toBe("$1.50")
+    const withSpec = { ...brainstorm, logs: { ...brainstorm.logs, specification: { seq: 1, items: [{ ...meta, id: "s1", requirements: ["Ship it", "More"] }] } } } as unknown as Brainstorm
+    expect(cardFacts({ key: "s1", node: node("specification", "s1", "brainstorm"), children: [] }, withSpec).summary).toBe("Ship it")
+  })
+
+  it("folds the decision that closes a question into it, keeping the decision's children", () => {
+    const raised = { key: "q1/d1/q3", node: node("question", "q3", "open", ["d1"]), children: [] }
+    const decision = { key: "q1/d1", node: nodeOf("d1"), children: [raised] }
+    const other = { key: "q1/d2", node: node("decision", "d2", "brainstorm", ["q1"]), children: [] }
+    const view = answerView({ key: "q1", node: nodeOf("q1"), children: [decision, other] }, brainstorm)
+    expect(view.decisions.map((entry) => entry.id)).toEqual(["d1"])
+    expect(view.children).toEqual([other, raised])
   })
 
   it("tells a fast-lane task from one in a wave", () => {
