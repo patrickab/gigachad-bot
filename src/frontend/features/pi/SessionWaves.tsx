@@ -1,7 +1,8 @@
 // The factory panel above a Pi tab's composer: the `waves.list` tree's header line, the agents table, the decisions
 // entry, then the tree's `Now`, `Plans` and `History` sections as one monospace grid (./factoryGrid), and the detail
 // windows a row click floats.
-// - Computes no row, mark, count or sum: the factory answers them
+// - Computes no row, mark, count or sum: the factory answers them; the Agents count is the sum of `agents.foot` counts,
+//   the factory's definition (`agents.rows` is only a window)
 // - Width and height are dragged and remembered in `localStorage`, shared by every session
 "use client"
 
@@ -24,6 +25,11 @@ const WIDGET_WIDTH: ResizableWidth = {
   boxSelector: "[data-session-waves]",
   defaultPx: 672,
   minPx: 320,
+}
+
+/** Every agent the session ever ran: the foot covers them all, the rows only a window. */
+function agentCount(agents: FactoryAgentTable): number {
+  return agents.foot.reduce((total, foot) => total + foot.count, 0)
 }
 
 const WIDGET_HEIGHT: ResizableHeight = {
@@ -222,7 +228,7 @@ export function SessionWaves({ tree, waves, orchestrators = NO_ORCHESTRATORS, de
         {isExpanded && (
           <>
             {agents && agents.rows.length > 0 && (
-              <Disclosure summary={<span className="min-w-0 flex-1">Agents · {agents.rows.length}</span>} summaryClassName={ROW}>
+              <Disclosure summary={<span className="min-w-0 flex-1">Agents · {agentCount(agents)}</span>} summaryClassName={ROW}>
                 <AgentsTable agents={agents} onOpenContext={onOpenContext} />
               </Disclosure>
             )}

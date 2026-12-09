@@ -177,13 +177,21 @@ describe("SessionWaves above the composer", () => {
 
   it("rendered <SessionWaves> with tree rows and an agents table of two rows", () => {
     const agent = (id: string) => ({ id: `coder:${id}`, type: "coder", started: "2026-01-01T10:00:00Z", time: 1000, tier: "high", wave: null, usage: null, context: null, cacheHit: null, status: "done" })
-    const agents = { rows: [agent("a"), agent("b")], foot: [] } as unknown as FactoryAgentTable
+    const agents = { rows: [agent("a"), agent("b")], foot: [{ type: "coder", count: 2, cost: 0, time: 2000 }] } as unknown as FactoryAgentTable
     render(<SessionWaves tree={tree([waveRow("w1")])} waves={[wave("w1")]} agents={agents} onOpenTask={vi.fn()} />)
     const summary = screen.getByRole("button", { name: /Agents · 2/ })
     expect(screen.queryByRole("table", { name: "Agents" })).toBeNull()
     expect(summary.compareDocumentPosition(screen.getByText("p/w1")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     fireEvent.click(summary)
     expect(within(screen.getByRole("table", { name: "Agents" })).getAllByText("coder")).toHaveLength(2)
+  })
+
+  it("counts the agents by the foot, not by the rows window", () => {
+    const agent = { id: "coder:a", type: "coder", started: "2026-01-01T10:00:00Z", time: 1000, tier: "high", wave: null, usage: null, context: null, cacheHit: null, status: "done" }
+    const foot = [{ type: "coder", count: 729, cost: 0, time: 0 }, { type: "scout", count: 741, cost: 0, time: 0 }]
+    const agents = { rows: [agent], foot } as unknown as FactoryAgentTable
+    render(<SessionWaves tree={tree([waveRow("w1")])} waves={[wave("w1")]} agents={agents} onOpenTask={vi.fn()} />)
+    expect(screen.getByRole("button", { name: /Agents · 1470/ })).toBeTruthy()
   })
 
   it("lists the decisions from decisions.list", async () => {
