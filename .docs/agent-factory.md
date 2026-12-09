@@ -333,8 +333,8 @@ settings once at `waves.start`.
 
 - **Tiers and roles**: `models` names a `provider/model` per tier (`small`, `big`, `huge`); `roles` names the tier of
   each role: `coder` the tiers a task may use (the last one its default), `reviewer`, `orchestrator`, `scout`,
-  `planner` one each. Both resolve per name over the factory's `defaults.yaml`. A wave's task runs on the tier its
-  `model` names (one of `roles.coder`, default its last); the reviewer, orchestrator, scouts and planner on their
+  `architect` one each. Both resolve per name over the factory's `defaults.yaml`. A wave's task runs on the tier its
+  `model` names (one of `roles.coder`, default its last); the reviewer, orchestrator, scouts and architect on their
   role's tier. A stored `roles.advisor` of an older settings file is read by the factory as `roles.orchestrator`.
 - **The settings dialog**: eight selects (three tier models, five roles). The first option `Default (<value>)` is the
   factory's default and resets the value; anything else is the repository's own. Save sends only own values and keeps
@@ -364,11 +364,11 @@ settings once at `waves.start`.
   at the 90th percentile name width), description (cut first), cost and status at the right edge. The header line holds
   the totals (waves done, time, cost, `<n> active`, cost and time per task) and collapses the panel (open while a wave is
   active). Below it a closed `Agents · <n>` section (`AgentsTable.tsx`: the `agents` table of `waves.list`, every agent of the session in order of first call, a foot per type; head click sorts, right-click hides, drag reorders, all remembered), the `Decisions · <n>` entry (`decisions.list`, each jumping to the card it answers), then the tree:
-  the planner row, waves with their orchestrator and reviewer rows first, tasks, scouts, a closed `Finished` row, planned
-  waves dim. A click toggles a row with rows; on a started task it opens its task view, on an orchestrator, reviewer
-  or planner row it floats `FactoryDetailWindow.tsx` (markdown from `factoryDetail.ts`: contracts and questions, task
-  and wave reviews via `waves.get`, the plan via `plans.get`: each goal with what was asked, its cost, its waves and
-  tasks, then the execution plan). Width drags on its sides, height on its upper edge (else at most 40% of the view),
+  the plan's architect row, waves with their orchestrator and reviewer rows first, tasks, scouts, a closed `Finished`
+  row. A click toggles a row with rows; on a started task it opens its task view, on an orchestrator, reviewer
+  or architect row it floats `FactoryDetailWindow.tsx` (markdown from `factoryDetail.ts`: contracts and questions, task
+  and wave reviews via `waves.get`, the plan via `plans.get`: its stage, then each specification with what was asked,
+  its repo, its cost, its waves and tasks). Width drags on its sides, height on its upper edge (else at most 40% of the view),
   both remembered. Without tree rows and decisions it is absent.
 - **Factory sidebar** (`features/pi/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the Brainstorm tab,
   a right panel in a Pi tab whose session has a brainstorm (`waves.list`'s `brainstorm`)

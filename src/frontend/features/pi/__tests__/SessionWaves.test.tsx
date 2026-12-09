@@ -40,7 +40,7 @@ function orchestrator(waveId: string, fields: Partial<FactoryOrchestrator> = {})
 }
 
 function row(id: string, fields: Partial<FactoryTreeRow> = {}): FactoryTreeRow {
-  return { id, kind: "task", mark: null, time: null, context: null, tier: null, count: null, type: null, name: id, description: "", at: null, facts: [], cost: null, status: "", open: true, detail: null, rows: [], ...fields }
+  return { id, kind: "task", mark: null, time: null, context: null, tier: null, count: null, type: null, name: id, description: "", facts: [], cost: null, status: "", open: true, detail: null, rows: [], ...fields }
 }
 
 function tree(rows: FactoryTreeRow[], header: Partial<FactoryTree["header"]> = {}): FactoryTree {
@@ -54,7 +54,7 @@ function waveRow(waveId: string): FactoryTreeRow {
 
 /** A `waves.list` answer holding `waves`, one wave row each. */
 function waveList(waves: FactoryWave[], fields: Partial<FactoryWaveList> = {}): FactoryWaveList {
-  return { waves, orchestrators: [], planners: [], tree: tree(waves.map((item) => waveRow(item.id))), agents: { rows: [], foot: [] }, ...fields }
+  return { waves, orchestrators: [], plans: [], tree: tree(waves.map((item) => waveRow(item.id))), agents: { rows: [], foot: [] }, ...fields }
 }
 
 function renderPanel(onOpenTask = vi.fn()) {
@@ -125,9 +125,8 @@ function panelTree(): FactoryTree {
     ],
   })
   return tree([
-    row("planner:team/plan", { kind: "planner", type: "planner", name: "planner", facts: ["team/plan"], detail: { kind: "planner", id: "team/plan" } }),
+    row("architect:team/plan", { kind: "architect", type: "architect", name: "architect", facts: ["team/plan"], detail: { kind: "architect", id: "team/plan" } }),
     waveLine,
-    row("planned:p/w2", { kind: "planned", type: "wave", name: "p/w2", facts: ["after p/w1"], status: "planned" }),
   ], { time: 3_600_000 + 5 * 60_000, count: { done: 1, total: 3, of: "waves" }, cost: 12.34, active: 2, tasks: 4, costPerTask: 3.08, timePerTask: 15 * 60_000 })
 }
 
@@ -205,16 +204,13 @@ describe("SessionWaves above the composer", () => {
 })
 
 describe("SessionWaves rendered with a tree, waves and orchestrators", () => {
-  it("shows the totals on the header, the rows in tree order, planned rows dim, cost then status last", () => {
+  it("shows the totals on the header, the rows in tree order, cost then status last", () => {
     renderTree()
     const header = screen.getByRole("button", { expanded: true, name: /Factory/ })
     for (const text of ["Factory", "plan", "1/3 waves", "1h05m", "$12.34", "2 active", "$3.08/task", "15m/task"]) expect(header.textContent).toContain(text)
     const kinds = treeLines().map((item) => item.dataset.kind)
-    expect(kinds.slice(0, 4)).toEqual(["planner", "wave", "orchestrator", "reviewer"])
+    expect(kinds.slice(0, 4)).toEqual(["architect", "wave", "orchestrator", "reviewer"])
     expect(kinds.filter((kind) => kind === "orchestrator")).toHaveLength(1)
-    const planned = lineOf("p/w2")
-    expect(planned.textContent).toContain("after p/w1")
-    expect(planned.querySelector(".opacity-50")).not.toBeNull()
     const lines = [header, ...treeLines().map((item) => item.firstElementChild as HTMLElement)]
     const waveCells = Array.from(lineOf("p/w1").firstElementChild!.children)
     expect(waveCells.slice(-2).map((cell) => cell.textContent)).toEqual(["$1.50", "building"])
@@ -226,7 +222,7 @@ describe("clicks on lines of SessionWaves", () => {
   it("toggles rows, opens a started task and floats the details", async () => {
     api.callFactory.mockImplementation(async (action: string) => {
       if (action === "waves.get") return { wave: { ...WAVE, taskReviews: [], contracts: [] } }
-      return { store: "team/plan", at: null, goals: [], waves: [], execution: { at: "2026-01-01T10:00:00Z", by: "planner", waves: [{ tag: "p/w2", title: "second", goals: [], scope: "", after: [], reading: [], tasks: [], orchestrated: true, state: "planned", wave: null, waits: [] }] } }
+      return { plan: "team/plan", stage: "open", landed: null, landingFailure: null, minorsWaves: [], waves: [], specifications: [{ id: "specification-2", title: "second", repo: "/git/repo", today: [], requirements: [], constraints: [], from: [], cost: 0, waves: [] }] }
     })
     const onOpenTask = renderTree()
     fireEvent.click(within(lineOf("Finished: 1 task")).getByRole("button"))
@@ -239,9 +235,9 @@ describe("clicks on lines of SessionWaves", () => {
     fireEvent.click(within(lineOf("reviewer")).getByRole("button"))
     await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith("waves.get", { id: "w1" }))
     fireEvent.keyDown(document, { key: "Escape" })
-    fireEvent.click(within(lineOf("planner")).getByRole("button"))
+    fireEvent.click(within(lineOf("architect")).getByRole("button"))
     await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith("plans.get", { plan: "team/plan" }))
-    expect(await screen.findByText(/### p\/w2: second/)).toBeTruthy()
+    expect(await screen.findByText(/## specification-2: second/)).toBeTruthy()
     fireEvent.keyDown(document, { key: "Escape" })
     const waveButton = within(lineOf("p/w1")).getByRole("button")
     fireEvent.click(waveButton)

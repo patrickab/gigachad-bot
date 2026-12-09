@@ -33,7 +33,6 @@ export interface GridLine {
   description: string
   cost: string
   status: string
-  isDim: boolean
   detail: FactoryTreeDetail | null
 }
 
@@ -90,25 +89,24 @@ function headerLine(tree: FactoryTree): GridLine {
   const { header } = tree
   const costPerTask = header.costPerTask === null ? "" : `${formatCost(header.costPerTask)}/task`
   const timePerTask = header.timePerTask === null ? "" : `${timeText(header.timePerTask)}/task`
-  const pending = header.pending === undefined || header.pending.goals === 0 ? "" : `${header.pending.goals} pending (${header.pending.plans.join(", ")})`
   return {
     id: "header", kind: "header", lead: "", open: null, mark: null,
     time: timeText(header.time), context: "", tier: "", count: countText(header.count),
-    type: "plan", name: "Factory", description: joinNonEmpty([costPerTask, timePerTask, pending]),
-    cost: formatCost(header.cost), status: `${header.active} active`, isDim: false, detail: null,
+    type: "plan", name: "Factory", description: joinNonEmpty([costPerTask, timePerTask]),
+    cost: formatCost(header.cost), status: `${header.active} active`, detail: null,
   }
 }
 
 function rowLine(row: FactoryTreeRow, treeMarks: string, open: boolean | null): GridLine {
   const twisty = open === null ? "" : open ? "▾ " : "▸ "
-  const description = joinNonEmpty([row.description, row.at === null ? "" : clockText(row.at), ...row.facts])
+  const description = joinNonEmpty([row.description, ...row.facts])
   return {
     id: row.id, kind: row.kind, lead: treeMarks + twisty, open, mark: row.mark,
     time: timeText(row.time), context: contextText(row.context), tier: row.tier ?? "",
     count: row.count === null ? null : countText(row.count),
     type: row.type ?? "", name: row.name, description,
     cost: row.cost === null ? "" : formatCost(row.cost), status: row.status,
-    isDim: row.kind === "planned", detail: row.detail,
+    detail: row.detail,
   }
 }
 

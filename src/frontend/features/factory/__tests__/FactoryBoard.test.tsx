@@ -34,8 +34,8 @@ const REPO = "/home/me/git/gigachad-bot"
 
 const SETTINGS: FactoryRepoSettings = {
   stored: {},
-  resolved: { merge: "review", maxRounds: 3, review: true, preview: false, models: { small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", planner: "small" } },
-  defaults: { merge: "auto", maxRounds: 2, review: false, preview: false, models: { small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", planner: "small" } },
+  resolved: { merge: "review", maxRounds: 3, review: true, preview: false, models: { small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" } },
+  defaults: { merge: "auto", maxRounds: 2, review: false, preview: false, models: { small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" } },
 }
 
 let minute = 0

@@ -1,3 +1,6 @@
+// Floats the detail of a factory tree row: an orchestrator from the listed orchestrators, a reviewer via `waves.get`,
+// an architect row's plan via `plans.get` (its `id` is the plan's store). Markdown comes from ./factoryDetail.
+// - A read happens once per row id; a stale answer for a previous id is dropped
 "use client"
 
 import { useEffect, useState, type ReactNode } from "react"
@@ -8,10 +11,10 @@ import { callFactory } from "@/lib/backend/api"
 import type { FactoryOrchestrator, FactoryPlan, FactoryWaveDetail } from "@/lib/domain/factory"
 import { orchestratorDetail, planDetail, reviewerDetail } from "./factoryDetail"
 
-/** A row's detail the panel floats; a task row opens the task brief through `onOpenTask` instead. */
-export type FactoryDetailTarget = { kind: "orchestrator" | "reviewer" | "planner"; id: string }
+/** A row's detail the panel floats; a task row opens the task brief through `onOpenTask` instead. An architect row's `id` is its plan's store. */
+export type FactoryDetailTarget = { kind: "orchestrator" | "reviewer" | "architect"; id: string }
 
-const KIND_LABEL: Record<FactoryDetailTarget["kind"], string> = { orchestrator: "Orchestrator", reviewer: "Reviewer", planner: "Planner" }
+const KIND_LABEL: Record<FactoryDetailTarget["kind"], string> = { orchestrator: "Orchestrator", reviewer: "Reviewer", architect: "Plan" }
 
 function DetailFrame({ label, subject, onClose, children }: { label: string; subject: string; onClose: () => void; children: ReactNode }) {
   return (
@@ -70,10 +73,10 @@ function ReviewerDetail({ wave, onClose }: { wave: string; onClose: () => void }
   )
 }
 
-function PlannerDetail({ store, onClose }: { store: string; onClose: () => void }) {
+function PlanDetail({ store, onClose }: { store: string; onClose: () => void }) {
   const read = useFactoryRead(store, () => callFactory<FactoryPlan>("plans.get", { plan: store }))
   return (
-    <DetailFrame label={KIND_LABEL.planner} subject={store} onClose={onClose}>
+    <DetailFrame label={KIND_LABEL.architect} subject={store} onClose={onClose}>
       <ReadBody read={read} render={planDetail} />
     </DetailFrame>
   )
@@ -84,6 +87,6 @@ export function FactoryDetailWindow({ target, orchestrators, onClose }: { target
   switch (target.kind) {
     case "orchestrator": return <OrchestratorDetail wave={target.id} orchestrators={orchestrators} onClose={onClose} />
     case "reviewer": return <ReviewerDetail wave={target.id} onClose={onClose} />
-    case "planner": return <PlannerDetail store={target.id} onClose={onClose} />
+    case "architect": return <PlanDetail store={target.id} onClose={onClose} />
   }
 }

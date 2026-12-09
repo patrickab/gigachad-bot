@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import type { FactoryOrchestrator, FactoryPlan, FactoryPlannedWave, FactoryPlanWave, FactoryWaveDetail, FactoryWaveReview } from "@/lib/domain/factory"
-import { orchestratorDetail, planDetail, plannerDetail, reviewerDetail } from "../factoryDetail"
+import type { FactoryOrchestrator, FactoryPlan, FactoryPlanSpecification, FactoryPlanWave, FactoryWaveDetail, FactoryWaveReview } from "@/lib/domain/factory"
+import { orchestratorDetail, planDetail, reviewerDetail } from "../factoryDetail"
 import { formatCost } from "../subagents"
 
 const orchestrator = (overrides: Partial<FactoryOrchestrator> = {}): FactoryOrchestrator => ({
@@ -52,66 +52,51 @@ describe("reviewerDetail", () => {
   })
 })
 
-const planned = (overrides: Partial<FactoryPlannedWave>): FactoryPlannedWave => ({
-  tag: "m1/a", title: "first", goals: ["g1"], scope: "Scope A.", after: [], reading: [], tasks: [],
-  orchestrated: true, state: "planned", wave: null, waits: [], ...overrides,
-})
-
-describe("plannerDetail", () => {
-  it("says when there is no execution plan", () => {
-    expect(plannerDetail({ store: "team/plan", at: null, goals: [], waves: [], execution: null })).toBe("_no execution plan yet_")
-  })
-
-  it("lists every entry", () => {
-    const plan: FactoryPlan = { store: "team/plan", at: null, goals: [], waves: [], execution: { at: "2024-01-01T09:30:00", by: "planner", waves: [
-      planned({}),
-      planned({ tag: "m1/b", title: "second", after: ["m1/a"], waits: ["m1/a"], thinking: "high", orchestrated: false, state: "building", wave: "w2",
-        tasks: ["notes", { key: "api", title: "feat: api" }], reading: ["docs/x.md"], scope: "Scope B." }),
-    ] } }
-    const text = plannerDetail(plan)
-    expect(text.startsWith("execution plan written by the planner · 09:30")).toBe(true)
-    expect(text).toContain("### m1/a: first\n- state: planned\n- goals: g1\n- after: none\n- orchestrator: yes\n- tasks: none\n- reading: none\n\nScope A.")
-    expect(text).toContain("### m1/b: second\n- state: building (w2)\n- goals: g1\n- after: m1/a, waits for m1/a\n- orchestrator: no, tasks only\n- thinking: high\n- tasks:\n  - notes: written task\n  - api: feat: api\n- reading: docs/x.md\n\nScope B.")
-  })
-})
-
 const planWave = (overrides: Partial<FactoryPlanWave>): FactoryPlanWave => ({
-  id: "w1", tag: "m1/a", title: "first", stage: "merged", goals: ["g1"], cost: 1.5, tasks: [], ...overrides,
+  id: "w1", tag: "m1/a", title: "first", stage: "merged", specifications: ["specification-1"], cost: 1.5, tasks: [], ...overrides,
+})
+
+const specification = (overrides: Partial<FactoryPlanSpecification>): FactoryPlanSpecification => ({
+  id: "specification-1", title: "Speed", repo: "/home/u/git/repo", today: [], requirements: [], constraints: [], from: [], cost: 0, waves: [], ...overrides,
+})
+
+const openPlan = (overrides: Partial<FactoryPlan> = {}): FactoryPlan => ({
+  plan: "team/plan", stage: "open", landed: null, landingFailure: null, minorsWaves: [], specifications: [], waves: [], ...overrides,
 })
 
 describe("planDetail", () => {
-  it("lists each goal with what was asked and its waves, then goalless waves, then the execution plan", () => {
-    const plan: FactoryPlan = {
-      store: "team/plan", at: null,
-      goals: [
-        { id: "g1", title: "Speed", today: ["slow"], requirements: ["fast"], constraints: ["cheap"], cost: 1.5, waves: ["m1/a"] },
-        { id: "g2", title: "Docs", requirements: ["write"], cost: 0.25, waves: ["m1/b"] },
+  it("lists the stage, each specification with what was asked and its waves, then waves serving none", () => {
+    const plan = openPlan({
+      specifications: [
+        specification({ today: ["slow"], requirements: ["fast"], constraints: ["cheap"], cost: 1.5, waves: ["m1/a"] }),
+        specification({ id: "specification-2", title: "Docs", requirements: ["write"], cost: 0.25, waves: ["m1/b"] }),
       ],
       waves: [
         planWave({ tasks: [
           { key: "api", title: "feat: api", state: "done", commit: "0123456789abcdef", files: ["a.ts", "b.ts"] },
           { key: "ui", title: "feat: ui", state: "pending", commit: null, files: [] },
         ] }),
-        planWave({ id: "w2", tag: "m1/b", title: "second", stage: "building", goals: ["g2"], cost: 0.25 }),
-        planWave({ id: "w3", tag: "misc", title: "third", stage: "queued", goals: [], cost: 0 }),
+        planWave({ id: "w2", tag: "m1/b", title: "second", stage: "building", specifications: ["specification-2"], cost: 0.25 }),
+        planWave({ id: "w3", tag: "misc", title: "third", stage: "queued", specifications: [], cost: 0 }),
       ],
-      execution: { at: "2024-01-01T09:30:00", by: "planner", waves: [planned({})] },
-    }
-    const text = planDetail(plan)
-    expect(text).toContain([
-      "## g1: Speed", "", "### Today", "- slow", "", "### Requirements", "- fast", "", "### Constraints", "- cheap", "",
+    })
+    expect(planDetail(plan)).toBe([
+      "stage: open", "",
+      "## specification-1: Speed", "", "repo: /home/u/git/repo", "",
+      "### Today", "- slow", "", "### Requirements", "- fast", "", "### Constraints", "- cheap", "",
       "### State", `cost: ${formatCost(1.5)}`, `- m1/a: merged, ${formatCost(1.5)}`,
       "  - api: done 01234567, feat: api (a.ts, b.ts)", "  - ui: pending, feat: ui", "",
-      "## g2: Docs", "", "### Requirements", "- write", "", "### State", `cost: ${formatCost(0.25)}`, `- m1/b: building, ${formatCost(0.25)}`, "",
-      "## Waves serving no goal", "", `- misc: queued, ${formatCost(0)}`, "",
-      "## Execution plan", "",
+      "## specification-2: Docs", "", "repo: /home/u/git/repo", "",
+      "### Requirements", "- write", "", "### State", `cost: ${formatCost(0.25)}`, `- m1/b: building, ${formatCost(0.25)}`, "",
+      "## Waves serving no specification", "", `- misc: queued, ${formatCost(0)}`,
     ].join("\n"))
-    expect(text.endsWith(`## Execution plan\n\n${plannerDetail(plan)}`.replace(/\n+$/, ""))).toBe(true)
-    expect(text.startsWith("## g1: Speed")).toBe(true)
   })
 
-  it("says when there are no goals and no execution plan", () => {
-    const text = planDetail({ store: "team/plan", at: null, goals: [], waves: [], execution: null })
-    expect(text).toBe("_no goals yet_\n\n## Execution plan\n\n_no execution plan yet_")
+  it.each([
+    [openPlan(), "stage: open\n\n_no specifications yet_"],
+    [openPlan({ stage: "landed", landed: { target: "main", commit: "0123456789abcdef", at: "" } }), "stage: landed 01234567 on main\n\n_no specifications yet_"],
+    [openPlan({ stage: "landing_failed", landingFailure: { reason: "conflict", at: "" } }), "stage: landing failed: conflict\n\n_no specifications yet_"],
+  ])("words the stage of a plan without specifications", (plan, expected) => {
+    expect(planDetail(plan)).toBe(expected)
   })
 })

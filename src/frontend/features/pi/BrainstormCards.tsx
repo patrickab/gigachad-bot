@@ -1,12 +1,12 @@
-"use client"
-
 // The card of a brainstorm graph node, nested over its children, with the owner's edits of a record node (contract brainstorm-graph).
 // A root card shows its place in the pipeline, a node waiting on the owner a needs-you dot, an agent card opens its context.
 // Consumes the card tree and EDITABLE_FIELDS of lib/domain/brainstorm.ts, the node views of ./brainstormView and the edits of
 // `useBrainstorm`; rows mirror FactoryCard so the tab reads like the factory panel.
+"use client"
+
 import { useState } from "react"
 import {
-  Archive, ArchiveRestore, BookOpen, Bot, Check, Circle, CircleHelp, ClipboardList, Code, Compass, DraftingCompass, ExternalLink, Eye,
+  Archive, ArchiveRestore, BookOpen, Bot, Check, Circle, CircleHelp, ClipboardList, Code, DraftingCompass, ExternalLink, Eye,
   FileText, Flag, Gavel, Lightbulb, MessageSquareText, Network, Pencil, Search, SquareCheck, Trash2, Waves, Zap, type LucideIcon,
 } from "lucide-react"
 import { Disclosure } from "@/components/ui/Disclosure"
@@ -46,7 +46,6 @@ const UNKNOWN_KIND_ICON = Circle
 
 /** Per agent role; a role missing here shows the agent kind's icon. */
 const AGENT_ICON: Partial<Record<string, LucideIcon>> = {
-  planner: Compass,
   architect: DraftingCompass,
   orchestrator: Network,
   reviewer: Eye,

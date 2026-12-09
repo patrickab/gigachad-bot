@@ -1,5 +1,5 @@
 // The data of a Pi session's factory panel. Consumes the core's `waves.list {origin}`, `tasks.list` and `decisions.list`,
-// provides `useSessionWaves`: the session's waves, tree, agents, orchestrators and planners as the factory answered them.
+// provides `useSessionWaves`: the session's waves, tree, agents, orchestrators and plans as the factory answered them.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { callFactory } from "@/lib/backend/api"
 import { concernsFactory, type FactoryTask, type FactoryWaveList } from "@/lib/domain/factory"
@@ -84,10 +84,10 @@ function storeWaveList(sessionId: string, answer: FactoryWaveList): void {
 
 const describeFailure = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
 
-const NO_LIST = { waves: [], orchestrators: [], planners: [], tree: null, agents: null, brainstorm: null }
+const NO_LIST = { waves: [], orchestrators: [], plans: [], tree: null, agents: null, brainstorm: null }
 
 /**
- * The factory's part of session `sessionId`: the factory selects its waves and builds tree, agents, orchestrators and planners.
+ * The factory's part of session `sessionId`: the factory selects its waves and builds tree, agents, orchestrators and plans.
  *
  * - Read on mount, and again on pi-host's `sessions_changed` notice of a factory path and on a reopened socket
  * - Until the first read answers, the answer this browser last stored for the session (`localStorage`)
@@ -146,8 +146,8 @@ export function useSessionWaves(sessionId: string): SessionFactory {
   }, [sessionId])
   return useMemo(() => {
     const list = answered?.sessionId === sessionId ? answered.list : storedWaveList(sessionId)
-    const { waves, orchestrators, planners, tree, agents, brainstorm } = list ?? NO_LIST
+    const { waves, orchestrators, plans, tree, agents, brainstorm } = list ?? NO_LIST
     const brainstormRef = brainstorm ? { repo: brainstorm.repo, store: brainstorm.store } : null
-    return { waves, orchestrators, planners, tree, agents, models, decisions, brainstorm: brainstormRef, error: error?.sessionId === sessionId ? error.message : null, refresh }
+    return { waves, orchestrators, plans, tree, agents, models, decisions, brainstorm: brainstormRef, error: error?.sessionId === sessionId ? error.message : null, refresh }
   }, [answered, sessionId, models, decisions, error, refresh])
 }

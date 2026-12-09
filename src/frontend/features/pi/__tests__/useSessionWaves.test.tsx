@@ -23,10 +23,10 @@ const wave = { id: "w1", repo: "/git/repo", tag: "p/w1", origin: "me", stage: "b
 const LIST: FactoryWaveList = {
   waves: [wave],
   orchestrators: [{ wave: "w1", tag: "p/w1", plan: "team/plan", tier: "big", usage: null, context: null, time: 0, doing: null, contracts: [], tasks: [], questions: [] }],
-  planners: [{ plan: "team/plan", tier: "huge", usage: null, context: null, time: 0, doing: null, turns: [], agents: [] }],
+  plans: [{ plan: "team/plan", architect: null, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }, agents: [] }],
   tree: {
     header: { time: 1000, count: { done: 0, total: 1, of: "waves" }, cost: 1.25, active: 1, tasks: 0, costPerTask: null, timePerTask: null },
-    rows: [{ id: "wave:w1", kind: "wave", mark: "working", time: 1000, context: null, tier: null, count: null, type: "wave", name: "w1", description: "", at: null, facts: [], cost: 1.25, status: "building", open: true, detail: null, rows: [] }],
+    rows: [{ id: "wave:w1", kind: "wave", mark: "working", time: 1000, context: null, tier: null, count: null, type: "wave", name: "w1", description: "", facts: [], cost: 1.25, status: "building", open: true, detail: null, rows: [] }],
   },
   agents: { rows: [], foot: [] },
 }
@@ -53,7 +53,7 @@ describe("useSessionWaves", () => {
     await waitFor(() => expect(result.current?.tree).toEqual(LIST.tree))
     const listCalls = api.callFactory.mock.calls.filter(([action]) => action === "waves.list")
     expect(listCalls).toEqual([["waves.list", { origin: "me" }]])
-    expect(result.current).toMatchObject({ waves: LIST.waves, agents: LIST.agents, orchestrators: LIST.orchestrators, planners: LIST.planners })
+    expect(result.current).toMatchObject({ waves: LIST.waves, agents: LIST.agents, orchestrators: LIST.orchestrators, plans: LIST.plans })
     expect(api.callFactory.mock.calls.some(([action]) => action === "sessions.cost")).toBe(false)
   })
 

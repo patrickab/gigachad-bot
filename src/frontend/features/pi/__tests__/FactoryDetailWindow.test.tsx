@@ -17,15 +17,15 @@ const orchestrator: FactoryOrchestrator = {
 afterEach(() => { cleanup(); callFactory.mockReset() })
 
 describe("FactoryDetailWindow", () => {
-  it("reads and shows the execution plan of a planner", async () => {
-    const plan: FactoryPlan = { store: "team/plan", at: null, goals: [], waves: [], execution: { at: "2024-01-01T09:30:00", by: "planner", waves: [
-      { tag: "m1/a", title: "first wave", goals: [], scope: "", after: [], reading: [], tasks: [], orchestrated: true, state: "planned", wave: null, waits: [] },
-    ] } }
+  it("reads and shows the plan of an architect row", async () => {
+    const plan: FactoryPlan = { plan: "team/plan", stage: "open", landed: null, landingFailure: null, minorsWaves: [], waves: [], specifications: [
+      { id: "specification-1", title: "first spec", repo: "/home/u/git/repo", today: [], requirements: [], constraints: [], from: [], cost: 0, waves: [] },
+    ] }
     callFactory.mockResolvedValue(plan)
-    render(<FactoryDetailWindow target={{ kind: "planner", id: "team/plan" }} orchestrators={[]} onClose={() => {}} />)
-    expect(await screen.findByText(/### m1\/a: first wave/)).toBeTruthy()
+    render(<FactoryDetailWindow target={{ kind: "architect", id: "team/plan" }} orchestrators={[]} onClose={() => {}} />)
+    expect(await screen.findByText(/## specification-1: first spec/)).toBeTruthy()
     expect(callFactory).toHaveBeenCalledWith("plans.get", { plan: "team/plan" })
-    expect(screen.getByRole("dialog", { name: "Planner" }).textContent).toContain("team/plan")
+    expect(screen.getByRole("dialog", { name: "Plan" }).textContent).toContain("team/plan")
   })
 
   it("shows a failed reviewer read", async () => {
