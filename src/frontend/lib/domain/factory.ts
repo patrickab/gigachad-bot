@@ -396,15 +396,25 @@ export interface FactoryWave {
   actions: string[]
 }
 
-export type FactoryTreeRowKind = "architect" | "milestone" | "wave" | "finished" | "orchestrator" | "reviewer" | "task" | "scout" | "why" | "brainstorm" | "brainstorm-item" | "tasks"
-export type FactoryTreeRowType = FactoryRole | "plan" | "milestone" | "wave"
+export type FactoryTreeRowKind = "architect" | "plan" | "wave" | "finished" | "orchestrator" | "reviewer" | "task" | "scout" | "why" | "brainstorm" | "brainstorm-item"
+export type FactoryTreeRowType = FactoryRole | "plan" | "wave"
 export type FactoryTreeMark = "working" | "done" | "cancelled" | "attention" | "question" | "waiting"
 
-/** How many of a row's tasks or waves are done. */
+/** How many of a row's tasks or a plan's specifications are done. */
 export interface FactoryTreeCount {
   done: number
   total: number
-  of: "tasks" | "waves"
+  of: "tasks" | "specifications"
+}
+
+/** A plan's map report: pages its stores delivered, hold and cited, and the overview writes. */
+export interface FactoryPlanMap {
+  pagesDelivered: number
+  pagesCurrent: number
+  pagesCited: number
+  confirms: number
+  replacements: number
+  refusedWrites: number
 }
 
 /** What a click on a tree row opens. */
@@ -415,7 +425,7 @@ export interface FactoryTreeDetail {
 
 /** One row of the factory tree (the core's `TreeRow`), computed by the factory. */
 export interface FactoryTreeRow {
-  /** Unique and stable across reads: open state is keyed on it. */
+  /** Unique in the whole tree and stable across reads, starting with its group (`now/`, `plans/`, `history/`): open state is keyed on it. */
   id: string
   kind: FactoryTreeRowKind
   mark: FactoryTreeMark | null
@@ -429,7 +439,12 @@ export interface FactoryTreeRow {
   type: FactoryTreeRowType | null
   /** Whole, never cut by the data. */
   name: string
+  /** On a titled row (wave, task): the title's text after `prefix`. */
   description: string
+  /** The conventional `type(scope)` prefix of a wave's or task's title, `!` kept, colon dropped; "" without one. */
+  prefix: string
+  /** What moves a wave of `now` or why it waits; "" on every other row. */
+  step: string
   facts: string[]
   /** In dollars. */
   cost: number | null
@@ -438,28 +453,41 @@ export interface FactoryTreeRow {
   /** The default open state. */
   open: boolean
   detail: FactoryTreeDetail | null
+  /** Only on plan rows whose stores have a map report. */
+  map: FactoryPlanMap | null
   rows: FactoryTreeRow[]
 }
 
 /** The tree's sums (the core's `TreeHeader`). */
 export interface FactoryTreeHeader {
-  /** In ms. */
-  time: number
-  count: FactoryTreeCount
-  /** In dollars. */
-  cost: number
+  /** Agents at work now. */
   active: number
-  /** Tasks done. */
-  tasks: number
-  /** In dollars. */
+  /** In dollars: the session's total. */
+  cost: number
+  /** In dollars, over the averaged plans; null: no done task. */
   costPerTask: number | null
-  /** In ms. */
+  /** In ms, over the averaged plans; null: no done task. */
   timePerTask: number | null
+  /** Ended plans the averages span, 0..5. */
+  averagedPlans: number
 }
 
+/** The tree's groups, in the order the panel shows them. */
+export const FACTORY_TREE_GROUPS = ["now", "plans", "history"] as const
+export type FactoryTreeGroup = (typeof FACTORY_TREE_GROUPS)[number]
+
+/**
+ * The factory tree (the core's `factoryTree`), grouped by the factory.
+ *
+ * - `now`: work at it or waiting for a ruling, what needs the supervisor first; empty: the factory is idle
+ * - `plans`: the brainstorm row, then each open plan with its architect, scouts and waves
+ * - `history`: closed rows, newest end first
+ */
 export interface FactoryTree {
   header: FactoryTreeHeader
-  rows: FactoryTreeRow[]
+  now: FactoryTreeRow[]
+  plans: FactoryTreeRow[]
+  history: FactoryTreeRow[]
 }
 
 /** One agent of the agents table (the core's `AgentRow`). */

@@ -360,16 +360,19 @@ settings once at `waves.start`.
   prefix are wrapped in one container per prefix segment; a group holding a single wave has no container of its own.
 - **Waves in a Pi tab** (`features/pi/SessionWaves.tsx`, `useSessionWaves.ts`, `factoryGrid.ts`): above the composer, the
   factory's `tree` of `waves.list` (`origin`: the session) drawn as one monospace grid; the frontend computes no row,
-  mark, count or sum. Columns on every line: tree marks, mark, time, context (or a `d/n` count), tier, type, name (cut
-  at the 90th percentile name width), description (cut first), cost and status at the right edge. The header line holds
-  the totals (waves done, time, cost, `<n> active`, cost and time per task) and collapses the panel (open while a wave is
-  active). Below it a closed `Agents · <n>` section (`AgentsTable.tsx`: the `agents` table of `waves.list`, every agent of the session in order of first call, a foot per type; head click sorts, right-click hides, drag reorders, all remembered), the `Decisions · <n>` entry (`decisions.list`, each jumping to the card it answers), then the tree:
-  the plan's architect row, waves with their orchestrator and reviewer rows first, tasks, scouts, a closed `Finished`
-  row. A click toggles a row with rows; on a started task it opens its task view, on an orchestrator, reviewer
+  mark, count or sum (contract `factory-tree`). Columns: tree marks, mark, context (or a `done/total` count), tier,
+  name (cut at the 90th percentile name width), the muted `type(scope)` title prefix (as wide as the widest shown, absent
+  when none has one, so conventional titles align), description with step and facts (cut first), cost and status at the
+  right edge; one set of widths over every shown line, so columns align across groups. The header line `Factory` holds
+  cost and time per task over the last plans (`last <n> plans`), the session cost and `<n> active`, and collapses the panel (open while a wave is
+  active). Below it a closed `Agents · <n>` section (`AgentsTable.tsx`: the `agents` table of `waves.list`, every agent of the session in order of first call, a foot per type; head click sorts, right-click hides, drag reorders, all remembered), the `Decisions · <n>` entry (`decisions.list`, each jumping to the card it answers), then the tree's groups as sections:
+  `Now` (current work, `idle` when empty), `Plans` (open plans: the brainstorm, then each plan opening to its architect,
+  scouts, specification waves and their tasks) open, and `History` (ended plans, waves, tasks) closed; empty `Plans` and `History` are not drawn. A stored answer of the older flat tree is dropped.
+  A click toggles a section or a row with rows; on a started task it opens its task view, on an orchestrator, reviewer
   or architect row it floats `FactoryDetailWindow.tsx` (markdown from `factoryDetail.ts`: contracts and questions, task
   and wave reviews via `waves.get`, the plan via `plans.get`: its stage, then each specification with what was asked,
   its repo, its cost, its waves and tasks). Width drags on its sides, height on its upper edge (else at most 40% of the view),
-  both remembered. Without tree rows and decisions it is absent.
+  both remembered. While all three groups and the decisions are empty it is absent.
 - **Factory sidebar** (`features/pi/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the Brainstorm tab,
   a right panel in a Pi tab whose session has a brainstorm (`waves.list`'s `brainstorm`)
   - A tree of cards built from the factory's `graph`: every root with the entities that come from it layered inside,

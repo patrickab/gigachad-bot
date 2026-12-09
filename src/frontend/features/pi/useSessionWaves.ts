@@ -1,8 +1,9 @@
 // The data of a Pi session's factory panel. Consumes the core's `waves.list {origin}`, `tasks.list` and `decisions.list`,
-// provides `useSessionWaves`: the session's waves, tree, agents, orchestrators and plans as the factory answered them.
+// provides `useSessionWaves`: the session's waves, tree (header and `now`/`plans`/`history` groups), agents, orchestrators
+// and plans as the factory answered them. A stored answer of the old flat tree shape is dropped, never shown.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { callFactory } from "@/lib/backend/api"
-import { concernsFactory, type FactoryTask, type FactoryWaveList } from "@/lib/domain/factory"
+import { concernsFactory, type FactoryTask, type FactoryTree, type FactoryWaveList } from "@/lib/domain/factory"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { observePiSocket } from "./piSocket"
 import { factoryCard, type FactoryCard } from "./factoryCard"
@@ -57,9 +58,15 @@ export type SessionFactory = Omit<FactoryWaveList, "tree" | "agents" | "brainsto
 
 const storeKey = (sessionId: string) => `gigachad:session-waves:${sessionId}`
 
-const isWaveList = (value: unknown): value is FactoryWaveList =>
-  typeof value === "object" && value !== null && Array.isArray((value as FactoryWaveList).waves)
-  && typeof (value as FactoryWaveList).tree === "object" && (value as FactoryWaveList).tree !== null
+/** A `waves.list` answer with a grouped tree; one of the old flat shape (no `now` array) is none. */
+function isWaveList(value: unknown): value is FactoryWaveList {
+  if (typeof value !== "object" || value === null) return false
+  const { waves, tree } = value as Partial<FactoryWaveList>
+  return Array.isArray(waves) && typeof tree === "object" && tree !== null && Array.isArray(tree.now)
+}
+
+/** Whether any of the tree's groups holds a row. */
+export const hasTreeRows = (tree: FactoryTree): boolean => tree.now.length > 0 || tree.plans.length > 0 || tree.history.length > 0
 
 /** The session's `waves.list` answer as last read in this browser: shown until the first read answers (it takes seconds). */
 function storedWaveList(sessionId: string): FactoryWaveList | null {
@@ -74,7 +81,7 @@ function storedWaveList(sessionId: string): FactoryWaveList | null {
 
 function storeWaveList(sessionId: string, answer: FactoryWaveList): void {
   try {
-    const isEmpty = answer.waves.length === 0 && answer.tree.rows.length === 0 && !answer.brainstorm
+    const isEmpty = answer.waves.length === 0 && !hasTreeRows(answer.tree) && !answer.brainstorm
     if (isEmpty) localStorage.removeItem(storeKey(sessionId))
     else localStorage.setItem(storeKey(sessionId), JSON.stringify(answer))
   } catch {
