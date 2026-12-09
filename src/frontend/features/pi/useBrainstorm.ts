@@ -1,9 +1,10 @@
-// The brainstorm of a factory session and the owner's edits. Consumes the core's `brainstorm.get` and `brainstorm.call`
-// (contract brainstorm-graph), provides `useBrainstorm`.
+// The brainstorm of a factory session and the owner's edits: add (e.g. the answer field's decision), edit and purge.
+// Consumes the core's `brainstorm.get` and `brainstorm.call` (contract brainstorm-graph), provides `useBrainstorm`.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { callFactory } from "@/lib/backend/api"
 import {
   concernsBrainstorm, type Brainstorm, type BrainstormFields, type BrainstormItem, type BrainstormRecord, type BrainstormRef,
+  type EditableRecordKind,
 } from "@/lib/domain/brainstorm"
 import { concernsFactory } from "@/lib/domain/factory"
 import { observePiSocket } from "./piSocket"
@@ -14,6 +15,8 @@ export interface BrainstormData {
   /** Why the last `brainstorm.get` failed; null once a read succeeds. */
   readError: string | null
   /** `reason`: why, stored on the log line; sent only when not blank. */
+  add<R extends EditableRecordKind>(record: R, data: Partial<BrainstormFields[R]>, reason?: string): Promise<void>
+  /** `reason`: as for `add`. */
   edit<R extends BrainstormRecord>(record: R, item: BrainstormItem<R>, changes: Partial<BrainstormFields[R]>, reason?: string): Promise<void>
   /** Delete: the item is gone entirely. */
   purge(record: BrainstormRecord, id: string): Promise<void>
@@ -25,7 +28,7 @@ export interface BrainstormData {
  * - Read on mount, on a notice of the brainstorm store or the factory (the graph carries wave and task states), on a reopened socket
  * - One read at a time: a read asked for while one runs waits for it, and every read asked for meanwhile shares that one follow-up
  * - A failed read keeps the last answer, sets `readError` and is reported with `console.error`
- * - Every edit re-reads after it settles, then rejects with the call's error if it failed
+ * - Every add, edit and purge re-reads after it settles, then rejects with the call's error if it failed
  */
 export function useBrainstorm(brainstormRef: BrainstormRef | null): BrainstormData {
   const repo = brainstormRef?.repo ?? null
@@ -84,7 +87,7 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null): BrainstormDa
   const readError = failedRead !== null && failedRead.refKey === refKey ? failedRead.message : null
 
   /** Sends one `brainstorm.call`, re-reads after it settles, then rejects as the call did. */
-  const callRecord = useCallback(async (record: BrainstormRecord, op: "edit" | "purge", params: Record<string, unknown>) => {
+  const callRecord = useCallback(async (record: BrainstormRecord, op: "add" | "edit" | "purge", params: Record<string, unknown>) => {
     if (repo === null) throw new Error("No brainstorm to change")
     const failure = await callFactory("brainstorm.call", { repo, record, op, ...params }).then(
       () => null,
@@ -97,11 +100,15 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null): BrainstormDa
   return useMemo<BrainstormData>(() => ({
     brainstorm,
     readError,
-    edit: (record, item, changes, reason) => {
-      const trimmedReason = reason?.trim()
-      const reasonParam = trimmedReason ? { reason: trimmedReason } : {}
-      return callRecord(record, "edit", { id: item.id, based_on_seq: item.seq, data: changes, ...reasonParam })
-    },
+    add: (record, data, reason) => callRecord(record, "add", { data, ...reasonParam(reason) }),
+    edit: (record, item, changes, reason) =>
+      callRecord(record, "edit", { id: item.id, based_on_seq: item.seq, data: changes, ...reasonParam(reason) }),
     purge: (record, id) => callRecord(record, "purge", { id }),
   }), [brainstorm, readError, callRecord])
+}
+
+/** The `reason` param of a call: only when not blank, trimmed. */
+function reasonParam(reason: string | undefined): { reason?: string } {
+  const trimmedReason = reason?.trim()
+  return trimmedReason ? { reason: trimmedReason } : {}
 }
