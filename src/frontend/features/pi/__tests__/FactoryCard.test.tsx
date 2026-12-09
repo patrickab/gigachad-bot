@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { FactoryCard } from "../FactoryCard"
 import { CARD_KINDS, cardBody, cardPoints, factoryCard } from "../factoryCard"
-import { CARD_FIXTURES, CONTRACT_CHANGES_CARD, MERGED_POINTS_CARD, MILESTONE_POINTS_CARD } from "./factoryCardFixtures"
+import { CARD_FIXTURES, CONTRACT_CHANGES_CARD, MERGED_POINTS_CARD, MILESTONE_POINTS_CARD, WAVE_TASKS_CARD } from "./factoryCardFixtures"
 
 afterEach(cleanup)
 
@@ -176,5 +176,82 @@ describe("FactoryCard points", () => {
   it("shows no counts on a card without points", () => {
     render(<FactoryCard card={cardOf(CARD_FIXTURES.action)} />)
     expect(screen.queryByLabelText("open points")).toBeNull()
+  })
+})
+
+describe("FactoryCard commit rows", () => {
+  it("draws consecutive commit rows as one list with the type(scope) and the text in separate cells", () => {
+    const card = cardOf({
+      ...CARD_FIXTURES.wave,
+      tone: "attention",
+      rows: [
+        { label: "merged", text: "into master" },
+        { label: "commit", text: "feat(pi): aligned titles" },
+        { label: "commit", text: "Merge branch 'a'" },
+        { label: "time", text: "12 min" },
+      ],
+    })
+    render(<FactoryCard card={card} />)
+    const commits = screen.getByRole("list", { name: "commits" })
+    const items = within(commits).getAllByRole("listitem")
+    expect(items).toHaveLength(2)
+    expect(Array.from(items[0].children, (cell) => cell.textContent)).toEqual(["feat(pi)", "aligned titles"])
+    expect(Array.from(items[1].children, (cell) => cell.textContent)).toEqual(["", "Merge branch 'a'"])
+    expect(screen.getAllByText("commits")).toHaveLength(1)
+    expect(screen.queryByText("commit")).toBeNull()
+    expect(screen.getByText("merged").nextElementSibling?.textContent).toBe("into master")
+    expect(screen.getByText("time").nextElementSibling?.textContent).toBe("12 min")
+  })
+})
+
+describe("FactoryCard plan card (fake of contract cards-plan)", () => {
+  const cells = (item: HTMLElement) => Array.from(item.children, (cell) => cell.textContent)
+
+  it("shows the landing commit, cost and time with the card collapsed", () => {
+    render(<FactoryCard card={cardOf(CARD_FIXTURES.plan)} />)
+    expect(screen.getByRole("button", { name: /plan plan-card landed/ })).toHaveAttribute("aria-expanded", "false")
+    expect(screen.getByText("plan-card · $4.12 · 1h 30m")).toBeTruthy()
+    expect(cells(screen.getByLabelText("landing"))).toEqual(["9f3c2a1b", "feat(factory)", "plan card", "into master"])
+  })
+
+  it("draws its specifications collapsed and, opened, the goal collapsed and the tasks with their commits", () => {
+    render(<FactoryCard card={cardOf(CARD_FIXTURES.plan)} />)
+    fireEvent.click(screen.getByRole("button", { name: /plan plan-card landed/ }))
+    const specifications = screen.getByRole("list", { name: "specifications" })
+    const specification = within(specifications).getByRole("button", { name: /draw the plan card/ })
+    expect(specification).toHaveAttribute("aria-expanded", "false")
+    expect(specification.textContent).toContain("$1.50")
+    expect(within(specifications).getByText("wave cards list their own tasks")).toBeTruthy()
+    expect(within(specifications).getByText("$2.62")).toBeTruthy()
+    expect(screen.queryByRole("list", { name: "tasks" })).toBeNull()
+
+    fireEvent.click(specification)
+    const goal = screen.getByRole("button", { name: "goal" })
+    expect(goal).toHaveAttribute("aria-expanded", "false")
+    expect(screen.queryByText("the plan card")).toBeNull()
+    const tasks = within(screen.getByRole("list", { name: "tasks" })).getAllByRole("listitem")
+    expect(cells(tasks[0])).toEqual(["aligned-titles", "1a2b3c4d", "feat(pi)", "align conventional titles", ""])
+    expect(cells(tasks[1])).toEqual(["plan-card", "", "feat(pi)", "plan card", "cancelled"])
+    fireEvent.click(goal)
+    expect(screen.getByText("the plan card")).toBeTruthy()
+  })
+
+  it("draws its minors and summary sections", () => {
+    render(<FactoryCard card={cardOf(CARD_FIXTURES.plan)} />)
+    fireEvent.click(screen.getByRole("button", { name: /plan plan-card landed/ }))
+    expect(screen.getByLabelText("minors").textContent).toBe("minors: 3 fixed · 1 open")
+    expect(within(screen.getByRole("list", { name: "deviations" })).getByText("FactoryCard")).toBeTruthy()
+    expect(within(screen.getByRole("list", { name: "follow-ups" })).getByText("commit")).toBeTruthy()
+  })
+})
+
+describe("FactoryCard wave tasks", () => {
+  it("lists the wave's own tasks with their commit subjects", () => {
+    render(<FactoryCard card={cardOf(WAVE_TASKS_CARD)} />)
+    fireEvent.click(screen.getByRole("button", { name: /was merged/ }))
+    const tasks = within(screen.getByRole("list", { name: "tasks" })).getAllByRole("listitem")
+    expect(tasks.map((task) => task.children[3].textContent)).toEqual(["align conventional titles", "draw the plan card"])
+    expect(screen.getAllByRole("list", { name: "tasks" })).toHaveLength(1)
+    expect(screen.getByText("time").nextElementSibling?.textContent).toBe("42 min")
   })
 })

@@ -80,6 +80,35 @@ export const CARD_FIXTURES = {
     progress: { done: 3, total: 3 },
     cost: 512,
   },
+  /** A fake of contract cards-plan (store gigachad-bot/plan-card): the producer has not shipped it yet. */
+  plan: {
+    v: 1,
+    kind: "plan",
+    tone: "quiet",
+    title: "plan plan-card landed",
+    tag: "plan-card",
+    cost: 412,
+    time: 5_400_000,
+    landing: { sha: "9f3c2a1b", subject: "feat(factory): plan card", target: "master" },
+    specifications: [
+      {
+        id: "specification-15",
+        title: "feat(pi): draw the plan card",
+        cost: 1.5,
+        goal: "Draw **the plan card** in notices.",
+        tasks: [
+          { key: "aligned-titles", title: "feat(pi): aligned titles", state: "done", commit: { sha: "1a2b3c4d", subject: "feat(pi): align conventional titles" } },
+          { key: "plan-card", title: "feat(pi): plan card", state: "cancelled" },
+        ],
+      },
+      { id: "specification-16", title: "fix(factory): wave cards list their own tasks", cost: 2.62 },
+    ],
+    minors: { fixed: 3, open: 1 },
+    summary: [
+      { title: "deviations", items: ["`FactoryCard` grows a subgrid"] },
+      { title: "follow-ups", items: ["drop the `commit` rows"] },
+    ],
+  },
 } satisfies Record<FactoryCardKind, FactoryCard & Record<string, unknown>>
 
 /** A contract change notice as the factory sends it: per changed part a change row, then its `old` and `new` rows. */
@@ -129,4 +158,19 @@ export const MILESTONE_POINTS_CARD = {
   tone: "quiet",
   title: "milestone pi/m1 is done",
   rows: [{ label: "open points", text: "4 left open by the milestone's waves" }],
+} satisfies FactoryCard
+
+/** A merged wave's card with its own `tasks` (a fake of contract cards-plan). */
+export const WAVE_TASKS_CARD = {
+  v: 1,
+  kind: "wave",
+  tone: "quiet",
+  title: "wave plan-card/specification-15 was merged",
+  tag: "plan-card/specification-15",
+  state: "merged",
+  tasks: [
+    { key: "aligned-titles", title: "feat(pi): aligned titles", state: "done", commit: { sha: "1a2b3c4d", subject: "feat(pi): align conventional titles" } },
+    { key: "plan-card", title: "feat(pi): plan card", state: "done", commit: { sha: "5e6f7a8b", subject: "feat(pi): draw the plan card" } },
+  ],
+  rows: [{ label: "time", text: "42 min" }],
 } satisfies FactoryCard

@@ -3,7 +3,7 @@
 
 import { isRecord } from "@/lib/utils"
 
-export const CARD_KINDS = ["wave", "task", "scout", "proof", "contract", "decision", "action"] as const
+export const CARD_KINDS = ["wave", "task", "scout", "proof", "contract", "decision", "action", "plan"] as const
 export const SEVERITIES = ["blocker", "major", "minor"] as const
 
 export type FactoryCardKind = (typeof CARD_KINDS)[number]
@@ -11,6 +11,21 @@ export type FindingSeverity = (typeof SEVERITIES)[number]
 
 export interface FactoryCardRow { label: string; text: string }
 export interface FactoryCardFinding { severity: FindingSeverity; file?: string; line?: number; text: string }
+/** A landed commit: its short sha and subject line. */
+export interface FactoryCardCommit { sha: string; subject: string }
+/** A task of a wave; `commit` absent when it landed none. */
+export interface FactoryCardTask { key: string; title: string; state: string; commit?: FactoryCardCommit }
+export interface FactoryCardSpecification {
+  id: string
+  title: string
+  /** Dollars, unlike the card's `cost`. */
+  cost?: number
+  /** Markdown: the goal as planned. */
+  goal?: string
+  tasks?: FactoryCardTask[]
+}
+/** A section of a plan summary; items are one line of inline markdown each. */
+export interface FactoryCardSection { title: string; items: string[] }
 
 export interface FactoryCard {
   v: 1
@@ -30,6 +45,18 @@ export interface FactoryCard {
   text?: string
   /** The notice key of the card this one answers (a decision). */
   answers?: string
+  /** The wave's own tasks, in order. */
+  tasks?: FactoryCardTask[]
+  /** Plan card: the landing commit on the target branch. */
+  landing?: FactoryCardCommit & { target: string }
+  /** Plan card: wall time from the plan's start to its landing, in ms. */
+  time?: number
+  /** Plan card: one per goal of the plan, in plan order. */
+  specifications?: FactoryCardSpecification[]
+  /** Plan card: minor findings over all its waves. */
+  minors?: { fixed: number; open: number }
+  /** Plan card: the plan summary's sections, in order. */
+  summary?: FactoryCardSection[]
 }
 
 const isString = (value: unknown): value is string => typeof value === "string"
@@ -50,6 +77,41 @@ function finding(value: unknown): FactoryCardFinding | null {
   }
 }
 
+function commit(value: unknown): FactoryCardCommit | null {
+  return isRecord(value) && isString(value.sha) && isString(value.subject) ? { sha: value.sha, subject: value.subject } : null
+}
+
+function task(value: unknown): FactoryCardTask | null {
+  if (!isRecord(value) || !isString(value.key) || !isString(value.title) || !isString(value.state)) return null
+  const taskCommit = commit(value.commit)
+  return { key: value.key, title: value.title, state: value.state, ...(taskCommit && { commit: taskCommit }) }
+}
+
+function specification(value: unknown): FactoryCardSpecification | null {
+  if (!isRecord(value) || !isString(value.id) || !isString(value.title)) return null
+  return {
+    id: value.id,
+    title: value.title,
+    ...(isNumber(value.cost) && { cost: value.cost }),
+    ...(isString(value.goal) && { goal: value.goal }),
+    ...(Array.isArray(value.tasks) && { tasks: list(value.tasks, task) }),
+  }
+}
+
+function section(value: unknown): FactoryCardSection | null {
+  if (!isRecord(value) || !isString(value.title) || !Array.isArray(value.items) || !value.items.every(isString)) return null
+  return { title: value.title, items: value.items }
+}
+
+function landing(value: unknown): FactoryCard["landing"] | null {
+  const landingCommit = commit(value)
+  return landingCommit && isRecord(value) && isString(value.target) ? { ...landingCommit, target: value.target } : null
+}
+
+function minors(value: unknown): FactoryCard["minors"] | null {
+  return isRecord(value) && isNumber(value.fixed) && isNumber(value.open) ? { fixed: value.fixed, open: value.open } : null
+}
+
 function list<T>(value: unknown, item: (entry: unknown) => T | null): T[] | undefined {
   if (!Array.isArray(value)) return undefined
   return value.map(item).filter((entry): entry is T => entry !== null)
@@ -60,6 +122,8 @@ export function factoryCard(details: unknown): FactoryCard | null {
   const card = isRecord(details) ? details.card : undefined
   if (!isRecord(card) || card.v !== 1 || !includes(CARD_KINDS, card.kind) || !isString(card.title)) return null
   const progress = card.progress
+  const cardLanding = landing(card.landing)
+  const cardMinors = minors(card.minors)
   return {
     v: 1,
     kind: card.kind,
@@ -74,6 +138,12 @@ export function factoryCard(details: unknown): FactoryCard | null {
     ...(Array.isArray(card.findings) && { findings: list(card.findings, finding) }),
     ...(isString(card.text) && { text: card.text }),
     ...(isString(card.answers) && { answers: card.answers }),
+    ...(Array.isArray(card.tasks) && { tasks: list(card.tasks, task) }),
+    ...(cardLanding && { landing: cardLanding }),
+    ...(isNumber(card.time) && { time: card.time }),
+    ...(Array.isArray(card.specifications) && { specifications: list(card.specifications, specification) }),
+    ...(cardMinors && { minors: cardMinors }),
+    ...(Array.isArray(card.summary) && { summary: list(card.summary, section) }),
   }
 }
 
@@ -81,6 +151,15 @@ export function factoryCard(details: unknown): FactoryCard | null {
 export function orchestratorQuestionWave(card: FactoryCard): string | null {
   const asksForMessage = card.rows?.some((entry) => entry.label === "next" && entry.text === "waves.message") ?? false
   return card.kind === "wave" && card.id !== undefined && asksForMessage ? card.id : null
+}
+
+/** `<type>(<scope>)<!>: <text>`, scope and `!` optional; group 1 the prefix without the colon, group 2 the text. */
+const CONVENTIONAL_TITLE = /^([a-z]+(?:\([^()]+\))?!?):\s*(.*)$/
+
+/** A title split into its conventional `type(scope)` prefix (null when it is no conventional title) and its text. */
+export function splitConventionalTitle(title: string): { prefix: string | null; text: string } {
+  const match = CONVENTIONAL_TITLE.exec(title)
+  return match ? { prefix: match[1], text: match[2].trim() } : { prefix: null, text: title }
 }
 
 export const CHANGE_KINDS = ["added", "changed", "removed"] as const
