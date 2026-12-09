@@ -137,11 +137,8 @@ export function nodeAgents(node: GraphNode, graph: BrainstormGraph, ref: Brainst
   return []
 }
 
-/** A line of a card that names another card its nesting does not show: `label` its relation, `id` the card it leads to. */
-export interface CardReference { label: string; id: string; title: string }
-
 /** `summary`: a line under the title, e.g. a specification's first requirement. */
-export interface CardFacts { counts: string; references: CardReference[]; summary: string }
+export interface CardFacts { counts: string; summary: string }
 
 const count = (total: number, noun: string) => `${total} ${noun}${total === 1 ? "" : "s"}`
 const countDone = (cards: readonly GraphCard[]) => cards.filter((card) => card.node.state === "done" || card.node.state === "merged").length
@@ -176,16 +173,10 @@ function factoryCost(card: GraphCard): number {
   return sum(card.children)
 }
 
-/** What helps trace a card at a glance: the counts at its top right and the other parents of a node nested under several. */
+/** What helps trace a card at a glance: the counts at its top right and a summary line. */
 export function cardFacts(card: GraphCard, brainstorm: Brainstorm): CardFacts {
   const { node, children } = card
-  const titleOf = (id: string) => brainstorm.graph.nodes.find((candidate) => candidate.id === id)?.title
-  const references = (label: string, ids: readonly string[]): CardReference[] =>
-    ids.flatMap((id) => { const title = titleOf(id); return title === undefined ? [] : [{ label, id, title }] })
   const summary = ""
-  const parentId = card.key.split("/").at(-2)
-  const otherParents = node.from.length > 1 ? node.from.filter((id) => id !== parentId) : []
-  const alsoUnder = references("also under", otherParents)
   const item = recordItem(brainstorm, node)
   switch (node.kind) {
     case "idea": {
@@ -193,25 +184,25 @@ export function cardFacts(card: GraphCard, brainstorm: Brainstorm): CardFacts {
       const answered = questions.filter((question) => question.node.state === "answered").length
       const cost = factoryCost(card)
       const parts = [questions.length > 0 && `${answered}/${questions.length} answered`, cost > 0 && formatCost(cost)]
-      return { counts: parts.filter((part) => part !== false).join(" · "), references: alsoUnder, summary }
+      return { counts: parts.filter((part) => part !== false).join(" · "), summary }
     }
     case "specification": {
       const [firstRequirement = ""] = (item as BrainstormItem<"specification"> | null)?.requirements ?? []
-      return { counts: "", references: alsoUnder, summary: firstRequirement }
+      return { counts: "", summary: firstRequirement }
     }
     case "decision": {
       const closes = (item as BrainstormDecision | null)?.closes_questions ?? []
-      return { counts: count(closes.length, "question"), references: alsoUnder, summary }
+      return { counts: count(closes.length, "question"), summary }
     }
     case "plan": {
       const waves = children.filter((child) => child.node.kind === "wave")
-      return { counts: `${countDone(waves)}/${waves.length} waves`, references: alsoUnder, summary }
+      return { counts: `${countDone(waves)}/${waves.length} waves`, summary }
     }
     case "wave": {
       const tasks = children.filter((child) => child.node.kind === "task")
-      return { counts: `${countDone(tasks)}/${tasks.length}`, references: alsoUnder, summary }
+      return { counts: `${countDone(tasks)}/${tasks.length}`, summary }
     }
     default:
-      return { counts: "", references: alsoUnder, summary }
+      return { counts: "", summary }
   }
 }
