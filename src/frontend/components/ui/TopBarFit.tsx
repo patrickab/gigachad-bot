@@ -1,9 +1,11 @@
-"use client"
-
 /**
  * What a conversation's top bar tells its controls about the room it has: `TopBar` (features/navigation) measures it and provides it,
  * the model dropdown and the context readouts collapse by it. Lives here so features use it without depending on navigation.
+ * - Also the shared clip of boxes scrolling under the bar (`roundedPageClip`): the workbench's PDF pane and the conversation column
+ * - Invariant: the PDF pane keeps the default `--radius-2xl` corners; the conversation passes its cards' `--gc-turn-radius`
  */
+"use client"
+
 import { createContext, useContext, type ReactNode } from "react"
 
 /**
@@ -39,9 +41,10 @@ export function TopBarExtra({ collapsed, children }: { collapsed: boolean; child
 /**
  * `clip-path` of a box that pages or cards scroll through beneath the floating top bar: cut to a centered `width` (CSS length)
  * with rounded corners, so what scrolls past the box's top edge vanishes behind a rounded edge. Shared by the workbench's rendered
- * pane and the conversation column, so both look the same; `roundBottom` false keeps the bottom corners square.
+ * pane and the conversation column, so both look the same; `roundBottom` false keeps the bottom corners square, `radius` matches
+ * the corners to what scrolls through (the conversation's cards).
  */
-export function roundedPageClip(width: string, { roundBottom = true }: { roundBottom?: boolean } = {}): string {
-  const corners = roundBottom ? "var(--radius-2xl)" : "var(--radius-2xl) var(--radius-2xl) 0 0"
+export function roundedPageClip(width: string, { roundBottom = true, radius = "var(--radius-2xl)" }: { roundBottom?: boolean; radius?: string } = {}): string {
+  const corners = roundBottom ? radius : `${radius} ${radius} 0 0`
   return `inset(0 max(0px, calc((100% - ${width}) / 2)) round ${corners})`
 }

@@ -1,3 +1,6 @@
+/** ConversationColumn: windowing, keyboard focus, the clip under the top bar and column resizing, on jsdom without layout. */
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ConversationColumn, TURN_PAGE_SIZE, type ConversationReveal, type ConversationTurn } from "../ConversationColumn"
@@ -90,11 +93,28 @@ describe("ConversationColumn edges", () => {
   /** jsdom has no `PointerEvent`: a mouse event of a pointer type keeps `clientX`. */
   const pointer = (type: string, clientX: number) => new MouseEvent(type, { bubbles: true, clientX })
 
-  it("clips the scroller to the cards' width with rounded top corners, like the workbench's PDF pane", () => {
-    const { container } = render(<Column turns={turnsOf(1)} />)
+  it("clips the scroller to the cards' width only while cards scroll under the top bar, unclipped at the top", () => {
+    const { container } = render(<Column turns={turnsOf(30)} />)
     const scroller = container.firstElementChild as HTMLElement
-    expect(scroller.style.clipPath).toBe("inset(0 max(0px, calc((100% - calc(min(100%, 960px) - 24px)) / 2)) round var(--radius-2xl) var(--radius-2xl) 0 0)")
     expect(scroller.style.marginTop).toBe("var(--topbar-clearance, 0px)")
+
+    scroller.scrollTop = 0
+    fireEvent.scroll(scroller)
+    expect(scroller.style.clipPath).toBe("")
+
+    scroller.scrollTop = 200
+    fireEvent.scroll(scroller)
+    expect(scroller.style.clipPath).toBe("inset(0 max(0px, calc((100% - calc(min(100%, 960px) - 24px)) / 2)) round var(--gc-turn-radius) var(--gc-turn-radius) 0 0)")
+
+    scroller.scrollTop = 0
+    fireEvent.scroll(scroller)
+    expect(scroller.style.clipPath).toBe("")
+  })
+
+  it("rounds the clip's top corners with the token of the cards' own corners", () => {
+    const turnCss = readFileSync(join(import.meta.dirname, "..", "..", "..", "packages", "chat-ui", "src", "turn.css"), "utf8")
+    const cardRule = turnCss.match(/\n\.gc-turn \{[^}]*\}/)?.[0] ?? ""
+    expect(cardRule).toContain("border-radius: var(--gc-turn-radius);")
   })
 
   it("resizes the column from strips on the open card's own edges, inside the clip", () => {
