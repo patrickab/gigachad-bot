@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "framer-motion"
 import { TurnCard, TurnHeader } from "@gigachad/chat-ui"
 import "@gigachad/chat-ui/turn.css"
 import { ResizeEdges, useColumnWidth, type ResizeStart } from "@/components/ui/columnResize"
+import { roundedPageClip } from "@/components/ui/TopBarFit"
 import { useTabActive } from "@/contexts/TabContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
@@ -22,6 +23,8 @@ const LOAD_EARLIER_ROOT_MARGIN = "400px 0px 0px 0px"
 const PREVIEW_MARGIN_PX = 400
 /** Turns kept above the keyboard-focused one, so it sits a few rows below the top. */
 const FOCUS_ROWS_ABOVE = 3
+/** A turn card's side margin (`.gc-turn` in turn.css): the scroller's clip hugs the cards' edges. */
+const TURN_CARD_MARGIN_PX = 12
 
 /** One question and its answer as the column sees it. */
 export interface ConversationTurn {
@@ -149,14 +152,14 @@ const ColumnTurn = memo(function ColumnTurn({ turnKey, label, icon, open, atEnd,
       data-turn-key={turnKey}
       data-turn-end={atEnd || undefined}
       data-turn-arriving={(arrives && live) || undefined}
-      className={open ? "relative" : undefined}
       onFocus={open ? undefined : () => setWoken(true)}
       initial={arrives && !reduceMotion ? { opacity: 0, y: 8 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, ease: "easeOut" }}
     >
-      {open && <ResizeEdges onResizeStart={onResizeStart} />}
       <TurnCard expanded={open} focused={focused}>
+        {/* On the card's own edges: the scroller's clip cuts off everything beside the cards */}
+        {open && <ResizeEdges onResizeStart={onResizeStart} />}
         <motion.div
           key={open ? "open" : "closed"}
           initial={toggledByUser && !reduceMotion ? { opacity: 0, y: open ? 6 : -4 } : false}
@@ -443,8 +446,19 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     return entry
   }
 
+  // Clipped like the workbench's PDF pane: cards scrolled under the top bar vanish behind a rounded edge at the cards' own width
+  const shownColumnWidth = wide ? "100%" : `min(100%, ${columnWidth}px)`
+  const cardsClip = roundedPageClip(`calc(${shownColumnWidth} - ${2 * TURN_CARD_MARGIN_PX}px)`, { roundBottom: false })
+
   return (
-    <div ref={attachScroller} onScroll={onScroll} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto text-ink outline-none" style={{ marginTop: "var(--topbar-clearance, 0px)", paddingBottom, clipPath: "inset(0 round var(--radius-2xl) var(--radius-2xl) 0 0)" }}>
+    <div
+      ref={attachScroller}
+      onScroll={onScroll}
+      tabIndex={-1}
+      // No scrollbar, like the PDF pane: it would sit outside the clip, and its gutter would shift the cards off the clip's center
+      className="min-h-0 flex-1 overflow-y-auto text-ink outline-none [scrollbar-width:none]"
+      style={{ marginTop: "var(--topbar-clearance, 0px)", paddingBottom, clipPath: cardsClip }}
+    >
       {header}
       <div ref={attachColumn} data-chat-column className="mx-auto" style={{ maxWidth: wide ? undefined : columnWidth }}>
         {start > 0 && (
