@@ -971,3 +971,39 @@ The title row is a disclosure button (no nested buttons) and its right side hold
 Wave lean-ui/specification-10
 
 From: plan-6
+
+## Logs are for traceability; reads go to rendered state files (decision-136)
+
+Each wave and plan log has its folded state written to a file under the same lock as the append; an index of open waves per repository. Reads (waves.list, waves.get, views) read those files; targeted by id or plan; the whole history only on request. The files can always be rebuilt from the logs.
+
+From: idea-13
+
+## Programs read structured data, humans and agents read rendered markdown (decision-137)
+
+memory-store exports structured reads; the factory reads contracts structured; only not_found means missing, every other error surfaces.
+
+From: idea-13
+
+## Hand steps and silent failures go (decision-138)
+
+Supervisor tool down to what a run needs (~21 actions, repair actions via help/CLI); unknown hook keys refused; contracts.apply creates a missing contract; the fast lane reruns a red suite on its base.
+
+From: idea-13
+
+## A plan has its own log (decision-139)
+
+run/plan.jsonl in the plan store via memory-store's log: declared, landed with commit, landing failed, minors declared. Its fold is rendered for humans and read by programs; summary and plan card read it. A one-time script migrates existing plans.
+
+From: idea-13
+
+## Map cleanup (R11) (decision-140)
+
+Retire tombstone and migration facts, rule on facts without files, delete map_move, tool text says no line numbers, a repo-map CLI for the module map and stale-marked facts.
+
+From: idea-13
+
+## Leads write what and where, not how (decision-141)
+
+Task texts state the outcome and the place; the coder works out the edit. Measured by rounds and rejections in plans.report.
+
+From: idea-13
