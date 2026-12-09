@@ -21,6 +21,8 @@ interface DisclosureProps {
   /** Without `children`: the row is a button that calls it, e.g. to open a detail elsewhere. */
   onSelect?: () => void
   className?: string
+  /** Classes of the open content's wrapper, e.g. to span a parent grid's columns. */
+  contentClassName?: string
 }
 
 const ROW = "flex h-7 w-full min-w-0 items-center gap-2 rounded text-left text-xs text-ink-muted"
@@ -41,7 +43,7 @@ function WithActions({ row, actions }: { row: ReactNode; actions?: ReactNode }) 
  * A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring.
  * The content mounts only while open, so what it loads waits until asked for.
  */
-export function Disclosure({ summary, icon: Icon, actions, defaultOpen = false, summaryClassName, between, children, onSelect, className }: DisclosureProps) {
+export function Disclosure({ summary, icon: Icon, actions, defaultOpen = false, summaryClassName, between, children, onSelect, className, contentClassName }: DisclosureProps) {
   const [open, setOpen] = useState(defaultOpen)
   const contentId = useId()
   const icon = Icon && <Icon aria-hidden className="h-3 w-3 shrink-0 self-center" />
@@ -73,7 +75,7 @@ export function Disclosure({ summary, icon: Icon, actions, defaultOpen = false, 
         </button>
       } />
       {between}
-      {open && <div id={contentId}>{children}</div>}
+      {open && <div id={contentId} className={contentClassName}>{children}</div>}
     </div>
   )
 }

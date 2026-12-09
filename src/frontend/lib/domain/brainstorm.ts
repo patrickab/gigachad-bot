@@ -1,5 +1,5 @@
 // The factory's brainstorm as `brainstorm.get {repo}` and `waves.list`'s `brainstorm` answer it: the item logs, the graph (mirrors
-// agent-factory-dev src/brainstorm-graph.ts), what a card edits, the card tree, its order and filters, and the live-refresh predicate.
+// the deployed core's ~/git/agent-factory/src/brainstorm-graph.ts), what a card edits, the card tree, its order and filters, and the live-refresh predicate.
 
 /** Records a plan's stores report back under its plan record: open points of merged waves and the agents' feedback. */
 export const PLAN_NOTE_RECORDS = ["point", "feedback"] as const
@@ -13,14 +13,23 @@ export type EditableRecordKind = Exclude<BrainstormRecord, PlanNoteRecord>
 /** What every item carries beside its fields; `seq` is the seq of the item's last action. */
 export interface BrainstormItemMeta { id: string; seq: number; at: string; by: string }
 
-/** The fields per record. Refs are item ids. */
+/**
+ * The fields per record. Refs are item ids; `from` (parent ids) is the only link between records.
+ *
+ * - decision: answers the questions its `from` names
+ * - plan: `factory_plans` non-empty once its approval started the plan
+ * - specification: `repository` empty = the brainstorm's repo
+ */
 export interface BrainstormFields {
-  idea: { title: string; text: string; priority: number; parked: "yes" | "no" }
-  question: { title: string; text: string; idea: string[]; state: "open" | "answered" }
-  decision: { title: string; text: string; closes_questions: string[]; ideas: string[]; priority: number }
-  plan: { plan_name: string; approved: "yes" | "no"; priority: number }
+  idea: { title: string; text: string; priority: number; parked: "yes" | "no"; from: string[] }
+  question: { title: string; text: string; from: string[] }
+  decision: { title: string; text: string; priority: number; from: string[] }
+  plan: {
+    plan_name: string; approved: "yes" | "no"; architect: "yes" | "no"; factory_plans: string[]; priority: number; from: string[]
+  }
   specification: {
-    plan_name: string; title: string; ideas: string[]; today: string[]; requirements: string[]; constraints: string[]; priority: number
+    plan_name: string; title: string; repository: string; today: string[]; requirements: string[]; constraints: string[]
+    priority: number; from: string[]
   }
   point: {
     key: string; kind: "minor" | "handover" | "risk" | "contract_change"; state: "open" | "closed" | "dropped"; text: string
@@ -41,14 +50,13 @@ export interface BrainstormLog<R extends BrainstormRecord> { seq: number; items:
 export type BrainstormLogs = { [R in BrainstormRecord]: BrainstormLog<R> }
 
 export type GraphNodeKind = BrainstormRecord | "wave" | "task" | "agent"
-/** The state of an idea, decision, specification or plan. */
-export type WorkState = "brainstorm" | "planned" | "factory" | "landed"
 
 /** The steps a node's subtree goes through, in order; `parked` stands outside them. */
 export const PIPELINE_STATUSES = ["open", "decided", "planned", "building", "landed"] as const
 export type PipelineStatus = (typeof PIPELINE_STATUSES)[number]
-export type GraphStatus = PipelineStatus | "parked"
-export const GRAPH_STATUSES: readonly GraphStatus[] = [...PIPELINE_STATUSES, "parked"]
+/** `answered`: a question's only status beside `open`. */
+export type GraphStatus = PipelineStatus | "answered" | "parked"
+export const GRAPH_STATUSES: readonly GraphStatus[] = [...PIPELINE_STATUSES, "answered", "parked"]
 
 /** An agent node's launch (nulls while none is recorded), its first-request cache share 0..1 and its `contexts.get` handle. */
 export interface GraphAgent {
@@ -64,21 +72,22 @@ export interface GraphAgent {
 /**
  * One node of the graph.
  *
- * - `state`: question open|answered, a WorkState, a wave's FactoryWaveStage, a task's FactoryTaskState or "pending", an agent's own words
+ * - `state`: null for a brainstorm record, a wave's FactoryWaveStage, a task's FactoryTaskState or "pending", an agent's own words
  * - `title`: a plan's plan_name, a wave's `<tag>: <title>`, an agent's description
  * - `cost` in dollars and `tokens`: an agent's own; a plan's, wave's and task's the sum of its agents
- * - `from`: parent ids, deduped, may form cycles
- * - `status`: derived for its subtree; `needsOwner`: an open question or an unapproved plan
+ * - `from`: parent ids, deduped, may form cycles; `missing`: ids of `from` the graph does not hold
+ * - `status`: derived for its subtree, a question's open|answered, an agent's its parent's; `needsOwner`: an open question or an unapproved plan
  * - `needsOwnerCount` (roots only): nodes needing the owner in the root's subtree, the root included
  */
 export interface GraphNode {
   kind: GraphNodeKind
   id: string
   title: string
-  state: string
+  state: string | null
   cost: number
   tokens: { input: number; output: number }
   from: string[]
+  missing: string[]
   status: GraphStatus
   needsOwner: boolean
   needsOwnerCount?: number
@@ -106,7 +115,6 @@ export function planStore(ref: BrainstormRef, planName: string): string {
 const isRecordKind = (kind: GraphNodeKind): kind is BrainstormRecord => (BRAINSTORM_RECORDS as readonly string[]).includes(kind)
 
 const isPlanNoteKind = (kind: GraphNodeKind): kind is PlanNoteRecord => (PLAN_NOTE_RECORDS as readonly string[]).includes(kind)
-export const isPlanNote = (node: GraphNode): boolean => isPlanNoteKind(node.kind)
 
 /** The log item of a record node; null for a wave, task or agent node and for an item missing from its log. */
 export function recordItem(brainstorm: Brainstorm, node: GraphNode): BrainstormItem<BrainstormRecord> | null {
@@ -168,7 +176,7 @@ export function graphCards(graph: BrainstormGraph): GraphCard[] {
 const FINISHED_STATES = new Set(["answered", "landed", "merged", "done", "cancelled"])
 
 export function isNodeFinished(node: GraphNode): boolean {
-  return FINISHED_STATES.has(node.state)
+  return FINISHED_STATES.has(node.state ?? node.status)
 }
 
 /** The cards whose node is not finished or that hold such a card, children filtered the same way. */
@@ -186,7 +194,7 @@ export function needsOwnerBelow(node: GraphNode): boolean {
 }
 
 /** Top-level cards in the order the owner reads them; parked comes last even when it holds open questions. */
-const TOP_LEVEL_ORDER: readonly GraphStatus[] = ["open", "building", "planned", "decided", "landed", "parked"]
+const TOP_LEVEL_ORDER: readonly GraphStatus[] = ["open", "building", "planned", "decided", "answered", "landed", "parked"]
 
 /** The top-level cards needing the owner first, then by status (TOP_LEVEL_ORDER); node order within each. */
 export function orderTopLevel(cards: readonly GraphCard[]): GraphCard[] {

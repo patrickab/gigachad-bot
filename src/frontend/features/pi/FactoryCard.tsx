@@ -4,8 +4,8 @@ import type { ReactNode } from "react"
 import { Factory } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { Disclosure } from "@/components/ui/Disclosure"
-import { formatCost } from "./subagents"
-import { SEVERITIES, cardBody, cardPoints, type FactoryCard as Card, type FactoryCardPoints, type FactoryCardChange, type FactoryCardFinding, type FindingSeverity } from "./factoryCard"
+import { formatCost, formatDuration } from "./subagents"
+import { SEVERITIES, cardBody, splitConventionalTitle, cardPoints, type FactoryCard as Card, type FactoryCardPoints, type FactoryCardChange, type FactoryCardFinding, type FactoryCardRow, type FactoryCardSection, type FactoryCardSpecification, type FactoryCardTask, type FindingSeverity } from "./factoryCard"
 
 interface FactoryCardProps {
   card: Card
@@ -18,13 +18,14 @@ interface FactoryCardProps {
 
 const countLabel = (severity: FindingSeverity, count: number) => `${count} ${severity === "blocker" && count !== 1 ? "blockers" : severity}`
 
-/** The title row's facts at its right: tag, state, `done/total`, cost. */
+/** The title row's facts at its right: tag, state, `done/total`, cost, time. */
 function meta(card: Card): string {
   return [
     card.tag,
     card.state,
     card.progress && `${card.progress.done}/${card.progress.total}`,
     card.cost !== undefined && formatCost(card.cost / 100),
+    card.time !== undefined && formatDuration(card.time),
   ].filter(Boolean).join(" · ")
 }
 
@@ -86,10 +87,142 @@ function ChangeItem({ change }: { change: FactoryCardChange }) {
   )
 }
 
+/** A title's conventional prefix and text as two grid cells; the caller's grid aligns the prefix over its list. */
+export function ConventionalTitleCells({ title }: { title: string }) {
+  const { prefix, text } = splitConventionalTitle(title)
+  return (
+    <>
+      <span className="whitespace-nowrap text-ink-faint">{prefix ?? ""}</span>
+      <span className="min-w-0 break-words">{text}</span>
+    </>
+  )
+}
+
+const COMMIT_LABEL = "commit"
+
+/** A row as drawn, or a run of consecutive `commit` rows (older wave-merge cards) drawn as one commit list. */
+type RowGroup = { row: FactoryCardRow } | { commits: string[] }
+
+function groupCommitRows(rows: FactoryCardRow[]): RowGroup[] {
+  const groups: RowGroup[] = []
+  for (const row of rows) {
+    const previous = groups.at(-1)
+    if (row.label !== COMMIT_LABEL) groups.push({ row })
+    else if (previous && "commits" in previous) previous.commits.push(row.text)
+    else groups.push({ commits: [row.text] })
+  }
+  return groups
+}
+
+function RowItem({ group }: { group: RowGroup }) {
+  if ("row" in group) {
+    return (
+      <div className="contents">
+        <dt className="text-ink-faint">{group.row.label}</dt>
+        <dd className="break-words text-ink-muted">{group.row.text}</dd>
+      </div>
+    )
+  }
+  return (
+    <div className="contents">
+      <dt className="text-ink-faint">commits</dt>
+      <dd className="text-ink-muted">
+        <ul aria-label="commits" className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
+          {group.commits.map((subject, index) => (
+            <li key={index} className="contents"><ConventionalTitleCells title={subject} /></li>
+          ))}
+        </ul>
+      </dd>
+    </div>
+  )
+}
+
+const DONE_STATE = "done"
+
+/** A plan card's landing commit: sha, subject, target branch. */
+function LandingLine({ landing }: { landing: NonNullable<Card["landing"]> }) {
+  return (
+    <p aria-label="landing" className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] gap-x-2 pl-5 text-xs text-ink-muted">
+      <span className="font-mono text-ink-faint">{landing.sha}</span>
+      <ConventionalTitleCells title={landing.subject} />
+      <span className="text-ink-faint">into {landing.target}</span>
+    </p>
+  )
+}
+
+/** Tasks with their commits: key, sha, the commit subject (else the task title), the state unless done. */
+function TaskList({ tasks }: { tasks: FactoryCardTask[] }) {
+  return (
+    <ul aria-label="tasks" className="grid grid-cols-[auto_auto_auto_minmax(0,1fr)_auto] gap-x-2 text-ink-muted">
+      {tasks.map((task) => (
+        <li key={task.key} className="contents">
+          <span className="text-ink-faint">{task.key}</span>
+          <span className="font-mono text-ink-faint">{task.commit?.sha ?? ""}</span>
+          <ConventionalTitleCells title={task.commit?.subject ?? task.title} />
+          <span className="text-ink-faint">{task.state === DONE_STATE ? "" : task.state}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function SpecificationBody({ specification }: { specification: FactoryCardSpecification }) {
+  return (
+    <div className="flex flex-col gap-0.5 pb-1 pl-5">
+      {specification.goal && (
+        <Disclosure summary={<span>goal</span>}>
+          <div className="pl-5 text-ink-muted"><LaTeXMarkdown content={specification.goal} compact /></div>
+        </Disclosure>
+      )}
+      {specification.tasks && specification.tasks.length > 0 && <TaskList tasks={specification.tasks} />}
+    </div>
+  )
+}
+
+/** Subgrid classes: the row takes the list's columns, so title prefixes align over all specifications. */
+const SPECIFICATION_ROW = "col-span-full grid grid-cols-subgrid"
+
+/** A plan's specifications, each closed to its title and cost (dollars); opened, its goal and tasks. */
+function SpecificationList({ specifications }: { specifications: FactoryCardSpecification[] }) {
+  return (
+    <ul aria-label="specifications" className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] gap-x-2">
+      {specifications.map((specification) => {
+        const hasBody = Boolean(specification.goal) || (specification.tasks?.length ?? 0) > 0
+        const summary = (
+          <>
+            <ConventionalTitleCells title={specification.title} />
+            <span className="tabular-nums text-ink-faint">{specification.cost !== undefined && formatCost(specification.cost)}</span>
+          </>
+        )
+        return (
+          <li key={specification.id} className={SPECIFICATION_ROW}>
+            <Disclosure className={SPECIFICATION_ROW} summaryClassName={SPECIFICATION_ROW} contentClassName="col-span-full" summary={summary}>
+              {hasBody ? <SpecificationBody specification={specification} /> : undefined}
+            </Disclosure>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function SummarySection({ section }: { section: FactoryCardSection }) {
+  return (
+    <div>
+      <p className="text-ink-faint">{section.title}</p>
+      <ul aria-label={section.title} className="flex flex-col pl-3 text-ink-muted">
+        {section.items.map((item, index) => <li key={index}><LaTeXMarkdown content={item} compact /></li>)}
+      </ul>
+    </div>
+  )
+}
+
 /**
  * A factory card (contract `cards`) drawn as the factory computed it: the factory icon, the title (attention in the
- * warning ink, quiet muted), tag, state, progress and cost at the right; opened, its rows, its findings grouped by
+ * warning ink, quiet muted), tag, state, progress, cost and time at the right; opened, its rows, its findings grouped by
  * severity and collapsed to counts, open points as a counts line under the title row, a contract's changes above its rows, its text as markdown. An attention card starts open. Nothing is derived here.
+ * - A plan card: its landing commit under the title row; opened, its specifications, minors and summary sections.
+ * - A card with `tasks`: its own tasks with their commits, above the rows.
  */
 export function FactoryCard({ card, onOpenFile, actions, className = "my-1" }: FactoryCardProps) {
   const facts = meta(card)
@@ -98,7 +231,11 @@ export function FactoryCard({ card, onOpenFile, actions, className = "my-1" }: F
     .filter((group) => group.findings.length > 0)
   const { changes, rows } = cardBody(card)
   const text = card.text?.trim()
-  const hasBody = changes.length > 0 || rows.length > 0 || groups.length > 0 || Boolean(text)
+  const tasks = card.tasks ?? []
+  const specifications = card.specifications ?? []
+  const summarySections = card.summary ?? []
+  const hasPlanBody = tasks.length > 0 || specifications.length > 0 || card.minors !== undefined || summarySections.length > 0
+  const hasBody = hasPlanBody || changes.length > 0 || rows.length > 0 || groups.length > 0 || Boolean(text)
   const summary = (
     <>
       <span className="min-w-0 flex-1 truncate">{card.title}</span>
@@ -107,11 +244,16 @@ export function FactoryCard({ card, onOpenFile, actions, className = "my-1" }: F
   )
   const points = cardPoints(card)
   const pointsCounts = points && <p aria-label="open points" className="pl-5 text-xs text-ink-faint">{pointsLine(points)}</p>
+  const headLines = (card.landing || pointsCounts) && <>{card.landing && <LandingLine landing={card.landing} />}{pointsCounts}</>
   const ink = card.tone === "attention" ? "text-warning" : undefined
-  if (!hasBody) return <Disclosure className={className} icon={Factory} summary={summary} summaryClassName={ink} actions={actions} between={pointsCounts} />
+  if (!hasBody) return <Disclosure className={className} icon={Factory} summary={summary} summaryClassName={ink} actions={actions} between={headLines} />
   return (
-    <Disclosure className={className} icon={Factory} summary={summary} summaryClassName={ink} actions={actions} between={pointsCounts} defaultOpen={card.tone === "attention"}>
+    <Disclosure className={className} icon={Factory} summary={summary} summaryClassName={ink} actions={actions} between={headLines} defaultOpen={card.tone === "attention"}>
       <div className="flex flex-col gap-1 pb-1 pl-5 text-xs">
+        {tasks.length > 0 && <TaskList tasks={tasks} />}
+        {specifications.length > 0 && <SpecificationList specifications={specifications} />}
+        {card.minors && <p aria-label="minors" className="text-ink-faint">minors: {card.minors.fixed} fixed · {card.minors.open} open</p>}
+        {summarySections.map((section, index) => <SummarySection key={index} section={section} />)}
         {changes.length > 0 && (
           <ul aria-label="changes" className="flex flex-col gap-1">
             {changes.map((change, index) => <ChangeItem key={index} change={change} />)}
@@ -119,12 +261,7 @@ export function FactoryCard({ card, onOpenFile, actions, className = "my-1" }: F
         )}
         {rows.length > 0 && (
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5">
-            {rows.map((row, index) => (
-              <div key={index} className="contents">
-                <dt className="text-ink-faint">{row.label}</dt>
-                <dd className="break-words text-ink-muted">{row.text}</dd>
-              </div>
-            ))}
+            {groupCommitRows(rows).map((group, index) => <RowItem key={index} group={group} />)}
           </dl>
         )}
         {groups.length > 0 && (

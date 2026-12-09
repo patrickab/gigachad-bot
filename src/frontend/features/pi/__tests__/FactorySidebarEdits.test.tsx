@@ -17,17 +17,17 @@ import { FactoryBrainstorm } from "../FactorySidebar"
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 const meta = (id: string, seq: number) => ({ id, seq, at: "2025-01-01", by: "me" })
 const node = (kind: GraphNode["kind"], id: string, title: string, from: string[] = []): GraphNode =>
-  ({ kind, id, title, state: "brainstorm", cost: 0, tokens: { input: 0, output: 0 }, status: "decided", needsOwner: false, from })
+  ({ kind, id, title, state: null, cost: 0, tokens: { input: 0, output: 0 }, status: "decided", needsOwner: false, from, missing: [] })
 const BRAINSTORM: Brainstorm = {
   repo: REF.repo, store: REF.store,
   logs: {
-    idea: { seq: 5, items: [{ ...meta("i1", 5), title: "Old", text: "", priority: 0, parked: "no" }] },
+    idea: { seq: 5, items: [{ ...meta("i1", 5), title: "Old", text: "", priority: 0, parked: "no", from: [] }] },
     question: { seq: 0, items: [] },
     decision: { seq: 0, items: [] },
-    plan: { seq: 6, items: [{ ...meta("p1", 6), plan_name: "p1", approved: "no", priority: 0 }] },
+    plan: { seq: 6, items: [{ ...meta("p1", 6), plan_name: "p1", approved: "no", architect: "no", factory_plans: [], priority: 0, from: [] }] },
     specification: {
       seq: 8,
-      items: [{ ...meta("s1", 8), plan_name: "p1", title: "Spec", ideas: [], today: [], requirements: ["old"], constraints: [], priority: 0 }],
+      items: [{ ...meta("s1", 8), plan_name: "p1", title: "Spec", repository: "", today: [], requirements: ["old"], constraints: [], priority: 0, from: ["p1"] }],
     },
     point: { seq: 0, items: [] }, feedback: { seq: 0, items: [] },
   },
@@ -127,5 +127,38 @@ describe("FactoryBrainstorm edits", () => {
     await waitFor(() => expect(sentCalls()).toContainEqual(
       { repo: REF.repo, record: "idea", op: "edit", id: "i1", based_on_seq: 5, data: { parked: sent } },
     ))
+  })
+
+  const renderWithPlan = async (changes: Partial<Brainstorm["logs"]["plan"]["items"][number]>) => {
+    const plan = { ...BRAINSTORM.logs.plan.items[0], ...changes }
+    const brainstorm = { ...BRAINSTORM, logs: { ...BRAINSTORM.logs, plan: { seq: 6, items: [plan] } } }
+    api.callFactory.mockImplementation(async (action: string) => (action === "brainstorm.get" ? brainstorm : {}))
+    render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
+    await screen.findByText("p1")
+    return within(screen.getByRole("group", { name: "p1" }))
+  }
+
+  it.each([
+    { architect: "no" as const, button: "Ask for the architect", sent: "yes" },
+    { architect: "yes" as const, button: "Skip the architect", sent: "no" },
+  ])("$button sends the plan's architect flag as an edit", async ({ architect, button, sent }) => {
+    const planCard = await renderWithPlan({ architect })
+    fireEvent.click(planCard.getByRole("button", { name: button }))
+    await waitFor(() => expect(sentCalls()).toContainEqual(
+      { repo: REF.repo, record: "plan", op: "edit", id: "p1", based_on_seq: 6, data: { architect: sent } },
+    ))
+  })
+
+  it("disables the architect circle on an approved plan", async () => {
+    const planCard = await renderWithPlan({ approved: "yes", architect: "yes" })
+    expect((planCard.getByRole("button", { name: "Skip the architect" }) as HTMLButtonElement).disabled).toBe(true)
+    expect((planCard.getByRole("button", { name: "Withdraw approval" }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it("disables the approve toggle once the approval started the plan", async () => {
+    const planCard = await renderWithPlan({ approved: "yes", factory_plans: ["repo/p1"] })
+    const toggle = planCard.getByRole("button", { name: "Withdraw approval" }) as HTMLButtonElement
+    expect(toggle.disabled).toBe(true)
+    expect(toggle.getAttribute("aria-pressed")).toBe("true")
   })
 })

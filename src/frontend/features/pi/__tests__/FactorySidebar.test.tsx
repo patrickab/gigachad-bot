@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
-import type { Brainstorm, BrainstormRef, GraphNode } from "@/lib/domain/brainstorm"
+import type { Brainstorm, BrainstormRef, GraphNode, GraphStatus } from "@/lib/domain/brainstorm"
 
 const api = vi.hoisted(() => {
   class ApiError extends Error {
@@ -22,12 +22,14 @@ import { FactoryBrainstorm, FactorySidebar } from "../FactorySidebar"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 const node = (kind: GraphNode["kind"], id: string, title: string, state: string, from: string[] = []): GraphNode =>
-  ({ kind, id, title, state, cost: 0, tokens: { input: 0, output: 0 }, status: "decided", needsOwner: false, from })
+  ({ kind, id, title, state, cost: 0, tokens: { input: 0, output: 0 }, status: "decided", needsOwner: false, from, missing: [] })
+const record = (kind: GraphNode["kind"], id: string, title: string, status: GraphStatus, from: string[] = []): GraphNode =>
+  ({ ...node(kind, id, title, "", from), state: null, status })
 const NODES = [
-  node("idea", "i1", "An idea", "brainstorm"),
-  node("idea", "i2", "Other idea", "planned"),
-  node("question", "q1", "Shared question", "open", ["i1", "i2"]),
-  node("plan", "p1", "Landed plan", "landed"),
+  record("idea", "i1", "An idea", "open"),
+  record("idea", "i2", "Other idea", "planned"),
+  record("question", "q1", "Shared question", "open", ["i1", "i2"]),
+  record("plan", "p1", "Landed plan", "landed"),
   node("wave", "w1", "m1/w1: Wave", "merged", ["p1"]),
   node("task", "t1", "Task one", "done", ["w1"]),
 ]
@@ -94,14 +96,14 @@ describe("FactoryBrainstorm status, needs-you and the factory chain", () => {
     agent: { role: "planner", tier: "small", model: "anthropic/claude-sonnet", thinking: null, cacheShare: 0.15, handle: "planner:repo/p1" },
   })
   const nodes = [
-    withStatus(node("idea", "i1", "Open idea", "brainstorm"), { status: "open", needsOwnerCount: 1 }),
-    withStatus(node("question", "q1", "Which way?", "open", ["i1"]), { status: "open", needsOwner: true }),
-    withStatus(node("plan", "p1", "Building plan", "factory"), { status: "building", needsOwnerCount: 0 }),
+    withStatus(record("idea", "i1", "Open idea", "open"), { needsOwnerCount: 1 }),
+    withStatus(record("question", "q1", "Which way?", "open", ["i1"]), { needsOwner: true }),
+    withStatus(record("plan", "p1", "Building plan", "building"), { needsOwnerCount: 0 }),
     withStatus(node("wave", "w1", "m1/w1: Wave", "building", ["p1"]), { status: "building" }),
     withStatus(node("task", "t1", "Task one", "running", ["w1"]), { status: "building" }),
     planner,
-    withStatus(node("idea", "i2", "Landed idea", "landed"), { status: "landed", needsOwnerCount: 0 }),
-    withStatus(node("idea", "i3", "Parked idea", "brainstorm"), { status: "parked", needsOwnerCount: 0 }),
+    withStatus(record("idea", "i2", "Landed idea", "landed"), { needsOwnerCount: 0 }),
+    withStatus(record("idea", "i3", "Parked idea", "parked"), { needsOwnerCount: 0 }),
   ]
   const brainstorm: Brainstorm = { ...BRAINSTORM, graph: { nodes, roots: ["i1", "p1", "i2", "i3"] } }
   const currentStep = (title: string) =>
@@ -159,11 +161,11 @@ describe("FactoryBrainstorm plan notes and unknown kinds", () => {
     },
     graph: {
       nodes: [
-        node("plan", "p1", "Noted plan", "planned"),
-        node("point", "pt1", "risk: Races on restart", "open", ["p1"]),
-        node("point", "pt2", "risk: Old risk", "closed", ["p1"]),
-        node("feedback", "fb1", "context: Read too much", "brainstorm", ["p1"]),
-        node("future" as GraphNode["kind"], "x1", "From a newer factory", "brainstorm"),
+        record("plan", "p1", "Noted plan", "planned"),
+        record("point", "pt1", "risk: Races on restart", "open", ["p1"]),
+        record("point", "pt2", "risk: Old risk", "landed", ["p1"]),
+        record("feedback", "fb1", "context: Read too much", "open", ["p1"]),
+        node("future" as GraphNode["kind"], "x1", "From a newer factory", "open"),
       ],
       roots: ["p1", "x1"],
     },

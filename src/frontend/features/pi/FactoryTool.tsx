@@ -5,6 +5,7 @@ import { Check, ChevronDown, CircleAlert, CircleSlash, Factory, LoaderCircle, ty
 import { Disclosure } from "@/components/ui/Disclosure"
 import { isRecord } from "@/lib/utils"
 import { factoryCard } from "./factoryCard"
+import { ConventionalTitleCells } from "./FactoryCard"
 import { FactoryEvent } from "./factoryView"
 import { registerToolRenderer } from "./renderers"
 import { PairedResult } from "./tools/DiffView"
@@ -128,14 +129,14 @@ function factorySummary(action: string, params: Record<string, unknown>, tasks: 
 
 function WaveTaskLines({ tasks }: { tasks: WaveTask[] }) {
   return (
-    <div className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] gap-x-3 text-ink-muted">
+    <div className="grid grid-cols-[auto_auto_auto_minmax(0,1fr)_auto] gap-x-3 text-ink-muted">
       {tasks.map((task) => {
         const after = Array.isArray(task.after) ? task.after.filter((key) => typeof key === "string") : []
         return (
           <div key={task.key} className="contents" data-wave-task={task.key}>
             <span className="text-ink">{task.key}</span>
             <span>{typeof task.model === "string" && task.model ? task.model : "big"}</span>
-            <span className="truncate">{task.title}</span>
+            <ConventionalTitleCells title={task.title} />
             <span className="text-ink-subtle">{after.length > 0 ? `after ${after.join(", ")}` : ""}</span>
           </div>
         )

@@ -40,7 +40,7 @@ describe("factory row", () => {
     open(/start wave/)
     expect(screen.getByText("feat(factory): a board with room")).toBeTruthy()
     const layout = document.querySelector("[data-wave-task='layout']")!
-    expect(layout.textContent).toBe("layoutbigfeat(factory): three columnsafter wave")
+    expect(layout.textContent).toBe("layoutbigfeat(factory)three columnsafter wave")
     expect(document.querySelector("[data-wave-task='wave']")!.textContent).toContain("small")
     expect(screen.queryByText("Check the columns line up")).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "Reviewer instructions" }))
