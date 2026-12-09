@@ -470,3 +470,14 @@ def test_failure_ending_the_run_is_in_the_hook_logs_last_lines(deployment: Deplo
     *_, failure_line, report_line = log_tail
     assert failure_line.startswith("failed main checkout")
     assert report_line.startswith("report: ")
+
+
+def test_unexpected_error_is_recorded_with_its_command_and_exit_code(deployment: Deployment):
+    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 7\n")
+    fake_command(Path(deployment.environment["PATH"].split(":")[0]), "systemctl", "exit 7\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 1
+    assert has_line(report_lines(done), "failed deploy")
+    assert "exited 7" in "\n".join(report_lines(done))
