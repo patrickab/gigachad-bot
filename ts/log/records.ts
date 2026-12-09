@@ -4,15 +4,20 @@
  * one actor sees and generates its one tool over all of them (`tool(name)`, e.g. the supervisor's and the planner's
  * `brainstorm`). A Log given a `Fold` keeps the folded state of its actions in `<base>.fold`, written under the append's
  * lock; it is only a cache of the log, and `folded()` rebuilds it whenever it is missing, stale or of another version.
+ * Reading is strict: every line ending in a newline must be a JSON object, else the read throws `corrupt` naming the
+ * file and line. Only the unterminated last line is ignored: an append writes its lines, each ending in "\n", in one
+ * `appendFile` under the lock, so a crash or full disk can tear only that tail, and a lock-free reader may see an append
+ * in progress there. The next append, holding the lock, truncates a torn tail before writing.
  * Consumes `ts/lock.ts` (`withLock`) and `ts/util.ts` (`jsonLines`, `ifMissing`, `writeAtomic`, `MemoryStoreError`).
  */
-import { appendFile, readFile } from "node:fs";
+import { appendFile, readFile, truncate } from "node:fs";
 import { promisify } from "node:util";
 import { withLock } from "../lock.ts";
 import { MemoryStoreError, ifMissing, jsonLines, writeAtomic } from "../util.ts";
 
 const readText = promisify(readFile);
 const appendText = promisify(appendFile);
+const truncateFile = promisify(truncate);
 const LOCK_WAIT_MS = 30_000;
 
 type FieldKind = "line" | "text" | "number" | "priority" | "choice" | "lines" | "boolean" | "json";
@@ -333,7 +338,7 @@ export class Log<F extends Fields = Fields, S = unknown> {
     const fold = this.fold;
     if (!fold) throw new MemoryStoreError("invalid", `log ${this.file} has no fold`);
     const [kept, fileText] = await Promise.all([this.readKeptFold(fold), ifMissing(readText(this.file, "utf8"), "")]);
-    if (kept?.seq === lastLineSeq(fileText)) return kept;
+    if (kept?.seq === lastLineSeq(this.file, fileText)) return kept;
     return this.locked(async () => {
       const actions = await this.readActions();
       const seq = lastSeq(actions);
@@ -435,7 +440,7 @@ export class Log<F extends Fields = Fields, S = unknown> {
   }
 
   private async readActions(): Promise<Action[]> {
-    return jsonLines<Action>(await ifMissing(readText(this.file, "utf8"), ""));
+    return parseActions(this.file, await ifMissing(readText(this.file, "utf8"), ""));
   }
 
   private async append(build: (seq: number, nextId: number) => Omit<Action, "at">): Promise<Action> {
@@ -456,9 +461,11 @@ export class Log<F extends Fields = Fields, S = unknown> {
     const fold = this.fold;
     const foldedAfterAppend = fold ? await this.foldAfter(fold, actions, appended) : undefined;
     const fileText = await ifMissing(readText(this.file, "utf8"), "");
-    const isTorn = fileText.length > 0 && !fileText.endsWith("\n");
+    const committedText = fileText.slice(0, fileText.lastIndexOf("\n") + 1);
+    const hasTornTail = committedText.length < fileText.length;
+    if (hasTornTail) await truncateFile(this.file, Buffer.byteLength(committedText));
     const appendedLines = appended.map((action) => `${JSON.stringify(action)}\n`).join("");
-    await appendText(this.file, `${isTorn ? "\n" : ""}${appendedLines}`);
+    await appendText(this.file, appendedLines);
     if (fold && foldedAfterAppend) await this.writeKeptFold(fold, foldedAfterAppend);
     return appended;
   }
@@ -537,14 +544,27 @@ const foldActions = <S>(fold: Pick<Fold<S>, "initial" | "step">, actions: Action
 
 const lastSeq = (actions: Action[]): number => actions.at(-1)?.seq ?? 0;
 
-/** The seq of the last line `jsonLines` would parse, searched from the end without parsing the lines before it. */
-function lastLineSeq(fileText: string): number {
-  const fileLines = fileText.split("\n");
-  for (let index = fileLines.length - 1; index >= 0; index--) {
-    const [action] = jsonLines<Action>(fileLines[index] as string);
-    if (action) return action.seq;
-  }
-  return 0;
+/** The seq of the last committed line, parsing only that line; throws `corrupt` when it is malformed. */
+function lastLineSeq(file: string, fileText: string): number {
+  const fileLines = committedLines(fileText);
+  const lastLine = fileLines.at(-1);
+  return lastLine === undefined ? 0 : parseAction(file, lastLine, fileLines.length).seq;
+}
+
+/** The lines of `fileText` that end in a newline; the unterminated tail is an append in progress or torn. */
+function committedLines(fileText: string): string[] {
+  return fileText.split("\n").slice(0, -1);
+}
+
+/** The actions of a log's text; a committed line that is not a JSON object throws `corrupt` naming file and line. */
+function parseActions(file: string, fileText: string): Action[] {
+  return committedLines(fileText).map((fileLine, index) => parseAction(file, fileLine, index + 1));
+}
+
+function parseAction(file: string, fileLine: string, lineNumber: number): Action {
+  const [action] = jsonLines<Action>(fileLine);
+  if (!action) throw new MemoryStoreError("corrupt", `log ${file} line ${lineNumber} is not a JSON object`);
+  return action;
 }
 
 /** The live items after applying `actions` in order. */

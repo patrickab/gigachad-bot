@@ -93,6 +93,25 @@ test("a torn last line is skipped and the next add starts a new line", async () 
   expect((await log.state()).map((item) => item.title)).toEqual(["a", "b"]);
 });
 
+test("a malformed committed line fails the read with the file and its line number", async () => {
+  const log = newLog();
+  await log.add({ title: "a", size: 1 }, "user");
+  await appendFile(file, "{broken\n");
+  await log.add({ title: "b", size: 1 }, "user");
+  const corrupt = { code: "corrupt", message: expect.stringContaining(`${file} line 2`) };
+  await expect(log.query(() => true)).rejects.toMatchObject(corrupt);
+  await expect(log.add({ title: "c", size: 1 }, "user")).rejects.toMatchObject(corrupt);
+});
+
+test("a torn last line is truncated by the next add, not kept inside the log", async () => {
+  const log = newLog();
+  await log.add({ title: "a", size: 1 }, "user");
+  await appendFile(file, "{broken");
+  expect((await log.query(() => true)).map((item) => item.title)).toEqual(["a"]);
+  await log.add({ title: "b", size: 1 }, "user");
+  expect((await lines()).map((action) => action.id)).toEqual(["idea-1", "idea-2"]);
+});
+
 test("concurrent adds get distinct seqs and ids", async () => {
   const log = newLog();
   await Promise.all(Array.from({ length: 50 }, (_, index) => log.add({ title: `t${index}`, size: 1 }, "user")));
