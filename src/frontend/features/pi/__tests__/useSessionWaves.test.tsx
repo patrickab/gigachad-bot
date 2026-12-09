@@ -78,6 +78,7 @@ describe("useSessionWaves brainstorm", () => {
     logs: {
       idea: { seq: 0, items: [] }, question: { seq: 0, items: [] }, decision: { seq: 0, items: [] },
       plan: { seq: 0, items: [] }, specification: { seq: 0, items: [] },
+    point: { seq: 0, items: [] }, feedback: { seq: 0, items: [] },
     },
     graph: { nodes: [], roots: [] },
   }

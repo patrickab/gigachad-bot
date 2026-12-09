@@ -22,6 +22,7 @@ const BRAINSTORM: Brainstorm = {
   logs: {
     idea: { seq: 1, items: [IDEA] }, question: { seq: 0, items: [] }, decision: { seq: 0, items: [] },
     plan: { seq: 0, items: [] }, specification: { seq: 0, items: [] },
+    point: { seq: 0, items: [] }, feedback: { seq: 0, items: [] },
   },
   graph: { nodes: [{ kind: "idea", id: "i1", title: "A", state: "brainstorm", cost: 0, tokens: { input: 0, output: 0 }, status: "decided", needsOwner: false, from: [] }], roots: ["i1"] },
 }
