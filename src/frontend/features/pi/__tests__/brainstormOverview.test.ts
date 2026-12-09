@@ -200,6 +200,34 @@ it("ignores unknown node kinds, dangling ids and items or nodes without their co
   expect(allQuestionIds).not.toContain("danglingQuestion")
 })
 
+describe("question ideaIds", () => {
+  const reaching = brainstormOf(
+    {
+      idea: [idea("farIdea"), idea("viaIdea", { from: ["farIdea"] }), idea("directIdea"), idea("decidedIdea"), idea("specIdea")],
+      question: [
+        question("cardQuestion", ["directIdea", "decision", "spec", "viaIdea", "planBeyond"]),
+        question("chainQuestion", ["specIdea"]),
+      ],
+      decision: [decision("decision", ["decidedIdea"])],
+      plan: [plan("planBeyond", { from: ["farIdea"] }), plan("chainPlan", { from: ["chainQuestion"], factory_plans: ["x/chainPlan"] })],
+      specification: [specification("spec", "other", "", ["specIdea"])],
+    },
+  )
+  const reachingCards = brainstormOverview(reaching).flatMap((section) => section.cards)
+  const reachingCard = (id: string) => reachingCards.find((candidate) => candidate.id === id) as OverviewCard
+  const directIdeas = ["viaIdea", "directIdea", "decidedIdea", "specIdea"]
+
+  it("lists the ideas reached directly or through a decision or specification, in log order, none beyond an idea or plan", () => {
+    expect(reachingCard("directIdea").openQuestions.map((line) => line.ideaIds)).toEqual([directIdeas])
+    expect(reachingCard("planBeyond").openQuestions.map((line) => line.ideaIds)).toEqual([directIdeas])
+  })
+
+  it("carries them on a chain question", () => {
+    const chainLines = (reachingCard("chainPlan") as PlanCard).chain.flatMap((group) => group.questions)
+    expect(chainLines.map((line) => [line.question.id, line.ideaIds])).toEqual([["chainQuestion", ["specIdea"]]])
+  })
+})
+
 describe("chain", () => {
   const chained = brainstormOf(
     {

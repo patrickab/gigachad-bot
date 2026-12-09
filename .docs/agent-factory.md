@@ -386,9 +386,14 @@ settings once at `waves.start`.
     decisions and specifications it came from, one indent deep
   - The accent dot only marks what needs the owner; waves, tasks and agents are not drawn and cost shows on plans only: a specification's stage opens
     the plan's `FactoryDetailWindow`
-  - The owner renames, edits texts in place, deletes (cards and question, decision, specification lines), approves a plan
-    or asks for the architect, and parks or unparks an idea; every edit takes an optional Reason stored on the log line;
-    a refused edit shows the core's message at the top until dismissed
+  - The owner renames, edits texts in place, deletes (cards and question, decision, specification lines) and parks or
+    unparks an idea; every edit takes an optional Reason stored on the log line
+  - Every open question has an `Answer` field: Enter records a decision by the user from the question and its ideas
+    (first line the title, the rest the text), Shift+Enter a newline, Esc clears, blur keeps the draft
+  - A plan not yet started has an `Approve` button and an `architect` switch; once approved the switch is fixed and
+    `Withdraw approval` replaces the button; approval may be written while the start is refused
+  - A refused action shows the core's message on its card until dismissed (held by card id in `FactorySidebar.tsx`);
+    only the read error stays at the panel top
 - **Context panel** (`features/pi/ContextPanel.tsx`, `agentContext.ts`): a pinned right-panel tab showing an agent's
   first context (`contexts.get`, agent handle `<type>:<id>`)
   - A bar of its parts in order with tokens and cached share; each part expands to its text; a picker when the agent

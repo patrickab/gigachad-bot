@@ -2,6 +2,7 @@
 // Needs you, Building, Ideas, Landed, Parked, with its questions, decisions, points, specifications, tasks, status dots and a plan's chain.
 // Consumes only the `Brainstorm` answer of lib/domain/brainstorm.ts (logs + graph); pure, no React.
 // - Indexes the graph once per call; a record reaches its cards by walking `from` upward through questions, decisions and specifications
+// - Every question line carries the ideas in its reach (`ideaIds`): what the Brainstorm tab's answer field records its decision from
 // - A plan's chain walks `from` upward through ideas too, however long; each record once, filed under its nearest chain idea
 // - A card or line needs both its log item and its graph node; an unknown node kind or a dangling id is skipped, never thrown on
 import type {
@@ -18,8 +19,11 @@ export interface OverviewSection { key: OverviewSectionKey; title: string; isOpe
 /** done green, notYet grey, working pulsing, blocked danger; needsYou the accent, set only on cards of the needsYou section. */
 export type OverviewDot = "done" | "notYet" | "working" | "blocked" | "needsYou"
 
-/** answers: the decisions whose `from` names the question directly; empty = open question. */
-export interface QuestionLine { question: BrainstormQuestion; answers: BrainstormDecision[] }
+/**
+ * answers: the decisions whose `from` names the question directly; empty = open question.
+ * ideaIds: ids of the idea records in the question's reach, log order; what an answer's decision comes from beside the question.
+ */
+export interface QuestionLine { question: BrainstormQuestion; answers: BrainstormDecision[]; ideaIds: string[] }
 /** A card another card refers to (idea <-> plan); `id` is the referred card's id. */
 export interface CardReference { id: string; title: string; dot: OverviewDot }
 /** A fast-lane task an idea led to. */
@@ -109,7 +113,7 @@ interface RecordEntry<R extends BrainstormRecord> { item: BrainstormItem<R>; nod
 
 /** What reaches one idea or plan card, each in log order. */
 interface Attachments {
-  questions: BrainstormQuestion[]
+  questions: QuestionLine[]
   decisions: BrainstormDecision[]
   points: BrainstormPoint[]
   feedback: BrainstormItem<"feedback">[]
@@ -158,13 +162,18 @@ function reachOf(node: GraphNode, index: GraphIndex): Set<string> {
   return reach
 }
 
+/** Builds a question entry's line: its answers and the ideas in its reach, log order. */
+type QuestionLineOf = (entry: RecordEntry<"question">) => QuestionLine
+
 const emptyAttachments = (): Attachments => ({ questions: [], decisions: [], points: [], feedback: [], tasks: [] })
 
 const isFastLaneTask = (node: GraphNode, index: GraphIndex) =>
   node.kind === "task" && !node.from.some((id) => index.nodeById.get(id)?.kind === "wave")
 
 /** What reaches each card id of `cardIds`, in log order (graph order for tasks). */
-function collectAttachments(brainstorm: Brainstorm, index: GraphIndex, cardIds: Iterable<string>): Map<string, Attachments> {
+function collectAttachments(
+  brainstorm: Brainstorm, index: GraphIndex, cardIds: Iterable<string>, questionLineOf: QuestionLineOf,
+): Map<string, Attachments> {
   const attachmentsById = new Map([...cardIds].map((id) => [id, emptyAttachments()]))
   const attach = (node: GraphNode, add: (attachments: Attachments) => void) => {
     for (const id of reachOf(node, index)) {
@@ -172,7 +181,10 @@ function collectAttachments(brainstorm: Brainstorm, index: GraphIndex, cardIds: 
       if (attachments !== undefined) add(attachments)
     }
   }
-  for (const { item, node } of recordEntries(brainstorm, "question", index)) attach(node, (into) => into.questions.push(item))
+  for (const entry of recordEntries(brainstorm, "question", index)) {
+    const line = questionLineOf(entry)
+    attach(entry.node, (into) => into.questions.push(line))
+  }
   for (const { item, node } of recordEntries(brainstorm, "decision", index)) attach(node, (into) => into.decisions.push(item))
   for (const { item, node } of recordEntries(brainstorm, "point", index)) attach(node, (into) => into.points.push(item))
   for (const { item, node } of recordEntries(brainstorm, "feedback", index)) attach(node, (into) => into.feedback.push(item))
@@ -191,8 +203,7 @@ function decisionsByParent(decisions: readonly RecordEntry<"decision">[]): Map<s
   return byParent
 }
 
-function splitQuestions(questions: readonly BrainstormQuestion[], answersByQuestion: Map<string, BrainstormDecision[]>): QuestionSplit {
-  const lines = questions.map((question) => ({ question, answers: answersByQuestion.get(question.id) ?? [] }))
+function splitQuestions(lines: readonly QuestionLine[]): QuestionSplit {
   return {
     openQuestions: lines.filter((line) => line.answers.length === 0),
     answeredQuestions: lines.filter((line) => line.answers.length > 0),
@@ -275,7 +286,7 @@ const isOwnerAuthored = (decision: BrainstormDecision) => OWNER_AUTHORS.has(deci
 
 /** Owner decisions of an idea that name none of its questions in `from`. */
 function ideaDecisions(draft: Draft<"idea">, index: GraphIndex): BrainstormDecision[] {
-  const questionIds = new Set(draft.attachments.questions.map((question) => question.id))
+  const questionIds = new Set(draft.attachments.questions.map((line) => line.question.id))
   const isAnswer = (decision: BrainstormDecision) => (index.nodeById.get(decision.id)?.from ?? []).some((id) => questionIds.has(id))
   return draft.attachments.decisions.filter((decision) => isOwnerAuthored(decision) && !isAnswer(decision))
 }
@@ -328,7 +339,7 @@ function nearestIdea(node: GraphNode, ideaIds: ReadonlySet<string>, index: Graph
 /** A plan's chain: one group per chain idea in log order, then the null group when non-empty; each record once, log order within. */
 function chainOf(
   plan: RecordEntry<"plan">, ownSpecifications: readonly RecordEntry<"specification">[], sources: ChainSources,
-  answersByQuestion: Map<string, BrainstormDecision[]>, index: GraphIndex,
+  questionLineOf: QuestionLineOf, index: GraphIndex,
 ): ChainGroup[] {
   const chainIds = chainRecordIds(plan.node, [plan.node, ...ownSpecifications.map((spec) => spec.node)], index)
   const isInChain = ({ item }: RecordEntry<BrainstormRecord>) => chainIds.has(item.id)
@@ -344,7 +355,7 @@ function chainOf(
   const groupById = new Map<string | null, ChainGroup>(ideas.map(({ item }) => [item.id, emptyGroup(item)]))
   const nullGroup = emptyGroup(null)
   const groupOf = (node: GraphNode) => groupById.get(nearestIdea(node, ideaIds, index)) ?? nullGroup
-  for (const { item, node } of questions) groupOf(node).questions.push({ question: item, answers: answersByQuestion.get(item.id) ?? [] })
+  for (const entry of questions) groupOf(entry.node).questions.push(questionLineOf(entry))
   for (const { item, node } of decisions) groupOf(node).decisions.push(item)
   for (const { item, node } of specifications) groupOf(node).specifications.push(item)
 
@@ -370,9 +381,15 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
   const ideaEntries = recordEntries(brainstorm, "idea", index)
   const planEntries = recordEntries(brainstorm, "plan", index)
   const ideaIds = new Set(ideaEntries.map((entry) => entry.item.id))
-  const attachmentsById = collectAttachments(brainstorm, index, [...ideaIds, ...planEntries.map((entry) => entry.item.id)])
   const decisionEntries = recordEntries(brainstorm, "decision", index)
   const answersByQuestion = decisionsByParent(decisionEntries)
+  const ideaLogPosition = new Map(ideaEntries.map((entry, position) => [entry.item.id, position]))
+  const questionLineOf: QuestionLineOf = ({ item, node }) => {
+    const ideaIdsInReach = [...reachOf(node, index)].filter((id) => ideaLogPosition.has(id))
+    const byLogOrder = (first: string, second: string) => (ideaLogPosition.get(first) ?? 0) - (ideaLogPosition.get(second) ?? 0)
+    return { question: item, answers: answersByQuestion.get(item.id) ?? [], ideaIds: ideaIdsInReach.sort(byLogOrder) }
+  }
+  const attachmentsById = collectAttachments(brainstorm, index, [...ideaIds, ...planEntries.map((entry) => entry.item.id)], questionLineOf)
   const specificationEntries = recordEntries(brainstorm, "specification", index)
   const chainSources: ChainSources = {
     ideas: ideaEntries, questions: recordEntries(brainstorm, "question", index), decisions: decisionEntries, specifications: specificationEntries,
@@ -382,7 +399,7 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
     entry: RecordEntry<R>, sectionOf: (entry: RecordEntry<R>, questions: QuestionSplit) => OverviewSectionKey,
   ): Draft<R> => {
     const attachments = attachmentsById.get(entry.item.id) ?? emptyAttachments()
-    const questions = splitQuestions(attachments.questions, answersByQuestion)
+    const questions = splitQuestions(attachments.questions)
     return { entry, attachments, ...questions, section: sectionOf(entry, questions) }
   }
   const ideaDrafts = ideaEntries.map((entry) => draftOf(entry, ideaSection))
@@ -432,7 +449,7 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
       isApproved: item.approved === "yes",
       hasStarted: hasStarted(item),
       ideas: (ideaIdsOfPlan.get(item.id) ?? []).map(referenceTo),
-      chain: chainOf(draft.entry, specificationsOf(draft.entry), chainSources, answersByQuestion, index),
+      chain: chainOf(draft.entry, specificationsOf(draft.entry), chainSources, questionLineOf, index),
       specifications,
       landedCount,
       points: orderedPoints(draft.attachments.points),

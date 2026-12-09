@@ -1,5 +1,6 @@
 // Tests of the Brainstorm tab's edits, each asserted through the `brainstorm.call` it sends: rename, texts with a reason, delete,
-// park, approve and the architect toggle, and a refused edit.
+// park, the plan approval controls (architect switch, Approve / Withdraw approval), answering an open question, and a refusal
+// shown on its own card.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { Brainstorm, BrainstormRef, GraphNode } from "@/lib/domain/brainstorm"
@@ -66,7 +67,7 @@ const typeAndEnter = (label: string, text: string) => {
 }
 
 describe("FactoryBrainstorm edits", () => {
-  it("renames, edits a text with a reason, deletes, approves and renames a plan with its specification, and shows a refusal", async () => {
+  it("renames, edits a text with a reason, deletes, approves and renames a plan with its specification", async () => {
     render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
     await screen.findByText("Old")
 
@@ -94,7 +95,7 @@ describe("FactoryBrainstorm edits", () => {
     fireEvent.click(within(screen.getByRole("group", { name: "Delete Spec?" })).getByRole("button", { name: "Yes" }))
     await waitFor(() => expect(sentCalls()).toContainEqual({ repo: REF.repo, record: "specification", op: "purge", id: "s1" }))
 
-    fireEvent.click(card("p1").getByRole("button", { name: "Approve plan" }))
+    fireEvent.click(card("p1").getByRole("button", { name: "Approve" }))
     await waitFor(() => expect(sentCalls()).toContainEqual(expect.objectContaining(
       { record: "plan", op: "edit", id: "p1", based_on_seq: 6, data: { approved: "yes" } },
     )))
@@ -106,12 +107,26 @@ describe("FactoryBrainstorm edits", () => {
     )))
     expect(sentCalls()).toContainEqual(expect.objectContaining({ record: "plan", op: "edit", id: "p1", data: { plan_name: "q" } }))
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "Rename" })).toBeNull())
+  })
 
+  it("shows a refused call's message inside its card until dismissed, across a re-read", async () => {
+    render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
+    await screen.findByText("Old")
     refuseEdits = true
     fireEvent.click(card("Old").getByRole("button", { name: "Rename" }))
     typeAndEnter("Rename", "Other")
-    expect((await screen.findByRole("alert")).textContent).toBe(REFUSAL)
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }))
+    expect((await card("Old").findByRole("alert")).textContent).toBe(REFUSAL)
+    expect(screen.getAllByRole("alert")).toHaveLength(1)
+
+    const readCount = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.get").length
+    const readsBefore = readCount()
+    fireEvent.click(card("p1").getAllByRole("button", { name: "Delete" })[1])
+    fireEvent.click(within(screen.getByRole("group", { name: "Delete Spec?" })).getByRole("button", { name: "Yes" }))
+    await waitFor(() => expect(readCount()).toBeGreaterThan(readsBefore))
+    expect(card("Old").getByRole("alert").textContent).toBe(REFUSAL)
+    expect(card("p1").queryByRole("alert")).toBeNull()
+
+    fireEvent.click(card("Old").getByRole("button", { name: "Dismiss" }))
     expect(screen.queryByRole("alert")).toBeNull()
   })
 
@@ -142,26 +157,81 @@ describe("FactoryBrainstorm edits", () => {
   }
 
   it.each([
-    { architect: "no" as const, button: "Ask for the architect", sent: "yes" },
-    { architect: "yes" as const, button: "Skip the architect", sent: "no" },
-  ])("$button sends the plan's architect flag as an edit", async ({ architect, button, sent }) => {
+    { architect: "no" as const, sent: "yes" },
+    { architect: "yes" as const, sent: "no" },
+  ])("the architect switch of an unapproved plan sends architect $sent", async ({ architect, sent }) => {
     const planCard = await renderWithPlan({ architect })
-    fireEvent.click(planCard.getByRole("button", { name: button }))
+    expect(planCard.getByRole("button", { name: "Approve" })).toBeTruthy()
+    fireEvent.click(planCard.getByRole("switch", { name: "architect" }))
     await waitFor(() => expect(sentCalls()).toContainEqual(
       { repo: REF.repo, record: "plan", op: "edit", id: "p1", based_on_seq: 6, data: { architect: sent } },
     ))
   })
 
-  it("disables the architect toggle on an approved plan", async () => {
+  it("an approved, not started plan fixes the switch and withdraws its approval", async () => {
     const planCard = await renderWithPlan({ approved: "yes", architect: "yes" })
-    expect((planCard.getByRole("button", { name: "Skip the architect" }) as HTMLButtonElement).disabled).toBe(true)
-    expect((planCard.getByRole("button", { name: "Withdraw approval" }) as HTMLButtonElement).disabled).toBe(false)
+    expect((planCard.getByRole("switch", { name: "architect" }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(planCard.getByRole("button", { name: "Withdraw approval" }))
+    await waitFor(() => expect(sentCalls()).toContainEqual(
+      { repo: REF.repo, record: "plan", op: "edit", id: "p1", based_on_seq: 6, data: { approved: "no" } },
+    ))
   })
 
-  it("disables the approve toggle once the approval started the plan", async () => {
+  it("a started plan shows no approval controls", async () => {
     const planCard = await renderWithPlan({ approved: "yes", factory_plans: ["repo/p1"] })
-    const toggle = planCard.getByRole("button", { name: "Withdraw approval" }) as HTMLButtonElement
-    expect(toggle.disabled).toBe(true)
-    expect(toggle.getAttribute("aria-pressed")).toBe("true")
+    expect(planCard.queryByRole("switch", { name: "architect" })).toBeNull()
+    expect(planCard.queryByRole("button", { name: /^(Approve|Withdraw approval)$/ })).toBeNull()
+  })
+
+  describe("answering an open question", () => {
+    const QUESTION = { ...meta("q1", 3), title: "Which?", text: "", from: ["i1"] }
+    const withQuestion: Brainstorm = {
+      ...BRAINSTORM,
+      logs: { ...BRAINSTORM.logs, question: { seq: 3, items: [QUESTION] } },
+      graph: { ...BRAINSTORM.graph, nodes: [...BRAINSTORM.graph.nodes, node("question", "q1", "Which?", ["i1"])] },
+    }
+    const renderQuestion = async (refusal: string | null = null) => {
+      api.callFactory.mockImplementation(async (action: string, params: { op?: string }) => {
+        if (action === "brainstorm.get") return withQuestion
+        if (refusal !== null && params.op === "add") throw new api.ApiError(refusal, 409, "refused")
+        return {}
+      })
+      render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
+      await screen.findByText("Which?")
+      return card("Old").getByRole("textbox", { name: "Answer" }) as HTMLTextAreaElement
+    }
+    const addCalls = () => sentCalls().filter((params) => params.op === "add")
+
+    it("Enter records the answer as a decision from the question and its ideas, then clears the field", async () => {
+      const answer = await renderQuestion()
+      fireEvent.change(answer, { target: { value: "\n  Yes, this one \nbecause\n it fits \n" } })
+      fireEvent.keyDown(answer, { key: "Enter" })
+      await waitFor(() => expect(addCalls()).toEqual([{
+        repo: REF.repo, record: "decision", op: "add", data: { title: "Yes, this one", text: "because\n it fits", from: ["q1", "i1"] },
+      }]))
+      await waitFor(() => expect(answer.value).toBe(""))
+    })
+
+    it("Shift+Enter, Esc, blur and a blank answer send nothing; Esc clears the draft and blur keeps it", async () => {
+      const answer = await renderQuestion()
+      fireEvent.change(answer, { target: { value: "draft" } })
+      fireEvent.keyDown(answer, { key: "Enter", shiftKey: true })
+      fireEvent.blur(answer)
+      expect(answer.value).toBe("draft")
+      fireEvent.keyDown(answer, { key: "Escape" })
+      expect(answer.value).toBe("")
+      fireEvent.change(answer, { target: { value: " \n  " } })
+      fireEvent.keyDown(answer, { key: "Enter" })
+      expect(addCalls()).toEqual([])
+    })
+
+    it("a refused answer keeps the draft and shows the message on its card", async () => {
+      const answer = await renderQuestion("no such question")
+      fireEvent.change(answer, { target: { value: "Yes" } })
+      fireEvent.keyDown(answer, { key: "Enter" })
+      expect((await card("Old").findByRole("alert")).textContent).toBe("no such question")
+      expect(card("p1").queryByRole("alert")).toBeNull()
+      expect(answer.value).toBe("Yes")
+    })
   })
 })

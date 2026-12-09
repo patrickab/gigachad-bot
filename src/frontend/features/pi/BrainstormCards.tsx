@@ -3,20 +3,29 @@
 // - Lines never nest deeper than one indent; a card refers to another card by a reference button (`onReveal`), never by nesting
 // - Every record line or card edits in place: texts with a reason (InlineText), rename (a plan's specifications follow), delete
 //   with an inline confirm; the accent dot is only the model's `needsYou`
+// - Every open question line, wherever drawn, has its Answer field (contract brainstorm-owner-actions): Enter records the answer
+//   as one `add` of a decision from the question and its `ideaIds`; Shift+Enter a newline, Esc clears, blur keeps the draft.
+//   Not InlineText, which saves on blur and would record a decision when focus merely leaves
+// - A plan not yet started shows its approval controls on the title row, never behind hover (contract brainstorm-owner-actions):
+//   the architect switch (fixed once approved) and Approve / Withdraw approval
+// - `actions.run` is bound to the card by the caller, so every action of a card and of its lines reports a refusal to that card;
+//   the card draws the refusal (`refusal`) under its title row with a Dismiss
 // Consumes the cards of ./brainstormOverview, EDITABLE_FIELDS of lib/domain/brainstorm.ts and the edits of `useBrainstorm`.
 "use client"
 
-import { useState, type ReactNode } from "react"
-import { Archive, ArchiveRestore, Check, ChevronRight, Pencil, Trash2 } from "lucide-react"
+import { useState, type KeyboardEvent, type ReactNode } from "react"
+import { Archive, ArchiveRestore, ChevronRight, Pencil, Trash2, X } from "lucide-react"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { ElevatedContainer } from "@/components/ui/ElevatedContainer"
 import { TreeActionButton } from "@/components/ui/file-tree/FileTree"
 import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { InlineText } from "@/components/ui/InlineText"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { Disclosure } from "@/components/ui/Disclosure"
+import { Switch } from "@/components/ui/Switch"
 import {
   EDITABLE_FIELDS,
-  type BrainstormDecision, type BrainstormFields, type BrainstormIdea, type BrainstormItem, type BrainstormPlan, type BrainstormPoint,
+  type BrainstormDecision, type BrainstormFields, type BrainstormIdea, type BrainstormItem, type BrainstormPoint,
   type EditableRecordKind,
 } from "@/lib/domain/brainstorm"
 import { cn } from "@/lib/utils"
@@ -26,7 +35,7 @@ import type {
 import { formatCost } from "./subagents"
 import type { BrainstormData } from "./useBrainstorm"
 
-/** What a card reaches: the brainstorm and its edits, `run` (shows a failed edit, answers success), tasks, plan details, other cards. */
+/** What a card reaches: the brainstorm and its edits, `run` (shows a failed edit on this card, answers success), tasks, plan details, other cards. */
 export interface OverviewActions {
   brainstorm: BrainstormData
   run: (action: () => Promise<unknown>) => Promise<boolean>
@@ -55,7 +64,7 @@ const HOVER_ACTIONS_CLASS = "flex shrink-0 items-center opacity-0 transition-opa
 const TOGGLE_CLASS = "flex min-w-0 flex-1 items-center gap-1 rounded text-left hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 const LINK_CLASS = "min-w-0 rounded text-left break-words text-ink-muted underline-offset-2 hover:text-ink hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 const FAINT_CLASS = "shrink-0 text-ink-faint"
-const ICON_TOGGLE_CLASS = "flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-faint hover:text-ink aria-pressed:text-ink disabled:cursor-default"
+const TEXT_BUTTON_CLASS = "shrink-0 rounded px-1 text-ink-muted hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`
 
@@ -202,7 +211,47 @@ function References({ lead, references, actions }: { lead: string; references: I
   )
 }
 
-/** An open question: its title and full text, always shown, since it waits on the owner. */
+/** Splits an answer into a decision's title (first non-blank line) and text (the rest); null for a blank answer. */
+function answerDecision(answer: string): { title: string; text: string } | null {
+  const lines = answer.split("\n")
+  const titleIndex = lines.findIndex((line) => line.trim() !== "")
+  if (titleIndex === -1) return null
+  return { title: lines[titleIndex].trim(), text: lines.slice(titleIndex + 1).join("\n").trim() }
+}
+
+/** An open question's answer field: Enter records the draft as a decision, Esc clears it, leaving keeps it. */
+function AnswerField({ line, actions }: { line: QuestionLine; actions: OverviewActions }) {
+  const [draft, setDraft] = useState("")
+  const [isSending, setIsSending] = useState(false)
+  const send = async () => {
+    const decision = answerDecision(draft)
+    if (decision === null || isSending) return
+    setIsSending(true)
+    const from = [line.question.id, ...line.ideaIds]
+    const isRecorded = await actions.run(() => actions.brainstorm.add("decision", { ...decision, from }))
+    setIsSending(false)
+    if (isRecorded) setDraft("")
+  }
+  const handleKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault()
+      event.stopPropagation()
+      setDraft("")
+      event.currentTarget.blur()
+      return
+    }
+    if (event.key !== "Enter" || event.shiftKey) return
+    event.preventDefault()
+    void send()
+  }
+  return (
+    <textarea aria-label="Answer" placeholder="Answer" value={draft} readOnly={isSending} aria-busy={isSending}
+      rows={Math.max(draft.split("\n").length, 1)} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleKey}
+      className="w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-ink-muted/40 placeholder:text-ink-faint focus:ring-ink-muted/70 aria-busy:opacity-60" />
+  )
+}
+
+/** An open question: its title, full text and answer field, always shown, since it waits on the owner. */
 function OpenQuestion({ line, isWaitingOnOwner, actions }: { line: QuestionLine; isWaitingOnOwner: boolean; actions: OverviewActions }) {
   const entry: RecordEntry = { record: "question", item: line.question }
   return (
@@ -211,7 +260,10 @@ function OpenQuestion({ line, isWaitingOnOwner, actions }: { line: QuestionLine;
         <Dot dot={isWaitingOnOwner ? "needsYou" : "notYet"} />
         <span className="min-w-0 flex-1 break-words text-ink">{line.question.title}</span>
       </RecordRow>
-      <div className="pl-3"><RecordTexts entry={entry} actions={actions} /></div>
+      <div className="flex min-w-0 flex-col gap-1 pl-3">
+        <RecordTexts entry={entry} actions={actions} />
+        <AnswerField line={line} actions={actions} />
+      </div>
     </div>
   )
 }
@@ -426,27 +478,21 @@ function ParkToggle({ idea, actions }: { idea: BrainstormIdea; actions: Overview
   return <TreeActionButton icon={isParked ? ArchiveRestore : Archive} label={isParked ? "Unpark" : "Park"} onClick={() => void toggle()} />
 }
 
-/** Approve or withdraw; once the approval started the plan (`factory_plans` written) withdrawing stops nothing, so it stays pressed. */
-function ApproveToggle({ card, actions }: { card: PlanCard; actions: OverviewActions }) {
-  const { isApproved, hasStarted } = card
-  const toggle = () => edit({ record: "plan", item: card.plan }, { approved: isApproved ? "no" : "yes" }, actions)
+/** A not yet started plan's architect switch and approval button; the architect is read at the start, so approval fixes it. */
+function ApprovalControls({ card, actions }: { card: PlanCard; actions: OverviewActions }) {
+  const { plan, isApproved } = card
+  const entry: RecordEntry = { record: "plan", item: plan }
+  const isArchitectAsked = plan.architect === "yes"
+  const toggleArchitect = () => edit(entry, { architect: isArchitectAsked ? "no" : "yes" }, actions)
+  const toggleApproval = () => edit(entry, { approved: isApproved ? "no" : "yes" }, actions)
   return (
-    <button type="button" aria-pressed={isApproved || hasStarted} aria-label={isApproved ? "Withdraw approval" : "Approve plan"}
-      disabled={hasStarted} className={ICON_TOGGLE_CLASS} onClick={() => void toggle()}>
-      <Check aria-hidden className="h-3 w-3" />
-    </button>
-  )
-}
-
-/** Filled when the plan asks for the architect; set before approval, since the architect is read when the plan starts. */
-function ArchitectCircle({ plan, actions }: { plan: BrainstormPlan; actions: OverviewActions }) {
-  const isAsked = plan.architect === "yes"
-  const toggle = () => edit({ record: "plan", item: plan }, { architect: isAsked ? "no" : "yes" }, actions)
-  return (
-    <button type="button" aria-pressed={isAsked} aria-label={isAsked ? "Skip the architect" : "Ask for the architect"}
-      disabled={plan.approved === "yes"} className={ICON_TOGGLE_CLASS} onClick={() => void toggle()}>
-      <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", isAsked ? "bg-ink" : "ring-1 ring-inset ring-ink-faint")} />
-    </button>
+    <>
+      <span aria-hidden className={FAINT_CLASS}>architect</span>
+      <Switch label="architect" checked={isArchitectAsked} disabled={isApproved} onToggle={() => void toggleArchitect()} />
+      <button type="button" className={TEXT_BUTTON_CLASS} onClick={() => void toggleApproval()}>
+        {isApproved ? "Withdraw approval" : "Approve"}
+      </button>
+    </>
   )
 }
 
@@ -460,20 +506,22 @@ function TitleRowFacts({ card, actions }: { card: OverviewCard; actions: Overvie
       {card.kind === "plan" && (
         <>
           {card.cost > 0 && <span aria-label="Cost" className={cn(FAINT_CLASS, "tabular-nums")}>{formatCost(card.cost)}</span>}
-          <ArchitectCircle plan={card.plan} actions={actions} />
-          <ApproveToggle card={card} actions={actions} />
+          {!card.hasStarted && <ApprovalControls card={card} actions={actions} />}
         </>
       )}
     </>
   )
 }
 
-/** One idea or plan: its title row, then while closed what waits on the owner, while open its body. */
-export function OverviewCardView({ card, section, isOpen, onToggle, actions }: {
+/** One idea or plan: its title row, its refusal, then while closed what waits on the owner, while open its body. */
+export function OverviewCardView({ card, section, isOpen, onToggle, refusal, onDismissRefusal, actions }: {
   card: OverviewCard
   section: OverviewSectionKey
   isOpen: boolean
   onToggle: () => void
+  /** The core's message for the card's last failed action; null when none or dismissed. */
+  refusal: string | null
+  onDismissRefusal: () => void
   actions: OverviewActions
 }) {
   const entry: RecordEntry = card.kind === "idea" ? { record: "idea", item: card.idea } : { record: "plan", item: card.plan }
@@ -488,6 +536,12 @@ export function OverviewCardView({ card, section, isOpen, onToggle, actions }: {
         </button>
         <TitleRowFacts card={card} actions={actions} />
       </RecordRow>
+      {refusal !== null && (
+        <div className="flex min-w-0 items-start gap-1">
+          <ErrorText className="min-w-0 flex-1 whitespace-pre-wrap break-words text-[11px]">{refusal}</ErrorText>
+          <TreeActionButton icon={X} label="Dismiss" onClick={onDismissRefusal} />
+        </div>
+      )}
       {!isOpen && <WaitingLines card={card} actions={actions} />}
       {isOpen && card.kind === "idea" && <IdeaBody card={card} actions={actions} />}
       {isOpen && card.kind === "plan" && <PlanBody card={card} section={section} actions={actions} />}

@@ -59,6 +59,29 @@ describe("useBrainstorm", () => {
     expect(brainstormReads()).toHaveLength(3)
   })
 
+  it.each([
+    { reason: "  why ", sentReason: { reason: "why" } },
+    { reason: "  ", sentReason: {} },
+  ])("adds with reason $sentReason, re-reads after it settles and rejects with the call's error", async ({ reason, sentReason }) => {
+    api.callFactory.mockResolvedValue(BRAINSTORM)
+    const { result } = renderHook(() => useBrainstorm(REF))
+    await waitFor(() => expect(result.current.brainstorm).toEqual(BRAINSTORM))
+    const data = { title: "Yes", text: "", from: ["q1", "i1"] }
+
+    await act(() => result.current.add("decision", data, reason))
+    expect(api.callFactory).toHaveBeenLastCalledWith("brainstorm.get", { repo: REF.repo })
+    expect(api.callFactory).toHaveBeenCalledWith("brainstorm.call", { repo: REF.repo, record: "decision", op: "add", data, ...sentReason })
+
+    const refusal = new Error("refused")
+    api.callFactory.mockImplementation(async (action: string) => {
+      if (action === "brainstorm.call") throw refusal
+      return BRAINSTORM
+    })
+    const readsBefore = brainstormReads().length
+    await expect(act(() => result.current.add("decision", data))).rejects.toBe(refusal)
+    expect(brainstormReads()).toHaveLength(readsBefore + 1)
+  })
+
   it("shows a slow read's answer and folds the notices that arrive meanwhile into one follow-up read", async () => {
     const slowReads: ((brainstorm: Brainstorm) => void)[] = []
     api.callFactory.mockImplementation(() => new Promise((resolve) => { slowReads.push(resolve) }))

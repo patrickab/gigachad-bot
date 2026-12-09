@@ -3,14 +3,16 @@
 // Consumes `useBrainstorm` and `brainstormOverview`; opens tasks, a specification's plan detail (FactoryDetailWindow) and the .docs context.
 // - Section and card open state lives here, keyed by section key and record id, so it survives brainstorm refreshes
 // - A section's state is the owner's toggle, else the model's `isOpenAtFirst`; every card starts closed
+// - A failed edit's message is held per card id (contract brainstorm-owner-actions): each card gets its own `run`, so the actions
+//   of the card and its lines report there; it survives refreshes and section moves, and drops once its card leaves the overview
+// - Only the read error shows at the panel top
 // - Props stay as PiTab and its tests use them
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
-import { BookOpen, ChevronRight, Lightbulb, X } from "lucide-react"
+import { BookOpen, ChevronRight, Lightbulb } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { TreeActionButton } from "@/components/ui/file-tree/FileTree"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { PinnedPanel } from "@/features/editor/FilePanel"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
@@ -18,7 +20,7 @@ import { ApiError } from "@/lib/backend/api"
 import { cn } from "@/lib/utils"
 import type { OpenContext } from "./agentContext"
 import { OverviewCardView, type OverviewActions } from "./BrainstormCards"
-import { brainstormOverview, type OverviewSection, type OverviewSectionKey } from "./brainstormOverview"
+import { brainstormOverview, type OverviewCard, type OverviewSection, type OverviewSectionKey } from "./brainstormOverview"
 import { FactoryDetailWindow } from "./FactoryDetailWindow"
 import { useBrainstorm } from "./useBrainstorm"
 
@@ -65,10 +67,10 @@ function OverviewSectionView({ section, isOpen, onToggle, children }: {
   )
 }
 
-/** The last failed edit, the Docs row, and the brainstorm's sections of cards. */
+/** The read error, the Docs row, and the brainstorm's sections of cards, each card with its last refusal. */
 export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: FactoryBrainstormProps) {
   const brainstorm = useBrainstorm(brainstormRef)
-  const [error, setError] = useState<string | null>(null)
+  const [refusalsByCardId, setRefusalsByCardId] = useState<Readonly<Record<string, string>>>({})
   const [shownPlanStore, setShownPlanStore] = useState<string | null>(null)
   const [sectionOpenOverrides, setSectionOpenOverrides] = useState<Partial<Record<OverviewSectionKey, boolean>>>({})
   const [openCardIds, setOpenCardIds] = useState<ReadonlySet<string>>(() => new Set())
@@ -76,6 +78,14 @@ export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: 
   const sectionList = useRef<HTMLDivElement>(null)
   const answer = brainstorm.brainstorm
   const sections = useMemo(() => (answer === null ? [] : brainstormOverview(answer)), [answer])
+  const [prunedForSections, setPrunedForSections] = useState(sections)
+  if (answer !== null && prunedForSections !== sections) {
+    // Adjusting state during render, not in an effect, so a message never paints for a card already gone.
+    setPrunedForSections(sections)
+    const cardIds = new Set(sections.flatMap((section) => section.cards.map((card) => card.id)))
+    const kept = Object.entries(refusalsByCardId).filter(([cardId]) => cardIds.has(cardId))
+    if (kept.length !== Object.keys(refusalsByCardId).length) setRefusalsByCardId(Object.fromEntries(kept))
+  }
 
   useEffect(() => {
     const cardId = pendingScrollCardId.current
@@ -85,16 +95,23 @@ export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: 
     cardElements.find((element) => element.dataset.cardId === cardId)?.scrollIntoView({ block: "nearest", behavior: "smooth" })
   })
 
-  const run = useCallback(async (action: () => Promise<unknown>) => {
+  const setRefusal = useCallback((cardId: string, refusal: string | null) => setRefusalsByCardId((refusals) => {
+    if (refusal !== null) return { ...refusals, [cardId]: refusal }
+    if (!(cardId in refusals)) return refusals
+    const remaining = { ...refusals }
+    delete remaining[cardId]
+    return remaining
+  }), [])
+  const runForCard = useCallback(async (cardId: string, action: () => Promise<unknown>) => {
     try {
       await action()
-      setError(null)
+      setRefusal(cardId, null)
       return true
     } catch (failure) {
-      setError(errorMessage(failure))
+      setRefusal(cardId, errorMessage(failure))
       return false
     }
-  }, [])
+  }, [setRefusal])
   const isSectionOpen = (section: OverviewSection) => sectionOpenOverrides[section.key] ?? section.isOpenAtFirst
   const setSectionOpen = (key: OverviewSectionKey, isOpen: boolean) =>
     setSectionOpenOverrides((overrides) => ({ ...overrides, [key]: isOpen }))
@@ -111,25 +128,19 @@ export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: 
     setCardOpen(cardId, true)
     pendingScrollCardId.current = cardId
   }
-  const actions: OverviewActions = {
+  const actionsFor = (card: OverviewCard): OverviewActions => ({
     brainstorm,
-    run,
+    run: (action) => runForCard(card.id, action),
     onOpenTask: (taskId) => onOpenTask(brainstormRef.repo, taskId),
     onOpenPlanDetail: setShownPlanStore,
     onReveal: reveal,
-  }
+  })
   return (
     <SidePanelScroll className="px-2 pb-3">
       {brainstorm.readError !== null && (
         <ErrorText className="whitespace-pre-wrap break-words px-2 py-1">
           The brainstorm could not be read: {brainstorm.readError}
         </ErrorText>
-      )}
-      {error !== null && (
-        <div className="flex items-start gap-1 px-2 py-1">
-          <ErrorText className="min-w-0 flex-1 whitespace-pre-wrap break-words">{error}</ErrorText>
-          <TreeActionButton icon={X} label="Dismiss" onClick={() => setError(null)} />
-        </div>
       )}
       <div className="flex items-center gap-1 py-1">
         <button type="button" className={BUTTON_CLASS} onClick={() => onOpenContext({ kind: "docs", repo: brainstormRef.repo })}>
@@ -145,7 +156,8 @@ export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: 
                 const isCardOpen = openCardIds.has(card.id)
                 return (
                   <OverviewCardView key={card.id} card={card} section={section.key} isOpen={isCardOpen}
-                    onToggle={() => setCardOpen(card.id, !isCardOpen)} actions={actions} />
+                    onToggle={() => setCardOpen(card.id, !isCardOpen)} refusal={refusalsByCardId[card.id] ?? null}
+                    onDismissRefusal={() => setRefusal(card.id, null)} actions={actionsFor(card)} />
                 )
               })}
             </OverviewSectionView>
