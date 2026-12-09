@@ -240,7 +240,7 @@ function AnswerField({ line, actions }: { line: QuestionLine; actions: OverviewA
       event.currentTarget.blur()
       return
     }
-    if (event.key !== "Enter" || event.shiftKey) return
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return
     event.preventDefault()
     void send()
   }

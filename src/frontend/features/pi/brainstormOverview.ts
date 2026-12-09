@@ -298,11 +298,14 @@ function orderedPoints(points: readonly BrainstormPoint[]): BrainstormPoint[] {
 
 /** The log entries a plan's chain draws from. */
 interface ChainSources {
-  ideas: RecordEntry<"idea">[]
-  questions: RecordEntry<"question">[]
-  decisions: RecordEntry<"decision">[]
-  specifications: RecordEntry<"specification">[]
+  ideas: ReadonlyMap<string, RecordEntry<"idea">>
+  questions: ReadonlyMap<string, RecordEntry<"question">>
+  decisions: ReadonlyMap<string, RecordEntry<"decision">>
+  specifications: ReadonlyMap<string, RecordEntry<"specification">>
+  logPosition: ReadonlyMap<string, number>
 }
+
+const entriesById = <R extends BrainstormRecord>(entries: RecordEntry<R>[]) => new Map(entries.map((entry) => [entry.item.id, entry]))
 
 /** Ids of the chain kinds found walking `from` upward from `starts`, the starts excluded; decisions naming the plan are below it. */
 function chainRecordIds(plan: GraphNode, starts: readonly GraphNode[], index: GraphIndex): Set<string> {
@@ -342,13 +345,16 @@ function chainOf(
   questionLineOf: QuestionLineOf, index: GraphIndex,
 ): ChainGroup[] {
   const chainIds = chainRecordIds(plan.node, [plan.node, ...ownSpecifications.map((spec) => spec.node)], index)
-  const isInChain = ({ item }: RecordEntry<BrainstormRecord>) => chainIds.has(item.id)
-  const ideas = sources.ideas.filter(isInChain)
-  const questions = sources.questions.filter(isInChain)
+  const inChain = <R extends BrainstormRecord>(source: ReadonlyMap<string, RecordEntry<R>>) => {
+    const logPositionOf = ({ item }: RecordEntry<R>) => sources.logPosition.get(item.id) ?? 0
+    return [...chainIds].flatMap((id) => source.get(id) ?? []).sort((first, second) => logPositionOf(first) - logPositionOf(second))
+  }
+  const ideas = inChain(sources.ideas)
+  const questions = inChain(sources.questions)
   const questionIds = new Set(questions.map(({ item }) => item.id))
   const answersChainQuestion = ({ node }: RecordEntry<"decision">) => node.from.some((id) => questionIds.has(id))
-  const decisions = sources.decisions.filter((decision) => isInChain(decision) && !answersChainQuestion(decision))
-  const specifications = sources.specifications.filter(isInChain)
+  const decisions = inChain(sources.decisions).filter((decision) => !answersChainQuestion(decision))
+  const specifications = inChain(sources.specifications)
 
   const ideaIds = new Set(ideas.map(({ item }) => item.id))
   const emptyGroup = (idea: BrainstormIdea | null): ChainGroup => ({ idea, questions: [], decisions: [], specifications: [] })
@@ -391,8 +397,11 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
   }
   const attachmentsById = collectAttachments(brainstorm, index, [...ideaIds, ...planEntries.map((entry) => entry.item.id)], questionLineOf)
   const specificationEntries = recordEntries(brainstorm, "specification", index)
+  const questionEntries = recordEntries(brainstorm, "question", index)
+  const logPosition = new Map([...ideaEntries, ...questionEntries, ...decisionEntries, ...specificationEntries].map(({ item }, position) => [item.id, position]))
   const chainSources: ChainSources = {
-    ideas: ideaEntries, questions: recordEntries(brainstorm, "question", index), decisions: decisionEntries, specifications: specificationEntries,
+    ideas: entriesById(ideaEntries), questions: entriesById(questionEntries), decisions: entriesById(decisionEntries),
+    specifications: entriesById(specificationEntries), logPosition,
   }
 
   const draftOf = <R extends "idea" | "plan">(
@@ -415,6 +424,11 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
     return [entry.item.id, ideaEntries.filter((idea) => reached.has(idea.item.id)).map((idea) => idea.item.id)]
   }))
 
+  const planIdsOfIdea = new Map<string, string[]>()
+  for (const [planId, ideaIds] of ideaIdsOfPlan) {
+    for (const ideaId of ideaIds) planIdsOfIdea.set(ideaId, [...(planIdsOfIdea.get(ideaId) ?? []), planId])
+  }
+
   const dotById = new Map<string, OverviewDot>()
   const referenceTitleById = new Map<string, string>()
   for (const { entry, section } of ideaDrafts) {
@@ -430,7 +444,7 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
 
   const ideaCards = ideaDrafts.map((draft): IdeaCard => {
     const { item } = draft.entry
-    const planIds = planDrafts.map(({ entry }) => entry.item.id).filter((planId) => ideaIdsOfPlan.get(planId)?.includes(item.id))
+    const planIds = planIdsOfIdea.get(item.id) ?? []
     return {
       kind: "idea", idea: item, id: item.id, title: item.title, dot: dotById.get(item.id) ?? "notYet",
       openQuestions: draft.openQuestions, answeredQuestions: draft.answeredQuestions,
