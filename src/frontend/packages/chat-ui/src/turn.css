@@ -5,13 +5,18 @@
    A host may make the cards glass: --gc-turn-fill and --gc-turn-inset-fill replace the card's and its insets'
    fills, --gc-turn-backdrop is the card's `backdrop-filter`. */
 
+/* On the root, so a host clipping the cards' scroller rounds its edge like the cards' corners */
+:root {
+  --gc-turn-radius: 24px;
+}
+
 .gc-turn {
   /* One knob: the gap from the card to its insets, and from a surface to its text */
   --gc-turn-pad: 25px;
   position: relative;
   margin: 12px;
   border: 1px solid transparent;
-  border-radius: 24px;
+  border-radius: var(--gc-turn-radius);
   overflow: hidden;
   background-color: var(--gc-turn-fill, color-mix(in oklab, var(--surface) 65%, var(--paper)));
   backdrop-filter: var(--gc-turn-backdrop, none);
