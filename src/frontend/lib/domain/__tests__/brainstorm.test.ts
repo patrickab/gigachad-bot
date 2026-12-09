@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest"
 import {
-  concernsBrainstorm, graphCards, openCards, orderTopLevel, planStore, statusCounts, type GraphCard, type GraphNode, type GraphStatus,
+  BRAINSTORM_RECORDS, concernsBrainstorm, graphCards, openCards, orderTopLevel, planStore, statusCounts, type GraphCard, type GraphNode, type GraphStatus,
 } from "@/lib/domain/brainstorm"
 
-const node = (kind: GraphNode["kind"], id: string, state: string, from: string[] = []): GraphNode =>
-  ({ kind, id, title: id, state, cost: 0, tokens: { input: 0, output: 0 }, status: "decided", needsOwner: false, from })
+/** A record node takes `stateOrStatus` as its status (its state is null), a wave or task as its state. */
+const node = (kind: GraphNode["kind"], id: string, stateOrStatus: string, from: string[] = []): GraphNode => {
+  const isRecord = (BRAINSTORM_RECORDS as readonly string[]).includes(kind)
+  const state = isRecord ? null : stateOrStatus
+  const status = isRecord ? stateOrStatus as GraphStatus : "decided"
+  return { kind, id, title: id, state, cost: 0, tokens: { input: 0, output: 0 }, status, needsOwner: false, from, missing: [] }
+}
 const rootsOf = (nodes: GraphNode[]) => nodes.filter((entry) => entry.from.length === 0).map((entry) => entry.id)
 
 function allCards(cards: readonly GraphCard[]): GraphCard[] {
@@ -15,8 +20,8 @@ const shape = (card: GraphCard): unknown => ({ [card.node.id]: card.children.map
 describe("graphCards", () => {
   it("repeats a node under every parent with distinct keys and nests waves and tasks", () => {
     const nodes = [
-      node("idea", "i1", "brainstorm"), node("idea", "i2", "brainstorm"), node("question", "q1", "open", ["i1", "i2"]),
-      node("plan", "p1", "factory"), node("wave", "w1", "building", ["p1"]), node("task", "t1", "running", ["w1"]),
+      node("idea", "i1", "open"), node("idea", "i2", "open"), node("question", "q1", "open", ["i1", "i2"]),
+      node("plan", "p1", "building"), node("wave", "w1", "building", ["p1"]), node("task", "t1", "running", ["w1"]),
     ]
     const cards = graphCards({ nodes, roots: rootsOf(nodes) })
     expect(cards.map(shape)).toEqual([{ i1: [{ q1: [] }] }, { i2: [{ q1: [] }] }, { p1: [{ w1: [{ t1: [] }] }] }])
@@ -28,8 +33,8 @@ describe("graphCards", () => {
 
   it("stops at cycles and lists nodes no root reaches once as top-level cards", () => {
     const nodes = [
-      node("idea", "r", "brainstorm"), node("idea", "a", "brainstorm", ["r", "b"]), node("idea", "b", "brainstorm", ["a"]),
-      node("idea", "x", "brainstorm", ["y"]), node("idea", "y", "brainstorm", ["x"]),
+      node("idea", "r", "open"), node("idea", "a", "open", ["r", "b"]), node("idea", "b", "open", ["a"]),
+      node("idea", "x", "open", ["y"]), node("idea", "y", "open", ["x"]),
     ]
     const cards = graphCards({ nodes, roots: ["r"] })
     expect(cards.map(shape)).toEqual([{ r: [{ a: [{ b: [] }] }] }, { x: [{ y: [] }] }])
@@ -53,7 +58,7 @@ describe("openCards", () => {
 
 describe("orderTopLevel and statusCounts", () => {
   const root = (id: string, status: GraphStatus, needsOwnerCount = 0): GraphCard =>
-    ({ key: id, node: { ...node("idea", id, "brainstorm"), status, needsOwnerCount }, children: [] })
+    ({ key: id, node: { ...node("idea", id, "open"), status, needsOwnerCount }, children: [] })
   const cards = [
     root("parked-asking", "parked", 1), root("landed", "landed"), root("decided", "decided"), root("planned", "planned"),
     root("building", "building"), root("open", "open"), root("planned-asking", "planned", 2), root("open-later", "open"),
@@ -66,7 +71,7 @@ describe("orderTopLevel and statusCounts", () => {
   })
 
   it("counts the cards per status", () => {
-    expect(statusCounts(cards)).toEqual({ open: 2, decided: 1, planned: 2, building: 1, landed: 1, parked: 1 })
+    expect(statusCounts(cards)).toEqual({ open: 2, decided: 1, planned: 2, building: 1, answered: 0, landed: 1, parked: 1 })
   })
 })
 

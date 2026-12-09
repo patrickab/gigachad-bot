@@ -16,7 +16,7 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { InlineText } from "@/components/ui/InlineText"
 import { StatusDot } from "@/components/ui/StatusDot"
 import {
-  EDITABLE_FIELDS, PIPELINE_STATUSES, isEditableRecord, isPlanNote, recordItem,
+  EDITABLE_FIELDS, PIPELINE_STATUSES, isEditableRecord, recordItem,
   type BrainstormFields, type BrainstormIdea, type BrainstormItem, type BrainstormPlan, type BrainstormPoint, type BrainstormRecord,
   type BrainstormRef,
   type EditableText, type Brainstorm, type GraphAgent, type GraphCard, type GraphNode, type GraphNodeKind, type GraphStatus,
@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils"
 import type { OpenContext } from "./agentContext"
 import {
   agentLaunch, answerView, cardFacts, formatCacheShare, formatSpend, isFastLaneTask, isOpenByDefault, nodeAgents, nodeStatus, planNotesLine,
+  splitPlanNotes,
 } from "./brainstormView"
 import type { BrainstormData } from "./useBrainstorm"
 
@@ -116,14 +117,46 @@ function rename(editable: EditableRecord, actions: GraphCardActions, title: stri
   })
 }
 
+/** Approve or withdraw; once the approval started the plan (`factory_plans` written) withdrawing stops nothing, so it stays pressed. */
 function ApproveToggle({ plan, actions }: { plan: BrainstormPlan; actions: GraphCardActions }) {
   const isApproved = plan.approved === "yes"
+  const hasStarted = plan.factory_plans.length > 0
   const toggle = () => actions.run(() => actions.brainstorm.edit("plan", plan, { approved: isApproved ? "no" : "yes" }))
   return (
-    <button type="button" aria-pressed={isApproved} aria-label={isApproved ? "Withdraw approval" : "Approve plan"}
-      className={TOGGLE_CLASS} onClick={() => void toggle()}>
+    <button type="button" aria-pressed={isApproved || hasStarted} aria-label={isApproved ? "Withdraw approval" : "Approve plan"}
+      disabled={hasStarted} className={cn(TOGGLE_CLASS, "disabled:cursor-default")} onClick={() => void toggle()}>
       <Check aria-hidden className="h-3 w-3" />
     </button>
+  )
+}
+
+/** Filled when the plan asks for the architect; set before approval, since the architect is read when the plan starts. */
+function ArchitectCircle({ plan, actions }: { plan: BrainstormPlan; actions: GraphCardActions }) {
+  const isAsked = plan.architect === "yes"
+  const toggle = () => actions.run(() => actions.brainstorm.edit("plan", plan, { architect: isAsked ? "no" : "yes" }))
+  return (
+    <button type="button" aria-pressed={isAsked} aria-label={isAsked ? "Skip the architect" : "Ask for the architect"}
+      disabled={plan.approved === "yes"} className="-my-1 ml-auto flex h-5 w-5 items-center justify-center rounded disabled:cursor-default"
+      onClick={() => void toggle()}>
+      <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", isAsked ? "bg-ink" : "ring-1 ring-inset ring-ink-faint")} />
+    </button>
+  )
+}
+
+/** The kind indicator; a plan's carries its architect circle at the right. */
+function CardIcon({ node, editable, graph, actions }: {
+  node: GraphNode
+  editable: EditableRecord | null
+  graph: Brainstorm["graph"]
+  actions: GraphCardActions
+}) {
+  const indicator = <KindIndicator node={node} graph={graph} />
+  if (editable?.record !== "plan") return indicator
+  return (
+    <div className="flex items-center">
+      {indicator}
+      <ArchitectCircle plan={editable.item as BrainstormPlan} actions={actions} />
+    </div>
   )
 }
 
@@ -146,7 +179,7 @@ function CardActions({ card, editable, actions, onRename, onDelete }: {
     : node.kind === "task" && node.state !== "pending"
       ? () => actions.onOpenTask(actions.brainstormRef.repo, node.id)
       : null
-  const agents = actions.brainstorm.brainstorm ? nodeAgents(node, actions.brainstorm.brainstorm.graph, actions.brainstormRef) : []
+  const agents = actions.brainstorm.brainstorm ? nodeAgents(node, actions.brainstorm.brainstorm.graph) : []
   return (
     <>
       {editable?.record === "plan" && <ApproveToggle plan={editable.item as BrainstormPlan} actions={actions} />}
@@ -237,8 +270,8 @@ function Description({ editables, actions }: { editables: EditableRecord[]; acti
 
 /** Child cards; answered questions fold into one expanding line once no question under the card is open. */
 function ChildCards({ cards, actions }: { cards: GraphCard[]; actions: GraphCardActions }) {
-  const isAnswered = (card: GraphCard) => card.node.kind === "question" && card.node.state === "answered"
-  const hasOpenQuestion = cards.some((card) => card.node.kind === "question" && card.node.state === "open")
+  const isAnswered = (card: GraphCard) => card.node.kind === "question" && card.node.status === "answered"
+  const hasOpenQuestion = cards.some((card) => card.node.kind === "question" && card.node.status === "open")
   const folded = hasOpenQuestion ? [] : cards.filter(isAnswered)
   const render = (card: GraphCard) => <BrainstormCard key={card.key} card={card} actions={actions} />
   return (
@@ -254,7 +287,7 @@ function ChildCards({ cards, actions }: { cards: GraphCard[]; actions: GraphCard
   )
 }
 
-/** A plan's points and feedback as one quiet count line, expanding to one line each. */
+/** A plan's notes (points, decisions taken on the owner's behalf, feedback) as one quiet count line, expanding to one line each. */
 function PlanNotes({ notes, brainstorm }: { notes: GraphNode[]; brainstorm: Brainstorm }) {
   const summary = planNotesLine(notes, brainstorm)
   if (summary === "") return null
@@ -275,8 +308,8 @@ function PlanNotes({ notes, brainstorm }: { notes: GraphNode[]; brainstorm: Brai
   )
 }
 
-function StatusLead({ node, nested = [] }: { node: GraphNode; nested?: readonly GraphCard[] }) {
-  const status = nodeStatus(node, nested)
+function StatusLead({ node }: { node: GraphNode }) {
+  const status = nodeStatus(node)
   return <span role="img" aria-label={status.label}><StatusDot tone={status.tone} hollow={status.hollow} /></span>
 }
 
@@ -319,14 +352,14 @@ function RecordOrWorkCard({ card, actions }: { card: GraphCard; actions: GraphCa
   }
   const brainstorm = actions.brainstorm.brainstorm
   const facts = brainstorm ? cardFacts(card, brainstorm) : { counts: "", summary: "" }
-  const answered = brainstorm ? answerView(card, brainstorm) : { decisions: [], children: card.children }
-  const { decisions } = answered
-  const notes = answered.children.filter((child) => isPlanNote(child.node)).map((child) => child.node)
-  const children = answered.children.filter((child) => !isPlanNote(child.node))
+  const { decisions, children: answeredChildren } = answerView(card)
+  const { notes, children } = brainstorm
+    ? splitPlanNotes(node, answeredChildren, brainstorm)
+    : { notes: [], children: answeredChildren }
   const editables = [editable, ...decisions.map((decision) => editableRecord(decision, actions))].filter((entry) => entry !== null)
-  const status = nodeStatus(node, children)
+  const status = nodeStatus(node)
   const isRoot = node.from.length === 0
-  const lead = <><StatusLead node={node} nested={children} />{isRoot && <Pipeline status={node.status} />}</>
+  const lead = <><StatusLead node={node} />{isRoot && <Pipeline status={node.status} />}</>
   const stage = isRoot ? undefined : { label: status.label, failed: status.tone === "error" }
   const deleteConfirm = isConfirmingDelete && editable && (
     <InlineConfirm
@@ -338,7 +371,7 @@ function RecordOrWorkCard({ card, actions }: { card: GraphCard; actions: GraphCa
   const hasChildren = children.length > 0
   return (
     <Container
-      icon={brainstorm && <KindIndicator node={node} graph={brainstorm.graph} />}
+      icon={brainstorm && <CardIcon node={node} editable={editable} graph={brainstorm.graph} actions={actions} />}
       label={node.title}
       count={facts.counts}
       defaultOpen={hasChildren && isOpenByDefault(node)}

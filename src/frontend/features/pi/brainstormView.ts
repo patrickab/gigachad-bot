@@ -2,26 +2,26 @@
 // launch and the agents whose context it opens. Consumes the graph of lib/domain/brainstorm.ts (contract brainstorm-graph).
 import type { StatusTone } from "@/components/ui/StatusDot"
 import {
-  isNodeFinished, planStore, recordItem,
-  type Brainstorm, type BrainstormDecision, type BrainstormPoint, type BrainstormItem, type BrainstormGraph, type BrainstormRef, type GraphAgent, type GraphCard,
-  type GraphNode, type GraphNodeKind,
+  isNodeFinished, recordItem,
+  type Brainstorm, type BrainstormPoint, type BrainstormItem, type BrainstormGraph, type GraphAgent, type GraphCard,
+  type GraphNode, type GraphNodeKind, type GraphStatus,
 } from "@/lib/domain/brainstorm"
 import { waveStageLabel, type FactoryWaveStage } from "@/lib/domain/factory"
 import { formatCost, formatTokens } from "./subagents"
 
 export interface NodeStatus { tone: StatusTone; hollow: boolean; label: string }
 
-const QUESTION_STATUS: Record<string, NodeStatus> = {
-  open: { tone: "idle", hollow: false, label: "open" },
+const RECORD_STATUS: Record<GraphStatus, NodeStatus> = {
+  open: { tone: "idle", hollow: true, label: "open" },
   answered: { tone: "done", hollow: false, label: "answered" },
+  decided: { tone: "done", hollow: false, label: "decided" },
+  planned: { tone: "idle", hollow: false, label: "planned" },
+  building: { tone: "active", hollow: false, label: "in factory" },
+  landed: { tone: "done", hollow: false, label: "landed" },
+  parked: { tone: "idle", hollow: true, label: "parked" },
 }
 
-const WORK_STATUS: Record<string, NodeStatus> = {
-  brainstorm: { tone: "idle", hollow: true, label: "brainstorm" },
-  planned: { tone: "idle", hollow: false, label: "planned" },
-  factory: { tone: "active", hollow: false, label: "in factory" },
-  landed: { tone: "done", hollow: false, label: "landed" },
-}
+const READY_STATUS: NodeStatus = { tone: "done", hollow: false, label: "ready" }
 
 const WAVE_TONE: Record<FactoryWaveStage, StatusTone> = {
   merged: "done",
@@ -59,32 +59,18 @@ function taskStatus(state: string): NodeStatus {
   return { tone: TASK_TONE[state] ?? "idle", hollow: state === "pending", label: state.replaceAll("_", " ") }
 }
 
-const DECIDED_STATUS: NodeStatus = { tone: "done", hollow: false, label: "decided" }
-const READY_STATUS: NodeStatus = { tone: "done", hollow: false, label: "ready" }
-
-const isOpenQuestion = (card: GraphCard) => card.node.kind === "question" && card.node.state === "open"
-
-/** Before any factory work: a decision is decided, an idea or specification is ready once no open question is left under it. */
-function brainstormStatus(node: GraphNode, children: readonly GraphCard[]): NodeStatus {
-  if (node.kind === "decision") return DECIDED_STATUS
-  const isAskable = node.kind === "idea" || node.kind === "specification"
-  if (isAskable && !children.some(isOpenQuestion)) return READY_STATUS
-  return WORK_STATUS.brainstorm
+/** A record's status; a decided idea or specification is ready for a plan. */
+function recordStatus(node: GraphNode): NodeStatus {
+  const isReady = node.status === "decided" && (node.kind === "idea" || node.kind === "specification")
+  return isReady ? READY_STATUS : RECORD_STATUS[node.status]
 }
 
-function knownStatus(node: GraphNode, children: readonly GraphCard[]): NodeStatus | undefined {
-  switch (node.kind) {
-    case "question": return QUESTION_STATUS[node.state]
-    case "wave": return waveStatus(node.state)
-    case "task":
-    case "agent": return taskStatus(node.state)
-    default: return node.state === "brainstorm" ? brainstormStatus(node, children) : WORK_STATUS[node.state]
-  }
-}
-
-/** The status dot and word of a node; `children` are the cards nested under it, which tell whether an idea has open questions. */
-export function nodeStatus(node: GraphNode, children: readonly GraphCard[] = []): NodeStatus {
-  return knownStatus(node, children) ?? { tone: "idle", hollow: false, label: node.state }
+/** The status dot and word of a node: a record's (state null) from its `status`, a wave's, task's or agent's from its `state`. */
+export function nodeStatus(node: GraphNode): NodeStatus {
+  const { state } = node
+  if (state === null) return recordStatus(node)
+  if (node.kind === "wave") return waveStatus(state) ?? { tone: "idle", hollow: false, label: state }
+  return taskStatus(state)
 }
 
 /** Kinds whose cards start closed: below the plan level, so the tab stays readable. */
@@ -121,7 +107,7 @@ export function formatCacheShare(agent: GraphAgent): string {
 export interface NodeAgent { label: string; handle: string }
 
 /** The agents of `node` with a recorded context; `coder:` serves every task role (the core reads the task's own session). */
-export function nodeAgents(node: GraphNode, graph: BrainstormGraph, ref: BrainstormRef): NodeAgent[] {
+export function nodeAgents(node: GraphNode, graph: BrainstormGraph): NodeAgent[] {
   if (node.kind === "wave") {
     return [{ label: "Orchestrator", handle: `orchestrator:${node.id}` }, { label: "Reviewer", handle: `reviewer:${node.id}` }]
   }
@@ -130,9 +116,6 @@ export function nodeAgents(node: GraphNode, graph: BrainstormGraph, ref: Brainst
     const isInWave = node.from.some((id) => waveIds.has(id))
     const coder = { label: "Coder", handle: `coder:${node.id}` }
     return isInWave ? [coder] : [coder, { label: "Reviewer", handle: `reviewer:${node.id}` }]
-  }
-  if (node.kind === "plan" && node.state !== "brainstorm") {
-    return [{ label: "Planner", handle: `planner:${planStore(ref, node.title)}` }]
   }
   return []
 }
@@ -149,12 +132,10 @@ export function isFastLaneTask(node: GraphNode, graph: BrainstormGraph): boolean
   return node.kind === "task" && !node.from.some((id) => waveIds.has(id))
 }
 
-/** An answered question absorbs the decisions that close it: they leave its children and their own children move up beside the question's. */
-export function answerView(card: GraphCard, brainstorm: Brainstorm): { decisions: GraphNode[]; children: GraphCard[] } {
+/** A question absorbs the decisions that close it (its decision children): they leave its children and their own children move up beside the question's. */
+export function answerView(card: GraphCard): { decisions: GraphNode[]; children: GraphCard[] } {
   if (card.node.kind !== "question") return { decisions: [], children: card.children }
-  const isCloser = (child: GraphCard) =>
-    child.node.kind === "decision" &&
-    brainstorm.logs.decision.items.some((decision) => decision.id === child.node.id && decision.closes_questions.includes(card.node.id))
+  const isCloser = (child: GraphCard) => child.node.kind === "decision"
   const closers = card.children.filter(isCloser)
   return {
     decisions: closers.map((closer) => closer.node),
@@ -165,14 +146,48 @@ export function answerView(card: GraphCard, brainstorm: Brainstorm): { decisions
 const isOpenPoint = (node: GraphNode, brainstorm: Brainstorm) =>
   node.kind === "point" && (recordItem(brainstorm, node) as BrainstormPoint | null)?.state === "open"
 
-/** The quiet line of a plan's notes, `3 points (1 open) · 2 feedback`; empty without notes. */
+/** Who writes as the owner: the owner through the views and the supervisor; every other author is a factory role. */
+const OWNER_AUTHORS: ReadonlySet<string> = new Set(["user", "supervisor"])
+
+const isDecisionOnOwnersBehalf = (node: GraphNode, brainstorm: Brainstorm) => {
+  const author = node.kind === "decision" ? recordItem(brainstorm, node)?.by : undefined
+  return author !== undefined && !OWNER_AUTHORS.has(author)
+}
+
+/** The order of a plan's notes; a child of another kind is no note. */
+const PLAN_NOTE_ORDER: readonly GraphNodeKind[] = ["point", "decision", "feedback"]
+
+function planNoteRank(child: GraphCard, brainstorm: Brainstorm): number {
+  const { node } = child
+  if (node.kind === "decision" && !isDecisionOnOwnersBehalf(node, brainstorm)) return -1
+  return PLAN_NOTE_ORDER.indexOf(node.kind)
+}
+
+/**
+ * A plan's children split into its notes and the child cards; other cards keep every child.
+ *
+ * - notes: its points, the decisions taken on the owner's behalf, its feedback, in that order
+ * - children: the rest, decisions by the owner or the supervisor among them
+ */
+export function splitPlanNotes(
+  node: GraphNode, children: readonly GraphCard[], brainstorm: Brainstorm,
+): { notes: GraphNode[]; children: GraphCard[] } {
+  if (node.kind !== "plan") return { notes: [], children: [...children] }
+  const isNote = (child: GraphCard) => planNoteRank(child, brainstorm) >= 0
+  const notes = children.filter(isNote).sort((first, second) => planNoteRank(first, brainstorm) - planNoteRank(second, brainstorm))
+  return { notes: notes.map((note) => note.node), children: children.filter((child) => !isNote(child)) }
+}
+
+/** The quiet line of a plan's notes, `3 points (1 open) · 5 decisions · 2 feedback`; empty without notes. */
 export function planNotesLine(notes: readonly GraphNode[], brainstorm: Brainstorm): string {
   const points = notes.filter((note) => note.kind === "point")
   const openPoints = points.filter((point) => isOpenPoint(point, brainstorm)).length
+  const decisionCount = notes.filter((note) => note.kind === "decision").length
   const feedbackCount = notes.filter((note) => note.kind === "feedback").length
   const pointsPart = points.length > 0 && `${count(points.length, "point")}${openPoints > 0 ? ` (${openPoints} open)` : ""}`
+  const decisionsPart = decisionCount > 0 && count(decisionCount, "decision")
   const feedbackPart = feedbackCount > 0 && `${feedbackCount} feedback`
-  return [pointsPart, feedbackPart].filter((part) => part !== false).join(" · ")
+  return [pointsPart, decisionsPart, feedbackPart].filter((part) => part !== false).join(" · ")
 }
 
 /** The summed cost of the plans and fast-lane tasks below a card, each counted once; a plan's cost already holds its waves and tasks. */
@@ -194,7 +209,7 @@ export function cardFacts(card: GraphCard, brainstorm: Brainstorm): CardFacts {
   switch (node.kind) {
     case "idea": {
       const questions = children.filter((child) => child.node.kind === "question")
-      const answered = questions.filter((question) => question.node.state === "answered").length
+      const answered = questions.filter((question) => question.node.status === "answered").length
       const cost = factoryCost(card)
       const parts = [questions.length > 0 && `${answered}/${questions.length} answered`, cost > 0 && formatCost(cost)]
       return { counts: parts.filter((part) => part !== false).join(" · "), summary }
@@ -204,7 +219,8 @@ export function cardFacts(card: GraphCard, brainstorm: Brainstorm): CardFacts {
       return { counts: "", summary: firstRequirement }
     }
     case "decision": {
-      const closes = (item as BrainstormDecision | null)?.closes_questions ?? []
+      const questionIds = new Set(brainstorm.logs.question.items.map((question) => question.id))
+      const closes = node.from.filter((id) => questionIds.has(id))
       return { counts: count(closes.length, "question"), summary }
     }
     case "plan": {
