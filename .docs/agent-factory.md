@@ -360,7 +360,7 @@ settings once at `waves.start`.
   prefix are wrapped in one container per prefix segment; a group holding a single wave has no container of its own.
 - **Waves in a Pi tab** (`features/pi/SessionWaves.tsx`, `useSessionWaves.ts`, `factoryGrid.ts`): above the composer, the
   factory's `tree` of `waves.list` (`origin`: the session) drawn as one monospace grid; the frontend computes no row,
-  mark, count or sum (contract `factory-tree`). Columns: tree marks, mark, context (or a `done/total` count), tier,
+  mark, count or sum (contract `factory-tree`). Columns: tree marks, mark, `time`, context (or a `done/total` count), tier, `type`,
   name (cut at the 90th percentile name width), the muted `type(scope)` title prefix (as wide as the widest shown, absent
   when none has one, so conventional titles align), description with step and facts (cut first), cost and status at the
   right edge; one set of widths over every shown line, so columns align across groups. The header line `Factory` holds
