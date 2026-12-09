@@ -47,6 +47,23 @@ class Deployment:
             check=False,
         )
 
+    def run_as_hook(self, *arguments: str) -> list[str]:
+        """Lines of the run's stdout and stderr in one stream, as the after_land hook logs them."""
+        done = subprocess.run(
+            ["bash", str(REPOSITORY / "redeploy.sh"), *arguments],
+            env=self.environment,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=60,
+            check=False,
+        )
+        return done.stdout.splitlines()
+
+    @property
+    def pending_failures(self) -> Path:
+        return Path(self.environment["HOME"]) / ".local/state/gigachad-bot/deploy-failures.pending"
+
     def calls(self, command: str) -> list[str]:
         log = self.root / "log" / command
         return log.read_text().splitlines() if log.exists() else []
@@ -394,3 +411,62 @@ exit 0
     assert done.returncode == 0, done.stderr
     assert (deployment.factory / "node_modules/needed/package.json").is_file()
     assert has_line(report_file.read_text().splitlines(), "ran factory deps: bun install --frozen-lockfile")
+
+
+def make_factory_clone_dirty(deployment: Deployment) -> None:
+    """An agent's writes into the production factory clone: one tracked file changed, one new file."""
+    (deployment.factory / "README.md").write_text("factory edited by an agent\n")
+    (deployment.factory / "notes.txt").write_text("new file of an agent\n")
+
+
+def test_landed_run_cleans_a_dirty_factory_clone_and_still_deploys(deployment: Deployment):
+    make_factory_clone_dirty(deployment)
+    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 9\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 1, done.stderr
+    assert git(deployment.prod, "rev-parse", "HEAD") == landed_commit
+    assert "--user restart gigachad-bot.service" in deployment.calls("systemctl")
+    assert git(deployment.factory, "status", "--porcelain") == ""
+    report = "\n".join(report_lines(done))
+    assert "factory edited by an agent" in report
+    assert "new file of an agent" in report
+    *_, failure_line, report_line = done.stdout.splitlines()
+    assert failure_line.startswith("failed factory clone")
+    assert report_line.startswith("report: ")
+
+
+def test_restart_job_failure_reaches_the_next_landed_run(deployment: Deployment):
+    make_factory_clone_dirty(deployment)
+    factory_tip = commit(deployment.factory_landed, "src/cli.ts", "cli\n")
+    git(deployment.factory_landed, "push", "-q", "origin", "master")
+
+    job = deployment.run("restart-pi-host", str(deployment.root / "report.log"))
+
+    assert job.returncode == 1, job.stderr
+    assert (deployment.factory / "README.md").read_text() == "factory\n"
+    assert not (deployment.factory / "notes.txt").exists()
+    assert git(deployment.factory, "rev-parse", "HEAD") == factory_tip
+    assert "--user restart gigachad-bot-pi-host.service" in deployment.calls("systemctl")
+    [pending] = deployment.pending_failures.read_text().splitlines()
+    assert pending.startswith("failed factory clone")
+
+    landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "page 2\n")
+    landed = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert landed.returncode == 1, landed.stderr
+    assert f"failed earlier deploy: {pending}" in landed.stdout.splitlines()
+    assert not deployment.pending_failures.exists()
+
+
+def test_failure_ending_the_run_is_in_the_hook_logs_last_lines(deployment: Deployment):
+    (deployment.main / "uv.lock").write_text("old\n")
+    commit(deployment.landed, "uv.lock", "new\n")
+    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 10\n")
+
+    log_tail = deployment.run_as_hook("landed", "gigachad", str(deployment.landed), "master", landed_commit)[-10:]
+
+    *_, failure_line, report_line = log_tail
+    assert failure_line.startswith("failed main checkout")
+    assert report_line.startswith("report: ")

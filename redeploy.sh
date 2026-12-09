@@ -30,6 +30,12 @@
 #
 # A landed deploy deploys production's HEAD..origin/master, so earlier pushed but undeployed commits go too.
 # Production follows master: a landed branch other than master is pushed, its deploy skipped.
+# Failures reach the factory supervisor only through a landed run's exit code and last log lines (the after_land hook):
+# - Every run that started a report ends its stdout with its `failed` lines and `report: <path>`.
+# - Failures of other runs (the deferred job, a full deploy) wait in deploy-failures.pending; the next landed run
+#   reports them as `failed earlier deploy`.
+# - A dirty factory clone (an agent wrote into it) is reset by full and landed runs and the deferred job, its patch kept
+#   in the report; the run goes on and exits 1.
 # Exit 0 when no step failed (skips and deferrals included), 1 when one failed, 2 on a usage error.
 set -euo pipefail
 
@@ -43,6 +49,7 @@ main_dir="${GIGACHAD_MAIN_DIR:-$HOME/git/gigachad-bot}"
 factory_main_dir="${GIGACHAD_FACTORY_MAIN_DIR:-$HOME/git/agent-factory-dev}"
 factory_cache="$HOME/.pi/agent/factory/cache"
 state_dir="$HOME/.local/state/gigachad-bot"
+pending_failures="$state_dir/deploy-failures.pending"
 
 pi_host_unit=gigachad-bot-pi-host.service
 pi_host_url=http://127.0.0.1:8301
@@ -75,15 +82,17 @@ usage() {
 }
 
 report_file=""
+failures=()
 
-# Writes `<status> <step>: <detail>` to stdout and the report file.
+# Writes `<status> <step>: <detail>` to stdout and the report file; a `failed` status also marks the run failed.
 report() {
     local line="$1 $2: $3"
     printf '%s\n' "$line"
     [[ -z $report_file ]] || printf '%s\n' "$line" >>"$report_file"
+    [[ $1 != failed ]] || failures+=("$line")
 }
 
-# Reports the step failed and ends the run.
+# Reports the step failed and ends the run, unlike `report failed`, which lets it go on.
 fail() {
     report failed "$1" "$2"
     exit 1
@@ -252,15 +261,28 @@ ensure_factory_dependencies() {
     report ran "factory deps" "bun install --frozen-lockfile: the snapshot lacked a dependency"
 }
 
+# Resets a dirty factory clone to its HEAD, its status and patch appended to the report after a continuing failure.
+clean_factory_clone() {
+    local changes patch
+    [[ -d $factory_dir/.git ]] || return 0
+    changes="$(git -C "$factory_dir" status --porcelain)"
+    [[ -n $changes ]] || return 0
+    # Intent-to-add puts the untracked files' content into the patch.
+    git -C "$factory_dir" add --all --intent-to-add
+    patch="$(git -C "$factory_dir" diff --no-ext-diff --binary HEAD)"
+    git -C "$factory_dir" reset --quiet --hard HEAD
+    git -C "$factory_dir" clean --quiet --force -d
+    report failed "factory clone" "uncommitted changes in $factory_dir cleaned, the diff is in the report"
+    printf '%s\n%s\n' "$changes" "$patch" >>"$report_file"
+}
+
 # Fast-forwards the production factory clone to origin/master, unless a wave or task runs on its code.
 update_factory() {
     if [[ ! -d $factory_dir/.git ]]; then
         report skipped "factory clone" "no clone at $factory_dir"
         return
     fi
-    if [[ -n $(git -C "$factory_dir" status --porcelain --untracked-files=no) ]]; then
-        fail "factory clone" "uncommitted changes in $factory_dir"
-    fi
+    clean_factory_clone
     git -C "$factory_dir" fetch origin
     if [[ $(git -C "$factory_dir" rev-parse HEAD) == "$(git -C "$factory_dir" rev-parse origin/master)" ]]; then
         report skipped "factory clone" "already at origin/master"
@@ -451,6 +473,36 @@ start_report() {
     printf 'deploy %s %s %s\n' "$name" "$summary" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" | tr -s ' ' >"$report_file"
 }
 
+# Reports the failures earlier runs outside the after_land hook left, so the supervisor sees them.
+take_pending_failures() {
+    local taken="$pending_failures.taking" line
+    [[ -e $pending_failures ]] || return 0
+    mv "$pending_failures" "$taken"
+    while IFS= read -r line; do
+        report failed "earlier deploy" "$line"
+    done <"$taken"
+    rm "$taken"
+}
+
+# Exit trap: records an unexpected error, leaves a failure of a run outside the hook for the next landed run,
+# prints the failures and the report path last, so they are in the hook log's tail, and exits 1 on any failure.
+finish_run() {
+    local status=$1 command=$2 failure
+    [[ -n $report_file ]] || return 0
+    if [[ $status != 0 && ${#failures[@]} == 0 ]]; then
+        report failed deploy "$command exited $status"
+    fi
+    if [[ $mode != landed && ${#failures[@]} != 0 ]]; then
+        mkdir -p "$state_dir"
+        for failure in "${failures[@]}"; do
+            printf '%s (report %s)\n' "$failure" "$report_file"
+        done >>"$pending_failures"
+    fi
+    [[ ${#failures[@]} == 0 ]] || printf '%s\n' "${failures[@]}"
+    printf 'report: %s\n' "$report_file"
+    [[ ${#failures[@]} == 0 ]] || exit 1
+}
+
 take_deploy_lock() {
     mkdir -p "$state_dir"
     exec 9>"$state_dir/deploy.lock"
@@ -502,6 +554,7 @@ deploy_full() {
     git -C "$prod" fetch origin master
     new="$(git -C "$prod" rev-parse origin/master)"
     start_report full "$(short "$prod" "$old")..$(short "$prod" "$new")"
+    clean_factory_clone
     areas=$'backend\nlearn'
     if ! git -C "$prod" diff --quiet "$old" "$new" -- pi-host; then
         areas+=$'\npi-host'
@@ -527,6 +580,8 @@ deploy_landed() {
     new="$(git -C "$repo" rev-parse --short "$commit" 2>/dev/null || echo "$commit")"
     [[ $branch == master ]] || new="$old"
     start_report landed "$kind $branch $old..$new"
+    take_pending_failures
+    clean_factory_clone
     push_landed "$repo" "$branch" "$commit"
     if [[ $branch != master ]]; then
         report skipped "$( [[ $kind == factory ]] && echo "factory clone" || echo "production clone")" \
@@ -562,9 +617,11 @@ case ${1:-} in
         ;;
     restart-pi-host)
         [[ $# -eq 2 ]] || usage
+        mode=restart-pi-host
         report_file=$2
+        trap 'finish_run $? "$BASH_COMMAND"' EXIT
         restart_pi_host_job
-        exit 0
+        exit
         ;;
     *)
         usage
@@ -572,6 +629,7 @@ case ${1:-} in
 esac
 
 take_deploy_lock
+trap 'finish_run $? "$BASH_COMMAND"' EXIT
 if [[ $mode == full ]]; then
     deploy_full
 else
