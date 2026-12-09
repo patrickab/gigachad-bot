@@ -36,6 +36,7 @@ const BRAINSTORM: Brainstorm = {
   logs: {
     idea: { seq: 0, items: [] }, question: { seq: 0, items: [] }, decision: { seq: 0, items: [] },
     plan: { seq: 0, items: [] }, specification: { seq: 0, items: [] },
+    point: { seq: 0, items: [] }, feedback: { seq: 0, items: [] },
   },
   graph: { nodes: NODES, roots: ["i1", "i2", "p1"] },
 }
@@ -141,6 +142,46 @@ describe("FactoryBrainstorm status, needs-you and the factory chain", () => {
 
     expect(screen.getByText("m1/w1: Wave")).toBeInTheDocument()
     expect(screen.queryByText("Task one")).not.toBeInTheDocument()
+  })
+})
+
+describe("FactoryBrainstorm plan notes and unknown kinds", () => {
+  const meta = (id: string) => ({ id, seq: 1, at: "2026-01-01T00:00:00Z", by: "factory" })
+  const point = (id: string, state: "open" | "closed", text: string) => ({
+    ...meta(id), key: id, kind: "risk" as const, state, text, file: "", line: 0, waveId: "", wave: "", task: "", why: "", from: ["p1"],
+  })
+  const brainstorm: Brainstorm = {
+    ...BRAINSTORM,
+    logs: {
+      ...BRAINSTORM.logs,
+      point: { seq: 2, items: [point("pt1", "open", "Races on restart"), point("pt2", "closed", "Old risk")] },
+      feedback: { seq: 1, items: [{ ...meta("fb1"), kind: "context", what: "Read too much", cost: "", suggestion: "", task: "", wave: "", from: ["p1"] }] },
+    },
+    graph: {
+      nodes: [
+        node("plan", "p1", "Noted plan", "planned"),
+        node("point", "pt1", "risk: Races on restart", "open", ["p1"]),
+        node("point", "pt2", "risk: Old risk", "closed", ["p1"]),
+        node("feedback", "fb1", "context: Read too much", "brainstorm", ["p1"]),
+        node("future" as GraphNode["kind"], "x1", "From a newer factory", "brainstorm"),
+      ],
+      roots: ["p1", "x1"],
+    },
+  }
+
+  beforeEach(() => {
+    api.callFactory.mockImplementation(async () => brainstorm)
+  })
+
+  it("folds a plan's points and feedback into one count line and renders an unknown kind", async () => {
+    render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
+    const plan = await screen.findByRole("group", { name: "Noted plan" })
+    expect(screen.getByRole("group", { name: "From a newer factory" })).toBeInTheDocument()
+    expect(screen.queryByRole("group", { name: "risk: Races on restart" })).not.toBeInTheDocument()
+
+    fireEvent.click(within(plan).getByText("2 points (1 open) · 1 feedback"))
+    expect(within(plan).getByText("risk: Races on restart")).toBeInTheDocument()
+    expect(within(plan).getByText("context: Read too much")).toBeInTheDocument()
   })
 })
 

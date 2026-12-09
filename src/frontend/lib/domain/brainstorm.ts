@@ -1,13 +1,19 @@
 // The factory's brainstorm as `brainstorm.get {repo}` and `waves.list`'s `brainstorm` answer it: the item logs, the graph (mirrors
 // agent-factory-dev src/brainstorm-graph.ts), what a card edits, the card tree, its order and filters, and the live-refresh predicate.
 
-export type BrainstormRecord = "idea" | "question" | "decision" | "plan" | "specification"
-export const BRAINSTORM_RECORDS: readonly BrainstormRecord[] = ["idea", "question", "decision", "plan", "specification"]
+/** Records a plan's stores report back under its plan record: open points of merged waves and the agents' feedback. */
+export const PLAN_NOTE_RECORDS = ["point", "feedback"] as const
+export type PlanNoteRecord = (typeof PLAN_NOTE_RECORDS)[number]
+/** Every record the factory's brainstorm holds, the one list the frontend knows them by. */
+export const BRAINSTORM_RECORDS = ["idea", "question", "decision", "plan", "specification", ...PLAN_NOTE_RECORDS] as const
+export type BrainstormRecord = (typeof BRAINSTORM_RECORDS)[number]
+/** The records a card edits; plan notes are only shown. */
+export type EditableRecordKind = Exclude<BrainstormRecord, PlanNoteRecord>
 
 /** What every item carries beside its fields; `seq` is the seq of the item's last action. */
 export interface BrainstormItemMeta { id: string; seq: number; at: string; by: string }
 
-/** The editable fields per record. Refs are item ids. */
+/** The fields per record. Refs are item ids. */
 export interface BrainstormFields {
   idea: { title: string; text: string; priority: number; parked: "yes" | "no" }
   question: { title: string; text: string; idea: string[]; state: "open" | "answered" }
@@ -16,6 +22,11 @@ export interface BrainstormFields {
   specification: {
     plan_name: string; title: string; ideas: string[]; today: string[]; requirements: string[]; constraints: string[]; priority: number
   }
+  point: {
+    key: string; kind: "minor" | "handover" | "risk" | "contract_change"; state: "open" | "closed" | "dropped"; text: string
+    file: string; line: number; waveId: string; wave: string; task: string; why: string; from: string[]
+  }
+  feedback: { kind: string; what: string; cost: string; suggestion: string; task: string; wave: string; from: string[] }
 }
 export type BrainstormItem<R extends BrainstormRecord> = BrainstormItemMeta & BrainstormFields[R]
 export type BrainstormIdea = BrainstormItem<"idea">
@@ -23,6 +34,7 @@ export type BrainstormQuestion = BrainstormItem<"question">
 export type BrainstormDecision = BrainstormItem<"decision">
 export type BrainstormPlan = BrainstormItem<"plan">
 export type BrainstormSpecification = BrainstormItem<"specification">
+export type BrainstormPoint = BrainstormItem<"point">
 
 /** One log: `seq` its last seq, `items` as the factory serves them. */
 export interface BrainstormLog<R extends BrainstormRecord> { seq: number; items: BrainstormItem<R>[] }
@@ -93,6 +105,9 @@ export function planStore(ref: BrainstormRef, planName: string): string {
 
 const isRecordKind = (kind: GraphNodeKind): kind is BrainstormRecord => (BRAINSTORM_RECORDS as readonly string[]).includes(kind)
 
+const isPlanNoteKind = (kind: GraphNodeKind): kind is PlanNoteRecord => (PLAN_NOTE_RECORDS as readonly string[]).includes(kind)
+export const isPlanNote = (node: GraphNode): boolean => isPlanNoteKind(node.kind)
+
 /** The log item of a record node; null for a wave, task or agent node and for an item missing from its log. */
 export function recordItem(brainstorm: Brainstorm, node: GraphNode): BrainstormItem<BrainstormRecord> | null {
   if (!isRecordKind(node.kind)) return null
@@ -100,9 +115,11 @@ export function recordItem(brainstorm: Brainstorm, node: GraphNode): BrainstormI
   return items.find((item) => item.id === node.id) ?? null
 }
 
+export const isEditableRecord = (record: BrainstormRecord): record is EditableRecordKind => !isPlanNoteKind(record)
+
 /** A text field of a card; `isLines`: a string[] field edited one line per entry. */
 export interface EditableText<R extends BrainstormRecord> { field: keyof BrainstormFields[R]; label: string; isLines: boolean }
-export type EditableFields = { [R in BrainstormRecord]: { title: keyof BrainstormFields[R]; texts: EditableText<R>[] } }
+export type EditableFields = { [R in EditableRecordKind]: { title: keyof BrainstormFields[R]; texts: EditableText<R>[] } }
 
 const TEXT_FIELD = { field: "text", label: "Text", isLines: false } as const
 

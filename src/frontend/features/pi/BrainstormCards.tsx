@@ -6,8 +6,8 @@
 // `useBrainstorm`; rows mirror FactoryCard so the tab reads like the factory panel.
 import { useState } from "react"
 import {
-  Archive, ArchiveRestore, BookOpen, Bot, Check, CircleHelp, ClipboardList, Code, Compass, DraftingCompass, ExternalLink, Eye, FileText,
-  Gavel, Lightbulb, Network, Pencil, Search, SquareCheck, Trash2, Waves, Zap, type LucideIcon,
+  Archive, ArchiveRestore, BookOpen, Bot, Check, Circle, CircleHelp, ClipboardList, Code, Compass, DraftingCompass, ExternalLink, Eye,
+  FileText, Flag, Gavel, Lightbulb, MessageSquareText, Network, Pencil, Search, SquareCheck, Trash2, Waves, Zap, type LucideIcon,
 } from "lucide-react"
 import { Disclosure } from "@/components/ui/Disclosure"
 import { CardMeta, Container } from "@/components/ui/ContainerCard"
@@ -16,18 +16,20 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { InlineText } from "@/components/ui/InlineText"
 import { StatusDot } from "@/components/ui/StatusDot"
 import {
-  EDITABLE_FIELDS, PIPELINE_STATUSES, recordItem,
-  type BrainstormFields, type BrainstormIdea, type BrainstormItem, type BrainstormPlan, type BrainstormRecord, type BrainstormRef,
+  EDITABLE_FIELDS, PIPELINE_STATUSES, isEditableRecord, isPlanNote, recordItem,
+  type BrainstormFields, type BrainstormIdea, type BrainstormItem, type BrainstormPlan, type BrainstormPoint, type BrainstormRecord,
+  type BrainstormRef,
   type EditableText, type Brainstorm, type GraphAgent, type GraphCard, type GraphNode, type GraphNodeKind, type GraphStatus,
 } from "@/lib/domain/brainstorm"
 import { cn } from "@/lib/utils"
 import type { OpenContext } from "./agentContext"
 import {
-  agentLaunch, answerView, cardFacts, formatCacheShare, formatSpend, isFastLaneTask, isOpenByDefault, nodeAgents, nodeStatus,
+  agentLaunch, answerView, cardFacts, formatCacheShare, formatSpend, isFastLaneTask, isOpenByDefault, nodeAgents, nodeStatus, planNotesLine,
 } from "./brainstormView"
 import type { BrainstormData } from "./useBrainstorm"
 
-const KIND_ICON: Record<GraphNodeKind, LucideIcon> = {
+/** Per node kind; a kind a newer factory added shows UNKNOWN_KIND_ICON instead of crashing the tab. */
+const KIND_ICON: Partial<Record<string, LucideIcon>> = {
   idea: Lightbulb,
   question: CircleHelp,
   decision: Gavel,
@@ -36,7 +38,10 @@ const KIND_ICON: Record<GraphNodeKind, LucideIcon> = {
   wave: Waves,
   task: SquareCheck,
   agent: Bot,
-}
+  point: Flag,
+  feedback: MessageSquareText,
+} satisfies Record<GraphNodeKind, LucideIcon>
+const UNKNOWN_KIND_ICON = Circle
 
 /** Per agent role; a role missing here shows the agent kind's icon. */
 const AGENT_ICON: Partial<Record<string, LucideIcon>> = {
@@ -72,6 +77,7 @@ function editableRecord(node: GraphNode, actions: GraphCardActions): EditableRec
   const item = brainstorm && recordItem(brainstorm, node)
   if (!item) return null
   const record = node.kind as BrainstormRecord
+  if (!isEditableRecord(record)) return null
   const fields = EDITABLE_FIELDS[record] as { title: string; texts: EditableText<BrainstormRecord>[] }
   return { record, item, title: fields.title, texts: fields.texts }
 }
@@ -174,7 +180,7 @@ function NeedsOwnerMarker({ node }: { node: GraphNode }) {
 function KindIndicator({ node, graph }: { node: GraphNode; graph: Brainstorm["graph"] }) {
   const isFastLane = isFastLaneTask(node, graph)
   const roleIcon = node.agent && AGENT_ICON[node.agent.role]
-  const Icon = isFastLane ? Zap : roleIcon ?? KIND_ICON[node.kind]
+  const Icon = isFastLane ? Zap : roleIcon ?? KIND_ICON[node.kind] ?? UNKNOWN_KIND_ICON
   const name = isFastLane ? "fast lane" : node.agent?.role ?? node.kind
   return (
     <span className="flex shrink-0 items-center gap-1 self-center text-[11px] font-normal text-ink-faint">
@@ -248,6 +254,27 @@ function ChildCards({ cards, actions }: { cards: GraphCard[]; actions: GraphCard
   )
 }
 
+/** A plan's points and feedback as one quiet count line, expanding to one line each. */
+function PlanNotes({ notes, brainstorm }: { notes: GraphNode[]; brainstorm: Brainstorm }) {
+  const summary = planNotesLine(notes, brainstorm)
+  if (summary === "") return null
+  const pointState = (note: GraphNode) => (note.kind === "point" ? (recordItem(brainstorm, note) as BrainstormPoint | null)?.state : undefined)
+  return (
+    <Disclosure summary={summary} summaryClassName="px-3 pl-[1.625rem] text-[11px] text-ink-faint">
+      <ul className="px-3 pl-[1.625rem] text-[11px] text-ink-muted">
+        {notes.map((note) => {
+          const state = pointState(note)
+          return (
+            <li key={note.id} className="truncate" title={note.title}>
+              {note.title}{state && <span className="text-ink-faint"> · {state}</span>}
+            </li>
+          )
+        })}
+      </ul>
+    </Disclosure>
+  )
+}
+
 function StatusLead({ node, nested = [] }: { node: GraphNode; nested?: readonly GraphCard[] }) {
   const status = nodeStatus(node, nested)
   return <span role="img" aria-label={status.label}><StatusDot tone={status.tone} hollow={status.hollow} /></span>
@@ -292,7 +319,10 @@ function RecordOrWorkCard({ card, actions }: { card: GraphCard; actions: GraphCa
   }
   const brainstorm = actions.brainstorm.brainstorm
   const facts = brainstorm ? cardFacts(card, brainstorm) : { counts: "", summary: "" }
-  const { decisions, children } = brainstorm ? answerView(card, brainstorm) : { decisions: [], children: card.children }
+  const answered = brainstorm ? answerView(card, brainstorm) : { decisions: [], children: card.children }
+  const { decisions } = answered
+  const notes = answered.children.filter((child) => isPlanNote(child.node)).map((child) => child.node)
+  const children = answered.children.filter((child) => !isPlanNote(child.node))
   const editables = [editable, ...decisions.map((decision) => editableRecord(decision, actions))].filter((entry) => entry !== null)
   const status = nodeStatus(node, children)
   const isRoot = node.from.length === 0
@@ -315,7 +345,8 @@ function RecordOrWorkCard({ card, actions }: { card: GraphCard; actions: GraphCa
       description={editables.some(hasText) && <Description editables={editables} actions={actions} />}
       meta={<CardMeta lead={lead} stage={stage} trailing={formatSpend(node)} trailingLabel="Tokens and cost" />}
       aside={<>{deleteConfirm}<Answers decisions={decisions} />
-        {facts.summary && <p className="truncate px-3 pl-[1.625rem] text-[11px] text-ink-muted" title={facts.summary}>{facts.summary}</p>}</>}
+        {facts.summary && <p className="truncate px-3 pl-[1.625rem] text-[11px] text-ink-muted" title={facts.summary}>{facts.summary}</p>}
+        {brainstorm && <PlanNotes notes={notes} brainstorm={brainstorm} />}</>}
       actions={<CardActions card={card} editable={editable} actions={actions}
         onRename={() => setIsRenaming(true)} onDelete={() => setIsConfirmingDelete(true)} />}
     >

@@ -3,7 +3,7 @@
 import type { StatusTone } from "@/components/ui/StatusDot"
 import {
   isNodeFinished, planStore, recordItem,
-  type Brainstorm, type BrainstormDecision, type BrainstormItem, type BrainstormGraph, type BrainstormRef, type GraphAgent, type GraphCard,
+  type Brainstorm, type BrainstormDecision, type BrainstormPoint, type BrainstormItem, type BrainstormGraph, type BrainstormRef, type GraphAgent, type GraphCard,
   type GraphNode, type GraphNodeKind,
 } from "@/lib/domain/brainstorm"
 import { waveStageLabel, type FactoryWaveStage } from "@/lib/domain/factory"
@@ -160,6 +160,19 @@ export function answerView(card: GraphCard, brainstorm: Brainstorm): { decisions
     decisions: closers.map((closer) => closer.node),
     children: [...card.children.filter((child) => !isCloser(child)), ...closers.flatMap((closer) => closer.children)],
   }
+}
+
+const isOpenPoint = (node: GraphNode, brainstorm: Brainstorm) =>
+  node.kind === "point" && (recordItem(brainstorm, node) as BrainstormPoint | null)?.state === "open"
+
+/** The quiet line of a plan's notes, `3 points (1 open) · 2 feedback`; empty without notes. */
+export function planNotesLine(notes: readonly GraphNode[], brainstorm: Brainstorm): string {
+  const points = notes.filter((note) => note.kind === "point")
+  const openPoints = points.filter((point) => isOpenPoint(point, brainstorm)).length
+  const feedbackCount = notes.filter((note) => note.kind === "feedback").length
+  const pointsPart = points.length > 0 && `${count(points.length, "point")}${openPoints > 0 ? ` (${openPoints} open)` : ""}`
+  const feedbackPart = feedbackCount > 0 && `${feedbackCount} feedback`
+  return [pointsPart, feedbackPart].filter((part) => part !== false).join(" · ")
 }
 
 /** The summed cost of the plans and fast-lane tasks below a card, each counted once; a plan's cost already holds its waves and tasks. */

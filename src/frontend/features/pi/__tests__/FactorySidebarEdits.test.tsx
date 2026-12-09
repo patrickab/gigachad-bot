@@ -29,6 +29,7 @@ const BRAINSTORM: Brainstorm = {
       seq: 8,
       items: [{ ...meta("s1", 8), plan_name: "p1", title: "Spec", ideas: [], today: [], requirements: ["old"], constraints: [], priority: 0 }],
     },
+    point: { seq: 0, items: [] }, feedback: { seq: 0, items: [] },
   },
   graph: {
     nodes: [node("idea", "i1", "Old"), node("plan", "p1", "p1"), node("specification", "s1", "Spec", ["p1"])],
