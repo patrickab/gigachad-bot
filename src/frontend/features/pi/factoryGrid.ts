@@ -1,16 +1,24 @@
 /**
  * The factory grid: lays out the factory's server-built `tree` as monospace grid lines.
  *
- * - Consumes `FactoryTree` (`waves.list`), formats its cells and computes column widths
- * - Computes no row, mark, count, sum or fact: the factory answers them
+ * - Consumes `FactoryTree` (`waves.list`): a header line, then the groups `now`, `plans`, `history`, each a section of
+ *   tree lines (`now` always, the others only with rows; `now` and `plans` open by default)
+ * - One set of column widths over the header and the lines of every open group, so columns align across groups
+ * - Computes no row, mark, count, sum or fact: the factory answers them; it only formats and lays them out
  */
 import { formatCost } from "@/features/pi/subagents"
-import type { FactoryTree, FactoryTreeCount, FactoryTreeDetail, FactoryTreeMark, FactoryTreeRow, FactoryTreeRowKind } from "@/lib/domain/factory"
+import {
+  FACTORY_TREE_GROUPS, type FactoryTree, type FactoryTreeCount, type FactoryTreeDetail, type FactoryTreeGroup, type FactoryTreeMark,
+  type FactoryTreeRow, type FactoryTreeRowKind,
+} from "@/lib/domain/factory"
 
 /** Characters between two cells. */
 export const GRID_GAP_CH = 2
 
 const NAME_WIDTH_PERCENTILE = 0.9
+
+const GROUP_LABELS: Record<FactoryTreeGroup, string> = { now: "Now", plans: "Plans", history: "History" }
+const GROUP_OPEN_BY_DEFAULT: Record<FactoryTreeGroup, boolean> = { now: true, plans: true, history: false }
 
 /** The header or one tree row the open state shows. Every text cell is "" when empty. */
 export interface GridLine {
@@ -30,6 +38,9 @@ export interface GridLine {
   type: string
   /** Whole; the cell cuts it. */
   name: string
+  /** The conventional `type(scope)` title prefix, drawn in its own column. */
+  prefix: string
+  /** Description, step and facts joined. */
   description: string
   cost: string
   status: string
@@ -44,12 +55,26 @@ export interface GridWidths {
   tier: number
   type: number
   name: number
+  prefix: number
   cost: number
   status: number
 }
 
-export interface FactoryGrid {
+/** One group of the tree as a section: its label, its top-level row count and, while open, its lines. */
+export interface GridGroup {
+  /** Also its key in `toggled`: row ids start with `<group>/`, so they never equal it. */
+  group: FactoryTreeGroup
+  label: string
+  count: number
+  /** null: the group has no rows, nothing to open. */
+  open: boolean | null
+  /** [] while closed. */
   lines: GridLine[]
+}
+
+export interface FactoryGrid {
+  header: GridLine
+  groups: GridGroup[]
   widths: GridWidths
 }
 
@@ -89,22 +114,23 @@ function headerLine(tree: FactoryTree): GridLine {
   const { header } = tree
   const costPerTask = header.costPerTask === null ? "" : `${formatCost(header.costPerTask)}/task`
   const timePerTask = header.timePerTask === null ? "" : `${timeText(header.timePerTask)}/task`
+  const averagedPlans = header.averagedPlans > 0 ? `last ${header.averagedPlans} plans` : ""
   return {
     id: "header", kind: "header", lead: "", open: null, mark: null,
-    time: timeText(header.time), context: "", tier: "", count: countText(header.count),
-    type: "plan", name: "Factory", description: joinNonEmpty([costPerTask, timePerTask]),
+    time: "", context: "", tier: "", count: null,
+    type: "", name: "Factory", prefix: "", description: joinNonEmpty([costPerTask, timePerTask, averagedPlans]),
     cost: formatCost(header.cost), status: `${header.active} active`, detail: null,
   }
 }
 
 function rowLine(row: FactoryTreeRow, treeMarks: string, open: boolean | null): GridLine {
   const twisty = open === null ? "" : open ? "▾ " : "▸ "
-  const description = joinNonEmpty([row.description, ...row.facts])
+  const description = joinNonEmpty([row.description, row.step, ...row.facts])
   return {
     id: row.id, kind: row.kind, lead: treeMarks + twisty, open, mark: row.mark,
     time: timeText(row.time), context: contextText(row.context), tier: row.tier ?? "",
     count: row.count === null ? null : countText(row.count),
-    type: row.type ?? "", name: row.name, description,
+    type: row.type ?? "", name: row.name, prefix: row.prefix, description,
     cost: row.cost === null ? "" : formatCost(row.cost), status: row.status,
     detail: row.detail,
   }
@@ -141,13 +167,27 @@ function widthsOf(lines: readonly GridLine[]): GridWidths {
   const tier = Math.max(longest((line) => line.tier), widestCount - context - GRID_GAP_CH)
   return {
     lead: longest((line) => line.lead), time: longest((line) => line.time), context, tier,
-    type: longest((line) => line.type), name: percentileNameWidth(lines),
+    type: longest((line) => line.type), name: percentileNameWidth(lines), prefix: longest((line) => line.prefix),
     cost: longest((line) => line.cost), status: longest((line) => line.status),
   }
 }
 
-/** `toggled`: ids of the rows whose open state is the opposite of the row's `open`. */
+function groupOf(tree: FactoryTree, group: FactoryTreeGroup, toggled: ReadonlySet<string>): GridGroup {
+  const rows = tree[group]
+  const open = rows.length === 0 ? null : GROUP_OPEN_BY_DEFAULT[group] !== toggled.has(group)
+  const lines = open ? rowLines(rows, null, toggled) : []
+  return { group, label: GROUP_LABELS[group], count: rows.length, open, lines }
+}
+
+/**
+ * The header and the groups to draw: `now` always (empty: the factory is idle), `plans` and `history` only with rows.
+ * `toggled`: ids of the rows and groups whose open state is the opposite of their default.
+ */
 export function gridOfTree(tree: FactoryTree, toggled: ReadonlySet<string>): FactoryGrid {
-  const lines = [headerLine(tree), ...rowLines(tree.rows, null, toggled)]
-  return { lines, widths: widthsOf(lines) }
+  const header = headerLine(tree)
+  const groups = FACTORY_TREE_GROUPS
+    .map((group) => groupOf(tree, group, toggled))
+    .filter((group) => group.group === "now" || group.count > 0)
+  const shownLines = [header, ...groups.flatMap((group) => group.lines)]
+  return { header, groups, widths: widthsOf(shownLines) }
 }

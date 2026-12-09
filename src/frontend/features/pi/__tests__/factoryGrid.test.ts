@@ -5,75 +5,85 @@ import type { FactoryTree, FactoryTreeHeader, FactoryTreeRow } from "@/lib/domai
 function row(id: string, fields: Partial<FactoryTreeRow> = {}): FactoryTreeRow {
   return {
     id, kind: "task", mark: null, time: null, context: null, tier: null, count: null, type: null,
-    name: id, description: "", facts: [], cost: null, status: "", open: true, detail: null, rows: [],
+    name: id, description: "", prefix: "", step: "", facts: [], cost: null, status: "", open: true, detail: null, map: null, rows: [],
     ...fields,
   }
 }
 
-const header: FactoryTreeHeader = {
-  time: 3_900_000, count: { done: 1, total: 3, of: "waves" }, cost: 12.5, active: 2, tasks: 4, costPerTask: 3.125, timePerTask: 480_000,
+const header: FactoryTreeHeader = { active: 2, cost: 12.5, costPerTask: 3.125, timePerTask: 480_000, averagedPlans: 3 }
+
+function tree(groups: Partial<Omit<FactoryTree, "header">>, treeHeader: FactoryTreeHeader = header): FactoryTree {
+  return { header: treeHeader, now: [], plans: [], history: [], ...groups }
 }
 
-function tree(rows: FactoryTreeRow[]): FactoryTree {
-  return { header, rows }
-}
+describe("gridOfTree header", () => {
+  it.each([
+    ["all averages", header, "$3.13/task · 8m/task · last 3 plans"],
+    ["no done task", { ...header, costPerTask: null, timePerTask: null, averagedPlans: 0 }, ""],
+  ] as const)("%s", (_name, treeHeader, description) => {
+    const { header: line } = gridOfTree(tree({}, treeHeader), new Set())
+    expect(line).toMatchObject({ id: "header", name: "Factory", description, cost: "$12.50", status: "2 active", time: "", type: "", count: null, prefix: "" })
+  })
+})
 
-describe("gridOfTree lines", () => {
-  const wave = row("wave:w1", {
+describe("gridOfTree groups", () => {
+  const wave = row("plans/wave:w1", {
     kind: "wave",
-    rows: [row("orch", { kind: "orchestrator" }), row("rev", { kind: "reviewer" }), row("task:t1")],
+    rows: [row("plans/orch", { kind: "orchestrator" }), row("plans/rev", { kind: "reviewer" }), row("plans/task:t1")],
   })
-  const factoryTree = tree([
-    row("architect:p", { kind: "architect" }),
-    row("milestone:m", { kind: "milestone", rows: [wave] }),
-    row("finished", { kind: "finished", open: false, rows: [row("task:old")] }),
-  ])
+  const factoryTree = tree({
+    now: [row("now/wave:w1", { kind: "wave", rows: [row("now/task:t1")] })],
+    plans: [row("plans/plan:p", { kind: "plan", open: false, rows: [row("plans/architect:p", { kind: "architect" }), wave] })],
+    history: [row("history/wave:w0"), row("history/task:t0")],
+  })
+  const shape = (toggled: string[]) => gridOfTree(factoryTree, new Set(toggled)).groups.map((group) => ({
+    group: group.group, count: group.count, open: group.open, lines: group.lines.map((line) => [line.id, line.lead]),
+  }))
 
-  it("draws the header then the open rows depth-first with tree marks and twisties", () => {
-    const { lines } = gridOfTree(factoryTree, new Set())
-    expect(lines[0]).toMatchObject({
-      id: "header", kind: "header", name: "Factory", type: "plan", count: "1/3 waves",
-      description: "$3.13/task · 8m/task", cost: "$12.50", status: "2 active", time: "1h05m",
-    })
-    expect(lines.slice(1).map((line) => [line.id, line.lead, line.open])).toEqual([
-      ["architect:p", "", null],
-      ["milestone:m", "▾ ", true],
-      ["wave:w1", "└─ ▾ ", true],
-      ["orch", "   ├─ ", null],
-      ["rev", "   ├─ ", null],
-      ["task:t1", "   └─ ", null],
-      ["finished", "▸ ", false],
+  it("opens Now and Plans by default, closes History, nests rows as the factory does", () => {
+    expect(shape([])).toEqual([
+      { group: "now", count: 1, open: true, lines: [["now/wave:w1", "▾ "], ["now/task:t1", "└─ "]] },
+      { group: "plans", count: 1, open: true, lines: [["plans/plan:p", "▸ "]] },
+      { group: "history", count: 2, open: false, lines: [] },
     ])
   })
 
-  it("toggling hides the wave's children and shows the finished row's rows", () => {
-    const { lines } = gridOfTree(factoryTree, new Set(["wave:w1", "finished"]))
-    expect(lines.slice(1).map((line) => [line.id, line.lead])).toEqual([
-      ["architect:p", ""],
-      ["milestone:m", "▾ "],
-      ["wave:w1", "└─ ▸ "],
-      ["finished", "▾ "],
-      ["task:old", "└─ "],
+  it("toggles groups and rows by their keys", () => {
+    expect(shape(["now", "history", "plans/plan:p", "plans/wave:w1"])).toEqual([
+      { group: "now", count: 1, open: false, lines: [] },
+      {
+        group: "plans", count: 1, open: true, lines: [
+          ["plans/plan:p", "▾ "], ["plans/architect:p", "├─ "], ["plans/wave:w1", "└─ ▸ "],
+        ],
+      },
+      { group: "history", count: 2, open: true, lines: [["history/wave:w0", ""], ["history/task:t0", ""]] },
     ])
+  })
+
+  it("keeps an empty Now without anything to open and drops empty Plans and History", () => {
+    expect(gridOfTree(tree({}), new Set()).groups).toEqual([{ group: "now", label: "Now", count: 0, open: null, lines: [] }])
   })
 
   it("carries │ below a child that is not last", () => {
-    const nested = tree([row("a", { rows: [row("b", { rows: [row("c")] }), row("d")] })])
-    const leads = gridOfTree(nested, new Set()).lines.slice(1).map((line) => line.lead)
+    const nested = tree({ now: [row("now/a", { rows: [row("now/b", { rows: [row("now/c")] }), row("now/d")] })] })
+    const leads = gridOfTree(nested, new Set()).groups[0].lines.map((line) => line.lead)
     expect(leads).toEqual(["▾ ", "├─ ▾ ", "│  └─ ", "└─ "])
   })
 })
 
 describe("gridOfTree cells", () => {
-  const lines = gridOfTree(tree([
-    row("none", { time: null }),
-    row("zero", { time: 0 }),
-    row("minutes", { time: 480_000, context: 42_400 }),
-    row("hours", { time: 3_900_000, count: { done: 2, total: 5, of: "tasks" } }),
-    row("architect", { kind: "architect", description: "idle", facts: ["store", "", "goal"] }),
-    row("costly", { cost: 1.25 }),
-  ]), new Set()).lines
-  const line = (id: string) => lines.find((candidate) => candidate.id === id)!
+  const { groups } = gridOfTree(tree({
+    now: [
+      row("now/none", { time: null }),
+      row("now/zero", { time: 0 }),
+      row("now/minutes", { time: 480_000, context: 42_400 }),
+      row("now/hours", { time: 3_900_000, count: { done: 2, total: 5, of: "tasks" } }),
+      row("now/architect", { kind: "architect", description: "idle", facts: ["store", "", "goal"] }),
+      row("now/wave", { kind: "wave", prefix: "feat(ui)!", description: "grouped tree", step: "waiting for a slot", facts: ["2 tasks"] }),
+      row("now/costly", { cost: 1.25 }),
+    ],
+  }), new Set())
+  const line = (id: string) => groups[0].lines.find((candidate) => candidate.id === `now/${id}`)!
 
   it.each([
     ["none", "time", ""],
@@ -83,6 +93,8 @@ describe("gridOfTree cells", () => {
     ["minutes", "context", "42k"],
     ["hours", "count", "2/5 tasks"],
     ["architect", "description", "idle · store · goal"],
+    ["wave", "prefix", "feat(ui)!"],
+    ["wave", "description", "grouped tree · waiting for a slot · 2 tasks"],
     ["costly", "cost", "$1.25"],
   ] as const)("%s %s", (id, cell, expected) => {
     expect(line(id)[cell]).toBe(expected)
@@ -92,16 +104,32 @@ describe("gridOfTree cells", () => {
 describe("gridOfTree widths", () => {
   it("takes the 90th percentile name and the longest text of every other column", () => {
     const names = ["a", "bb", "ccc", "dddd", "eeeee", "ffffff", "ggggggg", "hhhhhhhh", "iiiiiiiii", "x".repeat(40)]
-    const rows = names.map((name, index) => row(`r${index}`, { name, tier: index === 0 ? "big" : null, status: index === 1 ? "building" : "" }))
+    const rows = names.map((name, index) => row(`now/r${index}`, { name, tier: index === 0 ? "big" : null, status: index === 1 ? "building" : "" }))
     rows[2] = { ...rows[2], count: { done: 12, total: 345, of: "tasks" }, context: 1_000 }
-    const { lines, widths } = gridOfTree(tree(rows), new Set())
+    const { widths } = gridOfTree(tree({ now: rows }), new Set())
 
     // 11 names incl. "Factory" (7): sorted index ceil(9.9)-1 = 9 -> 9
-    expect(lines).toHaveLength(11)
     expect(widths.name).toBe(9)
     expect(widths.status).toBe("building".length)
     expect(widths.cost).toBe("$12.50".length)
     expect(widths.context).toBe("1k".length)
     expect(widths.tier).toBe("12/345 tasks".length - widths.context - GRID_GAP_CH)
+  })
+
+  it.each([
+    ["no shown line has a prefix", [], 0],
+    ["the widest prefix of the open groups", ["history"], "refactor(core)".length],
+  ] as const)("prefix width: %s", (_name, toggled, expected) => {
+    const prefixed = tree({
+      now: [row("now/a")],
+      plans: [row("plans/p", { kind: "plan", open: false, rows: [row("plans/w", { prefix: "a-much-longer-prefix(hidden)" })] })],
+      history: [row("history/w", { prefix: "refactor(core)" }), row("history/t", { prefix: "fix" })],
+    })
+    expect(gridOfTree(prefixed, new Set(toggled)).widths.prefix).toBe(expected)
+  })
+
+  it("aligns columns across groups: one width over the lines of every open group", () => {
+    const { widths } = gridOfTree(tree({ now: [row("now/a", { status: "x" })], plans: [row("plans/b", { status: "reviewing" })] }), new Set())
+    expect(widths.status).toBe("reviewing".length)
   })
 })

@@ -40,16 +40,18 @@ function orchestrator(waveId: string, fields: Partial<FactoryOrchestrator> = {})
 }
 
 function row(id: string, fields: Partial<FactoryTreeRow> = {}): FactoryTreeRow {
-  return { id, kind: "task", mark: null, time: null, context: null, tier: null, count: null, type: null, name: id, description: "", facts: [], cost: null, status: "", open: true, detail: null, rows: [], ...fields }
+  return { id, kind: "task", mark: null, time: null, context: null, tier: null, count: null, type: null, name: id, description: "", prefix: "", step: "", facts: [], cost: null, status: "", open: true, detail: null, map: null, rows: [], ...fields }
 }
 
-function tree(rows: FactoryTreeRow[], header: Partial<FactoryTree["header"]> = {}): FactoryTree {
-  return { header: { time: 0, count: { done: 0, total: rows.length, of: "waves" }, cost: 0, active: 0, tasks: 0, costPerTask: null, timePerTask: null, ...header }, rows }
+/** A tree whose `now` holds `now`; `fields` sets the other groups and the header. */
+function tree(now: FactoryTreeRow[], fields: Partial<Omit<FactoryTree, "header">> & { header?: Partial<FactoryTree["header"]> } = {}): FactoryTree {
+  const { header, ...groups } = fields
+  return { header: { active: 0, cost: 0, costPerTask: null, timePerTask: null, averagedPlans: 0, ...header }, now, plans: [], history: [], ...groups }
 }
 
-/** A wave row named by its tag. */
+/** A wave row of `now` named by its tag. */
 function waveRow(waveId: string): FactoryTreeRow {
-  return row(`wave:${waveId}`, { kind: "wave", type: "wave", name: `p/${waveId}` })
+  return row(`now/wave:${waveId}`, { kind: "wave", type: "wave", name: `p/${waveId}` })
 }
 
 /** A `waves.list` answer holding `waves`, one wave row each. */
@@ -114,20 +116,25 @@ const PENDING = task("t2", { id: "task-2" })
 const WAVE = wave("w1", { repo: "/git/repo", tasks: [STARTED, PENDING] })
 
 function panelTree(): FactoryTree {
-  const waveLine = row("wave:w1", {
+  const waveLine = row("now/wave:w1", {
     kind: "wave", type: "wave", name: "p/w1", mark: "working", count: { done: 1, total: 2, of: "tasks" }, cost: 1.5, status: "building", time: 60_000,
     rows: [
-      row("orchestrator:w1", { kind: "orchestrator", type: "orchestrator", name: "orchestrator", mark: "working", tier: "big", context: 12_000, cost: 0.4, status: "orchestrating", detail: { kind: "orchestrator", id: "w1" } }),
-      row("reviewer:w1", { kind: "reviewer", type: "reviewer", name: "reviewer", cost: 0.2, status: "2 reviews", detail: { kind: "reviewer", id: "w1" } }),
-      row("task:task-1", { kind: "task", type: "coder", name: "t1", mark: "working", cost: 0.5, status: "running", detail: { kind: "task", id: "task-1" } }),
-      row("task:task-2", { kind: "task", type: "coder", name: "t2", mark: "waiting", facts: ["after t1"], status: "pending", detail: { kind: "task", id: "task-2" } }),
-      row("finished:w1", { kind: "finished", name: "Finished: 1 task", open: false, rows: [row("task:task-0", { kind: "task", name: "t0", mark: "done" })] }),
+      row("now/orchestrator:w1", { kind: "orchestrator", type: "orchestrator", name: "orchestrator", mark: "working", tier: "big", context: 12_000, cost: 0.4, status: "orchestrating", detail: { kind: "orchestrator", id: "w1" } }),
+      row("now/reviewer:w1", { kind: "reviewer", type: "reviewer", name: "reviewer", cost: 0.2, status: "2 reviews", detail: { kind: "reviewer", id: "w1" } }),
+      row("now/task:task-1", { kind: "task", type: "coder", name: "t1", mark: "working", cost: 0.5, status: "running", detail: { kind: "task", id: "task-1" } }),
+      row("now/task:task-2", { kind: "task", type: "coder", name: "t2", mark: "waiting", facts: ["after t1"], status: "pending", detail: { kind: "task", id: "task-2" } }),
+      row("now/finished:w1", { kind: "finished", name: "Finished: 1 task", open: false, rows: [row("now/task:task-0", { kind: "task", name: "t0", mark: "done" })] }),
     ],
   })
-  return tree([
-    row("architect:team/plan", { kind: "architect", type: "architect", name: "architect", facts: ["team/plan"], detail: { kind: "architect", id: "team/plan" } }),
-    waveLine,
-  ], { time: 3_600_000 + 5 * 60_000, count: { done: 1, total: 3, of: "waves" }, cost: 12.34, active: 2, tasks: 4, costPerTask: 3.08, timePerTask: 15 * 60_000 })
+  const planLine = row("plans/plan:team/plan", {
+    kind: "plan", type: "plan", name: "team/plan", description: "/git/repo", count: { done: 0, total: 1, of: "specifications" }, open: false,
+    rows: [row("plans/architect:team/plan", { kind: "architect", type: "architect", name: "architect", facts: ["team/plan"], detail: { kind: "architect", id: "team/plan" } })],
+  })
+  return tree([waveLine], {
+    plans: [planLine],
+    history: [row("history/task:old", { name: "old task", mark: "done" })],
+    header: { cost: 12.34, active: 2, costPerTask: 3.08, timePerTask: 15 * 60_000, averagedPlans: 2 },
+  })
 }
 
 function renderTree(onOpenTask = vi.fn()) {
@@ -135,9 +142,9 @@ function renderTree(onOpenTask = vi.fn()) {
   return onOpenTask
 }
 
-/** The tree's lines in order, each with its text and kind. */
+/** The tree's lines of every shown group in order, each with its text and kind. */
 function treeLines() {
-  return within(screen.getByRole("list", { name: "Waves" })).getAllByRole("listitem").filter((item) => item.dataset.kind)
+  return Array.from(screen.getByRole("region", { name: "Waves" }).querySelectorAll<HTMLElement>("li[data-kind]"))
 }
 
 function lineOf(name: string): HTMLElement {
@@ -207,9 +214,9 @@ describe("SessionWaves rendered with a tree, waves and orchestrators", () => {
   it("shows the totals on the header, the rows in tree order, cost then status last", () => {
     renderTree()
     const header = screen.getByRole("button", { expanded: true, name: /Factory/ })
-    for (const text of ["Factory", "plan", "1/3 waves", "1h05m", "$12.34", "2 active", "$3.08/task", "15m/task"]) expect(header.textContent).toContain(text)
+    for (const text of ["Factory", "$12.34", "2 active", "$3.08/task · 15m/task · last 2 plans"]) expect(header.textContent).toContain(text)
     const kinds = treeLines().map((item) => item.dataset.kind)
-    expect(kinds.slice(0, 4)).toEqual(["architect", "wave", "orchestrator", "reviewer"])
+    expect(kinds).toEqual(["wave", "orchestrator", "reviewer", "task", "task", "finished", "plan"])
     expect(kinds.filter((kind) => kind === "orchestrator")).toHaveLength(1)
     const lines = [header, ...treeLines().map((item) => item.firstElementChild as HTMLElement)]
     const waveCells = Array.from(lineOf("p/w1").firstElementChild!.children)
@@ -225,6 +232,7 @@ describe("clicks on lines of SessionWaves", () => {
       return { plan: "team/plan", stage: "open", landed: null, landingFailure: null, minorsWaves: [], waves: [], specifications: [{ id: "specification-2", title: "second", repo: "/git/repo", today: [], requirements: [], constraints: [], from: [], cost: 0, waves: [] }] }
     })
     const onOpenTask = renderTree()
+    fireEvent.click(within(lineOf("team/plan")).getByRole("button"))
     fireEvent.click(within(lineOf("Finished: 1 task")).getByRole("button"))
     expect(within(lineOf("Finished: 1 task")).getByRole("button").getAttribute("aria-expanded")).toBe("true")
     fireEvent.click(within(lineOf("t1")).getByRole("button"))
@@ -243,6 +251,42 @@ describe("clicks on lines of SessionWaves", () => {
     fireEvent.click(waveButton)
     expect(waveButton.getAttribute("aria-expanded")).toBe("false")
     expect(screen.queryByText("t1")).toBeNull()
+  })
+})
+
+describe("SessionWaves sections", () => {
+  const sectionLines = () => screen.getAllByText(/^(Now|Plans|History) · /).map((line) => line.textContent)
+
+  it("draws Now, Plans and History in order with counts, History closed until toggled", () => {
+    renderTree()
+    expect(sectionLines()).toEqual(["Now · 1", "Plans · 1", "History · 1"])
+    expect(screen.getByRole("list", { name: "Now" })).toBeTruthy()
+    expect(screen.getByRole("list", { name: "Plans" })).toBeTruthy()
+    expect(screen.queryByText("old task")).toBeNull()
+    const history = screen.getByRole("button", { name: "History · 1" })
+    expect(history.getAttribute("aria-expanded")).toBe("false")
+    fireEvent.click(history)
+    expect(screen.getByText("old task")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Now · 1" }))
+    expect(screen.queryByRole("list", { name: "Now" })).toBeNull()
+  })
+
+  it("reads idle for an empty Now and leaves out empty Plans and History", () => {
+    render(<SessionWaves tree={tree([], { history: [row("history/task:old", { name: "old task" })] })} waves={[]} onOpenTask={vi.fn()} />)
+    fireEvent.click(screen.getByRole("button", { name: /^Factory/ }))
+    expect(sectionLines()).toEqual(["Now · idle", "History · 1"])
+  })
+
+  it("is absent while all groups and the decisions are empty", () => {
+    const { container } = render(<SessionWaves tree={tree([])} waves={[wave("w1")]} decisions={[]} onOpenTask={vi.fn()} />)
+    expect(container.innerHTML).toBe("")
+  })
+
+  it("draws a title's prefix in its own column before the text", () => {
+    render(<SessionWaves tree={tree([row("now/wave:w1", { kind: "wave", name: "repo", prefix: "feat(ui)", description: "grouped tree" }), row("now/wave:w2", { kind: "wave", name: "repo2", description: "untitled" })])} waves={[wave("w1")]} onOpenTask={vi.fn()} />)
+    const prefixCell = screen.getByText("feat(ui)")
+    expect(prefixCell.style.width).toBe(`${"feat(ui)".length}ch`)
+    expect(prefixCell.nextElementSibling?.textContent).toBe("grouped tree")
   })
 })
 
