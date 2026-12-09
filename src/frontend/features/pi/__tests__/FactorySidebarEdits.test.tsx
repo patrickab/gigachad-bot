@@ -1,3 +1,5 @@
+// Tests of the Brainstorm tab's edits, each asserted through the `brainstorm.call` it sends: rename, texts with a reason, delete,
+// park, approve and the architect toggle, and a refused edit.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { Brainstorm, BrainstormRef, GraphNode } from "@/lib/domain/brainstorm"
@@ -56,11 +58,7 @@ afterEach(() => {
 })
 
 const sentCalls = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.call").map(([, params]) => params)
-const cardRow = (title: string) => {
-  const row = screen.getByText(title).closest(".group\\/row")
-  if (!(row instanceof HTMLElement)) throw new Error(`No card row for ${title}`)
-  return row
-}
+const card = (title: string) => within(screen.getByRole("group", { name: title }))
 const typeAndEnter = (label: string, text: string) => {
   const editor = screen.getByRole("textbox", { name: label })
   fireEvent.change(editor, { target: { value: text } })
@@ -68,11 +66,11 @@ const typeAndEnter = (label: string, text: string) => {
 }
 
 describe("FactoryBrainstorm edits", () => {
-  it("renames, edits lines, deletes, approves and renames a plan with its specification, and shows a refusal", async () => {
+  it("renames, edits a text with a reason, deletes, approves and renames a plan with its specification, and shows a refusal", async () => {
     render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
     await screen.findByText("Old")
 
-    fireEvent.click(within(cardRow("Old")).getByRole("button", { name: "Rename" }))
+    fireEvent.click(card("Old").getByRole("button", { name: "Rename" }))
     fireEvent.change(screen.getByRole("textbox", { name: "Rename" }), { target: { value: "New" } })
     typeAndEnter("Reason", "clearer")
     await waitFor(() => expect(sentCalls()).toContainEqual(
@@ -80,24 +78,28 @@ describe("FactoryBrainstorm edits", () => {
     ))
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "Rename" })).toBeNull())
 
-    fireEvent.click(screen.getByText("Spec"))
-    fireEvent.click(within(screen.getByRole("group", { name: "Spec" })).getByRole("button", { name: "Description" }))
-    fireEvent.click(screen.getByRole("button", { name: "Requirements" }))
-    typeAndEnter("Requirements", "a\n\n b ")
+    fireEvent.click(card("p1").getByRole("button", { name: "Spec" }))
+    fireEvent.click(card("p1").getByRole("button", { name: "Requirements" }))
+    fireEvent.change(screen.getByRole("textbox", { name: "Requirements" }), { target: { value: "a\n\n b " } })
+    typeAndEnter("Reason", "sharper")
     await waitFor(() => expect(sentCalls()).toContainEqual(expect.objectContaining(
-      { record: "specification", op: "edit", id: "s1", based_on_seq: 8, data: { requirements: ["a", "b"] } },
+      { record: "specification", op: "edit", id: "s1", based_on_seq: 8, data: { requirements: ["a", "b"] }, reason: "sharper" },
     )))
 
-    fireEvent.click(within(cardRow("Old")).getByRole("button", { name: "Delete" }))
+    fireEvent.click(card("Old").getAllByRole("button", { name: "Delete" })[0])
     fireEvent.click(within(screen.getByRole("group", { name: "Delete Old?" })).getByRole("button", { name: "Yes" }))
     await waitFor(() => expect(sentCalls()).toContainEqual({ repo: REF.repo, record: "idea", op: "purge", id: "i1" }))
 
-    fireEvent.click(within(cardRow("p1")).getByRole("button", { name: "Approve plan" }))
+    fireEvent.click(card("p1").getAllByRole("button", { name: "Delete" })[1])
+    fireEvent.click(within(screen.getByRole("group", { name: "Delete Spec?" })).getByRole("button", { name: "Yes" }))
+    await waitFor(() => expect(sentCalls()).toContainEqual({ repo: REF.repo, record: "specification", op: "purge", id: "s1" }))
+
+    fireEvent.click(card("p1").getByRole("button", { name: "Approve plan" }))
     await waitFor(() => expect(sentCalls()).toContainEqual(expect.objectContaining(
       { record: "plan", op: "edit", id: "p1", based_on_seq: 6, data: { approved: "yes" } },
     )))
 
-    fireEvent.click(within(cardRow("p1")).getByRole("button", { name: "Rename" }))
+    fireEvent.click(card("p1").getAllByRole("button", { name: "Rename" })[0])
     typeAndEnter("Rename", "q")
     await waitFor(() => expect(sentCalls()).toContainEqual(expect.objectContaining(
       { record: "specification", op: "edit", id: "s1", data: { plan_name: "q" } },
@@ -106,7 +108,7 @@ describe("FactoryBrainstorm edits", () => {
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "Rename" })).toBeNull())
 
     refuseEdits = true
-    fireEvent.click(within(cardRow("Old")).getByRole("button", { name: "Rename" }))
+    fireEvent.click(card("Old").getByRole("button", { name: "Rename" }))
     typeAndEnter("Rename", "Other")
     expect((await screen.findByRole("alert")).textContent).toBe(REFUSAL)
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }))
@@ -114,16 +116,17 @@ describe("FactoryBrainstorm edits", () => {
   })
 
   it.each([
-    { parked: "no" as const, button: "Park", sent: "yes" },
-    { parked: "yes" as const, button: "Unpark", sent: "no" },
-  ])("$button sends the idea's parked flag as an edit", async ({ parked, button, sent }) => {
+    { parked: "no" as const, section: "Ideas 1", button: "Park", sent: "yes" },
+    { parked: "yes" as const, section: "Parked 1", button: "Unpark", sent: "no" },
+  ])("$button sends the idea's parked flag as an edit", async ({ parked, section, button, sent }) => {
     const idea = { ...BRAINSTORM.logs.idea.items[0], parked }
     const brainstorm = { ...BRAINSTORM, logs: { ...BRAINSTORM.logs, idea: { seq: 5, items: [idea] } } }
     api.callFactory.mockImplementation(async (action: string) => (action === "brainstorm.get" ? brainstorm : {}))
     render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
-    await screen.findByText("Old")
+    const sectionToggle = await screen.findByRole("button", { name: section })
+    if (sectionToggle.getAttribute("aria-expanded") === "false") fireEvent.click(sectionToggle)
 
-    fireEvent.click(within(cardRow("Old")).getByRole("button", { name: button }))
+    fireEvent.click(card("Old").getByRole("button", { name: button }))
     await waitFor(() => expect(sentCalls()).toContainEqual(
       { repo: REF.repo, record: "idea", op: "edit", id: "i1", based_on_seq: 5, data: { parked: sent } },
     ))
@@ -149,7 +152,7 @@ describe("FactoryBrainstorm edits", () => {
     ))
   })
 
-  it("disables the architect circle on an approved plan", async () => {
+  it("disables the architect toggle on an approved plan", async () => {
     const planCard = await renderWithPlan({ approved: "yes", architect: "yes" })
     expect((planCard.getByRole("button", { name: "Skip the architect" }) as HTMLButtonElement).disabled).toBe(true)
     expect((planCard.getByRole("button", { name: "Withdraw approval" }) as HTMLButtonElement).disabled).toBe(false)

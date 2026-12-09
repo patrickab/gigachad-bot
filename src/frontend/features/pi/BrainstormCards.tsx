@@ -1,114 +1,79 @@
-// The card of a brainstorm graph node, nested over its children, with the owner's edits of a record node (contract brainstorm-graph).
-// A root card shows its place in the pipeline, a node waiting on the owner a needs-you dot, an agent card opens its context.
-// Consumes the card tree and EDITABLE_FIELDS of lib/domain/brainstorm.ts, the node views of ./brainstormView and the edits of
-// `useBrainstorm`; rows mirror FactoryCard so the tab reads like the factory panel.
+// The Brainstorm tab's flat cards (contract brainstorm-overview): one card per idea or plan, its records as lines that open in place.
+// - A closed card is its title row plus what waits on the owner (open questions, an unapproved plan's specifications)
+// - Lines never nest deeper than one indent; a card refers to another card by a reference button (`onReveal`), never by nesting
+// - Every record line or card edits in place: texts with a reason (InlineText), rename (a plan's specifications follow), delete
+//   with an inline confirm; the accent dot is only the model's `needsYou`
+// Consumes the cards of ./brainstormOverview, EDITABLE_FIELDS of lib/domain/brainstorm.ts and the edits of `useBrainstorm`.
 "use client"
 
-import { useState } from "react"
-import {
-  Archive, ArchiveRestore, BookOpen, Bot, Check, Circle, CircleHelp, ClipboardList, Code, DraftingCompass, ExternalLink, Eye,
-  FileText, Flag, Gavel, Lightbulb, MessageSquareText, Network, Pencil, Search, SquareCheck, Trash2, Waves, Zap, type LucideIcon,
-} from "lucide-react"
-import { Disclosure } from "@/components/ui/Disclosure"
-import { CardMeta, Container } from "@/components/ui/ContainerCard"
+import { useState, type ReactNode } from "react"
+import { Archive, ArchiveRestore, Check, ChevronRight, Pencil, Trash2 } from "lucide-react"
+import { ElevatedContainer } from "@/components/ui/ElevatedContainer"
 import { TreeActionButton } from "@/components/ui/file-tree/FileTree"
 import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { InlineText } from "@/components/ui/InlineText"
-import { StatusDot } from "@/components/ui/StatusDot"
+import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
+import { Disclosure } from "@/components/ui/Disclosure"
 import {
-  EDITABLE_FIELDS, PIPELINE_STATUSES, isEditableRecord, recordItem,
-  type BrainstormFields, type BrainstormIdea, type BrainstormItem, type BrainstormPlan, type BrainstormPoint, type BrainstormRecord,
-  type BrainstormRef,
-  type EditableText, type Brainstorm, type GraphAgent, type GraphCard, type GraphNode, type GraphNodeKind, type GraphStatus,
+  EDITABLE_FIELDS,
+  type BrainstormDecision, type BrainstormFields, type BrainstormIdea, type BrainstormItem, type BrainstormPlan, type BrainstormPoint,
+  type EditableRecordKind,
 } from "@/lib/domain/brainstorm"
 import { cn } from "@/lib/utils"
-import type { OpenContext } from "./agentContext"
-import {
-  agentLaunch, answerView, cardFacts, formatCacheShare, formatSpend, isFastLaneTask, isOpenByDefault, nodeAgents, nodeStatus, planNotesLine,
-  splitPlanNotes,
-} from "./brainstormView"
+import type {
+  ChainGroup, IdeaCard, OverviewCard, OverviewDot, OverviewSectionKey, PlanCard, QuestionLine, SpecificationLine, TaskLine,
+} from "./brainstormOverview"
+import { formatCost } from "./subagents"
 import type { BrainstormData } from "./useBrainstorm"
 
-/** Per node kind; a kind a newer factory added shows UNKNOWN_KIND_ICON instead of crashing the tab. */
-const KIND_ICON: Partial<Record<string, LucideIcon>> = {
-  idea: Lightbulb,
-  question: CircleHelp,
-  decision: Gavel,
-  plan: ClipboardList,
-  specification: FileText,
-  wave: Waves,
-  task: SquareCheck,
-  agent: Bot,
-  point: Flag,
-  feedback: MessageSquareText,
-} satisfies Record<GraphNodeKind, LucideIcon>
-const UNKNOWN_KIND_ICON = Circle
-
-/** Per agent role; a role missing here shows the agent kind's icon. */
-const AGENT_ICON: Partial<Record<string, LucideIcon>> = {
-  architect: DraftingCompass,
-  orchestrator: Network,
-  reviewer: Eye,
-  coder: Code,
-  documenter: BookOpen,
-  scout: Search,
-}
-
-const TOGGLE_CLASS = "flex h-5 w-5 items-center justify-center rounded text-ink-faint hover:text-ink aria-pressed:text-ink"
-
-/** What a card reaches: the brainstorm and its edits, `run` (shows a failed edit, answers success), tasks, wave details, contexts. */
-export interface GraphCardActions {
+/** What a card reaches: the brainstorm and its edits, `run` (shows a failed edit, answers success), tasks, plan details, other cards. */
+export interface OverviewActions {
   brainstorm: BrainstormData
-  brainstormRef: BrainstormRef
   run: (action: () => Promise<unknown>) => Promise<boolean>
-  onOpenTask: (repo: string, taskId: string) => void
-  onOpenWave: (waveId: string) => void
-  onOpenContext: OpenContext
+  onOpenTask: (taskId: string) => void
+  onOpenPlanDetail: (store: string) => void
+  /** Opens the card `cardId` in its section and scrolls it into view. */
+  onReveal: (cardId: string) => void
 }
 
-type AnyItem = BrainstormItem<BrainstormRecord>
-type AnyChanges = Partial<BrainstormFields[BrainstormRecord]>
+/** A record a card or line edits. */
+type RecordEntry = { [R in EditableRecordKind]: { record: R; item: BrainstormItem<R> } }[EditableRecordKind]
+type AnyChanges = Partial<BrainstormFields[EditableRecordKind]>
+type TextField = { field: PropertyKey; label: string; isLines: boolean }
+type EditMode = "idle" | "renaming" | "deleting"
 
-/** A record node's item with what its card edits. */
-interface EditableRecord { record: BrainstormRecord; item: AnyItem; title: string; texts: EditableText<BrainstormRecord>[] }
+/** Sections whose plan cards draw the bundle they went into the factory with instead of their idea references. */
+const CHAIN_SECTIONS: ReadonlySet<OverviewSectionKey> = new Set(["building", "landed"])
 
-function editableRecord(node: GraphNode, actions: GraphCardActions): EditableRecord | null {
-  const brainstorm = actions.brainstorm.brainstorm
-  const item = brainstorm && recordItem(brainstorm, node)
-  if (!item) return null
-  const record = node.kind as BrainstormRecord
-  if (!isEditableRecord(record)) return null
-  const fields = EDITABLE_FIELDS[record] as { title: string; texts: EditableText<BrainstormRecord>[] }
-  return { record, item, title: fields.title, texts: fields.texts }
+const DOT_TONE: Record<Exclude<OverviewDot, "needsYou">, StatusTone> = { done: "done", notYet: "idle", working: "active", blocked: "error" }
+const DOT_LABEL: Record<OverviewDot, string> = {
+  done: "done", notYet: "not yet", working: "working", blocked: "blocked", needsYou: "needs you",
 }
+
+const ROW_CLASS = "group/row flex min-w-0 items-center gap-1.5"
+const HOVER_ACTIONS_CLASS = "flex shrink-0 items-center opacity-0 transition-opacity focus-within:opacity-100 group-hover/row:opacity-100"
+const TOGGLE_CLASS = "flex min-w-0 flex-1 items-center gap-1 rounded text-left hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const LINK_CLASS = "min-w-0 rounded text-left break-words text-ink-muted underline-offset-2 hover:text-ink hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const FAINT_CLASS = "shrink-0 text-ink-faint"
+const ICON_TOGGLE_CLASS = "flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-faint hover:text-ink aria-pressed:text-ink disabled:cursor-default"
+
+const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`
 
 // SAFETY: record items are plain JSON objects; callers pass a field name taken from EDITABLE_FIELDS of the item's own record.
-const fieldOf = (item: AnyItem, field: PropertyKey) => (item as unknown as Record<PropertyKey, unknown>)[field]
+const fieldOf = (entry: RecordEntry, field: PropertyKey) => (entry.item as unknown as Record<PropertyKey, unknown>)[field]
 
-function TextField({ editable, text, actions }: { editable: EditableRecord; text: EditableText<BrainstormRecord>; actions: GraphCardActions }) {
-  const label = editable.record === "decision" ? "Decision" : text.label
-  const value = fieldOf(editable.item, text.field)
-  const shown = text.isLines ? (value as string[]).join("\n") : (value as string)
-  const save = (typed: string, reason: string) => {
-    const lines = typed.split("\n").map((line) => line.trim()).filter((line) => line !== "")
-    const changes = { [text.field]: text.isLines ? lines : typed } as AnyChanges
-    return actions.run(() => actions.brainstorm.edit(editable.record, editable.item, changes, reason))
-  }
-  return (
-    <div>
-      <p className="text-ink-faint">{label}</p>
-      <InlineText multiline withReason label={label} value={shown} onSave={save} />
-    </div>
-  )
-}
+const titleOf = (entry: RecordEntry) => String(fieldOf(entry, EDITABLE_FIELDS[entry.record].title))
+
+const edit = (entry: RecordEntry, changes: AnyChanges, actions: OverviewActions, reason?: string) =>
+  actions.run(() => actions.brainstorm.edit(entry.record, entry.item, changes, reason))
 
 /** Renames the item; a plan's specifications belong to it by name and follow its rename. */
-function rename(editable: EditableRecord, actions: GraphCardActions, title: string, reason: string): Promise<boolean> {
+function rename(entry: RecordEntry, actions: OverviewActions, title: string, reason: string): Promise<boolean> {
   const { brainstorm, run } = actions
   return run(async () => {
-    await brainstorm.edit(editable.record, editable.item, { [editable.title]: title } as AnyChanges, reason)
-    if (editable.record !== "plan") return
-    const oldName = (editable.item as BrainstormPlan).plan_name
+    await brainstorm.edit(entry.record, entry.item, { [EDITABLE_FIELDS[entry.record].title]: title } as AnyChanges, reason)
+    if (entry.record !== "plan") return
+    const oldName = entry.item.plan_name
     const specifications = brainstorm.brainstorm?.logs.specification.items.filter((spec) => spec.plan_name === oldName) ?? []
     for (const specification of specifications) {
       await brainstorm.edit("specification", specification, { plan_name: title }, reason)
@@ -116,274 +81,416 @@ function rename(editable: EditableRecord, actions: GraphCardActions, title: stri
   })
 }
 
+function Dot({ dot }: { dot: OverviewDot }) {
+  return (
+    <span role="img" aria-label={DOT_LABEL[dot]} className="flex shrink-0 items-center">
+      {dot === "needsYou" ? <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-warning" /> : <StatusDot tone={DOT_TONE[dot]} />}
+    </span>
+  )
+}
+
+const Chevron = ({ isOpen }: { isOpen: boolean }) =>
+  <ChevronRight aria-hidden className={cn("h-3 w-3 shrink-0 text-ink-faint transition-transform", isOpen && "rotate-90")} />
+
+/** A record's row with its hover buttons (`extraButtons` first, then rename and delete); renaming replaces the row, deleting asks below it. */
+function RecordRow({ entry, actions, extraButtons, className, children }: {
+  entry: RecordEntry
+  actions: OverviewActions
+  extraButtons?: ReactNode
+  className?: string
+  children: ReactNode
+}) {
+  const [mode, setMode] = useState<EditMode>("idle")
+  const title = titleOf(entry)
+  if (mode === "renaming") {
+    return (
+      <InlineText startEditing withReason label="Rename" value={title} className="block"
+        onSave={(typed, reason) => rename(entry, actions, typed, reason)} onDone={() => setMode("idle")} />
+    )
+  }
+  const purge = () => {
+    setMode("idle")
+    void actions.run(() => actions.brainstorm.purge(entry.record, entry.item.id))
+  }
+  return (
+    <>
+      <div className={cn(ROW_CLASS, className)}>
+        {children}
+        <div className={HOVER_ACTIONS_CLASS}>
+          {extraButtons}
+          <TreeActionButton icon={Pencil} label="Rename" onClick={() => setMode("renaming")} />
+          <TreeActionButton icon={Trash2} label="Delete" onClick={() => setMode("deleting")} danger />
+        </div>
+      </div>
+      {mode === "deleting" && <InlineConfirm question={`Delete ${title}?`} onYes={purge} onNo={() => setMode("idle")} />}
+    </>
+  )
+}
+
+function TextEditor({ entry, text, isLabelled, actions }: { entry: RecordEntry; text: TextField; isLabelled: boolean; actions: OverviewActions }) {
+  const value = fieldOf(entry, text.field)
+  const shown = text.isLines ? (value as string[]).join("\n") : (value as string)
+  const save = (typed: string, reason: string) => {
+    const lines = typed.split("\n").map((line) => line.trim()).filter((line) => line !== "")
+    return edit(entry, { [text.field]: text.isLines ? lines : typed } as AnyChanges, actions, reason)
+  }
+  return (
+    <div className="flex min-w-0 items-baseline gap-2">
+      {isLabelled && <span className="w-20 shrink-0 text-ink-faint">{text.label}</span>}
+      <InlineText multiline withReason label={text.label} value={shown} onSave={save} className="min-w-0 flex-1" />
+    </div>
+  )
+}
+
+/** A record's text fields, edited in place; a specification's carry their labels (Today, Requirements, Constraints). */
+function RecordTexts({ entry, actions }: { entry: RecordEntry; actions: OverviewActions }) {
+  const texts: readonly TextField[] = EDITABLE_FIELDS[entry.record].texts
+  const isLabelled = texts.length > 1
+  return texts.map((text) => (
+    <TextEditor key={String(text.field)} entry={entry} text={text} isLabelled={isLabelled} actions={actions} />
+  ))
+}
+
+/**
+ * A line that opens its content in place; `lead` and `trailing` sit outside its toggle.
+ * With `toggleLabel` the toggle is the chevron alone under that name and `label` sits beside it, e.g. a reference button.
+ */
+function Line({ entry, actions, lead, label, toggleLabel, trailing, children }: {
+  entry: RecordEntry | null
+  actions: OverviewActions
+  lead?: ReactNode
+  label: ReactNode
+  toggleLabel?: string
+  trailing?: ReactNode
+  children: ReactNode
+}) {
+  const [isOpen, setIsOpen] = useState(false)
+  const hasLabelInToggle = toggleLabel === undefined
+  const toggle = (
+    <button type="button" aria-expanded={isOpen} aria-label={toggleLabel} onClick={() => setIsOpen((shown) => !shown)}
+      className={cn(TOGGLE_CLASS, !hasLabelInToggle && "flex-none")}>
+      <Chevron isOpen={isOpen} />
+      {hasLabelInToggle && <span className="min-w-0 break-words">{label}</span>}
+    </button>
+  )
+  const row = <>{lead}{toggle}{!hasLabelInToggle && label}{trailing}</>
+  return (
+    <div className="min-w-0">
+      {entry ? <RecordRow entry={entry} actions={actions}>{row}</RecordRow> : <div className={ROW_CLASS}>{row}</div>}
+      {isOpen && <div className="flex min-w-0 flex-col gap-1 pb-1 pl-5">{children}</div>}
+    </div>
+  )
+}
+
+function ReferenceButton({ id, title, actions }: { id: string; title: string; actions: OverviewActions }) {
+  return <button type="button" className={LINK_CLASS} onClick={() => actions.onReveal(id)}>{title}</button>
+}
+
+/** References to other cards, each with its dot. */
+function References({ lead, references, actions }: { lead: string; references: IdeaCard["plans"]; actions: OverviewActions }) {
+  if (references.length === 0) return null
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
+      <span className={FAINT_CLASS}>{lead}</span>
+      {references.map((reference) => (
+        <span key={reference.id} className="flex min-w-0 items-center gap-1">
+          <Dot dot={reference.dot} />
+          <ReferenceButton id={reference.id} title={reference.title} actions={actions} />
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/** An open question: its title and full text, always shown, since it waits on the owner. */
+function OpenQuestion({ line, isWaitingOnOwner, actions }: { line: QuestionLine; isWaitingOnOwner: boolean; actions: OverviewActions }) {
+  const entry: RecordEntry = { record: "question", item: line.question }
+  return (
+    <div className="min-w-0">
+      <RecordRow entry={entry} actions={actions}>
+        <Dot dot={isWaitingOnOwner ? "needsYou" : "notYet"} />
+        <span className="min-w-0 flex-1 break-words text-ink">{line.question.title}</span>
+      </RecordRow>
+      <div className="pl-3"><RecordTexts entry={entry} actions={actions} /></div>
+    </div>
+  )
+}
+
+/** A decision inside an opened line: its title row and its text. */
+function DecisionDetail({ decision, prefix, actions }: { decision: BrainstormDecision; prefix: string; actions: OverviewActions }) {
+  const entry: RecordEntry = { record: "decision", item: decision }
+  return (
+    <div className="min-w-0">
+      <RecordRow entry={entry} actions={actions}><span className="min-w-0 flex-1 break-words">{prefix}{decision.title}</span></RecordRow>
+      <RecordTexts entry={entry} actions={actions} />
+    </div>
+  )
+}
+
+/** An answered question as `question → decision`; open, the question's text and each answer's. */
+function AnsweredQuestion({ line, actions }: { line: QuestionLine; actions: OverviewActions }) {
+  const entry: RecordEntry = { record: "question", item: line.question }
+  const answers = line.answers.map((answer) => answer.title).join(" · ")
+  return (
+    <Line entry={entry} actions={actions} label={`${line.question.title} → ${answers}`}>
+      <RecordTexts entry={entry} actions={actions} />
+      {line.answers.map((answer) => <DecisionDetail key={answer.id} decision={answer} prefix="→ " actions={actions} />)}
+    </Line>
+  )
+}
+
+function QuestionLineView({ line, isWaitingOnOwner, actions }: { line: QuestionLine; isWaitingOnOwner: boolean; actions: OverviewActions }) {
+  if (line.answers.length === 0) return <OpenQuestion line={line} isWaitingOnOwner={isWaitingOnOwner} actions={actions} />
+  return <AnsweredQuestion line={line} actions={actions} />
+}
+
+function DecisionLine({ decision, actions }: { decision: BrainstormDecision; actions: OverviewActions }) {
+  const entry: RecordEntry = { record: "decision", item: decision }
+  return <Line entry={entry} actions={actions} label={decision.title}><RecordTexts entry={entry} actions={actions} /></Line>
+}
+
+/** A specification line: dot, title, its stage (a button to the plan detail once the plan started) and repository. */
+function SpecificationLineView({ line, actions }: { line: SpecificationLine; actions: OverviewActions }) {
+  const entry: RecordEntry = { record: "specification", item: line.specification }
+  const { detailStore, stage } = line
+  const stageClass = line.dot === "blocked" ? "text-danger" : "text-ink-faint"
+  const stageView = stage !== "" && (detailStore === null
+    ? <span className={cn("shrink-0", stageClass)}>{stage}</span>
+    : <button type="button" className={cn("shrink-0 rounded hover:text-ink hover:underline", stageClass)}
+      onClick={() => actions.onOpenPlanDetail(detailStore)}>{stage}</button>)
+  return (
+    <Line entry={entry} actions={actions} lead={<Dot dot={line.dot} />} label={line.specification.title}
+      trailing={<>{stageView}<span className={FAINT_CLASS}>{line.repo}</span></>}>
+      <RecordTexts entry={entry} actions={actions} />
+    </Line>
+  )
+}
+
+function OtherSpecificationLine({ specification, actions }: { specification: BrainstormItem<"specification">; actions: OverviewActions }) {
+  const entry: RecordEntry = { record: "specification", item: specification }
+  return (
+    <Line entry={entry} actions={actions} label={specification.title}
+      trailing={<span className={FAINT_CLASS}>{specification.plan_name}</span>}>
+      <RecordTexts entry={entry} actions={actions} />
+    </Line>
+  )
+}
+
+function TaskLineView({ task, actions }: { task: TaskLine; actions: OverviewActions }) {
+  return (
+    <div className={ROW_CLASS}>
+      <Dot dot={task.dot} />
+      <button type="button" className={LINK_CLASS} onClick={() => actions.onOpenTask(task.id)}>{task.title}</button>
+    </div>
+  )
+}
+
+/** A note of a plan (point, feedback): read only, its summary truncated on the line, its full text when opened. */
+function NoteLine({ summary, trailing, children, actions }: { summary: string; trailing?: string; children: ReactNode; actions: OverviewActions }) {
+  return (
+    <Line entry={null} actions={actions} label={summary} trailing={trailing && <span className={FAINT_CLASS}>{trailing}</span>}>
+      <div className="whitespace-pre-wrap break-words text-ink-muted">{children}</div>
+    </Line>
+  )
+}
+
+const PointLine = ({ point, actions }: { point: BrainstormPoint; actions: OverviewActions }) => (
+  <NoteLine summary={`${point.kind}: ${point.text}`} trailing={point.state === "open" ? undefined : point.state} actions={actions}>
+    {point.text}
+    {point.why && <p className="text-ink-faint">{point.why}</p>}
+  </NoteLine>
+)
+
+const FeedbackLine = ({ feedback, actions }: { feedback: BrainstormItem<"feedback">; actions: OverviewActions }) => (
+  <NoteLine summary={`${feedback.kind}: ${feedback.what}`} actions={actions}>
+    {feedback.what}
+    {feedback.suggestion && <p className="text-ink-faint">{feedback.suggestion}</p>}
+  </NoteLine>
+)
+
+/** A count line that opens to one line per entry; nothing for no entries. */
+function CountLine({ summary, children }: { summary: string; children: ReactNode[] }) {
+  if (children.length === 0) return null
+  return (
+    <Disclosure summary={summary} summaryClassName="h-6 text-[11px] text-ink-faint">
+      <div className="flex min-w-0 flex-col gap-0.5 pl-5">{children}</div>
+    </Disclosure>
+  )
+}
+
+function pointsSummary(points: readonly BrainstormPoint[]): string {
+  const openCount = points.filter((point) => point.state === "open").length
+  const otherCount = points.length - openCount
+  if (openCount === 0) return `${otherCount} closed ${otherCount === 1 ? "point" : "points"}`
+  const openPart = `${openCount} open ${openCount === 1 ? "point" : "points"}`
+  return otherCount === 0 ? openPart : `${openPart} · ${otherCount} closed`
+}
+
+/** One chain idea as a line (its title refers to its card), its records indented one level below it; the idea-less group unindented. */
+function ChainGroupView({ group, actions }: { group: ChainGroup; actions: OverviewActions }) {
+  const { idea } = group
+  const ideaEntry: RecordEntry | null = idea && { record: "idea", item: idea }
+  return (
+    <>
+      {idea && ideaEntry && (
+        <Line entry={ideaEntry} actions={actions} toggleLabel={`Text of ${idea.title}`}
+          label={<ReferenceButton id={idea.id} title={idea.title} actions={actions} />}>
+          <RecordTexts entry={ideaEntry} actions={actions} />
+        </Line>
+      )}
+      <div className={cn("flex min-w-0 flex-col gap-0.5", idea && "pl-5")}>
+        {group.questions.map((line) => <QuestionLineView key={line.question.id} line={line} isWaitingOnOwner={false} actions={actions} />)}
+        {group.decisions.map((decision) => <DecisionLine key={decision.id} decision={decision} actions={actions} />)}
+        {group.specifications.map((specification) => (
+          <OtherSpecificationLine key={specification.id} specification={specification} actions={actions} />
+        ))}
+      </div>
+    </>
+  )
+}
+
+function Questions({ card, actions }: { card: OverviewCard; actions: OverviewActions }) {
+  const isWaitingOnOwner = card.dot === "needsYou"
+  return (
+    <>
+      {card.openQuestions.map((line) => <OpenQuestion key={line.question.id} line={line} isWaitingOnOwner={isWaitingOnOwner} actions={actions} />)}
+      {card.answeredQuestions.map((line) => <AnsweredQuestion key={line.question.id} line={line} actions={actions} />)}
+    </>
+  )
+}
+
+function IdeaBody({ card, actions }: { card: IdeaCard; actions: OverviewActions }) {
+  return (
+    <>
+      <RecordTexts entry={{ record: "idea", item: card.idea }} actions={actions} />
+      <Questions card={card} actions={actions} />
+      {card.decisions.map((decision) => <DecisionLine key={decision.id} decision={decision} actions={actions} />)}
+      <References lead="→" references={card.plans} actions={actions} />
+      {card.tasks.map((task) => <TaskLineView key={task.id} task={task} actions={actions} />)}
+    </>
+  )
+}
+
+function PlanBody({ card, section, actions }: { card: PlanCard; section: OverviewSectionKey; actions: OverviewActions }) {
+  const isChainShown = CHAIN_SECTIONS.has(section)
+  return (
+    <>
+      {isChainShown
+        ? card.chain.map((group) => <ChainGroupView key={group.idea?.id ?? "no-idea"} group={group} actions={actions} />)
+        : <References lead="from" references={card.ideas} actions={actions} />}
+      <Questions card={card} actions={actions} />
+      {card.specifications.map((line) => <SpecificationLineView key={line.specification.id} line={line} actions={actions} />)}
+      <CountLine summary={pointsSummary(card.points)}>
+        {card.points.map((point) => <PointLine key={point.id} point={point} actions={actions} />)}
+      </CountLine>
+      <CountLine summary={plural(card.factoryDecisions.length, "factory decision")}>
+        {card.factoryDecisions.map((decision) => <DecisionLine key={decision.id} decision={decision} actions={actions} />)}
+      </CountLine>
+      <CountLine summary={`${card.feedback.length} feedback`}>
+        {card.feedback.map((feedback) => <FeedbackLine key={feedback.id} feedback={feedback} actions={actions} />)}
+      </CountLine>
+    </>
+  )
+}
+
+/** What a closed card keeps visible because it waits on the owner: open questions, an unapproved plan's specifications. */
+function WaitingLines({ card, actions }: { card: OverviewCard; actions: OverviewActions }) {
+  if (card.dot !== "needsYou") return null
+  const isAwaitingApproval = card.kind === "plan" && !card.isApproved
+  return (
+    <>
+      {card.openQuestions.map((line) => <OpenQuestion key={line.question.id} line={line} isWaitingOnOwner actions={actions} />)}
+      {isAwaitingApproval && card.specifications.map((line) => (
+        <SpecificationLineView key={line.specification.id} line={line} actions={actions} />
+      ))}
+    </>
+  )
+}
+
+function ideaFacts(card: IdeaCard): string {
+  const decidedCount = card.answeredQuestions.length + card.decisions.length
+  const openCount = card.openQuestions.length
+  return [decidedCount > 0 && `${decidedCount} decided`, openCount > 0 && `${openCount} open`].filter(Boolean).join(" · ")
+}
+
+function planFacts(card: PlanCard): string {
+  const total = card.specifications.length
+  const progress = card.hasStarted ? `${card.landedCount}/${total} landed` : plural(total, "specification")
+  const openPointCount = card.points.filter((point) => point.state === "open").length
+  return [progress, openPointCount > 0 && `${openPointCount} open ${openPointCount === 1 ? "point" : "points"}`].filter(Boolean).join(" · ")
+}
+
+function ParkToggle({ idea, actions }: { idea: BrainstormIdea; actions: OverviewActions }) {
+  const isParked = idea.parked === "yes"
+  const toggle = () => edit({ record: "idea", item: idea }, { parked: isParked ? "no" : "yes" }, actions)
+  return <TreeActionButton icon={isParked ? ArchiveRestore : Archive} label={isParked ? "Unpark" : "Park"} onClick={() => void toggle()} />
+}
+
 /** Approve or withdraw; once the approval started the plan (`factory_plans` written) withdrawing stops nothing, so it stays pressed. */
-function ApproveToggle({ plan, actions }: { plan: BrainstormPlan; actions: GraphCardActions }) {
-  const isApproved = plan.approved === "yes"
-  const hasStarted = plan.factory_plans.length > 0
-  const toggle = () => actions.run(() => actions.brainstorm.edit("plan", plan, { approved: isApproved ? "no" : "yes" }))
+function ApproveToggle({ card, actions }: { card: PlanCard; actions: OverviewActions }) {
+  const { isApproved, hasStarted } = card
+  const toggle = () => edit({ record: "plan", item: card.plan }, { approved: isApproved ? "no" : "yes" }, actions)
   return (
     <button type="button" aria-pressed={isApproved || hasStarted} aria-label={isApproved ? "Withdraw approval" : "Approve plan"}
-      disabled={hasStarted} className={cn(TOGGLE_CLASS, "disabled:cursor-default")} onClick={() => void toggle()}>
+      disabled={hasStarted} className={ICON_TOGGLE_CLASS} onClick={() => void toggle()}>
       <Check aria-hidden className="h-3 w-3" />
     </button>
   )
 }
 
 /** Filled when the plan asks for the architect; set before approval, since the architect is read when the plan starts. */
-function ArchitectCircle({ plan, actions }: { plan: BrainstormPlan; actions: GraphCardActions }) {
+function ArchitectCircle({ plan, actions }: { plan: BrainstormPlan; actions: OverviewActions }) {
   const isAsked = plan.architect === "yes"
-  const toggle = () => actions.run(() => actions.brainstorm.edit("plan", plan, { architect: isAsked ? "no" : "yes" }))
+  const toggle = () => edit({ record: "plan", item: plan }, { architect: isAsked ? "no" : "yes" }, actions)
   return (
     <button type="button" aria-pressed={isAsked} aria-label={isAsked ? "Skip the architect" : "Ask for the architect"}
-      disabled={plan.approved === "yes"} className="-my-1 ml-auto flex h-5 w-5 items-center justify-center rounded disabled:cursor-default"
-      onClick={() => void toggle()}>
+      disabled={plan.approved === "yes"} className={ICON_TOGGLE_CLASS} onClick={() => void toggle()}>
       <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", isAsked ? "bg-ink" : "ring-1 ring-inset ring-ink-faint")} />
     </button>
   )
 }
 
-/** The kind indicator; a plan's carries its architect circle at the right. */
-function CardIcon({ node, editable, graph, actions }: {
-  node: GraphNode
-  editable: EditableRecord | null
-  graph: Brainstorm["graph"]
-  actions: GraphCardActions
-}) {
-  const indicator = <KindIndicator node={node} graph={graph} />
-  if (editable?.record !== "plan") return indicator
-  return (
-    <div className="flex items-center">
-      {indicator}
-      <ArchitectCircle plan={editable.item as BrainstormPlan} actions={actions} />
-    </div>
-  )
-}
-
-function ParkToggle({ idea, actions }: { idea: BrainstormIdea; actions: GraphCardActions }) {
-  const isParked = idea.parked === "yes"
-  const toggle = () => actions.run(() => actions.brainstorm.edit("idea", idea, { parked: isParked ? "no" : "yes" }))
-  return <TreeActionButton icon={isParked ? ArchiveRestore : Archive} label={isParked ? "Unpark" : "Park"} onClick={() => void toggle()} />
-}
-
-function CardActions({ card, editable, actions, onRename, onDelete }: {
-  card: GraphCard
-  editable: EditableRecord | null
-  actions: GraphCardActions
-  onRename: () => void
-  onDelete: () => void
-}) {
-  const { node } = card
-  const open = node.kind === "wave"
-    ? () => actions.onOpenWave(node.id)
-    : node.kind === "task" && node.state !== "pending"
-      ? () => actions.onOpenTask(actions.brainstormRef.repo, node.id)
-      : null
-  const agents = actions.brainstorm.brainstorm ? nodeAgents(node, actions.brainstorm.brainstorm.graph) : []
+/** The title row's right side: an idea's facts and plan references, a plan's facts, cost and approval controls. */
+function TitleRowFacts({ card, actions }: { card: OverviewCard; actions: OverviewActions }) {
+  const facts = card.kind === "idea" ? ideaFacts(card) : planFacts(card)
   return (
     <>
-      {editable?.record === "plan" && <ApproveToggle plan={editable.item as BrainstormPlan} actions={actions} />}
-      {editable?.record === "idea" && <ParkToggle idea={editable.item as BrainstormIdea} actions={actions} />}
-      {editable && <TreeActionButton icon={Pencil} label="Rename" onClick={onRename} />}
-      {open && <TreeActionButton icon={ExternalLink} label="Open" onClick={open} />}
-      {agents.map((agent) => (
-        <TreeActionButton key={agent.handle} icon={Bot} label={`${agent.label} context`}
-          onClick={() => actions.onOpenContext({ kind: "agent", handle: agent.handle })} />
-      ))}
-      {editable && <TreeActionButton icon={Trash2} label="Delete" onClick={onDelete} danger />}
-    </>
-  )
-}
-
-/** One accent dot on a node waiting on the owner; on a root, with the count of such nodes in its subtree. */
-function NeedsOwnerMarker({ node }: { node: GraphNode }) {
-  const isRoot = node.from.length === 0
-  const count = isRoot ? node.needsOwnerCount ?? 0 : Number(node.needsOwner)
-  if (count === 0) return null
-  const label = isRoot ? `${count} ${count === 1 ? "needs" : "need"} you` : "needs you"
-  return (
-    <span role="img" aria-label={label} className="flex items-center gap-0.5 text-ink-muted">
-      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-warning" />
-      {isRoot && <span aria-hidden className="tabular-nums">{count}</span>}
-    </span>
-  )
-}
-
-/** The kind indicator at a card's title: a small muted icon and the kind (an agent's role) in faint text, then the needs-you marker. */
-function KindIndicator({ node, graph }: { node: GraphNode; graph: Brainstorm["graph"] }) {
-  const isFastLane = isFastLaneTask(node, graph)
-  const roleIcon = node.agent && AGENT_ICON[node.agent.role]
-  const Icon = isFastLane ? Zap : roleIcon ?? KIND_ICON[node.kind] ?? UNKNOWN_KIND_ICON
-  const name = isFastLane ? "fast lane" : node.agent?.role ?? node.kind
-  return (
-    <span className="flex shrink-0 items-center gap-1 self-center text-[11px] font-normal text-ink-faint">
-      <Icon aria-hidden className="h-3 w-3 text-ink-muted" />
-      <span>{name}</span>
-      <NeedsOwnerMarker node={node} />
-    </span>
-  )
-}
-
-/** A root's step in the pipeline open › decided › planned › building › landed, the current one in ink; a parked or answered root shows that status alone. */
-function Pipeline({ status }: { status: GraphStatus }) {
-  const isOffPipeline = status === "parked" || status === "answered"
-  const steps: readonly GraphStatus[] = isOffPipeline ? [status] : PIPELINE_STATUSES
-  return (
-    <ol aria-label="Pipeline" className="flex min-w-0 items-center gap-1 overflow-hidden text-ink-faint">
-      {steps.map((step, index) => (
-        <li key={step} aria-current={step === status ? "step" : undefined} className="flex shrink-0 items-center gap-1">
-          {index > 0 && <span aria-hidden>›</span>}
-          <span className={cn(step === status && "text-ink")}>{step}</span>
-        </li>
-      ))}
-    </ol>
-  )
-}
-
-/** The decisions that answered a question, one `→ title` line each. */
-function Answers({ decisions }: { decisions: GraphNode[] }) {
-  if (decisions.length === 0) return null
-  return (
-    <ul className="px-3 pl-[1.625rem] text-[11px] text-ink-muted">
-      {decisions.map((decision) => <li key={decision.id} className="truncate" title={decision.title}>→ {decision.title}</li>)}
-    </ul>
-  )
-}
-
-const hasText = (editable: EditableRecord): boolean =>
-  editable.texts.some((text) => {
-    const value = fieldOf(editable.item, text.field)
-    return text.isLines ? (value as string[]).length > 0 : (value as string).trim() !== ""
-  })
-
-/** The text fields of a node, and of the decisions folded into it, behind a collapsed "Description". */
-function Description({ editables, actions }: { editables: EditableRecord[]; actions: GraphCardActions }) {
-  return (
-    <Disclosure summary="Description" summaryClassName="text-ink-subtle">
-      <div className="flex flex-col gap-1 pb-1 pl-1 text-xs text-ink-muted">
-        {editables.flatMap((editable) => editable.texts.map((text) => (
-          <TextField key={`${editable.item.id}/${String(text.field)}`} editable={editable} text={text} actions={actions} />
-        )))}
-      </div>
-    </Disclosure>
-  )
-}
-
-/** Child cards; answered questions fold into one expanding line once no question under the card is open. */
-function ChildCards({ cards, actions }: { cards: GraphCard[]; actions: GraphCardActions }) {
-  const isAnswered = (card: GraphCard) => card.node.kind === "question" && card.node.status === "answered"
-  const hasOpenQuestion = cards.some((card) => card.node.kind === "question" && card.node.status === "open")
-  const folded = hasOpenQuestion ? [] : cards.filter(isAnswered)
-  const render = (card: GraphCard) => <BrainstormCard key={card.key} card={card} actions={actions} />
-  return (
-    <>
-      {folded.length > 0 && (
-        <Disclosure summaryClassName="px-1 text-ink-faint"
-          summary={`${folded.length} ${folded.length === 1 ? "question" : "questions"} answered`}>
-          <div className="flex flex-col gap-2 pt-1">{folded.map(render)}</div>
-        </Disclosure>
+      {facts && <span className={cn(FAINT_CLASS, "tabular-nums")}>{facts}</span>}
+      {card.kind === "idea" && card.plans.map((plan) => <ReferenceButton key={plan.id} id={plan.id} title={plan.title} actions={actions} />)}
+      {card.kind === "plan" && (
+        <>
+          {card.cost > 0 && <span aria-label="Cost" className={cn(FAINT_CLASS, "tabular-nums")}>{formatCost(card.cost)}</span>}
+          <ArchitectCircle plan={card.plan} actions={actions} />
+          <ApproveToggle card={card} actions={actions} />
+        </>
       )}
-      {cards.filter((card) => !folded.includes(card)).map(render)}
     </>
   )
 }
 
-/** A plan's notes (points, decisions taken on the owner's behalf, feedback) as one quiet count line, expanding to one line each. */
-function PlanNotes({ notes, brainstorm }: { notes: GraphNode[]; brainstorm: Brainstorm }) {
-  const summary = planNotesLine(notes, brainstorm)
-  if (summary === "") return null
-  const pointState = (note: GraphNode) => (note.kind === "point" ? (recordItem(brainstorm, note) as BrainstormPoint | null)?.state : undefined)
+/** One idea or plan: its title row, then while closed what waits on the owner, while open its body. */
+export function OverviewCardView({ card, section, isOpen, onToggle, actions }: {
+  card: OverviewCard
+  section: OverviewSectionKey
+  isOpen: boolean
+  onToggle: () => void
+  actions: OverviewActions
+}) {
+  const entry: RecordEntry = card.kind === "idea" ? { record: "idea", item: card.idea } : { record: "plan", item: card.plan }
   return (
-    <Disclosure summary={summary} summaryClassName="px-3 pl-[1.625rem] text-[11px] text-ink-faint">
-      <ul className="px-3 pl-[1.625rem] text-[11px] text-ink-muted">
-        {notes.map((note) => {
-          const state = pointState(note)
-          return (
-            <li key={note.id} className="truncate" title={note.title}>
-              {note.title}{state && <span className="text-ink-faint"> · {state}</span>}
-            </li>
-          )
-        })}
-      </ul>
-    </Disclosure>
-  )
-}
-
-function StatusLead({ node }: { node: GraphNode }) {
-  const status = nodeStatus(node)
-  return <span role="img" aria-label={status.label}><StatusDot tone={status.tone} hollow={status.hollow} /></span>
-}
-
-/** An agent of the factory chain: role, launch and cache share, state and spend; its title row opens its context. */
-function AgentCard({ node, agent, actions }: { node: GraphNode; agent: GraphAgent; actions: GraphCardActions }) {
-  const status = nodeStatus(node)
-  const launch = agentLaunch(agent)
-  const graph = actions.brainstorm.brainstorm?.graph
-  return (
-    <Container
-      icon={graph && <KindIndicator node={node} graph={graph} />}
-      label={node.title}
-      count={formatCacheShare(agent)}
-      defaultOpen={false}
-      description={launch && <p className="text-[11px] text-ink-faint">{launch}</p>}
-      meta={<CardMeta lead={<StatusLead node={node} />} stage={{ label: status.label, failed: status.tone === "error" }}
-        trailing={formatSpend(node)} trailingLabel="Tokens and cost" />}
-      onSelect={() => actions.onOpenContext({ kind: "agent", handle: agent.handle })}
-    />
-  )
-}
-
-/** One node as a factory container card: title and related counts, description, kind and state, spend; related nodes nested inside. */
-export function BrainstormCard({ card, actions }: { card: GraphCard; actions: GraphCardActions }) {
-  if (card.node.agent) return <AgentCard node={card.node} agent={card.node.agent} actions={actions} />
-  return <RecordOrWorkCard card={card} actions={actions} />
-}
-
-/** The card of a brainstorm record, wave or task. */
-function RecordOrWorkCard({ card, actions }: { card: GraphCard; actions: GraphCardActions }) {
-  const [isRenaming, setIsRenaming] = useState(false)
-  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
-  const { node } = card
-  const editable = editableRecord(node, actions)
-  if (isRenaming && editable) {
-    return (
-      <InlineText startEditing withReason label="Rename" value={node.title} className="block"
-        onSave={(title, reason) => rename(editable, actions, title, reason)} onDone={() => setIsRenaming(false)} />
-    )
-  }
-  const brainstorm = actions.brainstorm.brainstorm
-  const facts = brainstorm ? cardFacts(card, brainstorm) : { counts: "", summary: "" }
-  const { decisions, children: answeredChildren } = answerView(card)
-  const { notes, children } = brainstorm
-    ? splitPlanNotes(node, answeredChildren, brainstorm)
-    : { notes: [], children: answeredChildren }
-  const editables = [editable, ...decisions.map((decision) => editableRecord(decision, actions))].filter((entry) => entry !== null)
-  const status = nodeStatus(node)
-  const isRoot = node.from.length === 0
-  const lead = <><StatusLead node={node} />{isRoot && <Pipeline status={node.status} />}</>
-  const stage = isRoot ? undefined : { label: status.label, failed: status.tone === "error" }
-  const deleteConfirm = isConfirmingDelete && editable && (
-    <InlineConfirm
-      question={`Delete ${node.title}?`}
-      onYes={() => { setIsConfirmingDelete(false); void actions.run(() => actions.brainstorm.purge(editable.record, editable.item.id)) }}
-      onNo={() => setIsConfirmingDelete(false)}
-    />
-  )
-  const hasChildren = children.length > 0
-  return (
-    <Container
-      icon={brainstorm && <CardIcon node={node} editable={editable} graph={brainstorm.graph} actions={actions} />}
-      label={node.title}
-      count={facts.counts}
-      defaultOpen={hasChildren && isOpenByDefault(node)}
-      description={editables.some(hasText) && <Description editables={editables} actions={actions} />}
-      meta={<CardMeta lead={lead} stage={stage} trailing={formatSpend(node)} trailingLabel="Tokens and cost" />}
-      aside={<>{deleteConfirm}<Answers decisions={decisions} />
-        {facts.summary && <p className="truncate px-3 pl-[1.625rem] text-[11px] text-ink-muted" title={facts.summary}>{facts.summary}</p>}
-        {brainstorm && <PlanNotes notes={notes} brainstorm={brainstorm} />}</>}
-      actions={<CardActions card={card} editable={editable} actions={actions}
-        onRename={() => setIsRenaming(true)} onDelete={() => setIsConfirmingDelete(true)} />}
-    >
-      {hasChildren && <ChildCards cards={children} actions={actions} />}
-    </Container>
+    <ElevatedContainer role="group" aria-label={card.title} data-card-id={card.id}
+      className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-divider/40 px-3 py-2 text-[11px] text-ink-muted shadow-[var(--shadow-md)]">
+      <RecordRow entry={entry} actions={actions} className="items-baseline"
+        extraButtons={card.kind === "idea" && <ParkToggle idea={card.idea} actions={actions} />}>
+        <Dot dot={card.dot} />
+        <button type="button" aria-expanded={isOpen} onClick={onToggle} className={TOGGLE_CLASS}>
+          <span className="min-w-0 break-words text-xs font-semibold text-ink">{card.title}</span>
+        </button>
+        <TitleRowFacts card={card} actions={actions} />
+      </RecordRow>
+      {!isOpen && <WaitingLines card={card} actions={actions} />}
+      {isOpen && card.kind === "idea" && <IdeaBody card={card} actions={actions} />}
+      {isOpen && card.kind === "plan" && <PlanBody card={card} section={section} actions={actions} />}
+    </ElevatedContainer>
   )
 }

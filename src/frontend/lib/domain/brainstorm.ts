@@ -1,5 +1,5 @@
 // The factory's brainstorm as `brainstorm.get {repo}` and `waves.list`'s `brainstorm` answer it: the item logs, the graph (mirrors
-// the deployed core's ~/git/agent-factory/src/brainstorm-graph.ts), what a card edits, the card tree, its order and filters, and the live-refresh predicate.
+// the deployed core's ~/git/agent-factory/src/brainstorm-graph.ts), what a card edits, and the live-refresh predicate.
 
 /** Records a plan's stores report back under its plan record: open points of merged waves and the agents' feedback. */
 export const PLAN_NOTE_RECORDS = ["point", "feedback"] as const
@@ -51,12 +51,8 @@ export type BrainstormLogs = { [R in BrainstormRecord]: BrainstormLog<R> }
 
 export type GraphNodeKind = BrainstormRecord | "wave" | "task" | "agent"
 
-/** The steps a node's subtree goes through, in order; `parked` stands outside them. */
-export const PIPELINE_STATUSES = ["open", "decided", "planned", "building", "landed"] as const
-export type PipelineStatus = (typeof PIPELINE_STATUSES)[number]
-/** `answered`: a question's only status beside `open`. */
-export type GraphStatus = PipelineStatus | "answered" | "parked"
-export const GRAPH_STATUSES: readonly GraphStatus[] = [...PIPELINE_STATUSES, "answered", "parked"]
+/** A node's subtree goes open › decided › planned › building › landed; `parked` stands outside, `answered` is a question's only status beside `open`. */
+export type GraphStatus = "open" | "decided" | "planned" | "building" | "landed" | "answered" | "parked"
 
 /** An agent node's launch (nulls while none is recorded), its first-request cache share 0..1 and its `contexts.get` handle. */
 export interface GraphAgent {
@@ -112,19 +108,6 @@ export function planStore(ref: BrainstormRef, planName: string): string {
   return `${repoDirectory}/${planName}`
 }
 
-const isRecordKind = (kind: GraphNodeKind): kind is BrainstormRecord => (BRAINSTORM_RECORDS as readonly string[]).includes(kind)
-
-const isPlanNoteKind = (kind: GraphNodeKind): kind is PlanNoteRecord => (PLAN_NOTE_RECORDS as readonly string[]).includes(kind)
-
-/** The log item of a record node; null for a wave, task or agent node and for an item missing from its log. */
-export function recordItem(brainstorm: Brainstorm, node: GraphNode): BrainstormItem<BrainstormRecord> | null {
-  if (!isRecordKind(node.kind)) return null
-  const items: readonly BrainstormItem<BrainstormRecord>[] = brainstorm.logs[node.kind].items
-  return items.find((item) => item.id === node.id) ?? null
-}
-
-export const isEditableRecord = (record: BrainstormRecord): record is EditableRecordKind => !isPlanNoteKind(record)
-
 /** A text field of a card; `isLines`: a string[] field edited one line per entry. */
 export interface EditableText<R extends BrainstormRecord> { field: keyof BrainstormFields[R]; label: string; isLines: boolean }
 export type EditableFields = { [R in EditableRecordKind]: { title: keyof BrainstormFields[R]; texts: EditableText<R>[] } }
@@ -145,71 +128,6 @@ export const EDITABLE_FIELDS: EditableFields = {
       { field: "constraints", label: "Constraints", isLines: true },
     ],
   },
-}
-
-/** One appearance of a node; `key` = the ids of the path from its top-level card joined by "/". */
-export interface GraphCard { key: string; node: GraphNode; children: GraphCard[] }
-
-/** The graph as cards: a node with several parents appears under each, a node only on a cycle as a further top-level card. */
-export function graphCards(graph: BrainstormGraph): GraphCard[] {
-  const nodeById = new Map(graph.nodes.map((node) => [node.id, node]))
-  const childrenOf = (id: string) => graph.nodes.filter((node) => node.from.includes(id))
-  const reached = new Set<string>()
-
-  const cardOf = (node: GraphNode, path: readonly string[]): GraphCard => {
-    reached.add(node.id)
-    const cardPath = [...path, node.id]
-    const children = childrenOf(node.id)
-      .filter((child) => !cardPath.includes(child.id))
-      .map((child) => cardOf(child, cardPath))
-    return { key: cardPath.join("/"), node, children }
-  }
-
-  const rootNodes = graph.roots.flatMap((id) => nodeById.get(id) ?? [])
-  const cards = rootNodes.map((node) => cardOf(node, []))
-  for (const node of graph.nodes) {
-    if (!reached.has(node.id)) cards.push(cardOf(node, []))
-  }
-  return cards
-}
-
-const FINISHED_STATES = new Set(["answered", "landed", "merged", "done", "cancelled"])
-
-export function isNodeFinished(node: GraphNode): boolean {
-  return FINISHED_STATES.has(node.state ?? node.status)
-}
-
-/** The cards whose node is not finished or that hold such a card, children filtered the same way. */
-export function openCards(cards: readonly GraphCard[]): GraphCard[] {
-  return cards.flatMap((card) => {
-    const children = openCards(card.children)
-    const isKept = !isNodeFinished(card.node) || children.length > 0
-    return isKept ? [{ ...card, children }] : []
-  })
-}
-
-/** Whether a top-level card waits on the owner somewhere in its subtree. */
-export function needsOwnerBelow(node: GraphNode): boolean {
-  return (node.needsOwnerCount ?? 0) > 0
-}
-
-/** Top-level cards in the order the owner reads them; parked comes last even when it holds open questions. */
-const TOP_LEVEL_ORDER: readonly GraphStatus[] = ["open", "building", "planned", "decided", "answered", "landed", "parked"]
-
-/** The top-level cards needing the owner first, then by status (TOP_LEVEL_ORDER); node order within each. */
-export function orderTopLevel(cards: readonly GraphCard[]): GraphCard[] {
-  const rank = ({ node }: GraphCard) => {
-    const isWaitingOnOwner = needsOwnerBelow(node) && node.status !== "parked"
-    return isWaitingOnOwner ? -1 : TOP_LEVEL_ORDER.indexOf(node.status)
-  }
-  return [...cards].sort((first, second) => rank(first) - rank(second))
-}
-
-/** How many of `cards` have each status. */
-export function statusCounts(cards: readonly GraphCard[]): Record<GraphStatus, number> {
-  const counts = Object.fromEntries(GRAPH_STATUSES.map((status) => [status, 0])) as Record<GraphStatus, number>
-  for (const { node } of cards) counts[node.status] += 1
-  return counts
 }
 
 /** Whether a pi-host `sessions_changed` notice may concern the brainstorm store `store`: a path under `/<store>/run/`, or no paths (unknown). */
