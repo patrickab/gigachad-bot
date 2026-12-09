@@ -1,3 +1,7 @@
+// A repository's factory settings dialog: merge mode, rounds, review, preview, the tier models and the tier of each role.
+// - Each select's "" value is the factory's default and resets it; save sends only the repository's own values
+// - Save keeps every stored setting the dialog does not show (e.g. `squash`); a legacy `models.reviewer` is neither shown nor written
+// - The roles mirror the core's `MODEL_ROLES` (`FACTORY_ROLES`); consumes `settings.get|set`, `models.get` and the gateway's model list
 "use client"
 
 import { useCallback, useState } from "react"
@@ -27,7 +31,7 @@ export const MERGE_OPTIONS = [{ value: "auto", label: "Auto" }, { value: "review
 const TIER_MODEL_LABELS: Record<FactoryTier, string> = { small: "Small model", big: "Big model", huge: "Huge model" }
 
 /** The roles with a single tier, with their select's label. */
-const SINGLE_TIER_ROLES = [{ key: "reviewer", label: "Reviewer" }, { key: "orchestrator", label: "Orchestrator" }, { key: "scout", label: "Scout" }, { key: "planner", label: "Planner" }] as const
+const SINGLE_TIER_ROLES = [{ key: "reviewer", label: "Reviewer" }, { key: "orchestrator", label: "Orchestrator" }, { key: "scout", label: "Scout" }, { key: "architect", label: "Architect" }] as const
 type SingleTierRole = (typeof SINGLE_TIER_ROLES)[number]["key"]
 
 /** A select's value: "" for the factory's default, else the repository's own. */
@@ -122,7 +126,7 @@ function draftOf({ stored, resolved, defaults }: FactoryRepoSettings): SettingsD
       coder: coderDraftOf(stored.roles?.coder),
       reviewer: stored.roles?.reviewer ?? "",
       orchestrator: stored.roles?.orchestrator ?? "",
-      planner: stored.roles?.planner ?? "",
+      architect: stored.roles?.architect ?? "",
       scout: stored.roles?.scout ?? "",
     },
     loaded: { stored, resolved, defaults },

@@ -5,7 +5,7 @@ import type { FactoryTree, FactoryTreeHeader, FactoryTreeRow } from "@/lib/domai
 function row(id: string, fields: Partial<FactoryTreeRow> = {}): FactoryTreeRow {
   return {
     id, kind: "task", mark: null, time: null, context: null, tier: null, count: null, type: null,
-    name: id, description: "", at: null, facts: [], cost: null, status: "", open: true, detail: null, rows: [],
+    name: id, description: "", facts: [], cost: null, status: "", open: true, detail: null, rows: [],
     ...fields,
   }
 }
@@ -24,7 +24,7 @@ describe("gridOfTree lines", () => {
     rows: [row("orch", { kind: "orchestrator" }), row("rev", { kind: "reviewer" }), row("task:t1")],
   })
   const factoryTree = tree([
-    row("planner:p", { kind: "planner" }),
+    row("architect:p", { kind: "architect" }),
     row("milestone:m", { kind: "milestone", rows: [wave] }),
     row("finished", { kind: "finished", open: false, rows: [row("task:old")] }),
   ])
@@ -36,7 +36,7 @@ describe("gridOfTree lines", () => {
       description: "$3.13/task · 8m/task", cost: "$12.50", status: "2 active", time: "1h05m",
     })
     expect(lines.slice(1).map((line) => [line.id, line.lead, line.open])).toEqual([
-      ["planner:p", "", null],
+      ["architect:p", "", null],
       ["milestone:m", "▾ ", true],
       ["wave:w1", "└─ ▾ ", true],
       ["orch", "   ├─ ", null],
@@ -49,7 +49,7 @@ describe("gridOfTree lines", () => {
   it("toggling hides the wave's children and shows the finished row's rows", () => {
     const { lines } = gridOfTree(factoryTree, new Set(["wave:w1", "finished"]))
     expect(lines.slice(1).map((line) => [line.id, line.lead])).toEqual([
-      ["planner:p", ""],
+      ["architect:p", ""],
       ["milestone:m", "▾ "],
       ["wave:w1", "└─ ▸ "],
       ["finished", "▾ "],
@@ -65,15 +65,13 @@ describe("gridOfTree lines", () => {
 })
 
 describe("gridOfTree cells", () => {
-  const at = "2024-05-01T10:00:00"
   const lines = gridOfTree(tree([
     row("none", { time: null }),
     row("zero", { time: 0 }),
     row("minutes", { time: 480_000, context: 42_400 }),
     row("hours", { time: 3_900_000, count: { done: 2, total: 5, of: "tasks" } }),
-    row("planner", { kind: "planner", description: "idle", at, facts: ["store", "", "goal"] }),
+    row("architect", { kind: "architect", description: "idle", facts: ["store", "", "goal"] }),
     row("costly", { cost: 1.25 }),
-    row("planned", { kind: "planned" }),
   ]), new Set()).lines
   const line = (id: string) => lines.find((candidate) => candidate.id === id)!
 
@@ -84,10 +82,8 @@ describe("gridOfTree cells", () => {
     ["hours", "time", "1h05m"],
     ["minutes", "context", "42k"],
     ["hours", "count", "2/5 tasks"],
-    ["planner", "description", "idle · 10:00 · store · goal"],
+    ["architect", "description", "idle · store · goal"],
     ["costly", "cost", "$1.25"],
-    ["planned", "isDim", true],
-    ["costly", "isDim", false],
   ] as const)("%s %s", (id, cell, expected) => {
     expect(line(id)[cell]).toBe(expected)
   })

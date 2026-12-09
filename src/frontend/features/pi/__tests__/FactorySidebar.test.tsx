@@ -91,9 +91,9 @@ describe("FactoryBrainstorm", () => {
 
 describe("FactoryBrainstorm status, needs-you and the factory chain", () => {
   const withStatus = (base: GraphNode, extra: Partial<GraphNode>): GraphNode => ({ ...base, ...extra })
-  const planner = withStatus(node("agent", "planner:repo/p1", "Plan the work", "done", ["p1"]), {
+  const architect = withStatus(node("agent", "architect:repo/p1", "Plan the work", "done", ["p1"]), {
     cost: 0.12, tokens: { input: 1200, output: 34 }, status: "building",
-    agent: { role: "planner", tier: "small", model: "anthropic/claude-sonnet", thinking: null, cacheShare: 0.15, handle: "planner:repo/p1" },
+    agent: { role: "architect", tier: "small", model: "anthropic/claude-sonnet", thinking: null, cacheShare: 0.15, handle: "architect:repo/p1" },
   })
   const nodes = [
     withStatus(record("idea", "i1", "Open idea", "open"), { needsOwnerCount: 1 }),
@@ -101,7 +101,7 @@ describe("FactoryBrainstorm status, needs-you and the factory chain", () => {
     withStatus(record("plan", "p1", "Building plan", "building"), { needsOwnerCount: 0 }),
     withStatus(node("wave", "w1", "m1/w1: Wave", "building", ["p1"]), { status: "building" }),
     withStatus(node("task", "t1", "Task one", "running", ["w1"]), { status: "building" }),
-    planner,
+    architect,
     withStatus(record("idea", "i2", "Landed idea", "landed"), { needsOwnerCount: 0 }),
     withStatus(record("idea", "i3", "Parked idea", "parked"), { needsOwnerCount: 0 }),
   ]
@@ -135,12 +135,12 @@ describe("FactoryBrainstorm status, needs-you and the factory chain", () => {
     render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={onOpenContext} />)
     const agentCard = await screen.findByRole("group", { name: "Plan the work" })
 
-    expect(agentCard).toHaveTextContent("planner")
+    expect(agentCard).toHaveTextContent("architect")
     expect(agentCard).toHaveTextContent("small · claude-sonnet")
     expect(agentCard).toHaveTextContent("15% cache")
     expect(within(agentCard).getByLabelText("Tokens and cost")).toHaveTextContent("↑1.2k ↓34 · $0.12")
     fireEvent.click(within(agentCard).getByRole("button", { name: /Plan the work/ }))
-    expect(onOpenContext).toHaveBeenCalledWith({ kind: "agent", handle: "planner:repo/p1" })
+    expect(onOpenContext).toHaveBeenCalledWith({ kind: "agent", handle: "architect:repo/p1" })
 
     expect(screen.getByText("m1/w1: Wave")).toBeInTheDocument()
     expect(screen.queryByText("Task one")).not.toBeInTheDocument()
@@ -196,7 +196,7 @@ describe("FactoryBrainstorm with an answer shaped like the core's", () => {
     ...meta(id), plan_name: name, approved: "yes" as const, architect: "no" as const, factory_plans: [`repo/${name}`], priority: 0, from,
   })
   const specification = (id: string, planName: string, from: string[]) => ({
-    ...meta(id), plan_name: planName, title: `S ${id}`, repository: "", today: ["Today"], requirements: ["Must"], constraints: [],
+    ...meta(id), plan_name: planName, title: `S ${id}`, repo: "", today: ["Today"], requirements: ["Must"], constraints: [],
     priority: 0, from,
   })
   const agent = (id: string, role: string, status: GraphStatus, from: string[]): GraphNode => ({

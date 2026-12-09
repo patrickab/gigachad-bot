@@ -1,3 +1,7 @@
+// The factory panel above a Pi tab's composer: the `waves.list` tree as one monospace grid (./factoryGrid), the agents
+// table, the decisions entry, and the detail windows a row click floats.
+// - Computes no row, mark, count or sum: the factory answers them
+// - Width and height are dragged and remembered in `localStorage`, shared by every session
 "use client"
 
 import { useMemo, useState } from "react"
@@ -146,7 +150,7 @@ const EMPTY_TREE: FactoryTree = {
  * - Header line: the totals; it collapses everything below it, open while a wave is neither merged nor cancelled
  * - Below: the place of the agents section, the `Decisions · <n>` entry, then the tree lines
  * - A line with rows opens or closes them; a started task opens its task view through `onOpenTask`;
- *   an orchestrator, reviewer or planner line floats its detail (`FactoryDetailWindow`)
+ *   an orchestrator, reviewer or architect line floats its detail (`FactoryDetailWindow`)
  * - `onOpenContext` makes each agents table row open that agent's context
  * - Renders nothing without tree rows and decisions
  * - Width drag on its left and right edges, height drag on its upper edge, both remembered across reloads
@@ -206,13 +210,12 @@ export function SessionWaves({ tree, waves, orchestrators = NO_ORCHESTRATORS, de
             <ul aria-label="Waves" className="flex flex-col font-mono">
               {lines.map((line) => {
                 const onClick = clickOf(line)
-                const lineClass = cn(LINE, line.isDim && "opacity-50")
                 return (
                   <li key={line.id} data-kind={line.kind}>
                     {onClick ? (
-                      <button type="button" aria-expanded={line.open ?? undefined} onClick={onClick} className={cn(lineClass, INTERACTIVE)}><LineCells line={line} widths={grid.widths} /></button>
+                      <button type="button" aria-expanded={line.open ?? undefined} onClick={onClick} className={cn(LINE, INTERACTIVE)}><LineCells line={line} widths={grid.widths} /></button>
                     ) : (
-                      <div className={lineClass}><LineCells line={line} widths={grid.widths} /></div>
+                      <div className={LINE}><LineCells line={line} widths={grid.widths} /></div>
                     )}
                   </li>
                 )

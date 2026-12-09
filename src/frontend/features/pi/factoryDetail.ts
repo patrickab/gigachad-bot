@@ -1,7 +1,8 @@
-import type { FactoryOrchestrator, FactoryPlan, FactoryPlanGoal, FactoryPlannedWave, FactoryPlanWave, FactoryWaveDetail, FactoryWaveReview } from "@/lib/domain/factory"
+// Pure markdown builders for the factory panel's detail windows (FactoryDetailWindow): an orchestrator's contracts, tasks
+// and questions, a wave's reviews, a plan by specification. Ported from the factory's own text (agent-factory src/task-detail.ts).
+// - A wave counts whole in every specification it serves, so specification costs need not add up to the plan's
+import type { FactoryOrchestrator, FactoryPlan, FactoryPlanSpecification, FactoryPlanWave, FactoryWaveDetail, FactoryWaveReview } from "@/lib/domain/factory"
 import { formatCost } from "./subagents"
-
-/** Pure markdown builders for the factory panel's detail windows, ported from the factory's own (agent-factory src/task-detail.ts). */
 
 const NONE = "_none_"
 
@@ -57,41 +58,6 @@ export function reviewerDetail(wave: FactoryWaveDetail): string {
   ].join("\n\n")
 }
 
-function listOrNone(items: string[]): string {
-  return items.length ? items.join(", ") : "none"
-}
-
-function plannedTaskLine(task: FactoryPlannedWave["tasks"][number]): string {
-  return typeof task === "string" ? `  - ${task}: written task` : `  - ${task.key}: ${task.title}`
-}
-
-function plannedMarkdown(entry: FactoryPlannedWave): string[] {
-  const state = entry.wave === null ? entry.state : `${entry.state} (${entry.wave})`
-  const waits = entry.waits.length ? `, waits for ${entry.waits.join(", ")}` : ""
-  return [
-    `### ${entry.tag}: ${entry.title}`,
-    `- state: ${state}`,
-    `- goals: ${entry.goals.join(", ")}`,
-    `- after: ${listOrNone(entry.after)}${waits}`,
-    `- orchestrator: ${entry.orchestrated ? "yes" : "no, tasks only"}`,
-    ...(entry.thinking === undefined ? [] : [`- thinking: ${entry.thinking}`]),
-    entry.tasks.length ? "- tasks:" : "- tasks: none",
-    ...entry.tasks.map(plannedTaskLine),
-    `- reading: ${listOrNone(entry.reading)}`,
-    "",
-    entry.scope,
-    "",
-  ]
-}
-
-/** A plan's execution plan, entry by entry. */
-export function plannerDetail(plan: FactoryPlan): string {
-  const { execution } = plan
-  if (execution === null) return "_no execution plan yet_"
-  const entries = execution.waves.flatMap(plannedMarkdown).join("\n")
-  return `execution plan written by the ${execution.by}${clock(execution.at)}\n\n${entries}`
-}
-
 function planTaskLine({ key, title, state, commit, files }: FactoryPlanWave["tasks"][number]): string {
   const commitPart = commit === null ? "" : ` ${commit.slice(0, 8)}`
   const filesPart = files.length ? ` (${files.join(", ")})` : ""
@@ -102,36 +68,45 @@ function planWaveLines(wave: FactoryPlanWave): string[] {
   return [`- ${wave.tag}: ${wave.stage}, ${formatCost(wave.cost)}`, ...wave.tasks.map(planTaskLine)]
 }
 
-function goalMarkdown(goal: FactoryPlanGoal, waves: FactoryPlanWave[]): string[] {
-  const asked: [string, string[] | undefined][] = [
-    ["Today", goal.today],
-    ["Requirements", goal.requirements],
-    ["Constraints", goal.constraints],
+function specificationMarkdown(specification: FactoryPlanSpecification, waves: FactoryPlanWave[]): string[] {
+  const asked: [string, string[]][] = [
+    ["Today", specification.today],
+    ["Requirements", specification.requirements],
+    ["Constraints", specification.constraints],
   ]
   const askedLines = asked.flatMap(([heading, entries]) =>
-    entries?.length ? [`### ${heading}`, ...entries.map((entry) => `- ${entry}`), ""] : [],
+    entries.length ? [`### ${heading}`, ...entries.map((entry) => `- ${entry}`), ""] : [],
   )
-  const servingWaves = waves.filter((wave) => goal.waves.includes(wave.tag))
+  const servingWaves = waves.filter((wave) => specification.waves.includes(wave.tag))
   return [
-    `## ${goal.id}: ${goal.title}`,
+    `## ${specification.id}: ${specification.title}`,
+    "",
+    `repo: ${specification.repo}`,
     "",
     ...askedLines,
     "### State",
-    `cost: ${formatCost(goal.cost)}`,
+    `cost: ${formatCost(specification.cost)}`,
     ...servingWaves.flatMap(planWaveLines),
     "",
   ]
 }
 
-/** The plan by goal (what was asked, then where it stands), the waves serving no goal, then the execution plan. */
+/** The plan's stage in one line, as the factory's `plans.get` words it. */
+function planStageLine({ stage, landed, landingFailure }: FactoryPlan): string {
+  if (stage === "landed" && landed !== null) return `landed ${landed.commit.slice(0, 8)} on ${landed.target}`
+  if (stage === "landing_failed" && landingFailure !== null) return `landing failed: ${landingFailure.reason}`
+  return "open"
+}
+
+/** The plan's stage, then by specification what was asked and where it stands, then the waves serving no specification. */
 export function planDetail(plan: FactoryPlan): string {
-  const goalLines = plan.goals.length
-    ? plan.goals.flatMap((goal) => goalMarkdown(goal, plan.waves))
-    : ["_no goals yet_", ""]
-  const goallessWaves = plan.waves.filter((wave) => wave.goals.length === 0)
-  const goallessLines = goallessWaves.length
-    ? ["## Waves serving no goal", "", ...goallessWaves.flatMap(planWaveLines), ""]
+  const specificationLines = plan.specifications.length
+    ? plan.specifications.flatMap((specification) => specificationMarkdown(specification, plan.waves))
+    : ["_no specifications yet_", ""]
+  const wavesWithoutSpecification = plan.waves.filter((wave) => wave.specifications.length === 0)
+  const wavesWithoutSpecificationLines = wavesWithoutSpecification.length
+    ? ["## Waves serving no specification", "", ...wavesWithoutSpecification.flatMap(planWaveLines), ""]
     : []
-  const lines = [...goalLines, ...goallessLines, "## Execution plan", "", plannerDetail(plan)]
+  const lines = [`stage: ${planStageLine(plan)}`, "", ...specificationLines, ...wavesWithoutSpecificationLines]
   return lines.join("\n").replace(/\n+$/, "")
 }

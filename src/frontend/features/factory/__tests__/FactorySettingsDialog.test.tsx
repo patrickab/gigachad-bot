@@ -46,7 +46,7 @@ const STORED_WITHOUT_MODELS: FactoryStoredSettings = { merge: "review", maxRound
 const STORED: FactoryStoredSettings = { ...STORED_WITHOUT_MODELS, models: { big: "old-model" } }
 
 const DEFAULT_MODELS: FactoryTierModels = { small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }
-const DEFAULT_ROLES: FactoryRoles = { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", planner: "small" }
+const DEFAULT_ROLES: FactoryRoles = { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" }
 
 function settings(stored: FactoryStoredSettings): FactoryRepoSettings {
   return {
@@ -111,7 +111,7 @@ describe("FactorySettingsDialog", () => {
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
     await view.findByLabelText("Max rounds")
 
-    for (const label of ["Sandbox", "Model of scout", "Model of planner", "Markdown of coder"]) expect(view.queryByLabelText(label)).toBeNull()
+    for (const label of ["Sandbox", "Model of scout", "Model of architect", "Markdown of coder"]) expect(view.queryByLabelText(label)).toBeNull()
     expect(view.queryByRole("tab")).toBeNull()
     expect(view.getAllByRole("spinbutton")).toHaveLength(1)
   })
@@ -161,9 +161,9 @@ describe("FactorySettingsDialog", () => {
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
     await view.findByLabelText("Big model")
     expect(view.getByLabelText("Orchestrator")).toHaveTextContent("big")
-    expect(view.getByLabelText("Planner")).toHaveTextContent("Default (small)")
+    expect(view.getByLabelText("Architect")).toHaveTextContent("Default (small)")
     expect(view.queryByLabelText("Advisor")).toBeNull()
-    for (const label of ["Small model", "Big model", "Huge model", "Coder tiers", "Reviewer", "Orchestrator", "Scout", "Planner"]) expect(view.getByLabelText(label)).toBeInTheDocument()
+    for (const label of ["Small model", "Big model", "Huge model", "Coder tiers", "Reviewer", "Orchestrator", "Scout", "Architect"]) expect(view.getByLabelText(label)).toBeInTheDocument()
     for (const label of ["Model of coder", "Model of reviewer"]) expect(view.queryByLabelText(label)).toBeNull()
   })
 
@@ -205,15 +205,15 @@ describe("FactorySettingsDialog", () => {
     expect(view.getAllByRole("option").map((option) => option.textContent)).toEqual(["Default (big)", "small", "big", "huge"])
   })
 
-  it("saves a picked planner tier beside the stored orchestrator and squash, without an advisor key", async () => {
+  it("saves a picked architect tier beside the stored orchestrator and squash, without an advisor key", async () => {
     core.getSettings.mockResolvedValue(settings({ roles: { orchestrator: "big" }, squash: true }))
     const onClose = vi.fn()
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
-    fireEvent.click(await view.findByLabelText("Planner"))
+    fireEvent.click(await view.findByLabelText("Architect"))
     fireEvent.click(view.getByRole("option", { name: "huge" }))
     fireEvent.click(view.getByRole("button", { name: "Save" }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(core.setSettings).toHaveBeenCalledWith(REPO, { roles: { orchestrator: "big", planner: "huge" }, squash: true })
+    expect(core.setSettings).toHaveBeenCalledWith(REPO, { roles: { orchestrator: "big", architect: "huge" }, squash: true })
   })
 
   it("keeps a stored setting the dialog does not show, squash, on save", async () => {

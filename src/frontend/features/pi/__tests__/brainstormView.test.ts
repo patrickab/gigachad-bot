@@ -143,14 +143,14 @@ describe("plan notes", () => {
     leaf(record("decision", "dSup", "decided", ["p1"])),
     leaf(record("specification", "s1", "decided", ["p1"])),
     leaf(record("decision", "dArch", "decided", ["p1"])),
-    leaf(node("agent", "planner:p1", "done", ["p1"])),
+    leaf(node("agent", "architect:p1", "done", ["p1"])),
     leaf(record("point", "pt2", "decided", ["p1"])),
   ]
 
   it("folds a plan's points, decisions on the owner's behalf and feedback into its notes, in that order", () => {
     const split = splitPlanNotes(plan, children, brainstorm)
     expect(split.notes.map((note) => note.id)).toEqual(["pt1", "pt2", "dOrch", "dArch", "f1"])
-    expect(split.children.map((child) => child.node.id)).toEqual(["dUser", "w1", "dSup", "s1", "planner:p1"])
+    expect(split.children.map((child) => child.node.id)).toEqual(["dUser", "w1", "dSup", "s1", "architect:p1"])
   })
 
   it("keeps every child of a card other than a plan", () => {

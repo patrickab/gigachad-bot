@@ -18,7 +18,7 @@ export interface BrainstormItemMeta { id: string; seq: number; at: string; by: s
  *
  * - decision: answers the questions its `from` names
  * - plan: `factory_plans` non-empty once its approval started the plan
- * - specification: `repository` empty = the brainstorm's repo
+ * - specification: `repo` empty = the brainstorm's repo
  */
 export interface BrainstormFields {
   idea: { title: string; text: string; priority: number; parked: "yes" | "no"; from: string[] }
@@ -28,7 +28,7 @@ export interface BrainstormFields {
     plan_name: string; approved: "yes" | "no"; architect: "yes" | "no"; factory_plans: string[]; priority: number; from: string[]
   }
   specification: {
-    plan_name: string; title: string; repository: string; today: string[]; requirements: string[]; constraints: string[]
+    plan_name: string; title: string; repo: string; today: string[]; requirements: string[]; constraints: string[]
     priority: number; from: string[]
   }
   point: {
@@ -60,7 +60,7 @@ export const GRAPH_STATUSES: readonly GraphStatus[] = [...PIPELINE_STATUSES, "an
 
 /** An agent node's launch (nulls while none is recorded), its first-request cache share 0..1 and its `contexts.get` handle. */
 export interface GraphAgent {
-  /** The core's agent type: planner, architect, orchestrator, reviewer, coder, documenter, scout, ... */
+  /** The core's agent type: architect, orchestrator, reviewer, coder, documenter, scout, ... */
   role: string
   tier: string | null
   model: string | null
