@@ -444,7 +444,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   }
 
   return (
-    <div ref={attachScroller} onScroll={onScroll} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto text-ink outline-none" style={{ paddingTop: "var(--topbar-clearance, 0px)", paddingBottom }}>
+    <div ref={attachScroller} onScroll={onScroll} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto text-ink outline-none" style={{ marginTop: "var(--topbar-clearance, 0px)", paddingBottom, clipPath: "inset(0 round var(--radius-2xl) var(--radius-2xl) 0 0)" }}>
       {header}
       <div ref={attachColumn} data-chat-column className="mx-auto" style={{ maxWidth: wide ? undefined : columnWidth }}>
         {start > 0 && (
