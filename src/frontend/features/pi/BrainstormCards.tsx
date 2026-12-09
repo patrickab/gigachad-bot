@@ -23,7 +23,7 @@ import {
 import { cn } from "@/lib/utils"
 import type { OpenContext } from "./agentContext"
 import {
-  agentLaunch, answerView, cardFacts, formatCacheShare, formatSpend, isFastLaneTask, isOpenByDefault, nodeAgents, nodeStatus, type CardReference,
+  agentLaunch, answerView, cardFacts, formatCacheShare, formatSpend, isFastLaneTask, isOpenByDefault, nodeAgents, nodeStatus,
 } from "./brainstormView"
 import type { BrainstormData } from "./useBrainstorm"
 
@@ -59,9 +59,6 @@ export interface GraphCardActions {
   onOpenTask: (repo: string, taskId: string) => void
   onOpenWave: (waveId: string) => void
   onOpenContext: OpenContext
-  /** The card a reference led to, highlighted; its ancestors start open. */
-  focusedId: string | null
-  onFocusCard: (id: string) => void
 }
 
 type AnyItem = BrainstormItem<BrainstormRecord>
@@ -159,8 +156,6 @@ function CardActions({ card, editable, actions, onRename, onDelete }: {
   )
 }
 
-const isOrContains = (card: GraphCard, id: string): boolean => card.node.id === id || card.children.some((child) => isOrContains(child, id))
-
 /** One accent dot on a node waiting on the owner; on a root, with the count of such nodes in its subtree. */
 function NeedsOwnerMarker({ node }: { node: GraphNode }) {
   const isRoot = node.from.length === 0
@@ -215,24 +210,6 @@ function Answers({ decisions }: { decisions: GraphNode[] }) {
   )
 }
 
-/** One line per reference, each a button that scrolls to and highlights the card it names. */
-function References({ references, actions }: { references: CardReference[]; actions: GraphCardActions }) {
-  if (references.length === 0) return null
-  return (
-    <ul className="flex flex-col px-3 pl-[1.625rem] text-[11px] text-ink-faint">
-      {references.map((reference) => (
-        <li key={`${reference.label}/${reference.id}`} className="flex min-w-0 gap-1">
-          <span className="shrink-0">{reference.label}</span>
-          <button type="button" title={reference.title} onClick={() => actions.onFocusCard(reference.id)}
-            className="min-w-0 truncate rounded text-ink-muted underline-offset-2 hover:text-ink hover:underline">
-            {reference.title}
-          </button>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 const hasText = (editable: EditableRecord): boolean =>
   editable.texts.some((text) => {
     const value = fieldOf(editable.item, text.field)
@@ -257,12 +234,11 @@ function ChildCards({ cards, actions }: { cards: GraphCard[]; actions: GraphCard
   const isAnswered = (card: GraphCard) => card.node.kind === "question" && card.node.state === "answered"
   const hasOpenQuestion = cards.some((card) => card.node.kind === "question" && card.node.state === "open")
   const folded = hasOpenQuestion ? [] : cards.filter(isAnswered)
-  const hasFocusInside = actions.focusedId !== null && folded.some((card) => isOrContains(card, actions.focusedId as string))
   const render = (card: GraphCard) => <BrainstormCard key={card.key} card={card} actions={actions} />
   return (
     <>
       {folded.length > 0 && (
-        <Disclosure key={hasFocusInside ? "open" : "rest"} defaultOpen={hasFocusInside} summaryClassName="px-1 text-ink-faint"
+        <Disclosure summaryClassName="px-1 text-ink-faint"
           summary={`${folded.length} ${folded.length === 1 ? "question" : "questions"} answered`}>
           <div className="flex flex-col gap-2 pt-1">{folded.map(render)}</div>
         </Disclosure>
@@ -284,7 +260,6 @@ function AgentCard({ node, agent, actions }: { node: GraphNode; agent: GraphAgen
   const graph = actions.brainstorm.brainstorm?.graph
   return (
     <Container
-      nodeId={node.id}
       icon={graph && <KindIndicator node={node} graph={graph} />}
       label={node.title}
       count={formatCacheShare(agent)}
@@ -316,7 +291,7 @@ function RecordOrWorkCard({ card, actions }: { card: GraphCard; actions: GraphCa
     )
   }
   const brainstorm = actions.brainstorm.brainstorm
-  const facts = brainstorm ? cardFacts(card, brainstorm) : { counts: "", references: [], summary: "" }
+  const facts = brainstorm ? cardFacts(card, brainstorm) : { counts: "", summary: "" }
   const { decisions, children } = brainstorm ? answerView(card, brainstorm) : { decisions: [], children: card.children }
   const editables = [editable, ...decisions.map((decision) => editableRecord(decision, actions))].filter((entry) => entry !== null)
   const status = nodeStatus(node, children)
@@ -331,23 +306,16 @@ function RecordOrWorkCard({ card, actions }: { card: GraphCard; actions: GraphCa
     />
   )
   const hasChildren = children.length > 0
-  const isFocused = actions.focusedId === node.id
-  const hasFocusBelow = actions.focusedId !== null && children.some((child) => isOrContains(child, actions.focusedId as string))
   return (
     <Container
-      // A card holding the focused one remounts open, since a closed card has not mounted its children.
-      key={hasFocusBelow ? "open" : "rest"}
-      nodeId={node.id}
-      className={isFocused ? "ring-1 ring-ink-muted" : undefined}
       icon={brainstorm && <KindIndicator node={node} graph={brainstorm.graph} />}
       label={node.title}
       count={facts.counts}
-      defaultOpen={hasFocusBelow || (hasChildren && isOpenByDefault(node))}
+      defaultOpen={hasChildren && isOpenByDefault(node)}
       description={editables.some(hasText) && <Description editables={editables} actions={actions} />}
       meta={<CardMeta lead={lead} stage={stage} trailing={formatSpend(node)} trailingLabel="Tokens and cost" />}
       aside={<>{deleteConfirm}<Answers decisions={decisions} />
-        {facts.summary && <p className="truncate px-3 pl-[1.625rem] text-[11px] text-ink-muted" title={facts.summary}>{facts.summary}</p>}
-        <References references={facts.references} actions={actions} /></>}
+        {facts.summary && <p className="truncate px-3 pl-[1.625rem] text-[11px] text-ink-muted" title={facts.summary}>{facts.summary}</p>}</>}
       actions={<CardActions card={card} editable={editable} actions={actions}
         onRename={() => setIsRenaming(true)} onDelete={() => setIsConfirmingDelete(true)} />}
     >

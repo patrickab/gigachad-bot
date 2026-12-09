@@ -3,7 +3,7 @@
 // The brainstorm of a factory Pi session as a card tree with the owner's edits, the pinned tab of the tab's file panel (contract brainstorm-graph).
 // Roots come needing the owner first, then by status; a row of status counts filters them. Consumes `useBrainstorm`; opens tasks,
 // wave details and agent or .docs contexts.
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { createPortal } from "react-dom"
 import { BookOpen, Filter, Lightbulb, X } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
@@ -22,8 +22,6 @@ import { useBrainstorm } from "./useBrainstorm"
 
 /** First of the file panel's pinned tabs, before `/btw`. */
 const BRAINSTORM_TAB_ORDER = 0
-/** How long a card a reference led to stays highlighted. */
-const FOCUS_SECONDS = 2
 const BUTTON_CLASS = "flex items-center gap-1 rounded-md px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink"
 
 interface FactoryBrainstormProps {
@@ -70,7 +68,6 @@ export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: 
   const [shownStatus, setShownStatus] = useState<GraphStatus | null>(null)
   const [shownWave, setShownWave] = useState<FactoryDetailTarget | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [focusedId, setFocusedId] = useState<string | null>(null)
   const graph = brainstorm.brainstorm?.graph ?? null
   const allCards = useMemo(() => (graph === null ? [] : orderTopLevel(graphCards(graph))), [graph])
   const counts = useMemo(() => statusCounts(allCards), [allCards])
@@ -88,12 +85,6 @@ export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: 
       return false
     }
   }, [])
-  useEffect(() => {
-    if (focusedId === null) return
-    document.querySelector(`[data-node-id="${CSS.escape(focusedId)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" })
-    const clear = setTimeout(() => setFocusedId(null), FOCUS_SECONDS * 1000)
-    return () => clearTimeout(clear)
-  }, [focusedId])
   const actions: GraphCardActions | null = graph && {
     brainstorm,
     brainstormRef,
@@ -101,8 +92,6 @@ export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: 
     onOpenTask,
     onOpenWave: (waveId) => setShownWave({ kind: "reviewer", id: waveId }),
     onOpenContext,
-    focusedId,
-    onFocusCard: setFocusedId,
   }
   return (
     <SidePanelScroll className="px-2 pb-3">

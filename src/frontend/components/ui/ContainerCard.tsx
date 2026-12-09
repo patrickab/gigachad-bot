@@ -28,7 +28,7 @@ export function CardMeta({ stage, lead, trailing, trailingLabel }: {
  * A card-shaped container in a column. Top to bottom: the title row (a button that opens and closes the container:
  * title left, truncating, `count` right), the description toggle, the meta line, then while open its content.
  */
-export function Container({ label, icon, count, description, meta, defaultOpen, actions, aside, className, nodeId, onSelect, children }: {
+export function Container({ label, icon, count, description, meta, defaultOpen, actions, aside, className, onSelect, children }: {
   label: string
   /** Indicator above the title, e.g. what kind of thing the card is. */
   icon?: ReactNode
@@ -41,14 +41,12 @@ export function Container({ label, icon, count, description, meta, defaultOpen, 
   /** Drawn under the title row, e.g. a delete confirmation. */
   aside?: ReactNode
   className?: string
-  /** Stamped as `data-node-id`, so a reference can find the card. */
-  nodeId?: string
   /** Without `children`: the title row is a button that calls it, e.g. to open a detail elsewhere. */
   onSelect?: () => void
   children?: ReactNode
 }) {
   return (
-    <ElevatedContainer role="group" aria-label={label} data-node-id={nodeId}
+    <ElevatedContainer role="group" aria-label={label}
       className={cn("min-w-0 rounded-xl border border-divider/40 shadow-[var(--shadow-md)]", className)}>
       {icon && <div className="px-3 pl-[1.625rem] pt-2.5">{icon}</div>}
       <Disclosure

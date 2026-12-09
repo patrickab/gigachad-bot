@@ -64,13 +64,8 @@ describe("cardFacts", () => {
   const nodeOf = (id: string) => brainstorm.graph.nodes.find((candidate) => candidate.id === id)!
   const cardOf = (id: string, children: { node: GraphNode; key: string; children: [] }[] = []) => ({ key: id, node: nodeOf(id), children })
 
-  it("names only the parents a nested card does not sit under", () => {
-    const twoParents = { ...node("question", "q1", "open", ["i1", "i2"]) }
-    const facts = cardFacts({ key: "i1/q1", node: twoParents, children: [] }, brainstorm)
-    expect(facts.references).toEqual([])
-    const withTitles = { ...brainstorm, graph: { ...brainstorm.graph, nodes: [...brainstorm.graph.nodes, node("idea", "i2", "brainstorm")] } }
-    expect(cardFacts({ key: "i1/q1", node: twoParents, children: [] }, withTitles).references).toMatchObject([{ label: "also under", id: "i2" }])
-    expect(cardFacts(cardOf("d1"), brainstorm)).toMatchObject({ counts: "1 question", references: [], summary: "" })
+  it("counts the questions a decision closes", () => {
+    expect(cardFacts(cardOf("d1"), brainstorm)).toEqual({ counts: "1 question", summary: "" })
   })
 
   it("counts an idea's answered questions and a plan's done waves", () => {
