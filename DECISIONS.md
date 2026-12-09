@@ -699,3 +699,275 @@ Requirement: wave cards without sibling lists; the wake is unchanged
 Wave plan-card/specification-14
 
 From: plan-13
+
+## A plan lands by itself through one path (decision-101)
+
+No DECISIONS.md commit at landing; when the landing waits for a gate proof, the proof's end lands it. The plan summary and the approval's next pass run on every landing path.
+
+From: idea-12
+
+## Lead decisions stay with their wave (decision-102)
+
+Leads' decisions are not copied into the brainstorm; the views read them from the wave. The owner's log holds the owner's and supervisor's records.
+
+From: idea-12
+
+## Leftovers of lean go (decision-103)
+
+Tracked rendered .docs/map and .docs/module-map.md are removed; test stores never reach the real memory-store root; leaked ones are deleted; repo-map is tested against the memory-store the factory runs.
+
+From: idea-12
+
+## An edit of an approved specification reaches its running wave (decision-104)
+
+Editing a specification whose wave runs delivers the change to that wave's lead as a goal change; the brainstorm stays the true record of what is built.
+
+From: idea-12
+
+## The pin target is the fixed hash 082014b4d08e2a507a44ff24bf5f2e76a5f33c84, not 'whatever /home/noob/git/memory-store HEAD is' (decision-105)
+
+The requirement is the commit the factory runs: /home/noob/git/agent-factory-dev/bun.lock line 201 names this hash. It equals memory-store HEAD today, but a moving HEAD must not silently pin something the factory does not run.
+
+Wave tidy/specification-18
+
+From: plan-14
+
+## The pin task changes bun.lock only; a failing install or type check on the new pin is reported, not fixed in ts/ (decision-106)
+
+All names repo-map imports from memory-store are exported at 082014b, and the behaviour changes (update keeps the id, retire deletes, an empty memory is removed, legacy `retired` facts are ignored) match what repo-map's code and tests rely on per the read of the diff 07bb082..082014b. Tests were not run while planning: task_gates is empty, so `bun test` first runs at the merge gate. A failure there is a new finding that needs a ruling, not a quiet code change in a lockfile commit.
+
+Wave tidy/specification-18
+
+From: plan-14
+
+## package.json keeps the dependency without a commit fragment; the commit stays pinned in bun.lock only (decision-107)
+
+This is the existing convention (factory.yaml header) and the goal names the lockfile. One place that pins both repo-map and the factory is the review's later step, not this wave.
+
+Wave tidy/specification-18
+
+From: plan-14
+
+## Only .docs/map and .docs/module-map.md are deleted; no .gitignore entry and no .repomapignore are added (decision-108)
+
+The review keeps .docs/ free for authored documents; nothing renders into it any more, so there is nothing to ignore.
+
+Wave tidy/specification-18
+
+From: plan-14
+
+## Two tasks without order, both on the small tier, without tests (decision-109)
+
+Lockfile and .docs/ share no file, each is one mechanical commit with the files and the change named; a lock pin and a file deletion are verified by the gates and `git ls-files`, a test would only repeat the value.
+
+Wave tidy/specification-18
+
+From: plan-14
+
+## Map: the three plugin-seam facts of map/memory-store/api were retired, the API trap fact and map/repo/scaffold were rewritten (decision-110)
+
+They described ts/plugin/, `update` under a new id and a `./plugin` export, all gone at the memory-store commit the factory runs; a coder reading them would build against a removed API.
+
+Wave tidy/specification-18
+
+From: plan-14
+
+## Goal delivery reuses PLAN_HANDLERS["waves.update"] with goal, request and title, the same values declareReadyWaves passes to waves.start (decision-111)
+
+updateWave already returns a started wave to orchestrating and pokes its runner; a second delivery path would duplicate it
+
+Wave tidy/specification-17
+
+From: plan-14
+
+## The specification is the source of its wave's goal: on any approval pass, an open wave whose goal or title differs from its specification is updated, so a waves.update {goal} on a specification's wave is overwritten by the next brainstorm write of that plan (decision-112)
+
+Requirement: the wave's goal follows the specification; three diverging paths was the reported problem (review2 N2)
+
+Wave tidy/specification-17
+
+From: plan-14
+
+## The merged-wave refusal happens before the write (brainstorm.call before log.perform, the supervisor's brainstorm tool before execute), via one exported check in feature-brainstorm.ts (decision-113)
+
+A written-then-refused edit would leave the brainstorm out of step with what was built, which is the problem being fixed
+
+Wave tidy/specification-17
+
+From: plan-14
+
+## The refusal also covers waves in reviewing and merging, not only merged; a cancelled wave or no wave is no refusal (decision-114)
+
+waves.update refuses a goal in those stages, so such an edit could not reach the wave either; the approval pass skips those stages silently so it never throws
+
+Wave tidy/specification-17
+
+From: plan-14
+
+## startApprovedPlan answers {declared, updated, waiting}; the brainstorm tool's outcome text names the changed waves (decision-115)
+
+The supervisor sees that the edit reached a wave
+
+Wave tidy/specification-17
+
+From: plan-14
+
+## The guard lives in the library (`ts/store/paths.ts`), not in a bunfig preload of this repository (decision-116)
+
+The leaked fixtures came from dependents' tests whose run missed their preload (`agent-factory-dev/src/test-preload.ts:31` sets MEMORY_STORE_ROOT); memory-store's own tests all use mkdtemp roots. Only a guard on the fall-back itself still fails when a preload is missed, and it reaches the CLI spawned by a test through the inherited environment
+
+Wave tidy/specification-19
+
+From: plan-14
+
+## A test run is detected by `process.env.NODE_ENV === "test"`, read at call time (decision-117)
+
+`bun test` sets it without any configuration, so no preload or new env var can be forgotten; read at call time so the lasting test can show both sides. Not verified by a run in this session: the task stops and reports if plain `bun test` does not set it
+
+Wave tidy/specification-19
+
+From: plan-14
+
+## Refused is every root that resolves to the real root (unset fallback, MEMORY_STORE_ROOT naming it, explicit root naming it), by equality of the absolute path only (decision-118)
+
+A shell or service that exports MEMORY_STORE_ROOT=~/.pi/memory_store would otherwise pass a check for 'unset' and still write there. No symlink or inside-directory check: no failure justifies them
+
+Wave tidy/specification-19
+
+From: plan-14
+
+## Reads are refused like writes, with the existing error code `refused` (decision-119)
+
+Read and write share `resolveRoot`; one guard in one place, no second path and no new code in the ErrorCode union that dependents enumerate
+
+Wave tidy/specification-19
+
+From: plan-14
+
+## The assertions of `ts/store/paths.test.ts:63-66` (defaultRoot returns the home path under bun test) are changed by the task (decision-120)
+
+They describe exactly the behaviour the goal removes; they stay true only outside a test run and the new table test covers that side
+
+Wave tidy/specification-19
+
+From: plan-14
+
+## No `.gitignore` entry for `.docs/`, the whole tracked content of `.docs/` is deleted (decision-121)
+
+Nothing renders into `.docs/` any more and the review keeps `.docs/` free for authored documents; the five files are all that is tracked there
+
+Wave tidy/specification-19
+
+From: plan-14
+
+## Out of scope: refusing a relative root, deleting the fixture stores already in `~/.pi/memory_store`, the test kit of agent-factory-dev (decision-122)
+
+The goal's requirements name only the tracked `.docs` files and the loud failure; the fixtures are data outside the repository and the test kit is another repository's
+
+Wave tidy/specification-19
+
+From: plan-14
+
+## The landing note (plan card) and startApprovedPlan move into feature-plans.ts landPlan, noted on the plan's wave that ended last (decision-123)
+
+landPlan is the one path the runner, a hand plans.finish and the post-proof landing share; keeping them in wave-plan.ts left hand landings without summary and approval pass
+
+Wave tidy/specification-16
+
+From: plan-14
+
+## A proof's end lands a waiting plan by poking a final wave of the plan whose central branch it proved, so landFinishedPlan runs again; gates-prove gets no landing code (decision-124)
+
+Reuses the runner's guards (once per end, minors wave, failure note) and needs about five lines; gates-prove is a core module and may not import wave-plan
+
+Wave tidy/specification-16
+
+From: plan-14
+
+## plans.finish answers {store, branch, target, proof} while the tip's proof runs instead of refusing, and the runner writes no note for it (decision-125)
+
+Waiting is not a failure; a plan_failed note woke the supervisor for nothing. A failing proof reaches the supervisor through its own proof notice
+
+Wave tidy/specification-16
+
+From: plan-14
+
+## The tracked DECISIONS.md is deleted together with .docs/map and .docs/module-map.md (decision-126)
+
+It is a render of the brainstorm into git that is no longer refreshed; a stale copy beside the brainstorm breaks one home per piece of data
+
+Wave tidy/specification-16
+
+From: plan-14
+
+## Plan summary reads lead decisions from the wave contract's decisions facts; their text format gets one home in src/contracts.ts (writer for orchestration_done, reader for the summary) (decision-127)
+
+The contract fact already holds them; reading it avoids a second copy, and one home keeps writer and reader in step
+
+Wave tidy/specification-16
+
+From: plan-14
+
+## The MEMORY_STORE_ROOT guard sits at the top level of src/core-test-kit.ts only (decision-128)
+
+wave-test-kit and scenario-kit import it, so 64 of 86 test files are covered by one check; the preload sets the variable, so the guard fires only when the preload was not loaded
+
+Wave tidy/specification-16
+
+From: plan-14
+
+## First task syncs lib/domain/brainstorm.ts and brainstormView.ts to the deployed core (~/git/agent-factory, `factory --core-path`): from-only links, record nodes with state null read by status, plan architect/factory_plans (decision-129)
+
+The deployed core changed its record and graph shape: answerView throws on decisions without closes_questions and record statuses render empty, so neither the architect field nor records under a plan could be built or shown on the old mirror
+
+Wave lean-ui/specification-10
+
+From: plan-6
+
+## Existing test fixtures and assertions that encode the old item/node shape change with the shape (decision-130)
+
+The core contract changed, not the intended frontend behaviour; keeping old fixtures would test a shape the core no longer sends
+
+Wave lean-ui/specification-10
+
+From: plan-6
+
+## Approve stays the existing brainstorm.call edit {approved: yes}; no new action (decision-131)
+
+The core already starts an approved plan on that edit (startApprovedPlan) and reports a refused start as the call's error, which run() shows; the tab re-reads, so waves appear under the plan card
+
+Wave lean-ui/specification-10
+
+From: plan-6
+
+## Architect circle disabled while approved; approve toggle disabled once factory_plans is non-empty (decision-132)
+
+The architect is read when the plan starts, and withdrawing approval after the start stops nothing; between a refused start and a retry, withdraw/approve stays possible
+
+Wave lean-ui/specification-10
+
+From: plan-6
+
+## A decision is taken on the owner's behalf when its item `by` is neither user nor supervisor; such decisions under a plan fold into the plan's notes (points, decisions, feedback), others stay child cards (decision-133)
+
+The orchestrator writes its decisions with by=orchestrator and from=[plan id] (dozens per plan): as child cards they would bury the waves
+
+Wave lean-ui/specification-10
+
+From: plan-6
+
+## nodeAgents drops the plan's Planner button (decision-134)
+
+Planner and architect come as agent nodes under the plan in the graph; the button showed on every plan since record state is null
+
+Wave lean-ui/specification-10
+
+From: plan-6
+
+## The circle goes into Container's icon row next to KindIndicator, Container unchanged (decision-135)
+
+The title row is a disclosure button (no nested buttons) and its right side holds the wave count
+
+Wave lean-ui/specification-10
+
+From: plan-6
