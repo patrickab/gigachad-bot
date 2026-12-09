@@ -62,7 +62,7 @@ function taskStatus(state: string): NodeStatus {
 /** A record's status; a decided idea or specification is ready for a plan. */
 function recordStatus(node: GraphNode): NodeStatus {
   const isReady = node.status === "decided" && (node.kind === "idea" || node.kind === "specification")
-  return isReady ? READY_STATUS : RECORD_STATUS[node.status]
+  return isReady ? READY_STATUS : RECORD_STATUS[node.status] ?? { tone: "idle", hollow: false, label: node.status }
 }
 
 /** The status dot and word of a node: a record's (state null) from its `status`, a wave's, task's or agent's from its `state`. */

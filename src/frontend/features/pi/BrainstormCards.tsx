@@ -224,9 +224,10 @@ function KindIndicator({ node, graph }: { node: GraphNode; graph: Brainstorm["gr
   )
 }
 
-/** A root's step in the pipeline open › decided › planned › building › landed, the current one in ink; a parked root shows parked alone. */
+/** A root's step in the pipeline open › decided › planned › building › landed, the current one in ink; a parked or answered root shows that status alone. */
 function Pipeline({ status }: { status: GraphStatus }) {
-  const steps: readonly GraphStatus[] = status === "parked" ? ["parked"] : PIPELINE_STATUSES
+  const isOffPipeline = status === "parked" || status === "answered"
+  const steps: readonly GraphStatus[] = isOffPipeline ? [status] : PIPELINE_STATUSES
   return (
     <ol aria-label="Pipeline" className="flex min-w-0 items-center gap-1 overflow-hidden text-ink-faint">
       {steps.map((step, index) => (
