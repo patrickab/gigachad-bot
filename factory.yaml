@@ -10,7 +10,6 @@ hooks:
   # half a copy and the worktree never holds an untracked folder.
   after_create:
     - [bash, -c, 'main=$(git worktree list --porcelain | sed -n "1s/^worktree //p"); for d in src/frontend pi-host; do [ -d "$d/node_modules" ] && continue; stage="$PWD.$(basename "$d").node_modules"; rm -rf "$stage"; cp -a --reflink=auto "$main/$d/node_modules" "$stage" && mv "$stage" "$d/node_modules"; done']
-  after_code: []
   # Once a plan has landed: push it and deploy only what it changed (gigachad-bot's redeploy.sh, see its .docs/deployment.md).
   after_land:
     - [bash, -c, 'exec "$HOME/git/gigachad-bot/redeploy.sh" landed gigachad "$FACTORY_REPO" "$FACTORY_BRANCH" "$FACTORY_COMMIT"']
