@@ -35,3 +35,13 @@ export function TopBarExtra({ collapsed, children }: { collapsed: boolean; child
     <span data-extra-inner className="inline-block w-max">{children}</span>
   </span>
 }
+
+/**
+ * `clip-path` of a box that pages or cards scroll through beneath the floating top bar: cut to a centered `width` (CSS length)
+ * with rounded corners, so what scrolls past the box's top edge vanishes behind a rounded edge. Shared by the workbench's rendered
+ * pane and the conversation column, so both look the same; `roundBottom` false keeps the bottom corners square.
+ */
+export function roundedPageClip(width: string, { roundBottom = true }: { roundBottom?: boolean } = {}): string {
+  const corners = roundBottom ? "var(--radius-2xl)" : "var(--radius-2xl) var(--radius-2xl) 0 0"
+  return `inset(0 max(0px, calc((100% - ${width}) / 2)) round ${corners})`
+}

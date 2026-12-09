@@ -370,7 +370,8 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
     <div
       data-workspace-surface
       // Isolated so its own z-indices stay under the left sidebar card (z-10)
-      className={`absolute inset-x-0 bottom-0 ${surface.runsUnderSidebars ? "isolate" : ""} ${conversation && barFit.card ? "top-[3.75rem]" : surface.runsUnderTopBar ? "top-0" : "top-11"} ${tabSurface(tab) === "canvas" ? "overflow-hidden" : ""}`}
+      // A conversation's column starts where the workbench's panes do, below the bar and a 12px gap (`--topbar-clearance`); a card bar already moved the surface down
+      className={`absolute inset-x-0 bottom-0 ${surface.runsUnderSidebars ? "isolate" : ""} ${conversation && barFit.card ? "top-[3.75rem]" : surface.runsUnderTopBar ? "top-0" : "top-11"} ${conversation && !barFit.card ? "[--topbar-clearance:3.5rem]" : ""} ${tabSurface(tab) === "canvas" ? "overflow-hidden" : ""}`}
       style={surface.runsUnderSidebars ? { left: "calc(-1 * var(--under-left, 0px))", right: "calc(-1 * var(--under-right, 0px))" } : undefined}
     >
       {surface.body}

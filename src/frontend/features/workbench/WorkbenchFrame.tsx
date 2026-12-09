@@ -1,6 +1,7 @@
 "use client"
 
 import { useRef, type ReactNode } from "react"
+import { roundedPageClip } from "@/components/ui/TopBarFit"
 import { TopBarPill } from "@/features/navigation/TopBar"
 import { InTopBar } from "@/features/navigation/TopBarSlots"
 import { cn } from "@/lib/utils"
@@ -48,7 +49,7 @@ export function WorkbenchFrame({ view: workbenchView, onViewChange, editor, rend
           )}
           <div
             className={cn("relative min-w-0 flex-1", view === "editor" && "hidden")}
-            style={{ marginTop: layout.top, height: layout.height, clipPath: `inset(0 max(0px, calc((100% - ${layout.width}px) / 2)) round var(--radius-2xl))` }}
+            style={{ marginTop: layout.top, height: layout.height, clipPath: roundedPageClip(`${layout.width}px`) }}
           >
             {renderPane({ ...layout, top: 0, bottom: 0 })}
           </div>

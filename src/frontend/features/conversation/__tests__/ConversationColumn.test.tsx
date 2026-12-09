@@ -47,6 +47,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   Reflect.deleteProperty(HTMLElement.prototype, "scrollTop")
 })
 
@@ -82,5 +83,36 @@ describe("ConversationColumn keyboard focus", () => {
     key({ key: "ArrowUp", ctrlKey: true }, sidebar)
     expect(focusedIn("first") + focusedIn("second")).toBe(2)
     sidebar.remove()
+  })
+})
+
+describe("ConversationColumn edges", () => {
+  /** jsdom has no `PointerEvent`: a mouse event of a pointer type keeps `clientX`. */
+  const pointer = (type: string, clientX: number) => new MouseEvent(type, { bubbles: true, clientX })
+
+  it("clips the scroller to the cards' width with rounded top corners, like the workbench's PDF pane", () => {
+    const { container } = render(<Column turns={turnsOf(1)} />)
+    const scroller = container.firstElementChild as HTMLElement
+    expect(scroller.style.clipPath).toBe("inset(0 max(0px, calc((100% - calc(min(100%, 960px) - 24px)) / 2)) round var(--radius-2xl) var(--radius-2xl) 0 0)")
+    expect(scroller.style.marginTop).toBe("var(--topbar-clearance, 0px)")
+  })
+
+  it("resizes the column from strips on the open card's own edges, inside the clip", () => {
+    const stored = new Map<string, string>()
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => { stored.set(key, value) },
+      removeItem: (key: string) => { stored.delete(key) },
+    })
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(960)
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(2000)
+    const { container } = render(<Column turns={turnsOf(1)} />)
+    const strips = container.querySelectorAll(".gc-turn > [aria-hidden='true']")
+    expect(strips).toHaveLength(2)
+
+    fireEvent(strips[1], pointer("pointerdown", 500))
+    fireEvent(window, pointer("pointermove", 550))
+    fireEvent(window, pointer("pointerup", 550))
+    expect(container.querySelector<HTMLElement>("[data-chat-column]")!.style.maxWidth).toBe("1060px")
   })
 })
