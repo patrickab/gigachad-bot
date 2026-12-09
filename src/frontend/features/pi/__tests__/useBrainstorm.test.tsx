@@ -59,6 +59,26 @@ describe("useBrainstorm", () => {
     expect(brainstormReads()).toHaveLength(3)
   })
 
+  it("shows a slow read's answer and folds the notices that arrive meanwhile into one follow-up read", async () => {
+    const slowReads: ((brainstorm: Brainstorm) => void)[] = []
+    api.callFactory.mockImplementation(() => new Promise((resolve) => { slowReads.push(resolve) }))
+    const { result } = renderHook(() => useBrainstorm(REF))
+    const notice = { type: "sessions_changed", sessionPaths: ["/home/u/.factory/factory/tasks/t1.json"] }
+    act(() => {
+      for (let index = 0; index < 3; index += 1) socket.observers[0].onHostEvent(notice)
+    })
+    expect(brainstormReads()).toHaveLength(1)
+
+    await act(async () => slowReads[0](BRAINSTORM))
+    expect(result.current.brainstorm).toEqual(BRAINSTORM)
+    await waitFor(() => expect(brainstormReads()).toHaveLength(2))
+
+    const changed = { ...BRAINSTORM, graph: { ...BRAINSTORM.graph, roots: [] } }
+    await act(async () => slowReads[1](changed))
+    expect(result.current.brainstorm).toEqual(changed)
+    expect(brainstormReads()).toHaveLength(2)
+  })
+
   it("answers null for a null ref without reading", () => {
     const { result } = renderHook(() => useBrainstorm(null))
     expect(result.current.brainstorm).toBeNull()

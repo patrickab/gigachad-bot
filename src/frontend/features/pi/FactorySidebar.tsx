@@ -95,6 +95,11 @@ export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: 
   }
   return (
     <SidePanelScroll className="px-2 pb-3">
+      {brainstorm.readError !== null && (
+        <ErrorText className="whitespace-pre-wrap break-words px-2 py-1">
+          The brainstorm could not be read: {brainstorm.readError}
+        </ErrorText>
+      )}
       {error !== null && (
         <div className="flex items-start gap-1 px-2 py-1">
           <ErrorText className="min-w-0 flex-1 whitespace-pre-wrap break-words">{error}</ErrorText>
@@ -112,9 +117,17 @@ export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: 
         <StatusFilter counts={counts} shown={shownStatus} onShow={setShownStatus} />
       </div>
       {actions && cards.map((card) => <BrainstormCard key={card.key} card={card} actions={actions} />)}
+      {brainstorm.readError === null && <BrainstormPlaceholder isLoading={graph === null} hasCards={cards.length > 0} />}
       {shownWave !== null && createPortal(
         <FactoryDetailWindow target={shownWave} orchestrators={[]} onClose={() => setShownWave(null)} />, document.body,
       )}
     </SidePanelScroll>
   )
+}
+
+/** What the tab says instead of an empty view: still loading, or no card left to show. */
+function BrainstormPlaceholder({ isLoading, hasCards }: { isLoading: boolean; hasCards: boolean }) {
+  if (isLoading) return <p className="px-2 py-1 text-xs text-ink-faint">Loading the brainstorm…</p>
+  if (hasCards) return null
+  return <p className="px-2 py-1 text-xs text-ink-faint">No cards to show.</p>
 }

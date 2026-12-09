@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import type { Brainstorm, BrainstormRef, GraphNode, GraphStatus } from "@/lib/domain/brainstorm"
 
 const api = vi.hoisted(() => {
@@ -184,6 +184,94 @@ describe("FactoryBrainstorm plan notes and unknown kinds", () => {
     fireEvent.click(within(plan).getByText("2 points (1 open) · 1 feedback"))
     expect(within(plan).getByText("risk: Races on restart")).toBeInTheDocument()
     expect(within(plan).getByText("context: Read too much")).toBeInTheDocument()
+  })
+})
+
+describe("FactoryBrainstorm with an answer shaped like the core's", () => {
+  const meta = (id: string, by = "user") => ({ id, seq: 1, at: "2026-01-01T00:00:00Z", by })
+  const idea = (id: string, title: string) => ({ ...meta(id), title, text: `${title}, in detail`, priority: 0, parked: "no" as const, from: [] })
+  const question = (id: string, from: string) => ({ ...meta(id), title: `Q ${id}`, text: "", state: "answered", from: [from] })
+  const decision = (id: string, from: string[], by = "user") => ({ ...meta(id, by), title: `D ${id}`, text: "Because", priority: 0, from })
+  const plan = (id: string, name: string, from: string[]) => ({
+    ...meta(id), plan_name: name, approved: "yes" as const, architect: "no" as const, factory_plans: [`repo/${name}`], priority: 0, from,
+  })
+  const specification = (id: string, planName: string, from: string[]) => ({
+    ...meta(id), plan_name: planName, title: `S ${id}`, repository: "", today: ["Today"], requirements: ["Must"], constraints: [],
+    priority: 0, from,
+  })
+  const agent = (id: string, role: string, status: GraphStatus, from: string[]): GraphNode => ({
+    ...node("agent", id, `${role} ${id}`, "done", from), status,
+    agent: { role, tier: "small", model: "anthropic/claude", thinking: "high", cacheShare: 0.5, handle: `${role}:${id}` },
+  })
+  const work = (kind: "wave" | "task", id: string, state: string, status: GraphStatus, from: string[]): GraphNode =>
+    ({ ...node(kind, id, `${kind} ${id}`, state, from), status })
+  const brainstorm: Brainstorm = {
+    repo: REF.repo, store: REF.store,
+    logs: {
+      idea: { seq: 3, items: [idea("idea-1", "Landed idea"), idea("idea-2", "Building idea"), { ...idea("idea-3", "Parked idea"), parked: "yes" }] },
+      question: { seq: 2, items: [question("q1", "idea-1"), question("q2", "idea-2")] },
+      decision: { seq: 3, items: [decision("d1", ["q1"]), decision("d2", ["q2"]), decision("d3", ["plan-2"], "orchestrator")] },
+      plan: { seq: 2, items: [plan("plan-1", "landed-plan", ["s1"]), plan("plan-2", "running-plan", ["s2"])] },
+      specification: { seq: 2, items: [specification("s1", "landed-plan", ["d1"]), specification("s2", "running-plan", ["d2"])] },
+      point: {
+        seq: 1,
+        items: [{ ...meta("pt1", "reviewer"), key: "k", kind: "risk", state: "open", text: "Risk", file: "", line: 0, waveId: "w2", wave: "", task: "", why: "", from: ["plan-2"] }],
+      },
+      feedback: { seq: 1, items: [{ ...meta("fb1", "coder"), kind: "context", what: "Read much", cost: "", suggestion: "", task: "", wave: "", from: ["plan-2"] }] },
+    },
+    graph: {
+      nodes: [
+        { ...record("idea", "idea-1", "Landed idea", "landed"), needsOwnerCount: 0 },
+        { ...record("idea", "idea-2", "Building idea", "building"), needsOwnerCount: 0 },
+        { ...record("idea", "idea-3", "Parked idea", "parked"), needsOwnerCount: 0 },
+        record("question", "q1", "Q q1", "answered", ["idea-1"]),
+        record("question", "q2", "Q q2", "answered", ["idea-2"]),
+        record("decision", "d1", "D d1", "landed", ["q1"]),
+        record("decision", "d2", "D d2", "building", ["q2"]),
+        record("specification", "s1", "S s1", "landed", ["d1"]),
+        record("specification", "s2", "S s2", "building", ["d2"]),
+        record("plan", "plan-1", "landed-plan", "landed", ["s1"]),
+        record("plan", "plan-2", "running-plan", "building", ["s2"]),
+        record("decision", "d3", "D d3", "decided", ["plan-2"]),
+        record("point", "pt1", "risk: Risk", "decided", ["plan-2"]),
+        record("feedback", "fb1", "context: Read much", "decided", ["plan-2"]),
+        work("wave", "w1", "merged", "landed", ["plan-1"]),
+        work("task", "t1", "done", "landed", ["w1"]),
+        agent("a1", "coder", "landed", ["t1"]),
+        work("wave", "w2", "building", "building", ["plan-2"]),
+        work("task", "t2", "running", "building", ["w2"]),
+        { ...agent("a2", "coder", "building", ["t2"]), state: "running" },
+      ],
+      roots: ["idea-1", "idea-2", "idea-3"],
+    },
+  }
+
+  beforeEach(() => {
+    api.callFactory.mockImplementation(async () => brainstorm)
+  })
+
+  it("renders the ideas' cards with Only open off and keeps the unfinished ones with it on", async () => {
+    render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
+    for (const title of ["Landed idea", "Building idea", "Parked idea"]) {
+      expect(await screen.findByRole("group", { name: title })).toBeInTheDocument()
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: "Only open" }))
+    expect(screen.getByRole("group", { name: "Building idea" })).toBeInTheDocument()
+    expect(screen.getByRole("group", { name: "Parked idea" })).toBeInTheDocument()
+    expect(screen.queryByRole("group", { name: "Landed idea" })).not.toBeInTheDocument()
+  })
+
+  it("says it is loading, then why the brainstorm could not be read, instead of showing an empty tab", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    let failRead: (cause: Error) => void = () => {}
+    api.callFactory.mockImplementation(() => new Promise((_, reject) => { failRead = reject }))
+    render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
+    expect(screen.getByText("Loading the brainstorm…")).toBeInTheDocument()
+
+    await act(async () => failRead(new api.ApiError("undefined is not an object", 500, "failed")))
+    expect(screen.getByRole("alert")).toHaveTextContent("The brainstorm could not be read: undefined is not an object")
+    expect(screen.queryByText("Loading the brainstorm…")).not.toBeInTheDocument()
   })
 })
 

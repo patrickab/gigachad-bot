@@ -11,6 +11,8 @@ import { observePiSocket } from "./piSocket"
 export interface BrainstormData {
   /** Null until `brainstorm.get` answered, and for a null ref. */
   brainstorm: Brainstorm | null
+  /** Why the last `brainstorm.get` failed; null once a read succeeds. */
+  readError: string | null
   /** `reason`: why, stored on the log line; sent only when not blank. */
   edit<R extends BrainstormRecord>(record: R, item: BrainstormItem<R>, changes: Partial<BrainstormFields[R]>, reason?: string): Promise<void>
   /** Delete: the item is gone entirely. */
@@ -21,7 +23,8 @@ export interface BrainstormData {
  * The brainstorm of `brainstormRef`; null until the first answer and for a null ref.
  *
  * - Read on mount, on a notice of the brainstorm store or the factory (the graph carries wave and task states), on a reopened socket
- * - A failed read keeps the last answer and is reported with `console.error`
+ * - One read at a time: a read asked for while one runs waits for it, and every read asked for meanwhile shares that one follow-up
+ * - A failed read keeps the last answer, sets `readError` and is reported with `console.error`
  * - Every edit re-reads after it settles, then rejects with the call's error if it failed
  */
 export function useBrainstorm(brainstormRef: BrainstormRef | null): BrainstormData {
@@ -29,19 +32,38 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null): BrainstormDa
   const store = brainstormRef?.store ?? null
   const refKey = repo === null || store === null ? null : `${repo}\n${store}`
   const [answered, setAnswered] = useState<{ refKey: string; brainstorm: Brainstorm } | null>(null)
+  const [failedRead, setFailedRead] = useState<{ refKey: string; message: string } | null>(null)
   const readRef = useRef<(() => Promise<void>) | null>(null)
 
   useEffect(() => {
     if (repo === null || store === null || refKey === null) return
     let cancelled = false
-    let latest = 0
-    const readBrainstorm = () => {
-      const call = ++latest
-      const isCurrent = () => !cancelled && call === latest
-      return callFactory<Brainstorm>("brainstorm.get", { repo }).then(
-        (brainstorm) => { if (isCurrent()) setAnswered({ refKey, brainstorm }) },
-        (cause: unknown) => { if (isCurrent()) console.error("brainstorm.get failed", cause) },
-      )
+    let running: Promise<void> | null = null
+    let followUp: Promise<void> | null = null
+    const readOnce = () => callFactory<Brainstorm>("brainstorm.get", { repo }).then(
+      (brainstorm) => {
+        if (cancelled) return
+        setAnswered({ refKey, brainstorm })
+        setFailedRead(null)
+      },
+      (cause: unknown) => {
+        if (cancelled) return
+        console.error("brainstorm.get failed", cause)
+        setFailedRead({ refKey, message: cause instanceof Error ? cause.message : String(cause) })
+      },
+    )
+    // A read takes seconds on a large brainstorm and notices come faster: overlapping reads piled up on pi-host, and dropping
+    // all but the newest answer meant none ever showed.
+    const readBrainstorm = (): Promise<void> => {
+      if (running === null) {
+        running = readOnce().finally(() => { running = null })
+        return running
+      }
+      followUp ??= running.then(() => {
+        followUp = null
+        return readBrainstorm()
+      })
+      return followUp
     }
     readRef.current = readBrainstorm
     void readBrainstorm()
@@ -59,6 +81,7 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null): BrainstormDa
   }, [repo, store, refKey])
 
   const brainstorm = answered !== null && answered.refKey === refKey ? answered.brainstorm : null
+  const readError = failedRead !== null && failedRead.refKey === refKey ? failedRead.message : null
 
   /** Sends one `brainstorm.call`, re-reads after it settles, then rejects as the call did. */
   const callRecord = useCallback(async (record: BrainstormRecord, op: "edit" | "purge", params: Record<string, unknown>) => {
@@ -73,11 +96,12 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null): BrainstormDa
 
   return useMemo<BrainstormData>(() => ({
     brainstorm,
+    readError,
     edit: (record, item, changes, reason) => {
       const trimmedReason = reason?.trim()
       const reasonParam = trimmedReason ? { reason: trimmedReason } : {}
       return callRecord(record, "edit", { id: item.id, based_on_seq: item.seq, data: changes, ...reasonParam })
     },
     purge: (record, id) => callRecord(record, "purge", { id }),
-  }), [brainstorm, callRecord])
+  }), [brainstorm, readError, callRecord])
 }
