@@ -1,6 +1,7 @@
 // Pure markdown builders for the factory panel's detail windows (FactoryDetailWindow): an orchestrator's contracts, tasks
 // and questions, a wave's reviews, a plan by specification. Ported from the factory's own text (agent-factory src/task-detail.ts).
 // - A wave counts whole in every specification it serves, so specification costs need not add up to the plan's
+// - An unknown cost renders as `formatCost`'s unknown mark, never as 0
 import type { FactoryOrchestrator, FactoryPlan, FactoryPlanSpecification, FactoryPlanWave, FactoryWaveDetail, FactoryWaveReview } from "@/lib/domain/factory"
 import { formatCost } from "./subagents"
 

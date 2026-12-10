@@ -6,7 +6,9 @@
  * - Foreground children: the `subagent` tool call's `details` (`progress[]` while running, `results[]` once done), with tokens and cost
  * - On demand: the `/subagents-inspect-rpc` reply (`PI_SUBAGENT_INSPECT_JSON:` on the transient `subagent-inspect` widget) for a background child's task, transcript and output
  * - Every field is optional and read leniently, unknown ones are ignored
+ * - The formatters render an unknown number as `UNKNOWN_MARK` (`formatKnown` of `@/lib/domain/factory`)
  */
+import { formatKnown, type MaybeKnown } from "@/lib/domain/factory"
 import { isRecord } from "@/lib/utils"
 import type { ToolRun } from "./types"
 
@@ -197,20 +199,24 @@ export function elapsedMs(row: SubagentRow, now: number): number | undefined {
   return row.durationMs
 }
 
-export function formatDuration(ms: number): string {
-  const seconds = Math.round(ms / 1000)
-  if (seconds < 60) return `${seconds}s`
-  const minutes = Math.floor(seconds / 60)
-  return minutes < 60 ? `${minutes}m ${seconds % 60}s` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+export function formatDuration(ms: MaybeKnown): string {
+  return formatKnown(ms, (known) => {
+    const seconds = Math.round(known / 1000)
+    if (seconds < 60) return `${seconds}s`
+    const minutes = Math.floor(seconds / 60)
+    return minutes < 60 ? `${minutes}m ${seconds % 60}s` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+  })
 }
 
-export function formatTokens(count: number): string {
-  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`
-  return count >= 1_000 ? `${(count / 1_000).toFixed(1)}k` : String(Math.round(count))
+export function formatTokens(count: MaybeKnown): string {
+  return formatKnown(count, (known) => {
+    if (known >= 1_000_000) return `${(known / 1_000_000).toFixed(1)}M`
+    return known >= 1_000 ? `${(known / 1_000).toFixed(1)}k` : String(Math.round(known))
+  })
 }
 
-export function formatCost(cost: number): string {
-  return `$${cost < 0.01 ? cost.toFixed(4) : cost.toFixed(2)}`
+export function formatCost(cost: MaybeKnown): string {
+  return formatKnown(cost, (known) => `$${known < 0.01 ? known.toFixed(4) : known.toFixed(2)}`)
 }
 
 /** The `/subagents-inspect-rpc` command line for `requestId` and a row's target. */

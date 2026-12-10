@@ -108,7 +108,7 @@ describe("cellText", () => {
     ["status", agentRow("r"), "done"],
     ["tier", agentRow("r"), "big"],
     ["tier", agentRow("r", { agent: null }), ""],
-    ["cost", nullRow, ""],
+    ["cost", nullRow, "?"],
     ["context", nullRow, ""],
     ["cacheHit", nullRow, ""],
     ["wave", nullRow, ""],

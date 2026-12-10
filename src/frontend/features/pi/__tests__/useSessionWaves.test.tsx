@@ -25,12 +25,13 @@ const LIST: FactoryWaveList = {
   orchestrators: [{ wave: "w1", tag: "p/w1", plan: "team/plan", agent: null, usage: null, context: null, time: 0, doing: null, contracts: [], tasks: [], questions: [] }],
   plans: [{ plan: "team/plan", architect: null, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }, agents: [] }],
   tree: {
-    header: { active: 1, cost: 1.25, costPerTask: null, timePerTask: null, allInCostPerTask: null, planTimePerTask: null, averagedPlans: 0 },
+    header: { active: 1, cost: 1.25, perTask: { window: { kind: "all" }, plans: 0, tasks: 0, cost: null, allInCost: null, time: null, throughput: null } },
     now: [{ id: "now/wave:w1", kind: "wave", mark: "working", time: 1000, context: null, tier: null, count: null, type: "wave", name: "w1", description: "grouped tree", prefix: "feat(ui)", step: "building", facts: [], cost: 1.25, status: "building", open: true, detail: null, map: null, rows: [] }],
     plans: [],
     history: [],
+    unknown: [],
   },
-  agents: { rows: [], foot: [] },
+  agents: { rows: [], window: { kind: "all" }, foot: [], totals: [] },
   brainstorm: null,
 }
 

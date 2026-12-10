@@ -14,7 +14,7 @@ const SAMPLE_ORCHESTRATOR_AGENT = WAVES_SAMPLE.agents.rows.find((agent) => agent
 const orchestrator = (overrides: Partial<FactoryOrchestrator> = {}): FactoryOrchestrator => {
   const { agent, usage, context, time } = SAMPLE_ORCHESTRATOR_AGENT
   return {
-    wave: SAMPLE_WAVE.id, tag: SAMPLE_WAVE.tag, plan: SAMPLE_WAVE.plan!, agent, usage, context, time, doing: null,
+    wave: SAMPLE_WAVE.id, tag: SAMPLE_WAVE.tag, plan: SAMPLE_WAVE.plan!, agent, usage, context, time: time ?? 0, doing: null,
     contracts: [], tasks: [], questions: [], ...overrides,
   }
 }

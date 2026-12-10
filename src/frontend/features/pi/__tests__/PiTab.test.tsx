@@ -20,7 +20,7 @@ vi.mock("@/lib/backend/api", async (importOriginal) => ({
   fetchPiCatalog: vi.fn(),
   openPiSession: vi.fn(),
   restorePiSession: vi.fn(),
-  callFactory: vi.fn(async () => ({ waves: [], orchestrators: [], plans: [], tree: { header: { active: 0, cost: 0, costPerTask: null, timePerTask: null, allInCostPerTask: null, planTimePerTask: null, averagedPlans: 0 }, now: [], plans: [], history: [] }, agents: { rows: [], foot: [] } })),
+  callFactory: vi.fn(async () => ({ waves: [], orchestrators: [], plans: [], tree: { header: { active: 0, cost: 0, perTask: { window: { kind: "all" }, plans: 0, tasks: 0, cost: null, allInCost: null, time: null, throughput: null } }, now: [], plans: [], history: [], unknown: [] }, agents: { rows: [], window: { kind: "all" }, foot: [], totals: [] } })),
 }))
 vi.mock("../sessionStore", () => ({
   refreshPiSessions: vi.fn(),

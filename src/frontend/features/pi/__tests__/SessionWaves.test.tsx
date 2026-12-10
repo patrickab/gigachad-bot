@@ -41,7 +41,7 @@ function wave(id: string, fields: Partial<FactoryWave> = {}): FactoryWave {
 /** The sample holds no orchestrator: one of `waveId` with the launch and usage of the sample's orchestrator agent. */
 function orchestrator(waveId: string, fields: Partial<FactoryOrchestrator> = {}): FactoryOrchestrator {
   const { agent, usage, context, time } = SAMPLE_ORCHESTRATOR_AGENT
-  return { wave: waveId, tag: `p/${waveId}`, plan: "team/plan", agent, usage, context, time, doing: null, contracts: [], tasks: [], questions: [], ...fields }
+  return { wave: waveId, tag: `p/${waveId}`, plan: "team/plan", agent, usage, context, time: time ?? 0, doing: null, contracts: [], tasks: [], questions: [], ...fields }
 }
 
 function row(id: string, fields: Partial<FactoryTreeRow> = {}): FactoryTreeRow {
@@ -55,7 +55,7 @@ function row(id: string, fields: Partial<FactoryTreeRow> = {}): FactoryTreeRow {
 function tree(now: FactoryTreeRow[], fields: Partial<Omit<FactoryTree, "header">> & { header?: Partial<FactoryTree["header"]> } = {}): FactoryTree {
   const { header, ...groups } = fields
   const quietHeader = { ...SAMPLE.tree.header, active: 0, cost: 0 }
-  return { header: { ...quietHeader, ...header }, now, plans: [], history: [], ...groups }
+  return { header: { ...quietHeader, ...header }, now, plans: [], history: [], unknown: [], ...groups }
 }
 
 /** A wave row of `now` named by its tag. */
@@ -65,13 +65,13 @@ function waveRow(waveId: string): FactoryTreeRow {
 
 /** A `waves.list` answer holding `waves`, one wave row each, without a brainstorm. */
 function waveList(waves: FactoryWave[], fields: Partial<FactoryWaveList> = {}): FactoryWaveList {
-  return { ...SAMPLE, waves, orchestrators: [], plans: [], tree: tree(waves.map((item) => waveRow(item.id))), agents: { rows: [], foot: [] }, brainstorm: null, ...fields }
+  return { ...SAMPLE, waves, orchestrators: [], plans: [], tree: tree(waves.map((item) => waveRow(item.id))), agents: { rows: [], window: { kind: "all" }, foot: [], totals: [] }, brainstorm: null, ...fields }
 }
 
 /** The sample's coder agents, `foot` counting them unless given. */
 function coderAgents(foot?: FactoryAgentTable["foot"]): FactoryAgentTable {
   const rows: FactoryAgentRow[] = SAMPLE.agents.rows.filter((agent) => agent.type === "coder")
-  return { rows, foot: foot ?? [{ type: "coder", count: rows.length, cost: 0, time: 0 }] }
+  return { rows, window: { kind: "all" }, foot: foot ?? [{ type: "coder", count: rows.length, cost: 0, time: 0 }], totals: [] }
 }
 
 function renderPanel(onOpenTask = vi.fn()) {
@@ -148,7 +148,7 @@ function panelTree(): FactoryTree {
   return tree([waveLine], {
     plans: [planLine],
     history: [row("history/task:old", { name: "old task", mark: "done" })],
-    header: { cost: 12.34, active: 2, costPerTask: 3.08, timePerTask: 15 * 60_000, allInCostPerTask: null, planTimePerTask: null, averagedPlans: 2 },
+    header: { cost: 12.34, active: 2, perTask: { window: { kind: "plans", n: 2 }, plans: 2, tasks: 8, cost: 3.08, allInCost: null, time: 15 * 60_000, throughput: null } },
   })
 }
 
@@ -237,10 +237,36 @@ describe("SessionWaves rendered with a tree, waves and orchestrators", () => {
     })
     renderPanel()
     const header = await screen.findByRole("button", { expanded: true, name: /Factory/ })
-    for (const text of ["$38.30", "3 active"]) expect(header.textContent).toContain(text)
+    for (const text of ["$9.00", "3 active"]) expect(header.textContent).toContain(text)
     expect(treeLines().map((item) => item.dataset.kind)).toEqual(["wave", "orchestrator", "reviewer", "task", "task", "scout", "finished", "brainstorm", "plan"])
     expect(within(lineOf("orchestrator")).getByText("big")).toBeTruthy()
     expect(screen.getByRole("button", { name: /Agents · 6/ })).toBeTruthy()
+  })
+
+  it("renders the sample with every cost and time unknown as the unknown mark, never as 0", async () => {
+    const unknownPerTask = { ...SAMPLE.tree.header.perTask, cost: null, allInCost: null, time: null, throughput: null }
+    const unknownTotals = (totals: FactoryAgentTable["foot"]) => totals.map((total) => ({ ...total, cost: null, time: null }))
+    const unknownCosts: FactoryWaveList = {
+      ...SAMPLE,
+      tree: { ...SAMPLE.tree, header: { ...SAMPLE.tree.header, cost: null, perTask: unknownPerTask } },
+      agents: {
+        ...SAMPLE.agents,
+        rows: SAMPLE.agents.rows.map((agent) => ({ ...agent, usage: null, time: null })),
+        foot: unknownTotals(SAMPLE.agents.foot),
+        totals: unknownTotals(SAMPLE.agents.totals),
+      },
+    }
+    api.callFactory.mockImplementation(async (action: string) => {
+      if (action === "waves.list") return unknownCosts
+      return action === "decisions.list" ? { decisions: [] } : { tasks: [] }
+    })
+    renderPanel()
+    const header = await screen.findByRole("button", { expanded: true, name: /Factory/ })
+    expect(header.textContent).toContain("?")
+    fireEvent.click(screen.getByRole("button", { name: /Agents · 6/ }))
+    const agentsTable = screen.getByRole("table", { name: "Agents" })
+    expect(within(agentsTable).getAllByText("?").length).toBeGreaterThan(0)
+    expect(agentsTable.textContent).not.toMatch(/\$0\.0/)
   })
 
   it("shows the totals on the header, the rows in tree order, cost then status last", () => {
