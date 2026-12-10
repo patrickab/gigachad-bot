@@ -1192,13 +1192,61 @@ describe("a session another Pi process holds (M28)", () => {
 
     const held = await startSession({ cwd, resume: { sessionPath } });
     expect(held.status).toBe(409);
-    expect(await held.json()).toEqual({ error: "held", holder: { pid: process.pid } });
+    expect(await held.json()).toEqual({ error: "held", holder: { pid: process.pid, running: null } });
     expect(await livePaths()).not.toContain(sessionPath);
 
     rmSync(marker);
     const resumed = await startSession({ cwd, resume: { sessionPath } });
     expect(resumed.status).toBe(200);
     expect((await resumed.json()).session).toMatchObject({ sessionId, sessionPath });
+  });
+
+  /** A stand-in for a terminal Pi holding `sessionFile`: SIGTERM ends it. */
+  async function holderProcess(sessionFile: string, running: boolean): Promise<{ pid: number; exited: Promise<number> }> {
+    const child = Bun.spawn(["sleep", "30"]);
+    mkdirSync(holdersDir(), { recursive: true });
+    const marker = { pid: child.pid, start: await processStartIdentity(child.pid), sessionFile, running };
+    writeFileSync(join(holdersDir(), `${child.pid}.json`), JSON.stringify(marker));
+    return { pid: child.pid, exited: child.exited };
+  }
+
+  test("takeover ends an idle holder and starts the session here", async () => {
+    const cwd = workdir("takeover-idle");
+    const { sessionId, sessionPath } = writeSessionFile(cwd, [messageEntry("u1", null, "user", "hi")]);
+    const holder = await holderProcess(sessionPath, false);
+
+    const taken = await startSession({ cwd, resume: { sessionPath }, takeover: true });
+    expect(taken.status).toBe(200);
+    expect((await taken.json()).session).toMatchObject({ sessionId, sessionPath });
+    expect(await holder.exited).not.toBe(0);
+  });
+
+  test("takeover leaves a holder in a turn alone and starts nothing", async () => {
+    const cwd = workdir("takeover-running");
+    const { sessionPath } = writeSessionFile(cwd, [messageEntry("u1", null, "user", "hi")]);
+    const holder = await holderProcess(sessionPath, true);
+
+    const refused = await startSession({ cwd, resume: { sessionPath }, takeover: true });
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({ error: "holder_running", holder: { pid: holder.pid, running: true } });
+    expect(await livePaths()).not.toContain(sessionPath);
+    process.kill(holder.pid, "SIGKILL");
+    await holder.exited;
+  });
+
+  test("a session a terminal opens too is closed here once it is idle", async () => {
+    const cwd = workdir("yield");
+    const { sessionPath } = writeSessionFile(cwd, [messageEntry("u1", null, "user", "hi")]);
+    expect((await startSession({ cwd, resume: { sessionPath } })).status).toBe(200);
+    expect(await livePaths()).toContain(sessionPath);
+    const holder = await holderProcess(sessionPath, false);
+
+    await (supervisor as SupervisorHost).yieldToHolders();
+    for (const deadline = Date.now() + 10_000; (await livePaths()).includes(sessionPath); await Bun.sleep(50)) {
+      expect(Date.now()).toBeLessThan(deadline);
+    }
+    process.kill(holder.pid, "SIGKILL");
+    await holder.exited;
   });
 
   test("a stale marker does not hold the session", async () => {

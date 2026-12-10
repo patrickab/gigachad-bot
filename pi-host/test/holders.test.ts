@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sessionHolderExtension from "../extensions/session-holder.ts";
-import { holdersDir, sessionHolder } from "../src/host/local/holders.ts";
+import { endSessionHolder, holdersDir, sessionHolder } from "../src/host/local/holders.ts";
 import { processStartIdentity } from "../src/supervisor/process-identity.ts";
 
 const root = mkdtempSync(join(tmpdir(), "pi-host-holders-"));
@@ -46,9 +46,9 @@ describe("sessionHolder", () => {
   test("a live marker holds its session file, also through a symlink, and no other", async () => {
     const start = await processStartIdentity(process.pid);
     writeMarker(`${process.pid}.json`, JSON.stringify({ pid: process.pid, start, sessionFile: sessionA }));
-    const cases: [string, { pid: number } | undefined][] = [
-      [sessionA, { pid: process.pid }],
-      [linkToA, { pid: process.pid }],
+    const cases: [string, { pid: number; running: undefined } | undefined][] = [
+      [sessionA, { pid: process.pid, running: undefined }],
+      [linkToA, { pid: process.pid, running: undefined }],
       [sessionB, undefined],
     ];
     for (const [asked, expected] of cases) expect(await sessionHolder(asked)).toEqual(expected);
@@ -69,6 +69,38 @@ describe("sessionHolder", () => {
     expect(await sessionHolder(sessionA)).toBeUndefined();
     writeMarker("123.json", "not json");
     expect(await sessionHolder(sessionA)).toBeUndefined();
+  });
+});
+
+describe("endSessionHolder", () => {
+  /** A process that ignores nothing: SIGTERM ends it, as it ends an idle Pi. */
+  async function holderProcess(running: boolean | undefined): Promise<{ pid: number; exited: Promise<number> }> {
+    const child = Bun.spawn(["sleep", "30"]);
+    const start = await processStartIdentity(child.pid);
+    writeMarker(`${child.pid}.json`, JSON.stringify({ pid: child.pid, start, sessionFile: sessionA, running }));
+    return { pid: child.pid, exited: child.exited };
+  }
+
+  test("an idle holder is ended and the session is free", async () => {
+    const holder = await holderProcess(false);
+    expect(await endSessionHolder(sessionA, 5000)).toBe("ended");
+    await holder.exited;
+    expect(await sessionHolder(sessionA)).toBeUndefined();
+  });
+
+  test("a holder in a turn, or one whose marker does not say, stays", async () => {
+    for (const [running, outcome] of [[true, "running"], [undefined, "unknown"]] as const) {
+      const holder = await holderProcess(running);
+      expect(await endSessionHolder(sessionA, 5000)).toBe(outcome);
+      expect((await sessionHolder(sessionA))?.pid).toBe(holder.pid);
+      process.kill(holder.pid, "SIGKILL");
+      await holder.exited;
+      rmSync(holdersDir(), { recursive: true, force: true });
+    }
+  });
+
+  test("no holder is none", async () => {
+    expect(await endSessionHolder(sessionA, 5000)).toBe("none");
   });
 });
 
@@ -93,8 +125,17 @@ describe("session-holder extension", () => {
   test("session_start writes a marker the reader sees as live", async () => {
     sessionStart(sessionA);
     const marker = JSON.parse(readFileSync(markerPath(), "utf8"));
-    expect(marker).toEqual({ pid: process.pid, start: await processStartIdentity(process.pid), sessionFile: sessionA });
-    expect(await sessionHolder(sessionA)).toEqual({ pid: process.pid });
+    expect(marker).toEqual({ pid: process.pid, start: await processStartIdentity(process.pid), sessionFile: sessionA, running: false });
+    expect(await sessionHolder(sessionA)).toEqual({ pid: process.pid, running: false });
+  });
+
+  test("the marker says running from agent_start until agent_settled, not until agent_end", async () => {
+    sessionStart(sessionA);
+    handlers.get("agent_start")!({ type: "agent_start" }, {});
+    expect(await sessionHolder(sessionA)).toEqual({ pid: process.pid, running: true });
+    expect(handlers.has("agent_end")).toBe(false);
+    handlers.get("agent_settled")!({ type: "agent_settled" }, {});
+    expect(await sessionHolder(sessionA)).toEqual({ pid: process.pid, running: false });
   });
 
   test("session_shutdown removes the marker", async () => {

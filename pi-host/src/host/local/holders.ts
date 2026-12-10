@@ -2,16 +2,20 @@
  * Holder markers: which session another Pi process holds (M28). Pi locks no session file, so every Pi that loads
  * `extensions/session-holder.ts` announces its current session in `<agent dir>/session-holders/<pid>.json`.
  *
- * - Consumes: the markers `{ pid, start, sessionFile }`, `processStartIdentity` (M26) to tell a live marker from a stale one
- * - Provides: `sessionHolder`
+ * - Consumes: the markers `{ pid, start, sessionFile, running }`, `processStartIdentity` (M26) to tell a live marker
+ *   from a stale one. `running` is absent in the marker of a Pi older than the field
+ * - Provides: `sessionHolder`, `endSessionHolder` (take a session over from an idle holder)
  */
 import { readdir, readFile, realpath, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { isRecord } from "../../json.ts";
+import type { EndHolderOutcome, SessionHolder } from "../index.ts";
 import { processStartIdentity } from "../../supervisor/process-identity.ts";
 import { agentDir } from "./paths.ts";
 
-type HolderMarker = { pid: number; start: string; sessionFile: string };
+type HolderMarker = { pid: number; start: string; sessionFile: string; running?: boolean };
+
+const END_POLL_MS = 100;
 
 /** Directory of the holder markers, one `<pid>.json` per Pi process. */
 export function holdersDir(): string {
@@ -19,7 +23,32 @@ export function holdersDir(): string {
 }
 
 /** The live process another Pi holds `sessionPath` with, undefined when none does. Stale markers are removed. */
-export async function sessionHolder(sessionPath: string): Promise<{ pid: number } | undefined> {
+export async function sessionHolder(sessionPath: string): Promise<SessionHolder | undefined> {
+  const marker = await holderMarker(sessionPath);
+  return marker && { pid: marker.pid, running: marker.running };
+}
+
+/**
+ * Ends the Pi process that holds `sessionPath` (SIGTERM: Pi has persisted every entry already) and waits until it is
+ * gone. Only an idle holder is ended: one in a turn, or whose marker does not say, stays.
+ */
+export async function endSessionHolder(sessionPath: string, timeoutMs: number): Promise<EndHolderOutcome> {
+  const marker = await holderMarker(sessionPath);
+  if (!marker) return "none";
+  if (marker.running === undefined) return "unknown";
+  if (marker.running) return "running";
+  try {
+    process.kill(marker.pid, "SIGTERM");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+  }
+  for (const deadline = Date.now() + timeoutMs; Date.now() < deadline; await Bun.sleep(END_POLL_MS)) {
+    if ((await processStartIdentity(marker.pid)) !== marker.start) return "ended";
+  }
+  return (await processStartIdentity(marker.pid)) === marker.start ? "alive" : "ended";
+}
+
+async function holderMarker(sessionPath: string): Promise<HolderMarker | undefined> {
   const dir = holdersDir();
   let names: string[];
   try {
@@ -38,7 +67,7 @@ export async function sessionHolder(sessionPath: string): Promise<{ pid: number 
       await rm(path, { force: true });
       continue;
     }
-    if ((await realPathOrUndefined(marker.sessionFile)) === session) return { pid: marker.pid };
+    if ((await realPathOrUndefined(marker.sessionFile)) === session) return marker;
   }
   return undefined;
 }
@@ -58,9 +87,9 @@ function parseMarker(text: string): HolderMarker | undefined {
     return undefined;
   }
   if (!isRecord(value)) return undefined;
-  const { pid, start, sessionFile } = value;
+  const { pid, start, sessionFile, running } = value;
   const isMarker = typeof pid === "number" && typeof start === "string" && typeof sessionFile === "string";
-  return isMarker ? { pid, start, sessionFile } : undefined;
+  return isMarker ? { pid, start, sessionFile, running: typeof running === "boolean" ? running : undefined } : undefined;
 }
 
 async function realPathOrUndefined(path: string): Promise<string | undefined> {

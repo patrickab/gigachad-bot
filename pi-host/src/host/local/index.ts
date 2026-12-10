@@ -27,6 +27,7 @@ import type {
   ForkRequest,
   ForkResult,
   Host,
+  EndHolderOutcome,
   LockResult,
   MoveResult,
   PiChild,
@@ -34,6 +35,7 @@ import type {
   SearchMatch,
   SessionMatchPage,
   SessionEntries,
+  SessionHolder,
   SessionMeta,
   SpawnRequest,
 } from "../index.ts";
@@ -41,7 +43,7 @@ import { deleteTurn } from "./delete-turn.ts";
 import { childEnv, gatewayEnv, USER_SESSION_ENV } from "./env.ts";
 import { listFiles } from "./files.ts";
 import { forkSession } from "./fork.ts";
-import { sessionHolder } from "./holders.ts";
+import { endSessionHolder, sessionHolder } from "./holders.ts";
 import { tryLockFile, type FileLock } from "./lock.ts";
 import { spawnSandboxed } from "./sandbox.ts";
 import { searchSessions, sessionMatches } from "./search.ts";
@@ -230,8 +232,12 @@ export class LocalHost implements Host {
     this.locks.delete(lockId);
   }
 
-  sessionHolder(sessionPath: string): Promise<{ pid: number } | undefined> {
+  sessionHolder(sessionPath: string): Promise<SessionHolder | undefined> {
     return sessionHolder(sessionPath);
+  }
+
+  endSessionHolder(sessionPath: string, timeoutMs: number): Promise<EndHolderOutcome> {
+    return endSessionHolder(sessionPath, timeoutMs);
   }
 
   async isDirectory(path: string): Promise<boolean> {

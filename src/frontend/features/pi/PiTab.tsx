@@ -18,7 +18,7 @@ import { TurnQuestion } from "@/features/conversation/TurnQuestion"
 import { useContextPanel } from "./agentContext"
 import { BtwTab } from "./BtwPanel"
 import { ContextPanel } from "./ContextPanel"
-import { HeldSession } from "./HeldSession"
+import { HELD_REFUSALS, HeldSession, type HeldRefusal } from "./HeldSession"
 import { isBtwCommand } from "./btw"
 import { CONTEXT_USAGE_WIDGET_KEY, parseContextUsage } from "./contextUsage"
 import { imageOf, PiComposer, type PiInsertion, type PiSubmit } from "./PiComposer"
@@ -86,7 +86,11 @@ export function piLeftOnDisk(paths: string[]): string {
 }
 
 /** An open refused because another Pi process (a terminal) holds the session. */
-const isHeldElsewhere = (reason: unknown) => reason instanceof ApiError && reason.status === 409 && reason.code === "held"
+/** Why a resume was refused for a Pi process outside pi-host holding the session, undefined for any other failure. */
+function heldRefusal(reason: unknown): HeldRefusal | undefined {
+  if (!(reason instanceof ApiError) || reason.status !== 409) return undefined
+  return HELD_REFUSALS.find((refusal) => refusal === reason.code)
+}
 
 /** Session `sessionId` of `repo` to resume: a listed one, or an archived one restored first. */
 async function resumableSession(repo: string, sessionId: string): Promise<PiSessionInfo> {
@@ -444,8 +448,10 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
   const [error, setError] = useState<string | null>(null)
   // Bumped by Retry after a resume failed, so the resume runs again
   const [resumeAttempt, setResumeAttempt] = useState(0)
-  // The session another Pi process held at the last resume; `stillHeld` once a retry was refused again
-  const [held, setHeld] = useState<{ sessionId: string; cwd: string; stillHeld: boolean } | null>(null)
+  // The session another Pi process held at the last resume, with why the resume or the take-over was refused
+  const [held, setHeld] = useState<{ sessionId: string; cwd: string; refusal: HeldRefusal } | null>(null)
+  // Set by "Open here": the next resume ends the other Pi process when it is idle
+  const takeover = useRef(false)
   const [opening, setOpening] = useState(false)
   const { sessionId, repo } = view
   const newSession = useNewSessionModels(!sessionId)
@@ -458,13 +464,15 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
     const resume = async () => {
       const session = await resumableSession(repo, sessionId)
       try {
-        const live = await openPiSession(repo, { sessionPath: session.sessionPath })
+        const resumed = { sessionPath: session.sessionPath }
+        const live = await (takeover.current ? openPiSession(repo, resumed, { takeover: true }) : openPiSession(repo, resumed))
         if (cancelled) return
         setOpened({ sessionId: live.sessionId, cwd: live.cwd })
         setHeld(null)
       } catch (reason) {
-        if (!isHeldElsewhere(reason)) throw reason
-        if (!cancelled) setHeld((current) => ({ sessionId, cwd: session.cwd, stillHeld: current?.sessionId === sessionId }))
+        const refusal = heldRefusal(reason)
+        if (!refusal) throw reason
+        if (!cancelled) setHeld({ sessionId, cwd: session.cwd, refusal })
       }
     }
     resume()
@@ -473,7 +481,10 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
         setHeld(null)
         setError(piOpenError(reason, repo))
       })
-      .finally(() => cancelled || setOpening(false))
+      .finally(() => {
+        takeover.current = false
+        if (!cancelled) setOpening(false)
+      })
     return () => {
       cancelled = true
     }
@@ -577,9 +588,9 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
         cwd={shownHeld.cwd}
         repo={repo}
         topBar={<PiTopBar slots={slots} header={null} modelProps={modelProps} />}
-        stillHeld={shownHeld.stillHeld}
+        refusal={shownHeld.refusal}
         opening={opening}
-        onOpenHere={() => { setOpening(true); setResumeAttempt((value) => value + 1) }}
+        onOpenHere={() => { takeover.current = true; setOpening(true); setResumeAttempt((value) => value + 1) }}
       />
     )
   }

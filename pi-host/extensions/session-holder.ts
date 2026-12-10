@@ -2,9 +2,12 @@
  * Pi extension that announces the session this Pi process holds (pi-migration M28): Pi locks no session file, so
  * pi-host cannot otherwise tell that a terminal Pi has a session open.
  *
- * - Consumes: `session_start`, `session_shutdown`, `PI_CODING_AGENT_DIR` (default `~/.pi/agent`), `/proc`
- * - Provides: `<agent dir>/session-holders/<pid>.json`, one line `{ pid, start, sessionFile }`, while a session is held
- * - Result: gigachad-bot opens that session read-only instead of starting a second process on it
+ * - Consumes: `session_start`, `session_shutdown`, `agent_start`, `agent_settled`, `PI_CODING_AGENT_DIR` (default
+ *   `~/.pi/agent`), `/proc`
+ * - Provides: `<agent dir>/session-holders/<pid>.json`, one line `{ pid, start, sessionFile, running }`, while a
+ *   session is held; `running` is true from a prompt until Pi is idle again
+ * - Result: gigachad-bot opens that session read-only instead of starting a second process on it, and may take it
+ *   over (ending this Pi with SIGTERM) only while `running` is false
  *
  * The marker's format is a contract with pi-host (`src/host/local/holders.ts`): change both together.
  *
@@ -45,25 +48,45 @@ export default function (pi: ExtensionAPI) {
   const markerPath = join(dir, `${process.pid}.json`);
 
   // A marker that cannot be written or removed only costs the detection: it must never break this Pi.
-  function writeMarker(sessionFile: string): void {
+  let heldFile: string | undefined;
+  let running = false;
+
+  function writeMarker(): void {
+    if (heldFile === undefined) return;
+    const sessionFile = heldFile;
     try {
       mkdirSync(dir, { recursive: true });
       const tempPath = join(dir, `.${process.pid}.tmp`);
-      writeFileSync(tempPath, `${JSON.stringify({ pid: process.pid, start, sessionFile: resolve(sessionFile) })}\n`);
+      writeFileSync(tempPath, `${JSON.stringify({ pid: process.pid, start, sessionFile: resolve(sessionFile), running })}\n`);
       renameSync(tempPath, markerPath);
-    } catch {}
+    } catch {
+      // Only the detection is lost
+    }
   }
 
   function removeMarker(): void {
+    heldFile = undefined;
     try {
       rmSync(markerPath, { force: true });
-    } catch {}
+    } catch {
+      // Only the detection is lost
+    }
   }
 
   pi.on("session_start", (_event, ctx) => {
     const sessionFile = ctx.sessionManager.getSessionFile();
-    if (sessionFile) writeMarker(sessionFile);
-    else removeMarker();
+    if (!sessionFile) return removeMarker();
+    heldFile = sessionFile;
+    writeMarker();
+  });
+  // `agent_end` is not idle (a retry or a queued message follows it): `agent_settled` is
+  pi.on("agent_start", () => {
+    running = true;
+    writeMarker();
+  });
+  pi.on("agent_settled", () => {
+    running = false;
+    writeMarker();
   });
   pi.on("session_shutdown", () => removeMarker());
 }

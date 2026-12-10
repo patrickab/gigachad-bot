@@ -51,6 +51,8 @@ export type PiResume = null | { sessionPath: string } | { forkOf: { sessionPath:
 export interface PiSessionOptions {
   model?: { provider: string; id: string }
   thinking?: string
+  /** End an idle Pi process that holds the resumed session (a terminal's) instead of being refused as `"held"`. */
+  takeover?: boolean
 }
 
 /** One hit in a session: the `ordinal`th match (text order) in the user or assistant text of entry `entryId`, with the text around it. */
@@ -119,7 +121,8 @@ export async function pastePiVideo(video: File, scope: PiFileScope): Promise<str
 /**
  * Spawn a session in `repo`, or get the already-live one.
  * A 409 rejects with an ApiError whose `code` and `message` are pi-host's reason: `"held"` (another Pi process, e.g. a terminal, holds the
- * session), `"locked"`, `"profile_mismatch"`, `"archived"`, `"factory"`.
+ * session; with `takeover` instead `"holder_running"` when it is in a turn, `"holder_unknown"` when it does not say,
+ * `"holder_alive"` when it did not exit), `"locked"`, `"profile_mismatch"`, `"archived"`, `"factory"`.
  * Resuming a session file is safe to repeat, so it waits out a restarting backend. A new session or a fork is sent once.
  */
 export async function openPiSession(repo: string, resume: PiResume, options: PiSessionOptions = {}): Promise<PiSessionInfo> {

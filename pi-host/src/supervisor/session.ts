@@ -25,7 +25,7 @@ import type { ProfileSpec } from "./profiles.ts";
 /** Anything a frame can be sent to, a `ServerWebSocket` in production. */
 export interface FrameSink {
   /** Bun semantics: 0 means the frame was dropped (socket closed or over its backpressure limit). */
-  send(data: string): unknown;
+  send(data: string): number | void;
   close?(code?: number, reason?: string): void;
 }
 
@@ -180,6 +180,11 @@ export class LiveSession {
 
   liveStatus(): LiveStatus {
     return { running: this.running || this.compacting, waiting: this.dialogs.size > 0, attached: this.clients.size };
+  }
+
+  /** True while the child is in a turn, compacting, answering a request or waiting on a dialog: closing it would cut that off. */
+  isBusy(): boolean {
+    return this.running || this.compacting || this.pending.size > 0 || this.dialogs.size > 0;
   }
 
   /** True when nothing needs the child: no client, no run, no dialog, no liveness status, idle long enough. */

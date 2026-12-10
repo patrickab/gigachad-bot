@@ -54,6 +54,11 @@ export interface PiChild {
 /** A session file's entries (pi's `session-format.md` lines after the header) in append order, the last one the leaf. */
 export type SessionEntries = { entries: Record<string, unknown>[]; leafId: string | null };
 
+/** A Pi process outside pi-host that holds a session; `running`: it is in a turn, undefined when its marker does not say (an older Pi). */
+export type SessionHolder = { pid: number; running: boolean | undefined };
+/** How a take-over ended: no holder, holder gone, or why it stays (`running` a turn, `unknown` state, still `alive`). */
+export type EndHolderOutcome = "none" | "ended" | "running" | "unknown" | "alive";
+
 /** A held lock is addressed by `lockId`; `busy` when another holder has the file. */
 export type LockResult = { ok: true; lockId: string } | { ok: false; error: "busy" | "missing" };
 
@@ -173,7 +178,9 @@ export interface Host {
   lockSession(sessionPath: string): Promise<LockResult>;
   unlockSession(lockId: string): Promise<void>;
   /** The live process another Pi holds `sessionPath` with (its holder marker), undefined when none does. Stale markers are removed. */
-  sessionHolder(sessionPath: string): Promise<{ pid: number } | undefined>;
+  sessionHolder(sessionPath: string): Promise<SessionHolder | undefined>;
+  /** Ends the idle Pi process that holds `sessionPath` and waits up to `timeoutMs` for it to go; a holder in a turn stays. */
+  endSessionHolder(sessionPath: string, timeoutMs: number): Promise<EndHolderOutcome>;
   isDirectory(path: string): Promise<boolean>;
   /** Sessions whose header cwd is `cwd` (every cwd when null), newest first; never one of the factory root. */
   listSessions(cwd: string | null, archived: boolean): Promise<SessionMeta[]>;
