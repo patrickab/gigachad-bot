@@ -1,15 +1,9 @@
-"""redeploy.sh's full, landed and restart-pi-host modes against real git repositories and fake services; the factory
-step's releases live under the test's HOME."""
+"""redeploy.sh's full, landed and restart-pi-host modes against real git repositories and fake services."""
 
 from dataclasses import dataclass
-import fcntl
-import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
-import time
-from typing import Callable
 
 import pytest
 
@@ -26,8 +20,6 @@ GIGACHAD_FILES = {
     "deploy/run-production-learnharness.sh": "#!/usr/bin/env bash\n",
     "run-learnharness.sh": "#!/usr/bin/env bash\necho abc\n",
 }
-# The release files gigachad-bot commits copies of (scripts/sync-factory-answers.sh).
-FACTORY_ANSWERS = {"src/answers.ts": "export type Answer = 1\n", "src/answer-samples.ts": "export const SAMPLE = 1\n"}
 
 
 @dataclass
@@ -39,10 +31,7 @@ class Deployment:
     gigachad_origin: Path
     landed: Path
     prod: Path
-    factory_origin: Path
-    factory_landed: Path
     main: Path
-    factory_main: Path
 
     def run(self, *arguments: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
@@ -67,16 +56,6 @@ class Deployment:
         )
         return done.stdout.splitlines()
 
-    def start_as_hook(self, *arguments: str) -> subprocess.Popen[str]:
-        """A run in the background, its stdout and stderr in one stream, as the after_land hook logs them."""
-        return subprocess.Popen(
-            ["bash", str(REPOSITORY / "redeploy.sh"), *arguments],
-            env=self.environment,
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-        )
-
     @property
     def state(self) -> Path:
         return Path(self.environment["HOME"]) / ".local/state/gigachad-bot"
@@ -84,29 +63,6 @@ class Deployment:
     @property
     def pending_failures(self) -> Path:
         return self.state / "deploy-failures.pending"
-
-    @property
-    def releases(self) -> Path:
-        return Path(self.environment["HOME"]) / ".pi/agent/factory/releases"
-
-    def current_release(self) -> str | None:
-        current = self.releases / "current"
-        return os.readlink(current) if current.is_symlink() else None
-
-    def set_open_waves(self, count: int) -> None:
-        (self.root / "open-waves").write_text(f"{count}\n")
-
-    def is_deploy_lock_held(self) -> bool:
-        lock = self.state / "deploy.lock"
-        if not lock.exists():
-            return False
-        with lock.open("a") as lock_file:
-            try:
-                fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                return True
-            fcntl.flock(lock_file, fcntl.LOCK_UN)
-            return False
 
     def calls(self, command: str) -> list[str]:
         log = self.root / "log" / command
@@ -170,7 +126,6 @@ esac
     )
     fake_command(binaries, "systemd-run", f'echo "$*" >>{log}/systemd-run\n')
     fake_command(binaries, "pgrep", "echo 0\nexit 1\n")
-    fake_command(binaries, "bun", fake_bun(log, binaries.parent / "open-waves"))
     fake_command(binaries, "pi", "echo 1\n")
     fake_command(
         binaries,
@@ -206,35 +161,6 @@ def install_python_environment(checkout: Path) -> None:
     uvicorn.chmod(0o755)
 
 
-def fake_bun(log: Path, open_waves_file: Path) -> str:
-    """Answers waves.list with as many waves as <open_waves_file> holds (none without it), logging the call; runs a
-    one-time script as bash, logging its directory and path; logs the directory of an install."""
-    return f"""case $1 in
-    scripts/*) echo "$PWD $1" >>{log}/bun; bash "$1"; exit ;;
-esac
-if [[ $* == *waves.list* ]]; then
-    echo "$*" >>{log}/waves.list
-    count="$(cat {open_waves_file} 2>/dev/null || echo 0)"
-    python3 -c 'import json, sys; print(json.dumps({{"waves": [{{}}] * int(sys.argv[1])}}))' "$count"
-fi
-if [[ $1 == install ]]; then
-    echo "$PWD" >>{log}/bun-install
-    mkdir -p node_modules/needed && echo '{{}}' >node_modules/needed/package.json
-fi
-exit 0
-"""
-
-
-def install_factory_answer_copies(checkout: Path) -> None:
-    """The sync script and copies of `FACTORY_ANSWERS` as <checkout> commits them, so publishing finds them equal."""
-    (checkout / "scripts").mkdir(parents=True)
-    shutil.copy2(REPOSITORY / "scripts/sync-factory-answers.sh", checkout / "scripts")
-    copies = checkout / "src/frontend/lib/factory-answers"
-    copies.mkdir(parents=True)
-    for path, content in FACTORY_ANSWERS.items():
-        (copies / Path(path).name).write_text(f"// generated header\n{content}")
-
-
 @pytest.fixture
 def deployment(tmp_path: Path) -> Deployment:
     home = tmp_path / "home"
@@ -247,36 +173,27 @@ def deployment(tmp_path: Path) -> Deployment:
     prod = clone(gigachad_origin, tmp_path / "prod")
     for dependencies in ("src/c4/node_modules", "src/frontend/node_modules"):
         (prod / dependencies).mkdir(parents=True)
-    factory_files = {"README.md": "factory\n", "package.json": "{}\n", ".gitignore": "node_modules/\n", **FACTORY_ANSWERS}
-    factory_origin = seeded_origin(tmp_path, "factory", factory_files)
-    factory_landed = clone(factory_origin, tmp_path / "factory-landed")
     main = tmp_path / "main"
-    factory_main = clone(factory_origin, tmp_path / "factory-main")
     for dependencies in ("src/c4/node_modules", "src/frontend/node_modules"):
         (main / dependencies).mkdir(parents=True)
         (main / dependencies / "package").write_text("from main\n")
     install_python_environment(main)
-    install_factory_answer_copies(main)
     environment = environment_with(
         binaries,
         GIGACHAD_REDEPLOY_FRESH="1",
         HOME=str(home),
         GIGACHAD_PROD_DIR=str(prod),
         GIGACHAD_MAIN_DIR=str(main),
-        GIGACHAD_FACTORY_MAIN_DIR=str(factory_main),
         ACTIVE_UNITS=ACTIVE_UNITS,
-        # The host's production setting would fail the factory step's check of it.
-        AGENT_FACTORY_CLI="",
-        GIGACHAD_FACTORY_RETRY_POLL_SECONDS="0.1",
         GIT_AUTHOR_NAME="t",
         GIT_AUTHOR_EMAIL="t@t",
         GIT_COMMITTER_NAME="t",
         GIT_COMMITTER_EMAIL="t@t",
     )
-    for repository in (landed, factory_landed, tmp_path / "gigachad-seed", tmp_path / "factory-seed"):
+    for repository in (landed, tmp_path / "gigachad-seed"):
         git(repository, "config", "user.name", "t")
         git(repository, "config", "user.email", "t@t")
-    return Deployment(tmp_path, environment, gigachad_origin, landed, prod, factory_origin, factory_landed, main, factory_main)
+    return Deployment(tmp_path, environment, gigachad_origin, landed, prod, main)
 
 
 def report_lines(done: subprocess.CompletedProcess[str]) -> list[str]:
@@ -287,13 +204,6 @@ def report_lines(done: subprocess.CompletedProcess[str]) -> list[str]:
 
 def has_line(lines: list[str], prefix: str) -> bool:
     return any(line.startswith(prefix) for line in lines)
-
-
-def wait_for(condition: Callable[[], bool], timeout_seconds: float = 20) -> None:
-    deadline = time.monotonic() + timeout_seconds
-    while not condition():
-        assert time.monotonic() < deadline, "condition not met in time"
-        time.sleep(0.05)
 
 
 def test_landed_frontend_change_is_pushed_without_a_deploy(deployment: Deployment):
@@ -340,199 +250,6 @@ def test_landed_pi_host_change_requests_the_deferred_restart(deployment: Deploym
     assert has_line(report_lines(done), "deferred pi-host")
 
 
-def land_factory_commit(deployment: Deployment, files: dict[str, str]) -> subprocess.CompletedProcess[str]:
-    """Commits each file in <files> to the factory's landed checkout and runs the landed deploy of the last commit."""
-    landed_commits = [commit(deployment.factory_landed, path, content) for path, content in files.items()]
-    return deployment.run("landed", "factory", str(deployment.factory_landed), "master", landed_commits[-1])
-
-
-def land_factory_commit_in_background(deployment: Deployment, path: str, content: str) -> subprocess.Popen[str]:
-    landed_commit = commit(deployment.factory_landed, path, content)
-    return deployment.start_as_hook("landed", "factory", str(deployment.factory_landed), "master", landed_commit)
-
-
-def factory_tip(deployment: Deployment) -> str:
-    return git(deployment.factory_origin, "rev-parse", "master")
-
-
-def script_runs(deployment: Deployment, sha: str, *names: str) -> list[str]:
-    """The fake bun's log lines for one-time scripts <names> run from release <sha>."""
-    return [f"{deployment.releases / sha} scripts/{name}.ts" for name in names]
-
-
-def test_landed_factory_commit_becomes_the_current_release_and_the_factory_command(deployment: Deployment):
-    done = land_factory_commit(deployment, {"src/cli.ts": "cli\n"})
-
-    assert done.returncode == 0, done.stdout
-    tip = factory_tip(deployment)
-    release = deployment.releases / tip
-    assert (release / "src/cli.ts").read_text() == "cli\n"
-    assert (release / "node_modules/needed/package.json").is_file()
-    assert deployment.current_release() == tip
-    commands = Path(deployment.environment["HOME"]) / ".local/bin"
-    assert os.readlink(commands / "factory") == str(deployment.releases / "current/src/cli.ts")
-    assert os.readlink(commands / "factory-mcp") == str(deployment.releases / "current/src/mcp.ts")
-    assert not list(deployment.releases.glob(".building-*"))
-    assert has_line(report_lines(done), f"ran factory release: {tip[:7]} is current")
-    assert deployment.calls("systemd-run") == []
-    assert "--user restart gigachad-bot-pi-host.service" not in deployment.calls("systemctl")
-
-
-def test_published_commit_is_reused(deployment: Deployment):
-    land_factory_commit(deployment, {"src/cli.ts": "cli\n"})
-    tip = factory_tip(deployment)
-    (deployment.releases / tip / "built-once").write_text("")
-
-    done = deployment.run()
-
-    assert done.returncode == 0, done.stdout
-    assert (deployment.releases / tip / "built-once").exists()
-    assert len(deployment.calls("bun-install")) == 1
-    assert deployment.current_release() == tip
-    assert has_line(report_lines(done), f"skipped factory release: {tip[:7]} already built")
-
-
-def test_older_commit_never_moves_current_back(deployment: Deployment):
-    older = factory_tip(deployment)
-    stale_origin = deployment.root / "factory-stale.git"
-    git(deployment.root, "clone", "-q", "--bare", str(deployment.factory_origin), str(stale_origin))
-    land_factory_commit(deployment, {"src/cli.ts": "cli\n"})
-    newer = factory_tip(deployment)
-    git(deployment.factory_main, "fetch", "-q", str(deployment.factory_origin), "master")
-    git(deployment.factory_main, "remote", "set-url", "origin", str(stale_origin))
-
-    done = deployment.run()
-
-    assert done.returncode == 0, done.stdout
-    assert (deployment.releases / older).is_dir()
-    assert deployment.current_release() == newer
-    assert has_line(report_lines(done), f"skipped factory release: {older[:7]} is no descendant of {newer[:7]}")
-
-
-def test_added_one_time_scripts_run_once_in_byte_order_and_a_failure_still_switches(deployment: Deployment):
-    land_factory_commit(deployment, {"scripts/migrate-earlier.ts": "exit 0\n"})
-    assert deployment.calls("bun") == []
-
-    done = land_factory_commit(
-        deployment,
-        {
-            "scripts/migrate-b.ts": "exit 0\n",
-            "scripts/backfill-a.ts": "exit 3\n",
-            "scripts/drop-c.ts": "exit 0\n",
-            "scripts/remove-D.ts": "exit 0\n",
-            "scripts/helper.ts": "exit 0\n",
-            "scripts/migrate-x.js": "exit 0\n",
-            "scripts/nested/migrate-y.ts": "exit 0\n",
-        },
-    )
-
-    assert done.returncode == 1, done.stdout
-    tip = factory_tip(deployment)
-    names = ("backfill-a", "drop-c", "migrate-b", "remove-D")
-    assert deployment.calls("bun") == script_runs(deployment, tip, *names)
-    assert (deployment.releases / "one-time-scripts.done").read_text().splitlines() == [
-        f"scripts/{name}.ts" for name in names
-    ]
-    assert deployment.current_release() == tip
-    lines = report_lines(done)
-    assert has_line(lines, "failed one-time script: scripts/backfill-a.ts exited 3")
-    assert has_line(lines, "ran one-time script: scripts/remove-D.ts exited 0")
-    assert has_line(lines, f"ran factory release: {tip[:7]} is current")
-
-
-def test_recorded_one_time_script_never_runs_again(deployment: Deployment):
-    land_factory_commit(deployment, {"README.md": "factory 2\n"})
-    (deployment.releases / "one-time-scripts.done").write_text("scripts/migrate-once.ts\n")
-
-    done = land_factory_commit(deployment, {"scripts/migrate-once.ts": "exit 0\n"})
-
-    assert done.returncode == 0, done.stdout
-    assert deployment.calls("bun") == []
-    assert deployment.current_release() == factory_tip(deployment)
-    assert has_line(report_lines(done), "skipped one-time script: scripts/migrate-once.ts already ran")
-
-
-def test_migrate_script_waits_with_the_lock_released_until_no_wave_is_open(deployment: Deployment):
-    land_factory_commit(deployment, {"README.md": "factory 2\n"})
-    before = deployment.current_release()
-    deployment.set_open_waves(1)
-
-    waiting = land_factory_commit_in_background(deployment, "scripts/migrate-later.ts", "exit 0\n")
-    # The first waves.list runs under the lock, the polls after it without.
-    wait_for(lambda: len(deployment.calls("waves.list")) >= 2 and not deployment.is_deploy_lock_held())
-    assert deployment.current_release() == before
-    assert deployment.calls("bun") == []
-    deployment.set_open_waves(0)
-    output, _ = waiting.communicate(timeout=30)
-
-    assert waiting.returncode == 0, output
-    tip = factory_tip(deployment)
-    assert deployment.current_release() == tip
-    assert deployment.calls("bun") == script_runs(deployment, tip, "migrate-later")
-    log_tail = output.splitlines()[-10:]
-    assert has_line(log_tail, "ran one-time script: scripts/migrate-later.ts exited 0")
-    assert has_line(log_tail, f"ran factory release: {tip[:7]} is current")
-    assert log_tail[-1].startswith("report: ")
-
-
-def test_scripts_without_a_migrate_one_run_while_a_wave_is_open(deployment: Deployment):
-    land_factory_commit(deployment, {"README.md": "factory 2\n"})
-    deployment.set_open_waves(1)
-
-    done = land_factory_commit(deployment, {"scripts/backfill-now.ts": "exit 0\n"})
-
-    assert done.returncode == 0, done.stdout
-    tip = factory_tip(deployment)
-    assert deployment.calls("waves.list") == []
-    assert deployment.calls("bun") == script_runs(deployment, tip, "backfill-now")
-    assert deployment.current_release() == tip
-
-
-def test_prune_keeps_current_the_one_before_and_releases_live_processes_use(deployment: Deployment):
-    land_factory_commit(deployment, {"README.md": "factory 2\n"})
-    before = factory_tip(deployment)
-    unused, used_by_argument, used_as_cwd = ("1" * 40, "2" * 40, "3" * 40)
-    for name in (unused, used_by_argument, used_as_cwd):
-        (deployment.releases / name).mkdir()
-        os.utime(deployment.releases / name, (0, 0))
-    sleep = [sys.executable, "-c", "import time; time.sleep(60)"]
-    live_processes = [
-        subprocess.Popen([*sleep, str(deployment.releases / used_by_argument / "src/runner.ts")]),
-        subprocess.Popen(sleep, cwd=deployment.releases / used_as_cwd),
-    ]
-    try:
-        done = land_factory_commit(deployment, {"src/cli.ts": "cli\n"})
-    finally:
-        for process in live_processes:
-            process.kill()
-            process.wait()
-
-    assert done.returncode == 0, done.stdout
-    tip = factory_tip(deployment)
-    remaining = sorted(path.name for path in deployment.releases.iterdir() if len(path.name) == 40)
-    assert remaining == sorted([before, tip, used_by_argument, used_as_cwd])
-    assert has_line(report_lines(done), f"ran factory release: pruned {unused[:7]}")
-
-
-def test_build_failure_leaves_current_unchanged(deployment: Deployment):
-    land_factory_commit(deployment, {"README.md": "factory 2\n"})
-    before = deployment.current_release()
-    fake_command(
-        deployment.root / "bin",
-        "bun",
-        f'[[ $1 == install ]] && exit 1\n{fake_bun(deployment.root / "log", deployment.root / "open-waves")}',
-    )
-
-    done = land_factory_commit(deployment, {"src/cli.ts": "cli\n"})
-
-    assert done.returncode == 1, done.stdout
-    tip = factory_tip(deployment)
-    assert deployment.current_release() == before
-    assert not (deployment.releases / tip).exists()
-    assert not list(deployment.releases.glob(".building-*"))
-    assert has_line(report_lines(done), f"failed factory release: {tip[:7]} dependencies")
-
-
 def test_landed_commit_not_on_the_branch_is_refused(deployment: Deployment):
     origin_master = git(deployment.gigachad_origin, "rev-parse", "master")
     git(deployment.landed, "checkout", "-qb", "side")
@@ -544,18 +261,14 @@ def test_landed_commit_not_on_the_branch_is_refused(deployment: Deployment):
     assert git(deployment.gigachad_origin, "rev-parse", "master") == origin_master
 
 
-def test_restart_job_restarts_pi_host_without_publishing_a_factory_release(deployment: Deployment):
-    commit(deployment.factory_landed, "src/cli.ts", "cli\n")
-    git(deployment.factory_landed, "push", "-q", "origin", "master")
+def test_restart_job_restarts_pi_host(deployment: Deployment):
     report_file = deployment.root / "report.log"
 
     done = deployment.run("restart-pi-host", str(report_file))
 
     assert done.returncode == 0, done.stderr
-    assert not deployment.releases.exists()
     assert "--user restart gigachad-bot-pi-host.service" in deployment.calls("systemctl")
     lines = report_file.read_text().splitlines()
-    assert not has_line(lines, "ran factory release")
     assert has_line(lines, "ran pi-host")
 
 
@@ -688,14 +401,3 @@ def test_unexpected_error_is_recorded_with_its_command_and_exit_code(deployment:
     assert done.returncode == 1
     assert has_line(report_lines(done), "failed deploy")
     assert "exited 7" in "\n".join(report_lines(done))
-
-
-def test_answer_copies_that_differ_from_the_release_are_synced_and_fail_the_deploy(deployment: Deployment):
-    copy = deployment.main / "src/frontend/lib/factory-answers/answers.ts"
-    copy.write_text("// generated header\nexport type Answer = 0\n")
-
-    done = land_factory_commit(deployment, {"src/cli.ts": "cli\n"})
-
-    assert done.returncode == 1
-    assert copy.read_text().endswith(FACTORY_ANSWERS["src/answers.ts"])
-    assert has_line(report_lines(done), "failed factory answers")

@@ -57,10 +57,11 @@ The factory's own rules are in its `AGENTS.md` (`~/git/agent-factory`). What the
 | [`patrickab/memory-store`](https://github.com/patrickab/memory-store) (locally `~/git/memory-store`) | Memory as plain files: JSON fact lists and markdown documents, reached by CLI, MCP or as a Python library | A plan's memory (`plan`, `run/contract.md`, `map`) every agent of a run reads · the descriptions the board shows for a wave · the chat's memory in gigachad · no database, no daemon |
 | this repo | The client | Board and task view · factory settings per project · task code and previews · revert of a merged task · `factory.yaml` and `factory/gates.sh` for this repo |
 
-- **Installed as releases.** Every factory deploy publishes a release (`~/.pi/agent/factory/releases/<sha>`, `current`);
+- **Installed as releases.** The running factory is the promoted release (`~/.pi/agent/factory/releases/<sha>`, `current`),
+  moved only by `bun run promote` in the agent-factory clone, never by a landing or a deploy;
   `~/.local/bin/factory` and `factory-mcp` follow `current` and pi-host finds `factory` on its PATH
-  (`AGENT_FACTORY_CLI` is optional; production: `.docs/deployment.md`, "Provision the agent factory"). Merging to
-  `master` in the factory repository is installing; the Pi extension is a Pi package (`pi install <clone>`).
+  (`AGENT_FACTORY_CLI` is optional; production: `.docs/deployment.md`, "Provision the agent factory"). Pi loads
+  the extension from the same release (`factory/releases/current` in Pi's packages).
 - **Factory tasks of this repo cannot change the factory.** A factory change is a commit in `agent-factory` (its
   tests: `bun run test`, `bun run types`). A change to the contract between the two needs a commit in both.
 - **Contract with gigachad**: the core's actions (`ACTIONS`, `callAction`, the view shapes, see the package's README),
@@ -105,7 +106,7 @@ sequenceDiagram
   ("Notices" below).
 - **Stages**: `queued`, `orchestrating`, `building`, `reviewing`, `merging`, `merged`, `blocked` (reasons `conflict`,
   `gates`, `dirty`, `infra`, `review_failed`, `rejected`, `base_red`), `cancelled`. The frontend takes them from the
-  factory release's types (`agent-factory/answers`, committed copies in `src/frontend/lib/factory-answers/` written by `scripts/sync-factory-answers.sh`, contract factory-answer-types).
+  factory's answer types (`agent-factory/answers`, a committed snapshot in `src/frontend/lib/factory-answers/`; `scripts/sync-factory-answers.sh` rewrites it by hand after a promotion changed an answer, nothing compares it with an installed release).
 - **A task outside a wave** works the same way without the wave's parts: it merges straight into its target, with an
   optional review per round (off by default).
 
@@ -169,8 +170,7 @@ Deeper behavior from here on.
   (`bun wave-runner.ts`, no Pi session). With `systemd-run` available each runs in a systemd user scope of its own,
   outside pi-host's unit, so a pi-host restart leaves it running. `redeploy.sh` still counts live runners as running
   sessions: its deferred pi-host restart (a pi-host or Pi change) waits until none runs. A factory update does not wait
-  and restarts nothing: the deploy builds a new release and switches `current`, running added one-time scripts first
-  (a `migrate-*` one waits for no open wave). A factory process sees and signals only runners that carry its
+  and restarts nothing: a promotion switches `current` (agent-factory `bun run promote`), outside this repo's deploy. A factory process sees and signals only runners that carry its
   own marker (`FACTORY_MARKER`; unset = the real factory), so a test run cannot touch real work.
 - **Pi extension** (the package's `src/pi/`): runs the pipeline inside the task's own Pi session, every step a
   `custom` entry in the session file (the task is rebuilt from them after a restart); gives every Pi session the

@@ -47,7 +47,6 @@ AREA_CASES = [
     ("gigachad", ["uv.lock"], ["backend"]),
     ("gigachad", ["pi-extensions/x.ts"], ["backend"]),
     ("gigachad", ["pi-host/a.ts", "src/frontend/b.tsx", "src/lib/c.py", "pi-host/d.ts"], ["backend", "pi-host"]),
-    ("factory", ["README.md"], ["factory"]),
     ("gigachad", [], []),
 ]
 

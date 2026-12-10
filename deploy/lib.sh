@@ -149,19 +149,17 @@ is_learn_path() {
 }
 
 # Reads changed repository paths on stdin, prints each deploy area they need once, in the order
-# backend, learn, pi-host, factory. Kind `gigachad` maps paths; kind `factory` needs `factory` for any path.
+# backend, learn, pi-host. The one kind is `gigachad`.
 # A path no rule names needs the backend (fail safe); frontend, docs and tests need nothing (Vercel builds).
 deploy_areas() {
-    local kind=$1 path backend=false learn=false pi_host=false factory=false
-    if [[ $kind != gigachad && $kind != factory ]]; then
-        printf "deploy_areas: unknown kind %s, expected gigachad or factory\n" "$kind" >&2
+    local kind=$1 path backend=false learn=false pi_host=false
+    if [[ $kind != gigachad ]]; then
+        printf "deploy_areas: unknown kind %s, expected gigachad\n" "$kind" >&2
         return 2
     fi
     while IFS= read -r path; do
         [[ -z $path ]] && continue
-        if [[ $kind == factory ]]; then
-            factory=true
-        elif is_learn_path "$path"; then
+        if is_learn_path "$path"; then
             learn=true
         elif [[ $path == pi-host/* ]]; then
             pi_host=true
@@ -172,7 +170,6 @@ deploy_areas() {
     [[ $backend == true ]] && echo backend
     [[ $learn == true ]] && echo learn
     [[ $pi_host == true ]] && echo pi-host
-    [[ $factory == true ]] && echo factory
     return 0
 }
 

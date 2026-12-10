@@ -3,7 +3,7 @@
 # calling shell reaches git, uv, npm or the units. Three modes:
 #
 #   redeploy.sh                                              full deploy: every area (POST /api/deploy/redeploy)
-#   redeploy.sh landed <gigachad|factory> <repo> <branch> <commit>   push a landed plan, deploy what it needs
+#   redeploy.sh landed gigachad <repo> <branch> <commit>     push a landed plan, deploy what it needs
 #   redeploy.sh restart-pi-host <report file>                the deferred pi-host restart job
 #
 # Full and landed runs hold $HOME/.local/state/gigachad-bot/deploy.lock and write a report
@@ -19,21 +19,7 @@
 #   It waits until no Pi session runs a turn and no factory runner lives (a restart ends them), then restarts
 #   gigachad-bot-pi-host.service. The full deploy also requests it when the installed pi differs from the served one
 #   or pi-host is down. Whatever pi version is installed runs: Pi updates itself (mise).
-# - factory (a landed factory run on master: <repo> at <commit>; the full deploy: $factory_main_dir at origin/master):
-#   publishes the commit as a release, layout shared with agent-factory's src/release.ts. Never waits for runners or
-#   Pi sessions and never restarts pi-host: pi-host runs the factory command anew per request.
-#   - Build: $factory_releases/<sha> = `git archive` of the commit plus `bun install --frozen-lockfile`, built in a
-#     .building-* directory and renamed once complete; an existing release is reused. A failure keeps `current`.
-#   - One-time scripts: scripts/{migrate,remove,drop,backfill}-*.ts present in the new release but not in `current`,
-#     in byte order, each `bun <script>` from the release's root before the switch. Each is recorded in
-#     $one_time_scripts_record before it runs, so it never runs twice, not even after a failure; a non-zero exit is a
-#     `failed` line and the rest and the switch still run. Only a migrate-* script waits, for no open wave: the deploy
-#     lock is released meanwhile, then Publish starts over.
-#   - Switch: `current` moves only forward (to the commit or a descendant of its commit), by renaming a fresh symlink
-#     over it; ~/.local/bin/factory and factory-mcp point into `current`, so the switch switches the command.
-#   - Prune: removes every release but `current`, the one before it and any a live process's cmdline or cwd is in.
-#   - Answer types: when $main_dir's copy of the release's answer types (scripts/sync-factory-answers.sh) differs, the
-#     script rewrites it there and a `failed` line names the commit to make; the deploy commits nothing.
+# - The factory is not deployed here: its release moves only by its own promotion (agent-factory `bun run promote`).
 #
 # Production never installs gigachad dependencies: it takes them from the main checkout's snapshot, as agent-worktree
 # does for a worktree (`agent-subvol clone` of each node_modules, `agent-venv` overlay for .venv plus the main venv's
@@ -57,12 +43,6 @@ port=8002
 # Console scripts run-backend.sh calls from the production venv.
 backend_entry_points=(uvicorn)
 main_dir="${GIGACHAD_MAIN_DIR:-$HOME/git/gigachad-bot}"
-factory_main_dir="${GIGACHAD_FACTORY_MAIN_DIR:-$HOME/git/agent-factory-dev}"
-factory_releases="$HOME/.pi/agent/factory/releases"
-factory_current="$factory_releases/current"
-one_time_scripts_record="$factory_releases/one-time-scripts.done"
-factory_commands_dir="$HOME/.local/bin"
-factory_retry_poll_seconds="${GIGACHAD_FACTORY_RETRY_POLL_SECONDS:-30}"
 state_dir="$HOME/.local/state/gigachad-bot"
 pending_failures="$state_dir/deploy-failures.pending"
 
@@ -79,7 +59,7 @@ preview_gate_url=http://127.0.0.1:30185
 if [[ -z ${GIGACHAD_REDEPLOY_FRESH:-} ]]; then
     exec env -i \
         GIGACHAD_REDEPLOY_FRESH=1 GIGACHAD_PROD_DIR="$prod" \
-        GIGACHAD_MAIN_DIR="$main_dir" GIGACHAD_FACTORY_MAIN_DIR="$factory_main_dir" \
+        GIGACHAD_MAIN_DIR="$main_dir" \
         HOME="$HOME" USER="$(id -un)" LANG="${LANG:-C.UTF-8}" \
         PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin" \
         XDG_RUNTIME_DIR="/run/user/$(id -u)" \
@@ -91,7 +71,7 @@ script="$(realpath -- "${BASH_SOURCE[0]}")"
 source "$(dirname -- "$script")/deploy/lib.sh"
 
 usage() {
-    printf "usage: %s\n       %s landed <gigachad|factory> <repo dir> <branch> <commit>\n       %s restart-pi-host <report file>\n" \
+    printf "usage: %s\n       %s landed gigachad <repo dir> <branch> <commit>\n       %s restart-pi-host <report file>\n" \
         "$0" "$0" "$0" >&2
     exit 2
 }
@@ -180,11 +160,6 @@ print("" if sessions is None else sum(1 for session in sessions if session.get("
     printf '%s\n' "$count"
 }
 
-open_factory_waves() {
-    bun "$factory_current/src/cli.ts" waves.list '{"open":true}' --json \
-        | python3 -c 'import json, sys; print(len(json.load(sys.stdin)["waves"]))'
-}
-
 # Stops the run when a lockfile of <commit> in <repo> differs from the main checkout's, whose packages production takes.
 require_main_lockfiles() {
     local repo=$1 commit=$2 main=$3 lockfile
@@ -255,251 +230,6 @@ ensure_backend_entry_points() {
         fail "python deps" "no working ${backend_entry_points[*]} in $prod/.venv, not even after uv sync --frozen"
     fi
     report ran "python deps" "uv sync --frozen: the venv had no working ${backend_entry_points[*]}"
-}
-
-# The commit the current factory release was built from, empty without one.
-current_factory_release() {
-    [[ ! -L $factory_current ]] || readlink "$factory_current"
-}
-
-# Builds $factory_releases/<sha> from <repo> unless it exists. A failure is reported, keeps `current` and returns 1.
-build_factory_release() {
-    local repo=$1 sha=$2 release="$factory_releases/$2" building
-    if [[ -d $release ]]; then
-        report skipped "factory release" "${sha:0:7} already built"
-        return 0
-    fi
-    mkdir -p "$factory_releases"
-    building="$(mktemp -d "$factory_releases/.building-XXXXXX")"
-    chmod 755 "$building"
-    if ! git -C "$repo" archive "$sha" | tar -x -C "$building"; then
-        rm -rf "$building"
-        report failed "factory release" "${sha:0:7} archive: git archive failed"
-        return 1
-    fi
-    if ! (cd "$building" && bun install --frozen-lockfile); then
-        rm -rf "$building"
-        report failed "factory release" "${sha:0:7} dependencies: bun install --frozen-lockfile failed"
-        return 1
-    fi
-    if ! mv -T "$building" "$release"; then
-        rm -rf "$building"
-        report failed "factory release" "${sha:0:7} rename: could not move the build to $release"
-        return 1
-    fi
-    report ran "factory release" "built ${sha:0:7}"
-}
-
-# Succeeds when `current` may move to <sha>: there is none, or its commit is <sha> or an ancestor of it in <repo>.
-is_forward_switch() {
-    local repo=$1 current=$2 sha=$3
-    [[ -z $current ]] || git -C "$repo" merge-base --is-ancestor "$current" "$sha" 2>/dev/null
-}
-
-# The one-time scripts of release <sha>, in byte order.
-one_time_scripts_of() {
-    local scripts_dir="$factory_releases/$1/scripts"
-    [[ -d $scripts_dir ]] || return 0
-    find "$scripts_dir" -mindepth 1 -maxdepth 1 -type f -printf 'scripts/%f\n' \
-        | { grep -E '^scripts/(migrate|remove|drop|backfill)-[^/]*\.ts$' || true; } \
-        | LC_ALL=C sort
-}
-
-# The one-time scripts release <sha> has and release <current> lacks, in byte order; none without a current.
-added_one_time_scripts() {
-    local current=$1 sha=$2
-    [[ -n $current ]] || return 0
-    LC_ALL=C comm -23 <(one_time_scripts_of "$sha") <(one_time_scripts_of "$current")
-}
-
-is_one_time_script_recorded() {
-    [[ -e $one_time_scripts_record ]] && grep -Fxq -- "$1" "$one_time_scripts_record"
-}
-
-# Succeeds when a migrate-* script among the arguments has not run yet: it rewrites state an open wave holds.
-has_pending_migration() {
-    local script_path
-    for script_path in "$@"; do
-        if [[ $script_path == scripts/migrate-* ]] && ! is_one_time_script_recorded "$script_path"; then
-            return 0
-        fi
-    done
-    return 1
-}
-
-has_open_factory_waves() {
-    local open_waves
-    open_waves="$(open_factory_waves)"
-    [[ $open_waves != 0 ]]
-}
-
-# Polls until no factory wave is open, the deploy lock (fd 9) released meanwhile.
-wait_for_closed_factory_waves() {
-    local open_waves
-    flock --unlock 9
-    while true; do
-        open_waves="$(open_factory_waves)"
-        [[ $open_waves != 0 ]] || break
-        sleep "$factory_retry_poll_seconds"
-    done
-    flock 9
-}
-
-# Runs each script (the arguments after <sha>) once ever from release <sha>: recorded before it runs, so a half-done
-# one is never repeated.
-run_one_time_scripts() {
-    local sha=$1 script_path status
-    shift
-    for script_path in "$@"; do
-        if is_one_time_script_recorded "$script_path"; then
-            report skipped "one-time script" "$script_path already ran"
-            continue
-        fi
-        printf '%s\n' "$script_path" >>"$one_time_scripts_record"
-        status=0
-        (cd "$factory_releases/$sha" && bun "$script_path") || status=$?
-        if [[ $status == 0 ]]; then
-            report ran "one-time script" "$script_path exited 0"
-        else
-            report failed "one-time script" "$script_path exited $status"
-        fi
-    done
-}
-
-# Points `current` at release <sha> by renaming a fresh symlink over it.
-switch_factory_release() {
-    local sha=$1 replaced=$2
-    # Prune keeps the most recently modified other release as the one before `current`.
-    [[ ! -d $factory_releases/$replaced ]] || touch "$factory_releases/$replaced"
-    ln -sfn "$sha" "$factory_current.next"
-    mv -T "$factory_current.next" "$factory_current"
-}
-
-# Points ~/.local/bin/<name> at <path> inside `current`, atomically replacing a link that points elsewhere.
-link_factory_command() {
-    local link="$factory_commands_dir/$1" target="$factory_current/$2"
-    [[ $(readlink "$link" || true) != "$target" ]] || return 0
-    mkdir -p "$factory_commands_dir"
-    ln -sfn "$target" "$link.next"
-    mv -T "$link.next" "$link"
-    report ran "factory command" "$link -> $target"
-}
-
-link_factory_commands() {
-    link_factory_command factory src/cli.ts
-    link_factory_command factory-mcp src/mcp.ts
-}
-
-# Release directories (40-hex names), most recently modified first.
-factory_releases_by_age() {
-    find "$factory_releases" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended -regex '.*/[0-9a-f]{40}' \
-        -printf '%T@ %f\n' | sort -rn | cut -d' ' -f2
-}
-
-# Releases a live process uses: an argument or its cwd lies inside one. A path through `current` counts for the
-# release it names now.
-used_factory_releases() {
-    python3 - "$factory_releases" <<'EOF'
-import os, re, sys
-releases = os.path.realpath(sys.argv[1])
-release_name = re.compile(r"[0-9a-f]{40}")
-
-def paths_of(pid):
-    paths = []
-    try:
-        with open(f"/proc/{pid}/cmdline", "rb") as cmdline:
-            paths += [os.fsdecode(argument) for argument in cmdline.read().split(b"\0") if argument.startswith(b"/")]
-    except OSError:
-        pass
-    try:
-        paths.append(os.readlink(f"/proc/{pid}/cwd"))
-    except OSError:
-        pass
-    return paths
-
-used = set()
-for pid in filter(str.isdigit, os.listdir("/proc")):
-    for path in paths_of(pid):
-        name = os.path.relpath(os.path.realpath(path), releases).split(os.sep)[0]
-        if release_name.fullmatch(name):
-            used.add(name)
-print("\n".join(sorted(used)))
-EOF
-}
-
-# Removes every release but `current`, the one before it and those a live process uses.
-prune_factory_releases() {
-    local current previous="" used releases release
-    current="$(current_factory_release)"
-    used=$'\n'"$(used_factory_releases)"$'\n'
-    releases="$(factory_releases_by_age)"
-    while IFS= read -r release; do
-        [[ -n $release && $release != "$current" ]] || continue
-        if [[ -z $previous ]]; then
-            previous=$release
-            continue
-        fi
-        [[ $used != *$'\n'$release$'\n'* ]] || continue
-        rm -rf "${factory_releases:?}/$release"
-        report ran "factory release" "pruned ${release:0:7}"
-    done <<<"$releases"
-}
-
-# Fails when the production env pins pi-host to a factory CLI outside the current release.
-check_factory_cli_setting() {
-    local factory_cli current_release
-    factory_cli="$(prod_setting AGENT_FACTORY_CLI "")"
-    [[ -n $factory_cli ]] || return 0
-    current_release="$(realpath "$factory_current")"
-    if [[ $(realpath -m "$factory_cli") != "$current_release"/* ]]; then
-        report failed "factory command" "AGENT_FACTORY_CLI=$factory_cli is outside the current release $current_release: pi-host would keep running that CLI"
-    fi
-}
-
-# Fails while the frontend's committed answer types in $main_dir differ from the current release's; then syncs the copy
-# there, left for a commit.
-sync_factory_answers() {
-    local copies=src/frontend/lib/factory-answers sync="$main_dir/scripts/sync-factory-answers.sh"
-    if "$sync" --check 2>/dev/null; then
-        report ran "factory answers" "$copies equals the current release"
-        return
-    fi
-    if ! "$sync"; then
-        report failed "factory answers" "$sync failed"
-        return
-    fi
-    report failed "factory answers" "$copies differs from the current release, synced in $main_dir but uncommitted: run git -C $main_dir commit -m 'Sync factory answer types' -- $copies"
-}
-
-# Publishes <rev> of <repo> as a factory release: build or reuse, one-time scripts, forward-only switch, prune.
-publish_factory_release() {
-    local repo=$1 sha current
-    local -a scripts
-    sha="$(git -C "$repo" rev-parse --verify "$2^{commit}")"
-    while true; do
-        build_factory_release "$repo" "$sha" || return 0
-        current="$(current_factory_release)"
-        if ! is_forward_switch "$repo" "$current" "$sha"; then
-            report skipped "factory release" "${sha:0:7} is no descendant of ${current:0:7}, which stays current"
-            link_factory_commands
-            check_factory_cli_setting
-            return
-        fi
-        mapfile -t scripts < <(added_one_time_scripts "$current" "$sha")
-        if has_pending_migration "${scripts[@]}" && has_open_factory_waves; then
-            report deferred "factory release" "${sha:0:7} adds a migrate script: waits until no wave is open"
-            wait_for_closed_factory_waves
-            continue
-        fi
-        break
-    done
-    run_one_time_scripts "$sha" "${scripts[@]}"
-    switch_factory_release "$sha" "$current"
-    link_factory_commands
-    prune_factory_releases
-    report ran "factory release" "${sha:0:7} is current"
-    check_factory_cli_setting
-    sync_factory_answers
 }
 
 # The deferred job: waits for idle Pi sessions, restarts pi-host.
@@ -751,12 +481,6 @@ deploy_full() {
         areas+=$'\npi-host'
     fi
     deploy_gigachad "$old" "$new"
-    if [[ ! -d $factory_main_dir ]]; then
-        report skipped "factory release" "no clone at $factory_main_dir"
-        return
-    fi
-    git -C "$factory_main_dir" fetch origin master
-    publish_factory_release "$factory_main_dir" origin/master
 }
 
 # Pushes exactly <commit> to <branch> on the repo's origin, refusing a commit not on that branch.
@@ -771,12 +495,7 @@ push_landed() {
 
 deploy_landed() {
     local kind=$1 repo=$2 branch=$3 commit=$4 old new
-    if [[ $kind == factory ]]; then
-        old="$(current_factory_release)"
-        old="${old:0:7}"
-    else
-        old="$(git -C "$prod" rev-parse --short HEAD 2>/dev/null || true)"
-    fi
+    old="$(git -C "$prod" rev-parse --short HEAD 2>/dev/null || true)"
     old="${old:-none}"
     new="$(git -C "$repo" rev-parse --short "$commit" 2>/dev/null || echo "$commit")"
     [[ $branch == master ]] || new="$old"
@@ -784,12 +503,7 @@ deploy_landed() {
     take_pending_failures
     push_landed "$repo" "$branch" "$commit"
     if [[ $branch != master ]]; then
-        report skipped "$( [[ $kind == factory ]] && echo "factory release" || echo "production clone")" \
-            "production follows master, not $branch"
-        return
-    fi
-    if [[ $kind == factory ]]; then
-        publish_factory_release "$repo" "$commit"
+        report skipped "production clone" "production follows master, not $branch"
         return
     fi
     old="$(git -C "$prod" rev-parse HEAD)"
@@ -806,7 +520,7 @@ case ${1:-} in
         [[ $# -eq 0 ]] || usage
         ;;
     landed)
-        [[ $# -eq 5 && ($2 == gigachad || $2 == factory) ]] || usage
+        [[ $# -eq 5 && $2 == gigachad ]] || usage
         mode=landed
         ;;
     restart-pi-host)
