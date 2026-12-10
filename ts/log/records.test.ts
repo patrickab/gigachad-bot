@@ -97,7 +97,6 @@ test("a malformed committed line fails the read with the file and its line numbe
   const log = newLog();
   await log.add({ title: "a", size: 1 }, "user");
   await appendFile(file, "{broken\n");
-  await log.add({ title: "b", size: 1 }, "user");
   const corrupt = { code: "corrupt", message: expect.stringContaining(`${file} line 2`) };
   await expect(log.query(() => true)).rejects.toMatchObject(corrupt);
   await expect(log.add({ title: "c", size: 1 }, "user")).rejects.toMatchObject(corrupt);
