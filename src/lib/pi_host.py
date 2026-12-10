@@ -88,6 +88,10 @@ class FactoryPluginMissing(RuntimeError):
     """Pi has no factory plugin: the message names where it comes from."""
 
 
+class FactoryRestartRequired(RuntimeError):
+    """pi-host's factory plugin changed on disk: the message names the restart that loads it."""
+
+
 FactoryErrorCode = Literal["invalid", "not_found", "busy", "refused", "failed"]
 FACTORY_ERROR_CODES: tuple[FactoryErrorCode, ...] = ("invalid", "not_found", "busy", "refused", "failed")
 # `tasks.start` creates a worktree and runs its `after_create` hooks (10 min each in the plugin) before it answers.
@@ -480,6 +484,8 @@ def _factory_failure(exc: PiHostRejected) -> Exception:
     code, message = body.get("error"), str(body.get("message") or exc)
     if code == "factory_plugin_missing":
         return FactoryPluginMissing(str(body.get("message") or FACTORY_PLUGIN_HINT))
+    if code == "factory_restart_required":
+        return FactoryRestartRequired(message)
     if code in FACTORY_ERROR_CODES:
         detail = body.get("detail")
         return FactoryCallError(cast("FactoryErrorCode", code), message, detail if isinstance(detail, dict) else None)

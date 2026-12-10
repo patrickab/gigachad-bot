@@ -20,7 +20,15 @@ from tests.conftest import request_identity, route_client
 
 TASK_ID = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
 ACTIONS = {"tasks.get": {"summary": "One task", "params": {"type": "object", "required": ["id"], "properties": {}}, "mutates": False}}
-STATUS = {"invalid": 400, "not_found": 404, "busy": 409, "refused": 409, "failed": 500, "factory_plugin_missing": 503}
+STATUS = {
+    "invalid": 400,
+    "not_found": 404,
+    "busy": 409,
+    "refused": 409,
+    "failed": 500,
+    "factory_plugin_missing": 503,
+    "factory_restart_required": 503,
+}
 
 
 def _view(task_id: str = TASK_ID, state: str | None = "done", running: bool = False) -> dict[str, Any]:
@@ -141,7 +149,7 @@ def test_a_call_without_params_sends_an_empty_object(client, host):
     assert host.calls == [("repos.list", {})]
 
 
-@pytest.mark.parametrize("code", ["invalid", "not_found", "busy", "refused", "failed", "factory_plugin_missing"])
+@pytest.mark.parametrize("code", list(STATUS))
 def test_a_core_refusal_answers_its_status_with_code_and_message(client, host, code):
     host.refusals["tasks.approve"] = (code, "task 6f1c2a3b is done, approve needs waiting_approve")
 
@@ -323,9 +331,13 @@ def test_the_task_diff_route_diffs_the_branch_and_refuses_without_a_target(clien
     host.tasks[TASK_ID] = _view(state="working") | {"repo": str(repo), "worktree": str(tmp_path / "gone")}
     timeline = {"entries": [{"at": "t", "kind": "task", "data": {"mainBranch": "main", "baseSha": "x"}}], "next": 1}
     answer = host._call
-    monkeypatch.setattr(host, "_call", lambda action, params: (
-        httpx.Response(200, json={"result": timeline}) if action == "tasks.timeline" else answer(action, params)
-    ))
+    monkeypatch.setattr(
+        host,
+        "_call",
+        lambda action, params: (
+            httpx.Response(200, json={"result": timeline}) if action == "tasks.timeline" else answer(action, params)
+        ),
+    )
 
     response = client.get(f"/api/factory/tasks/{TASK_ID}/diff")
 

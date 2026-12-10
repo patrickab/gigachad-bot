@@ -16,8 +16,9 @@
 - `POST /api/factory/images` stores an image for a task's request or message (`lib.factory_images`) and answers its
   absolute `{path}`, which the frontend appends to the text: the core takes text only. No png/jpg/gif/webp 400, over 20 MB 413
 - A core refusal answers `{"detail": {"code", "message", "detail"?}}` (`detail` the core's hint, e.g. `{"force": true}`)
-  with 400 `invalid`, 404 `not_found`, 409 `busy`/`refused`, 500 `failed`; 503 `factory_plugin_missing`; a preview that
-  does not stop after the removal 502 `failed`. pi-host unreachable 503, an unknown answer 502 (`routes/upstream.py` `UPSTREAM_ERRORS`)
+  with 400 `invalid`, 404 `not_found`, 409 `busy`/`refused`, 500 `failed`; 503 `factory_plugin_missing`/
+  `factory_restart_required`; a preview that does not stop after the removal 502 `failed`. pi-host unreachable 503,
+  an unknown answer 502 (`routes/upstream.py` `UPSTREAM_ERRORS`)
 
 Host code execution: `host_access_only`.
 """
@@ -73,6 +74,8 @@ async def factory_result[Result](request: Awaitable[Result]) -> Result:
         raise _error(FACTORY_ERROR_STATUS[exc.code], exc.code, exc.message, exc.detail) from exc
     except pi_host.FactoryPluginMissing as exc:
         raise _error(503, "factory_plugin_missing", str(exc)) from exc
+    except pi_host.FactoryRestartRequired as exc:
+        raise _error(503, "factory_restart_required", str(exc)) from exc
 
 
 async def _stop_removed_preview(task_id: str) -> None:

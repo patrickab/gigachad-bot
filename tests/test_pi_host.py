@@ -291,6 +291,16 @@ async def test_a_missing_factory_plugin_is_reported_with_where_it_comes_from(mon
     assert "github.com/patrickab/agent-factory" in str(missing.value)
 
 
+async def test_a_factory_restart_required_refusal_keeps_pi_hosts_message(monkeypatch):
+    message = "The factory changed on disk. Restart pi-host."
+    _serve(monkeypatch, {"POST /factory/call": (503, {"error": "factory_restart_required", "message": message})})
+
+    with pytest.raises(pi_host.FactoryRestartRequired) as restart:
+        await pi_host.factory_call("repos.list", {})
+
+    assert str(restart.value) == message
+
+
 async def test_a_factory_call_answers_the_result_and_a_refusal_its_code(monkeypatch):
     host = _serve(monkeypatch, {"POST /factory/call": (200, {"result": {"repos": ["/repo"]}})})
 

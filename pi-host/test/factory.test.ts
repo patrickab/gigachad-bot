@@ -1,6 +1,6 @@
 /** Factory routes against a stand-in `factory` CLI and core in a scratch dir (never the installed package). */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { chmod, mkdtemp, rename, rm, utimes, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { handleFactory } from "../src/factory.ts";
@@ -53,6 +53,7 @@ beforeAll(async () => {
   core = join(scratch, "agent-factory", "src", "core.ts");
   cli = join(scratch, "factory");
   process.env.AGENT_FACTORY_CLI = cli;
+  await Bun.write(join(scratch, "agent-factory", "package.json"), "{}");
 });
 
 afterAll(async () => {
@@ -61,16 +62,21 @@ afterAll(async () => {
   await rm(scratch, { recursive: true, force: true });
 });
 
-/** Call the factory router and return status and JSON body. */
-async function call(method: string, path: string, body?: string): Promise<{ status: number; json: Record<string, unknown> }> {
+/** Call the factory router (this file's import of it unless `router` is given) and return status and JSON body. */
+async function call(
+  method: string,
+  path: string,
+  body?: string,
+  router = handleFactory,
+): Promise<{ status: number; json: Record<string, unknown> }> {
   const url = new URL(`http://pi-host${path}`);
-  const response = await handleFactory(new Request(url, { method, ...(body === undefined ? {} : { body }) }), url);
+  const response = await router(new Request(url, { method, ...(body === undefined ? {} : { body }) }), url);
   if (!response) throw new Error(`factory did not handle ${method} ${path}`);
   return { status: response.status, json: (await response.json()) as Record<string, unknown> };
 }
 
-function callAction(action: string, params?: unknown): Promise<{ status: number; json: Record<string, unknown> }> {
-  return call("POST", "/factory/call", JSON.stringify({ action, params }));
+function callAction(action: string, params?: unknown, router = handleFactory): Promise<{ status: number; json: Record<string, unknown> }> {
+  return call("POST", "/factory/call", JSON.stringify({ action, params }), router);
 }
 
 describe("factory routes", () => {
@@ -132,28 +138,6 @@ describe("factory routes", () => {
     expect(await cliRuns()).toBe(runs);
   });
 
-  test("a changed core.ts is imported anew", async () => {
-    await writeFile(core, STUB_CORE.replace('"repos.list": {', '"repos.add": {'));
-    const later = new Date(Date.now() + 10_000);
-    await utimes(core, later, later);
-
-    expect(Object.keys((await call("GET", "/factory/actions")).json.actions as object)).toEqual(["repos.add"]);
-  });
-
-  test("a moved core answers 503 once, then the CLI is asked again", async () => {
-    const moved = join(scratch, "moved-core.ts");
-    await rename(core, moved);
-    await writeCli(`echo "${moved}"`);
-    const runs = await cliRuns();
-
-    const first = await call("GET", "/factory/actions");
-    expect(first.status).toBe(503);
-    expect(first.json.message).toContain(core);
-    expect(await cliRuns()).toBe(runs);
-    expect((await call("GET", "/factory/actions")).status).toBe(200);
-    expect(await cliRuns()).toBe(runs + 1);
-  });
-
   test("a body without an action is invalid, a wrong method is refused, other paths are not the factory's", async () => {
     expect((await call("POST", "/factory/call", "not json")).json.error).toBe("invalid");
     expect((await call("POST", "/factory/call", JSON.stringify({ params: {} }))).status).toBe(400);
@@ -161,5 +145,88 @@ describe("factory routes", () => {
     expect((await call("POST", "/factory/actions")).status).toBe(405);
     const url = new URL("http://pi-host/factory/draft");
     expect(await handleFactory(new Request(url), url)).toBeUndefined();
+  });
+});
+
+/** The stand-in core of the package tests: its actions come from a second module of its package. */
+const PACKAGE_CORE = `
+import { ACTIONS } from "./actions.ts";
+export { ACTIONS };
+export class FactoryError extends Error {}
+export async function callAction() {
+  return "ok";
+}
+`;
+
+const PACKAGE_ACTIONS = `export const ACTIONS = { "repos.list": {} };\n`;
+
+describe("a factory package changed after the import", () => {
+  let packages = 0;
+
+  /**
+   * A fresh package (core, second module, `package.json`, `bun.lock`, `node_modules`, `.git`, `.runs`), the CLI naming
+   * its core, and a fresh instance of the router: a `factory_restart_required` sticks for its module's lifetime.
+   */
+  async function freshPackage(): Promise<{ root: string; router: typeof handleFactory }> {
+    packages += 1;
+    const root = join(scratch, `package-${packages}`);
+    await Bun.write(join(root, "src", "core.ts"), PACKAGE_CORE);
+    await Bun.write(join(root, "src", "actions.ts"), PACKAGE_ACTIONS);
+    await Bun.write(join(root, "package.json"), "{}");
+    await Bun.write(join(root, "bun.lock"), "{}");
+    for (const ignored of ["node_modules", ".git", ".runs"]) await Bun.write(join(root, ignored, "file"), "x");
+    await writeCli(`echo "${join(root, "src", "core.ts")}"`);
+    const { handleFactory: router } = (await import(`../src/factory.ts?package=${packages}`)) as typeof import("../src/factory.ts");
+    return { root, router };
+  }
+
+  /** Both routes answer 503 `factory_restart_required` naming both ways to restart pi-host. */
+  async function expectRestartRequired(router: typeof handleFactory): Promise<void> {
+    for (const answer of [await call("GET", "/factory/actions", undefined, router), await callAction("repos.list", undefined, router)]) {
+      expect(answer.status).toBe(503);
+      expect(answer.json.error).toBe("factory_restart_required");
+      expect(answer.json.message).toContain("gigachad-bot-pi-host.service");
+      expect(answer.json.message).toContain("run-pi-host.sh");
+    }
+  }
+
+  test("an unchanged package keeps answering from the loaded core, ignored directories do not count", async () => {
+    const { root, router } = await freshPackage();
+    const runs = await cliRuns();
+    for (let round = 0; round < 2; round += 1) {
+      expect(await call("GET", "/factory/actions", undefined, router)).toEqual({ status: 200, json: { actions: { "repos.list": {} } } });
+      expect(await callAction("repos.list", undefined, router)).toEqual({ status: 200, json: { result: "ok" } });
+      for (const ignored of ["node_modules", ".git", ".runs"]) await writeFile(join(root, ignored, "added"), "y");
+    }
+    expect(await cliRuns()).toBe(runs + 1);
+  });
+
+  const changes: Record<string, (root: string) => Promise<unknown>> = {
+    "the second module changes": (root) => writeFile(join(root, "src", "actions.ts"), PACKAGE_ACTIONS.replace("repos.list", "repos.add")),
+    "core.ts changes": (root) => writeFile(join(root, "src", "core.ts"), `${PACKAGE_CORE}\nexport const VERSION = 2;\n`),
+    "a file is added": (root) => writeFile(join(root, "src", "added.ts"), ""),
+    "a file is removed": (root) => rm(join(root, "bun.lock")),
+    "the package is moved": (root) => rename(root, `${root}-moved`),
+  };
+  for (const [change, apply] of Object.entries(changes)) {
+    test(`${change}: both routes answer 503 factory_restart_required, and stay so`, async () => {
+      const { root, router } = await freshPackage();
+      expect((await call("GET", "/factory/actions", undefined, router)).status).toBe(200);
+
+      await apply(root);
+      await expectRestartRequired(router);
+      await expectRestartRequired(router);
+    });
+  }
+
+  test("a restart stays required after the package is changed back", async () => {
+    const { root, router } = await freshPackage();
+    expect((await call("GET", "/factory/actions", undefined, router)).status).toBe(200);
+    await mkdir(join(root, "docs"));
+    await writeFile(join(root, "docs", "added.md"), "");
+    await expectRestartRequired(router);
+
+    await rm(join(root, "docs"), { recursive: true });
+    await expectRestartRequired(router);
   });
 });

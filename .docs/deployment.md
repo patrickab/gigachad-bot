@@ -270,7 +270,7 @@ Factory CLI:
 - `run-production-pi-host.sh` loads that file through `deploy/load-env.sh`; a variable the unit already sets wins.
 - Without the line, pi-host looks for `factory` on the unit's `PATH` (set in `gigachad-bot-pi-host.service`, not the login shell's), which lacks `~/.bun/bin`, where `bun install -g` and `bun link` put it.
 - The binary's `#!/usr/bin/env bun` finds `bun` on the unit's `PATH` through mise's shims or linuxbrew.
-- pi-host runs `factory --core-path` once and imports the printed file. Updates: a task gets a package update when its runner next starts; pi-host reimports `core.ts` when its mtime changes; changes only in another package module need a pi-host restart.
+- pi-host runs `factory --core-path` once and imports the printed file. Updates: a task gets a package update when its runner next starts; pi-host imports the core once per process, so after any package change the board reports `factory_restart_required` until `gigachad-bot-pi-host.service` restarts.
 - Runners started from the old plugin location (`~/.pi/agent/extensions/factory/`) keep running; `redeploy.sh` counts both.
 
 | Concern | Contract |
