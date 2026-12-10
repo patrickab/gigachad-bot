@@ -321,8 +321,6 @@ step_python() {
 step_frontend() {
     local args=(run --retry=1)
     need_node_modules src/frontend || return
-    # The committed answer types (tsconfig `agent-factory/*`) equal the installed factory release's, when one is installed
-    scripts/sync-factory-answers.sh --check || return
     if [[ ${#frontend_files[@]} -gt 0 ]]; then
         args+=("${frontend_files[@]}")
     elif [[ $frontend_all -eq 0 ]]; then

@@ -177,24 +177,17 @@ Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not 
 - `redeploy.sh landed <gigachad|factory> <repo dir> <branch> <commit>`: deploys a landed plan (called by the factory's hook).
   - Refuses (exit 1) unless `<commit>` is an ancestor of `<branch>` in `<repo dir>`; pushes only `<commit>:refs/heads/<branch>` to `origin`.
   - Production follows `master`: another branch is pushed and the deploy skipped.
-  - Range = what production runs .. `origin/master` after a fetch (gigachad: prod HEAD; factory: the release step below), so earlier pushed commits go out too.
+  - Range = what production runs (prod HEAD) .. `origin/master` after a fetch, so earlier pushed commits go out too.
   - Areas of a gigachad range, first match per path: learn (`learnharness-overlay/`, `run-learnharness.sh`, chat-ui shipped files) · nothing, push alone (other `src/frontend/`, `.docs/`, `tests/`, `factory/`, `factory.yaml`, top-level `*.md`) · pi-host (`pi-host/`) · backend (everything else). Factory kind: the factory update below.
   - Any of backend/learn/pi-host first updates the production clone (rebase, `uv sync`, `npm ci` on changed lockfiles).
 - Production never installs dependencies: it takes the main checkout's (`~/git/gigachad-bot`), as `agent-worktree` does: `agent-subvol clone` of `node_modules` (frontend, c4), `agent-venv` overlay for `.venv`. Only when a lockfile changed or the folder is missing. A commit whose lockfiles differ from the main checkout's stops the deploy (`failed main checkout`) before the switch; the main checkout's `after_merge` hook installs. Override: `GIGACHAD_MAIN_DIR`. The factory release installs its own dependencies. pi-host still installs on start.
   - The `agent-venv` overlay holds no console scripts: the main venv's are added to it, shebang pointed at the overlay's python.
   - After the switch production checks `.venv/bin/uvicorn --version`; when one fails it installs its own (`uv sync --frozen`) and reports it, and fails the run before any restart when that fails too.
-- Every mode takes `~/.local/state/gigachad-bot/deploy.lock` (waits), except `restart-pi-host`; a factory release waiting for a `migrate-*` script releases it while it waits.
-- Report: `~/.local/state/gigachad-bot/deploys/<UTC time>-<full|landed>.log`, path printed first. Header `deploy <full|landed> [<kind> <branch>] <old>..<new> <time>`, then `<ran|skipped|deferred|failed> <step>: <detail>` per step (push, production clone, deps, systemd units, backend, preview gate, learn mode, learn gate, pi-host, factory release, factory command, one-time script). The deferred job appends its lines.
-- Factory release (landed factory run on `master` and full deploy, under the deploy lock): the deploy publishes a release of agent-factory, never touching a clone and never waiting for runners, sessions or waves.
-  - Source: the landed `<repo>`/`<commit>`, or `~/git/agent-factory-dev` (`GIGACHAD_FACTORY_MAIN_DIR`) at `origin/master` in a full deploy.
-  - Release = `~/.pi/agent/factory/releases/<sha>` (`git archive` plus `bun install --frozen-lockfile`, built aside and renamed when complete, reused when present). `releases/current` points at the live one; `~/.local/bin/factory` and `~/.local/bin/factory-mcp` follow it, so switching `current` switches the command.
-  - `current` moves only to the commit or a descendant of it, so a late hook of an older landing is a `skipped factory release` line. A build failure keeps `current` and is `failed factory release` (exit 1).
-  - Unused releases are pruned after the switch: kept are `current`, the previous one and any a live process uses (command line or cwd); each removal is a `ran factory release: pruned` line.
-  - pi-host runs the factory CLI per request (above), so no factory update restarts it.
-- One-time scripts: every `scripts/{migrate,remove,drop,backfill}-*.ts` the new release has and the one it replaces lacks, in byte order, each `bun <script>` from the new release, run before the switch; one report line with its exit code. A non-zero exit is a `failed one-time script` line (exit 1); the remaining scripts still run and the switch still happens.
-  - Record: `~/.pi/agent/factory/releases/one-time-scripts.done`, one repository path per line, written before the script runs: a recorded script never runs again (`skipped one-time script`), not even after a failure. Rerun one by hand after removing its line.
-  - Only a range adding a `migrate-*` script waits, and only while a wave is open (`factory waves.list '{"open":true}'`): the deploy releases its lock, polls every 30 s (`GIGACHAD_FACTORY_RETRY_POLL_SECONDS`; tests shorten it), retakes it and starts over. Other prefixes never wait. No deadline.
-  - Only the factory release has them; gigachad's own deploy runs none.
+- Every mode takes `~/.local/state/gigachad-bot/deploy.lock` (waits), except `restart-pi-host`.
+- Report: `~/.local/state/gigachad-bot/deploys/<UTC time>-<full|landed>.log`, path printed first. Header `deploy <full|landed> [gigachad <branch>] <old>..<new> <time>`, then `<ran|skipped|deferred|failed> <step>: <detail>` per step (push, production clone, deps, systemd units, backend, preview gate, learn mode, learn gate, pi-host). The deferred job appends its lines.
+- The factory is not deployed here. The running factory is `~/.pi/agent/factory/releases/current`, and only its own promotion moves it: `bun run promote` in the agent-factory clone (`rollback`, `release-status` beside it; agent-factory `src/release.ts`). A factory landing changes its repository and nothing that runs.
+  - `~/.local/bin/factory` and `factory-mcp` point into `current`, and pi-host runs the factory CLI per request (above), so a promotion reaches the next request without a restart.
+  - One-time scripts are the promotion's: gigachad's own deploy runs none.
 - Failure tail: every run with a report ends its stdout with its `failed` lines and `report: <path>`, so they are in the last 10 lines the after_land hook's notice shows. An unexpected command error is recorded as `failed deploy: <command> exited <code>`.
 - Pending failures: the deferred job and a full deploy run outside the hook, so their failures go to `~/.local/state/gigachad-bot/deploy-failures.pending`; the next landed run reports each as `failed earlier deploy`, removes the file and exits 1. Until a plan lands they stay unseen.
 - The installer stops, disables and removes the retired `gigachad-bot-omp.service`, and the omp-web units once no omp session runs (see "Retire omp-web").
@@ -273,13 +266,13 @@ Required on every host that runs factory tasks, current for the service user:
 
 | Dependency | Source | Installed as | Without it |
 | --- | --- | --- | --- |
-| `agent-factory` (core, `factory` CLI, Pi extension) | [patrickab/agent-factory](https://github.com/patrickab/agent-factory) | The deploy's release (`~/.pi/agent/factory/releases/current`), with `~/.local/bin/factory` and `factory-mcp` following it; the Pi extension is registered with `pi install` from a clone | No task starts; the board reports `factory_plugin_missing` with this link |
+| `agent-factory` (core, `factory` CLI, Pi extension) | [patrickab/agent-factory](https://github.com/patrickab/agent-factory) | The promoted release (`~/.pi/agent/factory/releases/current`, agent-factory `bun run promote`), with `~/.local/bin/factory` and `factory-mcp` linked into it; Pi loads the extension from the same path | No task starts; the board reports `factory_plugin_missing` with this link |
 | `agent-worktree` | [`.os`: `chezmoi/dot_local/bin/executable_agent-worktree`](https://github.com/patrickab/.os/blob/master/chezmoi/dot_local/bin/executable_agent-worktree) | `~/.local/bin/agent-worktree` (`chezmoi apply`, or copy the script to a directory on the service's `PATH`) | No worktree task starts (tasks in the checkout still do) |
 
 Factory CLI:
 
-- pi-host finds `factory` on the unit's `PATH` (set in `gigachad-bot-pi-host.service`, not the login shell's), which includes `~/.local/bin`, where the deploy links the release's command. The first deploy of a host publishes it.
-- `AGENT_FACTORY_CLI` in `~/.config/gigachad-bot/env` is optional (loaded by `run-production-pi-host.sh` through `deploy/load-env.sh`; a variable the unit already sets wins). When set it must name the release's command (`~/.local/bin/factory`); any other path is a `failed factory command` line in the deploy report, since pi-host would keep running that CLI.
+- pi-host finds `factory` on the unit's `PATH` (set in `gigachad-bot-pi-host.service`, not the login shell's), which includes `~/.local/bin`, where the release's command is linked (agent-factory's install steps).
+- `AGENT_FACTORY_CLI` in `~/.config/gigachad-bot/env` is optional (loaded by `run-production-pi-host.sh` through `deploy/load-env.sh`; a variable the unit already sets wins). Leave it unset: a path outside the current release makes pi-host run an older factory than everything else.
 - The binary's `#!/usr/bin/env bun` finds `bun` on the unit's `PATH` through mise's shims or linuxbrew.
 - pi-host runs the CLI per request: a release switch reaches the next request, no pi-host restart. Not runnable (not on `PATH`/`AGENT_FACTORY_CLI`, not executable) is `factory_plugin_missing`.
 - Runners started from an old clone or the old plugin location (`~/.pi/agent/extensions/factory/`) keep running; `redeploy.sh` counts them and the release runners alike.

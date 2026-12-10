@@ -2,45 +2,19 @@
 # Copies the installed factory release's answer types into src/frontend/lib/factory-answers/, which the frontend imports
 # as `agent-factory/answers` and `agent-factory/answer-samples` (tsconfig paths, vitest aliases).
 #
-#   scripts/sync-factory-answers.sh           write the copies: each the release's file behind a header naming its commit
-#   scripts/sync-factory-answers.sh --check   exit 1 when a copy differs from the release; no release installed: skip
-#
-# - The release is FACTORY_RELEASE, default ~/.pi/agent/factory/releases/current (redeploy.sh names it `<sha>`)
-# - The check compares the bytes below the header: a release whose answer files did not change passes
-# - Callers: redeploy.sh after publishing a factory release, factory/gates.sh's frontend step with --check
+# - Run it by hand after a factory promotion changed an answer, and commit the result. Nothing compares the copies
+#   with an installed release: a build must not depend on the machine it runs on, and the frontend may be older or
+#   newer than the factory it talks to
+# - The release is FACTORY_RELEASE, default ~/.pi/agent/factory/releases/current
 set -euo pipefail
 
 release="${FACTORY_RELEASE:-$HOME/.pi/agent/factory/releases/current}"
 copies="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../src/frontend/lib/factory-answers" && pwd)"
 answer_files=(answers.ts answer-samples.ts)
-HEADER_LINES=1
-
-is_check=0
-case "${1:-}" in
-    "") ;;
-    --check) is_check=1 ;;
-    *) printf 'usage: %s [--check]\n' "$0" >&2; exit 2 ;;
-esac
 
 if [[ ! -f $release/src/answers.ts ]]; then
-    if [[ $is_check -eq 1 ]]; then
-        printf 'factory answers: no factory release at %s, check skipped\n' "$release"
-        exit 0
-    fi
     printf '%s/src/answers.ts is missing: install the factory release (https://github.com/patrickab/agent-factory)\n' "$release" >&2
     exit 1
-fi
-
-if [[ $is_check -eq 1 ]]; then
-    status=0
-    for file in "${answer_files[@]}"; do
-        if ! tail -n +$((HEADER_LINES + 1)) "$copies/$file" | cmp -s - "$release/src/$file"; then
-            printf 'factory answers: src/frontend/lib/factory-answers/%s differs from %s/src/%s, run scripts/sync-factory-answers.sh\n' \
-                "$file" "$release" "$file" >&2
-            status=1
-        fi
-    done
-    exit "$status"
 fi
 
 commit="$(basename -- "$(realpath -- "$release")")"
