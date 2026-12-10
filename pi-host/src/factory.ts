@@ -1,17 +1,19 @@
 /**
  * Factory routes: the agent-factory package's core, called through HTTP. pi-host adds no factory logic of its own.
  *
- * - Consumes: the package's `factory` CLI (on PATH, or env `AGENT_FACTORY_CLI`), asked once for the core's path with
- *   `factory --core-path`, and that `core.ts` (the package's only client module, plain JSON in and out), imported on
- *   first use and again when its mtime changes, so a pi-host started without the package finds it once installed and
- *   a package update reaches it without a restart (the core's own imports stay cached until one)
+ * - Consumes: the package's `factory` CLI (on PATH, or env `AGENT_FACTORY_CLI`), asked for the core's path with
+ *   `factory --core-path` until that `core.ts` (the package's only client module, plain JSON in and out) imports, so a
+ *   pi-host started without the package finds it once installed
+ * - Imports the core once per process, never anew: Bun caches every module the core imports, so a re-import would run a
+ *   new core on old modules. Once any file of the package changes, both routes answer 503 `factory_restart_required`
+ *   for the rest of the process (contract pi-host-factory-reload)
  * - Provides: `handleFactory`, the rows `POST /factory/call` and `GET /factory/actions` of the pi-host HTTP contract
  *
  * A runner an action starts inherits pi-host's environment, as a task started from a terminal inherits the shell's
  * (user decision: a factory task has everything Pi has).
  */
-import { stat } from "node:fs/promises";
-import { isAbsolute } from "node:path";
+import { readdir, stat } from "node:fs/promises";
+import { dirname, isAbsolute, join, relative } from "node:path";
 
 /** Where the factory comes from. It is a package of its own, not part of this repo. */
 export const FACTORY_PLUGIN_SOURCE = "https://github.com/patrickab/agent-factory";
@@ -69,26 +71,106 @@ async function factoryCorePath(cli: string): Promise<string> {
   return path;
 }
 
+/** The core pi-host imported, its package root and the package's fingerprint taken right before the import. */
+type LoadedCore = { core: FactoryCore; packageRoot: string; baseline: string };
+
+/** The one import of this process, kept once it succeeded; a failed one is dropped so the next request tries again. */
+let coreLoad: Promise<LoadedCore> | undefined;
+
+/** Set once the package changed since the import: sticks for the rest of the process. */
+let isRestartRequired = false;
+
+function isMissingFile(error: unknown): boolean {
+  return (error as NodeJS.ErrnoException | undefined)?.code === "ENOENT";
+}
+
+/** The nearest ancestor directory of `corePath` holding a `package.json`. */
+async function findPackageRoot(corePath: string): Promise<string> {
+  for (let directory = dirname(corePath); ; directory = dirname(directory)) {
+    if (await Bun.file(join(directory, "package.json")).exists()) return directory;
+    if (dirname(directory) === directory) throw new Error("no package.json in any directory above it");
+  }
+}
+
 /**
- * The package's core, or the 503 `factory_plugin_missing` answer naming its source when it is not installed. Only a
- * path that imports is kept, so installing or moving the package later needs no restart. The mtime in the specifier
- * makes Bun import a changed `core.ts` anew and reuse the module while it is unchanged.
+ * One line `<relative path> <mtime> <size>` per file under `packageRoot`, sorted, skipping `node_modules` and
+ * dot-directories (`.git`, `.runs`). A file gone mid-walk, or the whole root, is left out: it differs all the same.
+ */
+async function packageFingerprint(packageRoot: string): Promise<string> {
+  const lines: string[] = [];
+  async function walk(directory: string): Promise<void> {
+    let entries;
+    try {
+      entries = await readdir(directory, { withFileTypes: true });
+    } catch (error) {
+      if (isMissingFile(error)) return;
+      throw error;
+    }
+    for (const entry of entries) {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) {
+        const isSkipped = entry.name === "node_modules" || entry.name.startsWith(".");
+        if (!isSkipped) await walk(path);
+        continue;
+      }
+      try {
+        const { mtimeMs, size } = await stat(path);
+        lines.push(`${relative(packageRoot, path)} ${mtimeMs} ${size}`);
+      } catch (error) {
+        if (!isMissingFile(error)) throw error;
+      }
+    }
+  }
+  await walk(packageRoot);
+  return lines.sort().join("\n");
+}
+
+/** Ask the CLI for the core's path and import it, the package fingerprinted right before. */
+async function importCore(cli: string): Promise<LoadedCore> {
+  const path = await factoryCorePath(cli);
+  try {
+    const packageRoot = await findPackageRoot(path);
+    const baseline = await packageFingerprint(packageRoot);
+    const core = (await import(path)) as FactoryCore;
+    return { core, packageRoot, baseline };
+  } catch (error) {
+    cachedCorePath = undefined;
+    throw new Error(`${path}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+/** True once any package file differs from the baseline, checked again on every call while not yet so. */
+async function hasPackageChanged({ packageRoot, baseline }: LoadedCore): Promise<boolean> {
+  if (!isRestartRequired) isRestartRequired = (await packageFingerprint(packageRoot)) !== baseline;
+  return isRestartRequired;
+}
+
+/**
+ * The package's core, imported once per process, or a 503 answer:
+ * - `factory_plugin_missing` naming its source while the CLI or the path fails; the CLI is asked again after a path
+ *   that did not import
+ * - `factory_restart_required` once a package file changed since the import, including during it
  */
 async function loadCore(): Promise<FactoryCore | Response> {
   const cli = process.env.AGENT_FACTORY_CLI || "factory";
+  let loaded: LoadedCore;
   try {
-    const path = await factoryCorePath(cli);
-    try {
-      const { mtimeMs } = await stat(path);
-      return (await import(`${path}?mtime=${mtimeMs}`)) as FactoryCore;
-    } catch (error) {
-      cachedCorePath = undefined;
-      throw new Error(`${path}: ${error instanceof Error ? error.message : String(error)}`);
-    }
+    coreLoad ??= importCore(cli);
+    loaded = await coreLoad;
   } catch (error) {
+    coreLoad = undefined;
     const reason = error instanceof Error ? error.message : String(error);
     return fail(503, "factory_plugin_missing", `The factory is not installed (${reason}). Install it from ${FACTORY_PLUGIN_SOURCE}`);
   }
+  if (await hasPackageChanged(loaded)) {
+    return fail(
+      503,
+      "factory_restart_required",
+      `The factory package changed since pi-host loaded it (${loaded.packageRoot}). Restart pi-host to load it: ` +
+        "gigachad-bot-pi-host.service in production, run-pi-host.sh in development.",
+    );
+  }
+  return loaded.core;
 }
 
 /**
