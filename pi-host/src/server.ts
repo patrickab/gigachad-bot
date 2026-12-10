@@ -6,8 +6,8 @@
  * - Provides: the HTTP + WS contract in .docs/pi-migration.md "Architecture", loopback only, bearer token (C1: the gateway
  *   token opens `/v1/*` only)
  *
- * One `Host` (M23, `LocalHost` for this machine) serves the supervisor and the catalog. The factory routes only call
- * the factory plugin's core.
+ * One `Host` (M23, `LocalHost` for this machine) serves the supervisor and the catalog. The factory routes run the
+ * factory CLI once per request (`factory.ts`): a factory update never needs a pi-host restart.
  */
 import type { Server } from "bun";
 import { authorize, loadToken, stateDir, type Tokens } from "./auth.ts";
@@ -87,6 +87,12 @@ if (import.meta.main) {
     console.error(`pi-host: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
+  /** Stop every Pi session (each persists its session file) and the omp gateway, then exit. */
+  async function shutdown(): Promise<never> {
+    await supervisor.shutdown();
+    stopOmp();
+    process.exit(0);
+  }
   const server = startServer({
     hostname: process.env.PI_HOST_BIND_HOST ?? "127.0.0.1",
     port: config.gatewayPort,
@@ -97,11 +103,5 @@ if (import.meta.main) {
   console.log(`pi-host listening on http://${server.hostname}:${server.port}`);
   watchEventLoop();
   void supervisor.resumeInterrupted().catch((error) => console.error(`pi-host: resume failed: ${String(error)}`));
-  for (const signal of ["SIGINT", "SIGTERM"] as const) {
-    process.on(signal, async () => {
-      await supervisor.shutdown();
-      stopOmp();
-      process.exit(0);
-    });
-  }
+  for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => void shutdown());
 }

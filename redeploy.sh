@@ -15,18 +15,30 @@
 # - learn: unless a learn session is busy, restarts LearnHarness when the commit its launcher would serve moved
 #   (run-learnharness.sh --select) or its sources changed (LEARN_PATHS), else regenerates its models; then
 #   restarts its Tailnet gate and starts the backup timer.
-# - pi-host, factory: request the deferred job (systemd-run unit gigachad-bot-pi-host-restart), never waited for.
-#   It waits until no Pi session runs a turn and no factory runner lives (a restart ends them), fast-forwards the
-#   production agent-factory clone (skipped while a wave or task runs), then restarts gigachad-bot-pi-host.service.
-#   The full deploy also requests it when the installed pi differs from the served one, pi-host is down, or the
-#   factory clone is behind. Whatever pi version is installed runs: Pi updates itself (mise).
+# - pi-host: request the deferred job (systemd-run unit gigachad-bot-pi-host-restart), never waited for.
+#   It waits until no Pi session runs a turn and no factory runner lives (a restart ends them), then restarts
+#   gigachad-bot-pi-host.service. The full deploy also requests it when the installed pi differs from the served one
+#   or pi-host is down. Whatever pi version is installed runs: Pi updates itself (mise).
+# - factory (a landed factory run on master: <repo> at <commit>; the full deploy: $factory_main_dir at origin/master):
+#   publishes the commit as a release, layout shared with agent-factory's src/release.ts. Never waits for runners or
+#   Pi sessions and never restarts pi-host: pi-host runs the factory command anew per request.
+#   - Build: $factory_releases/<sha> = `git archive` of the commit plus `bun install --frozen-lockfile`, built in a
+#     .building-* directory and renamed once complete; an existing release is reused. A failure keeps `current`.
+#   - One-time scripts: scripts/{migrate,remove,drop,backfill}-*.ts present in the new release but not in `current`,
+#     in byte order, each `bun <script>` from the release's root before the switch. Each is recorded in
+#     $one_time_scripts_record before it runs, so it never runs twice, not even after a failure; a non-zero exit is a
+#     `failed` line and the rest and the switch still run. Only a migrate-* script waits, for no open wave: the deploy
+#     lock is released meanwhile, then Publish starts over.
+#   - Switch: `current` moves only forward (to the commit or a descendant of its commit), by renaming a fresh symlink
+#     over it; ~/.local/bin/factory and factory-mcp point into `current`, so the switch switches the command.
+#   - Prune: removes every release but `current`, the one before it and any a live process's cmdline or cwd is in.
 #
-# Production never installs dependencies: it takes them from the main checkout's snapshot, as agent-worktree does for a
-# worktree (`agent-subvol clone` of each node_modules, `agent-venv` overlay for .venv plus the main venv's console
-# scripts). The main checkout's after_merge hook installs after a lockfile change; a deploy whose commit has other
-# lockfiles than the main checkout stops before anything is switched. When the switched dependencies cannot run
-# (no working uvicorn, a factory dependency missing), the clone installs its own (`uv sync --frozen`,
-# `bun install --frozen-lockfile`) and reports it; when that fails too, the run fails before any restart.
+# Production never installs gigachad dependencies: it takes them from the main checkout's snapshot, as agent-worktree
+# does for a worktree (`agent-subvol clone` of each node_modules, `agent-venv` overlay for .venv plus the main venv's
+# console scripts). The main checkout's after_merge hook installs after a lockfile change; a deploy whose commit has
+# other lockfiles than the main checkout stops before anything is switched. When the overlay cannot start the backend
+# (no working uvicorn), production installs its own venv (`uv sync --frozen`) and reports it; when that fails too, the
+# run fails before any restart.
 #
 # A landed deploy deploys production's HEAD..origin/master, so earlier pushed but undeployed commits go too.
 # Production follows master: a landed branch other than master is pushed, its deploy skipped.
@@ -34,8 +46,6 @@
 # - Every run that started a report ends its stdout with its `failed` lines and `report: <path>`.
 # - Failures of other runs (the deferred job, a full deploy) wait in deploy-failures.pending; the next landed run
 #   reports them as `failed earlier deploy`.
-# - A dirty factory clone (an agent wrote into it) is reset by full and landed runs and the deferred job, its patch kept
-#   in the report; the run goes on and exits 1.
 # Exit 0 when no step failed (skips and deferrals included), 1 when one failed, 2 on a usage error.
 set -euo pipefail
 
@@ -44,10 +54,13 @@ prod="${GIGACHAD_PROD_DIR:-$HOME/git/gigachad-bot-prod}"
 port=8002
 # Console scripts run-backend.sh calls from the production venv.
 backend_entry_points=(uvicorn)
-factory_dir="${GIGACHAD_FACTORY_DIR:-$HOME/git/agent-factory}"
 main_dir="${GIGACHAD_MAIN_DIR:-$HOME/git/gigachad-bot}"
 factory_main_dir="${GIGACHAD_FACTORY_MAIN_DIR:-$HOME/git/agent-factory-dev}"
-factory_cache="$HOME/.pi/agent/factory/cache"
+factory_releases="$HOME/.pi/agent/factory/releases"
+factory_current="$factory_releases/current"
+one_time_scripts_record="$factory_releases/one-time-scripts.done"
+factory_commands_dir="$HOME/.local/bin"
+factory_retry_poll_seconds="${GIGACHAD_FACTORY_RETRY_POLL_SECONDS:-30}"
 state_dir="$HOME/.local/state/gigachad-bot"
 pending_failures="$state_dir/deploy-failures.pending"
 
@@ -63,7 +76,7 @@ preview_gate_url=http://127.0.0.1:30185
 
 if [[ -z ${GIGACHAD_REDEPLOY_FRESH:-} ]]; then
     exec env -i \
-        GIGACHAD_REDEPLOY_FRESH=1 GIGACHAD_PROD_DIR="$prod" GIGACHAD_FACTORY_DIR="$factory_dir" \
+        GIGACHAD_REDEPLOY_FRESH=1 GIGACHAD_PROD_DIR="$prod" \
         GIGACHAD_MAIN_DIR="$main_dir" GIGACHAD_FACTORY_MAIN_DIR="$factory_main_dir" \
         HOME="$HOME" USER="$(id -un)" LANG="${LANG:-C.UTF-8}" \
         PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin" \
@@ -133,11 +146,11 @@ pi_host_up() {
     systemctl --user is-active --quiet "$pi_host_unit" && [[ -n $(pi_host_version 2>/dev/null) ]]
 }
 
-# Live factory runners, one per task at work: `bun .../agent-factory/src/runner.ts`.
+# Live factory runners, one per task at work: `bun .../src/runner.ts` of the old agent-factory clone or of a release.
 # The factory starts them outside pi-host's control group, but one started without systemd-run would
 # end with a restart, so they count as running sessions.
 factory_runners() {
-    pgrep -cf '/agent-factory/src/runner\.ts' || true
+    pgrep -cf '(/agent-factory|/factory/releases/[^/]+)/src/runner\.ts' || true
 }
 
 # Pi sessions running a turn per pi-host's /health plus the live factory runners; a restart ends
@@ -166,7 +179,7 @@ print("" if sessions is None else sum(1 for session in sessions if session.get("
 }
 
 open_factory_waves() {
-    bun "$factory_dir/src/cli.ts" waves.list '{"open":true}' --json \
+    bun "$factory_current/src/cli.ts" waves.list '{"open":true}' --json \
         | python3 -c 'import json, sys; print(len(json.load(sys.stdin)["waves"]))'
 }
 
@@ -242,73 +255,235 @@ ensure_backend_entry_points() {
     report ran "python deps" "uv sync --frozen: the venv had no working ${backend_entry_points[*]}"
 }
 
-# Succeeds when every dependency of the factory clone's package.json is in its node_modules.
-has_factory_dependencies() {
-    python3 - "$factory_dir" <<'EOF'
-import json, pathlib, sys
-clone = pathlib.Path(sys.argv[1])
-dependencies = json.loads((clone / "package.json").read_text()).get("dependencies", {})
-sys.exit(any(not (clone / "node_modules" / name / "package.json").is_file() for name in dependencies))
+# The commit the current factory release was built from, empty without one.
+current_factory_release() {
+    [[ ! -L $factory_current ]] || readlink "$factory_current"
+}
+
+# Builds $factory_releases/<sha> from <repo> unless it exists. A failure is reported, keeps `current` and returns 1.
+build_factory_release() {
+    local repo=$1 sha=$2 release="$factory_releases/$2" building
+    if [[ -d $release ]]; then
+        report skipped "factory release" "${sha:0:7} already built"
+        return 0
+    fi
+    mkdir -p "$factory_releases"
+    building="$(mktemp -d "$factory_releases/.building-XXXXXX")"
+    chmod 755 "$building"
+    if ! git -C "$repo" archive "$sha" | tar -x -C "$building"; then
+        rm -rf "$building"
+        report failed "factory release" "${sha:0:7} archive: git archive failed"
+        return 1
+    fi
+    if ! (cd "$building" && bun install --frozen-lockfile); then
+        rm -rf "$building"
+        report failed "factory release" "${sha:0:7} dependencies: bun install --frozen-lockfile failed"
+        return 1
+    fi
+    if ! mv -T "$building" "$release"; then
+        rm -rf "$building"
+        report failed "factory release" "${sha:0:7} rename: could not move the build to $release"
+        return 1
+    fi
+    report ran "factory release" "built ${sha:0:7}"
+}
+
+# Succeeds when `current` may move to <sha>: there is none, or its commit is <sha> or an ancestor of it in <repo>.
+is_forward_switch() {
+    local repo=$1 current=$2 sha=$3
+    [[ -z $current ]] || git -C "$repo" merge-base --is-ancestor "$current" "$sha" 2>/dev/null
+}
+
+# The one-time scripts of release <sha>, in byte order.
+one_time_scripts_of() {
+    local scripts_dir="$factory_releases/$1/scripts"
+    [[ -d $scripts_dir ]] || return 0
+    find "$scripts_dir" -mindepth 1 -maxdepth 1 -type f -printf 'scripts/%f\n' \
+        | { grep -E '^scripts/(migrate|remove|drop|backfill)-[^/]*\.ts$' || true; } \
+        | LC_ALL=C sort
+}
+
+# The one-time scripts release <sha> has and release <current> lacks, in byte order; none without a current.
+added_one_time_scripts() {
+    local current=$1 sha=$2
+    [[ -n $current ]] || return 0
+    LC_ALL=C comm -23 <(one_time_scripts_of "$sha") <(one_time_scripts_of "$current")
+}
+
+is_one_time_script_recorded() {
+    [[ -e $one_time_scripts_record ]] && grep -Fxq -- "$1" "$one_time_scripts_record"
+}
+
+# Succeeds when a migrate-* script among the arguments has not run yet: it rewrites state an open wave holds.
+has_pending_migration() {
+    local script_path
+    for script_path in "$@"; do
+        if [[ $script_path == scripts/migrate-* ]] && ! is_one_time_script_recorded "$script_path"; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+has_open_factory_waves() {
+    local open_waves
+    open_waves="$(open_factory_waves)"
+    [[ $open_waves != 0 ]]
+}
+
+# Polls until no factory wave is open, the deploy lock (fd 9) released meanwhile.
+wait_for_closed_factory_waves() {
+    local open_waves
+    flock --unlock 9
+    while true; do
+        open_waves="$(open_factory_waves)"
+        [[ $open_waves != 0 ]] || break
+        sleep "$factory_retry_poll_seconds"
+    done
+    flock 9
+}
+
+# Runs each script (the arguments after <sha>) once ever from release <sha>: recorded before it runs, so a half-done
+# one is never repeated.
+run_one_time_scripts() {
+    local sha=$1 script_path status
+    shift
+    for script_path in "$@"; do
+        if is_one_time_script_recorded "$script_path"; then
+            report skipped "one-time script" "$script_path already ran"
+            continue
+        fi
+        printf '%s\n' "$script_path" >>"$one_time_scripts_record"
+        status=0
+        (cd "$factory_releases/$sha" && bun "$script_path") || status=$?
+        if [[ $status == 0 ]]; then
+            report ran "one-time script" "$script_path exited 0"
+        else
+            report failed "one-time script" "$script_path exited $status"
+        fi
+    done
+}
+
+# Points `current` at release <sha> by renaming a fresh symlink over it.
+switch_factory_release() {
+    local sha=$1 replaced=$2
+    # Prune keeps the most recently modified other release as the one before `current`.
+    [[ -z $replaced ]] || touch "$factory_releases/$replaced"
+    ln -sfn "$sha" "$factory_current.next"
+    mv -T "$factory_current.next" "$factory_current"
+}
+
+# Points ~/.local/bin/<name> at <path> inside `current`, atomically replacing a link that points elsewhere.
+link_factory_command() {
+    local link="$factory_commands_dir/$1" target="$factory_current/$2"
+    [[ $(readlink "$link" || true) != "$target" ]] || return 0
+    mkdir -p "$factory_commands_dir"
+    ln -sfn "$target" "$link.next"
+    mv -T "$link.next" "$link"
+    report ran "factory command" "$link -> $target"
+}
+
+link_factory_commands() {
+    link_factory_command factory src/cli.ts
+    link_factory_command factory-mcp src/mcp.ts
+}
+
+# Release directories (40-hex names), most recently modified first.
+factory_releases_by_age() {
+    find "$factory_releases" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended -regex '.*/[0-9a-f]{40}' \
+        -printf '%T@ %f\n' | sort -rn | cut -d' ' -f2
+}
+
+# Releases a live process uses: an argument or its cwd lies inside one. A path through `current` counts for the
+# release it names now.
+used_factory_releases() {
+    python3 - "$factory_releases" <<'EOF'
+import os, re, sys
+releases = os.path.realpath(sys.argv[1])
+release_name = re.compile(r"[0-9a-f]{40}")
+
+def paths_of(pid):
+    paths = []
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as cmdline:
+            paths += [os.fsdecode(argument) for argument in cmdline.read().split(b"\0") if argument.startswith(b"/")]
+    except OSError:
+        pass
+    try:
+        paths.append(os.readlink(f"/proc/{pid}/cwd"))
+    except OSError:
+        pass
+    return paths
+
+used = set()
+for pid in filter(str.isdigit, os.listdir("/proc")):
+    for path in paths_of(pid):
+        name = os.path.relpath(os.path.realpath(path), releases).split(os.sep)[0]
+        if release_name.fullmatch(name):
+            used.add(name)
+print("\n".join(sorted(used)))
 EOF
 }
 
-# Installs the factory clone's own node_modules when the snapshot lacks a dependency.
-ensure_factory_dependencies() {
-    has_factory_dependencies && return
-    if ! (cd "$factory_dir" && bun install --frozen-lockfile) || ! has_factory_dependencies; then
-        fail "factory deps" "a dependency is missing in $factory_dir/node_modules, not even after bun install --frozen-lockfile"
-    fi
-    report ran "factory deps" "bun install --frozen-lockfile: the snapshot lacked a dependency"
+# Removes every release but `current`, the one before it and those a live process uses.
+prune_factory_releases() {
+    local current previous="" used releases release
+    current="$(current_factory_release)"
+    used=$'\n'"$(used_factory_releases)"$'\n'
+    releases="$(factory_releases_by_age)"
+    while IFS= read -r release; do
+        [[ -n $release && $release != "$current" ]] || continue
+        if [[ -z $previous ]]; then
+            previous=$release
+            continue
+        fi
+        [[ $used != *$'\n'$release$'\n'* ]] || continue
+        rm -rf "${factory_releases:?}/$release"
+        report ran "factory release" "pruned ${release:0:7}"
+    done <<<"$releases"
 }
 
-# Resets a dirty factory clone to its HEAD, its status and patch appended to the report after a continuing failure.
-clean_factory_clone() {
-    local changes patch
-    [[ -d $factory_dir/.git ]] || return 0
-    changes="$(git -C "$factory_dir" status --porcelain)"
-    [[ -n $changes ]] || return 0
-    # Intent-to-add puts the untracked files' content into the patch.
-    git -C "$factory_dir" add --all --intent-to-add
-    patch="$(git -C "$factory_dir" diff --no-ext-diff --binary HEAD)"
-    git -C "$factory_dir" reset --quiet --hard HEAD
-    git -C "$factory_dir" clean --quiet --force -d
-    report failed "factory clone" "uncommitted changes in $factory_dir cleaned, the diff is in the report"
-    printf '%s\n%s\n' "$changes" "$patch" >>"$report_file"
+# Fails when the production env pins pi-host to a factory CLI outside the current release.
+check_factory_cli_setting() {
+    local factory_cli current_release
+    factory_cli="$(prod_setting AGENT_FACTORY_CLI "")"
+    [[ -n $factory_cli ]] || return 0
+    current_release="$(realpath "$factory_current")"
+    if [[ $(realpath -m "$factory_cli") != "$current_release"/* ]]; then
+        report failed "factory command" "AGENT_FACTORY_CLI=$factory_cli is outside the current release $current_release: pi-host would keep running that CLI"
+    fi
 }
 
-# Fast-forwards the production factory clone to origin/master, unless a wave or task runs on its code.
-update_factory() {
-    if [[ ! -d $factory_dir/.git ]]; then
-        report skipped "factory clone" "no clone at $factory_dir"
-        return
-    fi
-    clean_factory_clone
-    git -C "$factory_dir" fetch origin
-    if [[ $(git -C "$factory_dir" rev-parse HEAD) == "$(git -C "$factory_dir" rev-parse origin/master)" ]]; then
-        report skipped "factory clone" "already at origin/master"
-        return
-    fi
-    if [[ $(factory_runners) != 0 || $(open_factory_waves) != 0 ]]; then
-        report skipped "factory clone" "a wave or task is running"
-        return
-    fi
-    require_main_lockfiles "$factory_dir" origin/master "$factory_main_dir" bun.lock
-    git -C "$factory_dir" checkout master
-    git -C "$factory_dir" merge --ff-only origin/master
-    take_node_modules "$factory_main_dir" "$factory_dir" node_modules
-    ensure_factory_dependencies
-    rm -rf "$factory_cache"
-    report ran "factory clone" "updated to $(git -C "$factory_dir" rev-parse --short HEAD)"
+# Publishes <rev> of <repo> as a factory release: build or reuse, one-time scripts, forward-only switch, prune.
+publish_factory_release() {
+    local repo=$1 sha current
+    local -a scripts
+    sha="$(git -C "$repo" rev-parse --verify "$2^{commit}")"
+    while true; do
+        build_factory_release "$repo" "$sha" || return 0
+        current="$(current_factory_release)"
+        if ! is_forward_switch "$repo" "$current" "$sha"; then
+            report skipped "factory release" "${sha:0:7} is no descendant of ${current:0:7}, which stays current"
+            link_factory_commands
+            return
+        fi
+        mapfile -t scripts < <(added_one_time_scripts "$current" "$sha")
+        if has_pending_migration "${scripts[@]}" && has_open_factory_waves; then
+            report deferred "factory release" "${sha:0:7} adds a migrate script: waits until no wave is open"
+            wait_for_closed_factory_waves
+            continue
+        fi
+        break
+    done
+    run_one_time_scripts "$sha" "${scripts[@]}"
+    switch_factory_release "$sha" "$current"
+    link_factory_commands
+    prune_factory_releases
+    report ran "factory release" "${sha:0:7} is current"
+    check_factory_cli_setting
 }
 
-# Succeeds when the factory clone lags behind its origin/master (fetched here).
-is_factory_behind() {
-    [[ -d $factory_dir/.git ]] || return 1
-    git -C "$factory_dir" fetch origin
-    [[ $(git -C "$factory_dir" rev-parse HEAD) != "$(git -C "$factory_dir" rev-parse origin/master)" ]]
-}
-
-# The deferred job: waits for idle Pi sessions, updates the factory clone, restarts pi-host.
+# The deferred job: waits for idle Pi sessions, restarts pi-host.
 restart_pi_host_job() {
     if ! command -v pi >/dev/null; then
         fail pi-host "no pi on PATH"
@@ -320,7 +495,6 @@ restart_pi_host_job() {
     until [[ $(running_pi_sessions) == 0 ]]; do
         sleep 10
     done
-    update_factory
     systemctl --user restart "$pi_host_unit"
     # The first start installs pi-host's dependencies (bun install).
     if ! wait_until 300 1 pi_host_up; then
@@ -455,13 +629,12 @@ deploy_learn_mode() {
     report ran "learn gate" "$learn_gate_unit is up on $learn_gate_url, backup timer started"
 }
 
-# Succeeds when the full deploy must restart pi-host besides a pi-host/ change: another pi, pi-host down,
-# or the factory clone behind.
+# Succeeds when the full deploy must restart pi-host besides a pi-host/ change: another pi or pi-host down.
 is_pi_host_stale() {
     local pi_installed pi_served
     pi_installed="$(timeout 30 pi --version 2>/dev/null || true)"
     pi_served="$(pi_host_version 2>/dev/null || true)"
-    [[ -z $pi_served || $pi_served != "$pi_installed" ]] || ! pi_host_up || is_factory_behind
+    [[ -z $pi_served || $pi_served != "$pi_installed" ]] || ! pi_host_up
 }
 
 # Opens the report file, prints its path and writes the header line.
@@ -554,12 +727,13 @@ deploy_full() {
     git -C "$prod" fetch origin master
     new="$(git -C "$prod" rev-parse origin/master)"
     start_report full "$(short "$prod" "$old")..$(short "$prod" "$new")"
-    clean_factory_clone
     areas=$'backend\nlearn'
     if ! git -C "$prod" diff --quiet "$old" "$new" -- pi-host; then
         areas+=$'\npi-host'
     fi
     deploy_gigachad "$old" "$new"
+    git -C "$factory_main_dir" fetch origin master
+    publish_factory_release "$factory_main_dir" origin/master
 }
 
 # Pushes exactly <commit> to <branch> on the repo's origin, refusing a commit not on that branch.
@@ -573,29 +747,26 @@ push_landed() {
 }
 
 deploy_landed() {
-    local kind=$1 repo=$2 branch=$3 commit=$4 production old new
-    production="$prod"
-    [[ $kind == factory ]] && production="$factory_dir"
-    old="$(git -C "$production" rev-parse --short HEAD 2>/dev/null || echo none)"
+    local kind=$1 repo=$2 branch=$3 commit=$4 old new
+    if [[ $kind == factory ]]; then
+        old="$(current_factory_release)"
+        old="${old:0:7}"
+    else
+        old="$(git -C "$prod" rev-parse --short HEAD 2>/dev/null || true)"
+    fi
+    old="${old:-none}"
     new="$(git -C "$repo" rev-parse --short "$commit" 2>/dev/null || echo "$commit")"
     [[ $branch == master ]] || new="$old"
     start_report landed "$kind $branch $old..$new"
     take_pending_failures
-    clean_factory_clone
     push_landed "$repo" "$branch" "$commit"
     if [[ $branch != master ]]; then
-        report skipped "$( [[ $kind == factory ]] && echo "factory clone" || echo "production clone")" \
+        report skipped "$( [[ $kind == factory ]] && echo "factory release" || echo "production clone")" \
             "production follows master, not $branch"
         return
     fi
     if [[ $kind == factory ]]; then
-        if is_factory_behind; then
-            report deferred "factory clone" "with pi-host"
-            request_pi_host_restart
-        else
-            report skipped "factory clone" unchanged
-            report skipped pi-host unchanged
-        fi
+        publish_factory_release "$repo" "$commit"
         return
     fi
     old="$(git -C "$prod" rev-parse HEAD)"
@@ -630,8 +801,7 @@ esac
 
 take_deploy_lock
 trap 'finish_run $? "$BASH_COMMAND"' EXIT
-if [[ $mode == full ]]; then
-    deploy_full
-else
-    deploy_landed "$2" "$3" "$4" "$5"
-fi
+case $mode in
+    full) deploy_full ;;
+    landed) deploy_landed "$2" "$3" "$4" "$5" ;;
+esac

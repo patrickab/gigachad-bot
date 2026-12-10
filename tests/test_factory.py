@@ -27,7 +27,6 @@ STATUS = {
     "refused": 409,
     "failed": 500,
     "factory_plugin_missing": 503,
-    "factory_restart_required": 503,
 }
 
 
