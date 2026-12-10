@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { NO_TOP_BAR_FIT, TopBarFitContext } from "@/components/ui/TopBarFit"
 import { ConversationColumn, TURN_PAGE_SIZE, type ConversationReveal, type ConversationTurn } from "../ConversationColumn"
 
 interface TestTurn extends ConversationTurn { answer: string }
@@ -93,22 +94,22 @@ describe("ConversationColumn edges", () => {
   /** jsdom has no `PointerEvent`: a mouse event of a pointer type keeps `clientX`. */
   const pointer = (type: string, clientX: number) => new MouseEvent(type, { bubbles: true, clientX })
 
-  it("clips the scroller to the cards' width only while cards scroll under the top bar, unclipped at the top", () => {
-    const { container } = render(<Column turns={turnsOf(30)} />)
+  it.each([
+    { state: "a clear bar", fit: NO_TOP_BAR_FIT, clipPath: "" },
+    { state: "a compact bar", fit: { left: true, right: true, card: false }, clipPath: "" },
+    {
+      state: "a bar over the column",
+      fit: { left: false, right: false, card: true },
+      clipPath: "inset(0 max(0px, calc((100% - calc(min(100%, 960px) - 24px)) / 2)) round var(--gc-turn-radius) var(--gc-turn-radius) 0 0)",
+    },
+  ])("under $state, clips the scroller to the cards' width only when the bar covers the column", ({ fit, clipPath }) => {
+    const { container } = render(<TopBarFitContext.Provider value={fit}><Column turns={turnsOf(30)} /></TopBarFitContext.Provider>)
     const scroller = container.firstElementChild as HTMLElement
-    expect(scroller.style.marginTop).toBe("var(--topbar-clearance, 0px)")
-
-    scroller.scrollTop = 0
-    fireEvent.scroll(scroller)
-    expect(scroller.style.clipPath).toBe("")
-
     scroller.scrollTop = 200
     fireEvent.scroll(scroller)
-    expect(scroller.style.clipPath).toBe("inset(0 max(0px, calc((100% - calc(min(100%, 960px) - 24px)) / 2)) round var(--gc-turn-radius) var(--gc-turn-radius) 0 0)")
-
-    scroller.scrollTop = 0
-    fireEvent.scroll(scroller)
-    expect(scroller.style.clipPath).toBe("")
+    expect(scroller.style.clipPath).toBe(clipPath)
+    expect(scroller.style.marginTop).toBe("")
+    expect(scroller.style.paddingTop).toBe("")
   })
 
   it("rounds the clip's top corners with the token of the cards' own corners", () => {

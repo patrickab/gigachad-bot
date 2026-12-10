@@ -1,3 +1,8 @@
+/**
+ * The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory, learn).
+ * - Provides the conversation bar's measured fit (`TopBarFitContext`) to the bar's controls and the chat column
+ * - Trap: a card bar (its controls cover the column) moves a conversation's surface below the bar; otherwise it runs under the bar
+ */
 "use client"
 
 import { useCallback, useRef, useState, type ComponentProps, type ReactNode } from "react"
@@ -370,8 +375,8 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
     <div
       data-workspace-surface
       // Isolated so its own z-indices stay under the left sidebar card (z-10)
-      // A conversation's column starts where the workbench's panes do, below the bar and a 12px gap (`--topbar-clearance`); a card bar already moved the surface down
-      className={`absolute inset-x-0 bottom-0 ${surface.runsUnderSidebars ? "isolate" : ""} ${conversation && barFit.card ? "top-[3.75rem]" : surface.runsUnderTopBar ? "top-0" : "top-11"} ${conversation && !barFit.card ? "[--topbar-clearance:3.5rem]" : ""} ${tabSurface(tab) === "canvas" ? "overflow-hidden" : ""}`}
+      // A card bar moves a conversation's surface below it, where the column clips its cards (`ConversationColumn`); a clear bar leaves it under the bar
+      className={`absolute inset-x-0 bottom-0 ${surface.runsUnderSidebars ? "isolate" : ""} ${conversation && barFit.card ? "top-[3.75rem]" : surface.runsUnderTopBar ? "top-0" : "top-11"} ${tabSurface(tab) === "canvas" ? "overflow-hidden" : ""}`}
       style={surface.runsUnderSidebars ? { left: "calc(-1 * var(--under-left, 0px))", right: "calc(-1 * var(--under-right, 0px))" } : undefined}
     >
       {surface.body}
