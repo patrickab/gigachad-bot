@@ -1,7 +1,7 @@
 /**
  * The scrolling column of a conversation's turn cards, shared by the chat and Pi (windowing, follow-the-end, keyboard focus, resize).
  * - Works with `TopBarFit.roundedPageClip` (shared with the workbench's PDF pane) and `@gigachad/chat-ui`'s `turn.css`
- * - Trap: the clip is on only while the scroller is scrolled (cards under the top bar); it would frame the cards at the top
+ * - Trap: the clip is on only while the top bar's controls cover the column (`TopBarFit.card`); a clear bar lets cards scroll on behind it
  */
 "use client"
 
@@ -10,7 +10,7 @@ import { motion, useReducedMotion } from "framer-motion"
 import { TurnCard, TurnHeader } from "@gigachad/chat-ui"
 import "@gigachad/chat-ui/turn.css"
 import { ResizeEdges, useColumnWidth, type ResizeStart } from "@/components/ui/columnResize"
-import { roundedPageClip } from "@/components/ui/TopBarFit"
+import { roundedPageClip, useTopBarFit } from "@/components/ui/TopBarFit"
 import { useTabActive } from "@/contexts/TabContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
@@ -268,7 +268,6 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   const settlingRef = useRef(true)
   /** A new turn is gliding into view: the scroll events on its way do not count as the reader leaving the end. */
   const glidingRef = useRef(false)
-  const [isScrolledUnderTopBar, setScrolledUnderTopBar] = useState(false)
   const turnCountRef = useRef(turns.length)
   /** Distance from the content's end to the viewport top before a page is prepended, restored after. */
   const restoreRef = useRef<number | null>(null)
@@ -348,7 +347,6 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   const onScroll = () => {
     const element = scrollRef.current
     if (!element) return
-    setScrolledUnderTopBar(element.scrollTop > 0)
     const pinned = element.scrollHeight - element.scrollTop - element.clientHeight < PINNED_SLACK_PX
     if (glidingRef.current) {
       if (!pinned) return
@@ -453,8 +451,10 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     return entry
   }
 
-  // Clipped like the workbench's PDF pane, but only while cards scroll under the top bar: they vanish behind an edge rounded like
-  // the cards' corners at the cards' own width. At the top nothing is under the bar, so the cards keep their full room, unclipped
+  // Only while the bar's controls cover the column (a card bar, see `TopBarFit`): the surface then starts below the bar, and cards
+  // scrolled past its top vanish like the workbench's PDF pane, behind an edge rounded like the cards' corners at their own width.
+  // A clear bar leaves the transcript scrolling on behind it to the window's top edge.
+  const isBarOverColumn = useTopBarFit()?.card ?? false
   const shownColumnWidth = wide ? "100%" : `min(100%, ${columnWidth}px)`
   const cardsClip = roundedPageClip(`calc(${shownColumnWidth} - ${2 * TURN_CARD_MARGIN_PX}px)`, { roundBottom: false, radius: "var(--gc-turn-radius)" })
 
@@ -463,9 +463,10 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
       ref={attachScroller}
       onScroll={onScroll}
       tabIndex={-1}
-      // No scrollbar, like the PDF pane: it would sit outside the clip, and its gutter would shift the cards off the clip's center
+      // No scrollbar, like the PDF pane: it would sit outside the clip, and its gutter would shift the cards off the clip's center.
+      // Hidden in both states, so the cards keep the place the bar's fit was measured at when the clip turns on
       className="min-h-0 flex-1 overflow-y-auto text-ink outline-none [scrollbar-width:none]"
-      style={{ marginTop: "var(--topbar-clearance, 0px)", paddingBottom, clipPath: isScrolledUnderTopBar ? cardsClip : undefined }}
+      style={{ paddingBottom, clipPath: isBarOverColumn ? cardsClip : undefined }}
     >
       {header}
       <div ref={attachColumn} data-chat-column className="mx-auto" style={{ maxWidth: wide ? undefined : columnWidth }}>

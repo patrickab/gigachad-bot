@@ -1,3 +1,8 @@
+/**
+ * The floating single-row top bar and its control containers (`TopBarPill`, `TopBarTransparent`).
+ * - `adaptive` measures the bar's left/right groups against the chat column's cards and reports a `TopBarFit`
+ * - Invariant: the fit is measured from the main area's edges and collapsed widths, so it does not depend on the current fit
+ */
 "use client"
 
 import { useContext, useEffect, useRef, type ReactNode, type Ref, type RefObject } from "react"
@@ -151,7 +156,7 @@ function useBarFit(enabled: boolean, onFit: ((fit: TopBarFit) => void) | undefin
  * 1. Nothing covers the column: the bar floats as it is.
  * 2. Names would: the model name and the context collapse and the pills get a brighter fill (`data-fit="compact"`).
  * 3. Even collapsed they would: the bar keeps only its pills, in full and without a card behind them (`data-fit="card"`).
- *    The surface below starts under the bar and clips its content there with a hard edge, so nothing scrolls under the controls.
+ *    The surface below starts under the bar and the column clips its cards there with an edge rounded like their corners, so nothing scrolls under the controls.
  */
 export function TopBar({ left, center, right, raised = false, adaptive = false, onFit }: {
   left?: ReactNode

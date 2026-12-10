@@ -1,3 +1,4 @@
+/** TopBar's fit against the chat column: measured from fake rects, re-measured when cards arrive or the window resizes. */
 import { act, render } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { NO_TOP_BAR_FIT, type TopBarFit } from "@/components/ui/TopBarFit"
@@ -59,4 +60,22 @@ it("leaves a bar that is not adaptive alone", async () => {
   await flush()
   expect(onFit).not.toHaveBeenCalled()
   expect(container.querySelector("header")).toHaveAttribute("data-fit", "full")
+})
+
+it("leaves the bar clear while its groups sit beside the column, and turns it into a card once a resize makes them overlap", async () => {
+  const fullColumn = BOXES.COLUMN
+  BOXES.COLUMN = { left: 350, width: 300 }
+  try {
+    const fits: TopBarFit[] = []
+    render(<main><TopBar adaptive left={<span>left</span>} right={<span>right</span>} onFit={(fit) => fits.push(fit)} /><div data-turn-key="t1"><div className="gc-turn" /></div></main>)
+    await flush()
+    expect(fits.at(-1) ?? NO_TOP_BAR_FIT).toEqual(NO_TOP_BAR_FIT)
+
+    BOXES.COLUMN = fullColumn
+    act(() => { window.dispatchEvent(new Event("resize")) })
+    await flush()
+    expect(fits.at(-1)).toEqual({ card: true, left: false, right: false })
+  } finally {
+    BOXES.COLUMN = fullColumn
+  }
 })
