@@ -4,7 +4,7 @@ Description=gigachad-bot preview slot template database refresh
 [Service]
 Type=oneshot
 WorkingDirectory=%h/git/gigachad-bot-prod
-ExecStart=%h/git/gigachad-bot-prod/scripts/preview-slot.sh refresh-template
+ExecStart=/usr/bin/bash %h/git/gigachad-bot-prod/scripts/preview-slot.sh refresh-template
 NoNewPrivileges=true
 PrivateTmp=true
 UMask=0077
