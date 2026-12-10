@@ -410,6 +410,35 @@ def test_landed_factory_update_skipped_for_an_open_wave_goes_live_once_the_wave_
     assert log_tail[-1].startswith("report: ")
 
 
+def test_interrupted_factory_update_runs_no_scripts_while_a_wave_is_open(deployment: Deployment):
+    clone_head = git(deployment.factory, "rev-parse", "HEAD")
+    commit(deployment.factory_landed, "scripts/migrate-interrupted.ts", "exit 0\n")
+    git(deployment.factory_landed, "push", "-q", "origin", "master")
+    unfinished_base = deployment.state / "factory-unfinished.base"
+    deployment.state.mkdir(parents=True)
+    unfinished_base.write_text(f"{clone_head}\n")
+    git(deployment.factory, "pull", "-q", "--ff-only")
+    commit(deployment.factory_landed, "src/cli.ts", "cli\n")
+    git(deployment.factory_landed, "push", "-q", "origin", "master")
+    deployment.set_open_waves(1)
+
+    blocked = deployment.run()
+
+    assert blocked.returncode == 0, blocked.stderr
+    assert deployment.calls("bun") == []
+    assert deployment.calls("curl") == []
+    assert unfinished_base.exists()
+
+    deployment.set_open_waves(0)
+    retry = deployment.run("retry-factory-update")
+
+    assert retry.returncode == 0, retry.stderr
+    assert git(deployment.factory, "rev-parse", "HEAD") == git(deployment.factory_origin, "rev-parse", "master")
+    assert deployment.calls("bun") == [f"{deployment.factory} scripts/migrate-interrupted.ts"]
+    assert len(deployment.calls("curl")) == 1
+    assert not unfinished_base.exists()
+
+
 def test_factory_update_still_pending_past_the_deadline_fails_and_starts_the_retry_unit(deployment: Deployment):
     clone_head = git(deployment.factory, "rev-parse", "HEAD")
     deployment.environment["GIGACHAD_FACTORY_UPDATE_DEADLINE_SECONDS"] = "1"

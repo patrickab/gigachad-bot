@@ -412,7 +412,8 @@ request_factory_restart() {
 
 # Updates the factory clone; when it moved, runs the one-time scripts it added and has pi-host load it.
 # Callable again later: afterwards factory_update_waits_for_idle tells whether a live runner or open wave blocked it,
-# factory_clone_moved whether this call updated the clone.
+# factory_clone_moved whether this call updated the clone. While blocked, the recorded base of an interrupted run is
+# kept and its scripts and restart wait too: they rewrite state the open wave holds.
 deploy_factory() {
     local before after
     factory_clone_moved=false
@@ -422,14 +423,14 @@ deploy_factory() {
         before="$(git -C "$factory_dir" rev-parse HEAD 2>/dev/null || true)"
     fi
     update_factory
+    if [[ $factory_update_waits_for_idle == true ]]; then
+        report skipped pi-host "no factory update to load until the factory is idle"
+        return
+    fi
     after="$(git -C "$factory_dir" rev-parse HEAD 2>/dev/null || true)"
     if [[ -z $before || $after == "$before" ]]; then
         rm -f "$factory_unfinished_base"
-        if [[ $factory_update_waits_for_idle == true ]]; then
-            report skipped pi-host "no factory update to load until the factory is idle"
-        else
-            report skipped pi-host "no factory update to load"
-        fi
+        report skipped pi-host "no factory update to load"
         return
     fi
     factory_clone_moved=true
