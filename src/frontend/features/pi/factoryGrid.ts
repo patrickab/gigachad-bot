@@ -6,10 +6,9 @@
  * - One set of column widths over the header and the lines of every open group, so columns align across groups
  * - Computes no row, mark, count, sum or fact: the factory answers them; it only formats and lays them out
  */
-import { formatCost } from "@/features/pi/subagents"
 import {
   FACTORY_TREE_GROUPS, type FactoryTree, type FactoryTreeCount, type FactoryTreeDetail, type FactoryTreeGroup, type FactoryTreeMark,
-  type FactoryTreeRow, type FactoryTreeRowKind,
+  type FactoryTreeHeader, type FactoryTreeRow, type FactoryTreeRowKind, formatCost, formatDuration,
 } from "@/lib/domain/factory"
 
 /** Characters between two cells. */
@@ -78,12 +77,9 @@ export interface FactoryGrid {
   widths: GridWidths
 }
 
-/** `42s`, `8m`, `1h05m`; "" for no time, `0s` for zero. */
+/** `formatDuration`'s text; "" for no time. */
 export function timeText(ms: number | null): string {
-  if (ms === null) return ""
-  const minutes = Math.floor(ms / 60_000)
-  if (minutes < 1) return `${Math.max(0, Math.floor(ms / 1000))}s`
-  return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, "0")}m`
+  return ms === null ? "" : formatDuration(ms)
 }
 
 export function contextText(tokens: number | null): string {
@@ -110,15 +106,25 @@ function joinNonEmpty(parts: readonly string[]): string {
   return parts.filter((part) => part !== "").join(" · ")
 }
 
+/** The Pi widget's line: `last 10 plans · $0.93/task · all-in $1.53/task · 2m57s/task · throughput 2m34s/task`. */
+export function headerDescription(header: FactoryTreeHeader): string {
+  const { costPerTask, allInCostPerTask, timePerTask, planTimePerTask, averagedPlans } = header
+  const hasPerTaskNumber = [costPerTask, allInCostPerTask, timePerTask, planTimePerTask].some((value) => value !== null)
+  return joinNonEmpty([
+    hasPerTaskNumber ? `last ${averagedPlans} ${averagedPlans === 1 ? "plan" : "plans"}` : "",
+    costPerTask === null ? "" : `${formatCost(costPerTask)}/task`,
+    allInCostPerTask === null ? "" : `all-in ${formatCost(allInCostPerTask)}/task`,
+    timePerTask === null ? "" : `${formatDuration(timePerTask)}/task`,
+    planTimePerTask === null ? "" : `throughput ${formatDuration(planTimePerTask)}/task`,
+  ])
+}
+
 function headerLine(tree: FactoryTree): GridLine {
   const { header } = tree
-  const costPerTask = header.costPerTask === null ? "" : `${formatCost(header.costPerTask)}/task`
-  const timePerTask = header.timePerTask === null ? "" : `${timeText(header.timePerTask)}/task`
-  const averagedPlans = header.averagedPlans > 0 ? `last ${header.averagedPlans} plans` : ""
   return {
     id: "header", kind: "header", lead: "", open: null, mark: null,
     time: "", context: "", tier: "", count: null,
-    type: "", name: "Factory", prefix: "", description: joinNonEmpty([costPerTask, timePerTask, averagedPlans]),
+    type: "", name: "Factory", prefix: "", description: headerDescription(header),
     cost: formatCost(header.cost), status: `${header.active} active`, detail: null,
   }
 }

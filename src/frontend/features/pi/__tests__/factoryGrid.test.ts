@@ -10,7 +10,10 @@ function row(id: string, fields: Partial<FactoryTreeRow> = {}): FactoryTreeRow {
   }
 }
 
-const header: FactoryTreeHeader = { active: 2, cost: 12.5, costPerTask: 3.125, timePerTask: 480_000, averagedPlans: 3 }
+const header: FactoryTreeHeader = {
+  active: 2, cost: 12.5, costPerTask: 0.93, timePerTask: 177_000, allInCostPerTask: 1.53, planTimePerTask: 154_000, averagedPlans: 10,
+}
+const noPerTaskNumbers = { costPerTask: null, timePerTask: null, allInCostPerTask: null, planTimePerTask: null }
 
 function tree(groups: Partial<Omit<FactoryTree, "header">>, treeHeader: FactoryTreeHeader = header): FactoryTree {
   return { header: treeHeader, now: [], plans: [], history: [], ...groups }
@@ -18,8 +21,9 @@ function tree(groups: Partial<Omit<FactoryTree, "header">>, treeHeader: FactoryT
 
 describe("gridOfTree header", () => {
   it.each([
-    ["all averages", header, "$3.13/task · 8m/task · last 3 plans"],
-    ["no done task", { ...header, costPerTask: null, timePerTask: null, averagedPlans: 0 }, ""],
+    ["every per-task number", header, "last 10 plans · $0.93/task · all-in $1.53/task · 2m57s/task · throughput 2m34s/task"],
+    ["some per-task numbers", { ...header, ...noPerTaskNumbers, costPerTask: 0.093, planTimePerTask: 3_900_000, averagedPlans: 1 }, "last 1 plan · $0.093/task · throughput 1h05m/task"],
+    ["no per-task number", { ...header, ...noPerTaskNumbers, averagedPlans: 0 }, ""],
   ] as const)("%s", (_name, treeHeader, description) => {
     const { header: line } = gridOfTree(tree({}, treeHeader), new Set())
     expect(line).toMatchObject({ id: "header", name: "Factory", description, cost: "$12.50", status: "2 active", time: "", type: "", count: null, prefix: "" })
@@ -77,6 +81,7 @@ describe("gridOfTree cells", () => {
       row("now/none", { time: null }),
       row("now/zero", { time: 0 }),
       row("now/minutes", { time: 480_000, context: 42_400 }),
+      row("now/minutes and seconds", { time: 177_000 }),
       row("now/hours", { time: 3_900_000, count: { done: 2, total: 5, of: "tasks" } }),
       row("now/architect", { kind: "architect", description: "idle", facts: ["store", "", "goal"] }),
       row("now/wave", { kind: "wave", prefix: "feat(ui)!", description: "grouped tree", step: "waiting for a slot", facts: ["2 tasks"] }),
@@ -88,7 +93,8 @@ describe("gridOfTree cells", () => {
   it.each([
     ["none", "time", ""],
     ["zero", "time", "0s"],
-    ["minutes", "time", "8m"],
+    ["minutes", "time", "8m00s"],
+    ["minutes and seconds", "time", "2m57s"],
     ["hours", "time", "1h05m"],
     ["minutes", "context", "42k"],
     ["hours", "count", "2/5 tasks"],

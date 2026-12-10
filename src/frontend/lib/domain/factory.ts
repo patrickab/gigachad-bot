@@ -1,5 +1,6 @@
 // The factory core's JSON shapes (the plugin's `core.ts`) with its field names, as `POST /api/factory/call` answers
-// them, and the backend's task preview.
+// them, and the backend's task preview; also the one cost and one duration formatter of every factory view
+// (contract gigachad-factory-formatters), shared here because `features/pi` must not import `features/factory`.
 
 import type { Brainstorm } from "./brainstorm"
 
@@ -464,11 +465,15 @@ export interface FactoryTreeHeader {
   active: number
   /** In dollars: the session's total. */
   cost: number
-  /** In dollars, over the averaged plans; null: no done task. */
+  /** In dollars: mean own cost of the done tasks of the averaged plans; null: no done task. */
   costPerTask: number | null
-  /** In ms, over the averaged plans; null: no done task. */
+  /** In ms: mean own time of the same tasks; null: none. */
   timePerTask: number | null
-  /** Ended plans the averages span, 0..5. */
+  /** In dollars: the averaged plans' whole cost (every agent) over the same tasks; null: none. */
+  allInCostPerTask: number | null
+  /** In ms, throughput: the averaged plans' durations over the same tasks; null: none. */
+  planTimePerTask: number | null
+  /** Ended plans the per-task numbers span, up to the factory's window (its size is the factory's choice). */
   averagedPlans: number
 }
 
@@ -702,4 +707,23 @@ export interface FactoryAgentContext {
 export interface FactoryContexts {
   agent: string
   contexts: FactoryAgentContext[]
+}
+
+const TEN_CENTS = 0.1
+
+/** Dollars, to the tenth of a cent below ten cents: a review on a small model costs less than one cent. */
+export function formatCost(dollars: number): string {
+  return `$${dollars.toFixed(dollars < TEN_CENTS ? 3 : 2)}`
+}
+
+/** `42s`, `2m57s`, `1h05m`; whole seconds floored, negative as `0s`. */
+export function formatDuration(ms: number): string {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000))
+  const seconds = totalSeconds % 60
+  const totalMinutes = Math.floor(totalSeconds / 60)
+  const minutes = totalMinutes % 60
+  const hours = Math.floor(totalMinutes / 60)
+  if (totalMinutes === 0) return `${seconds}s`
+  if (hours === 0) return `${minutes}m${String(seconds).padStart(2, "0")}s`
+  return `${hours}h${String(minutes).padStart(2, "0")}m`
 }

@@ -67,7 +67,7 @@ describe("AgentsTable", () => {
     expect(footRows.map((row) => row.textContent)).toEqual([
       expect.stringContaining("coder · 2"), expect.stringContaining("reviewer · 1"),
     ])
-    expect(footRows[0].textContent).toContain("5m")
+    expect(footRows[0].textContent).toContain("5m00s")
     expect(footRows[0].textContent).toContain("$1.50")
 
     cleanup()

@@ -1,8 +1,11 @@
 "use client"
+// The coder's handoff: its last non-empty message as markdown, the changed files below with their line totals.
+// - Consumes the task's timeline entries (`handoffOf`) and `useTaskDiff`'s files; a file click opens the diff
+// - Cost through `formatCost` of `@/lib/domain/factory`, tokens through `./usage`
 
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
-import type { FactoryTask, FactoryTimelineEntry } from "@/lib/domain/factory"
-import { formatCost, formatUsage } from "./usage"
+import { type FactoryTask, type FactoryTimelineEntry, formatCost } from "@/lib/domain/factory"
+import { formatUsage } from "./usage"
 import type { TaskDiffFile } from "./useTaskDiff"
 
 /** What the coder said last: its handoff, undefined while it has said nothing. */

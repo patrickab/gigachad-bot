@@ -46,7 +46,7 @@ function row(id: string, fields: Partial<FactoryTreeRow> = {}): FactoryTreeRow {
 /** A tree whose `now` holds `now`; `fields` sets the other groups and the header. */
 function tree(now: FactoryTreeRow[], fields: Partial<Omit<FactoryTree, "header">> & { header?: Partial<FactoryTree["header"]> } = {}): FactoryTree {
   const { header, ...groups } = fields
-  return { header: { active: 0, cost: 0, costPerTask: null, timePerTask: null, averagedPlans: 0, ...header }, now, plans: [], history: [], ...groups }
+  return { header: { active: 0, cost: 0, costPerTask: null, timePerTask: null, allInCostPerTask: null, planTimePerTask: null, averagedPlans: 0, ...header }, now, plans: [], history: [], ...groups }
 }
 
 /** A wave row of `now` named by its tag. */
@@ -133,7 +133,7 @@ function panelTree(): FactoryTree {
   return tree([waveLine], {
     plans: [planLine],
     history: [row("history/task:old", { name: "old task", mark: "done" })],
-    header: { cost: 12.34, active: 2, costPerTask: 3.08, timePerTask: 15 * 60_000, averagedPlans: 2 },
+    header: { cost: 12.34, active: 2, costPerTask: 3.08, timePerTask: 15 * 60_000, allInCostPerTask: null, planTimePerTask: null, averagedPlans: 2 },
   })
 }
 
@@ -222,7 +222,7 @@ describe("SessionWaves rendered with a tree, waves and orchestrators", () => {
   it("shows the totals on the header, the rows in tree order, cost then status last", () => {
     renderTree()
     const header = screen.getByRole("button", { expanded: true, name: /Factory/ })
-    for (const text of ["Factory", "$12.34", "2 active", "$3.08/task · 15m/task · last 2 plans"]) expect(header.textContent).toContain(text)
+    for (const text of ["Factory", "$12.34", "2 active", "last 2 plans · $3.08/task · 15m00s/task"]) expect(header.textContent).toContain(text)
     const kinds = treeLines().map((item) => item.dataset.kind)
     expect(kinds).toEqual(["wave", "orchestrator", "reviewer", "task", "task", "finished", "plan"])
     expect(kinds.filter((kind) => kind === "orchestrator")).toHaveLength(1)
