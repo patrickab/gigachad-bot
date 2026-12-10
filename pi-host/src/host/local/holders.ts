@@ -4,6 +4,9 @@
  *
  * - Consumes: the markers `{ pid, start, sessionFile, running }`, `processStartIdentity` (M26) to tell a live marker
  *   from a stale one. `running` is absent in the marker of a Pi older than the field
+ * - A pi-host's own children load the extension too and write markers: they are no holders. A session one of them
+ *   has is live in its pi-host, which the session file's lock says (M1). They are told apart by the gateway variable
+ *   every pi-host child starts with (`env.ts`)
  * - Provides: `sessionHolder`, `endSessionHolder` (take a session over from an idle holder)
  */
 import { readdir, readFile, realpath, rm } from "node:fs/promises";
@@ -16,6 +19,8 @@ import { agentDir } from "./paths.ts";
 type HolderMarker = { pid: number; start: string; sessionFile: string; running?: boolean };
 
 const END_POLL_MS = 100;
+/** Set for every child a pi-host spawns (`gatewayEnv` in `env.ts`), and for no terminal Pi. */
+const PI_HOST_CHILD_VARIABLE = "PI_GATEWAY_URL";
 
 /** Directory of the holder markers, one `<pid>.json` per Pi process. */
 export function holdersDir(): string {
@@ -67,9 +72,15 @@ async function holderMarker(sessionPath: string): Promise<HolderMarker | undefin
       await rm(path, { force: true });
       continue;
     }
-    if ((await realPathOrUndefined(marker.sessionFile)) === session) return marker;
+    if ((await realPathOrUndefined(marker.sessionFile)) === session && !(await isPiHostChild(marker.pid))) return marker;
   }
   return undefined;
+}
+
+/** True for a child of a pi-host (this one or another): its environment carries the gateway variable. Unreadable: false. */
+async function isPiHostChild(pid: number): Promise<boolean> {
+  const environment = await readFile(`/proc/${pid}/environ`, "utf8").catch(() => "");
+  return environment.split("\0").some((entry) => entry.startsWith(`${PI_HOST_CHILD_VARIABLE}=`));
 }
 
 /** The marker at `path` when it is well-formed and its process still runs, undefined when it is stale or malformed. */

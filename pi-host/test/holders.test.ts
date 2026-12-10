@@ -99,6 +99,16 @@ describe("endSessionHolder", () => {
     }
   });
 
+  test("a pi-host's own child is no holder, whatever its marker says", async () => {
+    const child = Bun.spawn(["sleep", "30"], { env: { ...process.env, PI_GATEWAY_URL: "http://127.0.0.1:1/v1" } });
+    writeMarker(`${child.pid}.json`, JSON.stringify({ pid: child.pid, start: await processStartIdentity(child.pid), sessionFile: sessionA, running: false }));
+    expect(await sessionHolder(sessionA)).toBeUndefined();
+    expect(await endSessionHolder(sessionA, 1000)).toBe("none");
+    expect(child.killed).toBe(false);
+    child.kill("SIGKILL");
+    await child.exited;
+  });
+
   test("no holder is none", async () => {
     expect(await endSessionHolder(sessionA, 5000)).toBe("none");
   });
