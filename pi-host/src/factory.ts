@@ -7,7 +7,11 @@
  * - Imports the core once per process, never anew: Bun caches every module the core imports, so a re-import would run a
  *   new core on old modules. Once any file of the package changes, both routes answer 503 `factory_restart_required`
  *   for the rest of the process (contract pi-host-factory-reload)
- * - Provides: `handleFactory`, the rows `POST /factory/call` and `GET /factory/actions` of the pi-host HTTP contract
+ * - Provides: `handleFactory`, the rows `POST /factory/call`, `GET /factory/actions` and `POST /factory/restart` of the
+ *   pi-host HTTP contract
+ * - Restart (contract pi-host-factory-restart): once requested, new factory requests answer 503
+ *   `factory_restart_required`; the restart the server hands in runs once no `POST /factory/call` is in flight, on a
+ *   later tick so the last answer goes out first. This module never imports the supervisor
  *
  * A runner an action starts inherits pi-host's environment, as a task started from a terminal inherits the shell's
  * (user decision: a factory task has everything Pi has).
@@ -25,7 +29,7 @@ const CORE_PATH_TIMEOUT_MS = 10_000;
 const STATUS_OF_CODE: Record<string, number> = { invalid: 400, not_found: 404, busy: 409, refused: 409, failed: 500 };
 
 /** The method each factory route takes. */
-const ROUTE_METHODS: Record<string, string> = { "/factory/call": "POST", "/factory/actions": "GET" };
+const ROUTE_METHODS: Record<string, string> = { "/factory/call": "POST", "/factory/actions": "GET", "/factory/restart": "POST" };
 
 /** The part of `core.ts` pi-host uses. `env` is the environment of a runner the action starts. */
 type FactoryCore = {
@@ -79,6 +83,34 @@ let coreLoad: Promise<LoadedCore> | undefined;
 
 /** Set once the package changed since the import: sticks for the rest of the process. */
 let isRestartRequired = false;
+
+/** Set by `POST /factory/restart`: sticks for the rest of the process. */
+let isRestartRequested = false;
+let isRestartScheduled = false;
+let callsInFlight = 0;
+
+/** Run `restart` once, as soon as a restart is requested and no call is in flight. */
+function restartWhenDrained(restart: () => void): void {
+  if (!isRestartRequested || callsInFlight > 0 || isRestartScheduled) return;
+  isRestartScheduled = true;
+  setTimeout(restart, 0);
+}
+
+/** `POST /factory/restart`: 202 `{pendingCalls}`; idempotent while a restart is pending. */
+function handleRestart(restart: () => void): Response {
+  isRestartRequested = true;
+  const answer = Response.json({ pendingCalls: callsInFlight }, { status: 202 });
+  restartWhenDrained(restart);
+  return answer;
+}
+
+function restartRequiredAnswer(reason: string): Response {
+  return fail(
+    503,
+    "factory_restart_required",
+    `${reason} Restart pi-host to load it: gigachad-bot-pi-host.service in production, run-pi-host.sh in development.`,
+  );
+}
 
 function isMissingFile(error: unknown): boolean {
   return (error as NodeJS.ErrnoException | undefined)?.code === "ENOENT";
@@ -163,12 +195,7 @@ async function loadCore(): Promise<FactoryCore | Response> {
     return fail(503, "factory_plugin_missing", `The factory is not installed (${reason}). Install it from ${FACTORY_PLUGIN_SOURCE}`);
   }
   if (await hasPackageChanged(loaded)) {
-    return fail(
-      503,
-      "factory_restart_required",
-      `The factory package changed since pi-host loaded it (${loaded.packageRoot}). Restart pi-host to load it: ` +
-        "gigachad-bot-pi-host.service in production, run-pi-host.sh in development.",
-    );
+    return restartRequiredAnswer(`The factory package changed since pi-host loaded it (${loaded.packageRoot}).`);
   }
   return loaded.core;
 }
@@ -196,12 +223,27 @@ async function handleCall(request: Request, core: FactoryCore): Promise<Response
   }
 }
 
-/** Route a factory request, undefined when the route is not a factory one. */
-export async function handleFactory(request: Request, url: URL): Promise<Response | undefined> {
+/**
+ * Route a factory request, undefined when the route is not a factory one. `restart` restarts pi-host; without it
+ * `/factory/restart` is no factory route.
+ */
+export async function handleFactory(request: Request, url: URL, restart?: () => void): Promise<Response | undefined> {
   const method = ROUTE_METHODS[url.pathname];
   if (method === undefined) return undefined;
+  if (url.pathname === "/factory/restart" && restart === undefined) return undefined;
   if (request.method !== method) return Response.json({ error: "method_not_allowed" }, { status: 405 });
-  const core = await loadCore();
-  if (core instanceof Response) return core;
-  return url.pathname === "/factory/call" ? handleCall(request, core) : Response.json({ actions: core.ACTIONS });
+  if (url.pathname === "/factory/restart" && restart !== undefined) return handleRestart(restart);
+  if (isRestartRequested) return restartRequiredAnswer("A pi-host restart to load an updated factory is pending.");
+  if (url.pathname === "/factory/actions") {
+    const core = await loadCore();
+    return core instanceof Response ? core : Response.json({ actions: core.ACTIONS });
+  }
+  callsInFlight += 1;
+  try {
+    const core = await loadCore();
+    return core instanceof Response ? core : await handleCall(request, core);
+  } finally {
+    callsInFlight -= 1;
+    if (restart !== undefined) restartWhenDrained(restart);
+  }
 }

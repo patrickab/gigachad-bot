@@ -238,3 +238,78 @@ describe("a factory package changed after the import", () => {
     await expectRestartRequired(router);
   });
 });
+
+/** The stand-in core of the restart tests: `hold` answers once the test resolves `globalThis.heldFactoryCall`. */
+const HOLDING_CORE = `
+export const ACTIONS = { hold: {} };
+export class FactoryError extends Error {}
+export async function callAction(name) {
+  if (name === "hold") await globalThis.heldFactoryCall;
+  return "ok";
+}
+`;
+
+describe("POST /factory/restart", () => {
+  let routers = 0;
+
+  /** A fresh router instance (a pending restart sticks for its module's lifetime) over the holding core, and its restarts. */
+  async function freshRouter(): Promise<{ route: (method: string, path: string, body?: string) => ReturnType<typeof call>; restarts: () => number }> {
+    routers += 1;
+    const corePath = join(scratch, `restart-${routers}`, "src", "core.ts");
+    await Bun.write(corePath, HOLDING_CORE);
+    await Bun.write(join(scratch, `restart-${routers}`, "package.json"), "{}");
+    await writeCli(`echo "${corePath}"`);
+    const { handleFactory: router } = (await import(`../src/factory.ts?restart=${routers}`)) as typeof import("../src/factory.ts");
+    let restartCount = 0;
+    const restart = (): void => {
+      restartCount += 1;
+    };
+    return {
+      route: (method, path, body) => call(method, path, body, (request, url) => router(request, url, restart)),
+      restarts: () => restartCount,
+    };
+  }
+
+  /** Let the restart timer of the router run. */
+  const nextTick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 10));
+
+  test("with no call in flight it answers 202 and restarts at once, a second request restarts nothing more", async () => {
+    const { route, restarts } = await freshRouter();
+    expect(await route("POST", "/factory/restart")).toEqual({ status: 202, json: { pendingCalls: 0 } });
+    await nextTick();
+    expect(restarts()).toBe(1);
+
+    expect(await route("POST", "/factory/restart")).toEqual({ status: 202, json: { pendingCalls: 0 } });
+    await nextTick();
+    expect(restarts()).toBe(1);
+    expect((await route("GET", "/factory/restart")).status).toBe(405);
+  });
+
+  test("with a call in flight it restarts once that call ended, new factory requests answer 503 meanwhile", async () => {
+    const { route, restarts } = await freshRouter();
+    let release = (): void => {};
+    (globalThis as { heldFactoryCall?: Promise<void> }).heldFactoryCall = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const held = route("POST", "/factory/call", JSON.stringify({ action: "hold" }));
+    await nextTick();
+
+    expect(await route("POST", "/factory/restart")).toEqual({ status: 202, json: { pendingCalls: 1 } });
+    for (const answer of [await route("POST", "/factory/call", JSON.stringify({ action: "hold" })), await route("GET", "/factory/actions")]) {
+      expect(answer.status).toBe(503);
+      expect(answer.json.error).toBe("factory_restart_required");
+    }
+    await nextTick();
+    expect(restarts()).toBe(0);
+
+    release();
+    expect(await held).toEqual({ status: 200, json: { result: "ok" } });
+    await nextTick();
+    expect(restarts()).toBe(1);
+  });
+
+  test("without a restart handed in the route is no factory route", async () => {
+    const url = new URL("http://pi-host/factory/restart");
+    expect(await handleFactory(new Request(url, { method: "POST" }), url)).toBeUndefined();
+  });
+});

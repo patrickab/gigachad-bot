@@ -166,7 +166,9 @@ Deeper behavior from here on.
 - **Runners**: a detached process per task (`bun runner.ts`, drives `pi --mode rpc`) and per wave
   (`bun wave-runner.ts`, no Pi session). With `systemd-run` available each runs in a systemd user scope of its own,
   outside pi-host's unit, so a pi-host restart leaves it running. `redeploy.sh` still counts live runners as running
-  sessions: its deferred pi-host restart waits until none runs. A factory process sees and signals only runners that carry its
+  sessions: its deferred pi-host restart (a pi-host or Pi change) waits until none runs. A factory update does not wait:
+  it moves the production clone only while no runner lives and no wave is open, then runs the one-time scripts it
+  added and asks pi-host to restart once no factory call runs (`POST /factory/restart`). A factory process sees and signals only runners that carry its
   own marker (`FACTORY_MARKER`; unset = the real factory), so a test run cannot touch real work.
 - **Pi extension** (the package's `src/pi/`): runs the pipeline inside the task's own Pi session, every step a
   `custom` entry in the session file (the task is rebuilt from them after a restart); gives every Pi session the

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # The one production deploy entry point, from a clean environment (`env -i`), so nothing inherited from the
-# calling shell reaches git, uv, npm or the units. Three modes:
+# calling shell reaches git, uv, npm or the units. Four modes:
 #
 #   redeploy.sh                                              full deploy: every area (POST /api/deploy/redeploy)
 #   redeploy.sh landed <gigachad|factory> <repo> <branch> <commit>   push a landed plan, deploy what it needs
 #   redeploy.sh restart-pi-host <report file>                the deferred pi-host restart job
+#   redeploy.sh retry-factory-update                         the detached retry of a skipped factory update
 #
-# Full and landed runs hold $HOME/.local/state/gigachad-bot/deploy.lock and write a report
+# Full, landed and retry runs hold $HOME/.local/state/gigachad-bot/deploy.lock and write a report
 # (deploys/<time>-<mode>.log there, `<status> <step>: <detail>` per step, path printed first).
 #
 # Areas (deploy_areas in deploy/lib.sh):
@@ -15,11 +16,31 @@
 # - learn: unless a learn session is busy, restarts LearnHarness when the commit its launcher would serve moved
 #   (run-learnharness.sh --select) or its sources changed (LEARN_PATHS), else regenerates its models; then
 #   restarts its Tailnet gate and starts the backup timer.
-# - pi-host, factory: request the deferred job (systemd-run unit gigachad-bot-pi-host-restart), never waited for.
-#   It waits until no Pi session runs a turn and no factory runner lives (a restart ends them), fast-forwards the
-#   production agent-factory clone (skipped while a wave or task runs), then restarts gigachad-bot-pi-host.service.
-#   The full deploy also requests it when the installed pi differs from the served one, pi-host is down, or the
-#   factory clone is behind. Whatever pi version is installed runs: Pi updates itself (mise).
+# - pi-host: request the deferred job (systemd-run unit gigachad-bot-pi-host-restart), never waited for.
+#   It waits until no Pi session runs a turn and no factory runner lives (a restart ends them), then restarts
+#   gigachad-bot-pi-host.service. The full deploy also requests it when the installed pi differs from the served one
+#   or pi-host is down. Whatever pi version is installed runs: Pi updates itself (mise).
+# - factory (a landed factory run on master, the full deploy): fast-forwards the production agent-factory clone under
+#   the deploy lock (skipped while a wave or task runs: the one-time scripts rewrite state a running wave holds).
+#   After an update that moved the clone it runs the one-time scripts the update range added (below), then asks
+#   pi-host to restart itself (POST /factory/restart: pi-host drains its factory calls and exits 75, systemd starts it
+#   again with the new core). No wait for idle Pi sessions.
+#
+# Skipped factory update (live runner or open wave): recorded in $factory_update_pending (time first skipped), cleared
+# once the clone is at origin/master. Whoever retries runs the whole factory step again (deploy_factory):
+# - A landed factory run keeps waiting, so the after_land hook's end is the went-live notice: it releases the deploy
+#   lock, checks every 30 s, retakes the lock once idle. One hour after the first skip it fails with
+#   `update still pending after 1 h` (the still-pending notice) and hands the wait to the detached unit.
+# - A full deploy hands it to the detached unit at once ($factory_retry_unit, one at a time, no deadline). Its
+#   went-live goes into deploy-failures.pending as a `went live factory clone` line: the next landed run names it in
+#   its last lines without failing on it.
+# - Two waiters never update twice: the second finds the clone at origin/master.
+# - GIGACHAD_FACTORY_RETRY_POLL_SECONDS and GIGACHAD_FACTORY_UPDATE_DEADLINE_SECONDS shorten both for tests; the
+#   re-exec under `env -i` drops them, so production always runs the defaults.
+#
+# One-time scripts: scripts/{migrate,remove,drop,backfill}-*.ts the range added, in byte order, each `bun <script>`
+# from the clone's root. Each is recorded in $state_dir/factory-one-time-scripts.done before it runs, so it never runs
+# twice, not even after a failure; a non-zero exit is a `failed` line and the remaining scripts still run.
 #
 # Production never installs dependencies: it takes them from the main checkout's snapshot, as agent-worktree does for a
 # worktree (`agent-subvol clone` of each node_modules, `agent-venv` overlay for .venv plus the main venv's console
@@ -32,10 +53,10 @@
 # Production follows master: a landed branch other than master is pushed, its deploy skipped.
 # Failures reach the factory supervisor only through a landed run's exit code and last log lines (the after_land hook):
 # - Every run that started a report ends its stdout with its `failed` lines and `report: <path>`.
-# - Failures of other runs (the deferred job, a full deploy) wait in deploy-failures.pending; the next landed run
-#   reports them as `failed earlier deploy`.
-# - A dirty factory clone (an agent wrote into it) is reset by full and landed runs and the deferred job, its patch kept
-#   in the report; the run goes on and exits 1.
+# - Failures of other runs (the deferred job, the retry unit, a full deploy) wait in deploy-failures.pending; the next
+#   landed run reports them as `failed earlier deploy`.
+# - A dirty factory clone (an agent wrote into it) is reset by full and landed runs, its patch kept in the report; the
+#   run goes on and exits 1.
 # Exit 0 when no step failed (skips and deferrals included), 1 when one failed, 2 on a usage error.
 set -euo pipefail
 
@@ -50,6 +71,12 @@ factory_main_dir="${GIGACHAD_FACTORY_MAIN_DIR:-$HOME/git/agent-factory-dev}"
 factory_cache="$HOME/.pi/agent/factory/cache"
 state_dir="$HOME/.local/state/gigachad-bot"
 pending_failures="$state_dir/deploy-failures.pending"
+one_time_scripts_record="$state_dir/factory-one-time-scripts.done"
+factory_update_pending="$state_dir/factory-update.pending"
+factory_retry_unit=gigachad-bot-factory-update-retry
+factory_retry_poll_seconds="${GIGACHAD_FACTORY_RETRY_POLL_SECONDS:-30}"
+factory_update_deadline_seconds="${GIGACHAD_FACTORY_UPDATE_DEADLINE_SECONDS:-3600}"
+late_factory_update_prefix="went live factory clone"
 
 pi_host_unit=gigachad-bot-pi-host.service
 pi_host_url=http://127.0.0.1:8301
@@ -76,13 +103,14 @@ script="$(realpath -- "${BASH_SOURCE[0]}")"
 source "$(dirname -- "$script")/deploy/lib.sh"
 
 usage() {
-    printf "usage: %s\n       %s landed <gigachad|factory> <repo dir> <branch> <commit>\n       %s restart-pi-host <report file>\n" \
-        "$0" "$0" "$0" >&2
+    printf "usage: %s\n       %s landed <gigachad|factory> <repo dir> <branch> <commit>\n       %s restart-pi-host <report file>\n       %s retry-factory-update\n" \
+        "$0" "$0" "$0" "$0" >&2
     exit 2
 }
 
 report_file=""
 failures=()
+notices=()
 
 # Writes `<status> <step>: <detail>` to stdout and the report file; a `failed` status also marks the run failed.
 report() {
@@ -90,6 +118,12 @@ report() {
     printf '%s\n' "$line"
     [[ -z $report_file ]] || printf '%s\n' "$line" >>"$report_file"
     [[ $1 != failed ]] || failures+=("$line")
+}
+
+# Reports a line that also belongs in the run's tail, like a failure, without failing the run.
+report_notice() {
+    report "$1" "$2" "$3"
+    notices+=("$1 $2: $3")
 }
 
 # Reports the step failed and ends the run, unlike `report failed`, which lets it go on.
@@ -168,6 +202,10 @@ print("" if sessions is None else sum(1 for session in sessions if session.get("
 open_factory_waves() {
     bun "$factory_dir/src/cli.ts" waves.list '{"open":true}' --json \
         | python3 -c 'import json, sys; print(len(json.load(sys.stdin)["waves"]))'
+}
+
+is_factory_idle() {
+    [[ $(factory_runners) == 0 && $(open_factory_waves) == 0 ]]
 }
 
 # Stops the run when a lockfile of <commit> in <repo> differs from the main checkout's, whose packages production takes.
@@ -277,7 +315,9 @@ clean_factory_clone() {
 }
 
 # Fast-forwards the production factory clone to origin/master, unless a wave or task runs on its code.
+# Sets factory_update_waits_for_idle=true only for that skip, the one an update retried once the factory is idle fixes.
 update_factory() {
+    factory_update_waits_for_idle=false
     if [[ ! -d $factory_dir/.git ]]; then
         report skipped "factory clone" "no clone at $factory_dir"
         return
@@ -285,10 +325,13 @@ update_factory() {
     clean_factory_clone
     git -C "$factory_dir" fetch origin
     if [[ $(git -C "$factory_dir" rev-parse HEAD) == "$(git -C "$factory_dir" rev-parse origin/master)" ]]; then
+        rm -f "$factory_update_pending"
         report skipped "factory clone" "already at origin/master"
         return
     fi
-    if [[ $(factory_runners) != 0 || $(open_factory_waves) != 0 ]]; then
+    if ! is_factory_idle; then
+        factory_update_waits_for_idle=true
+        record_pending_factory_update
         report skipped "factory clone" "a wave or task is running"
         return
     fi
@@ -298,17 +341,144 @@ update_factory() {
     take_node_modules "$factory_main_dir" "$factory_dir" node_modules
     ensure_factory_dependencies
     rm -rf "$factory_cache"
+    rm -f "$factory_update_pending"
     report ran "factory clone" "updated to $(git -C "$factory_dir" rev-parse --short HEAD)"
 }
 
-# Succeeds when the factory clone lags behind its origin/master (fetched here).
-is_factory_behind() {
-    [[ -d $factory_dir/.git ]] || return 1
-    git -C "$factory_dir" fetch origin
-    [[ $(git -C "$factory_dir" rev-parse HEAD) != "$(git -C "$factory_dir" rev-parse origin/master)" ]]
+# Keeps the time the factory update was first skipped; later skips leave it unchanged.
+record_pending_factory_update() {
+    mkdir -p "$state_dir"
+    [[ -e $factory_update_pending ]] || date +%s >"$factory_update_pending"
 }
 
-# The deferred job: waits for idle Pi sessions, updates the factory clone, restarts pi-host.
+# Succeeds once the recorded factory update is pending for the deadline or longer; no record is never overdue.
+is_factory_update_overdue() {
+    local first_skipped
+    [[ -e $factory_update_pending ]] || return 1
+    first_skipped="$(cat "$factory_update_pending")"
+    (($(date +%s) - first_skipped >= factory_update_deadline_seconds))
+}
+
+# The one-time scripts of the factory clone that <old>..<new> added, in byte order.
+added_one_time_scripts() {
+    git -C "$factory_dir" diff --name-only --diff-filter=A "$1" "$2" -- scripts \
+        | { grep -E '^scripts/(migrate|remove|drop|backfill)-[^/]*\.ts$' || true; } \
+        | LC_ALL=C sort
+}
+
+is_one_time_script_recorded() {
+    [[ -e $one_time_scripts_record ]] && grep -Fxq -- "$1" "$one_time_scripts_record"
+}
+
+# Runs each one-time script <old>..<new> added once ever: recorded before it runs, so a half-done one is never repeated.
+run_one_time_scripts() {
+    local old=$1 new=$2 added_scripts script_path status
+    local -a script_paths
+    added_scripts="$(added_one_time_scripts "$old" "$new")"
+    [[ -n $added_scripts ]] || return 0
+    mapfile -t script_paths <<<"$added_scripts"
+    mkdir -p "$state_dir"
+    for script_path in "${script_paths[@]}"; do
+        if is_one_time_script_recorded "$script_path"; then
+            report skipped "one-time script" "$script_path already ran"
+            continue
+        fi
+        printf '%s\n' "$script_path" >>"$one_time_scripts_record"
+        status=0
+        (cd "$factory_dir" && bun "$script_path") || status=$?
+        if [[ $status == 0 ]]; then
+            report ran "one-time script" "$script_path exited 0"
+        else
+            report failed "one-time script" "$script_path exited $status"
+        fi
+    done
+}
+
+# Asks pi-host to restart itself once no factory call runs, so it imports the updated factory core.
+request_factory_restart() {
+    local answer pending_calls
+    if ! answer="$(curl -sf -X POST -H "Authorization: Bearer $(cat "$pi_host_token_file")" "$pi_host_url/factory/restart")"; then
+        report failed pi-host "POST $pi_host_url/factory/restart failed: pi-host loads the factory update at its next start"
+        return
+    fi
+    pending_calls="$(printf '%s' "$answer" | python3 -c 'import json, sys; print(json.load(sys.stdin)["pendingCalls"])')"
+    report ran pi-host "factory restart requested, after $pending_calls factory call(s) in flight end"
+}
+
+# Updates the factory clone; when it moved, runs the one-time scripts it added and has pi-host load it.
+# Callable again later: afterwards factory_update_waits_for_idle tells whether a live runner or open wave blocked it,
+# factory_clone_moved whether this call updated the clone.
+deploy_factory() {
+    local before after
+    factory_clone_moved=false
+    before="$(git -C "$factory_dir" rev-parse HEAD 2>/dev/null || true)"
+    update_factory
+    after="$(git -C "$factory_dir" rev-parse HEAD 2>/dev/null || true)"
+    if [[ -z $before || $after == "$before" ]]; then
+        if [[ $factory_update_waits_for_idle == true ]]; then
+            report skipped pi-host "no factory update to load until the factory is idle"
+        else
+            report skipped pi-host "no factory update to load"
+        fi
+        return
+    fi
+    factory_clone_moved=true
+    run_one_time_scripts "$before" "$after"
+    pi_host_token_file="$(prod_setting PI_HOST_TOKEN_FILE "$state_dir/pi-host.token")"
+    request_factory_restart
+}
+
+# While a live runner or open wave blocks the factory update: waits with the deploy lock (fd 9) released, polling,
+# then runs the factory step again under the lock. <has deadline>=true stops once the update is overdue, the lock
+# released and factory_update_waits_for_idle still true.
+retry_factory_update_once_idle() {
+    local has_deadline=$1
+    while [[ $factory_update_waits_for_idle == true ]]; do
+        flock --unlock 9
+        while ! is_factory_idle; do
+            if [[ $has_deadline == true ]] && is_factory_update_overdue; then
+                return
+            fi
+            sleep "$factory_retry_poll_seconds"
+        done
+        flock 9
+        deploy_factory
+    done
+}
+
+# A landed run keeps a skipped factory update until it went live, so the hook's end is its notice; past the deadline
+# it fails with the still-pending notice and hands the wait on.
+finish_factory_update_in_hook() {
+    retry_factory_update_once_idle true
+    [[ $factory_update_waits_for_idle == true ]] || return 0
+    report failed "factory clone" "update still pending after 1 h: a wave is open or a runner lives, $factory_retry_unit takes it over"
+    request_factory_update_retry
+}
+
+# Hands a skipped factory update to the detached retry unit, unless one already waits (it then takes this one too).
+request_factory_update_retry() {
+    if systemctl --user is-active --quiet "$factory_retry_unit"; then
+        report deferred "factory clone" "$factory_retry_unit already waits for an idle factory"
+        return
+    fi
+    if ! systemd-run --user --collect --unit="$factory_retry_unit" bash "$script" retry-factory-update; then
+        report failed "factory clone" "systemd-run could not start $factory_retry_unit"
+        return
+    fi
+    report deferred "factory clone" "$factory_retry_unit updates it once no wave is open and no runner lives"
+}
+
+# The detached retry unit: waits without deadline; a went-live is left for the next landed run's notice.
+retry_factory_update_job() {
+    start_report factory-retry "$(git -C "$factory_dir" rev-parse --short HEAD 2>/dev/null || echo none)"
+    deploy_factory
+    retry_factory_update_once_idle false
+    [[ $factory_clone_moved == true ]] || return 0
+    printf '%s: updated to %s by %s (report %s)\n' "$late_factory_update_prefix" \
+        "$(git -C "$factory_dir" rev-parse --short HEAD)" "$factory_retry_unit" "$report_file" >>"$pending_failures"
+}
+
+# The deferred job: waits for idle Pi sessions, restarts pi-host.
 restart_pi_host_job() {
     if ! command -v pi >/dev/null; then
         fail pi-host "no pi on PATH"
@@ -320,7 +490,6 @@ restart_pi_host_job() {
     until [[ $(running_pi_sessions) == 0 ]]; do
         sleep 10
     done
-    update_factory
     systemctl --user restart "$pi_host_unit"
     # The first start installs pi-host's dependencies (bun install).
     if ! wait_until 300 1 pi_host_up; then
@@ -455,13 +624,12 @@ deploy_learn_mode() {
     report ran "learn gate" "$learn_gate_unit is up on $learn_gate_url, backup timer started"
 }
 
-# Succeeds when the full deploy must restart pi-host besides a pi-host/ change: another pi, pi-host down,
-# or the factory clone behind.
+# Succeeds when the full deploy must restart pi-host besides a pi-host/ change: another pi or pi-host down.
 is_pi_host_stale() {
     local pi_installed pi_served
     pi_installed="$(timeout 30 pi --version 2>/dev/null || true)"
     pi_served="$(pi_host_version 2>/dev/null || true)"
-    [[ -z $pi_served || $pi_served != "$pi_installed" ]] || ! pi_host_up || is_factory_behind
+    [[ -z $pi_served || $pi_served != "$pi_installed" ]] || ! pi_host_up
 }
 
 # Opens the report file, prints its path and writes the header line.
@@ -473,19 +641,25 @@ start_report() {
     printf 'deploy %s %s %s\n' "$name" "$summary" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" | tr -s ' ' >"$report_file"
 }
 
-# Reports the failures earlier runs outside the after_land hook left, so the supervisor sees them.
+# Reports what earlier runs outside the after_land hook left, so the supervisor sees it: their failures, and a factory
+# update the retry unit made go live, which is named in the tail without failing this run.
 take_pending_failures() {
     local taken="$pending_failures.taking" line
     [[ -e $pending_failures ]] || return 0
     mv "$pending_failures" "$taken"
     while IFS= read -r line; do
-        report failed "earlier deploy" "$line"
+        if [[ $line == "$late_factory_update_prefix"* ]]; then
+            report_notice ran "earlier deploy" "$line"
+        else
+            report failed "earlier deploy" "$line"
+        fi
     done <"$taken"
     rm "$taken"
 }
 
 # Exit trap: records an unexpected error, leaves a failure of a run outside the hook for the next landed run,
-# prints the failures and the report path last, so they are in the hook log's tail, and exits 1 on any failure.
+# prints the notices, the failures and the report path last, so they are in the hook log's tail, and exits 1 on any
+# failure.
 finish_run() {
     local status=$1 command=$2 failure
     [[ -n $report_file ]] || return 0
@@ -498,6 +672,7 @@ finish_run() {
             printf '%s (report %s)\n' "$failure" "$report_file"
         done >>"$pending_failures"
     fi
+    [[ ${#notices[@]} == 0 ]] || printf '%s\n' "${notices[@]}"
     [[ ${#failures[@]} == 0 ]] || printf '%s\n' "${failures[@]}"
     printf 'report: %s\n' "$report_file"
     [[ ${#failures[@]} == 0 ]] || exit 1
@@ -560,6 +735,11 @@ deploy_full() {
         areas+=$'\npi-host'
     fi
     deploy_gigachad "$old" "$new"
+    deploy_factory
+    # The full deploy runs outside the hook: nobody would see it wait.
+    if [[ $factory_update_waits_for_idle == true ]]; then
+        request_factory_update_retry
+    fi
 }
 
 # Pushes exactly <commit> to <branch> on the repo's origin, refusing a commit not on that branch.
@@ -589,13 +769,8 @@ deploy_landed() {
         return
     fi
     if [[ $kind == factory ]]; then
-        if is_factory_behind; then
-            report deferred "factory clone" "with pi-host"
-            request_pi_host_restart
-        else
-            report skipped "factory clone" unchanged
-            report skipped pi-host unchanged
-        fi
+        deploy_factory
+        finish_factory_update_in_hook
         return
     fi
     old="$(git -C "$prod" rev-parse HEAD)"
@@ -623,6 +798,10 @@ case ${1:-} in
         restart_pi_host_job
         exit
         ;;
+    retry-factory-update)
+        [[ $# -eq 1 ]] || usage
+        mode=retry-factory-update
+        ;;
     *)
         usage
         ;;
@@ -630,8 +809,8 @@ esac
 
 take_deploy_lock
 trap 'finish_run $? "$BASH_COMMAND"' EXIT
-if [[ $mode == full ]]; then
-    deploy_full
-else
-    deploy_landed "$2" "$3" "$4" "$5"
-fi
+case $mode in
+    full) deploy_full ;;
+    landed) deploy_landed "$2" "$3" "$4" "$5" ;;
+    retry-factory-update) retry_factory_update_job ;;
+esac
