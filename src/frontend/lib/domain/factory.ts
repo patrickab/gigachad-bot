@@ -4,7 +4,7 @@
 // - Unknown numbers: the factory answers an unknown cost, time or token count as null or absent, never 0; every formatter
 //   takes it and renders `UNKNOWN_MARK` through `formatKnown`, never 0 and never a crash
 // - `waves.list`, `plans.get` and their parts (waves, reviews, scouts, points, usage, tree, agents) and their enumerations are the
-//   installed factory release's (`agent-factory/answers`, the `.factory-release` link, contract factory-answer-types): the `Factory*` names here are aliases, never copies
+//   factory release's (`agent-factory/answers`, the committed copy in `lib/factory-answers`, contract factory-answer-types): the `Factory*` names here are aliases, never copies
 // - Type imports only, so the bundle carries none of the release; a runtime list of an enumeration is a record keyed by its type
 // - Hand-written: what the release does not publish (the action catalogue, error codes, tasks, settings, config, timeline,
 //   contexts, `waves.get` and `waves.message`), the backend's task preview, stage labels and the formatters

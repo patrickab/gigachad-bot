@@ -108,18 +108,6 @@ install_frontend_deps() {
     uv --directory "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)" run --no-sync gigachad-install
 }
 
-# Links src/frontend/.factory-release to the installed factory release, whose src/answers.ts and src/answer-samples.ts
-# the frontend imports as `agent-factory/answers` and `agent-factory/answer-samples` (tsconfig paths, vitest aliases).
-# The link follows `releases/current`, so a factory deploy reaches the frontend without relinking.
-link_factory_release() {
-    local release="$HOME/.pi/agent/factory/releases/current"
-    if [[ ! -f $release/src/answers.ts ]]; then
-        echo "$release/src/answers.ts is missing: install the factory release (https://github.com/patrickab/agent-factory)" >&2
-        return 1
-    fi
-    ln -sfn "$release" "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../src/frontend" && pwd)/.factory-release"
-}
-
 # Packs @gigachad/chat-ui into directory $1 and prints the tarball path (node >= 24 on PATH).
 pack_chat_ui() {
     (cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../src/frontend" && node packages/chat-ui/pack.mjs --out "$1")

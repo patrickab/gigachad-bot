@@ -105,7 +105,7 @@ sequenceDiagram
   ("Notices" below).
 - **Stages**: `queued`, `orchestrating`, `building`, `reviewing`, `merging`, `merged`, `blocked` (reasons `conflict`,
   `gates`, `dirty`, `infra`, `review_failed`, `rejected`, `base_red`), `cancelled`. The frontend takes them from the
-  installed factory release's types (`agent-factory/answers` via the `.factory-release` link, contract factory-answer-types).
+  factory release's types (`agent-factory/answers`, committed copies in `src/frontend/lib/factory-answers/` written by `scripts/sync-factory-answers.sh`, contract factory-answer-types).
 - **A task outside a wave** works the same way without the wave's parts: it merges straight into its target, with an
   optional review per round (off by default).
 
