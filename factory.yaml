@@ -11,7 +11,9 @@ hooks:
     - [bash, -c, 'git -C "$FACTORY_REPO" push origin "$FACTORY_BRANCH"']
 gates:
   - [bun, run, types]
-task_gates: []
+task_gates:
+  - [bun, run, types]
+  - [bash, -c, "bun test 2>&1 | tail -40; exit ${PIPESTATUS[0]}"]
 merge_gates:
   - [bun, run, types]
   - [bash, -c, "bun test 2>&1 | tail -40; exit ${PIPESTATUS[0]}"]
