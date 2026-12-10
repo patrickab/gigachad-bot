@@ -57,15 +57,16 @@ The factory's own rules are in its `AGENTS.md` (`~/git/agent-factory`). What the
 | [`patrickab/memory-store`](https://github.com/patrickab/memory-store) (locally `~/git/memory-store`) | Memory as plain files: JSON fact lists and markdown documents, reached by CLI, MCP or as a Python library | A plan's memory (`plan`, `run/contract.md`, `map`) every agent of a run reads · the descriptions the board shows for a wave · the chat's memory in gigachad · no database, no daemon |
 | this repo | The client | Board and task view · factory settings per project · task code and previews · revert of a merged task · `factory.yaml` and `factory/gates.sh` for this repo |
 
-- **Installed from clones.** The `factory` CLI is on pi-host's PATH (or named by env `AGENT_FACTORY_CLI`; production:
-  `.docs/deployment.md`, "Provision the agent factory"), and the clone is a Pi package (`pi install <clone>`), so
-  every Pi session loads the extension. Merging to `master` in the clone is installing.
+- **Installed as releases.** Every factory deploy publishes a release (`~/.pi/agent/factory/releases/<sha>`, `current`);
+  `~/.local/bin/factory` and `factory-mcp` follow `current` and pi-host finds `factory` on its PATH
+  (`AGENT_FACTORY_CLI` is optional; production: `.docs/deployment.md`, "Provision the agent factory"). Merging to
+  `master` in the factory repository is installing; the Pi extension is a Pi package (`pi install <clone>`).
 - **Factory tasks of this repo cannot change the factory.** A factory change is a commit in `agent-factory` (its
   tests: `bun run test`, `bun run types`). A change to the contract between the two needs a commit in both.
 - **Contract with gigachad**: the core's actions (`ACTIONS`, `callAction`, the view shapes, see the package's README),
-  which pi-host imports from the path `factory --core-path` prints, and the `preview` setting the core stores for
+  which pi-host reaches by running the `factory` CLI per request, and the `preview` setting the core stores for
   gigachad without acting on it.
-- **Not installed** (no CLI, a failing one, a core path that does not exist): pi-host answers
+- **Not installed** (no CLI on PATH, a non-executable one): pi-host answers
   `factory_plugin_missing`; the board and a failed start name the link above.
 - **The protocol** a supervising agent follows (plan, contract, waves, retro) is the `parallelize-plan` skill. It is
   not part of either package.
@@ -166,9 +167,9 @@ Deeper behavior from here on.
 - **Runners**: a detached process per task (`bun runner.ts`, drives `pi --mode rpc`) and per wave
   (`bun wave-runner.ts`, no Pi session). With `systemd-run` available each runs in a systemd user scope of its own,
   outside pi-host's unit, so a pi-host restart leaves it running. `redeploy.sh` still counts live runners as running
-  sessions: its deferred pi-host restart (a pi-host or Pi change) waits until none runs. A factory update does not wait:
-  it moves the production clone only while no runner lives and no wave is open, then runs the one-time scripts it
-  added and asks pi-host to restart once no factory call runs (`POST /factory/restart`). A factory process sees and signals only runners that carry its
+  sessions: its deferred pi-host restart (a pi-host or Pi change) waits until none runs. A factory update does not wait
+  and restarts nothing: the deploy builds a new release and switches `current`, running added one-time scripts first
+  (a `migrate-*` one waits for no open wave). A factory process sees and signals only runners that carry its
   own marker (`FACTORY_MARKER`; unset = the real factory), so a test run cannot touch real work.
 - **Pi extension** (the package's `src/pi/`): runs the pipeline inside the task's own Pi session, every step a
   `custom` entry in the session file (the task is rebuilt from them after a restart); gives every Pi session the
@@ -176,9 +177,9 @@ Deeper behavior from here on.
 - **Two views of every answer**: the full view (JSON, stable: board, pi-host, scripts with `factory ... --json`) and
   the agent view (short text lines without paths, timestamps or session ids: the `factory` tool, the MCP tool, the CLI
   by default).
-- **pi-host**: `POST /factory/call {action, params}` and `GET /factory/actions` run the core in-process (its path
-  asked once from `factory --core-path`; imported again when `core.ts`'s mtime changes, a change in another module of
-  the package needs a pi-host restart). A runner it starts inherits pi-host's environment. It never opens or prompts a
+- **pi-host**: `POST /factory/call {action, params}` and `GET /factory/actions` run the `factory` CLI once per
+  request, in the release current at that request's start; pi-host keeps no factory state and imports no factory
+  module, so no factory update needs a pi-host restart. A runner it starts inherits pi-host's environment. It never opens or prompts a
   factory session, but finds one by id (task sessions, and a wave reviewer's under `waves/<id>.reviews/`) and refuses
   to resume it or delete its turns; a change of a task session, record or runner lock under `<agent dir>/factory/` sends
   `sessions_changed`.
