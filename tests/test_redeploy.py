@@ -588,6 +588,30 @@ def test_factory_dependency_missing_from_the_snapshot_falls_back_to_bun_install(
     assert has_line(report_lines(done), "ran factory deps: bun install --frozen-lockfile")
 
 
+def test_one_time_scripts_of_a_run_interrupted_after_the_merge_run_in_the_next_run(deployment: Deployment):
+    bun_log = deployment.root / "log"
+    fake_command(
+        deployment.root / "bin",
+        "bun",
+        f'[[ $1 == install ]] && exit 1\n{fake_bun(bun_log, deployment.root / "open-waves")}',
+    )
+    files = {"scripts/migrate-x.ts": "exit 0\n", "package.json": '{"dependencies": {"needed": "1"}}\n'}
+
+    interrupted = land_factory_commit(deployment, files)
+
+    assert interrupted.returncode == 1, interrupted.stderr
+    assert deployment.calls("bun") == []
+    assert (deployment.state / "factory-unfinished.base").exists()
+
+    fake_command(deployment.root / "bin", "bun", fake_bun(bun_log, deployment.root / "open-waves"))
+    tip = git(deployment.factory_origin, "rev-parse", "master")
+    resumed = deployment.run("landed", "factory", str(deployment.factory_landed), "master", tip)
+
+    assert resumed.returncode == 0, resumed.stderr
+    assert deployment.calls("bun") == [f"{deployment.factory} scripts/migrate-x.ts"]
+    assert not (deployment.state / "factory-unfinished.base").exists()
+
+
 def make_factory_clone_dirty(deployment: Deployment) -> None:
     """An agent's writes into the production factory clone: one tracked file changed, one new file."""
     (deployment.factory / "README.md").write_text("factory edited by an agent\n")

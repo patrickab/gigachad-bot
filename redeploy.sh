@@ -73,6 +73,8 @@ state_dir="$HOME/.local/state/gigachad-bot"
 pending_failures="$state_dir/deploy-failures.pending"
 one_time_scripts_record="$state_dir/factory-one-time-scripts.done"
 factory_update_pending="$state_dir/factory-update.pending"
+# The clone's HEAD before a merge whose one-time scripts and restart request are not done yet.
+factory_unfinished_base="$state_dir/factory-unfinished.base"
 factory_retry_unit=gigachad-bot-factory-update-retry
 factory_retry_poll_seconds="${GIGACHAD_FACTORY_RETRY_POLL_SECONDS:-30}"
 factory_update_deadline_seconds="${GIGACHAD_FACTORY_UPDATE_DEADLINE_SECONDS:-3600}"
@@ -337,6 +339,9 @@ update_factory() {
     fi
     require_main_lockfiles "$factory_dir" origin/master "$factory_main_dir" bun.lock
     git -C "$factory_dir" checkout master
+    # Kept across an interrupted run, so the next one still sees the range the merge moved over.
+    mkdir -p "$state_dir"
+    [[ -e $factory_unfinished_base ]] || git -C "$factory_dir" rev-parse HEAD >"$factory_unfinished_base"
     git -C "$factory_dir" merge --ff-only origin/master
     take_node_modules "$factory_main_dir" "$factory_dir" node_modules
     ensure_factory_dependencies
@@ -411,10 +416,15 @@ request_factory_restart() {
 deploy_factory() {
     local before after
     factory_clone_moved=false
-    before="$(git -C "$factory_dir" rev-parse HEAD 2>/dev/null || true)"
+    if [[ -e $factory_unfinished_base ]]; then
+        before="$(cat "$factory_unfinished_base")"
+    else
+        before="$(git -C "$factory_dir" rev-parse HEAD 2>/dev/null || true)"
+    fi
     update_factory
     after="$(git -C "$factory_dir" rev-parse HEAD 2>/dev/null || true)"
     if [[ -z $before || $after == "$before" ]]; then
+        rm -f "$factory_unfinished_base"
         if [[ $factory_update_waits_for_idle == true ]]; then
             report skipped pi-host "no factory update to load until the factory is idle"
         else
@@ -426,6 +436,7 @@ deploy_factory() {
     run_one_time_scripts "$before" "$after"
     pi_host_token_file="$(prod_setting PI_HOST_TOKEN_FILE "$state_dir/pi-host.token")"
     request_factory_restart
+    rm -f "$factory_unfinished_base"
 }
 
 # While a live runner or open wave blocks the factory update: waits with the deploy lock (fd 9) released, polling,
