@@ -2,8 +2,9 @@
 // Consumes the core's `brainstorm.get` and `brainstorm.call` (contract brainstorm-graph), provides `useBrainstorm`.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { callFactory } from "@/lib/backend/api"
+import type { BrainstormAnswer, BrainstormRecordName } from "agent-factory/answers"
 import {
-  concernsBrainstorm, type Brainstorm, type BrainstormFields, type BrainstormItem, type BrainstormRecord, type BrainstormRef,
+  concernsBrainstorm, narrowBrainstorm, type Brainstorm, type BrainstormFields, type BrainstormItem, type BrainstormRef,
   type EditableRecordKind,
 } from "@/lib/domain/brainstorm"
 import { concernsFactory } from "@/lib/domain/factory"
@@ -17,9 +18,9 @@ export interface BrainstormData {
   /** `reason`: why, stored on the log line; sent only when not blank. */
   add<R extends EditableRecordKind>(record: R, data: Partial<BrainstormFields[R]>, reason?: string): Promise<void>
   /** `reason`: as for `add`. */
-  edit<R extends BrainstormRecord>(record: R, item: BrainstormItem<R>, changes: Partial<BrainstormFields[R]>, reason?: string): Promise<void>
+  edit<R extends BrainstormRecordName>(record: R, item: BrainstormItem<R>, changes: Partial<BrainstormFields[R]>, reason?: string): Promise<void>
   /** Delete: the item is gone entirely. */
-  purge(record: BrainstormRecord, id: string): Promise<void>
+  purge(record: BrainstormRecordName, id: string): Promise<void>
 }
 
 /**
@@ -43,10 +44,10 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null): BrainstormDa
     let cancelled = false
     let running: Promise<void> | null = null
     let followUp: Promise<void> | null = null
-    const readOnce = () => callFactory<Brainstorm>("brainstorm.get", { repo }).then(
-      (brainstorm) => {
+    const readOnce = () => callFactory<BrainstormAnswer>("brainstorm.get", { repo }).then(
+      (answer) => {
         if (cancelled) return
-        setAnswered({ refKey, brainstorm })
+        setAnswered({ refKey, brainstorm: narrowBrainstorm(answer) })
         setFailedRead(null)
       },
       (cause: unknown) => {
@@ -87,7 +88,7 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null): BrainstormDa
   const readError = failedRead !== null && failedRead.refKey === refKey ? failedRead.message : null
 
   /** Sends one `brainstorm.call`, re-reads after it settles, then rejects as the call did. */
-  const callRecord = useCallback(async (record: BrainstormRecord, op: "add" | "edit" | "purge", params: Record<string, unknown>) => {
+  const callRecord = useCallback(async (record: BrainstormRecordName, op: "add" | "edit" | "purge", params: Record<string, unknown>) => {
     if (repo === null) throw new Error("No brainstorm to change")
     const failure = await callFactory("brainstorm.call", { repo, record, op, ...params }).then(
       () => null,

@@ -1,14 +1,18 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import type { FactoryAgentRow, FactoryAgentTable } from "@/lib/domain/factory"
 import { AgentsTable } from "../AgentsTable"
 
-function agentRow(id: string, type: string, time: number, cost: number): FactoryAgentRow {
+const SAMPLE_CODER = ANSWER_SAMPLES["waves.list"].agents.rows.find((row) => row.type === "coder")!
+
+/** The published sample's coder row as agent `id` of `type`. */
+function agentRow(id: string, type: FactoryAgentRow["type"], time: number, cost: number): FactoryAgentRow {
   return {
-    id, type, started: "2025-01-01T10:00:00", time, tier: "big", wave: "w/1",
-    usage: { input: 0, output: 0, cost }, context: 1000, cacheHit: 0.5,
+    ...SAMPLE_CODER, id, type, started: "2025-01-01T10:00:00", time, wave: "w/1",
+    usage: { ...SAMPLE_CODER.usage!, cost }, context: 1000, cacheHit: 0.5,
     status: id, active: false, name: id, description: "",
-  } as FactoryAgentRow
+  }
 }
 
 const AGENTS: FactoryAgentTable = {
@@ -16,7 +20,7 @@ const AGENTS: FactoryAgentTable = {
   foot: [
     { type: "coder", count: 2, cost: 1.5, time: 300_000 },
     { type: "reviewer", count: 1, cost: 0.2, time: 60_000 },
-  ] as FactoryAgentTable["foot"],
+  ],
 }
 
 const table = () => screen.getByRole("table", { name: "Agents" })

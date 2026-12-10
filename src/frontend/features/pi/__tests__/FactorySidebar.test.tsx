@@ -2,7 +2,9 @@
 // references, the plan detail window, robustness, placeholders and the file-panel tab.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
-import type { Brainstorm, BrainstormRef, GraphNode, GraphStatus } from "@/lib/domain/brainstorm"
+import type { BrainstormRecordName, GraphNode, GraphStatus } from "agent-factory/answers"
+import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
+import { narrowBrainstorm, type Brainstorm, type BrainstormItem, type BrainstormRef } from "@/lib/domain/brainstorm"
 
 const api = vi.hoisted(() => {
   class ApiError extends Error {
@@ -24,19 +26,21 @@ import { FactoryBrainstorm, FactorySidebar } from "../FactorySidebar"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 
-const meta = (id: string, by = "user") => ({ id, seq: 1, at: "2026-01-01T00:00:00Z", by })
+// Every item and node is an element of the published `brainstorm.get` sample with the fields its case is about overridden.
+const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
+const sampleItem = <R extends BrainstormRecordName>(record: R): BrainstormItem<R> => SAMPLE.logs[record].items[0]
 const idea = (id: string, title: string, parked: "yes" | "no" = "no") =>
-  ({ ...meta(id), title, text: `${title}, in detail`, priority: 0, parked, from: [] })
-const question = (id: string, title: string, text: string, from: string[]) => ({ ...meta(id), title, text, from })
-const decision = (id: string, title: string, from: string[]) => ({ ...meta(id), title, text: "Because", priority: 0, from })
+  ({ ...sampleItem("idea"), id, title, text: `${title}, in detail`, priority: 0, parked, from: [] })
+const question = (id: string, title: string, text: string, from: string[]) => ({ ...sampleItem("question"), id, title, text, from })
+const decision = (id: string, title: string, from: string[]) => ({ ...sampleItem("decision"), id, title, text: "Because", from })
 const plan = (id: string, name: string, approved: "yes" | "no", factoryPlans: string[]) => ({
-  ...meta(id), plan_name: name, approved, architect: "no" as const, factory_plans: factoryPlans, priority: 0, from: [],
+  ...sampleItem("plan"), id, plan_name: name, approved, architect: "no" as const, factory_plans: factoryPlans, priority: 0, from: [],
 })
 const specification = (id: string, planName: string, title: string, repo: string, from: string[]) => ({
-  ...meta(id), plan_name: planName, title, repo, today: [], requirements: ["Must"], constraints: [], priority: 0, from,
+  ...sampleItem("specification"), id, plan_name: planName, title, repo, today: [], requirements: ["Must"], constraints: [], priority: 0, from,
 })
 const graphNode = (kind: GraphNode["kind"], id: string, title: string, status: GraphStatus, from: string[] = [], extra: Partial<GraphNode> = {}): GraphNode =>
-  ({ kind, id, title, state: null, cost: 0, tokens: { input: 0, output: 0 }, status, needsOwner: false, from, missing: [], ...extra })
+  ({ ...SAMPLE.graph.nodes[0], kind, id, title, state: null, cost: 0, tokens: { input: 0, output: 0 }, status, needsOwner: false, from, ...extra })
 
 /**
  * - Map idea: an open question (Needs you), one of two ideas the landed plan lean-3 comes from
@@ -44,7 +48,7 @@ const graphNode = (kind: GraphNode["kind"], id: string, title: string, status: G
  * - overview: not approved (Needs you); building-plan: started, one reviewing wave and a dangling link
  */
 const BRAINSTORM: Brainstorm = {
-  repo: REF.repo, store: REF.store,
+  ...SAMPLE, ...REF,
   logs: {
     idea: { seq: 1, items: [idea("iA", "Map idea"), idea("iB", "Root idea"), idea("iP", "Parked idea", "yes")] },
     question: {

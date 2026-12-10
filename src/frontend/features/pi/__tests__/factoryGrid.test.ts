@@ -1,23 +1,44 @@
+import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import { GRID_GAP_CH, gridOfTree } from "@/features/pi/factoryGrid"
 import type { FactoryTree, FactoryTreeHeader, FactoryTreeRow } from "@/lib/domain/factory"
 
+// Every fixture is the published `waves.list` sample's tree or an element of it, with only the fields its case is about overridden.
+const SAMPLE_TREE = ANSWER_SAMPLES["waves.list"].tree
+const [SAMPLE_ROW] = SAMPLE_TREE.now
+
 function row(id: string, fields: Partial<FactoryTreeRow> = {}): FactoryTreeRow {
   return {
-    id, kind: "task", mark: null, time: null, context: null, tier: null, count: null, type: null,
+    ...SAMPLE_ROW, id, kind: "task", mark: null, time: null, context: null, tier: null, count: null, type: null,
     name: id, description: "", prefix: "", step: "", facts: [], cost: null, status: "", open: true, detail: null, map: null, rows: [],
     ...fields,
   }
 }
 
 const header: FactoryTreeHeader = {
-  active: 2, cost: 12.5, costPerTask: 0.93, timePerTask: 177_000, allInCostPerTask: 1.53, planTimePerTask: 154_000, averagedPlans: 10,
+  ...SAMPLE_TREE.header, active: 2, cost: 12.5, costPerTask: 0.93, timePerTask: 177_000, allInCostPerTask: 1.53, planTimePerTask: 154_000, averagedPlans: 10,
 }
 const noPerTaskNumbers = { costPerTask: null, timePerTask: null, allInCostPerTask: null, planTimePerTask: null }
 
 function tree(groups: Partial<Omit<FactoryTree, "header">>, treeHeader: FactoryTreeHeader = header): FactoryTree {
-  return { header: treeHeader, now: [], plans: [], history: [], ...groups }
+  return { ...SAMPLE_TREE, header: treeHeader, now: [], plans: [], history: [], ...groups }
 }
+
+describe("gridOfTree of the published waves.list sample", () => {
+  it("lays out the sample's tree: its header, Now and Plans open, closed rows and History folded", () => {
+    const grid = gridOfTree(SAMPLE_TREE, new Set())
+    // The wave's closed `finished` row hides its done task
+    const [nowWave] = SAMPLE_TREE.now
+    expect(grid.header).toMatchObject({ name: "Factory", description: "", cost: "$38.30", status: "3 active" })
+    expect(grid.groups.map((group) => [group.group, group.count, group.open, group.lines.map((line) => line.id)])).toEqual([
+      ["now", 1, true, [nowWave.id, ...nowWave.rows.map((child) => child.id)]],
+      ["plans", 2, true, ["plans/brainstorm", "plans/plan:waves"]],
+      ["history", 1, false, []],
+    ])
+    const orchestrator = grid.groups[0].lines.find((line) => line.id.startsWith("now/orchestrator:"))!
+    expect(orchestrator).toMatchObject({ tier: "big", context: "4k", time: "1m00s", cost: "$1.50", status: "orchestrating" })
+  })
+})
 
 describe("gridOfTree header", () => {
   it.each([

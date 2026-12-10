@@ -34,8 +34,8 @@ const REPO = "/home/me/git/gigachad-bot"
 
 const SETTINGS: FactoryRepoSettings = {
   stored: {},
-  resolved: { merge: "review", maxRounds: 3, review: true, preview: false, models: { small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" } },
-  defaults: { merge: "auto", maxRounds: 2, review: false, preview: false, models: { small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" } },
+  resolved: { merge: "review", maxRounds: 3, review: true, preview: false, models: { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" } },
+  defaults: { merge: "auto", maxRounds: 2, review: false, preview: false, models: { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" } },
 }
 
 let minute = 0
@@ -137,7 +137,7 @@ describe("FactoryBoard", () => {
 
   it("shows a blocked task and a rejected wave in the Waiting block atop Working, out of Working's count", () => {
     const { view, titles } = renderBoard([task("Task blocked", "blocked"), task("Task running", "running"), task("Task rejected", "done", { wave: "r" })], {
-      waves: [factoryWave("r", { tag: "r1", title: "Rejected wave", stage: "rejected", counts: { total: 1, done: 1 } })],
+      waves: [factoryWave("r", { tag: "r1", title: "Rejected wave", stage: "blocked", reason: "rejected", counts: { total: 1, done: 1 } })],
     })
     const waiting = within(view.getByRole("region", { name: "Waiting" }))
     expect(waiting.getByRole("heading", { level: 4 })).toHaveTextContent("Waiting 2")
@@ -299,7 +299,7 @@ describe("FactoryBoard", () => {
     it("puts a rejected wave's container in Waiting, a merged one's in Finished closed", () => {
       const merged = task("Task merged", "done", { wave: "m" })
       const { view } = renderBoard([merged, task("Task rejected", "done", { wave: "r" })], { waves: [
-        factoryWave("r", { tag: "r1", title: "Rejected wave", stage: "rejected", counts: { total: 1, done: 1 } }),
+        factoryWave("r", { tag: "r1", title: "Rejected wave", stage: "blocked", reason: "rejected", counts: { total: 1, done: 1 } }),
         factoryWave("m", { tag: "m1", title: "Merged wave", stage: "merged", counts: { total: 1, done: 1 } }),
       ] })
       expect(containers(view, "Waiting")).toEqual(["Rejected wave"])
@@ -367,7 +367,7 @@ describe("FactoryBoard", () => {
 
   it("shows a card's tokens and cost once a model answered", () => {
     const { card } = renderBoard([
-      task("Task used", "running", { usage: { input: 3_000_000, output: 21_000, cost: 2.903 } }),
+      task("Task used", "running", { usage: { input: 3_000_000, output: 21_000, cacheRead: 0, cacheWrite: 0, cost: 2.903 } }),
       task("Task fresh", "running"),
     ])
 
@@ -433,7 +433,7 @@ describe("FactoryBoard", () => {
   })
 
   it("asks in place of the card's last row, so the card keeps its rows", () => {
-    const { view, card } = renderBoard([task("Task done", "done", { merged: "c0ffee", usage: { input: 1000, output: 500, cost: 0.1 } })])
+    const { view, card } = renderBoard([task("Task done", "done", { merged: "c0ffee", usage: { input: 1000, output: 500, cacheRead: 0, cacheWrite: 0, cost: 0.1 } })])
     const marker = view.getByLabelText("Tokens and cost").parentElement!
     expect(marker).not.toHaveClass("invisible")
 

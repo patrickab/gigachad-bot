@@ -3,7 +3,9 @@
 // shown on its own card.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import type { Brainstorm, BrainstormRef, GraphNode } from "@/lib/domain/brainstorm"
+import type { GraphNode } from "agent-factory/answers"
+import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
+import { narrowBrainstorm, type Brainstorm, type BrainstormRef } from "@/lib/domain/brainstorm"
 
 const api = vi.hoisted(() => {
   class ApiError extends Error {
@@ -18,21 +20,25 @@ vi.mock("@/features/pi/piSocket", () => ({ observePiSocket: () => () => {} }))
 import { FactoryBrainstorm } from "../FactorySidebar"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
-const meta = (id: string, seq: number) => ({ id, seq, at: "2025-01-01", by: "me" })
+// The published `brainstorm.get` sample, each item and node with the fields its case is about overridden.
+const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
+const [SAMPLE_IDEA] = SAMPLE.logs.idea.items
+const [SAMPLE_PLAN] = SAMPLE.logs.plan.items
+const [SAMPLE_SPECIFICATION] = SAMPLE.logs.specification.items
 const node = (kind: GraphNode["kind"], id: string, title: string, from: string[] = []): GraphNode =>
-  ({ kind, id, title, state: null, cost: 0, tokens: { input: 0, output: 0 }, status: "decided", needsOwner: false, from, missing: [] })
+  ({ ...SAMPLE.graph.nodes[0], kind, id, title, state: null, status: "decided", needsOwner: false, from, missing: [] })
 const BRAINSTORM: Brainstorm = {
-  repo: REF.repo, store: REF.store,
+  ...SAMPLE, ...REF,
   logs: {
-    idea: { seq: 5, items: [{ ...meta("i1", 5), title: "Old", text: "", priority: 0, parked: "no", from: [] }] },
+    ...SAMPLE.logs,
+    idea: { seq: 5, items: [{ ...SAMPLE_IDEA, id: "i1", seq: 5, title: "Old", text: "", parked: "no", from: [] }] },
     question: { seq: 0, items: [] },
     decision: { seq: 0, items: [] },
-    plan: { seq: 6, items: [{ ...meta("p1", 6), plan_name: "p1", approved: "no", architect: "no", factory_plans: [], priority: 0, from: [] }] },
+    plan: { seq: 6, items: [{ ...SAMPLE_PLAN, id: "p1", seq: 6, plan_name: "p1", approved: "no", architect: "no", factory_plans: [], from: [] }] },
     specification: {
       seq: 8,
-      items: [{ ...meta("s1", 8), plan_name: "p1", title: "Spec", repo: "", today: [], requirements: ["old"], constraints: [], priority: 0, from: ["p1"] }],
+      items: [{ ...SAMPLE_SPECIFICATION, id: "s1", seq: 8, plan_name: "p1", title: "Spec", repo: "", today: [], requirements: ["old"], constraints: [], from: ["p1"] }],
     },
-    point: { seq: 0, items: [] }, feedback: { seq: 0, items: [] },
   },
   graph: {
     nodes: [node("idea", "i1", "Old"), node("plan", "p1", "p1"), node("specification", "s1", "Spec", ["p1"])],
@@ -184,7 +190,7 @@ describe("FactoryBrainstorm edits", () => {
   })
 
   describe("answering an open question", () => {
-    const QUESTION = { ...meta("q1", 3), title: "Which?", text: "", from: ["i1"] }
+    const QUESTION = { ...SAMPLE.logs.question.items[0], id: "q1", seq: 3, title: "Which?", text: "", from: ["i1"] }
     const withQuestion: Brainstorm = {
       ...BRAINSTORM,
       logs: { ...BRAINSTORM.logs, question: { seq: 3, items: [QUESTION] } },

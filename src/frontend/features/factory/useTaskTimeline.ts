@@ -30,7 +30,7 @@ export interface TimelineRound {
 export interface Timeline {
   rounds: TimelineRound[]
   /** Every review: tokens and dollars. */
-  review: FactoryUsage
+  review: Pick<FactoryUsage, "input" | "output" | "cost">
 }
 
 /**
@@ -50,7 +50,7 @@ export function groupTimeline(entries: readonly FactoryTimelineEntry[]): Timelin
     }
     return group
   }
-  const review: FactoryUsage = { input: 0, output: 0, cost: 0 }
+  const review: Timeline["review"] = { input: 0, output: 0, cost: 0 }
   for (const entry of entries) {
     switch (entry.kind) {
       case "coder":

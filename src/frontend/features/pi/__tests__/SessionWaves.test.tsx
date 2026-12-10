@@ -1,7 +1,8 @@
+import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { SocketObserver } from "@/features/pi/piSocket"
-import type { FactoryAgentTable, FactoryOrchestrator, FactoryTree, FactoryTreeRow, FactoryWave, FactoryWaveList, FactoryWaveTask } from "@/lib/domain/factory"
+import type { FactoryAgentRow, FactoryAgentTable, FactoryOrchestrator, FactoryTree, FactoryTreeRow, FactoryWave, FactoryWaveList, FactoryWaveTask } from "@/lib/domain/factory"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 const socket = vi.hoisted(() => ({ observers: new Set<SocketObserver>() }))
@@ -23,30 +24,38 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+// Every fixture is the published `waves.list` sample or an element of it, with only the fields its case is about overridden.
+const SAMPLE = ANSWER_SAMPLES["waves.list"]
+const [SAMPLE_WAVE] = SAMPLE.waves
+const [SAMPLE_ROW] = SAMPLE.tree.now
+const SAMPLE_ORCHESTRATOR_AGENT = SAMPLE.agents.rows.find((agent) => agent.type === "orchestrator")!
+
 function task(key: string, fields: Partial<FactoryWaveTask> = {}): FactoryWaveTask {
-  return { id: key, key, title: key, after: [], stackedOn: [], taskId: null, sessionId: null, state: "pending", interrupted: false, usage: null, time: 0, context: null, ...fields }
+  return { ...SAMPLE_WAVE.tasks[0], id: key, key, title: key, taskId: null, sessionId: null, state: "pending", usage: null, time: 0, context: null, ...fields }
 }
 
 function wave(id: string, fields: Partial<FactoryWave> = {}): FactoryWave {
-  return {
-    id, repo: "/git/repo", tag: `p/${id}`, plan: null, title: `title ${id}`, request: "",
-    origin: "me", createdAt: "2026-01-01T00:00:00Z", after: [], stackedOn: [], stage: "building", stages: [], reason: null, detail: null, heldBy: [], running: true, interrupted: false,
-    stuck: false, attention: false, tasks: [], scouts: [], counts: { total: 0, done: 0 }, reviews: [], gates: [], merge: null, points: null, usage: null, silentSince: null, actions: [], ...fields,
-  }
+  return { ...SAMPLE_WAVE, id, repo: "/git/repo", tag: `p/${id}`, plan: null, title: `title ${id}`, origin: "me", tasks: [], ...fields }
 }
 
+/** The sample holds no orchestrator: one of `waveId` with the launch and usage of the sample's orchestrator agent. */
 function orchestrator(waveId: string, fields: Partial<FactoryOrchestrator> = {}): FactoryOrchestrator {
-  return { wave: waveId, tag: `p/${waveId}`, plan: "team/plan", tier: "big", usage: null, context: null, time: 0, doing: null, contracts: [], tasks: [], questions: [], ...fields }
+  const { agent, usage, context, time } = SAMPLE_ORCHESTRATOR_AGENT
+  return { wave: waveId, tag: `p/${waveId}`, plan: "team/plan", agent, usage, context, time, doing: null, contracts: [], tasks: [], questions: [], ...fields }
 }
 
 function row(id: string, fields: Partial<FactoryTreeRow> = {}): FactoryTreeRow {
-  return { id, kind: "task", mark: null, time: null, context: null, tier: null, count: null, type: null, name: id, description: "", prefix: "", step: "", facts: [], cost: null, status: "", open: true, detail: null, map: null, rows: [], ...fields }
+  return {
+    ...SAMPLE_ROW, id, kind: "task", mark: null, time: null, context: null, tier: null, count: null, type: null, name: id, description: "", prefix: "", step: "",
+    facts: [], cost: null, status: "", open: true, detail: null, map: null, rows: [], ...fields,
+  }
 }
 
 /** A tree whose `now` holds `now`; `fields` sets the other groups and the header. */
 function tree(now: FactoryTreeRow[], fields: Partial<Omit<FactoryTree, "header">> & { header?: Partial<FactoryTree["header"]> } = {}): FactoryTree {
   const { header, ...groups } = fields
-  return { header: { active: 0, cost: 0, costPerTask: null, timePerTask: null, allInCostPerTask: null, planTimePerTask: null, averagedPlans: 0, ...header }, now, plans: [], history: [], ...groups }
+  const quietHeader = { ...SAMPLE.tree.header, active: 0, cost: 0 }
+  return { header: { ...quietHeader, ...header }, now, plans: [], history: [], ...groups }
 }
 
 /** A wave row of `now` named by its tag. */
@@ -54,9 +63,15 @@ function waveRow(waveId: string): FactoryTreeRow {
   return row(`now/wave:${waveId}`, { kind: "wave", type: "wave", name: `p/${waveId}` })
 }
 
-/** A `waves.list` answer holding `waves`, one wave row each. */
+/** A `waves.list` answer holding `waves`, one wave row each, without a brainstorm. */
 function waveList(waves: FactoryWave[], fields: Partial<FactoryWaveList> = {}): FactoryWaveList {
-  return { waves, orchestrators: [], plans: [], tree: tree(waves.map((item) => waveRow(item.id))), agents: { rows: [], foot: [] }, ...fields }
+  return { ...SAMPLE, waves, orchestrators: [], plans: [], tree: tree(waves.map((item) => waveRow(item.id))), agents: { rows: [], foot: [] }, brainstorm: null, ...fields }
+}
+
+/** The sample's coder agents, `foot` counting them unless given. */
+function coderAgents(foot?: FactoryAgentTable["foot"]): FactoryAgentTable {
+  const rows: FactoryAgentRow[] = SAMPLE.agents.rows.filter((agent) => agent.type === "coder")
+  return { rows, foot: foot ?? [{ type: "coder", count: rows.length, cost: 0, time: 0 }] }
 }
 
 function renderPanel(onOpenTask = vi.fn()) {
@@ -175,10 +190,8 @@ describe("SessionWaves above the composer", () => {
     expect(screen.getByText("answered another")).toBeTruthy()
   })
 
-  it("rendered <SessionWaves> with tree rows and an agents table of two rows", () => {
-    const agent = (id: string) => ({ id: `coder:${id}`, type: "coder", started: "2026-01-01T10:00:00Z", time: 1000, tier: "high", wave: null, usage: null, context: null, cacheHit: null, status: "done" })
-    const agents = { rows: [agent("a"), agent("b")], foot: [{ type: "coder", count: 2, cost: 0, time: 2000 }] } as unknown as FactoryAgentTable
-    render(<SessionWaves tree={tree([waveRow("w1")])} waves={[wave("w1")]} agents={agents} onOpenTask={vi.fn()} />)
+  it("rendered <SessionWaves> with tree rows and the sample's two coder agents", () => {
+    render(<SessionWaves tree={tree([waveRow("w1")])} waves={[wave("w1")]} agents={coderAgents()} onOpenTask={vi.fn()} />)
     const summary = screen.getByRole("button", { name: /Agents · 2/ })
     expect(screen.queryByRole("table", { name: "Agents" })).toBeNull()
     expect(summary.compareDocumentPosition(screen.getByText("p/w1")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -187,9 +200,7 @@ describe("SessionWaves above the composer", () => {
   })
 
   it("counts the agents by the foot, not by the rows window", () => {
-    const agent = { id: "coder:a", type: "coder", started: "2026-01-01T10:00:00Z", time: 1000, tier: "high", wave: null, usage: null, context: null, cacheHit: null, status: "done" }
-    const foot = [{ type: "coder", count: 729, cost: 0, time: 0 }, { type: "scout", count: 741, cost: 0, time: 0 }]
-    const agents = { rows: [agent], foot } as unknown as FactoryAgentTable
+    const agents = coderAgents([{ type: "coder", count: 729, cost: 0, time: 0 }, { type: "scout", count: 741, cost: 0, time: 0 }])
     render(<SessionWaves tree={tree([waveRow("w1")])} waves={[wave("w1")]} agents={agents} onOpenTask={vi.fn()} />)
     expect(screen.getByRole("button", { name: /Agents · 1470/ })).toBeTruthy()
   })
@@ -219,6 +230,19 @@ describe("SessionWaves above the composer", () => {
 })
 
 describe("SessionWaves rendered with a tree, waves and orchestrators", () => {
+  it("renders the published waves.list sample as the factory answers it", async () => {
+    api.callFactory.mockImplementation(async (action: string) => {
+      if (action === "waves.list") return SAMPLE
+      return action === "decisions.list" ? { decisions: [] } : { tasks: [] }
+    })
+    renderPanel()
+    const header = await screen.findByRole("button", { expanded: true, name: /Factory/ })
+    for (const text of ["$38.30", "3 active"]) expect(header.textContent).toContain(text)
+    expect(treeLines().map((item) => item.dataset.kind)).toEqual(["wave", "orchestrator", "reviewer", "task", "task", "scout", "finished", "brainstorm", "plan"])
+    expect(within(lineOf("orchestrator")).getByText("big")).toBeTruthy()
+    expect(screen.getByRole("button", { name: /Agents · 6/ })).toBeTruthy()
+  })
+
   it("shows the totals on the header, the rows in tree order, cost then status last", () => {
     renderTree()
     const header = screen.getByRole("button", { expanded: true, name: /Factory/ })
@@ -237,7 +261,8 @@ describe("clicks on lines of SessionWaves", () => {
   it("toggles rows, opens a started task and floats the details", async () => {
     api.callFactory.mockImplementation(async (action: string) => {
       if (action === "waves.get") return { wave: { ...WAVE, taskReviews: [], contracts: [] } }
-      return { plan: "team/plan", stage: "open", landed: null, landingFailure: null, minorsWaves: [], waves: [], specifications: [{ id: "specification-2", title: "second", repo: "/git/repo", today: [], requirements: [], constraints: [], from: [], cost: 0, waves: [] }] }
+      const plan = ANSWER_SAMPLES["plans.get"]
+      return { ...plan, plan: "team/plan", specifications: [{ ...plan.specifications[0], id: "specification-2", title: "second" }] }
     })
     const onOpenTask = renderTree()
     fireEvent.click(within(lineOf("team/plan")).getByRole("button"))

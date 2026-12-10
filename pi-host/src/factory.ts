@@ -70,15 +70,26 @@ async function runCli(args: string[], stdin?: string): Promise<CliRun> {
   // A timer, not spawn's `timeout`: a wrapper script without `exec` leaves a grandchild holding stdout open after the
   // kill, and reading stdout would wait for it.
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let stderrSoFar = "";
+  const stderrDone = (async () => {
+    const decoder = new TextDecoder();
+    for await (const chunk of child.stderr) stderrSoFar += decoder.decode(chunk, { stream: true });
+    return stderrSoFar;
+  })();
   const timedOut = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
       child.kill("SIGKILL");
-      reject(new Error(`\`${cli} ${args[0]}\` timed out after ${FACTORY_CALL_TIMEOUT_MS / 1000} s`));
+      const lastStderrLine = stderrSoFar.trim().split("\n").at(-1);
+      reject(
+        new Error(
+          `\`${cli} ${args[0]}\` timed out after ${FACTORY_CALL_TIMEOUT_MS / 1000} s and was killed by SIGKILL${lastStderrLine ? `: ${lastStderrLine}` : ""}`,
+        ),
+      );
     }, FACTORY_CALL_TIMEOUT_MS);
   });
   try {
     const [stdout, stderr] = await Promise.race([
-      Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]),
+      Promise.all([new Response(child.stdout).text(), stderrDone, child.exited]),
       timedOut,
     ]);
     return { exitCode: child.exitCode, signal: child.signalCode, stdout, stderr };

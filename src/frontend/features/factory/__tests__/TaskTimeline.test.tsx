@@ -29,7 +29,7 @@ describe("TaskTimeline", () => {
       ...ENTRIES.slice(1),
     ] as unknown as FactoryTimelineEntry[]
 
-    const view = render(<TaskTimeline entries={entries} usage={{ input: 4500, output: 605, cost: 1.75 }} error="" />)
+    const view = render(<TaskTimeline entries={entries} usage={{ input: 4500, output: 605, cacheRead: 0, cacheWrite: 0, cost: 1.75 }} error="" />)
 
     const first = within(view.getByLabelText("Round 1"))
     expect(first.getByText("coder")).toBeTruthy()
@@ -58,7 +58,7 @@ describe("TaskTimeline", () => {
   })
 
   it("shows the totals and each round with its trigger and status", () => {
-    const view = render(<TaskTimeline entries={ENTRIES} usage={{ input: 10, output: 5, cost: 0.25 }} error="" />)
+    const view = render(<TaskTimeline entries={ENTRIES} usage={{ input: 10, output: 5, cacheRead: 0, cacheWrite: 0, cost: 0.25 }} error="" />)
 
     expect(view.getByLabelText("Totals").textContent).toBe("2 rounds · 10 in / 5 out · $0.25 (review $0.25)")
     const first = within(view.getByLabelText("Round 1"))

@@ -368,7 +368,7 @@ run_one_time_scripts() {
 switch_factory_release() {
     local sha=$1 replaced=$2
     # Prune keeps the most recently modified other release as the one before `current`.
-    [[ -z $replaced ]] || touch "$factory_releases/$replaced"
+    [[ ! -d $factory_releases/$replaced ]] || touch "$factory_releases/$replaced"
     ln -sfn "$sha" "$factory_current.next"
     mv -T "$factory_current.next" "$factory_current"
 }
@@ -465,6 +465,7 @@ publish_factory_release() {
         if ! is_forward_switch "$repo" "$current" "$sha"; then
             report skipped "factory release" "${sha:0:7} is no descendant of ${current:0:7}, which stays current"
             link_factory_commands
+            check_factory_cli_setting
             return
         fi
         mapfile -t scripts < <(added_one_time_scripts "$current" "$sha")
@@ -732,6 +733,10 @@ deploy_full() {
         areas+=$'\npi-host'
     fi
     deploy_gigachad "$old" "$new"
+    if [[ ! -d $factory_main_dir ]]; then
+        report skipped "factory release" "no clone at $factory_main_dir"
+        return
+    fi
     git -C "$factory_main_dir" fetch origin master
     publish_factory_release "$factory_main_dir" origin/master
 }

@@ -1,7 +1,7 @@
 // A repository's factory settings dialog: merge mode, rounds, review, preview, the tier models and the tier of each role.
 // - Each select's "" value is the factory's default and resets it; save sends only the repository's own values
 // - Save keeps every stored setting the dialog does not show (e.g. `squash`); a legacy `models.reviewer` is neither shown nor written
-// - The roles mirror the core's `MODEL_ROLES` (`FACTORY_ROLES`); consumes `settings.get|set`, `models.get` and the gateway's model list
+// - Tiers and roles are the factory's (`agent-factory/answers` `TIERS`, `ModelRole`); consumes `settings.get|set`, `models.get` and the gateway's model list
 "use client"
 
 import { useCallback, useState } from "react"
@@ -28,7 +28,7 @@ import { COMPACT_FIELD_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from ".
 export const MERGE_OPTIONS = [{ value: "auto", label: "Auto" }, { value: "review", label: "Approve" }] as const
 
 /** The labels of the tier model selects. */
-const TIER_MODEL_LABELS: Record<FactoryTier, string> = { small: "Small model", big: "Big model", huge: "Huge model" }
+const TIER_MODEL_LABELS: Record<FactoryTier, string> = { mini: "Mini model", small: "Small model", big: "Big model", huge: "Huge model" }
 
 /** The roles with a single tier, with their select's label. */
 const SINGLE_TIER_ROLES = [{ key: "reviewer", label: "Reviewer" }, { key: "orchestrator", label: "Orchestrator" }, { key: "scout", label: "Scout" }, { key: "architect", label: "Architect" }] as const
@@ -121,7 +121,7 @@ function draftOf({ stored, resolved, defaults }: FactoryRepoSettings): SettingsD
     maxRounds: resolved.maxRounds,
     review: resolved.review,
     preview: resolved.preview,
-    models: { small: stored.models?.small ?? "", big: stored.models?.big ?? "", huge: stored.models?.huge ?? "" },
+    models: Object.fromEntries(FACTORY_TIERS.map((tier) => [tier, stored.models?.[tier] ?? ""])) as TierModelDraft,
     roles: {
       coder: coderDraftOf(stored.roles?.coder),
       reviewer: stored.roles?.reviewer ?? "",

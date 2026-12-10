@@ -19,7 +19,7 @@ const crossFeature = (from, to) => ({
 export default defineConfig([
   ...nextVitals,
   ...nextTypescript,
-  globalIgnores([".next/**", "out/**", "build/**", "public/**", "next-env.d.ts"]),
+  globalIgnores([".next/**", "out/**", "build/**", "public/**", "next-env.d.ts", ".factory-release/**"]),
   {
     files: ["{app,components,contexts,features,hooks,lib}/**/*.{ts,tsx}"],
     plugins: { boundaries },

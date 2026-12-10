@@ -8,15 +8,13 @@ export type WaveColumn = "waiting" | "merging" | "finished"
 
 /**
  * The column of a wave's container, null while it has none: a building wave shows only once a task of it is done.
- * Interrupted and resting on the supervisor (`rejected`, `blocked`, `waiting_approve`) waits, being built, reviewed,
+ * Interrupted and `blocked` (a rejected wave too, with reason `rejected`) waits, being built, reviewed,
  * merged or queued behind other waves is the wave in Merging, `merged` and `cancelled` are finished.
  */
 export function waveColumn(wave: Pick<FactoryWave, "stage" | "interrupted">, hasDone: boolean): WaveColumn | null {
   if (wave.interrupted) return "waiting"
   switch (wave.stage) {
-    case "rejected":
     case "blocked":
-    case "waiting_approve":
       return "waiting"
     case "merged":
     case "cancelled":
@@ -53,11 +51,14 @@ const byName = (left: string, right: string) => left.localeCompare(right, undefi
 
 function addUsage(sum: FactoryUsage | null, usage: FactoryUsage | null): FactoryUsage | null {
   if (!usage) return sum
-  const total: FactoryUsage = { input: (sum?.input ?? 0) + usage.input, output: (sum?.output ?? 0) + usage.output, cost: (sum?.cost ?? 0) + usage.cost }
-  // Cache counts are optional: summed only once a wave reports them, so a sum without any stays without
-  if (sum?.cacheRead !== undefined || usage.cacheRead !== undefined) total.cacheRead = (sum?.cacheRead ?? 0) + (usage.cacheRead ?? 0)
-  if (sum?.cacheWrite !== undefined || usage.cacheWrite !== undefined) total.cacheWrite = (sum?.cacheWrite ?? 0) + (usage.cacheWrite ?? 0)
-  return total
+  if (!sum) return usage
+  return {
+    input: sum.input + usage.input,
+    output: sum.output + usage.output,
+    cacheRead: sum.cacheRead + usage.cacheRead,
+    cacheWrite: sum.cacheWrite + usage.cacheWrite,
+    cost: sum.cost + usage.cost,
+  }
 }
 
 function finish(group: WaveGroup): WaveGroup {

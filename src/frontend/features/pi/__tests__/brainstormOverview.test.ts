@@ -1,45 +1,86 @@
+import type { BrainstormRecordName, GraphNode, GraphNodeKind, GraphStatus } from "agent-factory/answers"
+import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
-import type {
-  Brainstorm, BrainstormItem, BrainstormLogs, BrainstormRecord, GraphNode, GraphNodeKind, GraphStatus,
-} from "@/lib/domain/brainstorm"
+import { narrowBrainstorm, type Brainstorm, type BrainstormFields, type BrainstormItem, type EditableRecordKind } from "@/lib/domain/brainstorm"
 import { brainstormOverview, type IdeaCard, type OverviewCard, type PlanCard } from "../brainstormOverview"
 
-const META = { seq: 1, at: "2026-01-01T00:00:00Z", by: "user" }
+// Every fixture is an element of the published `brainstorm.get` sample with only the fields its case is about overridden.
+const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
+const sampleItem = <R extends BrainstormRecordName>(record: R): BrainstormItem<R> => {
+  const [item] = SAMPLE.logs[record].items
+  if (item === undefined) throw new Error(`the sample has no ${record} item`)
+  return item
+}
+const SAMPLE_NODE = SAMPLE.graph.nodes[0]
+// The sample's point and feedback logs are empty: their items carry the sample's meta and the fields the frontend reads.
+const { seq, at, by } = sampleItem("idea")
+const META = { seq, at, by }
 
 const idea = (id: string, fields: Partial<BrainstormItem<"idea">> = {}): BrainstormItem<"idea"> =>
-  ({ ...META, id, title: id, text: "", priority: 0, parked: "no", from: [], ...fields })
-const question = (id: string, from: string[]): BrainstormItem<"question"> => ({ ...META, id, title: id, text: "", from })
+  ({ ...sampleItem("idea"), id, title: id, priority: 0, parked: "no", from: [], ...fields })
+const question = (id: string, from: string[]): BrainstormItem<"question"> => ({ ...sampleItem("question"), id, title: id, from })
 const decision = (id: string, from: string[], by = "user"): BrainstormItem<"decision"> =>
-  ({ ...META, id, by, title: id, text: "", priority: 0, from })
+  ({ ...sampleItem("decision"), id, by, title: id, priority: 0, from })
 const plan = (id: string, fields: Partial<BrainstormItem<"plan">> = {}): BrainstormItem<"plan"> =>
-  ({ ...META, id, plan_name: id, approved: "yes", architect: "no", factory_plans: [], priority: 0, from: [], ...fields })
+  ({ ...sampleItem("plan"), id, plan_name: id, approved: "yes", factory_plans: [], priority: 0, from: [], ...fields })
 const specification = (id: string, planName: string, repo: string, from: string[] = []): BrainstormItem<"specification"> =>
-  ({ ...META, id, plan_name: planName, title: id, repo, today: [], requirements: [], constraints: [], priority: 0, from })
+  ({ ...sampleItem("specification"), id, plan_name: planName, title: id, repo, priority: 0, from })
 const point = (id: string, state: BrainstormItem<"point">["state"], from: string[]): BrainstormItem<"point"> =>
   ({ ...META, id, key: id, kind: "minor", state, text: "", file: "", line: 0, waveId: "", wave: "", task: "", why: "", from })
 const feedback = (id: string, from: string[]): BrainstormItem<"feedback"> =>
   ({ ...META, id, kind: "", what: "", cost: "", suggestion: "", task: "", wave: "", from })
 
 const graphNode = (kind: string, id: string, from: string[], fields: Partial<GraphNode> = {}): GraphNode => ({
-  kind: kind as GraphNodeKind, id, title: id, state: null, cost: 0, tokens: { input: 0, output: 0 }, from, missing: [],
-  status: "open" as GraphStatus, needsOwner: false, ...fields,
+  ...SAMPLE_NODE, kind: kind as GraphNodeKind, id, title: id, state: null, cost: 0, from, status: "open", needsOwner: false, ...fields,
 })
 
-type AnyItem = BrainstormItem<BrainstormRecord> & { from: string[] }
+type AnyItem = BrainstormItem<BrainstormRecordName> & { from: string[] }
+const RECORDS = Object.keys(SAMPLE.logs) as BrainstormRecordName[]
 
-/** One record node per item (status from `statuses`) but those of `idsWithoutNode`, plus `extraNodes`. */
+/** The sample with these logs and one record node per item (status from `statuses`) but those of `idsWithoutNode`, plus `extraNodes`. */
 function brainstormOf(
-  items: Partial<Record<BrainstormRecord, AnyItem[]>>, extraNodes: GraphNode[] = [], statuses: Record<string, GraphStatus> = {},
+  items: Partial<Record<BrainstormRecordName, AnyItem[]>>, extraNodes: GraphNode[] = [], statuses: Record<string, GraphStatus> = {},
   idsWithoutNode: string[] = [],
 ): Brainstorm {
-  const records: BrainstormRecord[] = ["idea", "question", "decision", "plan", "specification", "point", "feedback"]
-  const logs = Object.fromEntries(records.map((record) => [record, { seq: 1, items: items[record] ?? [] }])) as unknown as BrainstormLogs
-  const recordNodes = records.flatMap((record) =>
+  const logs = Object.fromEntries(RECORDS.map((record) => [record, { seq: 1, items: items[record] ?? [] }])) as Brainstorm["logs"]
+  const recordNodes = RECORDS.flatMap((record) =>
     (items[record] ?? [])
       .filter((item) => !idsWithoutNode.includes(item.id))
       .map((item) => graphNode(record, item.id, item.from, { status: statuses[item.id] ?? "open" })))
-  return { repo: "/home/me/git/gigachad-bot", store: "store", logs, graph: { nodes: [...recordNodes, ...extraNodes], roots: [] } }
+  return { ...SAMPLE, repo: "/home/me/git/gigachad-bot", logs, graph: { nodes: [...recordNodes, ...extraNodes], roots: [] } }
 }
+
+/** Every field the frontend reads per editable record; keyed by them so a field added to the narrowing must be named here. */
+const READ_FIELDS: { [R in EditableRecordKind]: Record<keyof BrainstormFields[R], true> } = {
+  idea: { title: true, text: true, priority: true, parked: true, from: true },
+  question: { title: true, text: true, from: true },
+  decision: { title: true, text: true, priority: true, from: true },
+  plan: { plan_name: true, approved: true, architect: true, factory_plans: true, priority: true, from: true },
+  specification: {
+    plan_name: true, title: true, repo: true, today: true, requirements: true, constraints: true, priority: true, from: true,
+  },
+}
+
+describe("the published brainstorm.get sample", () => {
+  it.each(Object.entries(READ_FIELDS))("carries every field the frontend reads of a %s", (record, fields) => {
+    expect(Object.keys(sampleItem(record as EditableRecordKind))).toEqual(expect.arrayContaining(Object.keys(fields)))
+  })
+
+  it("derives its overview: the answered idea, the building plan and its specification on its wave", () => {
+    const sampleSections = brainstormOverview(SAMPLE)
+    const sampleCards = sampleSections.flatMap((section) => section.cards)
+    expect(sampleSections.map((section) => [section.key, section.cards.map((candidate) => candidate.id)]))
+      .toEqual([["building", ["plan-1"]], ["ideas", ["idea-1"]]])
+    const [ideaOfSample, planOfSample] = [sampleCards[1] as IdeaCard, sampleCards[0] as PlanCard]
+    expect(ideaOfSample.answeredQuestions.map((line) => [line.question.id, line.answers.map((answer) => answer.id)]))
+      .toEqual([["question-1", ["decision-1"]]])
+    expect(planOfSample.ideas.map((reference) => reference.id)).toEqual(["idea-1"])
+    expect(planOfSample.cost).toBe(9)
+    const [line] = planOfSample.specifications
+    expect({ id: line.specification.id, repo: line.repo, dot: line.dot, stage: line.stage, detailStore: line.detailStore })
+      .toEqual({ id: "specification-1", repo: "app", dot: "working", stage: "building", detailStore: "agent-factory/waves" })
+  })
+})
 
 const FIXTURE = brainstormOf(
   {

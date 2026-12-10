@@ -1,13 +1,14 @@
 // The Brainstorm tab's flat model (contract brainstorm-overview): every idea and plan once, as a card in one of the sections
 // Needs you, Building, Ideas, Landed, Parked, with its questions, decisions, points, specifications, tasks, status dots and a plan's chain.
-// Consumes only the `Brainstorm` answer of lib/domain/brainstorm.ts (logs + graph); pure, no React.
+// Consumes only the narrowed `Brainstorm` answer of lib/domain/brainstorm.ts (logs + the package's graph); pure, no React.
 // - Indexes the graph once per call; a record reaches its cards by walking `from` upward through questions, decisions and specifications
 // - Every question line carries the ideas in its reach (`ideaIds`): what the Brainstorm tab's answer field records its decision from
 // - A plan's chain walks `from` upward through ideas too, however long; each record once, filed under its nearest chain idea
 // - A card or line needs both its log item and its graph node; an unknown node kind or a dangling id is skipped, never thrown on
+import type { BrainstormRecordName, GraphNode, GraphNodeKind } from "agent-factory/answers"
 import type {
   Brainstorm, BrainstormDecision, BrainstormIdea, BrainstormItem, BrainstormPlan, BrainstormPoint, BrainstormQuestion,
-  BrainstormRecord, BrainstormSpecification, GraphNode, GraphNodeKind,
+  BrainstormSpecification,
 } from "@/lib/domain/brainstorm"
 import { waveStageLabel, type FactoryWaveStage } from "@/lib/domain/factory"
 
@@ -109,7 +110,7 @@ const TASK_DOTS: Record<string, OverviewDot> = { done: "done", blocked: "blocked
 const DOT_SEVERITY: readonly OverviewDot[] = ["notYet", "working", "blocked"]
 
 interface GraphIndex { nodeById: Map<string, GraphNode>; childrenById: Map<string, GraphNode[]> }
-interface RecordEntry<R extends BrainstormRecord> { item: BrainstormItem<R>; node: GraphNode }
+interface RecordEntry<R extends BrainstormRecordName> { item: BrainstormItem<R>; node: GraphNode }
 
 /** What reaches one idea or plan card, each in log order. */
 interface Attachments {
@@ -139,7 +140,7 @@ function indexGraph(nodes: readonly GraphNode[]): GraphIndex {
 }
 
 /** A log's items that have a graph node of their kind, in log order. */
-function recordEntries<R extends BrainstormRecord>(brainstorm: Brainstorm, kind: R, index: GraphIndex): RecordEntry<R>[] {
+function recordEntries<R extends BrainstormRecordName>(brainstorm: Brainstorm, kind: R, index: GraphIndex): RecordEntry<R>[] {
   const items: readonly BrainstormItem<R>[] = brainstorm.logs[kind].items
   return items.flatMap((item) => {
     const node = index.nodeById.get(item.id)
@@ -305,7 +306,7 @@ interface ChainSources {
   logPosition: ReadonlyMap<string, number>
 }
 
-const entriesById = <R extends BrainstormRecord>(entries: RecordEntry<R>[]) => new Map(entries.map((entry) => [entry.item.id, entry]))
+const entriesById = <R extends BrainstormRecordName>(entries: RecordEntry<R>[]) => new Map(entries.map((entry) => [entry.item.id, entry]))
 
 /** Ids of the chain kinds found walking `from` upward from `starts`, the starts excluded; decisions naming the plan are below it. */
 function chainRecordIds(plan: GraphNode, starts: readonly GraphNode[], index: GraphIndex): Set<string> {
@@ -345,7 +346,7 @@ function chainOf(
   questionLineOf: QuestionLineOf, index: GraphIndex,
 ): ChainGroup[] {
   const chainIds = chainRecordIds(plan.node, [plan.node, ...ownSpecifications.map((spec) => spec.node)], index)
-  const inChain = <R extends BrainstormRecord>(source: ReadonlyMap<string, RecordEntry<R>>) => {
+  const inChain = <R extends BrainstormRecordName>(source: ReadonlyMap<string, RecordEntry<R>>) => {
     const logPositionOf = ({ item }: RecordEntry<R>) => sources.logPosition.get(item.id) ?? 0
     return [...chainIds].flatMap((id) => source.get(id) ?? []).sort((first, second) => logPositionOf(first) - logPositionOf(second))
   }

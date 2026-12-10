@@ -1,12 +1,23 @@
+import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import type { FactoryOrchestrator, FactoryPlan, FactoryPlanSpecification, FactoryPlanWave, FactoryWaveDetail, FactoryWaveReview } from "@/lib/domain/factory"
 import { orchestratorDetail, planDetail, reviewerDetail } from "../factoryDetail"
 import { formatCost } from "../subagents"
 
-const orchestrator = (overrides: Partial<FactoryOrchestrator> = {}): FactoryOrchestrator => ({
-  wave: "w1", tag: "team/w1", plan: "team/plan", tier: "small", usage: null, context: null, time: 0, doing: null,
-  contracts: [], tasks: [], questions: [], ...overrides,
-})
+// Every fixture is the published `waves.list` or `plans.get` sample or an element of it, with only the fields its case is about overridden.
+const WAVES_SAMPLE = ANSWER_SAMPLES["waves.list"]
+const PLAN_SAMPLE = ANSWER_SAMPLES["plans.get"]
+const [SAMPLE_WAVE] = WAVES_SAMPLE.waves
+const SAMPLE_ORCHESTRATOR_AGENT = WAVES_SAMPLE.agents.rows.find((agent) => agent.type === "orchestrator")!
+
+/** The sample holds no orchestrator: one of the sample's first wave with the launch and usage of its orchestrator agent. */
+const orchestrator = (overrides: Partial<FactoryOrchestrator> = {}): FactoryOrchestrator => {
+  const { agent, usage, context, time } = SAMPLE_ORCHESTRATOR_AGENT
+  return {
+    wave: SAMPLE_WAVE.id, tag: SAMPLE_WAVE.tag, plan: SAMPLE_WAVE.plan!, agent, usage, context, time, doing: null,
+    contracts: [], tasks: [], questions: [], ...overrides,
+  }
+}
 
 const indexesOf = (text: string, parts: string[]) => parts.map((part) => text.indexOf(part))
 const isAscending = (indexes: number[]) => indexes.every((index, i) => index >= 0 && (i === 0 || index > indexes[i - 1]))
@@ -30,41 +41,63 @@ describe("orchestratorDetail", () => {
   })
 })
 
-const usage = (cost: number) => ({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost })
+const usage = (cost: number) => ({ ...SAMPLE_WAVE.usage!, cost })
+/** The sample's waves hold no review: one with the launch of the sample's reviewer agent. */
 const review = (overrides: Partial<FactoryWaveReview>): FactoryWaveReview => ({
-  round: 1, at: "2024-01-01T10:05:00", sessionId: null, model: null, verdict: "approved", status: "done",
-  findings: [], usage: usage(0), wallMs: 0, ...overrides,
+  round: 1, at: "2024-01-01T10:05:00", sessionId: null, agent: WAVES_SAMPLE.agents.rows.find((agent) => agent.type === "reviewer")!.agent!,
+  verdict: "approved", status: "done", findings: [], usage: usage(0), wallMs: 0, ...overrides,
 })
 
 describe("reviewerDetail", () => {
   it("sums the cost and lists task reviews before wave reviews with their findings", () => {
-    const wave = {
-      tag: "team/w1",
+    const wave: FactoryWaveDetail = {
+      ...SAMPLE_WAVE,
+      tasks: SAMPLE_WAVE.tasks.map((task) => ({ ...task, request: "" })),
+      contracts: [],
       taskReviews: [{ ...review({ round: 2, verdict: "rejected", usage: usage(1.25), findings: [
         { severity: "major", file: "src/a.ts", line: 12, text: "off by one" },
         { severity: "minor", file: "src/b.ts", line: null, text: "naming" },
       ] }), key: "types", taskId: "t1" }],
       reviews: [review({ usage: usage(0.5) })],
-    } as unknown as FactoryWaveDetail
+    }
     const text = reviewerDetail(wave)
     expect(text.startsWith("2 reviews · $1.75")).toBe(true)
     expect(isAscending(indexesOf(text, ["## Task reviews", "**types · round 2 · rejected** · 10:05", "- major `src/a.ts:12` off by one", "- minor `src/b.ts` naming", "## Wave reviews", "**round 1 · approved** · 10:05"]))).toBe(true)
   })
 })
 
+const [SAMPLE_PLAN_WAVE] = PLAN_SAMPLE.waves
 const planWave = (overrides: Partial<FactoryPlanWave>): FactoryPlanWave => ({
-  id: "w1", tag: "m1/a", title: "first", stage: "merged", specifications: ["specification-1"], cost: 1.5, tasks: [], ...overrides,
+  ...SAMPLE_PLAN_WAVE, id: "w1", tag: "m1/a", title: "first", stage: "merged", specifications: ["specification-1"], cost: 1.5, tasks: [], ...overrides,
 })
 
 const specification = (overrides: Partial<FactoryPlanSpecification>): FactoryPlanSpecification => ({
-  id: "specification-1", title: "Speed", repo: "/home/u/git/repo", today: [], requirements: [], constraints: [], from: [], cost: 0, waves: [], ...overrides,
+  ...PLAN_SAMPLE.specifications[0], id: "specification-1", title: "Speed", repo: "/home/u/git/repo", today: [], requirements: [], constraints: [], from: [], cost: 0, waves: [],
+  ...overrides,
 })
 
 const openPlan = (overrides: Partial<FactoryPlan> = {}): FactoryPlan => ({
-  plan: "team/plan", stage: "open", landed: null, landingFailure: null, minorsWaves: [], specifications: [], waves: [], ...overrides,
+  ...PLAN_SAMPLE, plan: "team/plan", stage: "open", landed: null, landingFailure: null, minorsWaves: [], specifications: [], waves: [], ...overrides,
 })
 
 describe("planDetail", () => {
+  it("writes the published plans.get sample by specification, then its wave serving none", () => {
+    const [specificationOfSample] = PLAN_SAMPLE.specifications
+    const servingWave = PLAN_SAMPLE.waves.find((wave) => wave.specifications.includes(specificationOfSample.id))!
+    const waveOfNone = PLAN_SAMPLE.waves.find((wave) => wave.specifications.length === 0)!
+    const text = planDetail(PLAN_SAMPLE)
+    expect(isAscending(indexesOf(text, [
+      "stage: open",
+      `## ${specificationOfSample.id}: ${specificationOfSample.title}`,
+      `- ${specificationOfSample.requirements[0]}`,
+      `cost: ${formatCost(specificationOfSample.cost)}`,
+      `- ${servingWave.tag}: ${servingWave.stage}, ${formatCost(servingWave.cost)}`,
+      `  - ${servingWave.tasks[0].key}: ${servingWave.tasks[0].state}, ${servingWave.tasks[0].title} (${servingWave.tasks[0].files.join(", ")})`,
+      "## Waves serving no specification",
+      `- ${waveOfNone.tag}: ${waveOfNone.stage}, ${formatCost(waveOfNone.cost)}`,
+    ]))).toBe(true)
+  })
+
   it("lists the stage, each specification with what was asked and its waves, then waves serving none", () => {
     const plan = openPlan({
       specifications: [
