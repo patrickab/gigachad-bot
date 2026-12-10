@@ -259,6 +259,11 @@ Development: `run.sh` no longer starts omp-web. An instance an earlier `run.sh` 
 
 Units, environment, gate, backup and restore: `.docs/integration-learnharness.md`, "Production".
 
+### Preview template refresh
+
+- `gigachad-bot-preview-template.timer` runs `scripts/preview-slot.sh refresh-template` daily from the production worktree, so the template database the preview slots copy stays about a day old.
+- The installer enables the timer; the owner starts it once (`systemctl --user start gigachad-bot-preview-template.timer`) and may run the service once to create the first template.
+
 ### Provision the agent factory
 
 - Tasks run in the service user's Pi agent-factory package: each in a detached runner (`bun runner.ts`, in its own `systemd-run --user --scope`, so a pi-host restart leaves it running), files under `~/.pi/agent/factory/`. pi-host only runs the package's CLI.
