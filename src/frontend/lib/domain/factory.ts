@@ -2,9 +2,9 @@
 // duration formatter of every factory view (contract gigachad-factory-formatters), shared here because `features/pi` must not
 // import `features/factory`.
 // - `waves.list`, `plans.get` and their parts (waves, reviews, scouts, points, usage, tree, agents) and their enumerations are the
-//   agent-factory package's (`agent-factory/answers`, contract factory-answer-types): the `Factory*` names here are aliases, never copies
-// - Type imports only, so the bundle carries none of the package; a runtime list of an enumeration is a record keyed by its type
-// - Hand-written: what the package does not publish (the action catalogue, error codes, tasks, settings, config, timeline,
+//   installed factory release's (`agent-factory/answers`, the `.factory-release` link, contract factory-answer-types): the `Factory*` names here are aliases, never copies
+// - Type imports only, so the bundle carries none of the release; a runtime list of an enumeration is a record keyed by its type
+// - Hand-written: what the release does not publish (the action catalogue, error codes, tasks, settings, config, timeline,
 //   contexts, `waves.get` and `waves.message`), the backend's task preview, stage labels and the formatters
 
 import type {

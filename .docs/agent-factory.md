@@ -105,7 +105,7 @@ sequenceDiagram
   ("Notices" below).
 - **Stages**: `queued`, `orchestrating`, `building`, `reviewing`, `merging`, `merged`, `blocked` (reasons `conflict`,
   `gates`, `dirty`, `infra`, `review_failed`, `rejected`, `base_red`), `cancelled`. The frontend takes them from the
-  package's types (`agent-factory/answers`, contract factory-answer-types).
+  installed factory release's types (`agent-factory/answers` via the `.factory-release` link, contract factory-answer-types).
 - **A task outside a wave** works the same way without the wave's parts: it merges straight into its target, with an
   optional review per round (off by default).
 
@@ -325,7 +325,7 @@ turn there. No session has to poll.
 | `review_<status>` | the reviewer gave no usable verdict | retry |
 | `pipeline_error: …` | an unexpected error | read it, retry |
 | wave `conflict` | the factory's own tries did not settle it (additions-only merge, then two conflict tasks) | rebase it by hand in a worktree of your own, run the gates, `waves.retry` |
-| "The factory is not installed (… Export named … not found …)" | pi-host imports the factory's core by path and keeps the modules it loaded; the factory was updated under it | restart the dev stack |
+| "The factory is not installed (… Export named … not found …)" | pi-host cannot run the `factory` command (not on `PATH`/`AGENT_FACTORY_CLI`, or not executable) | install or link the factory release, then retry |
 | wave `dirty` | a gate or the rebase left changed or untracked files in the review worktree | `waves.add` a task that fixes the cause, `waves.retry` |
 
 ## Settings and models
