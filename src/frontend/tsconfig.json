@@ -35,6 +35,12 @@
       ],
       "deepfocus-ambient": [
         "./packages/deepfocus-ambient/src/index.ts"
+      ],
+      "agent-factory/answers": [
+        "./.factory-release/src/answers.ts"
+      ],
+      "agent-factory/answer-samples": [
+        "./.factory-release/src/answer-samples.ts"
       ]
     },
     "baseUrl": "."
@@ -47,6 +53,7 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    ".factory-release"
   ]
 }

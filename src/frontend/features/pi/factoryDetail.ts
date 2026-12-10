@@ -50,7 +50,7 @@ function reviewBlock(review: FactoryWaveReview, keyPrefix: string): string {
 export function reviewerDetail(wave: FactoryWaveDetail): string {
   const taskReviews = [...wave.taskReviews].sort((a, b) => a.at.localeCompare(b.at))
   const allReviews = [...taskReviews, ...wave.reviews]
-  const cost = allReviews.reduce((total, review) => total + (review.usage?.cost ?? 0), 0)
+  const cost = allReviews.reduce((total, review) => total + review.usage.cost, 0)
   return [
     `${allReviews.length} reviews · ${formatCost(cost)}`,
     section("Task reviews", taskReviews.map((review) => reviewBlock(review, `${review.key} · `)), "\n\n"),

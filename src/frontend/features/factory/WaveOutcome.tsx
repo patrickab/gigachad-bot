@@ -1,3 +1,5 @@
+// What happened to a wave as a whole on the board: its reviews, failed gate runs and merged range. Consumes the factory's
+// `WaveView` (`waves.list`); a review's model is its launch's (`agent.model`), shown through `ReviewStep` like a task's.
 "use client"
 
 import { Bot } from "lucide-react"
@@ -23,7 +25,7 @@ export function SessionButton({ label, sessionId, onOpenSession }: { label: stri
 
 function shownReview(review: FactoryWaveReview): ShownReview {
   const ok = review.verdict === "approved"
-  return { ...review, ok, outcome: review.verdict === "failed" ? reviewFailure(review.status) : review.verdict }
+  return { ...review, model: review.agent.model, ok, outcome: review.verdict === "failed" ? reviewFailure(review.status) : review.verdict }
 }
 
 const newestFirst = (left: FactoryWaveReview, right: FactoryWaveReview) => right.round - left.round || right.at.localeCompare(left.at)

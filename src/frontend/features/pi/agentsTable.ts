@@ -1,4 +1,4 @@
-/** Agents table model: columns, cell texts, sort, hidden columns and order of the stored view (no React). */
+/** Agents table model: columns, cell texts, sort, hidden columns and order of the stored view (no React); `tier` is the agent's launch's. */
 import type { FactoryAgentRow } from "@/lib/domain/factory"
 import { contextText, dayClockText, timeText } from "./factoryGrid"
 import { formatCost } from "./subagents"
@@ -77,6 +77,7 @@ export function moved(view: AgentsTableView, column: AgentColumn, before: AgentC
 
 function sortValue(row: FactoryAgentRow, column: AgentColumn): string | number | null {
   if (column === "cost") return row.usage?.cost ?? null
+  if (column === "tier") return row.agent?.tier ?? null
   return row[column]
 }
 
@@ -101,6 +102,7 @@ export function cellText(row: FactoryAgentRow, column: AgentColumn): string {
     case "cost": return row.usage === null ? "" : formatCost(row.usage.cost)
     case "context": return contextText(row.context)
     case "cacheHit": return row.cacheHit === null ? "" : `${Math.round(row.cacheHit * 100)}%`
+    case "tier": return row.agent?.tier ?? ""
     default: return row[column]
   }
 }

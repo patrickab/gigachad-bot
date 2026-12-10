@@ -45,7 +45,7 @@ const REPO = "/home/me/git/gigachad-bot"
 const STORED_WITHOUT_MODELS: FactoryStoredSettings = { merge: "review", maxRounds: 3, review: true, preview: true }
 const STORED: FactoryStoredSettings = { ...STORED_WITHOUT_MODELS, models: { big: "old-model" } }
 
-const DEFAULT_MODELS: FactoryTierModels = { small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }
+const DEFAULT_MODELS: FactoryTierModels = { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }
 const DEFAULT_ROLES: FactoryRoles = { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" }
 
 function settings(stored: FactoryStoredSettings): FactoryRepoSettings {
@@ -163,7 +163,7 @@ describe("FactorySettingsDialog", () => {
     expect(view.getByLabelText("Orchestrator")).toHaveTextContent("big")
     expect(view.getByLabelText("Architect")).toHaveTextContent("Default (small)")
     expect(view.queryByLabelText("Advisor")).toBeNull()
-    for (const label of ["Small model", "Big model", "Huge model", "Coder tiers", "Reviewer", "Orchestrator", "Scout", "Architect"]) expect(view.getByLabelText(label)).toBeInTheDocument()
+    for (const label of ["Mini model", "Small model", "Big model", "Huge model", "Coder tiers", "Reviewer", "Orchestrator", "Scout", "Architect"]) expect(view.getByLabelText(label)).toBeInTheDocument()
     for (const label of ["Model of coder", "Model of reviewer"]) expect(view.queryByLabelText(label)).toBeNull()
   })
 
@@ -185,8 +185,12 @@ describe("FactorySettingsDialog", () => {
     expect(coder).toHaveTextContent("small, huge, big")
     fireEvent.click(coder)
     expect(view.getAllByRole("option").map((option) => option.textContent)).toEqual([
-      "Default (small, big)", "small", "big", "huge", "big, small", "small, big", "huge, small", "small, huge",
-      "huge, big", "big, huge", "big, huge, small", "small, huge, big", "small, big, huge",
+      "Default (small, big)", "mini", "small", "big", "huge",
+      "small, mini", "mini, small", "big, mini", "mini, big", "huge, mini", "mini, huge",
+      "big, small", "small, big", "huge, small", "small, huge", "huge, big", "big, huge",
+      "small, big, mini", "mini, big, small", "mini, small, big", "small, huge, mini", "mini, huge, small", "mini, small, huge",
+      "big, huge, mini", "mini, huge, big", "mini, big, huge", "big, huge, small", "small, huge, big", "small, big, huge",
+      "small, big, huge, mini", "mini, big, huge, small", "mini, small, huge, big", "mini, small, big, huge",
     ])
     fireEvent.click(view.getByRole("option", { name: "big" }))
     fireEvent.click(view.getByRole("button", { name: "Save" }))
@@ -199,10 +203,10 @@ describe("FactorySettingsDialog", () => {
     expect(await next.findByLabelText("Coder tiers")).toHaveTextContent("Default (small, big)")
   })
 
-  it("offers a role's default and the three tiers", async () => {
+  it("offers a role's default and the factory's tiers", async () => {
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
     fireEvent.click(await view.findByLabelText("Reviewer"))
-    expect(view.getAllByRole("option").map((option) => option.textContent)).toEqual(["Default (big)", "small", "big", "huge"])
+    expect(view.getAllByRole("option").map((option) => option.textContent)).toEqual(["Default (big)", "mini", "small", "big", "huge"])
   })
 
   it("saves a picked architect tier beside the stored orchestrator and squash, without an advisor key", async () => {

@@ -14,10 +14,10 @@ function outline(group: WaveGroup): string[] {
 describe("treeOfWaves", () => {
   it("builds tracks and milestones from the waves' tag prefixes, each counting its waves, the merged ones and their usage", () => {
     const root = treeOfWaves([
-      factoryWave("a", { tag: "plugin/m1/w1", stage: "merged", usage: { input: 10, output: 5, cost: 1 } }),
-      factoryWave("b", { tag: "plugin/m1/w2", usage: { input: 20, output: 5, cost: 2 } }),
+      factoryWave("a", { tag: "plugin/m1/w1", stage: "merged", usage: { input: 10, output: 5, cacheRead: 0, cacheWrite: 0, cost: 1 } }),
+      factoryWave("b", { tag: "plugin/m1/w2", usage: { input: 20, output: 5, cacheRead: 0, cacheWrite: 0, cost: 2 } }),
       factoryWave("c", { tag: "plugin/m2/w1", stage: "merged" }),
-      factoryWave("d", { tag: "board/w1", usage: { input: 1, output: 1, cost: 0.5 } }),
+      factoryWave("d", { tag: "board/w1", usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, cost: 0.5 } }),
       factoryWave("e", { tag: "solo" }),
     ])
 
@@ -28,14 +28,14 @@ describe("treeOfWaves", () => {
       "plugin/m1 1/2 3 (a,b)",
       "plugin/m2 1/1 - (c)",
     ])
-    expect(root.children[1].usage).toEqual({ input: 30, output: 10, cost: 3 })
+    expect(root.children[1].usage).toEqual({ input: 30, output: 10, cacheRead: 0, cacheWrite: 0, cost: 3 })
   })
 
   it("carries cache reads and writes through the sum", () => {
     const root = treeOfWaves([
       factoryWave("a", { tag: "p/w1", usage: { input: 10, output: 5, cost: 1, cacheRead: 100, cacheWrite: 7 } }),
-      factoryWave("b", { tag: "p/w2", usage: { input: 20, output: 5, cost: 2, cacheRead: 50 } }),
-      factoryWave("c", { tag: "p/w3", usage: { input: 1, output: 1, cost: 0 } }),
+      factoryWave("b", { tag: "p/w2", usage: { input: 20, output: 5, cacheRead: 50, cacheWrite: 0, cost: 2 } }),
+      factoryWave("c", { tag: "p/w3", usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, cost: 0 } }),
     ])
     expect(root.children[0].usage).toEqual({ input: 31, output: 11, cost: 3, cacheRead: 150, cacheWrite: 7 })
   })
@@ -67,7 +67,7 @@ describe("waveColumn", () => {
   })
 
   it("puts a wave resting on the supervisor or interrupted in Waiting, a merged or cancelled one in Finished", () => {
-    expect(["rejected", "blocked", "waiting_approve"].map((stage) => column(stage as FactoryWaveStage))).toEqual(["waiting", "waiting", "waiting"])
+    expect(column("blocked")).toBe("waiting")
     expect(column("building", false, true)).toBe("waiting")
     expect(column("merged")).toBe("finished")
     expect(column("cancelled")).toBe("finished")

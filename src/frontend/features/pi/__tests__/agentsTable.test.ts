@@ -1,14 +1,29 @@
+import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
-import type { FactoryAgentRow } from "@/lib/domain/factory"
+import type { FactoryAgentRow, FactoryUsage } from "@/lib/domain/factory"
 import { AGENT_COLUMNS, cellText, hiddenToggled, moved, parseAgentsTableView, sortedBy, sortedRows } from "../agentsTable"
+
+// Every row is an agent row of the published `waves.list` sample, with only the fields its case is about overridden.
+const SAMPLE_ROWS = ANSWER_SAMPLES["waves.list"].agents.rows
+const SAMPLE_CODER = SAMPLE_ROWS.find((row) => row.type === "coder")!
+
+const costing = (cost: number): FactoryUsage => ({ ...SAMPLE_CODER.usage!, cost })
 
 function agentRow(id: string, overrides: Partial<FactoryAgentRow> = {}): FactoryAgentRow {
   return {
-    id, type: "coder", started: "2025-01-01T10:05:00", time: 90_000, tier: "big", wave: "w/1",
-    usage: { input: 1, output: 1, cost: 0.25 }, context: 12_400, cacheHit: 0.876,
-    status: "done", active: false, name: id, description: "", ...overrides,
-  } as FactoryAgentRow
+    ...SAMPLE_CODER, id, started: "2025-01-01T10:05:00", time: 90_000, wave: "w/1", usage: costing(0.25), context: 12_400, cacheHit: 0.876,
+    status: "done", active: false, name: id, ...overrides,
+  }
 }
+
+describe("the published waves.list sample's agents", () => {
+  it("shows each agent's type and the tier of its launch", () => {
+    expect(SAMPLE_ROWS.map((row) => [cellText(row, "type"), cellText(row, "tier")])).toEqual(
+      SAMPLE_ROWS.map((row) => [row.type, row.agent?.tier]),
+    )
+    expect(cellText(SAMPLE_CODER, "tier")).toBe("big")
+  })
+})
 
 const DEFAULT_VIEW = { sort: null, hidden: [], order: [...AGENT_COLUMNS] }
 
@@ -55,8 +70,8 @@ describe("view changes", () => {
 describe("sortedRows", () => {
   const rows = [
     agentRow("a", { wave: null, usage: null }),
-    agentRow("b", { wave: "w/2", usage: { input: 0, output: 0, cost: 2 } }),
-    agentRow("c", { wave: "w/1", usage: { input: 0, output: 0, cost: 1 } }),
+    agentRow("b", { wave: "w/2", usage: costing(2) }),
+    agentRow("c", { wave: "w/1", usage: costing(1) }),
     agentRow("d", { wave: "w/1", usage: null }),
   ]
   const ids = (sorted: FactoryAgentRow[]) => sorted.map((row) => row.id)
@@ -70,6 +85,15 @@ describe("sortedRows", () => {
   ] as const)("%j", (sort, expected) => {
     expect(ids(sortedRows(rows, sort))).toEqual(expected)
   })
+
+  it.each([
+    ["asc", ["c", "b", "a"]],
+    ["desc", ["b", "c", "a"]],
+  ] as const)("sorts by the launch's tier %s, an agent without a launch last", (direction, expected) => {
+    const launch = SAMPLE_CODER.agent!
+    const byTier = [agentRow("a", { agent: null }), agentRow("b", { agent: { ...launch, tier: "small" } }), agentRow("c", { agent: { ...launch, tier: "big" } })]
+    expect(ids(sortedRows(byTier, { column: "tier", direction }))).toEqual(expected)
+  })
 })
 
 describe("cellText", () => {
@@ -82,6 +106,8 @@ describe("cellText", () => {
     ["cacheHit", agentRow("r"), "88%"],
     ["wave", agentRow("r"), "w/1"],
     ["status", agentRow("r"), "done"],
+    ["tier", agentRow("r"), "big"],
+    ["tier", agentRow("r", { agent: null }), ""],
     ["cost", nullRow, ""],
     ["context", nullRow, ""],
     ["cacheHit", nullRow, ""],

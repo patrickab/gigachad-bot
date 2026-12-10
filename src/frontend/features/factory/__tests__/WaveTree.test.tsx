@@ -37,10 +37,10 @@ function header(name: string) {
   return within(screen.getByRole("group", { name })).getAllByRole("button")[0]
 }
 
-const USAGE = { input: 1200, output: 300, cost: 0.05 }
+const USAGE = { input: 1200, output: 300, cacheRead: 0, cacheWrite: 0, cost: 0.05 }
 
 function review(fields: Partial<FactoryWaveReview> = {}): FactoryWaveReview {
-  return { round: 1, at: "2026-01-01T01:00:00Z", sessionId: null, model: "claude-opus", verdict: "approved", status: "ok", findings: [], usage: USAGE, wallMs: 65_000, ...fields }
+  return { round: 1, at: "2026-01-01T01:00:00Z", sessionId: null, agent: { tier: "huge", model: "claude-opus", thinking: null }, verdict: "approved", status: "ok", findings: [], usage: USAGE, wallMs: 65_000, ...fields }
 }
 
 beforeEach(() => {
@@ -51,7 +51,7 @@ beforeEach(() => {
 describe("WaveContainers", () => {
   it("orders a wave's header: title and count on one row, description toggle, then stage and usage", async () => {
     api.readMemory.mockResolvedValue({ kind: "document", text: "# Wave one" })
-    renderTree([factoryWave("a", { tag: "w1", title: "Wave one", plan: PLAN, counts: { total: 5, done: 1 }, usage: { input: 50_000, output: 12_000, cost: 3.5, cacheRead: 5000 } })])
+    renderTree([factoryWave("a", { tag: "w1", title: "Wave one", plan: PLAN, counts: { total: 5, done: 1 }, usage: { input: 50_000, output: 12_000, cacheRead: 5000, cacheWrite: 0, cost: 3.5 } })])
     const toggle = await screen.findByRole("button", { name: "Description" })
     const title = header("Wave one")
     expect(title.textContent).toMatch(/^Wave one1\/5$/)
@@ -64,8 +64,8 @@ describe("WaveContainers", () => {
 
   it("heads a wave with done/total, its title, stage and usage, and a milestone with merged/waves and summed usage", () => {
     renderTree([
-      factoryWave("a", { tag: "plugin/m1/w1", title: "Board shows waves", stage: "reviewing", counts: { total: 8, done: 5 }, usage: { input: 1500, output: 500, cost: 0.42 } }),
-      factoryWave("b", { tag: "plugin/m1/w2", title: "Second", stage: "merged", counts: { total: 2, done: 2 }, usage: { input: 0, output: 1000, cost: 0.08 } }),
+      factoryWave("a", { tag: "plugin/m1/w1", title: "Board shows waves", stage: "reviewing", counts: { total: 8, done: 5 }, usage: { input: 1500, output: 500, cacheRead: 0, cacheWrite: 0, cost: 0.42 } }),
+      factoryWave("b", { tag: "plugin/m1/w2", title: "Second", stage: "merged", counts: { total: 2, done: 2 }, usage: { input: 0, output: 1000, cacheRead: 0, cacheWrite: 0, cost: 0.08 } }),
     ])
     const track = header("plugin")
     expect(within(track).getByLabelText("Progress")).toHaveTextContent("1/2")
@@ -92,7 +92,7 @@ describe("WaveContainers", () => {
   it("names an interrupted wave so, and a blocked one's reason", () => {
     expect(waveStageLabel({ stage: "building", reason: null, interrupted: true })).toBe("interrupted")
     expect(waveStageLabel({ stage: "blocked", reason: "gates", interrupted: false })).toBe("blocked · gates")
-    expect(waveStageLabel({ stage: "waiting_approve", reason: null, interrupted: false })).toBe("ready for review")
+    expect(waveStageLabel({ stage: "blocked", reason: "rejected", interrupted: false })).toBe("blocked · rejected")
   })
 
   it("holds a wave's done tasks as cards, no pending specs, and closes from its header", () => {
@@ -138,7 +138,7 @@ describe("WaveContainers", () => {
 
   it("shows a wave's reviews newest first: a rejected one with its findings open, an approved one", () => {
     renderTree([factoryWave("a", { tag: "w1", reviews: [
-      review({ round: 1, verdict: "rejected", model: "gpt-5", findings: [
+      review({ round: 1, verdict: "rejected", agent: { tier: "big", model: "gpt-5", thinking: null }, findings: [
         { severity: "blocker", file: "src/app.ts", line: 12, text: "Leaks the token" },
         { severity: "minor", file: "README.md", line: null, text: "Typo" },
       ] }),
@@ -160,7 +160,7 @@ describe("WaveContainers", () => {
   })
 
   it("names a failed review by its status", () => {
-    renderTree([factoryWave("a", { tag: "w1", reviews: [review({ verdict: "failed", status: "timeout", usage: null })] })])
+    renderTree([factoryWave("a", { tag: "w1", reviews: [review({ verdict: "failed", status: "timeout" })] })])
     expect(screen.getByRole("list", { name: "Outcome" })).toHaveTextContent("timed out")
   })
 

@@ -1,3 +1,4 @@
+import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { FactoryOrchestrator, FactoryPlan } from "@/lib/domain/factory"
@@ -8,7 +9,7 @@ vi.mock("@/lib/backend/api", () => ({ callFactory: (...args: unknown[]) => callF
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: ({ content }: { content: string }) => <div>{content}</div> }))
 
 const orchestrator: FactoryOrchestrator = {
-  wave: "w1", tag: "team/w1", plan: "team/plan", tier: "small", usage: null, context: null, time: 0, doing: null,
+  wave: "w1", tag: "team/w1", plan: "team/plan", agent: null, usage: null, context: null, time: 0, doing: null,
   contracts: [{ name: "api", op: { op: "write_doc" } }],
   tasks: [{ key: "types", title: "feat: types" }],
   questions: [{ task: "types", question: "which order?", answer: "cost first" }],
@@ -18,9 +19,8 @@ afterEach(() => { cleanup(); callFactory.mockReset() })
 
 describe("FactoryDetailWindow", () => {
   it("reads and shows the plan of an architect row", async () => {
-    const plan: FactoryPlan = { plan: "team/plan", stage: "open", landed: null, landingFailure: null, minorsWaves: [], waves: [], specifications: [
-      { id: "specification-1", title: "first spec", repo: "/home/u/git/repo", today: [], requirements: [], constraints: [], from: [], cost: 0, waves: [] },
-    ] }
+    const sample = ANSWER_SAMPLES["plans.get"]
+    const plan: FactoryPlan = { ...sample, plan: "team/plan", specifications: [{ ...sample.specifications[0], id: "specification-1", title: "first spec" }] }
     callFactory.mockResolvedValue(plan)
     render(<FactoryDetailWindow target={{ kind: "architect", id: "team/plan" }} orchestrators={[]} onClose={() => {}} />)
     expect(await screen.findByText(/## specification-1: first spec/)).toBeTruthy()

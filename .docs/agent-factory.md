@@ -53,7 +53,7 @@ The factory's own rules are in its `AGENTS.md` (`~/git/agent-factory`). What the
 
 | Repository | What it is | What it brings |
 |---|---|---|
-| [`patrickab/agent-factory`](https://github.com/patrickab/agent-factory) (locally `~/git/agent-factory`) | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with one review and one merge · a merge queue per repository · notices into the session that declared the work · three model tiers (small, big, huge) and a tier per role per project |
+| [`patrickab/agent-factory`](https://github.com/patrickab/agent-factory) (locally `~/git/agent-factory`) | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with one review and one merge · a merge queue per repository · notices into the session that declared the work · four model tiers (mini, small, big, huge) and a tier per role per project |
 | [`patrickab/memory-store`](https://github.com/patrickab/memory-store) (locally `~/git/memory-store`) | Memory as plain files: JSON fact lists and markdown documents, reached by CLI, MCP or as a Python library | A plan's memory (`plan`, `run/contract.md`, `map`) every agent of a run reads · the descriptions the board shows for a wave · the chat's memory in gigachad · no database, no daemon |
 | this repo | The client | Board and task view · factory settings per project · task code and previews · revert of a merged task · `factory.yaml` and `factory/gates.sh` for this repo |
 
@@ -103,8 +103,9 @@ sequenceDiagram
   creates fix tasks and never talks back to a finished coder.
 - **A wave never waits silently.** Whatever needs the supervisor rests in a state the factory reports
   ("Notices" below).
-- **Stages**: `building`, `reviewing`, `rejected`, `merging`, `waiting_approve`, `merged`, `blocked` (reasons
-  `conflict`, `gates`, `dirty`, `infra`, `review_failed`), `cancelled`.
+- **Stages**: `queued`, `orchestrating`, `building`, `reviewing`, `merging`, `merged`, `blocked` (reasons `conflict`,
+  `gates`, `dirty`, `infra`, `review_failed`, `rejected`, `base_red`), `cancelled`. The frontend takes them from the
+  package's types (`agent-factory/answers`, contract factory-answer-types).
 - **A task outside a wave** works the same way without the wave's parts: it merges straight into its target, with an
   optional review per round (off by default).
 
@@ -277,7 +278,7 @@ One per repository, shared by every task's session through ticket files in `<git
   passed. Its prompt holds the wave's `request` (the supervisor's instructions and invariants) and, per done task, its
   title, request and the coder's last message. No time limit.
 - **Verdict**: `blocker` and `major` findings reject; `minor` ones pass and are listed with the merged wave.
-- **After a rejection** the wave rests `rejected` until the supervisor acts: `waves.add` (builds, then reviews again)
+- **After a rejection** the wave rests `blocked` with reason `rejected` until the supervisor acts: `waves.add` (builds, then reviews again)
   or `waves.cancel`.
 - **Per task** (`review: true`, off by default): the same reviewer per round on one task's diff; its findings go back
   to that coder.
@@ -334,12 +335,12 @@ Per repo in the core (`settings.get|set`, one file per repo, which also register
 `preview` (boolean) is stored there for gigachad only. A task keeps the settings it started with; a wave resolves its
 settings once at `waves.start`.
 
-- **Tiers and roles**: `models` names a `provider/model` per tier (`small`, `big`, `huge`); `roles` names the tier of
+- **Tiers and roles**: `models` names a `provider/model` per tier (`mini`, `small`, `big`, `huge`); `roles` names the tier of
   each role: `coder` the tiers a task may use (the last one its default), `reviewer`, `orchestrator`, `scout`,
   `architect` one each. Both resolve per name over the factory's `defaults.yaml`. A wave's task runs on the tier its
   `model` names (one of `roles.coder`, default its last); the reviewer, orchestrator, scouts and architect on their
   role's tier. A stored `roles.advisor` of an older settings file is read by the factory as `roles.orchestrator`.
-- **The settings dialog**: eight selects (three tier models, five roles). The first option `Default (<value>)` is the
+- **The settings dialog**: nine selects (four tier models, five roles). The first option `Default (<value>)` is the
   factory's default and resets the value; anything else is the repository's own. Save sends only own values and keeps
   every stored setting the dialog does not show (`squash`); a legacy `models.reviewer` is neither shown nor written.
 - **The new-task dialog** overrides the big tier's model for one task.
@@ -355,7 +356,7 @@ settings once at `waves.start`.
   Tokens in count cache reads; cost is the provider's figure. Cards in a Pi tab's transcript: [notices](#notices).
 - **Waves on the board** (`waveTree.ts`, `WaveTree.tsx`): built from `waves.list`, read with `tasks.list` on the same
   refresh events. A wave is a container inside a column (`waveColumn`): `building` (once a task of it is done),
-  `reviewing`, `merging` in Merging; `rejected`, `blocked`, `waiting_approve` or interrupted in the Waiting block;
+  `reviewing`, `merging` in Merging; `blocked` (a rejected wave too) or interrupted in the Waiting block;
   `merged`, `cancelled` in Finished, closed by default. Inside: its done tasks, a link to the declaring session, the
   outcome (`WaveOutcome.tsx`: reviews newest first with findings and a link to the reviewer's session, failed gate
   runs, the merged commit range). Its description is the document `plan/<tag or prefix>.md`

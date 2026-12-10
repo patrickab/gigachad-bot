@@ -1,4 +1,4 @@
-import type { Brainstorm } from "@/lib/domain/brainstorm"
+import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, render, waitFor } from "@testing-library/react"
 import type { FactoryTask, FactoryWave, FactoryWaveList } from "@/lib/domain/factory"
@@ -22,7 +22,7 @@ const wave = { id: "w1", repo: "/git/repo", tag: "p/w1", origin: "me", stage: "b
 
 const LIST: FactoryWaveList = {
   waves: [wave],
-  orchestrators: [{ wave: "w1", tag: "p/w1", plan: "team/plan", tier: "big", usage: null, context: null, time: 0, doing: null, contracts: [], tasks: [], questions: [] }],
+  orchestrators: [{ wave: "w1", tag: "p/w1", plan: "team/plan", agent: null, usage: null, context: null, time: 0, doing: null, contracts: [], tasks: [], questions: [] }],
   plans: [{ plan: "team/plan", architect: null, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }, agents: [] }],
   tree: {
     header: { active: 1, cost: 1.25, costPerTask: null, timePerTask: null, allInCostPerTask: null, planTimePerTask: null, averagedPlans: 0 },
@@ -31,6 +31,7 @@ const LIST: FactoryWaveList = {
     history: [],
   },
   agents: { rows: [], foot: [] },
+  brainstorm: null,
 }
 
 /** The same answer as an older build stored it: a flat tree of `rows` with the old header. */
@@ -111,16 +112,7 @@ describe("useSessionWaves store", () => {
 })
 
 describe("useSessionWaves brainstorm", () => {
-  const BRAINSTORM: Brainstorm = {
-    repo: "/git/repo",
-    store: "repo/brainstorm",
-    logs: {
-      idea: { seq: 0, items: [] }, question: { seq: 0, items: [] }, decision: { seq: 0, items: [] },
-      plan: { seq: 0, items: [] }, specification: { seq: 0, items: [] },
-    point: { seq: 0, items: [] }, feedback: { seq: 0, items: [] },
-    },
-    graph: { nodes: [], roots: [] },
-  }
+  const BRAINSTORM = { ...ANSWER_SAMPLES["brainstorm.get"], repo: "/git/repo", store: "repo/brainstorm" }
   const BRAINSTORM_LIST: FactoryWaveList = { ...LIST, waves: [], tree: { ...LIST.tree, now: [] }, brainstorm: BRAINSTORM }
 
   it.each([

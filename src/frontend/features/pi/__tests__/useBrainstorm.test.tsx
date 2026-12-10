@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, renderHook, waitFor } from "@testing-library/react"
-import type { Brainstorm, BrainstormIdea, BrainstormRef } from "@/lib/domain/brainstorm"
+import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
+import { narrowBrainstorm, type Brainstorm, type BrainstormRef } from "@/lib/domain/brainstorm"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 const socket = vi.hoisted(() => ({ observers: [] as { onHostEvent: (event: { type: string; sessionPaths?: unknown }) => void }[] }))
@@ -16,16 +17,9 @@ vi.mock("@/features/pi/piSocket", () => ({
 import { useBrainstorm } from "../useBrainstorm"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
-const IDEA: BrainstormIdea = { id: "i1", seq: 1, at: "2025-01-01", by: "me", title: "A", text: "", priority: 0, parked: "no", from: [] }
-const BRAINSTORM: Brainstorm = {
-  repo: REF.repo, store: REF.store,
-  logs: {
-    idea: { seq: 1, items: [IDEA] }, question: { seq: 0, items: [] }, decision: { seq: 0, items: [] },
-    plan: { seq: 0, items: [] }, specification: { seq: 0, items: [] },
-    point: { seq: 0, items: [] }, feedback: { seq: 0, items: [] },
-  },
-  graph: { nodes: [{ kind: "idea", id: "i1", title: "A", state: null, cost: 0, tokens: { input: 0, output: 0 }, status: "decided", needsOwner: false, from: [], missing: [] }], roots: ["i1"] },
-}
+// The published `brainstorm.get` sample, as the factory answers it, on this test's ref.
+const BRAINSTORM: Brainstorm = { ...narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"]), ...REF }
+const [IDEA] = BRAINSTORM.logs.idea.items
 const brainstormReads = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.get")
 
 afterEach(() => {
@@ -54,7 +48,7 @@ describe("useBrainstorm", () => {
     })
     await expect(act(() => result.current.edit("idea", IDEA, { title: "B" }, "  clearer "))).rejects.toBe(refusal)
     expect(api.callFactory).toHaveBeenCalledWith("brainstorm.call", {
-      repo: REF.repo, record: "idea", op: "edit", id: "i1", based_on_seq: 1, data: { title: "B" }, reason: "clearer",
+      repo: REF.repo, record: "idea", op: "edit", id: IDEA.id, based_on_seq: IDEA.seq, data: { title: "B" }, reason: "clearer",
     })
     expect(brainstormReads()).toHaveLength(3)
   })
@@ -66,7 +60,7 @@ describe("useBrainstorm", () => {
     api.callFactory.mockResolvedValue(BRAINSTORM)
     const { result } = renderHook(() => useBrainstorm(REF))
     await waitFor(() => expect(result.current.brainstorm).toEqual(BRAINSTORM))
-    const data = { title: "Yes", text: "", from: ["q1", "i1"] }
+    const data = { title: "Yes", text: "", from: ["question-1", IDEA.id] }
 
     await act(() => result.current.add("decision", data, reason))
     expect(api.callFactory).toHaveBeenLastCalledWith("brainstorm.get", { repo: REF.repo })

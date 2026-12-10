@@ -260,7 +260,7 @@ describe("TaskView", () => {
 
     // The task's usage moved without a new entry: the timeline is read, the diff stays
     core.timeline.mockResolvedValueOnce({ entries: [], next: 100 })
-    store.task = { ...store.task, usage: { input: 1, output: 2, cost: 0.1 } }
+    store.task = { ...store.task, usage: { input: 1, output: 2, cacheRead: 0, cacheWrite: 0, cost: 0.1 } }
     rendered.rerender(view())
     await waitFor(() => expect(core.timeline).toHaveBeenLastCalledWith("t1", 100))
     expect(core.diff).toHaveBeenCalledTimes(diffReads)

@@ -26,7 +26,9 @@ src/frontend/node_modules
 src/frontend/.next
 src/frontend/build
 src/frontend/.env.local
-src/frontend/tsconfig.tsbuildinfo
+src/frontend/*.tsbuildinfo
+# Link to the installed factory release (deploy/lib.sh link_factory_release)
+src/frontend/.factory-release
 # Copied from node_modules by next.config.mjs whenever Next starts
 src/frontend/public/pdf.worker.min.mjs
 src/frontend/public/libavoid.wasm
