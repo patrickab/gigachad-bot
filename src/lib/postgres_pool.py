@@ -20,6 +20,8 @@ def get_postgres_pool() -> ConnectionPool:
             # A few warm connections let a page load's burst of requests start without opening connections one by one.
             min_size=int(os.environ.get("GIGACHAD_PG_POOL_MIN_SIZE", "4")),
             max_size=int(os.environ.get("GIGACHAD_PG_POOL_MAX_SIZE", "10")),
+            # A server-closed connection (dropped database, restart) is replaced instead of failing the request.
+            check=ConnectionPool.check_connection,
         )
     return _postgres_pool
 

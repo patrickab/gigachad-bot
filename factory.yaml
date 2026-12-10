@@ -58,3 +58,19 @@ preview:
   database: true
   url: "http://127.0.0.1:{port.frontend}/preview/{port.frontend}"
   ready_timeout_s: 180
+# A warm preview slot the factory claims for a task: scripts/preview-slot.sh,
+# whose header says what it isolates. The runner keeps running across claims;
+# the factory switches its checkout to the task's commit and recreates its
+# database.
+preview_slot:
+  runner: [bash, scripts/preview-slot.sh]
+  restart_files:
+    - src/frontend/package-lock.json
+    - src/frontend/package.json
+    - src/frontend/next.config.mjs
+    - .env
+    - scripts/preview-slot.sh
+  ui_paths: [src/frontend/**]
+  url: "http://127.0.0.1:{port}/"
+  ready_url: "http://127.0.0.1:{port}/"
+  ready_timeout_s: 180

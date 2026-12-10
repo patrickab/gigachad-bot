@@ -23,6 +23,7 @@ require_runner pi-host "${script_dir}/run-production-pi-host.sh"
 require_runner "preview gate" "${worktree}/run-preview-gate.sh"
 require_runner "learn mode" "${script_dir}/run-production-learnharness.sh"
 require_runner "LearnHarness backup" "${script_dir}/backup-learnharness.sh"
+require_runner "preview template refresh" "${worktree}/scripts/preview-slot.sh"
 
 readonly units=(
     gigachad-bot.service
@@ -32,7 +33,11 @@ readonly units=(
     gigachad-bot-learnharness-gate.service
 )
 # Started by its timer, not enabled itself.
-readonly timer_units=(gigachad-bot-learnharness-backup.service gigachad-bot-learnharness-backup.timer)
+readonly timer_units=(
+    gigachad-bot-learnharness-backup.service gigachad-bot-learnharness-backup.timer
+    gigachad-bot-preview-template.service gigachad-bot-preview-template.timer
+)
+readonly timers=(gigachad-bot-learnharness-backup.timer gigachad-bot-preview-template.timer)
 # Units an earlier version installed: the OMP model source (its runner is gone, pi-host replaced it), omp-web with its
 # host daemon and Tailnet gate (Pi replaced the omp tabs, their runner is gone too), the LiteLLM proxy (LearnHarness
 # calls pi-host's gateway directly, its runner is gone), and the Agents-in-a-box factory engine (factory tasks run in
@@ -86,6 +91,6 @@ for unit in "${units[@]}" "${timer_units[@]}"; do
     install -D --mode=0644 "${script_dir}/${unit}" "${unit_dir}/${unit}"
 done
 systemctl --user daemon-reload
-systemctl --user enable "${units[@]}" gigachad-bot-learnharness-backup.timer
-printf 'User services installed and enabled. Start them with: systemctl --user start %s gigachad-bot-learnharness-backup.timer\n' \
-    "${units[*]}"
+systemctl --user enable "${units[@]}" "${timers[@]}"
+printf 'User services installed and enabled. Start them with: systemctl --user start %s %s\n' \
+    "${units[*]}" "${timers[*]}"
