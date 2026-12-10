@@ -1,6 +1,10 @@
-/** Agents table model: columns, cell texts, sort, hidden columns and order of the stored view (no React); `tier` is the agent's launch's. */
-import type { FactoryAgentRow } from "@/lib/domain/factory"
-import { contextText, dayClockText, timeText } from "./factoryGrid"
+/**
+ * Agents table model: columns, cell texts, sort, hidden columns and order of the stored view (no React); `tier` is the agent's launch's.
+ *
+ * - An agent's null `time` or `usage` is unknown: its cell shows the unknown mark, never 0 or blank
+ */
+import { type FactoryAgentRow, formatDuration } from "@/lib/domain/factory"
+import { contextText, dayClockText } from "./factoryGrid"
 import { formatCost } from "./subagents"
 
 export const AGENT_COLUMNS = ["started", "time", "type", "tier", "wave", "cost", "context", "cacheHit", "status"] as const
@@ -97,9 +101,9 @@ export function sortedRows(rows: readonly FactoryAgentRow[], sort: AgentsTableVi
 export function cellText(row: FactoryAgentRow, column: AgentColumn): string {
   switch (column) {
     case "started": return dayClockText(row.started)
-    case "time": return timeText(row.time)
+    case "time": return formatDuration(row.time)
     case "wave": return row.wave ?? ""
-    case "cost": return row.usage === null ? "" : formatCost(row.usage.cost)
+    case "cost": return formatCost(row.usage?.cost)
     case "context": return contextText(row.context)
     case "cacheHit": return row.cacheHit === null ? "" : `${Math.round(row.cacheHit * 100)}%`
     case "tier": return row.agent?.tier ?? ""

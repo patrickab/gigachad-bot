@@ -1,3 +1,5 @@
+// A Pi tab: its session view (transcript, composer, factory panel, subagent roster) and the new-session launcher.
+// - The session's `subCost` sums its subagents and the factory tree's header cost; null while the factory's cost is unknown
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
@@ -137,11 +139,11 @@ export function withLead(text: string, lead: string | undefined): string {
 
 /**
  * What the session's subagents and everything the factory ran for it cost, and how many of them work now (the factory's
- * part from its tree header).
+ * part from its tree header). `subCost` is null while the factory's cost is unknown: never counted as 0.
  *
  * A subagent's cost is kept at its highest seen, so dismissing a finished child or the next run's clearing of the roster does not lower the total.
  */
-function useSubSessions(tree: SessionFactory["tree"], rows: readonly SubagentRow[]): { subCost: number; subActive: number } {
+function useSubSessions(tree: SessionFactory["tree"], rows: readonly SubagentRow[]): { subCost: number | null; subActive: number } {
   const [seen, setSeen] = useState<Record<string, number>>({})
   let highest = seen
   for (const row of rows) {
@@ -149,10 +151,11 @@ function useSubSessions(tree: SessionFactory["tree"], rows: readonly SubagentRow
   }
   // Adjusted while rendering: a child's cost rose
   if (highest !== seen) setSeen(highest)
-  let total = tree?.header.cost ?? 0
-  for (const cost of Object.values(highest)) total += cost
+  const factoryCost = tree ? tree.header.cost : 0
+  const subagentsCost = Object.values(highest).reduce((total, cost) => total + cost, 0)
+  const subCost = factoryCost === null ? null : factoryCost + subagentsCost
   const factoryActive = tree?.header.active ?? 0
-  return { subCost: total, subActive: rows.filter((row) => isActive(row.status)).length + factoryActive }
+  return { subCost, subActive: rows.filter((row) => isActive(row.status)).length + factoryActive }
 }
 
 /** A transcript without turns: nothing confirmed, live, sent or running. */

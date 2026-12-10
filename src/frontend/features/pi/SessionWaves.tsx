@@ -163,10 +163,15 @@ function SectionLine({ group, onToggle }: { group: GridGroup; onToggle: () => vo
 }
 
 const EMPTY_TREE: FactoryTree = {
-  header: { active: 0, cost: 0, costPerTask: null, timePerTask: null, allInCostPerTask: null, planTimePerTask: null, averagedPlans: 0 },
+  header: {
+    active: 0,
+    cost: null,
+    perTask: { window: { kind: "all" }, plans: 0, tasks: 0, cost: null, allInCost: null, time: null, throughput: null },
+  },
   now: [],
   plans: [],
   history: [],
+  unknown: [],
 }
 
 /**

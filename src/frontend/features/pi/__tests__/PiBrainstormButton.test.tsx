@@ -46,7 +46,7 @@ vi.mock("../usePiSession", () => ({
 }))
 vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
 
-const EMPTY_LIST = { waves: [], orchestrators: [], plans: [], tree: { header: { active: 0, cost: 0, costPerTask: null, timePerTask: null, allInCostPerTask: null, planTimePerTask: null, averagedPlans: 0 }, now: [], plans: [], history: [] }, agents: { rows: [], foot: [] } }
+const EMPTY_LIST = { waves: [], orchestrators: [], plans: [], tree: { header: { active: 0, cost: 0, perTask: { window: { kind: "all" }, plans: 0, tasks: 0, cost: null, allInCost: null, time: null, throughput: null } }, now: [], plans: [], history: [], unknown: [] }, agents: { rows: [], window: { kind: "all" }, foot: [], totals: [] } }
 const SESSION: PiSessionInfo = {
   sessionId: "s1", sessionPath: "/sessions/s1.jsonl", cwd: "/home/u/git/repo", machine: "local", createdAt: "", modifiedAt: "",
   firstMessage: "", messageCount: 0, tokens: 0, live: null, pinned: false, archived: false,

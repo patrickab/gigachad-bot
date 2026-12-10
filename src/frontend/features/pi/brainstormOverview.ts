@@ -87,8 +87,8 @@ export interface PlanCard extends CardBase {
   /** Decisions reaching the plan by a non-owner author. */
   factoryDecisions: BrainstormDecision[]
   feedback: BrainstormItem<"feedback">[]
-  /** The plan node's `cost` (sum of its agents), dollars. */
-  cost: number
+  /** The plan node's `cost` (sum of its agents), dollars; null: unknown. */
+  cost: number | null
 }
 export type OverviewCard = IdeaCard | PlanCard
 

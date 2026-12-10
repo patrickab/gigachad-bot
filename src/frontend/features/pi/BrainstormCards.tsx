@@ -505,7 +505,7 @@ function TitleRowFacts({ card, actions }: { card: OverviewCard; actions: Overvie
       {card.kind === "idea" && card.plans.map((plan) => <ReferenceButton key={plan.id} id={plan.id} title={plan.title} actions={actions} />)}
       {card.kind === "plan" && (
         <>
-          {card.cost > 0 && <span aria-label="Cost" className={cn(FAINT_CLASS, "tabular-nums")}>{formatCost(card.cost)}</span>}
+          {(card.cost === null || card.cost > 0) && <span aria-label="Cost" className={cn(FAINT_CLASS, "tabular-nums")}>{formatCost(card.cost)}</span>}
           {!card.hasStarted && <ApprovalControls card={card} actions={actions} />}
         </>
       )}

@@ -1,9 +1,11 @@
+// The factory's agents table: sortable, hideable and reorderable columns, the view kept in localStorage.
+// - Cell texts, sort and view parsing live in ./agentsTable (no React); this file only draws and wires them
+// - Unknown times and costs (null in the answer) show the unknown mark, never 0
 "use client"
 
-/** The factory's agents table: sortable, hideable and reorderable columns, the view kept in localStorage. */
 import { useState, type DragEvent, type KeyboardEvent, type MouseEvent } from "react"
 import { useStoredJson } from "@/hooks/useStoredJson"
-import type { FactoryAgentFoot, FactoryAgentTable } from "@/lib/domain/factory"
+import { type FactoryAgentFoot, type FactoryAgentTable, formatDuration } from "@/lib/domain/factory"
 import {
   AGENT_COLUMN_LABELS,
   AGENTS_TABLE_STORAGE_KEY,
@@ -16,14 +18,13 @@ import {
   sortedRows,
 } from "./agentsTable"
 import type { OpenContext } from "./agentContext"
-import { timeText } from "./factoryGrid"
 import { formatCost } from "./subagents"
 
 const CELL = "whitespace-nowrap px-1.5 py-0.5 text-left"
 
 function footText(foot: FactoryAgentFoot, column: AgentColumn): string {
   if (column === "type") return `${foot.type} · ${foot.count}`
-  if (column === "time") return timeText(foot.time)
+  if (column === "time") return formatDuration(foot.time)
   if (column === "cost") return formatCost(foot.cost)
   return ""
 }

@@ -21,6 +21,8 @@ const AGENTS: FactoryAgentTable = {
     { type: "coder", count: 2, cost: 1.5, time: 300_000 },
     { type: "reviewer", count: 1, cost: 0.2, time: 60_000 },
   ],
+  window: { kind: "all" },
+  totals: [],
 }
 
 const table = () => screen.getByRole("table", { name: "Agents" })

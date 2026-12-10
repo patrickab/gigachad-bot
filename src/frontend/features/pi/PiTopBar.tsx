@@ -1,3 +1,6 @@
+// A Pi tab's top bar and composer readouts: model and thinking controls, context use, session cost and cache share.
+// - Session cost: Pi's own for the main agent, the view's `subCost` (subagents and factory) in brackets; an unknown
+//   `subCost` shows the unknown mark of `@/lib/domain/factory`, never 0
 "use client"
 
 import { Lightbulb, LoaderCircle } from "lucide-react"
@@ -9,6 +12,7 @@ import { TopBarExtra, useTopBarFit } from "@/components/ui/TopBarFit"
 import { ModelDropdown } from "@/features/settings/ModelDropdown"
 import { ReasoningSelector } from "@/features/settings/ReasoningSelector"
 import { catalogOffering, gatewayModelId, selectorIdOf } from "@/lib/models"
+import { formatKnown, type MaybeKnown } from "@/lib/domain/factory"
 import { baseName } from "@/lib/paths"
 import type { PiModel } from "./types"
 import type { PiSessionStats } from "./protocol"
@@ -94,14 +98,15 @@ export function PiModelDropdown({ controls, modelProps, chatColumn }: { controls
 
 const WHOLE_DOLLAR_FROM = 10
 
-function formatDollars(amount: number): string {
-  return `${amount >= WHOLE_DOLLAR_FROM ? Math.round(amount) : amount.toFixed(2)}$`
+function formatDollars(amount: MaybeKnown): string {
+  return formatKnown(amount, (known) => `${known >= WHOLE_DOLLAR_FROM ? Math.round(known) : known.toFixed(2)}$`)
 }
 
 /** `521$ (486$)` or `0.16$ (0.40$)`: the main agent's cost, then its subagents' and factory tasks' in brackets, left out when they cost
- * nothing to the cent; whole dollars from 10$. */
-export function formatSessionCost(cost: number, subCost: number): string {
-  return subCost >= 0.005 ? `${formatDollars(cost)} (${formatDollars(subCost)})` : formatDollars(cost)
+ * nothing to the cent; whole dollars from 10$. An unknown `subCost` shows as the unknown mark: `0.16$ (?)`. */
+export function formatSessionCost(cost: number, subCost: number | null): string {
+  const isSubCostShown = subCost === null || subCost >= 0.005
+  return isSubCostShown ? `${formatDollars(cost)} (${formatDollars(subCost)})` : formatDollars(cost)
 }
 
 /** Share of the session's prompt tokens read from cache, null before any. */
@@ -150,7 +155,7 @@ export function PiUsage({ stats, context }: { stats: PiSessionStats | null; cont
 export function PiComposerUsage({ stats }: { stats: PiSessionStats | null }) {
   if (!stats) return null
   const cached = formatCached(cacheHitRate(stats.tokens))
-  const cost = formatSessionCost(stats.cost, stats.subCost ?? 0)
+  const cost = formatSessionCost(stats.cost, stats.subCost === undefined ? 0 : stats.subCost)
   return (
     <span className="flex h-8 shrink-0 items-center whitespace-nowrap text-xs tabular-nums text-ink-muted">
       {cost}

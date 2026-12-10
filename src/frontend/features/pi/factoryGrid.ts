@@ -106,16 +106,16 @@ function joinNonEmpty(parts: readonly string[]): string {
   return parts.filter((part) => part !== "").join(" · ")
 }
 
-/** The Pi widget's line: `last 10 plans · $0.93/task · all-in $1.53/task · 2m57s/task · throughput 2m34s/task`. */
+/** The Pi widget's line: `last 10 plans · $0.93/task · all-in $1.53/task · 2m57s/task · throughput 2m34s/task`; unknown numbers left out. */
 export function headerDescription(header: FactoryTreeHeader): string {
-  const { costPerTask, allInCostPerTask, timePerTask, planTimePerTask, averagedPlans } = header
-  const hasPerTaskNumber = [costPerTask, allInCostPerTask, timePerTask, planTimePerTask].some((value) => value !== null)
+  const { plans, cost, allInCost, time, throughput } = header.perTask
+  const hasPerTaskNumber = [cost, allInCost, time, throughput].some((value) => value !== null)
   return joinNonEmpty([
-    hasPerTaskNumber ? `last ${averagedPlans} ${averagedPlans === 1 ? "plan" : "plans"}` : "",
-    costPerTask === null ? "" : `${formatCost(costPerTask)}/task`,
-    allInCostPerTask === null ? "" : `all-in ${formatCost(allInCostPerTask)}/task`,
-    timePerTask === null ? "" : `${formatDuration(timePerTask)}/task`,
-    planTimePerTask === null ? "" : `throughput ${formatDuration(planTimePerTask)}/task`,
+    hasPerTaskNumber ? `last ${plans} ${plans === 1 ? "plan" : "plans"}` : "",
+    cost === null ? "" : `${formatCost(cost)}/task`,
+    allInCost === null ? "" : `all-in ${formatCost(allInCost)}/task`,
+    time === null ? "" : `${formatDuration(time)}/task`,
+    throughput === null ? "" : `throughput ${formatDuration(throughput)}/task`,
   ])
 }
 

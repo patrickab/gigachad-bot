@@ -1,6 +1,8 @@
 // The factory core's JSON answers as `POST /api/factory/call` gives them, the backend's task preview, and the one cost and one
 // duration formatter of every factory view (contract gigachad-factory-formatters), shared here because `features/pi` must not
 // import `features/factory`.
+// - Unknown numbers: the factory answers an unknown cost, time or token count as null or absent, never 0; every formatter
+//   takes it and renders `UNKNOWN_MARK` through `formatKnown`, never 0 and never a crash
 // - `waves.list`, `plans.get` and their parts (waves, reviews, scouts, points, usage, tree, agents) and their enumerations are the
 //   installed factory release's (`agent-factory/answers`, the `.factory-release` link, contract factory-answer-types): the `Factory*` names here are aliases, never copies
 // - Type imports only, so the bundle carries none of the release; a runtime list of an enumeration is a record keyed by its type
@@ -320,7 +322,8 @@ export type FactoryTreeHeader = TreeHeader
  * - `history`: closed rows, newest end first
  */
 export type FactoryTree = FactoryTreeAnswer
-export type FactoryTreeGroup = Exclude<keyof FactoryTree, "header">
+/** The groups of tree rows; `unknown` lists what the tree's numbers could not know. */
+export type FactoryTreeGroup = Exclude<keyof FactoryTree, "header" | "unknown">
 
 /** The tree's groups in the order the panel shows them; keyed by every group so one the factory adds fails the type check. */
 const TREE_GROUP_ORDER: Record<FactoryTreeGroup, true> = { now: true, plans: true, history: true }
@@ -419,21 +422,34 @@ export interface FactoryContexts {
   contexts: FactoryAgentContext[]
 }
 
+/** What a view shows for a number the factory does not know: never 0. */
+export const UNKNOWN_MARK = "?"
+
+/** A cost, time or token count as the factory answers it: null or absent while unknown. */
+export type MaybeKnown = number | null | undefined
+
+/** `format(value)`, or `UNKNOWN_MARK` for an unknown value. */
+export function formatKnown(value: MaybeKnown, format: (known: number) => string): string {
+  return value === null || value === undefined ? UNKNOWN_MARK : format(value)
+}
+
 const TEN_CENTS = 0.1
 
 /** Dollars, to the tenth of a cent below ten cents: a review on a small model costs less than one cent. */
-export function formatCost(dollars: number): string {
-  return `$${dollars.toFixed(dollars < TEN_CENTS ? 3 : 2)}`
+export function formatCost(dollars: MaybeKnown): string {
+  return formatKnown(dollars, (known) => `$${known.toFixed(known < TEN_CENTS ? 3 : 2)}`)
 }
 
 /** `42s`, `2m57s`, `1h05m`; whole seconds floored, negative as `0s`. */
-export function formatDuration(ms: number): string {
-  const totalSeconds = Math.max(0, Math.floor(ms / 1000))
-  const seconds = totalSeconds % 60
-  const totalMinutes = Math.floor(totalSeconds / 60)
-  const minutes = totalMinutes % 60
-  const hours = Math.floor(totalMinutes / 60)
-  if (totalMinutes === 0) return `${seconds}s`
-  if (hours === 0) return `${minutes}m${String(seconds).padStart(2, "0")}s`
-  return `${hours}h${String(minutes).padStart(2, "0")}m`
+export function formatDuration(ms: MaybeKnown): string {
+  return formatKnown(ms, (known) => {
+    const totalSeconds = Math.max(0, Math.floor(known / 1000))
+    const seconds = totalSeconds % 60
+    const totalMinutes = Math.floor(totalSeconds / 60)
+    const minutes = totalMinutes % 60
+    const hours = Math.floor(totalMinutes / 60)
+    if (totalMinutes === 0) return `${seconds}s`
+    if (hours === 0) return `${minutes}m${String(seconds).padStart(2, "0")}s`
+    return `${hours}h${String(minutes).padStart(2, "0")}m`
+  })
 }

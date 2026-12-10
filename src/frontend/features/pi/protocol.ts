@@ -32,8 +32,8 @@ export type ClientFrame = { sessionId: string } & ({ type: "attach" | "detach" }
 /** `get_session_stats` data the top bar reads: the session's cost and the current context window use (F3). */
 export interface PiSessionStats {
   cost: number
-  /** Cost of the session's subagents and factory tasks, added by the view: Pi's own stats cover the main agent only. */
-  subCost?: number
+  /** Cost of the session's subagents and factory tasks, added by the view: Pi's own stats cover the main agent only; null: unknown. */
+  subCost?: number | null
   /** Subagents and factory tasks of the session working now, added by the view. */
   subActive?: number
   /** Tokens over the whole session; `input` is uncached input. */

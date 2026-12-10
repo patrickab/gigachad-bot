@@ -16,9 +16,10 @@ function row(id: string, fields: Partial<FactoryTreeRow> = {}): FactoryTreeRow {
 }
 
 const header: FactoryTreeHeader = {
-  ...SAMPLE_TREE.header, active: 2, cost: 12.5, costPerTask: 0.93, timePerTask: 177_000, allInCostPerTask: 1.53, planTimePerTask: 154_000, averagedPlans: 10,
+  active: 2, cost: 12.5,
+  perTask: { window: { kind: "plans", n: 10 }, plans: 10, tasks: 30, cost: 0.93, allInCost: 1.53, time: 177_000, throughput: 154_000 },
 }
-const noPerTaskNumbers = { costPerTask: null, timePerTask: null, allInCostPerTask: null, planTimePerTask: null }
+const noPerTaskNumbers = { cost: null, allInCost: null, time: null, throughput: null }
 
 function tree(groups: Partial<Omit<FactoryTree, "header">>, treeHeader: FactoryTreeHeader = header): FactoryTree {
   return { ...SAMPLE_TREE, header: treeHeader, now: [], plans: [], history: [], ...groups }
@@ -29,10 +30,10 @@ describe("gridOfTree of the published waves.list sample", () => {
     const grid = gridOfTree(SAMPLE_TREE, new Set())
     // The wave's closed `finished` row hides its done task
     const [nowWave] = SAMPLE_TREE.now
-    expect(grid.header).toMatchObject({ name: "Factory", description: "", cost: "$38.30", status: "3 active" })
+    expect(grid.header).toMatchObject({ name: "Factory", description: "", cost: "$9.00", status: "3 active" })
     expect(grid.groups.map((group) => [group.group, group.count, group.open, group.lines.map((line) => line.id)])).toEqual([
       ["now", 1, true, [nowWave.id, ...nowWave.rows.map((child) => child.id)]],
-      ["plans", 2, true, ["plans/brainstorm", "plans/plan:waves"]],
+      ["plans", 2, true, ["plans/brainstorm", "plans/plan:agent-factory/waves"]],
       ["history", 1, false, []],
     ])
     const orchestrator = grid.groups[0].lines.find((line) => line.id.startsWith("now/orchestrator:"))!
@@ -43,8 +44,8 @@ describe("gridOfTree of the published waves.list sample", () => {
 describe("gridOfTree header", () => {
   it.each([
     ["every per-task number", header, "last 10 plans · $0.93/task · all-in $1.53/task · 2m57s/task · throughput 2m34s/task"],
-    ["some per-task numbers", { ...header, ...noPerTaskNumbers, costPerTask: 0.093, planTimePerTask: 3_900_000, averagedPlans: 1 }, "last 1 plan · $0.093/task · throughput 1h05m/task"],
-    ["no per-task number", { ...header, ...noPerTaskNumbers, averagedPlans: 0 }, ""],
+    ["some per-task numbers", { ...header, perTask: { ...header.perTask, ...noPerTaskNumbers, cost: 0.093, throughput: 3_900_000, plans: 1 } }, "last 1 plan · $0.093/task · throughput 1h05m/task"],
+    ["no per-task number", { ...header, perTask: { ...header.perTask, ...noPerTaskNumbers, plans: 0 } }, ""],
   ] as const)("%s", (_name, treeHeader, description) => {
     const { header: line } = gridOfTree(tree({}, treeHeader), new Set())
     expect(line).toMatchObject({ id: "header", name: "Factory", description, cost: "$12.50", status: "2 active", time: "", type: "", count: null, prefix: "" })
