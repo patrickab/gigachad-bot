@@ -76,7 +76,7 @@ describe("cellText", () => {
   const nullRow = agentRow("n", { wave: null, usage: null, context: null, cacheHit: null })
   it.each([
     ["started", agentRow("r"), "01.01. 10:05"],
-    ["time", agentRow("r"), "1m"],
+    ["time", agentRow("r"), "1m30s"],
     ["cost", agentRow("r"), "$0.25"],
     ["context", agentRow("r"), "12k"],
     ["cacheHit", agentRow("r"), "88%"],

@@ -1,4 +1,8 @@
 "use client"
+// A task's pipeline, compact: totals, then each round's trigger, messages, gates, review and merge.
+// - Consumes `useTaskTimeline`'s entries in append order, grouped by `groupTimeline`, and the core's task usage
+// - Details (failed output, merge errors, earlier findings) stay behind disclosures
+// - Cost through `formatCost` of `@/lib/domain/factory`; durations still through `features/pi/tools/format`
 
 import { useMemo } from "react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
@@ -6,11 +10,13 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { formatDuration } from "@/features/pi/tools/format"
-import type { FactoryRoundTrigger, FactoryTimelineData, FactoryTimelineEntry, FactoryUsage } from "@/lib/domain/factory"
+import {
+  type FactoryRoundTrigger, type FactoryTimelineData, type FactoryTimelineEntry, type FactoryUsage, formatCost,
+} from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
 import { STATE_LABELS, statusTone } from "./states"
 import { KIND_CLASS, METER_CLASS, OUTPUT_CLASS, ReviewStep, reviewFailure, ROW_CLASS, SUMMARY_CLASS, Verdict } from "./ReviewStep"
-import { formatCost, formatUsage } from "./usage"
+import { formatUsage } from "./usage"
 import { groupTimeline, type TimelineMessage, type TimelineRound, type TimelineStep } from "./useTaskTimeline"
 
 const TRIGGER_LABELS: Record<FactoryRoundTrigger, string> = {

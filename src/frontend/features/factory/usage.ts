@@ -1,9 +1,7 @@
 // Token and dollar figures of a factory task or wave, shared by the timeline, the board's cards and its wave containers.
+// Dollars go through `formatCost` of `@/lib/domain/factory`, the one cost formatter of the factory views.
 
-/** Dollars, to the tenth of a cent below ten cents: a review on a small model costs less than one cent. */
-export function formatCost(cost: number): string {
-  return `$${cost.toFixed(cost < 0.1 ? 3 : 2)}`
-}
+import { formatCost } from "@/lib/domain/factory"
 
 /** Token count, compact from a thousand on: 950, 1.2k, 48k, 3.1M. */
 export function formatTokens(count: number): string {
