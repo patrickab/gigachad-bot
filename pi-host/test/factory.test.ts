@@ -219,6 +219,14 @@ describe("a factory package changed after the import", () => {
     });
   }
 
+  test("a package changed during the first import answers 503 on the first call", async () => {
+    const { root, router } = await freshPackage();
+    const selfChanging = `${PACKAGE_CORE}\nawait Bun.write(${JSON.stringify(join(root, "src", "added.ts"))}, "");\n`;
+    await writeFile(join(root, "src", "core.ts"), selfChanging);
+
+    await expectRestartRequired(router);
+  });
+
   test("a restart stays required after the package is changed back", async () => {
     const { root, router } = await freshPackage();
     expect((await call("GET", "/factory/actions", undefined, router)).status).toBe(200);

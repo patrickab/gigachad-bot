@@ -331,13 +331,9 @@ def test_the_task_diff_route_diffs_the_branch_and_refuses_without_a_target(clien
     host.tasks[TASK_ID] = _view(state="working") | {"repo": str(repo), "worktree": str(tmp_path / "gone")}
     timeline = {"entries": [{"at": "t", "kind": "task", "data": {"mainBranch": "main", "baseSha": "x"}}], "next": 1}
     answer = host._call
-    monkeypatch.setattr(
-        host,
-        "_call",
-        lambda action, params: (
-            httpx.Response(200, json={"result": timeline}) if action == "tasks.timeline" else answer(action, params)
-        ),
-    )
+    monkeypatch.setattr(host, "_call", lambda action, params: (
+        httpx.Response(200, json={"result": timeline}) if action == "tasks.timeline" else answer(action, params)
+    ))
 
     response = client.get(f"/api/factory/tasks/{TASK_ID}/diff")
 

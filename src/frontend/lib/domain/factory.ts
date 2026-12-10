@@ -21,7 +21,9 @@ export type FactoryActionName =
   | "contexts.get"
 
 /** Codes of the core's refusals, in the `detail.code` of a failed call. */
-export type FactoryErrorCode = "invalid" | "not_found" | "busy" | "refused" | "failed" | "factory_plugin_missing" | "factory_restart_required"
+export type FactoryErrorCode =
+  | "invalid" | "not_found" | "busy" | "refused" | "failed"
+  | "factory_plugin_missing" | "factory_restart_required"
 
 /** The task actions the core would accept for a task now, as `FactoryTask.actions` lists them. */
 export type FactoryTaskAction = "tasks.approve" | "tasks.retry" | "tasks.cancel" | "tasks.remove" | "tasks.message"
