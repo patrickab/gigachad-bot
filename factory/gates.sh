@@ -176,12 +176,6 @@ need_node_modules() {
     done
 }
 
-# The factory release the frontend's types and tests import (deploy/lib.sh link_factory_release); missing is no failed check.
-need_factory_release() {
-    [[ $dry_run -eq 1 ]] && return 0
-    link_factory_release 2>&1 || infra "the factory release is missing, see above"
-}
-
 # An empty submodule in a worktree gets the files of the main checkout's copy, as `agent-worktree create` does.
 fill_submodules() {
     local path
@@ -263,7 +257,6 @@ slot_run() {
 step_lint() {
     local base files=()
     need_node_modules src/frontend || return
-    need_factory_release || return
     base="$(git merge-base HEAD origin/master 2>/dev/null || git rev-parse HEAD)"
     while IFS= read -r file; do
         [[ -f $file ]] && files+=("$file")
@@ -283,7 +276,6 @@ step_types() {
     for project in "${type_projects[@]}"; do
         case "$project" in
             frontend) need_node_modules src/frontend || return
-                need_factory_release || return
                 (cd src/frontend && node_modules/.bin/tsc --noEmit -p .) || status=1 ;;
             pi-host) need_node_modules pi-host || return
                 (cd pi-host && node_modules/.bin/tsc --noEmit) || status=1 ;;
@@ -329,7 +321,8 @@ step_python() {
 step_frontend() {
     local args=(run --retry=1)
     need_node_modules src/frontend || return
-    need_factory_release || return
+    # The committed answer types (tsconfig `agent-factory/*`) equal the installed factory release's, when one is installed
+    scripts/sync-factory-answers.sh --check || return
     if [[ ${#frontend_files[@]} -gt 0 ]]; then
         args+=("${frontend_files[@]}")
     elif [[ $frontend_all -eq 0 ]]; then

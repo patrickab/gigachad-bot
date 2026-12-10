@@ -1,7 +1,7 @@
 // The factory's brainstorm as `brainstorm.get {repo}` and `waves.list`'s `brainstorm` answer it, and what of it is gigachad-bot's own:
 // the per-record fields, what a card edits, the plan store name, the diff notice and the live-refresh predicate.
-// - The answer, its logs, graph and record names are the installed factory release's (`agent-factory/answers`, the
-//   `.factory-release` link, contract factory-answer-types); import graph types from there. Type imports only: the bundle
+// - The answer, its logs, graph and record names are the factory release's (`agent-factory/answers`, the
+//   committed copy in `lib/factory-answers`, contract factory-answer-types); import graph types from there. Type imports only: the bundle
 //   carries nothing of the release
 // - The package types an item as its meta plus `Record<string, unknown>`; `BrainstormFields` narrows it per record (`narrowBrainstorm`)
 

@@ -32,6 +32,8 @@
 #   - Switch: `current` moves only forward (to the commit or a descendant of its commit), by renaming a fresh symlink
 #     over it; ~/.local/bin/factory and factory-mcp point into `current`, so the switch switches the command.
 #   - Prune: removes every release but `current`, the one before it and any a live process's cmdline or cwd is in.
+#   - Answer types: when $main_dir's copy of the release's answer types (scripts/sync-factory-answers.sh) differs, the
+#     script rewrites it there and a `failed` line names the commit to make; the deploy commits nothing.
 #
 # Production never installs gigachad dependencies: it takes them from the main checkout's snapshot, as agent-worktree
 # does for a worktree (`agent-subvol clone` of each node_modules, `agent-venv` overlay for .venv plus the main venv's
@@ -454,6 +456,21 @@ check_factory_cli_setting() {
     fi
 }
 
+# Fails while the frontend's committed answer types in $main_dir differ from the current release's; then syncs the copy
+# there, left for a commit.
+sync_factory_answers() {
+    local copies=src/frontend/lib/factory-answers sync="$main_dir/scripts/sync-factory-answers.sh"
+    if "$sync" --check 2>/dev/null; then
+        report ran "factory answers" "$copies equals the current release"
+        return
+    fi
+    if ! "$sync"; then
+        report failed "factory answers" "$sync failed"
+        return
+    fi
+    report failed "factory answers" "$copies differs from the current release, synced in $main_dir but uncommitted: run git -C $main_dir commit -m 'Sync factory answer types' -- $copies"
+}
+
 # Publishes <rev> of <repo> as a factory release: build or reuse, one-time scripts, forward-only switch, prune.
 publish_factory_release() {
     local repo=$1 sha current
@@ -482,6 +499,7 @@ publish_factory_release() {
     prune_factory_releases
     report ran "factory release" "${sha:0:7} is current"
     check_factory_cli_setting
+    sync_factory_answers
 }
 
 # The deferred job: waits for idle Pi sessions, restarts pi-host.

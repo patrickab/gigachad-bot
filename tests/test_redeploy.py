@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import fcntl
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
@@ -25,6 +26,8 @@ GIGACHAD_FILES = {
     "deploy/run-production-learnharness.sh": "#!/usr/bin/env bash\n",
     "run-learnharness.sh": "#!/usr/bin/env bash\necho abc\n",
 }
+# The release files gigachad-bot commits copies of (scripts/sync-factory-answers.sh).
+FACTORY_ANSWERS = {"src/answers.ts": "export type Answer = 1\n", "src/answer-samples.ts": "export const SAMPLE = 1\n"}
 
 
 @dataclass
@@ -222,6 +225,16 @@ exit 0
 """
 
 
+def install_factory_answer_copies(checkout: Path) -> None:
+    """The sync script and copies of `FACTORY_ANSWERS` as <checkout> commits them, so publishing finds them equal."""
+    (checkout / "scripts").mkdir(parents=True)
+    shutil.copy2(REPOSITORY / "scripts/sync-factory-answers.sh", checkout / "scripts")
+    copies = checkout / "src/frontend/lib/factory-answers"
+    copies.mkdir(parents=True)
+    for path, content in FACTORY_ANSWERS.items():
+        (copies / Path(path).name).write_text(f"// generated header\n{content}")
+
+
 @pytest.fixture
 def deployment(tmp_path: Path) -> Deployment:
     home = tmp_path / "home"
@@ -234,7 +247,7 @@ def deployment(tmp_path: Path) -> Deployment:
     prod = clone(gigachad_origin, tmp_path / "prod")
     for dependencies in ("src/c4/node_modules", "src/frontend/node_modules"):
         (prod / dependencies).mkdir(parents=True)
-    factory_files = {"README.md": "factory\n", "package.json": "{}\n", ".gitignore": "node_modules/\n"}
+    factory_files = {"README.md": "factory\n", "package.json": "{}\n", ".gitignore": "node_modules/\n", **FACTORY_ANSWERS}
     factory_origin = seeded_origin(tmp_path, "factory", factory_files)
     factory_landed = clone(factory_origin, tmp_path / "factory-landed")
     main = tmp_path / "main"
@@ -243,6 +256,7 @@ def deployment(tmp_path: Path) -> Deployment:
         (main / dependencies).mkdir(parents=True)
         (main / dependencies / "package").write_text("from main\n")
     install_python_environment(main)
+    install_factory_answer_copies(main)
     environment = environment_with(
         binaries,
         GIGACHAD_REDEPLOY_FRESH="1",
@@ -674,3 +688,14 @@ def test_unexpected_error_is_recorded_with_its_command_and_exit_code(deployment:
     assert done.returncode == 1
     assert has_line(report_lines(done), "failed deploy")
     assert "exited 7" in "\n".join(report_lines(done))
+
+
+def test_answer_copies_that_differ_from_the_release_are_synced_and_fail_the_deploy(deployment: Deployment):
+    copy = deployment.main / "src/frontend/lib/factory-answers/answers.ts"
+    copy.write_text("// generated header\nexport type Answer = 0\n")
+
+    done = land_factory_commit(deployment, {"src/cli.ts": "cli\n"})
+
+    assert done.returncode == 1
+    assert copy.read_text().endswith(FACTORY_ANSWERS["src/answers.ts"])
+    assert has_line(report_lines(done), "failed factory answers")
