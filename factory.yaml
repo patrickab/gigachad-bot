@@ -71,6 +71,3 @@ preview_slot:
     - .env
     - scripts/preview-slot.sh
   ui_paths: [src/frontend/**]
-  url: "http://127.0.0.1:{port}/"
-  ready_url: "http://127.0.0.1:{port}/"
-  ready_timeout_s: 180
