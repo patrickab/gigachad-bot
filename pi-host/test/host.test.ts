@@ -99,8 +99,12 @@ class FakeHost implements Host {
     this.locks.delete(lockId);
   }
 
-  async sessionHolder(): Promise<{ pid: number } | undefined> {
+  async sessionHolder(): Promise<undefined> {
     return undefined;
+  }
+
+  async endSessionHolder(): Promise<"none"> {
+    return "none";
   }
 
   async isDirectory(path: string): Promise<boolean> {

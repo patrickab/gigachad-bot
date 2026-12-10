@@ -422,9 +422,11 @@ async def open_session(
     profile: Profile = "coding",
     system_prompt: str | None = None,
     tools: list[str] | None = None,
+    takeover: bool = False,
 ) -> SessionInfo:
     """Spawn a *profile* session in *cwd*, or return the live one; a fork writes its file first. A session file held
-    elsewhere answers 409 `locked`, one a foreign Pi process holds (its holder marker) 409 `held` with `holder.pid`, an
+    elsewhere answers 409 `locked`, one a foreign Pi process holds (its holder marker) 409 `held` with `holder.pid`
+    (*takeover* ends that process when it is idle, else 409 `holder_running`, `holder_unknown` or `holder_alive`), an
     unknown fork source, entry or session id 404, a live session of the other profile 409 `profile_mismatch`.
 
     - `document` needs *system_prompt* (sent on every create and resume, Pi keeps it per process), *tools* restricts it
@@ -443,6 +445,8 @@ async def open_session(
         body["model"] = model.model_dump(by_alias=True)
     if thinking is not None:
         body["thinking"] = thinking
+    if takeover:
+        body["takeover"] = True
     return (await _request("POST", "/sessions", SessionAnswer, json=body, timeout=CHILD_TIMEOUT_SECONDS)).session
 
 

@@ -35,6 +35,8 @@ type StartRequest = {
   resume: Resume;
   model?: ModelRef;
   thinking?: string;
+  /** End an idle Pi process outside pi-host that holds the resumed session, instead of answering `held`. */
+  takeover?: boolean;
 };
 type Failure = { status: number; body: Record<string, unknown> };
 type StartOutcome = { session: LiveSession } | Failure;
@@ -56,6 +58,10 @@ const TURN_REFUSALS: Record<string, number> = {
 export type ResumeOutcome = { sessionId: string; outcome: string };
 const MAX_EVICTION_INTERVAL_MS = 60_000;
 const MIN_EVICTION_INTERVAL_MS = 50;
+/** How often live sessions are checked for a Pi process outside pi-host that opened the same file. */
+const HOLDER_CHECK_INTERVAL_MS = 2000;
+/** How long a take-over waits for the ended holder to exit. */
+const TAKEOVER_WAIT_MS = 10_000;
 /** Far above any snapshot (omp sessions reach 27 MB): a healthy client never hits it, a stalled one is closed. */
 const BACKPRESSURE_LIMIT_BYTES = 512 * 1024 * 1024;
 
@@ -77,7 +83,7 @@ function isRestartable(live: LiveSession, spec: ProfileSpec): boolean {
 /** Validated `POST /sessions` body, or the failure to answer with. */
 async function parseStartRequest(body: unknown, host: Host): Promise<StartRequest | Failure> {
   if (!isRecord(body)) return fail(400, "invalid_body");
-  const { cwd, profile, systemPrompt, tools, resume, model, thinking } = body;
+  const { cwd, profile, systemPrompt, tools, resume, model, thinking, takeover } = body;
   if (typeof cwd !== "string" || !isAbsolute(cwd) || !(await host.isDirectory(cwd))) {
     return fail(400, "invalid_cwd");
   }
@@ -99,12 +105,14 @@ async function parseStartRequest(body: unknown, host: Host): Promise<StartReques
     return fail(400, "invalid_model");
   }
   if (thinking !== undefined && typeof thinking !== "string") return fail(400, "invalid_thinking");
+  if (takeover !== undefined && typeof takeover !== "boolean") return fail(400, "invalid_takeover");
   return {
     cwd: resolve(cwd),
     spec,
     resume: (resume ?? null) as Resume,
     model: model as StartRequest["model"],
     thinking: thinking as string | undefined,
+    takeover: takeover === true,
   };
 }
 
@@ -119,7 +127,9 @@ export class SupervisorHost implements Supervisor {
   private readonly evictionTimer: Timer;
   private readonly sockets = new Set<ServerWebSocket<SocketData>>();
   private readonly stopWatching: () => void;
+  private readonly holderTimer: Timer;
   private evicting = false;
+  private yielding = false;
   private shuttingDown = false;
   /** Started `coding` children waiting for the next new session in their directory, apart from the live sessions. */
   readonly spares: Spares;
@@ -147,6 +157,8 @@ export class SupervisorHost implements Supervisor {
     const interval = Math.min(MAX_EVICTION_INTERVAL_MS, Math.max(MIN_EVICTION_INTERVAL_MS, config.idleMs / 4));
     this.evictionTimer = setInterval(() => void this.evictIdle(), interval);
     this.evictionTimer.unref();
+    this.holderTimer = setInterval(() => void this.yieldToHolders(), HOLDER_CHECK_INTERVAL_MS);
+    this.holderTimer.unref();
     this.spares = new Spares(host, (cwd) => this.launchSpare(cwd));
     // A host frame for every connected client, attached or not: session lists change outside any session.
     this.stopWatching = host.watchSessions((sessionPaths) => {
@@ -324,6 +336,7 @@ export class SupervisorHost implements Supervisor {
     // The runs this ends are interrupted, not settled: their records stay for the next start.
     this.shuttingDown = true;
     clearInterval(this.evictionTimer);
+    clearInterval(this.holderTimer);
     this.stopWatching();
     this.spares.shutdown();
     for (const session of this.byId.values()) session.terminate();
@@ -469,11 +482,39 @@ export class SupervisorHost implements Supervisor {
     }
   }
 
-  /** Spawn a child on an existing file unless a foreign Pi process holds it (M28): two writers would fork its history. */
+  /**
+   * Spawn a child on an existing file unless a foreign Pi process holds it (M28): two writers would fork its history.
+   * With `takeover` an idle holder is ended first; one in a turn (`holder_running`), one whose marker does not say
+   * (`holder_unknown`, a Pi started before the marker had the field) or one that does not exit (`holder_alive`) stays.
+   */
   private async spawnUnlessHeld(request: StartRequest, cwd: string, sessionPath: string): Promise<StartOutcome> {
     const holder = await this.host.sessionHolder(sessionPath);
-    if (holder) return fail(409, "held", { holder: { pid: holder.pid } });
-    return this.spawn(request, cwd, sessionPath);
+    if (!holder) return this.spawn(request, cwd, sessionPath);
+    const held = { holder: { pid: holder.pid, running: holder.running ?? null } };
+    if (!request.takeover) return fail(409, "held", held);
+    const ended = await this.host.endSessionHolder(sessionPath, TAKEOVER_WAIT_MS);
+    if (ended === "none" || ended === "ended") return this.spawn(request, cwd, sessionPath);
+    return fail(409, `holder_${ended}`, held);
+  }
+
+  /**
+   * Closes the idle live sessions a Pi process outside pi-host has opened too (a terminal resumed the session): the
+   * later opener takes it. One in a turn is closed by a later tick, once it is idle. Its clients get `exit` and
+   * resume into `held`, the read-only view of the file.
+   */
+  async yieldToHolders(): Promise<void> {
+    if (this.yielding) return;
+    this.yielding = true;
+    try {
+      for (const session of [...this.byId.values()]) {
+        const { sessionPath } = session;
+        if (!sessionPath || session.closing || session.isBusy()) continue;
+        const holder = await this.host.sessionHolder(sessionPath).catch(() => undefined);
+        if (holder && !session.closing && !session.isBusy()) void session.close();
+      }
+    } finally {
+      this.yielding = false;
+    }
   }
 
   /** A live child for a request, unchanged, when it runs with the requested profile, prompt and tools. */

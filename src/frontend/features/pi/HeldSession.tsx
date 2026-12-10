@@ -12,15 +12,29 @@ import { useSessionFile } from "./useSessionFile"
 
 const EMPTY_QUEUE = { steering: [], followUp: [] }
 
-/** A session another Pi process holds, read-only: its file's transcript, followed, over a disabled composer that offers to open it here. */
-export function HeldSession({ sessionId, cwd, repo, topBar, stillHeld, opening, onOpenHere }: {
+/** Why pi-host did not open a session another Pi process holds: `held` before a take-over was asked, the others after. */
+export const HELD_REFUSALS = ["held", "holder_running", "holder_unknown", "holder_alive"] as const
+export type HeldRefusal = (typeof HELD_REFUSALS)[number]
+
+const REFUSAL_TEXT: Record<HeldRefusal, string> = {
+  held: "This session is open in another Pi process. Opening it here ends that process",
+  holder_running: "The other Pi process is in the middle of a turn: open it here once it is idle",
+  holder_unknown: "The other Pi process was started before take-over existed: quit it there, then open the session here",
+  holder_alive: "The other Pi process did not exit: quit it there, then open the session here",
+}
+
+/**
+ * A session another Pi process holds, read-only: its file's transcript, followed, over a disabled composer that offers
+ * to open it here, which ends that process when it is idle.
+ */
+export function HeldSession({ sessionId, cwd, repo, topBar, refusal, opening, onOpenHere }: {
   sessionId: string
   cwd: string
   repo: string
   /** The tab's top bar. */
   topBar: ReactNode
-  /** The last "Open here" was answered held again. */
-  stillHeld: boolean
+  /** Why the last resume or "Open here" was refused. */
+  refusal: HeldRefusal
   /** A retry is on its way. */
   opening: boolean
   onOpenHere: () => void
@@ -33,7 +47,7 @@ export function HeldSession({ sessionId, cwd, repo, topBar, stillHeld, opening, 
 
   const held: Notice = {
     id: "held",
-    text: stillHeld ? "This session is still open in another Pi process" : "This session is open in another Pi process",
+    text: REFUSAL_TEXT[refusal],
     tone: "info",
     action: { label: "Open here", run: onOpenHere, disabled: opening },
   }

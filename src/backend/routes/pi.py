@@ -81,6 +81,7 @@ class OpenSessionBody(pi_host.ContractModel):
     resume: pi_host.Resume = None
     model: pi_host.ModelChoice | None = None
     thinking: str | None = None
+    takeover: bool = False
 
 
 class PinBody(pi_host.ContractModel):
@@ -139,9 +140,10 @@ async def get_sessions(repo: str | None = None, archived: bool = False) -> pi_ho
 @http_router.post("/sessions")
 async def post_session(body: OpenSessionBody) -> pi_host.SessionAnswer:
     """Open a coding session in *repo*: new (`resume` null), a given file (`{sessionPath}`)
-    or a fork of one up to an entry (`{forkOf: {sessionPath, entryId}}`)."""
+    or a fork of one up to an entry (`{forkOf: {sessionPath, entryId}}`). *takeover* ends an idle Pi process that
+    holds the resumed file, e.g. a terminal's."""
     cwd = await asyncio.to_thread(_cwd, body.repo)
-    session = await pi_host.open_session(cwd, body.resume, model=body.model, thinking=body.thinking)
+    session = await pi_host.open_session(cwd, body.resume, model=body.model, thinking=body.thinking, takeover=body.takeover)
     return pi_host.SessionAnswer(session=session)
 
 
