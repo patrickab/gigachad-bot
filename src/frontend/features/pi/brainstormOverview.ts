@@ -5,6 +5,7 @@
 // - Every question line carries the ideas in its reach (`ideaIds`): what the Brainstorm tab's answer field records its decision from
 // - A plan's chain walks `from` upward through ideas too, however long; each record once, filed under its nearest chain idea
 // - A card or line needs both its log item and its graph node; an unknown node kind or a dangling id is skipped, never thrown on
+// - An item's record fields may be absent (items older than the field): no factory plans, priority the factory's default 0, empty title
 import type { BrainstormRecordName, GraphNode, GraphNodeKind } from "agent-factory/answers"
 import type {
   Brainstorm, BrainstormDecision, BrainstormIdea, BrainstormItem, BrainstormPlan, BrainstormPoint, BrainstormQuestion,
@@ -211,7 +212,9 @@ function splitQuestions(lines: readonly QuestionLine[]): QuestionSplit {
   }
 }
 
-const hasStarted = (plan: BrainstormPlan) => plan.factory_plans.length > 0
+/** A plan's factory plan stores; none when the item predates the field. */
+const factoryPlansOf = (plan: BrainstormPlan): readonly string[] => plan.factory_plans ?? []
+const hasStarted = (plan: BrainstormPlan) => factoryPlansOf(plan).length > 0
 
 function ideaSection({ item, node }: RecordEntry<"idea">, questions: QuestionSplit): OverviewSectionKey {
   if (item.parked === "yes") return "parked"
@@ -265,7 +268,7 @@ function specificationLine(
     repo,
     dot: specificationDot(node, waves),
     stage: specificationStage(waves, hasStarted(plan)),
-    detailStore: detailStore(plan.factory_plans, repo),
+    detailStore: detailStore(factoryPlansOf(plan), repo),
   }
 }
 
@@ -377,10 +380,13 @@ function sortCards(section: OverviewSectionKey, cards: readonly OverviewCard[]):
     const ideas = cards.filter((card) => card.kind === "idea").sort(byAtDescending)
     return [...plans, ...ideas]
   }
-  return [...cards].sort((first, second) => recordOf(second).priority - recordOf(first).priority)
+  return [...cards].sort((first, second) => priorityOf(second) - priorityOf(first))
 }
 
 const recordOf = (card: OverviewCard): BrainstormIdea | BrainstormPlan => (card.kind === "idea" ? card.idea : card.plan)
+/** The factory's default priority for an item without one. */
+const DEFAULT_PRIORITY = 0
+const priorityOf = (card: OverviewCard): number => recordOf(card).priority ?? DEFAULT_PRIORITY
 
 /** The Brainstorm tab's sections, non-empty ones only, in OVERVIEW_SECTIONS order; ideas before plans on equal priority. */
 export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
@@ -434,12 +440,12 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
   const referenceTitleById = new Map<string, string>()
   for (const { entry, section } of ideaDrafts) {
     dotById.set(entry.item.id, section === "needsYou" ? "needsYou" : ideaDot(entry.node))
-    referenceTitleById.set(entry.item.id, entry.item.title)
+    referenceTitleById.set(entry.item.id, entry.item.title ?? "")
   }
   for (const { entry, section } of planDrafts) {
     const lines = specificationLinesById.get(entry.item.id) ?? []
     dotById.set(entry.item.id, section === "needsYou" ? "needsYou" : planDot(entry.node, lines))
-    referenceTitleById.set(entry.item.id, entry.item.plan_name)
+    referenceTitleById.set(entry.item.id, entry.item.plan_name ?? "")
   }
   const referenceTo = (id: string): CardReference => ({ id, title: referenceTitleById.get(id) ?? "", dot: dotById.get(id) ?? "notYet" })
 
@@ -447,7 +453,7 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
     const { item } = draft.entry
     const planIds = planIdsOfIdea.get(item.id) ?? []
     return {
-      kind: "idea", idea: item, id: item.id, title: item.title, dot: dotById.get(item.id) ?? "notYet",
+      kind: "idea", idea: item, id: item.id, title: item.title ?? "", dot: dotById.get(item.id) ?? "notYet",
       openQuestions: draft.openQuestions, answeredQuestions: draft.answeredQuestions,
       decisions: ideaDecisions(draft, index),
       plans: planIds.map(referenceTo),
@@ -459,7 +465,7 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
     const specifications = specificationLinesById.get(item.id) ?? []
     const landedCount = specificationsOf(draft.entry).filter((spec) => spec.node.status === "landed").length
     return {
-      kind: "plan", plan: item, id: item.id, title: item.plan_name, dot: dotById.get(item.id) ?? "notYet",
+      kind: "plan", plan: item, id: item.id, title: item.plan_name ?? "", dot: dotById.get(item.id) ?? "notYet",
       openQuestions: draft.openQuestions, answeredQuestions: draft.answeredQuestions,
       isApproved: item.approved === "yes",
       hasStarted: hasStarted(item),

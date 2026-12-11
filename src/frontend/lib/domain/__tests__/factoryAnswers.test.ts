@@ -31,11 +31,27 @@ const withUnknownKeys = {
 }
 const firstRow = LIST.tree.now[0]
 const rowsNotArray = { ...LIST, tree: { ...LIST.tree, now: [{ ...firstRow, rows: "none" }, ...LIST.tree.now.slice(1)] } }
-const [firstIdea, ...otherIdeas] = BRAINSTORM.logs.idea.items
-const ideaWithoutTitle = Object.fromEntries(Object.entries(firstIdea).filter(([key]) => key !== "title"))
-const ideaTitleMissing = {
+type Logs = typeof BRAINSTORM.logs
+type LogItem = Logs[keyof Logs]["items"][number]
+const withoutFields = (item: LogItem, fields: string[]) => Object.fromEntries(Object.entries(item).filter(([key]) => !fields.includes(key)))
+/** The sample brainstorm with the first item of `record`'s log changed by `change`. */
+function withFirstItem(record: keyof Logs, change: (item: LogItem) => object) {
+  const [firstItem, ...otherItems] = BRAINSTORM.logs[record].items
+  return { ...BRAINSTORM, logs: { ...BRAINSTORM.logs, [record]: { ...BRAINSTORM.logs[record], items: [change(firstItem), ...otherItems] } } }
+}
+const ideaWithoutParked = withFirstItem("idea", (item) => withoutFields(item, ["parked"]))
+const ideaParkedNumber = withFirstItem("idea", (item) => ({ ...item, parked: 5 }))
+const ideaWithoutId = withFirstItem("idea", (item) => withoutFields(item, ["id"]))
+const planWithoutFactoryPlans = withFirstItem("plan", (item) => withoutFields(item, ["factory_plans"]))
+const specificationWithoutConstraints = withFirstItem("specification", (item) => withoutFields(item, ["constraints"]))
+/** A brainstorm written before most record fields existed: every item only its meta, title and text. */
+const OLD_ITEM_KEYS = ["id", "seq", "at", "by", "title", "text"]
+const oldBrainstorm = {
   ...BRAINSTORM,
-  logs: { ...BRAINSTORM.logs, idea: { ...BRAINSTORM.logs.idea, items: [ideaWithoutTitle, ...otherIdeas] } },
+  logs: Object.fromEntries(Object.entries(BRAINSTORM.logs).map(([record, log]) => [
+    record,
+    { ...log, items: log.items.map((item: LogItem) => Object.fromEntries(Object.entries(item).filter(([key]) => OLD_ITEM_KEYS.includes(key)))) },
+  ])),
 }
 
 type Case = [name: string, action: FactoryAnswerAction, value: unknown, problemPart: string | null]
@@ -55,7 +71,13 @@ const CASES: Case[] = [
   ["a string", "plans.get", "waves", "(answer)"],
   ["an array", "brainstorm.get", [BRAINSTORM], "(answer)"],
   ["a row's rows not an array", "waves.list", rowsNotArray, "tree.now[0].rows"],
-  ["an idea without title", "brainstorm.get", ideaTitleMissing, "logs.idea.items[0].title"],
+  ["an idea without parked", "brainstorm.get", ideaWithoutParked, null],
+  ["a nested brainstorm's idea without parked", "waves.list", { ...LIST, brainstorm: ideaWithoutParked }, null],
+  ["a plan without factory_plans", "brainstorm.get", planWithoutFactoryPlans, null],
+  ["a specification without constraints", "brainstorm.get", specificationWithoutConstraints, null],
+  ["items of only meta, title and text", "brainstorm.get", oldBrainstorm, null],
+  ["an idea's parked a number", "waves.list", { ...LIST, brainstorm: ideaParkedNumber }, "brainstorm.logs.idea.items[0].parked is number"],
+  ["an idea without id", "brainstorm.get", ideaWithoutId, "logs.idea.items[0].id is missing"],
 ]
 
 describe("parseFactoryAnswer", () => {

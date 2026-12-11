@@ -10,6 +10,7 @@
 //   the architect switch (fixed once approved) and Approve / Withdraw approval
 // - `actions.run` is bound to the card by the caller, so every action of a card and of its lines reports a refusal to that card;
 //   the card draws the refusal (`refusal`) under its title row with a Dismiss
+// - A text field an old item lacks edits as empty (`TextEditor`)
 // Consumes the cards of ./brainstormOverview, EDITABLE_FIELDS of lib/domain/brainstorm.ts and the edits of `useBrainstorm`.
 "use client"
 
@@ -137,7 +138,7 @@ function RecordRow({ entry, actions, extraButtons, className, children }: {
 }
 
 function TextEditor({ entry, text, isLabelled, actions }: { entry: RecordEntry; text: TextField; isLabelled: boolean; actions: OverviewActions }) {
-  const value = fieldOf(entry, text.field)
+  const value = fieldOf(entry, text.field) ?? (text.isLines ? [] : "")
   const shown = text.isLines ? (value as string[]).join("\n") : (value as string)
   const save = (typed: string, reason: string) => {
     const lines = typed.split("\n").map((line) => line.trim()).filter((line) => line !== "")
@@ -386,7 +387,7 @@ function ChainGroupView({ group, actions }: { group: ChainGroup; actions: Overvi
     <>
       {idea && ideaEntry && (
         <Line entry={ideaEntry} actions={actions} toggleLabel={`Text of ${idea.title}`}
-          label={<ReferenceButton id={idea.id} title={idea.title} actions={actions} />}>
+          label={<ReferenceButton id={idea.id} title={idea.title ?? ""} actions={actions} />}>
           <RecordTexts entry={ideaEntry} actions={actions} />
         </Line>
       )}

@@ -34,7 +34,7 @@ const graphNode = (kind: string, id: string, from: string[], fields: Partial<Gra
   ...SAMPLE_NODE, kind: kind as GraphNodeKind, id, title: id, state: null, cost: 0, from, status: "open", needsOwner: false, ...fields,
 })
 
-type AnyItem = BrainstormItem<BrainstormRecordName> & { from: string[] }
+type AnyItem = BrainstormItem<BrainstormRecordName>
 const RECORDS = Object.keys(SAMPLE.logs) as BrainstormRecordName[]
 
 /** The sample with these logs and one record node per item (status from `statuses`) but those of `idsWithoutNode`, plus `extraNodes`. */
@@ -46,7 +46,7 @@ function brainstormOf(
   const recordNodes = RECORDS.flatMap((record) =>
     (items[record] ?? [])
       .filter((item) => !idsWithoutNode.includes(item.id))
-      .map((item) => graphNode(record, item.id, item.from, { status: statuses[item.id] ?? "open" })))
+      .map((item) => graphNode(record, item.id, item.from ?? [], { status: statuses[item.id] ?? "open" })))
   return { ...SAMPLE, repo: "/home/me/git/gigachad-bot", logs, graph: { nodes: [...recordNodes, ...extraNodes], roots: [] } }
 }
 

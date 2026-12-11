@@ -202,6 +202,32 @@ describe("FactoryBrainstorm overview", () => {
     expect(within(card("building-plan")).getByText("Build it")).toBeInTheDocument()
   })
 
+  it("renders items older than their record's fields: an idea without parked, a plan without factory_plans, a specification without constraints", async () => {
+    const withoutField = <T extends object>(item: T, field: keyof T) =>
+      Object.fromEntries(Object.entries(item).filter(([key]) => key !== field)) as T
+    const { idea: ideaLog, plan: planLog, specification: specificationLog } = BRAINSTORM.logs
+    const oldBrainstorm: Brainstorm = {
+      ...BRAINSTORM,
+      logs: {
+        ...BRAINSTORM.logs,
+        idea: { ...ideaLog, items: ideaLog.items.map((item) => (item.id === "iA" ? withoutField(item, "parked") : item)) },
+        plan: { ...planLog, items: planLog.items.map((item) => (item.id === "pN" ? withoutField(item, "factory_plans") : item)) },
+        specification: {
+          ...specificationLog,
+          items: specificationLog.items.map((item) => (item.id === "sN" ? withoutField(item, "constraints") : item)),
+        },
+      },
+    }
+    api.callFactory.mockImplementation(async () => oldBrainstorm)
+    await renderBrainstorm()
+
+    expect(within(section("Needs you")).getByRole("group", { name: "Map idea" })).toBeInTheDocument()
+    const overview = card("overview")
+    expect(within(overview).getByRole("button", { name: "Approve" })).toBeInTheDocument()
+    fireEvent.click(within(overview).getByRole("button", { name: "feat(pi): flat overview" }))
+    expect(within(overview).getByRole("button", { name: "Constraints" })).toBeInTheDocument()
+  })
+
   it("says it is loading, then why the brainstorm could not be read, instead of showing an empty tab", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {})
     let failRead: (cause: Error) => void = () => {}
