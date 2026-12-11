@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
+import { useTabActive } from "@/contexts/TabContext"
 import { ConversationColumn } from "@/features/conversation/ConversationColumn"
 import { LaTeXMarkdown, type FileLinks } from "@/components/content/LaTeXMarkdown"
 import { LoadFailure } from "@/components/ui/DocumentLoadState"
@@ -39,6 +40,7 @@ import type { ImageContent, PiCommand, PiModel, ToolRun } from "./types"
 import { liveSession, type Notice } from "./liveSession"
 import { removeHeld, useHeld } from "./outbox"
 import { usePiSession, usePiTranscript } from "./usePiSession"
+import { usePiRestart } from "./usePiRestart"
 
 /** First message of a Pi tab started from a chat, sent once the tab's session is ready. */
 export interface PiLaunch {
@@ -222,8 +224,9 @@ function PendingPrompt({ text, fileLinks, paddingBottom }: { text: string; fileL
  * - `composerLeading` renders the composer's controls after its "+" menu from the header
  * - `composerTrailing` renders the readout before the dictation button
  * - With `onOpenTask` the session's factory waves and decisions sit above the subagent roster, given the transcript's factory cards and its jump to a notice
+ * - `reopen` (opens the session again, starting a new child) offers Restart Pi in the header, bound to Alt+R while the tab is in front (`usePiRestart`)
  */
-export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLeading, composerTrailing, firstSubmit, onFirstSubmitted, pendingPrompt, onPromptShown, onBranch, insertion, onInserted, lead, onLeadSent, docked = false, onOpenTask }: {
+export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLeading, composerTrailing, firstSubmit, onFirstSubmitted, pendingPrompt, onPromptShown, onBranch, insertion, onInserted, lead, onLeadSent, docked = false, onOpenTask, reopen }: {
   sessionId: string
   cwd: string
   files: PiFileScope
@@ -242,12 +245,15 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
   onLeadSent?: () => void
   docked?: boolean
   onOpenTask?: (repo: string, taskId: string) => void
+  reopen?: () => Promise<unknown>
 }) {
   const openFile = useOpenFile()
   const session = usePiSession(sessionId, openFile)
   const search = usePiSearchFocus(sessionId)
   const { state, status, send, runBash, compact, setModel, setThinking, notify } = session
   const running = usePiTranscript(sessionId, (transcript) => transcript.running)
+  const tabActive = useTabActive()
+  const restartPi = usePiRestart({ sessionId, reopen, running, notify, active: tabActive })
   const queue = usePiTranscript(sessionId, (transcript) => transcript.queue)
   const messages = usePiTranscript(sessionId, (transcript) => transcript.messages)
   // A resync may drop the optimistic prompt before Pi echoes it, so the card waits for a confirmed user message
@@ -278,7 +284,9 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
   const empty = usePiTranscript(sessionId, isEmptyTranscript) && status.kind === "ready" && !firstSubmit
   const dock = useComposerDock(empty && !docked)
   const { mountColumn } = dock
-  const notices = useMemo(() => status.kind === "closed" ? [...session.notices, { id: "closed", text: status.reason, tone: "error" as const }] : session.notices, [status, session.notices])
+  // A restart's child exit is no failure: the view attaches to the new child right after
+  const isClosedShown = status.kind === "closed" && !restartPi.restarting
+  const notices = useMemo(() => isClosedShown ? [...session.notices, { id: "closed", text: status.reason, tone: "error" as const }] : session.notices, [isClosedShown, status, session.notices])
 
   // An edit's text whose send failed goes into the composer, before the owner's insertion
   const [editInsertion, setEditInsertion] = useState<PiInsertion | null>(null)
@@ -378,6 +386,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
     },
     column,
     onOpenBrainstorm: onOpenTask ? openBrainstorm : undefined,
+    restart: reopen ? { onRestart: () => void restartPi.restart(), disabled: running || restartPi.restarting } : undefined,
   }
 
   // Only a factory session in a tab that opens tasks has the sidebar
@@ -443,7 +452,7 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
   onLaunched?: () => void
   onOpenTask?: (repo: string, taskId: string) => void
 }) {
-  const [opened, setOpened] = useState<{ sessionId: string; cwd: string } | null>(null)
+  const [opened, setOpened] = useState<{ sessionId: string; cwd: string; sessionPath: string } | null>(null)
   const [firstSubmit, setFirstSubmit] = useState<PiSubmit | null>(null)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -468,7 +477,7 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
         const resumed = { sessionPath: session.sessionPath }
         const live = await (takeover.current ? openPiSession(repo, resumed, { takeover: true }) : openPiSession(repo, resumed))
         if (cancelled) return
-        setOpened({ sessionId: live.sessionId, cwd: live.cwd })
+        setOpened({ sessionId: live.sessionId, cwd: live.cwd, sessionPath: live.sessionPath })
         setHeld(null)
       } catch (reason) {
         const refusal = heldRefusal(reason)
@@ -501,7 +510,7 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
       const options: PiSessionOptions = startModel ? { model: { provider: startModel.provider, id: startModel.id }, thinking: startThinking } : { thinking: startThinking }
       const session = await openPiSession(repo, null, options)
       setFirstSubmit(submit)
-      setOpened({ sessionId: session.sessionId, cwd: session.cwd })
+      setOpened({ sessionId: session.sessionId, cwd: session.cwd, sessionPath: session.sessionPath })
       onViewChange({ repo, sessionId: session.sessionId })
       return true
     } catch (reason) {
@@ -515,7 +524,7 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
   const branch = useCallback(async (forkOf: PiFork) => {
     const session = await openPiSession(repo, { forkOf })
     setFirstSubmit(null)
-    setOpened({ sessionId: session.sessionId, cwd: session.cwd })
+    setOpened({ sessionId: session.sessionId, cwd: session.cwd, sessionPath: session.sessionPath })
     onViewChange({ repo, sessionId: session.sessionId })
   }, [repo, onViewChange])
 
@@ -564,6 +573,7 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
         onPromptShown={onLaunched}
         onBranch={branch}
         onOpenTask={onOpenTask}
+        reopen={() => openPiSession(repo, { sessionPath: shown.sessionPath })}
       />
     )
   }
