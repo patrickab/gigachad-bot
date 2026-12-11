@@ -1,3 +1,4 @@
+import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { callFactory, fetchPiSessions, openPiSession, type PiSessionInfo } from "@/lib/backend/api"
@@ -76,7 +77,7 @@ afterEach(() => {
 
 describe("Brainstorm top bar button", () => {
   it("opens the collapsed panel on the Brainstorm tab", async () => {
-    renderTab({ ...EMPTY_LIST, brainstorm: { repo: "/home/u/git/repo", store: "s" } })
+    renderTab({ ...EMPTY_LIST, brainstorm: { ...ANSWER_SAMPLES["waves.list"].brainstorm, repo: "/home/u/git/repo", store: "s" } })
     fireEvent.click(await screen.findByRole("button", { name: "Close file panel" }))
     expect(screen.queryByRole("button", { name: "Close file panel" })).toBeNull()
 

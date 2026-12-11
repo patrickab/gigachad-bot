@@ -1,4 +1,4 @@
-// A Pi tab: its session view (transcript, composer, factory panel, subagent roster) and the new-session launcher.
+// A Pi tab: its session view (transcript, composer, factory panel and brainstorm, each in its own error boundary, subagent roster) and the new-session launcher.
 // - The session's `subCost` sums its subagents and the factory tree's header cost; null while the factory's cost is unknown
 "use client"
 
@@ -7,6 +7,7 @@ import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { ConversationColumn } from "@/features/conversation/ConversationColumn"
 import { LaTeXMarkdown, type FileLinks } from "@/components/content/LaTeXMarkdown"
 import { LoadFailure } from "@/components/ui/DocumentLoadState"
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
 import { ErrorText } from "@/components/ui/ErrorText"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
@@ -398,7 +399,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
             queue={queue}
             notices={notices}
             statusLines={session.statusLines}
-            roster={<>{sessionFactory.error && <ErrorText className="px-3 py-1">Factory panel not updated: {sessionFactory.error}</ErrorText>}{onOpenTask && <SessionWaves tree={sessionFactory.tree} waves={sessionFactory.waves} orchestrators={sessionFactory.orchestrators} decisions={sessionFactory.decisions} agents={sessionFactory.agents} cards={cards} onOpenTask={onOpenTask} onOpenContext={contextPanel.open} />}<SubagentRoster rows={roster.rows} onDismiss={roster.dismiss} onClear={roster.clear} inspect={inspectRow} /></>}
+            roster={<>{sessionFactory.error && <ErrorText className="px-3 py-1">Factory panel not updated: {sessionFactory.error}</ErrorText>}{onOpenTask && <ErrorBoundary resetLabel="Reload factory panel"><SessionWaves tree={sessionFactory.tree} waves={sessionFactory.waves} orchestrators={sessionFactory.orchestrators} decisions={sessionFactory.decisions} agents={sessionFactory.agents} cards={cards} onOpenTask={onOpenTask} onOpenContext={contextPanel.open} /></ErrorBoundary>}<SubagentRoster rows={roster.rows} onDismiss={roster.dismiss} onClear={roster.clear} inspect={inspectRow} /></>}
             editorText={session.editorText}
             insertion={editInsertion ?? insertion}
             onInserted={editInsertion ? editInserted : onInserted}
@@ -410,7 +411,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
           />
         </ComposerDock>
       </section>
-      {sidebarBrainstorm && onOpenTask && <FactorySidebar brainstormRef={sidebarBrainstorm} revealKey={brainstormRequests > 0 ? String(brainstormRequests) : null} onOpenTask={onOpenTask} onOpenContext={contextPanel.open} />}
+      {sidebarBrainstorm && onOpenTask && <ErrorBoundary resetLabel="Reload brainstorm"><FactorySidebar brainstormRef={sidebarBrainstorm} revealKey={brainstormRequests > 0 ? String(brainstormRequests) : null} onOpenTask={onOpenTask} onOpenContext={contextPanel.open} /></ErrorBoundary>}
       <BtwTab threads={session.btw.threads} actions={session.btw} fileLinks={fileLinks} />
       {contextPanel.target && <ContextPanel target={contextPanel.target} request={contextPanel.request} onClose={contextPanel.close} />}
     </div>

@@ -96,6 +96,20 @@ describe("useBrainstorm", () => {
     expect(brainstormReads()).toHaveLength(2)
   })
 
+  it.each([
+    ["without a graph", { ...BRAINSTORM, graph: undefined }, "brainstorm.get: graph is missing"],
+    ["of a newer version", { ...BRAINSTORM, version: 2 }, "brainstorm.get: answer version 2, this frontend knows 1: the frontend is older than the factory"],
+  ])("keeps the last brainstorm and shows the parser's line for an answer %s", async (_name, rejected, problem) => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    api.callFactory.mockResolvedValueOnce(BRAINSTORM).mockResolvedValueOnce(rejected)
+    const { result } = renderHook(() => useBrainstorm(REF))
+    await waitFor(() => expect(result.current.brainstorm).toEqual(BRAINSTORM))
+
+    act(() => socket.observers[0].onHostEvent({ type: "sessions_changed", sessionPaths: ["/home/u/.factory/factory/tasks/t1.json"] }))
+    await waitFor(() => expect(result.current.readError).toBe(problem))
+    expect(result.current.brainstorm).toEqual(BRAINSTORM)
+  })
+
   it("answers null for a null ref without reading", () => {
     const { result } = renderHook(() => useBrainstorm(null))
     expect(result.current.brainstorm).toBeNull()

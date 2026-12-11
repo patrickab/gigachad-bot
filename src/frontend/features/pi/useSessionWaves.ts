@@ -1,10 +1,13 @@
 // The data of a Pi session's factory panel. Consumes the core's `waves.list {origin}`, `tasks.list` and `decisions.list`,
 // provides `useSessionWaves`: the session's waves, tree (header and `now`/`plans`/`history` groups), agents, orchestrators
-// and plans as the factory answered them. A stored answer of the old flat tree shape is dropped, never shown.
+// and plans as the factory answered them.
+// - Every `waves.list` answer, read or stored, passes `parseFactoryAnswer` (contract factory-answer-parser): a read that fails
+//   it is the panel's `error`, a stored one (e.g. the old flat tree shape) is dropped and its entry removed, never shown
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { callFactory } from "@/lib/backend/api"
 import { concernsFactory, type FactoryTask, type FactoryTree, type FactoryWaveList } from "@/lib/domain/factory"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
+import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import { observePiSocket } from "./piSocket"
 import { factoryCard, type FactoryCard } from "./factoryCard"
 
@@ -58,21 +61,22 @@ export type SessionFactory = Omit<FactoryWaveList, "tree" | "agents" | "brainsto
 
 const storeKey = (sessionId: string) => `gigachad:session-waves:${sessionId}`
 
-/** A `waves.list` answer with a grouped tree; one of the old flat shape (no `now` array) is none. */
-function isWaveList(value: unknown): value is FactoryWaveList {
-  if (typeof value !== "object" || value === null) return false
-  const { waves, tree } = value as Partial<FactoryWaveList>
-  return Array.isArray(waves) && typeof tree === "object" && tree !== null && Array.isArray(tree.now)
-}
-
 /** Whether any of the tree's groups holds a row. */
 export const hasTreeRows = (tree: FactoryTree): boolean => tree.now.length > 0 || tree.plans.length > 0 || tree.history.length > 0
 
-/** The session's `waves.list` answer as last read in this browser: shown until the first read answers (it takes seconds). */
+/**
+ * The session's `waves.list` answer as last read in this browser: shown until the first read answers (it takes seconds).
+ * One the parser rejects is removed from the store.
+ */
 function storedWaveList(sessionId: string): FactoryWaveList | null {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(storeKey(sessionId)) ?? "null")
-    return isWaveList(stored) ? stored : null
+    if (stored === null) return null
+    const parsed = parseFactoryAnswer("waves.list", stored)
+    if (parsed.ok) return parsed.answer
+    console.error(`Stored ${parsed.problem}`, stored)
+    localStorage.removeItem(storeKey(sessionId))
+    return null
   } catch {
     // No store (server render, a blocked store) or a broken entry: nothing to show early.
     return null
@@ -98,7 +102,7 @@ const NO_LIST = { waves: [], orchestrators: [], plans: [], tree: null, agents: n
  *
  * - Read on mount, and again on pi-host's `sessions_changed` notice of a factory path and on a reopened socket
  * - Until the first read answers, the answer this browser last stored for the session (`localStorage`)
- * - A failed or malformed read keeps the last answer and is reported in `error` and with `console.error`
+ * - A failed read, or one the parser rejects, keeps the last answer and is reported in `error` and with `console.error`
  * - `models`: the coder model of each task by task id, from `tasks.list` of each repository the session has waves in
  */
 export function useSessionWaves(sessionId: string): SessionFactory {
@@ -114,15 +118,16 @@ export function useSessionWaves(sessionId: string): SessionFactory {
     const read = () => {
       const call = ++latest
       const current = () => !cancelled && call === latest
-      callFactory<FactoryWaveList>("waves.list", { origin: sessionId }).then(
-        (answer) => {
+      callFactory<unknown>("waves.list", { origin: sessionId }).then(
+        (value) => {
           if (!current()) return
-          if (!isWaveList(answer)) {
-            const message = "waves.list answered an unknown shape (no waves or tree)"
-            console.error(message, answer)
-            setError({ sessionId, message })
+          const parsed = parseFactoryAnswer("waves.list", value)
+          if (!parsed.ok) {
+            console.error(parsed.problem, value)
+            setError({ sessionId, message: parsed.problem })
             return
           }
+          const answer = parsed.answer
           setError(null)
           setAnswered({ sessionId, list: answer })
           storeWaveList(sessionId, answer)

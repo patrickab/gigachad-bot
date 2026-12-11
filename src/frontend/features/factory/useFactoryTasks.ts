@@ -1,10 +1,12 @@
 // Task and wave lists of the factory repos, shared by the board and the task view, and the starts still on their way.
 // Consumes the core's `tasks.list`, `waves.list` and `tasks.start` and pi-host's `sessions_changed` notice, provides `useFactoryTasks`,
 // `useFactoryTask`, `useFactoryLaunches`, `launchTask`, `retryLaunch` and `dismissLaunch`.
+// - The whole `waves.list` answer passes `parseFactoryAnswer` (contract factory-answer-parser), though only `waves` is read
 import { useCallback, useEffect, useSyncExternalStore } from "react"
 import { observePiSocket, type HostEvent } from "@/features/pi/piSocket"
 import { callFactory } from "@/lib/backend/api"
 import { concernsFactory, type FactoryTask, type FactoryTaskStart, type FactoryWave } from "@/lib/domain/factory"
+import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import { errorMessage } from "@/lib/utils"
 
 interface TaskList {
@@ -39,11 +41,20 @@ function setList(repo: string, list: TaskList) {
   for (const listener of listeners) listener()
 }
 
+/** The repo's waves; an answer the parser rejects throws its problem line. */
+async function readWaves(repo: string): Promise<FactoryWave[]> {
+  const value = await callFactory<unknown>("waves.list", { repo })
+  const parsed = parseFactoryAnswer("waves.list", value)
+  if (parsed.ok) return parsed.answer.waves
+  console.error(parsed.problem, value)
+  throw new Error(parsed.problem)
+}
+
 async function fetchList(repo: string): Promise<void> {
   try {
-    const [{ tasks }, { waves }] = await Promise.all([
+    const [{ tasks }, waves] = await Promise.all([
       callFactory<{ tasks: FactoryTask[] }>("tasks.list", { repo }),
-      callFactory<{ waves: FactoryWave[] }>("waves.list", { repo }),
+      readWaves(repo),
     ])
     setList(repo, { tasks: [...tasks].sort((left, right) => right.createdAt.localeCompare(left.createdAt)), waves, error: null })
   } catch (cause) {
@@ -100,7 +111,7 @@ function watchRepo(repo: string): () => void {
  * - Read on mount, and again on pi-host's `sessions_changed` notice of a factory path and on a reopened socket. No
  *   polling
  * - `refresh` reads again, for a change this page made itself
- * - A failed read keeps the last tasks and waves and sets `error`, the next successful one clears it
+ * - A failed read, or a `waves.list` answer the parser rejects, keeps the last tasks and waves and sets `error`, the next successful one clears it
  */
 export function useFactoryTasks(repo: string): { tasks: FactoryTask[]; waves: FactoryWave[]; error: string | null; refresh: () => Promise<void> } {
   const list = useSyncExternalStore(subscribe, () => lists.get(repo) ?? EMPTY, () => EMPTY)
