@@ -5,11 +5,12 @@
 // - Every question line carries the ideas in its reach (`ideaIds`): what the Brainstorm tab's answer field records its decision from
 // - A plan's chain walks `from` upward through ideas too, however long; each record once, filed under its nearest chain idea
 // - A card or line needs both its log item and its graph node; an unknown node kind or a dangling id is skipped, never thrown on
+// - A cancelled plan (graph status "cancelled") is parked whatever waits on it: grey dot, its specifications' stage "cancelled"
 // - An item's record fields may be absent (items older than the field): no factory plans, priority the factory's default 0, empty title
 import type { BrainstormRecordName, GraphNode, GraphNodeKind } from "agent-factory/answers"
-import type {
-  Brainstorm, BrainstormDecision, BrainstormIdea, BrainstormItem, BrainstormPlan, BrainstormPoint, BrainstormQuestion,
-  BrainstormSpecification,
+import {
+  statusOf, type Brainstorm, type BrainstormDecision, type BrainstormIdea, type BrainstormItem, type BrainstormPlan,
+  type BrainstormPoint, type BrainstormQuestion, type BrainstormSpecification,
 } from "@/lib/domain/brainstorm"
 import { waveStageLabel, type FactoryWaveStage } from "@/lib/domain/factory"
 
@@ -76,6 +77,8 @@ export interface PlanCard extends CardBase {
   isApproved: boolean
   /** factory_plans non-empty. */
   hasStarted: boolean
+  /** Every wave of its factory plans cancelled, none landed: set aside, no live work. */
+  isCancelled: boolean
   ideas: CardReference[]
   /** The bundle the plan went into the factory with: its upward ideas, questions, decisions and specifications. */
   chain: ChainGroup[]
@@ -222,7 +225,11 @@ function ideaSection({ item, node }: RecordEntry<"idea">, questions: QuestionSpl
   return node.status === "landed" ? "landed" : "ideas"
 }
 
+const CANCELLED = "cancelled"
+const isCancelled = (node: GraphNode) => statusOf(node) === CANCELLED
+
 function planSection({ item, node }: RecordEntry<"plan">, questions: QuestionSplit): OverviewSectionKey {
+  if (isCancelled(node)) return "parked"
   const isWaitingOnApproval = item.approved !== "yes" || !hasStarted(item)
   if (questions.openQuestions.length > 0 || isWaitingOnApproval) return "needsYou"
   return node.status === "landed" ? "landed" : "building"
@@ -259,21 +266,23 @@ function detailStore(factoryPlans: readonly string[], repo: string): string | nu
 }
 
 function specificationLine(
-  { item, node }: RecordEntry<"specification">, plan: BrainstormPlan, brainstorm: Brainstorm, index: GraphIndex,
+  { item, node }: RecordEntry<"specification">, plan: RecordEntry<"plan">, brainstorm: Brainstorm, index: GraphIndex,
 ): SpecificationLine {
   const waves = (index.childrenById.get(node.id) ?? []).filter((child) => child.kind === "wave")
   const repo = repoDirectory(item.repo || brainstorm.repo)
+  const isPlanCancelled = isCancelled(plan.node)
   return {
     specification: item,
     repo,
-    dot: specificationDot(node, waves),
-    stage: specificationStage(waves, hasStarted(plan)),
-    detailStore: detailStore(factoryPlansOf(plan), repo),
+    dot: isPlanCancelled ? "notYet" : specificationDot(node, waves),
+    stage: isPlanCancelled ? CANCELLED : specificationStage(waves, hasStarted(plan.item)),
+    detailStore: detailStore(factoryPlansOf(plan.item), repo),
   }
 }
 
 function planDot(node: GraphNode, specifications: readonly SpecificationLine[]): OverviewDot {
   if (node.status === "landed") return "done"
+  if (isCancelled(node)) return "notYet"
   const dots = specifications.map((line) => line.dot)
   if (dots.includes("blocked")) return "blocked"
   return dots.includes("working") ? "working" : "notYet"
@@ -423,7 +432,7 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
 
   const specificationsOf = ({ item }: RecordEntry<"plan">) => specificationEntries.filter((spec) => spec.item.plan_name === item.plan_name)
   const specificationLinesById = new Map(planDrafts.map(({ entry }) => [
-    entry.item.id, specificationsOf(entry).map((spec) => specificationLine(spec, entry.item, brainstorm, index)),
+    entry.item.id, specificationsOf(entry).map((spec) => specificationLine(spec, entry, brainstorm, index)),
   ]))
   const ideaIdsOfPlan = new Map(planDrafts.map(({ entry }) => {
     const reachingNodes = [entry.node, ...specificationsOf(entry).map((spec) => spec.node)]
@@ -469,6 +478,7 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
       openQuestions: draft.openQuestions, answeredQuestions: draft.answeredQuestions,
       isApproved: item.approved === "yes",
       hasStarted: hasStarted(item),
+      isCancelled: isCancelled(node),
       ideas: (ideaIdsOfPlan.get(item.id) ?? []).map(referenceTo),
       chain: chainOf(draft.entry, specificationsOf(draft.entry), chainSources, questionLineOf, index),
       specifications,

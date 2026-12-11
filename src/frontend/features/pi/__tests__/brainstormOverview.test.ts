@@ -1,7 +1,9 @@
 import type { BrainstormRecordName, GraphNode, GraphNodeKind, GraphStatus } from "agent-factory/answers"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
-import { narrowBrainstorm, type Brainstorm, type BrainstormFields, type BrainstormItem, type EditableRecordKind } from "@/lib/domain/brainstorm"
+import {
+  narrowBrainstorm, type Brainstorm, type BrainstormFields, type BrainstormItem, type BrainstormStatus, type EditableRecordKind,
+} from "@/lib/domain/brainstorm"
 import { brainstormOverview, type IdeaCard, type OverviewCard, type PlanCard } from "../brainstormOverview"
 
 // Every fixture is an element of the published `brainstorm.get` sample with only the fields its case is about overridden.
@@ -39,14 +41,15 @@ const RECORDS = Object.keys(SAMPLE.logs) as BrainstormRecordName[]
 
 /** The sample with these logs and one record node per item (status from `statuses`) but those of `idsWithoutNode`, plus `extraNodes`. */
 function brainstormOf(
-  items: Partial<Record<BrainstormRecordName, AnyItem[]>>, extraNodes: GraphNode[] = [], statuses: Record<string, GraphStatus> = {},
+  items: Partial<Record<BrainstormRecordName, AnyItem[]>>, extraNodes: GraphNode[] = [], statuses: Record<string, BrainstormStatus> = {},
   idsWithoutNode: string[] = [],
 ): Brainstorm {
   const logs = Object.fromEntries(RECORDS.map((record) => [record, { seq: 1, items: items[record] ?? [] }])) as Brainstorm["logs"]
   const recordNodes = RECORDS.flatMap((record) =>
     (items[record] ?? [])
       .filter((item) => !idsWithoutNode.includes(item.id))
-      .map((item) => graphNode(record, item.id, item.from ?? [], { status: statuses[item.id] ?? "open" })))
+      .map((item) => graphNode(record, item.id, item.from ?? [], // The package's GraphStatus lacks "cancelled" until its next sync.
+      { status: (statuses[item.id] ?? "open") as GraphStatus })))
   return { ...SAMPLE, repo: "/home/me/git/gigachad-bot", logs, graph: { nodes: [...recordNodes, ...extraNodes], roots: [] } }
 }
 
@@ -232,6 +235,38 @@ describe("specification lines", () => {
     const [line] = (brainstormOverview(blocked)[0].cards[0] as PlanCard).specifications
     expect([line.dot, line.stage]).toEqual(["blocked", "blocked"])
     expect(brainstormOverview(blocked)[0].cards[0].dot).toBe("blocked")
+  })
+})
+
+describe("a cancelled plan", () => {
+  const withCancelled = brainstormOf(
+    {
+      idea: [idea("doneIdea", { from: [] })],
+      plan: [
+        plan("landedPlan", { from: ["doneIdea"], factory_plans: ["x/landedPlan"] }),
+        plan("cancelledPlan", { from: ["doneIdea"], factory_plans: ["x/cancelledPlan"] }),
+      ],
+      question: [question("openOnCancelled", ["cancelledPlan"])],
+      specification: [specification("cancelledSpec", "cancelledPlan", "")],
+    },
+    [graphNode("wave", "cancelledWave", ["cancelledSpec"], { state: "cancelled" })],
+    { doneIdea: "landed", landedPlan: "landed", cancelledPlan: "cancelled", cancelledSpec: "cancelled" },
+  )
+  const overview = brainstormOverview(withCancelled)
+  const cancelledCards = overview.flatMap((section) => section.cards)
+  const sectionOfCancelled = (id: string) => overview.find((section) => section.cards.some((candidate) => candidate.id === id))?.key
+  const cancelledPlan = cancelledCards.find((candidate) => candidate.id === "cancelledPlan") as PlanCard
+
+  it("is parked with the grey dot even with an open question, its specifications cancelled", () => {
+    expect(sectionOfCancelled("cancelledPlan")).toBe("parked")
+    expect([cancelledPlan.dot, cancelledPlan.isCancelled]).toEqual(["notYet", true])
+    expect(cancelledPlan.specifications.map((line) => [line.dot, line.stage])).toEqual([["notYet", "cancelled"]])
+  })
+
+  it("leaves a landed idea with one landed and one cancelled plan in landed, its reference to the cancelled plan grey", () => {
+    const doneIdea = cancelledCards.find((candidate) => candidate.id === "doneIdea") as IdeaCard
+    expect(sectionOfCancelled("doneIdea")).toBe("landed")
+    expect(doneIdea.plans.map((reference) => [reference.id, reference.dot])).toEqual([["landedPlan", "done"], ["cancelledPlan", "notYet"]])
   })
 })
 

@@ -4,9 +4,12 @@
 //   committed copy in `lib/factory-answers`, contract factory-answer-types); import graph types from there. Type imports only: the bundle
 //   carries nothing of the release
 // - The package types an item as its meta plus `Record<string, unknown>`; `BrainstormFields` narrows it per record (`narrowBrainstorm`)
+// - `BrainstormStatus` widens the graph's status by "cancelled" until the synced package names it
 // - An item's record fields are optional (`BrainstormItem`): items written before a field existed lack it; readers default it
 
-import type { BrainstormAnswer, BrainstormItem as FactoryBrainstormItem, BrainstormLog, BrainstormRecordName } from "agent-factory/answers"
+import type {
+  BrainstormAnswer, BrainstormItem as FactoryBrainstormItem, BrainstormLog, BrainstormRecordName, GraphNode, GraphStatus,
+} from "agent-factory/answers"
 
 /** Records a plan's stores report back under its plan record: open points of merged waves and the agents' feedback. */
 export type PlanNoteRecord = "point" | "feedback"
@@ -46,6 +49,13 @@ export type BrainstormDecision = BrainstormItem<"decision">
 export type BrainstormPlan = BrainstormItem<"plan">
 export type BrainstormSpecification = BrainstormItem<"specification">
 export type BrainstormPoint = BrainstormItem<"point">
+
+/**
+ * A graph node's status as the frontend reads it: the package's plus "cancelled", which the factory sends before its copy names it.
+ * "cancelled": a plan whose factory plans had waves, all cancelled, none landed; or a specification whose only plan is so.
+ */
+export type BrainstormStatus = GraphStatus | "cancelled"
+export const statusOf = (node: GraphNode): BrainstormStatus => node.status
 
 /** The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields. */
 export type Brainstorm = Omit<BrainstormAnswer, "logs"> & {
