@@ -23,9 +23,9 @@ export type FactoryActionName =
   | "models.get" | "models.set"
   | "config.get" | "config.write"
   | "tasks.list" | "tasks.get" | "tasks.wait" | "tasks.timeline" | "tasks.diff" | "tasks.start"
-  | "tasks.approve" | "tasks.retry" | "tasks.cancel" | "tasks.remove" | "tasks.message"
+  | "tasks.retry" | "tasks.cancel" | "tasks.remove" | "tasks.message"
   | "waves.start" | "waves.add" | "waves.get" | "waves.list"
-  | "waves.retry" | "waves.approve" | "waves.cancel" | "waves.remove"
+  | "waves.retry" | "waves.cancel" | "waves.remove"
   | "decisions.list" | "sessions.cost"
   | "plans.get" | "waves.message"
   | "brainstorm.open" | "brainstorm.get" | "brainstorm.call" | "brainstorm.flush"
@@ -37,7 +37,7 @@ export type FactoryErrorCode =
   | "factory_plugin_missing"
 
 /** The task actions the core would accept for a task now, as `FactoryTask.actions` lists them. */
-export type FactoryTaskAction = "tasks.approve" | "tasks.retry" | "tasks.cancel" | "tasks.remove" | "tasks.message"
+export type FactoryTaskAction = "tasks.retry" | "tasks.cancel" | "tasks.remove" | "tasks.message"
 
 /** A JSON schema of one parameter of an action, the keys the core uses. */
 export interface FactoryParamSchema {
@@ -68,8 +68,6 @@ export interface FactoryRepoAdd {
   repos: string[]
 }
 
-export type FactoryMergeMode = "auto" | "review"
-
 /** `models.get` and `models.set`: the user's factory models (`provider/model` ids), the only ones a task may use. */
 export interface FactoryModelList {
   models: string[]
@@ -83,9 +81,7 @@ export interface FactoryModels {
 
 /** The settings a task runs with (the core's `Settings`). */
 export interface FactorySettings {
-  merge: FactoryMergeMode
   maxRounds: number
-  review: boolean
   models: FactoryModels
 }
 
@@ -104,18 +100,18 @@ export type FactoryRole = ModelRole
 export type FactoryRoles = Roles
 
 /** A repo's settings over the defaults, with `preview`, which only gigachad reads (the core's `ResolvedSettings`). */
-export interface FactoryResolvedSettings extends Pick<FactorySettings, "merge" | "maxRounds" | "review"> {
+export interface FactoryResolvedSettings extends Pick<FactorySettings, "maxRounds"> {
   preview: boolean
   models: FactoryTierModels
   roles: FactoryRoles
 }
 
 /** What a repo's settings file holds: only the keys set (the core's `StoredSettings`). */
-export type FactoryStoredSettings = Partial<Pick<FactorySettings, "merge" | "maxRounds" | "review">> & {
+export type FactoryStoredSettings = Partial<Pick<FactorySettings, "maxRounds">> & {
   models?: Partial<FactoryTierModels>
   roles?: Partial<FactoryRoles>
   preview?: boolean
-  squash?: boolean
+  fixMinors?: boolean
 }
 
 /** `settings.get` and `settings.set`. */
@@ -182,7 +178,7 @@ export interface FactoryTask {
 }
 
 /** Settings over the repo's stored ones for one new task. */
-export type FactoryTaskOverrides = Partial<Pick<FactorySettings, "merge" | "maxRounds" | "review">> & { models?: Partial<FactoryTierModels> }
+export type FactoryTaskOverrides = Partial<Pick<FactorySettings, "maxRounds">> & { models?: Partial<FactoryTierModels> }
 
 /** The params of `tasks.start`. */
 export interface FactoryTaskStart {
@@ -195,7 +191,7 @@ export interface FactoryTaskStart {
 }
 
 /** Transitions the core takes with the task id alone (`tasks.<command>`). */
-export type FactoryTaskCommand = "approve" | "retry" | "cancel"
+export type FactoryTaskCommand = "retry" | "cancel"
 
 /** The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it branched off its target. */
 export interface FactoryTaskDiff {

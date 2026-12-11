@@ -1,8 +1,9 @@
-"use client"
 // A task's pipeline, compact: totals, then each round's trigger, messages, gates, review and merge.
 // - Consumes `useTaskTimeline`'s entries in append order, grouped by `groupTimeline`, and the core's task usage
 // - Details (failed output, merge errors, earlier findings) stay behind disclosures
+// - A round's state the frontend does not know (stored by an older factory) shows as "Unknown state" (`knownState`)
 // - Cost through `formatCost` of `@/lib/domain/factory`; durations still through `features/pi/tools/format`
+"use client"
 
 import { useMemo } from "react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
@@ -14,7 +15,7 @@ import {
   type FactoryRoundTrigger, type FactoryTimelineData, type FactoryTimelineEntry, type FactoryUsage, formatCost,
 } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
-import { STATE_LABELS, statusTone } from "./states"
+import { STATE_LABELS, knownState, statusTone } from "./states"
 import { KIND_CLASS, METER_CLASS, OUTPUT_CLASS, ReviewStep, reviewFailure, ROW_CLASS, SUMMARY_CLASS, Verdict } from "./ReviewStep"
 import { formatUsage } from "./usage"
 import { groupTimeline, type TimelineMessage, type TimelineRound, type TimelineStep } from "./useTaskTimeline"
@@ -172,8 +173,8 @@ function Round({ round, current }: { round: TimelineRound; current: boolean }) {
         <span className="min-w-0 flex-1 truncate text-[11px] text-ink-subtle">{round.trigger ? TRIGGER_LABELS[round.trigger] : ""}</span>
         {state && (
           <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-ink-subtle">
-            <StatusDot tone={statusTone(state.state)} />
-            {STATE_LABELS[state.state]}{state.state === "blocked" && state.reason ? ` · ${state.reason}` : ""}
+            <StatusDot tone={statusTone(knownState(state.state))} />
+            {STATE_LABELS[knownState(state.state)]}{state.state === "blocked" && state.reason ? ` · ${state.reason}` : ""}
           </span>
         )}
       </div>

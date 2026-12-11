@@ -42,7 +42,7 @@ import { FactorySettingsDialog } from "@/features/factory/FactorySettingsDialog"
 
 const REPO = "/home/me/git/gigachad-bot"
 
-const STORED_WITHOUT_MODELS: FactoryStoredSettings = { merge: "review", maxRounds: 3, review: true, preview: true }
+const STORED_WITHOUT_MODELS: FactoryStoredSettings = { maxRounds: 3, preview: true }
 const STORED: FactoryStoredSettings = { ...STORED_WITHOUT_MODELS, models: { big: "old-model" } }
 
 const DEFAULT_MODELS: FactoryTierModels = { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }
@@ -52,11 +52,11 @@ function settings(stored: FactoryStoredSettings): FactoryRepoSettings {
   return {
     stored,
     resolved: {
-      merge: "auto", maxRounds: 2, review: false, preview: false, ...stored,
+      maxRounds: 2, preview: false, ...stored,
       models: { ...DEFAULT_MODELS, ...stored.models },
       roles: { ...DEFAULT_ROLES, ...stored.roles },
     },
-    defaults: { merge: "auto", maxRounds: 2, review: false, preview: false, models: DEFAULT_MODELS, roles: DEFAULT_ROLES },
+    defaults: { maxRounds: 2, preview: false, models: DEFAULT_MODELS, roles: DEFAULT_ROLES },
   }
 }
 
@@ -92,19 +92,16 @@ describe("FactorySettingsDialog", () => {
     const rounds = await view.findByLabelText("Max rounds")
     expect(core.getSettings).toHaveBeenCalledWith(REPO)
 
-    const pill = (group: string, name: string) => within(view.getByRole("group", { name: group })).getByRole("button", { name })
     fireEvent.change(rounds, { target: { value: "5" } })
-    fireEvent.click(pill("Merge", "Auto"))
     fireEvent.click(view.getByLabelText("Small model"))
     fireEvent.click(await view.findByRole("option", { name: "openai-codex/fast" }))
-    fireEvent.click(view.getByRole("switch", { name: "Review" }))
     fireEvent.click(view.getByRole("switch", { name: "Preview" }))
     fireEvent.click(view.getByLabelText("Big model"))
     fireEvent.click(view.getByRole("option", { name: "Default (anthropic/claude-opus-5-5)" }))
     fireEvent.click(view.getByRole("button", { name: "Save" }))
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(core.setSettings).toHaveBeenCalledWith(REPO, { merge: "auto", maxRounds: 5, review: false, preview: false, models: { small: "openai-codex/fast" } })
+    expect(core.setSettings).toHaveBeenCalledWith(REPO, { maxRounds: 5, preview: false, models: { small: "openai-codex/fast" } })
   })
 
   it("edits none of the old engine's per-role model and markdown fields: no sandbox, timeouts or agent markdown", async () => {
@@ -209,24 +206,24 @@ describe("FactorySettingsDialog", () => {
     expect(view.getAllByRole("option").map((option) => option.textContent)).toEqual(["Default (big)", "mini", "small", "big", "huge"])
   })
 
-  it("saves a picked architect tier beside the stored orchestrator and squash, without an advisor key", async () => {
-    core.getSettings.mockResolvedValue(settings({ roles: { orchestrator: "big" }, squash: true }))
+  it("saves a picked architect tier beside the stored orchestrator and fixMinors, without an advisor key", async () => {
+    core.getSettings.mockResolvedValue(settings({ roles: { orchestrator: "big" }, fixMinors: true }))
     const onClose = vi.fn()
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
     fireEvent.click(await view.findByLabelText("Architect"))
     fireEvent.click(view.getByRole("option", { name: "huge" }))
     fireEvent.click(view.getByRole("button", { name: "Save" }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(core.setSettings).toHaveBeenCalledWith(REPO, { roles: { orchestrator: "big", architect: "huge" }, squash: true })
+    expect(core.setSettings).toHaveBeenCalledWith(REPO, { roles: { orchestrator: "big", architect: "huge" }, fixMinors: true })
   })
 
-  it("keeps a stored setting the dialog does not show, squash, on save", async () => {
-    core.getSettings.mockResolvedValue(settings({ ...STORED, squash: true }))
+  it("keeps a stored setting the dialog does not show, fixMinors, on save", async () => {
+    core.getSettings.mockResolvedValue(settings({ ...STORED, fixMinors: true }))
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
     fireEvent.change(await view.findByLabelText("Max rounds"), { target: { value: "5" } })
     fireEvent.click(view.getByRole("button", { name: "Save" }))
     await waitFor(() => expect(core.setSettings).toHaveBeenCalled())
-    expect(core.setSettings.mock.calls[0][1]).toMatchObject({ squash: true, maxRounds: 5 })
+    expect(core.setSettings.mock.calls[0][1]).toMatchObject({ fixMinors: true, maxRounds: 5 })
   })
 
   it("reads the sizes from small and big", async () => {
@@ -236,15 +233,15 @@ describe("FactorySettingsDialog", () => {
     expect(view.getByLabelText("Small model")).toHaveTextContent("openai-codex/fast")
   })
 
-  it("sends a stored setting the dialog does not show, squash, back on save", async () => {
-    core.getSettings.mockResolvedValue(settings({ ...STORED, squash: true }))
+  it("sends a stored setting the dialog does not show, fixMinors, back on save", async () => {
+    core.getSettings.mockResolvedValue(settings({ ...STORED, fixMinors: true }))
     const onClose = vi.fn()
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
     await view.findByLabelText("Max rounds")
-    fireEvent.click(view.getByRole("switch", { name: "Review" }))
+    fireEvent.click(view.getByRole("switch", { name: "Preview" }))
     fireEvent.click(view.getByRole("button", { name: "Save" }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(core.setSettings).toHaveBeenCalledWith(REPO, expect.objectContaining({ squash: true, review: false }))
+    expect(core.setSettings).toHaveBeenCalledWith(REPO, expect.objectContaining({ fixMinors: true, preview: false }))
   })
 
   it("saves models as {small, big}", async () => {

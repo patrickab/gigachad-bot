@@ -1,3 +1,7 @@
+// One factory task's screen: header with its state, panes (session, brief, handoff, changes, preview) and the agent panel.
+// - Commands (retry, cancel) are exactly those of the core's `FactoryTask.actions`; nothing is derived from the state
+// - The shown state comes from `states.ts`: an unknown stored state shows as "Unknown state"
+// - Diff review comments go out as one message (`taskReview`), only while the core accepts `tasks.message`
 "use client"
 
 import { useState } from "react"
@@ -39,7 +43,7 @@ const PANES: readonly { value: TaskPane; label: string }[] = [
 
 /** The commands the header offers: those of the task `actions` the core accepts now. */
 export function taskCommands(actions: readonly FactoryTaskAction[]): Record<FactoryTaskCommand, boolean> {
-  return { approve: actions.includes("tasks.approve"), retry: actions.includes("tasks.retry"), cancel: actions.includes("tasks.cancel") }
+  return { retry: actions.includes("tasks.retry"), cancel: actions.includes("tasks.cancel") }
 }
 
 /** What moves when the task's session grows: its state, its runner and its usage. */
@@ -113,7 +117,6 @@ export function TaskView({ repo, taskId, onBack }: {
           {commands && (confirmingCancel
             ? <div className="w-48 shrink-0"><InlineConfirm question="Cancel this task?" busy={pending} onYes={() => void run("cancel")} onNo={() => setConfirmingCancel(false)} /></div>
             : <>
-              {commands.approve && <button type="button" disabled={pending} onClick={() => void run("approve")} className={PRIMARY_BUTTON_CLASS}>Approve</button>}
               {commands.retry && <button type="button" disabled={pending} onClick={() => void run("retry")} className={PRIMARY_BUTTON_CLASS}>Retry</button>}
               {commands.cancel && <button type="button" disabled={pending} onClick={() => setConfirmingCancel(true)} className={QUIET_BUTTON_CLASS}>Cancel</button>}
             </>)}

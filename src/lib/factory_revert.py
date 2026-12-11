@@ -4,8 +4,8 @@
 - Provides `check_revert(repo, commit)` (a dry run through `git merge-tree`, the checkout untouched) and
   `revert_merge(repo, commit)`: `git revert --no-edit <commit>` unless it is reverted already. A failed revert is
   aborted, leaves the tree as it was and raises `RevertError`
-- A commit that is not on the checked-out branch raises `RevertError`: a task of a squash wave merged into its wave's
-  branch, and only the wave's squash commit reached the target. Deleting the task would keep its code, so it is refused
+- A commit that is not on the checked-out branch raises `RevertError`: a task of a wave merged into its wave's
+  branch, and only the wave's one commit reached the target. Deleting the task would keep its code, so it is refused
 """
 
 import subprocess
@@ -22,7 +22,7 @@ def _git(repo: str, *args: str) -> subprocess.CompletedProcess[str]:
 def _pending(repo: str, commit: str) -> bool:
     """Whether *commit* is not reverted yet. `RevertError` when it is not on HEAD."""
     if _git(repo, "merge-base", "--is-ancestor", commit, "HEAD").returncode != 0:
-        raise RevertError(f"Could not revert {commit[:8]}: it is not on the checked-out branch (a squash wave landed it squashed)")
+        raise RevertError(f"Could not revert {commit[:8]}: it is not on the checked-out branch (its wave landed it as one commit)")
     already = _git(repo, "log", "--fixed-strings", f"--grep=This reverts commit {commit}", "--format=%H", f"{commit}..HEAD")
     return not already.stdout.strip()
 

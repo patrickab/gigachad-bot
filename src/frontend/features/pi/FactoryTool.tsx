@@ -1,3 +1,6 @@
+// A `factory` tool call in a Pi transcript: its verb and params, then its result as a card, a rendered answer or text.
+// - `VERBS` names only actions the factory still offers; an action without a verb (an old transcript's) shows its raw name
+// - A result with a card (`details.card`) shows the card, else the result text
 "use client"
 
 import { useId, useState, type ReactNode } from "react"
@@ -86,11 +89,11 @@ export function ResultDisclosure({ run, render }: { run: ToolRun | undefined; re
 
 const VERBS: Record<string, string> = {
   "waves.start": "start wave", "waves.add": "add tasks", "waves.get": "wave", "waves.list": "waves",
-  "waves.retry": "retry wave", "waves.approve": "approve wave",
+  "waves.retry": "retry wave",
   "waves.cancel": "cancel wave", "waves.remove": "remove wave",
   "tasks.start": "start task", "tasks.message": "message", "waves.message": "message orchestrator", "plans.get": "plan", "tasks.get": "task", "tasks.list": "tasks",
   "tasks.wait": "wait", "tasks.timeline": "timeline", "tasks.diff": "diff",
-  "tasks.retry": "retry task", "tasks.cancel": "cancel task", "tasks.approve": "approve task", "tasks.remove": "remove task",
+  "tasks.retry": "retry task", "tasks.cancel": "cancel task", "tasks.remove": "remove task",
   "settings.get": "settings", "settings.set": "set settings", "models.get": "models", "models.set": "set models",
   "config.get": "config", "config.write": "write config", "repos.list": "repos", "repos.add": "add repo",
   "branches.list": "branches",

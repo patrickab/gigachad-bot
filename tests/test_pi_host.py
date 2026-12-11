@@ -321,11 +321,11 @@ async def test_delete_removes_the_session_and_an_unknown_one_is_refused(monkeypa
 
 
 def test_a_factory_task_session_carries_its_state():
-    state = {"state": "waiting_approve", "round": 2, "reason": "", "at": "2026-11-19T10:05:00.000Z"}
+    state = {"state": "waiting_answer", "round": 2, "reason": "", "at": "2026-11-19T10:05:00.000Z"}
 
     session = pi_host.SessionInfo.model_validate({**SESSION, "factory": state})
 
-    assert session.factory == pi_host.FactoryState(state="waiting_approve", round=2, reason="", at="2026-11-19T10:05:00.000Z")
+    assert session.factory == pi_host.FactoryState(state="waiting_answer", round=2, reason="", at="2026-11-19T10:05:00.000Z")
     assert session.model_dump(by_alias=True)["factory"] == state
     assert pi_host.SessionInfo.model_validate(SESSION).factory is None
 

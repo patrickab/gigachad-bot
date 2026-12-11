@@ -150,12 +150,12 @@ def test_a_call_without_params_sends_an_empty_object(client, host):
 
 @pytest.mark.parametrize("code", list(STATUS))
 def test_a_core_refusal_answers_its_status_with_code_and_message(client, host, code):
-    host.refusals["tasks.approve"] = (code, "task 6f1c2a3b is done, approve needs waiting_approve")
+    host.refusals["tasks.retry"] = (code, "task 6f1c2a3b is done, retry needs blocked or cancelled")
 
-    response = client.post("/api/factory/call", json={"action": "tasks.approve", "params": {"id": "6f1c"}})
+    response = client.post("/api/factory/call", json={"action": "tasks.retry", "params": {"id": "6f1c"}})
 
     assert response.status_code == STATUS[code]
-    assert response.json() == {"detail": {"code": code, "message": "task 6f1c2a3b is done, approve needs waiting_approve"}}
+    assert response.json() == {"detail": {"code": code, "message": "task 6f1c2a3b is done, retry needs blocked or cancelled"}}
 
 
 def test_pi_host_down_is_503(client, host):
@@ -248,7 +248,7 @@ def test_a_task_that_merged_nothing_is_removed_without_a_revert(client, host, st
 
 
 def test_a_task_whose_commit_is_not_on_the_checkout_is_kept(client, host, stopped_previews, tmp_path):
-    """A task of a squash wave: its commit stayed on the wave's branch, only the squash commit reached the target."""
+    """A task of a wave: its commit stayed on the wave's branch, only the wave's one commit reached the target."""
     repo, commit = _repo_with_merged_task(tmp_path)
     _git(repo, "reset", "-q", "--hard", "HEAD^")
     _git(repo, "branch", "-M", "main")

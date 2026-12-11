@@ -34,8 +34,8 @@ const REPO = "/home/me/git/gigachad-bot"
 
 const SETTINGS: FactoryRepoSettings = {
   stored: {},
-  resolved: { merge: "review", maxRounds: 3, review: true, preview: false, models: { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" } },
-  defaults: { merge: "auto", maxRounds: 2, review: false, preview: false, models: { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" } },
+  resolved: { maxRounds: 3, preview: false, models: { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" } },
+  defaults: { maxRounds: 2, preview: false, models: { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" } },
 }
 
 let minute = 0
@@ -102,12 +102,13 @@ describe("FactoryBoard", () => {
       task("Task lost child", "running", { interrupted: true }),
       task("Task lost merge", "merging", { interrupted: true }),
       task("Task blocked", "blocked"),
-      task("Task waiting old", "waiting_approve"),
-      task("Task waiting new", "waiting_approve"),
+      task("Task waiting old", "waiting_answer"),
+      task("Task waiting new", "waiting_answer"),
+      task("Task of an old state", "waiting_approve" as FactoryTaskState),
     ])
 
     expect(titles("Waiting")).toEqual(["Task waiting new", "Task waiting old", "Task blocked", "Task lost merge", "Task lost child"])
-    expect(titles("Working")).toEqual(["Task waiting new", "Task waiting old", "Task blocked", "Task lost merge", "Task lost child", "Task starting", "Task running"])
+    expect(titles("Working")).toEqual(["Task waiting new", "Task waiting old", "Task blocked", "Task lost merge", "Task lost child", "Task of an old state", "Task starting", "Task running"])
     expect(titles("Merging")).toEqual(["Task merging"])
     expect(titles("Finished")).toEqual(["Task done", "Task cancelled"])
   })
@@ -360,7 +361,7 @@ describe("FactoryBoard", () => {
   })
 
   it("shows no model line on a card", () => {
-    const settings = { merge: "auto", maxRounds: 3, review: true, models: { coder: "anthropic/claude-opus-4" } } as const
+    const settings = { maxRounds: 3, models: { coder: "anthropic/claude-opus-4" } } as const
     const { card } = renderBoard([task("Task modelled", "running", { settings })])
     expect(card("Task modelled")).not.toHaveTextContent("anthropic/claude-opus-4")
   })
@@ -379,7 +380,7 @@ describe("FactoryBoard", () => {
     const { card } = renderBoard([
       task("Task held", "running", { running: true }),
       task("Task lost child", "running", { interrupted: true }),
-      task("Task waiting", "waiting_approve"),
+      task("Task waiting", "waiting_answer"),
     ])
     const pulsing = (title: string) => card(title).querySelector(".animate-pulse") !== null
 
@@ -397,7 +398,7 @@ describe("FactoryBoard", () => {
 
   it("offers delete exactly on the cards whose task the core would remove now", () => {
     const { view } = renderBoard([
-      task("Task blocked", "blocked"), task("Task waiting", "waiting_approve"), task("Task lost child", "running", { interrupted: true }),
+      task("Task blocked", "blocked"), task("Task waiting", "waiting_answer"), task("Task lost child", "running", { interrupted: true }),
       task("Task running", "running", { running: true, actions: ["tasks.cancel", "tasks.message"] }),
       task("Task ending", "done", { running: true, actions: [] }),
     ])
@@ -546,7 +547,7 @@ describe("FactoryBoard", () => {
     api.handlers["tasks.start"] = () => new Promise((resolve) => { answer = resolve })
     const { view } = renderBoard([])
     fireEvent.click(view.getByRole("button", { name: "New task" }))
-    await waitFor(() => expect(view.getByRole("switch", { name: "Review" })).toBeEnabled())
+    await waitFor(() => expect(view.getByLabelText("Model of big")).toBeEnabled())
     fireEvent.change(view.getByLabelText("Title"), { target: { value: "Fix" } })
     fireEvent.change(view.getByLabelText("Request"), { target: { value: "Fix it" } })
     fireEvent.click(view.getByRole("button", { name: "Start" }))
@@ -570,7 +571,7 @@ describe("FactoryBoard", () => {
     }
     const { view } = renderBoard([])
     fireEvent.click(view.getByRole("button", { name: "New task" }))
-    await waitFor(() => expect(view.getByRole("switch", { name: "Review" })).toBeEnabled())
+    await waitFor(() => expect(view.getByLabelText("Model of big")).toBeEnabled())
     fireEvent.change(view.getByLabelText("Title"), { target: { value: "Refused" } })
     fireEvent.change(view.getByLabelText("Request"), { target: { value: "Fix it" } })
     fireEvent.click(view.getByRole("button", { name: "Start" }))
@@ -585,7 +586,7 @@ describe("FactoryBoard", () => {
 
     refusals = ["No"]
     fireEvent.click(view.getByRole("button", { name: "New task" }))
-    await waitFor(() => expect(view.getByRole("switch", { name: "Review" })).toBeEnabled())
+    await waitFor(() => expect(view.getByLabelText("Model of big")).toBeEnabled())
     fireEvent.change(view.getByLabelText("Title"), { target: { value: "Dismissed" } })
     fireEvent.change(view.getByLabelText("Request"), { target: { value: "Fix it" } })
     fireEvent.click(view.getByRole("button", { name: "Start" }))

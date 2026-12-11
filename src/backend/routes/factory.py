@@ -8,7 +8,7 @@
 - `tasks.start` without a `tag` gets the requesting login as its tag: the core would fall back to the host's system
   user, which every login shares. Characters the core refuses in a tag segment become `-` (`login_tag`)
 - `tasks.remove` of a `done` task with a `merged` commit: a dry run (`git merge-tree`) first refuses a revert that
-  conflicts, or a commit not on the checkout's branch (a task of a squash wave), with 409 `refused`; then, after the
+  conflicts, or a commit not on the checkout's branch (a task of a wave), with 409 `refused`; then, after the
   core removed the task, `git revert` of that commit in the repo's checkout (`lib.factory_revert`). Reverting last
   matters: it rewrites the checkout, which reloads a dev server mid-request
 - Another behaviour of its own: after a successful `tasks.remove` it stops the removed task's preview
