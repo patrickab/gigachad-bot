@@ -6,6 +6,8 @@
  *   PATH), so a deploy's switch of the release reaches the next request without a restart
  * - Provides (contract pi-host-factory-routes): `handleFactory`, the rows `POST /factory/call` and `GET /factory/actions`
  *   of the pi-host HTTP contract
+ * - `POST /factory/call {action, params, origin?}`: the calling Pi session is never a param; the factory reads it from
+ *   the CLI's `PI_SESSION_ID` only, so a string `origin` runs that one CLI process with `PI_SESSION_ID=<origin>`
  * - Keeps no factory state between requests and imports no factory module
  * - A refusal is read from the stdout document `{"error": {code, message, detail?}}`, else from the stderr line
  *   `factory: <code>: <message>` (CLIs that print it only there lose `detail`); a code is never invented
@@ -52,15 +54,16 @@ function errorMessage(error: unknown): string {
 class FactoryMissing extends Error {}
 
 /**
- * Run the factory command with `args`, `stdin` written to it. Throws `FactoryMissing` when it cannot be started; a
- * timeout kills it.
+ * Run the factory command with `args`, `stdin` written to it and `origin` as its `PI_SESSION_ID` when given. Throws
+ * `FactoryMissing` when it cannot be started; a timeout kills it.
  */
-async function runCli(args: string[], stdin?: string): Promise<CliRun> {
+async function runCli(args: string[], stdin?: string, origin?: string): Promise<CliRun> {
   const cli = process.env.AGENT_FACTORY_CLI || "factory";
   let child;
   try {
     child = Bun.spawn([cli, ...args], {
       stdin: stdin === undefined ? "ignore" : new TextEncoder().encode(stdin),
+      env: origin === undefined ? process.env : { ...process.env, PI_SESSION_ID: origin },
       stdout: "pipe",
       stderr: "pipe",
     });
@@ -135,10 +138,10 @@ function noAnswer(run: CliRun, cause: string): Response {
  * Run the factory command and answer `{[key]: <its answer>}`, its refusal with its code's status, or the failure:
  * 503 `factory_plugin_missing` when it cannot be started, 500 `failed` when it gave no factory answer.
  */
-async function answerFromCli(key: string, args: string[], stdin?: string): Promise<Response> {
+async function answerFromCli(key: string, args: string[], stdin?: string, origin?: string): Promise<Response> {
   let run: CliRun;
   try {
-    run = await runCli(args, stdin);
+    run = await runCli(args, stdin, origin);
   } catch (error) {
     if (error instanceof FactoryMissing) {
       return fail(503, "factory_plugin_missing", `The factory is not installed (${error.message}). Install it from ${FACTORY_PLUGIN_SOURCE}`);
@@ -158,7 +161,7 @@ async function answerFromCli(key: string, args: string[], stdin?: string): Promi
   }
 }
 
-/** `POST /factory/call {action, params}`: 200 `{result}`, the factory's refusal, or a failure. */
+/** `POST /factory/call {action, params, origin?}`: 200 `{result}`, the factory's refusal, or a failure. */
 async function handleCall(request: Request): Promise<Response> {
   let body: unknown;
   try {
@@ -167,8 +170,11 @@ async function handleCall(request: Request): Promise<Response> {
     return fail(400, "invalid", "The body is not JSON.");
   }
   if (!isRecord(body) || typeof body.action !== "string") return fail(400, "invalid", "The body needs an action name.");
+  const { origin } = body;
+  const isOriginValid = origin === undefined || (typeof origin === "string" && origin !== "");
+  if (!isOriginValid) return fail(400, "invalid", "The origin must be a non-empty session id.");
   const params = JSON.stringify(body.params ?? {});
-  return answerFromCli("result", [body.action, "-", "--json"], params);
+  return answerFromCli("result", [body.action, "-", "--json"], params, origin);
 }
 
 /** Route a factory request, undefined when the route is not a factory one. */

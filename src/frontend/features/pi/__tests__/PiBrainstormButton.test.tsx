@@ -84,13 +84,13 @@ describe("Brainstorm top bar button", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Brainstorm" }))
 
     expect(await screen.findByRole("region", { name: "Brainstorm" })).toBeVisible()
-    expect(callFactory).not.toHaveBeenCalledWith("brainstorm.open", expect.anything())
+    expect(vi.mocked(callFactory).mock.calls.map(([action]) => action)).not.toContain("brainstorm.open")
   })
 
   it("opens the session's brainstorm first when it has none", async () => {
     renderTab(EMPTY_LIST)
     fireEvent.click(await screen.findByRole("button", { name: "Brainstorm" }))
 
-    await waitFor(() => expect(callFactory).toHaveBeenCalledWith("brainstorm.open", { repo: "/home/u/git/repo", origin: "s1" }))
+    await waitFor(() => expect(callFactory).toHaveBeenCalledWith("brainstorm.open", { repo: "/home/u/git/repo" }, { origin: "s1" }))
   })
 })

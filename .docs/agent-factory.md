@@ -106,7 +106,7 @@ sequenceDiagram
   ("Notices" below).
 - **Stages**: `queued`, `orchestrating`, `building`, `reviewing`, `merging`, `merged`, `blocked` (reasons `conflict`,
   `gates`, `dirty`, `infra`, `review_failed`, `rejected`), `cancelled`. The frontend takes them from the
-  factory's answer types (`agent-factory/answers`, a committed snapshot in `src/frontend/lib/factory-answers/`; `scripts/sync-factory-answers.sh` rewrites it by hand after a promotion changed an answer, nothing compares it with an installed release).
+  factory's answer types (`agent-factory/answers`, a committed snapshot in `src/frontend/lib/factory-answers/`, beside `actions.json`, the same release's `factory actions --json` that `factoryParams.test.tsx` checks the UI's call params against; `scripts/sync-factory-answers.sh` rewrites both by hand after a promotion changed an answer or a param schema, nothing compares them with an installed release).
 - **A task outside a wave** always runs in the fast lane: no reviewer, it merges straight into its target once its gates
   pass. A task state the frontend does not know (one stored by an older factory) shows as a neutral "Unknown state".
 
@@ -178,14 +178,14 @@ Deeper behavior from here on.
 - **Two views of every answer**: the full view (JSON, stable: board, pi-host, scripts with `factory ... --json`) and
   the agent view (short text lines without paths, timestamps or session ids: the `factory` tool, the MCP tool, the CLI
   by default).
-- **pi-host**: `POST /factory/call {action, params}` and `GET /factory/actions` run the `factory` CLI once per
+- **pi-host**: `POST /factory/call {action, params, origin?}` (`origin` runs that CLI with `PI_SESSION_ID=<origin>`) and `GET /factory/actions` run the `factory` CLI once per
   request, in the release current at that request's start; pi-host keeps no factory state and imports no factory
   module, so no factory update needs a pi-host restart. A runner it starts inherits pi-host's environment. It never opens or prompts a
   factory session, but finds one by id (task sessions, and a wave reviewer's under `waves/<id>.reviews/`) and refuses
   to resume it or delete its turns; a change of a task session, record or runner lock under `<agent dir>/factory/` sends
   `sessions_changed`.
-- **Backend** (`routes/factory.py`, `lib/pi_host.py`): `POST /api/factory/call` and `GET /api/factory/actions`, a pass
-  through (a refusal keeps the core's `detail`). It stores no factory state. Its own parts:
+- **Backend** (`routes/factory.py`, `lib/pi_host.py`): `POST /api/factory/call` (an optional `origin` passed to pi-host beside the params)
+  and `GET /api/factory/actions`, a pass through (a refusal keeps the core's `detail`). It stores no factory state. Its own parts:
   - a `tasks.start` without `tag` gets the requesting login as its tag (the core would fall back to the host's system
     user), each character the core refuses in a tag replaced by `-`
   - reverting a done task's `merged` commit on `tasks.remove` (`lib/factory_revert.py`: a dry run first refuses a
