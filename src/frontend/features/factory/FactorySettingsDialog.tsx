@@ -1,13 +1,12 @@
-// A repository's factory settings dialog: merge mode, rounds, review, preview, the tier models and the tier of each role.
+// A repository's factory settings dialog: rounds, preview, the tier models and the tier of each role.
 // - Each select's "" value is the factory's default and resets it; save sends only the repository's own values
-// - Save keeps every stored setting the dialog does not show (e.g. `squash`); a legacy `models.reviewer` is neither shown nor written
+// - Save keeps every stored setting the dialog does not show; a legacy `models.reviewer` is neither shown nor written
 // - Tiers and roles are the factory's (`agent-factory/answers` `TIERS`, `ModelRole`); consumes `settings.get|set`, `models.get` and the gateway's model list
 "use client"
 
 import { useCallback, useState } from "react"
 import { Settings, X } from "lucide-react"
 import { Dialog } from "@/components/ui/Dialog"
-import { PillTabs } from "@/components/ui/PillTabs"
 import { Switch } from "@/components/ui/Switch"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { ErrorText } from "@/components/ui/ErrorText"
@@ -19,13 +18,10 @@ import { useResetOnOpen } from "@/hooks/useResetOnChange"
 import { callFactory, fetchModels, getFactoryActions } from "@/lib/backend/api"
 import type { ModelsResponse } from "@/lib/domain/types"
 import { gatewayModelId, qualifiedModelIds } from "@/lib/models"
-import type { FactoryActions, FactoryMergeMode, FactoryModelList, FactoryParamSchema, FactoryRepoSettings, FactoryRoles, FactoryStoredSettings, FactoryTier } from "@/lib/domain/factory"
+import type { FactoryActions, FactoryModelList, FactoryParamSchema, FactoryRepoSettings, FactoryRoles, FactoryStoredSettings, FactoryTier } from "@/lib/domain/factory"
 import { FACTORY_TIERS } from "@/lib/domain/factory"
 import { Field } from "@/components/ui/Field"
 import { COMPACT_FIELD_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./styles"
-
-/** The merge mode as pills: merge on its own, or wait for the user's approve. */
-export const MERGE_OPTIONS = [{ value: "auto", label: "Auto" }, { value: "review", label: "Approve" }] as const
 
 /** The labels of the tier model selects. */
 const TIER_MODEL_LABELS: Record<FactoryTier, string> = { mini: "Mini model", small: "Small model", big: "Big model", huge: "Huge model" }
@@ -104,9 +100,7 @@ export function maxRoundsLimits(actions: FactoryActions | null): { min?: number;
 
 /** What the dialog edits: every setting at its resolved value; tier models and roles only as stored ("" for the default). */
 interface SettingsDraft {
-  merge: FactoryMergeMode
   maxRounds: number
-  review: boolean
   preview: boolean
   models: TierModelDraft
   roles: RoleDraft
@@ -117,9 +111,7 @@ interface SettingsDraft {
 /** The draft of loaded settings: a tier or role the file does not hold is "", the factory's default. */
 function draftOf({ stored, resolved, defaults }: FactoryRepoSettings): SettingsDraft {
   return {
-    merge: resolved.merge,
     maxRounds: resolved.maxRounds,
-    review: resolved.review,
     preview: resolved.preview,
     models: Object.fromEntries(FACTORY_TIERS.map((tier) => [tier, stored.models?.[tier] ?? ""])) as TierModelDraft,
     roles: {
@@ -134,7 +126,7 @@ function draftOf({ stored, resolved, defaults }: FactoryRepoSettings): SettingsD
 }
 
 /** Keys the dialog shows at their resolved value. */
-const RESOLVED_KEYS = ["merge", "maxRounds", "review", "preview"] as const
+const RESOLVED_KEYS = ["maxRounds", "preview"] as const
 
 /** Stored keys the draft does not carry over: tier models and roles it rebuilds, a legacy branch (the factory targets the supervisor's branch). */
 const DRAFT_BUILT_KEYS = new Set(["branch", "models", "roles"])
@@ -145,7 +137,7 @@ function ownValues<Key extends string>(values: Record<Key, string>): Partial<Rec
 }
 
 /**
- * The settings file `draft` saves: the stored settings the dialog does not show (`squash`) as they are, a setting the file held or the user changed (one left at its default stays unset,
+ * The settings file `draft` saves: the stored settings the dialog does not show as they are, a setting the file held or the user changed (one left at its default stays unset,
  * so it follows the defaults), only the tier models and roles that are the repository's own (built from the draft alone, so a reset or legacy one is dropped).
  */
 function storedOf(draft: SettingsDraft): FactoryStoredSettings {
@@ -166,24 +158,8 @@ function validRounds(rounds: number, { min, max }: { min?: number; max?: number 
   return Number.isInteger(rounds) && (min === undefined || rounds >= min) && (max === undefined || rounds <= max)
 }
 
-/** The label of a choice row: one width, so the pills and switches of a column line up. */
+/** The label of a choice row: one width, so the switches of a column line up. */
 const CHOICE_LABEL_CLASS = "w-20 shrink-0 text-[11px] text-ink-subtle"
-
-/** A labelled row of pills of the factory dialogs, one of `options` selected. */
-export function PillChoice<T extends string>({ label, options, value, disabled, onChange }: {
-  label: string
-  options: readonly { value: T; label: string }[]
-  value: T
-  disabled?: boolean
-  onChange: (value: T) => void
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex h-7 items-center">
-      <span className={CHOICE_LABEL_CLASS}>{label}</span>
-      <PillTabs quiet options={options} value={value} onChange={onChange} disabled={disabled} />
-    </div>
-  )
-}
 
 /** A labelled on/off choice of the factory dialogs, the app's `Switch`. */
 export function SwitchChoice({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }) {
@@ -227,7 +203,7 @@ function FactoryModelsField({ models, known, onChange }: { models: readonly stri
 }
 
 /**
- * Modal that edits the factory settings of the repo at path `repo` (merge, rounds, review, preview, a model per
+ * Modal that edits the factory settings of the repo at path `repo` (rounds, preview, a model per
  * tier and a tier per role, each at the factory's default or the repository's own) and the user's factory models list, which every repo shares: Save stores a changed list before the settings.
  */
 export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; open: boolean; onClose: () => void }) {
@@ -326,8 +302,6 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
               ))}
             </div>
             <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-              <PillChoice label="Merge" options={MERGE_OPTIONS} value={draft.merge} onChange={(merge) => change({ merge })} />
-              <SwitchChoice label="Review" checked={draft.review} onChange={(review) => change({ review })} />
               <SwitchChoice label="Preview" checked={draft.preview} onChange={(preview) => change({ preview })} />
             </div>
             <div className="grid grid-cols-2 gap-3">

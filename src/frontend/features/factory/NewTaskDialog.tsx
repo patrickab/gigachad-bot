@@ -1,3 +1,8 @@
+// The dialog that starts a lone factory task: title, request, images and a big model override.
+// - A lone task always runs in the fast lane (no reviewer, merges on its gates): the dialog offers no merge or review choice
+// - Only a big model that differs from the repo's settings is sent as an override; Start stays off until the settings
+//   and a non-empty factory models list are loaded
+// - Start closes at once: the start runs on as a launch on the board (`launchTask`)
 "use client"
 
 import { useCallback, useRef, useState } from "react"
@@ -12,16 +17,14 @@ import { useResetOnOpen } from "@/hooks/useResetOnChange"
 import { Field } from "@/components/ui/Field"
 import { AttachImageButton, ImageChips, useRequestImages } from "./requestImages"
 import { launchTask } from "./useFactoryTasks"
-import { agentModelOptions, loadFactoryModels, loadRepoSettings, MERGE_OPTIONS, NO_FACTORY_MODELS, PillChoice, SwitchChoice } from "./FactorySettingsDialog"
+import { agentModelOptions, loadFactoryModels, loadRepoSettings, NO_FACTORY_MODELS } from "./FactorySettingsDialog"
 import { FIELD_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./styles"
-import type { FactoryMergeMode, FactoryResolvedSettings, FactoryTaskOverrides, FactoryTier, FactoryTierModels } from "@/lib/domain/factory"
+import type { FactoryResolvedSettings, FactoryTaskOverrides, FactoryTier, FactoryTierModels } from "@/lib/domain/factory"
 
 const INHERIT = ""
 
 /** What the user picked in the dialog, null (or a missing tier model) where the repo's setting applies. */
 interface TaskChoices {
-  merge: FactoryMergeMode | null
-  review: boolean | null
   models: Partial<FactoryTierModels>
 }
 
@@ -29,8 +32,6 @@ interface TaskChoices {
 export function changedOverrides(settings: FactoryResolvedSettings, choices: TaskChoices): FactoryTaskOverrides {
   const models = Object.fromEntries(Object.entries(choices.models).filter(([tier, model]) => model !== settings.models[tier as FactoryTier]))
   return {
-    ...(choices.merge !== null && choices.merge !== settings.merge ? { merge: choices.merge } : {}),
-    ...(choices.review !== null && choices.review !== settings.review ? { review: choices.review } : {}),
     ...(Object.keys(models).length > 0 ? { models } : {}),
   }
 }
@@ -53,25 +54,18 @@ export function NewTaskDialog({ repo, open, onClose }: {
   const [settings, setSettings] = useState<FactoryResolvedSettings | null>(null)
   const [title, setTitle] = useState("")
   const [request, setRequest] = useState("")
-  const [mergeChoice, setMergeChoice] = useState<FactoryMergeMode | null>(null)
   const [models, setModels] = useState<Partial<FactoryTierModels>>({})
   /** The factory models list, null until loaded. */
   const [factoryModels, setFactoryModels] = useState<string[] | null>(null)
   const [error, setError] = useState("")
   const pictures = useRequestImages()
   const titleRef = useRef<HTMLInputElement>(null)
-  /** The user's choices, null while the repo's setting applies. */
-  const [reviewChoice, setReviewChoice] = useState<boolean | null>(null)
-  const review = reviewChoice ?? settings?.review ?? false
-  const merge = mergeChoice ?? settings?.merge ?? "review"
 
   // Every opening starts from an empty form and the repo's saved settings.
   useResetOnOpen(open, () => {
     setSettings(null)
     setTitle("")
     setRequest("")
-    setReviewChoice(null)
-    setMergeChoice(null)
     setModels({})
     setFactoryModels(null)
     setError("")
@@ -92,7 +86,7 @@ export function NewTaskDialog({ repo, open, onClose }: {
   const canSubmit = !starting && settings !== null && !noFactoryModels && title.trim() !== "" && request.trim() !== ""
   const submit = () => {
     if (!canSubmit || settings === null) return
-    const overrides = changedOverrides(settings, { merge: mergeChoice, review: reviewChoice, models })
+    const overrides = changedOverrides(settings, { models })
     void start(overrides)
   }
 
@@ -123,10 +117,6 @@ export function NewTaskDialog({ repo, open, onClose }: {
           className={cn(FIELD_CLASS, "resize-none")}
         />
         <ImageChips images={pictures.images} onRemove={pictures.remove} />
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-          <PillChoice label="Merge" options={MERGE_OPTIONS} value={merge} disabled={settings === null} onChange={setMergeChoice} />
-          <SwitchChoice label="Review" checked={review} disabled={settings === null} onChange={setReviewChoice} />
-        </div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Big model">
             <StyledSelect

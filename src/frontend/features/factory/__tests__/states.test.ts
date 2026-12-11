@@ -17,8 +17,15 @@ describe("shownState", () => {
     expect(shownState(task(state, { running: true }))).toBe(state)
   })
 
-  it.each<FactoryTaskState>(["waiting_approve", "waiting_answer", "blocked", "reviewing", "done", "cancelled"])("shows a %s task as it is", (state) => {
+  it.each<FactoryTaskState>(["waiting_answer", "blocked", "reviewing", "done", "cancelled"])("shows a %s task as it is", (state) => {
     expect(shownState(task(state))).toBe(state)
+  })
+
+  it("shows a state the factory no longer has, stored on an old task, as a neutral unknown state", () => {
+    const oldTask = task("waiting_approve" as FactoryTaskState, { round: 2 })
+    expect(shownState(oldTask)).toBe("unknown")
+    expect(taskStatusLine(oldTask)).toBe("Unknown state · round 2")
+    expect(taskTone(oldTask)).toBe("idle")
   })
 })
 
@@ -34,7 +41,7 @@ describe("task status", () => {
   it("names the state, and the round once one started", () => {
     expect(taskStatusLine(task(null))).toBe("Launching session")
     expect(taskStatusLine(task("running", { round: 0 }))).toBe("Working")
-    expect(taskStatusLine(task("waiting_approve", { round: 2 }))).toBe("Ready for review · round 2")
+    expect(taskStatusLine(task("blocked", { round: 2 }))).toBe("Blocked · round 2")
     expect(taskStatusLine(task("merging", { round: 3, interrupted: true }))).toBe("Interrupted · round 3")
     expect(taskStatusLine(task("waiting_answer", { round: 1 }))).toBe("Waiting for supervisor · round 1")
   })
@@ -46,7 +53,6 @@ describe("task status", () => {
     expect(taskTone(task(null))).toBe("ready")
     expect(taskTone(task("running", { interrupted: true }))).toBe("error")
     expect(taskTone(task("blocked"))).toBe("error")
-    expect(taskTone(task("waiting_approve"))).toBe("attention")
     expect(taskTone(task("waiting_answer"))).toBe("attention")
     expect(taskTone(task("done"))).toBe("done")
     expect(taskTone(task("cancelled"))).toBe("idle")

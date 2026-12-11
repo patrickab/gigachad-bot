@@ -105,10 +105,10 @@ sequenceDiagram
 - **A wave never waits silently.** Whatever needs the supervisor rests in a state the factory reports
   ("Notices" below).
 - **Stages**: `queued`, `orchestrating`, `building`, `reviewing`, `merging`, `merged`, `blocked` (reasons `conflict`,
-  `gates`, `dirty`, `infra`, `review_failed`, `rejected`, `base_red`), `cancelled`. The frontend takes them from the
+  `gates`, `dirty`, `infra`, `review_failed`, `rejected`), `cancelled`. The frontend takes them from the
   factory's answer types (`agent-factory/answers`, a committed snapshot in `src/frontend/lib/factory-answers/`; `scripts/sync-factory-answers.sh` rewrites it by hand after a promotion changed an answer, nothing compares it with an installed release).
-- **A task outside a wave** works the same way without the wave's parts: it merges straight into its target, with an
-  optional review per round (off by default).
+- **A task outside a wave** always runs in the fast lane: no reviewer, it merges straight into its target once its gates
+  pass. A task state the frontend does not know (one stored by an older factory) shows as a neutral "Unknown state".
 
 ## Checks (the CI)
 
@@ -161,8 +161,8 @@ Deeper behavior from here on.
 
 - **Core** (the package's `src/core.ts` and the `core-*.ts` modules it re-exports): every factory feature as an action
   over plain JSON: `repos.*`, `branches.list`, `settings.get|set`, `config.get|write`, `models.get|set`,
-  `tasks.list|get|timeline|diff|start|wait|approve|retry|cancel|remove|message`,
-  `waves.start|add|get|list|retry|approve|cancel|remove`, `decisions.list`.
+  `tasks.list|get|timeline|diff|start|wait|retry|cancel|remove|message`,
+  `waves.start|add|get|list|retry|cancel|remove`, `decisions.list`.
   State is plain files under `<agent dir>/factory/` (agent dir: `PI_CODING_AGENT_DIR`, default `~/.pi/agent`): task
   records, wave logs (`waves/<id>.jsonl`, append-only, a wave's state is the fold of its events), per-repo settings
   files, task sessions, `notified.jsonl`. There is no daemon.
@@ -189,8 +189,8 @@ Deeper behavior from here on.
   - a `tasks.start` without `tag` gets the requesting login as its tag (the core would fall back to the host's system
     user), each character the core refuses in a tag replaced by `-`
   - reverting a done task's `merged` commit on `tasks.remove` (`lib/factory_revert.py`: a dry run first refuses a
-    conflicting revert, or a commit that is not on the checkout's branch: a task of a squash wave, whose code reached
-    the target only in the wave's squash commit; then, once the core removed the task, `git revert` in the repo's
+    conflicting revert, or a commit that is not on the checkout's branch: a task of a wave, whose code reached
+    the target only in the wave's one commit; then, once the core removed the task, `git revert` in the repo's
     checkout; last, because the revert reloads the dev server)
   - a task's code read by gigachad (`lib/factory_task_code.py`, `GET /api/factory/tasks/{id}/diff`): the landed commit of
     a done task, else the task worktree while it still holds the task's branch, else the branch; nothing is written
@@ -215,9 +215,7 @@ stateDiagram-v2
   running --> running: a check failed, next round
   running --> waiting_answer: the coder asks
   waiting_answer --> running: tasks.message
-  running --> waiting_approve: passed, merge is review
-  running --> merging: passed, merge is auto
-  waiting_approve --> merging: tasks.approve
+  running --> merging: passed
   merging --> done: merged
   merging --> running: conflict or gate failure
   running --> blocked: rounds used up, or infra
@@ -228,10 +226,9 @@ stateDiagram-v2
 
 1. **Start**: the core makes a worktree off the task's branch, runs `hooks.after_create` and spawns the runner. A task
    never runs in the repo's main checkout.
-2. **Rounds**: coder turn → `hooks.after_code` → `gates` → protected-path check → review (when on). A problem goes
+2. **Rounds**: coder turn → `hooks.after_code` → `gates` → protected-path check. A problem goes
    back to the coder as feedback and opens the next round, up to `maxRounds`.
-3. **Pass**: `merge: auto` merges, `merge: review` waits for approve. A wave's task always merges into the wave's
-   branch by itself; `merge` is then the wave's own.
+3. **Pass**: the task merges by itself, a wave's task into the wave's branch.
 4. **End**: `done` (merged, or `no_changes` when the diff is empty), else `blocked` with a reason.
 
 - **Questions**: the coder may ask (`factory_ask_supervisor`). The task waits in `waiting_answer` with its
@@ -251,8 +248,8 @@ stateDiagram-v2
 
 - The target is the branch of the supervisor's session; it is not chosen by the user.
 - A task's worktree is rebased onto its target when a run opens and again at merge.
-- A wave's branch is rebased onto the target before its review, without squashing: every task's commit survives.
-  With the setting `squash` (off by default) the merged wave lands on the target as one commit instead.
+- A wave's branch is rebased onto the target before its review; the merged wave lands on the target as one commit
+  (a ref keeps its task commits).
 - A landed plan is deployed by calling `redeploy.sh landed <kind> <repo dir> <branch> <commit>` of the production checkout; the hook that calls it lives in agent-factory.
 - Nothing reaches a live wave's branch except through that wave's tasks: `tasks.start` refuses it as a target.
 
@@ -280,8 +277,6 @@ One per repository, shared by every task's session through ticket files in `<git
 - **Verdict**: `blocker` and `major` findings reject; `minor` ones pass and are listed with the merged wave.
 - **After a rejection** the wave rests `blocked` with reason `rejected` until the supervisor acts: `waves.add` (builds, then reviews again)
   or `waves.cancel`.
-- **Per task** (`review: true`, off by default): the same reviewer per round on one task's diff; its findings go back
-  to that coder.
 
 ## Notices
 
@@ -290,9 +285,9 @@ turn there. No session has to poll.
 
 | Event | Notice |
 |---|---|
-| a task asks, is blocked, interrupted, or waits for approve | the task's block with its question or failure |
+| a task asks, is blocked or interrupted | the task's block with its question or failure |
 | a wave is rejected | the findings |
-| a wave is blocked, interrupted, waits for approve, or has tasks that can never start | why |
+| a wave is blocked, interrupted, or has tasks that can never start | why |
 | a wave merged | the commit range and what the review left open |
 
 - Delivered exactly once per event, also across restarts (`<agent dir>/factory/notified.jsonl`).
@@ -331,7 +326,7 @@ turn there. No session has to poll.
 ## Settings and models
 
 Per repo in the core (`settings.get|set`, one file per repo, which also registers it), overridable per task or wave:
-`merge`, `maxRounds`, `review`, `models`, `squash`; `settings.get` answers `{stored, resolved, defaults}`.
+`maxRounds`, `models`, `roles`; `settings.get` answers `{stored, resolved, defaults}`.
 `preview` (boolean) is stored there for gigachad only. A task keeps the settings it started with; a wave resolves its
 settings once at `waves.start`.
 
@@ -342,7 +337,7 @@ settings once at `waves.start`.
   role's tier. A stored `roles.advisor` of an older settings file is read by the factory as `roles.orchestrator`.
 - **The settings dialog**: nine selects (four tier models, five roles). The first option `Default (<value>)` is the
   factory's default and resets the value; anything else is the repository's own. Save sends only own values and keeps
-  every stored setting the dialog does not show (`squash`); a legacy `models.reviewer` is neither shown nor written.
+  every stored setting the dialog does not show (e.g. `fixMinors`); a legacy `models.reviewer` is neither shown nor written.
 - **The new-task dialog** overrides the big tier's model for one task.
 - **Factory models** (`models.get|set`): the list of `provider/model` ids tasks and settings may use.
 

@@ -24,7 +24,7 @@ const gate = (round: number, exitCode: number) =>
   entry("gate", { round, phase: "gates", argv: [`gates-${round}`], exitCode, killed: false, durationMs: 1200, outputTail: exitCode ? "boom" : "" })
 
 const ENTRIES: FactoryTimelineEntry[] = [
-  entry("task", { title: "T", request: "R", settings: { merge: "review", maxRounds: 3, review: true, models: {} }, branch: "factory/t", mainBranch: "master", baseSha: "abc" }),
+  entry("task", { title: "T", request: "R", settings: { maxRounds: 3, models: {} }, branch: "factory/t", mainBranch: "master", baseSha: "abc" }),
   entry("round", { round: 1, trigger: "start" }),
   entry("state", { state: "running", round: 1, reason: "start" }),
   gate(1, 1),
@@ -32,7 +32,6 @@ const ENTRIES: FactoryTimelineEntry[] = [
   entry("state", { state: "running", round: 2, reason: "gates" }),
   gate(2, 0),
   entry("review", { round: 2, status: "ok", approved: true, findings: [], model: "haiku", sessionFile: "/r.jsonl", usage: USAGE, wallMs: 4000 }),
-  entry("state", { state: "waiting_approve", round: 2, reason: "approved" }),
   entry("state", { state: "merging", round: 2, reason: "approved" }),
   entry("merge", { ok: true, commit: "0123456789abcdef", error: "", depsSynced: false }),
   entry("state", { state: "done", round: 2, reason: "merged" }),

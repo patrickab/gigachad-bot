@@ -14,7 +14,7 @@ const api = vi.hoisted(() => ({
     const id = params.id as string
     if (action === "tasks.message") return core.message(id, params.text as string)
     if (action === "tasks.timeline") return core.timeline(id, params.since as number)
-    if (["tasks.approve", "tasks.retry", "tasks.cancel"].includes(action)) return core.command(action, id)
+    if (["tasks.retry", "tasks.cancel"].includes(action)) return core.command(action, id)
     throw new Error(`unexpected ${action}`)
   }),
   getFactoryTaskDiff: vi.fn(async (id: string) => {
@@ -55,7 +55,6 @@ const CORE_ACTIONS: Record<FactoryTaskState | "none", FactoryTaskAction[]> = {
   none: ["tasks.cancel", "tasks.remove"],
   running: ["tasks.cancel", "tasks.message"],
   merging: ["tasks.cancel"],
-  waiting_approve: ["tasks.approve", "tasks.cancel", "tasks.remove", "tasks.message"],
   waiting_answer: ["tasks.message", "tasks.cancel"],
   blocked: ["tasks.retry", "tasks.cancel", "tasks.remove", "tasks.message"],
   reviewing: ["tasks.cancel"],
@@ -88,7 +87,7 @@ function renderView() {
   return result
 }
 
-const buttons = () => screen.queryAllByRole("button").map((button) => button.textContent).filter((label) => ["Approve", "Retry", "Cancel"].includes(label ?? ""))
+const buttons = () => screen.queryAllByRole("button").map((button) => button.textContent).filter((label) => ["Retry", "Cancel"].includes(label ?? ""))
 
 beforeEach(() => {
   store.task = undefined
@@ -121,7 +120,6 @@ describe("taskCommands", () => {
     expect(offered([])).toEqual([])
     expect(offered(["tasks.remove", "tasks.message"])).toEqual([])
     expect(offered(["tasks.cancel"])).toEqual(["cancel"])
-    expect(offered(["tasks.approve", "tasks.cancel", "tasks.remove"])).toEqual(["approve", "cancel"])
     expect(offered(["tasks.retry", "tasks.cancel"])).toEqual(["retry", "cancel"])
   })
 })
@@ -151,16 +149,6 @@ describe("TaskView", () => {
     renderView()
     await waitFor(() => expect(screen.getByLabelText("Changes in fix-header")).toBeTruthy())
     expect(screen.queryByLabelText("Changes in t1")).toBeNull()
-  })
-
-  it("approves a task that waits for approval", async () => {
-    store.task = task("waiting_approve")
-    renderView()
-    expect(buttons()).toEqual(["Approve", "Cancel"])
-
-    fireEvent.click(screen.getByRole("button", { name: "Approve" }))
-    await waitFor(() => expect(core.command).toHaveBeenCalledWith("tasks.approve", "t1"))
-    await waitFor(() => expect(store.refreshes).toBe(1))
   })
 
   it("retries a blocked or cancelled task", async () => {
@@ -226,9 +214,9 @@ describe("TaskView", () => {
   })
 
   it("offers what the core lists whatever the state, and no message the core does not accept", () => {
-    store.task = task("running", { actions: ["tasks.approve"] })
+    store.task = task("running", { actions: ["tasks.retry"] })
     renderView()
-    expect(buttons()).toEqual(["Approve"])
+    expect(buttons()).toEqual(["Retry"])
     expect(screen.getByTestId("agent-panel").dataset.canMessage).toBe("false")
   })
 
@@ -268,7 +256,7 @@ describe("TaskView", () => {
     // A gate ran: the timeline grows and the diff follows
     core.timeline.mockResolvedValueOnce({ entries: [GATE], next: 200 })
     core.diff.mockResolvedValue(DIFF("a.ts") + DIFF("b.ts"))
-    store.task = { ...store.task, state: "waiting_approve", at: "2025-01-01T00:09:00Z" }
+    store.task = { ...store.task, state: "blocked", at: "2025-01-01T00:09:00Z" }
     rendered.rerender(view())
     await waitFor(() => expect(screen.getByTestId("agent-panel").textContent).toBe("2 entries"))
     await waitFor(() => expect(screen.getByLabelText("Diff for b.ts")).toBeTruthy())
@@ -276,7 +264,7 @@ describe("TaskView", () => {
   })
 
   it("shows the preview on demand instead of the diff", async () => {
-    store.task = task("waiting_approve")
+    store.task = task("blocked")
     renderView()
     expect(api.getFactoryPreview).not.toHaveBeenCalled()
 
@@ -310,7 +298,7 @@ describe("TaskView review", () => {
   })
 
   it("shows a comment under its line and sends all pending comments as one message, then clears them", async () => {
-    store.task = task("waiting_approve")
+    store.task = task("blocked")
     renderView()
     expect(sendReview()).toBeNull()
     await comment("new", "Use a constant")
@@ -344,7 +332,7 @@ describe("TaskView review", () => {
   })
 
   it("keeps a task's comments across leaving and reopening it, and sends one whose line left the diff with its quoted line", async () => {
-    store.task = task("waiting_approve")
+    store.task = task("blocked")
     const first = renderView()
     await comment("new", "Keep this")
     first.unmount()
@@ -358,7 +346,7 @@ describe("TaskView review", () => {
   })
 
   it("discards the comments when the shown task finishes", async () => {
-    store.task = task("waiting_approve")
+    store.task = task("blocked")
     const shown = renderView()
     await comment("new", "Too late")
     store.task = task("done")
@@ -369,7 +357,7 @@ describe("TaskView review", () => {
 
 describe("TaskView panes", () => {
   it("opens on the session and offers the handoff once the coder rests after saying something", async () => {
-    store.task = task("waiting_approve")
+    store.task = task("blocked")
     core.timeline.mockResolvedValue({ entries: [{ at: "t", kind: "coder", data: { text: "## Done\nAll **fixed**" } } as FactoryTimelineEntry], next: 1 })
     render(view())
     expect(screen.getByTestId("task-session")).toBeTruthy()
