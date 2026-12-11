@@ -1,0 +1,69 @@
+// The factory answer parser over the release's samples and the shapes an older or newer factory sent.
+import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
+import { describe, expect, it } from "vitest"
+import { type FactoryAnswerAction, parseFactoryAnswer } from "../factoryAnswers"
+
+const LIST = ANSWER_SAMPLES["waves.list"]
+const BRAINSTORM = ANSWER_SAMPLES["brainstorm.get"]
+const PLAN = ANSWER_SAMPLES["plans.get"]
+
+/** The flat tree before the plan panel: `rows` instead of `now`, `plans` and `history`. */
+const FLAT_TREE_LIST = {
+  ...LIST,
+  tree: { header: { time: 1000, count: { done: 0, total: 1, of: "waves" }, cost: 1.25, active: 1, tasks: 0, costPerTask: null, timePerTask: null }, rows: LIST.tree.now },
+}
+/** Release c6c443b: the header's per-task numbers flat (`costPerTask`, no `perTask`), the agents table without window and totals. */
+const C6C443B_LIST = {
+  ...LIST,
+  tree: {
+    ...LIST.tree,
+    header: { active: 1, cost: 1.25, costPerTask: null, timePerTask: null, allInCostPerTask: null, planTimePerTask: null, averagedPlans: 0 },
+  },
+  agents: { rows: LIST.agents.rows, foot: [{ type: "coder", count: 1, cost: 0.5, time: 1000 }] },
+}
+
+const withUnknownKeys = {
+  ...LIST,
+  extra: { anything: [1, "two"] },
+  waves: LIST.waves.map((wave) => ({ ...wave, futureField: 42 })),
+}
+const firstRow = LIST.tree.now[0]
+const rowsNotArray = { ...LIST, tree: { ...LIST.tree, now: [{ ...firstRow, rows: "none" }, ...LIST.tree.now.slice(1)] } }
+const [firstIdea, ...otherIdeas] = BRAINSTORM.logs.idea.items
+const ideaWithoutTitle = Object.fromEntries(Object.entries(firstIdea).filter(([key]) => key !== "title"))
+const ideaTitleMissing = {
+  ...BRAINSTORM,
+  logs: { ...BRAINSTORM.logs, idea: { ...BRAINSTORM.logs.idea, items: [ideaWithoutTitle, ...otherIdeas] } },
+}
+
+type Case = [name: string, action: FactoryAnswerAction, value: unknown, problemPart: string | null]
+const CASES: Case[] = [
+  ["the waves.list sample", "waves.list", LIST, null],
+  ["the brainstorm.get sample", "brainstorm.get", BRAINSTORM, null],
+  ["the plans.get sample", "plans.get", PLAN, null],
+  ["an answer of version 1", "plans.get", { ...PLAN, version: 1 }, null],
+  ["unknown keys at the root and in a row", "waves.list", withUnknownKeys, null],
+  ["the flat tree", "waves.list", FLAT_TREE_LIST, "tree.now is missing"],
+  ["release c6c443b's list", "waves.list", C6C443B_LIST, "tree.header.perTask is missing"],
+  ["a newer answer", "plans.get", { ...PLAN, version: 2 }, "the frontend is older than the factory"],
+  ["a newer nested brainstorm", "waves.list", { ...LIST, brainstorm: { ...BRAINSTORM, version: 2 } }, "brainstorm answer version 2"],
+  ["a fractional version", "brainstorm.get", { ...BRAINSTORM, version: 1.5 }, "version 1.5 is not a positive integer"],
+  ["a string version", "brainstorm.get", { ...BRAINSTORM, version: "1" }, "is not a positive integer"],
+  ["null", "waves.list", null, "(answer)"],
+  ["a string", "plans.get", "waves", "(answer)"],
+  ["an array", "brainstorm.get", [BRAINSTORM], "(answer)"],
+  ["a row's rows not an array", "waves.list", rowsNotArray, "tree.now[0].rows"],
+  ["an idea without title", "brainstorm.get", ideaTitleMissing, "logs.idea.items[0].title"],
+]
+
+describe("parseFactoryAnswer", () => {
+  it.each(CASES)("%s", (_name, action, value, problemPart) => {
+    const parsed = parseFactoryAnswer(action, value)
+    if (problemPart === null) {
+      expect(parsed).toEqual({ ok: true, answer: value })
+      return
+    }
+    expect(parsed.ok).toBe(false)
+    if (!parsed.ok) expect(parsed.problem).toContain(problemPart)
+  })
+})

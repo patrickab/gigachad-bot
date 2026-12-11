@@ -1,13 +1,15 @@
 // The brainstorm of a factory session and the owner's edits: add (e.g. the answer field's decision), edit and purge.
 // Consumes the core's `brainstorm.get` and `brainstorm.call` (contract brainstorm-graph), provides `useBrainstorm`.
+// - Every `brainstorm.get` answer passes `parseFactoryAnswer` (contract factory-answer-parser): a rejected one is a failed read
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { callFactory } from "@/lib/backend/api"
-import type { BrainstormAnswer, BrainstormRecordName } from "agent-factory/answers"
+import type { BrainstormRecordName } from "agent-factory/answers"
 import {
-  concernsBrainstorm, narrowBrainstorm, type Brainstorm, type BrainstormFields, type BrainstormItem, type BrainstormRef,
+  concernsBrainstorm, type Brainstorm, type BrainstormFields, type BrainstormItem, type BrainstormRef,
   type EditableRecordKind,
 } from "@/lib/domain/brainstorm"
 import { concernsFactory } from "@/lib/domain/factory"
+import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import { observePiSocket } from "./piSocket"
 
 export interface BrainstormData {
@@ -28,7 +30,7 @@ export interface BrainstormData {
  *
  * - Read on mount, on a notice of the brainstorm store or the factory (the graph carries wave and task states), on a reopened socket
  * - One read at a time: a read asked for while one runs waits for it, and every read asked for meanwhile shares that one follow-up
- * - A failed read keeps the last answer, sets `readError` and is reported with `console.error`
+ * - A failed read, or one the parser rejects, keeps the last answer, sets `readError` and is reported with `console.error`
  * - Every add, edit and purge re-reads after it settles, then rejects with the call's error if it failed
  */
 export function useBrainstorm(brainstormRef: BrainstormRef | null): BrainstormData {
@@ -44,10 +46,16 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null): BrainstormDa
     let cancelled = false
     let running: Promise<void> | null = null
     let followUp: Promise<void> | null = null
-    const readOnce = () => callFactory<BrainstormAnswer>("brainstorm.get", { repo }).then(
-      (answer) => {
+    const readOnce = () => callFactory<unknown>("brainstorm.get", { repo }).then(
+      (value) => {
         if (cancelled) return
-        setAnswered({ refKey, brainstorm: narrowBrainstorm(answer) })
+        const parsed = parseFactoryAnswer("brainstorm.get", value)
+        if (!parsed.ok) {
+          console.error(parsed.problem, value)
+          setFailedRead({ refKey, message: parsed.problem })
+          return
+        }
+        setAnswered({ refKey, brainstorm: parsed.answer })
         setFailedRead(null)
       },
       (cause: unknown) => {

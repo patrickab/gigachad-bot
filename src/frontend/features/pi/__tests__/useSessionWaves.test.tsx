@@ -1,6 +1,6 @@
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, render, waitFor } from "@testing-library/react"
+import { act, cleanup, render, waitFor } from "@testing-library/react"
 import type { FactoryTask, FactoryWave, FactoryWaveList } from "@/lib/domain/factory"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
@@ -18,15 +18,16 @@ afterEach(() => {
 
 const STORE_KEY = "gigachad:session-waves:me"
 
-const wave = { id: "w1", repo: "/git/repo", tag: "p/w1", origin: "me", stage: "building", tasks: [] } as unknown as FactoryWave
+const SAMPLE = ANSWER_SAMPLES["waves.list"]
+const wave: FactoryWave = { ...SAMPLE.waves[0], id: "w1", repo: "/git/repo", tag: "p/w1", origin: "me", stage: "building", tasks: [] }
 
 const LIST: FactoryWaveList = {
   waves: [wave],
   orchestrators: [{ wave: "w1", tag: "p/w1", plan: "team/plan", agent: null, usage: null, context: null, time: 0, doing: null, contracts: [], tasks: [], questions: [] }],
-  plans: [{ plan: "team/plan", architect: null, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }, agents: [] }],
+  plans: [{ ...SAMPLE.plans[0], plan: "team/plan", architect: null, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }, agents: [] }],
   tree: {
     header: { active: 1, cost: 1.25, perTask: { window: { kind: "all" }, plans: 0, tasks: 0, cost: null, allInCost: null, time: null, throughput: null } },
-    now: [{ id: "now/wave:w1", kind: "wave", mark: "working", time: 1000, context: null, tier: null, count: null, type: "wave", name: "w1", description: "grouped tree", prefix: "feat(ui)", step: "building", facts: [], cost: 1.25, status: "building", open: true, detail: null, map: null, rows: [] }],
+    now: [{ ...SAMPLE.tree.now[0], id: "now/wave:w1", kind: "wave", mark: "working", time: 1000, context: null, tier: null, count: null, type: "wave", name: "w1", description: "grouped tree", prefix: "feat(ui)", step: "building", facts: [], cost: 1.25, status: "building", open: true, detail: null, map: null, rows: [] }],
     plans: [],
     history: [],
     unknown: [],
@@ -140,7 +141,7 @@ describe("useSessionWaves failed reads", () => {
 
   it.each([
     ["a failed call", new Error("502 upstream"), "waves.list failed: 502 upstream"],
-    ["an answer of an unknown shape", { waves: [], brainstorm: { repo: "/r", store: "r/b" } }, "waves.list answered an unknown shape"],
+    ["an answer of an unknown shape", { waves: [], brainstorm: { repo: "/r", store: "r/b" } }, "waves.list: orchestrators is missing"],
   ])("reports %s and keeps the stored list", async (_name, answer, message) => {
     stubStorage(JSON.stringify(LIST))
     vi.spyOn(console, "error").mockImplementation(() => {})
@@ -148,6 +149,28 @@ describe("useSessionWaves failed reads", () => {
     const result = renderHook()
     await waitFor(() => expect(result.current?.error).toContain(message))
     expect(result.current).toMatchObject({ waves: LIST.waves, brainstorm: null })
+  })
+
+  it("reports an answer of a newer version as the parser's line and keeps the last good answer", async () => {
+    stubWritableStorage()
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    let waveList: unknown = LIST
+    api.callFactory.mockImplementation((action: string) => answerWith(waveList)(action))
+    const result = renderHook()
+    await waitFor(() => expect(result.current?.tree).toEqual(LIST.tree))
+
+    waveList = { ...LIST, version: 2 }
+    act(() => result.current?.refresh())
+    await waitFor(() => expect(result.current?.error).toBe("waves.list: answer version 2, this frontend knows 1: the frontend is older than the factory"))
+    expect(result.current).toMatchObject({ waves: LIST.waves, tree: LIST.tree })
+  })
+
+  it("drops a stored answer the parser rejects and removes its entry", () => {
+    const stored = stubWritableStorage({ [STORE_KEY]: JSON.stringify({ ...LIST, version: 2 }) })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    api.callFactory.mockImplementation(() => new Promise(() => {}))
+    expect(renderHook().current).toMatchObject({ waves: [], tree: null })
+    expect(stored[STORE_KEY]).toBeUndefined()
   })
 
   it("clears the error after a good read", async () => {

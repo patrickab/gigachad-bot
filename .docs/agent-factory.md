@@ -204,6 +204,8 @@ Deeper behavior from here on.
   through `callFactory(action, params)`, except the task diff (the backend route above). The task view's shell opens in
   the repo's checkout. `features/pi` shows a session's waves and notices and never imports
   `features/factory`; what both need lives in `lib/domain/factory.ts`.
+  - Factory answers (`waves.list`, `brainstorm.get`, `plans.get`) pass one parser at the API boundary
+    (`lib/domain/factoryAnswers.ts`); an unknown version or shape shows one line in the view that asked, never a render
 - **Repo** (`factory.yaml`, `.factory/agents/{coder,reviewer}.md`): hooks, gates, protected paths, preview, role
   prompts.
 
