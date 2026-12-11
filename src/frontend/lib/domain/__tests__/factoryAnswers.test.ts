@@ -13,10 +13,12 @@ const FLAT_TREE_LIST = {
   tree: { header: { time: 1000, count: { done: 0, total: 1, of: "waves" }, cost: 1.25, active: 1, tasks: 0, costPerTask: null, timePerTask: null }, rows: LIST.tree.now },
 }
 /** Release c6c443b: the header's per-task numbers flat (`costPerTask`, no `perTask`), the agents table without window and totals. */
+const C6C443B_WAVE_KEYS_ADDED_LATER = ["branch", "target", "minors", "notes", "updates", "time", "timeouts"]
 const C6C443B_LIST = {
   ...LIST,
+  waves: LIST.waves.map((wave) => Object.fromEntries(Object.entries(wave).filter(([key]) => !C6C443B_WAVE_KEYS_ADDED_LATER.includes(key)))),
   tree: {
-    ...LIST.tree,
+    now: LIST.tree.now, plans: LIST.tree.plans, history: LIST.tree.history,
     header: { active: 1, cost: 1.25, costPerTask: null, timePerTask: null, allInCostPerTask: null, planTimePerTask: null, averagedPlans: 0 },
   },
   agents: { rows: LIST.agents.rows, foot: [{ type: "coder", count: 1, cost: 0.5, time: 1000 }] },
@@ -44,7 +46,7 @@ const CASES: Case[] = [
   ["an answer of version 1", "plans.get", { ...PLAN, version: 1 }, null],
   ["unknown keys at the root and in a row", "waves.list", withUnknownKeys, null],
   ["the flat tree", "waves.list", FLAT_TREE_LIST, "tree.now is missing"],
-  ["release c6c443b's list", "waves.list", C6C443B_LIST, "tree.header.perTask is missing"],
+  ["release c6c443b's list", "waves.list", C6C443B_LIST, "waves[0].branch is missing"],
   ["a newer answer", "plans.get", { ...PLAN, version: 2 }, "the frontend is older than the factory"],
   ["a newer nested brainstorm", "waves.list", { ...LIST, brainstorm: { ...BRAINSTORM, version: 2 } }, "brainstorm answer version 2"],
   ["a fractional version", "brainstorm.get", { ...BRAINSTORM, version: 1.5 }, "version 1.5 is not a positive integer"],

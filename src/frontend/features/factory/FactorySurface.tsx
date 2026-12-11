@@ -23,6 +23,6 @@ export function FactorySurface({ item }: { item: WorkspaceItem }) {
   return taskId ? (
     <TaskView key={taskId} repo={repo} taskId={taskId} onBack={() => setWorkspaceItem(factoryItem(repo))} />
   ) : (
-    <ErrorBoundary resetLabel="Reload board"><FactoryBoard key={repo} repo={repo} tasks={tasks} waves={waves} error={error} refresh={refresh} onOpenTask={openTask} onOpenSession={openSession} /></ErrorBoundary>
+    <ErrorBoundary key={repo} resetLabel="Reload board"><FactoryBoard repo={repo} tasks={tasks} waves={waves} error={error} refresh={refresh} onOpenTask={openTask} onOpenSession={openSession} /></ErrorBoundary>
   )
 }
