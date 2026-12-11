@@ -91,6 +91,6 @@ describe("Brainstorm top bar button", () => {
     renderTab(EMPTY_LIST)
     fireEvent.click(await screen.findByRole("button", { name: "Brainstorm" }))
 
-    await waitFor(() => expect(callFactory).toHaveBeenCalledWith("brainstorm.open", { repo: "/home/u/git/repo", origin: "s1" }))
+    await waitFor(() => expect(callFactory).toHaveBeenCalledWith("brainstorm.open", { repo: "/home/u/git/repo" }, { origin: "s1" }))
   })
 })

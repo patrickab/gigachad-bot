@@ -5,7 +5,8 @@
 - Provides the session, file and private-state calls of `/api/pi/*` and the workbench chats (`document` profile with the
   backend's system prompt, P3), a WebSocket opener for the `/ws` proxy and the gateway URL
 - Provides the factory core's actions (`factory_call`, `factory_actions`): pi-host runs them in the agent-factory
-  package's `core.ts`, a refusal is `FactoryCallError` with the core's code, a missing package `FactoryPluginMissing`
+  package's `core.ts`, a refusal is `FactoryCallError` with the core's code, a missing package `FactoryPluginMissing`;
+  `origin`, the calling Pi session, travels beside the params
 - Provides `media`: the content-addressed tool-result images pi-host stores (`pi-host/src/media.ts`)
 - `SessionInfo.factory`: a session that is a factory task carries its state, so the session picker can hide it
 - Answers are validated against the contract models below, a changed shape fails loudly with the field name
@@ -505,12 +506,15 @@ async def _factory_answer(method: str, path: str, key: str, *, json: object = No
     return answer[key]
 
 
-async def factory_call(action: str, params: dict[str, Any]) -> Any:  # noqa: ANN401 - the core's JSON, as each action shapes it
+async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any:  # noqa: ANN401 - the core's JSON, as each action shapes it
     """Run the factory core's *action* with *params* and return its result, plain JSON as the core gives it.
 
-    `FactoryCallError` when the core refuses, `FactoryPluginMissing` when Pi has no factory plugin.
+    - *origin*: the calling Pi session, sent beside the params; pi-host runs the CLI with it as `PI_SESSION_ID`
+    - `FactoryCallError` when the core refuses, `FactoryPluginMissing` when Pi has no factory plugin
     """
-    body = {"action": action, "params": params}
+    body: dict[str, Any] = {"action": action, "params": params}
+    if origin is not None:
+        body["origin"] = origin
     return await _factory_answer("POST", "/factory/call", "result", json=body, timeout=FACTORY_CALL_TIMEOUT_SECONDS)
 
 

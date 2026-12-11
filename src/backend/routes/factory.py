@@ -2,7 +2,8 @@
 
 - Consumes `lib.pi_host.factory_call`/`factory_actions`: pi-host runs the action in the factory plugin's core, which owns
   repos, settings, `factory.yaml`, tasks and their runners. This backend keeps no factory state
-- Provides `POST /api/factory/call {action, params}` (the core's result as it is) and `GET /api/factory/actions` (`{actions}`)
+- Provides `POST /api/factory/call {action, params, origin?}` (the core's result as it is; `origin`, the calling Pi
+  session, goes to pi-host beside the params, never inside them) and `GET /api/factory/actions` (`{actions}`)
 - Provides `GET /api/factory/tasks/{task_id}/diff`: the task's `TaskDiff` computed here from the repo's refs
   (`lib.factory_task_code`), not the core's worktree diff; code gone or no target yet 409, a git failure 500
 - `tasks.start` without a `tag` gets the requesting login as its tag: the core would fall back to the host's system
@@ -55,6 +56,7 @@ class FactoryCall(BaseModel):
 
     action: str
     params: dict[str, Any] = {}
+    origin: str | None = None
 
 
 def _error(status: int, code: str, message: str, detail: dict[str, Any] | None = None) -> HTTPException:
@@ -118,10 +120,10 @@ def login_tag(login: str) -> str:
 
 @router.post("/call")
 async def post_call(body: FactoryCall, identity: Annotated[RequestIdentity, Depends(get_request_identity)]) -> Any:  # noqa: ANN401 - the core's JSON, as each action shapes it
-    """Run the core action *action* with *params*; the answer is its result."""
+    """Run the core action *action* with *params* as the Pi session *origin*, if given; the answer is its result."""
     params = {"tag": login_tag(identity.login)} | body.params if body.action == "tasks.start" else body.params
     revert = await _commit_to_revert(params) if body.action == "tasks.remove" else None
-    result = await factory_result(pi_host.factory_call(body.action, params))
+    result = await factory_result(pi_host.factory_call(body.action, params, origin=body.origin))
     if body.action == "tasks.remove":
         await _stop_removed_preview(result["removed"])
         if revert is not None:

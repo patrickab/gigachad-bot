@@ -1,7 +1,9 @@
 // A repository's factory settings dialog: rounds, preview, the tier models and the tier of each role.
 // - Each select's "" value is the factory's default and resets it; save sends only the repository's own values
-// - Save keeps every stored setting the dialog does not show; a legacy `models.reviewer` is neither shown nor written
-// - Tiers and roles are the factory's (`agent-factory/answers` `TIERS`, `ModelRole`); consumes `settings.get|set`, `models.get` and the gateway's model list
+// - Save keeps the stored settings the dialog does not show only where `settings.set` declares them, so a legacy or foreign key is dropped
+//   instead of refused; it stays disabled until the actions (that schema and the `maxRounds` bounds) are loaded
+// - A legacy `models.reviewer` is neither shown nor written
+// - Tiers and roles are the factory's (`agent-factory/answers` `TIERS`, `ModelRole`); consumes `settings.get|set`, `models.get`, the core's actions and the gateway's model list
 "use client"
 
 import { useCallback, useState } from "react"
@@ -92,10 +94,20 @@ export function loadRepoSettings(repo: string): Promise<FactoryRepoSettings> {
   return callFactory<FactoryRepoSettings>("settings.get", { repo })
 }
 
+/** The schema of `settings.set`'s `settings`, none while the actions are unknown. */
+function settingsSchemaOf(actions: FactoryActions | null): FactoryParamSchema | undefined {
+  return actions?.actions["settings.set"]?.params.properties.settings
+}
+
 /** The bounds of `maxRounds` the core's `settings.set` declares, none while unknown. */
 export function maxRoundsLimits(actions: FactoryActions | null): { min?: number; max?: number } {
-  const schema: FactoryParamSchema | undefined = actions?.actions["settings.set"]?.params.properties.settings?.properties?.maxRounds
+  const schema = settingsSchemaOf(actions)?.properties?.maxRounds
   return { min: schema?.minimum, max: schema?.maximum }
+}
+
+/** The keys `settings.set` takes in `settings`. */
+function declaredSettingKeys(actions: FactoryActions): Set<string> {
+  return new Set(Object.keys(settingsSchemaOf(actions)?.properties ?? {}))
 }
 
 /** What the dialog edits: every setting at its resolved value; tier models and roles only as stored ("" for the default). */
@@ -128,8 +140,8 @@ function draftOf({ stored, resolved, defaults }: FactoryRepoSettings): SettingsD
 /** Keys the dialog shows at their resolved value. */
 const RESOLVED_KEYS = ["maxRounds", "preview"] as const
 
-/** Stored keys the draft does not carry over: tier models and roles it rebuilds, a legacy branch (the factory targets the supervisor's branch). */
-const DRAFT_BUILT_KEYS = new Set(["branch", "models", "roles"])
+/** Stored keys the draft rebuilds instead of carrying over: tier models and roles. */
+const DRAFT_BUILT_KEYS = new Set(["models", "roles"])
 
 /** The entries of `values` that are the repository's own (not ""). */
 function ownValues<Key extends string>(values: Record<Key, string>): Partial<Record<Key, string>> {
@@ -137,17 +149,19 @@ function ownValues<Key extends string>(values: Record<Key, string>): Partial<Rec
 }
 
 /**
- * The settings file `draft` saves: the stored settings the dialog does not show as they are, a setting the file held or the user changed (one left at its default stays unset,
- * so it follows the defaults), only the tier models and roles that are the repository's own (built from the draft alone, so a reset or legacy one is dropped).
+ * The settings file `draft` saves: the stored settings the dialog does not show as they are where `settings.set` declares them (`declaredKeys`),
+ * a setting the file held or the user changed (one left at its default stays unset, so it follows the defaults), only the tier models and roles
+ * that are the repository's own (built from the draft alone, so a reset or legacy one is dropped).
  */
-function storedOf(draft: SettingsDraft): FactoryStoredSettings {
+function storedOf(draft: SettingsDraft, declaredKeys: Set<string>): FactoryStoredSettings {
   const { stored, resolved } = draft.loaded
+  const isCarriedOver = (key: string) => declaredKeys.has(key) && !DRAFT_BUILT_KEYS.has(key)
   const models = ownValues(draft.models)
   const { coder, ...singleTierRoles } = ownValues(draft.roles)
   const roles: Partial<FactoryRoles> = { ...(coder ? { coder: coder.split(",") as FactoryTier[] } : {}), ...(singleTierRoles as Partial<FactoryRoles>) }
   const kept = RESOLVED_KEYS.filter((key) => stored[key] !== undefined || draft[key] !== resolved[key])
   return {
-    ...Object.fromEntries(Object.entries(stored).filter(([key]) => !DRAFT_BUILT_KEYS.has(key))),
+    ...Object.fromEntries(Object.entries(stored).filter(([key]) => isCarriedOver(key))),
     ...Object.fromEntries(kept.map((key) => [key, draft[key]])),
     ...(Object.keys(models).length ? { models } : {}),
     ...(Object.keys(roles).length ? { roles } : {}),
@@ -215,13 +229,14 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
   const [savedFactoryModels, setSavedFactoryModels] = useState<string[] | null>(null)
   const [factoryModelsError, setFactoryModelsError] = useState("")
   const [actions, setActions] = useState<FactoryActions | null>(null)
+  const [actionsError, setActionsError] = useState("")
   const { run: persist, pending: busy, error, setError } = useAsyncAction(async () => {
-    if (!draft) return
+    if (!draft || !actions) return
     if (factoryModels !== null && factoryModels.join("\n") !== savedFactoryModels?.join("\n")) {
       const saved = await callFactory<FactoryModelList>("models.set", { models: factoryModels })
       setSavedFactoryModels(saved.models)
     }
-    await callFactory<FactoryRepoSettings>("settings.set", { repo, settings: storedOf(draft) })
+    await callFactory<FactoryRepoSettings>("settings.set", { repo, settings: storedOf(draft, declaredSettingKeys(actions)) })
     onClose()
   }, "Could not save the settings")
 
@@ -233,6 +248,7 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
     setFactoryModels(null)
     setSavedFactoryModels(null)
     setFactoryModelsError("")
+    setActionsError("")
     setError("")
   })
 
@@ -243,7 +259,7 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
     setFactoryModels(models)
     setSavedFactoryModels(models)
   }, (cause) => setFactoryModelsError(errorMessage(cause, "Could not load the factory models")))
-  useLoadWhile(open, getFactoryActions, setActions)
+  useLoadWhile(open, getFactoryActions, setActions, (cause) => setActionsError(errorMessage(cause, "Could not load the factory actions")))
   const roundsLimits = maxRoundsLimits(actions)
 
   const change = (changed: Partial<SettingsDraft>) => setDraft((current) => current && { ...current, ...changed })
@@ -252,7 +268,7 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
   const changeRole = (role: keyof RoleDraft, tiers: string) =>
     setDraft((current) => current && { ...current, roles: { ...current.roles, [role]: tiers } })
 
-  const canSave = draft !== null && !busy && validRounds(draft.maxRounds, roundsLimits)
+  const canSave = draft !== null && actions !== null && !busy && validRounds(draft.maxRounds, roundsLimits)
   const save = () => {
     if (canSave) void persist()
   }
@@ -324,6 +340,7 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
         ) : (
           !error && <div role="status" className="py-8 text-center text-xs text-ink-faint">Loading settings</div>
         )}
+        <ErrorText>{actionsError}</ErrorText>
         <ErrorText>{error}</ErrorText>
         <div className="flex items-center justify-end gap-2">
           <button type="button" onClick={onClose} className={QUIET_BUTTON_CLASS}>Cancel</button>

@@ -362,7 +362,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
   const openBrainstorm = useCallback(async () => {
     try {
       if (!sessionBrainstorm) {
-        await callFactory("brainstorm.open", { repo: cwd, origin: sessionId })
+        await callFactory("brainstorm.open", { repo: cwd }, { origin: sessionId })
         refreshFactory()
       }
       setBrainstormRequests((count) => count + 1)

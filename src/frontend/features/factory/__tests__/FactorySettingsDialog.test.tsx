@@ -24,12 +24,21 @@ const api = vi.hoisted(() => ({
   getFactoryActions: vi.fn<() => Promise<FactoryActions>>(),
 }))
 
-/** The part of the core's `ACTIONS` the dialog reads: the bounds of `maxRounds`. */
+/** The part of the core's `ACTIONS` the dialog reads: the keys `settings.set` declares and the bounds of `maxRounds`. */
 const ACTIONS: FactoryActions = {
   actions: {
     "settings.set": {
       summary: "Replace the repository's stored settings",
-      params: { type: "object", required: ["repo", "settings"], properties: { settings: { type: "object", properties: { maxRounds: { type: "integer", minimum: 1, maximum: 12 } } } } },
+      params: {
+        type: "object",
+        required: ["repo", "settings"],
+        properties: {
+          settings: {
+            type: "object",
+            properties: { maxRounds: { type: "integer", minimum: 1, maximum: 12 }, preview: { type: "boolean" }, fixMinors: { type: "boolean" }, models: { type: "object" }, roles: { type: "object" } },
+          },
+        },
+      },
       mutates: true,
       hostOnly: false,
     },
@@ -341,5 +350,29 @@ describe("FactorySettingsDialog", () => {
     await waitFor(() => expect(core.setSettings).toHaveBeenCalledTimes(1))
     expect(view.queryByLabelText("Branch")).toBeNull()
     expect(core.setSettings.mock.calls[0][1]).not.toHaveProperty("branch")
+  })
+
+  it("sends a declared untouched stored setting back unchanged and drops an undeclared one", async () => {
+    core.getSettings.mockResolvedValue(settings({ ...STORED, fixMinors: true, otherScope: "x" } as FactoryStoredSettings))
+    const onClose = vi.fn()
+    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
+    const save = await view.findByRole("button", { name: "Save" })
+    await waitFor(() => expect(save).toBeEnabled())
+    fireEvent.click(save)
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(core.setSettings).toHaveBeenCalledWith(REPO, { ...STORED, fixMinors: true })
+  })
+
+  it("keeps Save disabled until the actions are loaded and shows their load failure", async () => {
+    let failActions: (cause: Error) => void = () => {}
+    api.getFactoryActions.mockReturnValue(new Promise((_, reject) => { failActions = reject }))
+    const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
+    await view.findByLabelText("Max rounds")
+    expect(view.getByRole("button", { name: "Save" })).toBeDisabled()
+
+    failActions(new Error("factory unreachable"))
+    expect(await view.findByRole("alert")).toHaveTextContent("factory unreachable")
+    expect(view.getByRole("button", { name: "Save" })).toBeDisabled()
+    expect(core.setSettings).not.toHaveBeenCalled()
   })
 })

@@ -40,6 +40,7 @@ class FakePiHost:
 
     tasks: dict[str, dict[str, Any]] = field(default_factory=dict)
     calls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    bodies: list[dict[str, Any]] = field(default_factory=list)
     # action -> (code, message) or (code, message, detail) the core answers it with.
     refusals: dict[str, tuple[str, str] | tuple[str, str, dict[str, Any]]] = field(default_factory=dict)
     down: bool = False
@@ -53,6 +54,7 @@ class FakePiHost:
             case ("POST", "/factory/call"):
                 body = json.loads(request.content)
                 self.calls.append((body["action"], body["params"]))
+                self.bodies.append(body)
                 if refusal := self.refusals.get(body["action"]):
                     code, message, *detail = refusal
                     error = {"error": code, "message": message} | ({"detail": detail[0]} if detail else {})
@@ -146,6 +148,17 @@ def test_only_a_start_gets_a_tag(client, host):
 def test_a_call_without_params_sends_an_empty_object(client, host):
     assert client.post("/api/factory/call", json={"action": "repos.list"}).status_code == 200
     assert host.calls == [("repos.list", {})]
+
+
+def test_the_calling_session_goes_to_pi_host_beside_the_params(client, host):
+    with_origin = {"action": "brainstorm.open", "params": {"repo": "/repo"}, "origin": "s1"}
+    assert client.post("/api/factory/call", json=with_origin).status_code == 200
+    assert client.post("/api/factory/call", json={"action": "repos.list", "params": {}}).status_code == 200
+
+    assert host.bodies == [
+        {"action": "brainstorm.open", "params": {"repo": "/repo"}, "origin": "s1"},
+        {"action": "repos.list", "params": {}},
+    ]
 
 
 @pytest.mark.parametrize("code", list(STATUS))

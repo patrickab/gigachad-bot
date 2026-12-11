@@ -53,6 +53,23 @@ describe("factory routes", () => {
     expect(await Bun.file(received).text()).toBe("repos.list\n-\n--json\n{}");
   });
 
+  test("an origin runs the CLI with it as PI_SESSION_ID, none leaves the variable unset, a non-string one is 400", async () => {
+    const savedSession = process.env.PI_SESSION_ID;
+    delete process.env.PI_SESSION_ID;
+    try {
+      await useCli(`printf '"%s"' "\${PI_SESSION_ID-unset}"`);
+      const withOrigin = JSON.stringify({ action: "brainstorm.open", params: { repo: "/x" }, origin: "session-1" });
+      expect(await call("POST", "/factory/call", withOrigin)).toEqual({ status: 200, json: { result: "session-1" } });
+      expect(await callAction("brainstorm.open", { repo: "/x" })).toEqual({ status: 200, json: { result: "unset" } });
+      for (const origin of [42, "", null]) {
+        const body = JSON.stringify({ action: "brainstorm.open", params: {}, origin });
+        expect(await call("POST", "/factory/call", body)).toMatchObject({ status: 400, json: { error: "invalid" } });
+      }
+    } finally {
+      if (savedSession !== undefined) process.env.PI_SESSION_ID = savedSession;
+    }
+  });
+
   test("an empty or `undefined` stdout answers null", async () => {
     for (const stdout of ["", "undefined"]) {
       await useCli(`echo "${stdout}"`);

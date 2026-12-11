@@ -1,0 +1,1669 @@
+{
+  "models.get": {
+    "summary": "The factory models: the provider/model ids tasks and settings may use",
+    "help": "- Answers `{models: string[]}`",
+    "params": {
+      "type": "object",
+      "required": [],
+      "properties": {}
+    },
+    "mutates": false
+  },
+  "models.set": {
+    "summary": "Replace the factory models",
+    "help": "- `models` replaces the whole list\n- Answers `{models: string[]}`, the list now stored",
+    "params": {
+      "type": "object",
+      "required": [
+        "models"
+      ],
+      "properties": {
+        "models": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Every provider/model id the factory may use"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "repos.list": {
+    "summary": "The registered repositories (those with a settings file)",
+    "help": "- Answers `{repos: string[]}`: primary checkout paths",
+    "params": {
+      "type": "object",
+      "required": [],
+      "properties": {}
+    },
+    "mutates": false
+  },
+  "repos.add": {
+    "summary": "Register a repository: give it a settings file",
+    "help": "- `repo`: a path inside the repository; its primary checkout is registered\n- Already registered: nothing changes\n- Answers `{repo, repos}`: the primary checkout and every registered repository\n- Refused (not_found) when `repo` is not inside a git repository",
+    "params": {
+      "type": "object",
+      "required": [
+        "repo"
+      ],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the repository to register"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "branches.list": {
+    "summary": "The repository's local branches",
+    "help": "- Answers `{branches: {name}[]}`\n- Refused (not_found) when `repo` is not inside a git repository",
+    "params": {
+      "type": "object",
+      "required": [
+        "repo"
+      ],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        }
+      }
+    },
+    "mutates": false
+  },
+  "settings.get": {
+    "summary": "The repository's settings: stored, resolved over the defaults, and the defaults",
+    "help": "- Answers `{stored, resolved, defaults}`: `resolved` is the stored settings over the defaults\n- Refused (not_found) when `repo` is not inside a git repository",
+    "params": {
+      "type": "object",
+      "required": [
+        "repo"
+      ],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        }
+      }
+    },
+    "mutates": false
+  },
+  "settings.set": {
+    "summary": "Replace the repository's stored settings",
+    "help": "- `settings` replaces the stored settings whole: a key left out falls back to its default; read the current and default values with settings.get first\n- Answers `{stored, resolved, defaults}` as settings.get\n- Refused when a model in `settings.models` is not a factory model (see models.get) or no factory models are set; invalid when a value does not fit its setting",
+    "params": {
+      "type": "object",
+      "required": [
+        "repo",
+        "settings"
+      ],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        },
+        "settings": {
+          "type": "object",
+          "description": "The new stored settings, replacing the old whole",
+          "properties": {
+            "maxRounds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "models": {
+              "type": "object",
+              "properties": {
+                "mini": {
+                  "type": "string",
+                  "pattern": "^[^/\\s]+/\\S+$",
+                  "description": "provider/model; absent: Pi's session model"
+                },
+                "small": {
+                  "type": "string",
+                  "pattern": "^[^/\\s]+/\\S+$",
+                  "description": "provider/model; absent: Pi's session model"
+                },
+                "big": {
+                  "type": "string",
+                  "pattern": "^[^/\\s]+/\\S+$",
+                  "description": "provider/model; absent: Pi's session model"
+                },
+                "huge": {
+                  "type": "string",
+                  "pattern": "^[^/\\s]+/\\S+$",
+                  "description": "provider/model; absent: Pi's session model"
+                }
+              }
+            },
+            "roles": {
+              "type": "object",
+              "description": "The tier each role runs on; coder: the tiers a task's model may name, the last one its default",
+              "properties": {
+                "coder": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "small",
+                      "big",
+                      "huge"
+                    ]
+                  }
+                },
+                "reviewer": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "big",
+                    "huge"
+                  ]
+                },
+                "orchestrator": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "big",
+                    "huge"
+                  ]
+                },
+                "scout": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "big",
+                    "huge"
+                  ]
+                },
+                "architect": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "big",
+                    "huge"
+                  ]
+                }
+              }
+            },
+            "preview": {
+              "type": "boolean"
+            },
+            "fixMinors": {
+              "type": "boolean",
+              "description": "Once every wave of a plan ended, one wave with a small-model fix: task for the plan's open minor findings"
+            }
+          }
+        }
+      }
+    },
+    "mutates": true
+  },
+  "config.get": {
+    "summary": "The repository's factory.yaml, or a draft when it has none",
+    "help": "- Reads `factory.yaml` of the primary checkout's working copy\n- Answers `{exists, text, draft, source}`: with a file `text` holds it; without one `draft` holds a drafted factory.yaml and `source` what it was drafted from",
+    "params": {
+      "type": "object",
+      "required": [
+        "repo"
+      ],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        }
+      }
+    },
+    "mutates": false
+  },
+  "config.write": {
+    "summary": "Check factory.yaml text and write it into a registered repository's checkout",
+    "help": "- Writes `factory.yaml` into the primary checkout's working copy; nothing is committed\n- Answers `{path}`: the file written\n- Refused: not_found when the repository is not registered (repos.add first); invalid when `text` is not a valid factory.yaml; refused when the file exists and `overwrite` is not true",
+    "params": {
+      "type": "object",
+      "required": [
+        "repo",
+        "text"
+      ],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        },
+        "text": {
+          "type": "string",
+          "description": "The factory.yaml text to write"
+        },
+        "overwrite": {
+          "type": "boolean",
+          "description": "true: replace an existing factory.yaml"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "tasks.list": {
+    "summary": "List the tasks, all or a repository's",
+    "help": "- repo: only that repository's tasks; tag: only tasks under that tag\n- Answers {tasks: TaskView[]}",
+    "params": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "Only its tasks"
+        },
+        "tag": {
+          "type": "string",
+          "description": "Only the tasks whose tag is this one or lies under it (a holds a/b, not ab)"
+        }
+      }
+    },
+    "mutates": false
+  },
+  "tasks.get": {
+    "summary": "Show one task",
+    "help": "- Answers the task's TaskView: state, round, the agents (tier, model, thinking) each round ran with, their contexts.get handles (contextHandles), the actions it takes now\n- Refused (not_found) for an unknown or ambiguous id",
+    "params": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The task id or a unique prefix of it"
+        }
+      }
+    },
+    "mutates": false
+  },
+  "tasks.timeline": {
+    "summary": "Read a task's session as entries",
+    "help": "- Poll with since = the last answer's next; default 0, from the start\n- Answers {entries, next}\n- Refused when since > 0 and the task has no session file yet",
+    "params": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The task id or a unique prefix of it"
+        },
+        "since": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The cursor an earlier answer returned as next"
+        }
+      }
+    },
+    "mutates": false
+  },
+  "tasks.diff": {
+    "summary": "Diff a task's branch against where it branched off its target",
+    "help": "- Answers {diff: the patch, files: {path, added, removed}[]}\n- Refused when the task has not started yet or its branch does not exist",
+    "params": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The task id or a unique prefix of it"
+        }
+      }
+    },
+    "mutates": false
+  },
+  "tasks.start": {
+    "summary": "Start a task on its own branch, run in a pi-slot",
+    "help": "- Branches off the branch checked out in the current directory; answers the task's TaskView once its runner is spawned\n- title: a conventional commit title (e.g. `feat: ...`); title and request must not be empty\n- tier by role: coder mini|small|big; documenter mini|small|big; default the last of coder's\n  - mini for plain, local edits (a key, a label, a style value, a docs line); small when the change needs judgement\n- role: documenter for documentation, prompts, skills and pure writing; coder (default) for code\n- Runs in the fast lane: a reduced prompt, no review, no gates in its rounds; merged on `gates` and `task_gates` (the tests its change reaches), red ones or a conflict go back to it\n- overrides: settings over the repository's stored ones, checked against the task settings\n- from: ids of ideas or decisions of the repo's brainstorm; tag default: the system user; thinking default: Pi's\n- Refused when the target branch is an open wave's branch (give the work to the wave with waves.add), or a tier's model is unavailable",
+    "params": {
+      "type": "object",
+      "required": [
+        "repo",
+        "title",
+        "request"
+      ],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        },
+        "title": {
+          "type": "string",
+          "description": "A short title of the task"
+        },
+        "request": {
+          "type": "string",
+          "description": "The full, self-contained task for the task's agent"
+        },
+        "overrides": {
+          "type": "object",
+          "description": "Task settings over the repository's stored ones",
+          "properties": {
+            "maxRounds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "models": {
+              "type": "object",
+              "properties": {
+                "mini": {
+                  "type": "string",
+                  "pattern": "^[^/\\s]+/\\S+$",
+                  "description": "provider/model; absent: Pi's session model"
+                },
+                "small": {
+                  "type": "string",
+                  "pattern": "^[^/\\s]+/\\S+$",
+                  "description": "provider/model; absent: Pi's session model"
+                },
+                "big": {
+                  "type": "string",
+                  "pattern": "^[^/\\s]+/\\S+$",
+                  "description": "provider/model; absent: Pi's session model"
+                },
+                "huge": {
+                  "type": "string",
+                  "pattern": "^[^/\\s]+/\\S+$",
+                  "description": "provider/model; absent: Pi's session model"
+                }
+              }
+            },
+            "roles": {
+              "type": "object",
+              "description": "The tier each role runs on; coder: the tiers a task's model may name, the last one its default",
+              "properties": {
+                "coder": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "small",
+                      "big",
+                      "huge"
+                    ]
+                  }
+                },
+                "reviewer": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "big",
+                    "huge"
+                  ]
+                },
+                "orchestrator": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "big",
+                    "huge"
+                  ]
+                },
+                "scout": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "big",
+                    "huge"
+                  ]
+                },
+                "architect": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "big",
+                    "huge"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tag": {
+          "type": "string",
+          "description": "A task tag: segments of A-Z a-z 0-9 . _ @ + - joined by /. Default: the system user"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "coder",
+            "documenter"
+          ],
+          "description": "The agent's role; default coder"
+        },
+        "from": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Brainstorm ids this task comes from"
+        },
+        "tier": {
+          "type": "string",
+          "enum": [
+            "mini",
+            "small",
+            "big",
+            "huge"
+          ],
+          "description": "The agent's tier, allowed per role; default the last coder tier"
+        },
+        "thinking": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "description": "Default Pi's"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "tasks.retry": {
+    "summary": "Run another round of a blocked, cancelled or interrupted task",
+    "help": "- Answers the task's TaskView\n- Name the task by `id` or by `wave` and `key`, exactly one way\n- message: sent to the task after the retry, as tasks.message sends it\n- Refused in any other state, or when its wave has left building; busy while its runner is still ending",
+    "params": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The task id or a unique prefix of it"
+        },
+        "wave": {
+          "type": "string",
+          "description": "With key, instead of id"
+        },
+        "key": {
+          "type": "string",
+          "description": "A task's key in its wave"
+        },
+        "message": {
+          "type": "string",
+          "description": "Sent to the task after the retry"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "tasks.cancel": {
+    "summary": "Stop a task",
+    "help": "- Answers the task's TaskView\n- A wave's pending task (by its id; waves.get shows it): dropped, it counts as cancelled; the tasks whose after names it lose that key, the wave runner poked. Answers `{wave, key}`\n- Refused when the task is in a final state already; a pending task also when its wave is merged or cancelled, or it started meanwhile (cancel it by its task id once it runs)",
+    "params": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The task id or a unique prefix of it"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "tasks.remove": {
+    "summary": "Delete a task's branch and record",
+    "help": "- Without force, refuses when it would drop commits its target lacks or uncommitted changes\n- Answers {removed: the task id, dropped: what force dropped, or null}\n- Refused while it runs (cancel first), waits for an answer, or is done in a wave not yet merged or cancelled (waves.remove removes it with its wave)",
+    "params": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The task id or a unique prefix of it"
+        },
+        "force": {
+          "type": "boolean",
+          "description": "Also drop commits its target branch lacks and uncommitted changes"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "tasks.message": {
+    "summary": "Send a task a message",
+    "help": "- A resting task runs new rounds with it; a done task outside a wave too, merged as a new commit\n- A task in waiting_answer gets it as the answer to its question (same round); a running coder gets it as a follow-up\n- Name the task by `id` or by `wave` and `key`, exactly one way\n- Answers the task's TaskView\n- Refused before the task started, while it merges, when it is done in a wave (more work is waves.add), or when its wave has left building (but an answer to its question)",
+    "params": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The task id or a unique prefix of it"
+        },
+        "wave": {
+          "type": "string",
+          "description": "With key, instead of id"
+        },
+        "key": {
+          "type": "string",
+          "description": "A task's key in its wave"
+        },
+        "text": {
+          "type": "string",
+          "description": "The message, not empty"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "tasks.wait": {
+    "summary": "Wait until the watched tasks and waves rest or one needs attention, or the timeout passes",
+    "help": "- A task or wave started from a Pi session reports back on its own; elsewhere block on tasks.wait instead of polling\n- Give exactly one of ids, tag and wave; ids may also name gate proofs\n- A task rests with no runner in waiting_answer, blocked, done or cancelled, or interrupted; it needs attention resting and not done (a cancelled task of a watched wave left the wave and needs none)\n- A wave rests merged or cancelled; it needs attention blocked, interrupted, building with tasks that can never start while none of its tasks runs, or queued after a cancelled wave\n  - A queued wave that can still start keeps the wait going; its tasks resting while it builds, reviews or merges is not the end\n- Answers {tasks, waves, proofs, attention: ids needing attention, timedOut}\n- Refused (invalid) without exactly one of ids, tag and wave; not_found for an unknown id or wave",
+    "params": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Watch these tasks (ids or unique prefixes)"
+        },
+        "tag": {
+          "type": "string",
+          "description": "Watch the tasks and waves under this tag, those started during the wait too"
+        },
+        "wave": {
+          "type": "string",
+          "description": "Watch this wave and its tasks"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 3600000,
+          "description": "How long to wait in ms. Default: 600000"
+        }
+      }
+    },
+    "mutates": false
+  },
+  "tasks.update": {
+    "summary": "Change a task of a wave: a pending one's title, after, model or body, a started one's body",
+    "help": "- Name the task by `id` (waves.get shows it) or by `wave` and `key`, exactly one way\n- Give at least one of title, after, model or a body field; each given field replaces that field whole\n- Body: `request` for a text task; `change`, `contracts`, `tests` for a structured one; a field of the other kind is invalid\n- `after`: keys of the same wave; a cycle is invalid. `model`: a tier, checked against the wave's overrides\n- Pending task: one `update` event, the wave runner poked (a new `after` may let it start)\n- Started task: only body fields, while its wave is orchestrating or building and the task is not done, cancelled or merging; its coder is sent the changed parts of its text, old and new. The orchestrator is not told\n- Answers `{wave, key, changed, told, request?}`: `told` when a coder was sent the change; `request` is the task's markdown after the change, when its body changed\n- Refused: the wave is merged or cancelled; the task was dropped; title, after or model of a started task (add a task with waves.add); a task of no wave (use tasks.message); a started task in another wave stage or task state",
+    "params": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The task, pending ones too; or name it by wave and key"
+        },
+        "wave": {
+          "type": "string",
+          "description": "With key, instead of id"
+        },
+        "key": {
+          "type": "string",
+          "description": "A task's key in its wave"
+        },
+        "title": {
+          "type": "string"
+        },
+        "request": {
+          "type": "string",
+          "description": "A task as one text instead of `change` and `tests` (the supervisor's own tasks)"
+        },
+        "change": {
+          "type": "string",
+          "description": "The one prose field: the outcome (what must hold afterwards, and why) and the place (files, section or function). Not how to edit: no steps, no code. Nothing another field holds: no file list, no contract text, no test, no 'done' section"
+        },
+        "contracts": {
+          "type": "array",
+          "description": "What the task builds against: contracts of the plan by `name`, `fact` = the path of one fact inside it",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fact": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        },
+        "tests": {
+          "type": "array",
+          "description": "Required with `change`: the tests the task writes or changes, `[]` = no test. `kind` acceptance: proves the task done, its file is removed before the merge; lasting: stays in the repository",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "acceptance",
+                  "lasting"
+                ]
+              },
+              "proves": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "file",
+              "kind",
+              "proves"
+            ]
+          }
+        },
+        "after": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Keys of the same wave"
+        },
+        "model": {
+          "type": "string",
+          "enum": [
+            "small",
+            "big",
+            "huge"
+          ],
+          "description": "The tier a task's coder runs on"
+        }
+      }
+    },
+    "mutates": true,
+    "repair": true
+  },
+  "waves.start": {
+    "summary": "Declare a wave: tasks, a goal its orchestrator works out, or both, on one new branch off the target, reviewed and merged once",
+    "help": "- Branch: `<target>-<tag with / as ->`, cut off the target (a plan's central branch when plan is set, else the checked-out branch)\n- Needs tasks, a goal or both; each task starts once the tasks it names in after are done\n- With goal: the wave starts orchestrating; its orchestrator reads the code, writes contracts and the tasks beyond those given\n- With after: queued; its branch is cut and its tasks start once every wave in after has merged its tasks, on a stack commit holding the changes of those not yet merged; a conflict between them keeps it queued\n- Without after on a tip not known green: starts at once while its gate proof runs; its tasks start once the proof passed; a failing proof blocks it (`gates`) until waves.retry\n- With plan and without after: the plan's target is brought into its central branch first (fast-forward or one merge commit), so the wave branches off and proves that tip\n- Settings (rounds, models) are resolved once from the repository's over overrides and kept by the wave\n- Answers `{wave}`: the wave's view, stage queued or started\n- Refused (invalid): empty tag or title; a title not conventional; neither goal nor request; neither tasks nor goal; goal, specifications or contracts without plan; invalid tasks; a branch name git rejects\n- Refused: a repository not registered; a missing model; tasks whose files overlap with no after path between them; the branch exists and is not a cancelled wave's; merging the plan's target into its central branch conflicts (merge it by hand in the plan's worktree)",
+    "params": {
+      "type": "object",
+      "required": [
+        "repo",
+        "tag",
+        "title"
+      ],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        },
+        "tag": {
+          "type": "string",
+          "description": "Its tasks carry it"
+        },
+        "title": {
+          "type": "string",
+          "description": "Conventional commit form"
+        },
+        "request": {
+          "type": "string",
+          "description": "An extra instruction for the wave's reviewer beside the goal. Needed without a goal"
+        },
+        "tasks": {
+          "type": "array",
+          "description": "With a goal: the tasks the wave starts with. model: small or big (default big), the coder's tier",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "title"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "Unique in the wave (A-Z a-z 0-9 . _ -)"
+              },
+              "title": {
+                "type": "string",
+                "description": "A conventional commit title"
+              },
+              "after": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Keys of the wave's tasks it waits for"
+              },
+              "model": {
+                "type": "string",
+                "enum": [
+                  "small",
+                  "big",
+                  "huge"
+                ],
+                "description": "The tier its coder runs on, one of the wave's roles.coder (default its last): small for easy tasks"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "coder",
+                  "documenter"
+                ],
+                "description": "documenter for documentation, prompts, skills and pure writing; coder (default) for code"
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Repository paths it changes, a directory ending in /. Refused: overlapping files with a task of the wave where neither waits for the other (after)"
+              },
+              "replaces": {
+                "type": "string",
+                "description": "waves.add only: the key of a task of the wave not done that this one takes the place of in every after; cancel that task next"
+              },
+              "request": {
+                "type": "string",
+                "description": "A task as one text instead of `change` and `tests` (the supervisor's own tasks)"
+              },
+              "change": {
+                "type": "string",
+                "description": "The one prose field: the outcome (what must hold afterwards, and why) and the place (files, section or function). Not how to edit: no steps, no code. Nothing another field holds: no file list, no contract text, no test, no 'done' section"
+              },
+              "contracts": {
+                "type": "array",
+                "description": "What the task builds against: contracts of the plan by `name`, `fact` = the path of one fact inside it",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fact": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              },
+              "tests": {
+                "type": "array",
+                "description": "Required with `change`: the tests the task writes or changes, `[]` = no test. `kind` acceptance: proves the task done, its file is removed before the merge; lasting: stays in the repository",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "file": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "acceptance",
+                        "lasting"
+                      ]
+                    },
+                    "proves": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "file",
+                    "kind",
+                    "proves"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "goal": {
+          "type": "string",
+          "description": "Instead of or beside tasks; the orchestrator decides the tasks and their order. Needs plan"
+        },
+        "specifications": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids of the plan's specifications the wave serves, a link only. Needs plan"
+        },
+        "thinking": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "description": "The orchestrator's; default medium"
+        },
+        "plan": {
+          "type": "string",
+          "description": "The plan the wave works from"
+        },
+        "after": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "By tag (the newest not cancelled) or id, same repository and target"
+        },
+        "contracts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The coders work by them; core is added when it exists. Needs plan"
+        },
+        "overrides": {
+          "type": "object",
+          "properties": {
+            "maxRounds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "models": {
+              "type": "object",
+              "properties": {
+                "mini": {
+                  "type": "string",
+                  "pattern": "^[^/\\s]+/\\S+$",
+                  "description": "provider/model; absent: Pi's session model"
+                },
+                "small": {
+                  "type": "string",
+                  "pattern": "^[^/\\s]+/\\S+$",
+                  "description": "provider/model; absent: Pi's session model"
+                },
+                "big": {
+                  "type": "string",
+                  "pattern": "^[^/\\s]+/\\S+$",
+                  "description": "provider/model; absent: Pi's session model"
+                },
+                "huge": {
+                  "type": "string",
+                  "pattern": "^[^/\\s]+/\\S+$",
+                  "description": "provider/model; absent: Pi's session model"
+                }
+              }
+            },
+            "roles": {
+              "type": "object",
+              "description": "The tier each role runs on; coder: the tiers a task's model may name, the last one its default",
+              "properties": {
+                "coder": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "small",
+                      "big",
+                      "huge"
+                    ]
+                  }
+                },
+                "reviewer": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "big",
+                    "huge"
+                  ]
+                },
+                "orchestrator": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "big",
+                    "huge"
+                  ]
+                },
+                "scout": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "big",
+                    "huge"
+                  ]
+                },
+                "architect": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "big",
+                    "huge"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "mutates": true,
+    "repair": true
+  },
+  "waves.add": {
+    "summary": "Add tasks to a wave",
+    "help": "- after may name the wave's existing keys\n- A blocked or reviewing wave builds again\n- Pending tasks that can never start (a task they wait for was cancelled or removed) are dropped: they count as cancelled\n- Answers `{wave}`\n- Refused: a merged or cancelled wave; invalid tasks or a missing model; overlapping files as for waves.start",
+    "params": {
+      "type": "object",
+      "required": [
+        "id",
+        "tasks"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The wave id or a unique prefix of it"
+        },
+        "tasks": {
+          "type": "array",
+          "description": "As for waves.start",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "title"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "Unique in the wave (A-Z a-z 0-9 . _ -)"
+              },
+              "title": {
+                "type": "string",
+                "description": "A conventional commit title"
+              },
+              "after": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Keys of the wave's tasks it waits for"
+              },
+              "model": {
+                "type": "string",
+                "enum": [
+                  "small",
+                  "big",
+                  "huge"
+                ],
+                "description": "The tier its coder runs on, one of the wave's roles.coder (default its last): small for easy tasks"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "coder",
+                  "documenter"
+                ],
+                "description": "documenter for documentation, prompts, skills and pure writing; coder (default) for code"
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Repository paths it changes, a directory ending in /. Refused: overlapping files with a task of the wave where neither waits for the other (after)"
+              },
+              "replaces": {
+                "type": "string",
+                "description": "waves.add only: the key of a task of the wave not done that this one takes the place of in every after; cancel that task next"
+              },
+              "request": {
+                "type": "string",
+                "description": "A task as one text instead of `change` and `tests` (the supervisor's own tasks)"
+              },
+              "change": {
+                "type": "string",
+                "description": "The one prose field: the outcome (what must hold afterwards, and why) and the place (files, section or function). Not how to edit: no steps, no code. Nothing another field holds: no file list, no contract text, no test, no 'done' section"
+              },
+              "contracts": {
+                "type": "array",
+                "description": "What the task builds against: contracts of the plan by `name`, `fact` = the path of one fact inside it",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fact": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              },
+              "tests": {
+                "type": "array",
+                "description": "Required with `change`: the tests the task writes or changes, `[]` = no test. `kind` acceptance: proves the task done, its file is removed before the merge; lasting: stays in the repository",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "file": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "acceptance",
+                        "lasting"
+                      ]
+                    },
+                    "proves": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "file",
+                    "kind",
+                    "proves"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "mutates": true,
+    "repair": true
+  },
+  "waves.get": {
+    "summary": "Show one wave with its tasks and agents",
+    "help": "- Answers `{wave, agents, unknown}`\n  - wave: declaration, stage, contracts, tasks (request as markdown, files, state, usage), counts, task reviews, reviews, merge, feedback, usage (its agents' runs summed)\n  - agents: AgentRow each (its run: origin, plan, wave id, task, time, usage; tag, its recorded launch); its id is the contexts.get handle\n  - unknown: `{kind, id, why}` of each agent whose usage is unknown (its session file or task record gone); cost and time in dollars and ms, unrounded, null when unknown\n- Refused (not_found): no wave matches id",
+    "params": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The wave id or a unique prefix of it"
+        }
+      }
+    },
+    "mutates": false
+  },
+  "waves.list": {
+    "summary": "List waves with their orchestrators, plans' agents, factory tree and agents table",
+    "help": "- Default: the open waves and those whose last write, once ended, is within 24 hours; `all: true` the whole history\n- Filters repo, tag, origin, open combine; plan: every wave of that plan, ended or not; id: that one wave\n- With origin also the plans whose architect the session gave a turn, the session's agents outside its waves, and its brainstorm\n- With origin the header's cost and the agents' totals cover the session's whole history whatever the window: its ended waves outside the listing by their kept record, the plans of every one of its waves' stores, its tasks outside waves. id, plan, tag, repo narrow them\n- Header: cost the session's cost; perTask over the done tasks of the newest ≤10 ended plans (window `{kind: \"plans\", n: 10}`, plans and tasks their counts): cost and time the means of the tasks' own, allInCost the plans' whole cost over them, throughput the plans' durations over them\n- Agents: rows one window (`{kind: \"listed\", ms}` the last 24 hours, `{kind: \"all\"}` with all): every agent of the listed waves, plus each plan agent and agent outside a wave that is active or started within it; foot the rows by type; totals the session's runs by type, their costs summing to header.cost\n- Costs in dollars and times in ms, unrounded; null when unknown, and tree.unknown names each agent `{kind, id, why}` whose usage is unknown and each ended wave whose kept record could not be computed\n- Tree groups: now (work at it or waiting for a ruling), plans (brainstorm, open plans by plan name, open waves without a plan), history (ended plans, waves and tasks)\n- Answers `{waves, orchestrators, plans, tree: {header: {active, cost, perTask: {window, plans, tasks, cost, allInCost, time, throughput}}, now, plans, history, unknown}, agents: {rows, window, foot, totals}, brainstorm: {repo, store, logs, graph: {nodes, roots}} | null}`; brainstorm is null without origin or for an ordinary session\n- Refused (invalid): an empty origin or an invalid tag; (not_found) an unknown id",
+    "params": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "Only this repository's waves"
+        },
+        "tag": {
+          "type": "string",
+          "description": "Only the waves under this tag"
+        },
+        "origin": {
+          "type": "string",
+          "description": "Only the waves this session declared"
+        },
+        "open": {
+          "type": "boolean",
+          "description": "true: only the waves not merged or cancelled"
+        },
+        "id": {
+          "type": "string",
+          "description": "Only this wave: its id or a unique prefix"
+        },
+        "plan": {
+          "type": "string",
+          "description": "Only this plan store's waves, ended or not"
+        },
+        "all": {
+          "type": "boolean",
+          "description": "true: also the waves last written more than 24 hours ago"
+        }
+      }
+    },
+    "mutates": false
+  },
+  "waves.retry": {
+    "summary": "Run a blocked or interrupted wave again, a plan's wave after merging the plan's target into its central branch",
+    "help": "- A plan's wave: the plan's target is brought into its central branch first (fast-forward or one merge commit); a conflict blocks the wave (conflict) until merged by hand in the plan's worktree, and nothing more of the retry runs\n- Blocked with tasks not started or not finished: builds again; blocked otherwise: review and merge again from the rebase; blocked before its start: queued again; an orchestrator that ended without orchestration: its turn runs again\n- Blocked by a failed or interrupted gate proof: its branch moves to the target's tip, that tip is proven again, then it builds\n- Interrupted: resumes from its log\n- Also retries each interrupted task of the wave; a task's refusal keeps no other from its retry\n- Answers `{wave, commit, retried: task ids, refused: {id, why}[]}`; commit: the tip of the wave's target it works from\n- Refused: the wave is neither blocked nor interrupted",
+    "params": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The wave id or a unique prefix of it"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "waves.cancel": {
+    "summary": "Stop a wave and cancel its unfinished tasks",
+    "help": "- Stops its runner; its branch stays\n- Waves after it that have not started can never start; started ones stacked on it are told\n- Answers `{wave}`\n- Refused: the wave is merged or cancelled already\n- Failed: cancelled, but cleaning up its tasks or branch failed; the error names what to do by hand",
+    "params": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The wave id or a unique prefix of it"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "waves.remove": {
+    "summary": "Delete a wave's record and its tasks",
+    "help": "- Tasks are removed as tasks.remove does; one with uncommitted work only with force\n- Its branch is deleted only when the wave is merged, or never started and empty, and no open wave holds it\n- Answers `{removed: id}`\n- Refused: the wave has a runner; one of its tasks is not removable; a wave comes after it (cancel or remove that first)",
+    "params": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The wave id or a unique prefix of it"
+        },
+        "force": {
+          "type": "boolean",
+          "description": "Also drop its tasks' commits their target lacks and uncommitted changes"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "waves.message": {
+    "summary": "Send a message to a wave's orchestrator: an answer to its question, or unasked",
+    "help": "- A building or orchestrating wave's orchestrator takes a turn for it at once (an orchestrating wave without a task waits for this answer); any other reads it at the start of its next turn; a wave that reviews, merges or waits for approval answers with a notice instead\n- A requirement that changes what the wave builds is waves.update with goal\n- Answers `{wave, question}`: question is the orchestrator's open question it answers, null when none was open\n- Refused: empty text; a wave declared with tasks (no orchestrator); a merged or cancelled wave",
+    "params": {
+      "type": "object",
+      "required": [
+        "id",
+        "text"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The wave id or a unique prefix of it"
+        },
+        "text": {
+          "type": "string",
+          "description": "The message"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "waves.update": {
+    "summary": "Change a wave's title, reviewer request, goal, specifications or the waves it waits for",
+    "help": "- Give at least one of title, request, goal, specifications, after; all go into one `update` event, only the fields that differ\n- `request`: an extra instruction for the wave's reviewer beside its goal; a review that already runs keeps the text it started with\n- `goal`: whole new requirements of an orchestrated wave; a started wave returns to `orchestrating` and its orchestrator writes or changes the tasks; coders learn of it only through the orchestrator\n- `specifications`: replaces the ids of the plan's specifications the wave serves (`[]`: none); a link only, no turn, no stage change\n- `after`: replaces the waves it waits for (`[]`: none); it then starts on the target's tip once they are merged\n- A changed goal or order pokes the runner; title, request and specifications poke nothing\n- Answers `{wave, changed}`\n- Refused: the wave is merged or cancelled; goal for a wave declared with tasks (no orchestrator) or one reviewing, merging, merged or cancelled (declare a new wave); specifications for a wave without a plan or ids the plan lacks; after once a task started",
+    "params": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The wave id or a unique prefix of it"
+        },
+        "title": {
+          "type": "string"
+        },
+        "request": {
+          "type": "string",
+          "description": "An extra instruction for the wave's reviewer beside its goal"
+        },
+        "goal": {
+          "type": "string",
+          "description": "The new goal, whole"
+        },
+        "specifications": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Replace the specification ids; []: none"
+        },
+        "after": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Tags or ids of waves, replacing the old; []: none"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "brainstorm.get": {
+    "summary": "Read the repository's brainstorm as the user sees it",
+    "help": "- Answers `{repo, store, logs, graph}`:\n  - `logs`: per record (idea, question, decision, plan, specification, point, feedback) its last `seq` and live `items`, highest priority first\n  - `graph`: `{nodes: {kind, id, title, state, status, cost, from, missing}[], roots}`: records, plus the waves and tasks of the plans they reached\n    - `status`: a question's `open` or `answered` (while a live decision closes it); a plan's from its stores (`factory_plans`): `planned` names none, `landed` all landed, else `building`; else derived for the node's subtree: `parked`, `open`, `decided`, `planned`, `building` or `landed`\n    - `state`: a wave's stage, a task's state, an agent's status; null for a record. `missing`: linked ids that name no node\n- Refused (`not_found`) when the repository has no brainstorm store",
+    "params": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        }
+      }
+    },
+    "mutates": false
+  },
+  "brainstorm.call": {
+    "summary": "Add, edit or purge one item of the repository's brainstorm as the user",
+    "help": "- `id` is the brainstorm item id `<record>-<n>` (e.g. `idea-3`), not a task, wave or scout\n- Ops: `add` takes `data`; `edit` takes `id`, `based_on_seq` (the item's seq you last saw) and `data` (only the fields to change); `purge` takes `id`\n- `purge` deletes every line of the item from its log, leaving only a purge line: no data of it stays, its id is not reused\n- `reason`: optional on every op, stored on the log line\n- `data` fields per record (every record also has `from`: ids `<record>-<n>` of live items of any of the seven records it comes from; `priority`: a number, higher first, default 0):\n  - idea: `title` (one line), `text`, `priority`\n  - question: `title`, `text`; it is answered while a live decision's `from` names it\n  - decision: `title`, `text`, `priority`; answers the questions its `from` names\n  - plan: `plan_name` (its store name after `<repository's dir name>/`), `approved` `yes` or `no`, `architect` `yes` (the architect writes the contracts between its specifications before their waves start) or `no` (default), `priority`\n  - specification: `plan_name`, `title` (a conventional commit title: its wave's), `repo` (absolute path; empty: this one), `today`, `requirements`, `constraints` (each a list of lines), `priority`; the same plan's specifications its `from` names are the ones it builds on\n  - point: an open point of a plan's merged wave, written by the factory: `key`, `kind`, `state` (`open`, `closed`, `dropped`), `text`, `file`, `line`, `waveId`, `wave`, `task`, `why`; `from` is its plan record\n  - feedback: what cost an agent of a plan's wave runtime or context: `kind`, `what`, `cost`, `suggestion`, `task`, `wave`; `from` is its plan record\n- After a write of a plan or specification its approved plan starts: a plan store per repository of its specifications, a wave per specification whose builds-on specifications have theirs (another repository's merged and landed)\n  - A newly declared wave gets one quiet plan note naming the specifications of its plan and repository that have a wave but no builds-on path to or from its own (direct or through others): their waves may change the same code side by side, and a `from` link orders them\n- After a write the waves of edited specifications get the new goal and title (`waves.update`); a started wave's orchestrator takes it as a goal change\n- Answers `{item, started}`: the item after the op (`null` after purge); `started`: `{declared: wave tags, updated: tags of waves whose goal changed, waiting: specification ids}` after a plan or specification write, else null\n- Refused:\n  - an unknown record or op, `edit`/`purge` without `id`, `edit` without `based_on_seq`, a field the record does not have\n  - a ref or `from` id that names no live item of its log\n  - a stale edit (the item changed after `based_on_seq`): nothing is written, the message shows the item's changes since\n  - an edit of a specification whose wave reviews, merges or merged: nothing is written; add a new specification for the change\n  - after the write, when the approved plan cannot start: no specification, an open question on its ideas, a link to no live record, a title that is no conventional commit title, a builds-on cycle, a repository that is no git repository, a reserved plan name, or a foreign store of that name; the item stays written",
+    "params": {
+      "type": "object",
+      "required": [
+        "record",
+        "op"
+      ],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        },
+        "record": {
+          "type": "string",
+          "description": "idea, question, decision, plan or specification"
+        },
+        "op": {
+          "type": "string",
+          "description": "add, edit or purge"
+        },
+        "id": {
+          "type": "string",
+          "description": "The brainstorm item id `<record>-<n>` (edit, purge)"
+        },
+        "based_on_seq": {
+          "type": "number",
+          "description": "The item's seq you last saw (edit)"
+        },
+        "data": {
+          "type": "object",
+          "description": "The record's field values (add; edit: only those to change)"
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why the change is made, stored on the log line"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "brainstorm.open": {
+    "summary": "Open the repository's brainstorm for this session",
+    "help": "- Creates the brainstorm store when missing and marks the calling session as a brainstorm session: it gets the `brainstorm` tool with its next turn and each user turn the brainstorm's changes\n- Answers `{repo, store, seqs}`: `seqs` the last seq per record\n- Refused without a calling session",
+    "params": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "contexts.get": {
+    "summary": "What an agent got at each launch: its first context and cache share",
+    "help": "- `agent`: a handle `<type>:<id>`; types orchestrator, reviewer (a wave's, else a standalone task's), architect, scout, coder, documenter\n- Answers `{agent, contexts: {role, at, parts: {name, source, stable, chars, tokens, text}[], cacheShare}[]}` ordered by `at`; `contexts` is [] when none was recorded\n- Refused (invalid) for a handle without `<type>:` or an unknown type; not_found when the id names no such wave, task or scout",
+    "params": {
+      "type": "object",
+      "required": [
+        "agent"
+      ],
+      "properties": {
+        "agent": {
+          "type": "string",
+          "description": "Handle <type>:<id>: an agents-table row id, a task's contextHandles or a scout's contextHandle"
+        }
+      }
+    },
+    "mutates": false
+  },
+  "contracts.apply": {
+    "summary": "Change one fact of a contract and tell the waves that list it",
+    "help": "- `op`: one memory-store op `{op: add|update|retire|write_doc, path, ...}`; `path` is the fact's path inside the contract; a one-document contract takes only write_doc, path omitted\n- Told: every open wave of the plan listing the contract\n  - Orchestrated wave: its orchestrator gets the change at its next turn (a building wave is poked); coders are not told directly\n  - Wave declared with tasks: running tasks get a follow-up, other started ones keep it for their next turn, pending ones read it at launch, done ones are reported\n- Answers `{plan, name, changed, changes, notified, kept, done, orchestrators: {wave, tag}[]}`; nothing changed: empty lists; a change that only adds reports no done task\n- A contract the plan does not hold is created: write_doc makes the one document, any other op a directory of facts\n- Refused: an op other than write_doc on a one-document contract; an invalid op or path",
+    "params": {
+      "type": "object",
+      "required": [
+        "plan",
+        "name",
+        "op"
+      ],
+      "properties": {
+        "plan": {
+          "type": "string",
+          "description": "The memory-store that holds the contract (the plan)"
+        },
+        "name": {
+          "type": "string",
+          "description": "run/contract/<name>/ or run/contract/<name>.md"
+        },
+        "op": {
+          "type": "object",
+          "description": "One memory-store op on the contract"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "decisions.list": {
+    "summary": "The decisions of a session in order",
+    "help": "- A decision: an action of the supervisor that settles a question, rejection or block\n- Answers `{decisions: {at, card}[]}`; `card.answers` is the notice key it settles, when it settles one\n- Refused (invalid) without `origin` outside a Pi session",
+    "params": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "origin": {
+          "type": "string",
+          "description": "The session whose decisions to list. Default: the calling session"
+        }
+      }
+    },
+    "mutates": false
+  },
+  "gates.prove": {
+    "summary": "Run a branch's merge_gates in the background before a wave is declared on it",
+    "help": "- Runs on a fresh worktree of the branch's tip (hooks.after_create run); a failing step runs once more\n- Ends passed, flaky (passed on the rerun; the failing test names kept) or failing (the step, its output's tail and log path)\n- Reported to the calling Pi session when it ends or is interrupted; elsewhere watch it with tasks.wait {ids}\n- Answers `{proof}`: id, branch, state, steps, flaky, failing, running, interrupted\n- Refused: an empty branch; fails when its runner does not start",
+    "params": {
+      "type": "object",
+      "required": [
+        "repo"
+      ],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        },
+        "branch": {
+          "type": "string",
+          "description": "Default: the branch checked out in the caller's cwd"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "help": {
+    "summary": "An action's full text: its fields, what it answers and when it is refused",
+    "help": "- `about`: the name of any action, offered to you or not\n- With `about`: answers that action's text: its summary, every param (type, bounds, description, nested fields) and its help\n- Without `about`: answers every action one line each, and how to run one the factory tool does not offer: `factory <action> '<json params>'` in a shell\n- Refused (not_found) for an unknown action name",
+    "params": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "about": {
+          "type": "string",
+          "description": "The action to explain. Default: list every action"
+        }
+      }
+    },
+    "mutates": false
+  },
+  "notices.pending": {
+    "summary": "Claim and answer the notices due to a Pi session: the notifier's look",
+    "help": "- `origin`: the session; `repo`: its primary checkout, whose origin-less plan waves report to it\n- `lastTurnAt`: informing notices of older states come folded\n- `skip`: ids not read again (final tasks and waves, settled peers' tasks, reported and waited scouts); `settings`: each repository's settings as last answered\n- Answers `{retries, notices, tree, tasks, settled, scouts, watch, settings}`: every notice answered is claimed, so no other call answers it again",
+    "params": {
+      "type": "object",
+      "required": [
+        "origin"
+      ],
+      "properties": {
+        "origin": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repo": {
+          "type": "string"
+        },
+        "lastTurnAt": {
+          "type": "string"
+        },
+        "skip": {
+          "type": "object",
+          "properties": {
+            "tasks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "waves": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "peers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "scouts": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "settings": {
+          "type": "object"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "notices.claim": {
+    "summary": "Claim a waited scout's report notice for a session",
+    "help": "- Answers `{claimed}`: true only for the call that claimed the key; false when it was delivered already (as a factory report)",
+    "params": {
+      "type": "object",
+      "required": [
+        "origin",
+        "scout"
+      ],
+      "properties": {
+        "origin": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scout": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "mutates": true
+  },
+  "plans.finish": {
+    "summary": "Land a finished plan's central branch on its target, after merging the target into it",
+    "help": "- Call once the owner approved the merge\n- Brings the target into the central branch first (fast-forward or one merge commit), proves that tip green, then lands it on the target: rebase onto a moved target, autostash of a dirty checkout\n- The store and the central worktree stay\n- Answers {plan, branch, target, commit, alreadyLanded, push}; alreadyLanded: the target held the tip, nothing ran; push: what the push of the target to its upstream did (pushed, not pushed: no upstream, push refused: git's error line), null with push: false; a refused push also comes as a notice\n- Answers {plan, branch, target, commit, proof} while the proof of commit (the synced tip) runs: the plan lands by itself once it passes\n- A landing notes the plan's card on its last ended wave and starts the specifications that waited on it\n- Refused while a wave of the plan is not merged or cancelled\n- Refused while a specification of the plan's repository has no merged wave serving it; records the landing as failed, naming them: merge a wave for each or remove it from the plan\n- A stop declares the plan's fix wave <plan name>/fix-<n> (one `fix:` task, after the plan's last merged wave), records the landing as failed naming it and answers {plan, branch, target, commit, fixWave: {id, tag}}; the plan lands again once that wave is final. The stops:\n  - a conflict merging the target into the central branch, or of the landing's rebase: central moves to the target merged in with its conflict markers (commit)\n  - uncommitted changes of the plan's worktree that do not apply on the synced tip: kept under refs/factory/plans/<plan name>/worktree-<n>, the worktree reset clean and synced, central moves to them merged onto the synced tip with their markers\n  - a failed proof of the tip (none passes or runs) or a failed merge gate of the landing: central stays\n- Past 3 fix waves, or without a merged wave, a stop fails: a failed proof is answered with its commit, gate and log while a new proof runs; a conflict, a failed merge gate or uncommitted changes in the central worktree fail the landing",
+    "params": {
+      "type": "object",
+      "required": [
+        "plan"
+      ],
+      "properties": {
+        "plan": {
+          "type": "string",
+          "description": "The plan's store"
+        }
+      }
+    },
+    "mutates": true,
+    "repair": true
+  },
+  "plans.get": {
+    "summary": "Read a plan by specification: its specifications with their state and its waves",
+    "help": "- Answers {plan, stage, landed, landingFailure, minorsWaves, specifications, waves, unknown}:\n  - stage: open, landed or landing_failed; landed {target, commit, at} | null: the last landing; landingFailure {reason, at} | null: the last failed landing, cleared by a landing; minorsWaves: ids of the minors waves the plan declared\n  - specifications: the brainstorm specifications of the plan for its repository in order, each as stored {id, title, repo, today, requirements, constraints, from} plus cost (its waves' known costs summed) and waves (tags naming it, oldest first); a wave serving several counts whole in each\n  - costs in dollars, unrounded, null when unknown; unknown: {kind, id, why}[] each agent whose usage is unknown\n  - waves: every wave of the plan once: {id, tag, title, stage, specifications, cost (its agents' runs, its orchestrator included; a final wave's from its kept record), tasks: {key, title, state, commit (of its last merge) | null, files (declared)}[]}",
+    "params": {
+      "type": "object",
+      "required": [
+        "plan"
+      ],
+      "properties": {
+        "plan": {
+          "type": "string",
+          "description": "The plan's store"
+        }
+      }
+    },
+    "mutates": false
+  },
+  "plans.report": {
+    "summary": "Read-only numbers of a plan for the retro, by specification and per wave and task",
+    "help": "- Read-only: writes nothing; `coldResumes` are as the plan's last wave merge or landing recorded them\n- Costs in dollars, unrounded, each over the agents' runs (a final wave's from its kept record); null when unknown\n- `plan`, `cost`: the plan's total, the runs of every wave, the architect and the plan's scouts counted once\n- `unknown {kind, id, why}[]`: each agent whose usage is unknown, left out of every cost\n- `stage` (open, landed, landing_failed), `landed {target, commit, at} | null` (the last landing), `landingFailure {reason, at} | null` (the last failed landing, cleared by a landing), `minorsWaves` (ids of the minors waves the plan declared)\n- `orchestrator {cost}`: the waves' orchestrators summed (already inside each wave's cost)\n- `architect {cost, launches}` (its turns), `scouts {cost}` (the plan's own scouts); launches are distinct (tier, model, thinking) in order of first use\n- `cache {coder, reviewer, orchestrator, scout, architect}`: per role the share of first-turn input tokens read from the cache, 0..1; null without one\n- `coldResumes {role, count, extraCost}[]`: per role with any, requests sent after the prompt cache expired and their extra cost in dollars\n- `toolFailures {role, count, failures {at, role, agent, tool, action, error}[]}[]`: per role with any, failed tool calls oldest first; the supervisor's while the plan's waves ran\n- `specifications {id, title, cost, waves}[]`: per specification of the plan its waves and summed cost; a wave serving several counts whole in each\n- `waves[]`: id, tag, stage, orchestrator {output, cost, launches}, reviewer {launches}, scouts {id, concern, agent}[], cost, timeMs per stage, reviews, rejections with cited files, timeouts, flaky, specifications, feedback count\n- `waves[].tasks[]`: key, state (pending before it started), cost, rounds, timeMs, timeouts, flaky, questions, agents (coder and reviewer launches)\n- `points {open, closed}`: the open points with kind, place, wave and task; the count of closed ones\n- `map {pagesDelivered, pagesCurrent, confirms, replacements, refusedWrites, pagesCited, orchestratorReadsBeforeFirstTask {wave, reads}[]}`: the plan's use of the repository map, absent without any: delivered pages with an overview and how many were current, map_write outcomes, directories delivered or read that a wave decision names as `<directory>/`, per wave with an orchestrator its `read` calls before its first waves.add (its brief left out)",
+    "params": {
+      "type": "object",
+      "required": [
+        "plan"
+      ],
+      "properties": {
+        "plan": {
+          "type": "string",
+          "description": "The plan's store, as plans.get names it"
+        }
+      }
+    },
+    "mutates": false
+  },
+  "points.close": {
+    "summary": "Close or drop points of a plan's open-points list",
+    "help": "- A point: something a reviewer or coder noted in a merged wave that no round acted on: a minor finding, a handover, a risk or a contract change request. The factory appends a wave's points to its plan's list when the wave merges\n- `ids`: whole point ids, 8 hex chars computed from the point's content, as `plans.report` lists them\n- Default: the points are marked closed (handled) and stay on the list; `drop: true` removes them for good (never valid, or of no interest): a dropped point never comes back\n- Answers `{store, changed: Point[] (the points as they were before), dropped, open: the list's open count after}`\n- Refused (`not_found`) when an id is not on the list (dropped ones count as absent); nothing is written then",
+    "params": {
+      "type": "object",
+      "required": [
+        "plan",
+        "ids"
+      ],
+      "properties": {
+        "plan": {
+          "type": "string",
+          "description": "The plan whose list holds the points"
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Whole point ids (8 hex chars)"
+        },
+        "drop": {
+          "type": "boolean",
+          "description": "true: remove the points for good. Default: mark them closed"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "scouts.start": {
+    "summary": "Send a read-only scout that answers a concern from the repository's map",
+    "help": "- A read-only pi child in the caller's working directory (or `repo`) on the scout role's tier (small by default): answers from the repository's map, explores where the map is not current, may write only the overviews of `writes`\n- Its report has the sections RESULT (the answer to the concern) and ANSWERS (one per question), then MISSING, DECISIONS, KEY FACTS, FILES, MEMORY\n- `length`: brief, normal (default) or full (the complete report); the supervisor's notice carries RESULT and ANSWERS, the report file the rest\n- At most four scouts of one caller run at once; more queue\n- A concern a scout of the same repository is already working on is joined, whoever started it: the answer is that scout, and your `questions` are not asked\n- `wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done\n- Answers `{scout, timedOut, joined}`: `scout` with id, state, report (once done), the directories it wrote and `contextHandle`\n- Refused: invalid for an empty concern or an unknown length; refused when a factory agent gives `tier`, when a scout starts a scout, or when the directory has no commit",
+    "params": {
+      "type": "object",
+      "required": [
+        "concern"
+      ],
+      "properties": {
+        "concern": {
+          "type": "string",
+          "description": "What the scout finds out"
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Questions the report answers"
+        },
+        "wait": {
+          "type": "boolean",
+          "description": "true: answer with the report (15 minutes at the latest); default: answer at once"
+        },
+        "writes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Directories whose overview the scout may write (repository-relative, \"\" the root); default none"
+        },
+        "length": {
+          "type": "string",
+          "enum": [
+            "brief",
+            "normal",
+            "full"
+          ],
+          "description": "How long the report may be: brief, normal (default) or full (complete, untruncated)"
+        },
+        "repo": {
+          "type": "string",
+          "description": "The directory the scout explores. Default: the current directory"
+        },
+        "tier": {
+          "type": "string",
+          "enum": [
+            "mini",
+            "small"
+          ],
+          "description": "Supervisor only: mini for lookups, small (default) when the answer needs judgement"
+        }
+      }
+    },
+    "mutates": true
+  },
+  "scouts.get": {
+    "summary": "One scout with its state and report",
+    "help": "- Answers `{scout}`: caller, concern, questions, state, usage, report (once done), the directories whose overview it wrote, `contextHandle` for contexts.get",
+    "params": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The scout's id or a unique prefix of it"
+        }
+      }
+    },
+    "mutates": false
+  }
+}

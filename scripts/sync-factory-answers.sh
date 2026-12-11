@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Copies the installed factory release's answer types into src/frontend/lib/factory-answers/, which the frontend imports
-# as `agent-factory/answers` and `agent-factory/answer-samples` (tsconfig paths, vitest aliases).
+# as `agent-factory/answers` and `agent-factory/answer-samples` (tsconfig paths, vitest aliases), and writes the same
+# release's action schemas (`factory actions --json`) to actions.json, which the frontend's params test checks calls against.
 #
-# - Run it by hand after a factory promotion changed an answer, and commit the result. Nothing compares the copies
+# - Run it by hand after a factory promotion changed an answer or an action's params, and commit the result. Nothing compares the copies
 #   with an installed release: a build must not depend on the machine it runs on, and the frontend may be older or
 #   newer than the factory it talks to
 # - The release is FACTORY_RELEASE, default ~/.pi/agent/factory/releases/current
@@ -25,3 +26,4 @@ for file in "${answer_files[@]}"; do
         cat -- "$release/src/$file"
     } >"$copies/$file"
 done
+"$release/src/cli.ts" actions --json >"$copies/actions.json"
