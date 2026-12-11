@@ -468,7 +468,8 @@ function ideaFacts(card: IdeaCard): string {
 
 function planFacts(card: PlanCard): string {
   const total = card.specifications.length
-  const progress = card.hasStarted ? `${card.landedCount}/${total} landed` : plural(total, "specification")
+  const startedProgress = card.isCancelled ? "cancelled" : `${card.landedCount}/${total} landed`
+  const progress = card.hasStarted ? startedProgress : plural(total, "specification")
   const openPointCount = card.points.filter((point) => point.state === "open").length
   return [progress, openPointCount > 0 && `${openPointCount} open ${openPointCount === 1 ? "point" : "points"}`].filter(Boolean).join(" · ")
 }
