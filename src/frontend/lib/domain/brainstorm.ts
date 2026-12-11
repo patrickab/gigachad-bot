@@ -4,6 +4,7 @@
 //   committed copy in `lib/factory-answers`, contract factory-answer-types); import graph types from there. Type imports only: the bundle
 //   carries nothing of the release
 // - The package types an item as its meta plus `Record<string, unknown>`; `BrainstormFields` narrows it per record (`narrowBrainstorm`)
+// - An item's record fields are optional (`BrainstormItem`): items written before a field existed lack it; readers default it
 
 import type { BrainstormAnswer, BrainstormItem as FactoryBrainstormItem, BrainstormLog, BrainstormRecordName } from "agent-factory/answers"
 
@@ -37,7 +38,8 @@ export interface BrainstormFields extends Record<BrainstormRecordName, object> {
   }
   feedback: { kind: string; what: string; cost: string; suggestion: string; task: string; wave: string; from: string[] }
 }
-export type BrainstormItem<R extends BrainstormRecordName> = FactoryBrainstormItem & BrainstormFields[R]
+/** An item of record `R`: meta always, record fields only when the factory wrote them (an old item lacks newer ones). */
+export type BrainstormItem<R extends BrainstormRecordName> = FactoryBrainstormItem & Partial<BrainstormFields[R]>
 export type BrainstormIdea = BrainstormItem<"idea">
 export type BrainstormQuestion = BrainstormItem<"question">
 export type BrainstormDecision = BrainstormItem<"decision">

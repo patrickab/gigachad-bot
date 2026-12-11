@@ -3,7 +3,8 @@
 // - Checks the version first, then the shape: every key the published types (`agent-factory/answers`) reach, by kind only
 //   (a literal union is its primitive kind, never membership); unknown keys are ignored, `unknown` values unchecked
 // - The check tables are typed `Spec<T>` of the answer types: a key they miss, or one the committed snapshot adds, fails `types`
-// - Brainstorm items are checked against `BrainstormFields` (lib/domain/brainstorm.ts); never throws, whatever the value
+// - Brainstorm items are checked against `BrainstormFields` (lib/domain/brainstorm.ts): meta required, record fields optional
+//   (an item written before a field existed lacks it), a present one checked by kind; never throws, whatever the value
 // - For the hooks that read these answers and their stored copies (useSessionWaves, useFactoryTasks, useBrainstorm,
 //   FactoryDetailWindow)
 
@@ -214,6 +215,12 @@ const TYPE_TOTAL: Spec<TypeTotal> = {
 
 const ITEM_META: FieldSpecs<FactoryBrainstormItem> = { id: "string", seq: "number", at: "string", by: "string" }
 const FROM = { from: STRINGS } as const
+type OptionalFields<F> = { [K in keyof F]: { optional: F[K] } }
+/** A log's item check: its meta required, every field of its record optional. */
+function itemFields<F extends Record<string, AnySpec>>(recordFields: F): typeof ITEM_META & OptionalFields<F> {
+  const optionalEntries = Object.entries(recordFields).map(([key, spec]) => [key, { optional: spec }])
+  return { ...ITEM_META, ...(Object.fromEntries(optionalEntries) as OptionalFields<F>) }
+}
 const GRAPH_NODE: Spec<GraphNode> = {
   fields: {
     kind: "string", id: "string", title: "string", state: { nullable: "string" }, status: "string",
@@ -239,16 +246,16 @@ const BRAINSTORM: Spec<Brainstorm> = {
         idea: {
           fields: {
             seq: "number",
-            items: { array: { fields: { ...ITEM_META, title: "string", text: "string", priority: "number", parked: "string", ...FROM } } },
+            items: { array: { fields: itemFields({ title: "string", text: "string", priority: "number", parked: "string", ...FROM }) } },
           },
         },
         question: {
-          fields: { seq: "number", items: { array: { fields: { ...ITEM_META, title: "string", text: "string", ...FROM } } } },
+          fields: { seq: "number", items: { array: { fields: itemFields({ title: "string", text: "string", ...FROM }) } } },
         },
         decision: {
           fields: {
             seq: "number",
-            items: { array: { fields: { ...ITEM_META, title: "string", text: "string", priority: "number", ...FROM } } },
+            items: { array: { fields: itemFields({ title: "string", text: "string", priority: "number", ...FROM }) } },
           },
         },
         plan: {
@@ -256,10 +263,9 @@ const BRAINSTORM: Spec<Brainstorm> = {
             seq: "number",
             items: {
               array: {
-                fields: {
-                  ...ITEM_META, plan_name: "string", approved: "string", architect: "string", factory_plans: STRINGS,
-                  priority: "number", ...FROM,
-                },
+                fields: itemFields({
+                  plan_name: "string", approved: "string", architect: "string", factory_plans: STRINGS, priority: "number", ...FROM,
+                }),
               },
             },
           },
@@ -269,10 +275,10 @@ const BRAINSTORM: Spec<Brainstorm> = {
             seq: "number",
             items: {
               array: {
-                fields: {
-                  ...ITEM_META, plan_name: "string", title: "string", repo: "string", today: STRINGS, requirements: STRINGS,
+                fields: itemFields({
+                  plan_name: "string", title: "string", repo: "string", today: STRINGS, requirements: STRINGS,
                   constraints: STRINGS, priority: "number", ...FROM,
-                },
+                }),
               },
             },
           },
@@ -282,10 +288,10 @@ const BRAINSTORM: Spec<Brainstorm> = {
             seq: "number",
             items: {
               array: {
-                fields: {
-                  ...ITEM_META, key: "string", kind: "string", state: "string", text: "string", file: "string", line: "number",
+                fields: itemFields({
+                  key: "string", kind: "string", state: "string", text: "string", file: "string", line: "number",
                   waveId: "string", wave: "string", task: "string", why: "string", ...FROM,
-                },
+                }),
               },
             },
           },
@@ -295,10 +301,9 @@ const BRAINSTORM: Spec<Brainstorm> = {
             seq: "number",
             items: {
               array: {
-                fields: {
-                  ...ITEM_META, kind: "string", what: "string", cost: "string", suggestion: "string", task: "string",
-                  wave: "string", ...FROM,
-                },
+                fields: itemFields({
+                  kind: "string", what: "string", cost: "string", suggestion: "string", task: "string", wave: "string", ...FROM,
+                }),
               },
             },
           },
