@@ -1,9 +1,9 @@
-// A Pi tab's top bar and composer readouts: model and thinking controls, context use, session cost and cache share.
+// A Pi tab's top bar and composer readouts: model and thinking controls, context use, session cost and cache share, Restart Pi.
 // - Session cost: Pi's own for the main agent, the view's `subCost` (subagents and factory) in brackets; an unknown
 //   `subCost` shows the unknown mark of `@/lib/domain/factory`, never 0
 "use client"
 
-import { Lightbulb, LoaderCircle } from "lucide-react"
+import { Lightbulb, LoaderCircle, RotateCw } from "lucide-react"
 import type { ComponentProps, ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
@@ -64,6 +64,8 @@ export interface PiSessionHeader {
   column: HTMLElement | null
   /** Opens the right panel on the Brainstorm tab; absent where the session has no factory panel. */
   onOpenBrainstorm?: () => void
+  /** Restart Pi (`usePiRestart`), disabled while a turn runs; absent where the session offers no restart. */
+  restart?: { onRestart: () => void; disabled: boolean }
 }
 
 /** The session's thinking level: the chats' reasoning selector over the model's ladder. Nothing for a model without reasoning (`["off"]`). */
@@ -172,16 +174,20 @@ export interface PiTopBarSlots {
   brainstorm: HTMLElement | null
 }
 
+const TOP_BAR_BUTTON = "flex size-8.5 items-center justify-center rounded-full text-ink-muted hover:text-ink hover:bg-hover transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-divider-strong disabled:opacity-40 disabled:pointer-events-none"
+
 function BrainstormButton({ onClick }: { onClick: () => void }) {
   return (
-    <button
-      type="button"
-      aria-label="Brainstorm"
-      title="Brainstorm"
-      onClick={onClick}
-      className="flex size-8.5 items-center justify-center rounded-full text-ink-muted hover:text-ink hover:bg-hover transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-divider-strong"
-    >
+    <button type="button" aria-label="Brainstorm" title="Brainstorm" onClick={onClick} className={TOP_BAR_BUTTON}>
       <Lightbulb aria-hidden className="h-4 w-4" />
+    </button>
+  )
+}
+
+function RestartButton({ onRestart, disabled }: { onRestart: () => void; disabled: boolean }) {
+  return (
+    <button type="button" aria-label="Restart Pi" aria-keyshortcuts="Alt+R" title="Restart Pi (Alt+R)" onClick={onRestart} disabled={disabled} className={TOP_BAR_BUTTON}>
+      <RotateCw aria-hidden className="h-4 w-4" />
     </button>
   )
 }
@@ -199,7 +205,10 @@ export function PiTopBar({ slots, header, controls, modelProps }: { slots: PiTop
       {shown && <PiModelDropdown controls={shown} modelProps={modelProps} chatColumn={header?.column} />}
     </>, slots.model)}
     {slots.usage && header && createPortal(<PiUsage stats={header.controls.stats} context={header.controls.context} />, slots.usage)}
-    {slots.brainstorm && header?.onOpenBrainstorm && createPortal(<BrainstormButton onClick={header.onOpenBrainstorm} />, slots.brainstorm)}
+    {slots.brainstorm && header && createPortal(<>
+      {header.onOpenBrainstorm && <BrainstormButton onClick={header.onOpenBrainstorm} />}
+      {header.restart && <RestartButton {...header.restart} />}
+    </>, slots.brainstorm)}
   </>
 }
 

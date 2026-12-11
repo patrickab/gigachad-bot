@@ -1,3 +1,6 @@
+// One Pi session's live state on the page's shared pi-host socket (`piSocket.ts`): attach, replay, resync, commands, notices.
+// - Works with `resync.ts` (catch-up), `outbox.ts` (held messages), `coalescer.ts` (frame batching); views hold it through `usePiSession`
+// - Trap: the host drops a session's clients when its child exits; a view that outlives the child calls `reattach` (`usePiRestart`)
 import { createStore, type Store } from "@/lib/store"
 import { BTW_WIDGET_KEY, parseBtwWidget, isBtwCommand, type BtwThread } from "./btw"
 import { createTranscriptCoalescer, scheduleAtDisplayRate, scheduleWhileUnseen } from "./coalescer"
@@ -116,6 +119,7 @@ function stopReasonOf(record: PiRecord): unknown {
  * - `stats` (cost, context use) refresh on attach, after each answer and run, compaction and model switch (F3): the only asker
  * - Run edges (`settled` once per run on `agent_settled`, `waiting` per dialog, `failed` once per run) and `liveStatus` changes reach `observeLiveSessions`
  * - Extension dialogs queue until answered, `notify` shows briefly, `setStatus` keeps a line per key
+ * - `reattach` attaches again after the child was replaced (`usePiRestart`): the host drops a session's clients when its child exits
  * - A `notify` led by `OPEN_FILE_NOTICE_PREFIX` goes to every `onOpenFile` instead of showing
  */
 function createLiveSession(sessionId: string) {
@@ -415,6 +419,15 @@ function createLiveSession(sessionId: string) {
       return () => {
         if (--holders === 0) disconnect()
       }
+    },
+    /** Attach again while held, the transcript shown until the new snapshot replaces it. */
+    reattach() {
+      if (holders === 0) return
+      detach?.()
+      failPending()
+      replaying = false
+      patch({ status: { kind: "connecting" } })
+      connect()
     },
     /** Count a view the user can see until the returned release runs. The first one brings the buffered deltas in at once. */
     show() {

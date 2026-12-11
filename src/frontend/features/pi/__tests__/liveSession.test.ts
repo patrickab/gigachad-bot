@@ -1,3 +1,4 @@
+// `liveSession` against a fake pi-host socket: attach and release, resync, run state, reattach after an exit, streaming cadence.
 import { act, cleanup, renderHook } from "@testing-library/react"
 import { createElement, type ReactNode } from "react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
@@ -208,6 +209,24 @@ describe("a live session's run state", () => {
     expect(liveStatus("s6")).toMatchObject({ running: true, waiting: true })
     socket.emit({ type: "exit", sessionId: "s6", code: 1 })
     expect(liveStatus("s6")).toMatchObject({ running: false, waiting: false })
+    release()
+  })
+
+  it("attaches again after its child exited, keeping the transcript until the new snapshot", () => {
+    const session = liveSession("s20")
+    const release = session.attach()
+    const socket = host()
+    socket.emit(attached("s20"))
+    socket.emit({ type: "exit", sessionId: "s20", code: 0 })
+    expect(session.state.get().status.kind).toBe("closed")
+
+    act(() => session.reattach())
+    expect(framesOf(socket, "s20", "attach")).toHaveLength(2)
+    expect(session.state.get().status).toEqual({ kind: "connecting" })
+    expect(session.transcript.get().messages).toHaveLength(1)
+
+    socket.emit({ ...attached("s20"), streamId: "y" })
+    expect(session.state.get().status).toEqual({ kind: "ready" })
     release()
   })
 
