@@ -23,7 +23,6 @@ require_runner pi-host "${script_dir}/run-production-pi-host.sh"
 require_runner "preview gate" "${worktree}/run-preview-gate.sh"
 require_runner "learn mode" "${script_dir}/run-production-learnharness.sh"
 require_runner "LearnHarness backup" "${script_dir}/backup-learnharness.sh"
-require_runner "preview template refresh" "${worktree}/scripts/preview-slot.sh"
 
 readonly units=(
     gigachad-bot.service
@@ -35,9 +34,8 @@ readonly units=(
 # Started by its timer, not enabled itself.
 readonly timer_units=(
     gigachad-bot-learnharness-backup.service gigachad-bot-learnharness-backup.timer
-    gigachad-bot-preview-template.service gigachad-bot-preview-template.timer
 )
-readonly timers=(gigachad-bot-learnharness-backup.timer gigachad-bot-preview-template.timer)
+readonly timers=(gigachad-bot-learnharness-backup.timer)
 # Units an earlier version installed: the OMP model source (its runner is gone, pi-host replaced it), omp-web with its
 # host daemon and Tailnet gate (Pi replaced the omp tabs, their runner is gone too), the LiteLLM proxy (LearnHarness
 # calls pi-host's gateway directly, its runner is gone), and the Agents-in-a-box factory engine (factory tasks run in

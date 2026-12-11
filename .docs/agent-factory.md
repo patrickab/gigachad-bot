@@ -198,11 +198,6 @@ Deeper behavior from here on.
   - previews of a task (ports 8100-8199, behind `preview_gate.py`, stopped after a successful `tasks.remove`): the
     processes run in an export of the task's code in the preview's state directory, exported at each start (the
     `preview.setup` commands run there before the processes); never in the task's worktree
-  - preview slots are not the backend's: the factory claims a warm slot (`preview_slot` in `factory.yaml`, runner
-    `scripts/preview-slot.sh`, whose header documents it), a checkout of its own it switches to the task's commit,
-    serving on a port block outside 2999, 8001 and 8100-8199 with a database copied from `gigachad_slot_template` per
-    claim. The template is a daily copy of production (`refresh-template`); an allowlisted environment points every
-    upstream at a dead port and every state path into the slot's gitignored `.preview-slot/`
   - images attached to a request or message: `POST /api/factory/images` (`lib/factory_images.py`, stored in
     `~/.cache/gigachad/factory-images/`), their absolute paths appended to the text for the coder to open
 - **Frontend** (`src/frontend/features/factory/`): board, task view (timeline plus a message box), settings, all

@@ -41,5 +41,3 @@ src/frontend/public/ambient
 # memory-store roots of non-host logins
 .memory_store/
 
-# A factory preview slot's state (scripts/preview-slot.sh), kept across checkout switches
-/.preview-slot/
