@@ -51,7 +51,7 @@ async function errorCodeOf(promise: Promise<unknown>): Promise<string> {
 }
 
 /** Whether the store holds more than the checkout record every resolve leaves. */
-async function storeExists(world: TestWorld): Promise<boolean> {
+async function storeHoldsMoreThanRecord(world: TestWorld): Promise<boolean> {
   const store = await resolveStore(world.repositoryDir, { root: world.root });
   return readdirSync(store.directory).some((name) => name !== ".repo-map-checkout.json");
 }
@@ -100,7 +100,7 @@ describe("writeNote", () => {
     const world = createWorld(WORLD_FILES);
     const write = await buildWrite(world);
     expect(await errorCodeOf(writeNote(write))).toBe(code);
-    expect(await storeExists(world)).toBe(false);
+    expect(await storeHoldsMoreThanRecord(world)).toBe(false);
   });
 
   test("stores the trimmed text against the hash readNote gave and answers a current entry", async () => {

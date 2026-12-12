@@ -51,7 +51,8 @@ export interface KnownRepository {
 export async function resolveStore(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<ResolvedStore> {
   const store = options.store ?? (await repoStoreName(repositoryDir));
   const directory = join(options.root ?? defaultRoot(), store);
-  await recordCheckout(repositoryDir, directory).catch(() => undefined); // recording never changes the answer
+  // Expected failures: no git checkout, mkdir/write refused; recording never changes the answer
+  await recordCheckout(repositoryDir, directory).catch(() => undefined);
   return { store, root: options.root, directory };
 }
 

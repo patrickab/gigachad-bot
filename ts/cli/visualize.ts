@@ -79,9 +79,17 @@ async function resolveRepositoryName(repositoryArgument: string): Promise<string
   const repositories = await listRepositories();
   const isKnownName = repositories.some((known) => known.name === repositoryArgument);
   if (isKnownName) return findAvailableRepository(repositories, repositoryArgument).name;
-  if (isDirectory(repositoryArgument)) return (await resolveStore(repositoryArgument)).store;
+  if (isDirectory(repositoryArgument)) return resolveRecordedStore(repositoryArgument);
   const knownNames = repositories.map((known) => known.name).join(", ") || "none";
   throw new Error(`"${repositoryArgument}" is no known repository and no directory; known repositories: ${knownNames}`);
+}
+
+/** The store of the repository in `directory`; fails when its checkout record could not be written. */
+async function resolveRecordedStore(directory: string): Promise<string> {
+  const { store } = await resolveStore(directory);
+  const isRecorded = (await listRepositories()).some((known) => known.name === store);
+  if (!isRecorded) throw new Error(`could not record the repository in "${directory}" in store "${store}"`);
+  return store;
 }
 
 /** Open `url` in the default browser, without a shell; a failing launch is ignored. */

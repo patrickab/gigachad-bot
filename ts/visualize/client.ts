@@ -742,7 +742,10 @@ function start(): void {
   });
   initGraphPanelControls();
   initGraph();
-  window.addEventListener("hashchange", route);
+  window.addEventListener("hashchange", () => {
+    const isInPageAnchor = location.hash.length > 1 && !location.hash.startsWith("#/");
+    if (!isInPageAnchor) route();
+  });
   route();
 }
 
