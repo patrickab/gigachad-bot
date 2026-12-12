@@ -12,3 +12,8 @@ export const LazyModelSettingsPanel = dynamic(
   () => import("./ModelSettingsPanel").then((m) => ({ default: m.ModelSettingsPanel })),
   { ssr: false },
 )
+
+export const LazyPiPackageGallery = dynamic(
+  () => import("./PiPackageGallery").then((m) => ({ default: m.PiPackageGallery })),
+  { ssr: false },
+)

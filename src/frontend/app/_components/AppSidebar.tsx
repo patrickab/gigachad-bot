@@ -23,11 +23,12 @@ interface AppSidebarProps {
   onNewChat: (slug: string | null) => void
   onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void
   onEditPrompts: () => void
+  onOpenPackages: () => void
   reveal: ChatReveal
 }
 
 /** The sidebar of the tab in front, fed only by stable callbacks and stores the chat stream never touches. */
-export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRenamed, onNewChat, onOpenItem, onEditPrompts, reveal }: AppSidebarProps) {
+export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRenamed, onNewChat, onOpenItem, onEditPrompts, onOpenPackages, reveal }: AppSidebarProps) {
   const { tab, updateConfig } = useTab()
   const { researchEnabled } = useEnabledTools()
   // The workbench needs Neovim for the source and host access for its Pi chats and the LaTeX build
@@ -36,8 +37,8 @@ export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRen
   const models = useResource("Models", modelsResource) ?? null
   const prompts = useResource("Prompts", promptsResource) ?? NO_PROMPTS
   const renderSettings = useCallback(() => (
-    <SettingsMenu prompts={prompts} config={tab.config} onConfigChange={updateConfig} onEditPrompts={onEditPrompts} models={models} researchEnabled={researchEnabled} />
-  ), [prompts, tab.config, updateConfig, onEditPrompts, models, researchEnabled])
+    <SettingsMenu prompts={prompts} config={tab.config} onConfigChange={updateConfig} onEditPrompts={onEditPrompts} onOpenPackages={onOpenPackages} models={models} researchEnabled={researchEnabled} />
+  ), [prompts, tab.config, updateConfig, onEditPrompts, onOpenPackages, models, researchEnabled])
   // Another chat's reveal marks no question of this one
   const activeQaIndex = reveal.historyFile === tab.historyFile ? reveal.qaIndex : null
 

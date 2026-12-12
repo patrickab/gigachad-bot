@@ -15,6 +15,7 @@
 - `POST /sessions/{id}/turns/{entry_id}/delete` `{through}`: pi-host rewrites the session file (D18), refusals
   409 `running|compacted|locked|changed` pass through; the thumbnails of the removed images leave `lib.pi_media`.
   Needs a trusted request besides host access
+- `GET /packages`: the `packages` of Pi's user `settings.json` (read only), for the package gallery's installed marks
 - `WS /api/pi/ws`: byte-transparent proxy to pi-host's `/ws` (M16), nothing is parsed. Either side closing closes both
 
 Host code execution: `host_access_only` on HTTP, the origin and host-access gate of `is_allowed_websocket` on the socket.
@@ -23,6 +24,7 @@ Host code execution: `host_access_only` on HTTP, the origin and host-access gate
 import asyncio
 from collections.abc import Callable, Coroutine
 from datetime import datetime
+import json
 import logging
 from pathlib import Path as FilePath
 import re
@@ -40,7 +42,7 @@ from backend.reverse_proxy import relay_websocket
 from backend.routes.deps import get_file_roots
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket, require_trusted_request
 import config
-from lib import pi_host, pi_media, pi_pastes, repository_index
+from lib import pi_host, pi_media, pi_models_json, pi_pastes, repository_index
 from lib.file_roots import FileRoots
 
 log = logging.getLogger(__name__)
@@ -100,6 +102,35 @@ def _cwd(repo: str) -> str:
     if folder is None:
         raise HTTPException(status_code=404, detail=f"Unknown repository {repo}")
     return str(folder)
+
+
+class InstalledPackage(BaseModel):
+    """A `packages` entry of Pi's user `settings.json`: its source as written, the npm name for an `npm:` source."""
+
+    source: str
+    npm: str | None
+
+
+def _installed_packages() -> list[InstalledPackage]:
+    path = pi_models_json.agent_dir() / "settings.json"
+    try:
+        settings = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail=f"Cannot read {path}: {exc}") from exc
+    entries = settings.get("packages", []) if isinstance(settings, dict) else []
+    sources = [entry if isinstance(entry, str) else entry.get("source") for entry in entries if isinstance(entry, (str, dict))]
+    # `npm:@scope/name@1.2.3` -> `@scope/name`: the version pin is not part of the name.
+    return [
+        InstalledPackage(source=source, npm=re.sub(r"(?<=.)@[^/]*$", "", source[4:]) if source.startswith("npm:") else None)
+        for source in sources if isinstance(source, str)
+    ]
+
+
+@http_router.get("/packages")
+async def get_packages() -> list[InstalledPackage]:
+    return await asyncio.to_thread(_installed_packages)
 
 
 @http_router.get("/settings")
