@@ -9,7 +9,7 @@
 // - An item's record fields may be absent (items older than the field): no factory plans, priority the factory's default 0, empty title
 import type { BrainstormRecordName, GraphNode, GraphNodeKind } from "agent-factory/answers"
 import {
-  statusOf, type Brainstorm, type BrainstormDecision, type BrainstormIdea, type BrainstormItem, type BrainstormPlan,
+  type Brainstorm, type BrainstormDecision, type BrainstormIdea, type BrainstormItem, type BrainstormPlan,
   type BrainstormPoint, type BrainstormQuestion, type BrainstormSpecification,
 } from "@/lib/domain/brainstorm"
 import { waveStageLabel, type FactoryWaveStage } from "@/lib/domain/factory"
@@ -226,7 +226,7 @@ function ideaSection({ item, node }: RecordEntry<"idea">, questions: QuestionSpl
 }
 
 const CANCELLED = "cancelled"
-const isCancelled = (node: GraphNode) => statusOf(node) === CANCELLED
+const isCancelled = (node: GraphNode) => node.status === CANCELLED
 
 function planSection({ item, node }: RecordEntry<"plan">, questions: QuestionSplit): OverviewSectionKey {
   if (isCancelled(node)) return "parked"

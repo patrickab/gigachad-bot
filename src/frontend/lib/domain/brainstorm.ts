@@ -4,12 +4,13 @@
 //   committed copy in `lib/factory-answers`, contract factory-answer-types); import graph types from there. Type imports only: the bundle
 //   carries nothing of the release
 // - The package types an item as its meta plus `Record<string, unknown>`; `BrainstormFields` narrows it per record (`narrowBrainstorm`)
-// - `BrainstormStatus` widens the graph's status by "cancelled" until the synced package names it
+// - `Brainstorm` reads `version` as optional: an answer without it counts as 1 (contract answer-version)
 // - An item's record fields are optional (`BrainstormItem`): items written before a field existed lack it; readers default it
 
 import type {
-  BrainstormAnswer, BrainstormItem as FactoryBrainstormItem, BrainstormLog, BrainstormRecordName, GraphNode, GraphStatus,
+  BrainstormAnswer, BrainstormItem as FactoryBrainstormItem, BrainstormLog, BrainstormRecordName, GraphStatus,
 } from "agent-factory/answers"
+import type { FactoryVersioned } from "./factory"
 
 /** Records a plan's stores report back under its plan record: open points of merged waves and the agents' feedback. */
 export type PlanNoteRecord = "point" | "feedback"
@@ -51,14 +52,13 @@ export type BrainstormSpecification = BrainstormItem<"specification">
 export type BrainstormPoint = BrainstormItem<"point">
 
 /**
- * A graph node's status as the frontend reads it: the package's plus "cancelled", which the factory sends before its copy names it.
- * "cancelled": a plan whose factory plans had waves, all cancelled, none landed; or a specification whose only plan is so.
+ * A graph node's status. "cancelled": a plan whose factory plans had waves, all cancelled, none landed; or a specification
+ * whose only plan is so.
  */
-export type BrainstormStatus = GraphStatus | "cancelled"
-export const statusOf = (node: GraphNode): BrainstormStatus => node.status
+export type BrainstormStatus = GraphStatus
 
 /** The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields. */
-export type Brainstorm = Omit<BrainstormAnswer, "logs"> & {
+export type Brainstorm = Omit<FactoryVersioned<BrainstormAnswer>, "logs"> & {
   logs: { [R in BrainstormRecordName]: Omit<BrainstormLog, "items"> & { items: BrainstormItem<R>[] } }
 }
 /** The repository and store of a session's brainstorm. */

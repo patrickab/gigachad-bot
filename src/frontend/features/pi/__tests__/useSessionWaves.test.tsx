@@ -1,7 +1,7 @@
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, render, waitFor } from "@testing-library/react"
-import type { FactoryTask, FactoryWave, FactoryWaveList } from "@/lib/domain/factory"
+import type { FactoryAgentRow, FactoryWave, FactoryWaveList } from "@/lib/domain/factory"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 
@@ -183,13 +183,16 @@ describe("useSessionWaves failed reads", () => {
 })
 
 describe("taskModels", () => {
-  it("names each task's coder model without its provider", () => {
-    const listed = [
-      { id: "t-a", settings: { models: { coder: "anthropic/claude-opus-5-5" } } },
-      { id: "t-b", settings: { models: { coder: "x/y/z" } } },
-      { id: "t-c", settings: { models: {} } },
-      { id: "t-d", settings: null },
-    ] as unknown as FactoryTask[]
-    expect(taskModels(listed)).toEqual({ "t-a": "claude-opus-5-5", "t-b": "z" })
+  it("names each task's coder model without its provider, from its coder's launch", () => {
+    const launch = (model: string) => ({ tier: "big" as const, model, thinking: null })
+    const coderRow = SAMPLE.agents.rows[0]
+    const rows: FactoryAgentRow[] = [
+      { ...coderRow, type: "coder", task: "t-a", agent: launch("anthropic/claude-opus-5-5") },
+      { ...coderRow, type: "coder", task: "t-b", agent: launch("x/y/z") },
+      { ...coderRow, type: "coder", task: "t-c", agent: null },
+      { ...coderRow, type: "reviewer", task: "t-d", agent: launch("anthropic/claude-sonnet-5-5") },
+      { ...coderRow, type: "coder", task: null, agent: launch("anthropic/claude-sonnet-5-5") },
+    ]
+    expect(taskModels(rows)).toEqual({ "t-a": "claude-opus-5-5", "t-b": "z" })
   })
 })

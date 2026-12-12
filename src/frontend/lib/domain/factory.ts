@@ -10,9 +10,9 @@
 //   contexts, `waves.get` and `waves.message`), the backend's task preview, stage labels and the formatters
 
 import type {
-  AgentLaunch, AgentRow, AgentTable, ArchitectTurnView, ArchitectView, FactoryTree as FactoryTreeAnswer, ModelRole, OrchestratorView,
-  PlanAnswer, PlanMap, PlanView, PointsSummary, Roles, ScoutRow, State, Tier, TreeCount, TreeHeader, TreeMark, TreeRow, TreeRowKind,
-  TreeRowType, Usage, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer,
+  AgentLaunch, AgentRow, AgentTable, ArchitectTurnView, ArchitectView, BrainstormAnswer, FactoryTree as FactoryTreeAnswer, ModelRole,
+  OrchestratorView, PlanAnswer, PlanMap, PlanView, PointsSummary, Roles, ScoutRow, State, Tier, TreeCount, TreeHeader, TreeMark, TreeRow,
+  TreeRowKind, TreeRowType, Usage, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer,
 } from "agent-factory/answers"
 
 /** Every action of the core, called as `callFactory(action, params)`. */
@@ -73,16 +73,9 @@ export interface FactoryModelList {
   models: string[]
 }
 
-/** A started task's role models (`provider/model`), Pi's default where one is missing. */
-export interface FactoryModels {
-  coder?: string
-  reviewer?: string
-}
-
-/** The settings a task runs with (the core's `Settings`). */
+/** The settings a task runs with (the core's `Settings`); each launch's model is recorded on its agent, not here. */
 export interface FactorySettings {
   maxRounds: number
-  models: FactoryModels
 }
 
 export type FactoryTier = Tier
@@ -339,8 +332,10 @@ export type FactoryArchitectTurn = ArchitectTurnView
 export type FactoryArchitect = ArchitectView
 /** A plan's own agents: its architect and its scouts. */
 export type FactoryPlanAgents = PlanView
+/** An answer as this frontend reads it: without `version` it counts as 1 (contract answer-version), e.g. a copy stored before it. */
+export type FactoryVersioned<Answer extends { version: number }> = Omit<Answer, "version"> & { version?: number }
 /** `waves.list`; `brainstorm` is null outside a factory session. */
-export type FactoryWaveList = WavesListAnswer
+export type FactoryWaveList = FactoryVersioned<Omit<WavesListAnswer, "brainstorm">> & { brainstorm: FactoryVersioned<BrainstormAnswer> | null }
 
 /** A review of one task of a wave. */
 export type FactoryWaveTaskReview = FactoryWaveReview & { key: string; taskId: string }
@@ -354,7 +349,7 @@ export interface FactoryWaveDetail extends Omit<FactoryWave, "tasks"> {
 }
 
 /** `plans.get {plan: <store>}`. */
-export type FactoryPlan = PlanAnswer
+export type FactoryPlan = FactoryVersioned<PlanAnswer>
 /** A specification of a plan with what it cost (dollars) and its waves' tags, oldest first. */
 export type FactoryPlanSpecification = PlanAnswer["specifications"][number]
 /** A declared wave of a plan; `cost` in dollars. */
