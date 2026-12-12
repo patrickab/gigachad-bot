@@ -62,17 +62,21 @@ function portOf(viewer: Viewer): number {
   return Number(new URL(viewer.url).port);
 }
 
-/** The status code for `requestTarget` sent verbatim, as fetch would normalise `..` and encodings away. */
-function rawStatus(port: number, requestTarget: string): Promise<number> {
+/** The status code and raw body (chunk framing included) of `request` sent verbatim to the viewer on `port`. */
+function rawResponse(port: number, request: string): Promise<{ status: number; body: string }> {
   return new Promise((resolve, reject) => {
-    const socket = connect(port, "127.0.0.1", () => {
-      socket.write(`GET ${requestTarget} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n`);
-    });
+    const socket = connect(port, "127.0.0.1", () => socket.write(request));
     let response = "";
     socket.on("data", (chunk) => (response += chunk.toString()));
-    socket.on("end", () => resolve(Number(response.split(" ")[1])));
+    socket.on("end", () => resolve({ status: Number(response.split(" ")[1]), body: response.split("\r\n\r\n")[1] ?? "" }));
     socket.on("error", reject);
   });
+}
+
+/** The status code for `requestTarget` sent verbatim, as fetch would normalise `..` and encodings away. */
+async function rawStatus(port: number, requestTarget: string, hostHeader = `127.0.0.1:${port}`): Promise<number> {
+  const request = `GET ${requestTarget} HTTP/1.1\r\nHost: ${hostHeader}\r\nConnection: close\r\n\r\n`;
+  return (await rawResponse(port, request)).status;
 }
 
 function graphUrl(viewer: Viewer, name: string): URL {
@@ -244,4 +248,50 @@ test("after stop() the port is free", async () => {
   await viewer.stop();
 
   await occupyPort(portOf(viewer));
+});
+
+test("a loopback viewer answers its own and the loopback host names and refuses any other Host with 403", async () => {
+  const viewer = await startTestViewer(createTemporaryDirectory());
+  const port = portOf(viewer);
+
+  const expectedStatuses = [
+    { hostHeader: `127.0.0.1:${port}`, status: 200 },
+    { hostHeader: `localhost:${port}`, status: 200 },
+    { hostHeader: `[::1]:${port}`, status: 200 },
+    { hostHeader: "127.0.0.1", status: 403 },
+    { hostHeader: `127.0.0.1:${port + 1}`, status: 403 },
+    { hostHeader: `evil.example:${port}`, status: 403 },
+    { hostHeader: `192.168.1.5:${port}`, status: 403 },
+    { hostHeader: `user@127.0.0.1:${port}`, status: 403 },
+  ];
+  for (const { hostHeader, status } of expectedStatuses) {
+    expect({ hostHeader, status: await rawStatus(port, "/api/repositories", hostHeader) }).toEqual({ hostHeader, status });
+  }
+  const refused = await rawResponse(port, `GET / HTTP/1.1\r\nHost: evil.example:${port}\r\nConnection: close\r\n\r\n`);
+  expect(refused.body).toContain("Forbidden");
+});
+
+test("a request without a Host header is 403", async () => {
+  const viewer = await startTestViewer(createTemporaryDirectory());
+
+  const response = await rawResponse(portOf(viewer), "GET / HTTP/1.0\r\n\r\n");
+
+  expect(response.status).toBe(403);
+});
+
+test("a viewer bound to ::1 prints a bracketed URL that answers", async () => {
+  const viewer = await startViewer({ port: await freePort(), host: "::1", assets: ASSETS, root: createTemporaryDirectory() });
+  runningViewers.push(viewer);
+
+  expect(viewer.url).toMatch(/^http:\/\/\[::1\]:\d+\/$/);
+  expect((await fetch(viewer.url)).status).toBe(200);
+});
+
+/** An address of TEST-NET-1 (RFC 5737), assigned to no machine. */
+const UNBINDABLE_ADDRESS = "192.0.2.1";
+
+test.each(["example.com", "1.2.3", "fe80::1%lo", UNBINDABLE_ADDRESS])("host %p rejects before serving", async (host) => {
+  const start = startViewer({ port: await freePort(), host, assets: ASSETS, root: createTemporaryDirectory() });
+
+  await expect(start).rejects.toThrow(host);
 });

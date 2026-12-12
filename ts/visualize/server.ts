@@ -1,6 +1,10 @@
 /**
- * The viewer's server: `startViewer` of the contract repo-map-viewer serves the page, its assets and every known repository on loopback.
+ * The viewer's server: `startViewer` of the contract repo-map-viewer serves the page, its assets and every known repository.
  *
+ * - Binds 127.0.0.1 unless `host` names another IP address literal or `localhost`; anything else, or an address the
+ *   machine cannot bind, rejects before serving
+ * - Every request first passes the Host check (`isAllowedHost`, against DNS rebinding): a refused one is 403 and reads
+ *   nothing. No authentication: a non-loopback bind serves every machine that reaches it
  * - Routes are an exact match of the request's path (the URL before "?") in a table built once from the assets;
  *   anything else is 404. No file path is derived from a URL and no asset file is read while serving
  * - /api/repositories lists and /api/graph?repository=<name> reads at the moment of the request: no state of a
@@ -13,11 +17,18 @@
  *   licence text in ts/visualize/vendor/LICENSE.openwiki.txt
  */
 import { createServer, type Server, type ServerResponse } from "node:http";
+import { isIP, type AddressInfo } from "node:net";
 import { listRepositories } from "../index.ts";
 import { readRepositoryGraph, RepositoryNotFoundError } from "./graph.ts";
 import type { ViewerAssets } from "./types.ts";
 
-const HOST = "127.0.0.1";
+const DEFAULT_HOST = "127.0.0.1";
+const LOCALHOST = "localhost";
+/** Host names a loopback bind answers besides its own address, as `URL.hostname` writes them. */
+const LOOPBACK_HOST_NAMES = [LOCALHOST, "127.0.0.1", "[::1]"];
+const UNSPECIFIED_ADDRESSES = new Set(["0.0.0.0", "::"]);
+/** A host name or address literal with an optional port; refuses userinfo and paths `URL` would read past. */
+const HOST_HEADER_PATTERN = /^[A-Za-z0-9.:[\]-]+$/;
 /** Ports tried after the preferred one when it is taken. */
 const FOLLOWING_PORT_ATTEMPTS = 20;
 const REPOSITORY_PARAMETER = "repository";
@@ -25,14 +36,18 @@ const REPOSITORY_PARAMETER = "repository";
 export interface ViewerOptions {
   /** Preferred port; when it is taken, the next free one of the 20 following. */
   port: number;
+  /** The address to bind: an IP address literal or `localhost`; default 127.0.0.1. */
+  host?: string;
   assets: ViewerAssets;
   /** The memory-store root whose repositories are served; default memory-store's. */
   root?: string;
 }
 
 export interface Viewer {
-  /** `http://127.0.0.1:<bound port>/` */
+  /** `http://<bound address>:<bound port>/`, an IPv6 address bracketed */
   url: string;
+  /** Whether the bound address is a loopback address, so no other machine reaches the viewer. */
+  isLoopback: boolean;
   /** Ends the listener and its connections; afterwards the port is free and no timer of the viewer is pending. */
   stop(): Promise<void>;
 }
@@ -116,10 +131,10 @@ function isPortTaken(error: unknown): boolean {
   return error instanceof Error && (error as NodeJS.ErrnoException).code === "EADDRINUSE";
 }
 
-function listenOnce(server: Server, port: number): Promise<void> {
+function listenOnce(server: Server, host: string, port: number): Promise<void> {
   return new Promise((resolve, reject) => {
     server.once("error", reject);
-    server.listen(port, HOST, () => {
+    server.listen(port, host, () => {
       server.removeListener("error", reject);
       resolve();
     });
@@ -127,16 +142,55 @@ function listenOnce(server: Server, port: number): Promise<void> {
 }
 
 /** Listen on `preferredPort` or the first free one of the following; answer the bound port. */
-async function listen(server: Server, preferredPort: number): Promise<number> {
+async function listen(server: Server, host: string, preferredPort: number): Promise<AddressInfo> {
   const lastPort = preferredPort + FOLLOWING_PORT_ATTEMPTS;
   for (let port = preferredPort; ; port++) {
     try {
-      await listenOnce(server, port);
-      return port;
+      await listenOnce(server, host, port);
+      return server.address() as AddressInfo;
     } catch (error) {
-      if (!isPortTaken(error) || port === lastPort) throw error;
+      if (!isPortTaken(error) || port === lastPort) throw new Error(`cannot listen on ${host}: ${errorMessage(error)}`);
     }
   }
+}
+
+function isValidHost(host: string): boolean {
+  // A zone index ("fe80::1%eth0") has no form a browser's URL accepts
+  const isAddressLiteral = isIP(host) !== 0 && !host.includes("%");
+  return host === LOCALHOST || isAddressLiteral;
+}
+
+function isLoopbackAddress(address: string): boolean {
+  return address === "::1" || address.startsWith("127.") || address.startsWith("::ffff:127.");
+}
+
+/** The address as the host of a URL: an IPv6 address bracketed. */
+function urlHost(address: string): string {
+  return isIP(address) === 6 ? `[${address}]` : address;
+}
+
+function unbracketed(hostname: string): string {
+  return hostname.startsWith("[") ? hostname.slice(1, -1) : hostname;
+}
+
+/** The normalised host name and port of a Host header, null for a missing or malformed one. */
+function parseHostHeader(hostHeader: string | undefined): { hostname: string; port: string } | null {
+  if (hostHeader === undefined || !HOST_HEADER_PATTERN.test(hostHeader)) return null;
+  const url = URL.parse(`http://${hostHeader}/`);
+  return url === null ? null : { hostname: url.hostname, port: url.port };
+}
+
+/** Whether a request with `hostHeader` names the bound address and port, as a page loaded from it would. */
+function isAllowedHost(hostHeader: string | undefined, bound: Pick<AddressInfo, "address" | "port">): boolean {
+  const requested = parseHostHeader(hostHeader);
+  if (requested === null || requested.port !== String(bound.port)) return false;
+  if (UNSPECIFIED_ADDRESSES.has(bound.address)) {
+    const isAddressLiteral = isIP(unbracketed(requested.hostname)) !== 0;
+    return requested.hostname === LOCALHOST || isAddressLiteral;
+  }
+  const boundHostname = new URL(`http://${urlHost(bound.address)}/`).hostname;
+  const allowedHostnames = isLoopbackAddress(bound.address) ? [boundHostname, ...LOOPBACK_HOST_NAMES] : [boundHostname];
+  return allowedHostnames.includes(requested.hostname);
 }
 
 function closeServer(server: Server): Promise<void> {
@@ -146,15 +200,25 @@ function closeServer(server: Server): Promise<void> {
   });
 }
 
-/** Serve the viewer until stop(); rejects only when no port is free. */
+/** Serve the viewer until stop(); rejects for an invalid host, an address that cannot be bound or no free port. */
 export async function startViewer(options: ViewerOptions): Promise<Viewer> {
+  const host = options.host ?? DEFAULT_HOST;
+  if (!isValidHost(host)) throw new Error(`host "${host}" is no IP address and not localhost`);
   const routes = routeTable(options.assets, options.root);
   const server = createServer((request, response) => {
+    if (!isAllowedHost(request.headers.host, server.address() as AddressInfo)) {
+      answer(response, 403, "text/plain", "Forbidden: the Host header names no address of this viewer");
+      return;
+    }
     const { path, query } = splitRequestTarget(request.url ?? "");
     const route = routes.get(path);
     if (route === undefined) answerNotFound(response);
     else void route(query, response);
   });
-  const boundPort = await listen(server, options.port);
-  return { url: `http://${HOST}:${boundPort}/`, stop: () => closeServer(server) };
+  const bound = await listen(server, host, options.port);
+  return {
+    url: `http://${urlHost(bound.address)}:${bound.port}/`,
+    isLoopback: isLoopbackAddress(bound.address),
+    stop: () => closeServer(server),
+  };
 }

@@ -307,6 +307,13 @@ const { files, directories } = await readRepository(dir);   // { commit } reads 
 
 - `--no-open`: prints the URL, opens no browser (a browser that cannot be started is no failure either)
 - `--port <n>`: preferred port, default 4321, an integer from 1024 to 65535; when it is taken, the next free one of the 20 following
+- `--host <address>`: the address to bind instead of 127.0.0.1: an IPv4 or IPv6 address literal, or `localhost`
+  - Anything else, or an address this machine cannot bind, fails before serving with the reason
+  - A non-loopback address first prints that the map is readable by every machine that can reach it, and opens no browser
+  - Example, a Tailscale address of this machine: `repo-map --host 100.101.102.103`, then open the printed URL on the laptop
+- Over SSH (`SSH_CONNECTION` or `SSH_TTY` set) no browser is opened; the URL is the last line printed. To browse from the local machine, either:
+  - `repo-map --host <address of this machine>` and open the printed URL, or
+  - keep the default bind and forward the port: `ssh -N -L 4321:127.0.0.1:4321 <machine>`, then open `http://127.0.0.1:4321/` locally
 - `--export <dir>`: writes a static copy to `<dir>`, prints the path of its `index.html` and exits; no server, no browser
   - Files: `index.html`, `client.js`, `styles.css`, `vendor/<name>` (libraries and licences), `graph.js`; no file name comes from a repository's name
   - `graph.js` sets `window.REPO_MAP_STATIC` to the data of the moment of the export: the listing, a graph per exported repository, and the repository to open on
@@ -315,8 +322,8 @@ const { files, directories } = await readRepository(dir);   // { commit } reads 
   - Everything is read before anything is written: a failing read leaves `<dir>` as it was
   - `<dir>` is created when missing; these files are overwritten, nothing else in it is touched
   - Opens from the file system (`file://`) without a server or network; it never fetches and does not reload
-- Without `--export`: prints the URL once it listens (`http://127.0.0.1:<port>/`, plus `#/<name>` for a repository), runs until SIGINT or SIGTERM, then exits 0
-  - The server reads no repository before it listens; it fails only when no port is free
+- Without `--export`: prints the URL once it listens (`http://<bound address>:<port>/`, an IPv6 address bracketed, plus `#/<name>` for a repository), runs until SIGINT or SIGTERM, then exits 0
+  - The server reads no repository before it listens; it fails only for a `--host` it cannot bind or when no port is free
 
 ### Reload
 
@@ -331,7 +338,10 @@ const { files, directories } = await readRepository(dir);   // { commit } reads 
 ### Safety
 
 - Writes nothing but the checkout record `resolveStore` leaves (see Where things are stored): no git write, no other store write, no route that writes
-- Listens on 127.0.0.1 only
+- Listens on 127.0.0.1 unless `--host` names another address
+- Host check against DNS rebinding, always on: a request whose `Host` header names no address of the viewer with its port is 403 and reads nothing; a missing `Host` is refused
+  - Allowed: the bound address; for a loopback bind also `localhost`, `127.0.0.1` and `[::1]`; for `0.0.0.0` or `::` every address literal and `localhost`
+- No authentication and no TLS: a non-loopback bind exposes every listed repository's notes to each machine of that network that reaches the address
 - Fixed GET routes, an exact match of the URL's path; any other URL is 404, no file path is derived from a URL:
 
 | Route | Answer |
@@ -417,7 +427,7 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 ## Command line
 
 ```
-repo-map [<name>|<path>] [--no-open] [--port <n>] [--export <dir>]
+repo-map [<name>|<path>] [--no-open] [--port <n>] [--host <address>] [--export <dir>]
 repo-map guidance [<repo-path>]
 ```
 
@@ -440,7 +450,7 @@ repo-map guidance [<repo-path>]
 
 - 0: success, nothing on stderr
 - 1: failure: `repo-map: <message>` on stderr, nothing on stdout
-  - Viewer: an unknown repository argument, a repository that is not available, no git repository, no free port, a failing read of an exported repository
+  - Viewer: an unknown repository argument, a repository that is not available, no git repository, an invalid or unbindable `--host`, no free port, a failing read of an exported repository
   - `guidance`: no git repository, writer instructions over their limit
 - 2: usage error, the usage line on stderr, nothing read or changed
   - Viewer: an unknown flag, a flag without its value (a value never starts with `-`), a port outside 1024–65535, more than one repository argument

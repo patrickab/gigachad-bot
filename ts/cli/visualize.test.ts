@@ -1,6 +1,6 @@
 /** Tests of the viewer command `repo-map [<name>|<path>]` run as a process with its own store root. */
 import { afterEach, expect, test } from "bun:test";
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { listRepositories, resolveStore, type KnownRepository } from "../index.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
@@ -68,11 +68,21 @@ async function readFirstLine(stream: ReadableStream<Uint8Array>): Promise<string
   return text.split("\n")[0]!;
 }
 
-/** Run the server with `args` in `cwd`, hand its printed URL to `inspect`, then stop it with SIGINT and expect exit 0. */
-async function withServer(args: readonly string[], cwd: string, root: string, inspect: (url: string) => Promise<void>): Promise<void> {
-  const command = Bun.spawn(["bun", CLI_PATH, ...args, "--no-open", "--port", TEST_PORT], {
+/**
+ * Run the server with `args` in `cwd`, hand its printed URL to `inspect`, then stop it with SIGINT and expect exit 0.
+ * `environment` replaces the command's environment, e.g. to let it open a browser.
+ */
+async function withServer(
+  args: readonly string[],
+  cwd: string,
+  root: string,
+  inspect: (url: string) => Promise<void>,
+  environment?: Record<string, string | undefined>,
+): Promise<void> {
+  const openArgs = environment === undefined ? ["--no-open"] : [];
+  const command = Bun.spawn(["bun", CLI_PATH, ...args, ...openArgs, "--port", TEST_PORT], {
     cwd,
-    env: commandEnvironment(root),
+    env: environment ?? commandEnvironment(root),
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -208,6 +218,7 @@ test.each([
   { name: "an unknown flag", args: ["--watch"] },
   { name: "--port without a value", args: ["--port"] },
   { name: "--export without a value", args: ["--export"] },
+  { name: "--host without a value", args: ["--host"] },
   { name: "a port below 1024", args: ["--port", "1023"] },
   { name: "a port above 65535", args: ["--port", "65536"] },
   { name: "a port that is no integer", args: ["--port", "4321.5"] },
@@ -218,4 +229,55 @@ test.each([
   expect(result.exitCode).toBe(EXIT_USAGE);
   expect(result.stderr).toStartWith("usage: repo-map [<name>|<path>]");
   expect(result.stdout).toBe("");
+});
+
+test("--host with a value that is no IP address exits 1 with the reason, before serving", () => {
+  const result = runCommand(["--host", "example.com", "--no-open"], createTemporaryDirectory(), createTemporaryDirectory());
+
+  expect(result.exitCode).toBe(EXIT_FAILURE);
+  expect(result.stdout).toBe("");
+  expect(result.stderr).toStartWith("repo-map: ");
+  expect(result.stderr).toContain("example.com");
+});
+
+/** A directory with fake browser launchers that record the URL they get in `marker`; put first on PATH. */
+function createFakeBrowserLaunchers(marker: string): string {
+  const directory = createTemporaryDirectory();
+  for (const launcher of ["xdg-open", "open"]) {
+    const path = join(directory, launcher);
+    writeFileSync(path, `#!/bin/sh\nprintf '%s' "$1" > '${marker}'\n`);
+    chmodSync(path, 0o755);
+  }
+  return directory;
+}
+
+/** The command's environment with the fake launchers first on PATH and no SSH session unless `sshEnvironment` sets one. */
+function browserEnvironment(root: string, marker: string, sshEnvironment: Record<string, string>): Record<string, string | undefined> {
+  const path = `${createFakeBrowserLaunchers(marker)}:${process.env.PATH}`;
+  return { ...commandEnvironment(root), PATH: path, SSH_CONNECTION: undefined, SSH_TTY: undefined, ...sshEnvironment };
+}
+
+async function untilFileExists(path: string): Promise<void> {
+  while (!existsSync(path)) await Bun.sleep(10);
+}
+
+test("outside an SSH session the printed URL is opened in the browser", async () => {
+  const root = createTemporaryDirectory();
+  const marker = join(createTemporaryDirectory(), "opened-url");
+
+  await withServer([], createTemporaryDirectory(), root, async (url) => {
+    await untilFileExists(marker);
+    expect(readFileSync(marker, "utf8")).toBe(url);
+  }, browserEnvironment(root, marker, {}));
+});
+
+test("with SSH_CONNECTION set no browser is opened and the URL is printed", async () => {
+  const root = createTemporaryDirectory();
+  const marker = join(createTemporaryDirectory(), "opened-url");
+
+  await withServer([], createTemporaryDirectory(), root, async (url) => {
+    expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
+  }, browserEnvironment(root, marker, { SSH_CONNECTION: "10.0.0.2 50000 10.0.0.1 22" }));
+
+  expect(existsSync(marker)).toBe(false);
 });

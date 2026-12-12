@@ -1,13 +1,15 @@
 /**
- * `repo-map [<name>|<path>] [--no-open] [--port <n>] [--export <dir>]`: the viewer of the contract repo-map-viewer
+ * `repo-map [<name>|<path>] [--no-open] [--port <n>] [--host <address>] [--export <dir>]`: the viewer of the contract repo-map-viewer
  *   over every known repository under memory-store's default root, opened on the start page or on one repository.
  *
  * - The repository argument resolves to a store name: a known name (listRepositories) first, so it works from any
  *   working directory and wins over a directory of the same name (`./<dir>` names the directory); else an existing
  *   directory, whose repository `resolveStore` records; else a failure naming the argument and every known name
  * - A known repository that is not available fails naming its last path
- * - Without --export: serves the viewer, prints its URL (with the repository's fragment `#/<name>` when one is given)
- *   once it listens, opens it in the default browser unless --no-open, and resolves 0 once SIGINT or SIGTERM stopped it
+ * - Without --export: serves the viewer on --host (default 127.0.0.1), prints its URL (with the repository's fragment
+ *   `#/<name>` when one is given) once it listens as the last line, and resolves 0 once SIGINT or SIGTERM stopped it
+ *   - A non-loopback bind first prints that every machine reaching the address can read the map
+ *   - Opens the URL in the default browser only for a loopback bind outside an SSH session and without --no-open
  * - --export <dir>: writes the static copy of that one repository, or of every known one without an argument, prints
  *   the path of its index.html; no server, no browser
  * - The browser is started without a shell (the URL is an argument); a launch that fails is ignored
@@ -24,7 +26,8 @@ import { exportViewer } from "../visualize/export.ts";
 import { findAvailableRepository } from "../visualize/graph.ts";
 import { startViewer } from "../visualize/server.ts";
 
-const USAGE = "usage: repo-map [<name>|<path>] [--no-open] [--port <n>] [--export <dir>]";
+const USAGE = "usage: repo-map [<name>|<path>] [--no-open] [--port <n>] [--host <address>] [--export <dir>]";
+const VALUE_FLAGS = ["--port", "--host", "--export"];
 const DEFAULT_PORT = 4321;
 const MIN_PORT = 1024;
 const MAX_PORT = 65535;
@@ -37,6 +40,8 @@ interface VisualizeOptions {
   repositoryArgument: string | null;
   isBrowserOpened: boolean;
   port: number;
+  /** The address to bind; undefined for the server's default. */
+  host: string | undefined;
   exportDir: string | null;
 }
 
@@ -49,10 +54,11 @@ function parseArguments(args: readonly string[]): VisualizeOptions | null {
   const positionals: string[] = [];
   let isBrowserOpened = true;
   let port = DEFAULT_PORT;
+  let host: string | undefined;
   let exportDir: string | null = null;
   for (let index = 0; index < args.length; index++) {
     const arg = args[index]!;
-    const isValueFlag = arg === "--port" || arg === "--export";
+    const isValueFlag = VALUE_FLAGS.includes(arg);
     const value = isValueFlag ? args[++index] : undefined;
     // A following flag is no value: `--export --no-open` must not export to a directory named "--no-open"
     const isValueMissing = value === undefined || value.startsWith("-");
@@ -61,13 +67,14 @@ function parseArguments(args: readonly string[]): VisualizeOptions | null {
     else if (arg === "--port") {
       port = /^\d+$/.test(value!) ? Number(value) : Number.NaN;
       if (!isValidPort(port)) return null;
-    } else if (arg === "--export") exportDir = value!;
+    } else if (arg === "--host") host = value!;
+    else if (arg === "--export") exportDir = value!;
     else if (arg.startsWith("-")) return null;
     else positionals.push(arg);
   }
   if (positionals.length > 1) return null;
   const [repositoryArgument = null] = positionals;
-  return { repositoryArgument, isBrowserOpened, port, exportDir };
+  return { repositoryArgument, isBrowserOpened, port, host, exportDir };
 }
 
 function isDirectory(path: string): boolean {
@@ -105,6 +112,10 @@ function openBrowser(url: string): void {
   launcher.unref();
 }
 
+function isSshSession(): boolean {
+  return process.env.SSH_CONNECTION !== undefined || process.env.SSH_TTY !== undefined;
+}
+
 /** Resolve once the process received SIGINT or SIGTERM. */
 function untilStopSignal(): Promise<void> {
   return new Promise((resolveSignal) => {
@@ -125,10 +136,15 @@ async function writeStaticCopy(repository: string | null, exportDir: string): Pr
 async function serveUntilStopped(repository: string | null, options: VisualizeOptions): Promise<void> {
   const stopSignal = untilStopSignal();
   const assets = await loadViewerAssets();
-  const viewer = await startViewer({ port: options.port, assets });
+  const viewer = await startViewer({ port: options.port, host: options.host, assets });
   const openedUrl = repository === null ? viewer.url : `${viewer.url}#/${encodeURIComponent(repository)}`;
+  if (!viewer.isLoopback) {
+    process.stdout.write(`the map is readable by every machine that can reach ${options.host}\n`);
+  }
   process.stdout.write(`${openedUrl}\n`);
-  if (options.isBrowserOpened) openBrowser(openedUrl);
+  // The browser would open on this machine, where a remote or SSH user does not look
+  const isBrowserOpened = options.isBrowserOpened && viewer.isLoopback && !isSshSession();
+  if (isBrowserOpened) openBrowser(openedUrl);
   await stopSignal;
   await viewer.stop();
 }
