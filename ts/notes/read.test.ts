@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { chmodSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import * as fsPromises from "node:fs/promises";
 import { join } from "node:path";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
 import { resolveStore } from "../store.ts";
@@ -126,11 +127,54 @@ describe("note states", () => {
     ]);
     expect((await readNote(world.repositoryDir, "a.ts", { root: world.root })).contentHash).toBeNull();
 
-    symlinkSync("loop.ts", join(world.repositoryDir, "loop.ts"));
-    commitAll(world.repositoryDir, "a link to itself");
-    const error = await noteStates(world.repositoryDir, ["loop.ts"], { root: world.root }).catch((caught: unknown) => caught);
+    writeRepositoryFile(world.repositoryDir, "locked.ts", "// Locked.\n");
+    commitAll(world.repositoryDir, "a file to lock");
+    chmodSync(join(world.repositoryDir, "locked.ts"), 0o000);
+    const error = await noteStates(world.repositoryDir, ["locked.ts"], { root: world.root }).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(Error);
-    expect((error as Error).message).toContain("loop.ts");
+    expect((error as Error).message).toContain("locked.ts");
+  });
+
+  test("a tracked symlink has no content, the same read from disk and at HEAD", async () => {
+    const world = createWorld({ "a.ts": "// A.\n" });
+    symlinkSync("a.ts", join(world.repositoryDir, "link.ts"));
+    commitAll(world.repositoryDir, "a link");
+
+    const fromDisk = await readNote(world.repositoryDir, "link.ts", { root: world.root });
+    const fromCommit = await readNote(world.repositoryDir, "link.ts", { root: world.root, commit: "HEAD" });
+    expect(fromDisk).toEqual(fromCommit);
+    expect(fromDisk).toMatchObject({ contentHash: null, summary: null, imports: [], status: { state: "unexplored" } });
+  });
+
+  describe("a large file without note and without import analysis", () => {
+    const LARGE_FILE = "assets/large.bin";
+    const LARGE_FILE_BYTES = 4 * 1024 * 1024;
+
+    afterEach(() => mock.restore());
+
+    /** The entry of LARGE_FILE from a read of the whole repository, and whether that read read it whole. */
+    async function readLargeFile(world: TestWorld): Promise<{ entry: FileEntry; isReadWhole: boolean }> {
+      const readFileSpy = spyOn(fsPromises, "readFile");
+      const snapshot = await readRepository(world.repositoryDir, { root: world.root });
+      const isReadWhole = readFileSpy.mock.calls.some(([path]) => String(path).endsWith(LARGE_FILE));
+      readFileSpy.mockRestore();
+      const { importedBy: _importedBy, ...entry } = snapshot.files.find((file) => file.path === LARGE_FILE)!;
+      return { entry, isReadWhole };
+    }
+
+    test("is read only up to its header without an orphan note, whole with one, and reads the same either way", async () => {
+      const world = createWorld({ "a.ts": "// A.\n", [LARGE_FILE]: "x".repeat(LARGE_FILE_BYTES) });
+      await noteFiles(world, "a.ts");
+      const expectedEntry: FileEntry = { path: LARGE_FILE, status: { state: "unexplored" }, summary: null, note: null, imports: [] };
+
+      const withoutOrphan = await readLargeFile(world);
+      expect(withoutOrphan).toEqual({ entry: expectedEntry, isReadWhole: false });
+
+      git(world.repositoryDir, "rm", "-q", "a.ts");
+      commitAll(world.repositoryDir, "a.ts gone, its note an orphan");
+      const withOrphan = await readLargeFile(world);
+      expect(withOrphan).toEqual({ entry: expectedEntry, isReadWhole: true });
+    });
   });
 
   test("noteStates leaves out a deleted, a test and an excluded path and answers each other path once, sorted", async () => {

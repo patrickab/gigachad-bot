@@ -8,6 +8,7 @@
  *   with the top-level, so its paths are top-level-relative
  * - Reading at a commit (ignoredFilesAt, fileContentsAt, fileBytesAt) never writes the repository's index, working tree or refs,
  *   and starts a number of git processes that does not depend on the number of paths
+ * - fileBytesAt answers regular files only: a symlink's blob is its link text, which the disk read never gives
  */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,9 +18,10 @@ import { basename, dirname, join } from "node:path";
 const LEFT_OVER_STORE_DIRECTORY = ".repo-map";
 
 const NEWLINE_BYTE = 0x0a;
-const BATCH_FORMAT = "%(objecttype) %(objectsize)";
+const BATCH_FORMAT = "%(objectmode) %(objecttype) %(objectsize)";
 // A found object's header; a missing one reads `<request> missing` and has no content after it.
-const BATCH_OBJECT_HEADER = /^(\w+) (\d+)$/;
+const BATCH_OBJECT_HEADER = /^(\d+) (\w+) (\d+)$/;
+const SYMLINK_MODE = "120000";
 
 interface GitInput {
   stdin?: string;
@@ -112,7 +114,7 @@ export async function fileContentsAt(
   return new Map([...bytesByPath].map(([path, bytes]) => [path, decoder.decode(bytes)]));
 }
 
-/** The bytes of each of `paths` in the tree of `commit`; a path that is no blob of the tree (missing, a submodule) has no entry. Paths with a newline are skipped: they break the line protocol of `cat-file --batch`. */
+/** The bytes of each of `paths` in the tree of `commit`; a path that is no regular file of the tree (missing, a submodule, a symlink) has no entry. Paths with a newline are skipped: they break the line protocol of `cat-file --batch`. */
 export async function fileBytesAt(
   repositoryDir: string,
   commit: string,
@@ -126,7 +128,7 @@ export async function fileBytesAt(
   return parseBlobBytes(output, requestablePaths);
 }
 
-/** The blob bytes of `git cat-file --batch` output, keyed by the path each answer was requested for. */
+/** The regular file bytes of `git cat-file --batch` output, keyed by the path each answer was requested for. */
 function parseBlobBytes(output: Uint8Array, paths: readonly string[]): Map<string, Uint8Array> {
   const decoder = new TextDecoder();
   const contents = new Map<string, Uint8Array>();
@@ -136,9 +138,10 @@ function parseBlobBytes(output: Uint8Array, paths: readonly string[]): Map<strin
     const header = BATCH_OBJECT_HEADER.exec(decoder.decode(output.subarray(offset, headerEnd)));
     offset = headerEnd + 1;
     if (header === null) continue;
-    const [, objectType, sizeText] = header;
+    const [, mode, objectType, sizeText] = header;
     const contentEnd = offset + Number(sizeText);
-    if (objectType === "blob") contents.set(path, output.subarray(offset, contentEnd));
+    const isRegularFile = objectType === "blob" && mode !== SYMLINK_MODE;
+    if (isRegularFile) contents.set(path, output.subarray(offset, contentEnd));
     offset = contentEnd + 1;
   }
   return contents;

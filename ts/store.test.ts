@@ -128,6 +128,27 @@ describe("readStoreLog", () => {
     await expectRefusal(readStoreLog(log), "store_malformed", file);
   });
 
+  test("reads a log holding remove, purge and event lines, but fails on an object lacking op or seq", async () => {
+    const file = join(createTemporaryDirectory(), "notes", "ts", "a.ts.jsonl");
+    const log = new Log(noteVersion, file, {});
+    const removed = await log.add({ summary: "removed" }, "coder:c-1");
+    const purged = await log.add({ summary: "purged" }, "coder:c-1");
+    await log.add({ summary: "kept" }, "coder:c-1");
+    await log.remove(removed.id as string, "coder:c-1", "outdated");
+    await log.purge(purged.id as string, "coder:c-1");
+    await log.event({ notice: "checked" }, "coder:c-1");
+    const wellFormed = readFileSync(file, "utf8");
+
+    expect((await readStoreLog(log)).map((item) => item.summary)).toEqual(["kept"]);
+
+    const eventLine = JSON.parse(wellFormed.trim().split("\n").at(-1)!) as Record<string, unknown>;
+    for (const field of ["op", "seq"]) {
+      const { [field]: _dropped, ...lacking } = eventLine;
+      writeStoreFile(file, `${wellFormed}${JSON.stringify(lacking)}\n`);
+      await expectRefusal(readStoreLog(log), "store_malformed", file);
+    }
+  });
+
   const damagedLogs = [
     { name: "git conflict marker lines", code: "store_malformed", damage: "<<<<<<< HEAD\n=======\n>>>>>>> other\n" },
     { name: "a line that is no JSON", code: "store_malformed", damage: "not json\n" },

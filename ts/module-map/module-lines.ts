@@ -11,7 +11,7 @@
 import { fileBytesAt } from "../git.ts";
 
 // A header comment cut off by this limit has no closing mark and counts as none.
-const HEADER_READ_BYTES = 16_384;
+export const HEADER_READ_BYTES = 16_384;
 export const MAX_LINE_CHARS = 120;
 const ELLIPSIS = "…";
 const MISSING_FILE_CODES = new Set(["ENOENT", "EISDIR", "ENOTDIR"]);

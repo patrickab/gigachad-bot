@@ -7,6 +7,7 @@
  * - `prepareStoreForAppend`: every writer calls it before its first append; creates the memory-store store
  * - `readStoreLog`: memory-store skips lines that do not parse, so a damaged line (git conflict markers included)
  *   would silently drop versions; this read fails instead (`store_malformed`) and never writes the file
+ *   - Every line shape of memory-store's `Action` passes (add, edit, remove, purge, event), any other JSON fails
  *   - An unterminated last line that does not parse is an append in flight or torn by a crash: memory-store
  *     repairs it on its next append, so it is skipped rather than failing every read until then
  * - Consumes memory-store (`Log`, `createMemoryStore`, `defaultRoot`, `ifMissing`) and ts/git.ts (repository name);
@@ -17,6 +18,9 @@ import { join } from "node:path";
 import { createMemoryStore, defaultRoot, ifMissing, type Field, type Item, type Log } from "memory-store";
 import { repoStoreName } from "./git.ts";
 import { RepoMapError, type StoreOptions } from "./types.ts";
+
+/** The ops of memory-store's `Action`; repo-map appends `add` only, memory-store and its CLI write the others. */
+const STORE_OPS = new Set<string>(["add", "edit", "remove", "purge", "event"]);
 
 export interface ResolvedStore extends StoreOptions {
   /** Absolute directory holding the store's files: join(root ?? memory-store defaultRoot(), store). */
@@ -47,18 +51,27 @@ function checkStoreLogText(file: string, fileText: string): void {
   lines.pop(); // the unterminated last line: an append in flight or torn by a crash
   const malformedLineIndex = lines.findIndex((line) => line !== "" && !isStoreAction(line));
   if (malformedLineIndex !== -1) {
-    throw new RepoMapError("store_malformed", `store file ${file} has line ${malformedLineIndex + 1} that is no store action; expected one JSON object per line with seq, op, id and data`);
+    throw new RepoMapError("store_malformed", `store file ${file} has line ${malformedLineIndex + 1} that is no store action; expected one JSON object per line with seq, at, by and op as memory-store writes an action`);
   }
 }
 
-/** A JSON object with the fields memory-store requires of an action; it skips other lines without an error. */
+/** A JSON object of the shape of memory-store's `Action`: seq, at, by and op always, id, based_on_seq, data and reason optional. */
 function isStoreAction(line: string): boolean {
   try {
     const value: unknown = JSON.parse(line);
-    if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-    const action = value as Record<string, unknown>;
-    return typeof action.seq === "number" && typeof action.op === "string" && typeof action.id === "string" && typeof action.data === "object";
+    if (!isJsonObject(value)) return false;
+    const hasRequiredFields = typeof value.seq === "number" && typeof value.at === "string" && typeof value.by === "string" && STORE_OPS.has(value.op as string);
+    const hasValidOptionalFields =
+      (value.id === undefined || typeof value.id === "string") &&
+      (value.based_on_seq === undefined || typeof value.based_on_seq === "number") &&
+      (value.data === undefined || isJsonObject(value.data)) &&
+      (value.reason === undefined || typeof value.reason === "string");
+    return hasRequiredFields && hasValidOptionalFields;
   } catch {
     return false;
   }
+}
+
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

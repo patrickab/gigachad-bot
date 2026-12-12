@@ -1,7 +1,7 @@
 /**
  * The import edges of a file: the files of the tree it imports, by static analysis of its text.
  *
- * - Provides importedFiles (a file's edges) and aliasConfigPath (the one config file whose content a TS/JS file needs)
+ * - Provides importedFiles (a file's edges), hasImportAnalysis (whether a file can have edges) and aliasConfigPath (the one config file whose content a TS/JS file needs)
  * - Pure: no I/O, no git; callers supply the file's content, the tree's files and the config contents
  * - Statements are found by patterns, not by Bun's import scanner: it drops type-only imports, which are dependencies here
  *   - Import-like text in a string or a comment may give an edge; an unresolved one is ignored
@@ -48,6 +48,12 @@ export function aliasConfigPath(importingPath: string, files: ReadonlySet<string
     }
     if (directory === ".") return null;
   }
+}
+
+/** Whether the imports of the file at `path` are analysed: a TS/JS or Python file; any other file has no edges. */
+export function hasImportAnalysis(path: string): boolean {
+  const extension = posix.extname(path);
+  return SCRIPT_FILE_EXTENSIONS.has(extension) || extension === PYTHON_FILE_EXTENSION;
 }
 
 /**

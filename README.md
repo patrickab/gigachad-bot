@@ -131,7 +131,7 @@ One state per file of a read, from its latest note and the read's tree:
 - A commit (option `commit`): the files and blobs of that commit's tree
 - One rule for both: the same content gives the same hash, summary, imports and state
 - Writes and confirms check against the working tree only
-- A tracked file missing on disk or no regular file (a submodule, a link to a directory) has no content: no header, no imports, `contentHash` null, its note stale; it stays in the read and is no failure
+- A tracked file missing on disk or no regular file (a submodule, a symlink) has no content: no header, no imports, `contentHash` null, its note stale; it stays in the read and is no failure
   - Any other failure to read a file rejects the whole call, naming the file
 - A note whose file is not in the read's tree appears in no read and no rendering under its own path; it can only be carried to a moved file (see Moved files)
 
