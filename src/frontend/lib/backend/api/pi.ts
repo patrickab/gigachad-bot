@@ -215,3 +215,13 @@ export async function fetchPiSettings(signal?: AbortSignal): Promise<PiSettings>
 export async function savePiSettings(settings: PiSettings): Promise<void> {
   await request<PiSettings>("/pi/settings", await jsonInit("PUT", settings))
 }
+
+/** A `packages` entry of Pi's user `settings.json`: its source as written, the npm name for an `npm:` source. */
+export interface PiInstalledPackage {
+  source: string
+  npm: string | null
+}
+
+export async function fetchPiPackages(signal?: AbortSignal): Promise<PiInstalledPackage[]> {
+  return request<PiInstalledPackage[]>("/pi/packages", { signal })
+}

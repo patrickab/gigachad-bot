@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { Blend, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, BookOpen, Pencil, Telescope, SquareTerminal, Rocket, RotateCcw, type LucideIcon } from "lucide-react"
+import { Blend, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, BookOpen, Pencil, Telescope, SquareTerminal, Package, Rocket, RotateCcw, type LucideIcon } from "lucide-react"
 import { ParamSlider } from "./ParamSlider"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { ErrorText } from "@/components/ui/ErrorText"
@@ -23,6 +23,8 @@ interface SettingsMenuProps {
   config: TabConfig
   onConfigChange: (config: Partial<TabConfig>) => void
   onEditPrompts: () => void
+  /** Opens the Pi package gallery; its row only shows with host access. */
+  onOpenPackages: () => void
   /** Populates the research model-tier selects; the chat model picker owns
    *  its own copy and stays in the topbar. */
   models: ModelsResponse | null
@@ -65,6 +67,7 @@ export function SettingsMenu({
   config,
   onConfigChange,
   onEditPrompts,
+  onOpenPackages,
   models,
   researchEnabled,
 }: SettingsMenuProps) {
@@ -240,6 +243,14 @@ export function SettingsMenu({
 
             {hostAccess && (
               <div className={SECTION_CLASS}>
+                <button
+                  type="button"
+                  onClick={() => { onOpenPackages(); close() }}
+                  className={cn(ROW_CLASS, ROW_LABEL_CLASS, "-mx-2 w-[calc(100%+1rem)] justify-start rounded-md px-2 transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted")}
+                >
+                  <Package className="h-3.5 w-3.5" />
+                  Pi packages
+                </button>
                 <button
                   type="button"
                   onClick={() => void redeploy.run()}
