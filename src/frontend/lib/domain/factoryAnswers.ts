@@ -10,7 +10,7 @@
 
 import type {
   AgentLaunch, AgentRow, ArchitectView, BrainstormItem as FactoryBrainstormItem, GraphNode, OrchestratorView, PlanView, TreeRow, TypeTotal,
-  Unknown, Usage, WaveView, WavesListAnswer,
+  Unknown, Usage, WaveView,
 } from "agent-factory/answers"
 import type { Brainstorm } from "./brainstorm"
 import type { FactoryPlan, FactoryWaveList } from "./factory"
@@ -69,6 +69,8 @@ const USAGE: Spec<Usage> = {
 const AGENT_LAUNCH: Spec<AgentLaunch> = { fields: { tier: "string", model: "string", thinking: { nullable: "string" } } }
 const UNKNOWN: Spec<Unknown> = { fields: { kind: "string", id: "string", why: "string" } }
 const STRINGS = { array: "string" } as const
+/** An answer's `version`: absent counts as 1 (contract answer-version); `answerVersionProblem` compares it first. */
+const VERSION = { optional: "number" } as const
 const FINDING_FIELDS = { file: "string", line: { nullable: "number" }, text: "string" } as const
 
 const AGENT_ROW: Spec<AgentRow> = {
@@ -240,7 +242,7 @@ const GRAPH_NODE: Spec<GraphNode> = {
 /** A log's check: its items' meta and the fields its record declares (`BrainstormFields`). */
 const BRAINSTORM: Spec<Brainstorm> = {
   fields: {
-    repo: "string", store: "string",
+    version: VERSION, repo: "string", store: "string",
     logs: {
       fields: {
         idea: {
@@ -315,9 +317,10 @@ const BRAINSTORM: Spec<Brainstorm> = {
 }
 
 /** `waves.list` as checked: its brainstorm's items narrowed like `brainstorm.get`'s. */
-type CheckedWaveList = Omit<WavesListAnswer, "brainstorm"> & { brainstorm: Brainstorm | null }
+type CheckedWaveList = Omit<FactoryWaveList, "brainstorm"> & { brainstorm: Brainstorm | null }
 const WAVE_LIST: Spec<CheckedWaveList> = {
   fields: {
+    version: VERSION,
     waves: { array: WAVE },
     orchestrators: { array: ORCHESTRATOR },
     plans: { array: PLAN_AGENTS },
@@ -344,6 +347,7 @@ const WAVE_LIST: Spec<CheckedWaveList> = {
 
 const PLAN: Spec<FactoryPlan> = {
   fields: {
+    version: VERSION,
     plan: "string",
     specifications: {
       array: {
@@ -455,7 +459,7 @@ function variantProblem(variants: Record<string, AnyFields>, object: JsonObject,
   return hasOwn(variants, kind) ? fieldsProblem(variants[kind], object, path) : null
 }
 
-// The version, read from the raw answer: the published types carry none yet.
+// The version, read from the raw answer before its shape: a newer one names a frontend older than the factory.
 
 function versionProblem(answer: unknown, knownVersion: number, label: string): string | null {
   const isObject = typeof answer === "object" && answer !== null && !Array.isArray(answer)

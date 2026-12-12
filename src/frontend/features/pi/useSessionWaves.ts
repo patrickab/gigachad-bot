@@ -1,11 +1,11 @@
-// The data of a Pi session's factory panel. Consumes the core's `waves.list {origin}`, `tasks.list` and `decisions.list`,
+// The data of a Pi session's factory panel. Consumes the core's `waves.list {origin}` and `decisions.list`,
 // provides `useSessionWaves`: the session's waves, tree (header and `now`/`plans`/`history` groups), agents, orchestrators
 // and plans as the factory answered them.
 // - Every `waves.list` answer, read or stored, passes `parseFactoryAnswer` (contract factory-answer-parser): a read that fails
 //   it is the panel's `error`, a stored one (e.g. the old flat tree shape) is dropped and its entry removed, never shown
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { callFactory } from "@/lib/backend/api"
-import { concernsFactory, type FactoryTask, type FactoryTree, type FactoryWaveList } from "@/lib/domain/factory"
+import { concernsFactory, type FactoryAgentRow, type FactoryTree, type FactoryWaveList } from "@/lib/domain/factory"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import { observePiSocket } from "./piSocket"
@@ -32,18 +32,18 @@ function validDecisions(listed: unknown): FactoryDecision[] {
 /** The coder model of a task by task id, without its provider. */
 export type TaskModels = Record<string, string>
 
-/** Each task's coder model (`provider/model` shown as `model`); a task without one is left out. */
-export function taskModels(tasks: readonly FactoryTask[]): TaskModels {
+/** Each task's coder model (`provider/model` shown as `model`) from its coder's launch; a task without one is left out. */
+export function taskModels(rows: readonly FactoryAgentRow[]): TaskModels {
   const models: TaskModels = {}
-  for (const task of tasks) {
-    const model = task.settings?.models.coder
-    if (model) models[task.id] = model.slice(model.lastIndexOf("/") + 1)
+  for (const { type, task, agent } of rows) {
+    const isLaunchedCoder = type === "coder" && task !== null && agent !== null
+    if (isLaunchedCoder) models[task] = agent.model.slice(agent.model.lastIndexOf("/") + 1)
   }
   return models
 }
 
 /** The factory's part of a session's panel. */
-export type SessionFactory = Omit<FactoryWaveList, "tree" | "agents" | "brainstorm"> & {
+export type SessionFactory = Omit<FactoryWaveList, "version" | "tree" | "agents" | "brainstorm"> & {
   /** Null until a read answered and nothing is stored. */
   tree: FactoryWaveList["tree"] | null
   /** Null with `tree`. */
@@ -103,13 +103,12 @@ const NO_LIST = { waves: [], orchestrators: [], plans: [], tree: null, agents: n
  * - Read on mount, and again on pi-host's `sessions_changed` notice of a factory path and on a reopened socket
  * - Until the first read answers, the answer this browser last stored for the session (`localStorage`)
  * - A failed read, or one the parser rejects, keeps the last answer and is reported in `error` and with `console.error`
- * - `models`: the coder model of each task by task id, from `tasks.list` of each repository the session has waves in
+ * - `models`: the coder model of each task by task id, from the launches of the answer's coder agents (`agents.rows`)
  */
 export function useSessionWaves(sessionId: string): SessionFactory {
   const [decisions, setDecisions] = useState<FactoryDecision[] | null>(null)
   const [answered, setAnswered] = useState<{ sessionId: string; list: FactoryWaveList } | null>(null)
   const [error, setError] = useState<{ sessionId: string; message: string } | null>(null)
-  const [models, setModels] = useState<TaskModels>({})
   const readRef = useRef<() => void>(() => {})
   const refresh = useCallback(() => readRef.current(), [])
   useEffect(() => {
@@ -131,11 +130,6 @@ export function useSessionWaves(sessionId: string): SessionFactory {
           setError(null)
           setAnswered({ sessionId, list: answer })
           storeWaveList(sessionId, answer)
-          const repos = [...new Set(answer.waves.map((wave) => wave.repo))]
-          Promise.all(repos.map((repo) => callFactory<{ tasks: FactoryTask[] }>("tasks.list", { repo }))).then(
-            (listed) => { if (current()) setModels(taskModels(listed.flatMap((answer) => answer.tasks ?? []))) },
-            (cause: unknown) => console.error("tasks.list failed", cause),
-          )
         },
         (cause: unknown) => {
           if (!current()) return
@@ -160,6 +154,7 @@ export function useSessionWaves(sessionId: string): SessionFactory {
     const list = answered?.sessionId === sessionId ? answered.list : storedWaveList(sessionId)
     const { waves, orchestrators, plans, tree, agents, brainstorm } = list ?? NO_LIST
     const brainstormRef = brainstorm ? { repo: brainstorm.repo, store: brainstorm.store } : null
+    const models = taskModels(agents?.rows ?? [])
     return { waves, orchestrators, plans, tree, agents, models, decisions, brainstorm: brainstormRef, error: error?.sessionId === sessionId ? error.message : null, refresh }
-  }, [answered, sessionId, models, decisions, error, refresh])
+  }, [answered, sessionId, decisions, error, refresh])
 }
