@@ -6,7 +6,7 @@
  *   ts/store.ts and the read of some paths of ts/notes/read.ts (a page's files with their notes and states)
  * - Provides the operations `readPage` and `writeOverview` of the contract repo-map-pages, `checkAuthor` to the note writers,
  *   and `directoryContentsOf` and `overviewWithReasons` to ts/notes/snapshot.ts, so a snapshot's stale reasons are the page's
- * - Reads the tree of a commit, never the working tree; a read creates nothing in the store
+ * - Reads the tree of a commit, never the working tree; a read creates nothing in the store but the checkout record of `resolveStore` and its directory
  * - Both operations resolve their store through `resolveStore` (the store under the memory-store root,
  *   whatever the checkout holds); they open the overview logs of the page's directory and its children only
  * - A page file carries `note` and `noteStatus` only when it has a note, so a file without stays `{ path, header }`;

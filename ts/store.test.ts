@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { Log, line, record } from "memory-store";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "./module-map/test-support.ts";
 import { appendOverview, latestOverviews, type Baseline } from "./pages/overviews.ts";
-import { readStoreLog, resolveStore, type ResolvedStore } from "./store.ts";
+import { listRepositories, readStoreLog, resolveStore, type ResolvedStore } from "./store.ts";
 import { RepoMapError, type Author } from "./types.ts";
 
 afterEach(cleanUpTestWorld);
@@ -45,6 +45,25 @@ function contentsUnder(directory: string): Record<string, string> {
   return Object.fromEntries(files.map((path) => [path, readFileSync(join(directory, path), "utf8")]));
 }
 
+const CHECKOUT_RECORD_FILE = ".repo-map-checkout.json";
+
+function writeCheckoutRecord(storeDirectory: string, checkoutDir: string): void {
+  writeStoreFile(join(storeDirectory, CHECKOUT_RECORD_FILE), `${JSON.stringify({ checkoutDir })}\n`);
+}
+
+function readCheckoutRecord(storeDirectory: string): string {
+  return readFileSync(join(storeDirectory, CHECKOUT_RECORD_FILE), "utf8");
+}
+
+/** The paths under the store root when it holds nothing but `store`'s checkout record. */
+function onlyCheckoutRecord(store: string): string[] {
+  return [store, join(store, CHECKOUT_RECORD_FILE)];
+}
+
+function filesUnder(root: string): string[] {
+  return readdirSync(root, { recursive: true }).map(String).sort();
+}
+
 async function withMemoryStoreRoot<T>(root: string, run: () => Promise<T>): Promise<T> {
   const memoryStoreRoot = process.env.MEMORY_STORE_ROOT;
   process.env.MEMORY_STORE_ROOT = root;
@@ -57,7 +76,7 @@ async function withMemoryStoreRoot<T>(root: string, run: () => Promise<T>): Prom
 }
 
 describe("resolveStore", () => {
-  test("names the primary checkout's store from itself, a subdirectory and a linked worktree, and creates nothing", async () => {
+  test("names the primary checkout's store from itself, a subdirectory and a linked worktree, and leaves only its checkout record", async () => {
     const repositoryDir = createRepository();
     writeRepositoryFile(repositoryDir, "sub/a.txt", "a\n");
     commitAll(repositoryDir, "first");
@@ -68,8 +87,11 @@ describe("resolveStore", () => {
 
     for (const directory of [repositoryDir, join(repositoryDir, "sub"), worktree]) {
       expect(await resolveStore(directory, { root })).toEqual({ store: storeName, root, directory: join(root, storeName) });
+      expect(readCheckoutRecord(join(root, storeName))).toBe(`${JSON.stringify({ checkoutDir: realpathSync(repositoryDir) })}\n`);
     }
-    expect(readdirSync(root)).toEqual([]);
+    expect(filesUnder(root)).toEqual(onlyCheckoutRecord(storeName));
+    expect(statSync(join(root, storeName)).mode & 0o777).toBe(0o700);
+    expect(statSync(join(root, storeName, CHECKOUT_RECORD_FILE)).mode & 0o777).toBe(0o600);
   });
 
   test("answers the given store and root", async () => {
@@ -77,7 +99,37 @@ describe("resolveStore", () => {
     const root = createTemporaryDirectory();
 
     expect(await resolveStore(repositoryDir, { store: STORE, root })).toEqual({ store: STORE, root, directory: join(root, STORE) });
+    expect(filesUnder(root)).toEqual(onlyCheckoutRecord(STORE));
+  });
+
+  test("does not rewrite an unchanged record and replaces one naming another checkout", async () => {
+    const repositoryDir = createRepository();
+    const root = createTemporaryDirectory();
+    const storeDirectory = join(root, STORE);
+    await resolveStore(repositoryDir, { store: STORE, root });
+    const recordFile = join(storeDirectory, CHECKOUT_RECORD_FILE);
+    const recordBefore = statSync(recordFile);
+
+    await resolveStore(repositoryDir, { store: STORE, root });
+    const recordAfter = statSync(recordFile);
+    expect([recordAfter.ino, recordAfter.mtimeMs]).toEqual([recordBefore.ino, recordBefore.mtimeMs]);
+
+    writeCheckoutRecord(storeDirectory, "/moved/elsewhere");
+    await resolveStore(repositoryDir, { store: STORE, root });
+    expect(readCheckoutRecord(storeDirectory)).toBe(`${JSON.stringify({ checkoutDir: realpathSync(repositoryDir) })}\n`);
+  });
+
+  test("answers as before and leaves no record outside git or when the store directory cannot be created", async () => {
+    const outsideGit = createTemporaryDirectory();
+    const root = createTemporaryDirectory();
+    expect(await resolveStore(outsideGit, { store: STORE, root })).toEqual({ store: STORE, root, directory: join(root, STORE) });
     expect(readdirSync(root)).toEqual([]);
+
+    const repositoryDir = createRepository();
+    writeFileSync(join(root, STORE), "a file where the store directory belongs\n");
+    expect(await resolveStore(repositoryDir, { store: STORE, root })).toEqual({ store: STORE, root, directory: join(root, STORE) });
+    expect(readdirSync(root)).toEqual([STORE]);
+    expect(statSync(join(root, STORE)).isFile()).toBe(true);
   });
 
   test("answers the store under the given or default root for a checkout holding a left-over .repo-map/, and leaves it byte for byte", async () => {
@@ -99,8 +151,42 @@ describe("resolveStore", () => {
       expect(resolvedWithDefaultRoot).toEqual({ store: storeName, root: undefined, directory: join(defaultRoot, storeName) });
     }
     expect([contentsUnder(repositoryDir), contentsUnder(worktree)]).toEqual(checkoutsBefore);
-    expect(readdirSync(root)).toEqual([]);
-    expect(readdirSync(defaultRoot)).toEqual([]);
+    expect(filesUnder(root)).toEqual(onlyCheckoutRecord(storeName));
+    expect(filesUnder(defaultRoot)).toEqual(onlyCheckoutRecord(storeName));
+  });
+});
+
+describe("listRepositories", () => {
+  test("lists recorded stores sorted by name with their availability, skips the others and writes nothing", async () => {
+    const root = createTemporaryDirectory();
+    const available = createRepository();
+    const removed = createRepository();
+    const noLongerGit = createRepository();
+    for (const [store, repositoryDir] of [["b", available], ["a", removed], ["B", noLongerGit]] as const) {
+      await resolveStore(repositoryDir, { store, root });
+    }
+    const removedCheckoutDir = realpathSync(removed);
+    const noLongerGitCheckoutDir = realpathSync(noLongerGit);
+    rmSync(removed, { recursive: true, force: true });
+    renameSync(join(noLongerGit, ".git"), join(noLongerGit, "former-git"));
+    mkdirSync(join(root, "user"));
+    writeStoreFile(join(root, "user", "memory.jsonl"), "{}\n");
+    writeStoreFile(join(root, "damaged", CHECKOUT_RECORD_FILE), "{not json\n");
+    writeStoreFile(join(root, "nested", "inner", CHECKOUT_RECORD_FILE), `${JSON.stringify({ checkoutDir: available })}\n`);
+    const rootBefore = contentsUnder(root);
+
+    expect(await listRepositories({ root })).toEqual([
+      { name: "B", checkoutDir: noLongerGitCheckoutDir, isAvailable: false },
+      { name: "a", checkoutDir: removedCheckoutDir, isAvailable: false },
+      { name: "b", checkoutDir: realpathSync(available), isAvailable: true },
+    ]);
+    expect(contentsUnder(root)).toEqual(rootBefore);
+  });
+
+  test("lists nothing for a missing root and creates it not", async () => {
+    const root = join(createTemporaryDirectory(), "missing");
+    expect(await listRepositories({ root })).toEqual([]);
+    expect(existsSync(root)).toBe(false);
   });
 });
 

@@ -1,13 +1,16 @@
 /**
- * The viewer page's pure logic: state colours, the search and state filter, the topology signature and the reader's HTML.
+ * The viewer page's pure logic: state colours, the search and state filter, the topology signature, the reader's HTML,
+ * the fragment of a repository and the start page's entries.
  *
+ * - A fragment `#/<encodeURIComponent(name)>` shows that repository, `#/` the start page; `repositoryOfFragment` and
+ *   `repositoryFragment` are each other's inverse, so any name survives the way into the URL and back
  * - No DOM access: client.ts owns the DOM and canvas and calls in here; the tests run without a browser
  * - Text reaches the reader's HTML by two paths only: a note's description and an overview's text through the
  *   `MarkdownRenderer` the caller passes (marked followed by DOMPurify in the page), every other string through `escapeHtml`
  * - Imports only types (types.ts, ts/index.ts), so nothing of Node or Bun reaches the browser bundle
  * - Adapted from OpenWiki's src/visualize/client-lib.ts (MIT; licence text in ts/visualize/vendor/LICENSE.openwiki.txt)
  */
-import type { FileState, StaleReason } from "../index.ts";
+import type { FileState, KnownRepository, StaleReason } from "../index.ts";
 import type { DirectoryNode, FileNode, MapGraph, MapNode } from "./types.ts";
 
 /** The order of the index's groups and of the filter's toggles: what needs attention first. */
@@ -187,4 +190,78 @@ function linkList(ids: readonly string[], hasNode: (id: string) => boolean): str
 function linkSection(heading: string, ids: readonly string[], hasNode: (id: string) => boolean): string {
   if (ids.length === 0) return "";
   return `<div class="section-head">${heading}</div>` + linkList(ids, hasNode);
+}
+
+// --- Start page and fragments ---------------------------------------------------
+
+/** What the start page shows of an available repository, derived from its graph. */
+export interface RepositorySummary {
+  /** The summary of the root directory node: the first line of the root overview, null without one. */
+  overviewLine: string | null;
+  /** The number of file nodes per state; directories are not counted. */
+  fileCountByState: Record<FileState, number>;
+}
+
+/** Where the load of one repository's graph stands on the start page. */
+export type GraphLoad =
+  | { status: "loading" }
+  | { status: "loaded"; summary: RepositorySummary }
+  | { status: "failed"; message: string };
+
+const ROOT_DIRECTORY_ID = "/";
+const REPOSITORY_FRAGMENT_PREFIX = "#/";
+
+export function summarizeGraph(graph: Pick<MapGraph, "nodes">): RepositorySummary {
+  const fileCountByState: Record<FileState, number> = { unexplored: 0, stale: 0, check: 0, current: 0 };
+  for (const node of graph.nodes) if (node.kind === "file") fileCountByState[node.state] += 1;
+  const rootNode = graph.nodes.find((node) => node.id === ROOT_DIRECTORY_ID);
+  return { overviewLine: rootNode?.summary ?? null, fileCountByState };
+}
+
+/** The fragment that shows a repository's graph. */
+export function repositoryFragment(name: string): string {
+  return REPOSITORY_FRAGMENT_PREFIX + encodeURIComponent(name);
+}
+
+/**
+ * The repository a fragment shows, null for the start page.
+ *
+ * - `#/<name>`: that name; `#/` or any other fragment: the start page
+ * - No fragment (`location.hash` is ""): `openRepository`, the static copy's choice
+ * - A name that does not decode stays as written, so it fails as an unknown repository
+ */
+export function repositoryOfFragment(fragment: string, openRepository: string | null = null): string | null {
+  if (fragment === "" || fragment === "#") return openRepository;
+  if (!fragment.startsWith(REPOSITORY_FRAGMENT_PREFIX)) return null;
+  const encodedName = fragment.slice(REPOSITORY_FRAGMENT_PREFIX.length);
+  if (encodedName === "") return null;
+  try {
+    return decodeURIComponent(encodedName);
+  } catch {
+    return encodedName;
+  }
+}
+
+/** A start page entry: an available repository links to its graph, one that is not available shows its last path (`load` unused). */
+export function repositoryEntryHtml(repository: KnownRepository, load: GraphLoad): string {
+  const name = `<span class="repo-name">${escapeHtml(repository.name)}</span>`;
+  if (!repository.isAvailable) {
+    const lastPath = `<code>${escapeHtml(repository.checkoutDir)}</code>`;
+    return `<div class="repo-entry unavailable">${name}<span class="repo-line">Not available · last at ${lastPath}</span></div>`;
+  }
+  const href = escapeHtml(repositoryFragment(repository.name));
+  return `<a class="repo-entry" href="${href}">${name}${graphLoadHtml(load)}</a>`;
+}
+
+function graphLoadHtml(load: GraphLoad): string {
+  if (load.status === "loading") return `<span class="repo-line muted">Loading…</span>`;
+  if (load.status === "failed") return `<span class="repo-line error">${escapeHtml(load.message)}</span>`;
+  const { overviewLine, fileCountByState } = load.summary;
+  const line =
+    overviewLine === null ? `<span class="repo-line muted">No overview.</span>` : `<span class="repo-line">${escapeHtml(overviewLine)}</span>`;
+  const counts = STATE_ORDER.map(
+    (state) =>
+      `<span class="repo-count state-${state}"><span class="swatch"></span>${fileCountByState[state]} ${STATE_LABELS[state].toLowerCase()}</span>`,
+  );
+  return line + `<span class="repo-counts">${counts.join("")}</span>`;
 }

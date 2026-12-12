@@ -1,7 +1,9 @@
 /**
  * The viewer's HTML: one template for the served page and the static copy, plus the content security policy both carry.
  *
- * - The two pages differ in one thing: STATIC_PAGE loads `./graph.js` (which sets `window.REPO_MAP_GRAPH`) before the client
+ * - The two pages differ in one thing: STATIC_PAGE loads `./graph.js` (which sets `window.REPO_MAP_STATIC`) before the client
+ * - Both views live in this one page: `body[data-view]` (set by client.ts) shows the start list `#start` or the graph
+ *   view `#main`; elements of class `graph-only` show in the graph view only
  * - Every URL is relative to the page and names a file of the fixed layout the server and the static copy share
  * - Only classic scripts: a browser refuses module scripts from file://
  * - The policy names no remote origin; `file:` stands beside 'self' because Firefox may not match 'self' for a file:// page
@@ -37,19 +39,21 @@ function renderPage(isStaticCopy: boolean): string {
 <title>repo-map</title>
 <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
+<body data-view="start">
 <div class="topbar">
+  <button class="back graph-only" id="back" type="button" title="All repositories">← Repositories</button>
   <div class="brand">
     <div class="title">repo-map<small id="repository-name"></small></div>
   </div>
-  <input class="search" id="search" type="search" placeholder="Search paths and summaries" aria-label="Search paths and summaries" />
-  <div class="toggles" id="state-toggles" role="group" aria-label="States shown"></div>
-  <button class="toggle" id="toggle-imports" type="button" aria-pressed="true" title="Show or hide imports edges">Imports</button>
+  <input class="search graph-only" id="search" type="search" placeholder="Search paths and summaries" aria-label="Search paths and summaries" />
+  <div class="toggles graph-only" id="state-toggles" role="group" aria-label="States shown"></div>
+  <button class="toggle graph-only" id="toggle-imports" type="button" aria-pressed="true" title="Show or hide imports edges">Imports</button>
   <div class="spacer"></div>
-  <div class="live-pill" id="live"><span class="live-dot"></span><span id="live-text"></span></div>
-  <button class="icon-btn" id="toggle-graph" type="button" title="Hide graph">⛶</button>
+  <div class="live-pill graph-only" id="live"><span class="live-dot"></span><span id="live-text"></span></div>
+  <button class="icon-btn graph-only" id="toggle-graph" type="button" title="Hide graph">⛶</button>
   <button class="icon-btn" id="theme" type="button" title="Toggle theme">◐</button>
 </div>
+<div class="start" id="start"></div>
 <div class="main" id="main">
   <nav class="sidebar" id="sidebar"></nav>
   <div id="graph">

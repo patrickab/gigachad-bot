@@ -1,10 +1,9 @@
-/** Tests of the viewer's server: its route table, the port retry, the reload stream on changes, a failing first read and stop(). */
+/** Tests of the viewer's server: its route table, the repositories by name, reads at request time, the port retry and stop(). */
 import { afterEach, expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { connect, type AddressInfo } from "node:net";
-import { join } from "node:path";
-import { readNote, writeNote } from "../index.ts";
+import { readNote, resolveStore, writeNote, type KnownRepository } from "../index.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
 import { readMapGraph } from "./graph.ts";
 import { startViewer, type Viewer } from "./server.ts";
@@ -17,8 +16,6 @@ const ASSETS: ViewerAssets = {
   stylesCss: "body {}",
   vendor: { "lib.min.js": "lib();", "LICENSE.lib.txt": "licence" },
 };
-const POLL_INTERVAL_MS = 10;
-const STORE = "repo";
 
 const runningViewers: Viewer[] = [];
 const blockingServers: Server[] = [];
@@ -29,14 +26,14 @@ afterEach(async () => {
   cleanUpTestWorld();
 });
 
-interface World { repositoryDir: string; storeOptions: { store: string; root: string } }
-
-function createWorld(): World {
+/** A committed repository with two files, recorded under `name` in `root`; answer its checkout. */
+async function createRecordedRepository(root: string, name: string, extraFile = "src/b.ts"): Promise<string> {
   const repositoryDir = createRepository();
   writeRepositoryFile(repositoryDir, "src/a.ts", 'import { b } from "./b";\n');
-  writeRepositoryFile(repositoryDir, "src/b.ts", "export const b = 1;\n");
+  writeRepositoryFile(repositoryDir, extraFile, "export const b = 1;\n");
   commitAll(repositoryDir, "initial");
-  return { repositoryDir, storeOptions: { store: STORE, root: createTemporaryDirectory() } };
+  await resolveStore(repositoryDir, { store: name, root });
+  return repositoryDir;
 }
 
 /** A free port: listen on 0 and close again. */
@@ -54,9 +51,9 @@ async function occupyPort(port: number): Promise<void> {
   await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
 }
 
-async function startTestViewer(world: World, preferredPort?: number): Promise<Viewer> {
+async function startTestViewer(root: string, preferredPort?: number): Promise<Viewer> {
   const port = preferredPort ?? (await freePort());
-  const viewer = await startViewer({ ...world, port, assets: ASSETS, pollIntervalMs: POLL_INTERVAL_MS });
+  const viewer = await startViewer({ port, assets: ASSETS, root });
   runningViewers.push(viewer);
   return viewer;
 }
@@ -78,31 +75,18 @@ function rawStatus(port: number, requestTarget: string): Promise<number> {
   });
 }
 
-async function fetchGraph(viewer: Viewer): Promise<MapGraph> {
-  return (await fetch(new URL("api/graph", viewer.url))).json() as Promise<MapGraph>;
+function graphUrl(viewer: Viewer, name: string): URL {
+  return new URL(`api/graph?repository=${encodeURIComponent(name)}`, viewer.url);
 }
 
-/** An open /events stream that waits for its next event. */
-async function openEventStream(viewer: Viewer): Promise<{ nextEvent(): Promise<string | null> }> {
-  const response = await fetch(new URL("events", viewer.url));
-  const reader = response.body!.getReader();
-  const decoder = new TextDecoder();
-  let buffered = "";
-  return {
-    /** The next event's name, or null when the stream ended. */
-    async nextEvent(): Promise<string | null> {
-      for (;;) {
-        const match = /event: (\w+)\n/.exec(buffered);
-        if (match) {
-          buffered = buffered.slice(match.index + match[0].length);
-          return match[1]!;
-        }
-        const { done, value } = await reader.read();
-        if (done) return null;
-        buffered += decoder.decode(value, { stream: true });
-      }
-    },
-  };
+async function fetchGraph(viewer: Viewer, name: string): Promise<MapGraph> {
+  const response = await fetch(graphUrl(viewer, name));
+  expect(response.status).toBe(200);
+  return response.json() as Promise<MapGraph>;
+}
+
+async function fetchRepositories(viewer: Viewer): Promise<KnownRepository[]> {
+  return (await fetch(new URL("api/repositories", viewer.url))).json() as Promise<KnownRepository[]>;
 }
 
 function fileNode(graph: MapGraph, path: string): FileNode {
@@ -112,8 +96,9 @@ function fileNode(graph: MapGraph, path: string): FileNode {
 }
 
 test("a started viewer answers each route with its body and content type", async () => {
-  const world = createWorld();
-  const viewer = await startTestViewer(world);
+  const root = createTemporaryDirectory();
+  const repositoryDir = await createRecordedRepository(root, "alpha");
+  const viewer = await startTestViewer(root);
 
   const expectedRoutes = [
     { url: "", body: ASSETS.page, contentType: "text/html" },
@@ -128,51 +113,105 @@ test("a started viewer answers each route with its body and content type", async
     expect({ url, status: response.status, body: await response.text() }).toEqual({ url, status: 200, body });
     expect(response.headers.get("content-type")).toStartWith(contentType);
   }
-  const graphResponse = await fetch(new URL("api/graph", viewer.url));
+  const repositoriesResponse = await fetch(new URL("api/repositories", viewer.url));
+  expect(repositoriesResponse.headers.get("content-type")).toStartWith("application/json");
+  expect(await repositoriesResponse.json()).toEqual([{ name: "alpha", checkoutDir: repositoryDir, isAvailable: true }]);
+  const graphResponse = await fetch(graphUrl(viewer, "alpha"));
   expect(graphResponse.headers.get("content-type")).toStartWith("application/json");
-  expect(await graphResponse.json()).toEqual(await readMapGraph(world.repositoryDir, world.storeOptions));
+  expect(await graphResponse.json()).toEqual(await readMapGraph(repositoryDir, { store: "alpha", root }));
   expect(viewer.url).toStartWith("http://127.0.0.1:");
 });
 
-test("every URL outside the route table is 404", async () => {
-  const viewer = await startTestViewer(createWorld());
+test("every path outside the route table is 404, /events included", async () => {
+  const viewer = await startTestViewer(createTemporaryDirectory());
 
   const unknownTargets = [
+    "/events",
     "/vendor/missing.js",
     "/vendor/../client.js",
     "/vendor/%2e%2e/client.js",
     "/vendor/..%2fclient.js",
     "/../../etc/passwd",
-    "/client.js?v=1",
-    "/api/graph?x",
     "/src/a.ts",
     "/vendor/",
     "//client.js",
+    "/api/graph/alpha",
   ];
   for (const target of unknownTargets) {
     expect({ target, status: await rawStatus(portOf(viewer), target) }).toEqual({ target, status: 404 });
   }
 });
 
-test("a taken preferred port gives a viewer on a later port", async () => {
-  const preferredPort = await freePort();
-  await occupyPort(preferredPort);
+test("two recorded repositories are both listed and each answers its own document by name", async () => {
+  const root = createTemporaryDirectory();
+  const alphaDir = await createRecordedRepository(root, "alpha");
+  const betaDir = await createRecordedRepository(root, "beta", "src/beta-only.ts");
+  const viewer = await startTestViewer(root);
 
-  const viewer = await startTestViewer(createWorld(), preferredPort);
-
-  expect(portOf(viewer)).toBeGreaterThan(preferredPort);
-  expect((await fetch(new URL("client.js", viewer.url))).status).toBe(200);
+  expect(await fetchRepositories(viewer)).toEqual([
+    { name: "alpha", checkoutDir: alphaDir, isAvailable: true },
+    { name: "beta", checkoutDir: betaDir, isAvailable: true },
+  ]);
+  expect(await fetchGraph(viewer, "alpha")).toEqual(await readMapGraph(alphaDir, { store: "alpha", root }));
+  const betaGraph = await fetchGraph(viewer, "beta");
+  expect(betaGraph.repository).toBe("beta");
+  expect(fileNode(betaGraph, "src/beta-only.ts").path).toBe("src/beta-only.ts");
 });
 
-test("an open event stream gets reload after a note is written and after a tracked file changes", async () => {
-  const world = createWorld();
-  const viewer = await startTestViewer(world);
-  const events = await openEventStream(viewer);
+test("a missing parameter, an unknown name, a path-shaped name and an unavailable repository are 404", async () => {
+  const root = createTemporaryDirectory();
+  await createRecordedRepository(root, "alpha");
+  const goneDir = await createRecordedRepository(root, "gone");
+  rmSync(goneDir, { recursive: true, force: true });
+  const viewer = await startTestViewer(root);
 
-  const { contentHash } = await readNote(world.repositoryDir, "src/b.ts", world.storeOptions);
+  const refusedTargets = [
+    "/api/graph",
+    "/api/graph?x=alpha",
+    "/api/graph?repository=missing",
+    "/api/graph?repository=..",
+    "/api/graph?repository=../alpha",
+    `/api/graph?repository=${encodeURIComponent(root)}`,
+    "/api/graph?repository=%2Falpha",
+    "/api/graph?repository=alpha%2F..%2Falpha",
+    "/api/graph?repository=gone",
+  ];
+  for (const target of refusedTargets) {
+    expect({ target, status: await rawStatus(portOf(viewer), target) }).toEqual({ target, status: 404 });
+  }
+  const goneResponse = await fetch(graphUrl(viewer, "gone"));
+  expect(goneResponse.headers.get("content-type")).toStartWith("text/plain");
+  expect(await goneResponse.text()).toContain(goneDir);
+});
+
+test("a store that fails to read is 500 for its repository while another still answers", async () => {
+  const root = createTemporaryDirectory();
+  const brokenDir = createRepository();
+  writeRepositoryFile(brokenDir, "src/a.ts", "export const a = 1;\n");
+  commitAll(brokenDir, "initial");
+  const { directory } = await resolveStore(brokenDir, { store: "broken", root });
+  writeRepositoryFile(directory, "overviews.jsonl", "not json\n");
+  await createRecordedRepository(root, "alpha");
+  const viewer = await startTestViewer(root);
+
+  const brokenResponse = await fetch(graphUrl(viewer, "broken"));
+
+  expect(brokenResponse.status).toBe(500);
+  expect(brokenResponse.headers.get("content-type")).toStartWith("text/plain");
+  expect((await fetchGraph(viewer, "alpha")).repository).toBe("alpha");
+});
+
+test("a note written and a repository recorded after the start show in the next answers", async () => {
+  const root = createTemporaryDirectory();
+  const alphaDir = await createRecordedRepository(root, "alpha");
+  const viewer = await startTestViewer(root);
+  expect(fileNode(await fetchGraph(viewer, "alpha"), "src/b.ts").state).toBe("unexplored");
+
+  const { contentHash } = await readNote(alphaDir, "src/b.ts", { store: "alpha", root });
   await writeNote({
-    repositoryDir: world.repositoryDir,
-    ...world.storeOptions,
+    repositoryDir: alphaDir,
+    store: "alpha",
+    root,
     path: "src/b.ts",
     contentHash: contentHash!,
     author: { role: "coder", id: "c-1" },
@@ -181,31 +220,28 @@ test("an open event stream gets reload after a note is written and after a track
     consumes: [],
     provides: [],
   });
-  expect(await events.nextEvent()).toBe("reload");
-  const notedGraph = await fetchGraph(viewer);
-  expect(fileNode(notedGraph, "src/b.ts").summary).toBe("The constant b.");
-  expect(fileNode(notedGraph, "src/b.ts").state).toBe("current");
+  const notedNode = fileNode(await fetchGraph(viewer, "alpha"), "src/b.ts");
+  expect({ summary: notedNode.summary, state: notedNode.state }).toEqual({ summary: "The constant b.", state: "current" });
 
-  writeRepositoryFile(world.repositoryDir, "src/b.ts", "export const b = 2;\n");
-  expect(await events.nextEvent()).toBe("reload");
-  expect(fileNode(await fetchGraph(viewer), "src/b.ts").state).toBe("stale");
+  await createRecordedRepository(root, "beta");
+  expect((await fetchRepositories(viewer)).map((repository) => repository.name)).toEqual(["alpha", "beta"]);
+  expect((await fetchGraph(viewer, "beta")).repository).toBe("beta");
 });
 
-test("a store that fails to read at the start rejects startViewer", async () => {
-  const world = createWorld();
-  const storeDirectory = join(world.storeOptions.root, STORE);
-  mkdirSync(storeDirectory, { recursive: true });
-  writeFileSync(join(storeDirectory, "overviews.jsonl"), "not json\n");
+test("a taken preferred port gives a viewer on a later port", async () => {
+  const preferredPort = await freePort();
+  await occupyPort(preferredPort);
 
-  await expect(startTestViewer(world)).rejects.toThrow();
+  const viewer = await startTestViewer(createTemporaryDirectory(), preferredPort);
+
+  expect(portOf(viewer)).toBeGreaterThan(preferredPort);
+  expect((await fetch(new URL("client.js", viewer.url))).status).toBe(200);
 });
 
-test("after stop() the event stream has ended and the port is free", async () => {
-  const viewer = await startViewer({ ...createWorld(), port: await freePort(), assets: ASSETS, pollIntervalMs: POLL_INTERVAL_MS });
-  const events = await openEventStream(viewer);
+test("after stop() the port is free", async () => {
+  const viewer = await startViewer({ port: await freePort(), assets: ASSETS, root: createTemporaryDirectory() });
 
   await viewer.stop();
 
-  expect(await events.nextEvent()).toBeNull();
   await occupyPort(portOf(viewer));
 });

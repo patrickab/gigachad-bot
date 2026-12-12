@@ -112,10 +112,10 @@ describe("readPage", () => {
     await expectRepoMapError(read(world, directory), "no_such_directory");
   });
 
-  test("a read leaves the store root empty", async () => {
+  test("a read leaves nothing in the store root but the checkout record", async () => {
     const world = createWorld();
     await read(world, "ts");
-    expect(readdirSync(world.storeRoot)).toEqual([]);
+    expect(readdirSync(world.storeRoot, { recursive: true }).sort()).toEqual([STORE, join(STORE, ".repo-map-checkout.json")]);
   });
 
   test("the overview of a removed directory shows neither as page nor as child line", async () => {

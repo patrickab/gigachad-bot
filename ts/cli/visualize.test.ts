@@ -1,29 +1,35 @@
-/** Tests of `repo-map visualize` run as a process: the static copy, usage errors, a failure, and the server until SIGINT. */
+/** Tests of the viewer command `repo-map [<name>|<path>]` run as a process with its own store root. */
 import { afterEach, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { basename, join } from "node:path";
+import { listRepositories, resolveStore, type KnownRepository } from "../index.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
-import type { MapGraph } from "../visualize/types.ts";
+import type { MapGraph, StaticDocument } from "../visualize/types.ts";
 
 afterEach(cleanUpTestWorld);
 
 const CLI_PATH = join(import.meta.dir, "..", "cli.ts");
-const GRAPH_SCRIPT_PREFIX = "window.REPO_MAP_GRAPH = ";
+const STATIC_SCRIPT_PREFIX = "window.REPO_MAP_STATIC = ";
 const EXIT_SUCCESS = 0;
 const EXIT_FAILURE = 1;
 const EXIT_USAGE = 2;
 /** A port no other test of the suite prefers; the server moves to a following one when it is taken. */
 const TEST_PORT = "47321";
 
-interface World { repository: string; root: string }
-
-/** A committed repository with two files, plus an empty store root. */
-function createWorld(): World {
+/** A committed repository with two files. */
+function createCommittedRepository(): string {
   const repository = createRepository();
   writeRepositoryFile(repository, "README.md", "# Readme\n");
   writeRepositoryFile(repository, "ts/a.ts", "/** Alpha module. */\nexport const a = 1;\n");
   commitAll(repository, "initial");
-  return { repository, root: createTemporaryDirectory() };
+  return repository;
+}
+
+/** A committed repository recorded under `root`, answering its store name. */
+async function createKnownRepository(root: string): Promise<{ repository: string; name: string }> {
+  const repository = createCommittedRepository();
+  const { store } = await resolveStore(repository, { root });
+  return { repository, name: store };
 }
 
 function commandEnvironment(root: string): Record<string, string | undefined> {
@@ -31,8 +37,15 @@ function commandEnvironment(root: string): Record<string, string | undefined> {
 }
 
 function runCommand(args: readonly string[], cwd: string, root: string): { exitCode: number; stdout: string; stderr: string } {
-  const result = Bun.spawnSync(["bun", CLI_PATH, "visualize", ...args], { cwd, env: commandEnvironment(root) });
+  const result = Bun.spawnSync(["bun", CLI_PATH, ...args], { cwd, env: commandEnvironment(root) });
   return { exitCode: result.exitCode, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
+}
+
+/** The StaticDocument a static copy in `outputDir` holds. */
+function readStaticDocument(outputDir: string): StaticDocument {
+  const staticScript = readFileSync(join(outputDir, "graph.js"), "utf8");
+  expect(staticScript.startsWith(STATIC_SCRIPT_PREFIX)).toBe(true);
+  return JSON.parse(staticScript.slice(STATIC_SCRIPT_PREFIX.length).trimEnd().replace(/;$/, "")) as StaticDocument;
 }
 
 function isProcessAlive(pid: number): boolean {
@@ -43,49 +56,6 @@ function isProcessAlive(pid: number): boolean {
     return false;
   }
 }
-
-test("--export writes a copy whose graph.js holds the repository's nodes, prints its index.html and exits 0", () => {
-  const { repository, root } = createWorld();
-  const outputDir = join(createTemporaryDirectory(), "copy");
-
-  const result = runCommand(["--export", outputDir, "--port", TEST_PORT], repository, root);
-
-  expect(result.exitCode).toBe(EXIT_SUCCESS);
-  expect(result.stdout).toBe(`${join(outputDir, "index.html")}\n`);
-  const graphScript = readFileSync(join(outputDir, "graph.js"), "utf8");
-  expect(graphScript.startsWith(GRAPH_SCRIPT_PREFIX)).toBe(true);
-  const graph = JSON.parse(graphScript.slice(GRAPH_SCRIPT_PREFIX.length).trimEnd().replace(/;$/, "")) as MapGraph;
-  expect(graph.nodes.map((node) => node.id)).toEqual(["/", "README.md", "ts/", "ts/a.ts"]);
-  expect(readFileSync(join(outputDir, "index.html"), "utf8")).toContain("./graph.js");
-});
-
-test.each([
-  { name: "an unknown flag", args: ["--watch"] },
-  { name: "--port without a value", args: ["--port"] },
-  { name: "--export without a value", args: ["--export"] },
-  { name: "a port below 1024", args: ["--port", "1023"] },
-  { name: "a port above 65535", args: ["--port", "65536"] },
-  { name: "a port that is no integer", args: ["--port", "4321.5"] },
-  { name: "two positional arguments", args: [".", "."] },
-])("$name exits 2 with usage on stderr", ({ args }) => {
-  const { repository, root } = createWorld();
-
-  const result = runCommand([...args, "--no-open"], repository, root);
-
-  expect(result.exitCode).toBe(EXIT_USAGE);
-  expect(result.stderr).toStartWith("usage: repo-map visualize");
-  expect(result.stdout).toBe("");
-});
-
-test("outside a git checkout it exits 1 with a repo-map: message", () => {
-  const directory = createTemporaryDirectory();
-
-  const result = runCommand(["--no-open", "--port", TEST_PORT], directory, createTemporaryDirectory());
-
-  expect(result.exitCode).toBe(EXIT_FAILURE);
-  expect(result.stderr).toStartWith("repo-map: ");
-  expect(result.stdout).toBe("");
-});
 
 /** The first line of `stream`, read until its newline. */
 async function readFirstLine(stream: ReadableStream<Uint8Array>): Promise<string> {
@@ -98,27 +68,154 @@ async function readFirstLine(stream: ReadableStream<Uint8Array>): Promise<string
   return text.split("\n")[0]!;
 }
 
-test("without --export it prints its URL, serves the page and the document, and exits 0 after SIGINT", async () => {
-  const { repository, root } = createWorld();
-  const command = Bun.spawn(["bun", CLI_PATH, "visualize", "--no-open", "--port", TEST_PORT], {
-    cwd: repository,
+/** Run the server with `args` in `cwd`, hand its printed URL to `inspect`, then stop it with SIGINT and expect exit 0. */
+async function withServer(args: readonly string[], cwd: string, root: string, inspect: (url: string) => Promise<void>): Promise<void> {
+  const command = Bun.spawn(["bun", CLI_PATH, ...args, "--no-open", "--port", TEST_PORT], {
+    cwd,
     env: commandEnvironment(root),
     stdout: "pipe",
     stderr: "pipe",
   });
-
   try {
-    const url = await readFirstLine(command.stdout);
-    expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
-    const page = await fetch(url);
-    expect(page.status).toBe(200);
-    expect(await page.text()).toContain("./client.js");
-    const graph = (await (await fetch(new URL("api/graph", url))).json()) as MapGraph;
-    expect(graph.nodes.map((node) => node.id)).toContain("ts/a.ts");
+    await inspect(await readFirstLine(command.stdout));
   } finally {
     command.kill("SIGINT");
   }
-
   expect(await command.exited).toBe(EXIT_SUCCESS);
   expect(isProcessAlive(command.pid)).toBe(false);
+}
+
+/** Expect `url` to open on `name` and the server to answer that repository's graph by name. */
+async function expectServesRepository(url: string, name: string): Promise<void> {
+  expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/#\/.+$/);
+  expect(new URL(url).hash).toBe(`#/${encodeURIComponent(name)}`);
+  const page = await fetch(url);
+  expect(page.status).toBe(200);
+  expect(await page.text()).toContain("./client.js");
+  const graphUrl = new URL(`api/graph?repository=${encodeURIComponent(name)}`, url);
+  const graph = (await (await fetch(graphUrl)).json()) as MapGraph;
+  expect(graph.repository).toBe(name);
+  expect(graph.nodes.map((node) => node.id)).toContain("ts/a.ts");
+}
+
+test("a known name given from another working directory serves that repository and exits 0 after SIGINT", async () => {
+  const root = createTemporaryDirectory();
+  const { name } = await createKnownRepository(root);
+
+  await withServer([name], createTemporaryDirectory(), root, (url) => expectServesRepository(url, name));
+});
+
+test("a checkout path serves its repository and leaves it listed", async () => {
+  const root = createTemporaryDirectory();
+  const repository = createCommittedRepository();
+  const name = basename(repository);
+
+  await withServer([repository], createTemporaryDirectory(), root, (url) => expectServesRepository(url, name));
+
+  const repositories = await listRepositories({ root });
+  expect(repositories.map((known) => known.name)).toEqual([name]);
+});
+
+test("no argument prints the start page's URL and the server lists the known repositories", async () => {
+  const root = createTemporaryDirectory();
+  const first = await createKnownRepository(root);
+  const second = await createKnownRepository(root);
+  const expectedRepositories = await listRepositories({ root });
+
+  await withServer([], createTemporaryDirectory(), root, async (url) => {
+    expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
+    const repositories = (await (await fetch(new URL("api/repositories", url))).json()) as KnownRepository[];
+    expect(repositories).toEqual(expectedRepositories);
+    expect(repositories.map((known) => known.name).sort()).toEqual([first.name, second.name].sort());
+  });
+});
+
+test("a known name wins over a directory of the same name in the working directory", async () => {
+  const root = createTemporaryDirectory();
+  const { name } = await createKnownRepository(root);
+  const workingDirectory = createTemporaryDirectory();
+  // Taken as a directory, this one (no git checkout) would fail
+  mkdirSync(join(workingDirectory, name));
+  const outputDir = join(createTemporaryDirectory(), "copy");
+
+  const result = runCommand([name, "--export", outputDir], workingDirectory, root);
+
+  expect(result.exitCode).toBe(EXIT_SUCCESS);
+  expect(readStaticDocument(outputDir).openRepository).toBe(name);
+});
+
+test("an unknown argument exits 1 naming the argument and every known name, with nothing on stdout", async () => {
+  const root = createTemporaryDirectory();
+  const first = await createKnownRepository(root);
+  const second = await createKnownRepository(root);
+
+  const result = runCommand(["no-such-repository", "--no-open"], createTemporaryDirectory(), root);
+
+  expect(result.exitCode).toBe(EXIT_FAILURE);
+  expect(result.stdout).toBe("");
+  expect(result.stderr).toStartWith("repo-map: ");
+  for (const expectedText of ["no-such-repository", first.name, second.name]) expect(result.stderr).toContain(expectedText);
+});
+
+test("a known repository whose checkout is gone exits 1 naming its last path", async () => {
+  const root = createTemporaryDirectory();
+  const { repository, name } = await createKnownRepository(root);
+  rmSync(repository, { recursive: true, force: true });
+
+  const result = runCommand([name, "--no-open"], createTemporaryDirectory(), root);
+
+  expect(result.exitCode).toBe(EXIT_FAILURE);
+  expect(result.stdout).toBe("");
+  expect(result.stderr).toContain(repository);
+});
+
+test("--export with a name writes a copy of that one repository that opens on it, prints its index.html and exits 0", async () => {
+  const root = createTemporaryDirectory();
+  const { name } = await createKnownRepository(root);
+  await createKnownRepository(root);
+  const outputDir = join(createTemporaryDirectory(), "copy");
+
+  const result = runCommand([name, "--export", outputDir], createTemporaryDirectory(), root);
+
+  expect(result.exitCode).toBe(EXIT_SUCCESS);
+  expect(result.stdout).toBe(`${join(outputDir, "index.html")}\n`);
+  const document = readStaticDocument(outputDir);
+  expect(document.openRepository).toBe(name);
+  expect(document.repositories.map((known) => known.name)).toEqual([name]);
+  expect(Object.keys(document.graphs)).toEqual([name]);
+  expect(document.graphs[name]!.nodes.map((node) => node.id)).toEqual(["/", "README.md", "ts/", "ts/a.ts"]);
+  expect(readFileSync(join(outputDir, "index.html"), "utf8")).toContain("./graph.js");
+});
+
+test("--export without an argument writes a copy of every known repository with a graph per available one", async () => {
+  const root = createTemporaryDirectory();
+  const available = await createKnownRepository(root);
+  const gone = await createKnownRepository(root);
+  rmSync(gone.repository, { recursive: true, force: true });
+  const outputDir = join(createTemporaryDirectory(), "copy");
+
+  const result = runCommand(["--export", outputDir], createTemporaryDirectory(), root);
+
+  expect(result.exitCode).toBe(EXIT_SUCCESS);
+  const document = readStaticDocument(outputDir);
+  expect(document.openRepository).toBeNull();
+  expect(document.repositories).toEqual(await listRepositories({ root }));
+  expect(document.repositories.map((known) => known.name).sort()).toEqual([available.name, gone.name].sort());
+  expect(Object.keys(document.graphs)).toEqual([available.name]);
+});
+
+test.each([
+  { name: "an unknown flag", args: ["--watch"] },
+  { name: "--port without a value", args: ["--port"] },
+  { name: "--export without a value", args: ["--export"] },
+  { name: "a port below 1024", args: ["--port", "1023"] },
+  { name: "a port above 65535", args: ["--port", "65536"] },
+  { name: "a port that is no integer", args: ["--port", "4321.5"] },
+  { name: "two repository arguments", args: [".", "."] },
+])("$name exits 2 with usage on stderr", ({ args }) => {
+  const result = runCommand([...args, "--no-open"], createTemporaryDirectory(), createTemporaryDirectory());
+
+  expect(result.exitCode).toBe(EXIT_USAGE);
+  expect(result.stderr).toStartWith("usage: repo-map [<name>|<path>]");
+  expect(result.stdout).toBe("");
 });

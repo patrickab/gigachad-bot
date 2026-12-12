@@ -6,7 +6,7 @@
  *   the whole header comments the overview baselines need, so every file is read once per call
  * - Directories: the root and every folder of the tree (each holds a shown file); stale reasons come from
  *   `directoryContentsOf` and `overviewWithReasons` of ts/pages/page.ts, the rule readPage applies, on the same tree
- * - Reads only; the store is resolved by `resolveStore` of ts/store.ts; opens the overview logs of the tree's directories only
+ * - Reads only, creating nothing but the checkout record of `resolveStore` (ts/store.ts) that resolves the store; opens the overview logs of the tree's directories only
  */
 import { readTree, readTreeAt, type ModuleTree } from "../module-map/tree.ts";
 import { latestOverviews } from "../pages/overviews.ts";

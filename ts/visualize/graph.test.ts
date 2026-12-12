@@ -1,9 +1,9 @@
-/** Tests of the viewer's document builder: ids, states, summaries, edges, sort order and the read of a real repository. */
+/** Tests of the viewer's document builder: ids, states, summaries, edges, sort order, the read of a real repository and the read by name. */
 import { afterEach, expect, test } from "bun:test";
-import { basename } from "node:path";
-import type { FileView, Overview, RepositorySnapshot } from "../index.ts";
+import { rmSync } from "node:fs";
+import { resolveStore, type FileView, type Overview, type RepositorySnapshot } from "../index.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
-import { graphOf, readMapGraph } from "./graph.ts";
+import { graphOf, readMapGraph, readRepositoryGraph, RepositoryNotFoundError } from "./graph.ts";
 
 afterEach(cleanUpTestWorld);
 
@@ -70,16 +70,55 @@ test("graphOf gives the same JSON text for the same snapshot, whatever the input
   expect(JSON.stringify(graphOf(reordered, "repo"))).toBe(JSON.stringify(graphOf(snapshot, "repo")));
 });
 
-test("readMapGraph names the repository and holds its files", async () => {
+function createCommittedRepository(): string {
   const repositoryDir = createRepository();
   writeRepositoryFile(repositoryDir, "README.md", "# Readme\n");
   writeRepositoryFile(repositoryDir, "src/a.ts", 'import { b } from "./b";\n');
   writeRepositoryFile(repositoryDir, "src/b.ts", "export const b = 1;\n");
   commitAll(repositoryDir, "initial");
+  return repositoryDir;
+}
+
+test("readMapGraph names the repository by its store and holds its files", async () => {
+  const repositoryDir = createCommittedRepository();
 
   const graph = await readMapGraph(repositoryDir, { store: "repo", root: createTemporaryDirectory() });
 
-  expect(graph.repository).toBe(basename(repositoryDir));
+  expect(graph.repository).toBe("repo");
   expect(graph.nodes.map((node) => node.id)).toEqual(["/", "README.md", "src/", "src/a.ts", "src/b.ts"]);
   expect(graph.edges).toContainEqual({ kind: "imports", source: "src/a.ts", target: "src/b.ts" });
+});
+
+test("readRepositoryGraph answers the graph of the repository recorded under that name", async () => {
+  const root = createTemporaryDirectory();
+  const repositoryDir = createCommittedRepository();
+  await resolveStore(repositoryDir, { store: "named", root });
+  await resolveStore(createCommittedRepository(), { store: "other", root });
+
+  const graph = await readRepositoryGraph("named", root);
+
+  expect(graph).toEqual(await readMapGraph(repositoryDir, { store: "named", root }));
+});
+
+test("readRepositoryGraph refuses an unlisted name and an unavailable repository, unlike a failed read", async () => {
+  const root = createTemporaryDirectory();
+  const goneDir = createCommittedRepository();
+  await resolveStore(goneDir, { store: "gone", root });
+  rmSync(goneDir, { recursive: true, force: true });
+
+  await expect(readRepositoryGraph("missing", root)).rejects.toBeInstanceOf(RepositoryNotFoundError);
+  await expect(readRepositoryGraph("..", root)).rejects.toBeInstanceOf(RepositoryNotFoundError);
+  await expect(readRepositoryGraph("gone", root)).rejects.toThrow(goneDir);
+  await expect(readRepositoryGraph("gone", root)).rejects.toBeInstanceOf(RepositoryNotFoundError);
+});
+
+test("a store that fails to read is a failed read, not a RepositoryNotFoundError", async () => {
+  const root = createTemporaryDirectory();
+  const { directory } = await resolveStore(createCommittedRepository(), { store: "broken", root });
+  writeRepositoryFile(directory, "overviews.jsonl", "not json\n");
+
+  const failedRead = readRepositoryGraph("broken", root);
+
+  await expect(failedRead).rejects.toThrow();
+  await expect(failedRead).rejects.not.toBeInstanceOf(RepositoryNotFoundError);
 });

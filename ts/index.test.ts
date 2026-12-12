@@ -14,6 +14,7 @@ import type {
   NoteWrite,
   NotesConfirm,
   NotesReadOptions,
+  KnownRepository,
   RepositorySnapshot,
   ResolvedStore,
 } from "./index.ts";
@@ -21,13 +22,13 @@ import type {
 /** Compile-time check: every contract type is importable from the entry. */
 export type ContractTypes = [
   ContentHash, DirectoryView, FileEntry, FileNote, FileState, FileStatus, FileView, NoteRead,
-  NoteText, NoteVersion, NoteWrite, NotesConfirm, NotesReadOptions, RepositorySnapshot, ResolvedStore,
+  NoteText, NoteVersion, NoteWrite, NotesConfirm, NotesReadOptions, RepositorySnapshot, ResolvedStore, KnownRepository,
 ];
 
 const CONTRACT_FUNCTIONS = [
   "readNote", "noteStates", "readNoteVersions", "writeNote", "confirmNotes",
   "renderNote", "readRepository", "resolveStore", "readPage", "writeOverview", "readModuleMap",
-  "readWriterInstructions", "readWriterGuidance",
+  "readWriterInstructions", "readWriterGuidance", "listRepositories",
 ];
 
 test("the entry offers every function of the contracts", () => {

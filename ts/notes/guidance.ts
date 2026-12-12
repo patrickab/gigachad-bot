@@ -4,7 +4,8 @@
  * - Provides NOTE_WRITER_GUIDANCE, NOTE_READER_GUIDANCE, readWriterInstructions and readWriterGuidance (package entry)
  * - Consumes the repository owner's writer instructions: `<store directory>/INSTRUCTIONS.md`, the directory from
  *   resolveStore of ts/store.ts, so they live under the memory-store root, never in the checkout
- * - The instructions file is the owner's: read only, never written, moved or deleted; a read creates nothing
+ * - The instructions file is the owner's: read only, never written, moved or deleted; a read creates nothing but
+ *   the checkout record of `resolveStore` and its directory
  * - Instructions over the limit are refused (invalid_instructions), never cut: they reach every note writer
  * - The texts name no tool or function of any caller; callers embed them, never restate them
  * - The summary limit is MAX_LINE_CHARS of module-map/module-lines.ts, the map's line cut

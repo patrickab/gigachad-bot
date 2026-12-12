@@ -1,41 +1,32 @@
 #!/usr/bin/env bun
 /**
- * ★ The command repo-map: dispatch of the subcommands `map`, `page`, `note`, `files`, `guidance` and `visualize`, else the legacy page form.
+ * ★ The command repo-map: `repo-map guidance [<repo-path>]`, else the viewer `repo-map [<name>|<path>] [flags]`.
  *
- * - `repo-map <subcommand> [args...]` when the first argument is a reserved name; otherwise the legacy form
- *   `repo-map [<repo-path>] [<directory>]` prints a directory page with its output and exit codes unchanged
- * - Each subcommand module (ts/cli/*.ts) exports `run(args)` answering the exit code and is loaded by dynamic
- *   `import()` only, so no subcommand loads another's dependencies
+ * - `guidance` is the only reserved first argument; every other invocation, including one whose first argument is
+ *   `visualize` or another former subcommand name, goes to the viewer (ts/cli/visualize.ts) as a repository argument
+ * - Each command module (ts/cli/*.ts) exports `run(args)` answering the exit code and is loaded by dynamic
+ *   `import()` only, so `guidance` never loads the viewer
  * - A rejected `run` is a failure: exit 1 with `repo-map: <message>` on stderr and nothing on stdout
  *   (a module writes stdout only once its whole output is computed); usage errors (exit 2) are the module's own
- * - Provides the CLI of the contracts `repo-map-cli` and `repo-map-notes` (section Command)
+ * - Provides the command of the contract repo-map-viewer (section Command)
  */
 
-interface Subcommand {
+interface Command {
   run(args: readonly string[]): Promise<number>;
 }
 
-const SUBCOMMANDS: Record<string, () => Promise<Subcommand>> = {
-  map: () => import("./cli/map.ts"),
-  page: () => import("./cli/page.ts"),
-  note: () => import("./cli/note.ts"),
-  files: () => import("./cli/files.ts"),
-  guidance: () => import("./cli/guidance.ts"),
-  visualize: () => import("./cli/visualize.ts"),
-};
-
+const GUIDANCE = "guidance";
 const EXIT_FAILURE = 1;
 
-/** Run the subcommand the arguments select, or the legacy page form; answer the exit code. */
+/** Run `guidance` or the viewer, as the arguments select; answer the exit code. */
 async function dispatch(args: readonly string[]): Promise<number> {
-  const [name, ...subcommandArgs] = args;
-  const loadSubcommand = name !== undefined && Object.hasOwn(SUBCOMMANDS, name) ? SUBCOMMANDS[name] : undefined;
-  if (loadSubcommand === undefined) {
-    const { runLegacy } = await import("./cli/page.ts");
-    return runLegacy(args);
+  const [name, ...guidanceArgs] = args;
+  if (name === GUIDANCE) {
+    const guidance: Command = await import("./cli/guidance.ts");
+    return guidance.run(guidanceArgs);
   }
-  const subcommand = await loadSubcommand();
-  return subcommand.run(subcommandArgs);
+  const viewer: Command = await import("./cli/visualize.ts");
+  return viewer.run(args);
 }
 
 async function main(args: readonly string[]): Promise<void> {

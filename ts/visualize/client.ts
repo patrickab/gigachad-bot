@@ -1,8 +1,14 @@
 /**
- * The viewer page's DOM and canvas code, the entry of the browser bundle: graph, legend, filter, index, reader and reload.
+ * The viewer page's DOM and canvas code, the entry of the browser bundle: start page, graph, legend, filter, index, reader and reload.
  *
- * - Pure logic (filter, signature, colours, the reader's HTML) lives in client-lib.ts; this file only wires it to the DOM
- * - The document comes from `window.REPO_MAP_GRAPH` (static copy, never fetches) or from `./api/graph` with `./events` reloads
+ * - Pure logic (filter, signature, colours, the reader's HTML, fragments, start entries) lives in client-lib.ts; this file
+ *   only wires it to the DOM
+ * - Data: `window.REPO_MAP_STATIC` (static copy, never fetches) or `./api/repositories` and `./api/graph?repository=<name>`
+ * - The view follows `location.hash` (`route`); each view change bumps `viewGeneration`, and every async result checks it,
+ *   so nothing of a left view is shown and the reload loop of a left repository ends
+ * - Start page: each available repository's graph loads on its own and fills its entry when it arrives
+ * - Graph view: everything of a repository starts anew on entry; served, it fetches the graph again in a loop that pauses
+ *   max(1 s, 10 × the fetch's duration) and shows an answer only when its text differs from the last one
  * - ForceGraph, marked and DOMPurify are globals of the vendored classic scripts, declared below; nothing of Node or Bun
  * - Layout stays put: filter, search and the imports control only toggle visibility, and a reload re-feeds the graph data
  *   only when the topology signature changed; render nodes are kept per id, so surviving nodes keep their positions
@@ -10,9 +16,22 @@
  *   no per-frame gradients, labels only for the hovered or selected neighbourhood, the index built once per document
  * - Adapted from OpenWiki's src/visualize/client.ts (MIT; licence text in ts/visualize/vendor/LICENSE.openwiki.txt)
  */
-import type { FileState } from "../index.ts";
-import { STATE_COLORS, STATE_LABELS, STATE_ORDER, escapeHtml, matchesFilter, nodeLabel, readerHtml, topologySignature } from "./client-lib.ts";
-import type { MapEdge, MapGraph, MapNode } from "./types.ts";
+import type { FileState, KnownRepository } from "../index.ts";
+import {
+  type GraphLoad,
+  STATE_COLORS,
+  STATE_LABELS,
+  STATE_ORDER,
+  escapeHtml,
+  matchesFilter,
+  nodeLabel,
+  readerHtml,
+  repositoryEntryHtml,
+  repositoryOfFragment,
+  summarizeGraph,
+  topologySignature,
+} from "./client-lib.ts";
+import type { MapEdge, MapGraph, MapNode, StaticDocument } from "./types.ts";
 
 // --- Render model -----------------------------------------------------------
 
@@ -99,6 +118,8 @@ const FIT_PADDING_PX = 40;
 const TOAST_DURATION_MS = 1800;
 const GRAPH_WIDTH_KEY = "repo-map-graph-width";
 const GRAPH_COLLAPSED_KEY = "repo-map-graph-collapsed";
+const MIN_RELOAD_PAUSE_MS = 1000;
+const RELOAD_PAUSE_PER_FETCH_DURATION = 10;
 
 /** Colours of the canvas that follow the theme; read from the stylesheet once per theme. */
 interface ThemeColors {
@@ -128,8 +149,11 @@ const highlightedLinks = new Set<GraphLink>();
 const filter = { query: "", states: new Set<FileState>(STATE_ORDER) };
 let areImportsShown = true;
 
-type WindowWithGraph = Window & { REPO_MAP_GRAPH?: MapGraph };
-const staticGraph = (window as WindowWithGraph).REPO_MAP_GRAPH;
+/** Bumped on every view change; an async result of an older generation belongs to a left view. */
+let viewGeneration = 0;
+
+type WindowWithStaticDocument = Window & { REPO_MAP_STATIC?: StaticDocument };
+const staticDocument = (window as WindowWithStaticDocument).REPO_MAP_STATIC;
 
 // --- DOM helpers -------------------------------------------------------------
 
@@ -313,7 +337,7 @@ function initGraph(): void {
     .onNodeHover(hoverNode)
     // Once only: the first settled layout decides the view; later layouts never move the camera.
     .onEngineStop(() => {
-      if (hasFittedView) return;
+      if (hasFittedView || documentGraph.nodes.length === 0) return;
       hasFittedView = true;
       graph.zoomToFit(FIT_DURATION_MS, FIT_PADDING_PX);
     });
@@ -454,7 +478,142 @@ function selectOnClick(element: HTMLElement): void {
   });
 }
 
-// --- Document load and reload -------------------------------------------------
+// --- Data source ----------------------------------------------------------------
+
+async function responseText(response: Response): Promise<string> {
+  const text = await response.text();
+  if (!response.ok) throw new Error(text === "" ? `${response.status} ${response.statusText}` : text);
+  return text;
+}
+
+async function loadRepositories(): Promise<KnownRepository[]> {
+  if (staticDocument !== undefined) return staticDocument.repositories;
+  return JSON.parse(await responseText(await fetch("./api/repositories"))) as KnownRepository[];
+}
+
+/** The graph's JSON text: equal texts mean an unchanged repository. */
+async function loadGraphText(name: string): Promise<string> {
+  if (staticDocument === undefined) return responseText(await fetch(`./api/graph?repository=${encodeURIComponent(name)}`));
+  const graph = staticDocument.graphs[name];
+  if (graph === undefined) throw new Error(`This copy holds no repository named "${name}".`);
+  return JSON.stringify(graph);
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+// --- Views ----------------------------------------------------------------------
+
+/** Show the view the fragment names; a view of an older generation stops showing anything. */
+function route(): void {
+  viewGeneration += 1;
+  const repositoryName = repositoryOfFragment(location.hash, staticDocument?.openRepository ?? null);
+  if (repositoryName === null) void showStartPage(viewGeneration);
+  else void showRepository(repositoryName, viewGeneration);
+}
+
+function isCurrentView(generation: number): boolean {
+  return generation === viewGeneration;
+}
+
+function setView(view: "start" | "graph", heading: string): void {
+  document.body.dataset.view = view;
+  $("#repository-name").textContent = heading;
+  document.title = view === "start" ? "repo-map" : `${heading} · repo-map`;
+}
+
+/** The list at once, then each available repository's entry as soon as its own graph arrived. */
+async function showStartPage(generation: number): Promise<void> {
+  setView("start", "Repositories");
+  const startElement = $("#start");
+  insertHtml(startElement, `<div class="empty">Loading…</div>`);
+  let repositories: KnownRepository[];
+  try {
+    repositories = await loadRepositories();
+  } catch (error) {
+    if (isCurrentView(generation)) insertHtml(startElement, `<div class="empty error">${escapeHtml(errorMessage(error))}</div>`);
+    return;
+  }
+  if (!isCurrentView(generation)) return;
+  if (repositories.length === 0) {
+    insertHtml(startElement, `<div class="empty">No repository is known yet: run repo-map in one.</div>`);
+    return;
+  }
+  const listElement = document.createElement("ul");
+  listElement.className = "repo-list";
+  for (const repository of repositories) {
+    const itemElement = document.createElement("li");
+    itemElement.className = "repo-item";
+    insertHtml(itemElement, repositoryEntryHtml(repository, { status: "loading" }));
+    listElement.append(itemElement);
+    if (repository.isAvailable) void fillStartEntry(repository, itemElement, generation);
+  }
+  startElement.replaceChildren(listElement);
+}
+
+async function fillStartEntry(repository: KnownRepository, itemElement: HTMLElement, generation: number): Promise<void> {
+  let load: GraphLoad;
+  try {
+    const graph = JSON.parse(await loadGraphText(repository.name)) as MapGraph;
+    load = { status: "loaded", summary: summarizeGraph(graph) };
+  } catch (error) {
+    load = { status: "failed", message: errorMessage(error) };
+  }
+  if (isCurrentView(generation)) insertHtml(itemElement, repositoryEntryHtml(repository, load));
+}
+
+/** Load the repository's graph; served, keep fetching it until the view leaves it. */
+async function showRepository(name: string, generation: number): Promise<void> {
+  setView("graph", name);
+  clearGraphView(name);
+  setLiveIndicator(staticDocument === undefined ? "Live" : "Static", staticDocument === undefined);
+  let lastText: string | null = null;
+  while (isCurrentView(generation)) {
+    const fetchStartMs = performance.now();
+    try {
+      const text = await loadGraphText(name);
+      if (!isCurrentView(generation)) return;
+      if (text !== lastText) {
+        const isReload = lastText !== null;
+        showDocument(JSON.parse(text) as MapGraph);
+        if (isReload) toast("Map updated");
+        lastText = text;
+      }
+      if (staticDocument === undefined) setLiveIndicator("Live", true);
+    } catch (error) {
+      if (!isCurrentView(generation)) return;
+      if (lastText === null) showError(error);
+      if (staticDocument === undefined) setLiveIndicator("Not live", false);
+    }
+    if (staticDocument !== undefined) return;
+    const fetchDurationMs = performance.now() - fetchStartMs;
+    await delay(Math.max(MIN_RELOAD_PAUSE_MS, RELOAD_PAUSE_PER_FETCH_DURATION * fetchDurationMs));
+  }
+}
+
+function delay(durationMs: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, durationMs));
+}
+
+/** Forget every node, position, selection and the fitted camera of the repository shown before. */
+function clearGraphView(name: string): void {
+  documentGraph = { repository: name, nodes: [], edges: [] };
+  mapNodeById = new Map();
+  renderNodeById.clear();
+  linksByNodeId = new Map();
+  lastSignature = "";
+  hasFittedView = false;
+  selectedId = null;
+  hoveredId = null;
+  highlightNeighbourhood(null);
+  graphInstance?.graphData({ nodes: [], links: [] });
+  buildIndex();
+  applyFilter();
+  showEmptyReader();
+}
+
+// --- Document ---------------------------------------------------------------------
 
 function showDocument(graph: MapGraph): void {
   documentGraph = graph;
@@ -462,7 +621,6 @@ function showDocument(graph: MapGraph): void {
   const fileCount = graph.nodes.filter((node) => node.kind === "file").length;
   const directoryCount = graph.nodes.length - fileCount;
   $("#repository-name").textContent = `${graph.repository} · ${fileCount} files · ${directoryCount} directories`;
-  document.title = `${graph.repository} · repo-map`;
 
   const signature = topologySignature(graph);
   if (signature !== lastSignature) feedGraphData();
@@ -490,15 +648,8 @@ function restoreSelection(): void {
   markActiveIndexRow();
 }
 
-async function fetchGraph(): Promise<MapGraph> {
-  const response = await fetch("./api/graph");
-  if (!response.ok) throw new Error(`reading the map failed: ${response.status} ${response.statusText}`);
-  return (await response.json()) as MapGraph;
-}
-
 function showError(error: unknown): void {
-  const message = error instanceof Error ? error.message : String(error);
-  insertHtml($("#detail"), `<div class="empty error">${escapeHtml(message)}</div>`);
+  insertHtml($("#detail"), `<div class="empty error">${escapeHtml(errorMessage(error))}</div>`);
 }
 
 function toast(message: string): void {
@@ -511,23 +662,6 @@ function toast(message: string): void {
 function setLiveIndicator(text: string, isLive: boolean): void {
   $("#live").classList.toggle("stale", !isLive);
   $("#live-text").textContent = text;
-}
-
-/** Fetch again on each `reload` event, one fetch at a time. */
-function connectEvents(): void {
-  let reloads = Promise.resolve();
-  const events = new EventSource("./events");
-  events.addEventListener("reload", () => {
-    reloads = reloads
-      .then(fetchGraph)
-      .then((graph) => {
-        showDocument(graph);
-        toast("Map updated");
-      })
-      .catch(showError);
-  });
-  events.onerror = (): void => setLiveIndicator("Reconnecting", false);
-  events.onopen = (): void => setLiveIndicator("Live", true);
 }
 
 // --- Theme and graph panel ----------------------------------------------------
@@ -603,21 +737,13 @@ function start(): void {
   selectOnClick($("#sidebar"));
   selectOnClick($("#detail"));
   $("#theme").addEventListener("click", toggleTheme);
+  $("#back").addEventListener("click", () => {
+    location.hash = "#/";
+  });
   initGraphPanelControls();
   initGraph();
-
-  if (staticGraph !== undefined) {
-    setLiveIndicator("Static", false);
-    showDocument(staticGraph);
-    return;
-  }
-  setLiveIndicator("Live", true);
-  fetchGraph()
-    .then((graph) => {
-      showDocument(graph);
-      connectEvents();
-    })
-    .catch(showError);
+  window.addEventListener("hashchange", route);
+  route();
 }
 
 start();

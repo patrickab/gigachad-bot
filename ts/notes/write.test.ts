@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MAX_LINE_CHARS } from "../module-map/module-lines.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
@@ -50,9 +50,10 @@ async function errorCodeOf(promise: Promise<unknown>): Promise<string> {
   return (error as RepoMapError).code;
 }
 
+/** Whether the store holds more than the checkout record every resolve leaves. */
 async function storeExists(world: TestWorld): Promise<boolean> {
   const store = await resolveStore(world.repositoryDir, { root: world.root });
-  return existsSync(store.directory);
+  return readdirSync(store.directory).some((name) => name !== ".repo-map-checkout.json");
 }
 
 /** The `data` of each line of the note log of `path`, oldest first. */

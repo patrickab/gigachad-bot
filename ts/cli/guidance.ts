@@ -2,7 +2,7 @@
  * `repo-map guidance [<repo-path>]`: prints what a note writer of the repository receives (readWriterGuidance).
  *
  * - readWriterGuidance without options: the instructions of the repository's store under the memory-store root
- * - Reads only; instructions over their limit reject and ts/cli.ts reports it (exit 1)
+ * - Reads only, creating nothing but the store's checkout record (resolveStore); instructions over their limit reject and ts/cli.ts reports it (exit 1)
  */
 import { readWriterGuidance } from "../notes/guidance.ts";
 

@@ -1,6 +1,8 @@
 /*
- * The viewer page's stylesheet: dark and light themes, the topbar with search and filters, index, graph panel, legend and reader.
+ * The viewer page's stylesheet: dark and light themes, the topbar with search and filters, the start page, index, graph
+ * panel, legend and reader.
  *
+ * - `body[data-view]` picks the view: "start" shows `.start` and hides `.main` and every `.graph-only` element
  * - State colours come from client.ts as --state-<state>-color (their one home is STATE_COLORS of client-lib.ts)
  * - The canvas reads the edge, label and background colours of the active theme from the variables below
  * - A system font stack only: the page loads nothing from another origin
@@ -789,4 +791,96 @@ hr.rule {
 }
 .empty.error {
   color: var(--state-stale-color);
+}
+
+/* Views: client.ts sets body[data-view] to "start" or "graph" */
+body[data-view="start"] .main,
+body[data-view="start"] .graph-only,
+body[data-view="graph"] .start {
+  display: none;
+}
+.back {
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+.back:hover {
+  border-color: var(--lc-blue);
+  color: var(--lc-blue);
+}
+
+/* Start page: one entry per known repository */
+.start {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 28px 22px;
+  scrollbar-color: var(--edge) transparent;
+}
+.repo-list {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-width: 880px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.repo-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 18px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+}
+a.repo-entry:hover {
+  border-color: var(--lc-blue);
+  color: var(--text);
+  text-decoration: none;
+}
+.repo-entry.unavailable {
+  opacity: 0.6;
+}
+.repo-name {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--heading);
+}
+.repo-line {
+  font-size: 13px;
+}
+.repo-line.muted {
+  color: var(--muted);
+}
+.repo-line.error {
+  color: var(--state-stale-color);
+}
+.repo-line code {
+  font-size: 12px;
+  background: var(--code-bg);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.repo-counts {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+}
+.repo-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.repo-count .swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
 }

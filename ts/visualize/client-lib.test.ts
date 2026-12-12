@@ -1,7 +1,17 @@
-/** Tests of the viewer page's pure logic: the filter, the topology signature, the state colours and the reader's escaping. */
+/** Tests of the viewer page's pure logic: the filter, the topology signature, the state colours, the reader's escaping and the start page. */
 import { expect, test } from "bun:test";
-import type { FileNote, FileState, Overview } from "../index.ts";
-import { STATE_COLORS, matchesFilter, readerHtml, topologySignature } from "./client-lib.ts";
+import type { FileNote, FileState, KnownRepository, Overview } from "../index.ts";
+import {
+  STATE_COLORS,
+  escapeHtml,
+  matchesFilter,
+  readerHtml,
+  repositoryEntryHtml,
+  repositoryFragment,
+  repositoryOfFragment,
+  summarizeGraph,
+  topologySignature,
+} from "./client-lib.ts";
 import type { DirectoryNode, FileNode, MapEdge, MapGraph, MapNode } from "./types.ts";
 
 const ALL_STATES = new Set<FileState>(["unexplored", "stale", "check", "current"]);
@@ -177,4 +187,86 @@ test("readerHtml of a directory escapes every single-line string and renders the
   expect(html).toContain('<div class="rendered">rendered-1</div>');
   expect(html).not.toContain("overview</script>");
   expect(html).not.toContain("overview&lt;/script&gt;");
+});
+
+test("summarizeGraph counts file nodes per state and takes the overview line from the root directory node", () => {
+  const graph = withNodes([
+    { ...directoryNode("", null), state: "stale", summary: "The root overview." },
+    { ...directoryNode("src", null), state: "current" },
+    fileNode("a.ts", { state: "stale" }),
+    fileNode("b.ts", { state: "stale" }),
+    fileNode("src/c.ts", { state: "unexplored" }),
+  ]);
+
+  expect(summarizeGraph(graph)).toEqual({
+    overviewLine: "The root overview.",
+    fileCountByState: { stale: 2, unexplored: 1, check: 0, current: 0 },
+  });
+});
+
+test("summarizeGraph gives no overview line when the root directory has no overview", () => {
+  expect(summarizeGraph(baseGraph).overviewLine).toBeNull();
+});
+
+test.each(["plain", "with space", "a/b", "hash#name", "100%", "..", "ünïcode"])(
+  "repositoryOfFragment reverses repositoryFragment for %p",
+  (name) => {
+    expect(repositoryOfFragment(repositoryFragment(name))).toBe(name);
+  },
+);
+
+test.each([
+  ["no fragment, no repository to open", "", null, null],
+  ["no fragment, the static copy's repository", "", "repo", "repo"],
+  ["#/ is the start page", "#/", "repo", null],
+  ["a fragment without the prefix is the start page", "#other", "repo", null],
+  ["a fragment that does not decode stays as written", "#/%E0", null, "%E0"],
+] as const)("repositoryOfFragment: %s", (_case, fragment, openRepository, shown) => {
+  expect(repositoryOfFragment(fragment, openRepository)).toBe(shown);
+});
+
+const ENTRY_MARKUP = {
+  name: "<i>name</i> #1",
+  checkoutDir: "/home/<i>path</i>",
+  overviewLine: "<i>overview</i>",
+  message: "<i>failed</i>",
+};
+
+function knownRepository(isAvailable: boolean): KnownRepository {
+  return { name: ENTRY_MARKUP.name, checkoutDir: ENTRY_MARKUP.checkoutDir, isAvailable };
+}
+
+const loadedSummary = {
+  overviewLine: ENTRY_MARKUP.overviewLine,
+  fileCountByState: { stale: 3, check: 0, unexplored: 7, current: 11 },
+};
+
+test.each([
+  ["loaded", { status: "loaded", summary: loadedSummary }, ENTRY_MARKUP.overviewLine],
+  ["failed", { status: "failed", message: ENTRY_MARKUP.message }, ENTRY_MARKUP.message],
+] as const)("repositoryEntryHtml of an available repository, %s: escapes and links to its fragment", (_case, load, shownText) => {
+  const html = repositoryEntryHtml(knownRepository(true), load);
+
+  expect(html).not.toContain("<i>");
+  expect(html).toContain(escapeHtml(ENTRY_MARKUP.name));
+  expect(html).toContain(escapeHtml(shownText));
+  expect(html).toContain(`href="${escapeHtml(repositoryFragment(ENTRY_MARKUP.name))}"`);
+});
+
+test("repositoryEntryHtml of a loaded repository shows the count of each state", () => {
+  const html = repositoryEntryHtml(knownRepository(true), { status: "loaded", summary: loadedSummary });
+
+  for (const [state, count] of Object.entries(loadedSummary.fileCountByState)) {
+    expect(html).toContain(`state-${state}"><span class="swatch"></span>${count} ${state}<`);
+  }
+});
+
+test("repositoryEntryHtml of a repository that is not available shows its last path and no link", () => {
+  const html = repositoryEntryHtml(knownRepository(false), { status: "loaded", summary: loadedSummary });
+
+  expect(html).not.toContain("<i>");
+  expect(html).toContain(escapeHtml(ENTRY_MARKUP.name));
+  expect(html).toContain(escapeHtml(ENTRY_MARKUP.checkoutDir));
+  expect(html).not.toContain("href=");
+  expect(html).not.toContain(escapeHtml(ENTRY_MARKUP.overviewLine));
 });

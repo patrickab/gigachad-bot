@@ -1,21 +1,30 @@
 /**
- * `repo-map visualize [<repo-path>] [--no-open] [--port <n>] [--export <dir>]`: the viewer of the contract repo-map-visualize.
+ * `repo-map [<name>|<path>] [--no-open] [--port <n>] [--export <dir>]`: the viewer of the contract repo-map-viewer
+ *   over every known repository under memory-store's default root, opened on the start page or on one repository.
  *
- * - Without --export: serves the viewer, prints its URL once it listens, opens the default browser unless --no-open,
- *   and resolves 0 once SIGINT or SIGTERM stopped it, so the process ends by itself
- * - --export <dir>: writes the static copy, prints the path of its index.html; no server, no browser
+ * - The repository argument resolves to a store name: a known name (listRepositories) first, so it works from any
+ *   working directory and wins over a directory of the same name (`./<dir>` names the directory); else an existing
+ *   directory, whose repository `resolveStore` records; else a failure naming the argument and every known name
+ * - A known repository that is not available fails naming its last path
+ * - Without --export: serves the viewer, prints its URL (with the repository's fragment `#/<name>` when one is given)
+ *   once it listens, opens it in the default browser unless --no-open, and resolves 0 once SIGINT or SIGTERM stopped it
+ * - --export <dir>: writes the static copy of that one repository, or of every known one without an argument, prints
+ *   the path of its index.html; no server, no browser
  * - The browser is started without a shell (the URL is an argument); a launch that fails is ignored
  * - A flag's value never starts with "-" (that is the next flag, a usage error)
  * - Usage errors exit 2; a failure rejects and ts/cli.ts reports it (exit 1)
- * - Loaded only by ts/cli.ts through dynamic import(), so no other subcommand and no API call loads the viewer
+ * - Loaded only by ts/cli.ts through dynamic import(), so neither `guidance` nor an API call loads the viewer
  */
 import { spawn } from "node:child_process";
+import { statSync } from "node:fs";
 import { resolve } from "node:path";
+import { listRepositories, resolveStore } from "../index.ts";
 import { loadViewerAssets } from "../visualize/assets.ts";
 import { exportViewer } from "../visualize/export.ts";
+import { findAvailableRepository } from "../visualize/graph.ts";
 import { startViewer } from "../visualize/server.ts";
 
-const USAGE = "usage: repo-map visualize [<repo-path>] [--no-open] [--port <n>] [--export <dir>]";
+const USAGE = "usage: repo-map [<name>|<path>] [--no-open] [--port <n>] [--export <dir>]";
 const DEFAULT_PORT = 4321;
 const MIN_PORT = 1024;
 const MAX_PORT = 65535;
@@ -24,7 +33,8 @@ const EXIT_USAGE = 2;
 const STOP_SIGNALS = ["SIGINT", "SIGTERM"] as const;
 
 interface VisualizeOptions {
-  repositoryDir: string;
+  /** The repository argument as given: a name or a path; null for the start page. */
+  repositoryArgument: string | null;
   isBrowserOpened: boolean;
   port: number;
   exportDir: string | null;
@@ -56,8 +66,22 @@ function parseArguments(args: readonly string[]): VisualizeOptions | null {
     else positionals.push(arg);
   }
   if (positionals.length > 1) return null;
-  const [repositoryDir = process.cwd()] = positionals;
-  return { repositoryDir, isBrowserOpened, port, exportDir };
+  const [repositoryArgument = null] = positionals;
+  return { repositoryArgument, isBrowserOpened, port, exportDir };
+}
+
+function isDirectory(path: string): boolean {
+  return statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
+}
+
+/** The store name the repository argument selects: a known name first, then the repository of an existing directory. */
+async function resolveRepositoryName(repositoryArgument: string): Promise<string> {
+  const repositories = await listRepositories();
+  const isKnownName = repositories.some((known) => known.name === repositoryArgument);
+  if (isKnownName) return findAvailableRepository(repositories, repositoryArgument).name;
+  if (isDirectory(repositoryArgument)) return (await resolveStore(repositoryArgument)).store;
+  const knownNames = repositories.map((known) => known.name).join(", ") || "none";
+  throw new Error(`"${repositoryArgument}" is no known repository and no directory; known repositories: ${knownNames}`);
 }
 
 /** Open `url` in the default browser, without a shell; a failing launch is ignored. */
@@ -84,18 +108,19 @@ function untilStopSignal(): Promise<void> {
   });
 }
 
-async function writeStaticCopy(repositoryDir: string, exportDir: string): Promise<void> {
+async function writeStaticCopy(repository: string | null, exportDir: string): Promise<void> {
   const outputDir = resolve(exportDir);
-  await exportViewer({ repositoryDir, outputDir, assets: await loadViewerAssets() });
+  await exportViewer({ repository, outputDir, assets: await loadViewerAssets() });
   process.stdout.write(`${resolve(outputDir, "index.html")}\n`);
 }
 
-async function serveUntilStopped(options: VisualizeOptions): Promise<void> {
+async function serveUntilStopped(repository: string | null, options: VisualizeOptions): Promise<void> {
   const stopSignal = untilStopSignal();
   const assets = await loadViewerAssets();
-  const viewer = await startViewer({ repositoryDir: options.repositoryDir, port: options.port, assets });
-  process.stdout.write(`${viewer.url}\n`);
-  if (options.isBrowserOpened) openBrowser(viewer.url);
+  const viewer = await startViewer({ port: options.port, assets });
+  const openedUrl = repository === null ? viewer.url : `${viewer.url}#/${encodeURIComponent(repository)}`;
+  process.stdout.write(`${openedUrl}\n`);
+  if (options.isBrowserOpened) openBrowser(openedUrl);
   await stopSignal;
   await viewer.stop();
 }
@@ -106,7 +131,9 @@ export async function run(args: readonly string[]): Promise<number> {
     process.stderr.write(`${USAGE}\n`);
     return EXIT_USAGE;
   }
-  if (options.exportDir !== null) await writeStaticCopy(options.repositoryDir, options.exportDir);
-  else await serveUntilStopped(options);
+  const { repositoryArgument } = options;
+  const repository = repositoryArgument === null ? null : await resolveRepositoryName(repositoryArgument);
+  if (options.exportDir !== null) await writeStaticCopy(repository, options.exportDir);
+  else await serveUntilStopped(repository, options);
   return EXIT_SUCCESS;
 }

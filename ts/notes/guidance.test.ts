@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError } from "../types.ts";
@@ -28,11 +28,12 @@ async function createWorld(instructions?: string): Promise<{ repository: string;
   return { repository, root };
 }
 
-test("no instructions file and no store directory: the writer rules alone, nothing created", async () => {
+test("no instructions file and no store directory: the writer rules alone, nothing created but the checkout record", async () => {
   const { repository, root } = await createWorld();
   expect(await readWriterInstructions(repository, { root })).toBeNull();
   expect(await readWriterGuidance(repository, { root })).toBe(NOTE_WRITER_GUIDANCE);
-  expect(readdirSync(root)).toEqual([]);
+  const storeName = basename(repository);
+  expect(readdirSync(root, { recursive: true }).sort()).toEqual([storeName, join(storeName, ".repo-map-checkout.json")]);
 });
 
 test("an instructions file of whitespace only: the writer rules alone, nothing created", async () => {

@@ -22,7 +22,7 @@ function localUrls(isStaticCopy: boolean): Set<string> {
 
 test("the client is one classic script: it parses as a script, so it holds no import or export statement", () => {
   expect(() => new Function(assets.clientJs)).not.toThrow();
-  expect(assets.clientJs).toContain("REPO_MAP_GRAPH");
+  expect(assets.clientJs).toContain("REPO_MAP_STATIC");
 });
 
 test("vendor holds the three libraries and a licence text per library plus OpenWiki's", () => {

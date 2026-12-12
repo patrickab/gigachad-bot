@@ -22,7 +22,7 @@
  *   - A file is read whole only when it is hashed or its imports are analysed; any other file only up to
  *     HEADER_READ_BYTES, all its header needs (on disk; git sends a commit's blob whole)
  * - Orphan notes are listed and opened only in a call in which a file read has no own note, at most once per call
- * - Reads only: creates nothing in the store
+ * - Reads only: creates nothing in the store but the checkout record of `resolveStore` and its directory
  */
 import { createHash } from "node:crypto";
 import { lstat, open, readFile } from "node:fs/promises";

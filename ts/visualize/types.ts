@@ -1,10 +1,11 @@
 /**
- * The viewer's shared shapes: the graph document the page reads and the assets the server and static copy hold.
+ * The viewer's shared shapes: the graph document of a repository, the static copy's document and the assets.
  *
  * - Types only, and repo-map types imported only as types from ts/index.ts: the browser bundle imports this file
- * - Built by graph.ts; read by client.ts, server.ts, export.ts and assets.ts
+ * - The list of repositories is `KnownRepository[]` exactly as `listRepositories` answers it; no own shape
+ * - Built by graph.ts and export.ts; read by client.ts, server.ts, export.ts and assets.ts
  */
-import type { DirectoryView, FileState, FileView } from "../index.ts";
+import type { DirectoryView, FileState, FileView, KnownRepository } from "../index.ts";
 
 /** What every node carries, whatever its kind. */
 interface NodeBase {
@@ -40,12 +41,22 @@ export interface MapEdge {
 }
 
 export interface MapGraph {
-  /** The repository's name (`repoStoreName`), shown in the page's header. */
+  /** The name the repository is listed under (its store's name), shown in the page's header. */
   repository: string;
   /** One node per file and per directory of the snapshot, sorted by id. */
   nodes: MapNode[];
   /** Sorted by kind, then source, then target. */
   edges: MapEdge[];
+}
+
+/** What a static copy holds in place of the server's answers. */
+export interface StaticDocument {
+  /** As GET /api/repositories answered at the export. */
+  repositories: KnownRepository[];
+  /** The graph of each exported repository by its name; a repository that is not available has none. */
+  graphs: Record<string, MapGraph>;
+  /** The repository the page opens on when its URL has no fragment: the one of a single-repository export, else null. */
+  openRepository: string | null;
 }
 
 /** Everything the server serves and the static copy holds, besides the document; plain text, read once. */

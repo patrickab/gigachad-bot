@@ -10,7 +10,7 @@ The module map of a repository (every file with its summary and state), file not
 - `bun install`
 - `bun test` runs the tests, `bun run types` the type check
 - Library: `import { ... } from "repo-map"`
-- Command: `bun ts/cli.ts <subcommand> [args...]` from a checkout, `repo-map <subcommand> [args...]` as an installed dependency (see Command line)
+- Command: `bun ts/cli.ts [args...]` from a checkout, `repo-map [args...]` as an installed dependency (see Command line)
 
 ## Where things are stored
 
@@ -18,14 +18,14 @@ A repository's store lives under the memory-store root and nowhere else: `<MEMOR
 
 - `resolveStore(dir, { store?, root? })` answers the store with its absolute `directory`: `store` (default `repoStoreName(dir)`) under `root` (default memory-store's root)
   - No file of the checkout is looked at; git is asked only for the repository's name, and only without `store`; then `dir` outside a git checkout fails with the git error
-  - Reads only; never creates the store directory
-  - Every function taking a repository and store options resolves its store through it
+  - Leaves the checkout record in the store directory (see Checkout record); creates nothing else
+  - Every function taking a repository and store options, and the command, resolves its store through it, so every read and every write records its repository
   - In a test run (`NODE_ENV=test`) memory-store refuses its real root: pass `root` or set `MEMORY_STORE_ROOT`
 - Files of a store, all add-only memory-store logs:
   - `overviews/<directory path>.jsonl`: one log per directory with an overview, every version of it; the root's is `overviews/.root.jsonl`
   - `notes/<repository-relative path>.jsonl`: one log per noted file
   - A write appends to its subject's log only and never rewrites another file
-  - A write creates the memory-store store when it is missing; a read creates nothing
+  - A write creates the memory-store store when it is missing; a read creates nothing but the checkout record and the store directory holding it
   - Moving the files byte for byte keeps every version with its author and time
 - `INSTRUCTIONS.md`: the owner's writer instructions (see File notes, Writer instructions); repo-map only reads it
 - Legacy `overviews.jsonl` (one log of every directory's overview, written by the pinned factory): read-only history
@@ -33,17 +33,44 @@ A repository's store lives under the memory-store root and nowhere else: `<MEMOR
   - Never appended to, rewritten or converted; a `base` naming a legacy version is valid while it is the latest, and the new version goes to the directory's own log
   - Legacy ids (`overview-<n>`) never equal new ones (`directory-overview-<n>`)
 - memory-store keeps a lock file `<log without .jsonl>.lock` (and short-lived temporary files) beside a log while it appends; they are no part of the store's content
-- Under the store's directory repo-map owns exactly `overviews.jsonl`, `overviews/` and `notes/` and reads `INSTRUCTIONS.md`; other entries (the factory's plan stores, memory-store's `.memory_store` marker) are not repo-map's
+- Under the store's directory repo-map owns exactly `.repo-map-checkout.json`, `overviews.jsonl`, `overviews/` and `notes/` and reads `INSTRUCTIONS.md`; other entries (the factory's plan stores, memory-store's `.memory_store` marker) are not repo-map's
 - A `.repo-map/` directory an earlier `repo-map init` left in a checkout is ignored: never read as a store, never written or removed, and its files never show in the map; to keep its versions, copy its `overviews.jsonl`, `overviews/` and `notes/` by hand to `~/.pi/memory_store/<repository>/`
 - Every read of a store log is checked; the file is never reset, truncated or rewritten:
   - A terminated line that is no JSON object (git conflict markers included): the read fails with `store_malformed`, naming the file and line
   - An unterminated last line that does not parse is an append in flight or torn by a crash and is skipped; memory-store repairs it on its next append
-- Only a read that opens the failing file fails: a page of another directory still reads, a read of the whole map (`readRepository`, `repo-map map`) fails
+- Only a read that opens the failing file fails: a page of another directory still reads, a read of the whole map (`readRepository`, the viewer's graph of that repository) fails
 - A write to a subject reads its log first and fails the same way, writing nothing
+
+### Checkout record
+
+The contract `repo-map-repositories` (memory-store `run/contract/repo-map-repositories.md`) owns the record and the listing.
+
+- File: `<store directory>/.repo-map-checkout.json`, one JSON object `{"checkoutDir": "<absolute path>"}` and a newline
+  - `checkoutDir` is the primary checkout, also when `resolveStore` was given a subdirectory or a linked worktree; never the worktree's own path
+  - The leading dot keeps it out of memory-store's listings; it is no memory-store store marker, so a directory holding only the record is no store until a write creates one
+- Written by `resolveStore` only, whatever the store's name, when the file is missing or names another checkout; an unchanged record is not touched
+  - Replaced atomically (temporary file and rename); a directory it creates gets mode 0700, the file 0600
+  - Every failure of recording (no git checkout, a directory or file that cannot be created, read or written) is ignored and leaves no record; `resolveStore` answers as without it
+- To make a repository disappear from the viewer's start page, remove its `.repo-map-checkout.json`; it is listed again the next time repo-map reads or writes it
+
+```ts
+import { listRepositories, type KnownRepository } from "repo-map";
+
+const known: KnownRepository[] = await listRepositories();     // { root } lists another root
+// [{ name: "repo-map", checkoutDir: "/home/me/git/repo-map", isAvailable: true }, ...]
+```
+
+- `listRepositories` and `KnownRepository` are exported from the package (`ts/index.ts`); every other function of the API is as described in its section
+- `listRepositories`: every directory directly under the root whose record parses to an object with a string `checkoutDir`, sorted by name; nested directories are not searched
+  - Not listed: a store without a record (such as `user`) or with one that does not parse
+  - `name`: the store's directory name; `checkoutDir`: the recorded path
+  - `isAvailable`: true exactly when `checkoutDir` still is the primary checkout of a git repository; false when it is gone, no git checkout anymore or lies inside another repository. Such a repository stays listed with its last path
+  - Reads only, creates nothing; a root that does not exist lists nothing; one repository's state never fails the listing
+- A repository is looked up by name by string equality on the listing, never by joining the name into a path; it is read as `(entry.checkoutDir, { store: entry.name, root })`
 
 ## Module map
 
-Derived at every read from the working tree and the store; a read writes nothing.
+Derived at every read from the working tree and the store; a read writes nothing but the checkout record (see Where things are stored).
 
 - Tree: every tracked file (the git index) and every folder above one
   - Tests are left out: files named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, and anything under a folder named `test`, `tests` or `__tests__`
@@ -81,7 +108,7 @@ Rendered text:
 ```
 - README.md — ?
 - ts/
-  - cli.ts — ★ The command repo-map: dispatch of the subcommands.
+  - cli.ts — ★ The command repo-map: `guidance`, else the viewer.
   - git.ts — ! The git helpers of repo-map: the only place that starts a git process.
   - index.ts — ~ repo-map: the directory pages and the module map of a repository.
 ```
@@ -216,7 +243,7 @@ Other failures (git, an unknown commit, I/O) propagate as plain `Error`.
 A repository's owner can give every note writer of that repository a short text: what to stress, what to leave out, the repository's terms.
 
 - File: `INSTRUCTIONS.md` in the repository's store directory (`resolveStore(dir).directory`), by default `~/.pi/memory_store/<repository>/INSTRUCTIONS.md`; never in the checkout
-- The owner's file: no function of the API and no subcommand writes, moves or deletes it
+- The owner's file: no function of the API and no command writes, moves or deletes it
 - No file (or no store directory), or a file empty after trimming: no instructions
 - Limit: 2,000 characters after trimming; a longer text is refused, never cut: both functions reject with `invalid_instructions` naming the file, its length and the limit, and `repo-map guidance` exits 1
 - Any other failure to read the file (a directory, no permission) propagates
@@ -229,7 +256,7 @@ const guidance = await readWriterGuidance(dir);          // NOTE_WRITER_GUIDANCE
 ```
 
 - `readWriterGuidance` answers exactly `NOTE_WRITER_GUIDANCE` without instructions; with them, `NOTE_WRITER_GUIDANCE` unchanged, then a line naming the owner's instructions for notes in this repository, then the trimmed text
-- Both take the store options `store` and `root`, only read and create nothing
+- Both take the store options `store` and `root` and only read; they create nothing but the checkout record
 - `repo-map guidance [<repo-path>]` prints the same (see Command line)
 
 An example `INSTRUCTIONS.md`:
@@ -258,39 +285,62 @@ const { files, directories } = await readRepository(dir);   // { commit } reads 
 
 ## Viewer
 
-`repo-map visualize [<repo-path>]` shows the map of the working tree in the browser. The contract `repo-map-visualize` (memory-store `run/contract/repo-map-visualize.md`) owns the document, routes and page rules.
+`repo-map` without a repository argument opens a start page listing every known repository (see Checkout record); `repo-map <name>` or `repo-map <path>` opens one repository's graph. One server serves all repositories. The contract `repo-map-viewer` (memory-store `run/contract/repo-map-viewer.md`) owns the documents, routes, page and command rules.
 
-- Graph: one node per file and per directory of the module map
+- Start page: one entry per listed repository, in the listing's order
+  - Available: its name, the first line of its root overview when it has one, and its number of files per state (unexplored, stale, check, current), linking to its graph
+    - Line and counts are derived in the page from the repository's graph; each entry fills as soon as its own graph arrived, a failed load shows its message in that entry
+  - Not available: its name, that it is not available and its last path; no link, never left out
+  - The list and the graphs are loaded again each time the start page is shown
+- The URL's fragment selects the view, without a page load (the browser's back button works)
+  - `#/<encodeURIComponent(name)>`: that repository's graph; `#/`: the start page
+  - No fragment: the start page, or the repository of a single-repository static copy
+- Graph of one repository: one node per file and per directory of its module map
   - Coloured by state: a file by its note's state, a directory `unexplored` without overview, `stale` with stale reasons, else `current`
   - Edges: containment (directory to what is directly inside it) and imports (file to file it imports)
+  - Nodes, selection, positions and camera start anew when the repository changes; a name the data source does not know shows the failure and the way back
 - Reader: a node's note or overview, markdown rendered and sanitised (marked, DOMPurify)
-- Search, a filter by state, and a switch hiding import edges
-- Header shows the repository's name (`repoStoreName`)
+- Search, a filter by state, a switch hiding import edges, and a way back to the start page
+- Header shows the repository's name as listed
 
 ### Flags
 
 - `--no-open`: prints the URL, opens no browser (a browser that cannot be started is no failure either)
 - `--port <n>`: preferred port, default 4321, an integer from 1024 to 65535; when it is taken, the next free one of the 20 following
 - `--export <dir>`: writes a static copy to `<dir>`, prints the path of its `index.html` and exits; no server, no browser
-  - Files: `index.html`, `client.js`, `styles.css`, `vendor/<name>` (libraries and licences), `graph.js` (the document of the moment of the export)
+  - Files: `index.html`, `client.js`, `styles.css`, `vendor/<name>` (libraries and licences), `graph.js`; no file name comes from a repository's name
+  - `graph.js` sets `window.REPO_MAP_STATIC` to the data of the moment of the export: the listing, a graph per exported repository, and the repository to open on
+    - Without a repository argument: the start page, the whole listing and the graph of every available repository
+    - With one: that repository only, opened without a fragment; a repository that is not available fails
+  - Everything is read before anything is written: a failing read leaves `<dir>` as it was
   - `<dir>` is created when missing; these files are overwritten, nothing else in it is touched
-  - Opens from the file system (`file://`) without a server or network; it does not reload
-- Without `--export`: prints the URL `http://127.0.0.1:<port>/` once it listens, runs until SIGINT or SIGTERM, then exits 0
+  - Opens from the file system (`file://`) without a server or network; it never fetches and does not reload
+- Without `--export`: prints the URL once it listens (`http://127.0.0.1:<port>/`, plus `#/<name>` for a repository), runs until SIGINT or SIGTERM, then exits 0
+  - The server reads no repository before it listens; it fails only when no port is free
 
 ### Reload
 
-- The page reloads whenever the document changes: a store write, a tracked file's content, the index, a store that appears later
-- The server reads the repository again in a loop, one read at a time, no file watching
-  - Pause between two reads: at least 1 second and at least ten times the last read's duration, so reading costs a bounded share of one core
-  - A changed document is pushed to the page as a `reload` event; layout and camera stay when the nodes and edges are the same
-  - A read that fails keeps the last document; the message goes to stderr once per distinct message
-- The first read must succeed: otherwise the command exits 1 and nothing is served
+- The server keeps no state of a repository: no loop, no timer, no event stream; each request lists or reads at its moment, so an idle server reads nothing and a new or changed repository needs no restart
+- While a repository's graph is shown, the page fetches it again in a loop, one fetch at a time
+  - Pause after each fetch: at least 1 second and at least ten times that fetch's duration, so reading costs a bounded share of one core
+  - An answer with the same text changes nothing; a different one is shown with layout and camera kept when the nodes and edges are the same, the selection kept, and a toast that the map was updated
+  - A failed fetch keeps the shown graph and marks the live indicator as not live; the loop goes on
+  - The loop ends when the view leaves that repository
+- The static copy never reloads
 
 ### Safety
 
-- Reads only: no git write, no store write, no route that writes
+- Writes nothing but the checkout record `resolveStore` leaves (see Where things are stored): no git write, no other store write, no route that writes
 - Listens on 127.0.0.1 only
-- Fixed routes: `/`, `/index.html`, `/client.js`, `/styles.css`, `/vendor/<name>`, `/api/graph`, `/events`; any other URL is 404, no file path is derived from a URL
+- Fixed GET routes, an exact match of the URL's path; any other URL is 404, no file path is derived from a URL:
+
+| Route | Answer |
+| --- | --- |
+| `/`, `/index.html`, `/client.js`, `/styles.css`, `/vendor/<name>` | the page and its assets |
+| `/api/repositories` | the listing (`KnownRepository[]`) as JSON |
+| `/api/graph?repository=<name>` | that repository's graph as JSON; 404 `text/plain` for a missing parameter, an unknown name or a repository that is not available (naming its last path), 500 when the read fails |
+
+- A repository name selects an entry of the listing by equality and is never joined into a path; every string of a repository reaches the page escaped or as text
 - No request to another machine: a Content-Security-Policy names no remote origin, and the libraries are vendored under `ts/visualize/vendor/` with their licences
   - force-graph 1.49.5, marked 12.0.2, DOMPurify 3.4.12, byte-identical to the packages' files
   - Parts adapted from OpenWiki (MIT), licence in `ts/visualize/vendor/LICENSE.openwiki.txt`
@@ -312,7 +362,7 @@ The contract `repo-map-pages` (memory-store `run/contract/repo-map-pages.md`) ow
   - A directory: its overview, stored in memory-store only
 - Overview versions: items of the directory's own add-only memory-store log, `overviews/<directory path>.jsonl` in the repository's store, after its versions in a legacy `overviews.jsonl` (see Where things are stored); a write adds one item, nothing is edited or removed, older versions keep their author and time
 - An overview of a directory that no longer exists is never shown, neither as page nor as a child's line
-- A read creates nothing in the store
+- A read creates nothing in the store but the checkout record (see Where things are stored)
 - `renderPage`: a noted file shows its path with the state marker (for check, the changed imports), then the note's parts where the header comment stood; a file without note renders as its header comment
 
 ```ts
@@ -366,26 +416,32 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 
 ## Command line
 
-`repo-map <subcommand> [args...]`; `<repo-path>` is any directory inside a git worktree, default the current directory.
+```
+repo-map [<name>|<path>] [--no-open] [--port <n>] [--export <dir>]
+repo-map guidance [<repo-path>]
+```
 
-| Command | Prints |
+| Command | Does |
 | --- | --- |
-| `repo-map map [<repo-path>]` | the module map of the working tree |
-| `repo-map page [<repo-path>] [<directory>]` | `renderPage` of the directory's page at HEAD (`<directory>` repository-relative, default the root; a directory needs both) |
-| `repo-map note [<repo-path>] <path>` | `renderNote` of the file on the working tree; one argument is the path, two are repository and path |
-| `repo-map files [<repo-path>] [--state <state>]` | one line `<state> <path>` per file of the map, a check line adding `changed imports: <paths>`; grouped stale, check, unexplored, current, by path inside; `--state` keeps one state |
-| `repo-map visualize [<repo-path>] [--no-open] [--port <n>] [--export <dir>]` | the viewer's URL, then serves it until SIGINT or SIGTERM; with `--export` the path of the static copy's `index.html` (see Viewer) |
-| `repo-map guidance [<repo-path>]` | what a note writer of the repository receives: the writer rules, then the repository's writer instructions when it has some (see File notes, Writer instructions) |
+| `repo-map [<name>\|<path>] [flags]` | the viewer: prints its URL, then serves it until SIGINT or SIGTERM; with `--export` the path of the static copy's `index.html` (see Viewer) |
+| `repo-map guidance [<repo-path>]` | prints what a note writer of the repository receives: the writer rules, then the repository's writer instructions when it has some (see File notes, Writer instructions); `<repo-path>` is any directory inside a git worktree, default the current directory |
 
-- Legacy form: a first argument that is no subcommand name gives `repo-map [<repo-path>] [<directory>]`, the same as `page`
-- `init` is no subcommand: `repo-map init` takes the legacy form like any other first argument
-- `map`, `page`, `note`, `files`, `guidance`, `visualize`: read only, no git write, no store write; the store is the one `resolveStore` answers (see Where things are stored)
+- `guidance` is the only reserved first argument; every other invocation is the viewer
+- The memory-store root is memory-store's default (`MEMORY_STORE_ROOT` or `~/.pi/memory_store`)
+- The viewer's repository argument, at most one:
+  - None: the start page
+  - The name of a known repository (`listRepositories`): that repository, from any working directory; a name wins over a directory of the same name, `./<dir>` names the directory
+  - Else an existing directory: the repository it lies in, recorded by `resolveStore`; outside a git checkout it fails with the git error
+  - Else a failure naming the argument and every known name
+  - A known repository that is not available fails, naming its last path
+- Both read only; they write nothing but the checkout record (see Where things are stored)
 
 ### Exit codes
 
-- 0: printed, nothing on stderr
+- 0: success, nothing on stderr
 - 1: failure: `repo-map: <message>` on stderr, nothing on stdout
-  - Reading: no git repository, no commit, unknown directory or file, a store log that does not read
-  - `visualize`: no free port
-  - `guidance`: writer instructions over their limit
-- 2: usage error (an unknown flag or state, too many arguments, a missing argument, any flag for `guidance`; for `visualize` also a flag without its value or a port outside 1024–65535): the usage line on stderr, nothing read or changed
+  - Viewer: an unknown repository argument, a repository that is not available, no git repository, no free port, a failing read of an exported repository
+  - `guidance`: no git repository, writer instructions over their limit
+- 2: usage error, the usage line on stderr, nothing read or changed
+  - Viewer: an unknown flag, a flag without its value (a value never starts with `-`), a port outside 1024–65535, more than one repository argument
+  - `guidance`: any flag, more than one argument

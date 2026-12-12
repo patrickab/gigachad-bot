@@ -1,4 +1,4 @@
-/** repo-map: directory pages, the module map, file notes (read, write, confirm, render), the repository snapshot and store resolution. */
+/** repo-map: directory pages, the module map, file notes (read, write, confirm, render), the repository snapshot, store resolution and the known repositories. */
 export { readPage, writeOverview } from "./pages/page.ts";
 export { renderPage } from "./pages/render.ts";
 export { readModuleMap } from "./module-map/index.ts";
@@ -12,7 +12,7 @@ export {
   readWriterInstructions,
   readWriterGuidance,
 } from "./notes/guidance.ts";
-export { resolveStore, type ResolvedStore } from "./store.ts";
+export { listRepositories, resolveStore, type KnownRepository, type ResolvedStore } from "./store.ts";
 export type {
   ContentHash,
   DirectoryView,

@@ -1,13 +1,15 @@
 /**
  * The viewer's document builder: a repository snapshot as the graph of files and directories the page draws.
  *
- * - graphOf is pure and deterministic: the same snapshot gives the same JSON text (the server's change detection rests on it)
+ * - graphOf is pure and deterministic: the same snapshot gives the same JSON text (the page's change detection rests on it)
  * - Sorting is by code unit, never locale, so the order is the same on every machine
  * - Relies on the snapshot holding every ancestor directory of a shown file, so every node's parent is a node
- * - Imports repo-map only through ts/index.ts; the shapes live in types.ts
+ * - A repository is read by its name only as an entry of `listRepositories`, selected by equality: the name is never
+ *   joined into a path. An unknown or unavailable name throws `RepositoryNotFoundError`, any other failure is a failed read
+ * - Used by server.ts and export.ts; imports repo-map only through ts/index.ts; the shapes live in types.ts
  */
-import { readRepository, repoStoreName } from "../index.ts";
-import type { DirectoryView, FileState, RepositorySnapshot, StoreOptions } from "../index.ts";
+import { listRepositories, readRepository, repoStoreName } from "../index.ts";
+import type { DirectoryView, FileState, KnownRepository, RepositorySnapshot, StoreOptions } from "../index.ts";
 import type { DirectoryNode, FileNode, MapEdge, MapGraph, MapNode } from "./types.ts";
 
 const ROOT_DIRECTORY_ID = "/";
@@ -65,8 +67,37 @@ export function graphOf(snapshot: RepositorySnapshot, repository: string): MapGr
   return { repository, nodes, edges };
 }
 
-/** The document of the working tree of the repository holding `repositoryDir`. */
-export async function readMapGraph(repositoryDir: string, options?: Partial<StoreOptions>): Promise<MapGraph> {
-  const [snapshot, repository] = await Promise.all([readRepository(repositoryDir, options), repoStoreName(repositoryDir)]);
+/** The name is no known repository, or the repository is not available: nothing to read, unlike a failed read. */
+export class RepositoryNotFoundError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "RepositoryNotFoundError";
+  }
+}
+
+/** The document of the working tree of the repository holding `repositoryDir`, named by its store. */
+export async function readMapGraph(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<MapGraph> {
+  const [snapshot, repository] = await Promise.all([readRepository(repositoryDir, options), options.store ?? repoStoreName(repositoryDir)]);
   return graphOf(snapshot, repository);
+}
+
+/** The entry of `repositories` named `name`; throws RepositoryNotFoundError when there is none or it is not available. */
+export function findAvailableRepository(repositories: readonly KnownRepository[], name: string): KnownRepository {
+  const repository = repositories.find((candidate) => candidate.name === name);
+  if (repository === undefined) throw new RepositoryNotFoundError(`no known repository is named "${name}"`);
+  if (!repository.isAvailable) {
+    throw new RepositoryNotFoundError(`repository "${name}" is not available: ${repository.checkoutDir} is no longer its checkout`);
+  }
+  return repository;
+}
+
+/** The document of a listed repository, read from its recorded checkout into its own store. */
+export function readKnownRepositoryGraph(repository: KnownRepository, root?: string): Promise<MapGraph> {
+  return readMapGraph(repository.checkoutDir, { store: repository.name, root });
+}
+
+/** The document of the repository listed as `name` under `root` (default memory-store's). */
+export async function readRepositoryGraph(name: string, root?: string): Promise<MapGraph> {
+  const repositories = await listRepositories({ root });
+  return readKnownRepositoryGraph(findAvailableRepository(repositories, name), root);
 }
