@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * ★ The command repo-map: dispatch of the subcommands `map`, `page`, `note`, `files` and `init`, else the legacy page form.
+ * ★ The command repo-map: dispatch of the subcommands `map`, `page`, `note`, `files`, `visualize` and `init`, else the legacy page form.
  *
  * - `repo-map <subcommand> [args...]` when the first argument is a reserved name; otherwise the legacy form
  *   `repo-map [<repo-path>] [<directory>]` prints a directory page with its output and exit codes unchanged
@@ -20,6 +20,7 @@ const SUBCOMMANDS: Record<string, () => Promise<Subcommand>> = {
   page: () => import("./cli/page.ts"),
   note: () => import("./cli/note.ts"),
   files: () => import("./cli/files.ts"),
+  visualize: () => import("./cli/visualize.ts"),
   init: () => import("./cli/init.ts"),
 };
 

@@ -1,0 +1,623 @@
+/**
+ * The viewer page's DOM and canvas code, the entry of the browser bundle: graph, legend, filter, index, reader and reload.
+ *
+ * - Pure logic (filter, signature, colours, the reader's HTML) lives in client-lib.ts; this file only wires it to the DOM
+ * - The document comes from `window.REPO_MAP_GRAPH` (static copy, never fetches) or from `./api/graph` with `./events` reloads
+ * - ForceGraph, marked and DOMPurify are globals of the vendored classic scripts, declared below; nothing of Node or Bun
+ * - Layout stays put: filter, search and the imports control only toggle visibility, and a reload re-feeds the graph data
+ *   only when the topology signature changed; render nodes are kept per id, so surviving nodes keep their positions
+ * - Sized for ~1,100 nodes and ~4,100 edges: lookups by id through maps, theme colours read once per theme, no particles,
+ *   no per-frame gradients, labels only for the hovered or selected neighbourhood, the index built once per document
+ * - Adapted from OpenWiki's src/visualize/client.ts (MIT; licence text in ts/visualize/vendor/LICENSE.openwiki.txt)
+ */
+import type { FileState } from "../index.ts";
+import { STATE_COLORS, STATE_LABELS, STATE_ORDER, escapeHtml, matchesFilter, nodeLabel, readerHtml, topologySignature } from "./client-lib.ts";
+import type { MapEdge, MapGraph, MapNode } from "./types.ts";
+
+// --- Render model -----------------------------------------------------------
+
+/** A force-graph node, kept per id across reloads so its position survives. */
+interface GraphNode {
+  id: string;
+  kind: MapNode["kind"];
+  state: FileState;
+  label: string;
+  radius: number;
+  /** Passes the search and the state filter. */
+  isShown: boolean;
+  /** Set by force-graph once simulated. */
+  x?: number;
+  y?: number;
+}
+
+/** A force-graph link; force-graph replaces the id endpoints by their node objects when it ingests the data. */
+interface GraphLink {
+  kind: MapEdge["kind"];
+  source: string | GraphNode;
+  target: string | GraphNode;
+}
+
+interface GraphData {
+  nodes: GraphNode[];
+  links: GraphLink[];
+}
+
+// --- Globals of the vendored scripts (ts/visualize/vendor) ------------------
+
+/** The subset of the force-graph API this page uses; every setter returns the instance. */
+interface ForceGraphInstance {
+  (element: HTMLElement): ForceGraphInstance;
+  backgroundColor(color: string): ForceGraphInstance;
+  nodeRelSize(size: number): ForceGraphInstance;
+  nodeVal(accessor: (node: GraphNode) => number): ForceGraphInstance;
+  nodeVisibility(accessor: (node: GraphNode) => boolean): ForceGraphInstance;
+  nodeCanvasObjectMode(mode: () => string): ForceGraphInstance;
+  nodeCanvasObject(paint: (node: GraphNode, context: CanvasRenderingContext2D, scale: number) => void): ForceGraphInstance;
+  nodePointerAreaPaint(paint: (node: GraphNode, color: string, context: CanvasRenderingContext2D) => void): ForceGraphInstance;
+  linkVisibility(accessor: (link: GraphLink) => boolean): ForceGraphInstance;
+  linkColor(accessor: (link: GraphLink) => string): ForceGraphInstance;
+  linkWidth(accessor: (link: GraphLink) => number): ForceGraphInstance;
+  linkLineDash(accessor: (link: GraphLink) => number[] | null): ForceGraphInstance;
+  linkDirectionalArrowLength(accessor: (link: GraphLink) => number): ForceGraphInstance;
+  linkDirectionalArrowRelPos(position: number): ForceGraphInstance;
+  onNodeClick(handler: (node: GraphNode) => void): ForceGraphInstance;
+  onNodeHover(handler: (node: GraphNode | null) => void): ForceGraphInstance;
+  width(width: number): ForceGraphInstance;
+  height(height: number): ForceGraphInstance;
+  pauseAnimation(): ForceGraphInstance;
+  resumeAnimation(): ForceGraphInstance;
+  zoomToFit(durationMs: number, paddingPx: number): ForceGraphInstance;
+  onEngineStop(handler: () => void): ForceGraphInstance;
+  graphData(data: GraphData): ForceGraphInstance;
+  d3Force(name: string): { strength(value: number): void };
+}
+
+declare const ForceGraph: () => ForceGraphInstance;
+
+declare const marked: {
+  parse(markdown: string): string;
+  setOptions(options: { gfm: boolean; breaks: boolean }): void;
+};
+
+/** Strips scripts, event handlers and unsafe URL schemes from HTML before it is inserted. */
+declare const DOMPurify: {
+  sanitize(dirty: string): string;
+};
+
+// --- Constants and state -----------------------------------------------------
+
+const NODE_REL_SIZE = 4;
+const FILE_RADIUS = 4;
+const DIRECTORY_RADIUS = 6;
+const POINTER_AREA_PADDING = 2;
+const IMPORTS_ARROW_LENGTH = 3;
+const CONTAINS_LINE_DASH = [1.5, 2];
+const LINK_WIDTH = { contains: 0.5, imports: 0.6, highlighted: 1.6 };
+const CHARGE_STRENGTH = -140;
+const FIT_DURATION_MS = 600;
+const FIT_PADDING_PX = 40;
+const TOAST_DURATION_MS = 1800;
+const GRAPH_WIDTH_KEY = "repo-map-graph-width";
+const GRAPH_COLLAPSED_KEY = "repo-map-graph-collapsed";
+
+/** Colours of the canvas that follow the theme; read from the stylesheet once per theme. */
+interface ThemeColors {
+  graphBackground: string;
+  label: string;
+  containsEdge: string;
+  importsEdge: string;
+  highlightedEdge: string;
+  selectedRing: string;
+}
+
+let documentGraph: MapGraph = { repository: "", nodes: [], edges: [] };
+let mapNodeById = new Map<string, MapNode>();
+const renderNodeById = new Map<string, GraphNode>();
+let linksByNodeId = new Map<string, GraphLink[]>();
+let indexRowById = new Map<string, HTMLElement>();
+let graphInstance: ForceGraphInstance | null = null;
+let lastSignature = "";
+let hasFittedView = false;
+let themeColors: ThemeColors;
+
+let selectedId: string | null = null;
+let hoveredId: string | null = null;
+const highlightedNodeIds = new Set<string>();
+const highlightedLinks = new Set<GraphLink>();
+
+const filter = { query: "", states: new Set<FileState>(STATE_ORDER) };
+let areImportsShown = true;
+
+type WindowWithGraph = Window & { REPO_MAP_GRAPH?: MapGraph };
+const staticGraph = (window as WindowWithGraph).REPO_MAP_GRAPH;
+
+// --- DOM helpers -------------------------------------------------------------
+
+const $ = (selector: string): HTMLElement => document.querySelector(selector) as HTMLElement;
+
+const cssVariable = (name: string): string => getComputedStyle(document.body).getPropertyValue(name).trim();
+
+function readThemeColors(): ThemeColors {
+  return {
+    graphBackground: cssVariable("--graph-bg"),
+    label: cssVariable("--node-label"),
+    containsEdge: cssVariable("--contains-edge"),
+    importsEdge: cssVariable("--imports-edge"),
+    highlightedEdge: cssVariable("--highlighted-edge"),
+    selectedRing: cssVariable("--selected-ring"),
+  };
+}
+
+/** The stylesheet colours states through these variables, so the colours have one home: STATE_COLORS. */
+function defineStateColorVariables(): void {
+  for (const state of STATE_ORDER) document.documentElement.style.setProperty(`--state-${state}-color`, STATE_COLORS[state]);
+}
+
+/**
+ * The one place HTML reaches the DOM. Callers pass HTML built in this file or client-lib.ts, where every string of
+ * the document is escaped and markdown went through renderMarkdown; the content security policy is the second layer.
+ */
+function insertHtml(element: HTMLElement, html: string): void {
+  // pi-lens-ignore: ast-grep:no-inner-html, ts-xss-dom-sink
+  element.innerHTML = html;
+}
+
+function renderMarkdown(markdown: string): string {
+  return DOMPurify.sanitize(marked.parse(markdown));
+}
+
+function endpoint(end: string | GraphNode): GraphNode | undefined {
+  return typeof end === "string" ? renderNodeById.get(end) : end;
+}
+
+function endpointId(end: string | GraphNode): string {
+  return typeof end === "string" ? end : end.id;
+}
+
+// --- Controls, legend and index ----------------------------------------------
+
+function buildControls(): void {
+  insertHtml($("#state-toggles"), STATE_ORDER.map(
+    (state) =>
+      `<button class="toggle" type="button" data-state="${state}" aria-pressed="true">` +
+      `<span class="swatch state-${state}"></span>${STATE_LABELS[state]}</button>`,
+  ).join(""));
+  $("#state-toggles").addEventListener("click", (event) => {
+    const toggle = (event.target as Element).closest<HTMLElement>("[data-state]");
+    if (!toggle) return;
+    const state = toggle.dataset.state as FileState;
+    const isNowShown = !filter.states.has(state);
+    if (isNowShown) filter.states.add(state);
+    else filter.states.delete(state);
+    toggle.setAttribute("aria-pressed", String(isNowShown));
+    applyFilter();
+  });
+  const search = $("#search") as HTMLInputElement;
+  search.addEventListener("input", () => {
+    filter.query = search.value;
+    applyFilter();
+  });
+  const importsToggle = $("#toggle-imports");
+  importsToggle.addEventListener("click", () => {
+    areImportsShown = !areImportsShown;
+    importsToggle.setAttribute("aria-pressed", String(areImportsShown));
+    requestRedraw();
+  });
+}
+
+function buildLegend(): void {
+  const states = STATE_ORDER.map((state) => `<div class="item"><span class="swatch state-${state}"></span>${STATE_LABELS[state]}</div>`);
+  const kinds = [
+    `<div class="item"><span class="shape file"></span>File</div>`,
+    `<div class="item"><span class="shape directory"></span>Directory</div>`,
+  ];
+  const edges = [
+    `<div class="item"><span class="edge-line contains"></span>Contains</div>`,
+    `<div class="item"><span class="edge-line imports"></span>Imports</div>`,
+  ];
+  insertHtml($("#legend"), [states, kinds, edges].map((items) => `<div class="legend-row">${items.join("")}</div>`).join(""));
+}
+
+/** The index: every node by its path, grouped by state; rebuilt per document, filtered by visibility only. */
+function buildIndex(): void {
+  const groups = STATE_ORDER.map((state) => {
+    const nodes = documentGraph.nodes.filter((node) => node.state === state);
+    const rows = nodes.map(
+      (node) =>
+        `<button class="nav-item" type="button" data-id="${escapeHtml(node.id)}" title="${escapeHtml(node.summary ?? "")}">` +
+        `<span class="dot ${node.kind} state-${state}"></span><span class="nm">${escapeHtml(node.id)}</span></button>`,
+    );
+    return (
+      `<div class="sb-group" data-group="${state}"><div class="sb-group-head">` +
+      `<span class="swatch state-${state}"></span>${STATE_LABELS[state]}<span class="sb-count"></span></div>${rows.join("")}</div>`
+    );
+  });
+  const sidebar = $("#sidebar");
+  insertHtml(sidebar, groups.join(""));
+  indexRowById = new Map([...sidebar.querySelectorAll<HTMLElement>(".nav-item")].map((row) => [row.dataset.id ?? "", row]));
+}
+
+/** Show the nodes, edges and index rows that pass the search and the state filter; positions stay. */
+function applyFilter(): void {
+  const shownCountByState = new Map<FileState, number>(STATE_ORDER.map((state) => [state, 0]));
+  for (const node of documentGraph.nodes) {
+    const isShown = matchesFilter(node, filter);
+    const renderNode = renderNodeById.get(node.id);
+    if (renderNode) renderNode.isShown = isShown;
+    indexRowById.get(node.id)?.classList.toggle("hidden", !isShown);
+    if (isShown) shownCountByState.set(node.state, (shownCountByState.get(node.state) ?? 0) + 1);
+  }
+  for (const group of $("#sidebar").querySelectorAll<HTMLElement>(".sb-group")) {
+    const shownCount = shownCountByState.get(group.dataset.group as FileState) ?? 0;
+    group.classList.toggle("hidden", shownCount === 0);
+    (group.querySelector(".sb-count") as HTMLElement).textContent = String(shownCount);
+  }
+  requestRedraw();
+}
+
+function markActiveIndexRow(): void {
+  $("#sidebar").querySelector(".nav-item.active")?.classList.remove("active");
+  if (selectedId === null) return;
+  const row = indexRowById.get(selectedId);
+  row?.classList.add("active");
+  row?.scrollIntoView({ block: "nearest" });
+}
+
+// --- Graph canvas -------------------------------------------------------------
+
+function isNodeShown(node: GraphNode): boolean {
+  return node.isShown;
+}
+
+function isLinkShown(link: GraphLink): boolean {
+  if (link.kind === "imports" && !areImportsShown) return false;
+  return endpoint(link.source)?.isShown === true && endpoint(link.target)?.isShown === true;
+}
+
+function linkColor(link: GraphLink): string {
+  if (highlightedLinks.has(link)) return themeColors.highlightedEdge;
+  return link.kind === "imports" ? themeColors.importsEdge : themeColors.containsEdge;
+}
+
+function linkWidth(link: GraphLink): number {
+  return highlightedLinks.has(link) ? LINK_WIDTH.highlighted : LINK_WIDTH[link.kind];
+}
+
+/** Re-setting an accessor is how force-graph is asked to redraw once its engine has cooled down. */
+function requestRedraw(): void {
+  graphInstance?.nodeVisibility(isNodeShown);
+}
+
+function initGraph(): void {
+  // force-graph empties the element it mounts into, so it gets one of its own beside the legend.
+  const container = $("#graph-canvas");
+  const graph = ForceGraph()(container)
+    .backgroundColor(themeColors.graphBackground)
+    .nodeRelSize(NODE_REL_SIZE)
+    .nodeVal((node) => (node.radius / NODE_REL_SIZE) ** 2)
+    .nodeVisibility(isNodeShown)
+    .nodeCanvasObjectMode(() => "replace")
+    .nodeCanvasObject(paintNode)
+    .nodePointerAreaPaint((node, color, context) => {
+      context.fillStyle = color;
+      traceNodeShape(node, context, node.radius + POINTER_AREA_PADDING);
+      context.fill();
+    })
+    .linkVisibility(isLinkShown)
+    .linkColor(linkColor)
+    .linkWidth(linkWidth)
+    .linkLineDash((link) => (link.kind === "contains" ? CONTAINS_LINE_DASH : null))
+    .linkDirectionalArrowLength((link) => (link.kind === "imports" ? IMPORTS_ARROW_LENGTH : 0))
+    .linkDirectionalArrowRelPos(1)
+    .onNodeClick((node) => selectNode(node.id))
+    .onNodeHover(hoverNode)
+    // Once only: the first settled layout decides the view; later layouts never move the camera.
+    .onEngineStop(() => {
+      if (hasFittedView) return;
+      hasFittedView = true;
+      graph.zoomToFit(FIT_DURATION_MS, FIT_PADDING_PX);
+    });
+  graphInstance = graph;
+
+  // Without a fixed size force-graph takes the window's and centres the graph behind the index and the reader.
+  const fitSize = (): void => {
+    // Restarting the loop repaints at once, so a resize never shows the cleared canvas.
+    graph.pauseAnimation().width(container.clientWidth).height(container.clientHeight).resumeAnimation();
+  };
+  fitSize();
+  new ResizeObserver(fitSize).observe(container);
+  graph.d3Force("charge").strength(CHARGE_STRENGTH);
+}
+
+/** A file is a circle, a directory a square. */
+function traceNodeShape(node: GraphNode, context: CanvasRenderingContext2D, radius: number): void {
+  const x = node.x ?? 0;
+  const y = node.y ?? 0;
+  context.beginPath();
+  if (node.kind === "directory") context.rect(x - radius, y - radius, 2 * radius, 2 * radius);
+  else context.arc(x, y, radius, 0, 2 * Math.PI);
+}
+
+function paintNode(node: GraphNode, context: CanvasRenderingContext2D, scale: number): void {
+  if (node.x === undefined || node.y === undefined) return;
+  const isSelected = node.id === selectedId;
+  const isHighlighted = highlightedNodeIds.has(node.id);
+
+  traceNodeShape(node, context, node.radius);
+  context.fillStyle = STATE_COLORS[node.state];
+  context.fill();
+  if (isSelected || isHighlighted) {
+    context.lineWidth = (isSelected ? 2.4 : 1.4) / scale;
+    context.strokeStyle = themeColors.selectedRing;
+    context.stroke();
+  }
+
+  const isLabelled = isSelected || isHighlighted || node.id === hoveredId;
+  if (isLabelled) paintLabel(node, context, scale, isSelected);
+}
+
+function paintLabel(node: GraphNode, context: CanvasRenderingContext2D, scale: number, isSelected: boolean): void {
+  const fontSize = Math.max(10 / scale, 3.2);
+  const labelY = (node.y ?? 0) + node.radius + 2.5 / scale;
+  context.font = `${isSelected ? 700 : 600} ${fontSize}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+  context.textAlign = "center";
+  context.textBaseline = "top";
+  context.lineWidth = 3.5 / scale;
+  context.strokeStyle = themeColors.graphBackground;
+  context.strokeText(node.label, node.x ?? 0, labelY);
+  context.fillStyle = themeColors.label;
+  context.fillText(node.label, node.x ?? 0, labelY);
+}
+
+/** Highlight a node with its edges and direct neighbours; null clears the highlight. */
+function highlightNeighbourhood(id: string | null): void {
+  highlightedNodeIds.clear();
+  highlightedLinks.clear();
+  if (id === null) return;
+  highlightedNodeIds.add(id);
+  for (const link of linksByNodeId.get(id) ?? []) {
+    highlightedLinks.add(link);
+    highlightedNodeIds.add(endpointId(link.source));
+    highlightedNodeIds.add(endpointId(link.target));
+  }
+}
+
+function hoverNode(node: GraphNode | null): void {
+  $("#graph").style.cursor = node ? "pointer" : "";
+  hoveredId = node?.id ?? null;
+  if (selectedId === null) highlightNeighbourhood(hoveredId);
+  requestRedraw();
+}
+
+/** Render nodes for the document, reused per id; links and the adjacency built anew. */
+function feedGraphData(): void {
+  for (const id of renderNodeById.keys()) if (!mapNodeById.has(id)) renderNodeById.delete(id);
+  const nodes = documentGraph.nodes.map((node) => {
+    const renderNode = renderNodeById.get(node.id) ?? { id: node.id, kind: node.kind, state: node.state, label: "", radius: 0, isShown: true };
+    renderNodeById.set(node.id, renderNode);
+    return renderNode;
+  });
+  updateRenderNodes();
+  const links = documentGraph.edges.map((edge): GraphLink => ({ kind: edge.kind, source: edge.source, target: edge.target }));
+  linksByNodeId = new Map();
+  for (const link of links) {
+    for (const id of [endpointId(link.source), endpointId(link.target)]) {
+      const nodeLinks = linksByNodeId.get(id) ?? [];
+      nodeLinks.push(link);
+      linksByNodeId.set(id, nodeLinks);
+    }
+  }
+  graphInstance?.graphData({ nodes, links });
+}
+
+/** Copy what may change without a topology change (state, and derived fields) onto the kept render nodes. */
+function updateRenderNodes(): void {
+  for (const node of documentGraph.nodes) {
+    const renderNode = renderNodeById.get(node.id);
+    if (!renderNode) continue;
+    renderNode.kind = node.kind;
+    renderNode.state = node.state;
+    renderNode.label = nodeLabel(node);
+    renderNode.radius = node.kind === "directory" ? DIRECTORY_RADIUS : FILE_RADIUS;
+  }
+}
+
+// --- Selection and reader -----------------------------------------------------
+
+/** Select a node and open it in the reader; the camera never moves. */
+function selectNode(id: string): void {
+  if (!mapNodeById.has(id)) return;
+  selectedId = id;
+  highlightNeighbourhood(id);
+  renderReader();
+  $("#detail").scrollTop = 0;
+  markActiveIndexRow();
+  requestRedraw();
+}
+
+function renderReader(): void {
+  const node = selectedId === null ? undefined : mapNodeById.get(selectedId);
+  if (!node) return;
+  insertHtml($("#detail"), readerHtml(node, renderMarkdown, (id) => mapNodeById.has(id)));
+}
+
+function showEmptyReader(): void {
+  insertHtml($("#detail"), `<div class="empty">Select a file or directory to read it, or explore the graph.</div>`);
+}
+
+/** Clicks on any `[data-id]` inside the element select that node. */
+function selectOnClick(element: HTMLElement): void {
+  element.addEventListener("click", (event) => {
+    const target = (event.target as Element).closest<HTMLElement>("[data-id]");
+    const id = target?.dataset.id;
+    if (id !== undefined) selectNode(id);
+  });
+}
+
+// --- Document load and reload -------------------------------------------------
+
+function showDocument(graph: MapGraph): void {
+  documentGraph = graph;
+  mapNodeById = new Map(graph.nodes.map((node) => [node.id, node]));
+  const fileCount = graph.nodes.filter((node) => node.kind === "file").length;
+  const directoryCount = graph.nodes.length - fileCount;
+  $("#repository-name").textContent = `${graph.repository} · ${fileCount} files · ${directoryCount} directories`;
+  document.title = `${graph.repository} · repo-map`;
+
+  const signature = topologySignature(graph);
+  if (signature !== lastSignature) feedGraphData();
+  else updateRenderNodes();
+  lastSignature = signature;
+
+  buildIndex();
+  applyFilter();
+  restoreSelection();
+}
+
+/** Keep the selected node selected when it still exists, its reader scrolled where it was. */
+function restoreSelection(): void {
+  if (selectedId === null || !mapNodeById.has(selectedId)) {
+    selectedId = null;
+    highlightNeighbourhood(hoveredId !== null && mapNodeById.has(hoveredId) ? hoveredId : null);
+    showEmptyReader();
+    return;
+  }
+  const detail = $("#detail");
+  const scrollTop = detail.scrollTop;
+  highlightNeighbourhood(selectedId);
+  renderReader();
+  detail.scrollTop = scrollTop;
+  markActiveIndexRow();
+}
+
+async function fetchGraph(): Promise<MapGraph> {
+  const response = await fetch("./api/graph");
+  if (!response.ok) throw new Error(`reading the map failed: ${response.status} ${response.statusText}`);
+  return (await response.json()) as MapGraph;
+}
+
+function showError(error: unknown): void {
+  const message = error instanceof Error ? error.message : String(error);
+  insertHtml($("#detail"), `<div class="empty error">${escapeHtml(message)}</div>`);
+}
+
+function toast(message: string): void {
+  const toastElement = $("#toast");
+  toastElement.textContent = message;
+  toastElement.classList.add("show");
+  setTimeout(() => toastElement.classList.remove("show"), TOAST_DURATION_MS);
+}
+
+function setLiveIndicator(text: string, isLive: boolean): void {
+  $("#live").classList.toggle("stale", !isLive);
+  $("#live-text").textContent = text;
+}
+
+/** Fetch again on each `reload` event, one fetch at a time. */
+function connectEvents(): void {
+  let reloads = Promise.resolve();
+  const events = new EventSource("./events");
+  events.addEventListener("reload", () => {
+    reloads = reloads
+      .then(fetchGraph)
+      .then((graph) => {
+        showDocument(graph);
+        toast("Map updated");
+      })
+      .catch(showError);
+  });
+  events.onerror = (): void => setLiveIndicator("Reconnecting", false);
+  events.onopen = (): void => setLiveIndicator("Live", true);
+}
+
+// --- Theme and graph panel ----------------------------------------------------
+
+function toggleTheme(): void {
+  const root = document.documentElement;
+  root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  themeColors = readThemeColors();
+  graphInstance?.backgroundColor(themeColors.graphBackground);
+  requestRedraw();
+}
+
+/** The graph column resizes by dragging the splitter or collapses; both persist as layout preferences. */
+function initGraphPanelControls(): void {
+  const mainElement = $("#main");
+  const graphElement = $("#graph");
+  const splitter = $("#splitter");
+  const toggleButton = $("#toggle-graph");
+  const overlay = $("#graph-overlay");
+  let lastWidth = localStorage.getItem(GRAPH_WIDTH_KEY) ?? "50%";
+  let isCollapsed = localStorage.getItem(GRAPH_COLLAPSED_KEY) === "1";
+
+  function setCollapsed(collapsed: boolean): void {
+    isCollapsed = collapsed;
+    localStorage.setItem(GRAPH_COLLAPSED_KEY, collapsed ? "1" : "0");
+    graphElement.style.width = collapsed ? "0px" : lastWidth;
+    splitter.classList.toggle("hidden", collapsed);
+    overlay.style.display = collapsed ? "none" : "";
+    toggleButton.classList.toggle("active", collapsed);
+    toggleButton.title = collapsed ? "Show graph" : "Hide graph";
+  }
+  setCollapsed(isCollapsed);
+  toggleButton.addEventListener("click", () => setCollapsed(!isCollapsed));
+  splitter.addEventListener("dblclick", () => setCollapsed(!isCollapsed));
+
+  const MIN_GRAPH_WIDTH_PX = 80;
+  const MIN_READER_WIDTH_PX = 260;
+  let isDragging = false;
+  splitter.addEventListener("mousedown", (event) => {
+    if (isCollapsed) return;
+    isDragging = true;
+    splitter.classList.add("dragging");
+    mainElement.classList.add("dragging");
+    event.preventDefault();
+  });
+  window.addEventListener("mousemove", (event) => {
+    if (!isDragging) return;
+    const mainRect = mainElement.getBoundingClientRect();
+    const sidebarWidth = $("#sidebar").getBoundingClientRect().width;
+    const maxWidth = Math.max(MIN_GRAPH_WIDTH_PX, mainRect.width - sidebarWidth - MIN_READER_WIDTH_PX);
+    const width = Math.max(MIN_GRAPH_WIDTH_PX, Math.min(event.clientX - mainRect.left - sidebarWidth, maxWidth));
+    // A percentage resolves against the whole row, sidebar included, so divide by that.
+    lastWidth = `${((width / mainRect.width) * 100).toFixed(2)}%`;
+    graphElement.style.width = lastWidth;
+  });
+  window.addEventListener("mouseup", () => {
+    if (!isDragging) return;
+    isDragging = false;
+    splitter.classList.remove("dragging");
+    mainElement.classList.remove("dragging");
+    localStorage.setItem(GRAPH_WIDTH_KEY, lastWidth);
+  });
+}
+
+// --- Bootstrap ------------------------------------------------------------------
+
+function start(): void {
+  defineStateColorVariables();
+  themeColors = readThemeColors();
+  marked.setOptions({ gfm: true, breaks: false });
+  buildControls();
+  buildLegend();
+  selectOnClick($("#sidebar"));
+  selectOnClick($("#detail"));
+  $("#theme").addEventListener("click", toggleTheme);
+  initGraphPanelControls();
+  initGraph();
+
+  if (staticGraph !== undefined) {
+    setLiveIndicator("Static", false);
+    showDocument(staticGraph);
+    return;
+  }
+  setLiveIndicator("Live", true);
+  fetchGraph()
+    .then((graph) => {
+      showDocument(graph);
+      connectEvents();
+    })
+    .catch(showError);
+}
+
+start();

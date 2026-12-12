@@ -1,0 +1,190 @@
+/**
+ * The viewer page's pure logic: state colours, the search and state filter, the topology signature and the reader's HTML.
+ *
+ * - No DOM access: client.ts owns the DOM and canvas and calls in here; the tests run without a browser
+ * - Text reaches the reader's HTML by two paths only: a note's description and an overview's text through the
+ *   `MarkdownRenderer` the caller passes (marked followed by DOMPurify in the page), every other string through `escapeHtml`
+ * - Imports only types (types.ts, ts/index.ts), so nothing of Node or Bun reaches the browser bundle
+ * - Adapted from OpenWiki's src/visualize/client-lib.ts (MIT; licence text in ts/visualize/vendor/LICENSE.openwiki.txt)
+ */
+import type { FileState, StaleReason } from "../index.ts";
+import type { DirectoryNode, FileNode, MapGraph, MapNode } from "./types.ts";
+
+/** The order of the index's groups and of the filter's toggles: what needs attention first. */
+export const STATE_ORDER: readonly FileState[] = ["stale", "check", "unexplored", "current"];
+
+/** One fixed colour per state, shared by the graph, the legend, the index and the reader. */
+export const STATE_COLORS: Readonly<Record<FileState, string>> = {
+  stale: "#E5534B",
+  check: "#E0A63E",
+  unexplored: "#8A94A6",
+  current: "#4CB782",
+};
+
+export const STATE_LABELS: Readonly<Record<FileState, string>> = {
+  stale: "Stale",
+  check: "Check",
+  unexplored: "Unexplored",
+  current: "Current",
+};
+
+/** Markdown to HTML that is safe to insert: the page passes marked followed by DOMPurify.sanitize. */
+export type MarkdownRenderer = (markdown: string) => string;
+
+/** The search text and the states whose nodes show. */
+export interface NodeFilter {
+  query: string;
+  states: ReadonlySet<FileState>;
+}
+
+const HTML_ESCAPES: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+
+/** Escape a string for use as HTML text or a quoted attribute value. */
+export function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => HTML_ESCAPES[character] ?? character);
+}
+
+/** `#RRGGBB` plus an alpha as `rgba(...)`, for the canvas. */
+export function withAlpha(hexColor: string, alpha: number): string {
+  const channel = (offset: number): number => parseInt(hexColor.slice(offset, offset + 2), 16);
+  return `rgba(${channel(1)}, ${channel(3)}, ${channel(5)}, ${alpha})`;
+}
+
+/** Whether a node's path or summary contains the query (case-insensitive) and its state is chosen. */
+export function matchesFilter(node: Pick<MapNode, "path" | "summary" | "state">, filter: NodeFilter): boolean {
+  if (!filter.states.has(node.state)) return false;
+  const query = filter.query.toLowerCase();
+  if (query === "") return true;
+  const isInPath = node.path.toLowerCase().includes(query);
+  const isInSummary = node.summary !== null && node.summary.toLowerCase().includes(query);
+  return isInPath || isInSummary;
+}
+
+/** The node ids and the edges with their kind; equal signatures let a reload keep the layout. */
+export function topologySignature(graph: Pick<MapGraph, "nodes" | "edges">): string {
+  const nodeIds = graph.nodes.map((node) => node.id).sort();
+  const edges = graph.edges.map((edge) => JSON.stringify([edge.kind, edge.source, edge.target])).sort();
+  return JSON.stringify([nodeIds, edges]);
+}
+
+/** The short name the graph draws beside a node: the last path segment, a directory with its "/". */
+export function nodeLabel(node: MapNode): string {
+  if (node.path === "") return node.id;
+  const name = node.path.slice(node.path.lastIndexOf("/") + 1);
+  return node.kind === "directory" ? `${name}/` : name;
+}
+
+/** The reader's HTML of a node; `hasNode` decides whether a path becomes a link that selects its node. */
+export function readerHtml(node: MapNode, renderMarkdown: MarkdownRenderer, hasNode: (id: string) => boolean): string {
+  return node.kind === "file" ? fileReaderHtml(node, renderMarkdown, hasNode) : directoryReaderHtml(node, renderMarkdown, hasNode);
+}
+
+const FILE_STATE_REASONS: Readonly<Record<FileState, string>> = {
+  stale: "The file's content changed since the note was written or confirmed.",
+  check: "Imported files changed since the note was confirmed:",
+  unexplored: "Neither note nor header comment.",
+  current: "Nothing changed since the note was written or confirmed.",
+};
+
+const DIRECTORY_STATE_REASONS: Readonly<Record<FileState, string>> = {
+  stale: "The directory changed since the overview was written:",
+  check: "",
+  unexplored: "No overview.",
+  current: "Nothing changed since the overview was written.",
+};
+
+/** The lists of a note in the order the reader shows them, with their headings. */
+const NOTE_LISTS: ReadonlyArray<[heading: string, key: "consumes" | "provides" | "invariants" | "state" | "facts"]> = [
+  ["Consumes", "consumes"],
+  ["Provides", "provides"],
+  ["Invariants", "invariants"],
+  ["State", "state"],
+  ["Facts", "facts"],
+];
+
+function fileReaderHtml(node: FileNode, renderMarkdown: MarkdownRenderer, hasNode: (id: string) => boolean): string {
+  const { status, note, imports, importedBy } = node.file;
+  const changedImports = status.state === "check" ? linkList(status.changedImports, hasNode) : "";
+  const summary = node.summary === null ? "" : `<p class="desc">${escapeHtml(node.summary)}</p>`;
+  return (
+    headingHtml("File", node.id) +
+    stateLineHtml(node.state, FILE_STATE_REASONS[node.state]) +
+    changedImports +
+    summary +
+    `<hr class="rule" />` +
+    (note === null ? `<p class="no-note">This file has no note.</p>` : noteHtml(note, renderMarkdown)) +
+    linkSection("Imports", imports, hasNode) +
+    linkSection("Imported by", importedBy, hasNode)
+  );
+}
+
+function noteHtml(note: NonNullable<FileNode["file"]["note"]>, renderMarkdown: MarkdownRenderer): string {
+  const description = note.description === "" ? "" : `<div class="md">${renderMarkdown(note.description)}</div>`;
+  const lists = NOTE_LISTS.filter(([, key]) => note[key].length > 0).map(
+    ([heading, key]) => `<div class="section-head">${heading}</div><ul class="note-list">${note[key].map(listItemHtml).join("")}</ul>`,
+  );
+  return description + lists.join("") + authorHtml(note.author, note.time);
+}
+
+function directoryReaderHtml(node: DirectoryNode, renderMarkdown: MarkdownRenderer, hasNode: (id: string) => boolean): string {
+  const { overview } = node.directory;
+  const staleReasons =
+    overview === null || overview.stale.length === 0
+      ? ""
+      : `<ul class="note-list">${overview.stale.map((reason) => staleReasonHtml(reason, hasNode)).join("")}</ul>`;
+  const overviewHtml =
+    overview === null ? "" : `<div class="md">${renderMarkdown(overview.text)}</div>` + authorHtml(overview.author, overview.time);
+  return (
+    headingHtml("Directory", node.id) +
+    stateLineHtml(node.state, DIRECTORY_STATE_REASONS[node.state]) +
+    staleReasons +
+    `<hr class="rule" />` +
+    overviewHtml
+  );
+}
+
+/** A stale reason names a file, or a directory for the `child_` kinds. */
+function staleReasonHtml(reason: StaleReason, hasNode: (id: string) => boolean): string {
+  const isDirectoryReason = reason.kind.startsWith("child_");
+  const directoryId = reason.path === "" ? "/" : `${reason.path}/`;
+  const targetId = isDirectoryReason ? directoryId : reason.path;
+  const kindText = reason.kind.replaceAll("_", " ");
+  return `<li>${escapeHtml(kindText)}: ${nodeLinkHtml(targetId, hasNode)}</li>`;
+}
+
+function headingHtml(kind: string, id: string): string {
+  return `<div class="eyebrow">${kind}</div><h1 class="doc-title">${escapeHtml(id)}</h1>`;
+}
+
+function stateLineHtml(state: FileState, reason: string): string {
+  return `<div class="state-line"><span class="state-badge state-${state}">${STATE_LABELS[state]}</span>${escapeHtml(reason)}</div>`;
+}
+
+function authorHtml(author: { role: string; id: string }, time: string): string {
+  return `<div class="meta">By ${escapeHtml(author.role)} ${escapeHtml(author.id)} · ${escapeHtml(time)}</div>`;
+}
+
+function listItemHtml(line: string): string {
+  return `<li>${escapeHtml(line)}</li>`;
+}
+
+/** A chip that selects the node `id`, or its plain text when the document holds no such node. */
+function nodeLinkHtml(id: string, hasNode: (id: string) => boolean): string {
+  const text = escapeHtml(id);
+  return hasNode(id) ? `<button class="chip" data-id="${text}">${text}</button>` : `<span class="chip missing">${text}</span>`;
+}
+
+function linkList(ids: readonly string[], hasNode: (id: string) => boolean): string {
+  return `<div class="links">${ids.map((id) => nodeLinkHtml(id, hasNode)).join("")}</div>`;
+}
+
+function linkSection(heading: string, ids: readonly string[], hasNode: (id: string) => boolean): string {
+  if (ids.length === 0) return "";
+  return `<div class="section-head">${heading}</div>` + linkList(ids, hasNode);
+}

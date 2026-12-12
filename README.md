@@ -80,6 +80,7 @@ Derived at every read from the working tree and the store; a read writes nothing
 - Tree: every tracked file (the git index) and every folder above one
   - Tests are left out: files named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, and anything under a folder named `test`, `tests` or `__tests__`
   - `.repomapignore` in the repository root, gitignore syntax, excludes files; a folder with no file left is excluded too
+    - This repository's own `.repomapignore` excludes `ts/visualize/vendor/` (vendored libraries and licence texts): they take no note and never show as unexplored
 - Path form: relative to the root, `/` separated; a folder ends in `/` (`ts/`, `ts/module-map/`), a file does not (`ts/git.ts`)
 - Summary of a file: its note's summary, else the first line of its header comment, else none; no summary is ever derived by code
   - Header comment line: the first non-empty line of the comment at its top (after a shebang and blank lines), cut to 120 characters, read from disk
@@ -235,6 +236,47 @@ const { files, directories } = await readRepository(dir);   // { commit } reads 
 - Reads only; identical inputs give identical output
 - Fails whole, nothing partial: `store_conflict`, `store_malformed`, a shown file that cannot be read, or not a git checkout
 
+## Viewer
+
+`repo-map visualize [<repo-path>]` shows the map of the working tree in the browser. The contract `repo-map-visualize` (memory-store `run/contract/repo-map-visualize.md`) owns the document, routes and page rules.
+
+- Graph: one node per file and per directory of the module map
+  - Coloured by state: a file by its note's state, a directory `unexplored` without overview, `stale` with stale reasons, else `current`
+  - Edges: containment (directory to what is directly inside it) and imports (file to file it imports)
+- Reader: a node's note or overview, markdown rendered and sanitised (marked, DOMPurify)
+- Search, a filter by state, and a switch hiding import edges
+- Header shows the repository's name (`repoStoreName`)
+
+### Flags
+
+- `--no-open`: prints the URL, opens no browser (a browser that cannot be started is no failure either)
+- `--port <n>`: preferred port, default 4321, an integer from 1024 to 65535; when it is taken, the next free one of the 20 following
+- `--export <dir>`: writes a static copy to `<dir>`, prints the path of its `index.html` and exits; no server, no browser
+  - Files: `index.html`, `client.js`, `styles.css`, `vendor/<name>` (libraries and licences), `graph.js` (the document of the moment of the export)
+  - `<dir>` is created when missing; these files are overwritten, nothing else in it is touched
+  - Opens from the file system (`file://`) without a server or network; it does not reload
+- Without `--export`: prints the URL `http://127.0.0.1:<port>/` once it listens, runs until SIGINT or SIGTERM, then exits 0
+
+### Reload
+
+- The page reloads whenever the document changes: a store write, a tracked file's content, the index, a store that appears later
+- The server reads the repository again in a loop, one read at a time, no file watching
+  - Pause between two reads: at least 1 second and at least ten times the last read's duration, so reading costs a bounded share of one core
+  - A changed document is pushed to the page as a `reload` event; layout and camera stay when the nodes and edges are the same
+  - A read that fails keeps the last document; the message goes to stderr once per distinct message
+- The first read must succeed: otherwise the command exits 1 and nothing is served
+
+### Safety
+
+- Reads only: no git write, no store write, no route that writes
+- Listens on 127.0.0.1 only
+- Fixed routes: `/`, `/index.html`, `/client.js`, `/styles.css`, `/vendor/<name>`, `/api/graph`, `/events`; any other URL is 404, no file path is derived from a URL
+- No request to another machine: a Content-Security-Policy names no remote origin, and the libraries are vendored under `ts/visualize/vendor/` with their licences
+  - force-graph 1.49.5, marked 12.0.2, DOMPurify 3.4.12, byte-identical to the packages' files
+  - Parts adapted from OpenWiki (MIT), licence in `ts/visualize/vendor/LICENSE.openwiki.txt`
+- The page stores only its own layout preferences (localStorage)
+- The API (`ts/index.ts`) exports nothing of the viewer and never loads it
+
 ## Directory pages
 
 The contract `repo-map-pages` (memory-store `run/contract/repo-map-pages.md`) owns the shapes, errors and staleness rules.
@@ -312,11 +354,12 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 | `repo-map page [<repo-path>] [<directory>]` | `renderPage` of the directory's page at HEAD (`<directory>` repository-relative, default the root; a directory needs both) |
 | `repo-map note [<repo-path>] <path>` | `renderNote` of the file on the working tree; one argument is the path, two are repository and path |
 | `repo-map files [<repo-path>] [--state <state>]` | one line `<state> <path>` per file of the map, a check line adding `changed imports: <paths>`; grouped stale, check, unexplored, current, by path inside; `--state` keeps one state |
+| `repo-map visualize [<repo-path>] [--no-open] [--port <n>] [--export <dir>]` | the viewer's URL, then serves it until SIGINT or SIGTERM; with `--export` the path of the static copy's `index.html` (see Viewer) |
 | `repo-map init [<repo-path>]` | moves the store into the checkout and adds repo-map's block to AGENTS.md; one line per change |
 | `repo-map init [<repo-path>] --undo` | moves the store back out and removes repo-map's block; one line per change |
 
 - Legacy form: a first argument that is no subcommand name gives `repo-map [<repo-path>] [<directory>]`, the same as `page`
-- `map`, `page`, `note`, `files`: read only, no git write, no store write; the store is the one `resolveStore` answers (see Where things are stored)
+- `map`, `page`, `note`, `files`, `visualize`: read only, no git write, no store write; the store is the one `resolveStore` answers (see Where things are stored)
 
 ### init and init --undo
 
@@ -341,5 +384,6 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 - 0: printed, nothing on stderr; for `init`, also when nothing changed
 - 1: failure: `repo-map: <message>` on stderr, nothing on stdout
   - Reading: no git repository, no commit, unknown directory or file, a store log that does not read
+  - `visualize`: no free port
   - `init`: malformed AGENTS.md markers, a refused undo, not a git checkout
-- 2: usage error (an unknown flag or state, too many arguments): the usage line on stderr, nothing read or changed
+- 2: usage error (an unknown flag or state, too many arguments; for `visualize` also a flag without its value or a port outside 1024–65535): the usage line on stderr, nothing read or changed
