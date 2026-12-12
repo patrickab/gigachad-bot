@@ -1,4 +1,4 @@
-/** repo-map: the directory pages (overviews, files, children) and the module map of a repository. */
+/** repo-map: directory pages, the module map, file notes (read, write, confirm, render), the repository snapshot and store resolution. */
 export { readPage, writeOverview } from "./pages/page.ts";
 export { renderPage } from "./pages/render.ts";
 export { readModuleMap } from "./module-map/index.ts";

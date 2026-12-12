@@ -29,7 +29,7 @@ const EXIT_FAILURE = 1;
 /** Run the subcommand the arguments select, or the legacy page form; answer the exit code. */
 async function dispatch(args: readonly string[]): Promise<number> {
   const [name, ...subcommandArgs] = args;
-  const loadSubcommand = name === undefined ? undefined : SUBCOMMANDS[name];
+  const loadSubcommand = name !== undefined && Object.hasOwn(SUBCOMMANDS, name) ? SUBCOMMANDS[name] : undefined;
   if (loadSubcommand === undefined) {
     const { runLegacy } = await import("./cli/page.ts");
     return runLegacy(args);

@@ -65,7 +65,7 @@ describe("trackedFiles, trackedFilesAt, repositoryRoot", () => {
   });
 });
 
-describe("trackedFiles, trackedFilesAt and the in-repository store", () => {
+describe("trackedFiles, trackedFilesAt and a left-over .repo-map/", () => {
   test("leave out committed paths inside .repo-map/ of the top-level and keep paths that only resemble it", async () => {
     const root = createRepository();
     for (const directory of [".repo-map/notes", ".repo-map-x", "sub/.repo-map"]) mkdirSync(join(root, directory), { recursive: true });

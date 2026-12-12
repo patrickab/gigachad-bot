@@ -5,7 +5,7 @@
  * - Every module of the notes feature imports its shapes from here
  */
 
-import type { Author, DirectoryPath, Overview, StoreOptions } from "../types.js";
+import type { Author, DirectoryPath, Overview, StoreOptions } from "../types.ts";
 
 export type FileState = "unexplored" | "stale" | "check" | "current";
 

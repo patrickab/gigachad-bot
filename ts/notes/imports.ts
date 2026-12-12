@@ -156,7 +156,7 @@ function aliasTargets(specifier: string, aliases: PathAlias[]): string[] {
     if (!isMatch || prefix.length <= bestPrefixLength) continue;
     const wildcardText = specifier.slice(prefix.length, specifier.length - suffix.length);
     bestPrefixLength = prefix.length;
-    bestTargets = targets.map((target) => target.replace("*", wildcardText));
+    bestTargets = targets.map((target) => target.replace("*", () => wildcardText));
   }
   return bestTargets;
 }

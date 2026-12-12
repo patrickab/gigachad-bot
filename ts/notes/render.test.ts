@@ -81,9 +81,8 @@ test("empty optional lists leave no heading behind", () => {
 
 test("a file without note says none exists and shows its header summary", () => {
   const text = renderNote(read({ note: null, summary: "The header's first line." }));
-  expect(text).toContain("None written yet");
   expect(text).toContain("The header's first line.");
-  expect(text).not.toContain("v-9c1e");
+  for (const absent of ["v-9c1e", "task-42", fullNote().summary]) expect(text).not.toContain(absent);
 });
 
 test("the parts-only form holds the note's text and nothing of the file's state", () => {

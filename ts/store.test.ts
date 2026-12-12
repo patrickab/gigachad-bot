@@ -115,10 +115,24 @@ describe("readStoreLog", () => {
     expect((await readStoreLog(log)).map((item) => item.summary)).toEqual(["first", "second"]);
   });
 
+  test("skips an unterminated last line that does not parse, but not a damaged middle line", async () => {
+    const file = join(createTemporaryDirectory(), "notes", "ts", "a.ts.jsonl");
+    const log = new Log(noteVersion, file, {});
+    await log.add({ summary: "first" }, "coder:c-1");
+    const wellFormed = readFileSync(file, "utf8");
+
+    writeStoreFile(file, `${wellFormed}{"seq": 2, "op": "ad`);
+    expect((await readStoreLog(log)).map((item) => item.summary)).toEqual(["first"]);
+
+    writeStoreFile(file, `${wellFormed}{"seq": 2, "op": "ad\n${wellFormed}`);
+    await expectRefusal(readStoreLog(log), "store_malformed", file);
+  });
+
   const damagedLogs = [
     { name: "git conflict marker lines", code: "store_malformed", damage: "<<<<<<< HEAD\n=======\n>>>>>>> other\n" },
     { name: "a line that is no JSON", code: "store_malformed", damage: "not json\n" },
     { name: "a JSON line that is no object", code: "store_malformed", damage: "[1, 2]\n" },
+    { name: "a JSON object lacking the action fields", code: "store_malformed", damage: "{}\n" },
   ] as const;
 
   for (const { name, code, damage } of damagedLogs) {

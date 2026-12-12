@@ -388,4 +388,4 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
   - Reading: no git repository, no commit, unknown directory or file, a store log that does not read
   - `visualize`: no free port
   - `guidance`: writer instructions over their limit
-- 2: usage error (an unknown flag or state, too many arguments, any flag for `guidance`; for `visualize` also a flag without its value or a port outside 1024–65535): the usage line on stderr, nothing read or changed
+- 2: usage error (an unknown flag or state, too many arguments, a missing argument, any flag for `guidance`; for `visualize` also a flag without its value or a port outside 1024–65535): the usage line on stderr, nothing read or changed

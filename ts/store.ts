@@ -35,6 +35,7 @@ export async function prepareStoreForAppend(store: ResolvedStore): Promise<void>
   await createMemoryStore(store.store, [], { root: store.root });
 }
 
+/** The items of a store log after checking every line; a missing file has none. */
 export async function readStoreLog<F extends Record<string, Field>>(log: Log<F>): Promise<Item<F>[]> {
   const fileText = await ifMissing(readFile(log.file, "utf8"), "");
   checkStoreLogText(log.file, fileText);
@@ -44,16 +45,19 @@ export async function readStoreLog<F extends Record<string, Field>>(log: Log<F>)
 function checkStoreLogText(file: string, fileText: string): void {
   const lines = fileText.split("\n");
   lines.pop(); // the unterminated last line: an append in flight or torn by a crash
-  const malformedLineIndex = lines.findIndex((line) => line !== "" && !isJsonObject(line));
+  const malformedLineIndex = lines.findIndex((line) => line !== "" && !isStoreAction(line));
   if (malformedLineIndex !== -1) {
-    throw new RepoMapError("store_malformed", `store file ${file} has line ${malformedLineIndex + 1} that is no JSON object; expected one JSON object per line`);
+    throw new RepoMapError("store_malformed", `store file ${file} has line ${malformedLineIndex + 1} that is no store action; expected one JSON object per line with seq, op, id and data`);
   }
 }
 
-function isJsonObject(line: string): boolean {
+/** A JSON object with the fields memory-store requires of an action; it skips other lines without an error. */
+function isStoreAction(line: string): boolean {
   try {
     const value: unknown = JSON.parse(line);
-    return typeof value === "object" && value !== null && !Array.isArray(value);
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+    const action = value as Record<string, unknown>;
+    return typeof action.seq === "number" && typeof action.op === "string" && typeof action.id === "string" && typeof action.data === "object";
   } catch {
     return false;
   }
