@@ -1,27 +1,28 @@
 import { expect, test } from "bun:test";
-import { renderModuleMap, selectDirectoryPaths } from "./render.ts";
+import { renderModuleMap, selectDirectoryPaths, type ModuleLineEntry } from "./render.ts";
 
-test("renders indent, folders, ★, names without line and skips unknown paths", () => {
-  const paths = ["README.md", "ts/", "ts/git.ts", "ts/module-map/", "ts/module-map/tree.ts"];
-  const lines = new Map([
-    ["README.md", "How to install and use repo-map"],
-    ["ts/git.ts", "★ Git helpers, the only place that starts git"],
-    ["ts/module-map/", "Module map: tree, lines, rendering"],
-    ["gone.ts", "not in paths"],
+test("renders indent, folder names and one line form per state", () => {
+  const paths = ["README.md", "ts/", "ts/git.ts", "ts/module-map/", "ts/module-map/tree.ts", "ts/module-map/render.ts"];
+  const entries = new Map<string, ModuleLineEntry>([
+    ["README.md", { status: { state: "current" }, summary: "How to install and use repo-map" }],
+    ["ts/git.ts", { status: { state: "stale" }, summary: "★ Git helpers, the only place that starts git" }],
+    ["ts/module-map/tree.ts", { status: { state: "check", changedImports: ["ts/git.ts"] }, summary: "The tree" }],
+    ["ts/module-map/render.ts", { status: { state: "unexplored" }, summary: null }],
   ]);
-  expect(renderModuleMap(paths, lines)).toBe(
+  expect(renderModuleMap(paths, entries)).toBe(
     [
       "- README.md — How to install and use repo-map",
       "- ts/",
-      "  - git.ts — ★ Git helpers, the only place that starts git",
-      "  - module-map/ — Module map: tree, lines, rendering",
-      "    - tree.ts",
+      "  - git.ts — ! ★ Git helpers, the only place that starts git",
+      "  - module-map/",
+      "    - tree.ts — ~ The tree",
+      "    - render.ts — ?",
     ].join("\n") + "\n",
   );
 });
 
 test("no paths render the empty string", () => {
-  expect(renderModuleMap([], new Map([["a", "x"]]))).toBe("");
+  expect(renderModuleMap([], new Map([["a", { status: { state: "current" }, summary: "x" }]]))).toBe("");
 });
 
 test("a directory listed with its ancestor appears once, in tree order", () => {

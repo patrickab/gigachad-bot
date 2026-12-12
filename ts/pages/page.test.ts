@@ -10,6 +10,9 @@ import {
   writeRepositoryFile,
 } from "../module-map/test-support.ts";
 import { RepoMapError, type Author, type Overview, type OverviewWrite, type StaleReason, type WriteResult } from "../types.ts";
+import { readNote } from "../notes/read.ts";
+import type { FileNote } from "../notes/types.ts";
+import { writeNote } from "../notes/write.ts";
 import { readPage, writeOverview } from "./page.ts";
 
 afterEach(cleanUpTestWorld);
@@ -267,5 +270,60 @@ describe("writeOverview", () => {
     const world = createWorld();
     const text = "x".repeat(MAX_TEXT_CHARACTERS);
     expect((await writeFirst(world, "ts", text)).text).toBe(text);
+  });
+});
+
+/** Write `content` to `path` and commit it; answer the commit. */
+function commitWrite(world: World, path: string, content: string): string {
+  writeRepositoryFile(world.repositoryDir, path, content);
+  return commitAll(world.repositoryDir, `write ${path}`);
+}
+
+/** Write a note on `path` against its content on disk; answer the stored note. */
+async function writeNoteOn(world: World, path: string, summary: string): Promise<FileNote> {
+  const storeOptions = { store: STORE, root: world.storeRoot };
+  const { contentHash } = await readNote(world.repositoryDir, path, storeOptions);
+  if (contentHash === null) throw new Error(`expected ${path} to have content`);
+  await writeNote({ repositoryDir: world.repositoryDir, path, contentHash, author: coder, summary, description: "", consumes: [], provides: [], ...storeOptions });
+  return (await readNote(world.repositoryDir, path, storeOptions)).note as FileNote;
+}
+
+describe("readPage with notes", () => {
+  test("a noted file carries its note and its state at the page's commit, whatever the disk holds", async () => {
+    const world = createWorld();
+    const importingAlpha = "/** Alpha module. */\nimport { b } from \"./b.ts\";\nexport const a = b;\n";
+    const notedCommit = commitWrite(world, "ts/a.ts", importingAlpha);
+    const note = await writeNoteOn(world, "ts/a.ts", "Alpha re-exports beta.");
+    const importChangedCommit = commitWrite(world, "ts/b.ts", "// Beta.\nexport const b = 3;\n");
+    const fileChangedCommit = commitWrite(world, "ts/a.ts", `${importingAlpha}export const more = 1;\n`);
+    writeRepositoryFile(world.repositoryDir, "ts/a.ts", "/** Alpha on disk. */\n");
+
+    const noteOfAlpha = async (commit: string) => (await read(world, "ts", commit)).files.find((file) => file.path === "ts/a.ts");
+    expect(await noteOfAlpha(notedCommit)).toEqual({ path: "ts/a.ts", header: "Alpha module.", note, noteStatus: { state: "current" } });
+    expect((await noteOfAlpha(importChangedCommit))?.noteStatus).toEqual({ state: "check", changedImports: ["ts/b.ts"] });
+    expect((await noteOfAlpha(fileChangedCommit))?.noteStatus).toEqual({ state: "stale" });
+  });
+
+  test("a file without note has neither field", async () => {
+    const world = createWorld();
+    await writeNoteOn(world, "ts/a.ts", "Alpha.");
+    const files = (await read(world, "ts")).files;
+    expect(files.slice(1)).toEqual([
+      { path: "ts/b.ts", header: "Beta." },
+      { path: "ts/plain.ts", header: null },
+    ]);
+  });
+
+  test("writing or replacing a note leaves the overview's stale reasons as they were", async () => {
+    const world = createWorld();
+    await writeFirst(world, "ts", "The sources.");
+    commitWrite(world, "ts/new.ts", "// New.\n");
+    const reasonsBefore = (await read(world, "ts")).overview?.stale;
+    expect(reasonsBefore).toEqual([{ kind: "file_added", path: "ts/new.ts" }]);
+
+    await writeNoteOn(world, "ts/a.ts", "Alpha.");
+    expect((await read(world, "ts")).overview?.stale).toEqual(reasonsBefore);
+    await writeNoteOn(world, "ts/a.ts", "Alpha, replaced.");
+    expect((await read(world, "ts")).overview?.stale).toEqual(reasonsBefore);
   });
 });

@@ -1,9 +1,12 @@
 /**
  * Renders a directory page as compact markdown for agents (tool answers, contexts) and people (the CLI).
  *
- * - Consumes the Page of ts/types.ts; provides `renderPage`; pure, no I/O
+ * - Consumes the Page of ts/types.ts and the note lines and state markers of ts/notes/render.ts; provides `renderPage`; pure, no I/O
+ * - A noted file shows its note where a file without note shows its header comment; a file without note renders as before
  */
 
+import { noteLines, stateMarker } from "../notes/render.ts";
+import type { FileStatus } from "../notes/types.ts";
 import type { Overview, Page, PageChild, PageFile, StaleReason } from "../types.ts";
 
 const ROOT_TITLE = "(repository root)";
@@ -28,11 +31,25 @@ function renderOverview(overview: Overview | null): string {
   return ["## Overview", versionLine, ...staleMark, "", text].join("\n");
 }
 
+function indented(lines: string[]): string[] {
+  return lines.map((line) => (line === "" ? "" : `${HEADER_INDENT}${line}`));
+}
+
+/** The path line of a noted file: its state marker and, for check, the changed imports; a current one its path alone. */
+function notedPathLine(path: string, status: FileStatus): string {
+  const marker = stateMarker(status);
+  if (marker === "") return `- ${path}`;
+  const changedImports = status.state === "check" ? ` changed imports: ${status.changedImports.join(", ")}` : "";
+  return `- ${path}${SEPARATOR}${marker}${changedImports}`;
+}
+
 function renderFile(file: PageFile): string {
+  if (file.note !== undefined && file.noteStatus !== undefined) {
+    return [notedPathLine(file.path, file.noteStatus), ...indented(noteLines(file.note))].join("\n");
+  }
   const pathLine = `- ${file.path}`;
   if (file.header === null) return pathLine;
-  const headerLines = file.header.split("\n").map((line) => (line === "" ? "" : `${HEADER_INDENT}${line}`));
-  return [pathLine, ...headerLines].join("\n");
+  return [pathLine, ...indented(file.header.split("\n"))].join("\n");
 }
 
 function renderChild(child: PageChild): string {

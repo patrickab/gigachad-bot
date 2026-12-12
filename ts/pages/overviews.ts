@@ -1,11 +1,13 @@
 /**
  * The stored versions of overviews: one add-only memory-store Log per repository store, a version per added item.
  *
- * - Consumes memory-store (`Log`, `withLock`, `createMemoryStore`) and the shapes of ts/types.ts; knows nothing of git
+ * - Consumes memory-store (`Log`, `withLock`, `createMemoryStore`), the shapes of ts/types.ts and the checked read of ts/store.ts; knows nothing of git
+ * - A conflicted or malformed log fails every read (and so every append) instead of dropping versions
  * - Provides `latestOverviews` and `appendOverview` to ts/pages/page.ts and ts/pages/staleness.ts
  */
 import { join } from "node:path";
 import { Log, createMemoryStore, defaultRoot, line, record, text, withLock, type Item } from "memory-store";
+import { readStoreLog } from "../store.ts";
 import { RepoMapError, type Author, type DirectoryPath, type OverviewVersion, type StoreOptions } from "../types.ts";
 
 /** What an overview was written against: each part of its directory with a digest of that part's description. */
@@ -79,7 +81,7 @@ function storedOverview(item: OverviewItem): StoredOverview {
 
 /** The latest version of every directory that has one; empty when the store or its log does not exist. */
 export async function latestOverviews(options: StoreOptions): Promise<Map<DirectoryPath, StoredOverview>> {
-  const items = await overviewLog(options).state();
+  const items = await readStoreLog(overviewLog(options));
   const itemsBySeq = items.sort((first, second) => first.seq - second.seq);
   const latest = new Map<DirectoryPath, StoredOverview>();
   for (const item of itemsBySeq) latest.set(item.directory, storedOverview(item));

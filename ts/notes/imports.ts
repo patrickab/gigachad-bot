@@ -1,0 +1,241 @@
+/**
+ * The import edges of a file: the files of the tree it imports, by static analysis of its text.
+ *
+ * - Provides importedFiles (a file's edges) and aliasConfigPath (the one config file whose content a TS/JS file needs)
+ * - Pure: no I/O, no git; callers supply the file's content, the tree's files and the config contents
+ * - Statements are found by patterns, not by Bun's import scanner: it drops type-only imports, which are dependencies here
+ *   - Import-like text in a string or a comment may give an edge; an unresolved one is ignored
+ * - An edge goes only to a file of the tree, never to the importing file; the result is sorted, each file once
+ * - TS/JS aliases: `compilerOptions.paths` of the nearest tsconfig.json (else jsconfig.json in the same directory);
+ *   `extends` is not followed, a config that does not parse gives no alias
+ */
+import { posix } from "node:path";
+
+const TYPESCRIPT_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".d.ts", ".js", ".jsx", ".mjs", ".cjs"];
+/** A JavaScript extension and the TypeScript extensions its source may have. */
+const TYPESCRIPT_COUNTERPARTS: Record<string, string[]> = {
+  ".js": [".ts", ".tsx"],
+  ".jsx": [".tsx"],
+  ".mjs": [".mts"],
+  ".cjs": [".cts"],
+};
+const SCRIPT_FILE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
+const PYTHON_FILE_EXTENSION = ".py";
+const CONFIG_FILE_NAMES = ["tsconfig.json", "jsconfig.json"];
+
+const NOT_A_MEMBER = String.raw`(?<![\w$.])`;
+const QUOTED_SPECIFIER = String.raw`["']([^"'\n]+)["']`;
+const SCRIPT_SPECIFIER_PATTERNS = [
+  new RegExp(`${NOT_A_MEMBER}from\\s*${QUOTED_SPECIFIER}`, "g"),
+  new RegExp(`${NOT_A_MEMBER}import\\s*${QUOTED_SPECIFIER}`, "g"),
+  new RegExp(`${NOT_A_MEMBER}(?:import|require)\\s*\\(\\s*${QUOTED_SPECIFIER}`, "g"),
+];
+const PYTHON_IMPORT_PATTERN = /^[ \t]*import[ \t]+([^\n#;]+)/gm;
+const PYTHON_FROM_IMPORT_PATTERN = /^[ \t]*from[ \t]+(\.*)([\w.]*)[ \t]+import[ \t]*(\([^)]*\)|[^\n#;]+)/gm;
+
+interface PathAlias {
+  pattern: string;
+  targets: string[];
+}
+
+/** The config file whose `compilerOptions.paths` apply to `importingPath`, or null without one or for a non-script file. */
+export function aliasConfigPath(importingPath: string, files: ReadonlySet<string>): string | null {
+  if (!SCRIPT_FILE_EXTENSIONS.has(posix.extname(importingPath))) return null;
+  for (let directory = posix.dirname(importingPath); ; directory = posix.dirname(directory)) {
+    for (const name of CONFIG_FILE_NAMES) {
+      const configPath = directory === "." ? name : `${directory}/${name}`;
+      if (files.has(configPath)) return configPath;
+    }
+    if (directory === ".") return null;
+  }
+}
+
+/**
+ * The files of the tree that the file at `importingPath` imports, sorted.
+ *
+ * `configContents` maps a config path to its content; it must hold `aliasConfigPath(importingPath, files)`.
+ */
+export function importedFiles(
+  importingPath: string,
+  content: string,
+  files: ReadonlySet<string>,
+  configContents: ReadonlyMap<string, string>,
+): string[] {
+  const extension = posix.extname(importingPath);
+  let imported: Iterable<string> = [];
+  if (SCRIPT_FILE_EXTENSIONS.has(extension)) {
+    imported = scriptImports(importingPath, content, files, configContents);
+  } else if (extension === PYTHON_FILE_EXTENSION) {
+    imported = pythonImports(importingPath, content, files);
+  }
+  const edges = new Set(imported);
+  edges.delete(importingPath);
+  return [...edges].sort();
+}
+
+function* scriptImports(
+  importingPath: string,
+  content: string,
+  files: ReadonlySet<string>,
+  configContents: ReadonlyMap<string, string>,
+): Generator<string> {
+  const aliases = aliasesFor(importingPath, files, configContents);
+  for (const pattern of SCRIPT_SPECIFIER_PATTERNS) {
+    for (const match of content.matchAll(pattern)) {
+      const resolved = resolveScriptSpecifier(importingPath, match[1]!, aliases, files);
+      if (resolved !== null) yield resolved;
+    }
+  }
+}
+
+function aliasesFor(
+  importingPath: string,
+  files: ReadonlySet<string>,
+  configContents: ReadonlyMap<string, string>,
+): PathAlias[] {
+  const configPath = aliasConfigPath(importingPath, files);
+  if (configPath === null) return [];
+  const configContent = configContents.get(configPath);
+  if (configContent === undefined) {
+    throw new Error(`The content of ${configPath} is needed to resolve the imports of ${importingPath}, got none`);
+  }
+  return parseAliases(configPath, configContent);
+}
+
+/** The path aliases of a config, targets made repository-relative; [] when it does not parse or has none. */
+function parseAliases(configPath: string, configContent: string): PathAlias[] {
+  let config: unknown;
+  try {
+    config = Bun.JSONC.parse(configContent);
+  } catch {
+    return []; // a broken config only loses its aliases
+  }
+  const compilerOptions = isRecord(config) ? config.compilerOptions : undefined;
+  if (!isRecord(compilerOptions) || !isRecord(compilerOptions.paths)) return [];
+  const baseUrl = typeof compilerOptions.baseUrl === "string" ? compilerOptions.baseUrl : ".";
+  const baseDirectory = posix.join(posix.dirname(configPath), baseUrl);
+  const aliases: PathAlias[] = [];
+  for (const [pattern, targets] of Object.entries(compilerOptions.paths)) {
+    const isValidPattern = pattern.split("*").length <= 2 && Array.isArray(targets);
+    if (!isValidPattern) continue;
+    const targetPaths = targets.filter((target) => typeof target === "string").map((target) => posix.join(baseDirectory, target));
+    aliases.push({ pattern, targets: targetPaths });
+  }
+  return aliases;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function resolveScriptSpecifier(
+  importingPath: string,
+  specifier: string,
+  aliases: PathAlias[],
+  files: ReadonlySet<string>,
+): string | null {
+  const isRelative = specifier.startsWith("./") || specifier.startsWith("../");
+  if (isRelative) return resolveScriptPath(posix.join(posix.dirname(importingPath), specifier), files);
+  for (const candidatePath of aliasTargets(specifier, aliases)) {
+    const resolved = resolveScriptPath(candidatePath, files);
+    if (resolved !== null) return resolved;
+  }
+  return null;
+}
+
+/** The targets of the alias matching `specifier`: an exact pattern first, else the wildcard with the longest prefix. */
+function aliasTargets(specifier: string, aliases: PathAlias[]): string[] {
+  const exactAlias = aliases.find((alias) => alias.pattern === specifier);
+  if (exactAlias) return exactAlias.targets;
+  let bestPrefixLength = -1;
+  let bestTargets: string[] = [];
+  for (const { pattern, targets } of aliases) {
+    const [prefix = "", suffix] = pattern.split("*");
+    if (suffix === undefined) continue;
+    const isMatch = specifier.length >= prefix.length + suffix.length && specifier.startsWith(prefix) && specifier.endsWith(suffix);
+    if (!isMatch || prefix.length <= bestPrefixLength) continue;
+    const wildcardText = specifier.slice(prefix.length, specifier.length - suffix.length);
+    bestPrefixLength = prefix.length;
+    bestTargets = targets.map((target) => target.replace("*", wildcardText));
+  }
+  return bestTargets;
+}
+
+/** The first file the path names: itself, with an added extension, its TypeScript counterpart, its index file. */
+function resolveScriptPath(path: string, files: ReadonlySet<string>): string | null {
+  const normalized = posix.normalize(path).replace(/\/$/, "");
+  const isOutsideRepository = normalized === "." || normalized.startsWith("../") || normalized.startsWith("/");
+  if (isOutsideRepository) return null;
+  const extension = posix.extname(normalized);
+  const withoutExtension = normalized.slice(0, normalized.length - extension.length);
+  const candidates = [
+    normalized,
+    ...TYPESCRIPT_EXTENSIONS.map((added) => normalized + added),
+    ...(TYPESCRIPT_COUNTERPARTS[extension] ?? []).map((counterpart) => withoutExtension + counterpart),
+    ...TYPESCRIPT_EXTENSIONS.map((added) => `${normalized}/index${added}`),
+  ];
+  return candidates.find((candidate) => files.has(candidate)) ?? null;
+}
+
+function* pythonImports(importingPath: string, content: string, files: ReadonlySet<string>): Generator<string> {
+  for (const match of content.matchAll(PYTHON_IMPORT_PATTERN)) {
+    for (const moduleName of importedNames(match[1]!)) {
+      const resolved = resolvePythonModule(importingPath, 0, moduleName, files);
+      if (resolved !== null) yield resolved;
+    }
+  }
+  for (const match of content.matchAll(PYTHON_FROM_IMPORT_PATTERN)) {
+    const dotCount = match[1]!.length;
+    const moduleName = match[2]!;
+    const isAbsoluteWithoutName = dotCount === 0 && moduleName === "";
+    if (isAbsoluteWithoutName) continue;
+    for (const name of importedNames(match[3]!)) {
+      const submoduleName = moduleName === "" ? name : `${moduleName}.${name}`;
+      const submodule = name === "*" ? null : resolvePythonModule(importingPath, dotCount, submoduleName, files);
+      const resolved = submodule ?? resolvePythonModule(importingPath, dotCount, moduleName, files);
+      if (resolved !== null) yield resolved;
+    }
+  }
+}
+
+/** The names of a comma list, `as` aliases and parentheses dropped: "(a as b,\n c)" -> ["a", "c"]. */
+function importedNames(list: string): string[] {
+  const withoutComments = list.replace(/#[^\n]*/g, "");
+  const withoutParentheses = withoutComments.replace(/[()]/g, "");
+  const entries = withoutParentheses.split(",").map((entry) => entry.trim().split(/\s+/)[0]!);
+  return entries.filter((entry) => entry !== "");
+}
+
+/**
+ * The file of a module: `a.b` names a/b.py, else a/b/__init__.py.
+ *
+ * - Relative (`dotCount` > 0): one dot is the importing file's directory, each further dot one directory up
+ * - Absolute: the repository root first, then each directory down to the importing file's own
+ */
+function resolvePythonModule(
+  importingPath: string,
+  dotCount: number,
+  moduleName: string,
+  files: ReadonlySet<string>,
+): string | null {
+  const moduleSegments = moduleName === "" ? [] : moduleName.split(".");
+  if (dotCount > 0) {
+    const base = posix.join(posix.dirname(importingPath), ...Array<string>(dotCount - 1).fill(".."));
+    return resolvePythonModuleAt(base, moduleSegments, files);
+  }
+  const directorySegments = importingPath.split("/").slice(0, -1);
+  for (let depth = 0; depth <= directorySegments.length; depth++) {
+    const base = directorySegments.slice(0, depth).join("/") || ".";
+    const resolved = resolvePythonModuleAt(base, moduleSegments, files);
+    if (resolved !== null) return resolved;
+  }
+  return null;
+}
+
+function resolvePythonModuleAt(base: string, moduleSegments: string[], files: ReadonlySet<string>): string | null {
+  if (base.startsWith("..")) return null;
+  const modulePath = posix.join(base, ...moduleSegments);
+  const candidates = moduleSegments.length === 0 ? [] : [`${modulePath}.py`];
+  candidates.push(posix.join(modulePath, "__init__.py"));
+  return candidates.find((candidate) => files.has(candidate)) ?? null;
+}

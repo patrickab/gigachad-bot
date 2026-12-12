@@ -1,0 +1,111 @@
+/**
+ * The public shapes of file notes: states, notes, file views, the repository snapshot and write requests.
+ *
+ * - Consumes the shared shapes of ts/types.ts; provides types only, no behaviour
+ * - Every module of the notes feature imports its shapes from here
+ */
+
+import type { Author, DirectoryPath, Overview, StoreOptions } from "../types.js";
+
+export type FileState = "unexplored" | "stale" | "check" | "current";
+
+export type FileStatus =
+  /** No note and no header comment. */
+  | { state: "unexplored" }
+  | { state: "current" }
+  /** Content differs from the content the note was written or confirmed against. */
+  | { state: "stale" }
+  /** Content unchanged; these imported files changed since confirmation (non-empty, sorted). */
+  | { state: "check"; changedImports: string[] };
+
+/** Opaque; compare for equality only. */
+export type NoteVersion = string;
+
+/** sha256 hex of a file's bytes; opaque: pass back what a read gave. */
+export type ContentHash = string;
+
+export interface FileNote {
+  /** One line. */
+  summary: string;
+  /** May span lines. */
+  description: string;
+  /** One line each. */
+  consumes: string[];
+  provides: string[];
+  invariants: string[];
+  state: string[];
+  /** Free facts without category. */
+  facts: string[];
+  version: NoteVersion;
+  author: Author;
+  /** ISO 8601 UTC, of this version. */
+  time: string;
+}
+
+/** The text of a note as its writer supplies it. */
+export interface NoteText {
+  /** One standalone line, at most the map's line cut (120 characters). */
+  summary: string;
+  /** What the file does and why it exists; may span lines, may be empty. */
+  description: string;
+  /** One line each; may be empty. */
+  consumes: string[];
+  provides: string[];
+  invariants?: string[];
+  state?: string[];
+  facts?: string[];
+}
+
+/** A file of the map with its note, state and imports. */
+export interface FileEntry {
+  /** Repository-relative POSIX. */
+  path: string;
+  status: FileStatus;
+  /** The note's summary, else the header comment's first line, else null. Kept when stale. */
+  summary: string | null;
+  /** Latest version. */
+  note: FileNote | null;
+  /** Files of the tree this file imports, sorted; [] for types without import analysis. */
+  imports: string[];
+}
+
+export interface FileView extends FileEntry {
+  /** Files of the tree importing this file, sorted. */
+  importedBy: string[];
+}
+
+/** One file read whole. */
+export interface NoteRead extends FileView {
+  /** Of the file's content at the read; null when the file has no content. */
+  contentHash: ContentHash | null;
+}
+
+/** `commit`: the tree read; omitted = the working tree. */
+export type NotesReadOptions = Partial<StoreOptions> & { commit?: string };
+
+export interface NoteWrite extends NoteText, Partial<StoreOptions> {
+  repositoryDir: string;
+  path: string;
+  /** The content the writer read: NoteRead.contentHash. */
+  contentHash: ContentHash;
+  author: Author;
+}
+
+export interface NotesConfirm extends Partial<StoreOptions> {
+  repositoryDir: string;
+  paths: string[];
+  author: Author;
+}
+
+export interface DirectoryView {
+  /** "" = root. */
+  path: DirectoryPath;
+  overview: Overview | null;
+}
+
+export interface RepositorySnapshot {
+  /** Exactly the files the module map shows, sorted by path. */
+  files: FileView[];
+  /** Every directory containing a shown file, root included, sorted by path. */
+  directories: DirectoryView[];
+}

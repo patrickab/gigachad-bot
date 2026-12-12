@@ -1,56 +1,49 @@
 #!/usr/bin/env bun
 /**
- * ★ The command `repo-map [<repo-path>] [<directory>]`: prints the page of a directory (default the root) of a repository.
- * Consumes readPage and renderPage with the store of repoStoreName; provides the CLI of the contract `repo-map-pages`. Reads only.
+ * ★ The command repo-map: dispatch of the subcommands `map`, `page`, `note` and `files`, else the legacy page form.
+ *
+ * - `repo-map <subcommand> [args...]` when the first argument is a reserved name; otherwise the legacy form
+ *   `repo-map [<repo-path>] [<directory>]` prints a directory page with its output and exit codes unchanged
+ * - Each subcommand module (ts/cli/*.ts) exports `run(args)` answering the exit code and is loaded by dynamic
+ *   `import()` only, so no subcommand loads another's dependencies
+ * - A rejected `run` is a failure: exit 1 with `repo-map: <message>` on stderr and nothing on stdout
+ *   (a module writes stdout only once its whole output is computed); usage errors (exit 2) are the module's own
+ * - Provides the CLI of the contracts `repo-map-cli` and `repo-map-notes` (section Command)
  */
-import { repoStoreName } from "./git.ts";
-import { readPage } from "./pages/page.ts";
-import { renderPage } from "./pages/render.ts";
-import type { DirectoryPath } from "./types.ts";
 
-const USAGE = "usage: repo-map [<repo-path>] [<directory>]";
-const ROOT_DIRECTORY: DirectoryPath = "";
-const MAX_ARGUMENTS = 2;
-const EXIT_READ_FAILED = 1;
-const EXIT_USAGE = 2;
-
-interface Invocation {
-  repositoryPath: string;
-  directory: DirectoryPath;
+interface Subcommand {
+  run(args: readonly string[]): Promise<number>;
 }
 
-/** The repository and directory the arguments name, or null when they are no valid invocation. */
-function invocationOf(args: readonly string[]): Invocation | null {
-  const hasFlag = args.some((arg) => arg.startsWith("-"));
-  if (hasFlag || args.length > MAX_ARGUMENTS) return null;
-  const [repositoryPath = process.cwd(), directory = ROOT_DIRECTORY] = args;
-  return { repositoryPath, directory };
-}
+const SUBCOMMANDS: Record<string, () => Promise<Subcommand>> = {
+  map: () => import("./cli/map.ts"),
+  page: () => import("./cli/page.ts"),
+  note: () => import("./cli/note.ts"),
+  files: () => import("./cli/files.ts"),
+};
 
-/** The whole stdout text: the rendered page of the directory. */
-async function commandOutput({ repositoryPath, directory }: Invocation): Promise<string> {
-  const store = await repoStoreName(repositoryPath);
-  const page = await readPage(repositoryPath, directory, { store });
-  return renderPage(page);
+const EXIT_FAILURE = 1;
+
+/** Run the subcommand the arguments select, or the legacy page form; answer the exit code. */
+async function dispatch(args: readonly string[]): Promise<number> {
+  const [name, ...subcommandArgs] = args;
+  const loadSubcommand = name === undefined ? undefined : SUBCOMMANDS[name];
+  if (loadSubcommand === undefined) {
+    const { runLegacy } = await import("./cli/page.ts");
+    return runLegacy(args);
+  }
+  const subcommand = await loadSubcommand();
+  return subcommand.run(subcommandArgs);
 }
 
 async function main(args: readonly string[]): Promise<void> {
-  const invocation = invocationOf(args);
-  if (invocation === null) {
-    process.stderr.write(`${USAGE}\n`);
-    process.exitCode = EXIT_USAGE;
-    return;
-  }
-  let output: string;
   try {
-    output = await commandOutput(invocation);
+    process.exitCode = await dispatch(args);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(`repo-map: ${message}\n`);
-    process.exitCode = EXIT_READ_FAILED;
-    return;
+    process.exitCode = EXIT_FAILURE;
   }
-  process.stdout.write(output);
 }
 
-await main(process.argv.slice(2));
+void main(process.argv.slice(2));

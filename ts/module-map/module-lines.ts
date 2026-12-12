@@ -2,16 +2,17 @@
  * The line of each file of the module map: the first line of its header comment.
  *
  * - headerComment (the whole comment) and headerLine (its first line) are pure
- * - readModuleLines reads the lines from disk; readHeadersAt reads the whole comments from a commit
- * - Disk and commit read the same first HEADER_READ_BYTES bytes, so the same content gives the same header
+ * - readHeadersAt reads the whole comments from a commit; ts/notes/read.ts takes the lines of the module map
+ * - A header is taken from the first HEADER_READ_BYTES bytes only (fileHead), so the same content gives the same
+ *   header on disk and at a commit
+ * - MAX_LINE_CHARS is the one home of the map's line cut, also the limit of a note's summary
  * - A file without a known comment syntax, or without a comment at its top, has no line; a folder never has one
  */
-import { join } from "node:path";
-import { fileContentsAt, repositoryRoot } from "../git.ts";
+import { fileBytesAt } from "../git.ts";
 
 // A header comment cut off by this limit has no closing mark and counts as none.
 const HEADER_READ_BYTES = 16_384;
-const MAX_LINE_CHARS = 120;
+export const MAX_LINE_CHARS = 120;
 const ELLIPSIS = "…";
 const MISSING_FILE_CODES = new Set(["ENOENT", "EISDIR", "ENOTDIR"]);
 // A `/* */` block line's leading star; the whitespace after it is indentation and stays.
@@ -124,41 +125,19 @@ export function headerLine(filePath: string, content: string): string | undefine
   return firstLine === undefined ? undefined : shortened(firstLine);
 }
 
-/** The first HEADER_READ_BYTES bytes of `content`, as reading them from disk gives them. */
-function headOf(content: string): string {
-  const bytes = new TextEncoder().encode(content);
-  if (bytes.length <= HEADER_READ_BYTES) return content;
+/** The text a header is taken from: the first HEADER_READ_BYTES bytes of a file's `bytes`, as reading them from disk gives them. */
+export function fileHead(bytes: Uint8Array): string {
   return new TextDecoder().decode(bytes.subarray(0, HEADER_READ_BYTES));
+}
+
+/** Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule). */
+export function isMissingFileError(error: unknown): boolean {
+  return MISSING_FILE_CODES.has((error as NodeJS.ErrnoException).code ?? "");
 }
 
 /** Whether `path` is a file whose comment syntax is known. */
 function canHaveHeader(path: string): boolean {
   return !path.endsWith("/") && commentSyntaxOf(path) !== undefined;
-}
-
-/** The first bytes of `file` as text; undefined when it is missing on disk. */
-async function readFileHead(file: string): Promise<string | undefined> {
-  try {
-    return await Bun.file(file).slice(0, HEADER_READ_BYTES).text();
-  } catch (error) {
-    const isMissing = MISSING_FILE_CODES.has((error as NodeJS.ErrnoException).code ?? "");
-    if (isMissing) return undefined;
-    throw error;
-  }
-}
-
-/** The line of every root-relative file among `paths` that has one, read from disk. */
-export async function readModuleLines(repositoryDir: string, paths: readonly string[]): Promise<Map<string, string>> {
-  const root = await repositoryRoot(repositoryDir);
-  const files = paths.filter(canHaveHeader);
-  const lines = new Map<string, string>();
-  // One file after the other: a large tree must not open every file at once.
-  for (const file of files) {
-    const content = await readFileHead(join(root, file));
-    const line = content === undefined ? undefined : headerLine(file, content);
-    if (line !== undefined) lines.set(file, line);
-  }
-  return lines;
 }
 
 /** The header comment of every file among `files` that has one, from the content of `commit`. */
@@ -167,10 +146,10 @@ export async function readHeadersAt(
   commit: string,
   files: readonly string[],
 ): Promise<Map<string, string>> {
-  const contents = await fileContentsAt(repositoryDir, commit, files.filter(canHaveHeader));
+  const contents = await fileBytesAt(repositoryDir, commit, files.filter(canHaveHeader));
   const headers = new Map<string, string>();
-  for (const [file, content] of contents) {
-    const header = headerComment(file, headOf(content));
+  for (const [file, bytes] of contents) {
+    const header = headerComment(file, fileHead(bytes));
     if (header !== undefined) headers.set(file, header);
   }
   return headers;

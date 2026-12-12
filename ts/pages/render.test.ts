@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import type { Overview, Page } from "../types.ts";
+import type { FileNote } from "../notes/types.ts";
+import type { Overview, Page, PageFile } from "../types.ts";
 import { renderPage } from "./render.ts";
 
 const OVERVIEW_TEXT = "The git helpers.\n\n- Only place that starts git";
@@ -80,4 +81,58 @@ test("a page without files or children leaves those sections out", () => {
   expect(withBoth).toContain("## Directories");
   expect(empty).not.toContain("## Files");
   expect(empty).not.toContain("## Directories");
+});
+
+const NOTE: FileNote = {
+  summary: "The git helpers.",
+  description: "Starts every git process.",
+  consumes: ["the git binary"],
+  provides: ["headCommit"],
+  invariants: ["the only place that starts git"],
+  state: [],
+  facts: [],
+  version: "n-1",
+  author: { role: "coder", id: "task-42" },
+  time: "2025-01-02T03:04:05.000Z",
+};
+
+/** The lines of the rendered `files`, from the line of `path` up to the next file line. */
+function fileBlock(files: PageFile[], path: string): string[] {
+  const lines = renderPage(page({ files })).split("\n");
+  const start = lines.findIndex((line) => line.startsWith(`- ${path}`));
+  const end = lines.findIndex((line, index) => index > start && line.startsWith("- "));
+  return lines.slice(start, end === -1 ? undefined : end);
+}
+
+test("a noted file shows its note's summary, description and lists indented under its path instead of the header", () => {
+  const noted: PageFile = { path: "ts/git.ts", header: "Header line.", note: NOTE, noteStatus: { state: "current" } };
+  const block = fileBlock([noted], "ts/git.ts");
+  expect(block[0]).toBe("- ts/git.ts");
+  const indentedParts = ["  The git helpers.", "  Starts every git process.", "  - the git binary", "  - headCommit", "  - the only place that starts git"];
+  for (const part of indentedParts) expect(block).toContain(part);
+  expect(block.join("\n")).not.toContain("Header line.");
+});
+
+test("a stale noted file shows its marker, a check one its marker and the changed imports", () => {
+  const files: PageFile[] = [
+    { path: "ts/a.ts", header: null, note: NOTE, noteStatus: { state: "check", changedImports: ["ts/b.ts", "ts/c.ts"] } },
+    { path: "ts/git.ts", header: null, note: NOTE, noteStatus: { state: "stale" } },
+  ];
+  const checkLine = fileBlock(files, "ts/a.ts")[0] as string;
+  expect(checkLine).toContain("~");
+  expect(checkLine).toContain("ts/b.ts");
+  expect(checkLine).toContain("ts/c.ts");
+  expect(fileBlock(files, "ts/git.ts")[0]).toContain("!");
+});
+
+test("files without note in a page with a noted file still show their header lines or their path alone", () => {
+  const files: PageFile[] = [
+    { path: "ts/git.ts", header: null, note: NOTE, noteStatus: { state: "current" } },
+    { path: "ts/headed.ts", header: "Headed.\nSecond line." },
+    { path: "ts/plain.ts", header: null },
+  ];
+  expect(fileBlock(files, "ts/headed.ts")).toEqual(["- ts/headed.ts", "  Headed.", "  Second line."]);
+  const plainBlock = fileBlock(files, "ts/plain.ts");
+  expect(plainBlock[0]).toBe("- ts/plain.ts");
+  expect(plainBlock.slice(1).filter((line) => line !== "")).toEqual([]);
 });

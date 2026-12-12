@@ -1,23 +1,41 @@
-/** Renders the module map text and picks the paths of a narrow map; pure, no I/O. */
+/**
+ * Renders the module map text and picks the paths of a narrow map; pure, no I/O.
+ *
+ * - A file line is `- <name> — <marker> <summary>`, the marker of ts/notes/render.ts (none for current);
+ *   an unexplored file is `- <name> — ?`; a folder line is its name only
+ * - Shows only the summary an entry carries: no summary is derived here
+ */
+import { stateMarker } from "../notes/render.ts";
+import type { FileEntry } from "../notes/types.ts";
 import { type DirectoryPath, RepoMapError } from "../types.ts";
+
+/** What a file line shows of a file's entry. */
+export type ModuleLineEntry = Pick<FileEntry, "status" | "summary">;
 
 const INDENT_UNIT = "  ";
 const SEPARATOR = " — ";
 const ROOT_DIRECTORY = "";
 
-function renderLine(modulePath: string, line: string | undefined): string {
+/** The text after a file's name: its state marker and summary, whichever are present. */
+function fileDescription(entry: ModuleLineEntry): string {
+  return [stateMarker(entry.status), entry.summary ?? ""].filter((part) => part !== "").join(" ");
+}
+
+function renderLine(modulePath: string, entries: ReadonlyMap<string, ModuleLineEntry>): string {
   const segments = modulePath.split("/");
   const isFolder = modulePath.endsWith("/");
   const folderCountAbove = segments.length - (isFolder ? 2 : 1);
   const lastSegment = segments[segments.length - (isFolder ? 2 : 1)];
-  const name = isFolder ? `${lastSegment}/` : lastSegment;
-  const describedName = line === undefined ? name : `${name}${SEPARATOR}${line}`;
-  return `${INDENT_UNIT.repeat(folderCountAbove)}- ${describedName}\n`;
+  const indentation = INDENT_UNIT.repeat(folderCountAbove);
+  if (isFolder) return `${indentation}- ${lastSegment}/\n`;
+  const entry = entries.get(modulePath);
+  if (entry === undefined) throw new Error(`No entry for the module map file "${modulePath}"`);
+  return `${indentation}- ${lastSegment}${SEPARATOR}${fileDescription(entry)}\n`;
 }
 
-/** One line per path, indented by its folders; a path without line shows its name only. */
-export function renderModuleMap(paths: readonly string[], lines: ReadonlyMap<string, string>): string {
-  return paths.map((modulePath) => renderLine(modulePath, lines.get(modulePath))).join("");
+/** One line per path, indented by its folders; every file path needs its entry in `entries`. */
+export function renderModuleMap(paths: readonly string[], entries: ReadonlyMap<string, ModuleLineEntry>): string {
+  return paths.map((modulePath) => renderLine(modulePath, entries)).join("");
 }
 
 /** The directory a module path sits in: "" for the root. */

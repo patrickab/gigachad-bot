@@ -1,8 +1,10 @@
 /**
  * The shapes of repo-map's directory pages: data, write request and result, and the error class.
  *
- * - Consumes nothing; provides the types every other module of repo-map imports
+ * - Consumes the note shapes of ts/notes/types.ts (type-only, for PageFile); provides the types every other module of repo-map imports
  */
+
+import type { FileNote, FileStatus } from "./notes/types.ts";
 
 /** Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". */
 export type DirectoryPath = string;
@@ -37,6 +39,10 @@ export interface PageFile {
   path: string;
   /** Header comment as the page shows it; null when the file has none. */
   header: string | null;
+  /** The file's latest note; absent when it has none, so a file without note stays `{ path, header }`. */
+  note?: FileNote;
+  /** The note's state at the page's commit: current, stale or check. Present exactly when `note` is. */
+  noteStatus?: FileStatus;
 }
 
 export interface PageChild {
@@ -83,7 +89,17 @@ export type WriteResult =
 
 export class RepoMapError extends Error {
   constructor(
-    public code: "no_such_directory" | "no_overview" | "invalid_text" | "invalid_author",
+    public code:
+      | "no_such_directory"
+      | "no_overview"
+      | "invalid_text"
+      | "invalid_author"
+      | "invalid_note"
+      | "no_such_file"
+      | "content_changed"
+      | "no_note"
+      | "store_conflict"
+      | "store_malformed",
     message: string,
   ) {
     super(message);

@@ -1,0 +1,124 @@
+import { afterEach, expect, test } from "bun:test";
+import { appendFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import { readPage, writeOverview } from "../pages/page.ts";
+import { resolveStore } from "../store.ts";
+import { RepoMapError, type Author, type StoreOptions } from "../types.ts";
+import { readCurrentBaselines } from "./read.ts";
+import { readRepository } from "./snapshot.ts";
+import { appendNote } from "./versions.ts";
+
+afterEach(cleanUpTestWorld);
+
+const STORE = "repo";
+const coder: Author = { role: "coder", id: "c-1" };
+
+interface World {
+  repositoryDir: string;
+  options: StoreOptions;
+}
+
+/** A committed repository with sources, a test file, an excluded folder and nested folders, plus an empty store root. */
+function createWorld(): World {
+  const repositoryDir = createRepository();
+  writeRepositoryFile(repositoryDir, ".repomapignore", "src/gen/\n");
+  writeRepositoryFile(repositoryDir, "README.md", "# Readme\n");
+  writeRepositoryFile(repositoryDir, "src/a.ts", '/** Alpha. */\nimport { b } from "./lib/b";\nimport { c } from "./lib/c";\n');
+  writeRepositoryFile(repositoryDir, "src/a.test.ts", 'import "./a";\n');
+  writeRepositoryFile(repositoryDir, "src/gen/out.ts", "// Generated.\n");
+  writeRepositoryFile(repositoryDir, "src/lib/b.ts", "// Beta.\nexport const b = 1;\n");
+  writeRepositoryFile(repositoryDir, "src/lib/c.ts", 'import { b } from "./b";\nexport const c = b;\n');
+  writeRepositoryFile(repositoryDir, "src/gone.ts", "// Gone soon.\n");
+  commitAll(repositoryDir, "initial");
+  return { repositoryDir, options: { store: STORE, root: createTemporaryDirectory() } };
+}
+
+async function noteFiles(world: World, ...paths: string[]): Promise<void> {
+  const store = await resolveStore(world.repositoryDir, world.options);
+  const baselines = await readCurrentBaselines(world.repositoryDir, paths);
+  for (const path of paths) {
+    const content = { summary: `Note of ${path}.`, description: "", consumes: [], provides: [], invariants: [], state: [], facts: [] };
+    await appendNote(store, { path, content, author: coder, baseline: baselines.get(path)! });
+  }
+}
+
+async function writeFirstOverview(world: World, directory: string): Promise<void> {
+  await writeOverview({ repositoryDir: world.repositoryDir, ...world.options, author: coder, directory, base: null, text: `About ${directory}.` });
+}
+
+/** A world with notes and overviews, then changes committed so that notes and overviews are partly stale. */
+async function createNotedWorld(): Promise<World> {
+  const world = createWorld();
+  await noteFiles(world, "src/a.ts", "src/lib/c.ts", "src/gone.ts");
+  await writeFirstOverview(world, "");
+  await writeFirstOverview(world, "src");
+  await writeFirstOverview(world, "src/lib");
+  writeRepositoryFile(world.repositoryDir, "src/lib/b.ts", "// Beta changed.\nexport const b = 2;\n");
+  writeRepositoryFile(world.repositoryDir, "src/lib/new.ts", "export const fresh = 1;\n");
+  rmSync(join(world.repositoryDir, "src/gone.ts"));
+  commitAll(world.repositoryDir, "second");
+  return world;
+}
+
+test("the files are the module tree's files, sorted, with status, summary and latest note; a removed file's note is absent", async () => {
+  const world = await createNotedWorld();
+  const snapshot = await readRepository(world.repositoryDir, world.options);
+
+  const fileFacts = snapshot.files.map((file) => [file.path, file.status, file.summary, file.note?.summary ?? null]);
+  expect(fileFacts).toEqual([
+    [".repomapignore", { state: "unexplored" }, null, null],
+    ["README.md", { state: "unexplored" }, null, null],
+    ["src/a.ts", { state: "check", changedImports: ["src/lib/b.ts"] }, "Note of src/a.ts.", "Note of src/a.ts."],
+    ["src/lib/b.ts", { state: "current" }, "Beta changed.", null],
+    ["src/lib/c.ts", { state: "check", changedImports: ["src/lib/b.ts"] }, "Note of src/lib/c.ts.", "Note of src/lib/c.ts."],
+    ["src/lib/new.ts", { state: "unexplored" }, null, null],
+  ]);
+  expect(snapshot.files.find((file) => file.path === "src/a.ts")?.note?.author).toEqual(coder);
+});
+
+test("the directories are the root and every folder with a shown file, each with the overview and stale reasons readPage gives at HEAD", async () => {
+  const world = await createNotedWorld();
+  const snapshot = await readRepository(world.repositoryDir, world.options);
+
+  expect(snapshot.directories.map((directory) => directory.path)).toEqual(["", "src", "src/lib"]);
+  for (const directory of snapshot.directories) {
+    const page = await readPage(world.repositoryDir, directory.path, world.options);
+    expect(directory.overview).toEqual(page.overview);
+  }
+  const libOverview = snapshot.directories.find((directory) => directory.path === "src/lib")?.overview;
+  expect(libOverview?.stale.map((reason) => reason.kind)).toEqual(["header_changed", "file_added"]);
+});
+
+test("a directory without overview has null", async () => {
+  const world = createWorld();
+  const snapshot = await readRepository(world.repositoryDir, world.options);
+  expect(snapshot.directories.map((directory) => directory.overview)).toEqual([null, null, null]);
+});
+
+test("imports and importedBy are inverse", async () => {
+  const world = await createNotedWorld();
+  const { files } = await readRepository(world.repositoryDir, world.options);
+
+  const importEdges = files.flatMap((file) => file.imports.map((imported) => `${file.path} -> ${imported}`)).sort();
+  const importedByEdges = files.flatMap((file) => file.importedBy.map((importer) => `${importer} -> ${file.path}`)).sort();
+  expect(importEdges).toEqual(["src/a.ts -> src/lib/b.ts", "src/a.ts -> src/lib/c.ts", "src/lib/c.ts -> src/lib/b.ts"]);
+  expect(importedByEdges).toEqual(importEdges);
+});
+
+test("two reads of unchanged inputs are deeply equal", async () => {
+  const world = await createNotedWorld();
+  const first = await readRepository(world.repositoryDir, world.options);
+  const second = await readRepository(world.repositoryDir, world.options);
+  expect(second).toEqual(first);
+});
+
+test("a conflicted store file rejects the read with store_conflict", async () => {
+  const world = await createNotedWorld();
+  const store = await resolveStore(world.repositoryDir, world.options);
+  appendFileSync(join(store.directory, "notes", "src", "a.ts.jsonl"), "<<<<<<< HEAD\n");
+
+  const error = await readRepository(world.repositoryDir, world.options).catch((caught: unknown) => caught);
+  expect(error).toBeInstanceOf(RepoMapError);
+  expect((error as RepoMapError).code).toBe("store_conflict");
+});

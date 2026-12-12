@@ -2,6 +2,28 @@
 export { readPage, writeOverview } from "./pages/page.ts";
 export { renderPage } from "./pages/render.ts";
 export { readModuleMap } from "./module-map/index.ts";
+export { readNote, noteStates, readNoteVersions } from "./notes/read.ts";
+export { writeNote, confirmNotes } from "./notes/write.ts";
+export { renderNote } from "./notes/render.ts";
+export { readRepository } from "./notes/snapshot.ts";
+export { NOTE_WRITER_GUIDANCE, NOTE_READER_GUIDANCE } from "./notes/guidance.ts";
+export { resolveStore, type ResolvedStore } from "./store.ts";
+export type {
+  ContentHash,
+  DirectoryView,
+  FileEntry,
+  FileNote,
+  FileState,
+  FileStatus,
+  FileView,
+  NoteRead,
+  NoteText,
+  NoteVersion,
+  NoteWrite,
+  NotesConfirm,
+  NotesReadOptions,
+  RepositorySnapshot,
+} from "./notes/types.ts";
 export { repoStoreName, headCommit } from "./git.ts";
 export {
   RepoMapError,

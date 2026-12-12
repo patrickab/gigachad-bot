@@ -3,7 +3,7 @@
  *
  * - Every helper reads only and throws on a failing git call
  * - Commit-based helpers speak in paths relative to the repository root
- * - Reading at a commit (ignoredFilesAt, fileContentsAt) never writes the repository's index, working tree or refs,
+ * - Reading at a commit (ignoredFilesAt, fileContentsAt, fileBytesAt) never writes the repository's index, working tree or refs,
  *   and starts a number of git processes that does not depend on the number of paths
  */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -90,24 +90,35 @@ export async function ignoredFilesAt(repositoryDir: string, commit: string, igno
   }
 }
 
-/** The content of each of `paths` in the tree of `commit`; a path that is no file of the tree has no entry. Paths with a newline are skipped: they break the line protocol of `cat-file --batch`. */
+/** The content of each of `paths` in the tree of `commit` as text; a path that is no file of the tree has no entry (see fileBytesAt). */
 export async function fileContentsAt(
   repositoryDir: string,
   commit: string,
   paths: readonly string[],
 ): Promise<Map<string, string>> {
+  const decoder = new TextDecoder();
+  const bytesByPath = await fileBytesAt(repositoryDir, commit, paths);
+  return new Map([...bytesByPath].map(([path, bytes]) => [path, decoder.decode(bytes)]));
+}
+
+/** The bytes of each of `paths` in the tree of `commit`; a path that is no blob of the tree (missing, a submodule) has no entry. Paths with a newline are skipped: they break the line protocol of `cat-file --batch`. */
+export async function fileBytesAt(
+  repositoryDir: string,
+  commit: string,
+  paths: readonly string[],
+): Promise<Map<string, Uint8Array>> {
   const tree = (await runGit(repositoryDir, ["rev-parse", "--verify", `${commit}^{tree}`])).trim();
   const requestablePaths = paths.filter((path) => !path.includes("\n"));
   if (requestablePaths.length === 0) return new Map();
   const requests = requestablePaths.map((path) => `${tree}:${path}\n`).join("");
   const output = await runGitBytes(repositoryDir, ["cat-file", `--batch=${BATCH_FORMAT}`], { stdin: requests });
-  return parseBlobContents(output, requestablePaths);
+  return parseBlobBytes(output, requestablePaths);
 }
 
-/** The blob contents of `git cat-file --batch` output, keyed by the path each answer was requested for. */
-function parseBlobContents(output: Uint8Array, paths: readonly string[]): Map<string, string> {
+/** The blob bytes of `git cat-file --batch` output, keyed by the path each answer was requested for. */
+function parseBlobBytes(output: Uint8Array, paths: readonly string[]): Map<string, Uint8Array> {
   const decoder = new TextDecoder();
-  const contents = new Map<string, string>();
+  const contents = new Map<string, Uint8Array>();
   let offset = 0;
   for (const path of paths) {
     const headerEnd = output.indexOf(NEWLINE_BYTE, offset);
@@ -116,7 +127,7 @@ function parseBlobContents(output: Uint8Array, paths: readonly string[]): Map<st
     if (header === null) continue;
     const [, objectType, sizeText] = header;
     const contentEnd = offset + Number(sizeText);
-    if (objectType === "blob") contents.set(path, decoder.decode(output.subarray(offset, contentEnd)));
+    if (objectType === "blob") contents.set(path, output.subarray(offset, contentEnd));
     offset = contentEnd + 1;
   }
   return contents;
