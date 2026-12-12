@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { Log, line, record } from "memory-store";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "./module-map/test-support.ts";
@@ -16,7 +16,7 @@ const emptyBaseline: Baseline = { files: {}, children: {} };
 
 function outsideStore(): ResolvedStore {
   const root = createTemporaryDirectory();
-  return { store: STORE, root, directory: join(root, STORE), inRepository: false };
+  return { store: STORE, root, directory: join(root, STORE) };
 }
 
 function writeStoreFile(path: string, content: string): void {
@@ -31,6 +31,31 @@ async function expectRefusal(promise: Promise<unknown>, code: RepoMapError["code
   expect((error as RepoMapError).message).toContain(file);
 }
 
+/** Leave `.repo-map/` in the checkout at `topLevel` as an earlier `repo-map init` did: marker file and logs. */
+function leaveInRepositoryStore(topLevel: string): void {
+  writeRepositoryFile(topLevel, ".repo-map/.gitignore", "*\n!*.jsonl\n");
+  writeRepositoryFile(topLevel, ".repo-map/notes/a.txt.jsonl", "{}\n");
+  writeRepositoryFile(topLevel, ".repo-map/overviews/.root.jsonl", "{}\n");
+}
+
+/** Every file under `directory` with its content, to show that a call changed nothing. */
+function contentsUnder(directory: string): Record<string, string> {
+  const paths = readdirSync(directory, { recursive: true }).map(String).sort();
+  const files = paths.filter((path) => statSync(join(directory, path)).isFile());
+  return Object.fromEntries(files.map((path) => [path, readFileSync(join(directory, path), "utf8")]));
+}
+
+async function withMemoryStoreRoot<T>(root: string, run: () => Promise<T>): Promise<T> {
+  const memoryStoreRoot = process.env.MEMORY_STORE_ROOT;
+  process.env.MEMORY_STORE_ROOT = root;
+  try {
+    return await run();
+  } finally {
+    if (memoryStoreRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
+    else process.env.MEMORY_STORE_ROOT = memoryStoreRoot;
+  }
+}
+
 describe("resolveStore", () => {
   test("names the primary checkout's store from itself, a subdirectory and a linked worktree, and creates nothing", async () => {
     const repositoryDir = createRepository();
@@ -42,7 +67,7 @@ describe("resolveStore", () => {
     const storeName = basename(repositoryDir);
 
     for (const directory of [repositoryDir, join(repositoryDir, "sub"), worktree]) {
-      expect(await resolveStore(directory, { root })).toEqual({ store: storeName, root, directory: join(root, storeName), inRepository: false });
+      expect(await resolveStore(directory, { root })).toEqual({ store: storeName, root, directory: join(root, storeName) });
     }
     expect(readdirSync(root)).toEqual([]);
   });
@@ -51,77 +76,31 @@ describe("resolveStore", () => {
     const repositoryDir = createRepository();
     const root = createTemporaryDirectory();
 
-    expect(await resolveStore(repositoryDir, { store: STORE, root })).toEqual({ store: STORE, root, directory: join(root, STORE), inRepository: false });
+    expect(await resolveStore(repositoryDir, { store: STORE, root })).toEqual({ store: STORE, root, directory: join(root, STORE) });
     expect(readdirSync(root)).toEqual([]);
   });
-});
 
-/** Make the checkout at `topLevel` initialised as `repo-map init` would: its marker file is what decides. */
-function initialiseCheckout(topLevel: string): void {
-  writeRepositoryFile(topLevel, ".repo-map/.gitignore", "*\n!*.jsonl\n");
-}
-
-/** Every path under `directory`, to show that a call created nothing. */
-const entriesUnder = (directory: string): string[] => readdirSync(directory, { recursive: true }).map(String).sort();
-
-async function withoutMemoryStoreRoot<T>(run: () => Promise<T>): Promise<T> {
-  const memoryStoreRoot = process.env.MEMORY_STORE_ROOT;
-  delete process.env.MEMORY_STORE_ROOT;
-  try {
-    return await run();
-  } finally {
-    if (memoryStoreRoot !== undefined) process.env.MEMORY_STORE_ROOT = memoryStoreRoot;
-  }
-}
-
-describe("resolveStore of an initialised checkout", () => {
-  test("answers <top-level>/.repo-map from the top-level and a subdirectory, whatever the options, and creates nothing", async () => {
+  test("answers the store under the given or default root for a checkout holding a left-over .repo-map/, and leaves it byte for byte", async () => {
     const repositoryDir = createRepository();
     writeRepositoryFile(repositoryDir, "sub/a.txt", "a\n");
-    initialiseCheckout(repositoryDir);
-    const root = createTemporaryDirectory();
-    const inRepositoryStore = { store: ".repo-map", root: repositoryDir, directory: join(repositoryDir, ".repo-map"), inRepository: true };
-    const checkoutBefore = entriesUnder(repositoryDir);
-
-    for (const directory of [repositoryDir, join(repositoryDir, "sub")]) {
-      expect(await resolveStore(directory, { store: STORE, root })).toEqual(inRepositoryStore);
-      expect(await withoutMemoryStoreRoot(() => resolveStore(directory))).toEqual(inRepositoryStore);
-    }
-    expect(entriesUnder(repositoryDir)).toEqual(checkoutBefore);
-    expect(readdirSync(root)).toEqual([]);
-  });
-
-  test("a .repo-map directory without the marker file is not initialised", async () => {
-    const repositoryDir = createRepository();
-    writeRepositoryFile(repositoryDir, ".repo-map/notes/a.txt.jsonl", "");
-    const root = createTemporaryDirectory();
-    const storeName = basename(repositoryDir);
-
-    expect(await resolveStore(repositoryDir, { root })).toEqual({ store: storeName, root, directory: join(root, storeName), inRepository: false });
-  });
-
-  test("a linked worktree resolves by its own files", async () => {
-    const repositoryDir = createRepository();
-    writeRepositoryFile(repositoryDir, "a.txt", "a\n");
     commitAll(repositoryDir, "first");
-    const plainWorktree = join(createTemporaryDirectory(), "plain-tree");
-    const initialisedWorktree = join(createTemporaryDirectory(), "initialised-tree");
-    git(repositoryDir, "worktree", "add", "-q", plainWorktree);
-    git(repositoryDir, "worktree", "add", "-q", initialisedWorktree);
-    initialiseCheckout(repositoryDir);
-    initialiseCheckout(initialisedWorktree);
+    const worktree = join(createTemporaryDirectory(), "linked-tree");
+    git(repositoryDir, "worktree", "add", "-q", worktree);
+    leaveInRepositoryStore(repositoryDir);
+    leaveInRepositoryStore(worktree);
+    const checkoutsBefore = [contentsUnder(repositoryDir), contentsUnder(worktree)];
     const root = createTemporaryDirectory();
+    const defaultRoot = createTemporaryDirectory();
     const storeName = basename(repositoryDir);
 
-    expect(await resolveStore(initialisedWorktree, { root })).toEqual({
-      store: ".repo-map",
-      root: initialisedWorktree,
-      directory: join(initialisedWorktree, ".repo-map"),
-      inRepository: true,
-    });
-    expect(await resolveStore(plainWorktree, { root })).toEqual({ store: storeName, root, directory: join(root, storeName), inRepository: false });
-    expect(existsSync(join(plainWorktree, ".repo-map"))).toBe(false);
+    for (const directory of [repositoryDir, join(repositoryDir, "sub"), worktree]) {
+      expect(await resolveStore(directory, { root })).toEqual({ store: storeName, root, directory: join(root, storeName) });
+      const resolvedWithDefaultRoot = await withMemoryStoreRoot(defaultRoot, () => resolveStore(directory));
+      expect(resolvedWithDefaultRoot).toEqual({ store: storeName, root: undefined, directory: join(defaultRoot, storeName) });
+    }
+    expect([contentsUnder(repositoryDir), contentsUnder(worktree)]).toEqual(checkoutsBefore);
     expect(readdirSync(root)).toEqual([]);
+    expect(readdirSync(defaultRoot)).toEqual([]);
   });
 });
 
@@ -137,8 +116,7 @@ describe("readStoreLog", () => {
   });
 
   const damagedLogs = [
-    { name: "a conflict marker line", code: "store_conflict", damage: "<<<<<<< HEAD\n" },
-    { name: "a separator marker line", code: "store_conflict", damage: "=======\n" },
+    { name: "git conflict marker lines", code: "store_malformed", damage: "<<<<<<< HEAD\n=======\n>>>>>>> other\n" },
     { name: "a line that is no JSON", code: "store_malformed", damage: "not json\n" },
     { name: "a JSON line that is no object", code: "store_malformed", damage: "[1, 2]\n" },
   ] as const;

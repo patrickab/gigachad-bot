@@ -5,6 +5,7 @@
  * - Provides `renderNote` (one file read whole), `noteLines` (the note's text alone, for a directory page)
  *   and `stateMarker` (the one home of the state markers the module map and the page share)
  * - `noteLines` holds nothing of the file's state, so a page can indent it under its own state line
+ * - A carried note (`carriedFrom`) names the earlier path it is stored under in `renderNote`
  */
 
 import type { FileNote, FileStatus, NoteRead } from "./types.ts";
@@ -72,7 +73,8 @@ function renderNoteSection(read: NoteRead): string {
     return ["## Note", "None written yet.", ...headerSummary].join("\n");
   }
   const versionLine = `Version \`${note.version}\` by ${note.author.role} ${note.author.id} at ${note.time}`;
-  return ["## Note", versionLine, "", ...noteLines(note)].join("\n");
+  const carriedLines = read.carriedFrom === undefined ? [] : [`Carried from \`${read.carriedFrom}\`: the file moved; a confirm stores the note under its new path`];
+  return ["## Note", versionLine, ...carriedLines, "", ...noteLines(note)].join("\n");
 }
 
 function renderPathList(heading: string, paths: string[]): string {

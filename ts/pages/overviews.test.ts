@@ -17,7 +17,7 @@ const baseline: Baseline = { files: { "ts/a.ts": "d1", "ts/b.ts": null }, childr
 
 function storeOptions(): ResolvedStore {
   const root = createTemporaryDirectory();
-  return { store: STORE, root, directory: join(root, STORE), inRepository: false };
+  return { store: STORE, root, directory: join(root, STORE) };
 }
 
 /** The record the pinned factory wrote to the single `overviews.jsonl` of a legacy store. */
@@ -154,12 +154,12 @@ describe("latestOverviews", () => {
     expect(latest.has("none")).toBe(false);
   });
 
-  test("a read of some directories does not fail on a conflicted log of another directory", async () => {
+  test("a read of some directories does not fail on a malformed log of another directory", async () => {
     const options = storeOptions();
     const stored = storedOf(await appendOverview(options, { directory: "ts", base: null, author: coder, text: "ts", baseline }));
-    const conflictedFile = join(options.directory, "overviews", "docs.jsonl");
-    mkdirSync(dirname(conflictedFile), { recursive: true });
-    writeFileSync(conflictedFile, "<<<<<<< HEAD\n");
+    const malformedFile = join(options.directory, "overviews", "docs.jsonl");
+    mkdirSync(dirname(malformedFile), { recursive: true });
+    writeFileSync(malformedFile, "<<<<<<< HEAD\n");
 
     expect((await latestOverviews(options, ["ts"])).get("ts")).toEqual(stored);
   });

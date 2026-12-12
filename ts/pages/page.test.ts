@@ -275,15 +275,17 @@ describe("writeOverview", () => {
 });
 
 describe("the store of readPage and writeOverview", () => {
-  test("an initialised checkout uses its in-repository store although a store and root are given, and writes nothing under that root", async () => {
+  test("a checkout holding a left-over .repo-map/ uses the store under the memory-store root and writes nothing into the checkout", async () => {
     const world = createWorld();
-    writeRepositoryFile(world.repositoryDir, ".repo-map/.gitignore", "*\n!*.jsonl\n!.gitignore\n");
+    const markerText = "*\n!*.jsonl\n!.gitignore\n";
+    writeRepositoryFile(world.repositoryDir, ".repo-map/.gitignore", markerText);
 
     const written = await writeFirst(world, "ts", "The sources.");
 
     expect((await read(world, "ts")).overview).toEqual(written);
-    expect(existsSync(join(world.repositoryDir, ".repo-map", "overviews", "ts.jsonl"))).toBe(true);
-    expect(readdirSync(world.storeRoot)).toEqual([]);
+    expect(existsSync(join(world.storeRoot, STORE, "overviews", "ts.jsonl"))).toBe(true);
+    expect(readdirSync(join(world.repositoryDir, ".repo-map"))).toEqual([".gitignore"]);
+    expect(readFileSync(join(world.repositoryDir, ".repo-map", ".gitignore"), "utf8")).toBe(markerText);
   });
 
   test("a page shows an overview only the legacy log holds, and a write based on it becomes the page's overview", async () => {

@@ -63,10 +63,12 @@ export interface FileEntry {
   status: FileStatus;
   /** The note's summary, else the header comment's first line, else null. Kept when stale. */
   summary: string | null;
-  /** Latest version. */
+  /** Latest version; a carried note when `carriedFrom` is present. */
   note: FileNote | null;
   /** Files of the tree this file imports, sorted; [] for types without import analysis. */
   imports: string[];
+  /** The path `note` is stored under while it follows a moved file; the key is absent when the note is not carried. */
+  carriedFrom?: string;
 }
 
 export interface FileView extends FileEntry {

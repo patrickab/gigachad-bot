@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { MAX_LINE_CHARS } from "../module-map/module-lines.ts";
-import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError, type Author } from "../types.ts";
 import { noteStates, readNote, readNoteVersions } from "./read.ts";
@@ -53,6 +54,15 @@ async function storeExists(world: TestWorld): Promise<boolean> {
   const store = await resolveStore(world.repositoryDir, { root: world.root });
   return existsSync(store.directory);
 }
+
+/** The `data` of each line of the note log of `path`, oldest first. */
+async function storedVersionData(world: TestWorld, path: string): Promise<Record<string, unknown>[]> {
+  const store = await resolveStore(world.repositoryDir, { root: world.root });
+  const logText = readFileSync(join(store.directory, "notes", `${path}.jsonl`), "utf8");
+  return logText.trim().split("\n").map((logLine) => JSON.parse(logLine).data);
+}
+
+const NO_TEXT = { summary: null, description: null, consumes: null, provides: null, invariants: null, state: null, facts: null };
 
 const WORLD_FILES = {
   "a.ts": 'import "./b";\n',
@@ -118,7 +128,40 @@ describe("writeNote", () => {
   });
 });
 
+describe("writeNote of the text in force", () => {
+  test("the same text, also with other surrounding whitespace, is stored as a confirmation; changed text with its text", async () => {
+    const world = createWorld(WORLD_FILES);
+    await writeNote(await noteWrite(world, "a.ts", { summary: "A.", facts: ["f"] }));
+    const confirmed = await writeNote(await noteWrite(world, "a.ts", { summary: "  A. ", facts: [" f\t"], author: CONFIRMER }));
+    await writeNote(await noteWrite(world, "a.ts", { summary: "A changed.", facts: ["f"] }));
+
+    const stored = await storedVersionData(world, "a.ts");
+    expect(stored.map((data) => data.summary)).toEqual(["A.", null, "A changed."]);
+    expect(stored[1]).toMatchObject(NO_TEXT);
+    expect(stored[2]).toMatchObject({ facts: ["f"] });
+
+    expect(confirmed.note).toMatchObject({ summary: "A.", facts: ["f"], author: CONFIRMER });
+    const versions = await readNoteVersions(world.repositoryDir, "a.ts", { root: world.root });
+    expect(versions.map((version) => version.summary)).toEqual(["A.", "A.", "A changed."]);
+    expect(versions[1]).toEqual(confirmed.note!);
+  });
+});
+
 describe("confirmNotes", () => {
+  test("appends a line without the note's text, while the entry and a later read still give the text", async () => {
+    const world = createWorld(WORLD_FILES);
+    await writeNote(await noteWrite(world, "a.ts", { summary: "A.", description: "Does A.", provides: ["p"] }));
+
+    const [entry] = await confirmNotes({ repositoryDir: world.repositoryDir, root: world.root, paths: ["a.ts"], author: CONFIRMER });
+
+    const stored = await storedVersionData(world, "a.ts");
+    expect(stored).toHaveLength(2);
+    expect(stored[1]).toMatchObject({ ...NO_TEXT, author_id: CONFIRMER.id });
+    expect(entry!.note).toMatchObject({ summary: "A.", description: "Does A.", provides: ["p"], author: CONFIRMER });
+    const [read] = await noteStates(world.repositoryDir, ["a.ts"], { root: world.root });
+    expect(read!.note).toEqual(entry!.note);
+  });
+
   test("turns a stale and a check note current in one call, text unchanged, a new version by the confirmer", async () => {
     const world = createWorld({ "a.ts": 'import "./b";\n', "b.ts": "// B.\n" });
     await writeNote(await noteWrite(world, "a.ts"));
@@ -154,5 +197,58 @@ describe("confirmNotes", () => {
     const confirm = { repositoryDir: world.repositoryDir, root: world.root, paths: ["a.ts", failingPath], author: CONFIRMER };
     expect(await errorCodeOf(confirmNotes(confirm))).toBe(code);
     expect(await readNoteVersions(world.repositoryDir, "a.ts", { root: world.root })).toHaveLength(1);
+  });
+});
+
+describe("a carried note", () => {
+  /** `old.ts` noted with text, then moved to `new.ts` with unchanged content and committed. */
+  async function createMovedWorld(): Promise<TestWorld> {
+    const world = createWorld({ "old.ts": "// Old.\n" });
+    await writeNote(await noteWrite(world, "old.ts", { summary: "Moved.", provides: ["p"] }));
+    git(world.repositoryDir, "mv", "old.ts", "new.ts");
+    commitAll(world.repositoryDir, "move");
+    return world;
+  }
+
+  async function logTextOf(world: TestWorld, path: string): Promise<string> {
+    const store = await resolveStore(world.repositoryDir, { root: world.root });
+    return readFileSync(join(store.directory, "notes", `${path}.jsonl`), "utf8");
+  }
+
+  test("a confirm stores the carried text under the new path and leaves the earlier log untouched", async () => {
+    const world = await createMovedWorld();
+    const earlierLog = await logTextOf(world, "old.ts");
+    const earlierVersions = await readNoteVersions(world.repositoryDir, "old.ts", { root: world.root });
+
+    const [entry] = await confirmNotes({ repositoryDir: world.repositoryDir, root: world.root, paths: ["new.ts"], author: CONFIRMER });
+    expect(entry!.status).toEqual({ state: "current" });
+    expect("carriedFrom" in entry!).toBe(false);
+    expect(entry!.note).toMatchObject({ summary: "Moved.", provides: ["p"], author: CONFIRMER });
+
+    const stored = await storedVersionData(world, "new.ts");
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatchObject({ summary: "Moved.", provides: ["p"], author_id: CONFIRMER.id });
+
+    const [read] = await noteStates(world.repositoryDir, ["new.ts"], { root: world.root });
+    expect(read).toEqual(entry!);
+    expect(await readNoteVersions(world.repositoryDir, "old.ts", { root: world.root })).toEqual(earlierVersions);
+    expect(await logTextOf(world, "old.ts")).toBe(earlierLog);
+  });
+
+  test("a write stores its own text under the new path", async () => {
+    const world = await createMovedWorld();
+    const entry = await writeNote(await noteWrite(world, "new.ts", { summary: "Rewritten." }));
+    expect("carriedFrom" in entry).toBe(false);
+    expect((await storedVersionData(world, "new.ts")).map((data) => data.summary)).toEqual(["Rewritten."]);
+    const [read] = await noteStates(world.repositoryDir, ["new.ts"], { root: world.root });
+    expect(read!.note!.summary).toBe("Rewritten.");
+  });
+
+  test("a confirm of a path with neither an own nor a carried note is still no_note", async () => {
+    const world = await createMovedWorld();
+    writeRepositoryFile(world.repositoryDir, "fresh.ts", "// Fresh.\n");
+    commitAll(world.repositoryDir, "fresh");
+    const confirm = { repositoryDir: world.repositoryDir, root: world.root, paths: ["fresh.ts"], author: CONFIRMER };
+    expect(await errorCodeOf(confirmNotes(confirm))).toBe("no_note");
   });
 });

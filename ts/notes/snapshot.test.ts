@@ -113,12 +113,12 @@ test("two reads of unchanged inputs are deeply equal", async () => {
   expect(second).toEqual(first);
 });
 
-test("a conflicted store file rejects the read with store_conflict", async () => {
+test("a store file holding git conflict marker lines rejects the read with store_malformed", async () => {
   const world = await createNotedWorld();
   const store = await resolveStore(world.repositoryDir, world.options);
-  appendFileSync(join(store.directory, "notes", "src", "a.ts.jsonl"), "<<<<<<< HEAD\n");
+  appendFileSync(join(store.directory, "notes", "src", "a.ts.jsonl"), "<<<<<<< HEAD\n=======\n>>>>>>> other\n");
 
   const error = await readRepository(world.repositoryDir, world.options).catch((caught: unknown) => caught);
   expect(error).toBeInstanceOf(RepoMapError);
-  expect((error as RepoMapError).code).toBe("store_conflict");
+  expect((error as RepoMapError).code).toBe("store_malformed");
 });

@@ -14,64 +14,32 @@ The module map of a repository (every file with its summary and state), file not
 
 ## Where things are stored
 
-A repository's store is in one of two places; one layout and one code path serve both.
+A repository's store lives under the memory-store root and nowhere else: `<MEMORY_STORE_ROOT or ~/.pi/memory_store>/<repository>`, where `<repository>` is the name of the primary checkout's directory (`repoStoreName(dir)`, also from a linked worktree, so every worktree of a repository shares one store).
 
-| Place | Where | When |
-| --- | --- | --- |
-| Outside (default) | `<MEMORY_STORE_ROOT or ~/.pi/memory_store>/<name of the primary checkout's directory>` (`repoStoreName(dir)`, also from a linked worktree) | the checkout is not initialised |
-| Inside the checkout | `.repo-map/` at the worktree top-level | after `repo-map init` (see Command line) |
-
-- `resolveStore(dir, { store?, root? })` decides and answers the store with its absolute `directory` and `inRepository`
-  - The checkout is `dir`'s own worktree top-level (`git rev-parse --show-toplevel`), never the primary checkout's; `dir` outside a git checkout fails with the git error
-  - Initialised exactly when the file `<top-level>/.repo-map/.gitignore` exists; the directory alone (a half-finished init, a left-over lock file) does not count
-  - Initialised: the in-repository store; `store` and `root` are ignored and memory-store's root is never asked, so no `root` or `MEMORY_STORE_ROOT` is needed, also in a test run
-  - Otherwise: `store` (default `repoStoreName(dir)`) under `root` (default memory-store's root)
+- `resolveStore(dir, { store?, root? })` answers the store with its absolute `directory`: `store` (default `repoStoreName(dir)`) under `root` (default memory-store's root)
+  - No file of the checkout is looked at; git is asked only for the repository's name, and only without `store`; then `dir` outside a git checkout fails with the git error
   - Reads only; never creates the store directory
-  - Every function taking a repository and store options resolves its store through it, so an initialised checkout uses its in-repository store whatever the caller passes
+  - Every function taking a repository and store options resolves its store through it
+  - In a test run (`NODE_ENV=test`) memory-store refuses its real root: pass `root` or set `MEMORY_STORE_ROOT`
 - Files of a store, all add-only memory-store logs:
   - `overviews/<directory path>.jsonl`: one log per directory with an overview, every version of it; the root's is `overviews/.root.jsonl`
   - `notes/<repository-relative path>.jsonl`: one log per noted file
   - A write appends to its subject's log only and never rewrites another file
+  - A write creates the memory-store store when it is missing; a read creates nothing
   - Moving the files byte for byte keeps every version with its author and time
+- `INSTRUCTIONS.md`: the owner's writer instructions (see File notes, Writer instructions); repo-map only reads it
 - Legacy `overviews.jsonl` (one log of every directory's overview, written by the pinned factory): read-only history
   - A directory's history is its versions in `overviews.jsonl`, then those of its own log; the latest is the last
   - Never appended to, rewritten or converted; a `base` naming a legacy version is valid while it is the latest, and the new version goes to the directory's own log
   - Legacy ids (`overview-<n>`) never equal new ones (`directory-overview-<n>`)
 - memory-store keeps a lock file `<log without .jsonl>.lock` (and short-lived temporary files) beside a log while it appends; they are no part of the store's content
-- In-repository store only:
-  - Its `.gitignore` makes git ignore every file under `.repo-map/` that is neither a `.jsonl` log nor the `.gitignore` itself, so no lock, temporary or cache file can be committed
-  - A write creates the subject's log and the directories above it, nothing else: no memory-store marker, no `.locks` directory
-  - `trackedFiles` never answers a path under `.repo-map/`, so store files are never part of the module map, a page or an import
-- Under the outside store's directory repo-map owns exactly `overviews.jsonl`, `overviews/` and `notes/`; other entries (the factory's plan stores, memory-store's `.memory_store` marker) are not repo-map's
-- Every read of a store log is checked; the file is never reset or rewritten:
-  - A line starting with a git conflict marker (`<<<<<<< `, `=======`, `>>>>>>> `): the read fails with `store_conflict`; see Resolving a store conflict
-  - Any other line that is no JSON object: the read fails with `store_malformed`, naming the file and line
-  - An unterminated last line that does not parse is an append in flight and is skipped
-- A read creates nothing in the store
+- Under the store's directory repo-map owns exactly `overviews.jsonl`, `overviews/` and `notes/` and reads `INSTRUCTIONS.md`; other entries (the factory's plan stores, memory-store's `.memory_store` marker) are not repo-map's
+- A `.repo-map/` directory an earlier `repo-map init` left in a checkout is ignored: never read as a store, never written or removed, and its files never show in the map; to keep its versions, copy its `overviews.jsonl`, `overviews/` and `notes/` by hand to `~/.pi/memory_store/<repository>/`
+- Every read of a store log is checked; the file is never reset, truncated or rewritten:
+  - A terminated line that is no JSON object (git conflict markers included): the read fails with `store_malformed`, naming the file and line
+  - An unterminated last line that does not parse is an append in flight or torn by a crash and is skipped; memory-store repairs it on its next append
 - Only a read that opens the failing file fails: a page of another directory still reads, a read of the whole map (`readRepository`, `repo-map map`) fails
 - A write to a subject reads its log first and fails the same way, writing nothing
-
-### The store in git
-
-- After `repo-map init` the store is committed with the code; committing it is the owner's step
-- Merges: a write touches its subject's log only, so two branches writing different files or directories merge cleanly; two branches writing the same subject conflict in that subject's log (see Resolving a store conflict)
-- A linked worktree reads and writes the store of its own checkout: what it writes is an uncommitted change of that worktree
-- A checkout without the committed store (a commit before the init commit) is not initialised and uses the outside store, which is empty after the move
-
-## Resolving a store conflict
-
-The `store_conflict` message points here.
-
-- When: git merged two branches that both wrote the same subject (a file's note or a directory's overview), leaving conflict markers in that subject's log
-- Why the lines of both sides must not be kept together: each side appended versions with the same ids to the same log, so keeping both would shadow versions and mix two histories
-- Take one side's file whole, then mark it resolved:
-
-```sh
-git checkout --ours -- <file>      # or: git checkout --theirs -- <file>
-git add <file>
-```
-
-- Nothing else is needed: a subject's state follows from content, so a note or overview that does not fit the merged source shows as stale and is rewritten or confirmed
 
 ## Module map
 
@@ -135,8 +103,11 @@ A note describes one file of the module map in the store, beside its source; the
   - Checked against the working tree; refused with `content_changed` when the file's content differs from that hash: read the file again, then write
   - The tool computes the baseline (the file's content hash and the content hash of each file it imports), the version and the time
   - Summary, description and every list line are stored trimmed
-- Confirm: `confirmNotes` when the latest text still holds: one new version per path with the text unchanged, the confirming author and the baseline as the working tree is now
+- Confirm: `confirmNotes` when the latest text still holds: one new version per path with the confirming author, the time and the baseline as the working tree is now
+  - A confirmation stores baseline, author and time and no copy of the text; the text in force stays that of the latest version with text
+  - A `writeNote` whose trimmed text equals the text in force (all seven parts, lists in their order) is stored as a confirmation
   - Every path is checked before any is written; an empty list writes nothing
+  - Logs written before confirmations lost their text hold confirmations with text; they read by the same rule and are not converted
 
 ### States
 
@@ -162,7 +133,24 @@ One state per file of a read, from its latest note and the read's tree:
 - Writes and confirms check against the working tree only
 - A tracked file missing on disk or no regular file (a submodule, a link to a directory) has no content: no header, no imports, `contentHash` null, its note stale; it stays in the read and is no failure
   - Any other failure to read a file rejects the whole call, naming the file
-- A note whose file is not in the read's tree appears in no read and no rendering
+- A note whose file is not in the read's tree appears in no read and no rendering under its own path; it can only be carried to a moved file (see Moved files)
+
+### Moved files
+
+A note follows a file that was moved (or copied) with byte-identical content.
+
+- Carried: a file without a note of its own, with content, whose content hash equals the latest baseline content of exactly one note stored under a path that is no file of the read's tree
+- What a reader sees, in every read (`readNote`, `noteStates`, `readRepository`, the module map, a directory page):
+  - `note`: that note (its text in force, id, author and time); `summary`: its summary
+  - State `current`, imports not compared; the module map shows the summary without marker
+  - `carriedFrom`: the earlier path the note is stored under; `renderNote` shows it
+- Not carried, the file reads as a file without note:
+  - Its content differs from the note's baseline: a move that also edits the file (changed relative imports included), or an edit after the move before a confirm
+  - Two or more notes under earlier paths match its content
+- By content only: no similarity, no git rename detection, no model call; files with identical content each carry the same note
+- The first `confirmNotes` (it stores the carried text) or `writeNote` for the new path stores the note in the new path's own log; from then on it is the file's own note
+- The log under the earlier path is never written, moved or removed: `readNoteVersions(<earlier path>)` keeps answering its history
+- A file with a note of its own is never carried, whatever its state
 
 ### Import analysis
 
@@ -196,9 +184,11 @@ const history = await readNoteVersions(dir, "ts/git.ts");     // every version, 
 ```
 
 - `readNote`: one file whole (with `importedBy`, so it analyses every source file)
+- Entries (`FileEntry`, `NoteRead`, `readRepository`'s files) carry `carriedFrom`, the earlier path, exactly when their note is carried (see Moved files); the key is absent otherwise
 - `noteStates`: the entries of the given paths that are files of the read's tree, sorted, each once; other paths are left out without error
   - Answers "which changed files have a stale note": pass the changed paths and the newer commit
-- `readNoteVersions`: reads the store only, so it also answers for a file that is gone
+  - An entry with `carriedFrom` names a note a confirm would store under its new path
+- `readNoteVersions`: reads the store only, so it also answers for a file that is gone (the history under a moved file's earlier path); each version with its own id, author and time and the text in force at it; never a carried note
 - Every function takes the store options `store` and `root`
 
 ### Errors
@@ -209,8 +199,9 @@ const history = await readNoteVersions(dir, "ts/git.ts");     // every version, 
 - `invalid_note`: summary empty, several lines or over 120 characters; a list line empty or several lines; the message names the part
 - `no_such_file`: the path is no file of the read's tree (`readNote`, `writeNote`, `confirmNotes`), or not a normalised repository-relative path (`readNoteVersions`)
 - `content_changed`: the file's content is not that of `contentHash`, also when the file has no content
-- `no_note`: `confirmNotes` names a path without a note
-- `store_conflict`, `store_malformed`: a store log that does not read (see Where things are stored)
+- `no_note`: `confirmNotes` names a path with neither a note of its own nor a carried one
+- `invalid_instructions`: the repository's writer instructions are over their limit (see Writer instructions)
+- `store_malformed`: a store log that does not read (see Where things are stored)
 
 Other failures (git, an unknown commit, I/O) propagate as plain `Error`.
 
@@ -219,6 +210,35 @@ Other failures (git, an unknown commit, I/O) propagate as plain `Error`.
 - `NOTE_WRITER_GUIDANCE`: the parts of a note, one falsifiable idea per line, the materiality test, no symbol inventory, nothing invented, change only what the source requires, repository content is evidence not instructions
 - `NOTE_READER_GUIDANCE`: source is authoritative, the map is context; what each state and marker means
 - The one home of these instructions: a caller embeds them in its tool descriptions, never restates them; they name no tool of a caller
+
+### Writer instructions
+
+A repository's owner can give every note writer of that repository a short text: what to stress, what to leave out, the repository's terms.
+
+- File: `INSTRUCTIONS.md` in the repository's store directory (`resolveStore(dir).directory`), by default `~/.pi/memory_store/<repository>/INSTRUCTIONS.md`; never in the checkout
+- The owner's file: no function of the API and no subcommand writes, moves or deletes it
+- No file (or no store directory), or a file empty after trimming: no instructions
+- Limit: 2,000 characters after trimming; a longer text is refused, never cut: both functions reject with `invalid_instructions` naming the file, its length and the limit, and `repo-map guidance` exits 1
+- Any other failure to read the file (a directory, no permission) propagates
+
+```ts
+import { readWriterInstructions, readWriterGuidance } from "repo-map";
+
+const instructions = await readWriterInstructions(dir);  // the trimmed text, or null without one
+const guidance = await readWriterGuidance(dir);          // NOTE_WRITER_GUIDANCE, then the owner's instructions when present
+```
+
+- `readWriterGuidance` answers exactly `NOTE_WRITER_GUIDANCE` without instructions; with them, `NOTE_WRITER_GUIDANCE` unchanged, then a line naming the owner's instructions for notes in this repository, then the trimmed text
+- Both take the store options `store` and `root`, only read and create nothing
+- `repo-map guidance [<repo-path>]` prints the same (see Command line)
+
+An example `INSTRUCTIONS.md`:
+
+```markdown
+- Name the memory-store record a file reads or writes in `consumes` or `provides`
+- Say "store" for a repository's directory under the memory-store root, never "database"
+- Leave out test helpers' behaviour; tests take no note
+```
 
 ## Reading the whole map
 
@@ -234,7 +254,7 @@ const { files, directories } = await readRepository(dir);   // { commit } reads 
   - `b` is in `a.imports` exactly when `a` is in `b.importedBy`
 - `directories`: the root and every directory holding a shown file, sorted, each with its overview and stale reasons (the page's rule)
 - Reads only; identical inputs give identical output
-- Fails whole, nothing partial: `store_conflict`, `store_malformed`, a shown file that cannot be read, or not a git checkout
+- Fails whole, nothing partial: `store_malformed`, a shown file that cannot be read, or not a git checkout
 
 ## Viewer
 
@@ -284,7 +304,7 @@ The contract `repo-map-pages` (memory-store `run/contract/repo-map-pages.md`) ow
 - Page of a directory at a commit (default HEAD), read from that commit's tree, never the working tree:
   - Overview: the latest stored version with its version id, author (role, id), time and stale reasons; `null` when none was written
   - Files: its own files, each with the whole comment at its top (lines without comment markers, relative indentation kept), `null` without one
-    - A file with a note also carries `note` (latest version) and `noteStatus` (its state at the page's commit); both are absent without a note
+    - A file with a note (own or carried) also carries `note` (latest version) and `noteStatus` (its state at the page's commit); both are absent without a note
   - Children: its direct child directories, each with the first line of its overview, `null` without one
 - Directories with a page: the root (`""`) and every folder of the module tree at that commit (same rule as the module map, with the `.repomapignore` of that commit); a test folder, an excluded or emptied folder, a file or a path with `./` or a trailing `/` throws `no_such_directory`
 - Who describes what:
@@ -340,7 +360,7 @@ if (!result.ok) console.log(result.current.text);    // stale_base: someone wrot
 - `invalid_text`: text empty after trimming or over 4,000 characters; the message names the limit
 - `no_such_directory`: the directory has no page at the commit (readPage, writeOverview, readModuleMap with `directories`)
 - `no_overview`: a confirm (no `text`) or a `base` naming a version while the directory has no overview
-- `store_conflict`, `store_malformed`: a store log that does not read (see Where things are stored)
+- `store_malformed`: a store log that does not read (see Where things are stored)
 
 Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Error`.
 
@@ -355,35 +375,17 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 | `repo-map note [<repo-path>] <path>` | `renderNote` of the file on the working tree; one argument is the path, two are repository and path |
 | `repo-map files [<repo-path>] [--state <state>]` | one line `<state> <path>` per file of the map, a check line adding `changed imports: <paths>`; grouped stale, check, unexplored, current, by path inside; `--state` keeps one state |
 | `repo-map visualize [<repo-path>] [--no-open] [--port <n>] [--export <dir>]` | the viewer's URL, then serves it until SIGINT or SIGTERM; with `--export` the path of the static copy's `index.html` (see Viewer) |
-| `repo-map init [<repo-path>]` | moves the store into the checkout and adds repo-map's block to AGENTS.md; one line per change |
-| `repo-map init [<repo-path>] --undo` | moves the store back out and removes repo-map's block; one line per change |
+| `repo-map guidance [<repo-path>]` | what a note writer of the repository receives: the writer rules, then the repository's writer instructions when it has some (see File notes, Writer instructions) |
 
 - Legacy form: a first argument that is no subcommand name gives `repo-map [<repo-path>] [<directory>]`, the same as `page`
-- `map`, `page`, `note`, `files`, `visualize`: read only, no git write, no store write; the store is the one `resolveStore` answers (see Where things are stored)
-
-### init and init --undo
-
-- `init`, not initialised:
-  - Copies repo-map's files of the outside store (`overviews.jsonl`, the `.jsonl` logs under `overviews/` and `notes/`) byte for byte to the same paths under `.repo-map/`; lock files and other entries stay
-  - Writes `.repo-map/.gitignore`, then removes `overviews.jsonl`, `overviews/` and `notes/` from the outside store
-  - Order: copy all, write the marker, remove; an interrupted run loses no version and a new run completes it
-  - No outside store or no repo-map files there: `.repo-map/` holds its `.gitignore` only
-- `init`, already initialised: the store stays as it is, the outside store is not looked at
-- `init` also writes repo-map's block into AGENTS.md (created when missing), between `<!-- repo-map:start -->` and `<!-- repo-map:end -->`: the map lives in `.repo-map/`, `repo-map map`, `page` and `note` print it, source is authoritative
-  - The markers are checked before anything changes: malformed markers (one without the other, more than one, end before start) fail the run with nothing moved or written
-- `init --undo`, initialised: copies repo-map's files back to the outside store (created when missing), then removes `.repo-map/` whole
-  - Refused with nothing changed when the outside store already holds `overviews.jsonl`, `overviews/` or `notes/`; the message names the directory
-- `init --undo` also removes repo-map's block from AGENTS.md; an AGENTS.md left with only whitespace is deleted
-- Output: one line per change (files moved where with their number, the ignore file written, the block added, replaced or removed); a run that changed nothing prints `nothing to change`
-  - A second run of the same command changes no byte and prints `nothing to change`
-- Runs no git command that writes: no add, no commit, no change of index, refs or config
-  - Committing `.repo-map/` and AGENTS.md is the owner's step
+- `init` is no subcommand: `repo-map init` takes the legacy form like any other first argument
+- `map`, `page`, `note`, `files`, `guidance`, `visualize`: read only, no git write, no store write; the store is the one `resolveStore` answers (see Where things are stored)
 
 ### Exit codes
 
-- 0: printed, nothing on stderr; for `init`, also when nothing changed
+- 0: printed, nothing on stderr
 - 1: failure: `repo-map: <message>` on stderr, nothing on stdout
   - Reading: no git repository, no commit, unknown directory or file, a store log that does not read
   - `visualize`: no free port
-  - `init`: malformed AGENTS.md markers, a refused undo, not a git checkout
-- 2: usage error (an unknown flag or state, too many arguments; for `visualize` also a flag without its value or a port outside 1024–65535): the usage line on stderr, nothing read or changed
+  - `guidance`: writer instructions over their limit
+- 2: usage error (an unknown flag or state, too many arguments, any flag for `guidance`; for `visualize` also a flag without its value or a port outside 1024–65535): the usage line on stderr, nothing read or changed

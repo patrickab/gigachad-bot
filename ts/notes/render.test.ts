@@ -101,3 +101,11 @@ test("each state has its marker", () => {
   expect(stateMarker({ state: "check", changedImports: ["ts/a.ts"] })).toBe("~");
   expect(stateMarker({ state: "current" })).toBe("");
 });
+
+test("a carried note names its earlier path; a read without carriedFrom renders as before", () => {
+  const plain = renderNote(read());
+  const carried = renderNote(read({ carriedFrom: "ts/old-git.ts" }));
+  expect(carried).toContain("ts/old-git.ts");
+  expect(plain).not.toContain("ts/old-git.ts");
+  expect(plain).not.toContain("Carried");
+});

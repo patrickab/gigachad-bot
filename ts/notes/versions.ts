@@ -2,16 +2,24 @@
  * The stored versions of file notes: one add-only memory-store Log per file, `notes/<path>.jsonl` under the resolved store.
  *
  * - Consumes memory-store (`Log`), the checked read and `prepareStoreForAppend` of ts/store.ts and the shapes of ts/notes/types.ts; knows nothing of git
- * - Every read goes through `readStoreLog`: a conflicted or malformed log fails (`store_conflict`, `store_malformed`)
- * - A read creates nothing; an append prepares the store through `prepareStoreForAppend` (nothing extra inside the
- *   repository) and touches the file's own log only
+ * - Every read goes through `readStoreLog`: a malformed log fails (`store_malformed`)
+ * - A read creates nothing; an append prepares the store through `prepareStoreForAppend` and touches the file's own log only
  * - A version's id is its item id (unique within the file's log), its time the item's `at`
- * - Provides `latestNotes`, `noteVersions` and `appendNote` to ts/notes/read.ts and the writers of notes
+ * - A version stores the note's text only when it differs from the text in force; a confirmation stores null in
+ *   all seven text fields and keeps its baseline, author and time
+ *   - The text in force at a version: that of the latest version at or before it with text (`summary` not null)
+ *   - Every version is answered with the text in force at it, so readers never see a confirmation without text
+ *   - The first version of a log must have text, else the read fails with `store_malformed`
+ *   - Logs whose confirmations carry text (written before this rule) read by the same rule, unconverted
+ * - Orphan notes (logs under a path that is no file of a given set: the candidates a moved file carries) are found by
+ *   one listing of `notes/`; entries that are no `.jsonl` file (lock and temporary files) are skipped
+ * - Provides `latestNotes`, `orphanNotes`, `noteVersions`, `appendNote` and `noteContentOf` to ts/notes/read.ts and the writers of notes
  */
-import { join } from "node:path";
-import { Log, line, lines, record, text, type Item } from "memory-store";
+import { readdir } from "node:fs/promises";
+import { join, relative, sep } from "node:path";
+import { Log, ifMissing, line, lines, record, text, type Action, type Item } from "memory-store";
 import { prepareStoreForAppend, readStoreLog, type ResolvedStore } from "../store.ts";
-import type { Author } from "../types.ts";
+import { RepoMapError, type Author } from "../types.ts";
 import type { ContentHash, FileNote } from "./types.ts";
 
 /** What a note was written or confirmed against, computed by the tool. */
@@ -41,16 +49,19 @@ export interface NoteAppend {
 const NOTES_DIRECTORY = "notes";
 const LOG_EXTENSION = ".jsonl";
 
+const NOTE_TEXT_PARTS = ["summary", "description", "consumes", "provides", "invariants", "state", "facts"] as const;
+
+/** The seven text fields are null in a confirmation. */
 const noteVersion = record("note", {
   describe: "One version of the note of a file",
   fields: {
-    summary: line(),
-    description: text(),
-    consumes: lines(),
-    provides: lines(),
-    invariants: lines(),
-    state: lines(),
-    facts: lines(),
+    summary: line({ nullable: true }),
+    description: text({ nullable: true }),
+    consumes: lines({ nullable: true }),
+    provides: lines({ nullable: true }),
+    invariants: lines({ nullable: true }),
+    state: lines({ nullable: true }),
+    facts: lines({ nullable: true }),
     author_role: line(),
     author_id: line(),
     /** The NoteBaseline as JSON. */
@@ -63,15 +74,36 @@ type NoteItem = Item<typeof noteVersion.fields>;
 const noteLog = (store: ResolvedStore, path: string): Log<typeof noteVersion.fields> =>
   new Log(noteVersion, join(store.directory, NOTES_DIRECTORY, `${path}${LOG_EXTENSION}`), {});
 
-function storedNote(path: string, item: NoteItem): StoredNote {
-  const note: FileNote = {
+/** Every version of the log, oldest first, each with the text in force at it. */
+function storedVersions(path: string, logFile: string, items: readonly NoteItem[]): StoredNote[] {
+  const itemsBySeq = [...items].sort((first, second) => first.seq - second.seq);
+  let textInForce: NoteContent | undefined;
+  return itemsBySeq.map((item) => {
+    textInForce = textOfVersion(item) ?? textInForce;
+    if (textInForce === undefined) {
+      throw new RepoMapError("store_malformed", `store file ${logFile} starts with a note version without text; expected its first version to hold the note's text`);
+    }
+    return storedNote(path, item, textInForce);
+  });
+}
+
+/** The text a version stores; null for a confirmation. */
+function textOfVersion(item: NoteItem): NoteContent | null {
+  if (item.summary === null) return null;
+  return {
     summary: item.summary,
-    description: item.description,
-    consumes: item.consumes,
-    provides: item.provides,
-    invariants: item.invariants,
-    state: item.state,
-    facts: item.facts,
+    description: item.description ?? "",
+    consumes: item.consumes ?? [],
+    provides: item.provides ?? [],
+    invariants: item.invariants ?? [],
+    state: item.state ?? [],
+    facts: item.facts ?? [],
+  };
+}
+
+function storedNote(path: string, item: NoteItem, textInForce: NoteContent): StoredNote {
+  const note: FileNote = {
+    ...textInForce,
     version: item.id,
     author: { role: item.author_role, id: item.author_id },
     time: item.at,
@@ -79,11 +111,22 @@ function storedNote(path: string, item: NoteItem): StoredNote {
   return { path, note, baseline: JSON.parse(item.baseline) as NoteBaseline };
 }
 
-/** Every version of the note of `path`, oldest first; [] without one. */
+/** The text parts of a stored note. */
+export function noteContentOf({ note }: StoredNote): NoteContent {
+  const { summary, description, consumes, provides, invariants, state, facts } = note;
+  return { summary, description, consumes, provides, invariants, state, facts };
+}
+
+const CONFIRMATION_TEXT = Object.fromEntries(NOTE_TEXT_PARTS.map((part) => [part, null]));
+
+function isSameText(first: NoteContent, second: NoteContent): boolean {
+  return NOTE_TEXT_PARTS.every((part) => JSON.stringify(first[part]) === JSON.stringify(second[part]));
+}
+
+/** Every version of the note of `path`, oldest first, each with the text in force at it; [] without one. */
 export async function noteVersions(store: ResolvedStore, path: string): Promise<StoredNote[]> {
-  const items = await readStoreLog(noteLog(store, path));
-  const itemsBySeq = items.sort((first, second) => first.seq - second.seq);
-  return itemsBySeq.map((item) => storedNote(path, item));
+  const log = noteLog(store, path);
+  return storedVersions(path, log.file, await readStoreLog(log));
 }
 
 /** The latest version of the note of each of `paths` that has one. */
@@ -97,17 +140,41 @@ export async function latestNotes(store: ResolvedStore, paths: readonly string[]
   return latest;
 }
 
-/** Append one version to the log of `next.path`; answers it as stored. */
+/** The latest version of every note stored under a path not in `files`; one listing of `notes/`, each log opened once. */
+export async function orphanNotes(store: ResolvedStore, files: ReadonlySet<string>): Promise<StoredNote[]> {
+  const notesDirectory = join(store.directory, NOTES_DIRECTORY);
+  const entries = await ifMissing(readdir(notesDirectory, { recursive: true, withFileTypes: true }), []);
+  const loggedPaths = entries
+    .filter((entry) => entry.isFile() && entry.name.endsWith(LOG_EXTENSION))
+    .map((entry) => relative(notesDirectory, join(entry.parentPath, entry.name)).split(sep).join("/"))
+    .map((logPath) => logPath.slice(0, -LOG_EXTENSION.length));
+  const orphanPaths = loggedPaths.filter((path) => !files.has(path)).sort();
+  const latestOfOrphans = await latestNotes(store, orphanPaths);
+  return [...latestOfOrphans.values()];
+}
+
+/**
+ * Append one version to the log of `next.path`; answers it as stored, with the text in force.
+ * - `next.content` equal to the text in force is stored as a confirmation, without text
+ * - Decided under the log's lock, so a concurrent write with other text is never confirmed by mistake
+ */
 export async function appendNote(store: ResolvedStore, next: NoteAppend): Promise<StoredNote> {
+  const log = noteLog(store, next.path);
+  // A checked read first: a malformed log fails before anything is written.
+  await readStoreLog(log);
   await prepareStoreForAppend(store);
-  const item = await noteLog(store, next.path).add(
-    {
-      ...next.content,
-      author_role: next.author.role,
-      author_id: next.author.id,
-      baseline: JSON.stringify(next.baseline),
-    },
-    `${next.author.role}:${next.author.id}`,
-  );
-  return storedNote(next.path, item);
+
+  let itemsBefore: NoteItem[] = [];
+  const appended = await log.appendWith((view) => {
+    itemsBefore = view.items;
+    const latest = storedVersions(next.path, log.file, itemsBefore).at(-1);
+    const isConfirmation = latest !== undefined && isSameText(noteContentOf(latest), next.content);
+    const storedText = isConfirmation ? CONFIRMATION_TEXT : next.content;
+    const data = { ...storedText, author_role: next.author.role, author_id: next.author.id, baseline: JSON.stringify(next.baseline) };
+    return [{ op: "add", data }];
+  }, `${next.author.role}:${next.author.id}`);
+
+  const [action] = appended as [Action];
+  const item = { id: action.id, seq: action.seq, at: action.at, by: action.by, ...action.data } as NoteItem;
+  return storedVersions(next.path, log.file, [...itemsBefore, item]).at(-1) as StoredNote;
 }

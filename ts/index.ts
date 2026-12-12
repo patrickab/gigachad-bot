@@ -6,7 +6,12 @@ export { readNote, noteStates, readNoteVersions } from "./notes/read.ts";
 export { writeNote, confirmNotes } from "./notes/write.ts";
 export { renderNote } from "./notes/render.ts";
 export { readRepository } from "./notes/snapshot.ts";
-export { NOTE_WRITER_GUIDANCE, NOTE_READER_GUIDANCE } from "./notes/guidance.ts";
+export {
+  NOTE_WRITER_GUIDANCE,
+  NOTE_READER_GUIDANCE,
+  readWriterInstructions,
+  readWriterGuidance,
+} from "./notes/guidance.ts";
 export { resolveStore, type ResolvedStore } from "./store.ts";
 export type {
   ContentHash,

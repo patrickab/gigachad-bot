@@ -7,7 +7,7 @@
  *   own log's; so its latest is its own log's last, else its last legacy version
  * - The two records have different names, so a new id (`directory-overview-<n>`) never equals a legacy id (`overview-<n>`)
  * - A read opens the logs of the directories asked for and the legacy log once, never every log of the store
- * - Every read goes through `readStoreLog`: a conflicted or malformed log fails the read and the append, and is never rewritten
+ * - Every read goes through `readStoreLog`: a malformed log fails the read and the append, and is never rewritten
  * - An append compares `base` with the latest version under the directory log's own lock (`appendWith`), so of
  *   concurrent appends on the same base exactly one is stored; the store is prepared by `prepareStoreForAppend`
  * - Consumes memory-store (`Log`), ts/store.ts and the shapes of ts/types.ts; knows nothing of git

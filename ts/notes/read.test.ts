@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { rmSync, symlinkSync } from "node:fs";
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError } from "../types.ts";
 import { noteStates, readCurrentBaselines, readNote, readNoteVersions } from "./read.ts";
-import type { FileState } from "./types.ts";
+import { readRepository } from "./snapshot.ts";
+import type { FileEntry, FileState } from "./types.ts";
 import { appendNote } from "./versions.ts";
 
 afterEach(cleanUpTestWorld);
@@ -175,5 +176,100 @@ describe("readNoteVersions", () => {
     const error = await readNoteVersions(world.repositoryDir, "src/../a.ts", { root: world.root }).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(RepoMapError);
     expect((error as RepoMapError).code).toBe("no_such_file");
+  });
+});
+
+describe("carry-over of a moved file's note", () => {
+  const MOVED_CONTENT = "// Moved.\nexport const moved = 1;\n";
+
+  /** The entry of `path` from noteStates, readNote and readRepository; fails when they differ. */
+  async function carriedEntryOf(world: TestWorld, path: string, commit?: string): Promise<FileEntry> {
+    const options = { root: world.root, commit };
+    const [stateEntry] = await noteStates(world.repositoryDir, [path], options);
+    const { importedBy: _readImportedBy, contentHash: _contentHash, ...readEntry } = await readNote(world.repositoryDir, path, options);
+    const snapshot = await readRepository(world.repositoryDir, options);
+    const { importedBy: _snapshotImportedBy, ...snapshotEntry } = snapshot.files.find((file) => file.path === path)!;
+    expect(readEntry).toEqual(stateEntry!);
+    expect(snapshotEntry).toEqual(stateEntry!);
+    return stateEntry!;
+  }
+
+  test("a file moved with unchanged content reads with its note, current, carried from the earlier path", async () => {
+    const world = createWorld({ "src/old.ts": MOVED_CONTENT, "other.ts": "// Other.\n" });
+    await noteFiles(world, "src/old.ts");
+    const [noted] = await noteStates(world.repositoryDir, ["src/old.ts"], { root: world.root });
+    mkdirSync(join(world.repositoryDir, "lib"));
+    git(world.repositoryDir, "mv", "src/old.ts", "lib/new.ts");
+    const moveCommit = commitAll(world.repositoryDir, "move");
+
+    for (const commit of [undefined, moveCommit]) {
+      const entry = await carriedEntryOf(world, "lib/new.ts", commit);
+      expect(entry).toMatchObject({ status: { state: "current" }, summary: "Note of src/old.ts.", carriedFrom: "src/old.ts" });
+      expect(entry.note).toEqual(noted!.note);
+      expect("carriedFrom" in (await carriedEntryOf(world, "other.ts", commit))).toBe(false);
+    }
+  });
+
+  const notCarried: [string, (world: TestWorld) => Promise<void>][] = [
+    [
+      "the content differs by one byte",
+      async (world) => {
+        await noteFiles(world, "old.ts");
+        git(world.repositoryDir, "mv", "old.ts", "new.ts");
+        writeRepositoryFile(world.repositoryDir, "new.ts", `${MOVED_CONTENT} `);
+      },
+    ],
+    [
+      "the earlier path is still a file of the tree",
+      async (world) => {
+        await noteFiles(world, "old.ts");
+        writeRepositoryFile(world.repositoryDir, "new.ts", MOVED_CONTENT);
+      },
+    ],
+    [
+      "the new path has a note of its own",
+      async (world) => {
+        writeRepositoryFile(world.repositoryDir, "new.ts", MOVED_CONTENT);
+        commitAll(world.repositoryDir, "copy");
+        await noteFiles(world, "old.ts", "new.ts");
+        git(world.repositoryDir, "rm", "-q", "old.ts");
+      },
+    ],
+    [
+      "two notes under paths outside the tree have that baseline content",
+      async (world) => {
+        writeRepositoryFile(world.repositoryDir, "twin.ts", MOVED_CONTENT);
+        commitAll(world.repositoryDir, "twin");
+        await noteFiles(world, "old.ts", "twin.ts");
+        git(world.repositoryDir, "rm", "-q", "old.ts", "twin.ts");
+        writeRepositoryFile(world.repositoryDir, "new.ts", MOVED_CONTENT);
+      },
+    ],
+  ];
+
+  test.each(notCarried)("no note is carried when %s", async (_case, arrange) => {
+    const world = createWorld({ "old.ts": MOVED_CONTENT });
+    await arrange(world);
+    commitAll(world.repositoryDir, "arranged");
+
+    const entry = await carriedEntryOf(world, "new.ts");
+    expect("carriedFrom" in entry).toBe(false);
+    expect(entry.note?.summary ?? null).not.toBe("Note of old.ts.");
+  });
+
+  test("orphan logs are opened only when a file read has no own note", async () => {
+    const world = createWorld({ "a.ts": "// A.\n" });
+    await noteFiles(world, "a.ts");
+    const store = await resolveStore(world.repositoryDir, { root: world.root });
+    const malformedLog = join(store.directory, "notes", "gone.ts.jsonl");
+    mkdirSync(join(store.directory, "notes"), { recursive: true });
+    writeFileSync(malformedLog, "no json\n");
+
+    expect((await readRepository(world.repositoryDir, { root: world.root })).files.map((file) => file.path)).toEqual(["a.ts"]);
+
+    writeRepositoryFile(world.repositoryDir, "b.ts", "// B.\n");
+    commitAll(world.repositoryDir, "b without note");
+    const error = await noteStates(world.repositoryDir, ["b.ts"], { root: world.root }).catch((caught: unknown) => caught);
+    expect((error as RepoMapError).code).toBe("store_malformed");
   });
 });

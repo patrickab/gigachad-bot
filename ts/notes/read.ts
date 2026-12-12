@@ -4,7 +4,11 @@
  * - Provides `readNote`, `noteStates` and `readNoteVersions` of the notes contract, and for the later notes modules
  *   `readEntries` (some paths, optionally on a tree the caller already read), `readFileViews` (every file with
  *   `importedBy`), `readFileViewsWithHeaders` (the same plus each file's whole header comment, for overview
- *   staleness in ts/notes/snapshot.ts) and `readCurrentBaselines` (what a write or confirm stores)
+ *   staleness in ts/notes/snapshot.ts), `readCurrentBaselines` (what a write or confirm stores) and `carriedNotes`
+ *   (the notes moved files carry, for a confirm)
+ * - Carry-over: a file without own note whose content hash equals the latest baseline content of exactly one orphan
+ *   note (stored under a path that is no file of the tree) shows that note, state current, `carriedFrom` its path;
+ *   decided per file by content only, so every read gives the same entry
  * - A header comment is taken from `fileHead` of the bytes read, on disk and at a commit alike, so both reads give
  *   the same header and the same overview baseline as ts/pages/page.ts at a commit
  * - The working tree and a commit differ only in the FileSource: where the files and their bytes come from;
@@ -13,7 +17,9 @@
  *   any other read failure rejects naming the file
  * - Cost: every file is read at most once per call (TreeRead memoises), in a fixed number of batches, so the git
  *   processes of a call do not depend on the number of files; only noted files and the imports (baseline or now)
- *   of noted files are hashed; a read of some paths reads those, their alias configs and the imports of noted ones
+ *   of noted files are hashed, files without own note only when an orphan note exists; a read of some paths reads
+ *   those, their alias configs and the imports of noted ones
+ * - Orphan notes are listed and opened only in a call in which a file read has no own note, at most once per call
  * - Reads only: creates nothing in the store
  */
 import { createHash } from "node:crypto";
@@ -27,7 +33,7 @@ import { RepoMapError, type StoreOptions } from "../types.ts";
 import { aliasConfigPath, importedFiles } from "./imports.ts";
 import { fileStatus } from "./status.ts";
 import type { ContentHash, FileEntry, FileNote, FileView, NoteRead, NotesReadOptions } from "./types.ts";
-import { latestNotes, noteVersions, type NoteBaseline, type StoredNote } from "./versions.ts";
+import { latestNotes, noteVersions, orphanNotes, type NoteBaseline, type StoredNote } from "./versions.ts";
 
 /** `tree`: the module tree of the read's tree (working tree, or `commit`) when the caller already read it. */
 export type TreeReadOptions = NotesReadOptions & { tree?: ModuleTree };
@@ -122,6 +128,45 @@ export async function readCurrentBaselines(repositoryDir: string, paths: readonl
   return baselines;
 }
 
+/** The note each of `contentHashes`' paths carries (paths without own note -> their content hash now), from the orphans of the working tree. */
+export async function carriedNotes(
+  repositoryDir: string,
+  store: ResolvedStore,
+  contentHashes: ReadonlyMap<string, ContentHash>,
+): Promise<Map<string, StoredNote>> {
+  if (contentHashes.size === 0) return new Map();
+  const { files } = await openTreeRead(repositoryDir, {});
+  return carriedNotesByHash(await orphanNotes(store, files), contentHashes);
+}
+
+/** For each path, the one orphan note whose latest baseline content is its hash; a hash shared by several orphans carries none. */
+function carriedNotesByHash(orphans: readonly StoredNote[], contentHashes: ReadonlyMap<string, ContentHash>): Map<string, StoredNote> {
+  const orphansByContent = new Map<ContentHash, StoredNote[]>();
+  for (const orphan of orphans) {
+    const sameContent = orphansByContent.get(orphan.baseline.content) ?? [];
+    orphansByContent.set(orphan.baseline.content, [...sameContent, orphan]);
+  }
+  const carried = new Map<string, StoredNote>();
+  for (const [path, hash] of contentHashes) {
+    const candidates = orphansByContent.get(hash) ?? [];
+    if (candidates.length === 1) carried.set(path, candidates[0]!);
+  }
+  return carried;
+}
+
+/** The notes the files among `paths` (loaded, without own note) carry; lists the orphans only when `paths` is not empty. */
+async function carriedNotesOf(read: TreeRead, store: ResolvedStore, paths: readonly string[]): Promise<Map<string, StoredNote>> {
+  if (paths.length === 0) return new Map();
+  const orphans = await orphanNotes(store, read.files);
+  if (orphans.length === 0) return new Map();
+  const contentHashes = new Map<string, ContentHash>();
+  for (const path of paths) {
+    const hash = contentHashOf(read, path);
+    if (hash !== null) contentHashes.set(path, hash);
+  }
+  return carriedNotesByHash(orphans, contentHashes);
+}
+
 async function openTreeRead(repositoryDir: string, options: TreeReadOptions): Promise<TreeRead> {
   const { commit } = options;
   const tree = options.tree ?? (commit === undefined ? await readTree(repositoryDir) : await readTreeAt(repositoryDir, commit));
@@ -208,9 +253,15 @@ function textOf(read: TreeRead, path: string): string {
 async function entriesOf(read: TreeRead, store: ResolvedStore, paths: readonly string[]): Promise<FileEntry[]> {
   const notes = await latestNotes(store, paths);
   const analysed = await analyseFiles(read, paths);
+  const carried = await carriedNotesOf(read, store, paths.filter((path) => !notes.has(path)));
   const contentHashes = await hashesForStatus(read, notes, analysed);
-  return paths.map((path) => {
+  return paths.map((path): FileEntry => {
     const file = analysed.get(path)!;
+    const carriedNote = carried.get(path);
+    if (carriedNote !== undefined) {
+      const { note } = carriedNote;
+      return { path, status: { state: "current" }, summary: note.summary, note, imports: file.imports, carriedFrom: carriedNote.path };
+    }
     const stored = notes.get(path);
     const facts = { hasHeader: file.headerLine !== undefined, contentHash: stored === undefined ? null : contentHashOf(read, path), imports: file.imports };
     return {

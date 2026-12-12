@@ -98,7 +98,7 @@ export class RepoMapError extends Error {
       | "no_such_file"
       | "content_changed"
       | "no_note"
-      | "store_conflict"
+      | "invalid_instructions"
       | "store_malformed",
     message: string,
   ) {

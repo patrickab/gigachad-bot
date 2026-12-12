@@ -27,6 +27,7 @@ export type ContractTypes = [
 const CONTRACT_FUNCTIONS = [
   "readNote", "noteStates", "readNoteVersions", "writeNote", "confirmNotes",
   "renderNote", "readRepository", "resolveStore", "readPage", "writeOverview", "readModuleMap",
+  "readWriterInstructions", "readWriterGuidance",
 ];
 
 test("the entry offers every function of the contracts", () => {

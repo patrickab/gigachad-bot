@@ -1,18 +1,32 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { repoStoreName } from "./git.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "./module-map/test-support.ts";
 import { readModuleMap } from "./module-map/index.ts";
+import {
+  MAX_WRITER_INSTRUCTIONS_CHARACTERS,
+  NOTE_WRITER_GUIDANCE,
+  WRITER_INSTRUCTIONS_FILE_NAME,
+  readWriterGuidance,
+} from "./notes/guidance.ts";
 import { readNote } from "./notes/read.ts";
 import { renderNote } from "./notes/render.ts";
 import { writeNote } from "./notes/write.ts";
 import { readPage, writeOverview } from "./pages/page.ts";
 import { renderPage } from "./pages/render.ts";
+import { resolveStore } from "./store.ts";
 
 afterEach(cleanUpTestWorld);
 
 const CLI_PATH = join(import.meta.dir, "cli.ts");
+
+/** Write the repository's writer instructions into its store under `root`. */
+async function writeInstructions(repository: string, root: string, instructions: string): Promise<void> {
+  const { directory } = await resolveStore(repository, { root });
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(join(directory, WRITER_INSTRUCTIONS_FILE_NAME), instructions);
+}
 
 interface CommandRun { exitCode: number; stdout: string; stderr: string }
 
@@ -202,6 +216,50 @@ const cases: Case[] = [
     },
   },
   {
+    name: "guidance without instructions: the writer rules alone",
+    run: async () => {
+      const { repository, root } = createWorld();
+      const result = runCommand(["guidance", repository], createTemporaryDirectory(), root);
+      return { result, expectedStdout: `${NOTE_WRITER_GUIDANCE}\n`, expectedExitCode: 0, isStderrEmpty: true };
+    },
+  },
+  {
+    name: "guidance with instructions: the writer rules, then the repository's instructions",
+    run: async () => {
+      const { repository, root } = createWorld();
+      await writeInstructions(repository, root, "Stress the wire format.\n");
+      const result = runCommand(["guidance"], repository, root);
+      expect(result.stdout.startsWith(NOTE_WRITER_GUIDANCE)).toBe(true);
+      expect(result.stdout).toContain("Stress the wire format.");
+      return { result, expectedStdout: `${await readWriterGuidance(repository, { root })}\n`, expectedExitCode: 0, isStderrEmpty: true };
+    },
+  },
+  {
+    name: "guidance with instructions over the limit: exit 1",
+    run: async () => {
+      const { repository, root } = createWorld();
+      await writeInstructions(repository, root, "x".repeat(MAX_WRITER_INSTRUCTIONS_CHARACTERS + 1));
+      const result = runCommand(["guidance", repository], repository, root);
+      expect(result.stderr).toStartWith("repo-map: ");
+      return { result, expectedStdout: "", expectedExitCode: 1, isStderrEmpty: false };
+    },
+  },
+  {
+    name: "guidance with a flag: exit 2",
+    run: async () => {
+      const { repository, root } = createWorld();
+      return { result: runCommand(["guidance", "--help"], repository, root), expectedStdout: "", expectedExitCode: 2, isStderrEmpty: false };
+    },
+  },
+  {
+    name: "guidance with a second argument: exit 2",
+    run: async () => {
+      const { repository, root } = createWorld();
+      const result = runCommand(["guidance", repository, "ts"], repository, root);
+      return { result, expectedStdout: "", expectedExitCode: 2, isStderrEmpty: false };
+    },
+  },
+  {
     name: "a subcommand with an unknown flag: exit 2",
     run: async () => {
       const { repository, root } = createWorld();
@@ -244,66 +302,37 @@ describe("repo-map command", () => {
 
   test("no subcommand writes to the store root", () => {
     const { repository, root } = createWorld();
-    const subcommands = [["map"], ["page", "ts"], ["note", "ts/a.ts"], ["files"]];
+    const subcommands = [["map"], ["page", "ts"], ["note", "ts/a.ts"], ["files"], ["guidance"]];
     const exitCodes = subcommands.map(([name, ...args]) => runCommand([name!, repository, ...args], repository, root).exitCode);
-    expect(exitCodes).toEqual([0, 0, 0, 0]);
+    expect(exitCodes).toEqual([0, 0, 0, 0, 0]);
     expect(readdirSync(root)).toEqual([]);
   });
 });
 
-describe("repo-map init", () => {
-  /** Every file under the checkout (without .git) and the store root. */
-  function filesOf(world: { repository: string; root: string }): string[] {
-    const filesUnder = (directory: string): string[] =>
-      readdirSync(directory, { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isFile())
-        .map((entry) => join(entry.parentPath, entry.name))
-        .filter((path) => !path.includes("/.git/"));
-    return [...filesUnder(world.repository), ...filesUnder(world.root)].sort();
-  }
-
-  test("init and init --undo: exit 0 with their changes, then one line on a run that changes nothing", async () => {
-    const world = await createNotedWorld();
-    const runs = [["init"], ["init"], ["init", "--undo"], ["init", "--undo"]].map((args) => runCommand([...args, world.repository], world.repository, world.root));
-
-    expect(runs.map((run) => run.exitCode)).toEqual([0, 0, 0, 0]);
-    expect(runs.every((run) => run.stdout !== "" && run.stderr === "")).toBe(true);
-    expect(runs[0]!.stdout).not.toBe(runs[1]!.stdout);
-    expect(runs[1]!.stdout).toBe(runs[3]!.stdout);
-  });
-
-  test("after init, repo-map map shows a note's summary read from the in-repository store", async () => {
-    const world = await createNotedWorld();
-    expect(runCommand(["init", world.repository], world.repository, world.root).exitCode).toBe(0);
-    const emptyRoot = createTemporaryDirectory();
-
-    const result = runCommand(["map", world.repository], world.repository, emptyRoot);
-
-    expect(existsSync(join(world.repository, ".repo-map", "notes", "ts", "b.ts.jsonl"))).toBe(true);
-    expect(result.stdout).toContain("The note of ts/b.ts.");
-  });
-
-  for (const args of [["init", "--force"], ["init", ".", "extra"]]) {
-    test(`${args.join(" ")}: exit 2 with nothing changed`, async () => {
-      const world = await createNotedWorld();
-      const before = filesOf(world);
-
-      const result = runCommand(args, world.repository, world.root);
-
-      expect(result.exitCode).toBe(2);
-      expect(result.stderr).not.toBe("");
-      expect(filesOf(world)).toEqual(before);
-    });
-  }
-
-  test("malformed markers in AGENTS.md: exit 1 with a repo-map: message", () => {
+describe("a checkout holding a left-over .repo-map/", () => {
+  test("init is no subcommand: `repo-map init` falls to the legacy form and creates no .repo-map/ and no AGENTS.md", () => {
     const { repository, root } = createWorld();
-    writeRepositoryFile(repository, "AGENTS.md", "<!-- repo-map:end -->\n");
 
     const result = runCommand(["init"], repository, root);
 
     expect(result.exitCode).toBe(1);
-    expect(result.stderr.startsWith("repo-map: ")).toBe(true);
     expect(existsSync(join(repository, ".repo-map"))).toBe(false);
+    expect(existsSync(join(repository, "AGENTS.md"))).toBe(false);
+  });
+
+  test("the printing subcommands read the store under the memory-store root", async () => {
+    const { repository, root } = await createNotedWorld();
+    writeRepositoryFile(repository, ".repo-map/.gitignore", "*\n!*.jsonl\n");
+    writeRepositoryFile(repository, ".repo-map/notes/ts/b.ts.jsonl", "not json\n");
+
+    const mapRun = runCommand(["map", repository], repository, root);
+    const noteRun = runCommand(["note", repository, "ts/b.ts"], repository, root);
+    const filesRun = runCommand(["files", repository], repository, root);
+
+    expect(mapRun.stdout).toContain("The note of ts/b.ts.");
+    expect(mapRun.stdout).toBe(await readModuleMap(repository, { root }));
+    expect(noteRun.stdout).toBe(await expectedNote(repository, root, "ts/b.ts"));
+    expect(filesRun.stdout).toBe("stale ts/a.ts\ncheck ts/b.ts changed imports: ts/a.ts\nunexplored README.md\n");
+    expect([mapRun.exitCode, noteRun.exitCode, filesRun.exitCode]).toEqual([0, 0, 0]);
   });
 });
