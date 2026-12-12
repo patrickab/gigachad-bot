@@ -65,6 +65,23 @@ describe("trackedFiles, trackedFilesAt, repositoryRoot", () => {
   });
 });
 
+describe("trackedFiles, trackedFilesAt and the in-repository store", () => {
+  test("leave out committed paths inside .repo-map/ of the top-level and keep paths that only resemble it", async () => {
+    const root = createRepository();
+    for (const directory of [".repo-map/notes", ".repo-map-x", "sub/.repo-map"]) mkdirSync(join(root, directory), { recursive: true });
+    writeFile(root, "a.txt", "a\n");
+    writeFile(root, ".repo-map/.gitignore", "*\n");
+    writeFile(root, ".repo-map/notes/a.txt.jsonl", "{}\n");
+    writeFile(root, ".repo-map-x/y.txt", "y\n");
+    writeFile(root, "sub/.repo-map/x", "x\n");
+    const commit = commitAll(root, "with store");
+    const sourceFiles = new Set(["a.txt", ".repo-map-x/y.txt", "sub/.repo-map/x"]);
+
+    expect(new Set(await trackedFiles(root))).toEqual(sourceFiles);
+    expect(new Set(await trackedFilesAt(root, commit))).toEqual(sourceFiles);
+  });
+});
+
 describe("ignoredTrackedFiles", () => {
   test("answers tracked files the ignore file matches and rejects a missing file", async () => {
     const root = createRepository();

@@ -1,15 +1,16 @@
 /**
  * The stored versions of file notes: one add-only memory-store Log per file, `notes/<path>.jsonl` under the resolved store.
  *
- * - Consumes memory-store (`Log`, `createMemoryStore`), the checked read of ts/store.ts and the shapes of ts/notes/types.ts; knows nothing of git
+ * - Consumes memory-store (`Log`), the checked read and `prepareStoreForAppend` of ts/store.ts and the shapes of ts/notes/types.ts; knows nothing of git
  * - Every read goes through `readStoreLog`: a conflicted or malformed log fails (`store_conflict`, `store_malformed`)
- * - A read creates nothing; an append creates the store as an overview write does and touches the file's own log only
+ * - A read creates nothing; an append prepares the store through `prepareStoreForAppend` (nothing extra inside the
+ *   repository) and touches the file's own log only
  * - A version's id is its item id (unique within the file's log), its time the item's `at`
  * - Provides `latestNotes`, `noteVersions` and `appendNote` to ts/notes/read.ts and the writers of notes
  */
 import { join } from "node:path";
-import { Log, createMemoryStore, line, lines, record, text, type Item } from "memory-store";
-import { readStoreLog, type ResolvedStore } from "../store.ts";
+import { Log, line, lines, record, text, type Item } from "memory-store";
+import { prepareStoreForAppend, readStoreLog, type ResolvedStore } from "../store.ts";
 import type { Author } from "../types.ts";
 import type { ContentHash, FileNote } from "./types.ts";
 
@@ -98,7 +99,7 @@ export async function latestNotes(store: ResolvedStore, paths: readonly string[]
 
 /** Append one version to the log of `next.path`; answers it as stored. */
 export async function appendNote(store: ResolvedStore, next: NoteAppend): Promise<StoredNote> {
-  await createMemoryStore(store.store, [], { root: store.root });
+  await prepareStoreForAppend(store);
   const item = await noteLog(store, next.path).add(
     {
       ...next.content,

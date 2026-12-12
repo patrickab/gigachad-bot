@@ -7,6 +7,8 @@
  * - Provides the operations `readPage` and `writeOverview` of the contract repo-map-pages, `checkAuthor` to the note writers,
  *   and `directoryContentsOf` and `overviewWithReasons` to ts/notes/snapshot.ts, so a snapshot's stale reasons are the page's
  * - Reads the tree of a commit, never the working tree; a read creates nothing in the store
+ * - Both operations resolve their store through `resolveStore`, so an initialised checkout uses its in-repository
+ *   store whatever store and root the caller passes; they open the overview logs of the page's directory and its children only
  * - A page file carries `note` and `noteStatus` only when it has a note, so a file without stays `{ path, header }`;
  *   overview staleness never looks at notes
  */
@@ -135,10 +137,8 @@ export async function readPage(
 ): Promise<Page> {
   const commit = options.commit ?? (await headCommit(repositoryDir));
   const store = await resolveStore(repositoryDir, options);
-  const [directoryAt, overviews] = await Promise.all([
-    readDirectoryAt(repositoryDir, directory, commit),
-    latestOverviews(store),
-  ]);
+  const directoryAt = await readDirectoryAt(repositoryDir, directory, commit);
+  const overviews = await latestOverviews(store, [directory, ...directoryAt.childPaths]);
   const files = await filesWithNotes(repositoryDir, directoryAt, store);
   const children = directoryAt.childPaths.map((path) => {
     const childText = overviews.get(path)?.text;
@@ -180,10 +180,10 @@ export async function writeOverview(write: OverviewWrite): Promise<WriteResult> 
   const text = write.text === undefined ? undefined : checkedText(write.text);
   const commit = write.commit ?? (await headCommit(write.repositoryDir));
   const directoryAt = await readDirectoryAt(write.repositoryDir, write.directory, commit);
-  const options: StoreOptions = { store: write.store, root: write.root };
-  const baseline = baselineOf(directoryAt, await latestOverviews(options));
+  const store = await resolveStore(write.repositoryDir, { store: write.store, root: write.root });
+  const baseline = baselineOf(directoryAt, await latestOverviews(store, directoryAt.childPaths));
 
-  const result = await appendOverview(options, {
+  const result = await appendOverview(store, {
     directory: write.directory,
     base: write.base,
     author: write.author,

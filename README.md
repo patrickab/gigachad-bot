@@ -14,17 +14,64 @@ The module map of a repository (every file with its summary and state), file not
 
 ## Where things are stored
 
-- Store of a repository: `<MEMORY_STORE_ROOT or ~/.pi/memory_store>/<name of the primary checkout's directory>` (`repoStoreName(dir)`, also from a linked worktree)
-  - `resolveStore(dir, { store?, root? })` answers it with its absolute `directory`; every function taking a repository and store options resolves its store through it
-- Overviews: every version of every directory's overview in one add-only log, `overviews.jsonl` in the store
-- File notes: one add-only log per noted file, `notes/<repository-relative path>.jsonl` in the store, beside `overviews.jsonl`
-  - A write appends to that file's log only, so two branches noting different files touch different logs
-  - memory-store keeps a lock file `<log without .jsonl>.lock` beside a log while it appends; it is no part of the store's content
+A repository's store is in one of two places; one layout and one code path serve both.
+
+| Place | Where | When |
+| --- | --- | --- |
+| Outside (default) | `<MEMORY_STORE_ROOT or ~/.pi/memory_store>/<name of the primary checkout's directory>` (`repoStoreName(dir)`, also from a linked worktree) | the checkout is not initialised |
+| Inside the checkout | `.repo-map/` at the worktree top-level | after `repo-map init` (see Command line) |
+
+- `resolveStore(dir, { store?, root? })` decides and answers the store with its absolute `directory` and `inRepository`
+  - The checkout is `dir`'s own worktree top-level (`git rev-parse --show-toplevel`), never the primary checkout's; `dir` outside a git checkout fails with the git error
+  - Initialised exactly when the file `<top-level>/.repo-map/.gitignore` exists; the directory alone (a half-finished init, a left-over lock file) does not count
+  - Initialised: the in-repository store; `store` and `root` are ignored and memory-store's root is never asked, so no `root` or `MEMORY_STORE_ROOT` is needed, also in a test run
+  - Otherwise: `store` (default `repoStoreName(dir)`) under `root` (default memory-store's root)
+  - Reads only; never creates the store directory
+  - Every function taking a repository and store options resolves its store through it, so an initialised checkout uses its in-repository store whatever the caller passes
+- Files of a store, all add-only memory-store logs:
+  - `overviews/<directory path>.jsonl`: one log per directory with an overview, every version of it; the root's is `overviews/.root.jsonl`
+  - `notes/<repository-relative path>.jsonl`: one log per noted file
+  - A write appends to its subject's log only and never rewrites another file
+  - Moving the files byte for byte keeps every version with its author and time
+- Legacy `overviews.jsonl` (one log of every directory's overview, written by the pinned factory): read-only history
+  - A directory's history is its versions in `overviews.jsonl`, then those of its own log; the latest is the last
+  - Never appended to, rewritten or converted; a `base` naming a legacy version is valid while it is the latest, and the new version goes to the directory's own log
+  - Legacy ids (`overview-<n>`) never equal new ones (`directory-overview-<n>`)
+- memory-store keeps a lock file `<log without .jsonl>.lock` (and short-lived temporary files) beside a log while it appends; they are no part of the store's content
+- In-repository store only:
+  - Its `.gitignore` makes git ignore every file under `.repo-map/` that is neither a `.jsonl` log nor the `.gitignore` itself, so no lock, temporary or cache file can be committed
+  - A write creates the subject's log and the directories above it, nothing else: no memory-store marker, no `.locks` directory
+  - `trackedFiles` never answers a path under `.repo-map/`, so store files are never part of the module map, a page or an import
+- Under the outside store's directory repo-map owns exactly `overviews.jsonl`, `overviews/` and `notes/`; other entries (the factory's plan stores, memory-store's `.memory_store` marker) are not repo-map's
 - Every read of a store log is checked; the file is never reset or rewritten:
-  - A line starting with a git conflict marker (`<<<<<<< `, `=======`, `>>>>>>> `): the read fails with `store_conflict`; resolve the conflict in that file, then retry
+  - A line starting with a git conflict marker (`<<<<<<< `, `=======`, `>>>>>>> `): the read fails with `store_conflict`; see Resolving a store conflict
   - Any other line that is no JSON object: the read fails with `store_malformed`, naming the file and line
   - An unterminated last line that does not parse is an append in flight and is skipped
 - A read creates nothing in the store
+- Only a read that opens the failing file fails: a page of another directory still reads, a read of the whole map (`readRepository`, `repo-map map`) fails
+- A write to a subject reads its log first and fails the same way, writing nothing
+
+### The store in git
+
+- After `repo-map init` the store is committed with the code; committing it is the owner's step
+- Merges: a write touches its subject's log only, so two branches writing different files or directories merge cleanly; two branches writing the same subject conflict in that subject's log (see Resolving a store conflict)
+- A linked worktree reads and writes the store of its own checkout: what it writes is an uncommitted change of that worktree
+- A checkout without the committed store (a commit before the init commit) is not initialised and uses the outside store, which is empty after the move
+
+## Resolving a store conflict
+
+The `store_conflict` message points here.
+
+- When: git merged two branches that both wrote the same subject (a file's note or a directory's overview), leaving conflict markers in that subject's log
+- Why the lines of both sides must not be kept together: each side appended versions with the same ids to the same log, so keeping both would shadow versions and mix two histories
+- Take one side's file whole, then mark it resolved:
+
+```sh
+git checkout --ours -- <file>      # or: git checkout --theirs -- <file>
+git add <file>
+```
+
+- Nothing else is needed: a subject's state follows from content, so a note or overview that does not fit the merged source shows as stale and is rewritten or confirmed
 
 ## Module map
 
@@ -201,7 +248,7 @@ The contract `repo-map-pages` (memory-store `run/contract/repo-map-pages.md`) ow
 - Who describes what:
   - A file: its header comment in the repository, and optionally a note in the store
   - A directory: its overview, stored in memory-store only
-- Overview versions: items of one add-only memory-store log, `overviews.jsonl` in the repository's store; a write adds one item, nothing is edited or removed, older versions keep their author and time
+- Overview versions: items of the directory's own add-only memory-store log, `overviews/<directory path>.jsonl` in the repository's store, after its versions in a legacy `overviews.jsonl` (see Where things are stored); a write adds one item, nothing is edited or removed, older versions keep their author and time
 - An overview of a directory that no longer exists is never shown, neither as page nor as a child's line
 - A read creates nothing in the store
 - `renderPage`: a noted file shows its path with the state marker (for check, the changed imports), then the note's parts where the header comment stood; a file without note renders as its header comment
@@ -265,10 +312,34 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 | `repo-map page [<repo-path>] [<directory>]` | `renderPage` of the directory's page at HEAD (`<directory>` repository-relative, default the root; a directory needs both) |
 | `repo-map note [<repo-path>] <path>` | `renderNote` of the file on the working tree; one argument is the path, two are repository and path |
 | `repo-map files [<repo-path>] [--state <state>]` | one line `<state> <path>` per file of the map, a check line adding `changed imports: <paths>`; grouped stale, check, unexplored, current, by path inside; `--state` keeps one state |
+| `repo-map init [<repo-path>]` | moves the store into the checkout and adds repo-map's block to AGENTS.md; one line per change |
+| `repo-map init [<repo-path>] --undo` | moves the store back out and removes repo-map's block; one line per change |
 
 - Legacy form: a first argument that is no subcommand name gives `repo-map [<repo-path>] [<directory>]`, the same as `page`
-- Exit codes:
-  - 0: printed, nothing on stderr
-  - 1: reading failed (no git repository, no commit, unknown directory or file, a store log that does not read): `repo-map: <message>` on stderr, nothing on stdout
-  - 2: usage error (an unknown flag or state, too many arguments): the usage line on stderr, nothing read
-- Reads only: no git write, no store write; the store is the repository's default one under memory-store's root (`MEMORY_STORE_ROOT`, else `~/.pi/memory_store`)
+- `map`, `page`, `note`, `files`: read only, no git write, no store write; the store is the one `resolveStore` answers (see Where things are stored)
+
+### init and init --undo
+
+- `init`, not initialised:
+  - Copies repo-map's files of the outside store (`overviews.jsonl`, the `.jsonl` logs under `overviews/` and `notes/`) byte for byte to the same paths under `.repo-map/`; lock files and other entries stay
+  - Writes `.repo-map/.gitignore`, then removes `overviews.jsonl`, `overviews/` and `notes/` from the outside store
+  - Order: copy all, write the marker, remove; an interrupted run loses no version and a new run completes it
+  - No outside store or no repo-map files there: `.repo-map/` holds its `.gitignore` only
+- `init`, already initialised: the store stays as it is, the outside store is not looked at
+- `init` also writes repo-map's block into AGENTS.md (created when missing), between `<!-- repo-map:start -->` and `<!-- repo-map:end -->`: the map lives in `.repo-map/`, `repo-map map`, `page` and `note` print it, source is authoritative
+  - The markers are checked before anything changes: malformed markers (one without the other, more than one, end before start) fail the run with nothing moved or written
+- `init --undo`, initialised: copies repo-map's files back to the outside store (created when missing), then removes `.repo-map/` whole
+  - Refused with nothing changed when the outside store already holds `overviews.jsonl`, `overviews/` or `notes/`; the message names the directory
+- `init --undo` also removes repo-map's block from AGENTS.md; an AGENTS.md left with only whitespace is deleted
+- Output: one line per change (files moved where with their number, the ignore file written, the block added, replaced or removed); a run that changed nothing prints `nothing to change`
+  - A second run of the same command changes no byte and prints `nothing to change`
+- Runs no git command that writes: no add, no commit, no change of index, refs or config
+  - Committing `.repo-map/` and AGENTS.md is the owner's step
+
+### Exit codes
+
+- 0: printed, nothing on stderr; for `init`, also when nothing changed
+- 1: failure: `repo-map: <message>` on stderr, nothing on stdout
+  - Reading: no git repository, no commit, unknown directory or file, a store log that does not read
+  - `init`: malformed AGENTS.md markers, a refused undo, not a git checkout
+- 2: usage error (an unknown flag or state, too many arguments): the usage line on stderr, nothing read or changed

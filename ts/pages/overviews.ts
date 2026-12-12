@@ -1,14 +1,22 @@
 /**
- * The stored versions of overviews: one add-only memory-store Log per repository store, a version per added item.
+ * The stored versions of overviews: one add-only memory-store Log per directory, `overviews/<directory>.jsonl`
+ * under the resolved store (the root: `overviews/.root.jsonl`), a version per added item.
  *
- * - Consumes memory-store (`Log`, `withLock`, `createMemoryStore`), the shapes of ts/types.ts and the checked read of ts/store.ts; knows nothing of git
- * - A conflicted or malformed log fails every read (and so every append) instead of dropping versions
- * - Provides `latestOverviews` and `appendOverview` to ts/pages/page.ts and ts/pages/staleness.ts
+ * - A legacy store may also hold `overviews.jsonl` (record `overview` with a `directory` field), written by the pinned
+ *   factory: read-only history, never appended to or rewritten. A directory's history is its legacy versions, then its
+ *   own log's; so its latest is its own log's last, else its last legacy version
+ * - The two records have different names, so a new id (`directory-overview-<n>`) never equals a legacy id (`overview-<n>`)
+ * - A read opens the logs of the directories asked for and the legacy log once, never every log of the store
+ * - Every read goes through `readStoreLog`: a conflicted or malformed log fails the read and the append, and is never rewritten
+ * - An append compares `base` with the latest version under the directory log's own lock (`appendWith`), so of
+ *   concurrent appends on the same base exactly one is stored; the store is prepared by `prepareStoreForAppend`
+ * - Consumes memory-store (`Log`), ts/store.ts and the shapes of ts/types.ts; knows nothing of git
+ * - Provides `latestOverviews` and `appendOverview` to ts/pages/page.ts and ts/notes/snapshot.ts, `Baseline` to ts/pages/staleness.ts
  */
 import { join } from "node:path";
-import { Log, createMemoryStore, defaultRoot, line, record, text, withLock, type Item } from "memory-store";
-import { readStoreLog } from "../store.ts";
-import { RepoMapError, type Author, type DirectoryPath, type OverviewVersion, type StoreOptions } from "../types.ts";
+import { Log, line, record, text, type Action, type Item } from "memory-store";
+import { prepareStoreForAppend, readStoreLog, type ResolvedStore } from "../store.ts";
+import { RepoMapError, type Author, type DirectoryPath, type OverviewVersion } from "../types.ts";
 
 /** What an overview was written against: each part of its directory with a digest of that part's description. */
 export interface Baseline {
@@ -41,36 +49,44 @@ export interface OverviewAppend {
 
 export type AppendResult = { ok: true; stored: StoredOverview } | { ok: false; current: StoredOverview };
 
-const LOG_FILE = "overviews.jsonl";
-/** Log locks `overviews.lock` privately inside `add`; the compare-and-append needs a lock of its own. */
-const APPEND_LOCK_FILE = "overviews-append.lock";
-const APPEND_LOCK_WAIT_MS = 30_000;
+const OVERVIEWS_DIRECTORY = "overviews";
+const ROOT_LOG_NAME = ".root";
+const LOG_EXTENSION = ".jsonl";
+const LEGACY_LOG_FILE = "overviews.jsonl";
+const ROOT_DIRECTORY = "";
 
-const overviewVersion = record("overview", {
-  describe: "One version of the overview of a directory",
-  fields: {
-    directory: line(),
-    text: text(),
-    author_role: line(),
-    author_id: line(),
-    /** The Baseline as JSON. */
-    baseline: text(),
-  },
+const versionFields = {
+  text: text(),
+  author_role: line(),
+  author_id: line(),
+  /** The Baseline as JSON. */
+  baseline: text(),
+};
+
+const directoryOverviewVersion = record("directory-overview", {
+  describe: "One version of the overview of the directory the log belongs to",
+  fields: versionFields,
 });
 
-type OverviewItem = Item<typeof overviewVersion.fields>;
+const legacyOverviewVersion = record("overview", {
+  describe: "One version of the overview of a directory",
+  fields: { directory: line(), ...versionFields },
+});
 
-/** Tails of the appends running in this process, by lock path: the file lock alone does not order them. */
-const appendQueues = new Map<string, Promise<unknown>>();
+type OverviewItem = Item<typeof directoryOverviewVersion.fields>;
+type LegacyOverviewItem = Item<typeof legacyOverviewVersion.fields>;
 
-const storeDirectory = (options: StoreOptions): string => join(options.root ?? defaultRoot(), options.store);
+function directoryLog(store: ResolvedStore, directory: DirectoryPath): Log<typeof directoryOverviewVersion.fields> {
+  const logName = directory === ROOT_DIRECTORY ? ROOT_LOG_NAME : directory;
+  return new Log(directoryOverviewVersion, join(store.directory, OVERVIEWS_DIRECTORY, `${logName}${LOG_EXTENSION}`), {});
+}
 
-const overviewLog = (options: StoreOptions): Log<typeof overviewVersion.fields> =>
-  new Log(overviewVersion, join(storeDirectory(options), LOG_FILE), {});
+const legacyLog = (store: ResolvedStore): Log<typeof legacyOverviewVersion.fields> =>
+  new Log(legacyOverviewVersion, join(store.directory, LEGACY_LOG_FILE), {});
 
-function storedOverview(item: OverviewItem): StoredOverview {
+function storedOverview(directory: DirectoryPath, item: OverviewItem): StoredOverview {
   return {
-    directory: item.directory,
+    directory,
     version: item.id,
     text: item.text,
     author: { role: item.author_role, id: item.author_id },
@@ -79,45 +95,74 @@ function storedOverview(item: OverviewItem): StoredOverview {
   };
 }
 
-/** The latest version of every directory that has one; empty when the store or its log does not exist. */
-export async function latestOverviews(options: StoreOptions): Promise<Map<DirectoryPath, StoredOverview>> {
-  const items = await readStoreLog(overviewLog(options));
+const lastBySeq = <T extends { seq: number }>(items: T[]): T | undefined =>
+  items.sort((first, second) => first.seq - second.seq).at(-1);
+
+/** The last legacy version of each directory that has one; empty without a legacy log. */
+async function latestLegacyItems(store: ResolvedStore): Promise<Map<DirectoryPath, LegacyOverviewItem>> {
+  const items = await readStoreLog(legacyLog(store));
   const itemsBySeq = items.sort((first, second) => first.seq - second.seq);
+  return new Map(itemsBySeq.map((item) => [item.directory, item] as const));
+}
+
+/** The latest version of `directory`: its own log's last, else `legacyItem`. */
+async function latestOverviewOf(
+  store: ResolvedStore,
+  directory: DirectoryPath,
+  legacyItem: LegacyOverviewItem | undefined,
+): Promise<StoredOverview | undefined> {
+  const ownItem = lastBySeq(await readStoreLog(directoryLog(store, directory)));
+  const latestItem = ownItem ?? legacyItem;
+  return latestItem === undefined ? undefined : storedOverview(directory, latestItem);
+}
+
+/** The latest version of each of `directories` that has one; creates nothing. */
+export async function latestOverviews(
+  store: ResolvedStore,
+  directories: readonly DirectoryPath[],
+): Promise<Map<DirectoryPath, StoredOverview>> {
+  const legacyItems = await latestLegacyItems(store);
   const latest = new Map<DirectoryPath, StoredOverview>();
-  for (const item of itemsBySeq) latest.set(item.directory, storedOverview(item));
+  // One log after the other: a large tree must not open every log at once.
+  for (const directory of directories) {
+    const overview = await latestOverviewOf(store, directory, legacyItems.get(directory));
+    if (overview !== undefined) latest.set(directory, overview);
+  }
   return latest;
 }
 
-/** Appends a version when `base` is the directory's latest version, else answers that latest version and writes nothing. */
-export async function appendOverview(options: StoreOptions, next: OverviewAppend): Promise<AppendResult> {
-  await createMemoryStore(options.store, [], { root: options.root });
-  const lockPath = join(storeDirectory(options), APPEND_LOCK_FILE);
-  const compareAndAppend = () => withLock(lockPath, `overviews of ${options.store} are busy`, APPEND_LOCK_WAIT_MS, () => appendLocked(options, next));
-  const previous = appendQueues.get(lockPath) ?? Promise.resolve();
-  const run = previous.then(compareAndAppend);
-  appendQueues.set(lockPath, run.catch(() => undefined));
-  return run;
+/** Throws `no_overview` when `next` confirms or names a base while the directory has no version. */
+function checkAppendable(current: StoredOverview | undefined, next: OverviewAppend): void {
+  if (current !== undefined) return;
+  if (next.text === undefined) {
+    throw new RepoMapError("no_overview", `directory "${next.directory}" has no overview to confirm`);
+  }
+  if (next.base !== null) {
+    throw new RepoMapError("no_overview", `directory "${next.directory}" has no overview to base on (base ${next.base})`);
+  }
 }
 
-/** Holding the append lock: compare `base` with the latest version, then add. */
-async function appendLocked(options: StoreOptions, next: OverviewAppend): Promise<AppendResult> {
-  const current = (await latestOverviews(options)).get(next.directory);
-  const isFirstWithoutText = current === undefined && next.text === undefined;
-  const isBaseWithoutVersion = current === undefined && next.base !== null;
-  if (isFirstWithoutText || isBaseWithoutVersion) {
-    throw new RepoMapError("no_overview", `directory "${next.directory}" has no overview to ${isFirstWithoutText ? "confirm" : `base on (base ${next.base})`}`);
-  }
-  if (current !== undefined && current.version !== next.base) return { ok: false, current };
+/** The item a single `add` of `appendWith` stands for. */
+const itemOf = (action: Action): OverviewItem =>
+  ({ ...action.data, id: action.id, seq: action.seq, at: action.at, by: action.by }) as OverviewItem;
 
-  const item = await overviewLog(options).add(
-    {
-      directory: next.directory,
+/** Appends a version to the directory's own log when `base` is its latest version (legacy included), else answers that latest version and writes nothing. */
+export async function appendOverview(store: ResolvedStore, next: OverviewAppend): Promise<AppendResult> {
+  await prepareStoreForAppend(store);
+  let current: StoredOverview | undefined;
+  const appended = await directoryLog(store, next.directory).appendWith(async () => {
+    current = (await latestOverviews(store, [next.directory])).get(next.directory);
+    checkAppendable(current, next);
+    if (current !== undefined && current.version !== next.base) return null;
+    const data = {
       text: next.text ?? (current as StoredOverview).text,
       author_role: next.author.role,
       author_id: next.author.id,
       baseline: JSON.stringify(next.baseline),
-    },
-    `${next.author.role}:${next.author.id}`,
-  );
-  return { ok: true, stored: storedOverview(item) };
+    };
+    return [{ op: "add", data }];
+  }, `${next.author.role}:${next.author.id}`);
+
+  if (appended === null) return { ok: false, current: current as StoredOverview };
+  return { ok: true, stored: storedOverview(next.directory, itemOf(appended[0] as Action)) };
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { repoStoreName } from "./git.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "./module-map/test-support.ts";
@@ -248,5 +248,62 @@ describe("repo-map command", () => {
     const exitCodes = subcommands.map(([name, ...args]) => runCommand([name!, repository, ...args], repository, root).exitCode);
     expect(exitCodes).toEqual([0, 0, 0, 0]);
     expect(readdirSync(root)).toEqual([]);
+  });
+});
+
+describe("repo-map init", () => {
+  /** Every file under the checkout (without .git) and the store root. */
+  function filesOf(world: { repository: string; root: string }): string[] {
+    const filesUnder = (directory: string): string[] =>
+      readdirSync(directory, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => join(entry.parentPath, entry.name))
+        .filter((path) => !path.includes("/.git/"));
+    return [...filesUnder(world.repository), ...filesUnder(world.root)].sort();
+  }
+
+  test("init and init --undo: exit 0 with their changes, then one line on a run that changes nothing", async () => {
+    const world = await createNotedWorld();
+    const runs = [["init"], ["init"], ["init", "--undo"], ["init", "--undo"]].map((args) => runCommand([...args, world.repository], world.repository, world.root));
+
+    expect(runs.map((run) => run.exitCode)).toEqual([0, 0, 0, 0]);
+    expect(runs.every((run) => run.stdout !== "" && run.stderr === "")).toBe(true);
+    expect(runs[0]!.stdout).not.toBe(runs[1]!.stdout);
+    expect(runs[1]!.stdout).toBe(runs[3]!.stdout);
+  });
+
+  test("after init, repo-map map shows a note's summary read from the in-repository store", async () => {
+    const world = await createNotedWorld();
+    expect(runCommand(["init", world.repository], world.repository, world.root).exitCode).toBe(0);
+    const emptyRoot = createTemporaryDirectory();
+
+    const result = runCommand(["map", world.repository], world.repository, emptyRoot);
+
+    expect(existsSync(join(world.repository, ".repo-map", "notes", "ts", "b.ts.jsonl"))).toBe(true);
+    expect(result.stdout).toContain("The note of ts/b.ts.");
+  });
+
+  for (const args of [["init", "--force"], ["init", ".", "extra"]]) {
+    test(`${args.join(" ")}: exit 2 with nothing changed`, async () => {
+      const world = await createNotedWorld();
+      const before = filesOf(world);
+
+      const result = runCommand(args, world.repository, world.root);
+
+      expect(result.exitCode).toBe(2);
+      expect(result.stderr).not.toBe("");
+      expect(filesOf(world)).toEqual(before);
+    });
+  }
+
+  test("malformed markers in AGENTS.md: exit 1 with a repo-map: message", () => {
+    const { repository, root } = createWorld();
+    writeRepositoryFile(repository, "AGENTS.md", "<!-- repo-map:end -->\n");
+
+    const result = runCommand(["init"], repository, root);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr.startsWith("repo-map: ")).toBe(true);
+    expect(existsSync(join(repository, ".repo-map"))).toBe(false);
   });
 });

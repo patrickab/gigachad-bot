@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { cleanUpTestWorld, createTemporaryDirectory } from "../module-map/test-support.ts";
-import type { ResolvedStore } from "../store.ts";
+import { cleanUpTestWorld, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import { resolveStore, type ResolvedStore } from "../store.ts";
 import { RepoMapError } from "../types.ts";
 import { appendNote, latestNotes, noteVersions, type NoteAppend, type NoteContent } from "./versions.ts";
 
@@ -87,5 +87,27 @@ describe("note versions", () => {
       expect(error).toBeInstanceOf(RepoMapError);
       expect((error as RepoMapError).code).toBe(code);
     }
+  });
+});
+
+describe("the store an append creates", () => {
+  test("an append into an in-repository store creates the file's log and nothing else in the checkout, and reads back", async () => {
+    const repositoryDir = createRepository();
+    writeRepositoryFile(repositoryDir, ".repo-map/.gitignore", "*\n!*.jsonl\n");
+    const store = await resolveStore(repositoryDir);
+
+    const appended = await appendNote(store, noteAppend("src/a.ts", "a"));
+
+    const checkoutEntries = readdirSync(repositoryDir, { recursive: true }).map(String).filter((entry) => !entry.startsWith(".git/") && entry !== ".git");
+    expect(checkoutEntries.sort()).toEqual([".repo-map", ".repo-map/.gitignore", ".repo-map/notes", ".repo-map/notes/src", ".repo-map/notes/src/a.ts.jsonl"]);
+    expect(await noteVersions(store, "src/a.ts")).toEqual([appended]);
+  });
+
+  test("an append into a store outside the repository creates the memory-store store", async () => {
+    const store = temporaryStore();
+    await appendNote(store, noteAppend("src/a.ts", "a"));
+
+    expect(readdirSync(store.directory)).toContain(".memory_store");
+    expect(existsSync(join(store.directory, "notes", "src", "a.ts.jsonl"))).toBe(true);
   });
 });

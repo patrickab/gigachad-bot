@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { Log, line, record, text } from "memory-store";
+import type { ResolvedStore } from "../store.ts";
 import { RepoMapError, type Author } from "../types.ts";
 import { cleanUpTestWorld, createTemporaryDirectory } from "../module-map/test-support.ts";
 import { appendOverview, latestOverviews, type AppendResult, type Baseline, type StoredOverview } from "./overviews.ts";
@@ -12,8 +15,35 @@ const coder: Author = { role: "coder", id: "c-1" };
 const scout: Author = { role: "scout", id: "s-2" };
 const baseline: Baseline = { files: { "ts/a.ts": "d1", "ts/b.ts": null }, children: { "ts/sub": "d2", "ts/empty": null } };
 
-function storeOptions() {
-  return { store: STORE, root: createTemporaryDirectory() };
+function storeOptions(): ResolvedStore {
+  const root = createTemporaryDirectory();
+  return { store: STORE, root, directory: join(root, STORE), inRepository: false };
+}
+
+/** The record the pinned factory wrote to the single `overviews.jsonl` of a legacy store. */
+const legacyOverviewVersion = record("overview", {
+  describe: "One version of the overview of a directory",
+  fields: { directory: line(), text: text(), author_role: line(), author_id: line(), baseline: text() },
+});
+
+const legacyLogFile = (store: ResolvedStore): string => join(store.directory, "overviews.jsonl");
+
+/** Write versions to the legacy log as the pinned factory did; answer them as stored overviews. */
+async function writeLegacyVersions(store: ResolvedStore, versions: { directory: string; text: string }[]): Promise<StoredOverview[]> {
+  const log = new Log(legacyOverviewVersion, legacyLogFile(store), {});
+  const stored: StoredOverview[] = [];
+  for (const { directory, text: overviewText } of versions) {
+    const item = await log.add({ directory, text: overviewText, author_role: coder.role, author_id: coder.id, baseline: JSON.stringify(baseline) }, "coder:c-1");
+    stored.push({ directory, version: item.id, text: overviewText, author: coder, time: item.at, baseline });
+  }
+  return stored;
+}
+
+/** Every file under the store directory, without memory-store's marker. */
+function storeFiles(store: ResolvedStore): string[] {
+  const entries = readdirSync(store.directory, { recursive: true, withFileTypes: true });
+  const files = entries.filter((entry) => entry.isFile() && entry.name !== ".memory_store");
+  return files.map((entry) => join(entry.parentPath, entry.name).slice(store.directory.length + 1)).sort();
 }
 
 function storedOf(result: AppendResult): StoredOverview {
@@ -35,7 +65,7 @@ describe("appendOverview", () => {
     expect(stored).toMatchObject({ directory: "ts", text: "The sources.", author: coder, baseline });
     expect(stored.version).not.toBe("");
     expect(new Date(stored.time).toISOString()).toBe(stored.time);
-    expect((await latestOverviews(options)).get("ts")).toEqual(stored);
+    expect((await latestOverviews(options, ["ts"])).get("ts")).toEqual(stored);
   });
 
   test("an append on the latest version makes a new latest one; directories stay apart", async () => {
@@ -46,10 +76,11 @@ describe("appendOverview", () => {
 
     expect(second.version).not.toBe(first.version);
     expect(second).toMatchObject({ text: "v2", author: scout, baseline: { files: {}, children: {} } });
-    const latest = await latestOverviews(options);
+    const latest = await latestOverviews(options, ["", "ts", "other"]);
     expect(latest.get("ts")).toEqual(second);
     expect(latest.get("")).toEqual(root);
     expect(latest.size).toBe(2);
+    expect(storeFiles(options)).toEqual(["overviews/.root.jsonl", "overviews/ts.jsonl"]);
   });
 
   test("an older base and a second first append are refused with the stored latest", async () => {
@@ -62,7 +93,7 @@ describe("appendOverview", () => {
 
     expect(onOlderBase).toEqual({ ok: false, current: second });
     expect(secondFirst).toEqual({ ok: false, current: second });
-    expect((await latestOverviews(options)).get("ts")).toEqual(second);
+    expect((await latestOverviews(options, ["ts"])).get("ts")).toEqual(second);
   });
 
   test("of several appends started together with the same base exactly one is stored", async () => {
@@ -75,7 +106,7 @@ describe("appendOverview", () => {
     const stored = results.filter((result) => result.ok).map(storedOf);
     expect(stored).toHaveLength(1);
     expect(results.filter((result) => !result.ok)).toEqual(Array(PARALLEL_APPENDS - 1).fill({ ok: false, current: stored[0] }));
-    expect((await latestOverviews(options)).get("ts")).toEqual(stored[0]);
+    expect((await latestOverviews(options, ["ts"])).get("ts")).toEqual(stored[0]);
   });
 
   test("an omitted text keeps the latest text", async () => {
@@ -93,7 +124,8 @@ describe("appendOverview", () => {
 
     await expectNoOverview(appendOverview(options, { directory: "ts", base: null, author: coder, baseline }));
     await expectNoOverview(appendOverview(options, { directory: "ts", base: other.version, author: coder, text: "y", baseline }));
-    expect([...(await latestOverviews(options)).keys()]).toEqual(["other"]);
+    expect([...(await latestOverviews(options, ["ts", "other"])).keys()]).toEqual(["other"]);
+    expect(storeFiles(options)).toEqual(["overviews/other.jsonl"]);
   });
 });
 
@@ -101,7 +133,63 @@ describe("latestOverviews", () => {
   test("a root without the store answers an empty map and stays empty", async () => {
     const options = storeOptions();
 
-    expect((await latestOverviews(options)).size).toBe(0);
-    expect(readdirSync(options.root)).toEqual([]);
+    expect((await latestOverviews(options, ["", "ts"])).size).toBe(0);
+    expect(readdirSync(options.root as string)).toEqual([]);
+  });
+
+  test("a directory's latest version is its own log's last, else its last legacy version", async () => {
+    const options = storeOptions();
+    const [, legacyTs, , legacyDocs] = await writeLegacyVersions(options, [
+      { directory: "ts", text: "legacy ts v1" },
+      { directory: "ts", text: "legacy ts v2" },
+      { directory: "docs", text: "legacy docs v1" },
+      { directory: "docs", text: "legacy docs v2" },
+    ]);
+    const ownDocs = storedOf(await appendOverview(options, { directory: "docs", base: legacyDocs?.version ?? null, author: scout, text: "own docs", baseline }));
+
+    const latest = await latestOverviews(options, ["ts", "docs", "none"]);
+
+    expect(latest.get("ts")).toEqual(legacyTs);
+    expect(latest.get("docs")).toEqual(ownDocs);
+    expect(latest.has("none")).toBe(false);
+  });
+
+  test("a read of some directories does not fail on a conflicted log of another directory", async () => {
+    const options = storeOptions();
+    const stored = storedOf(await appendOverview(options, { directory: "ts", base: null, author: coder, text: "ts", baseline }));
+    const conflictedFile = join(options.directory, "overviews", "docs.jsonl");
+    mkdirSync(dirname(conflictedFile), { recursive: true });
+    writeFileSync(conflictedFile, "<<<<<<< HEAD\n");
+
+    expect((await latestOverviews(options, ["ts"])).get("ts")).toEqual(stored);
+  });
+});
+
+describe("appendOverview on a legacy store", () => {
+  test("a base naming the latest legacy version is accepted into the directory's own log; the legacy file stays byte for byte", async () => {
+    const options = storeOptions();
+    const legacy = await writeLegacyVersions(options, [
+      { directory: "ts", text: "legacy v1" },
+      { directory: "", text: "legacy root" },
+    ]);
+    const legacyText = readFileSync(legacyLogFile(options), "utf8");
+    const legacyTs = legacy[0] as StoredOverview;
+
+    const confirmed = storedOf(await appendOverview(options, { directory: "ts", base: legacyTs.version, author: scout, baseline }));
+    const onOlderLegacyBase = await appendOverview(options, { directory: "ts", base: legacyTs.version, author: coder, text: "late", baseline });
+
+    expect(confirmed).toMatchObject({ directory: "ts", text: "legacy v1", author: scout });
+    expect(legacy.map((overview) => overview.version)).not.toContain(confirmed.version);
+    expect(onOlderLegacyBase).toEqual({ ok: false, current: confirmed });
+    expect(readFileSync(legacyLogFile(options), "utf8")).toBe(legacyText);
+    expect(existsSync(join(options.directory, "overviews", "ts.jsonl"))).toBe(true);
+    expect((await latestOverviews(options, ["", "ts"])).get("")).toEqual(legacy[1]);
+  });
+
+  test("a first write on a directory with a legacy version is refused with that version", async () => {
+    const options = storeOptions();
+    const [legacyTs] = await writeLegacyVersions(options, [{ directory: "ts", text: "legacy v1" }]);
+
+    expect(await appendOverview(options, { directory: "ts", base: null, author: coder, text: "new", baseline })).toEqual({ ok: false, current: legacyTs });
   });
 });

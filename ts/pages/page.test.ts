@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { readdirSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { Log, line, record, text } from "memory-store";
 import {
   cleanUpTestWorld,
   commitAll,
@@ -270,6 +271,42 @@ describe("writeOverview", () => {
     const world = createWorld();
     const text = "x".repeat(MAX_TEXT_CHARACTERS);
     expect((await writeFirst(world, "ts", text)).text).toBe(text);
+  });
+});
+
+describe("the store of readPage and writeOverview", () => {
+  test("an initialised checkout uses its in-repository store although a store and root are given, and writes nothing under that root", async () => {
+    const world = createWorld();
+    writeRepositoryFile(world.repositoryDir, ".repo-map/.gitignore", "*\n!*.jsonl\n!.gitignore\n");
+
+    const written = await writeFirst(world, "ts", "The sources.");
+
+    expect((await read(world, "ts")).overview).toEqual(written);
+    expect(existsSync(join(world.repositoryDir, ".repo-map", "overviews", "ts.jsonl"))).toBe(true);
+    expect(readdirSync(world.storeRoot)).toEqual([]);
+  });
+
+  test("a page shows an overview only the legacy log holds, and a write based on it becomes the page's overview", async () => {
+    const world = createWorld();
+    const legacyOverviewVersion = record("overview", {
+      describe: "One version of the overview of a directory",
+      fields: { directory: line(), text: text(), author_role: line(), author_id: line(), baseline: text() },
+    });
+    const legacyLogFile = join(world.storeRoot, STORE, "overviews.jsonl");
+    const legacyBaseline = JSON.stringify({ files: {}, children: {} });
+    const legacyItem = await new Log(legacyOverviewVersion, legacyLogFile, {}).add(
+      { directory: "ts", text: "Legacy sources.", author_role: scout.role, author_id: scout.id, baseline: legacyBaseline },
+      "scout:s-2",
+    );
+    const legacyLogText = readFileSync(legacyLogFile, "utf8");
+
+    const legacyOverview = (await read(world, "ts")).overview;
+    expect(legacyOverview).toMatchObject({ text: "Legacy sources.", version: legacyItem.id, author: scout, time: legacyItem.at });
+
+    const rewritten = writtenOf(await write(world, { directory: "ts", base: legacyItem.id, text: "New sources." }));
+    expect((await read(world, "ts")).overview).toEqual(rewritten);
+    expect(rewritten.version).not.toBe(legacyItem.id);
+    expect(readFileSync(legacyLogFile, "utf8")).toBe(legacyLogText);
   });
 });
 

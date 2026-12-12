@@ -3,12 +3,18 @@
  *
  * - Every helper reads only and throws on a failing git call
  * - Commit-based helpers speak in paths relative to the repository root
+ * - `trackedFiles` and `trackedFilesAt` never answer a path inside the in-repository store `.repo-map/` of the top-level,
+ *   whether or not the checkout is initialised, so store files never count as source; `trackedFiles` is only called
+ *   with the top-level, so its paths are top-level-relative
  * - Reading at a commit (ignoredFilesAt, fileContentsAt, fileBytesAt) never writes the repository's index, working tree or refs,
  *   and starts a number of git processes that does not depend on the number of paths
  */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
+
+/** The directory of the in-repository store at the worktree top-level; its one home in the code. */
+export const IN_REPOSITORY_STORE_DIRECTORY = ".repo-map";
 
 const NEWLINE_BYTE = 0x0a;
 const BATCH_FORMAT = "%(objecttype) %(objectsize)";
@@ -56,9 +62,14 @@ export async function repositoryRoot(directory: string): Promise<string> {
   return output.trim();
 }
 
-/** Tracked paths of the index, relative to `repositoryDir`. */
+const isInStoreDirectory = (path: string): boolean => path.startsWith(`${IN_REPOSITORY_STORE_DIRECTORY}/`);
+
+/** Answer the top-level-relative `paths` without those inside the in-repository store. */
+const withoutStoreFiles = (paths: string[]): string[] => paths.filter((path) => !isInStoreDirectory(path));
+
+/** Tracked paths of the index, relative to `repositoryDir`, without store files. */
 export async function trackedFiles(repositoryDir: string): Promise<string[]> {
-  return splitNul(await runGit(repositoryDir, ["ls-files", "-z"]));
+  return withoutStoreFiles(splitNul(await runGit(repositoryDir, ["ls-files", "-z"])));
 }
 
 /** Tracked paths of the index matching the gitignore patterns of `ignoreFile` (absolute; must exist). */
@@ -66,9 +77,9 @@ export async function ignoredTrackedFiles(repositoryDir: string, ignoreFile: str
   return splitNul(await runGit(repositoryDir, ["ls-files", "-z", "-c", "-i", `--exclude-from=${ignoreFile}`]));
 }
 
-/** File paths of the tree of `commit`, relative to the repository root. */
+/** File paths of the tree of `commit`, relative to the repository root, without store files. */
 export async function trackedFilesAt(repositoryDir: string, commit: string): Promise<string[]> {
-  return splitNul(await runGit(repositoryDir, ["ls-tree", "-r", "--full-tree", "--name-only", "-z", commit]));
+  return withoutStoreFiles(splitNul(await runGit(repositoryDir, ["ls-tree", "-r", "--full-tree", "--name-only", "-z", commit])));
 }
 
 /** Files of the tree of `commit` that match the gitignore patterns of the file `ignoreFilePath` of that same tree; [] when the tree has no such file. */
