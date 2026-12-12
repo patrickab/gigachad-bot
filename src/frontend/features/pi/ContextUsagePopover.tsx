@@ -82,7 +82,7 @@ function Bars({ breakdown, highlight, onHighlight }: { breakdown: ContextBreakdo
   )
 }
 
-/** One part: swatch, label, its exact characters and share; a meter of the share behind it. Unfolds its items when it has some. */
+/** One part: swatch, label, its estimated tokens and share; a meter of the share behind it. Unfolds its items, in tokens at the part's own ratio. */
 function CategoryRow({ category, total, highlight, onHighlight }: {
   category: ContextCategory
   total: number
@@ -94,13 +94,14 @@ function CategoryRow({ category, total, highlight, onHighlight }: {
   const color = categoryColor(category.id)
   const dimmed = highlight !== null && highlight !== category.id
   const images = category.images > 0 ? ` · ${category.images} img` : ""
+  const itemTokens = (chars: number) => (category.chars > 0 ? Math.round(chars * (category.tokens / category.chars)) : 0)
   const body: ReactNode = <>
-    <span aria-hidden="true" className="absolute inset-y-0.5 left-0 rounded-sm opacity-20" style={{ width: `${(category.chars / Math.max(total, 1)) * 100}%`, backgroundColor: color }} />
+    <span aria-hidden="true" className="absolute inset-y-0.5 left-0 rounded-sm opacity-20" style={{ width: `${(category.tokens / Math.max(total, 1)) * 100}%`, backgroundColor: color }} />
     <span aria-hidden="true" className="relative size-2 shrink-0 rounded-[3px]" style={{ backgroundColor: color }} />
     <span className="relative min-w-0 flex-1 truncate text-left text-ink-muted">{category.label}</span>
     {items.length > 0 && <ChevronRight size={12} aria-hidden="true" className={cn("relative shrink-0 text-ink-faint transition-transform", open && "rotate-90")} />}
-    <span className="relative w-24 shrink-0 text-right font-mono tabular-nums text-ink">{formatCount(category.chars)}<span className="text-ink-faint">{images}</span></span>
-    <span className="relative w-9 shrink-0 text-right font-mono tabular-nums text-ink-faint">{formatShare(category.chars, total)}</span>
+    <span className="relative w-24 shrink-0 text-right font-mono tabular-nums text-ink">{formatCount(category.tokens)}<span className="text-ink-faint">{images}</span></span>
+    <span className="relative w-9 shrink-0 text-right font-mono tabular-nums text-ink-faint">{formatShare(category.tokens, total)}</span>
   </>
   const rowClass = cn("relative flex h-6 w-full items-center gap-2 rounded px-1.5 text-xs transition-opacity duration-150", dimmed && "opacity-40")
   const hover = { onMouseEnter: () => onHighlight(category.id), onMouseLeave: () => onHighlight(null) }
@@ -110,7 +111,7 @@ function CategoryRow({ category, total, highlight, onHighlight }: {
         <button
           type="button"
           aria-expanded={open}
-          aria-label={`${category.label}: ${category.chars} characters, ${items.length} parts`}
+          aria-label={`${category.label}: about ${category.tokens} tokens, ${items.length} parts`}
           onClick={() => setOpen(!open)}
           className={cn(rowClass, "hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-divider-strong")}
           {...hover}
@@ -121,7 +122,7 @@ function CategoryRow({ category, total, highlight, onHighlight }: {
           {items.slice(0, MAX_ITEMS).map((item) => (
             <li key={item.name} className="flex h-5 items-center gap-2 text-[11px]">
               <span className="min-w-0 flex-1 truncate font-mono text-ink-subtle">{item.name}</span>
-              <span className="shrink-0 font-mono tabular-nums text-ink-muted">{formatCount(item.chars)}</span>
+              <span className="shrink-0 font-mono tabular-nums text-ink-muted">{formatCount(itemTokens(item.chars))}</span>
             </li>
           ))}
           {items.length > MAX_ITEMS && <li className="h-5 text-[11px] text-ink-faint">+{items.length - MAX_ITEMS} more</li>}
@@ -172,23 +173,24 @@ export function ContextBreakdownView({ breakdown }: { breakdown: ContextBreakdow
   const measured = !!contextWindow && usedTokens !== null
   const shown = breakdown.categories.filter((category) => category.chars > 0 || category.images > 0)
   const group = (name: ContextCategory["group"]) => shown.filter((category) => category.group === name)
-  const sum = (categories: ContextCategory[]) => categories.reduce((total, category) => total + category.chars, 0)
+  const sum = (categories: ContextCategory[]) => categories.reduce((total, category) => total + category.tokens, 0)
+  const totalTokens = sum(breakdown.categories)
   const buffer = measured && compaction.enabled ? Math.min(compaction.reserveTokens, contextWindow) : 0
   const free = measured ? Math.max(contextWindow - usedTokens - buffer, 0) : 0
   const rows = (categories: ContextCategory[]) => categories.map((category) => (
-    <CategoryRow key={category.id} category={category} total={totalChars} highlight={highlight} onHighlight={setHighlight} />
+    <CategoryRow key={category.id} category={category} total={totalTokens} highlight={highlight} onHighlight={setHighlight} />
   ))
-  const groupLabel = (categories: ContextCategory[]) => `${formatCount(sum(categories))} · ${formatShare(sum(categories), totalChars)}`
+  const groupLabel = (categories: ContextCategory[]) => `${formatCount(sum(categories))} tok · ${formatShare(sum(categories), totalTokens)}`
 
   return (
     <div className="flex flex-col gap-3 p-3">
       <header className="flex items-start justify-between gap-3 px-1.5">
         <div className="flex min-w-0 flex-col">
           <span className="font-mono text-lg leading-tight tabular-nums text-ink">
-            {measured ? `${((usedTokens / contextWindow) * 100).toFixed(1)}%` : formatCount(totalChars)}
+            {measured ? `${((usedTokens / contextWindow) * 100).toFixed(1)}%` : `~${formatCount(totalTokens)}`}
           </span>
           <span className="text-xs text-ink-muted">
-            {measured ? `${formatCount(usedTokens)} of ${formatCount(contextWindow)} tokens` : "characters, tokens after the first response"}
+            {measured ? `${formatCount(usedTokens)} of ${formatCount(contextWindow)} tokens` : "tokens, estimated until the first response"}
           </span>
         </div>
         <div className="flex min-w-0 flex-col items-end text-right">

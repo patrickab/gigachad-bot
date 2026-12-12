@@ -6,7 +6,8 @@
  *   pi-host keeps the last one in the attach snapshot's `ui.widgets`, live `setWidget` records replace it
  * - Provides the wire shapes, `parseContextUsage` (lenient: unknown fields ignored, a malformed line is no breakdown) and `contextBar`,
  *   the window as shares for the popover's bar
- * - Characters are exact, tokens are Pi's: a category's token share is never estimated, the bar splits `usedTokens` by character share
+ * - Characters are exact. A category's `tokens` is the extension's estimate: once Pi measured, `usedTokens` split by character share
+ *   (so they add up to it), before that the model's learned chars per token. The bar splits `usedTokens` by character share
  */
 
 export const CONTEXT_USAGE_WIDGET_KEY = "context_usage"
@@ -17,11 +18,16 @@ export type ContextCategoryId =
 
 export interface ContextItem { name: string; chars: number }
 
+/** Chars per token when a category carries no estimate and Pi has not measured: the extension's default. */
+const DEFAULT_CHARS_PER_TOKEN = 4
+
 export interface ContextCategory {
   id: ContextCategoryId
   label: string
   group: "prompt" | "conversation"
   chars: number
+  /** Estimated tokens, see the header. */
+  tokens: number
   /** Image blocks, not part of `chars`. */
   images: number
   /** Its parts, largest first: system prompt sections, context file paths, tool names. */
@@ -45,7 +51,7 @@ const IDS = new Set<string>(["system", "contextFiles", "skills", "tools", "user"
 const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value)
 const numberOrNull = (value: unknown): number | null => (isNumber(value) ? value : null)
 
-function parseCategory(value: unknown): ContextCategory | null {
+function parseCategory(value: unknown): (Omit<ContextCategory, "tokens"> & { tokens: number | null }) | null {
   const raw = value as Record<string, unknown> | null
   if (typeof raw !== "object" || raw === null || typeof raw.id !== "string" || !IDS.has(raw.id) || !isNumber(raw.chars)) return null
   const items = Array.isArray(raw.items)
@@ -56,6 +62,7 @@ function parseCategory(value: unknown): ContextCategory | null {
     label: typeof raw.label === "string" ? raw.label : raw.id,
     group: raw.group === "prompt" ? "prompt" : "conversation",
     chars: raw.chars,
+    tokens: numberOrNull(raw.tokens),
     images: isNumber(raw.images) ? raw.images : 0,
     ...(items ? { items } : {}),
   }
@@ -68,14 +75,18 @@ export function parseContextUsage(lines: readonly string[] | undefined): Context
     const event = JSON.parse(lines[0]!) as { type?: unknown; version?: unknown; breakdown?: Record<string, unknown> }
     const raw = event.breakdown
     if (event.type !== "context_usage" || event.version !== 1 || typeof raw !== "object" || raw === null || !Array.isArray(raw.categories)) return null
-    const categories = raw.categories.map(parseCategory).filter((category): category is ContextCategory => category !== null)
+    const parsed = raw.categories.map(parseCategory).filter((category) => category !== null)
+    const totalChars = parsed.reduce((sum, category) => sum + category.chars, 0)
+    const usedTokens = numberOrNull(raw.usedTokens)
+    const ratio = usedTokens && totalChars > 0 ? totalChars / usedTokens : DEFAULT_CHARS_PER_TOKEN
+    const categories = parsed.map((category) => ({ ...category, tokens: category.tokens ?? Math.round(category.chars / ratio) }))
     const compaction = raw.compaction as Record<string, unknown> | undefined
     return {
       model: typeof raw.model === "string" ? raw.model : null,
       contextWindow: numberOrNull(raw.contextWindow),
-      usedTokens: numberOrNull(raw.usedTokens),
+      usedTokens,
       compaction: { enabled: compaction?.enabled !== false, reserveTokens: isNumber(compaction?.reserveTokens) ? compaction.reserveTokens : 0 },
-      totalChars: categories.reduce((sum, category) => sum + category.chars, 0),
+      totalChars,
       categories,
     }
   } catch {

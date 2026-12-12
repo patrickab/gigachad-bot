@@ -45,6 +45,21 @@ describe("parseContextUsage", () => {
   })
 })
 
+describe("category tokens", () => {
+  it("takes the extension's per-model estimate", () => {
+    const breakdown = parseContextUsage(line({ ...BREAKDOWN, categories: [category("system", "prompt", 100, { tokens: 37 })] }))!
+    expect(breakdown.categories[0]!.tokens).toBe(37)
+  })
+
+  it("splits Pi's measurement by characters when the extension sent none", () => {
+    expect(parsed().categories.map((entry) => entry.tokens)).toEqual([40, 120, 0, 240])
+  })
+
+  it("falls back to 4 chars per token before Pi measured", () => {
+    expect(parseContextUsage(line({ ...BREAKDOWN, usedTokens: null }))!.categories[0]!.tokens).toBe(25)
+  })
+})
+
 describe("contextBar", () => {
   it("fills the used share by characters, then free space and the buffer", () => {
     const bar = contextBar(parsed())
@@ -81,7 +96,7 @@ describe("PiUsage with a breakdown", () => {
     // Empty parts are left out
     expect(within(panel).queryByText("skills")).toBeNull()
     expect(within(panel).getByText("Free space")).toBeTruthy()
-    fireEvent.click(within(panel).getByRole("button", { name: "tools: 300 characters, 10 parts" }))
+    fireEvent.click(within(panel).getByRole("button", { name: "tools: about 120 tokens, 10 parts" }))
     expect(within(panel).getByText("tool0")).toBeTruthy()
     expect(within(panel).getByText("+2 more")).toBeTruthy()
   })

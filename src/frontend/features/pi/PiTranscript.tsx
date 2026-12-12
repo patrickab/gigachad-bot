@@ -34,6 +34,7 @@ import "./BrainstormDiffNotice"
 import "./FactoryTool"
 import "./MemoryTool"
 import { isSilentShellNotice } from "./ShellNotices"
+import { createPrunedStore, isPruneSummary, PrunedBox, PrunedProvider, prunedIndex, usePrunedStates, type PrunedState } from "./PrunedContext"
 // Registers the `video-preview` card (`~/.pi/agent/extensions/video-paste.ts`, from `~/.os`)
 import "./SubagentMessages"
 import "./VideoPreview"
@@ -101,7 +102,9 @@ function answerPieces(messages: AgentMessage[], turn: Turn, streaming: Assistant
   for (let index = turn.start + 1; index < turn.end; index++) {
     const message = messages[index]
     const key = `m${index}`
-    const visible = message.role === "assistant" || message.role === "bashExecution" || (message.role === "custom" && (message as CustomMessage).display && !isSilentShellNotice(message))
+    // A prune summary is hidden in Pi but sent to the model: the transcript shows it where the prune ran
+    const shownCustom = message.role === "custom" && (((message as CustomMessage).display && !isSilentShellNotice(message)) || isPruneSummary(message))
+    const visible = message.role === "assistant" || message.role === "bashExecution" || shownCustom
     const marks = visible ? marksAt(confirmed, index) : undefined
     const retried = retriedError(message, marks)
     if (marks) pieces.push({ kind: "mark", key: `${key}-mark`, marks, retried })
@@ -111,7 +114,7 @@ function answerPieces(messages: AgentMessage[], turn: Turn, streaming: Assistant
       pieces.push(...assistantPieces(message as AssistantMessage, key, runs).map((piece) => (piece.kind === "text" && entryId ? { ...piece, entryId } : piece)))
     }
     if (message.role === "bashExecution") pieces.push({ kind: "bash", key, message: message as BashExecutionMessage })
-    if (message.role === "custom" && (message as CustomMessage).display && !isSilentShellNotice(message)) pieces.push({ kind: "custom", key, message: message as CustomMessage })
+    if (shownCustom) pieces.push({ kind: "custom", key, message: message as CustomMessage })
   }
   if (streaming) pieces.push(...assistantPieces(streaming, "streaming", runs))
   return pieces
@@ -206,6 +209,79 @@ function messageCount(pieces: Piece[]): number {
   return new Set(pieces.flatMap((piece) => ("messageKey" in piece ? [piece.messageKey] : [piece.key]))).size
 }
 
+/** A pruned piece's state by its key: a pruned call, its images and the thinking that led to it. */
+type PrunedPieces = ReadonlyMap<string, PrunedState & { callId?: string }>
+
+/**
+ * The agent's view of `pieces`: a pruned call, its images and the thinking of its message are left out while their
+ * summary is closed, so a run of only pruned activity leaves no "Process details" behind. Thinking follows the
+ * context-prune fork: a message with a pruned call loses all its thinking, even past a text. Open, they stay and `pruned`
+ * names them, so they render boxed as hidden context.
+ */
+function usePrunedPieces(pieces: Piece[]): { pieces: Piece[]; pruned: PrunedPieces } {
+  const callIds = pieces.flatMap((piece) => (piece.kind === "tool" ? [piece.call.id] : []))
+  const states = usePrunedStates(callIds)
+  if (states.size === 0) return { pieces, pruned: new Map() }
+  const pruned = new Map<string, PrunedState & { callId?: string }>()
+  const byMessage = new Map<string, PrunedState>()
+  for (const piece of pieces) {
+    if (piece.kind !== "tool") continue
+    const state = states.get(piece.call.id)
+    if (!state) continue
+    pruned.set(piece.key, { ...state, callId: piece.call.id })
+    pruned.set(`${piece.key}-images`, state)
+    if (!byMessage.has(piece.messageKey)) byMessage.set(piece.messageKey, state)
+  }
+  for (const piece of pieces) {
+    const state = piece.kind === "thinking" ? byMessage.get(piece.messageKey) : undefined
+    if (state) pruned.set(piece.key, state)
+  }
+  return { pieces: pieces.filter((piece) => pruned.get(piece.key)?.open !== false), pruned }
+}
+
+/** `pieces` rendered in order, each run of open pruned pieces of one summary in a dashed box labelled with its refs. */
+function renderBoxed(pieces: Piece[], pruned: PrunedPieces, render: (piece: Piece) => ReactNode): ReactNode[] {
+  const out: ReactNode[] = []
+  let run: Piece[] = []
+  const close = () => {
+    if (run.length === 0) return
+    const states = run.flatMap((piece) => {
+      const state = pruned.get(piece.key)
+      return piece.kind === "tool" && state?.callId ? [{ ...state, callId: state.callId }] : []
+    })
+    out.push(<PrunedBox key={`pruned-${run[0].key}`} callIds={states.map((state) => state.callId)}>{run.map(render)}</PrunedBox>)
+    run = []
+  }
+  // Thinking between two pieces of one summary joins their box, so a run reads as one block
+  let between: Piece[] = []
+  const flushBetween = () => {
+    for (const piece of between) out.push(render(piece))
+    between = []
+  }
+  for (const piece of pieces) {
+    const state = pruned.get(piece.key)
+    if (!state) {
+      if (run.length > 0 && piece.kind === "thinking") {
+        between.push(piece)
+        continue
+      }
+      close()
+      flushBetween()
+      out.push(render(piece))
+      continue
+    }
+    if (run.length > 0 && pruned.get(run[0].key)!.summary !== state.summary) {
+      close()
+      flushBetween()
+    }
+    run.push(...between, piece)
+    between = []
+  }
+  close()
+  flushBetween()
+  return out
+}
+
 /** Newest pieces of a live turn's last run of activity that stay unfolded, so tool progress is in view. */
 const LIVE_FLAT_PIECES = 12
 
@@ -215,7 +291,9 @@ const LIVE_FLAT_PIECES = 12
  * A live turn keeps the newest `LIVE_FLAT_PIECES` of its last run unfolded so tool progress is in view: a long agent turn then
  * mounts a handful of rows, not hundreds. The run folds whole once the turn settles.
  */
-function Answer({ pieces, runs, live, fileLinks }: { pieces: Piece[]; runs: Record<string, ToolRun>; live: boolean; fileLinks: FileLinks }) {
+function Answer({ pieces: all, runs, live, fileLinks }: { pieces: Piece[]; runs: Record<string, ToolRun>; live: boolean; fileLinks: FileLinks }) {
+  const { pieces, pruned } = usePrunedPieces(all)
+  const render = (piece: Piece) => renderPiece(piece, runs, live, fileLinks)
   const rendered: ReactNode[] = []
   let activity: Piece[] = []
   const flush = (last: boolean) => {
@@ -228,12 +306,13 @@ function Answer({ pieces, runs, live, fileLinks }: { pieces: Piece[]; runs: Reco
           key={`activity-${group[0].key}`}
           messageCount={messageCount(group)}
           toolCallCount={group.filter((piece) => piece.kind === "tool").length}
+          forceOpen={group.some((piece) => pruned.has(piece.key))}
         >
-          {() => group.map((piece) => renderPiece(piece, runs, live, fileLinks))}
+          {() => renderBoxed(group, pruned, render)}
         </ProcessDetails>,
       )
     }
-    for (const piece of flat) rendered.push(renderPiece(piece, runs, live, fileLinks))
+    rendered.push(...renderBoxed(flat, pruned, render))
     activity = []
   }
   for (const piece of pieces) {
@@ -242,7 +321,7 @@ function Answer({ pieces, runs, live, fileLinks }: { pieces: Piece[]; runs: Reco
       continue
     }
     flush(false)
-    rendered.push(renderPiece(piece, runs, live, fileLinks))
+    rendered.push(...renderBoxed([piece], pruned, render))
   }
   flush(true)
   return <>{rendered}</>
@@ -274,8 +353,9 @@ function isProcess(piece: Piece): boolean {
  * A collapsed turn's answer: one line counting its activity, then its texts. Their head only, the whole once the reader
  * scrolls or focuses the preview. A long agent turn then holds a fraction of its elements while collapsed.
  */
-function CollapsedAnswer({ pieces, runs, fileLinks }: { pieces: Piece[]; runs: Record<string, ToolRun>; fileLinks: FileLinks }) {
+function CollapsedAnswer({ pieces: all, runs, fileLinks }: { pieces: Piece[]; runs: Record<string, ToolRun>; fileLinks: FileLinks }) {
   const { full, attach } = usePreviewInteraction()
+  const { pieces } = usePrunedPieces(all)
   const process = pieces.filter(isProcess)
   const shown = pieces.filter((piece) => !isProcess(piece))
   return (
@@ -465,7 +545,7 @@ interface PiColumnTurn extends ConversationTurn {
  * - `onColumnChange` gets the turn column, for the top bar's model name to make way for it like a chat's
  * - `readOnly` (a session preview): keys never reach its column
  */
-export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld, fileLinks, search = null, onBranch, onDeleteTurn, onEditTurn, paddingBottom, onColumnChange, readOnly, revealNoticeRef }: {
+export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld, fileLinks, search = null, onBranch, onDeleteTurn, onEditTurn, paddingBottom, onColumnChange, readOnly, revealNoticeRef, charsPerToken }: {
   transcript: Transcript
   /** Sent but unconfirmed messages, shown below the turns. */
   held?: readonly HeldMessage[]
@@ -482,6 +562,8 @@ export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld,
   readOnly?: boolean
   /** Receives the jump to a factory notice's card (by its key), for the tab's waves strip: it reveals the notice's turn, mounted or not. */
   revealNoticeRef?: Ref<NoticeJump | null>
+  /** The session model's characters per token, for the token counts of pruned context. */
+  charsPerToken?: number
 }) {
   const { messages: confirmedMessages, unconfirmed, optimistic, entryIds, marks, streaming, running, runs: liveRuns } = transcript
   // Derived from the fields that change per message, not per streamed delta, so settled turns keep their props
@@ -569,6 +651,32 @@ export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld,
       },
     })
   }, [])
+  // Pruned context: which calls a summary replaced, and the jump from a summary to its first call
+  const [pruned] = useState(createPrunedStore)
+  const prunedCalls = useMemo(() => prunedIndex(messages, turns), [messages, turns])
+  useLayoutEffect(() => pruned.setIndex(prunedCalls), [pruned, prunedCalls])
+  useLayoutEffect(() => { if (charsPerToken) pruned.setCharsPerToken(charsPerToken) }, [pruned, charsPerToken])
+  useLayoutEffect(() => pruned.setReveal((callId) => {
+    const { messages, turns, columnTurns, search } = navRef.current
+    const index = messages.findIndex((message) => message.role === "assistant"
+      && (message as AssistantMessage).content.some((block) => block.type === "toolCall" && block.id === callId))
+    const turnIndex = index < 0 ? -1 : turns.findIndex((turn) => turn.start <= index && index < turn.end)
+    if (turnIndex < 0) return
+    jumpSeq.current -= 1
+    setJump({
+      search,
+      reveal: {
+        key: columnTurns[turnIndex].key,
+        seq: jumpSeq.current,
+        scroll: (root) => {
+          const target = root.querySelector(`[data-pruned-call~="${CSS.escape(callId)}"]`)
+          if (!target) return false
+          target.scrollIntoView({ block: "center", behavior: "instant" })
+          return true
+        },
+      },
+    })
+  }), [pruned])
   useImperativeHandle<NoticeJump | null, NoticeJump | null>(revealNoticeRef, () => (readOnly ? null : revealNotice), [readOnly, revealNotice])
   // The notice keys live in one object: a new notice re-renders only the decisions that answer it
   const [notices] = useState(createNoticeKeys)
@@ -605,6 +713,7 @@ export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld,
 
   return (
     <PreviewContext.Provider value={setPreview}>
+      <PrunedProvider store={pruned}>
       <FactoryViewProvider value={factoryView}>
         {/* While a run is live no turn is edited or deleted: the host refuses a running session */}
         <TurnEditsPaused.Provider value={liveTail}>
@@ -625,6 +734,7 @@ export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld,
           />
         </TurnEditsPaused.Provider>
       </FactoryViewProvider>
+      </PrunedProvider>
     </PreviewContext.Provider>
   )
 }

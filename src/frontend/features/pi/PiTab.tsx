@@ -396,7 +396,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
       <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {renderHeader(header)}
         {pendingPrompt && !hasUserMessage && <PendingPrompt text={pendingPrompt} fileLinks={fileLinks} paddingBottom={dock.paddingBottom} />}
-        <LiveTranscript sessionId={sessionId} fileLinks={fileLinks} search={search} onBranch={branch} onDeleteTurn={deleteTurn} onEditTurn={editTurn} paddingBottom={dock.paddingBottom} onColumnChange={setColumn} revealNoticeRef={revealNoticeRef} />
+        <LiveTranscript sessionId={sessionId} fileLinks={fileLinks} search={search} onBranch={branch} onDeleteTurn={deleteTurn} onEditTurn={editTurn} paddingBottom={dock.paddingBottom} onColumnChange={setColumn} revealNoticeRef={revealNoticeRef} charsPerToken={context?.usedTokens ? context.totalChars / context.usedTokens : undefined} />
         <ComposerDock dock={dock}>
           <PiComposer
             sessionKey={sessionId}
