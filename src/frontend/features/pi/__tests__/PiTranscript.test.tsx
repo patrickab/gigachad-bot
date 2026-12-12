@@ -220,3 +220,82 @@ describe("PiTranscript user images", () => {
     expect(screen.getByRole("img", { name: "image-1.png" })).toBeTruthy()
   })
 })
+
+describe("PiTranscript pruned context", () => {
+  const summary = (refs: { shortId: string; toolCallId: string }[], text: string): AgentMessage => ({
+    role: "custom", customType: "context-prune-summary", display: false, timestamp: 4,
+    content: `<context-prune-summary>\n[pruned ${refs[0].shortId}]\n${text}\n</context-prune-summary>`,
+    details: { toolCallRefs: refs },
+  } as AgentMessage)
+  const messages: AgentMessage[] = [
+    { role: "user", content: "Prompt", timestamp: 0 },
+    { role: "assistant", content: [{ type: "toolCall", id: "c1", name: "bash", arguments: { command: "echo pruned-call" } }], provider: "anthropic", model: "claude", stopReason: "toolUse", timestamp: 1 } as AgentMessage,
+    { role: "toolResult", toolCallId: "c1", toolName: "bash", content: [{ type: "text", text: "pruned-call" }], isError: false, timestamp: 2 } as AgentMessage,
+    { role: "assistant", content: [{ type: "toolCall", id: "c2", name: "bash", arguments: { command: "echo kept-call" } }], provider: "anthropic", model: "claude", stopReason: "toolUse", timestamp: 3 } as AgentMessage,
+    { role: "toolResult", toolCallId: "c2", toolName: "bash", content: [{ type: "text", text: "kept-call" }], isError: false, timestamp: 3 } as AgentMessage,
+    summary([{ shortId: "t1", toolCallId: "c1" }], "Kept fact"),
+    { role: "assistant", content: [{ type: "text", text: "Done" }], provider: "anthropic", model: "claude", stopReason: "stop", timestamp: 5 },
+  ]
+
+  it("hides a pruned call, shows its summary where the prune ran, and brings the call back boxed while the summary is open", () => {
+    render(<PiTranscript transcript={transcriptOf(messages)} fileLinks={fileLinks} />)
+    // Only the call the agent still sees is counted
+    expect(screen.getByText(/Process details/).textContent).toMatch(/1 tool call$/)
+    const toggle = screen.getByRole("button", { name: /Pruned context · 1 tool call/ })
+    expect(screen.queryByText("Kept fact")).toBeNull()
+
+    fireEvent.click(toggle)
+    expect(screen.getByText("Kept fact")).toBeTruthy()
+    expect(screen.getByText("pruned")).toBeTruthy()
+    expect(screen.getByText(/echo pruned-call/)).toBeTruthy()
+
+    fireEvent.click(toggle)
+    expect(screen.queryByText("pruned")).toBeNull()
+  })
+
+  it("leaves no Process details for pruned activity: its thinking and the context_prune call hide with it", () => {
+    const pruneOnly: AgentMessage[] = [
+      { role: "user", content: "Prompt", timestamp: 0 },
+      { role: "assistant", content: [{ type: "thinking", thinking: "plan the call" }, { type: "toolCall", id: "c1", name: "bash", arguments: { command: "x".repeat(4000) } }], provider: "anthropic", model: "claude", stopReason: "toolUse", timestamp: 1 } as AgentMessage,
+      { role: "toolResult", toolCallId: "c1", toolName: "bash", content: [{ type: "text", text: "y".repeat(4000) }], isError: false, timestamp: 2 } as AgentMessage,
+      { role: "assistant", content: [{ type: "toolCall", id: "p1", name: "context_prune", arguments: {} }], provider: "anthropic", model: "claude", stopReason: "toolUse", timestamp: 3 } as AgentMessage,
+      { role: "toolResult", toolCallId: "p1", toolName: "context_prune", content: [{ type: "text", text: "Pruned t1" }], isError: false, timestamp: 3 } as AgentMessage,
+      summary([{ shortId: "t1", toolCallId: "c1" }], "Kept fact"),
+      { role: "assistant", content: [{ type: "text", text: "Done" }], provider: "anthropic", model: "claude", stopReason: "stop", timestamp: 5 },
+    ]
+    render(<PiTranscript transcript={transcriptOf(pruneOnly)} fileLinks={fileLinks} />)
+    expect(screen.queryByText(/Process details/)).toBeNull()
+    // 8k characters of call and result, at 4 per token, down to the summary and the stubs left behind
+    const toggle = screen.getByRole("button", { name: /Pruned context · 1 tool call · 2(\.\d+)?k → \d+ tok/ })
+
+    fireEvent.click(toggle)
+    expect(screen.getByText(/Process details/)).toBeTruthy()
+    expect(screen.getByRole("button", { name: /Thinking/ })).toBeTruthy()
+
+    fireEvent.click(toggle)
+    expect(screen.queryByText(/Process details/)).toBeNull()
+  })
+
+  it("hides a pruned message's thinking even when its text comes in between, and keeps the text", () => {
+    const messages: AgentMessage[] = [
+      { role: "user", content: "Prompt", timestamp: 0 },
+      { role: "assistant", content: [{ type: "thinking", thinking: "weigh it" }, { type: "text", text: "Checking the file:" }, { type: "toolCall", id: "c1", name: "bash", arguments: { command: "ls" } }], provider: "anthropic", model: "claude", stopReason: "toolUse", timestamp: 1 } as AgentMessage,
+      { role: "toolResult", toolCallId: "c1", toolName: "bash", content: [{ type: "text", text: "ok" }], isError: false, timestamp: 2 } as AgentMessage,
+      summary([{ shortId: "t1", toolCallId: "c1" }], "Kept fact"),
+      { role: "assistant", content: [{ type: "text", text: "Done" }], provider: "anthropic", model: "claude", stopReason: "stop", timestamp: 5 },
+    ]
+    render(<PiTranscript transcript={transcriptOf(messages)} fileLinks={fileLinks} />)
+    expect(screen.getByText("Checking the file:")).toBeTruthy()
+    expect(screen.queryByRole("button", { name: /Thinking/ })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: /Pruned context/ }))
+    expect(screen.getByRole("button", { name: /Thinking/ })).toBeTruthy()
+  })
+})
+
+describe("cleanSummary", () => {
+  it("drops the wrapper, the range header and an older summary's refs footer", async () => {
+    const { cleanSummary } = await import("../PrunedContext")
+    expect(cleanSummary("<context-prune-summary>\n[pruned t1–t3]\nFact\n</context-prune-summary>")).toBe("Fact")
+    expect(cleanSummary("Fact\n\n---\n**Summarized tool refs**: `t1`")).toBe("Fact")
+  })
+})
