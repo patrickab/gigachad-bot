@@ -49,7 +49,8 @@ interface FactoryBrainstormProps {
 export function FactorySidebar({ revealKey = null, ...props }: FactoryBrainstormProps & { revealKey?: string | null }) {
   return (
     <PinnedPanel id="brainstorm" label="Brainstorm" icon={Lightbulb} order={BRAINSTORM_TAB_ORDER} revealKey={revealKey}>
-      <FactoryBrainstorm {...props} />
+      {/* Keyed by store so the open document never carries over to another brainstorm. */}
+      <FactoryBrainstorm key={props.brainstormRef.store} {...props} />
     </PinnedPanel>
   )
 }

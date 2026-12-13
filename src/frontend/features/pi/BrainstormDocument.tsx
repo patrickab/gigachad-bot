@@ -119,11 +119,13 @@ function WaveEntry({ wave, actions }: { wave: WaveLine; actions: OverviewActions
 
 function planOverviewContents(document: PlanDocument, actions: OverviewActions): SectionContents {
   const { card } = document
-  const isWaitingOnOwner = card.dot === "needsYou"
+  const isPlanWaitingOnOwner = card.dot === "needsYou"
+  const ownOpenQuestionIds = new Set(card.openQuestions.map((line) => line.question.id))
   return {
     ideas: <DocumentLinks references={card.ideas} actions={actions} />,
     questions: document.questions.map((line) => (
-      <QuestionEntry key={line.question.id} line={line} isWaitingOnOwner={isWaitingOnOwner} actions={actions} />
+      <QuestionEntry key={line.question.id} line={line}
+        isWaitingOnOwner={isPlanWaitingOnOwner && ownOpenQuestionIds.has(line.question.id)} actions={actions} />
     )),
     decisions: document.decisions.map((decision) => <DecisionEntry key={decision.id} decision={decision} actions={actions} />),
     builtOn: document.builtOn.map((line) => <BuiltOnEntry key={line.specification.id} line={line} actions={actions} />),
