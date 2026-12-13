@@ -8,6 +8,7 @@ import { appendNote } from "../notes/versions.ts";
 import { writeOverview } from "../pages/page.ts";
 import { resolveStore } from "../store.ts";
 import type { Author, OverviewPartsWrite, StoreOptions } from "../types.ts";
+import { interfaceLocation } from "../views/render.ts";
 import { renderMap } from "./render.ts";
 
 afterEach(cleanUpTestWorld);
@@ -329,13 +330,13 @@ describe("renderMap", () => {
         "",
         "| Name | Kind | Imported by (files) | Uses | Description | Location |",
         "| --- | --- | --- | --- | --- | --- |",
-        "| [`parse`](core/api.ts.md#interface-parse) | function | ×2 | ×1 | Parse a value \\| null into a &lt;Map>. | `core/api.ts:6` |",
+        "| [`parse`](core/api.ts.md#interface-parse) | function | ×2 | ×1 | Parse a value \\| null into a &lt;Map>. | `core/api.ts:6-8` |",
         "| [`LIMIT`](core/api.ts.md#interface-LIMIT) | constant | ×1 | ×1 |  | `core/api.ts:10` |",
         "| [`helper`](core/helper.ts.md#interface-helper) | re-export | ×1 | ×1 | from core/helper.ts | `core/api.ts:9` |",
         "| [`helper`](core/helper.ts.md#interface-helper) | constant | ×1 | ×1 | The helper. | `core/helper.ts:2` |",
-        "| [`run`](core/tool.py.md#interface-run) | function | ×1 | ×0 | Run a value. | `core/tool.py:1` |",
+        "| [`run`](core/tool.py.md#interface-run) | function | ×1 | ×0 | Run a value. | `core/tool.py:1-3` |",
         "",
-        "**`parse`** · `core/api.ts:6` · function · ×2 files · ×1 uses",
+        "**`parse`** · `core/api.ts:6-8` · function · ×2 files · ×1 uses",
         "",
         "```ts",
         "export function parse(text: string): Map<string, number>",
@@ -363,7 +364,7 @@ describe("renderMap", () => {
         "",
         "The helper.",
         "",
-        "**`run`** · `core/tool.py:1` · function · ×1 files · ×0 uses",
+        "**`run`** · `core/tool.py:1-3` · function · ×1 files · ×0 uses",
         "",
         "```python",
         "def run(value)",
@@ -392,6 +393,22 @@ describe("renderMap", () => {
     expect(section).toContain('<a id="interface-parse"></a>\n\n**`parse`**');
     expect(section).toContain("Defined in [`core/helper.ts`](helper.ts.md#interface-helper)");
     expectEveryLinkResolves(outDir, pages);
+  });
+
+  test("an entry gives each row's location as the agents' line does and fences its signature with its language's tag", async () => {
+    const world = await createInterfaceWorld();
+    writeRepositoryFile(world.repositoryDir, "core/view.tsx", "export function View(): JSX.Element {\n  return <div />;\n}\n");
+    writeRepositoryFile(world.repositoryDir, "core/plain.js", "export function plain() {}\n");
+    writeRepositoryFile(world.repositoryDir, "app/view.ts", 'import { View } from "../core/view";\nimport { plain } from "../core/plain.js";\n');
+    commitAll(world.repositoryDir, "tsx and js");
+    const { outDir } = await renderMap(world.repositoryDir, world.options);
+    const section = interfacesSectionOf(readOutDir(outDir).get("map/core.md")!)!;
+    const { interfaces } = await readRepository(world.repositoryDir, world.options);
+
+    for (const row of interfaces) expect(section).toContain(`**\`${row.name}\`** · \`${interfaceLocation(row)}\``);
+    expect(section).toContain("**`View`** · `core/view.tsx:1-3`");
+    expect(section).toContain("```tsx\nexport function View(): JSX.Element\n```");
+    expect(section).toContain("```js\nexport function plain()\n```");
   });
 
   test("a doc comment longer than the cap is cut with a line saying how many lines follow", async () => {

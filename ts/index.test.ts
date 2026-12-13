@@ -18,6 +18,7 @@ import type {
   NotesReadOptions,
   KnownRepository,
   RepositorySnapshot,
+  SnapshotDiagnostics,
   ResolvedStore,
   ChangeRow,
   DirectoryFull,
@@ -109,14 +110,18 @@ export async function checkInterfacesConsumer(): Promise<void> {
   const [fileEntry, directoryEntry] = await readMapViews("r", { files: ["a"], directories: ["d"], detail: "full" }, { store: "s" });
   const fileInterfaces: FileInterface[] | undefined = (fileEntry as FileMapView).interfaces;
   const directoryInterfaces: FileInterface[] | undefined = (directoryEntry as DirectoryMapView).interfaces;
-  const snapshotInterfaces: FileInterface[] = (await readRepository("r", { store: "s" })).interfaces;
+  const snapshot = await readRepository("r", { store: "s" });
+  const snapshotInterfaces: FileInterface[] = snapshot.interfaces;
+  const diagnostics: SnapshotDiagnostics = snapshot.diagnostics;
+  const parseErrorFiles: string[] = diagnostics.parseErrorFiles;
   const row = snapshotInterfaces[0]!;
   const line: number | null = row.line;
+  const endLine: number | null = row.endLine;
   const importedBy: string[] = row.importedBy;
   const kind: InterfaceKind = row.kind;
   const isReExport: boolean = kind === "re-export";
   const useCount: number = row.useCount;
-  void [fileInterfaces, directoryInterfaces, line, importedBy, isReExport, useCount];
+  void [fileInterfaces, directoryInterfaces, parseErrorFiles, line, endLine, importedBy, isReExport, useCount];
 }
 
 export function checkMapWritesConsumer(): void {

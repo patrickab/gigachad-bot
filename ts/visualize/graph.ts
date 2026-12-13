@@ -61,7 +61,7 @@ export function graphOf(snapshot: RepositorySnapshot, repository: string): MapGr
   );
   const edges = [...containsEdges, ...importsEdges].sort(compareEdges);
 
-  return { repository, nodes, edges };
+  return { repository, nodes, edges, parseErrorFileCount: snapshot.diagnostics.parseErrorFiles.length };
 }
 
 /** The name is no known repository, or the repository is not available: nothing to read, unlike a failed read. */

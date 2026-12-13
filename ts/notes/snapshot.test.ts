@@ -123,12 +123,25 @@ test("the interfaces are the names imported across directories, with definition 
 
   const { interfaces } = await readRepository(world.repositoryDir, world.options);
   expect(interfaces).toEqual([
-    { path: "py/pkg/util.py", name: "helper", kind: "function", line: 1, description: "Help.", documentation: "Help.", signature: "def helper(x: int) -> int", importedBy: ["py/main.py"], useCount: 0, useCountByImporter: { "py/main.py": 0 } },
-    { path: "src/lib/b.ts", name: "b", kind: "constant", line: 3, description: "The beta value.", documentation: "The beta value.", signature: "export const b: number", importedBy: ["src/a.ts"], useCount: 0, useCountByImporter: { "src/a.ts": 0 } },
-    { path: "src/lib/c.ts", name: "c", kind: "constant", line: 2, description: "", documentation: "", signature: "export const c", importedBy: ["src/a.ts"], useCount: 0, useCountByImporter: { "src/a.ts": 0 } },
+    { path: "py/pkg/util.py", name: "helper", kind: "function", line: 1, endLine: 3, description: "Help.", documentation: "Help.", signature: "def helper(x: int) -> int", importedBy: ["py/main.py"], useCount: 0, useCountByImporter: { "py/main.py": 0 } },
+    { path: "src/lib/b.ts", name: "b", kind: "constant", line: 3, endLine: 3, description: "The beta value.", documentation: "The beta value.", signature: "export const b: number", importedBy: ["src/a.ts"], useCount: 0, useCountByImporter: { "src/a.ts": 0 } },
+    { path: "src/lib/c.ts", name: "c", kind: "constant", line: 2, endLine: 2, description: "", documentation: "", signature: "export const c", importedBy: ["src/a.ts"], useCount: 0, useCountByImporter: { "src/a.ts": 0 } },
   ]);
   const atCommit = await readRepository(world.repositoryDir, { ...world.options, commit });
   expect(atCommit.interfaces).toEqual(interfaces);
+});
+
+test("diagnostics list a file with a syntax error, whose tree still gives its edges, the same on the working tree and its commit", async () => {
+  const world = createWorld();
+  writeRepositoryFile(world.repositoryDir, "src/broken.ts", 'import { b } from "./lib/b";\nexport const x = (;\n');
+  writeRepositoryFile(world.repositoryDir, "notes.xyz", "anything (\n");
+  const commit = commitAll(world.repositoryDir, "broken");
+
+  const snapshot = await readRepository(world.repositoryDir, world.options);
+  expect(snapshot.diagnostics).toEqual({ parseErrorFiles: ["src/broken.ts"] });
+  expect(snapshot.files.find((file) => file.path === "src/broken.ts")?.imports).toEqual(["src/lib/b.ts"]);
+  const atCommit = await readRepository(world.repositoryDir, { ...world.options, commit });
+  expect(atCommit.diagnostics).toEqual(snapshot.diagnostics);
 });
 
 test("a store file holding git conflict marker lines rejects the read with store_malformed", async () => {

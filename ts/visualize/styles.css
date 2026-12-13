@@ -41,9 +41,13 @@
   --imports-edge: rgba(127, 200, 255, 0.45);
   --highlighted-edge: #7fc8ff;
   --selected-ring: #ffffff;
+  --parse-error-bg: rgba(229, 83, 75, 0.16);
+  --parse-error-text: #f08a84;
   color-scheme: dark;
 }
 [data-theme="light"] {
+  --parse-error-bg: rgba(229, 83, 75, 0.12);
+  --parse-error-text: #b3261e;
   --bg: var(--lc-surface);
   --panel: #ffffff;
   --edge: var(--lc-border);
@@ -200,6 +204,14 @@ input.search::placeholder {
 .live-pill.stale {
   background: var(--lc-rose);
   color: var(--lc-white);
+}
+.parse-errors-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--parse-error-text);
+  background: var(--parse-error-bg);
+  padding: 5px 11px;
+  border-radius: 100px;
 }
 .live-dot {
   width: 7px;

@@ -105,9 +105,9 @@ test("a full directory view shows the overview's version and its stale reasons",
 });
 
 const interfaceRows: FileInterface[] = [
-  { path: "lib/a.ts", name: "add", kind: "function", line: 12, description: "Adds two numbers.", documentation: "Adds two numbers.", signature: "", importedBy: ["app/x.ts", "app/y.ts"], useCount: 12, useCountByImporter: { "app/x.ts": 5, "app/y.ts": 7 } },
-  { path: "lib/b.ts", name: "Box", kind: "class", line: 3, description: "", documentation: "", signature: "", importedBy: ["app/x.ts"], useCount: 1, useCountByImporter: { "app/x.ts": 1 } },
-  { path: "lib/c.ts", name: "gone", kind: "unknown", line: null, description: "", documentation: "", signature: "", importedBy: ["app/x.ts"], useCount: 0, useCountByImporter: { "app/x.ts": 0 } },
+  { path: "lib/a.ts", name: "add", kind: "function", line: 12, endLine: 12, description: "Adds two numbers.", documentation: "Adds two numbers.", signature: "", importedBy: ["app/x.ts", "app/y.ts"], useCount: 12, useCountByImporter: { "app/x.ts": 5, "app/y.ts": 7 } },
+  { path: "lib/b.ts", name: "Box", kind: "class", line: 3, endLine: 3, description: "", documentation: "", signature: "", importedBy: ["app/x.ts"], useCount: 1, useCountByImporter: { "app/x.ts": 1 } },
+  { path: "lib/c.ts", name: "gone", kind: "unknown", line: null, endLine: null, description: "", documentation: "", signature: "", importedBy: ["app/x.ts"], useCount: 0, useCountByImporter: { "app/x.ts": 0 } },
 ];
 
 const alignedRowLines = [
@@ -126,6 +126,17 @@ test("a view with interfaces ends in one aligned line per row, in order, the pat
     expect(lines.slice(-alignedRowLines.length)).toEqual(alignedRowLines);
   }
   expect(fileText.startsWith(renderNote(noteRead).trimEnd())).toBe(true);
+});
+
+test("a row's location is <path>:<start>-<end> for a multi-line definition, <path>:<line> for one line, <path> without a line", () => {
+  const rowsWithLines = (line: number | null, endLine: number | null) => interfaceRows.slice(0, 1).map((row) => ({ ...row, line, endLine }));
+  const locationOf = (line: number | null, endLine: number | null) => {
+    const directory: DirectoryMapView = { kind: "directory", path: "lib", state: "unexplored", summary: null, interfaces: rowsWithLines(line, endLine) };
+    return renderMapViews([directory]).trimEnd().split("\n").at(-1)!.split(" ")[0];
+  };
+  expect(locationOf(12, 15)).toBe("lib/a.ts:12-15");
+  expect(locationOf(12, 12)).toBe("lib/a.ts:12");
+  expect(locationOf(null, null)).toBe("lib/a.ts");
 });
 
 test("a view with absent or empty interfaces renders exactly its former text", () => {

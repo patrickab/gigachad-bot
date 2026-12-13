@@ -113,8 +113,10 @@ export interface FileInterface {
   /** The exported name as the import statement names it, "default" for a default import. */
   name: string;
   kind: InterfaceKind;
-  /** 1-based start line of the export or definition; null when no pattern finds the name. */
+  /** 1-based start line of the export or definition; null when the file's analysis holds no definition of the name. */
   line: number | null;
+  /** 1-based last line of the export or definition, its body included; null exactly when `line` is null; equal to `line` for a re-export row. */
+  endLine: number | null;
   /** First line of the definition's doc comment or docstring, `from <definedIn>` for a followed re-export; "" when none. */
   description: string;
   /** The whole doc comment or docstring, markers stripped, line breaks kept; "" when none. */
@@ -127,7 +129,7 @@ export interface FileInterface {
   definedAs?: string;
   /** The distinct importing files that count for this row, sorted, never empty. */
   importedBy: string[];
-  /** How often the importing files use the name, summed over `importedBy`; by text, see `nameUses` of ts/notes/imports.ts. */
+  /** How often the importing files use the name, summed over `importedBy`; references to the imported binding, see `nameUses` of ts/analysis. */
   useCount: number;
   /** Each of `importedBy` -> its uses of the name. */
   useCountByImporter: Record<string, number>;
@@ -146,4 +148,11 @@ export interface RepositorySnapshot {
   directories: DirectoryView[];
   /** Every row of every file, importers from another directory than the file's; sorted by path, then name. */
   interfaces: FileInterface[];
+  diagnostics: SnapshotDiagnostics;
+}
+
+/** What the reads of a snapshot could not parse cleanly. */
+export interface SnapshotDiagnostics {
+  /** The files of the map whose text gave a syntax tree with errors or no tree at all (ParseOutcome "errors" or "failed"), sorted. */
+  parseErrorFiles: string[];
 }

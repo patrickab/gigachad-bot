@@ -25,7 +25,7 @@ A repository's store lives under the memory-store root and nowhere else: `<MEMOR
   - `overviews/<directory path>.jsonl`: one log per directory with an overview, every version of it; the root's is `overviews/.root.jsonl`
   - `notes/<repository-relative path>.jsonl`: one log per noted file
   - A write appends to its subject's log only and never rewrites another file
-  - A write creates the memory-store store when it is missing; a read creates nothing but the checkout record and the store directory holding it
+  - A write creates the memory-store store when it is missing; a read creates nothing but the checkout record, the store directory holding it and the parse cache (see Source analysis)
   - Moving the files byte for byte keeps every version with its author and time
 - `INSTRUCTIONS.md`: the owner's writer instructions (see File notes, Writer instructions); repo-map only reads it
 - Legacy `overviews.jsonl` (one log of every directory's overview, written by the pinned factory): read-only history
@@ -33,7 +33,7 @@ A repository's store lives under the memory-store root and nowhere else: `<MEMOR
   - Never appended to, rewritten or converted; a `base` naming a legacy version is valid while it is the latest, and the new version goes to the directory's own log
   - Legacy ids (`overview-<n>`) never equal new ones (`directory-overview-<n>`)
 - memory-store keeps a lock file `<log without .jsonl>.lock` (and short-lived temporary files) beside a log while it appends; they are no part of the store's content
-- Under the store's directory repo-map owns exactly `.repo-map-checkout.json`, `overviews.jsonl`, `overviews/` and `notes/` and reads `INSTRUCTIONS.md`; other entries (the factory's plan stores, memory-store's `.memory_store` marker) are not repo-map's
+- Under the store's directory repo-map owns exactly `.repo-map-checkout.json`, `.repo-map-cache/`, `overviews.jsonl`, `overviews/` and `notes/` and reads `INSTRUCTIONS.md`; other entries (the factory's plan stores, memory-store's `.memory_store` marker) are not repo-map's
 - A `.repo-map/` directory an earlier `repo-map init` left in a checkout is ignored: never read as a store, never written or removed, and its files never show in the map; to keep its versions, copy its `overviews.jsonl`, `overviews/` and `notes/` by hand to `~/.pi/memory_store/<repository>/`
 - Every read of a store log is checked; the file is never reset, truncated or rewritten:
   - A terminated line that is no JSON object (git conflict markers included): the read fails with `store_malformed`, naming the file and line
@@ -70,7 +70,7 @@ const known: KnownRepository[] = await listRepositories();     // { root } lists
 
 ## Module map
 
-Derived at every read from the working tree and the store; a read writes nothing but the checkout record (see Where things are stored).
+Derived at every read from the working tree and the store; a read writes nothing but the checkout record and the parse cache (see Where things are stored, Source analysis).
 
 - Tree: every tracked file (the git index) and every folder above one
   - Tests are left out: files named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, and anything under a folder named `test`, `tests` or `__tests__`
@@ -192,26 +192,49 @@ A note follows a file that was moved (or copied) with byte-identical content.
 - The log under the earlier path is never written, moved or removed: `readNoteVersions(<earlier path>)` keeps answering its history
 - A file with a note of its own is never carried, whatever its state
 
-### Import analysis
+### Source analysis
 
-Static patterns over the file's text, no dependency. An edge goes only to a file of the read's tree, never to the file itself; anything that resolves to none is ignored.
+Imports, exported definitions, re-exports and uses are read from tree-sitter syntax trees (`ts/analysis/`). A use is a reference to the binding an import creates, not a text match: a local that hides an imported name is not counted.
+
+| Language | Extensions | Exported | Imports resolve |
+| --- | --- | --- | --- |
+| TypeScript, TSX, JavaScript, JSX | `.ts .mts .cts`, `.tsx`, `.js .mjs .cjs`, `.jsx` | a declaration of an export statement, or a top-level declaration named by a local export list | relative, else `compilerOptions.paths` of the nearest `tsconfig.json`, else `jsconfig.json` |
+| Python | `.py` | a top-level name not starting with `_`, or listed in `__all__` | `a.b` to `a/b.py`, else `a/b/__init__.py`; relative and absolute as below |
+| Rust | `.rs` | an item with any `pub`, a `#[macro_export]` macro, the names of a `pub use` | within the crate of the nearest `Cargo.toml` (`crate::`, `self::`, `super::`); module `x` is `x.rs`, else `x/mod.rs` |
+
+- A file of any other language has no analysis: no imports, no definitions, no interfaces
+- A file that does not parse or parses with errors never fails a read: what its tree still gives is used, and it is listed in the snapshot's `diagnostics.parseErrorFiles` (see Reading the whole map)
+- Parse cache: `<store directory>/.repo-map-cache/extractions.json`
+  - Key: sha256 over the file's content, the language unit's id, grammar and version, the core extraction version and the installed versions of the runtime and grammar packages
+  - Bound: 5,000 entries (`MAX_CACHE_ENTRIES`); the least recently saved go first
+  - No source of truth: delete it at any time, no result changes; a damaged file is an empty cache and a failing read or write is ignored
+- Adding a language: one unit file under `ts/analysis/languages/` (its shape and rules in the header of `unit.ts`), its line in the registry `ts/analysis/languages/index.ts`, its test and fixtures under `fixtures/<unit file>/`
+- Runtime dependencies: `web-tree-sitter` (MIT) and `tree-sitter-wasms` (its `package.json` states Unlicense); grammars are loaded from the installed packages, never downloaded
+
+#### Import resolution
+
+An edge goes only to a file of the read's tree, never to the file itself; anything that resolves to none is ignored.
 
 - TypeScript and JavaScript (`ts tsx mts cts js jsx mjs cjs`)
   - Forms: `import ... from "s"`, `import "s"`, `export ... from "s"`, `import("s")`, `require("s")`; type-only forms count too; statements may span lines
   - Relative specifiers (`./`, `../`) resolve against the importing file's directory
   - Aliases: `compilerOptions.paths` (exact or one `*`, targets in order) and `baseUrl` of the nearest `tsconfig.json`, else `jsconfig.json`, in the file's directory or above; `extends` is not followed; a config that does not parse gives no alias
   - A candidate resolves to, first match wins: the path itself; the path plus `.ts .tsx .mts .cts .d.ts .js .jsx .mjs .cjs`; for a `.js .jsx .mjs .cjs` path its TypeScript counterpart; `index` with one of those extensions inside the path
-  - Package specifiers are ignored; import-like text in a string or comment may give an edge
+  - Package specifiers are ignored; a string or comment gives no edge
 - Python (`py`)
   - Forms: `import a.b` (comma lists, `as` ignored), `from a.b import x, y` (also parenthesised over several lines), relative forms with leading dots
   - Module `a.b` is `a/b.py`, else `a/b/__init__.py`; `from M import x` takes submodule `M.x` when it resolves, else `M`; `from M import *` takes `M`
   - Relative: one dot is the file's directory, each further dot one directory up
   - Absolute: tried against the repository root, then each directory down to the file's own; the first that resolves wins
+- Rust (`rs`)
+  - Forms: `use` with `as` and groups, `pub use` (a re-export), `mod x;`; one record per module path
+  - `self::` is the file's module directory, each `super::` one up, `crate::` the crate's `src/`; a path of another crate gives no edge
+  - Members reached through a module binding (`x::Name` after `mod x;` or `use a::{self}`) count like named imports
 - Any other file type has no edges
 
 #### Interfaces
 
-An interface is a name a file exports that a file of another directory imports. The same scan that gives the edges gives the names; the shapes are those of the contract `repo-map-interfaces` (memory-store `run/contract/repo-map-interfaces.md`).
+An interface is a name a file exports that a file of another directory imports. The same analysis that gives the edges gives the names; the shapes are those of the contract `repo-map-interfaces` (memory-store `run/contract/repo-map-interfaces.md`).
 
 - Count: the distinct importing files, never call sites or statements
   - A file's row counts importers outside the directory directly holding it (an importer in a subdirectory counts, one beside the file does not)
@@ -224,13 +247,12 @@ An interface is a name a file exports that a file of another directory imports. 
   - The re-exporting file keeps a row `re-export` per name it hands on, naming the defining file (`definedIn`, description `from <path>`)
   - A re-export that resolves to no definition (target outside the map, name not found) stays credited to the re-exporting file
   - A statement handing on several names gives one row per name, on the line of that name
-- Uses: per row, the occurrences of the name each counted importer binds it to (its local alias for `as`) as a whole identifier, outside import statements, comments and string literals, summed over the counted importers
-  - An approximation by text: a local that shadows the name is counted too
-- Definition of each name, by patterns over the imported file's top-level text (no parser):
-  - Kind: `function`, `class`, `constant`, `type` (TS/JS `interface`, `type`, `enum`), `re-export` (`export ... from`, Python `from m import name`), `unknown` when no pattern finds it
-  - Line: of the `export` keyword or the definition, not of a comment or decorator
+- Uses: per row, the references to the binding each counted importer gives the name (its local alias for `as`), summed over the counted importers; a local that hides it is not counted
+- Definition of each name, from the imported file's syntax tree (kinds per language in the unit headers under `ts/analysis/languages/`):
+  - Kind: `function`, `class`, `constant`, `type`, `re-export` (`export ... from`, Python `from m import name`, Rust `pub use`), `unknown` when the file's analysis holds no definition of it
+  - Line: of the `export` keyword or the definition, not of a comment or decorator; `endLine` its last line, body included (equal to `line` for a re-export, both `null` for `unknown`)
   - Documentation: the whole `/** */` block or the `//` lines directly above, or the Python docstring, markers stripped, line breaks kept; the description is its first line
-  - Signature: the definition up to its body or value, never a body; empty for `re-export` and `unknown`; when the end cannot be told, the first line cut before a trailing `{` or `:`
+  - Signature: the definition up to its body or value, never a body; empty for `re-export` and `unknown`
 - Computed at every read, stored nowhere; no state rule depends on it
 
 ### API
@@ -266,6 +288,7 @@ const history = await readNoteVersions(dir, "ts/git.ts");     // every version, 
 - `no_note`: `confirmNotes` names a path with neither a note of its own nor a carried one
 - `invalid_instructions`: the repository's writer instructions are over their limit (see Writer instructions)
 - `store_malformed`: a store log that does not read (see Where things are stored)
+- `grammar_unavailable`: an installed grammar package cannot be loaded (an install defect, run `bun install`), in any read that analyses source
 
 Other failures (git, an unknown commit, I/O) propagate as plain `Error`.
 
@@ -323,6 +346,7 @@ const { files, directories } = await readRepository(dir);   // { commit } reads 
 - Fails whole, nothing partial: `store_malformed`, a shown file that cannot be read, or not a git checkout
 - Entry candidates: files that nothing imports (`importedBy` empty); no separate operation
 - `interfaces`: every interface row (see Interfaces), sorted by path, then name; `importedBy` holds the importers outside the file's directory
+- `diagnostics.parseErrorFiles`: the files of the map whose text parsed with errors or gave no tree, sorted
 
 ## Views of the map
 
@@ -344,11 +368,12 @@ The contract `repo-map-map-views` (memory-store `run/contract/repo-map-map-views
 - `interfaces` (see Interfaces): a key of the view itself, present exactly at `full` (`[]` without rows); most imported first, then by name (a directory's then by path); a directory's rows cover its subtree with importers outside it
 - `importsFrom` / `importedBy`: directories outside the directory's subtree holding a file imported by (resp. importing) a file of the subtree; a file's directory is the one directly holding it
 - Unknown entry: a requested path that is no directory (resp. no file) of the map at the read (absent, excluded, a test file, a rendered file, malformed) is answered `{ kind: "unknown", path }` and fails nothing else
-- Only `store_malformed` rejects the whole call; reads create nothing but the checkout record
+- Only `store_malformed` (and `grammar_unavailable`) rejects the whole call; reads create nothing but the checkout record and the parse cache
 - Text renderers, pure, compact markdown to embed and never parse:
   - `renderRepositoryIndex`: nested bullets like the module map, each line a name, its state marker (`?` unexplored, `!` stale; a file's note markers) and its summary; a file's entry line in parentheses
   - `renderMapViews`: one block per entry separated by a blank line, showing what its detail holds; a full file view renders as `renderNote`, a full directory view with its overview's version, author, time and stale reasons; an unknown entry is one line naming the path as unknown
-    - A view with interfaces adds a heading and one line per row, `<path>:<line>  <name>  <kind>  ×<files> files  ×<uses> uses  <description>`, columns aligned by spaces (`<path>` alone without line); a view without renders as it did without them
+    - A view with interfaces adds a heading and one line per row, `<location>  <name>  <kind>  ×<files> files  ×<uses> uses  <description>`, columns aligned by spaces; a view without renders as it did without them
+    - Location, here and on rendered pages: `<path>:<start>-<end>` when the row spans lines, `<path>:<start>` on one line, `<path>` without line
 
 ```ts
 import { readRepositoryIndex, readMapViews, renderRepositoryIndex, renderMapViews } from "repo-map";
@@ -367,12 +392,12 @@ The contract `repo-map-render` (memory-store `run/contract/repo-map-render.md`) 
 ```ts
 import { renderMap, isRenderedPath } from "repo-map";
 
-const { outDir, files, written, removed } = await renderMap(dir);   // { out, commit, store, root }
+const { outDir, files, written, removed, parseErrorFileCount } = await renderMap(dir);   // { out, commit, store, root }
 isRenderedPath(".docs/map/ts.md");                                  // true
 ```
 
 - `out`: absolute or relative to the repository; default `.docs`. `commit`: the tree rendered; default the working tree
-- Result: `outDir` absolute; `files` every file the render holds now, `written` those created or changed, `removed` those deleted; relative to `outDir`, POSIX, sorted
+- Result: `outDir` absolute; `files` every file the render holds now, `written` those created or changed, `removed` those deleted; relative to `outDir`, POSIX, sorted; `parseErrorFileCount` the number of the snapshot's `diagnostics.parseErrorFiles`
 - Owns `<out>/module-map.md` and everything under `<out>/map/`: any other file there is removed, directories left empty too; nothing else under `<out>` is touched
 - A file whose bytes would not change is not rewritten: an unchanged map gives `written: []` and `removed: []`
 - Deterministic: the same store and tree give byte-identical files; no git action, no model call
@@ -420,10 +445,10 @@ isRenderedPath(".docs/map/ts.md");                                  // true
 - `map/<d>.md`: the path as title, the overview's parts (`?` when unexplored), the tree of its subtree, links to its parent, subdirectories and own files, its entry points, the directories it imports from and that import from it
 - `map/<f>.md`: the path as title, its summary (`?` when unexplored) or its note with the entry line, links to its directory and to the files it imports and that import it
 - Interfaces: a directory's or file's page with rows ends with `## Interfaces`; a page without rows has none, `module-map.md` never
-  - Table in the view's order, columns `Name`, `Kind`, `Imported by (files)`, `Uses`, `Description`, `Location` (`<path>:<line>`); `|` and `<` in a cell show as text
+  - Table in the view's order, columns `Name`, `Kind`, `Imported by (files)`, `Uses`, `Description`, `Location` (see Views of the map); `|` and `<` in a cell show as text
   - A name links to its entry: on a file page by anchor, otherwise to the entry on its file's page; a followed re-export links to the entry on the defining file's page
   - Anchor: `interface-<name>` as `<a id>` before the entry; unique on a file page, since a file defines a name once
-  - Then one entry per row in table order, on a file page only behind its anchor: bold name with location, kind, files and uses, `Defined in` for a followed re-export, the signature fenced by language (`ts`, `tsx`, `js`, `jsx`, `python` by extension), then the documentation, cut after 40 lines with a line saying how many follow
+  - Then one entry per row in table order, on a file page only behind its anchor: bold name with location, kind, files and uses, `Defined in` for a followed re-export, the signature fenced with the code-fence tag of its language unit (`ts`, `tsx`, `js`, `jsx`, `python`, `rust`), then the documentation, cut after 40 lines with a line saying how many follow
 
 ## Viewer
 
@@ -444,6 +469,7 @@ isRenderedPath(".docs/map/ts.md");                                  // true
 - Reader: a node's note or overview, markdown rendered and sanitised (marked, DOMPurify)
 - Search, a filter by state, a switch hiding import edges, and a way back to the start page
 - Header shows the repository's name as listed
+- A repository's page shows `<n> files parsed with errors` when its graph's `parseErrorFileCount` is not 0
 
 ### Flags
 
@@ -479,7 +505,7 @@ isRenderedPath(".docs/map/ts.md");                                  // true
 
 ### Safety
 
-- Writes nothing but the checkout record `resolveStore` leaves (see Where things are stored): no git write, no other store write, no route that writes
+- Writes nothing but the checkout record `resolveStore` leaves and the parse cache (see Where things are stored): no git write, no other store write, no route that writes
 - Listens on 127.0.0.1 unless `--host` names another address
 - Host check against DNS rebinding, always on: a request whose `Host` header names no address of the viewer with its port is 403 and reads nothing; a missing `Host` is refused
   - Allowed: the bound address; for a loopback bind also `localhost`, `127.0.0.1` and `[::1]`; for `0.0.0.0` or `::` every address literal and `localhost`
@@ -522,7 +548,7 @@ The contract `repo-map-pages` (memory-store `run/contract/repo-map-pages.md`) ow
 - `Overview.text`: the free prose, or for a structured overview the markdown of its parts made at the write, first line the summary; stored, never re-rendered at a read
 - Overview versions: items of the directory's own add-only memory-store log, `overviews/<directory path>.jsonl` in the repository's store, after its versions in a legacy `overviews.jsonl` (see Where things are stored); a write adds one item, nothing is edited or removed, older versions keep their author and time
 - An overview of a directory that no longer exists is never shown, neither as page nor as a child's line
-- A read creates nothing in the store but the checkout record (see Where things are stored)
+- A read creates nothing in the store but the checkout record and the parse cache (see Where things are stored)
 - `renderPage`: a noted file shows its path with the state marker (for check, the changed imports), then the note's parts where the header comment stood; a file without note renders as its header comment
 
 ```ts
@@ -591,7 +617,7 @@ repo-map render <name or path> [--out <dir>]
 | --- | --- |
 | `repo-map [<name>\|<path>] [flags]` | the viewer: prints its URL, then serves it until SIGINT or SIGTERM; with `--export` the path of the static copy's `index.html` (see Viewer) |
 | `repo-map guidance [<repo-path>]` | prints what a note writer of the repository receives: the writer rules, then the repository's writer instructions when it has some (see File notes, Writer instructions); `<repo-path>` is any directory inside a git worktree, default the current directory |
-| `repo-map render <name or path> [--out <dir>]` | renders the map like `renderMap` (see Rendered map); once done prints `written <path>` and `removed <path>`, one per line, relative to the output directory |
+| `repo-map render <name or path> [--out <dir>]` | renders the map like `renderMap` (see Rendered map); once done prints `written <path>` and `removed <path>`, one per line, relative to the output directory; `<n> files parsed with errors` on stderr when n is not 0 |
 
 - `guidance` and `render` are the only reserved first arguments; every other invocation is the viewer; neither loads the viewer
 - `render`'s argument, exactly one, follows the viewer's rule below (a known name renders its recorded checkout with that store); `--out` is resolved against the current directory, default the repository's `.docs`
@@ -602,11 +628,11 @@ repo-map render <name or path> [--out <dir>]
   - Else an existing directory: the repository it lies in, recorded by `resolveStore`; outside a git checkout it fails with the git error
   - Else a failure naming the argument and every known name
   - A known repository that is not available fails, naming its last path
-- The viewer and `guidance` read only; they write nothing but the checkout record (see Where things are stored); `render` writes its output files and the checkout record
+- The viewer and `guidance` read only; they write nothing but the checkout record and the viewer the parse cache (see Where things are stored); `render` writes its output files, the checkout record and the parse cache
 
 ### Exit codes
 
-- 0: success, nothing on stderr
+- 0: success, nothing on stderr but `render`'s count of files parsed with errors
 - 1: failure: `repo-map: <message>` on stderr, nothing on stdout
   - Viewer: an unknown repository argument, a repository that is not available, no git repository, an invalid or unbindable `--host`, no free port, a failing read of an exported repository
   - `guidance`: no git repository, writer instructions over their limit

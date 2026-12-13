@@ -8,26 +8,30 @@
  *   staleness in ts/notes/snapshot.ts), `readCurrentBaselines` (what a write or confirm stores) and `carriedNotes`
  *   (the notes moved files carry, for a confirm), and the interface rows of ts/notes/interfaces.ts: every row from
  *   `readFileViewsWithHeaders`, the rows of the read files from `readNotesWithInterfaces`
- * - Interfaces: one scan of a file's imports gives its edges, its uses (`TreeRead.importUses`), its re-exports
- *   (`TreeRead.reExports`, followed to the defining file) and how often it uses each name (`TreeRead.nameUses`); the imported files
- *   are already read whole as analysed files, so the rows read nothing more
+ * - Analysis: every file of a language with a grammar (`languageOf` of ts/analysis) that has content is read whole
+ *   and analysed by `analyseFiles`, once per read (`TreeRead.analyses`), the files of one batch in one call with the
+ *   config files `configPathsFor` names; its edges are the distinct `resolved` paths of its imports, and the same
+ *   analyses give the interface rows, so the rows read and parse nothing more
+ * - Parse cache: an analysis gets the directory of the store the read resolved; a read resolving no store
+ *   (`readCurrentBaselines`) passes none, so it writes no cache
  * - Carry-over: a file without own note whose content hash equals the latest baseline content of exactly one orphan
  *   note (stored under a path that is no file of the tree) shows that note, state current, `carriedFrom` its path;
  *   decided per file by content only, so every read gives the same entry
  * - A header comment is taken from `fileHead` of the bytes read, on disk and at a commit alike, so both reads give
  *   the same header and the same overview baseline as ts/pages/page.ts at a commit
  * - The working tree and a commit differ only in the FileSource: where the files and their bytes come from;
- *   everything after that is one rule (ts/notes/status.ts, edges of ts/notes/imports.ts, headers of ts/module-map/module-lines.ts)
+ *   everything after that is one rule (ts/notes/status.ts, edges of ts/analysis, headers of ts/module-map/module-lines.ts)
  * - A tracked file missing on disk or no regular file (a symlink, a directory, a submodule) has no content (null),
  *   on disk (lstat) and at a commit alike, and is no failure; any other read failure rejects naming the file
  * - Cost: every file is read at most once per call (TreeRead memoises), in a fixed number of batches, so the git
  *   processes of a call do not depend on the number of files; only noted files and the imports (baseline or now)
  *   of noted files are hashed, files without own note only when an orphan note exists; a read of some paths reads
- *   those, their alias configs and the imports of noted ones
- *   - A file is read whole only when it is hashed or its imports are analysed; any other file only up to
+ *   those, the config files their analysis needs and the imports of noted ones
+ *   - A file is read whole only when it is hashed or analysed; any other file only up to
  *     HEADER_READ_BYTES, all its header needs (on disk; git sends a commit's blob whole)
  * - Orphan notes are listed and opened only in a call in which a file read has no own note, at most once per call
- * - Reads only: creates nothing in the store but the checkout record of `resolveStore` and its directory
+ * - Reads only: creates nothing in the store but the checkout record of `resolveStore`, its directory and the parse
+ *   cache of ts/analysis under it
  */
 import { createHash } from "node:crypto";
 import { lstat, open, readFile } from "node:fs/promises";
@@ -37,19 +41,19 @@ import { fileHead, HEADER_READ_BYTES, headerComment, headerLine, isMissingFileEr
 import { readTree, readTreeAt, type ModuleTree } from "../module-map/tree.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { RepoMapError, type StoreOptions } from "../types.ts";
-import {
-  aliasConfigPath,
-  hasImportAnalysis,
-  importUses,
-  nameUses,
-  reExports,
-  type ImportUse,
-  type NameUse,
-  type ReExport,
-} from "./imports.ts";
+import { analyseFiles, configPathsFor, languageOf, type FileAnalysis } from "../analysis/index.ts";
 import { interfaceRows } from "./interfaces.ts";
 import { fileStatus } from "./status.ts";
-import type { ContentHash, FileEntry, FileInterface, FileNote, FileView, NoteRead, NotesReadOptions } from "./types.ts";
+import type {
+  ContentHash,
+  FileEntry,
+  FileInterface,
+  FileNote,
+  FileView,
+  NoteRead,
+  NotesReadOptions,
+  SnapshotDiagnostics,
+} from "./types.ts";
 import { latestNotes, noteVersions, orphanNotes, type NoteBaseline, type StoredNote } from "./versions.ts";
 
 /** `tree`: the module tree of the read's tree (working tree, or `commit`) when the caller already read it. */
@@ -67,12 +71,8 @@ interface TreeRead {
   /** Files read up to HEADER_READ_BYTES only, none of them read whole. */
   heads: Map<string, Uint8Array | null>;
   contentHashes: Map<string, ContentHash | null>;
-  /** What each analysed file with content imports, from the one scan that also gives its edges. */
-  importUses: Map<string, ImportUse[]>;
-  /** What each analysed file with content hands on from other files, from the same read of its text. */
-  reExports: Map<string, ReExport[]>;
-  /** How often each analysed file with content uses each name it imports, from the same read of its text. */
-  nameUses: Map<string, NameUse[]>;
+  /** The analysis of each file with a grammar and content analysed so far. */
+  analyses: Map<string, FileAnalysis>;
 }
 
 const DECODER = new TextDecoder();
@@ -91,14 +91,16 @@ export async function readNotes(repositoryDir: string, paths: readonly string[],
   return notes;
 }
 
-/** `readNotes` plus the interface rows of the files in `notes` only; definitions are looked up in those files only. */
+/**
+ * `readNotes` plus the interface rows of the files in `notes` only.
+ */
 export async function readNotesWithInterfaces(
   repositoryDir: string,
   paths: readonly string[],
   options: NotesReadOptions = {},
 ): Promise<{ notes: Map<string, NoteRead>; interfaces: FileInterface[] }> {
   const { read, notes } = await notesRead(repositoryDir, paths, options);
-  const interfaces = interfaceRows(read.importUses, treeTextsOf(read), new Set(notes.keys()));
+  const interfaces = interfaceRows(read.analyses, new Set(notes.keys()));
   return { notes, interfaces };
 }
 
@@ -147,17 +149,20 @@ export async function readFileViews(repositoryDir: string, options: TreeReadOpti
   return fileViewsOf(read, store);
 }
 
-/** `readFileViews` plus each file's whole header comment (null without one or without content) and every interface row; reads each file once. */
+/**
+ * `readFileViews` plus each file's whole header comment (null without one or without content), every interface row
+ * and the files that did not parse cleanly; reads each file once.
+ */
 export async function readFileViewsWithHeaders(
   repositoryDir: string,
   options: TreeReadOptions = {},
-): Promise<{ views: FileView[]; headers: Map<string, string | null>; interfaces: FileInterface[] }> {
+): Promise<{ views: FileView[]; headers: Map<string, string | null>; interfaces: FileInterface[]; diagnostics: SnapshotDiagnostics }> {
   const read = await openTreeRead(repositoryDir, options);
   const store = await resolveStore(repositoryDir, options);
   const views = await fileViewsOf(read, store);
   const headers = new Map(views.map((view) => [view.path, headerCommentOf(read, view.path)] as const));
-  const interfaces = interfaceRows(read.importUses, treeTextsOf(read));
-  return { views, headers, interfaces };
+  const interfaces = interfaceRows(read.analyses);
+  return { views, headers, interfaces, diagnostics: diagnosticsOf(read) };
 }
 
 /**
@@ -168,7 +173,7 @@ export async function readFileViewsWithHeaders(
 export async function readCurrentBaselines(repositoryDir: string, paths: readonly string[]): Promise<Map<string, NoteBaseline | null>> {
   const read = await openTreeRead(repositoryDir, {});
   const treePaths = [...new Set(paths)].filter((path) => read.files.has(path));
-  const importsByPath = await analyseImports(read, treePaths);
+  const importsByPath = await analyseImports(read, treePaths, null);
   await loadContents(read, [...treePaths, ...[...importsByPath.values()].flat()]);
 
   const baselines = new Map<string, NoteBaseline | null>();
@@ -229,7 +234,7 @@ async function openTreeRead(repositoryDir: string, options: TreeReadOptions): Pr
   const tree = options.tree ?? (commit === undefined ? await readTree(repositoryDir) : await readTreeAt(repositoryDir, commit));
   const files = new Set(tree.paths.filter((path) => !path.endsWith("/")));
   const readBytes = commit === undefined ? diskSource(await repositoryRoot(repositoryDir)) : commitSource(repositoryDir, commit);
-  return { files, readBytes, contents: new Map(), heads: new Map(), contentHashes: new Map(), importUses: new Map(), reExports: new Map(), nameUses: new Map() };
+  return { files, readBytes, contents: new Map(), heads: new Map(), contentHashes: new Map(), analyses: new Map() };
 }
 
 /** Bytes from disk under `root`, one file after the other: a large tree must not open every file at once. */
@@ -303,25 +308,49 @@ function contentHashOf(read: TreeRead, path: string): ContentHash | null {
   return read.contentHashes.get(path) as ContentHash | null;
 }
 
-/** The import edges of each of `paths`, after reading whole those analysed and the alias configs they need; records their uses in `read`. */
-async function analyseImports(read: TreeRead, paths: readonly string[]): Promise<Map<string, string[]>> {
-  const analysedPaths = paths.filter(hasImportAnalysis);
-  const configPaths = analysedPaths.map((path) => aliasConfigPath(path, read.files)).filter((path) => path !== null);
-  await loadContents(read, [...analysedPaths, ...configPaths]);
-  const configContents = new Map(configPaths.map((path) => [path, textOf(read, path)] as const));
+/**
+ * The import edges of each of `paths`: the distinct resolved paths of its analysis, sorted; [] without analysis.
+ *
+ * - Analyses the files among `paths` with a grammar not analysed yet, read whole with their config files, in one
+ *   `analyseFiles` call; a file without content is not analysed
+ * - `storeDirectory`: where the parse cache lives; null writes none
+ */
+async function analyseImports(read: TreeRead, paths: readonly string[], storeDirectory: string | null): Promise<Map<string, string[]>> {
+  const unanalysedPaths = paths.filter((path) => languageOf(path).grammar && !read.analyses.has(path));
+  const configPaths = [...new Set(unanalysedPaths.flatMap((path) => configPathsFor(path, read.files)))];
+  await loadContents(read, [...unanalysedPaths, ...configPaths]);
 
-  const importsByPath = new Map<string, string[]>(paths.map((path) => [path, []]));
-  for (const path of analysedPaths) {
+  const inputs = unanalysedPaths.flatMap((path) => {
     const bytes = read.contents.get(path) ?? null;
-    if (bytes === null) continue;
-    const content = DECODER.decode(bytes);
-    const uses = importUses(path, content, read.files, configContents);
-    read.importUses.set(path, uses);
-    read.reExports.set(path, reExports(path, content, read.files, configContents));
-    read.nameUses.set(path, nameUses(path, content, read.files, configContents));
-    importsByPath.set(path, uses.map((use) => use.path));
+    return bytes === null ? [] : [{ path, content: DECODER.decode(bytes) }];
+  });
+  if (inputs.length > 0) {
+    const context = { files: read.files, configs: configContentsOf(read, configPaths), storeDirectory };
+    for (const [path, analysis] of await analyseFiles(inputs, context)) read.analyses.set(path, analysis);
   }
-  return importsByPath;
+  return new Map(paths.map((path) => [path, importedPathsOf(read.analyses.get(path))] as const));
+}
+
+/** The content of each of `configPaths` read whole that has content; a missing one is an absent config. */
+function configContentsOf(read: TreeRead, configPaths: readonly string[]): Map<string, string> {
+  const configs = new Map<string, string>();
+  for (const path of configPaths) {
+    const bytes = read.contents.get(path) ?? null;
+    if (bytes !== null) configs.set(path, DECODER.decode(bytes));
+  }
+  return configs;
+}
+
+/** The distinct files an analysis's imports resolve to, sorted. */
+function importedPathsOf(analysis: FileAnalysis | undefined): string[] {
+  const resolvedPaths = analysis?.imports.flatMap((record) => record.resolved) ?? [];
+  return [...new Set(resolvedPaths)].sort();
+}
+
+/** The analysed files whose text gave a tree with errors or none. */
+function diagnosticsOf(read: TreeRead): SnapshotDiagnostics {
+  const parseErrorAnalyses = [...read.analyses.values()].filter(({ outcome }) => outcome === "errors" || outcome === "failed");
+  return { parseErrorFiles: parseErrorAnalyses.map(({ path }) => path).sort() };
 }
 
 /** The header text of a file read whole or up to HEADER_READ_BYTES; null without content. */
@@ -343,38 +372,17 @@ function headerCommentOf(read: TreeRead, path: string): string | null {
   return headerComment(path, head) ?? null;
 }
 
-/** A loaded file's text; "" without content, which gives a config no aliases. */
-function textOf(read: TreeRead, path: string): string {
-  const bytes = read.contents.get(path) ?? null;
-  return bytes === null ? "" : DECODER.decode(bytes);
-}
-
-/** The texts, re-exports and name uses of the analysed files, as `interfaceRows` reads them. */
-function treeTextsOf(read: TreeRead): Parameters<typeof interfaceRows>[1] {
-  return {
-    textOf: (path) => textOrNullOf(read, path),
-    reExportsOf: (path) => read.reExports.get(path) ?? [],
-    nameUsesOf: (path) => read.nameUses.get(path) ?? [],
-  };
-}
-
-/** A file read whole as text; null without content. */
-function textOrNullOf(read: TreeRead, path: string): string | null {
-  const bytes = read.contents.get(path) ?? null;
-  return bytes === null ? null : DECODER.decode(bytes);
-}
-
 /**
  * The entries of `paths` (files of the tree, sorted).
  *
- * - Read whole: the files whose imports are analysed, then those hashed: noted files, the imports of noted files,
+ * - Read whole: the files analysed, then those hashed: noted files, the imports of noted files,
  *   and every file without own note when an orphan note may be carried; the rest only up to HEADER_READ_BYTES
  */
 async function entriesOf(read: TreeRead, store: ResolvedStore, paths: readonly string[]): Promise<FileEntry[]> {
   const notes = await latestNotes(store, paths);
   const unnotedPaths = paths.filter((path) => !notes.has(path));
   const orphans = await orphansFor(read, store, unnotedPaths);
-  const importsByPath = await analyseImports(read, paths);
+  const importsByPath = await analyseImports(read, paths, store.directory);
   const importsOfNoted = importsOfNotedFiles(notes, importsByPath);
   const carryCandidates = orphans.length === 0 ? [] : unnotedPaths;
   await loadContents(read, [...notes.keys(), ...importsOfNoted, ...carryCandidates]);

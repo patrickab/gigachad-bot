@@ -9,6 +9,7 @@
  *   overview's version, author, time and stale reasons
  * - Interface rows follow a view's text as aligned lines under a heading in that view's style; a view without rows
  *   renders exactly as without the key, since the factory embeds this text
+ * - `interfaceLocation` is the one location text of a row, the rendered pages (ts/render/pages.ts) use it too
  */
 
 import { renderNote, stateMarker } from "../notes/render.ts";
@@ -91,21 +92,26 @@ export function renderRepositoryIndex(index: RepositoryIndex): string {
 
 const COLUMN_GAP = "  ";
 
+/** Where a row is defined: `<path>:<start>-<end>` across lines, `<path>:<line>` on one, `<path>` without a line; also the location of ts/render/pages.ts. */
+export function interfaceLocation(row: Pick<FileInterface, "path" | "line" | "endLine">): string {
+  if (row.line === null) return row.path;
+  const isMultiLine = row.endLine !== null && row.endLine > row.line;
+  return isMultiLine ? `${row.path}:${row.line}-${row.endLine}` : `${row.path}:${row.line}`;
+}
+
 function interfaceCells(row: FileInterface): string[] {
-  const location = row.line === null ? row.path : `${row.path}:${row.line}`;
-  return [location, row.name, row.kind, `×${row.importedBy.length} files`, `×${row.useCount} uses`, row.description];
+  return [interfaceLocation(row), row.name, row.kind, `×${row.importedBy.length} files`, `×${row.useCount} uses`, row.description];
 }
 
 /** One line per row, every cell but the last padded to its column's widest cell; no trailing space. */
-function interfaceLines(interfaces: readonly FileInterface[]): string[] {
-  const rows = interfaces.map(interfaceCells);
+function alignedLines(rows: readonly string[][]): string[] {
   const columnWidths = rows[0]!.map((_, column) => Math.max(...rows.map((cells) => cells[column]!.length)));
   return rows.map((cells) => cells.map((cell, column) => cell.padEnd(columnWidths[column]!)).join(COLUMN_GAP).trimEnd());
 }
 
 /** The heading and the aligned rows after a blank line; nothing without rows, so such a view renders as before. */
 function interfaceSection(heading: string, interfaces: readonly FileInterface[] = []): string[] {
-  return interfaces.length === 0 ? [] : ["", heading, ...interfaceLines(interfaces)];
+  return interfaces.length === 0 ? [] : ["", heading, ...alignedLines(interfaces.map(interfaceCells))];
 }
 
 function renderFileView(view: FileMapView): string {

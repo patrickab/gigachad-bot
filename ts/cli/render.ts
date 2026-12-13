@@ -7,6 +7,7 @@
  * - --out is resolved against the current directory; without it the repository's `.docs`
  * - stdout is written once the render is done, one line per file: `written <path>` or `removed <path>`, relative to
  *   the output directory
+ * - stderr gets `<n> files parsed with errors` when the render's parseErrorFileCount is not 0; stdout never does
  * - Usage errors exit 2 and render nothing; a failure rejects and ts/cli.ts reports it (exit 1)
  * - Loaded only by ts/cli.ts through dynamic import(); loads no viewer module
  */
@@ -55,5 +56,6 @@ export async function run(args: readonly string[]): Promise<number> {
   const writtenLines = result.written.map((path) => `written ${path}\n`);
   const removedLines = result.removed.map((path) => `removed ${path}\n`);
   process.stdout.write([...writtenLines, ...removedLines].join(""));
+  if (result.parseErrorFileCount !== 0) process.stderr.write(`${result.parseErrorFileCount} files parsed with errors\n`);
   return EXIT_SUCCESS;
 }

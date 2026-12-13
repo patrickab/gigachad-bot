@@ -1,6 +1,6 @@
 /**
  * The viewer page's pure logic: state colours, the search and state filter, the topology signature, the reader's HTML,
- * the fragment of a repository and the start page's entries.
+ * the fragment of a repository, the start page's entries and the parse error notice.
  *
  * - A fragment `#/<encodeURIComponent(name)>` shows that repository, `#/` the start page; `repositoryOfFragment` and
  *   `repositoryFragment` are each other's inverse, so any name survives the way into the URL and back
@@ -216,6 +216,11 @@ export function summarizeGraph(graph: Pick<MapGraph, "nodes">): RepositorySummar
   for (const node of graph.nodes) if (node.kind === "file") fileCountByState[node.state] += 1;
   const rootNode = graph.nodes.find((node) => node.id === ROOT_DIRECTORY_ID);
   return { overviewLine: rootNode?.summary ?? null, fileCountByState };
+}
+
+/** The page's notice of files that parsed with errors; null for none, so nothing is shown. */
+export function parseErrorNotice(parseErrorFileCount: number): string | null {
+  return parseErrorFileCount === 0 ? null : `${parseErrorFileCount} files parsed with errors`;
 }
 
 /** The fragment that shows a repository's graph. */

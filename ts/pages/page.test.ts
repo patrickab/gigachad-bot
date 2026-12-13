@@ -10,6 +10,7 @@ import {
   git,
   writeRepositoryFile,
 } from "../module-map/test-support.ts";
+import { CACHE_DIRECTORY } from "../analysis/cache.ts";
 import { MAX_LINE_CHARS } from "../module-map/module-lines.ts";
 import {
   RepoMapError,
@@ -121,10 +122,12 @@ describe("readPage", () => {
     await expectRepoMapError(read(world, directory), "no_such_directory");
   });
 
-  test("a read leaves nothing in the store root but the checkout record", async () => {
+  test("a read leaves nothing in the store root but the checkout record and the parse cache", async () => {
     const world = createWorld();
     await read(world, "ts");
-    expect(readdirSync(world.storeRoot, { recursive: true }).sort()).toEqual([STORE, join(STORE, ".repo-map-checkout.json")]);
+    const isParseCache = (path: string) => path.startsWith(join(STORE, CACHE_DIRECTORY));
+    const entries = readdirSync(world.storeRoot, { recursive: true }).map(String).filter((path) => !isParseCache(path));
+    expect(entries.sort()).toEqual([STORE, join(STORE, ".repo-map-checkout.json")]);
   });
 
   test("the overview of a removed directory shows neither as page nor as child line", async () => {

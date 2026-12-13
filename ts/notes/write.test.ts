@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MAX_LINE_CHARS } from "../module-map/module-lines.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
+import { CACHE_DIRECTORY } from "../analysis/cache.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError, type Author } from "../types.ts";
 import { noteStates, readNote, readNoteVersions } from "./read.ts";
@@ -50,10 +51,10 @@ async function errorCodeOf(promise: Promise<unknown>): Promise<string> {
   return (error as RepoMapError).code;
 }
 
-/** Whether the store holds more than the checkout record every resolve leaves. */
+/** Whether the store holds more than the checkout record every resolve leaves and the parse cache a read may write. */
 async function storeHoldsMoreThanRecord(world: TestWorld): Promise<boolean> {
   const store = await resolveStore(world.repositoryDir, { root: world.root });
-  return readdirSync(store.directory).some((name) => name !== ".repo-map-checkout.json");
+  return readdirSync(store.directory).some((name) => name !== ".repo-map-checkout.json" && name !== CACHE_DIRECTORY);
 }
 
 /** The `data` of each line of the note log of `path`, oldest first. */

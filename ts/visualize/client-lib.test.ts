@@ -9,6 +9,7 @@ import {
   repositoryEntryHtml,
   repositoryFragment,
   repositoryOfFragment,
+  parseErrorNotice,
   summarizeGraph,
   topologySignature,
 } from "./client-lib.ts";
@@ -50,6 +51,7 @@ const baseGraph: MapGraph = {
     { kind: "contains", source: "/", target: "b.ts" },
     { kind: "imports", source: "a.ts", target: "b.ts" },
   ],
+  parseErrorFileCount: 0,
 };
 
 function withNodes(nodes: MapNode[]): MapGraph {
@@ -270,4 +272,11 @@ test("repositoryEntryHtml of a repository that is not available shows its last p
   expect(html).toContain(escapeHtml(ENTRY_MARKUP.checkoutDir));
   expect(html).not.toContain("href=");
   expect(html).not.toContain(escapeHtml(ENTRY_MARKUP.overviewLine));
+});
+
+test.each([
+  { parseErrorFileCount: 0, notice: null },
+  { parseErrorFileCount: 3, notice: "3 files parsed with errors" },
+])("parseErrorNotice of $parseErrorFileCount is $notice", ({ parseErrorFileCount, notice }) => {
+  expect(parseErrorNotice(parseErrorFileCount)).toBe(notice);
 });

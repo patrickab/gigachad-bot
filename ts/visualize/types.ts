@@ -47,6 +47,8 @@ export interface MapGraph {
   nodes: MapNode[];
   /** Sorted by kind, then source, then target. */
   edges: MapEdge[];
+  /** Files of the snapshot that parsed with errors or not at all: `diagnostics.parseErrorFiles.length`. */
+  parseErrorFileCount: number;
 }
 
 /** What a static copy holds in place of the server's answers. */

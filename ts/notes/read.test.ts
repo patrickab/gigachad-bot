@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { chmodSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import * as fsPromises from "node:fs/promises";
 import { join } from "node:path";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
+import { cacheFilePath } from "../analysis/cache.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError } from "../types.ts";
 import { noteStates, readCurrentBaselines, readNote, readNoteVersions } from "./read.ts";
@@ -211,6 +212,31 @@ describe("readNote", () => {
 
     const error = await read("src/missing.ts").catch((caught: unknown) => caught);
     expect((error as RepoMapError).code).toBe("no_such_file");
+  });
+
+  test("gives the edges of a TypeScript path alias and a Python package import", async () => {
+    const world = createWorld({
+      "web/tsconfig.json": '{ "compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["src/*"] } } }',
+      "web/src/app.ts": 'import { b } from "@/lib/b";\n',
+      "web/src/lib/b.ts": "export const b = 1;\n",
+      "py/pkg/__init__.py": "",
+      "py/pkg/util.py": "X = 1\n",
+      "py/main.py": "from pkg import util\n",
+    });
+    const read = (path: string) => readNote(world.repositoryDir, path, { root: world.root });
+    const [app, main] = await Promise.all([read("web/src/app.ts"), read("py/main.py")]);
+
+    expect(app.imports).toEqual(["web/src/lib/b.ts"]);
+    expect(main.imports).toEqual(["py/pkg/util.py"]);
+  });
+
+  test("a read with a temporary root leaves its parse cache in the store under that root", async () => {
+    const world = createWorld({ "src/a.ts": 'import { b } from "./b";\n', "src/b.ts": "export const b = 1;\n" });
+    await readNote(world.repositoryDir, "src/a.ts", { root: world.root });
+
+    const store = await resolveStore(world.repositoryDir, { root: world.root });
+    expect(store.directory.startsWith(world.root)).toBe(true);
+    expect(existsSync(cacheFilePath(store.directory))).toBe(true);
   });
 });
 

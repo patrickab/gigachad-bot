@@ -3,6 +3,7 @@ import { afterEach, expect, test } from "bun:test";
 import { existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { resolveStore } from "../index.ts";
+import { renderMap } from "../render/render.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
 
 afterEach(cleanUpTestWorld);
@@ -43,6 +44,20 @@ test("by path: the pages land in the repository's .docs and stdout names every w
   expect(result.exitCode).toBe(EXIT_SUCCESS);
   expect(filesUnder(join(repository, ".docs"))).toEqual(EXPECTED_PAGES);
   expect(result.stdout).toBe(writtenLinesOf(EXPECTED_PAGES));
+  expect(result.stderr).toBe("");
+});
+
+test("a file with a syntax error is counted on stderr and leaves stdout's lines as they are", async () => {
+  const repository = createCommittedRepository();
+  writeRepositoryFile(repository, "ts/a.ts", "/** Alpha module. */\nexport const a = (;\n");
+  commitAll(repository, "broken");
+  const result = runCommand([repository], createTemporaryDirectory(), createTemporaryDirectory());
+  expect(result.exitCode).toBe(EXIT_SUCCESS);
+  expect(result.stdout).toBe(writtenLinesOf(EXPECTED_PAGES));
+  expect(result.stderr).toBe("1 files parsed with errors\n");
+
+  const renderResult = await renderMap(repository, { root: createTemporaryDirectory(), out: createTemporaryDirectory() });
+  expect(renderResult.parseErrorFileCount).toBe(1);
 });
 
 test("by a known name from another working directory", async () => {

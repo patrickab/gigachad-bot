@@ -12,6 +12,7 @@
  * - ForceGraph, marked and DOMPurify are globals of the vendored classic scripts, declared below; nothing of Node or Bun
  * - Layout stays put: filter, search and the imports control only toggle visibility, and a reload re-feeds the graph data
  *   only when the topology signature changed; render nodes are kept per id, so surviving nodes keep their positions
+ * - The parse error pill is created here, next to the live pill, and shows the document's parseErrorFileCount when not 0
  * - Sized for ~1,100 nodes and ~4,100 edges: lookups by id through maps, theme colours read once per theme, no particles,
  *   no per-frame gradients, labels only for the hovered or selected neighbourhood, the index built once per document
  * - Adapted from OpenWiki's src/visualize/client.ts (MIT; licence text in ts/visualize/vendor/LICENSE.openwiki.txt)
@@ -25,6 +26,7 @@ import {
   escapeHtml,
   matchesFilter,
   nodeLabel,
+  parseErrorNotice,
   readerHtml,
   repositoryEntryHtml,
   repositoryOfFragment,
@@ -131,7 +133,7 @@ interface ThemeColors {
   selectedRing: string;
 }
 
-let documentGraph: MapGraph = { repository: "", nodes: [], edges: [] };
+let documentGraph: MapGraph = { repository: "", nodes: [], edges: [], parseErrorFileCount: 0 };
 let mapNodeById = new Map<string, MapNode>();
 const renderNodeById = new Map<string, GraphNode>();
 let linksByNodeId = new Map<string, GraphLink[]>();
@@ -598,7 +600,8 @@ function delay(durationMs: number): Promise<void> {
 
 /** Forget every node, position, selection and the fitted camera of the repository shown before. */
 function clearGraphView(name: string): void {
-  documentGraph = { repository: name, nodes: [], edges: [] };
+  documentGraph = { repository: name, nodes: [], edges: [], parseErrorFileCount: 0 };
+  showParseErrorNotice(0);
   mapNodeById = new Map();
   renderNodeById.clear();
   linksByNodeId = new Map();
@@ -621,6 +624,7 @@ function showDocument(graph: MapGraph): void {
   const fileCount = graph.nodes.filter((node) => node.kind === "file").length;
   const directoryCount = graph.nodes.length - fileCount;
   $("#repository-name").textContent = `${graph.repository} · ${fileCount} files · ${directoryCount} directories`;
+  showParseErrorNotice(graph.parseErrorFileCount);
 
   const signature = topologySignature(graph);
   if (signature !== lastSignature) feedGraphData();
@@ -657,6 +661,22 @@ function toast(message: string): void {
   toastElement.textContent = message;
   toastElement.classList.add("show");
   setTimeout(() => toastElement.classList.remove("show"), TOAST_DURATION_MS);
+}
+
+/** The topbar's pill of files that parsed with errors, beside the live pill; page.ts has no element for it. */
+function createParseErrorPill(): void {
+  const pill = document.createElement("div");
+  pill.id = "parse-errors";
+  pill.className = "parse-errors-pill graph-only";
+  pill.hidden = true;
+  $("#live").before(pill);
+}
+
+function showParseErrorNotice(parseErrorFileCount: number): void {
+  const notice = parseErrorNotice(parseErrorFileCount);
+  const pill = $("#parse-errors");
+  pill.hidden = notice === null;
+  pill.textContent = notice ?? "";
 }
 
 function setLiveIndicator(text: string, isLive: boolean): void {
@@ -734,6 +754,7 @@ function start(): void {
   marked.setOptions({ gfm: true, breaks: false });
   buildControls();
   buildLegend();
+  createParseErrorPill();
   selectOnClick($("#sidebar"));
   selectOnClick($("#detail"));
   $("#theme").addEventListener("click", toggleTheme);

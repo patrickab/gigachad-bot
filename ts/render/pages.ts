@@ -14,16 +14,18 @@
  *   summaries form one column per tree, two spaces after the widest name part (counted in code points), capped at
  *   `TREE_SUMMARY_COLUMN_CAP`; a line without summary has no trailing spaces
  * - A page with interface rows ends with `## Interfaces`: a table, then one entry per row (name, kind and counts, the
- *   defining file of a followed re-export, the signature fenced with its language, the doc comment cut after
+ *   defining file of a followed re-export, the signature fenced with `codeFence` of its language (`languageOf`, ts/analysis), the doc comment cut after
  *   `DOCUMENTATION_LINE_CAP` lines); the rows and their order come from `interfacesOfFile` resp. the directory's full view, never filtered or sorted here
  * - A name in the table links to its entry: by anchor `interface-<name>` on the file page that defines it, a followed
  *   re-export to the defining file's entry
  * - Where to change: the linked paths first, then the change
  */
 import { posix } from "node:path";
+import { languageOf } from "../analysis/index.ts";
 import { noteLines } from "../notes/render.ts";
 import type { FileInterface, FileView, RepositorySnapshot } from "../notes/types.ts";
 import type { ChangeRow, DirectoryPath, OverviewParts } from "../types.ts";
+import { interfaceLocation } from "../views/render.ts";
 import type { DirectoryFull, DirectoryMapView, IndexDirectory, IndexFile } from "../views/types.ts";
 import { directoryMapViewOf, interfacesOfFile, repositoryIndexOf } from "../views/views.ts";
 
@@ -44,17 +46,6 @@ const INTERFACE_TABLE_HEADER = [
   "| --- | --- | --- | --- | --- | --- |",
 ];
 const INTERFACE_ANCHOR_PREFIX = "interface-";
-const LANGUAGE_TAG_BY_EXTENSION: Readonly<Record<string, string>> = {
-  ".ts": "ts",
-  ".mts": "ts",
-  ".cts": "ts",
-  ".tsx": "tsx",
-  ".js": "js",
-  ".mjs": "js",
-  ".cjs": "js",
-  ".jsx": "jsx",
-  ".py": "python",
-};
 
 /** One drawn line of a tree: the branch characters with the name, and the summary, null for none. */
 interface TreeLine {
@@ -207,7 +198,7 @@ function interfaceTableRow(context: MapContext, page: string, row: FileInterface
   const nameSpan = tableCodeSpan(row.name);
   const entryLink = interfaceEntryLink(context, page, row);
   const name = entryLink === null ? nameSpan : `[${nameSpan}](${entryLink})`;
-  const cells = [name, row.kind, `×${row.importedBy.length}`, `×${row.useCount}`, tableText(row.description), tableCodeSpan(locationOf(row))];
+  const cells = [name, row.kind, `×${row.importedBy.length}`, `×${row.useCount}`, tableText(row.description), tableCodeSpan(interfaceLocation(row))];
   return `| ${cells.join(" | ")} |`;
 }
 
@@ -246,15 +237,11 @@ function interfaceKey(path: string, name: string): string {
 function interfaceEntry(context: MapContext, page: string, row: FileInterface, isFilePage: boolean): string[] {
   const anchorLines = isFilePage ? [`<a id="${interfaceAnchor(row.name)}"></a>`, ""] : [];
   const counts = `×${row.importedBy.length} files · ×${row.useCount} uses`;
-  const nameLine = `**${codeSpan(row.name)}** · ${codeSpan(locationOf(row))} · ${row.kind} · ${counts}`;
+  const nameLine = `**${codeSpan(row.name)}** · ${codeSpan(interfaceLocation(row))} · ${row.kind} · ${counts}`;
   const definedInLines = row.definedIn === undefined ? [] : ["", `Defined in ${definedInLink(context, page, row, row.definedIn)}`];
   const signatureLines = row.signature === "" ? [] : ["", `${CODE_FENCE}${languageTagOf(row.path)}`, row.signature, CODE_FENCE];
   const documentationLines = row.documentation === "" ? [] : ["", ...cappedDocumentation(row.documentation)];
   return [...anchorLines, nameLine, ...definedInLines, ...signatureLines, ...documentationLines];
-}
-
-function locationOf(row: FileInterface): string {
-  return row.line === null ? row.path : `${row.path}:${row.line}`;
 }
 
 /** The doc comment's lines, cut after `DOCUMENTATION_LINE_CAP` with a line saying how many follow. */
@@ -265,10 +252,11 @@ function cappedDocumentation(documentation: string): string[] {
   return [...lines.slice(0, DOCUMENTATION_LINE_CAP), "", `… ${omittedLineCount} more lines in the source`];
 }
 
+/** The code-fence tag of `path`'s language; a signature comes from an analysed file, so its language has a grammar. */
 function languageTagOf(path: string): string {
-  const tag = LANGUAGE_TAG_BY_EXTENSION[posix.extname(path)];
-  if (tag === undefined) throw new Error(`No language tag for the signatures of "${path}": only TypeScript, JavaScript and Python offer interfaces`);
-  return tag;
+  const support = languageOf(path);
+  if (!support.grammar) throw new Error(`No language tag for the signatures of "${path}": only files of a language with a grammar offer interfaces`);
+  return support.codeFence;
 }
 
 /** A code span inside a table cell: a `|` escaped so the row keeps its columns (a code span shows `<` as text already). */

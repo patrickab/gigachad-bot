@@ -48,6 +48,7 @@ export type {
   NotesConfirm,
   NotesReadOptions,
   RepositorySnapshot,
+  SnapshotDiagnostics,
 } from "./notes/types.ts";
 export { repoStoreName, headCommit } from "./git.ts";
 export {

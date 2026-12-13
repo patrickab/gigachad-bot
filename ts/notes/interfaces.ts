@@ -1,22 +1,32 @@
 /**
  * The interface rows of a repository: the names each file offers to files of other directories, with their importers.
  *
- * - Provides `interfaceRows` (contract repo-map-interfaces); ts/notes/read.ts calls it with the uses, name uses and
- *   re-exports of every file it analysed
- * - Consumes `ImportUse`, `NameUse` and `ReExport` of ts/notes/imports.ts and `exportDefinitionLookup` of ts/notes/exports.ts
- * - Pure: no I/O, no git; the texts come from the caller
+ * - Provides `interfaceRows` (contract repo-map-interfaces); ts/notes/read.ts calls it with the analysis of every
+ *   file it analysed
+ * - Consumes the FileAnalysis of ts/analysis (contract repo-map-source-analysis): imports, definitions, re-exports, name uses, member uses
+ * - Pure: no I/O, no git, no parse; the analyses come from the caller
+ * - A name's definition is the analysis's definition of that name, whatever its `exported` says; a name the analysis
+ *   lacks, or a file without analysis, is kind "unknown" without a line
  * - Re-exports are followed to the defining file, through any number of hops, a cycle ending the search unresolved
  *   - An importer of a name counts for the file it imports from and for the defining file, each judged against its own directory
  *   - The imported file's row becomes kind "re-export" naming the defining file; an unresolved name keeps today's row
  * - A use of a whole file (namespace, side effect, `export * as ns`, Python `import m`) gives no row; it stays an edge only
  * - A row's use count per importer is how often the importer uses the name it imports it by (`NameUse`), also through re-exports
- * - A use counts when the importer's own directory differs from the credited file's and the credited file has import analysis
- * - Each file's text is parsed at most once, also files that only hand names on
+ * - A use counts when the importer's own directory differs from the credited file's and the credited file's language
+ *   has import resolution (`languageOf` of ts/analysis)
+ * - Names are taken from import statements resolving to exactly one file; a package directory gives no names
+ * - A member reached through a package binding (`memberUses`: Rust's `module::Name`) is credited to the first resolved file,
+ *   in path order, with an exported definition of it, counted like a named import; a member no resolved file exports
+ *   gives no row
  */
 import { posix } from "node:path";
-import { type ExportDefinition, exportDefinitionLookup } from "./exports.ts";
-import { hasImportAnalysis, type ImportUse, type NameUse, type ReExport } from "./imports.ts";
+import { languageOf, type FileAnalysis, type NameUse } from "../analysis/index.ts";
 import type { FileInterface } from "./types.ts";
+
+/** What a row says about a name's definition. */
+type DefinitionFacts = Pick<FileInterface, "kind" | "line" | "endLine" | "description" | "documentation" | "signature">;
+
+const UNKNOWN_DEFINITION: DefinitionFacts = { kind: "unknown", line: null, endLine: null, description: "", documentation: "", signature: "" };
 
 /** The importers of one credited file by exported name, each with its use count; the names it hands on, by name. */
 interface ImportersOfFile {
@@ -36,46 +46,34 @@ interface ReExportHop {
   definition: Definition;
 }
 
-/** What the rows are computed from: the texts of the tree's files, the re-exports and the name uses of each. */
-interface TreeTexts {
-  textOf: (path: string) => string | null;
-  reExportsOf: (path: string) => readonly ReExport[];
-  nameUsesOf: (path: string) => readonly NameUse[];
-}
-
 /**
  * The rows of the imported files, sorted by path then name.
  *
- * - `usesByImporter`: each analysed file of the tree -> its `importUses`
- * - `textOf`: an analysed file's text; null when it has no content, which makes its names unknown
- * - `reExportsOf`: an analysed file's `reExports`
- * - `nameUsesOf`: an analysed file's `nameUses`; a name it lacks counts 0 uses
+ * - `analyses`: each analysed file of the tree with content -> its analysis; a file absent has no imports and no names
  * - `askedPaths`: only rows of these files are answered; omitted = every file
  */
-export function interfaceRows(
-  usesByImporter: ReadonlyMap<string, readonly ImportUse[]>,
-  texts: TreeTexts,
-  askedPaths?: ReadonlySet<string>,
-): FileInterface[] {
-  const definitionOf = definitionLookup(texts.textOf);
-  const followReExport = reExportFollower(definitionOf, texts.reExportsOf);
-  const importersByFile = countedImporters(usesByImporter, texts.nameUsesOf, followReExport, askedPaths);
+export function interfaceRows(analyses: ReadonlyMap<string, FileAnalysis>, askedPaths?: ReadonlySet<string>): FileInterface[] {
+  const definitionOf = definitionLookup(analyses);
+  const followReExport = reExportFollower(definitionOf, analyses);
+  const importersByFile = countedImporters(analyses, followReExport, askedPaths);
   const sortedPaths = [...importersByFile.keys()].sort();
   return sortedPaths.flatMap((path) => rowsOfFile(path, importersByFile.get(path)!, definitionOf));
 }
 
-/** The definition of a name of a file; each file parsed once, each name looked up once. */
-function definitionLookup(textOf: TreeTexts["textOf"]): (path: string, name: string) => ExportDefinition {
-  const lookupByPath = new Map<string, (name: string) => ExportDefinition>();
-  const definitions = new Map<string, ExportDefinition>();
+/** The definition of a name of a file, from its analysis; each file's definitions indexed once. */
+function definitionLookup(analyses: ReadonlyMap<string, FileAnalysis>): (path: string, name: string) => DefinitionFacts {
+  const factsByPath = new Map<string, Map<string, DefinitionFacts>>();
+  const factsOfFile = (path: string): Map<string, DefinitionFacts> => {
+    const definitions = analyses.get(path)?.definitions ?? [];
+    const facts = definitions.map(({ name, kind, startLine, endLine, documentation, signature }) => {
+      const description = documentation.split("\n", 1)[0]!.trim();
+      return [name, { kind, line: startLine, endLine, description, documentation, signature }] as const;
+    });
+    return new Map(facts);
+  };
   return (path, name) => {
-    const key = `${path}\n${name}`;
-    const known = definitions.get(key);
-    if (known) return known;
-    if (!lookupByPath.has(path)) lookupByPath.set(path, exportDefinitionLookup(path, textOf(path) ?? ""));
-    const definition = lookupByPath.get(path)!(name);
-    definitions.set(key, definition);
-    return definition;
+    if (!factsByPath.has(path)) factsByPath.set(path, factsOfFile(path));
+    return factsByPath.get(path)!.get(name) ?? UNKNOWN_DEFINITION;
   };
 }
 
@@ -86,8 +84,8 @@ function definitionLookup(textOf: TreeTexts["textOf"]): (path: string, name: str
  * - An explicit re-export of the name wins over star re-exports, which are tried only without one, in statement order
  */
 function reExportFollower(
-  definitionOf: (path: string, name: string) => ExportDefinition,
-  reExportsOf: TreeTexts["reExportsOf"],
+  definitionOf: (path: string, name: string) => DefinitionFacts,
+  analyses: ReadonlyMap<string, FileAnalysis>,
 ): (path: string, name: string) => ReExportHop | null {
   const hops = new Map<string, ReExportHop | null>();
 
@@ -103,7 +101,7 @@ function reExportFollower(
     if (hops.has(key)) return hops.get(key)!;
     if (visited.has(key)) return null;
     visited.add(key);
-    const reExports = reExportsOf(path);
+    const reExports = analyses.get(path)?.reExports ?? [];
     const explicit = reExports.filter((reExport) => reExport.exportedName === name);
     const candidates = explicit.length > 0 ? explicit : reExports.filter((reExport) => reExport.exportedName === null);
     let hop: ReExportHop | null = null;
@@ -128,13 +126,12 @@ function reExportFollower(
 }
 
 /**
- * The importers of each asked file that count: from another directory, onto a file with import analysis.
+ * The importers of each asked file that count: from another directory, onto a file with import resolution.
  *
  * - A name handed on counts for the imported file and for the defining file; a whole-module use counts for none
  */
 function countedImporters(
-  usesByImporter: ReadonlyMap<string, readonly ImportUse[]>,
-  nameUsesOf: TreeTexts["nameUsesOf"],
+  analyses: ReadonlyMap<string, FileAnalysis>,
   followReExport: (path: string, name: string) => ReExportHop | null,
   askedPaths: ReadonlySet<string> | undefined,
 ): Map<string, ImportersOfFile> {
@@ -142,7 +139,7 @@ function countedImporters(
   const importersOf = (path: string, importer: string): ImportersOfFile | null => {
     const isAsked = askedPaths === undefined || askedPaths.has(path);
     const isAcrossDirectories = posix.dirname(importer) !== posix.dirname(path);
-    if (!isAsked || !isAcrossDirectories || !hasImportAnalysis(path)) return null;
+    if (!isAsked || !isAcrossDirectories || !hasImportResolution(path)) return null;
     if (!importersByFile.has(path)) importersByFile.set(path, { byName: new Map(), handedOn: new Map() });
     return importersByFile.get(path)!;
   };
@@ -155,26 +152,40 @@ function countedImporters(
     importers.byName.set(definition.name, useCountByImporter);
   };
 
-  for (const [importer, uses] of usesByImporter) {
-    const useCountOf = useCountLookup(nameUsesOf(importer));
+  for (const [importer, analysis] of analyses) {
+    const useCountOf = useCountLookup(analysis.nameUses);
     // A binding's uses are added once: an importer reaching a definition by two bindings uses it through both.
     const creditedBindings = new Set<string>();
-    for (const use of uses) {
-      if (!hasImportAnalysis(use.path)) continue;
-      for (const name of use.names) {
-        const binding = `${use.path}\n${name}`;
+    for (const record of analysis.imports) {
+      for (const [member, useCount] of Object.entries(record.memberUses ?? {})) {
+        const definingPath = record.resolved.find((path) => isExportedBy(analyses.get(path), member));
+        if (definingPath !== undefined && hasImportResolution(definingPath)) credit({ path: definingPath, name: member }, importer, useCount);
+      }
+      if (record.resolved.length !== 1) continue;
+      const imported = record.resolved[0]!;
+      if (!hasImportResolution(imported)) continue;
+      for (const { name } of record.names) {
+        const binding = `${imported}\n${name}`;
         if (creditedBindings.has(binding)) continue;
         creditedBindings.add(binding);
-        const useCount = useCountOf(use.path, name);
-        credit({ path: use.path, name }, importer, useCount);
-        const hop = followReExport(use.path, name);
+        const useCount = useCountOf(imported, name);
+        credit({ path: imported, name }, importer, useCount);
+        const hop = followReExport(imported, name);
         if (hop === null) continue;
-        importersOf(use.path, importer)?.handedOn.set(name, hop);
+        importersOf(imported, importer)?.handedOn.set(name, hop);
         credit(hop.definition, importer, useCount);
       }
     }
   }
   return importersByFile;
+}
+
+function isExportedBy(analysis: FileAnalysis | undefined, name: string): boolean {
+  return analysis?.definitions.some((definition) => definition.name === name && definition.exported) ?? false;
+}
+
+function hasImportResolution(path: string): boolean {
+  return languageOf(path).importResolution;
 }
 
 /** How often the importer uses a name of a file; several bindings of one name add up. */
@@ -191,7 +202,7 @@ function useCountLookup(nameUses: readonly NameUse[]): (path: string, name: stri
 function rowsOfFile(
   path: string,
   importers: ImportersOfFile,
-  definitionOf: (path: string, name: string) => ExportDefinition,
+  definitionOf: (path: string, name: string) => DefinitionFacts,
 ): FileInterface[] {
   const nameRows = [...importers.byName].map(([name, useCountByImporter]): FileInterface => {
     const importedBy = [...useCountByImporter.keys()].sort();
@@ -200,7 +211,7 @@ function rowsOfFile(
     if (hop === undefined) return { path, name, ...definitionOf(path, name), importedBy, ...useCounts };
     const definedIn = hop.definition.path;
     const definedAs = hop.definition.name === null ? {} : { definedAs: hop.definition.name };
-    const handedOn = { kind: "re-export", line: hop.line, description: `from ${definedIn}`, documentation: "", signature: "" } as const;
+    const handedOn = { kind: "re-export", line: hop.line, endLine: hop.line, description: `from ${definedIn}`, documentation: "", signature: "" } as const;
     return { path, name, ...handedOn, definedIn, ...definedAs, importedBy, ...useCounts };
   });
   return nameRows.sort((first, second) => compareCodeUnits(first.name, second.name));
