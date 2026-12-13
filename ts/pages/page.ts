@@ -10,8 +10,12 @@
  * - Both operations resolve their store through `resolveStore` (the store under the memory-store root,
  *   whatever the checkout holds); they open the overview logs of the page's directory and its children only
  * - An overview is free prose (`text`) or structured (`parts`, validated and refused with `invalid_overview` before any
- *   append); a structured version stores the rendering of its parts as text, whose first line is the summary, so
- *   every reader of `text` and the parents' baselines keep working; unchanged parts render the same text
+ *   append); a structured version stores the rendering of its parts with the where-to-change rows as text, whose first
+ *   line is the summary; the parents' baselines compare that stored text, so unchanged parts render the same text and
+ *   no stored version turns stale
+ * - A structured overview reads with `text` rendered from its parts at the read, without the where-to-change rows:
+ *   the rows are stored and read back in `parts` but shown nowhere, also for versions stored before
+ * - A structured description may be empty (stored as ""); no rendering prints an empty paragraph for it
  * - A page file carries `note` and `noteStatus` only when it has a note, so a file without stays `{ path, header }`;
  *   overview staleness never looks at notes
  */
@@ -101,7 +105,7 @@ function partsOf(stored: StoredOverview): OverviewParts {
 
 function overviewOf(stored: StoredOverview, pageBaselineNow: Baseline): Overview {
   return {
-    text: stored.text,
+    text: stored.parts == null ? stored.text : renderShownText(stored.parts),
     parts: partsOf(stored),
     version: stored.version,
     author: stored.author,
@@ -198,9 +202,8 @@ function checkedLine(field: string, value: string, maxChars = Number.POSITIVE_IN
   return trimmed;
 }
 
-function checkedDescription(description: string): string {
+function checkedDescription(description = ""): string {
   const trimmed = description.trim();
-  if (trimmed === "") throw invalidOverview("description", "is empty");
   if (trimmed.length > MAX_TEXT_CHARACTERS) {
     throw invalidOverview("description", `has ${trimmed.length} characters, the limit is ${MAX_TEXT_CHARACTERS}`);
   }
@@ -245,12 +248,24 @@ function checkRowPaths(parts: OverviewParts, directoryAt: DirectoryAt): void {
   });
 }
 
-/** The markdown of `parts`; its first line is the summary. The one rendering of structured overviews. */
-function renderParts(parts: OverviewParts): string {
-  const sections = [parts.summary ?? "", parts.description];
+/** The markdown sections readers see: summary, description when not empty, boundaries. */
+function shownSections(parts: OverviewParts): string[] {
+  const sections = [parts.summary ?? ""];
+  if (parts.description !== "") sections.push(parts.description);
   if (parts.boundaries.length > 0) {
     sections.push(["Boundaries:", ...parts.boundaries.map((boundary) => `- ${boundary}`)].join("\n"));
   }
+  return sections;
+}
+
+/** The `Overview.text` of a structured overview; its first line is the summary. */
+function renderShownText(parts: OverviewParts): string {
+  return shownSections(parts).join("\n\n");
+}
+
+/** The stored text of a structured version: the shown sections plus the where-to-change rows, which baselines compare. */
+function renderStoredText(parts: OverviewParts): string {
+  const sections = shownSections(parts);
   if (parts.whereToChange.length > 0) {
     const rows = parts.whereToChange.map((row) => `- ${row.change}: ${row.paths.map((path) => `\`${path}\``).join(", ")}`);
     sections.push(["Where to change:", ...rows].join("\n"));
@@ -263,7 +278,7 @@ function checkedContent(write: OverviewWrite): { text?: string; parts?: Overview
   if (write.text !== undefined && write.parts !== undefined) throw invalidOverview("write", "gives both text and parts");
   if (write.parts !== undefined) {
     const parts = checkedParts(write.parts);
-    return { text: renderParts(parts), parts };
+    return { text: renderStoredText(parts), parts };
   }
   return { text: write.text === undefined ? undefined : checkedText(write.text) };
 }

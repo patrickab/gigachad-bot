@@ -82,8 +82,8 @@ describe("note versions", () => {
     const log = join(store.directory, "notes", "src", "a.ts.jsonl");
     writeStoreFile(log, readFileSync(log, "utf8") + brokenLine);
 
-    for (const read of [noteVersions(store, "src/a.ts"), latestNotes(store, ["src/a.ts"])]) {
-      const error = await read.catch((caught: unknown) => caught);
+    for (const read of [() => noteVersions(store, "src/a.ts"), () => latestNotes(store, ["src/a.ts"])]) {
+      const error = await read().catch((caught: unknown) => caught);
       expect(error).toBeInstanceOf(RepoMapError);
       expect((error as RepoMapError).code).toBe("store_malformed");
     }
@@ -148,8 +148,8 @@ describe("confirmations without text", () => {
     writeStoreFile(log, rawNoteLine(1, null, "a1") + rawNoteLine(2, noteContent("first"), "a2"));
     const before = readFileSync(log);
 
-    for (const read of [noteVersions(store, "src/a.ts"), latestNotes(store, ["src/a.ts"]), appendNote(store, noteAppend("src/a.ts", "x"))]) {
-      const error = await read.catch((caught: unknown) => caught);
+    for (const read of [() => noteVersions(store, "src/a.ts"), () => latestNotes(store, ["src/a.ts"]), () => appendNote(store, noteAppend("src/a.ts", "x"))]) {
+      const error = await read().catch((caught: unknown) => caught);
       expect(error).toBeInstanceOf(RepoMapError);
       expect((error as RepoMapError).code).toBe("store_malformed");
       expect((error as RepoMapError).message).toContain(log);

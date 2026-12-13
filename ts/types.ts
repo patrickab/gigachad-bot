@@ -23,7 +23,7 @@ export type StaleReason =
   | { kind: "file_added" | "file_removed" | "header_changed"; path: string }
   | { kind: "child_added" | "child_removed" | "child_overview_replaced"; path: DirectoryPath };
 
-/** One row of where-to-change: a kind of change and the paths that own it. */
+/** One row of where-to-change: a kind of change and the paths that own it; stored and read back in the parts, shown nowhere. */
 export interface ChangeRow {
   /** One line, non-empty. */
   change: string;
@@ -35,11 +35,11 @@ export interface ChangeRow {
 export interface OverviewParts {
   /** One line, at most MAX_LINE_CHARS; null exactly for a free-prose overview. */
   summary: string | null;
-  /** Structured: the description; free prose: the whole stored text. */
+  /** Structured: the description, "" when written without one; free prose: the whole stored text. */
   description: string;
   /** One line each; [] when none. */
   boundaries: string[];
-  /** [] when none; in the order written. */
+  /** [] when none; in the order written; never part of `Overview.text`. */
   whereToChange: ChangeRow[];
 }
 
@@ -47,15 +47,19 @@ export interface OverviewParts {
 export interface OverviewPartsWrite {
   /** One line, non-empty, at most MAX_LINE_CHARS. */
   summary: string;
-  /** Non-empty after trimming, at most 4,000 characters. */
-  description: string;
+  /** At most 4,000 characters; omitted or empty after trimming is stored as "". */
+  description?: string;
   /** One line each, non-empty. */
   boundaries?: string[];
+  /** Validated and stored, shown nowhere. */
   whereToChange?: ChangeRow[];
 }
 
 export interface Overview {
-  /** Free prose as written, trimmed; for a structured overview the markdown rendering of its parts made at the write. */
+  /**
+   * Free prose as written, trimmed; for a structured overview the markdown rendering of its parts at the read:
+   * summary, description when not empty, boundaries; never the where-to-change rows.
+   */
   text: string;
   /** The stored parts; a free-prose overview reads as summary null with its text as description. */
   parts: OverviewParts;

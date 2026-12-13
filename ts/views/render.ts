@@ -14,7 +14,7 @@
 
 import { renderNote, stateMarker } from "../notes/render.ts";
 import type { FileInterface } from "../notes/types.ts";
-import type { ChangeRow, DirectoryPath, Overview, StaleReason } from "../types.ts";
+import type { DirectoryPath, Overview, StaleReason } from "../types.ts";
 import type {
   DirectoryFull,
   DirectoryMapView,
@@ -130,10 +130,6 @@ function staleItem(reason: StaleReason): string {
   return `${reason.kind.replaceAll("_", " ")}: ${reason.path}`;
 }
 
-function changeRowItem(row: ChangeRow): string {
-  return `${row.change}: ${row.paths.map((path) => `\`${path}\``).join(", ")}`;
-}
-
 /** A heading with its bullet lines; nothing for an empty list. */
 function listSection(heading: string, items: string[]): string[] {
   return items.length === 0 ? [] : ["", `${heading}:`, ...items.map((item) => `- ${item}`)];
@@ -147,10 +143,8 @@ function overviewLines(overview: Overview | null): string[] {
   return [
     versionLine,
     ...staleLines,
-    "",
-    parts.description,
+    ...(parts.description === "" ? [] : ["", parts.description]),
     ...listSection("Boundaries", parts.boundaries),
-    ...listSection("Where to change", parts.whereToChange.map(changeRowItem)),
   ];
 }
 

@@ -30,7 +30,7 @@
  *   alone is passed to `documentation` instead of the comments above
  * - `definition.exported "true"`: offered to other files. A definition without it is offered only when an export list
  *   names it (`queries.localExports`), under the listed name. The `exported` field of an offered definition is what
- *   `isExported` says, true without it
+ *   `isExported` says over its name, the listed names and its kind, true without it
  *
  * Imports (`queries.imports`): the matches of one `@import` node form one record
  * - `@import`: the statement; its first line is the record's line
@@ -70,6 +70,7 @@
  * definition's start line, each directly above the next, are passed to `documentation` in file order
  */
 import type { LanguageId } from "../types.ts";
+import type { InterfaceKind } from "../../notes/types.ts";
 
 export interface LanguageUnit {
   id: LanguageId;
@@ -83,8 +84,8 @@ export interface LanguageUnit {
    * or from the one text of its `@definition.documentation` node.
    */
   documentation?: (commentTexts: readonly string[]) => string;
-  /** The `exported` field of a definition named `name`, given the names of `queries.listedExports`. Absent: true. */
-  isExported?: (name: string, listedNames: ReadonlySet<string>) => boolean;
+  /** The `exported` field of a definition named `name` of `kind`, given the names of `queries.listedExports`. Absent: true. */
+  isExported?: (name: string, listedNames: ReadonlySet<string>, kind: InterfaceKind) => boolean;
   /** The specifier of the text of an `@import.source` node (a quoted string literal). Absent: the text itself. */
   specifierOf?: (sourceText: string) => string;
   /** Joins the `@import.source` captures of one match (Rust `a::{b::{C}}` gives `a` and `b`: "a::b"). Absent: one capture. */

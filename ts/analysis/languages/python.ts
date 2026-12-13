@@ -1,8 +1,9 @@
 /**
  * The unit python (.py).
  *
- * - Exported: a top-level name not starting with `_`, or listed in `__all__` (a list or tuple of string literals);
- *   every top-level binding is offered to other files whatever the rule says, since Python can import any of them
+ * - Exported: a top-level name not starting with `_`, or listed in `__all__` (a list or tuple of string literals); a
+ *   name a from-import or `import m as a` binds (kind "re-export") only when `__all__` lists it. Every top-level
+ *   binding is offered to other files whatever the rule says, since Python can import any of them
  * - Kinds: `def` and `async def` -> "function"; `class` -> "class"; an assignment or annotation to a plain name ->
  *   "constant"; the names a top-level from-import binds and the alias of `import m as a` -> "re-export"
  *   (`from __future__` binds nothing; `import a.b` and a star bind no name of their own)
@@ -21,8 +22,9 @@
  */
 import { posix } from "node:path";
 import type { ImportResolution, LanguageUnit } from "./unit.ts";
+import type { InterfaceKind } from "../../notes/types.ts";
 
-const VERSION = 3;
+const VERSION = 4;
 const MODULE_FILE_EXTENSION = ".py";
 const PACKAGE_FILE_NAME = "__init__.py";
 const PRIVATE_PREFIX = "_";
@@ -111,8 +113,9 @@ function dedentedLines(lines: readonly string[]): string[] {
   return trimmedLines.map((line) => line.slice(commonIndentation));
 }
 
-function isExported(name: string, listedNames: ReadonlySet<string>): boolean {
-  return !name.startsWith(PRIVATE_PREFIX) || listedNames.has(name);
+function isExported(name: string, listedNames: ReadonlySet<string>, kind: InterfaceKind): boolean {
+  if (listedNames.has(name)) return true;
+  return kind !== "re-export" && !name.startsWith(PRIVATE_PREFIX);
 }
 
 /** The files a module may be at below `base`: `a/b.py`, then `a/b/__init__.py`; none outside the repository. */

@@ -1,6 +1,12 @@
+/**
+ * Tests of `interfaceRows` (./interfaces.ts) over real analyses of a small mixed TypeScript/Python tree.
+ *
+ * - Files outside a case's `importerTexts` lose their imports, so each case names its importers itself
+ */
 import { expect, test } from "bun:test";
 import { analyseFiles } from "../analysis/index.ts";
 import { interfaceRows } from "./interfaces.ts";
+import type { FileInterface } from "./types.ts";
 
 const TEXTS = new Map<string, string>([
   ["lib/a.ts", "/** Adds. */\nexport function add(x: number): number {\n  return x;\n}\nexport const limit = 3;\n"],
@@ -22,7 +28,7 @@ const NO_CONFIGS = new Map<string, string>();
  * The rows of the tree TEXTS plus `importerTexts`, analysed; only the files of `importerTexts` import, every other
  * file keeps its definitions and re-exports, so each case names its importers as the uses did before.
  */
-async function rowsOf(importerTexts: Record<string, string>, askedPaths?: Set<string>) {
+async function allRowsOf(importerTexts: Record<string, string>, askedPaths?: Set<string>) {
   const importers = new Map(Object.entries(importerTexts));
   const texts = new Map([...TEXTS, ...importers]);
   const inputs = [...texts].map(([path, content]) => ({ path, content }));
@@ -33,18 +39,82 @@ async function rowsOf(importerTexts: Record<string, string>, askedPaths?: Set<st
   return interfaceRows(analyses, askedPaths);
 }
 
+/** The rows of `allRowsOf` with an importer: the cases on crediting importers leave out the rows nobody imports. */
+async function rowsOf(importerTexts: Record<string, string>, askedPaths?: Set<string>) {
+  const rows = await allRowsOf(importerTexts, askedPaths);
+  return rows.filter((row) => row.importedBy.length > 0);
+}
+
 /** Rows as `path name kind line importers`, for compact comparison. */
-async function rowFacts(importerTexts: Record<string, string>, askedPaths?: Set<string>): Promise<string[]> {
-  const rows = await rowsOf(importerTexts, askedPaths);
+function factsOf(rows: FileInterface[]): string[] {
   return rows.map((row) => `${row.path} ${row.name} ${row.kind} ${row.line} ${row.importedBy.join(",")}`);
 }
 
-test("only importers outside the file's own directory count; one in a subdirectory does", async () => {
+async function rowFacts(importerTexts: Record<string, string>, askedPaths?: Set<string>): Promise<string[]> {
+  return factsOf(await rowsOf(importerTexts, askedPaths));
+}
+
+test("importers count from every directory, the file's own and a subdirectory included", async () => {
   const importers = {
     "lib/c2.ts": 'import { add } from "./a";\n',
     "lib/sub/d.ts": 'import { limit } from "../a";\n',
   };
-  expect(await rowFacts(importers)).toEqual(["lib/a.ts limit constant 5 lib/sub/d.ts"]);
+  expect(await rowFacts(importers)).toEqual(["lib/a.ts add function 2 lib/c2.ts", "lib/a.ts limit constant 5 lib/sub/d.ts"]);
+});
+
+test("a file's rows hold every exported definition; one nobody imports has no importer and no use", async () => {
+  const rows = await allRowsOf({ "lib/c2.ts": 'import { add } from "./a";\nadd(1);\n' });
+  const rowsOfA = rows.filter((row) => row.path === "lib/a.ts");
+  expect(rowsOfA.map((row) => [row.name, row.importedBy, row.useCount, row.useCountByImporter])).toEqual([
+    ["add", ["lib/c2.ts"], 1, { "lib/c2.ts": 1 }],
+    ["limit", [], 0, {}],
+  ]);
+  expect(factsOf(rows.filter((row) => row.path === "lib/c.ts"))).toEqual(["lib/c.ts Shelf class 1 "]);
+});
+
+test("an exported re-export without importer has the shape of an imported one", async () => {
+  const rowOfB = async (importerTexts: Record<string, string>) => {
+    const rows = await allRowsOf(importerTexts, new Set(["lib/b.ts"]));
+    const { importedBy: _importedBy, useCount: _useCount, useCountByImporter: _useCountByImporter, ...definition } = rows[0]!;
+    return { count: rows.length, definition };
+  };
+  const imported = await rowOfB({ "x.ts": 'import { add } from "./lib/b";\n' });
+  expect(await rowOfB({})).toEqual(imported);
+  expect(imported.definition).toEqual({
+    path: "lib/b.ts",
+    name: "add",
+    kind: "re-export",
+    line: 1,
+    endLine: 1,
+    description: "from lib/a.ts",
+    documentation: "",
+    signature: "",
+    definedIn: "lib/a.ts",
+    definedAs: "add",
+  });
+});
+
+test("a TypeScript import exported by a local export list, plain and aliased, is a re-export row without importer", async () => {
+  const handingOn = { "hub.ts": 'import { add, limit as cap } from "./lib/a";\nexport { add };\nexport { cap as most };\n' };
+  const rows = await allRowsOf(handingOn, new Set(["hub.ts", "pkg/__init__.py"]));
+  const handedOn = rows.map(({ path, name, kind, line, definedIn, definedAs, importedBy, useCount }) =>
+    [path, name, kind, line, definedIn, definedAs, importedBy, useCount].join(" "),
+  );
+  expect(handedOn).toEqual(["hub.ts add re-export 2 lib/a.ts add  0", "hub.ts most re-export 3 lib/a.ts limit  0"]);
+});
+
+test.each([
+  ["unlisted, imported by nobody: no row", "from .core import run\n", {}, []],
+  ["listed in __all__: a row", '__all__ = ["run"]\nfrom .core import run\n', {}, ["pkg/__init__.py run re-export 2 "]],
+  ["unlisted, imported from there: a row", "from .core import run\n", { "app/main.py": "from pkg import run\n" }, ["pkg/__init__.py run re-export 1 app/main.py"]],
+])("a name a Python file only binds by an import: %s", async (_case, initText, otherImporters, expected) => {
+  const rows = await allRowsOf({ ...otherImporters, "pkg/__init__.py": initText }, new Set(["pkg/__init__.py"]));
+  expect(factsOf(rows)).toEqual(expected);
+});
+
+test("a file is never its own importer", async () => {
+  const rows = await allRowsOf({ "lib/self.ts": 'import { me } from "./self";\nexport const me = 1;\nme;\n' }, new Set(["lib/self.ts"]));
+  expect(factsOf(rows)).toEqual(["lib/self.ts me constant 2 "]);
 });
 
 test("importedBy holds each importer once, sorted, and the row carries the definition", async () => {
@@ -129,11 +199,15 @@ test("a cycle and a re-export of a missing name stay credited to the re-exportin
   expect(await rowFacts(importers)).toEqual(["api/index.ts gone re-export 3 app/m.ts", "loop/x.ts name re-export 1 app/m.ts"]);
 });
 
-test("a same-directory index alone makes no interface; an outside importer through it does", async () => {
+test("a same-directory index imports the names it hands on; an outside importer through it counts for both files", async () => {
   const sameDirectoryOnly = { "lib/index.ts": TEXTS.get("lib/index.ts")! };
-  expect(await rowFacts(sameDirectoryOnly)).toEqual([]);
+  expect(await rowFacts(sameDirectoryOnly)).toEqual(["lib/a.ts add function 2 lib/index.ts", "lib/a.ts limit constant 5 lib/index.ts"]);
   const withOutsideImporter = { ...sameDirectoryOnly, "app/m.ts": 'import { plus } from "../lib/index";\n' };
-  expect(await rowFacts(withOutsideImporter)).toEqual(["lib/a.ts add function 2 app/m.ts", "lib/index.ts plus re-export 2 app/m.ts"]);
+  expect(await rowFacts(withOutsideImporter)).toEqual([
+    "lib/a.ts add function 2 app/m.ts,lib/index.ts",
+    "lib/a.ts limit constant 5 lib/index.ts",
+    "lib/index.ts plus re-export 2 app/m.ts",
+  ]);
 });
 
 test("a file reaching a definition directly and through re-exports counts once", async () => {

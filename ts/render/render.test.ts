@@ -1,3 +1,8 @@
+/**
+ * Tests of `renderMap` on committed temporary repositories: the rendered files, their layout, links and determinism.
+ *
+ * - Works with renderMap (ts/render/render.ts), the note and overview writers to build the map, readRepository for expected values
+ */
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
@@ -53,10 +58,10 @@ async function createWorld(): Promise<World> {
   return world;
 }
 
-async function noteFile(world: World, path: string, summary: string, entry?: string): Promise<void> {
+async function noteFile(world: World, path: string, summary: string, entry?: string, description = `About ${path}.`): Promise<void> {
   const store = await resolveStore(world.repositoryDir, world.options);
   const baselines = await readCurrentBaselines(world.repositoryDir, [path]);
-  const content = { summary, description: `About ${path}.`, consumes: [], provides: [], invariants: [], state: [], facts: [], entry };
+  const content = { summary, description, consumes: [], provides: [], invariants: [], state: [], facts: [], entry };
   await appendNote(store, { path, content, author: coder, baseline: baselines.get(path)! });
 }
 
@@ -229,14 +234,52 @@ describe("renderMap", () => {
       "    │   └── x y.ts  ?",
       "    └── util.ts     Shared helper.",
     ]);
-    const libTree = pages.get("map/lib.md")!.split("```")[1]!;
-    expect(libTree.trim().split("\n")).toEqual([
-      "text",
-      "lib",
-      "├── my dir/     ?",
-      "│   └── x y.ts  ?",
-      "└── util.ts     Shared helper.",
+  });
+
+  test("a directory page has no tree, one Contents table of its direct children, directories first, and links its parent", async () => {
+    const repositoryDir = createRepository();
+    writeRepositoryFile(repositoryDir, "top/a.ts", "export const a = 1;\n");
+    writeRepositoryFile(repositoryDir, "top/a-much-longer-file-name.ts", "// Has a long name.\nexport const b = 1;\n");
+    writeRepositoryFile(repositoryDir, "top/b/deep/c.ts", "export const c = 1;\n");
+    commitAll(repositoryDir, "first");
+    const { outDir } = await renderMap(repositoryDir, { store: "repo", root: createTemporaryDirectory() });
+    const pages = readOutDir(outDir);
+    const topPage = pages.get("map/top.md")!;
+    const tableLines = topPage.split("\n").filter((line) => line.startsWith("| "));
+
+    expect(topPage).not.toContain("```");
+    expect(topPage).not.toContain("deep");
+    for (const heading of ["## Tree", "## Subdirectories", "## Files"]) expect(topPage).not.toContain(heading);
+    expect(topPage).toContain("## Parent\n\n- [`.`](../module-map.md)\n");
+    expect(pages.get("map/top/b.md")).toContain("## Parent\n\n- [`top/`](../top.md)\n");
+    expect(tableLines.map((line) => tableCellsOf(line))).toEqual([
+      ["Name", "Description"],
+      ["-".repeat(tableCellsOf(tableLines[1]!)[0]!.length), "---"],
+      ["[`b/`](top/b.md)", "?"],
+      ["[`a-much-longer-file-name.ts`](top/a-much-longer-file-name.ts.md)", "Has a long name."],
+      ["[`a.ts`](top/a.ts.md)", "?"],
     ]);
+    const secondColumnStarts = new Set(tableLines.map((line) => line.indexOf(" | ")));
+    expect(secondColumnStarts.size).toBe(1);
+    expect(pages.get("module-map.md")).toContain("        └── deep/");
+    expectEveryLinkResolves(outDir, pages);
+  });
+
+  test("a free-prose overview shows its whole text once on the page, its first paragraph as the one line elsewhere", async () => {
+    const repositoryDir = createRepository();
+    writeRepositoryFile(repositoryDir, "prose/a.ts", "export const a = 1;\n");
+    commitAll(repositoryDir, "first");
+    const options = { store: "repo" as const, root: createTemporaryDirectory() };
+    const firstParagraph = "Prose directory for tests.";
+    const text = `${firstParagraph}\n\nIt has a second paragraph.`;
+    await writeOverview({ repositoryDir, ...options, author: coder, directory: "prose", base: null, text });
+    const { outDir } = await renderMap(repositoryDir, options);
+    const pages = readOutDir(outDir);
+    const occurrencesIn = (page: string): number => page.split(firstParagraph).length - 1;
+
+    expect(occurrencesIn(pages.get("map/prose.md")!)).toBe(1);
+    expect(pages.get("map/prose.md")).toContain(text);
+    expect(pages.get("module-map.md")).toMatch(/prose\/ +Prose directory for tests\.\n/);
   });
 
   test("the summary column stops at 50: a longer name part keeps two spaces to its summary", async () => {
@@ -263,13 +306,30 @@ describe("renderMap", () => {
     for (const page of readOutDir(outDir).values()) expect(page).not.toMatch(/ \n/);
   });
 
-  test("module-map.md lists the entry points and the root's where-to-change rows, a gone path without link", async () => {
+  test("module-map.md lists the entry points, and no page shows the root's where-to-change row", async () => {
     const world = await createWorld();
     const { outDir } = await renderMap(world.repositoryDir, world.options);
-    const moduleMap = readOutDir(outDir).get("module-map.md")!;
+    const pages = readOutDir(outDir);
 
-    expect(moduleMap).toContain("[`app/main.ts`](map/app/main.ts.md) — Run the app from here.");
-    expect(moduleMap).toContain("- `app/gone.ts`, [`app/main.ts`](map/app/main.ts.md) — Change the start\n");
+    expect(pages.get("module-map.md")).toContain("[`app/main.ts`](map/app/main.ts.md) — Run the app from here.");
+    for (const page of pages.values()) {
+      expect(page).not.toContain("Where to change");
+      expect(page).not.toContain("Change the start");
+    }
+  });
+
+  test("a description is shown only where it adds to the one line, on a directory page and on a file page", async () => {
+    const world = await createWorld();
+    await writeStructuredOverview(world, "lib", { summary: "The library.", description: "  the\nLIBRARY " });
+    await noteFile(world, "lib/util.ts", "Shared helper.", undefined, "shared  Helper!");
+    const { outDir } = await renderMap(world.repositoryDir, world.options);
+    const pages = readOutDir(outDir);
+
+    expect(pages.get("map/lib.md")).toContain("# `lib`\n\nThe library.\n\n## Parent");
+    expect(pages.get("map/lib/util.ts.md")).toContain("# `lib/util.ts`\n\nShared helper.\n\n## Directory");
+    expect(pages.get("map/app.md")).toContain("The app.\n\nRuns the app.\n");
+    expect(pages.get("map/app/main.ts.md")).toContain("About app/main.ts.");
+    expect(pages.get("module-map.md")).toContain("A sample repository.\n\nHolds an app and a library.\n");
   });
 
   test("a render at an older commit shows that commit's files", async () => {
@@ -422,6 +482,18 @@ describe("renderMap", () => {
 
     expect(section).toContain("Line 40.\n\n… 5 more lines in the source\n");
     expect(section).not.toContain("Line 41.");
+  });
+
+  test("a file page's table shows an exported name nobody imports with ×0, its directory's page leaves it out", async () => {
+    const world = await createInterfaceWorld();
+    writeRepositoryFile(world.repositoryDir, "core/spare.ts", "export const spare = 1;\n");
+    commitAll(world.repositoryDir, "spare");
+    const { outDir } = await renderMap(world.repositoryDir, world.options);
+    const pages = readOutDir(outDir);
+    const tableRows = interfacesSectionOf(pages.get("map/core/spare.ts.md")!)!.split("\n").filter((line) => line.startsWith("| ["));
+
+    expect(tableRows.map((row) => tableCellsOf(row).slice(0, 4))).toEqual([["[`spare`](#interface-spare)", "constant", "×0", "×0"]]);
+    expect(interfacesSectionOf(pages.get("map/core.md")!)).not.toContain("spare");
   });
 
   test("module-map.md and a page without rows have no Interfaces section, and a second render writes nothing", async () => {

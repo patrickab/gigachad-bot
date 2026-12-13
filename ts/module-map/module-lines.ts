@@ -1,7 +1,9 @@
 /**
- * The line of each file of the module map: the first line of its header comment.
+ * The line of each file of the module map: the first paragraph of its header comment, joined into one line.
  *
- * - headerComment (the whole comment) and headerLine (its first line) are pure
+ * - headerComment (the whole comment), headerLine (its one line) and paragraphLine (the one line of any comment text) are pure
+ * - A paragraph ends before a blank line or a list item (`- `, `* `, `1. `); a text starting with a list item gives
+ *   that item's first line; a line over MAX_LINE_CHARS is cut at a word boundary, marked by a trailing ellipsis
  * - readHeadersAt reads the whole comments from a commit; ts/notes/read.ts takes the lines of the module map
  * - A header is taken from the first HEADER_READ_BYTES bytes only (fileHead), so the same content gives the same
  *   header on disk and at a commit
@@ -18,6 +20,7 @@ const MISSING_FILE_CODES = new Set(["ENOENT", "EISDIR", "ENOTDIR"]);
 // A `/* */` block line's leading star; the whitespace after it is indentation and stays.
 const LEADING_STAR = /^\s*\*(?!\/)/;
 const LEADING_WHITESPACE = /^\s*/;
+const LIST_ITEM = /^(?:[-*]|\d+\.) /;
 
 interface BlockMarks {
   open: string;
@@ -91,10 +94,24 @@ function lineCommentLines(text: string, marker: string | undefined): string[] | 
   return commentLines.length === 0 ? undefined : commentLines;
 }
 
-/** `line` cut to MAX_LINE_CHARS characters, the cut marked with an ellipsis. */
+/** `line` cut to MAX_LINE_CHARS characters at its last word boundary, else mid-word, the cut marked with an ellipsis. */
 function shortened(line: string): string {
   if (line.length <= MAX_LINE_CHARS) return line;
-  return `${line.slice(0, MAX_LINE_CHARS - ELLIPSIS.length).trimEnd()}${ELLIPSIS}`;
+  const kept = line.slice(0, MAX_LINE_CHARS - ELLIPSIS.length + 1);
+  const lastSpaceIndex = kept.lastIndexOf(" ");
+  const cut = lastSpaceIndex > 0 ? kept.slice(0, lastSpaceIndex) : kept.slice(0, -1);
+  return `${cut.trimEnd()}${ELLIPSIS}`;
+}
+
+/** The lines of the first paragraph of `text`, each trimmed, joined by one space and cut to MAX_LINE_CHARS. */
+export function paragraphLine(text: string): string {
+  const lines = text.split("\n").map((line) => line.trim());
+  const textLines = lines.slice(Math.max(lines.findIndex((line) => line !== ""), 0));
+  const firstLine = textLines[0] ?? "";
+  if (LIST_ITEM.test(firstLine)) return shortened(firstLine);
+  const paragraphEnd = textLines.findIndex((line) => line === "" || LIST_ITEM.test(line));
+  const paragraph = paragraphEnd === -1 ? textLines : textLines.slice(0, paragraphEnd);
+  return shortened(paragraph.join(" "));
 }
 
 /** `lines` without their common indentation and without outer blank lines. */
@@ -118,11 +135,10 @@ export function headerComment(filePath: string, content: string): string | undef
   return isEmpty ? undefined : dedented(textLines).join("\n");
 }
 
-/** The first non-empty line of the comment at the top of the file `filePath` with `content`. */
+/** The one line of the comment at the top of the file `filePath` with `content`: its `paragraphLine`. */
 export function headerLine(filePath: string, content: string): string | undefined {
   const comment = headerComment(filePath, content);
-  const firstLine = comment?.split("\n")[0]?.trim();
-  return firstLine === undefined ? undefined : shortened(firstLine);
+  return comment === undefined ? undefined : paragraphLine(comment);
 }
 
 /** The text a header is taken from: the first HEADER_READ_BYTES bytes of a file's `bytes`, as reading them from disk gives them. */

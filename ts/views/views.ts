@@ -11,7 +11,9 @@
  *   at full (both of ts/notes/read.ts); the directory a file belongs to is the one directly holding it
  * - `interfacesOfFile` and `interfacesOfDirectory` are the one home of filtering and ordering interface rows
  *   (contract repo-map-interfaces); they take rows, not a snapshot, so snapshot rows and read rows share them
+ *   - a file shows every row it offers; a directory shows only what files outside its subtree use of it
  */
+import { paragraphLine } from "../module-map/module-lines.ts";
 import { readEntries, readNotesWithInterfaces } from "../notes/read.ts";
 import { readRepository } from "../notes/snapshot.ts";
 import type { FileEntry, FileInterface, FileView, NotesReadOptions, RepositorySnapshot } from "../notes/types.ts";
@@ -173,8 +175,14 @@ function outsideDirectoriesOf(paths: readonly string[], directory: DirectoryPath
   return [...new Set(outsidePaths.map(parentDirectoryOf))].sort();
 }
 
+/** The one home of a directory's summary: the structured summary, else the first paragraph of the free prose. */
+function summaryOf(overview: Overview | null): string | null {
+  if (overview === null) return null;
+  return overview.parts.summary ?? paragraphLine(overview.text);
+}
+
 function indexDirectoryOf(path: DirectoryPath, overview: Overview | null): IndexDirectory {
-  return { path, state: directoryStateOf(overview), summary: overview?.parts.summary ?? null };
+  return { path, state: directoryStateOf(overview), summary: summaryOf(overview) };
 }
 
 function indexFileOf(entry: FileEntry): IndexFile {

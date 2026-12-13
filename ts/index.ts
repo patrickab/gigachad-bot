@@ -1,4 +1,4 @@
-/** repo-map: directory pages with structured overviews, the module map, file notes with entry lines (read, write, confirm, render), the interfaces of files imported across directories, the repository index and map views by list and detail level, the rendered map in files, the test files a change affects, the repository snapshot, store resolution and the known repositories. */
+/** repo-map: directory pages with structured overviews, the module map, file notes with entry lines (read, write, confirm, render), the interfaces of files (every name a file offers, with the files importing it), the repository index and map views by list and detail level, the rendered map in files, the test files a change affects, the repository snapshot, store resolution and the known repositories. */
 export { readPage, writeOverview } from "./pages/page.ts";
 export { renderPage } from "./pages/render.ts";
 export { readModuleMap } from "./module-map/index.ts";

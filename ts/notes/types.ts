@@ -103,21 +103,21 @@ export interface NotesConfirm extends Partial<StoreOptions> {
   author: Author;
 }
 
-/** What an interface row offers, by the export or definition keyword. */
-export type InterfaceKind = "function" | "class" | "constant" | "type" | "re-export" | "unknown";
+/** What an interface row offers, by the export or definition keyword; "interface" is a TypeScript interface declaration. */
+export type InterfaceKind = "function" | "class" | "constant" | "type" | "interface" | "re-export" | "unknown";
 
-/** One interface row: a name of `path` and the files that import it. */
+/** One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its importers. */
 export interface FileInterface {
   /** The file offering it, repository-relative POSIX. */
   path: string;
-  /** The exported name as the import statement names it, "default" for a default import. */
+  /** The exported name as an import statement names it, "default" for a default export. */
   name: string;
   kind: InterfaceKind;
   /** 1-based start line of the export or definition; null when the file's analysis holds no definition of the name. */
   line: number | null;
   /** 1-based last line of the export or definition, its body included; null exactly when `line` is null; equal to `line` for a re-export row. */
   endLine: number | null;
-  /** First line of the definition's doc comment or docstring, `from <definedIn>` for a followed re-export; "" when none. */
+  /** The first paragraph of the doc comment or docstring as one line (`paragraphLine`), `from <definedIn>` for a followed re-export; "" when none. */
   description: string;
   /** The whole doc comment or docstring, markers stripped, line breaks kept; "" when none. */
   documentation: string;
@@ -127,7 +127,7 @@ export interface FileInterface {
   definedIn?: string;
   /** With `definedIn` of a name: the name it has there; absent for a namespace. */
   definedAs?: string;
-  /** The distinct importing files that count for this row, sorted, never empty. */
+  /** The distinct files importing the name, from any directory, never the file itself, sorted; empty when nobody imports it. */
   importedBy: string[];
   /** How often the importing files use the name, summed over `importedBy`; references to the imported binding, see `nameUses` of ts/analysis. */
   useCount: number;
@@ -146,7 +146,7 @@ export interface RepositorySnapshot {
   files: FileView[];
   /** Every directory containing a shown file, root included, sorted by path. */
   directories: DirectoryView[];
-  /** Every row of every file, importers from another directory than the file's; sorted by path, then name. */
+  /** Every row of every file, importers from every directory; sorted by path, then name. */
   interfaces: FileInterface[];
   diagnostics: SnapshotDiagnostics;
 }

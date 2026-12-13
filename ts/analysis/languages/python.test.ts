@@ -170,6 +170,18 @@ describe("exported", () => {
       ["_private", false],
     ]);
   });
+
+  test("a name an import binds only when __all__ lists it", async () => {
+    const content = '__all__ = ["listed"]\nfrom m import listed, unlisted\nimport os as system\n';
+    const analysis = await analyse("pkg/a.py", content);
+    const exportedByName = analysis.definitions.map(({ name, exported }) => [name, exported]);
+    expect(exportedByName).toEqual([
+      ["__all__", false],
+      ["listed", true],
+      ["unlisted", false],
+      ["system", false],
+    ]);
+  });
 });
 
 describe("a file with a syntax error", () => {

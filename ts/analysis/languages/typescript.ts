@@ -4,7 +4,7 @@
  *
  * - Exported: a declaration of an export statement, or a top-level declaration named by a local export list
  * - Kinds: functions (async, generator, declare) -> "function"; classes (abstract, declare) -> "class";
- *   `const`/`let`/`var` declarators -> "constant"; interfaces, type aliases, enums -> "type"; namespaces, modules and
+ *   `const`/`let`/`var` declarators -> "constant"; interfaces -> "interface"; type aliases, enums -> "type"; namespaces, modules and
  *   `import x =` aliases -> "unknown"; `export default function|class` -> name "default" of that kind, any other
  *   default -> "unknown"; `export { a } from`, `export * as ns from` -> "re-export"
  * - Import forms: default, named (aliases, inline `type`), namespace, side effect, `import x = require()`,
@@ -25,7 +25,7 @@ const TYPESCRIPT_COUNTERPARTS: Record<string, string[]> = {
   ".cjs": [".cts"],
 };
 const CONFIG_FILE_NAMES = ["tsconfig.json", "jsconfig.json"];
-const VERSION = 2;
+const VERSION = 3;
 
 type Dialect = "typescript" | "javascript";
 
@@ -49,8 +49,8 @@ function declarations(dialect: Dialect): [kind: string, pattern: string][] {
     ["class", `[(abstract_class_declaration name: (type_identifier) @definition.name body: (_) @definition.body)
                 (ambient_declaration (class_declaration name: (type_identifier) @definition.name body: (_) @definition.body))]`],
     ["constant", `(ambient_declaration (lexical_declaration (variable_declarator name: (identifier) @definition.name)))`],
-    ["type", `[(interface_declaration name: (type_identifier) @definition.name body: (_) @definition.body)
-               (type_alias_declaration name: (type_identifier) @definition.name "=" @definition.body)
+    ["interface", `(interface_declaration name: (type_identifier) @definition.name body: (_) @definition.body)`],
+    ["type", `[(type_alias_declaration name: (type_identifier) @definition.name "=" @definition.body)
                (enum_declaration name: (identifier) @definition.name body: (_) @definition.body)]`],
     ["unknown", `[(internal_module name: (identifier) @definition.name)
                   (module name: (identifier) @definition.name)

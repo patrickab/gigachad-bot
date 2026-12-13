@@ -54,10 +54,11 @@ test("a file with a syntax error is counted on stderr and leaves stdout's lines 
   const result = runCommand([repository], createTemporaryDirectory(), createTemporaryDirectory());
   expect(result.exitCode).toBe(EXIT_SUCCESS);
   expect(result.stdout).toBe(writtenLinesOf(EXPECTED_PAGES));
-  expect(result.stderr).toBe("1 files parsed with errors\n");
+  expect(result.stderr).toBe("1 files parsed with errors:\n  ts/a.ts\n");
 
   const renderResult = await renderMap(repository, { root: createTemporaryDirectory(), out: createTemporaryDirectory() });
   expect(renderResult.parseErrorFileCount).toBe(1);
+  expect(renderResult.parseErrorFiles).toEqual(["ts/a.ts"]);
 });
 
 test("by a known name from another working directory", async () => {

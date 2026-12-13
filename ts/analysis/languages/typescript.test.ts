@@ -249,7 +249,7 @@ describe("kinds by keyword", () => {
     ["abstract class", "export abstract class Store {}", "Store", "class", TYPESCRIPT_UNITS],
     ["const", "export const limit = 3;", "limit", "constant", ALL_UNITS],
     ["let", "export let count = 0;", "count", "constant", ALL_UNITS],
-    ["interface", "export interface Shape {}", "Shape", "type", TYPESCRIPT_UNITS],
+    ["interface", "export interface Shape {}", "Shape", "interface", TYPESCRIPT_UNITS],
     ["type", "export type Kind = string;", "Kind", "type", TYPESCRIPT_UNITS],
     ["enum", "export enum Color { Red }", "Color", "type", TYPESCRIPT_UNITS],
     ["const enum", "export const enum Color { Red }", "Color", "type", TYPESCRIPT_UNITS],
@@ -269,6 +269,21 @@ describe("kinds by keyword", () => {
   ];
   test.each(cases)("%s", async (_form, content, name, kind, paths) => {
     for (const path of paths) expect((await definitionOf(path, content, name)).kind).toBe(kind);
+  });
+
+  test("an interface declaration is kind interface with its signature; a type alias and an enum stay kind type", async () => {
+    const content = "export interface Shape extends Base {\n  b: number;\n}\nexport type Kind = string;\nexport enum Color { Red }\n";
+    const facts = await Promise.all(
+      ["Shape", "Kind", "Color"].map(async (name) => {
+        const { kind, signature } = await definitionOf("src/a.ts", content, name);
+        return [name, kind, signature];
+      }),
+    );
+    expect(facts).toEqual([
+      ["Shape", "interface", "export interface Shape extends Base"],
+      ["Kind", "type", "export type Kind"],
+      ["Color", "type", "export enum Color"],
+    ]);
   });
 
   test("a re-export has its statement's line and neither documentation nor signature", async () => {

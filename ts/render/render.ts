@@ -27,6 +27,8 @@ export interface RenderResult extends SyncResult {
   outDir: string;
   /** Files of the map whose text parsed with errors or not at all: `diagnostics.parseErrorFiles.length` of the snapshot. */
   parseErrorFileCount: number;
+  /** The same files by path, sorted. */
+  parseErrorFiles: string[];
 }
 
 /** Write the map of the repository at `repositoryDir` into the output directory, touching only the files that change. */
@@ -35,5 +37,6 @@ export async function renderMap(repositoryDir: string, options: RenderOptions = 
   const outDir = resolve(repositoryDir, out);
   const snapshot = await readRepository(repositoryDir, readOptions);
   const syncResult = await syncRenderedFiles(outDir, renderedPagesOf(snapshot));
-  return { outDir, ...syncResult, parseErrorFileCount: snapshot.diagnostics.parseErrorFiles.length };
+  const parseErrorFiles = [...snapshot.diagnostics.parseErrorFiles].sort();
+  return { outDir, ...syncResult, parseErrorFileCount: parseErrorFiles.length, parseErrorFiles };
 }

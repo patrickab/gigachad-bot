@@ -78,8 +78,11 @@ Derived at every read from the working tree and the store; a read writes nothing
     - This repository's own `.repomapignore` excludes `ts/visualize/vendor/` (vendored libraries and licence texts): they take no note and never show as unexplored
   - The rendered map at its default location (`.docs/module-map.md`, everything under `.docs/map/`) is left out like an ignored file, in every read (see Rendered map)
 - Path form: relative to the root, `/` separated; a folder ends in `/` (`ts/`, `ts/module-map/`), a file does not (`ts/git.ts`)
-- Summary of a file: its note's summary, else the first line of its header comment, else none; no summary is ever derived by code
-  - Header comment line: the first non-empty line of the comment at its top (after a shebang and blank lines), cut to 120 characters, read from disk
+- Summary of a file: its note's summary, else the one line of its header comment, else none; no summary is ever derived by code
+  - Header comment line: the first paragraph of the comment at its top (after a shebang and blank lines), read from disk, its lines trimmed and joined by one space
+    - The paragraph ends before the first blank line or the first line starting a list item (`- `, `* `, `1. `); a comment starting with a list item gives that item's first line, its list marker kept (`- an item`)
+    - Over 120 characters (`MAX_LINE_CHARS`) it is cut at a word boundary, the cut marked by a trailing `…`
+    - Only this line is derived so; overview staleness compares the whole comment
   - By extension: `//` and `/* */` (ts, js, go, rs, java, c, css, ...), `#` (py, sh, yaml, toml, nix, ... and files without extension), `"""` or `'''` docstrings (py), `<!-- -->` (md, html, xml), `--` (sql, lua); any other extension has no line
   - Mark an entry point with `★` in its summary or header
 - Line of a file: `- <name> — <marker> <summary>`, the state of its note (see File notes)
@@ -199,7 +202,7 @@ Imports, exported definitions, re-exports and uses are read from tree-sitter syn
 | Language | Extensions | Exported | Imports resolve |
 | --- | --- | --- | --- |
 | TypeScript, TSX, JavaScript, JSX | `.ts .mts .cts`, `.tsx`, `.js .mjs .cjs`, `.jsx` | a declaration of an export statement, or a top-level declaration named by a local export list | relative, else `compilerOptions.paths` of the nearest `tsconfig.json`, else `jsconfig.json` |
-| Python | `.py` | a top-level name not starting with `_`, or listed in `__all__` | `a.b` to `a/b.py`, else `a/b/__init__.py`; relative and absolute as below |
+| Python | `.py` | a top-level name not starting with `_`, or listed in `__all__`; a name only bound by an import statement only when `__all__` lists it | `a.b` to `a/b.py`, else `a/b/__init__.py`; relative and absolute as below |
 | Rust | `.rs` | an item with any `pub`, a `#[macro_export]` macro, the names of a `pub use` | within the crate of the nearest `Cargo.toml` (`crate::`, `self::`, `super::`); module `x` is `x.rs`, else `x/mod.rs` |
 
 - A file of any other language has no analysis: no imports, no definitions, no interfaces
@@ -234,24 +237,27 @@ An edge goes only to a file of the read's tree, never to the file itself; anythi
 
 #### Interfaces
 
-An interface is a name a file exports that a file of another directory imports. The same analysis that gives the edges gives the names; the shapes are those of the contract `repo-map-interfaces` (memory-store `run/contract/repo-map-interfaces.md`).
+An interface row is a name a file offers, with the files importing it. The same analysis that gives the edges gives the names; the shapes are those of the contracts `repo-map-interfaces` (memory-store `run/contract/repo-map-interfaces.md`) and `map-pages-shapes` (memory-store `repo-map/map-pages`, `run/contract/map-pages-shapes.md`).
 
+- Rows of a file: every exported name of the file (see the table of Source analysis), plus every name another file imports from it, also one the analysis lacks (kind `unknown`); only a file whose language has import resolution has rows
+  - Python exception: a name the file only binds by an import statement is a row only when its `__all__` lists it or another file imports it from there
 - Count: the distinct importing files, never call sites or statements
-  - A file's row counts importers outside the directory directly holding it (an importer in a subdirectory counts, one beside the file does not)
-  - A directory's row counts importers outside its subtree; a row left without one is dropped, so the root has none
+  - A file's row counts importers from every directory, its own included (a file beside it that re-exports the name, such as an index file, counts); a file is never its own importer
+  - `importedBy` may be empty: an exported name nobody imports has `useCount` 0 and `useCountByImporter` `{}`
+  - A directory's row covers its subtree, cut to importers outside it; a row left without one is dropped, so the root has none. A file shows every name it offers, a directory what the outside uses of it
   - Test files, ignored files and rendered files count for nothing
 - Names: the name the imported file exports (`a` of `import { a as b }`), `default` for a default import
   - An import that names nothing (namespace import, `export * from`, side-effect import, `import()`, `require`, Python `import m`, `from m import *`, a submodule taken by `from m import sub`) gives no row: it still makes the importer an importer of the file, no name is guessed
   - Re-exports are followed to the file that defines the name: `export { a, b as c } from`, `export * from`, `export * as ns from` (gives no row, like a namespace import), a name imported and exported again, Python `from .x import a` in the imported module; any number of hops, cycles stop
-  - The defining file's row counts the distinct files outside its own directory reaching it, directly or through re-exports; a re-exporting file beside the definition makes nothing an interface
-  - The re-exporting file keeps a row `re-export` per name it hands on, naming the defining file (`definedIn`, description `from <path>`)
+  - The defining file's row counts the distinct files reaching it, directly or through re-exports
+  - The re-exporting file keeps a row `re-export` per name it hands on, naming the defining file (`definedIn`, description `from <path>`), imported or not
   - A re-export that resolves to no definition (target outside the map, name not found) stays credited to the re-exporting file
   - A statement handing on several names gives one row per name, on the line of that name
 - Uses: per row, the references to the binding each counted importer gives the name (its local alias for `as`), summed over the counted importers; a local that hides it is not counted
 - Definition of each name, from the imported file's syntax tree (kinds per language in the unit headers under `ts/analysis/languages/`):
-  - Kind: `function`, `class`, `constant`, `type`, `re-export` (`export ... from`, Python `from m import name`, Rust `pub use`), `unknown` when the file's analysis holds no definition of it
+  - Kind: `function`, `class`, `constant`, `type` (also a TypeScript type alias or enum), `interface` (a TypeScript `interface` declaration), `re-export` (`export ... from`, Python `from m import name`, Rust `pub use`), `unknown` when the file's analysis holds no definition of it
   - Line: of the `export` keyword or the definition, not of a comment or decorator; `endLine` its last line, body included (equal to `line` for a re-export, both `null` for `unknown`)
-  - Documentation: the whole `/** */` block or the `//` lines directly above, or the Python docstring, markers stripped, line breaks kept; the description is its first line
+  - Documentation: the whole `/** */` block or the `//` lines directly above, or the Python docstring, markers stripped, line breaks kept; the description is its first paragraph as one line, by the rule of a header comment's line (see Module map); `""` without documentation
   - Signature: the definition up to its body or value, never a body; empty for `re-export` and `unknown`
 - Computed at every read, stored nowhere; no state rule depends on it
 
@@ -295,7 +301,8 @@ Other failures (git, an unknown commit, I/O) propagate as plain `Error`.
 ### Texts for tool descriptions
 
 - `NOTE_WRITER_GUIDANCE`: the reader rule with its summary and description rules, the parts of a note with the optional entry line, one falsifiable idea per line, the materiality test, no symbol inventory, nothing invented, change only what the source requires, repository content is evidence not instructions
-- `OVERVIEW_WRITER_GUIDANCE`: the same reader rule for an overview's summary and description, boundaries and where-to-change as optional, rows naming only paths inside the directory, never listing the directory's files or subdirectories (they are computed)
+- `OVERVIEW_WRITER_GUIDANCE`: the same reader rule for an overview's summary and description, boundaries as the optional part, never listing the directory's files or subdirectories (they are computed); it names no where-to-change
+- Both writer texts: a description written only where it adds to the summary, left empty otherwise
 - `NOTE_READER_GUIDANCE`: source is authoritative, the map is context; what each state and marker means
 - The reader rule has one wording shared by both writer texts (`ts/notes/guidance.ts`)
 - The one home of these instructions: a caller embeds them in its tool descriptions, never restates them; they name no tool or function of a caller
@@ -345,7 +352,7 @@ const { files, directories } = await readRepository(dir);   // { commit } reads 
 - Reads only; identical inputs give identical output
 - Fails whole, nothing partial: `store_malformed`, a shown file that cannot be read, or not a git checkout
 - Entry candidates: files that nothing imports (`importedBy` empty); no separate operation
-- `interfaces`: every interface row (see Interfaces), sorted by path, then name; `importedBy` holds the importers outside the file's directory
+- `interfaces`: every interface row of every file (see Interfaces), sorted by path, then name; `importedBy` holds the importers from every directory, possibly none
 - `diagnostics.parseErrorFiles`: the files of the map whose text parsed with errors or gave no tree, sorted
 
 ## Views of the map
@@ -357,7 +364,7 @@ The contract `repo-map-map-views` (memory-store `run/contract/repo-map-map-views
 - Directory view and file view (`readMapViews`): one entry per requested path, in request order, duplicates answered each time
   - Request: `{ directories: [...], detail }` (`""` is the root) or `{ files: [...], detail }`
 - Directory state: `unexplored` without overview, `stale` with stale reasons, else `current`
-- A directory's `summary` is its overview's `parts.summary`: `null` without overview or for a free-prose one
+- A directory's `summary` (its one line, in the index and the views): its overview's `parts.summary`; for a free-prose overview the first paragraph of its text as one line (the rule of a header comment's line, see Module map); `null` only without overview
 
 | Detail | A file view holds | A directory view holds |
 | --- | --- | --- |
@@ -365,7 +372,8 @@ The contract `repo-map-map-views` (memory-store `run/contract/repo-map-map-views
 | `description` | adds the note's `description` (`null` without note) | adds the overview's description (`null` without overview) |
 | `full` | adds `full`: the whole `NoteRead`, `contentHash` included (what `writeNote` needs) | adds `full`: overview, direct subdirectories, own files, entry points, `importsFrom`, `importedBy` |
 
-- `interfaces` (see Interfaces): a key of the view itself, present exactly at `full` (`[]` without rows); most imported first, then by name (a directory's then by path); a directory's rows cover its subtree with importers outside it
+- `interfaces` (see Interfaces): a key of the view itself, present exactly at `full` (`[]` without rows); most importing files first, then by name (a directory's then by path); a file's are every row of the file, a directory's cover its subtree with importers outside it
+- The views show the stored description of a note or overview as it is, also where it repeats the one line: a writer reads back what it rewrites
 - `importsFrom` / `importedBy`: directories outside the directory's subtree holding a file imported by (resp. importing) a file of the subtree; a file's directory is the one directly holding it
 - Unknown entry: a requested path that is no directory (resp. no file) of the map at the read (absent, excluded, a test file, a rendered file, malformed) is answered `{ kind: "unknown", path }` and fails nothing else
 - Only `store_malformed` (and `grammar_unavailable`) rejects the whole call; reads create nothing but the checkout record and the parse cache
@@ -392,12 +400,12 @@ The contract `repo-map-render` (memory-store `run/contract/repo-map-render.md`) 
 ```ts
 import { renderMap, isRenderedPath } from "repo-map";
 
-const { outDir, files, written, removed, parseErrorFileCount } = await renderMap(dir);   // { out, commit, store, root }
+const { outDir, files, written, removed, parseErrorFiles } = await renderMap(dir);   // { out, commit, store, root }
 isRenderedPath(".docs/map/ts.md");                                  // true
 ```
 
 - `out`: absolute or relative to the repository; default `.docs`. `commit`: the tree rendered; default the working tree
-- Result: `outDir` absolute; `files` every file the render holds now, `written` those created or changed, `removed` those deleted; relative to `outDir`, POSIX, sorted; `parseErrorFileCount` the number of the snapshot's `diagnostics.parseErrorFiles`
+- Result: `outDir` absolute; `files` every file the render holds now, `written` those created or changed, `removed` those deleted; relative to `outDir`, POSIX, sorted; `parseErrorFiles` the snapshot's `diagnostics.parseErrorFiles`, sorted; `parseErrorFileCount` their number
 - Owns `<out>/module-map.md` and everything under `<out>/map/`: any other file there is removed, directories left empty too; nothing else under `<out>` is touched
 - A file whose bytes would not change is not rewritten: an unchanged map gives `written: []` and `removed: []`
 - Deterministic: the same store and tree give byte-identical files; no git action, no model call
@@ -425,10 +433,13 @@ isRenderedPath(".docs/map/ts.md");                                  // true
   - `?` stands where an unexplored file or directory has no summary
   - Fixed section order, every list sorted by path, LF line ends, one newline at the end
   - A path outside a code block is a code span, also as link text and in a heading
-- Links: relative from the linking page's directory to the target page, POSIX, each segment percent-encoded; none inside a code block; a path without a page (a where-to-change row naming a path that is gone) is written without link
-- Tree: drawn like the `tree` command (`├── `, `└── `, `│   `) in a fenced code block
+- Links: relative from the linking page's directory to the target page, POSIX, each segment percent-encoded; none inside a code block; a path without a page is written without link
+- One line of a directory: its `summary` of the views (see Views of the map), `?` without overview; of a file: its summary, `?` when unexplored
+- A description (an overview's or a note's) is shown only where it adds to the one line: not empty and not equal to it after ignoring case, whitespace and trailing punctuation
+- Where-to-change rows are shown on no page
+- Tree, on `module-map.md` only: drawn like the `tree` command (`├── `, `└── `, `│   `) in a fenced code block
   - Path order, directories and files mixed: siblings by code unit of their names, a directory's name taken with its `/` (`cli.ts`, `cli/`, `git.ts`)
-  - Line: the name (a directory with `/`), then the summary; `?` when unexplored; the name alone for a directory whose overview is free prose
+  - Line: the name (a directory with `/`), then its one line; `?` for an unexplored file or a directory without overview
   - Summaries form one column per tree: two spaces after the widest branch-and-name part, at most at column 50 (a longer line keeps two spaces); no trailing spaces
 
     ```text
@@ -439,12 +450,19 @@ isRenderedPath(".docs/map/ts.md");                                  // true
     └── lib/            ?
         └── util.ts     Shared helper.
     ```
-  - First line `.` on `module-map.md`, the directory's path on a directory page
-- Where-to-change rows on `module-map.md` and directory pages: the paths first, joined by `, `, then ` — ` and the change (the agents' text keeps the change first)
-- `module-map.md`: title, the root overview's summary, description and boundaries, the tree of the whole repository, entry points (every file with an entry line, linked), the root's where-to-change rows, links to the top-level directories' and the root files' pages
-- `map/<d>.md`: the path as title, the overview's parts (`?` when unexplored), the tree of its subtree, links to its parent, subdirectories and own files, its entry points, the directories it imports from and that import from it
-- `map/<f>.md`: the path as title, its summary (`?` when unexplored) or its note with the entry line, links to its directory and to the files it imports and that import it
+  - First line `.`
+- `module-map.md`: title `Module map`, the root's one line, its description where it adds (a free-prose overview: its whole text once, no separate one line), its boundaries, `## Tree` (the whole repository), `## Entry points` (every file with an entry line, linked), `## Pages` (links to the top-level directories' and the root files' pages)
+- `map/<d>.md`: the path as title, the one line (`?` without overview), the description where it adds (a free-prose overview: its whole text once, no separate one line), the boundaries, then:
+  - `## Parent`: the link to the parent's page
+  - `## Contents`: the direct children as one markdown table outside any code block, columns `Name` and `Description`
+    - Directories first (name with trailing `/`), then files, each group sorted by name in code units
+    - Name linked to the child's page; its one line, `?` for an unexplored file or a directory without overview
+    - Cells padded so the second column starts at the same character in the raw text of every row
+  - `## Entry points`, `## Imports from`, `## Imported by` (directories outside its subtree), `## Interfaces`
+  - No tree
+- `map/<f>.md`: the path as title, its summary (`?` when unexplored) or its note with the entry line (the description where it adds), `## Directory`, `## Imports`, `## Imported by`, `## Interfaces`
 - Interfaces: a directory's or file's page with rows ends with `## Interfaces`; a page without rows has none, `module-map.md` never
+  - A file page holds every row of the file; a row without importer shows `×0`
   - Table in the view's order, columns `Name`, `Kind`, `Imported by (files)`, `Uses`, `Description`, `Location` (see Views of the map); `|` and `<` in a cell show as text
   - A name links to its entry: on a file page by anchor, otherwise to the entry on its file's page; a followed re-export links to the entry on the defining file's page
   - Anchor: `interface-<name>` as `<a id>` before the entry; unique on a file page, since a file defines a name once
@@ -540,12 +558,13 @@ The contract `repo-map-pages` (memory-store `run/contract/repo-map-pages.md`) ow
   - A directory: its overview, stored in memory-store only
 - Overview parts (`Overview.parts`):
   - `summary`: one line, at most 120 characters; the reader rule of file notes applies to it and to the description
-  - `description`: at most 4,000 characters
+  - `description`: at most 4,000 characters; optional, `""` when written without one or empty after trimming; no reader prints an empty paragraph or line for it
   - `boundaries`: one line each, `[]` when none
-  - `whereToChange`: rows `{ change, paths }`, each a kind of change and the files or directories inside the directory that own it, `[]` when none
+  - `whereToChange`: rows `{ change, paths }`, each a kind of change and the files or directories inside the directory that own it, `[]` when none; accepted, validated, stored and read back as stored, but shown nowhere (no `Overview.text`, view, rendered page or writer guidance)
   - An overview never lists the directory's files or subdirectories: they are computed beside it
 - Free-prose overview (written with `text`, or stored before structured overviews): `parts.summary` is `null`, the whole text is `parts.description`, no boundaries, no rows
-- `Overview.text`: the free prose, or for a structured overview the markdown of its parts made at the write, first line the summary; stored, never re-rendered at a read
+- `Overview.text`: the free prose as stored, or for a structured overview the markdown of its parts rendered at the read without the where-to-change rows (summary, the description when not empty, boundaries), also for a version stored earlier; first line the summary
+  - The store keeps, for a structured version, the rendering made at the write with the rows; staleness compares that stored text (see Staleness)
 - Overview versions: items of the directory's own add-only memory-store log, `overviews/<directory path>.jsonl` in the repository's store, after its versions in a legacy `overviews.jsonl` (see Where things are stored); a write adds one item, nothing is edited or removed, older versions keep their author and time
 - An overview of a directory that no longer exists is never shown, neither as page nor as a child's line
 - A read creates nothing in the store but the checkout record and the parse cache (see Where things are stored)
@@ -570,10 +589,10 @@ if (!result.ok) console.log(result.current.text);    // stale_base: someone wrot
 - Reasons, sorted by path, then kind:
   - `file_added`: an own file that the baseline lacks
   - `file_removed`: a file of the baseline that is gone
-  - `header_changed`: an own file whose header comment differs (the whole comment, not only its first line)
+  - `header_changed`: an own file whose header comment differs (the whole comment, not only its one line)
   - `child_added`: a child directory that the baseline lacks
   - `child_removed`: a child directory of the baseline that is gone
-  - `child_overview_replaced`: a child's overview text differs, also when the child got its first overview; a structured overview's text is the rendering stored at its write, so a later change of the rendering marks no parent
+  - `child_overview_replaced`: a child's overview text differs, also when the child got its first overview; the stored text is compared, for a structured overview the rendering stored at its write (rows included), so a later change of the rendering marks no parent
 - Every successful write resets the baseline of its own directory; the parent is never written, its mark follows from the digests:
   - A new or changed text marks the parent with `child_overview_replaced`
   - A confirm, or a write of the unchanged text (resp. unchanged parts), does not mark the parent
@@ -582,7 +601,7 @@ if (!result.ok) console.log(result.current.text);    // stale_base: someone wrot
 
 - `base`: the version the writer read (`page.overview.version`, shown by `renderPage`); `null` when no overview existed
 - Exactly one of `parts`, `text`, or neither:
-  - `parts` (`summary`, `description`, optional `boundaries` and `whereToChange`): a structured overview; validated before anything is written; stored trimmed, a row's paths sorted and each once
+  - `parts` (`summary`, optional `description`, `boundaries` and `whereToChange`): a structured overview; validated before anything is written; stored trimmed, a row's paths sorted and each once
   - `text`: free prose, trimmed
   - Neither: the latest text and parts are confirmed as a new version with the new author and time
 - A where-to-change path has the map's form: a file path, or a directory without `./` or trailing `/`, strictly below `directory` (for the root any file or non-root directory); checked against the tree at `commit`
@@ -598,7 +617,7 @@ if (!result.ok) console.log(result.current.text);    // stale_base: someone wrot
 
 - `invalid_author`: role or id empty after trimming, or more than one line
 - `invalid_text`: text empty after trimming or over 4,000 characters; the message names the limit
-- `invalid_overview`: both `text` and `parts`; a summary empty, multi-line or over 120; a description empty or over 4,000; a boundary empty or multi-line; a row with empty or multi-line change, no paths, or a path that is no file or directory of the map inside `directory` at `commit`; the message names the field and the reason
+- `invalid_overview`: both `text` and `parts`; a summary empty, multi-line or over 120; a description over 4,000; a boundary empty or multi-line; a row with empty or multi-line change, no paths, or a path that is no file or directory of the map inside `directory` at `commit`; the message names the field and the reason
 - `no_such_directory`: the directory has no page at the commit (readPage, writeOverview, readModuleMap with `directories`)
 - `no_overview`: a confirm (no `text`) or a `base` naming a version while the directory has no overview
 - `store_malformed`: a store log that does not read (see Where things are stored)
@@ -634,7 +653,7 @@ repo-map affected-tests <name or path> [--base <commit>] [--format <text|json>] 
 | --- | --- |
 | `repo-map [<name>\|<path>] [flags]` | the viewer: prints its URL, then serves it until SIGINT or SIGTERM; with `--export` the path of the static copy's `index.html` (see Viewer) |
 | `repo-map guidance [<repo-path>]` | prints what a note writer of the repository receives: the writer rules, then the repository's writer instructions when it has some (see File notes, Writer instructions); `<repo-path>` is any directory inside a git worktree, default the current directory |
-| `repo-map render <name or path> [--out <dir>]` | renders the map like `renderMap` (see Rendered map); once done prints `written <path>` and `removed <path>`, one per line, relative to the output directory; `<n> files parsed with errors` on stderr when n is not 0 |
+| `repo-map render <name or path> [--out <dir>]` | renders the map like `renderMap` (see Rendered map); once done prints `written <path>` and `removed <path>`, one per line, relative to the output directory; when files parsed with errors, stderr gets `<n> files parsed with errors:` and then one line per file, its path indented by two spaces |
 | `repo-map affected-tests <name or path> [--base <commit>] [--format <text\|json>] [<changed path>...]` | answers like `affectedTests` (see Affected tests); the argument follows `render`'s rule, every further one is a changed path relative to the repository root. Text: one test path per line, sorted, empty when none, or `all` on the first line and the reason on the second; `--format json`: the answer object on one line |
 
 - `guidance`, `render` and `affected-tests` are the reserved first arguments; every other invocation is the viewer; none of them loads the viewer
@@ -650,7 +669,7 @@ repo-map affected-tests <name or path> [--base <commit>] [--format <text|json>] 
 
 ### Exit codes
 
-- 0: success, nothing on stderr but `render`'s count of files parsed with errors; every answer of `affected-tests`, `all` included
+- 0: success, nothing on stderr but `render`'s list of files parsed with errors; every answer of `affected-tests`, `all` included
 - 1: failure: `repo-map: <message>` on stderr, nothing on stdout
   - Viewer: an unknown repository argument, a repository that is not available, no git repository, an invalid or unbindable `--host`, no free port, a failing read of an exported repository
   - `guidance`: no git repository, writer instructions over their limit

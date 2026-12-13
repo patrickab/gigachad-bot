@@ -89,6 +89,23 @@ test("a full file view is what renderNote gives for its read", () => {
   expect(renderMapViews([view])).toBe(renderNote(noteRead));
 });
 
+test("a full directory view renders no where-to-change rows and no empty line for a missing description", () => {
+  const parts = { summary: "The app.", description: "", boundaries: [], whereToChange: [{ change: "Routes", paths: ["app/routes.ts"] }] };
+  const overview: Overview = { ...staleOverview, stale: [], parts };
+  const view: DirectoryMapView = {
+    kind: "directory",
+    path: "app",
+    state: "current",
+    summary: "The app.",
+    full: { overview, subdirectories: [], files: [], entryPoints: [], importsFrom: [], importedBy: [] },
+  };
+  const text = renderMapViews([view]);
+  expect(text).not.toContain("Where to change");
+  expect(text).not.toContain("routes.ts");
+  expect(text).not.toMatch(/\n\n\n/);
+  expect(text.endsWith("\n\n")).toBe(false);
+});
+
 test("a full directory view shows the overview's version and its stale reasons", () => {
   const view: DirectoryMapView = {
     kind: "directory",

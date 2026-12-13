@@ -407,12 +407,45 @@ describe("writeOverview with parts", () => {
     expect((await read(world, "")).children).toEqual([{ path: "ts", overviewLine: "The sources." }]);
   });
 
+  test("rows are read back in the parts and left out of the text", async () => {
+    const world = createWorld();
+    const written = await writeFirstParts(world);
+    const overview = (await read(world, "ts")).overview;
+
+    expect(overview?.parts.whereToChange).toEqual([{ change: "A new export", paths: ["ts/a.ts", "ts/sub"] }]);
+    expect(overview?.text).toBe("The sources.\n\nAlpha and beta.\n\nBoundaries:\n- No I/O.");
+    expect(written.text).toBe(overview?.text as string);
+  });
+
+  test("a version whose stored text holds rows reads without them and its parent written before stays current", async () => {
+    const world = createWorld();
+    await write(world, { directory: "ts/sub", base: null, parts: subParts });
+    await writeFirstParts(world);
+    const storedLog = readFileSync(join(world.storeRoot, STORE, "overviews", "ts", "sub.jsonl"), "utf8");
+    expect(storedLog).toContain("Where to change:");
+
+    expect((await read(world, "ts/sub")).overview?.text).toBe("Gamma folder.\n\nHolds gamma.");
+    expect((await read(world, "ts")).overview?.stale).toEqual([]);
+  });
+
+  test.each([
+    { name: "omitted", description: undefined },
+    { name: "empty", description: " \n " },
+  ])("a write with an $name description is stored with description \"\" and a text without an empty paragraph", async ({ description }) => {
+    const world = createWorld();
+    const written = await writeFirstParts(world, { summary: "The sources.", description, boundaries: ["No I/O."] });
+    const overview = (await read(world, "ts")).overview;
+
+    expect(written.parts.description).toBe("");
+    expect(overview?.parts.description).toBe("");
+    expect(overview?.text).toBe("The sources.\n\nBoundaries:\n- No I/O.");
+  });
+
   const withRow = (paths: string[], change = "A change"): Partial<OverviewPartsWrite> => ({ whereToChange: [{ change, paths }] });
   const refusedParts: { name: string; parts: Partial<OverviewPartsWrite> }[] = [
     { name: "an empty summary", parts: { summary: "  " } },
     { name: "a two-line summary", parts: { summary: "One.\nTwo." } },
     { name: "a summary over the line limit", parts: { summary: "x".repeat(MAX_LINE_CHARS + 1) } },
-    { name: "an empty description", parts: { description: " \n " } },
     { name: "an oversized description", parts: { description: "x".repeat(MAX_TEXT_CHARACTERS + 1) } },
     { name: "an empty boundary", parts: { boundaries: ["Fine.", " "] } },
     { name: "a two-line boundary", parts: { boundaries: ["One.\nTwo."] } },

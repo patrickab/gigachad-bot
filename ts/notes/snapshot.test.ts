@@ -113,7 +113,7 @@ test("two reads of unchanged inputs are deeply equal", async () => {
   expect(second).toEqual(first);
 });
 
-test("the interfaces are the names imported across directories, with definition and importers, the same on the working tree and its commit", async () => {
+test("the interfaces are the names files offer, with definition and importers from every directory, the same on the working tree and its commit", async () => {
   const world = createWorld();
   writeRepositoryFile(world.repositoryDir, "src/lib/b.ts", "// Beta.\n/** The beta value. */\nexport const b: number = 1;\n");
   writeRepositoryFile(world.repositoryDir, "src/lib/b.test.ts", 'import { b } from "../a";\n');
@@ -124,7 +124,7 @@ test("the interfaces are the names imported across directories, with definition 
   const { interfaces } = await readRepository(world.repositoryDir, world.options);
   expect(interfaces).toEqual([
     { path: "py/pkg/util.py", name: "helper", kind: "function", line: 1, endLine: 3, description: "Help.", documentation: "Help.", signature: "def helper(x: int) -> int", importedBy: ["py/main.py"], useCount: 0, useCountByImporter: { "py/main.py": 0 } },
-    { path: "src/lib/b.ts", name: "b", kind: "constant", line: 3, endLine: 3, description: "The beta value.", documentation: "The beta value.", signature: "export const b: number", importedBy: ["src/a.ts"], useCount: 0, useCountByImporter: { "src/a.ts": 0 } },
+    { path: "src/lib/b.ts", name: "b", kind: "constant", line: 3, endLine: 3, description: "The beta value.", documentation: "The beta value.", signature: "export const b: number", importedBy: ["src/a.ts", "src/lib/c.ts"], useCount: 1, useCountByImporter: { "src/a.ts": 0, "src/lib/c.ts": 1 } },
     { path: "src/lib/c.ts", name: "c", kind: "constant", line: 2, endLine: 2, description: "", documentation: "", signature: "export const c", importedBy: ["src/a.ts"], useCount: 0, useCountByImporter: { "src/a.ts": 0 } },
   ]);
   const atCommit = await readRepository(world.repositoryDir, { ...world.options, commit });

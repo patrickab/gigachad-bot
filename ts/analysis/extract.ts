@@ -6,7 +6,7 @@
  * - The generic reading of the unit's captures is described in ./languages/unit.ts; no language name appears here
  * - Local export lists are joined here: a listed import binding becomes a hand-on of its import, a listed local
  *   definition is offered under the listed name; unlisted local definitions are dropped
- * - `Definition.exported` is the unit's `isExported` over the offered name and the file's listed exports, else true
+ * - `Definition.exported` is the unit's `isExported` over the offered name, the file's listed exports and the kind, else true
  */
 import type { Definition, ParseOutcome } from "./types.ts";
 import type { InterfaceKind } from "../notes/types.ts";
@@ -99,7 +99,7 @@ export async function extract(content: string, unit: LanguageUnit): Promise<Extr
       outcome: tree.rootNode.hasError ? "errors" : "ok",
       definitions: offeredDefinitions(rawDefinitions, localExports, imports).map((definition) => ({
         ...definition,
-        exported: unit.isExported?.(definition.name, listedNames) ?? true,
+        exported: unit.isExported?.(definition.name, listedNames, definition.kind) ?? true,
       })),
       imports,
     };

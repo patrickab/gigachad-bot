@@ -24,7 +24,7 @@ export interface IndexDirectory {
   /** "" = root. */
   path: DirectoryPath;
   state: DirectoryState;
-  /** Overview.parts.summary; null when there is no overview or it is free prose. */
+  /** Overview.parts.summary; for free prose the first paragraph of its text; null without overview. */
   summary: string | null;
   /** Own files only, sorted by path; the key is present exactly when the index was read with files. */
   files?: IndexFile[];

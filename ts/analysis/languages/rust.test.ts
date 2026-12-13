@@ -146,14 +146,33 @@ test("a file with a syntax error still gives what its tree holds", async () => {
   expect(definitionFacts(broken)).toEqual(["broken function true 3-5", "after function true 7-7"]);
 });
 
-test("the interface rows name the definitions another directory uses, with counts", async () => {
+test("the interface rows name every pub definition and pub use, with the files using it and their counts", async () => {
   const rows = interfaceRows(await analyseTree()).map(({ path, name, kind, line, useCountByImporter }) => ({ path, name, kind, line, useCountByImporter }));
   expect(rows).toEqual([
+    { path: "src/app.rs", name: "run", kind: "function", line: 8, useCountByImporter: {} },
+    { path: "src/app.rs", name: "twice", kind: "function", line: 21, useCountByImporter: {} },
     { path: "src/app/handler.rs", name: "handle", kind: "function", line: 6, useCountByImporter: { "src/app.rs": 3 } },
     { path: "src/app/handler.rs", name: "reply", kind: "function", line: 8, useCountByImporter: { "src/app.rs": 2 } },
-    { path: "src/store.rs", name: "Item", kind: "class", line: 6, useCountByImporter: { "src/app/handler.rs": 1 } },
-    { path: "src/store.rs", name: "Kind", kind: "type", line: 13, useCountByImporter: { "src/app/handler.rs": 0 } },
+    { path: "src/broken.rs", name: "after", kind: "function", line: 7, useCountByImporter: {} },
+    { path: "src/broken.rs", name: "broken", kind: "function", line: 3, useCountByImporter: {} },
+    { path: "src/lib.rs", name: "Item", kind: "re-export", line: 6, useCountByImporter: {} },
+    { path: "src/lib.rs", name: "Shape", kind: "re-export", line: 7, useCountByImporter: {} },
+    { path: "src/lib.rs", name: "limit", kind: "re-export", line: 7, useCountByImporter: {} },
+    { path: "src/lib.rs", name: "twice", kind: "function", line: 10, useCountByImporter: {} },
+    { path: "src/store.rs", name: "Id", kind: "class", line: 10, useCountByImporter: {} },
+    {
+      path: "src/store.rs",
+      name: "Item",
+      kind: "class",
+      line: 6,
+      useCountByImporter: { "src/lib.rs": 0, "src/app.rs": 4, "src/app/handler.rs": 1, "src/broken.rs": 2 },
+    },
+    { path: "src/store.rs", name: "Items", kind: "type", line: 22, useCountByImporter: {} },
+    { path: "src/store.rs", name: "Kind", kind: "type", line: 13, useCountByImporter: { "src/app.rs": 1, "src/app/handler.rs": 0 } },
+    { path: "src/store.rs", name: "LIMIT", kind: "constant", line: 24, useCountByImporter: {} },
     { path: "src/store.rs", name: "Named", kind: "type", line: 18, useCountByImporter: { "src/app/handler.rs": 0 } },
+    { path: "src/store.rs", name: "count", kind: "function", line: 27, useCountByImporter: { "src/app.rs": 1 } },
+    { path: "src/store.rs", name: "item", kind: "function", line: 37, useCountByImporter: {} },
     { path: "src/util/mod.rs", name: "Shape", kind: "re-export", line: 3, useCountByImporter: { "src/lib.rs": 0 } },
     { path: "src/util/mod.rs", name: "clamp", kind: "function", line: 5, useCountByImporter: { "src/lib.rs": 2, "src/app.rs": 1 } },
     {
@@ -161,7 +180,7 @@ test("the interface rows name the definitions another directory uses, with count
       name: "Shape",
       kind: "class",
       line: 1,
-      useCountByImporter: { "src/lib.rs": 0, "src/app.rs": 0, "src/app/handler.rs": 0 },
+      useCountByImporter: { "src/lib.rs": 0, "src/app.rs": 0, "src/app/handler.rs": 0, "src/util/mod.rs": 0 },
     },
   ]);
 });

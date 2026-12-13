@@ -68,12 +68,12 @@ function asFile(entry: MapViewEntry | undefined): FileMapView {
 }
 
 describe("the repository index", () => {
-  test("every directory, sorted, with state and summary; null summary for free prose", async () => {
+  test("every directory, sorted, with state and summary; free prose gives its first paragraph", async () => {
     const world = await createWorld();
     const index = await readRepositoryIndex(world.repositoryDir, world.options);
 
     expect(index.directories).toEqual([
-      { path: "", state: "stale", summary: null },
+      { path: "", state: "stale", summary: "Free prose root." },
       { path: "app", state: "stale", summary: "The app." },
       { path: "lib", state: "current", summary: "The library." },
       { path: "lib/deep", state: "unexplored", summary: null },
@@ -96,6 +96,22 @@ describe("the repository index", () => {
 });
 
 describe("the views", () => {
+  test("a directory's summary is the structured summary, the first paragraph of free prose, or null without overview", async () => {
+    const world = await createWorld();
+    const summaryAt = async (directory: string, detail: "summary" | "description" | "full") => {
+      const [view] = await readMapViews(world.repositoryDir, { directories: [directory], detail }, world.options);
+      return asDirectory(view).summary;
+    };
+
+    for (const detail of ["summary", "description", "full"] as const) {
+      expect(await summaryAt("", detail)).toBe("Free prose root.");
+      expect(await summaryAt("lib", detail)).toBe("The library.");
+      expect(await summaryAt("shared", detail)).toBeNull();
+    }
+    const index = await readRepositoryIndex(world.repositoryDir, world.options);
+    expect(index.directories.find((directory) => directory.path === "")?.summary).toBe("Free prose root.");
+  });
+
   test("each detail level holds its fields for files and directories", async () => {
     const world = await createWorld();
     const read = (detail: "summary" | "description" | "full") =>
@@ -202,7 +218,7 @@ describe("the views", () => {
  * A committed repository for interface rows:
  * - app/main.ts imports add, zed of lib/a.ts and deep of lib/deep/d.ts; app/other.ts imports add of lib/a.ts, zed of
  *   lib/deep/d.ts and lib/deep/d.ts whole
- * - lib/b.ts imports Box of lib/a.ts (same directory: no row), deep of lib/deep/d.ts and inner of lib/deep/inner.ts
+ * - lib/b.ts imports Box of lib/a.ts (same directory: a row of the file, none of the directory lib), deep of lib/deep/d.ts and inner of lib/deep/inner.ts
  *   (inside the subtree of lib only)
  */
 function createInterfaceWorld(): { repositoryDir: string; options: StoreOptions } {
@@ -228,7 +244,7 @@ describe("the interfaces of the views", () => {
     const world = createInterfaceWorld();
     const [a, d] = await readMapViews(world.repositoryDir, { files: ["lib/a.ts", "lib/deep/d.ts"], detail: "full" }, world.options);
 
-    expect(rowsOf(asFile(a).interfaces)).toEqual(["lib/a.ts add ×2", "lib/a.ts zed ×1"]);
+    expect(rowsOf(asFile(a).interfaces)).toEqual(["lib/a.ts add ×2", "lib/a.ts Box ×1", "lib/a.ts zed ×1"]);
     expect(asFile(a).interfaces?.[0]).toMatchObject({ kind: "function", line: 2, description: "Adds.", importedBy: ["app/main.ts", "app/other.ts"] });
     expect(rowsOf(asFile(d).interfaces)).toEqual(["lib/deep/d.ts deep ×2", "lib/deep/d.ts zed ×1"]);
   });

@@ -4,12 +4,17 @@
  * - Provides `renderedPagesOf`: page path relative to the output directory (POSIX) -> the page's whole text,
  *   the input of `syncRenderedFiles` (ts/render/sync.ts)
  * - Page of a path: the root is `module-map.md`, any other directory `<d>` is `map/<d>.md`, a file `<f>` is `map/<f>.md`
- * - What a directory shows (state, summary, subdirectories, files, entry points, importsFrom, importedBy) comes from the
- *   projections of ts/views/views.ts only; a file's note is shown through `noteLines` of ts/notes/render.ts
+ * - What a directory shows (one line, children, entry points, importsFrom, importedBy) comes from the projections of
+ *   ts/views/views.ts only; a file's note is shown through `noteLines` of ts/notes/render.ts
+ * - Only `module-map.md` draws a tree (the whole repository); a directory page lists its direct children in one table,
+ *   directories first, the one-line column padded to one start in the raw text, and links its parent
+ * - A free-prose overview's page shows its whole text once and no separate one line; the tree and Contents keep the one line
+ * - A description (an overview's or a note's) is shown only when it adds to the one line: not equal to it after ignoring
+ *   case, whitespace and trailing punctuation; where-to-change rows are shown nowhere
  * - Deterministic and location-free: no version, author, time, stale reason, content hash, `!` or `~`, no absolute path;
- *   `?` stands for an unexplored file or directory; LF line ends, one newline at the end
+ *   `?` stands for an unexplored file or a directory without overview; LF line ends, one newline at the end
  * - Links are relative to the linking page's directory, segments percent-encoded, and stand outside the tree's code block;
- *   a path without a page (a where-to-change row naming a path that is gone) is written without link
+ *   a path without a page is written without link
  * - The tree is drawn like the `tree` command; siblings sorted by code unit, a directory's name taken with its `/`;
  *   summaries form one column per tree, two spaces after the widest name part (counted in code points), capped at
  *   `TREE_SUMMARY_COLUMN_CAP`; a line without summary has no trailing spaces
@@ -18,13 +23,12 @@
  *   `DOCUMENTATION_LINE_CAP` lines); the rows and their order come from `interfacesOfFile` resp. the directory's full view, never filtered or sorted here
  * - A name in the table links to its entry: by anchor `interface-<name>` on the file page that defines it, a followed
  *   re-export to the defining file's entry
- * - Where to change: the linked paths first, then the change
  */
 import { posix } from "node:path";
 import { languageOf } from "../analysis/index.ts";
 import { noteLines } from "../notes/render.ts";
 import type { FileInterface, FileView, RepositorySnapshot } from "../notes/types.ts";
-import type { ChangeRow, DirectoryPath, OverviewParts } from "../types.ts";
+import type { DirectoryPath } from "../types.ts";
 import { interfaceLocation } from "../views/render.ts";
 import type { DirectoryFull, DirectoryMapView, IndexDirectory, IndexFile } from "../views/types.ts";
 import { directoryMapViewOf, interfacesOfFile, repositoryIndexOf } from "../views/views.ts";
@@ -46,6 +50,9 @@ const INTERFACE_TABLE_HEADER = [
   "| --- | --- | --- | --- | --- | --- |",
 ];
 const INTERFACE_ANCHOR_PREFIX = "interface-";
+const CONTENTS_TABLE_HEADER = { name: "Name", line: "Description" };
+const TRAILING_PUNCTUATION = /\p{P}+$/u;
+const WHITESPACE = /\s+/g;
 
 /** One drawn line of a tree: the branch characters with the name, and the summary, null for none. */
 interface TreeLine {
@@ -59,6 +66,13 @@ interface TreeNode {
   name: string;
   isDirectory: boolean;
   label: string | null;
+}
+
+/** One row of a directory page's Contents table: the sort key, the linked name cell and the one-line cell. */
+interface ContentsRow {
+  sortName: string;
+  name: string;
+  line: string;
 }
 
 /** A directory's view at full detail. */
@@ -108,15 +122,13 @@ function directoryPage(context: MapContext, directory: DirectoryPath): string {
 
 function moduleMapPage(context: MapContext, root: FullDirectoryView): string {
   const page = MODULE_MAP_PAGE;
-  const parts = root.full.overview?.parts ?? null;
   const ownPages = [...root.full.subdirectories.map((child) => child.path), ...root.full.files.map((file) => file.path)];
   return pageText([
     [GENERATED_LINE],
     ["# Module map"],
-    ...overviewBlocks(parts),
-    ["## Tree", ...treeBlock(context, ROOT_DIRECTORY, ".")],
+    ...overviewBlocks(root),
+    ["## Tree", ...treeBlock(context)],
     linkSection("Entry points", entryPointLines(context, page, context.indexFiles)),
-    linkSection("Where to change", whereToChangeLines(context, page, parts?.whereToChange ?? [])),
     linkSection("Pages", ownPages.sort(compareCodeUnits).map((path) => pathLink(context, page, path))),
   ]);
 }
@@ -124,19 +136,12 @@ function moduleMapPage(context: MapContext, root: FullDirectoryView): string {
 function subdirectoryPage(context: MapContext, view: FullDirectoryView): string {
   const page = directoryPagePath(view.path);
   const { full } = view;
-  const parts = full.overview?.parts ?? null;
-  const unexploredBlock = view.state === "unexplored" ? [[UNEXPLORED_MARKER]] : [];
-  const ownFiles = full.files.map((file) => file.path);
   return pageText([
     [GENERATED_LINE],
     [`# ${codeSpan(view.path)}`],
-    ...unexploredBlock,
-    ...overviewBlocks(parts),
-    linkSection("Where to change", whereToChangeLines(context, page, parts?.whereToChange ?? [])),
-    ["## Tree", ...treeBlock(context, view.path, view.path)],
+    ...overviewBlocks(view),
     linkSection("Parent", [pathLink(context, page, parentDirectoryOf(view.path))]),
-    linkSection("Subdirectories", full.subdirectories.map((child) => pathLink(context, page, child.path))),
-    linkSection("Files", ownFiles.map((path) => pathLink(context, page, path))),
+    contentsSection(context, page, full),
     linkSection("Entry points", entryPointLines(context, page, full.files)),
     linkSection("Imports from", full.importsFrom.map((path) => pathLink(context, page, path))),
     linkSection("Imported by", full.importedBy.map((path) => pathLink(context, page, path))),
@@ -146,7 +151,9 @@ function subdirectoryPage(context: MapContext, view: FullDirectoryView): string 
 
 function filePage(context: MapContext, file: FileView): string {
   const page = filePagePath(file.path);
-  const noteBlock = file.note === null ? [file.summary ?? UNEXPLORED_MARKER] : noteLines(file.note);
+  const { note } = file;
+  const shownNote = note !== null && !descriptionAdds(note.description, note.summary) ? { ...note, description: "" } : note;
+  const noteBlock = shownNote === null ? [file.summary ?? UNEXPLORED_MARKER] : noteLines(shownNote);
   return pageText([
     [GENERATED_LINE],
     [`# ${codeSpan(file.path)}`],
@@ -158,17 +165,66 @@ function filePage(context: MapContext, file: FileView): string {
   ]);
 }
 
-/** The summary, description and boundaries of an overview, each block only when present. */
-function overviewBlocks(parts: OverviewParts | null): string[][] {
-  if (parts === null) return [];
-  const summaryBlock = parts.summary === null ? [] : [[parts.summary]];
-  const descriptionBlock = parts.description === "" ? [] : [[parts.description]];
-  const boundariesBlock = parts.boundaries.length === 0 ? [] : [["## Boundaries", "", ...parts.boundaries.map((line) => `- ${line}`)]];
-  return [...summaryBlock, ...descriptionBlock, ...boundariesBlock];
+/**
+ * `?` without overview; else the overview's text once, then its boundaries.
+ *
+ * - Structured: the one line, then the description when it adds to the line
+ * - Free prose (no `parts.summary`): the whole text only, since the view's one line is its first paragraph
+ */
+function overviewBlocks(view: FullDirectoryView): string[][] {
+  const { overview } = view.full;
+  if (overview === null) return [[UNEXPLORED_MARKER]];
+  const { summary, description, boundaries } = overview.parts;
+  const isFreeProse = summary === null;
+  const oneLineBlock = isFreeProse || view.summary === null ? [] : [[view.summary]];
+  const isDescriptionShown = isFreeProse ? description.trim() !== "" : descriptionAdds(description, view.summary);
+  const descriptionBlock = isDescriptionShown ? [[description]] : [];
+  const boundariesBlock = boundaries.length === 0 ? [] : [["## Boundaries", "", ...boundaries.map((line) => `- ${line}`)]];
+  return [...oneLineBlock, ...descriptionBlock, ...boundariesBlock];
 }
 
-function whereToChangeLines(context: MapContext, page: string, rows: readonly ChangeRow[]): string[] {
-  return rows.map((row) => `${row.paths.map((path) => pathLink(context, page, path)).join(", ")}${SUMMARY_SEPARATOR}${row.change}`);
+/** Whether `description` says more than `oneLine`: not empty and not equal to it after ignoring case, whitespace and trailing punctuation. */
+function descriptionAdds(description: string, oneLine: string | null): boolean {
+  if (description.trim() === "") return false;
+  return oneLine === null || comparableText(description) !== comparableText(oneLine);
+}
+
+function comparableText(text: string): string {
+  return text.replace(WHITESPACE, "").replace(TRAILING_PUNCTUATION, "").toLowerCase();
+}
+
+/**
+ * The direct children as one table: subdirectories, then files, each linked by name with its one line, `?` for none.
+ *
+ * - The cells are padded so the one-line column starts at the same character of every raw row
+ */
+function contentsSection(context: MapContext, page: string, full: DirectoryFull): string[] {
+  const directoryRows = full.subdirectories.map((child) => contentsRow(context, page, child.path, `${nameOf(child.path)}/`, child.summary));
+  const fileRows = full.files.map((file) => contentsRow(context, page, file.path, nameOf(file.path), file.summary));
+  const rows = [...directoryRows.sort(byNameCell), ...fileRows.sort(byNameCell)];
+  if (rows.length === 0) return [];
+  const header = CONTENTS_TABLE_HEADER;
+  const nameWidth = Math.max(...[header, ...rows].map((row) => displayWidth(row.name)));
+  const separator = { name: "-".repeat(nameWidth), line: "---" };
+  const tableLines = [header, separator, ...rows].map((row) => `| ${padEnd(row.name, nameWidth)} | ${row.line} |`);
+  return ["## Contents", "", ...tableLines];
+}
+
+/** One child's cells: its name linked to its page, its one line as table text. */
+function contentsRow(context: MapContext, page: string, path: string, name: string, oneLine: string | null): ContentsRow {
+  const nameSpan = tableCodeSpan(name);
+  const targetPage = pagePathOf(context, path);
+  const linkedName = targetPage === null ? nameSpan : `[${nameSpan}](${relativeLink(page, targetPage)})`;
+  return { sortName: name, name: linkedName, line: tableText(oneLine ?? UNEXPLORED_MARKER) };
+}
+
+function byNameCell(left: ContentsRow, right: ContentsRow): number {
+  return compareCodeUnits(left.sortName, right.sortName);
+}
+
+/** `text` padded with spaces to `width` code points. */
+function padEnd(text: string, width: number): string {
+  return `${text}${" ".repeat(width - displayWidth(text))}`;
 }
 
 /** One line per file of `files` that has an entry line: the link to its page, then the entry line. */
@@ -275,9 +331,9 @@ function pageText(blocks: readonly string[][]): string {
   return `${presentBlocks.map((block) => block.join("\n")).join("\n\n")}\n`;
 }
 
-/** The tree of `directory`'s subtree in a fenced code block, its first line `rootLine`. */
-function treeBlock(context: MapContext, directory: DirectoryPath, rootLine: string): string[] {
-  return ["", "```text", rootLine, ...alignedTreeLines(subtreeLines(context, directory, "")), "```"];
+/** The whole repository's tree in a fenced code block, its first line `.`. */
+function treeBlock(context: MapContext): string[] {
+  return ["", "```text", ".", ...alignedTreeLines(subtreeLines(context, ROOT_DIRECTORY, "")), "```"];
 }
 
 /** Each line's summary at one column: two spaces after the widest name part, at most `TREE_SUMMARY_COLUMN_CAP`. */
@@ -324,7 +380,7 @@ function childrenByDirectoryOf(directories: readonly IndexDirectory[]): Map<Dire
   return childrenByDirectory;
 }
 
-/** `?` when unexplored, else the summary; null for a free-prose overview, which has none. */
+/** `?` when unexplored, else the directory's one line (a free-prose overview's first paragraph); null without overview text. */
 function directoryLabel(directory: IndexDirectory): string | null {
   return directory.state === "unexplored" ? UNEXPLORED_MARKER : directory.summary;
 }
