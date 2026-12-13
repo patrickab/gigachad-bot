@@ -1,31 +1,41 @@
 // The brainstorm of a factory Pi session as the flat overview (contract brainstorm-overview), the pinned tab of the tab's file panel.
-// Sections in model order, each a list of idea and plan cards; a reference opens its card's section and card and scrolls to it.
-// Consumes `useBrainstorm` and `brainstormOverview`; opens tasks, a specification's plan detail (FactoryDetailWindow) and the .docs context.
-// - Section and card open state lives here, keyed by section key and record id, so it survives brainstorm refreshes
-// - A section's state is the owner's toggle, else the model's `isOpenAtFirst`; every card starts closed
+// Sections in model order, each a list of idea and plan cards; a card or reference opens a document (BrainstormDocument.tsx) in
+// place of the list (contract brainstorm-document), with "Back to the list" above it.
+// Consumes `useBrainstorm`, `brainstormOverview` and `brainstormDocument`; opens tasks, a specification's plan detail
+// (FactoryDetailWindow) and the .docs context.
+// - Section open state lives here, keyed by section key, so it survives brainstorm refreshes and a visit to a document
+// - A section's state is the owner's toggle, else the model's `isOpenAtFirst`
+// - The open document target is state mirrored to localStorage `brainstorm-document:<store>`, read once at mount, removed on
+//   the way back; once an answer is loaded a target whose card is gone is dropped. The document is keyed by its id only, so a re-read
+//   keeps its tab, scroll and drafts. The list's scroll position is saved on the way in and restored on the way back
 // - A failed edit's message is held per card id (contract brainstorm-owner-actions): each card gets its own `run`, so the actions
 //   of the card and its lines report there; it survives refreshes and section moves, and drops once its card leaves the overview
 // - Only the read error shows at the panel top
 // - Props stay as PiTab and its tests use them
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
-import { BookOpen, ChevronRight, Lightbulb } from "lucide-react"
+import { ArrowLeft, BookOpen, ChevronRight, Lightbulb } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { PinnedPanel } from "@/features/editor/FilePanel"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { ApiError } from "@/lib/backend/api"
+import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
 import { cn } from "@/lib/utils"
 import type { OpenContext } from "./agentContext"
 import { OverviewCardView, type OverviewActions } from "./BrainstormCards"
+import { BrainstormDocument } from "./BrainstormDocument"
+import { documentOf, type DocumentTarget } from "./brainstormDocument"
 import { brainstormOverview, type OverviewCard, type OverviewSection, type OverviewSectionKey } from "./brainstormOverview"
 import { FactoryDetailWindow } from "./FactoryDetailWindow"
 import { useBrainstorm } from "./useBrainstorm"
 
 /** First of the file panel's pinned tabs, before `/btw`. */
 const BRAINSTORM_TAB_ORDER = 0
+/** localStorage key prefix of the open document, followed by the brainstorm store. */
+const DOCUMENT_STORAGE_PREFIX = "brainstorm-document:"
 const BUTTON_CLASS = "flex items-center gap-1 rounded-md px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink"
 const SECTION_CLASS = "flex w-full min-w-0 items-center gap-1 rounded px-1 py-0.5 text-left text-xs text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
@@ -67,17 +77,35 @@ function OverviewSectionView({ section, isOpen, onToggle, children }: {
   )
 }
 
-/** The read error, the Docs row, and the brainstorm's sections of cards, each card with its last refusal. */
+/** The stored open document of the brainstorm store's panel; null when none or unreadable. */
+function readStoredTarget(storageKey: string): DocumentTarget | null {
+  const stored = readStorage(storageKey)
+  if (stored === null) return null
+  try {
+    const parsed: unknown = JSON.parse(stored)
+    const isTarget = typeof parsed === "object" && parsed !== null
+      && typeof (parsed as DocumentTarget).documentId === "string" && typeof (parsed as DocumentTarget).tab === "string"
+    return isTarget ? { documentId: (parsed as DocumentTarget).documentId, tab: (parsed as DocumentTarget).tab } : null
+  } catch {
+    return null
+  }
+}
+
+/** The read error, the Docs row, and the brainstorm's sections of cards, or the open document in their place. */
 export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: FactoryBrainstormProps) {
   const brainstorm = useBrainstorm(brainstormRef)
+  const storageKey = `${DOCUMENT_STORAGE_PREFIX}${brainstormRef.store}`
   const [refusalsByCardId, setRefusalsByCardId] = useState<Readonly<Record<string, string>>>({})
   const [shownPlanStore, setShownPlanStore] = useState<string | null>(null)
   const [sectionOpenOverrides, setSectionOpenOverrides] = useState<Partial<Record<OverviewSectionKey, boolean>>>({})
-  const [openCardIds, setOpenCardIds] = useState<ReadonlySet<string>>(() => new Set())
-  const pendingScrollCardId = useRef<string | null>(null)
-  const sectionList = useRef<HTMLDivElement>(null)
+  const [openTarget, setOpenTarget] = useState<DocumentTarget | null>(() => readStoredTarget(storageKey))
+  const scroller = useRef<HTMLDivElement>(null)
+  const listScrollTop = useRef(0)
+  const pendingScrollTop = useRef<number | null>(null)
   const answer = brainstorm.brainstorm
   const sections = useMemo(() => (answer === null ? [] : brainstormOverview(answer)), [answer])
+  const openDocument = openTarget === null ? null : documentOf(sections, openTarget.documentId)
+  const isOpenTargetGone = answer !== null && openTarget !== null && openDocument === null
   const [prunedForSections, setPrunedForSections] = useState(sections)
   if (answer !== null && prunedForSections !== sections) {
     // Adjusting state during render, not in an effect, so a message never paints for a card already gone.
@@ -86,13 +114,18 @@ export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: 
     const kept = Object.entries(refusalsByCardId).filter(([cardId]) => cardIds.has(cardId))
     if (kept.length !== Object.keys(refusalsByCardId).length) setRefusalsByCardId(Object.fromEntries(kept))
   }
+  if (isOpenTargetGone) setOpenTarget(null)
 
   useEffect(() => {
-    const cardId = pendingScrollCardId.current
-    if (cardId === null) return
-    pendingScrollCardId.current = null
-    const cardElements = [...(sectionList.current?.querySelectorAll<HTMLElement>("[data-card-id]") ?? [])]
-    cardElements.find((element) => element.dataset.cardId === cardId)?.scrollIntoView({ block: "nearest", behavior: "smooth" })
+    if (openTarget === null) removeStorage(storageKey)
+    else writeStorage(storageKey, JSON.stringify(openTarget))
+  }, [openTarget, storageKey])
+
+  useLayoutEffect(() => {
+    const scrollTop = pendingScrollTop.current
+    if (scrollTop === null || scroller.current === null) return
+    pendingScrollTop.current = null
+    scroller.current.scrollTop = scrollTop
   })
 
   const setRefusal = useCallback((cardId: string, refusal: string | null) => setRefusalsByCardId((refusals) => {
@@ -115,56 +148,64 @@ export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: 
   const isSectionOpen = (section: OverviewSection) => sectionOpenOverrides[section.key] ?? section.isOpenAtFirst
   const setSectionOpen = (key: OverviewSectionKey, isOpen: boolean) =>
     setSectionOpenOverrides((overrides) => ({ ...overrides, [key]: isOpen }))
-  const setCardOpen = (cardId: string, isOpen: boolean) => setOpenCardIds((openIds) => {
-    const nextIds = new Set(openIds)
-    if (isOpen) nextIds.add(cardId)
-    else nextIds.delete(cardId)
-    return nextIds
-  })
-  const reveal = (cardId: string) => {
-    const section = sections.find((candidate) => candidate.cards.some((card) => card.id === cardId))
-    if (section === undefined) return
-    setSectionOpen(section.key, true)
-    setCardOpen(cardId, true)
-    pendingScrollCardId.current = cardId
+  const isListShown = openDocument === null
+  const openTargetDocument = useCallback((target: DocumentTarget) => {
+    if (isListShown) listScrollTop.current = scroller.current?.scrollTop ?? 0
+    const isOtherDocument = target.documentId !== openTarget?.documentId
+    if (isOtherDocument) pendingScrollTop.current = 0
+    setOpenTarget(target)
+  }, [isListShown, openTarget])
+  const backToList = () => {
+    pendingScrollTop.current = listScrollTop.current
+    setOpenTarget(null)
   }
   const actionsFor = (card: OverviewCard): OverviewActions => ({
     brainstorm,
     run: (action) => runForCard(card.id, action),
     onOpenTask: (taskId) => onOpenTask(brainstormRef.repo, taskId),
     onOpenPlanDetail: setShownPlanStore,
-    onReveal: reveal,
+    onOpenDocument: openTargetDocument,
   })
   return (
-    <SidePanelScroll className="px-2 pb-3">
+    <SidePanelScroll className="px-2 pb-3" scrollerRef={scroller}>
       {brainstorm.readError !== null && (
         <ErrorText className="whitespace-pre-wrap break-words px-2 py-1">
           The brainstorm could not be read: {brainstorm.readError}
         </ErrorText>
       )}
       <div className="flex items-center gap-1 py-1">
+        {openDocument !== null && (
+          <button type="button" className={BUTTON_CLASS} onClick={backToList}>
+            <ArrowLeft aria-hidden className="h-3 w-3" />Back to the list
+          </button>
+        )}
         <button type="button" className={BUTTON_CLASS} onClick={() => onOpenContext({ kind: "docs", repo: brainstormRef.repo })}>
           <BookOpen aria-hidden className="h-3 w-3" />Docs
         </button>
       </div>
-      <div ref={sectionList} className="flex min-w-0 flex-col gap-3">
-        {sections.map((section) => {
-          const isOpen = isSectionOpen(section)
-          return (
-            <OverviewSectionView key={section.key} section={section} isOpen={isOpen} onToggle={() => setSectionOpen(section.key, !isOpen)}>
-              {section.cards.map((card) => {
-                const isCardOpen = openCardIds.has(card.id)
-                return (
-                  <OverviewCardView key={card.id} card={card} section={section.key} isOpen={isCardOpen}
-                    onToggle={() => setCardOpen(card.id, !isCardOpen)} refusal={refusalsByCardId[card.id] ?? null}
+      {openTarget !== null && openDocument !== null && (
+        <BrainstormDocument key={openTarget.documentId} document={openDocument} tab={openTarget.tab}
+          onSelectTab={(tab) => setOpenTarget({ ...openTarget, tab })} refusal={refusalsByCardId[openTarget.documentId] ?? null}
+          onDismissRefusal={() => setRefusal(openTarget.documentId, null)} actions={actionsFor(openDocument.card)} />
+      )}
+      {isListShown && (
+        <div className="flex min-w-0 flex-col gap-3">
+          {sections.map((section) => {
+            const isOpen = isSectionOpen(section)
+            return (
+              <OverviewSectionView key={section.key} section={section} isOpen={isOpen} onToggle={() => setSectionOpen(section.key, !isOpen)}>
+                {section.cards.map((card) => (
+                  <OverviewCardView key={card.id} card={card} refusal={refusalsByCardId[card.id] ?? null}
                     onDismissRefusal={() => setRefusal(card.id, null)} actions={actionsFor(card)} />
-                )
-              })}
-            </OverviewSectionView>
-          )
-        })}
-      </div>
-      {brainstorm.readError === null && <BrainstormPlaceholder isLoading={answer === null} hasCards={sections.length > 0} />}
+                ))}
+              </OverviewSectionView>
+            )
+          })}
+        </div>
+      )}
+      {brainstorm.readError === null && isListShown && (
+        <BrainstormPlaceholder isLoading={answer === null} hasCards={sections.length > 0} />
+      )}
       {shownPlanStore !== null && createPortal(
         <FactoryDetailWindow target={{ kind: "architect", id: shownPlanStore }} orchestrators={[]} onClose={() => setShownPlanStore(null)} />,
         document.body,

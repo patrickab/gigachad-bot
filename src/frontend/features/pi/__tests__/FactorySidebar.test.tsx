@@ -1,7 +1,8 @@
-// Tests of the Brainstorm tab (FactorySidebar, BrainstormCards) over the flat overview: sections, closed and opened cards,
-// references, the plan detail window, robustness, placeholders and the file-panel tab.
+// Tests of the Brainstorm tab (FactorySidebar, BrainstormCards, BrainstormDocument) over the flat overview: sections, cards,
+// documents and their tabs, the way back, the stored open document, the plan detail window, robustness, placeholders and the
+// file-panel tab.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { BrainstormRecordName, GraphNode, GraphStatus } from "agent-factory/answers"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { narrowBrainstorm, type Brainstorm, type BrainstormItem, type BrainstormRef } from "@/lib/domain/brainstorm"
@@ -105,8 +106,17 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = function (this: Element) { scrolledCards.push(this) }
 })
 
+const storedEntries = new Map<string, string>()
+const storage = {
+  getItem: (key: string) => storedEntries.get(key) ?? null,
+  setItem: (key: string, value: string) => { storedEntries.set(key, value) },
+  removeItem: (key: string) => { storedEntries.delete(key) },
+}
+
 beforeEach(() => {
   scrolledCards.length = 0
+  storedEntries.clear()
+  vi.stubGlobal("localStorage", storage)
   api.callFactory.mockImplementation(async (action: string) => {
     if (action === "brainstorm.get") return BRAINSTORM
     throw new api.ApiError("unknown", 404, "not_found")
@@ -118,13 +128,14 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const renderBrainstorm = async (onOpenContext = vi.fn()) => {
-  render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={onOpenContext} />)
+const renderBrainstorm = async (onOpenContext = vi.fn(), brainstormRef = REF) => {
+  render(<FactoryBrainstorm brainstormRef={brainstormRef} onOpenTask={vi.fn()} onOpenContext={onOpenContext} />)
   await screen.findByRole("group", { name: "Map idea" })
 }
 const section = (title: string) => screen.getByRole("region", { name: title })
 const sectionToggle = (title: string) => within(section(title)).getAllByRole("button")[0]
 const card = (title: string) => screen.getByRole("group", { name: title })
+const documentPage = (title: string) => screen.getByRole("article", { name: title })
 
 describe("FactoryBrainstorm overview", () => {
   it("draws the non-empty sections in order with their counts, Landed and Parked closed, and only Docs in the header", async () => {
@@ -144,7 +155,7 @@ describe("FactoryBrainstorm overview", () => {
     expect(onOpenContext).toHaveBeenCalledWith({ kind: "docs", repo: "/git/repo" })
   })
 
-  it("keeps what waits on the owner readable on closed cards, with the accent only there", async () => {
+  it("keeps what waits on the owner readable on the cards, with the accent only there", async () => {
     await renderBrainstorm()
 
     const mapIdea = card("Map idea")
@@ -168,28 +179,103 @@ describe("FactoryBrainstorm overview", () => {
     expect(screen.queryByText(/↑/)).toBeNull()
   })
 
-  it("opens the referred card in its closed section and shows the landed plan's chain, each record once", async () => {
+  it("opens a card's document with real headings and an outline, while the list keeps decisions and requirements out", async () => {
     await renderBrainstorm()
+    expect(screen.queryByText("Must")).toBeNull()
+    fireEvent.click(sectionToggle("Landed"))
+    expect(within(card("Root idea")).queryByText("Use typed fields")).toBeNull()
 
     fireEvent.click(within(card("Map idea")).getByRole("button", { name: "lean-3" }))
-    expect(sectionToggle("Landed")).toHaveAttribute("aria-expanded", "true")
-    const landedPlan = card("lean-3")
-    expect(scrolledCards).toEqual([landedPlan])
-    expect(within(landedPlan).getAllByRole("button", { name: "Root idea" })).toHaveLength(1)
-    expect(within(landedPlan).getAllByRole("button", { name: "Map idea" })).toHaveLength(1)
-    expect(within(landedPlan).getAllByText("Which store? → One store")).toHaveLength(1)
-    expect(within(landedPlan).getAllByText("Use typed fields")).toHaveLength(1)
-    expect(within(landedPlan).getByText("Typed store")).toBeInTheDocument()
+    const page = documentPage("lean-3")
+    expect(screen.queryByRole("region", { name: "Needs you" })).toBeNull()
+    expect(within(page).getByRole("heading", { level: 2, name: "lean-3" })).toBeInTheDocument()
+    const headings = within(page).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)
+    expect(headings).toEqual(["Comes from", "Questions", "Decisions", "Specifications"])
+    const outline = within(page).getByRole("navigation", { name: "Outline" })
+    expect(within(outline).getAllByRole("button").map((entry) => entry.textContent)).toEqual(headings)
+    expect(within(page).getAllByRole("button", { name: "Root idea" })).toHaveLength(1)
+    expect(within(page).getAllByText("Which store?")).toHaveLength(1)
+    expect(within(page).getAllByText("→ One store")).toHaveLength(1)
+    expect(within(page).getAllByText("Use typed fields")).toHaveLength(1)
 
-    fireEvent.click(within(landedPlan).getByRole("button", { name: "Root idea" }))
-    expect(within(card("Root idea")).getByRole("button", { name: "Root idea", expanded: true })).toBeInTheDocument()
+    fireEvent.click(within(outline).getByRole("button", { name: "Decisions" }))
+    expect(scrolledCards).toEqual([within(page).getByRole("heading", { name: "Decisions" })])
+
+    fireEvent.click(within(page).getByRole("button", { name: "Root idea" }))
+    expect(within(documentPage("Root idea")).getByRole("heading", { level: 2, name: "Root idea" })).toBeInTheDocument()
+  })
+
+  it("opens a specification line as its plan's document with that specification's tab selected", async () => {
+    await renderBrainstorm()
+    fireEvent.click(within(card("overview")).getByRole("button", { name: "feat(pi): flat overview" }))
+
+    const page = documentPage("overview")
+    const tabs = within(page).getByRole("tablist", { name: "Document tabs" })
+    expect(within(tabs).getByRole("tab", { name: "feat(pi): flat overview" })).toHaveAttribute("aria-selected", "true")
+    expect(within(tabs).getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "false")
+    const headings = within(page).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)
+    expect(headings).toEqual(["Today", "What must hold", "Limits"])
+    expect(within(page).getByText("Must")).toBeInTheDocument()
+  })
+
+  it("marks a done specification's tab", async () => {
+    await renderBrainstorm()
+    fireEvent.click(sectionToggle("Landed"))
+    fireEvent.click(within(card("lean-3")).getByRole("button", { name: "Typed store" }))
+
+    expect(within(documentPage("lean-3")).getByRole("tab", { name: "Typed store, done" })).toHaveAttribute("aria-selected", "true")
+  })
+
+  it("goes back to the list with its open sections and scroll position", async () => {
+    await renderBrainstorm()
+    fireEvent.click(sectionToggle("Landed"))
+    const scroller = section("Landed").closest(".overflow-y-auto") as HTMLElement
+    scroller.scrollTop = 120
+
+    fireEvent.click(within(card("overview")).getByRole("button", { name: "overview" }))
+    expect(documentPage("overview")).toBeInTheDocument()
+    expect(scroller.scrollTop).toBe(0)
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to the list" }))
+    expect(screen.queryByRole("article")).toBeNull()
+    expect(sectionToggle("Landed")).toHaveAttribute("aria-expanded", "true")
+    expect(scroller.scrollTop).toBe(120)
+    expect(localStorage.getItem(`brainstorm-document:${REF.store}`)).toBeNull()
+  })
+
+  it("keeps the open document and tab across a re-read and a remount, stored per brainstorm store", async () => {
+    await renderBrainstorm()
+    fireEvent.click(within(card("overview")).getByRole("button", { name: "overview" }))
+    fireEvent.click(screen.getByRole("tab", { name: "feat(pi): flat overview" }))
+    const panel = screen.getByRole("tabpanel")
+
+    const readCount = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.get").length
+    const readsBefore = readCount()
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }))
+    await waitFor(() => expect(readCount()).toBeGreaterThan(readsBefore))
+    expect(screen.getByRole("tabpanel")).toBe(panel)
+    expect(screen.getByRole("tab", { name: "feat(pi): flat overview" })).toHaveAttribute("aria-selected", "true")
+
+    cleanup()
+    render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
+    expect(await screen.findByRole("tab", { name: "feat(pi): flat overview", selected: true })).toBeInTheDocument()
+
+    cleanup()
+    await renderBrainstorm(vi.fn(), { ...REF, store: "repo/other" })
+    expect(screen.queryByRole("article")).toBeNull()
+  })
+
+  it("falls back to the list when the stored document's record is gone", async () => {
+    localStorage.setItem(`brainstorm-document:${REF.store}`, JSON.stringify({ documentId: "gone", tab: "overview" }))
+    await renderBrainstorm()
+
+    expect(screen.queryByRole("article")).toBeNull()
+    expect(localStorage.getItem(`brainstorm-document:${REF.store}`)).toBeNull()
   })
 
   it("opens a specification's plan detail from its stage", async () => {
     await renderBrainstorm()
-    const buildingPlan = card("building-plan")
-    fireEvent.click(within(buildingPlan).getByRole("button", { name: "building-plan" }))
-    fireEvent.click(within(buildingPlan).getByRole("button", { name: "reviewing" }))
+    fireEvent.click(within(card("building-plan")).getByRole("button", { name: "reviewing" }))
 
     expect(await screen.findByRole("dialog", { name: "Plan" })).toBeInTheDocument()
     expect(api.callFactory).toHaveBeenCalledWith("plans.get", { plan: "repo/building-plan" })
@@ -198,8 +284,9 @@ describe("FactoryBrainstorm overview", () => {
   it("renders an unknown node kind and a dangling link without error", async () => {
     await renderBrainstorm()
     expect(screen.queryByText("From a newer factory")).toBeNull()
-    fireEvent.click(within(card("building-plan")).getByRole("button", { name: "building-plan" }))
     expect(within(card("building-plan")).getByText("Build it")).toBeInTheDocument()
+    fireEvent.click(within(card("building-plan")).getByRole("button", { name: "Build it" }))
+    expect(within(documentPage("building-plan")).getByText("m1/w1: Build")).toBeInTheDocument()
   })
 
   it("renders items older than their record's fields: an idea without parked, a plan without factory_plans, a specification without constraints", async () => {
@@ -225,7 +312,7 @@ describe("FactoryBrainstorm overview", () => {
     const overview = card("overview")
     expect(within(overview).getByRole("button", { name: "Approve" })).toBeInTheDocument()
     fireEvent.click(within(overview).getByRole("button", { name: "feat(pi): flat overview" }))
-    expect(within(overview).getByRole("button", { name: "Constraints" })).toBeInTheDocument()
+    expect(within(documentPage("overview")).getByRole("button", { name: "Edit Limits" })).toBeInTheDocument()
   })
 
   it("says it is loading, then why the brainstorm could not be read, instead of showing an empty tab", async () => {

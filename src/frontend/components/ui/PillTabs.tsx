@@ -1,6 +1,13 @@
 "use client"
 
-import { Fragment, type ReactNode } from "react"
+// PillTabs: a row of rounded pill buttons choosing one value; plain buttons, or an ARIA tablist when given `tabs`.
+// - Tablist mode: roving tabindex (only the selected tab is tabbable) and arrow/Home/End keys that focus and select
+//   by clicking the target tab, so selection always goes through `onChange`.
+// - Tabs are found by `role="tab"` inside the tablist; disabled tabs are skipped.
+// - Trap: if `value` matches no option, no tab is tabbable.
+// - Used by the file panel, the task view and the Brainstorm document tabs; `IconButton` draws the close buttons.
+
+import { Fragment, type KeyboardEvent, type ReactNode } from "react"
 import { X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { IconButton } from "./IconButton"
@@ -21,9 +28,25 @@ interface TabSemantics {
  * A row of rounded pill buttons choosing one of `options`.
  *
  * - With `tabs` the row is a `tablist` of focus-ringed `tab`s controlling one panel
+ *   - Keyboard follows the WAI-ARIA tabs pattern: only the selected tab is in the Tab order (roving tabindex)
+ *   - ArrowRight/ArrowLeft focus and select the next/previous enabled tab, wrapping at the ends; Home/End the first/last
  * - Without it the pills are plain buttons
  * - An option with `close` gets a close button right after its pill
  */
+const TAB_KEYS = ["ArrowRight", "ArrowLeft", "Home", "End"]
+
+/** Focus the enabled tab the key points to. */
+function focusTabForKey(tablist: HTMLElement, key: string) {
+  const enabledTabs = [...tablist.querySelectorAll<HTMLElement>('[role="tab"]:not(:disabled)')]
+  const current = enabledTabs.indexOf(document.activeElement as HTMLElement)
+  const last = enabledTabs.length - 1
+  const target = key === "Home" ? 0
+    : key === "End" ? last
+    : key === "ArrowRight" ? (current >= last ? 0 : current + 1)
+    : (current <= 0 ? last : current - 1)
+  enabledTabs[target]?.focus()
+}
+
 export function PillTabs<T extends string>({ options, value, onChange, tabs, className, pillClassName, disabled, quiet = false }: {
   /** `ariaLabel` names an icon-only option. */
   options: readonly { value: T; label: ReactNode; ariaLabel?: string; close?: { label: string; onClick: () => void } }[]
@@ -37,8 +60,22 @@ export function PillTabs<T extends string>({ options, value, onChange, tabs, cla
   /** Muted text and a soft fill for the selected pill, for forms where many choices sit side by side. */
   quiet?: boolean
 }) {
+  function handleTablistKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (!TAB_KEYS.includes(event.key)) return
+    event.preventDefault()
+    focusTabForKey(event.currentTarget, event.key)
+    // Automatic activation: the focused tab is selected by clicking it.
+    const focused = document.activeElement
+    if (focused instanceof HTMLElement && focused.getAttribute("role") === "tab") focused.click()
+  }
+
   return (
-    <div role={tabs && "tablist"} aria-label={tabs?.label} className={cn("flex gap-1", className)}>
+    <div
+      role={tabs && "tablist"}
+      aria-label={tabs?.label}
+      onKeyDown={tabs ? handleTablistKeyDown : undefined}
+      className={cn("flex gap-1", className)}
+    >
       {options.map((option) => {
         const selected = option.value === value
         return (
@@ -51,6 +88,7 @@ export function PillTabs<T extends string>({ options, value, onChange, tabs, cla
                 role: "tab",
                 "aria-selected": selected,
                 "aria-controls": tabs.panelId,
+                tabIndex: selected ? 0 : -1,
               } : { "aria-pressed": selected }}
               disabled={disabled}
               onClick={() => onChange(option.value)}
