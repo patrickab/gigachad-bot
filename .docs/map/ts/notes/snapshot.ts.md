@@ -26,10 +26,16 @@ One read of a repository's whole map: every file with its note, state and edges,
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/notes/snapshot.ts:24` | [`readRepository`](snapshot.ts.md) | function | ×3 | Every file of the module tree and every directory holding one, both sorted by path; one call for the whole map. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`readRepository`](#interface-readRepository) | function | ×4 | ×4 | Every file of the module tree and every directory holding one, both sorted by path; one call for the whole map. | `ts/notes/snapshot.ts:24-37` |
+
+<a id="interface-readRepository"></a>
+
+**`readRepository`** · `ts/notes/snapshot.ts:24-37` · function · ×4 files · ×4 uses
 
 ```ts
 export async function readRepository(repositoryDir: string, options: NotesReadOptions = {}): Promise<RepositorySnapshot>
 ```
+
+Every file of the module tree and every directory holding one, both sorted by path; one call for the whole map.

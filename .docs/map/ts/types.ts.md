@@ -38,52 +38,156 @@ The shapes of repo-map's directory pages: data, write request and result, and th
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/types.ts:10` | [`DirectoryPath`](types.ts.md) | type | ×11 | Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". |
-| `ts/types.ts:125` | [`RepoMapError`](types.ts.md) | class | ×8 |  |
-| `ts/types.ts:57` | [`Overview`](types.ts.md) | type | ×6 |  |
-| `ts/types.ts:100` | [`StoreOptions`](types.ts.md) | type | ×6 | Root: memory-store root, passed through. |
-| `ts/types.ts:13` | [`Author`](types.ts.md) | type | ×4 | Who wrote a version. Both non-empty, one line. |
-| `ts/types.ts:27` | [`ChangeRow`](types.ts.md) | type | ×3 | One row of where-to-change: a kind of change and the paths that own it. |
-| `ts/types.ts:35` | [`OverviewParts`](types.ts.md) | type | ×3 | The parts of a directory overview. |
-| `ts/types.ts:71` | [`PageFile`](types.ts.md) | type | ×3 |  |
-| `ts/types.ts:22` | [`StaleReason`](types.ts.md) | type | ×3 | Why an overview is stale; `path` is repository-relative. |
-| `ts/types.ts:87` | [`Page`](types.ts.md) | type | ×2 |  |
-| `ts/types.ts:47` | [`OverviewPartsWrite`](types.ts.md) | type | ×1 | The parts of a structured overview write; validated, then stored trimmed and normalised. |
-| `ts/types.ts:19` | [`OverviewVersion`](types.ts.md) | type | ×1 | Opaque version id of an overview; compare only for equality, never parse. |
-| `ts/types.ts:105` | [`OverviewWrite`](types.ts.md) | type | ×1 |  |
-| `ts/types.ts:81` | [`PageChild`](types.ts.md) | type | ×1 |  |
-| `ts/types.ts:119` | [`WriteResult`](types.ts.md) | type | ×1 |  |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`DirectoryPath`](#interface-DirectoryPath) | type | ×11 | ×53 | Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". | `ts/types.ts:10` |
+| [`RepoMapError`](#interface-RepoMapError) | class | ×8 | ×22 |  | `ts/types.ts:129-149` |
+| [`StoreOptions`](#interface-StoreOptions) | type | ×7 | ×11 | Root: memory-store root, passed through. | `ts/types.ts:104-107` |
+| [`Overview`](#interface-Overview) | type | ×6 | ×10 |  | `ts/types.ts:58-73` |
+| [`Author`](#interface-Author) | type | ×4 | ×7 | Who wrote a version. Both non-empty, one line. | `ts/types.ts:13-16` |
+| [`StaleReason`](#interface-StaleReason) | type | ×4 | ×9 | Why an overview is stale; `path` is repository-relative. | `ts/types.ts:22-24` |
+| [`PageFile`](#interface-PageFile) | type | ×3 | ×4 |  | `ts/types.ts:75-83` |
+| [`OverviewParts`](#interface-OverviewParts) | type | ×2 | ×11 | The parts of a directory overview. | `ts/types.ts:35-44` |
+| [`Page`](#interface-Page) | type | ×2 | ×2 |  | `ts/types.ts:91-101` |
+| [`ChangeRow`](#interface-ChangeRow) | type | ×1 | ×2 | One row of where-to-change: a kind of change and the paths that own it; stored and read back in the parts, shown nowhere. | `ts/types.ts:27-32` |
+| [`OverviewPartsWrite`](#interface-OverviewPartsWrite) | type | ×1 | ×1 | The parts of a structured overview write; validated, then stored trimmed and normalised. | `ts/types.ts:47-56` |
+| [`OverviewVersion`](#interface-OverviewVersion) | type | ×1 | ×2 | Opaque version id of an overview; compare only for equality, never parse. | `ts/types.ts:19` |
+| [`OverviewWrite`](#interface-OverviewWrite) | type | ×1 | ×2 |  | `ts/types.ts:109-121` |
+| [`PageChild`](#interface-PageChild) | type | ×1 | ×1 |  | `ts/types.ts:85-89` |
+| [`WriteResult`](#interface-WriteResult) | type | ×1 | ×1 |  | `ts/types.ts:123-127` |
+
+<a id="interface-DirectoryPath"></a>
+
+**`DirectoryPath`** · `ts/types.ts:10` · type · ×11 files · ×53 uses
 
 ```ts
 export type DirectoryPath
+```
 
+Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/".
+
+<a id="interface-RepoMapError"></a>
+
+**`RepoMapError`** · `ts/types.ts:129-149` · class · ×8 files · ×22 uses
+
+```ts
 export class RepoMapError extends Error
+```
 
-export interface Overview
+<a id="interface-StoreOptions"></a>
 
+**`StoreOptions`** · `ts/types.ts:104-107` · type · ×7 files · ×11 uses
+
+```ts
 export interface StoreOptions
+```
 
+Root: memory-store root, passed through.
+
+<a id="interface-Overview"></a>
+
+**`Overview`** · `ts/types.ts:58-73` · type · ×6 files · ×10 uses
+
+```ts
+export interface Overview
+```
+
+<a id="interface-Author"></a>
+
+**`Author`** · `ts/types.ts:13-16` · type · ×4 files · ×7 uses
+
+```ts
 export interface Author
+```
 
-export interface ChangeRow
+Who wrote a version. Both non-empty, one line.
 
-export interface OverviewParts
+<a id="interface-StaleReason"></a>
 
-export interface PageFile
+**`StaleReason`** · `ts/types.ts:22-24` · type · ×4 files · ×9 uses
 
+```ts
 export type StaleReason
+```
 
+Why an overview is stale; `path` is repository-relative.
+
+<a id="interface-PageFile"></a>
+
+**`PageFile`** · `ts/types.ts:75-83` · type · ×3 files · ×4 uses
+
+```ts
+export interface PageFile
+```
+
+<a id="interface-OverviewParts"></a>
+
+**`OverviewParts`** · `ts/types.ts:35-44` · type · ×2 files · ×11 uses
+
+```ts
+export interface OverviewParts
+```
+
+The parts of a directory overview.
+
+<a id="interface-Page"></a>
+
+**`Page`** · `ts/types.ts:91-101` · type · ×2 files · ×2 uses
+
+```ts
 export interface Page
+```
 
+<a id="interface-ChangeRow"></a>
+
+**`ChangeRow`** · `ts/types.ts:27-32` · type · ×1 files · ×2 uses
+
+```ts
+export interface ChangeRow
+```
+
+One row of where-to-change: a kind of change and the paths that own it; stored and read back in the parts, shown nowhere.
+
+<a id="interface-OverviewPartsWrite"></a>
+
+**`OverviewPartsWrite`** · `ts/types.ts:47-56` · type · ×1 files · ×1 uses
+
+```ts
 export interface OverviewPartsWrite
+```
 
+The parts of a structured overview write; validated, then stored trimmed and normalised.
+
+<a id="interface-OverviewVersion"></a>
+
+**`OverviewVersion`** · `ts/types.ts:19` · type · ×1 files · ×2 uses
+
+```ts
 export type OverviewVersion
+```
 
+Opaque version id of an overview; compare only for equality, never parse.
+
+<a id="interface-OverviewWrite"></a>
+
+**`OverviewWrite`** · `ts/types.ts:109-121` · type · ×1 files · ×2 uses
+
+```ts
 export interface OverviewWrite extends StoreOptions
+```
 
+<a id="interface-PageChild"></a>
+
+**`PageChild`** · `ts/types.ts:85-89` · type · ×1 files · ×1 uses
+
+```ts
 export interface PageChild
+```
 
+<a id="interface-WriteResult"></a>
+
+**`WriteResult`** · `ts/types.ts:123-127` · type · ×1 files · ×1 uses
+
+```ts
 export type WriteResult
 ```

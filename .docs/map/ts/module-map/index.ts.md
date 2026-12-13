@@ -21,10 +21,18 @@ Module map entry: the tree, the entry of each shown file and rendering, composed
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/module-map/index.ts:20` | [`readModuleMap`](index.ts.md) | function | ×1 | Render the module map of a repository as markdown text. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`readModuleMap`](#interface-readModuleMap) | function | ×1 | ×0 | Render the module map of a repository as markdown text. | `ts/module-map/index.ts:20-26` |
+
+<a id="interface-readModuleMap"></a>
+
+**`readModuleMap`** · `ts/module-map/index.ts:20-26` · function · ×1 files · ×0 uses
 
 ```ts
 export async function readModuleMap(repositoryDir: string, options: ModuleMapOptions = {}): Promise<string>
 ```
+
+Render the module map of a repository as markdown text.
+
+- `directories` narrows it to those directories (see selectDirectoryPaths)

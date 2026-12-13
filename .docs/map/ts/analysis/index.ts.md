@@ -25,18 +25,58 @@ The source analysis of repo-map (contract repo-map-source-analysis): language su
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/analysis/index.ts:19` | [`languageOf`](index.ts.md) | function | ×4 |  |
-| `ts/analysis/index.ts` | [`FileAnalysis`](index.ts.md) | unknown | ×2 |  |
-| `ts/analysis/index.ts` | [`LanguageId`](index.ts.md) | unknown | ×1 |  |
-| `ts/analysis/index.ts` | [`NameUse`](index.ts.md) | unknown | ×1 |  |
-| `ts/analysis/index.ts` | [`ParseOutcome`](index.ts.md) | unknown | ×1 |  |
-| `ts/analysis/index.ts:25` | [`analyseFiles`](index.ts.md) | function | ×1 |  |
-| `ts/analysis/index.ts:23` | [`configPathsFor`](index.ts.md) | re-export | ×1 |  |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`languageOf`](#interface-languageOf) | function | ×4 | ×4 |  | `ts/analysis/index.ts:19-21` |
+| [`FileAnalysis`](types.ts.md#interface-FileAnalysis) | re-export | ×2 | ×9 | from ts/analysis/types.ts | `ts/analysis/index.ts:17` |
+| [`LanguageId`](types.ts.md#interface-LanguageId) | re-export | ×1 | ×1 | from ts/analysis/types.ts | `ts/analysis/index.ts:17` |
+| [`NameUse`](types.ts.md#interface-NameUse) | re-export | ×1 | ×1 | from ts/analysis/types.ts | `ts/analysis/index.ts:17` |
+| [`ParseOutcome`](types.ts.md#interface-ParseOutcome) | re-export | ×1 | ×1 | from ts/analysis/types.ts | `ts/analysis/index.ts:17` |
+| [`analyseFiles`](#interface-analyseFiles) | function | ×1 | ×1 |  | `ts/analysis/index.ts:25-31` |
+| [`configPathsFor`](resolve.ts.md#interface-configPathsFor) | re-export | ×1 | ×1 | from ts/analysis/resolve.ts | `ts/analysis/index.ts:23` |
+
+<a id="interface-languageOf"></a>
+
+**`languageOf`** · `ts/analysis/index.ts:19-21` · function · ×4 files · ×4 uses
 
 ```ts
 export function languageOf(path: string): LanguageSupport
+```
 
+<a id="interface-FileAnalysis"></a>
+
+**`FileAnalysis`** · `ts/analysis/index.ts:17` · re-export · ×2 files · ×9 uses
+
+Defined in [`ts/analysis/types.ts`](types.ts.md#interface-FileAnalysis)
+
+<a id="interface-LanguageId"></a>
+
+**`LanguageId`** · `ts/analysis/index.ts:17` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/analysis/types.ts`](types.ts.md#interface-LanguageId)
+
+<a id="interface-NameUse"></a>
+
+**`NameUse`** · `ts/analysis/index.ts:17` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/analysis/types.ts`](types.ts.md#interface-NameUse)
+
+<a id="interface-ParseOutcome"></a>
+
+**`ParseOutcome`** · `ts/analysis/index.ts:17` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/analysis/types.ts`](types.ts.md#interface-ParseOutcome)
+
+<a id="interface-analyseFiles"></a>
+
+**`analyseFiles`** · `ts/analysis/index.ts:25-31` · function · ×1 files · ×1 uses
+
+```ts
 export async function analyseFiles(inputs: readonly AnalysisInput[], context: AnalysisContext): Promise<Map<string, FileAnalysis>>
 ```
+
+<a id="interface-configPathsFor"></a>
+
+**`configPathsFor`** · `ts/analysis/index.ts:23` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/analysis/resolve.ts`](resolve.ts.md#interface-configPathsFor)

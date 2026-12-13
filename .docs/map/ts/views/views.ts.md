@@ -10,6 +10,7 @@ The views on the computed map: the repository index and the views of directories
 
 ## Imports
 
+- [`ts/module-map/module-lines.ts`](../module-map/module-lines.ts.md)
 - [`ts/notes/read.ts`](../notes/read.ts.md)
 - [`ts/notes/snapshot.ts`](../notes/snapshot.ts.md)
 - [`ts/notes/types.ts`](../notes/types.ts.md)
@@ -24,28 +25,74 @@ The views on the computed map: the repository index and the views of directories
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/views/views.ts:101` | [`directoryMapViewOf`](views.ts.md) | function | ×1 | The view of `directory` at `detail`; unknown when it is no directory of `snapshot`. |
-| `ts/views/views.ts:85` | [`directoryStateOf`](views.ts.md) | function | ×1 | The state of a directory by its overview; the one home of this rule. |
-| `ts/views/views.ts:114` | [`interfacesOfFile`](views.ts.md) | function | ×1 | The rows of the file `path`, most imported first, then by name. |
-| `ts/views/views.ts:46` | [`readMapViews`](views.ts.md) | function | ×1 | One entry per requested path, in request order; a path that is no directory (resp. file) of the map is unknown. |
-| `ts/views/views.ts:36` | [`readRepositoryIndex`](views.ts.md) | function | ×1 | The repository's directories, each with state and summary, optionally with its own files. |
-| `ts/views/views.ts:91` | [`repositoryIndexOf`](views.ts.md) | function | ×1 | Every directory of `snapshot`, sorted by path; with `files`, each with its own files. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`directoryMapViewOf`](#interface-directoryMapViewOf) | function | ×1 | ×1 | The view of `directory` at `detail`; unknown when it is no directory of `snapshot`. | `ts/views/views.ts:103-113` |
+| [`directoryStateOf`](#interface-directoryStateOf) | function | ×1 | ×1 | The state of a directory by its overview; the one home of this rule. | `ts/views/views.ts:87-90` |
+| [`interfacesOfFile`](#interface-interfacesOfFile) | function | ×1 | ×1 | The rows of the file `path`, most imported first, then by name. | `ts/views/views.ts:116-119` |
+| [`readMapViews`](#interface-readMapViews) | function | ×1 | ×0 | One entry per requested path, in request order; a path that is no directory (resp. file) of the map is unknown. | `ts/views/views.ts:48-55` |
+| [`readRepositoryIndex`](#interface-readRepositoryIndex) | function | ×1 | ×0 | The repository's directories, each with state and summary, optionally with its own files. | `ts/views/views.ts:38-45` |
+| [`repositoryIndexOf`](#interface-repositoryIndexOf) | function | ×1 | ×1 | Every directory of `snapshot`, sorted by path; with `files`, each with its own files. | `ts/views/views.ts:93-100` |
+
+<a id="interface-directoryMapViewOf"></a>
+
+**`directoryMapViewOf`** · `ts/views/views.ts:103-113` · function · ×1 files · ×1 uses
 
 ```ts
 export function directoryMapViewOf(snapshot: RepositorySnapshot, directory: string, detail: MapDetail): DirectoryMapView | UnknownMapPath
+```
 
+The view of `directory` at `detail`; unknown when it is no directory of `snapshot`.
+
+<a id="interface-directoryStateOf"></a>
+
+**`directoryStateOf`** · `ts/views/views.ts:87-90` · function · ×1 files · ×1 uses
+
+```ts
 export function directoryStateOf(overview: Overview | null): DirectoryState
+```
 
+The state of a directory by its overview; the one home of this rule.
+
+<a id="interface-interfacesOfFile"></a>
+
+**`interfacesOfFile`** · `ts/views/views.ts:116-119` · function · ×1 files · ×1 uses
+
+```ts
 export function interfacesOfFile(interfaces: readonly FileInterface[], path: string): FileInterface[]
+```
 
+The rows of the file `path`, most imported first, then by name.
+
+<a id="interface-readMapViews"></a>
+
+**`readMapViews`** · `ts/views/views.ts:48-55` · function · ×1 files · ×0 uses
+
+```ts
 export async function readMapViews(repositoryDir: string, request: MapViewRequest, options: NotesReadOptions = {}): Promise<MapViewEntry[]>
+```
 
+One entry per requested path, in request order; a path that is no directory (resp. file) of the map is unknown.
+
+<a id="interface-readRepositoryIndex"></a>
+
+**`readRepositoryIndex`** · `ts/views/views.ts:38-45` · function · ×1 files · ×0 uses
+
+```ts
 export async function readRepositoryIndex(
   repositoryDir: string,
   options: NotesReadOptions & { files?: boolean } = {},
 ): Promise<RepositoryIndex>
+```
 
+The repository's directories, each with state and summary, optionally with its own files.
+
+<a id="interface-repositoryIndexOf"></a>
+
+**`repositoryIndexOf`** · `ts/views/views.ts:93-100` · function · ×1 files · ×1 uses
+
+```ts
 export function repositoryIndexOf(snapshot: RepositorySnapshot, options: { files: boolean }): RepositoryIndex
 ```
+
+Every directory of `snapshot`, sorted by path; with `files`, each with its own files.

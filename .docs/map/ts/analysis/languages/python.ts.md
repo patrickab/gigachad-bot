@@ -11,6 +11,7 @@ The unit python (.py).
 ## Imports
 
 - [`ts/analysis/languages/unit.ts`](unit.ts.md)
+- [`ts/notes/types.ts`](../../notes/types.ts.md)
 
 ## Imported by
 

@@ -33,32 +33,81 @@ Reads of file notes: each file of the module tree with its note, state and impor
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/notes/read.ts:140` | [`readEntries`](read.ts.md) | function | ×3 | The entries of those `paths` that are files of the tree, sorted by path, each once; reads only those files and what their state needs. |
-| `ts/notes/read.ts:127` | [`noteStates`](read.ts.md) | function | ×1 | The entries of those `paths` that are files of the read's tree, sorted by path, each once; other paths are left out. |
-| `ts/notes/read.ts:83` | [`readNote`](read.ts.md) | function | ×1 | One file whole, with `importedBy` and its content hash; `no_such_file` when `path` is no file of the read's tree. |
-| `ts/notes/read.ts:132` | [`readNoteVersions`](read.ts.md) | function | ×1 | Every stored version of the note of `path`, oldest first; reads the store only, so it answers for a file that is gone. |
-| `ts/notes/read.ts:99` | [`readNotesWithInterfaces`](read.ts.md) | function | ×1 | `readNotes` plus the interface rows of the files in `notes` only. |
-| `ts/notes/read.ts:176` | [`readTreeAnalyses`](read.ts.md) | function | ×1 | The analysis of every file of the tree with a grammar and content, and the files of the tree that have content. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`readEntries`](#interface-readEntries) | function | ×3 | ×3 | The entries of those `paths` that are files of the tree, sorted by path, each once; reads only those files and what their state needs. | `ts/notes/read.ts:140-145` |
+| [`noteStates`](#interface-noteStates) | function | ×1 | ×0 | The entries of those `paths` that are files of the read's tree, sorted by path, each once; other paths are left out. | `ts/notes/read.ts:127-129` |
+| [`readNote`](#interface-readNote) | function | ×1 | ×0 | One file whole, with `importedBy` and its content hash; `no_such_file` when `path` is no file of the read's tree. | `ts/notes/read.ts:83-88` |
+| [`readNoteVersions`](#interface-readNoteVersions) | function | ×1 | ×0 | Every stored version of the note of `path`, oldest first; reads the store only, so it answers for a file that is gone. | `ts/notes/read.ts:132-137` |
+| [`readNotesWithInterfaces`](#interface-readNotesWithInterfaces) | function | ×1 | ×1 | `readNotes` plus the interface rows of the files in `notes` only. | `ts/notes/read.ts:99-107` |
+| [`readTreeAnalyses`](#interface-readTreeAnalyses) | function | ×1 | ×1 | The analysis of every file of the tree with a grammar and content, and the files of the tree that have content. | `ts/notes/read.ts:176-187` |
+
+<a id="interface-readEntries"></a>
+
+**`readEntries`** · `ts/notes/read.ts:140-145` · function · ×3 files · ×3 uses
 
 ```ts
 export async function readEntries(repositoryDir: string, paths: readonly string[], options: TreeReadOptions = {}): Promise<FileEntry[]>
+```
 
+The entries of those `paths` that are files of the tree, sorted by path, each once; reads only those files and what their state needs.
+
+<a id="interface-noteStates"></a>
+
+**`noteStates`** · `ts/notes/read.ts:127-129` · function · ×1 files · ×0 uses
+
+```ts
 export async function noteStates(repositoryDir: string, paths: readonly string[], options: NotesReadOptions = {}): Promise<FileEntry[]>
+```
 
+The entries of those `paths` that are files of the read's tree, sorted by path, each once; other paths are left out.
+
+<a id="interface-readNote"></a>
+
+**`readNote`** · `ts/notes/read.ts:83-88` · function · ×1 files · ×0 uses
+
+```ts
 export async function readNote(repositoryDir: string, path: string, options: NotesReadOptions = {}): Promise<NoteRead>
+```
 
+One file whole, with `importedBy` and its content hash; `no_such_file` when `path` is no file of the read's tree.
+
+<a id="interface-readNoteVersions"></a>
+
+**`readNoteVersions`** · `ts/notes/read.ts:132-137` · function · ×1 files · ×0 uses
+
+```ts
 export async function readNoteVersions(repositoryDir: string, path: string, options: Partial<StoreOptions> = {}): Promise<FileNote[]>
+```
 
+Every stored version of the note of `path`, oldest first; reads the store only, so it answers for a file that is gone.
+
+<a id="interface-readNotesWithInterfaces"></a>
+
+**`readNotesWithInterfaces`** · `ts/notes/read.ts:99-107` · function · ×1 files · ×1 uses
+
+```ts
 export async function readNotesWithInterfaces(
   repositoryDir: string,
   paths: readonly string[],
   options: NotesReadOptions = {},
 ): Promise<{ notes: Map<string, NoteRead>; interfaces: FileInterface[] }>
+```
 
+`readNotes` plus the interface rows of the files in `notes` only.
+
+<a id="interface-readTreeAnalyses"></a>
+
+**`readTreeAnalyses`** · `ts/notes/read.ts:176-187` · function · ×1 files · ×1 uses
+
+```ts
 export async function readTreeAnalyses(
   repositoryDir: string,
   options: TreeReadOptions = {},
 ): Promise<{ analyses: Map<string, FileAnalysis>; filesWithContent: Set<string> }>
 ```
+
+The analysis of every file of the tree with a grammar and content, and the files of the tree that have content.
+
+- Reads no note; the store's directory holds the parse cache
+- A file without grammar is read up to HEADER_READ_BYTES only, enough to tell whether it has content

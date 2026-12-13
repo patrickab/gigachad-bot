@@ -23,25 +23,69 @@ The tree of the module map: every tracked file and its folders, minus test files
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/module-map/tree.ts:26` | [`ModuleTree`](tree.ts.md) | type | ×3 |  |
-| `ts/module-map/tree.ts:92` | [`readTreeAt`](tree.ts.md) | function | ×3 | The module tree of `commit`: the rule of readTree on the tree and the .repomapignore of that commit. |
-| `ts/module-map/tree.ts:80` | [`readTree`](tree.ts.md) | function | ×2 | Read the whole repository's module tree from the index. |
-| `ts/module-map/tree.ts:22` | [`isRenderedPath`](tree.ts.md) | function | ×1 | Whether the repository-relative POSIX `path` is a file the map render writes at its default location. |
-| `ts/module-map/tree.ts:50` | [`isTestFile`](tree.ts.md) | function | ×1 | Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder. |
-| `ts/module-map/tree.ts:86` | [`readGraphFiles`](tree.ts.md) | function | ×1 | Every file of the index minus rendered paths and what .repomapignore excludes, test files included, sorted. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`ModuleTree`](#interface-ModuleTree) | type | ×3 | ×7 |  | `ts/module-map/tree.ts:26-29` |
+| [`readTreeAt`](#interface-readTreeAt) | function | ×3 | ×3 | The module tree of `commit`: the rule of readTree on the tree and the .repomapignore of that commit. | `ts/module-map/tree.ts:92-98` |
+| [`readTree`](#interface-readTree) | function | ×2 | ×2 | Read the whole repository's module tree from the index. | `ts/module-map/tree.ts:80-83` |
+| [`isRenderedPath`](#interface-isRenderedPath) | function | ×1 | ×0 | Whether the repository-relative POSIX `path` is a file the map render writes at its default location. | `ts/module-map/tree.ts:22-24` |
+| [`isTestFile`](#interface-isTestFile) | function | ×1 | ×2 | Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder. | `ts/module-map/tree.ts:50-56` |
+| [`readGraphFiles`](#interface-readGraphFiles) | function | ×1 | ×1 | Every file of the index minus rendered paths and what .repomapignore excludes, test files included, sorted. | `ts/module-map/tree.ts:86-89` |
+
+<a id="interface-ModuleTree"></a>
+
+**`ModuleTree`** · `ts/module-map/tree.ts:26-29` · type · ×3 files · ×7 uses
 
 ```ts
 export interface ModuleTree
+```
 
+<a id="interface-readTreeAt"></a>
+
+**`readTreeAt`** · `ts/module-map/tree.ts:92-98` · function · ×3 files · ×3 uses
+
+```ts
 export async function readTreeAt(repositoryDir: string, commit: string): Promise<ModuleTree>
+```
 
+The module tree of `commit`: the rule of readTree on the tree and the .repomapignore of that commit.
+
+<a id="interface-readTree"></a>
+
+**`readTree`** · `ts/module-map/tree.ts:80-83` · function · ×2 files · ×2 uses
+
+```ts
 export async function readTree(repositoryDir: string): Promise<ModuleTree>
+```
 
+Read the whole repository's module tree from the index.
+
+<a id="interface-isRenderedPath"></a>
+
+**`isRenderedPath`** · `ts/module-map/tree.ts:22-24` · function · ×1 files · ×0 uses
+
+```ts
 export function isRenderedPath(path: string): boolean
+```
 
+Whether the repository-relative POSIX `path` is a file the map render writes at its default location.
+
+<a id="interface-isTestFile"></a>
+
+**`isTestFile`** · `ts/module-map/tree.ts:50-56` · function · ×1 files · ×2 uses
+
+```ts
 export function isTestFile(file: string): boolean
+```
 
+Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder.
+
+<a id="interface-readGraphFiles"></a>
+
+**`readGraphFiles`** · `ts/module-map/tree.ts:86-89` · function · ×1 files · ×1 uses
+
+```ts
 export async function readGraphFiles(repositoryDir: string): Promise<string[]>
 ```
+
+Every file of the index minus rendered paths and what .repomapignore excludes, test files included, sorted.

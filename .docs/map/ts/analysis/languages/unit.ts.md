@@ -11,6 +11,7 @@ The shape of a language unit: what the generic layer (ts/analysis/extract.ts, ts
 ## Imports
 
 - [`ts/analysis/types.ts`](../types.ts.md)
+- [`ts/notes/types.ts`](../../notes/types.ts.md)
 
 ## Imported by
 
@@ -24,9 +25,13 @@ The shape of a language unit: what the generic layer (ts/analysis/extract.ts, ts
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/analysis/languages/unit.ts:74` | [`LanguageUnit`](unit.ts.md) | type | ×3 |  |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`LanguageUnit`](#interface-LanguageUnit) | type | ×3 | ×11 |  | `ts/analysis/languages/unit.ts:75-96` |
+
+<a id="interface-LanguageUnit"></a>
+
+**`LanguageUnit`** · `ts/analysis/languages/unit.ts:75-96` · type · ×3 files · ×11 uses
 
 ```ts
 export interface LanguageUnit

@@ -22,10 +22,16 @@ The registry of language units: every unit of contract repo-map-language-units, 
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/analysis/languages/index.ts:25` | [`unitFor`](index.ts.md) | function | ×2 | The unit reading `path`, by its last extension; null for a language repo-map does not know. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`unitFor`](#interface-unitFor) | function | ×2 | ×3 | The unit reading `path`, by its last extension; null for a language repo-map does not know. | `ts/analysis/languages/index.ts:25-27` |
+
+<a id="interface-unitFor"></a>
+
+**`unitFor`** · `ts/analysis/languages/index.ts:25-27` · function · ×2 files · ×3 uses
 
 ```ts
 export function unitFor(path: string): LanguageUnit | null
 ```
+
+The unit reading `path`, by its last extension; null for a language repo-map does not know.

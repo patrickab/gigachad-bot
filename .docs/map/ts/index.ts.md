@@ -41,16 +41,82 @@ repo-map: directory pages with structured overviews, the module map, file notes 
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/index.ts:34` | [`KnownRepository`](index.ts.md) | re-export | ×5 |  |
-| `ts/index.ts:34` | [`listRepositories`](index.ts.md) | re-export | ×4 |  |
-| `ts/index.ts:35` | [`FileState`](index.ts.md) | re-export | ×3 |  |
-| `ts/index.ts:35` | [`DirectoryView`](index.ts.md) | re-export | ×2 |  |
-| `ts/index.ts:35` | [`FileView`](index.ts.md) | re-export | ×1 |  |
-| `ts/index.ts:35` | [`RepositorySnapshot`](index.ts.md) | re-export | ×1 |  |
-| `ts/index.ts:55` | [`StaleReason`](index.ts.md) | re-export | ×1 |  |
-| `ts/index.ts:55` | [`StoreOptions`](index.ts.md) | re-export | ×1 |  |
-| `ts/index.ts:8` | [`readRepository`](index.ts.md) | re-export | ×1 |  |
-| `ts/index.ts:54` | [`repoStoreName`](index.ts.md) | re-export | ×1 |  |
-| `ts/index.ts:34` | [`resolveStore`](index.ts.md) | re-export | ×1 |  |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`KnownRepository`](store.ts.md#interface-KnownRepository) | re-export | ×5 | ×10 | from ts/store.ts | `ts/index.ts:34` |
+| [`listRepositories`](store.ts.md#interface-listRepositories) | re-export | ×4 | ×5 | from ts/store.ts | `ts/index.ts:34` |
+| [`FileState`](notes/types.ts.md#interface-FileState) | re-export | ×3 | ×15 | from ts/notes/types.ts | `ts/index.ts:41` |
+| [`DirectoryView`](notes/types.ts.md#interface-DirectoryView) | re-export | ×2 | ×2 | from ts/notes/types.ts | `ts/index.ts:37` |
+| [`FileView`](notes/types.ts.md#interface-FileView) | re-export | ×1 | ×1 | from ts/notes/types.ts | `ts/index.ts:43` |
+| [`RepositorySnapshot`](notes/types.ts.md#interface-RepositorySnapshot) | re-export | ×1 | ×1 | from ts/notes/types.ts | `ts/index.ts:51` |
+| [`StaleReason`](types.ts.md#interface-StaleReason) | re-export | ×1 | ×1 | from ts/types.ts | `ts/index.ts:68` |
+| [`StoreOptions`](types.ts.md#interface-StoreOptions) | re-export | ×1 | ×1 | from ts/types.ts | `ts/index.ts:69` |
+| [`readRepository`](notes/snapshot.ts.md#interface-readRepository) | re-export | ×1 | ×1 | from ts/notes/snapshot.ts | `ts/index.ts:8` |
+| [`repoStoreName`](git.ts.md#interface-repoStoreName) | re-export | ×1 | ×1 | from ts/git.ts | `ts/index.ts:54` |
+| [`resolveStore`](store.ts.md#interface-resolveStore) | re-export | ×1 | ×1 | from ts/store.ts | `ts/index.ts:34` |
+
+<a id="interface-KnownRepository"></a>
+
+**`KnownRepository`** · `ts/index.ts:34` · re-export · ×5 files · ×10 uses
+
+Defined in [`ts/store.ts`](store.ts.md#interface-KnownRepository)
+
+<a id="interface-listRepositories"></a>
+
+**`listRepositories`** · `ts/index.ts:34` · re-export · ×4 files · ×5 uses
+
+Defined in [`ts/store.ts`](store.ts.md#interface-listRepositories)
+
+<a id="interface-FileState"></a>
+
+**`FileState`** · `ts/index.ts:41` · re-export · ×3 files · ×15 uses
+
+Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-FileState)
+
+<a id="interface-DirectoryView"></a>
+
+**`DirectoryView`** · `ts/index.ts:37` · re-export · ×2 files · ×2 uses
+
+Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-DirectoryView)
+
+<a id="interface-FileView"></a>
+
+**`FileView`** · `ts/index.ts:43` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-FileView)
+
+<a id="interface-RepositorySnapshot"></a>
+
+**`RepositorySnapshot`** · `ts/index.ts:51` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-RepositorySnapshot)
+
+<a id="interface-StaleReason"></a>
+
+**`StaleReason`** · `ts/index.ts:68` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/types.ts`](types.ts.md#interface-StaleReason)
+
+<a id="interface-StoreOptions"></a>
+
+**`StoreOptions`** · `ts/index.ts:69` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/types.ts`](types.ts.md#interface-StoreOptions)
+
+<a id="interface-readRepository"></a>
+
+**`readRepository`** · `ts/index.ts:8` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/notes/snapshot.ts`](notes/snapshot.ts.md#interface-readRepository)
+
+<a id="interface-repoStoreName"></a>
+
+**`repoStoreName`** · `ts/index.ts:54` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/git.ts`](git.ts.md#interface-repoStoreName)
+
+<a id="interface-resolveStore"></a>
+
+**`resolveStore`** · `ts/index.ts:34` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/store.ts`](store.ts.md#interface-resolveStore)

@@ -24,13 +24,27 @@ The writing of file notes: `writeNote` and `confirmNotes` of the notes contract.
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/notes/write.ts:43` | [`confirmNotes`](write.ts.md) | function | ×1 | Store for each path one confirmation of its note against the content now; answers the entries sorted by path. |
-| `ts/notes/write.ts:30` | [`writeNote`](write.ts.md) | function | ×1 | Store one new version of the note of `write.path`, written against `write.contentHash`; answers its entry. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`confirmNotes`](#interface-confirmNotes) | function | ×1 | ×0 | Store for each path one confirmation of its note against the content now; answers the entries sorted by path. | `ts/notes/write.ts:43-62` |
+| [`writeNote`](#interface-writeNote) | function | ×1 | ×0 | Store one new version of the note of `write.path`, written against `write.contentHash`; answers its entry. | `ts/notes/write.ts:30-40` |
+
+<a id="interface-confirmNotes"></a>
+
+**`confirmNotes`** · `ts/notes/write.ts:43-62` · function · ×1 files · ×0 uses
 
 ```ts
 export async function confirmNotes(confirm: NotesConfirm): Promise<FileEntry[]>
+```
 
+Store for each path one confirmation of its note against the content now; answers the entries sorted by path.
+
+<a id="interface-writeNote"></a>
+
+**`writeNote`** · `ts/notes/write.ts:30-40` · function · ×1 files · ×0 uses
+
+```ts
 export async function writeNote(write: NoteWrite): Promise<FileEntry>
 ```
+
+Store one new version of the note of `write.path`, written against `write.contentHash`; answers its entry.

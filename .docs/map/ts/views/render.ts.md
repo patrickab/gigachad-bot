@@ -22,16 +22,38 @@ Renders the repository index and the map views as compact markdown for agents an
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/views/render.ts:96` | [`interfaceLocation`](render.ts.md) | function | ×1 | Where a row is defined: `&lt;path>:&lt;start>-&lt;end>` across lines, `&lt;path>:&lt;line>` on one, `&lt;path>` without a line; also the location of ts/render/pages.ts. |
-| `ts/views/render.ts:188` | [`renderMapViews`](render.ts.md) | function | ×1 | Each entry in order, separated by a blank line; each shows exactly what its detail level holds. |
-| `ts/views/render.ts:88` | [`renderRepositoryIndex`](render.ts.md) | function | ×1 | The index as a tree: the root first, each directory under its parent, its own files right below it. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`interfaceLocation`](#interface-interfaceLocation) | function | ×1 | ×2 | Where a row is defined: `&lt;path>:&lt;start>-&lt;end>` across lines, `&lt;path>:&lt;line>` on one, `&lt;path>` without a line; also the location of ts/render/pages.ts. | `ts/views/render.ts:96-100` |
+| [`renderMapViews`](#interface-renderMapViews) | function | ×1 | ×0 | Each entry in order, separated by a blank line; each shows exactly what its detail level holds. | `ts/views/render.ts:182-184` |
+| [`renderRepositoryIndex`](#interface-renderRepositoryIndex) | function | ×1 | ×0 | The index as a tree: the root first, each directory under its parent, its own files right below it. | `ts/views/render.ts:88-91` |
+
+<a id="interface-interfaceLocation"></a>
+
+**`interfaceLocation`** · `ts/views/render.ts:96-100` · function · ×1 files · ×2 uses
 
 ```ts
 export function interfaceLocation(row: Pick<FileInterface, "path" | "line" | "endLine">): string
+```
 
+Where a row is defined: `<path>:<start>-<end>` across lines, `<path>:<line>` on one, `<path>` without a line; also the location of ts/render/pages.ts.
+
+<a id="interface-renderMapViews"></a>
+
+**`renderMapViews`** · `ts/views/render.ts:182-184` · function · ×1 files · ×0 uses
+
+```ts
 export function renderMapViews(entries: MapViewEntry[]): string
+```
 
+Each entry in order, separated by a blank line; each shows exactly what its detail level holds.
+
+<a id="interface-renderRepositoryIndex"></a>
+
+**`renderRepositoryIndex`** · `ts/views/render.ts:88-91` · function · ×1 files · ×0 uses
+
+```ts
 export function renderRepositoryIndex(index: RepositoryIndex): string
 ```
+
+The index as a tree: the root first, each directory under its parent, its own files right below it.

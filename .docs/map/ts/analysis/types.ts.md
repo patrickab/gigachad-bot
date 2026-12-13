@@ -21,10 +21,47 @@ The shapes of repo-map's source analysis (contract repo-map-source-analysis): wh
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/analysis/types.ts:10` | [`LanguageId`](types.ts.md) | type | ×1 | Id of a language unit, e.g. "typescript", "tsx", "javascript", "jsx", "python", "rust". |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`FileAnalysis`](#interface-FileAnalysis) | type | ×2 | ×9 |  | `ts/analysis/types.ts:88-101` |
+| [`LanguageId`](#interface-LanguageId) | type | ×2 | ×2 | Id of a language unit, e.g. "typescript", "tsx", "javascript", "jsx", "python", "rust". | `ts/analysis/types.ts:10` |
+| [`NameUse`](#interface-NameUse) | type | ×1 | ×1 | How often the file references the local binding of a name an import statement takes. | `ts/analysis/types.ts:82-86` |
+| [`ParseOutcome`](#interface-ParseOutcome) | type | ×1 | ×1 | How the file's text parsed. "errors": a tree with error or missing nodes, still used; "failed": no tree. | `ts/analysis/types.ts:25` |
+
+<a id="interface-FileAnalysis"></a>
+
+**`FileAnalysis`** · `ts/analysis/types.ts:88-101` · type · ×2 files · ×9 uses
+
+```ts
+export interface FileAnalysis
+```
+
+<a id="interface-LanguageId"></a>
+
+**`LanguageId`** · `ts/analysis/types.ts:10` · type · ×2 files · ×2 uses
 
 ```ts
 export type LanguageId
 ```
+
+Id of a language unit, e.g. "typescript", "tsx", "javascript", "jsx", "python", "rust".
+
+<a id="interface-NameUse"></a>
+
+**`NameUse`** · `ts/analysis/types.ts:82-86` · type · ×1 files · ×1 uses
+
+```ts
+export interface NameUse
+```
+
+How often the file references the local binding of a name an import statement takes.
+
+<a id="interface-ParseOutcome"></a>
+
+**`ParseOutcome`** · `ts/analysis/types.ts:25` · type · ×1 files · ×1 uses
+
+```ts
+export type ParseOutcome
+```
+
+How the file's text parsed. "errors": a tree with error or missing nodes, still used; "failed": no tree.

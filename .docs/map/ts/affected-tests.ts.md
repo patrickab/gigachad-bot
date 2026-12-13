@@ -23,17 +23,29 @@ Affected tests: which test files a set of changed paths can affect, or `all` wit
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/affected-tests.ts:29` | [`AffectedTests`](affected-tests.ts.md) | type | ×1 |  |
-| `ts/affected-tests.ts:55` | [`affectedTests`](affected-tests.ts.md) | function | ×1 | The test files the changed set of `request` can affect in the working tree of `repositoryDir`, or `all` with a reason. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`AffectedTests`](#interface-AffectedTests) | type | ×1 | ×1 |  | `ts/affected-tests.ts:29-31` |
+| [`affectedTests`](#interface-affectedTests) | function | ×1 | ×1 | The test files the changed set of `request` can affect in the working tree of `repositoryDir`, or `all` with a reason. | `ts/affected-tests.ts:55-64` |
+
+<a id="interface-AffectedTests"></a>
+
+**`AffectedTests`** · `ts/affected-tests.ts:29-31` · type · ×1 files · ×1 uses
 
 ```ts
 export type AffectedTests
+```
 
+<a id="interface-affectedTests"></a>
+
+**`affectedTests`** · `ts/affected-tests.ts:55-64` · function · ×1 files · ×1 uses
+
+```ts
 export async function affectedTests(
   repositoryDir: string,
   request: AffectedTestsRequest,
   options: Partial<StoreOptions> = {},
 ): Promise<AffectedTests>
 ```
+
+The test files the changed set of `request` can affect in the working tree of `repositoryDir`, or `all` with a reason.

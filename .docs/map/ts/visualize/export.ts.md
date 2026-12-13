@@ -20,10 +20,16 @@ The viewer's static copy: `exportViewer` of the contract repo-map-viewer writes 
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/visualize/export.ts:59` | [`exportViewer`](export.ts.md) | function | ×1 | Write the static copy of the repositories' documents of this moment to `outputDir`. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`exportViewer`](#interface-exportViewer) | function | ×1 | ×1 | Write the static copy of the repositories' documents of this moment to `outputDir`. | `ts/visualize/export.ts:59-67` |
+
+<a id="interface-exportViewer"></a>
+
+**`exportViewer`** · `ts/visualize/export.ts:59-67` · function · ×1 files · ×1 uses
 
 ```ts
 export async function exportViewer(viewerExport: ViewerExport): Promise<void>
 ```
+
+Write the static copy of the repositories' documents of this moment to `outputDir`.

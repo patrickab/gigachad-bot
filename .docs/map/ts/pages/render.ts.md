@@ -20,10 +20,16 @@ Renders a directory page as compact markdown for agents (tool answers, contexts)
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/pages/render.ts:61` | [`renderPage`](render.ts.md) | function | ×1 | The page as markdown: title, overview, files with headers, child directories; empty sections left out. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`renderPage`](#interface-renderPage) | function | ×1 | ×0 | The page as markdown: title, overview, files with headers, child directories; empty sections left out. | `ts/pages/render.ts:61-67` |
+
+<a id="interface-renderPage"></a>
+
+**`renderPage`** · `ts/pages/render.ts:61-67` · function · ×1 files · ×0 uses
 
 ```ts
 export function renderPage(page: Page): string
 ```
+
+The page as markdown: title, overview, files with headers, child directories; empty sections left out.

@@ -22,10 +22,16 @@ The viewer's document builder: a repository snapshot as the graph of files and d
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/visualize/graph.ts:82` | [`findAvailableRepository`](graph.ts.md) | function | ×1 | The entry of `repositories` named `name`; throws RepositoryNotFoundError when there is none or it is not available. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`findAvailableRepository`](#interface-findAvailableRepository) | function | ×1 | ×1 | The entry of `repositories` named `name`; throws RepositoryNotFoundError when there is none or it is not available. | `ts/visualize/graph.ts:82-89` |
+
+<a id="interface-findAvailableRepository"></a>
+
+**`findAvailableRepository`** · `ts/visualize/graph.ts:82-89` · function · ×1 files · ×1 uses
 
 ```ts
 export function findAvailableRepository(repositories: readonly KnownRepository[], name: string): KnownRepository
 ```
+
+The entry of `repositories` named `name`; throws RepositoryNotFoundError when there is none or it is not available.

@@ -19,9 +19,13 @@ The viewer's assets: `loadViewerAssets` of the contract repo-map-visualize, the 
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/visualize/assets.ts:36` | [`loadViewerAssets`](assets.ts.md) | function | ×1 |  |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`loadViewerAssets`](#interface-loadViewerAssets) | function | ×1 | ×2 |  | `ts/visualize/assets.ts:36-39` |
+
+<a id="interface-loadViewerAssets"></a>
+
+**`loadViewerAssets`** · `ts/visualize/assets.ts:36-39` · function · ×1 files · ×2 uses
 
 ```ts
 export async function loadViewerAssets(): Promise<ViewerAssets>

@@ -21,25 +21,63 @@ The texts that tell writers of file notes and directory overviews, and readers o
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/notes/guidance.ts:102` | [`readWriterGuidance`](guidance.ts.md) | function | ×2 | What a note writer of this repository receives: NOTE_WRITER_GUIDANCE, then the repository's instructions when it has some. |
-| `ts/notes/guidance.ts:73` | [`NOTE_READER_GUIDANCE`](guidance.ts.md) | constant | ×1 | How to read file notes: their authority and what each state means. |
-| `ts/notes/guidance.ts:39` | [`NOTE_WRITER_GUIDANCE`](guidance.ts.md) | constant | ×1 | How to write a file note: its reader, its parts, what belongs in it, and how writes and confirms are checked. |
-| `ts/notes/guidance.ts:61` | [`OVERVIEW_WRITER_GUIDANCE`](guidance.ts.md) | constant | ×1 | How to write a directory overview: its reader, its parts, and what it never holds. |
-| `ts/notes/guidance.ts:82` | [`readWriterInstructions`](guidance.ts.md) | function | ×1 | The repository's writer instructions, trimmed; null when it has none. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`readWriterGuidance`](#interface-readWriterGuidance) | function | ×2 | ×1 | What a note writer of this repository receives: NOTE_WRITER_GUIDANCE, then the repository's instructions when it has some. | `ts/notes/guidance.ts:99-106` |
+| [`NOTE_READER_GUIDANCE`](#interface-NOTE_READER_GUIDANCE) | constant | ×1 | ×0 | How to read file notes: their authority and what each state means. | `ts/notes/guidance.ts:70-76` |
+| [`NOTE_WRITER_GUIDANCE`](#interface-NOTE_WRITER_GUIDANCE) | constant | ×1 | ×0 | How to write a file note: its reader, its parts, what belongs in it, and how writes and confirms are checked. | `ts/notes/guidance.ts:39-58` |
+| [`OVERVIEW_WRITER_GUIDANCE`](#interface-OVERVIEW_WRITER_GUIDANCE) | constant | ×1 | ×0 | How to write a directory overview: its reader, its parts, and what it never holds. | `ts/notes/guidance.ts:61-67` |
+| [`readWriterInstructions`](#interface-readWriterInstructions) | function | ×1 | ×0 | The repository's writer instructions, trimmed; null when it has none. | `ts/notes/guidance.ts:79-96` |
+
+<a id="interface-readWriterGuidance"></a>
+
+**`readWriterGuidance`** · `ts/notes/guidance.ts:99-106` · function · ×2 files · ×1 uses
 
 ```ts
 export async function readWriterGuidance(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<string>
+```
 
+What a note writer of this repository receives: NOTE_WRITER_GUIDANCE, then the repository's instructions when it has some.
+
+<a id="interface-NOTE_READER_GUIDANCE"></a>
+
+**`NOTE_READER_GUIDANCE`** · `ts/notes/guidance.ts:70-76` · constant · ×1 files · ×0 uses
+
+```ts
 export const NOTE_READER_GUIDANCE
+```
 
+How to read file notes: their authority and what each state means.
+
+<a id="interface-NOTE_WRITER_GUIDANCE"></a>
+
+**`NOTE_WRITER_GUIDANCE`** · `ts/notes/guidance.ts:39-58` · constant · ×1 files · ×0 uses
+
+```ts
 export const NOTE_WRITER_GUIDANCE
+```
 
+How to write a file note: its reader, its parts, what belongs in it, and how writes and confirms are checked.
+
+<a id="interface-OVERVIEW_WRITER_GUIDANCE"></a>
+
+**`OVERVIEW_WRITER_GUIDANCE`** · `ts/notes/guidance.ts:61-67` · constant · ×1 files · ×0 uses
+
+```ts
 export const OVERVIEW_WRITER_GUIDANCE
+```
 
+How to write a directory overview: its reader, its parts, and what it never holds.
+
+<a id="interface-readWriterInstructions"></a>
+
+**`readWriterInstructions`** · `ts/notes/guidance.ts:79-96` · function · ×1 files · ×0 uses
+
+```ts
 export async function readWriterInstructions(
   repositoryDir: string,
   options: Partial<StoreOptions> = {},
 ): Promise<string | null>
 ```
+
+The repository's writer instructions, trimmed; null when it has none.

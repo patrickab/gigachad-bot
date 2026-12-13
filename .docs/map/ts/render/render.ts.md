@@ -22,16 +22,36 @@ Render a repository's map as markdown files into an output directory: `renderMap
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/render/render.ts:33` | [`renderMap`](render.ts.md) | function | ×2 | Write the map of the repository at `repositoryDir` into the output directory, touching only the files that change. |
-| `ts/render/render.ts:17` | [`RenderOptions`](render.ts.md) | type | ×1 |  |
-| `ts/render/render.ts:25` | [`RenderResult`](render.ts.md) | type | ×1 | What the output directory holds, wrote and removed; paths relative to `outDir`, POSIX, sorted. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`renderMap`](#interface-renderMap) | function | ×2 | ×1 | Write the map of the repository at `repositoryDir` into the output directory, touching only the files that change. | `ts/render/render.ts:35-42` |
+| [`RenderOptions`](#interface-RenderOptions) | type | ×1 | ×0 |  | `ts/render/render.ts:17-22` |
+| [`RenderResult`](#interface-RenderResult) | type | ×1 | ×0 | What the output directory holds, wrote and removed; paths relative to `outDir`, POSIX, sorted. | `ts/render/render.ts:25-32` |
+
+<a id="interface-renderMap"></a>
+
+**`renderMap`** · `ts/render/render.ts:35-42` · function · ×2 files · ×1 uses
 
 ```ts
 export async function renderMap(repositoryDir: string, options: RenderOptions = {}): Promise<RenderResult>
+```
 
+Write the map of the repository at `repositoryDir` into the output directory, touching only the files that change.
+
+<a id="interface-RenderOptions"></a>
+
+**`RenderOptions`** · `ts/render/render.ts:17-22` · type · ×1 files · ×0 uses
+
+```ts
 export interface RenderOptions extends Partial<StoreOptions>
+```
 
+<a id="interface-RenderResult"></a>
+
+**`RenderResult`** · `ts/render/render.ts:25-32` · type · ×1 files · ×0 uses
+
+```ts
 export interface RenderResult extends SyncResult
 ```
+
+What the output directory holds, wrote and removed; paths relative to `outDir`, POSIX, sorted.

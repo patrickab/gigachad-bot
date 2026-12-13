@@ -21,9 +21,13 @@ The stored versions of overviews: one add-only memory-store Log per directory, `
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/pages/overviews.ts:130` | [`latestOverviews`](overviews.ts.md) | function | ×1 | The latest version of each of `directories` that has one; creates nothing. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`latestOverviews`](#interface-latestOverviews) | function | ×1 | ×1 | The latest version of each of `directories` that has one; creates nothing. | `ts/pages/overviews.ts:130-142` |
+
+<a id="interface-latestOverviews"></a>
+
+**`latestOverviews`** · `ts/pages/overviews.ts:130-142` · function · ×1 files · ×1 uses
 
 ```ts
 export async function latestOverviews(
@@ -31,3 +35,5 @@ export async function latestOverviews(
   directories: readonly DirectoryPath[],
 ): Promise<Map<DirectoryPath, StoredOverview>>
 ```
+
+The latest version of each of `directories` that has one; creates nothing.

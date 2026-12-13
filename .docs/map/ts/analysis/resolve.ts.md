@@ -18,3 +18,19 @@ Resolution: extraction + path + context -> FileAnalysis. Runs on every call; rea
 ## Imported by
 
 - [`ts/analysis/index.ts`](index.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`configPathsFor`](#interface-configPathsFor) | function | ×1 | ×1 | The config files whose content the import resolution of `path` needs. | `ts/analysis/resolve.ts:26-28` |
+
+<a id="interface-configPathsFor"></a>
+
+**`configPathsFor`** · `ts/analysis/resolve.ts:26-28` · function · ×1 files · ×1 uses
+
+```ts
+export function configPathsFor(path: string, files: ReadonlySet<string>): string[]
+```
+
+The config files whose content the import resolution of `path` needs.

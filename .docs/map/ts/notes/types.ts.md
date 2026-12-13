@@ -15,6 +15,8 @@ The public shapes of file notes: states, notes, file views, the repository snaps
 ## Imported by
 
 - [`ts/analysis/extract.ts`](../analysis/extract.ts.md)
+- [`ts/analysis/languages/python.ts`](../analysis/languages/python.ts.md)
+- [`ts/analysis/languages/unit.ts`](../analysis/languages/unit.ts.md)
 - [`ts/analysis/types.ts`](../analysis/types.ts.md)
 - [`ts/index.ts`](../index.ts.md)
 - [`ts/module-map/render.ts`](../module-map/render.ts.md)
@@ -34,58 +36,176 @@ The public shapes of file notes: states, notes, file views, the repository snaps
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/notes/types.ts:110` | [`FileInterface`](types.ts.md) | type | ×5 | One interface row: a name of `path` and the files that import it. |
-| `ts/notes/types.ts:12` | [`FileStatus`](types.ts.md) | type | ×4 |  |
-| `ts/notes/types.ts:64` | [`FileEntry`](types.ts.md) | type | ×3 | A file of the map with its note, state and imports. |
-| `ts/notes/types.ts:78` | [`FileView`](types.ts.md) | type | ×3 |  |
-| `ts/notes/types.ts:107` | [`InterfaceKind`](types.ts.md) | type | ×3 | What an interface row offers, by the export or definition keyword. |
-| `ts/notes/types.ts:144` | [`RepositorySnapshot`](types.ts.md) | type | ×3 |  |
-| `ts/notes/types.ts:27` | [`FileNote`](types.ts.md) | type | ×2 |  |
-| `ts/notes/types.ts:84` | [`NoteRead`](types.ts.md) | type | ×2 | One file read whole. |
-| `ts/notes/types.ts:90` | [`NotesReadOptions`](types.ts.md) | type | ×2 | `commit`: the tree read; omitted = the working tree. |
-| `ts/notes/types.ts:25` | [`ContentHash`](types.ts.md) | type | ×1 | sha256 hex of a file's bytes; opaque: pass back what a read gave. |
-| `ts/notes/types.ts:138` | [`DirectoryView`](types.ts.md) | type | ×1 |  |
-| `ts/notes/types.ts:10` | [`FileState`](types.ts.md) | type | ×1 |  |
-| `ts/notes/types.ts:48` | [`NoteText`](types.ts.md) | type | ×1 | The text of a note as its writer supplies it. |
-| `ts/notes/types.ts:22` | [`NoteVersion`](types.ts.md) | type | ×1 | Opaque; compare for equality only. |
-| `ts/notes/types.ts:92` | [`NoteWrite`](types.ts.md) | type | ×1 |  |
-| `ts/notes/types.ts:100` | [`NotesConfirm`](types.ts.md) | type | ×1 |  |
-| `ts/notes/types.ts:155` | [`SnapshotDiagnostics`](types.ts.md) | type | ×1 | What the reads of a snapshot could not parse cleanly. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`FileInterface`](#interface-FileInterface) | type | ×5 | ×18 | One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its importers. | `ts/notes/types.ts:110-136` |
+| [`InterfaceKind`](#interface-InterfaceKind) | type | ×5 | ×5 | What an interface row offers, by the export or definition keyword; "interface" is a TypeScript interface declaration. | `ts/notes/types.ts:107` |
+| [`FileState`](#interface-FileState) | type | ×4 | ×15 |  | `ts/notes/types.ts:10` |
+| [`FileStatus`](#interface-FileStatus) | type | ×4 | ×4 |  | `ts/notes/types.ts:12-19` |
+| [`FileView`](#interface-FileView) | type | ×4 | ×3 |  | `ts/notes/types.ts:78-81` |
+| [`RepositorySnapshot`](#interface-RepositorySnapshot) | type | ×4 | ×8 |  | `ts/notes/types.ts:144-152` |
+| [`DirectoryView`](#interface-DirectoryView) | type | ×3 | ×2 |  | `ts/notes/types.ts:138-142` |
+| [`FileEntry`](#interface-FileEntry) | type | ×3 | ×3 | A file of the map with its note, state and imports. | `ts/notes/types.ts:64-76` |
+| [`FileNote`](#interface-FileNote) | type | ×2 | ×1 |  | `ts/notes/types.ts:27-45` |
+| [`NoteRead`](#interface-NoteRead) | type | ×2 | ×1 | One file read whole. | `ts/notes/types.ts:84-87` |
+| [`NotesReadOptions`](#interface-NotesReadOptions) | type | ×2 | ×4 | `commit`: the tree read; omitted = the working tree. | `ts/notes/types.ts:90` |
+| [`ContentHash`](#interface-ContentHash) | type | ×1 | ×0 | sha256 hex of a file's bytes; opaque: pass back what a read gave. | `ts/notes/types.ts:25` |
+| [`NoteText`](#interface-NoteText) | type | ×1 | ×0 | The text of a note as its writer supplies it. | `ts/notes/types.ts:48-61` |
+| [`NoteVersion`](#interface-NoteVersion) | type | ×1 | ×0 | Opaque; compare for equality only. | `ts/notes/types.ts:22` |
+| [`NoteWrite`](#interface-NoteWrite) | type | ×1 | ×0 |  | `ts/notes/types.ts:92-98` |
+| [`NotesConfirm`](#interface-NotesConfirm) | type | ×1 | ×0 |  | `ts/notes/types.ts:100-104` |
+| [`SnapshotDiagnostics`](#interface-SnapshotDiagnostics) | type | ×1 | ×0 | What the reads of a snapshot could not parse cleanly. | `ts/notes/types.ts:155-158` |
+
+<a id="interface-FileInterface"></a>
+
+**`FileInterface`** · `ts/notes/types.ts:110-136` · type · ×5 files · ×18 uses
 
 ```ts
 export interface FileInterface
+```
 
-export type FileStatus
+One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its importers.
 
-export interface FileEntry
+<a id="interface-InterfaceKind"></a>
 
-export interface FileView extends FileEntry
+**`InterfaceKind`** · `ts/notes/types.ts:107` · type · ×5 files · ×5 uses
 
+```ts
 export type InterfaceKind
+```
 
-export interface RepositorySnapshot
+What an interface row offers, by the export or definition keyword; "interface" is a TypeScript interface declaration.
 
-export interface FileNote
+<a id="interface-FileState"></a>
 
-export interface NoteRead extends FileView
+**`FileState`** · `ts/notes/types.ts:10` · type · ×4 files · ×15 uses
 
-export type NotesReadOptions
-
-export type ContentHash
-
-export interface DirectoryView
-
+```ts
 export type FileState
+```
 
+<a id="interface-FileStatus"></a>
+
+**`FileStatus`** · `ts/notes/types.ts:12-19` · type · ×4 files · ×4 uses
+
+```ts
+export type FileStatus
+```
+
+<a id="interface-FileView"></a>
+
+**`FileView`** · `ts/notes/types.ts:78-81` · type · ×4 files · ×3 uses
+
+```ts
+export interface FileView extends FileEntry
+```
+
+<a id="interface-RepositorySnapshot"></a>
+
+**`RepositorySnapshot`** · `ts/notes/types.ts:144-152` · type · ×4 files · ×8 uses
+
+```ts
+export interface RepositorySnapshot
+```
+
+<a id="interface-DirectoryView"></a>
+
+**`DirectoryView`** · `ts/notes/types.ts:138-142` · type · ×3 files · ×2 uses
+
+```ts
+export interface DirectoryView
+```
+
+<a id="interface-FileEntry"></a>
+
+**`FileEntry`** · `ts/notes/types.ts:64-76` · type · ×3 files · ×3 uses
+
+```ts
+export interface FileEntry
+```
+
+A file of the map with its note, state and imports.
+
+<a id="interface-FileNote"></a>
+
+**`FileNote`** · `ts/notes/types.ts:27-45` · type · ×2 files · ×1 uses
+
+```ts
+export interface FileNote
+```
+
+<a id="interface-NoteRead"></a>
+
+**`NoteRead`** · `ts/notes/types.ts:84-87` · type · ×2 files · ×1 uses
+
+```ts
+export interface NoteRead extends FileView
+```
+
+One file read whole.
+
+<a id="interface-NotesReadOptions"></a>
+
+**`NotesReadOptions`** · `ts/notes/types.ts:90` · type · ×2 files · ×4 uses
+
+```ts
+export type NotesReadOptions
+```
+
+`commit`: the tree read; omitted = the working tree.
+
+<a id="interface-ContentHash"></a>
+
+**`ContentHash`** · `ts/notes/types.ts:25` · type · ×1 files · ×0 uses
+
+```ts
+export type ContentHash
+```
+
+sha256 hex of a file's bytes; opaque: pass back what a read gave.
+
+<a id="interface-NoteText"></a>
+
+**`NoteText`** · `ts/notes/types.ts:48-61` · type · ×1 files · ×0 uses
+
+```ts
 export interface NoteText
+```
 
+The text of a note as its writer supplies it.
+
+<a id="interface-NoteVersion"></a>
+
+**`NoteVersion`** · `ts/notes/types.ts:22` · type · ×1 files · ×0 uses
+
+```ts
 export type NoteVersion
+```
 
+Opaque; compare for equality only.
+
+<a id="interface-NoteWrite"></a>
+
+**`NoteWrite`** · `ts/notes/types.ts:92-98` · type · ×1 files · ×0 uses
+
+```ts
 export interface NoteWrite extends NoteText, Partial<StoreOptions>
+```
 
+<a id="interface-NotesConfirm"></a>
+
+**`NotesConfirm`** · `ts/notes/types.ts:100-104` · type · ×1 files · ×0 uses
+
+```ts
 export interface NotesConfirm extends Partial<StoreOptions>
+```
 
+<a id="interface-SnapshotDiagnostics"></a>
+
+**`SnapshotDiagnostics`** · `ts/notes/types.ts:155-158` · type · ×1 files · ×0 uses
+
+```ts
 export interface SnapshotDiagnostics
 ```
+
+What the reads of a snapshot could not parse cleanly.

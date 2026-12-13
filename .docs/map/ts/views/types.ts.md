@@ -22,40 +22,108 @@ The shapes of the views on the computed map: the repository index and the views 
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/views/types.ts:54` | [`DirectoryFull`](types.ts.md) | type | ×2 |  |
-| `ts/views/types.ts:68` | [`DirectoryMapView`](types.ts.md) | type | ×2 |  |
-| `ts/views/types.ts:23` | [`IndexDirectory`](types.ts.md) | type | ×2 |  |
-| `ts/views/types.ts:15` | [`IndexFile`](types.ts.md) | type | ×2 |  |
-| `ts/views/types.ts:11` | [`DirectoryState`](types.ts.md) | type | ×1 | State of a directory's overview: unexplored = none written; stale = Overview.stale non-empty; else current. |
-| `ts/views/types.ts:38` | [`FileMapView`](types.ts.md) | type | ×1 |  |
-| `ts/views/types.ts:13` | [`MapDetail`](types.ts.md) | type | ×1 |  |
-| `ts/views/types.ts:88` | [`MapViewEntry`](types.ts.md) | type | ×1 |  |
-| `ts/views/types.ts:90` | [`MapViewRequest`](types.ts.md) | type | ×1 |  |
-| `ts/views/types.ts:33` | [`RepositoryIndex`](types.ts.md) | type | ×1 |  |
-| `ts/views/types.ts:83` | [`UnknownMapPath`](types.ts.md) | type | ×1 | A path of the request that is no directory (resp. file) of the map at the read. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`DirectoryFull`](#interface-DirectoryFull) | type | ×2 | ×2 |  | `ts/views/types.ts:54-66` |
+| [`DirectoryMapView`](#interface-DirectoryMapView) | type | ×2 | ×1 |  | `ts/views/types.ts:68-80` |
+| [`IndexDirectory`](#interface-IndexDirectory) | type | ×2 | ×2 |  | `ts/views/types.ts:23-31` |
+| [`IndexFile`](#interface-IndexFile) | type | ×2 | ×2 |  | `ts/views/types.ts:15-21` |
+| [`DirectoryState`](#interface-DirectoryState) | type | ×1 | ×0 | State of a directory's overview: unexplored = none written; stale = Overview.stale non-empty; else current. | `ts/views/types.ts:11` |
+| [`FileMapView`](#interface-FileMapView) | type | ×1 | ×0 |  | `ts/views/types.ts:38-52` |
+| [`MapDetail`](#interface-MapDetail) | type | ×1 | ×0 |  | `ts/views/types.ts:13` |
+| [`MapViewEntry`](#interface-MapViewEntry) | type | ×1 | ×0 |  | `ts/views/types.ts:88` |
+| [`MapViewRequest`](#interface-MapViewRequest) | type | ×1 | ×0 |  | `ts/views/types.ts:90` |
+| [`RepositoryIndex`](#interface-RepositoryIndex) | type | ×1 | ×0 |  | `ts/views/types.ts:33-36` |
+| [`UnknownMapPath`](#interface-UnknownMapPath) | type | ×1 | ×0 | A path of the request that is no directory (resp. file) of the map at the read. | `ts/views/types.ts:83-86` |
+
+<a id="interface-DirectoryFull"></a>
+
+**`DirectoryFull`** · `ts/views/types.ts:54-66` · type · ×2 files · ×2 uses
 
 ```ts
 export interface DirectoryFull
+```
 
+<a id="interface-DirectoryMapView"></a>
+
+**`DirectoryMapView`** · `ts/views/types.ts:68-80` · type · ×2 files · ×1 uses
+
+```ts
 export interface DirectoryMapView
+```
 
+<a id="interface-IndexDirectory"></a>
+
+**`IndexDirectory`** · `ts/views/types.ts:23-31` · type · ×2 files · ×2 uses
+
+```ts
 export interface IndexDirectory
+```
 
+<a id="interface-IndexFile"></a>
+
+**`IndexFile`** · `ts/views/types.ts:15-21` · type · ×2 files · ×2 uses
+
+```ts
 export interface IndexFile
+```
 
+<a id="interface-DirectoryState"></a>
+
+**`DirectoryState`** · `ts/views/types.ts:11` · type · ×1 files · ×0 uses
+
+```ts
 export type DirectoryState
+```
 
+State of a directory's overview: unexplored = none written; stale = Overview.stale non-empty; else current.
+
+<a id="interface-FileMapView"></a>
+
+**`FileMapView`** · `ts/views/types.ts:38-52` · type · ×1 files · ×0 uses
+
+```ts
 export interface FileMapView
+```
 
+<a id="interface-MapDetail"></a>
+
+**`MapDetail`** · `ts/views/types.ts:13` · type · ×1 files · ×0 uses
+
+```ts
 export type MapDetail
+```
 
+<a id="interface-MapViewEntry"></a>
+
+**`MapViewEntry`** · `ts/views/types.ts:88` · type · ×1 files · ×0 uses
+
+```ts
 export type MapViewEntry
+```
 
+<a id="interface-MapViewRequest"></a>
+
+**`MapViewRequest`** · `ts/views/types.ts:90` · type · ×1 files · ×0 uses
+
+```ts
 export type MapViewRequest
+```
 
+<a id="interface-RepositoryIndex"></a>
+
+**`RepositoryIndex`** · `ts/views/types.ts:33-36` · type · ×1 files · ×0 uses
+
+```ts
 export interface RepositoryIndex
+```
 
+<a id="interface-UnknownMapPath"></a>
+
+**`UnknownMapPath`** · `ts/views/types.ts:83-86` · type · ×1 files · ×0 uses
+
+```ts
 export interface UnknownMapPath
 ```
+
+A path of the request that is no directory (resp. file) of the map at the read.

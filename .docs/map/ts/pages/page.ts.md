@@ -27,34 +27,75 @@ The page of a directory at a commit and the writing of its overview: `readPage` 
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/pages/page.ts:174` | [`checkAuthor`](page.ts.md) | function | ×1 | Throws `invalid_author` unless role and id are each one non-empty line; the one author check of overviews and notes. |
-| `ts/pages/page.ts:71` | [`directoryContentsOf`](page.ts.md) | function | ×1 | The contents of `directory` in `tree`, each own file with its header from `headers` (absent or null: none). |
-| `ts/pages/page.ts:114` | [`overviewWithReasons`](page.ts.md) | function | ×1 | The latest overview of `directory` with its stale reasons for `contents`; null when it has none. |
-| `ts/pages/page.ts:145` | [`readPage`](page.ts.md) | function | ×1 | The page of `directory` at `options.commit` (default HEAD) with its overview and stale reasons. |
-| `ts/pages/page.ts:277` | [`writeOverview`](page.ts.md) | function | ×1 | Store a new version of the overview of `write.directory` when `write.base` is its latest. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`checkAuthor`](#interface-checkAuthor) | function | ×1 | ×2 | Throws `invalid_author` unless role and id are each one non-empty line; the one author check of overviews and notes. | `ts/pages/page.ts:178-181` |
+| [`directoryContentsOf`](#interface-directoryContentsOf) | function | ×1 | ×1 | The contents of `directory` in `tree`, each own file with its header from `headers` (absent or null: none). | `ts/pages/page.ts:75-83` |
+| [`overviewWithReasons`](#interface-overviewWithReasons) | function | ×1 | ×1 | The latest overview of `directory` with its stale reasons for `contents`; null when it has none. | `ts/pages/page.ts:118-125` |
+| [`readPage`](#interface-readPage) | function | ×1 | ×0 | The page of `directory` at `options.commit` (default HEAD) with its overview and stale reasons. | `ts/pages/page.ts:149-170` |
+| [`writeOverview`](#interface-writeOverview) | function | ×1 | ×0 | Store a new version of the overview of `write.directory` when `write.base` is its latest. | `ts/pages/page.ts:292-311` |
+
+<a id="interface-checkAuthor"></a>
+
+**`checkAuthor`** · `ts/pages/page.ts:178-181` · function · ×1 files · ×2 uses
 
 ```ts
 export function checkAuthor(author: Author): void
+```
 
+Throws `invalid_author` unless role and id are each one non-empty line; the one author check of overviews and notes.
+
+<a id="interface-directoryContentsOf"></a>
+
+**`directoryContentsOf`** · `ts/pages/page.ts:75-83` · function · ×1 files · ×1 uses
+
+```ts
 export function directoryContentsOf(
   tree: ModuleTree,
   directory: DirectoryPath,
   headers: ReadonlyMap<string, string | null>,
 ): DirectoryContents
+```
 
+The contents of `directory` in `tree`, each own file with its header from `headers` (absent or null: none).
+
+<a id="interface-overviewWithReasons"></a>
+
+**`overviewWithReasons`** · `ts/pages/page.ts:118-125` · function · ×1 files · ×1 uses
+
+```ts
 export function overviewWithReasons(
   directory: DirectoryPath,
   contents: DirectoryContents,
   overviews: Map<DirectoryPath, StoredOverview>,
 ): Overview | null
+```
 
+The latest overview of `directory` with its stale reasons for `contents`; null when it has none.
+
+<a id="interface-readPage"></a>
+
+**`readPage`** · `ts/pages/page.ts:149-170` · function · ×1 files · ×0 uses
+
+```ts
 export async function readPage(
   repositoryDir: string,
   directory: DirectoryPath,
   options: StoreOptions & { commit?: string },
 ): Promise<Page>
+```
 
+The page of `directory` at `options.commit` (default HEAD) with its overview and stale reasons.
+
+<a id="interface-writeOverview"></a>
+
+**`writeOverview`** · `ts/pages/page.ts:292-311` · function · ×1 files · ×0 uses
+
+```ts
 export async function writeOverview(write: OverviewWrite): Promise<WriteResult>
 ```
+
+Store a new version of the overview of `write.directory` when `write.base` is its latest.
+
+- `text` writes free prose, `parts` a structured overview, neither confirms the latest version
+- Checks run author, text/parts, directory, then the rows' paths at `commit`; a refusal stores nothing

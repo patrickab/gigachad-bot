@@ -20,10 +20,16 @@ The viewer's server: `startViewer` of the contract repo-map-viewer serves the pa
 
 ## Interfaces
 
-| Location | Name | Kind | Importing files | Description |
-| --- | --- | --- | --- | --- |
-| `ts/visualize/server.ts:204` | [`startViewer`](server.ts.md) | function | ×1 | Serve the viewer until stop(); rejects for an invalid host, an address that cannot be bound or no free port. |
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`startViewer`](#interface-startViewer) | function | ×1 | ×1 | Serve the viewer until stop(); rejects for an invalid host, an address that cannot be bound or no free port. | `ts/visualize/server.ts:204-224` |
+
+<a id="interface-startViewer"></a>
+
+**`startViewer`** · `ts/visualize/server.ts:204-224` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startViewer(options: ViewerOptions): Promise<Viewer>
 ```
+
+Serve the viewer until stop(); rejects for an invalid host, an address that cannot be bound or no free port.
