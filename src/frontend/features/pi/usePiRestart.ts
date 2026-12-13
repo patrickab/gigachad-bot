@@ -1,5 +1,5 @@
 // Restart Pi: stop the session's Pi child and open the same session again in the same view, so it runs on a fresh child
-// (the current extensions and factory release). Alt+R while the Pi tab is in front, or the top bar's Restart Pi.
+// (the current extensions and factory release). Alt+R while the Pi tab is in front.
 // - A running turn is never closed: a notice says the restart waits for the turn to end
 // - Order: `closePiSession`, the owner's `reopen` (`openPiSession` on the session file), then `liveSession.reattach`:
 //   the host drops a session's clients when its child exits, so the view attaches to the new child itself

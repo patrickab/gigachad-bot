@@ -184,16 +184,20 @@ export function FilePanelSlot() {
     const main = panel?.previousElementSibling
     if (!shown || !panel || !main) return
     const measureShared = () => Math.round(main.getBoundingClientRect().width + panel.getBoundingClientRect().width)
+    const openWidthOf = (shared: number) => ownerWidth ?? Math.round(shared * OPEN_SHARE)
     const opened = measureShared()
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the open width is measured from the laid-out surfaces
-    setSharedWidth(opened)
-    setOpenWidth(ownerWidth ?? Math.round(opened * OPEN_SHARE))
+    // A tab hidden while its panel first shows measures 0: the open width is then taken once the tab is laid out
+    if (opened > 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the open width is measured from the laid-out surfaces
+      setSharedWidth(opened)
+      setOpenWidth(openWidthOf(opened))
+    }
     // A window or left sidebar resize changes the shared width, the panel shrinks into the new limit. A hidden tab measures 0, its width stays
     const observer = new ResizeObserver(() => {
       const shared = measureShared()
       if (shared === 0) return
       setSharedWidth(shared)
-      setOpenWidth((width) => Math.min(width, Math.round(shared * MAX_SHARE)))
+      setOpenWidth((width) => (width === 0 ? openWidthOf(shared) : Math.min(width, Math.round(shared * MAX_SHARE))))
     })
     observer.observe(main)
     return () => observer.disconnect()

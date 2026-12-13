@@ -224,7 +224,7 @@ function PendingPrompt({ text, fileLinks, paddingBottom }: { text: string; fileL
  * - `composerLeading` renders the composer's controls after its "+" menu from the header
  * - `composerTrailing` renders the readout before the dictation button
  * - With `onOpenTask` the session's factory waves and decisions sit above the subagent roster, given the transcript's factory cards and its jump to a notice
- * - `reopen` (opens the session again, starting a new child) offers Restart Pi in the header, bound to Alt+R while the tab is in front (`usePiRestart`)
+ * - `reopen` (opens the session again, starting a new child) offers Restart Pi, bound to Alt+R while the tab is in front (`usePiRestart`)
  */
 export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLeading, composerTrailing, firstSubmit, onFirstSubmitted, pendingPrompt, onPromptShown, onBranch, insertion, onInserted, lead, onLeadSent, docked = false, onOpenTask, reopen }: {
   sessionId: string
@@ -386,7 +386,6 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
     },
     column,
     onOpenBrainstorm: onOpenTask ? openBrainstorm : undefined,
-    restart: reopen ? { onRestart: () => void restartPi.restart(), disabled: running || restartPi.restarting } : undefined,
   }
 
   // Only a factory session in a tab that opens tasks has the sidebar
