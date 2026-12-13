@@ -92,7 +92,8 @@ export async function checkMapViewsConsumer(): Promise<void> {
     if (viewEntry.kind === "file") {
       const fileView: FileMapView = viewEntry;
       const contentHash: ContentHash | null | undefined = fileView.full?.contentHash;
-      void contentHash;
+      const fileImportedBy: string[] | undefined = fileView.full?.importedBy;
+      void [contentHash, fileImportedBy];
     } else if (viewEntry.kind === "directory") {
       const directoryView: DirectoryMapView = viewEntry;
       const importedBy: string[] | undefined = directoryView.full?.importedBy;

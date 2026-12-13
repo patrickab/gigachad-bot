@@ -53,7 +53,7 @@ function isTestFile(file: string): boolean {
   return hasTestName || isInTestFolder;
 }
 
-/** The module tree of `files`: test files and `ignoredFiles` out, folders they empty listed as excluded. */
+/** The module tree of `files`: test files, rendered paths and `ignoredFiles` out, folders they empty listed as excluded. */
 function moduleTreeOf(files: string[], ignoredFiles: Iterable<string>): ModuleTree {
   const ignored = new Set([...files.filter(isTestFile), ...files.filter(isRenderedPath), ...ignoredFiles]);
 

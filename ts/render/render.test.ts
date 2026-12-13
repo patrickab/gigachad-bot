@@ -232,6 +232,15 @@ describe("renderMap", () => {
     expect(moduleMap).toContain("Change the start: `app/gone.ts`, [`app/main.ts`](map/app/main.ts.md)");
   });
 
+  test("a render at an older commit shows that commit's files", async () => {
+    const world = await createWorld();
+    const firstCommit = git(world.repositoryDir, "rev-list", "--max-parents=0", "HEAD").trim();
+    const { outDir } = await renderMap(world.repositoryDir, { ...world.options, commit: firstCommit });
+    const pages = readOutDir(outDir);
+    expect(pages.has("map/app/gone.ts.md")).toBe(true);
+    expect(pages.has("map/app/extra.ts.md")).toBe(false);
+  });
+
   test("a second render, and a render after committing the rendered files, write and remove nothing", async () => {
     const world = await createWorld();
     await renderMap(world.repositoryDir, world.options);

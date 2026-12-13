@@ -70,3 +70,11 @@ test("files of the output directory outside module-map.md and map/ stay", async 
   expect(readFileSync(join(outDir, "architecture.md"), "utf8")).toBe("own doc\n");
   expect(readFileSync(join(outDir, "other/page.md"), "utf8")).toBe("own page\n");
 });
+
+test("a page outside module-map.md and map/ is refused and nothing is written", async () => {
+  const outDir = createTemporaryDirectory();
+  const promise = syncRenderedFiles(outDir, new Map([["module-map.md", "root"], ["other.md", "x"]]));
+  await expect(promise).rejects.toThrow("other.md");
+  expect(existsSync(join(outDir, "module-map.md"))).toBe(false);
+  expect(existsSync(join(outDir, "other.md"))).toBe(false);
+});

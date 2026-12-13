@@ -84,9 +84,10 @@ function baselineOfFile(baselines: ReadonlyMap<string, NoteBaseline | null>, pat
 
 /** The trimmed text of a note; `invalid_note` naming the first part that breaks its rule. */
 function checkedNoteContent(text: NoteText): NoteContent {
+  const summary = checkedLine("summary", text.summary);
   const lists = Object.fromEntries(NOTE_LISTS.map((list) => [list, checkedLines(list, text[list] ?? [])]));
   const entry = text.entry === undefined ? {} : { entry: checkedLine("entry", text.entry) };
-  return { summary: checkedLine("summary", text.summary), description: text.description.trim(), ...lists, ...entry } as NoteContent;
+  return { summary, description: text.description.trim(), ...lists, ...entry } as NoteContent;
 }
 
 /** The trimmed line of a one-line part within the line cut. */

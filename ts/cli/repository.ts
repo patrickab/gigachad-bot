@@ -15,8 +15,8 @@ import { findAvailableRepository } from "../visualize/graph.ts";
 /** The repository an argument selects: its store and its checkout's top level. */
 export interface SelectedRepository {
   store: string;
-  /** Absolute: the recorded checkout of a known name, else the top level of the worktree the directory lies in. */
-  repositoryDir: string;
+  /** Absolute: the recorded checkout of a known name, else the top level of the worktree the directory lies in; resolved on demand. */
+  findRepositoryDir: () => Promise<string>;
 }
 
 function isDirectory(path: string): boolean {
@@ -29,10 +29,10 @@ export async function resolveRepositoryArgument(repositoryArgument: string): Pro
   const isKnownName = repositories.some((known) => known.name === repositoryArgument);
   if (isKnownName) {
     const known = findAvailableRepository(repositories, repositoryArgument);
-    return { store: known.name, repositoryDir: known.checkoutDir };
+    return { store: known.name, findRepositoryDir: async () => known.checkoutDir };
   }
   if (isDirectory(repositoryArgument)) {
-    return { store: await resolveRecordedStore(repositoryArgument), repositoryDir: await repositoryRoot(repositoryArgument) };
+    return { store: await resolveRecordedStore(repositoryArgument), findRepositoryDir: () => repositoryRoot(repositoryArgument) };
   }
   const knownNames = repositories.map((known) => known.name).join(", ") || "none";
   throw new Error(`"${repositoryArgument}" is no known repository and no directory; known repositories: ${knownNames}`);

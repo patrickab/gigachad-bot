@@ -71,9 +71,22 @@ function indexLines(directory: IndexDirectory): string[] {
   return [`${INDENT_UNIT.repeat(depth)}- ${directoryLabel(name, directory)}`, ...fileLines];
 }
 
+/** Order paths segment by segment, so a directory is followed by its descendants before any sibling. */
+function comparePathSegments(left: DirectoryPath, right: DirectoryPath): number {
+  const leftSegments = left === ROOT_DIRECTORY ? [] : left.split("/");
+  const rightSegments = right === ROOT_DIRECTORY ? [] : right.split("/");
+  for (let position = 0; position < Math.min(leftSegments.length, rightSegments.length); position++) {
+    const leftSegment = leftSegments[position]!;
+    const rightSegment = rightSegments[position]!;
+    if (leftSegment !== rightSegment) return leftSegment < rightSegment ? -1 : 1;
+  }
+  return leftSegments.length - rightSegments.length;
+}
+
 /** The index as a tree: the root first, each directory under its parent, its own files right below it. */
 export function renderRepositoryIndex(index: RepositoryIndex): string {
-  return `${index.directories.flatMap(indexLines).join("\n")}\n`;
+  const parentFirst = [...index.directories].sort((left, right) => comparePathSegments(left.path, right.path));
+  return `${parentFirst.flatMap(indexLines).join("\n")}\n`;
 }
 
 const COLUMN_GAP = "  ";

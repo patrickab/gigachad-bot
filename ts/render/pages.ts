@@ -309,7 +309,10 @@ function encodeSegment(segment: string): string {
 }
 
 function codeSpan(text: string): string {
-  return `\`${text}\``;
+  const longestBacktickRun = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = "`".repeat(longestBacktickRun + 1);
+  const padding = text.startsWith("`") || text.endsWith("`") ? " " : "";
+  return `${fence}${padding}${text}${padding}${fence}`;
 }
 
 function nameOf(path: string): string {

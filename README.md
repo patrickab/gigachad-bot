@@ -583,7 +583,7 @@ repo-map render <name or path> [--out <dir>]
   - Else an existing directory: the repository it lies in, recorded by `resolveStore`; outside a git checkout it fails with the git error
   - Else a failure naming the argument and every known name
   - A known repository that is not available fails, naming its last path
-- The viewer and `guidance` read only; they write nothing but the checkout record (see Where things are stored); `render` writes only its output files
+- The viewer and `guidance` read only; they write nothing but the checkout record (see Where things are stored); `render` writes its output files and the checkout record
 
 ### Exit codes
 

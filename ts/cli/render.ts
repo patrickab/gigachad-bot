@@ -49,7 +49,8 @@ export async function run(args: readonly string[]): Promise<number> {
     process.stderr.write(`${USAGE}\n`);
     return EXIT_USAGE;
   }
-  const { store, repositoryDir } = await resolveRepositoryArgument(options.repositoryArgument);
+  const { store, findRepositoryDir } = await resolveRepositoryArgument(options.repositoryArgument);
+  const repositoryDir = await findRepositoryDir();
   const result = await renderMap(repositoryDir, { store, out: options.outDir ?? undefined });
   const writtenLines = result.written.map((path) => `written ${path}\n`);
   const removedLines = result.removed.map((path) => `removed ${path}\n`);

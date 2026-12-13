@@ -1,6 +1,6 @@
 /** Tests of the command `repo-map render <name or path> [--out <dir>]` run as a process with its own store root. */
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { resolveStore } from "../index.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
@@ -90,4 +90,15 @@ test("an unknown name exits 1 with the reason on stderr and nothing on stdout", 
   expect(result.exitCode).toBe(EXIT_FAILURE);
   expect(result.stderr).toStartWith("repo-map: ");
   expect(result.stdout).toBe("");
+});
+
+test("a file deleted between two runs is named as removed", () => {
+  const repository = createCommittedRepository();
+  const root = createTemporaryDirectory();
+  runCommand([repository], repository, root);
+  rmSync(join(repository, "ts/a.ts"));
+  Bun.spawnSync(["git", "add", "-A"], { cwd: repository });
+  const result = runCommand([repository], repository, root);
+  expect(result.exitCode).toBe(EXIT_SUCCESS);
+  expect(result.stdout).toContain("removed map/ts/a.ts.md\n");
 });

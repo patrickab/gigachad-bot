@@ -1,7 +1,7 @@
 /**
  * Make an output directory hold exactly the given rendered pages: the only code of the render that touches it.
  *
- * - Owns `<outDir>/module-map.md` and everything under `<outDir>/map/`; nothing else under `outDir` is touched
+ * - Owns `<outDir>/module-map.md` (written when supplied, never removed) and everything under `<outDir>/map/`; nothing else under `outDir` is touched
  * - Writes a page only when its bytes differ, so an unchanged map leaves every file and its mtime alone
  * - Removes every file under `map/` that is no page, then every directory under `map/` (`map/` included) left empty
  * - Nothing is caught: a file-system failure rejects with the error naming its path; a rerun converges
