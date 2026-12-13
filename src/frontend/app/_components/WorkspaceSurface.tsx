@@ -308,9 +308,9 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
                 repo={briefTask.repo}
                 taskId={briefTask.taskId}
                 onClose={() => setBriefTask(null)}
-                onOpenTask={(taskId) => {
+                onOpenTask={(taskRepo, taskId) => {
                   setBriefTask(null)
-                  setWorkspaceItem(factoryTaskItem(briefTask.repo, taskId))
+                  setWorkspaceItem(factoryTaskItem(taskRepo, taskId))
                 }}
               />
             )}

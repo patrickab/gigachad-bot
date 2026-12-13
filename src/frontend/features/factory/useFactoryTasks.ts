@@ -1,8 +1,8 @@
 // Task and wave lists of the factory repos, shared by the board and the task view, and the starts still on their way.
 // Consumes the core's `tasks.list`, `waves.list` and `tasks.start` and pi-host's `sessions_changed` notice, provides `useFactoryTasks`,
-// `useFactoryTask`, `useFactoryLaunches`, `launchTask`, `retryLaunch` and `dismissLaunch`.
+// `useFactoryTask`, `useTaskRepo` (`tasks.get`), `useFactoryLaunches`, `launchTask`, `retryLaunch` and `dismissLaunch`.
 // - The whole `waves.list` answer passes `parseFactoryAnswer` (contract factory-answer-parser), though only `waves` is read
-import { useCallback, useEffect, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import { observePiSocket, type HostEvent } from "@/features/pi/piSocket"
 import { callFactory } from "@/lib/backend/api"
 import { concernsFactory, type FactoryTask, type FactoryTaskStart, type FactoryWave } from "@/lib/domain/factory"
@@ -137,6 +137,32 @@ function findTask(id: string): FactoryTask | undefined {
 /** The task `id` as the last read of its repo's list has it, undefined until a `useFactoryTasks` read it. */
 export function useFactoryTask(id: string): FactoryTask | undefined {
   return useSyncExternalStore(subscribe, () => findTask(id), () => undefined)
+}
+
+interface TaskLocation {
+  id: string
+  repo: string | null
+  error: string | null
+}
+
+/**
+ * The repo of task `id` as the core's `tasks.get` answers it, or the core's refusal; both null while asked.
+ *
+ * - For an opener that cannot know the task's repo: a brainstorm's work list names a task of another repo than its own
+ */
+export function useTaskRepo(id: string): { repo: string | null; error: string | null } {
+  const [location, setLocation] = useState<TaskLocation | null>(null)
+
+  useEffect(() => {
+    let isCurrent = true
+    callFactory<FactoryTask>("tasks.get", { id })
+      .then((task) => isCurrent && setLocation({ id, repo: task.repo, error: null }))
+      .catch((cause) => isCurrent && setLocation({ id, repo: null, error: errorMessage(cause, "Could not load the task") }))
+    return () => { isCurrent = false }
+  }, [id])
+
+  const isAnswered = location?.id === id
+  return isAnswered ? { repo: location.repo, error: location.error } : { repo: null, error: null }
 }
 
 /** A start the user sent whose task is not in the list yet: on its way, or refused with `error`. */
