@@ -5,6 +5,8 @@
  * - Both reads apply one rule; they differ only in where the files and the ignored files come from
  * - A folder path ends in '/'; all paths are root-relative and sorted
  * - Rendered map files (isRenderedPath) are left out like ignored files, so a committed render never changes any read
+ * - readGraphFiles: the files of the import graph of ts/affected-tests.ts, the same rule but test files kept; it never
+ *   changes what readTree and readTreeAt answer, so test files stay out of the map
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -45,7 +47,7 @@ async function readIgnoredFiles(root: string): Promise<Set<string>> {
 }
 
 /** Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder. */
-function isTestFile(file: string): boolean {
+export function isTestFile(file: string): boolean {
   const segments = file.split("/");
   const fileName = segments.at(-1) ?? "";
   const hasTestName = TEST_FILE_NAMES.some((pattern) => pattern.test(fileName));
@@ -67,11 +69,23 @@ function moduleTreeOf(files: string[], ignoredFiles: Iterable<string>): ModuleTr
   return { paths, excluded };
 }
 
-/** Read the whole repository's module tree from the index. */
-export async function readTree(repositoryDir: string): Promise<ModuleTree> {
+/** The tracked files of the index and those .repomapignore excludes. */
+async function readIndexFiles(repositoryDir: string): Promise<{ files: string[]; ignoredFiles: Set<string> }> {
   const root = await repositoryRoot(repositoryDir);
   const [files, ignoredFiles] = await Promise.all([trackedFiles(root), readIgnoredFiles(root)]);
+  return { files, ignoredFiles };
+}
+
+/** Read the whole repository's module tree from the index. */
+export async function readTree(repositoryDir: string): Promise<ModuleTree> {
+  const { files, ignoredFiles } = await readIndexFiles(repositoryDir);
   return moduleTreeOf(files, ignoredFiles);
+}
+
+/** Every file of the index minus rendered paths and what .repomapignore excludes, test files included, sorted. */
+export async function readGraphFiles(repositoryDir: string): Promise<string[]> {
+  const { files, ignoredFiles } = await readIndexFiles(repositoryDir);
+  return files.filter((file) => !isRenderedPath(file) && !ignoredFiles.has(file)).sort();
 }
 
 /** The module tree of `commit`: the rule of readTree on the tree and the .repomapignore of that commit. */

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { cleanUpTestWorld, commitAll, createRepository, git, writeRepositoryFile } from "./test-support.ts";
-import { isRenderedPath, readTree, readTreeAt } from "./tree.ts";
+import { isRenderedPath, readGraphFiles, readTree, readTreeAt } from "./tree.ts";
 
 afterEach(cleanUpTestWorld);
 
@@ -117,5 +117,18 @@ describe("readTreeAt", () => {
 
     expect(tree.paths).toEqual([".repomapignore", "docs/", "docs/a.md", "src/", "src/a.ts", "src/deleted.ts"]);
     expect(tree.excluded).toEqual(["gen/", "gen/x.lock", "src/a.test.ts"]);
+  });
+});
+
+describe("readGraphFiles", () => {
+  test("keeps test files, leaves out rendered and ignored files, and leaves readTree as it is", async () => {
+    const root = createRepository();
+    const files = ["src/a.ts", "src/a.test.ts", "tests/helper.ts", ".docs/module-map.md", "gen/out.ts"];
+    for (const path of files) writeRepositoryFile(root, path, "x\n");
+    writeRepositoryFile(root, ".repomapignore", "gen/\n");
+    commitAll(root, "files");
+
+    expect(await readGraphFiles(root)).toEqual([".repomapignore", "src/a.test.ts", "src/a.ts", "tests/helper.ts"]);
+    expect((await readTree(root)).paths).toEqual([".repomapignore", "src/", "src/a.ts"]);
   });
 });

@@ -8,6 +8,7 @@
  *   with the top-level, so its paths are top-level-relative
  * - Reading at a commit (ignoredFilesAt, fileContentsAt, fileBytesAt) never writes the repository's index, working tree or refs,
  *   and starts a number of git processes that does not depend on the number of paths
+ * - changedPathsSince compares a commit with the working tree (not the index) and adds the untracked files git does not ignore
  * - fileBytesAt answers regular files only: a symlink's blob is its link text, which the disk read never gives
  */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -145,6 +146,20 @@ function parseBlobBytes(output: Uint8Array, paths: readonly string[]): Map<strin
     offset = contentEnd + 1;
   }
   return contents;
+}
+
+/**
+ * Every path whose content differs between `commit` and the working tree (added, changed, deleted; a rename is its old
+ * and its new path), plus the untracked files git does not ignore; relative to the repository root, sorted, each once.
+ */
+export async function changedPathsSince(repositoryDir: string, commit: string): Promise<string[]> {
+  const root = await repositoryRoot(repositoryDir);
+  const verifiedCommit = (await runGit(root, ["rev-parse", "--verify", "--end-of-options", `${commit}^{commit}`])).trim();
+  const [differing, untracked] = await Promise.all([
+    runGit(root, ["diff", "--name-only", "--no-renames", "-z", verifiedCommit, "--"]),
+    runGit(root, ["ls-files", "-z", "--others", "--exclude-standard"]),
+  ]);
+  return [...new Set([...splitNul(differing), ...splitNul(untracked)])].sort();
 }
 
 /** Full 40-character sha of HEAD. */

@@ -64,6 +64,7 @@ const CONTRACT_FUNCTIONS = [
   "renderNote", "readRepository", "resolveStore", "readPage", "writeOverview", "readModuleMap",
   "readWriterInstructions", "readWriterGuidance", "listRepositories",
   "readRepositoryIndex", "readMapViews", "renderRepositoryIndex", "renderMapViews", "renderMap", "isRenderedPath",
+  "affectedTests",
 ];
 
 test("the entry offers every function of the contracts", () => {

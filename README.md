@@ -605,12 +605,29 @@ if (!result.ok) console.log(result.current.text);    // stale_base: someone wrot
 
 Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Error`.
 
+## Affected tests
+
+`affectedTests(repositoryDir, { changedPaths?, base? }, options?)` and `repo-map affected-tests` answer which test files a set of changed paths can affect, or `all` with one reason. Selection only: repo-map runs no test and knows no runner.
+
+- The changed set: `changedPaths` plus, with `base`, every path that differs between that commit and the working tree (added, changed, deleted, both paths of a rename) and the untracked files git does not ignore
+- The import graph: every tracked file minus rendered paths and `.repomapignore`, test files included (a test file is any file the module tree leaves out as one, helpers and data in a test folder too); its edges are the resolved imports of Source analysis, so a test may reach code through a test helper. Built for this answer only: test files stay out of the map
+- The rule: a test file is affected when it is changed itself or reaches a changed file through imports, at any depth; a file that parsed with errors counts as importing every changed file
+- Documentation never affects a test: a path under `.docs/` or ending in `.md`, `.markdown` or `.txt`, except a test file and a `.txt` whose path holds `requirements` or `constraints`
+- The answer is `all` for the first changed path, in sorted order, that
+  - is no file of the graph (untracked, removed, excluded by `.repomapignore`, a directory): configuration, manifests, lockfiles, data
+  - has no content on disk (deleted)
+  - is of a language whose tests are not selected: any but TypeScript, TSX, JavaScript, JSX and Python (Rust tests live inside the files they test)
+  - is `__init__.py` or `conftest.py`, which Python and pytest load without an import naming them
+  - parsed with errors, so its imports may be lost
+- What it cannot see: imports built at run time, tests that reach code over HTTP, a database or a subprocess, an import the resolution maps to no file. A full run at merge or landing must stay
+
 ## Command line
 
 ```
 repo-map [<name>|<path>] [--no-open] [--port <n>] [--host <address>] [--export <dir>]
 repo-map guidance [<repo-path>]
 repo-map render <name or path> [--out <dir>]
+repo-map affected-tests <name or path> [--base <commit>] [--format <text|json>] [<changed path>...]
 ```
 
 | Command | Does |
@@ -618,8 +635,9 @@ repo-map render <name or path> [--out <dir>]
 | `repo-map [<name>\|<path>] [flags]` | the viewer: prints its URL, then serves it until SIGINT or SIGTERM; with `--export` the path of the static copy's `index.html` (see Viewer) |
 | `repo-map guidance [<repo-path>]` | prints what a note writer of the repository receives: the writer rules, then the repository's writer instructions when it has some (see File notes, Writer instructions); `<repo-path>` is any directory inside a git worktree, default the current directory |
 | `repo-map render <name or path> [--out <dir>]` | renders the map like `renderMap` (see Rendered map); once done prints `written <path>` and `removed <path>`, one per line, relative to the output directory; `<n> files parsed with errors` on stderr when n is not 0 |
+| `repo-map affected-tests <name or path> [--base <commit>] [--format <text\|json>] [<changed path>...]` | answers like `affectedTests` (see Affected tests); the argument follows `render`'s rule, every further one is a changed path relative to the repository root. Text: one test path per line, sorted, empty when none, or `all` on the first line and the reason on the second; `--format json`: the answer object on one line |
 
-- `guidance` and `render` are the only reserved first arguments; every other invocation is the viewer; neither loads the viewer
+- `guidance`, `render` and `affected-tests` are the reserved first arguments; every other invocation is the viewer; none of them loads the viewer
 - `render`'s argument, exactly one, follows the viewer's rule below (a known name renders its recorded checkout with that store); `--out` is resolved against the current directory, default the repository's `.docs`
 - The memory-store root is memory-store's default (`MEMORY_STORE_ROOT` or `~/.pi/memory_store`)
 - The viewer's repository argument, at most one:
@@ -628,16 +646,18 @@ repo-map render <name or path> [--out <dir>]
   - Else an existing directory: the repository it lies in, recorded by `resolveStore`; outside a git checkout it fails with the git error
   - Else a failure naming the argument and every known name
   - A known repository that is not available fails, naming its last path
-- The viewer and `guidance` read only; they write nothing but the checkout record and the viewer the parse cache (see Where things are stored); `render` writes its output files, the checkout record and the parse cache
+- The viewer and `guidance` read only; they write nothing but the checkout record and the viewer the parse cache (see Where things are stored); `render` writes its output files, the checkout record and the parse cache; `affected-tests` writes the checkout record and the parse cache
 
 ### Exit codes
 
-- 0: success, nothing on stderr but `render`'s count of files parsed with errors
+- 0: success, nothing on stderr but `render`'s count of files parsed with errors; every answer of `affected-tests`, `all` included
 - 1: failure: `repo-map: <message>` on stderr, nothing on stdout
   - Viewer: an unknown repository argument, a repository that is not available, no git repository, an invalid or unbindable `--host`, no free port, a failing read of an exported repository
   - `guidance`: no git repository, writer instructions over their limit
   - `render`: an unknown repository argument, a repository that is not available, `store_malformed`, a file-system failure
+  - `affected-tests`: an unknown repository argument, no git repository, an unknown `--base` commit
 - 2: usage error, the usage line on stderr, nothing read or changed
   - Viewer: an unknown flag, a flag without its value (a value never starts with `-`), a port outside 1024–65535, more than one repository argument
   - `guidance`: any flag, more than one argument
   - `render`: no argument, more than one, an unknown flag, `--out` without value
+  - `affected-tests`: no repository argument, neither `--base` nor a changed path, an unknown flag, a flag without its value, a `--format` other than `text` or `json`

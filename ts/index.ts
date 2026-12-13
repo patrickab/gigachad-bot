@@ -1,4 +1,4 @@
-/** repo-map: directory pages with structured overviews, the module map, file notes with entry lines (read, write, confirm, render), the interfaces of files imported across directories, the repository index and map views by list and detail level, the rendered map in files, the repository snapshot, store resolution and the known repositories. */
+/** repo-map: directory pages with structured overviews, the module map, file notes with entry lines (read, write, confirm, render), the interfaces of files imported across directories, the repository index and map views by list and detail level, the rendered map in files, the test files a change affects, the repository snapshot, store resolution and the known repositories. */
 export { readPage, writeOverview } from "./pages/page.ts";
 export { renderPage } from "./pages/render.ts";
 export { readModuleMap } from "./module-map/index.ts";
@@ -30,6 +30,7 @@ export type {
 } from "./views/types.ts";
 export { renderMap, type RenderOptions, type RenderResult } from "./render/render.ts";
 export { isRenderedPath } from "./module-map/tree.ts";
+export { affectedTests, type AffectedTests, type AffectedTestsRequest } from "./affected-tests.ts";
 export { listRepositories, resolveStore, type KnownRepository, type ResolvedStore } from "./store.ts";
 export type {
   ContentHash,

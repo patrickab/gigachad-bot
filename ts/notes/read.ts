@@ -7,7 +7,9 @@
  *   `importedBy`), `readFileViewsWithHeaders` (the same plus each file's whole header comment, for overview
  *   staleness in ts/notes/snapshot.ts), `readCurrentBaselines` (what a write or confirm stores) and `carriedNotes`
  *   (the notes moved files carry, for a confirm), and the interface rows of ts/notes/interfaces.ts: every row from
- *   `readFileViewsWithHeaders`, the rows of the read files from `readNotesWithInterfaces`
+ *   `readFileViewsWithHeaders`, the rows of the read files from `readNotesWithInterfaces`, and `readTreeAnalyses`
+ *   (every file's analysis and whether it has content, for the import graph of ts/affected-tests.ts, whose caller
+ *   passes the graph's files, test files included, as `tree`)
  * - Analysis: every file of a language with a grammar (`languageOf` of ts/analysis) that has content is read whole
  *   and analysed by `analyseFiles`, once per read (`TreeRead.analyses`), the files of one batch in one call with the
  *   config files `configPathsFor` names; its edges are the distinct `resolved` paths of its imports, and the same
@@ -163,6 +165,25 @@ export async function readFileViewsWithHeaders(
   const headers = new Map(views.map((view) => [view.path, headerCommentOf(read, view.path)] as const));
   const interfaces = interfaceRows(read.analyses);
   return { views, headers, interfaces, diagnostics: diagnosticsOf(read) };
+}
+
+/**
+ * The analysis of every file of the tree with a grammar and content, and the files of the tree that have content.
+ *
+ * - Reads no note; the store's directory holds the parse cache
+ * - A file without grammar is read up to HEADER_READ_BYTES only, enough to tell whether it has content
+ */
+export async function readTreeAnalyses(
+  repositoryDir: string,
+  options: TreeReadOptions = {},
+): Promise<{ analyses: Map<string, FileAnalysis>; filesWithContent: Set<string> }> {
+  const read = await openTreeRead(repositoryDir, options);
+  const store = await resolveStore(repositoryDir, options);
+  const paths = [...read.files].sort();
+  await analyseImports(read, paths, store.directory);
+  await loadHeads(read, paths);
+  const filesWithContent = new Set(paths.filter((path) => headOf(read, path) !== null));
+  return { analyses: read.analyses, filesWithContent };
 }
 
 /**

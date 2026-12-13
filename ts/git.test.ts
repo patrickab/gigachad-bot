@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, unlinkSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  changedPathsSince,
   fileContentsAt,
   headCommit,
   ignoredFilesAt,
@@ -174,5 +175,32 @@ describe("ignoredFilesAt, fileContentsAt", () => {
 
     await expect(fileContentsAt(root, UNKNOWN_SHA, ["a.txt"])).rejects.toThrow(Error);
     await expect(ignoredFilesAt(root, UNKNOWN_SHA, ".repomapignore")).rejects.toThrow(Error);
+  });
+});
+
+describe("changedPathsSince", () => {
+  test("answers changed, staged, deleted, renamed and untracked paths but no ignored one", async () => {
+    const root = createRepository();
+    for (const path of ["a.txt", "b.txt", "c.txt", "old.txt", "same.txt"]) writeFile(root, path, `${path}\n`);
+    writeFile(root, ".gitignore", "*.log\n");
+    const base = commitAll(root, "first");
+    writeFile(root, "a.txt", "changed\n");
+    writeFile(root, "b.txt", "staged\n");
+    git(root, "add", "b.txt");
+    unlinkSync(join(root, "c.txt"));
+    git(root, "mv", "old.txt", "new.txt");
+    writeFile(root, "untracked.txt", "u\n");
+    writeFile(root, "ignored.log", "i\n");
+
+    const changed = await changedPathsSince(root, base);
+
+    expect(changed).toEqual(["a.txt", "b.txt", "c.txt", "new.txt", "old.txt", "untracked.txt"]);
+  });
+
+  test("rejects an unknown commit", async () => {
+    const root = createRepository();
+    writeFile(root, "a.txt", "a\n");
+    commitAll(root, "first");
+    await expect(changedPathsSince(root, UNKNOWN_SHA)).rejects.toThrow(Error);
   });
 });

@@ -1,0 +1,114 @@
+/** Tests of affectedTests on temporary repositories: the rule, the documentation exception, every row of `all` and `base`. */
+import { afterEach, describe, expect, test } from "bun:test";
+import { unlinkSync } from "node:fs";
+import { join } from "node:path";
+import { affectedTests, type AffectedTests } from "./affected-tests.ts";
+import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "./module-map/test-support.ts";
+
+afterEach(cleanUpTestWorld);
+
+/** A repository where `ts/a.test.ts` imports `ts/a.ts`, `ts/b.test.ts` reaches `ts/c.ts` through `ts/b.ts`, `ts/d.test.ts` reaches `ts/e.ts` through a test helper and `ts/f.test.ts` imports nothing changed. */
+function createGraphRepository(): string {
+  const root = createRepository();
+  const files: Record<string, string> = {
+    "README.md": "# Readme\n",
+    "ts/a.ts": "export const a = 1;\n",
+    "ts/a.test.ts": 'import { a } from "./a.ts";\nvoid a;\n',
+    "ts/c.ts": "export const c = 1;\n",
+    "ts/b.ts": 'import { c } from "./c.ts";\nexport const b = c;\n',
+    "ts/b.test.ts": 'import { b } from "./b.ts";\nvoid b;\n',
+    "ts/e.ts": "export const e = 1;\n",
+    "ts/tests/helper.ts": 'import { e } from "../e.ts";\nexport const helper = e;\n',
+    "ts/d.test.ts": 'import { helper } from "./tests/helper.ts";\nvoid helper;\n',
+    "ts/f.test.ts": "export const f = 1;\n",
+    "ts/tests/notes.md": "# Test data\n",
+    "requirements.txt": "pytest\n",
+    "ts/ignored.ts": "export const ignored = 1;\n",
+    ".repomapignore": "ts/ignored.ts\n",
+    "ts/gone.ts": "export const gone = 1;\n",
+    "src/main.go": "package main\n",
+    "src/lib.rs": "pub fn lib() {}\n",
+    "pkg/__init__.py": "",
+    "conftest.py": "",
+    "config.yaml": "a: 1\n",
+  };
+  for (const [path, content] of Object.entries(files)) writeRepositoryFile(root, path, content);
+  commitAll(root, "initial");
+  return root;
+}
+
+function affectedBy(root: string, changedPaths: string[]): Promise<AffectedTests> {
+  return affectedTests(root, { changedPaths }, { root: createTemporaryDirectory() });
+}
+
+describe("the rule", () => {
+  test.each([
+    ["a changed test file itself", ["ts/f.test.ts"], ["ts/f.test.ts"]],
+    ["a test file importing the changed file", ["ts/a.ts"], ["ts/a.test.ts"]],
+    ["through a map file", ["ts/c.ts"], ["ts/b.test.ts"]],
+    ["through a test helper, which is listed too", ["ts/e.ts"], ["ts/d.test.ts", "ts/tests/helper.ts"]],
+    ["a changed documentation file affects nothing", ["README.md", ".docs/x.ts"], []],
+  ])("%s", async (_case, changedPaths, expectedTests) => {
+    const root = createGraphRepository();
+    expect(await affectedBy(root, changedPaths)).toEqual({ all: false, reason: null, tests: expectedTests });
+  });
+
+  test("an unrelated test file is not listed", async () => {
+    const answer = await affectedBy(createGraphRepository(), ["ts/a.ts", "ts/c.ts"]);
+    expect(answer).toEqual({ all: false, reason: null, tests: ["ts/a.test.ts", "ts/b.test.ts"] });
+  });
+
+  test("a file that parsed with errors makes the test files reaching it affected by any change", async () => {
+    const root = createGraphRepository();
+    writeRepositoryFile(root, "ts/b.ts", 'import { c } from "./c.ts";\nexport const b = (;\n');
+    const answer = await affectedBy(root, ["ts/a.ts"]);
+    expect(answer).toEqual({ all: false, reason: null, tests: ["ts/a.test.ts", "ts/b.test.ts"] });
+  });
+});
+
+describe("all", () => {
+  test.each([
+    ["a Markdown file inside a test folder", "ts/tests/notes.md"],
+    ["a requirements .txt", "requirements.txt"],
+    ["no file of the graph", "config.yaml.missing"],
+    ["excluded by .repomapignore", "ts/ignored.ts"],
+    ["no content on disk", "ts/gone.ts"],
+    ["unknown language", "src/main.go"],
+    ["Rust", "src/lib.rs"],
+    ["__init__.py", "pkg/__init__.py"],
+    ["conftest.py", "conftest.py"],
+    ["parsed with errors", "ts/a.ts"],
+  ])("%s", async (_case, changedPath) => {
+    const root = createGraphRepository();
+    unlinkSync(join(root, "ts/gone.ts"));
+    writeRepositoryFile(root, "ts/a.ts", "export const a = (;\n");
+    const answer = await affectedBy(root, [changedPath]);
+    expect(answer.all).toBe(true);
+    expect(answer.reason).toStartWith(`${changedPath}: `);
+    expect(answer.tests).toEqual([]);
+  });
+
+  test("with several causes the first path in sorted order gives the reason", async () => {
+    const answer = await affectedBy(createGraphRepository(), ["src/main.go", "config.yaml", "ts/a.ts"]);
+    expect(answer.reason).toStartWith("config.yaml: ");
+  });
+});
+
+describe("base", () => {
+  test("gives changed, deleted and untracked paths", async () => {
+    const root = createGraphRepository();
+    const base = git(root, "rev-parse", "HEAD");
+    expect(await affectedTests(root, { base }, { root: createTemporaryDirectory() })).toEqual({ all: false, reason: null, tests: [] });
+
+    writeRepositoryFile(root, "ts/a.ts", "export const a = 2;\n");
+    expect(await affectedTests(root, { base }, { root: createTemporaryDirectory() })).toEqual({ all: false, reason: null, tests: ["ts/a.test.ts"] });
+
+    unlinkSync(join(root, "ts/gone.ts"));
+    const deleted = await affectedTests(root, { base }, { root: createTemporaryDirectory() });
+    expect(deleted.reason).toStartWith("ts/gone.ts: ");
+
+    writeRepositoryFile(root, "new.ts", "export const n = 1;\n");
+    const untracked = await affectedTests(root, { base }, { root: createTemporaryDirectory() });
+    expect(untracked.reason).toStartWith("new.ts: ");
+  });
+});
