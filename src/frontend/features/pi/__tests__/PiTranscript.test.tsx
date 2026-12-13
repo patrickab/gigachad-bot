@@ -337,4 +337,14 @@ describe("PiTranscript folded context", () => {
     expect(screen.queryByRole("button", { name: /Elsewhere/ })).toBeNull()
     expect(shown("Prompt 0")).toBe(true)
   })
+
+  it("reads every fold of one batched message, and a later fold with the same id replaces the earlier one", () => {
+    const details = (message: AgentMessage) => (message as unknown as { details: unknown }).details
+    const batch = { ...fold("f1", "qa", "x", 0, 0), details: { folds: [details(fold("f1", "qa", "Old title", 0, 10)), details(fold("f2", "qa", "Canvas UI", 20, 30))] } } as AgentMessage
+    render(<PiTranscript transcript={transcriptOf([...history(6), batch, fold("f1", "qa", "New title", 0, 10)])} fileLinks={fileLinks} />)
+    expect(screen.getByRole("button", { name: /Folded · New title/ })).toBeTruthy()
+    expect(screen.queryByRole("button", { name: /Old title/ })).toBeNull()
+    expect(screen.getByRole("button", { name: /Folded · Canvas UI/ })).toBeTruthy()
+    expect(shown("Prompt 3")).toBe(false)
+  })
 })
