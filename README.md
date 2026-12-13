@@ -397,7 +397,17 @@ isRenderedPath(".docs/map/ts.md");                                  // true
 - Links: relative from the linking page's directory to the target page, POSIX, each segment percent-encoded; none inside a code block; a path without a page (a where-to-change row naming a path that is gone) is written without link
 - Tree: drawn like the `tree` command (`├── `, `└── `, `│   `) in a fenced code block
   - Path order, directories and files mixed: siblings by code unit of their names, a directory's name taken with its `/` (`cli.ts`, `cli/`, `git.ts`)
-  - Line: the name (a directory with `/`), then ` — ` and the summary; `name — ?` when unexplored; the name alone for a directory whose overview is free prose
+  - Line: the name (a directory with `/`), then the summary; `?` when unexplored; the name alone for a directory whose overview is free prose
+  - Summaries form one column per tree: two spaces after the widest branch-and-name part, at most at column 50 (a longer line keeps two spaces); no trailing spaces
+
+    ```text
+    .
+    ├── README.md       ?
+    ├── app/            The app.
+    │   └── main.ts     Starts the app.
+    └── lib/            ?
+        └── util.ts     Shared helper.
+    ```
   - First line `.` on `module-map.md`, the directory's path on a directory page
 - `module-map.md`: title, the root overview's summary, description and boundaries, the tree of the whole repository, entry points (every file with an entry line, linked), the root's where-to-change rows, links to the top-level directories' and the root files' pages
 - `map/<d>.md`: the path as title, the overview's parts (`?` when unexplored), the tree of its subtree, links to its parent, subdirectories and own files, its entry points, the directories it imports from and that import from it

@@ -10,7 +10,9 @@
  *   `?` stands for an unexplored file or directory; LF line ends, one newline at the end
  * - Links are relative to the linking page's directory, segments percent-encoded, and stand outside the tree's code block;
  *   a path without a page (a where-to-change row naming a path that is gone) is written without link
- * - The tree is drawn like the `tree` command; siblings sorted by code unit, a directory's name taken with its `/`
+ * - The tree is drawn like the `tree` command; siblings sorted by code unit, a directory's name taken with its `/`;
+ *   summaries form one column per tree, two spaces after the widest name part (counted in code points), capped at
+ *   `TREE_SUMMARY_COLUMN_CAP`; a line without summary has no trailing spaces
  * - A page with interface rows ends with `## Interfaces`: a table, then the signatures in one code block per language;
  *   the rows and their order come from `interfacesOfFile` resp. the directory's full view, never filtered or sorted here
  */
@@ -27,6 +29,9 @@ const PAGES_DIRECTORY = "map";
 const ROOT_DIRECTORY = "";
 const UNEXPLORED_MARKER = "?";
 const SUMMARY_SEPARATOR = " — ";
+/** The summary column of a tree never starts further right; a longer name part keeps `TREE_SUMMARY_GAP` to its summary. */
+const TREE_SUMMARY_COLUMN_CAP = 50;
+const TREE_SUMMARY_GAP = "  ";
 const CODE_FENCE = "```";
 const INTERFACE_TABLE_HEADER = ["| Location | Name | Kind | Importing files | Description |", "| --- | --- | --- | --- | --- |"];
 const LANGUAGE_TAG_BY_EXTENSION: Readonly<Record<string, string>> = {
@@ -40,6 +45,12 @@ const LANGUAGE_TAG_BY_EXTENSION: Readonly<Record<string, string>> = {
   ".jsx": "jsx",
   ".py": "python",
 };
+
+/** One drawn line of a tree: the branch characters with the name, and the summary, null for none. */
+interface TreeLine {
+  namePart: string;
+  label: string | null;
+}
 
 /** One entry of the drawn tree: a directory or a file with the text after its name, null for none. */
 interface TreeNode {
@@ -219,16 +230,31 @@ function pageText(blocks: readonly string[][]): string {
 
 /** The tree of `directory`'s subtree in a fenced code block, its first line `rootLine`. */
 function treeBlock(context: MapContext, directory: DirectoryPath, rootLine: string): string[] {
-  return ["", "```text", rootLine, ...subtreeLines(context, directory, ""), "```"];
+  return ["", "```text", rootLine, ...alignedTreeLines(subtreeLines(context, directory, "")), "```"];
 }
 
-function subtreeLines(context: MapContext, directory: DirectoryPath, prefix: string): string[] {
+/** Each line's summary at one column: two spaces after the widest name part, at most `TREE_SUMMARY_COLUMN_CAP`. */
+function alignedTreeLines(lines: readonly TreeLine[]): string[] {
+  const widestNamePart = Math.max(0, ...lines.map((line) => displayWidth(line.namePart)));
+  const summaryColumn = Math.min(widestNamePart + TREE_SUMMARY_GAP.length, TREE_SUMMARY_COLUMN_CAP);
+  return lines.map(({ namePart, label }) => {
+    if (label === null) return namePart;
+    const gapWidth = Math.max(summaryColumn - displayWidth(namePart), TREE_SUMMARY_GAP.length);
+    return `${namePart}${" ".repeat(gapWidth)}${label}`;
+  });
+}
+
+/** Characters as displayed in a monospace block: code points, so a box-drawing character counts one. */
+function displayWidth(text: string): number {
+  return [...text].length;
+}
+
+function subtreeLines(context: MapContext, directory: DirectoryPath, prefix: string): TreeLine[] {
   const children = context.childrenByDirectory.get(directory) ?? [];
   return children.flatMap((child, position) => {
     const isLast = position === children.length - 1;
     const name = child.isDirectory ? `${child.name}/` : child.name;
-    const line = child.label === null ? name : `${name}${SUMMARY_SEPARATOR}${child.label}`;
-    const ownLine = `${prefix}${isLast ? "└── " : "├── "}${line}`;
+    const ownLine = { namePart: `${prefix}${isLast ? "└── " : "├── "}${name}`, label: child.label };
     if (!child.isDirectory) return [ownLine];
     return [ownLine, ...subtreeLines(context, child.path, `${prefix}${isLast ? "    " : "│   "}`)];
   });

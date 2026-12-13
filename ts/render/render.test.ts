@@ -181,10 +181,10 @@ describe("renderMap", () => {
     const pages = readOutDir(outDir);
     const moduleMap = pages.get("module-map.md")!;
 
-    expect(moduleMap).toContain("lib/ — ?");
-    expect(moduleMap).toContain("x y.ts — ?");
-    expect(moduleMap).toContain("app/ — The app.");
-    expect(moduleMap).toContain("util.ts — Shared helper.");
+    expect(moduleMap).toMatch(/lib\/ +\?\n/);
+    expect(moduleMap).toMatch(/x y\.ts +\?\n/);
+    expect(moduleMap).toMatch(/app\/ +The app\.\n/);
+    expect(moduleMap).toMatch(/util\.ts +Shared helper\.\n/);
     expect(pages.get("map/lib.md")!.split("\n")).toContain("?");
 
     const snapshot = await readRepository(world.repositoryDir, world.options);
@@ -204,23 +204,55 @@ describe("renderMap", () => {
     }
   });
 
-  test("the tree is drawn with box-drawing characters in path order", async () => {
+  test("the tree is drawn with box-drawing characters in path order, summaries in one column after the widest name", async () => {
     const world = await createWorld();
     const { outDir } = await renderMap(world.repositoryDir, world.options);
+    const pages = readOutDir(outDir);
+
+    expect(splitCodeBlocks(pages.get("module-map.md")!).code.trim().split("\n")).toEqual([
+      "text",
+      ".",
+      "├── README.md       ?",
+      "├── app/            The app.",
+      "│   ├── extra.ts    ?",
+      "│   └── main.ts     Starts the app.",
+      "└── lib/            ?",
+      "    ├── my dir/     ?",
+      "    │   └── x y.ts  ?",
+      "    └── util.ts     Shared helper.",
+    ]);
+    const libTree = pages.get("map/lib.md")!.split("```")[1]!;
+    expect(libTree.trim().split("\n")).toEqual([
+      "text",
+      "lib",
+      "├── my dir/     ?",
+      "│   └── x y.ts  ?",
+      "└── util.ts     Shared helper.",
+    ]);
+  });
+
+  test("the summary column stops at 50: a longer name part keeps two spaces to its summary", async () => {
+    const repositoryDir = createRepository();
+    const longName = `${"n".repeat(60)}.ts`;
+    writeRepositoryFile(repositoryDir, `deep/${longName}`, "export const x = 1;\n");
+    writeRepositoryFile(repositoryDir, "deep/short.ts", "export const y = 1;\n");
+    commitAll(repositoryDir, "first");
+    const { outDir } = await renderMap(repositoryDir, { store: "repo", root: createTemporaryDirectory() });
     const { code } = splitCodeBlocks(readOutDir(outDir).get("module-map.md")!);
 
     expect(code.trim().split("\n")).toEqual([
       "text",
       ".",
-      "├── README.md — ?",
-      "├── app/ — The app.",
-      "│   ├── extra.ts — ?",
-      "│   └── main.ts — Starts the app.",
-      "└── lib/ — ?",
-      "    ├── my dir/ — ?",
-      "    │   └── x y.ts — ?",
-      "    └── util.ts — Shared helper.",
+      `└── deep/${" ".repeat(41)}?`,
+      `    ├── ${longName}  ?`,
+      `    └── short.ts${" ".repeat(34)}?`,
     ]);
+  });
+
+  test("no rendered line ends in a space", async () => {
+    const world = await createWorld();
+    const { outDir } = await renderMap(world.repositoryDir, world.options);
+    for (const page of readOutDir(outDir).values()) expect(page).not.toMatch(/ \n/);
   });
 
   test("module-map.md lists the entry points and the root's where-to-change rows, a gone path without link", async () => {
