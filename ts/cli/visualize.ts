@@ -2,10 +2,7 @@
  * `repo-map [<name>|<path>] [--no-open] [--port <n>] [--host <address>] [--export <dir>]`: the viewer of the contract repo-map-viewer
  *   over every known repository under memory-store's default root, opened on the start page or on one repository.
  *
- * - The repository argument resolves to a store name: a known name (listRepositories) first, so it works from any
- *   working directory and wins over a directory of the same name (`./<dir>` names the directory); else an existing
- *   directory, whose repository `resolveStore` records; else a failure naming the argument and every known name
- * - A known repository that is not available fails naming its last path
+ * - The repository argument resolves to a store name by the rule of ts/cli/repository.ts, shared with `render`
  * - Without --export: serves the viewer on --host (default 127.0.0.1), prints its URL (with the repository's fragment
  *   `#/<name>` when one is given) once it listens as the last line, and resolves 0 once SIGINT or SIGTERM stopped it
  *   - A non-loopback bind first prints that every machine reaching the address can read the map
@@ -18,13 +15,11 @@
  * - Loaded only by ts/cli.ts through dynamic import(), so neither `guidance` nor an API call loads the viewer
  */
 import { spawn } from "node:child_process";
-import { statSync } from "node:fs";
 import { resolve } from "node:path";
-import { listRepositories, resolveStore } from "../index.ts";
 import { loadViewerAssets } from "../visualize/assets.ts";
 import { exportViewer } from "../visualize/export.ts";
-import { findAvailableRepository } from "../visualize/graph.ts";
 import { startViewer } from "../visualize/server.ts";
+import { resolveRepositoryArgument } from "./repository.ts";
 
 const USAGE = "usage: repo-map [<name>|<path>] [--no-open] [--port <n>] [--host <address>] [--export <dir>]";
 const VALUE_FLAGS = ["--port", "--host", "--export"];
@@ -75,28 +70,6 @@ function parseArguments(args: readonly string[]): VisualizeOptions | null {
   if (positionals.length > 1) return null;
   const [repositoryArgument = null] = positionals;
   return { repositoryArgument, isBrowserOpened, port, host, exportDir };
-}
-
-function isDirectory(path: string): boolean {
-  return statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
-}
-
-/** The store name the repository argument selects: a known name first, then the repository of an existing directory. */
-async function resolveRepositoryName(repositoryArgument: string): Promise<string> {
-  const repositories = await listRepositories();
-  const isKnownName = repositories.some((known) => known.name === repositoryArgument);
-  if (isKnownName) return findAvailableRepository(repositories, repositoryArgument).name;
-  if (isDirectory(repositoryArgument)) return resolveRecordedStore(repositoryArgument);
-  const knownNames = repositories.map((known) => known.name).join(", ") || "none";
-  throw new Error(`"${repositoryArgument}" is no known repository and no directory; known repositories: ${knownNames}`);
-}
-
-/** The store of the repository in `directory`; fails when its checkout record could not be written. */
-async function resolveRecordedStore(directory: string): Promise<string> {
-  const { store } = await resolveStore(directory);
-  const isRecorded = (await listRepositories()).some((known) => known.name === store);
-  if (!isRecorded) throw new Error(`could not record the repository in "${directory}" in store "${store}"`);
-  return store;
 }
 
 /** Open `url` in the default browser, without a shell; a failing launch is ignored. */
@@ -156,7 +129,7 @@ export async function run(args: readonly string[]): Promise<number> {
     return EXIT_USAGE;
   }
   const { repositoryArgument } = options;
-  const repository = repositoryArgument === null ? null : await resolveRepositoryName(repositoryArgument);
+  const repository = repositoryArgument === null ? null : (await resolveRepositoryArgument(repositoryArgument)).store;
   if (options.exportDir !== null) await writeStaticCopy(repository, options.exportDir);
   else await serveUntilStopped(repository, options);
   return EXIT_SUCCESS;

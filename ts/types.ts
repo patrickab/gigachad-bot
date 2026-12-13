@@ -23,9 +23,42 @@ export type StaleReason =
   | { kind: "file_added" | "file_removed" | "header_changed"; path: string }
   | { kind: "child_added" | "child_removed" | "child_overview_replaced"; path: DirectoryPath };
 
+/** One row of where-to-change: a kind of change and the paths that own it. */
+export interface ChangeRow {
+  /** One line, non-empty. */
+  change: string;
+  /** Non-empty; repository-relative files or directories of the map inside the overview's directory; sorted, each once. */
+  paths: string[];
+}
+
+/** The parts of a directory overview. */
+export interface OverviewParts {
+  /** One line, at most MAX_LINE_CHARS; null exactly for a free-prose overview. */
+  summary: string | null;
+  /** Structured: the description; free prose: the whole stored text. */
+  description: string;
+  /** One line each; [] when none. */
+  boundaries: string[];
+  /** [] when none; in the order written. */
+  whereToChange: ChangeRow[];
+}
+
+/** The parts of a structured overview write; validated, then stored trimmed and normalised. */
+export interface OverviewPartsWrite {
+  /** One line, non-empty, at most MAX_LINE_CHARS. */
+  summary: string;
+  /** Non-empty after trimming, at most 4,000 characters. */
+  description: string;
+  /** One line each, non-empty. */
+  boundaries?: string[];
+  whereToChange?: ChangeRow[];
+}
+
 export interface Overview {
-  /** As written, trimmed. */
+  /** Free prose as written, trimmed; for a structured overview the markdown rendering of its parts made at the write. */
   text: string;
+  /** The stored parts; a free-prose overview reads as summary null with its text as description. */
+  parts: OverviewParts;
   version: OverviewVersion;
   /** Of this version. */
   author: Author;
@@ -75,8 +108,10 @@ export interface OverviewWrite extends StoreOptions {
   /** The version read; null = none existed. */
   base: OverviewVersion | null;
   author: Author;
-  /** Omitted = confirm the current text. */
+  /** Free prose. Neither `text` nor `parts` = confirm the current version; both = `invalid_overview`. */
   text?: string;
+  /** A structured overview. */
+  parts?: OverviewPartsWrite;
   /** Tree the write is checked against; default HEAD. */
   commit?: string;
 }
@@ -93,6 +128,7 @@ export class RepoMapError extends Error {
       | "no_such_directory"
       | "no_overview"
       | "invalid_text"
+      | "invalid_overview"
       | "invalid_author"
       | "invalid_note"
       | "no_such_file"

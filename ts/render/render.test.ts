@@ -1,0 +1,227 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { basename, dirname, join, relative } from "node:path";
+import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
+import { readCurrentBaselines, readNotes } from "../notes/read.ts";
+import { readRepository } from "../notes/snapshot.ts";
+import { appendNote } from "../notes/versions.ts";
+import { writeOverview } from "../pages/page.ts";
+import { resolveStore } from "../store.ts";
+import type { Author, OverviewPartsWrite, StoreOptions } from "../types.ts";
+import { renderMap } from "./render.ts";
+
+afterEach(cleanUpTestWorld);
+
+const coder: Author = { role: "coder", id: "c-1" };
+const LINK_PATTERN = /\]\(([^)]+)\)/g;
+
+interface World {
+  repositoryDir: string;
+  options: StoreOptions;
+}
+
+/**
+ * A committed repository with notes and overviews:
+ * - root structured with a where-to-change row naming app/main.ts and the removed app/gone.ts
+ * - "app" structured and stale (a file added after its overview); "lib" and "lib/my dir" unexplored
+ * - app/main.ts noted with an entry line; lib/util.ts noted, then changed (stale); "lib/my dir/x y.ts" unexplored
+ */
+async function createWorld(): Promise<World> {
+  const repositoryDir = createRepository();
+  writeRepositoryFile(repositoryDir, "README.md", "# Readme\n");
+  writeRepositoryFile(repositoryDir, "app/main.ts", 'import { util } from "../lib/util";\n');
+  writeRepositoryFile(repositoryDir, "app/gone.ts", "export const gone = 1;\n");
+  writeRepositoryFile(repositoryDir, "lib/util.ts", 'import { x } from "./my dir/x y";\nexport const util = x;\n');
+  writeRepositoryFile(repositoryDir, "lib/my dir/x y.ts", "export const x = 1;\n");
+  commitAll(repositoryDir, "first");
+  const world = { repositoryDir, options: { store: "repo", root: createTemporaryDirectory() } };
+
+  await noteFile(world, "app/main.ts", "Starts the app.", "Run the app from here.");
+  await noteFile(world, "lib/util.ts", "Shared helper.");
+  await writeStructuredOverview(world, "app", { summary: "The app.", description: "Runs the app." });
+  await writeStructuredOverview(world, "", {
+    summary: "A sample repository.",
+    description: "Holds an app and a library.",
+    boundaries: ["No network."],
+    whereToChange: [{ change: "Change the start", paths: ["app/gone.ts", "app/main.ts"] }],
+  });
+  writeRepositoryFile(repositoryDir, "lib/util.ts", 'import { x } from "./my dir/x y";\nexport const util = x + 1;\n');
+  writeRepositoryFile(repositoryDir, "app/extra.ts", "export const extra = 1;\n");
+  git(repositoryDir, "rm", "-q", "app/gone.ts");
+  commitAll(repositoryDir, "second");
+  return world;
+}
+
+async function noteFile(world: World, path: string, summary: string, entry?: string): Promise<void> {
+  const store = await resolveStore(world.repositoryDir, world.options);
+  const baselines = await readCurrentBaselines(world.repositoryDir, [path]);
+  const content = { summary, description: `About ${path}.`, consumes: [], provides: [], invariants: [], state: [], facts: [], entry };
+  await appendNote(store, { path, content, author: coder, baseline: baselines.get(path)! });
+}
+
+async function writeStructuredOverview(world: World, directory: string, parts: OverviewPartsWrite): Promise<void> {
+  await writeOverview({ repositoryDir: world.repositoryDir, ...world.options, author: coder, directory, base: null, parts });
+}
+
+/** Every file under `outDir`, relative POSIX path -> text. */
+function readOutDir(outDir: string): Map<string, string> {
+  const entries = readdirSync(outDir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+  const paths = entries.map((entry) => relative(outDir, join(entry.parentPath, entry.name))).sort();
+  return new Map(paths.map((path) => [path, readFileSync(join(outDir, path), "utf8")]));
+}
+
+/** The text of `page` outside its fenced code blocks, and the text inside them. */
+function splitCodeBlocks(page: string): { prose: string; code: string } {
+  const segments = page.split("```");
+  return {
+    prose: segments.filter((_, index) => index % 2 === 0).join("\n"),
+    code: segments.filter((_, index) => index % 2 === 1).join("\n"),
+  };
+}
+
+function linksOf(page: string): string[] {
+  return [...page.matchAll(LINK_PATTERN)].map((match) => match[1]!);
+}
+
+describe("renderMap", () => {
+  test("a page for the root, every other directory and every file, and nothing else", async () => {
+    const world = await createWorld();
+    const result = await renderMap(world.repositoryDir, world.options);
+
+    const expectedFiles = [
+      "map/app.md",
+      "map/app/extra.ts.md",
+      "map/app/main.ts.md",
+      "map/lib.md",
+      "map/lib/my dir.md",
+      "map/lib/my dir/x y.ts.md",
+      "map/lib/util.ts.md",
+      "map/README.md.md",
+      "module-map.md",
+    ].sort();
+    expect(result.outDir).toBe(join(world.repositoryDir, ".docs"));
+    expect(result.files).toEqual(expectedFiles);
+    expect(result.written).toEqual(expectedFiles);
+    expect(result.removed).toEqual([]);
+    expect([...readOutDir(result.outDir).keys()]).toEqual(expectedFiles);
+  });
+
+  test("every link resolves to a rendered file, spaces are percent-encoded, no code block holds a link", async () => {
+    const world = await createWorld();
+    const { outDir } = await renderMap(world.repositoryDir, world.options);
+    const pages = readOutDir(outDir);
+
+    for (const [path, page] of pages) {
+      const { prose, code } = splitCodeBlocks(page);
+      expect(linksOf(code)).toEqual([]);
+      for (const link of linksOf(prose)) {
+        expect(link).not.toContain(" ");
+        expect(existsSync(join(outDir, dirname(path), decodeURIComponent(link)))).toBe(true);
+      }
+    }
+    expect(linksOf(pages.get("map/lib.md")!)).toContain("lib/my%20dir.md");
+  });
+
+  test("each page starts with the same generated line", async () => {
+    const world = await createWorld();
+    const { outDir } = await renderMap(world.repositoryDir, world.options);
+    const firstLines = new Set([...readOutDir(outDir).values()].map((page) => page.split("\n")[0]));
+    expect(firstLines.size).toBe(1);
+    expect([...firstLines][0]).toContain("repo-map");
+  });
+
+  test("unexplored shows ?, stale shows no marker, no page holds a version, time or content hash", async () => {
+    const world = await createWorld();
+    const { outDir } = await renderMap(world.repositoryDir, world.options);
+    const pages = readOutDir(outDir);
+    const moduleMap = pages.get("module-map.md")!;
+
+    expect(moduleMap).toContain("lib/ — ?");
+    expect(moduleMap).toContain("x y.ts — ?");
+    expect(moduleMap).toContain("app/ — The app.");
+    expect(moduleMap).toContain("util.ts — Shared helper.");
+    expect(pages.get("map/lib.md")!.split("\n")).toContain("?");
+
+    const snapshot = await readRepository(world.repositoryDir, world.options);
+    const noteReads = await readNotes(world.repositoryDir, ["app/main.ts", "lib/util.ts"], world.options);
+    const overviews = snapshot.directories.flatMap((directory) => (directory.overview === null ? [] : [directory.overview]));
+    const notes = snapshot.files.flatMap((file) => (file.note === null ? [] : [file.note]));
+    const forbiddenTexts = [
+      ...overviews.flatMap((overview) => [overview.version, overview.time]),
+      ...notes.flatMap((note) => [note.version, note.time]),
+      ...[...noteReads.values()].map((read) => read.contentHash!),
+    ];
+    expect(snapshot.directories.find((directory) => directory.path === "app")!.overview!.stale).not.toEqual([]);
+    expect(snapshot.files.find((file) => file.path === "lib/util.ts")!.status.state).toBe("stale");
+    for (const page of pages.values()) {
+      expect(page).not.toMatch(/ — [!~]/);
+      for (const forbidden of forbiddenTexts) expect(page).not.toContain(forbidden);
+    }
+  });
+
+  test("the tree is drawn with box-drawing characters in path order", async () => {
+    const world = await createWorld();
+    const { outDir } = await renderMap(world.repositoryDir, world.options);
+    const { code } = splitCodeBlocks(readOutDir(outDir).get("module-map.md")!);
+
+    expect(code.trim().split("\n")).toEqual([
+      "text",
+      ".",
+      "├── README.md — ?",
+      "├── app/ — The app.",
+      "│   ├── extra.ts — ?",
+      "│   └── main.ts — Starts the app.",
+      "└── lib/ — ?",
+      "    ├── my dir/ — ?",
+      "    │   └── x y.ts — ?",
+      "    └── util.ts — Shared helper.",
+    ]);
+  });
+
+  test("module-map.md lists the entry points and the root's where-to-change rows, a gone path without link", async () => {
+    const world = await createWorld();
+    const { outDir } = await renderMap(world.repositoryDir, world.options);
+    const moduleMap = readOutDir(outDir).get("module-map.md")!;
+
+    expect(moduleMap).toContain("[`app/main.ts`](map/app/main.ts.md) — Run the app from here.");
+    expect(moduleMap).toContain("Change the start: `app/gone.ts`, [`app/main.ts`](map/app/main.ts.md)");
+  });
+
+  test("a second render, and a render after committing the rendered files, write and remove nothing", async () => {
+    const world = await createWorld();
+    await renderMap(world.repositoryDir, world.options);
+    const second = await renderMap(world.repositoryDir, world.options);
+    expect([second.written, second.removed]).toEqual([[], []]);
+
+    commitAll(world.repositoryDir, "render");
+    const afterCommit = await renderMap(world.repositoryDir, world.options);
+    expect([afterCommit.written, afterCommit.removed]).toEqual([[], []]);
+  });
+
+  test("two checkouts of one commit in differently named directories render byte-identical files", async () => {
+    const world = await createWorld();
+    const firstClone = join(createTemporaryDirectory(), "first-name");
+    const secondClone = join(createTemporaryDirectory(), "other name");
+    git(world.repositoryDir, "clone", "-q", world.repositoryDir, firstClone);
+    git(world.repositoryDir, "clone", "-q", world.repositoryDir, secondClone);
+
+    const first = await renderMap(firstClone, world.options);
+    const second = await renderMap(secondClone, world.options);
+    const firstPages = readOutDir(first.outDir);
+    expect(readOutDir(second.outDir)).toEqual(firstPages);
+    for (const page of firstPages.values()) {
+      expect(page).not.toContain(basename(firstClone));
+      expect(page).not.toContain(dirname(firstClone));
+    }
+  });
+
+  test("a file removed from the repository loses its page", async () => {
+    const world = await createWorld();
+    const { outDir } = await renderMap(world.repositoryDir, world.options);
+    git(world.repositoryDir, "rm", "-q", "app/extra.ts");
+
+    const result = await renderMap(world.repositoryDir, world.options);
+    expect(result.removed).toEqual(["map/app/extra.ts.md"]);
+    expect(existsSync(join(outDir, "map/app/extra.ts.md"))).toBe(false);
+  });
+});

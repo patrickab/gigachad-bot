@@ -6,10 +6,12 @@
  * - Relies on the snapshot holding every ancestor directory of a shown file, so every node's parent is a node
  * - A repository is read by its name only as an entry of `listRepositories`, selected by equality: the name is never
  *   joined into a path. An unknown or unavailable name throws `RepositoryNotFoundError`, any other failure is a failed read
- * - Used by server.ts and export.ts; imports repo-map only through ts/index.ts; the shapes live in types.ts
+ * - Used by server.ts and export.ts; imports repo-map through ts/index.ts, except a directory's state: `directoryStateOf`
+ *   of ts/views/views.ts, its one home; the shapes live in types.ts
  */
 import { listRepositories, readRepository, repoStoreName } from "../index.ts";
-import type { DirectoryView, FileState, KnownRepository, RepositorySnapshot, StoreOptions } from "../index.ts";
+import type { DirectoryView, KnownRepository, RepositorySnapshot, StoreOptions } from "../index.ts";
+import { directoryStateOf } from "../views/views.ts";
 import type { DirectoryNode, FileNode, MapEdge, MapGraph, MapNode } from "./types.ts";
 
 const ROOT_DIRECTORY_ID = "/";
@@ -30,11 +32,6 @@ function parentDirectoryId(path: string): string {
   return lastSlash === -1 ? ROOT_DIRECTORY_ID : directoryId(path.slice(0, lastSlash));
 }
 
-function directoryState(directory: DirectoryView): FileState {
-  if (directory.overview === null) return "unexplored";
-  return directory.overview.stale.length > 0 ? "stale" : "current";
-}
-
 function firstLine(text: string): string {
   const lineEnd = text.indexOf("\n");
   return lineEnd === -1 ? text : text.slice(0, lineEnd);
@@ -42,7 +39,7 @@ function firstLine(text: string): string {
 
 function directoryNode(directory: DirectoryView): DirectoryNode {
   const summary = directory.overview === null ? null : firstLine(directory.overview.text);
-  return { id: directoryId(directory.path), path: directory.path, state: directoryState(directory), summary, kind: "directory", directory };
+  return { id: directoryId(directory.path), path: directory.path, state: directoryStateOf(directory.overview), summary, kind: "directory", directory };
 }
 
 function compareEdges(left: MapEdge, right: MapEdge): number {

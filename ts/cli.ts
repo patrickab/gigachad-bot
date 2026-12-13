@@ -1,30 +1,34 @@
 #!/usr/bin/env bun
 /**
- * ★ The command repo-map: `repo-map guidance [<repo-path>]`, else the viewer `repo-map [<name>|<path>] [flags]`.
+ * ★ The command repo-map: `repo-map guidance [<repo-path>]`, `repo-map render <name or path> [--out <dir>]`, else the
+ *   viewer `repo-map [<name>|<path>] [flags]`.
  *
- * - `guidance` is the only reserved first argument; every other invocation, including one whose first argument is
- *   `visualize` or another former subcommand name, goes to the viewer (ts/cli/visualize.ts) as a repository argument
+ * - `guidance` and `render` are the only reserved first arguments; every other invocation, including one whose first
+ *   argument is `visualize` or another former subcommand name, goes to the viewer (ts/cli/visualize.ts) as a
+ *   repository argument
  * - Each command module (ts/cli/*.ts) exports `run(args)` answering the exit code and is loaded by dynamic
- *   `import()` only, so `guidance` never loads the viewer
+ *   `import()` only, so `guidance` and `render` never load the viewer
  * - A rejected `run` is a failure: exit 1 with `repo-map: <message>` on stderr and nothing on stdout
  *   (a module writes stdout only once its whole output is computed); usage errors (exit 2) are the module's own
- * - Provides the command of the contract repo-map-viewer (section Command)
+ * - Provides the commands of the contracts repo-map-viewer (section Command) and repo-map-render (section CLI)
  */
 
 interface Command {
   run(args: readonly string[]): Promise<number>;
 }
 
-const GUIDANCE = "guidance";
+/** The reserved first arguments and the module each loads. */
+const SUBCOMMAND_MODULES: Record<string, () => Promise<Command>> = {
+  guidance: () => import("./cli/guidance.ts"),
+  render: () => import("./cli/render.ts"),
+};
 const EXIT_FAILURE = 1;
 
-/** Run `guidance` or the viewer, as the arguments select; answer the exit code. */
+/** Run a reserved subcommand or the viewer, as the arguments select; answer the exit code. */
 async function dispatch(args: readonly string[]): Promise<number> {
-  const [name, ...guidanceArgs] = args;
-  if (name === GUIDANCE) {
-    const guidance: Command = await import("./cli/guidance.ts");
-    return guidance.run(guidanceArgs);
-  }
+  const [name = "", ...subcommandArgs] = args;
+  const loadSubcommand = Object.hasOwn(SUBCOMMAND_MODULES, name) ? SUBCOMMAND_MODULES[name] : undefined;
+  if (loadSubcommand !== undefined) return (await loadSubcommand()).run(subcommandArgs);
   const viewer: Command = await import("./cli/visualize.ts");
   return viewer.run(args);
 }

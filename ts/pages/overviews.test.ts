@@ -34,7 +34,7 @@ async function writeLegacyVersions(store: ResolvedStore, versions: { directory: 
   const stored: StoredOverview[] = [];
   for (const { directory, text: overviewText } of versions) {
     const item = await log.add({ directory, text: overviewText, author_role: coder.role, author_id: coder.id, baseline: JSON.stringify(baseline) }, "coder:c-1");
-    stored.push({ directory, version: item.id, text: overviewText, author: coder, time: item.at, baseline });
+    stored.push({ directory, version: item.id, text: overviewText, parts: null, author: coder, time: item.at, baseline });
   }
   return stored;
 }

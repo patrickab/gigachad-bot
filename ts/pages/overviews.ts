@@ -5,6 +5,8 @@
  * - A legacy store may also hold `overviews.jsonl` (record `overview` with a `directory` field), written by the pinned
  *   factory: read-only history, never appended to or rewritten. A directory's history is its legacy versions, then its
  *   own log's; so its latest is its own log's last, else its last legacy version
+ * - A version stores `text` always (free prose, or the rendering of its parts made at the write, never re-rendered at a
+ *   read: parents digest it) and `parts` as JSON or null; a line stored before `parts` existed reads as null
  * - The two records have different names, so a new id (`directory-overview-<n>`) never equals a legacy id (`overview-<n>`)
  * - A read opens the logs of the directories asked for and the legacy log once, never every log of the store
  * - Every read goes through `readStoreLog`: a malformed log fails the read and the append, and is never rewritten
@@ -14,9 +16,9 @@
  * - Provides `latestOverviews` and `appendOverview` to ts/pages/page.ts and ts/notes/snapshot.ts, `Baseline` to ts/pages/staleness.ts
  */
 import { join } from "node:path";
-import { Log, line, record, text, type Action, type Item } from "memory-store";
+import { Log, json, line, record, text, type Action, type Item } from "memory-store";
 import { prepareStoreForAppend, readStoreLog, type ResolvedStore } from "../store.ts";
-import { RepoMapError, type Author, type DirectoryPath, type OverviewVersion } from "../types.ts";
+import { RepoMapError, type Author, type DirectoryPath, type OverviewParts, type OverviewVersion } from "../types.ts";
 
 /** What an overview was written against: each part of its directory with a digest of that part's description. */
 export interface Baseline {
@@ -29,7 +31,10 @@ export interface Baseline {
 export interface StoredOverview {
   directory: DirectoryPath;
   version: OverviewVersion;
+  /** The free prose, or the rendering of `parts` made at the write. */
   text: string;
+  /** The structured parts; null for a free-prose version, a line stored before parts existed and every legacy version. */
+  parts: OverviewParts | null;
   /** Of this version. */
   author: Author;
   /** ISO 8601 UTC, of this version. */
@@ -42,8 +47,10 @@ export interface OverviewAppend {
   /** The version the writer read; null = none existed. */
   base: OverviewVersion | null;
   author: Author;
-  /** Omitted = keep the latest version's text. */
+  /** Omitted = keep the latest version's text and parts. */
   text?: string;
+  /** The parts `text` renders; only with `text`, omitted = free prose. */
+  parts?: OverviewParts;
   baseline: Baseline;
 }
 
@@ -65,7 +72,7 @@ const versionFields = {
 
 const directoryOverviewVersion = record("directory-overview", {
   describe: "One version of the overview of the directory the log belongs to",
-  fields: versionFields,
+  fields: { ...versionFields, parts: json<OverviewParts>({ nullable: true }) },
 });
 
 const legacyOverviewVersion = record("overview", {
@@ -75,6 +82,8 @@ const legacyOverviewVersion = record("overview", {
 
 type OverviewItem = Item<typeof directoryOverviewVersion.fields>;
 type LegacyOverviewItem = Item<typeof legacyOverviewVersion.fields>;
+/** A version of either log; `parts` is absent from legacy versions and from lines stored before parts existed. */
+type VersionItem = Item<typeof versionFields> & { parts?: OverviewParts | null };
 
 function directoryLog(store: ResolvedStore, directory: DirectoryPath): Log<typeof directoryOverviewVersion.fields> {
   const logName = directory === ROOT_DIRECTORY ? ROOT_LOG_NAME : directory;
@@ -84,11 +93,12 @@ function directoryLog(store: ResolvedStore, directory: DirectoryPath): Log<typeo
 const legacyLog = (store: ResolvedStore): Log<typeof legacyOverviewVersion.fields> =>
   new Log(legacyOverviewVersion, join(store.directory, LEGACY_LOG_FILE), {});
 
-function storedOverview(directory: DirectoryPath, item: OverviewItem): StoredOverview {
+function storedOverview(directory: DirectoryPath, item: VersionItem): StoredOverview {
   return {
     directory,
     version: item.id,
     text: item.text,
+    parts: item.parts ?? null,
     author: { role: item.author_role, id: item.author_id },
     time: item.at,
     baseline: JSON.parse(item.baseline) as Baseline,
@@ -154,8 +164,10 @@ export async function appendOverview(store: ResolvedStore, next: OverviewAppend)
     current = (await latestOverviews(store, [next.directory])).get(next.directory);
     checkAppendable(current, next);
     if (current !== undefined && current.version !== next.base) return null;
+    const isConfirm = next.text === undefined;
     const data = {
-      text: next.text ?? (current as StoredOverview).text,
+      text: isConfirm ? (current as StoredOverview).text : next.text,
+      parts: isConfirm ? (current as StoredOverview).parts : (next.parts ?? null),
       author_role: next.author.role,
       author_id: next.author.id,
       baseline: JSON.stringify(next.baseline),

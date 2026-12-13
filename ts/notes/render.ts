@@ -4,6 +4,7 @@
  * - Consumes the NoteRead, FileNote and FileStatus of ts/notes/types.ts; pure, no I/O
  * - Provides `renderNote` (one file read whole), `noteLines` (the note's text alone, for a directory page)
  *   and `stateMarker` (the one home of the state markers the module map and the page share)
+ * - `noteLines` shows the entry line when the note has one, so a writer reading a note back sees the whole text it replaces
  * - `noteLines` holds nothing of the file's state, so a page can indent it under its own state line
  * - A carried note (`carriedFrom`) names the earlier path it is stored under in `renderNote`
  */
@@ -33,9 +34,10 @@ export function stateMarker(status: FileStatus): string {
   return STATE_MARKERS[status.state];
 }
 
-/** The note's text alone as lines: summary, description, each non-empty list under its heading. */
+/** The note's text alone as lines: summary, entry, description, each non-empty list under its heading. */
 export function noteLines(note: FileNote): string[] {
   const lines = [note.summary];
+  if (note.entry !== undefined) lines.push(`Entry: ${note.entry}`);
   if (note.description !== "") lines.push("", ...note.description.split("\n"));
   for (const [heading, key] of NOTE_LISTS) {
     const items = note[key];

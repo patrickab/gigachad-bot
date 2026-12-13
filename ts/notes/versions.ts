@@ -6,7 +6,9 @@
  * - A read creates nothing; an append prepares the store through `prepareStoreForAppend` and touches the file's own log only
  * - A version's id is its item id (unique within the file's log), its time the item's `at`
  * - A version stores the note's text only when it differs from the text in force; a confirmation stores null in
- *   all seven text fields and keeps its baseline, author and time
+ *   all eight text fields and keeps its baseline, author and time
+ *   - The text includes the optional `entry` line: stored null when absent, so whether a version has text is decided
+ *     by `summary` alone; a log written before `entry` existed reads without the key
  *   - The text in force at a version: that of the latest version at or before it with text (`summary` not null)
  *   - Every version is answered with the text in force at it, so readers never see a confirmation without text
  *   - The first version of a log must have text, else the read fails with `store_malformed`
@@ -31,7 +33,7 @@ export interface NoteBaseline {
 }
 
 /** The text parts of a note as they are stored. */
-export type NoteContent = Pick<FileNote, "summary" | "description" | "consumes" | "provides" | "invariants" | "state" | "facts">;
+export type NoteContent = Pick<FileNote, "summary" | "description" | "consumes" | "provides" | "invariants" | "state" | "facts" | "entry">;
 
 export interface StoredNote {
   path: string;
@@ -49,9 +51,9 @@ export interface NoteAppend {
 const NOTES_DIRECTORY = "notes";
 const LOG_EXTENSION = ".jsonl";
 
-const NOTE_TEXT_PARTS = ["summary", "description", "consumes", "provides", "invariants", "state", "facts"] as const;
+const NOTE_TEXT_PARTS = ["summary", "description", "consumes", "provides", "invariants", "state", "facts", "entry"] as const;
 
-/** The seven text fields are null in a confirmation. */
+/** The eight text fields are null in a confirmation; `entry` is null too in a version with text and no entry. */
 const noteVersion = record("note", {
   describe: "One version of the note of a file",
   fields: {
@@ -62,6 +64,7 @@ const noteVersion = record("note", {
     invariants: lines({ nullable: true }),
     state: lines({ nullable: true }),
     facts: lines({ nullable: true }),
+    entry: line({ nullable: true }),
     author_role: line(),
     author_id: line(),
     /** The NoteBaseline as JSON. */
@@ -90,7 +93,9 @@ function storedVersions(path: string, logFile: string, items: readonly NoteItem[
 /** The text a version stores; null for a confirmation. */
 function textOfVersion(item: NoteItem): NoteContent | null {
   if (item.summary === null) return null;
+  const entry = item.entry ?? undefined;
   return {
+    ...(entry === undefined ? {} : { entry }),
     summary: item.summary,
     description: item.description ?? "",
     consumes: item.consumes ?? [],
@@ -113,8 +118,8 @@ function storedNote(path: string, item: NoteItem, textInForce: NoteContent): Sto
 
 /** The text parts of a stored note. */
 export function noteContentOf({ note }: StoredNote): NoteContent {
-  const { summary, description, consumes, provides, invariants, state, facts } = note;
-  return { summary, description, consumes, provides, invariants, state, facts };
+  const { summary, description, consumes, provides, invariants, state, facts, entry } = note;
+  return { summary, description, consumes, provides, invariants, state, facts, ...(entry === undefined ? {} : { entry }) };
 }
 
 const CONFIRMATION_TEXT = Object.fromEntries(NOTE_TEXT_PARTS.map((part) => [part, null]));
@@ -169,7 +174,7 @@ export async function appendNote(store: ResolvedStore, next: NoteAppend): Promis
     itemsBefore = view.items;
     const latest = storedVersions(next.path, log.file, itemsBefore).at(-1);
     const isConfirmation = latest !== undefined && isSameText(noteContentOf(latest), next.content);
-    const storedText = isConfirmation ? CONFIRMATION_TEXT : next.content;
+    const storedText = isConfirmation ? CONFIRMATION_TEXT : { ...next.content, entry: next.content.entry ?? null };
     const data = { ...storedText, author_role: next.author.role, author_id: next.author.id, baseline: JSON.stringify(next.baseline) };
     return [{ op: "add", data }];
   }, `${next.author.role}:${next.author.id}`);

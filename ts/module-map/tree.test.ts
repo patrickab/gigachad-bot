@@ -2,9 +2,48 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { cleanUpTestWorld, commitAll, createRepository, git, writeRepositoryFile } from "./test-support.ts";
-import { readTree, readTreeAt } from "./tree.ts";
+import { isRenderedPath, readTree, readTreeAt } from "./tree.ts";
 
 afterEach(cleanUpTestWorld);
+
+describe("isRenderedPath", () => {
+  test.each([
+    [".docs/module-map.md", true],
+    [".docs/map/ts.md", true],
+    [".docs/map/ts/cli.ts.md", true],
+    [".docs/map.md", false],
+    [".docs/other.md", false],
+    [".docs/module-map.md.bak", false],
+    ["docs/map/x.md", false],
+    ["sub/.docs/map/x.md", false],
+    ["sub/.docs/module-map.md", false],
+  ])("%s -> %p", (path, expected) => {
+    expect(isRenderedPath(path)).toBe(expected);
+  });
+});
+
+describe("rendered files", () => {
+  const rendered = [".docs/module-map.md", ".docs/map/ts.md", ".docs/map/ts/a.ts.md"];
+
+  test("are no paths of readTree and readTreeAt while another file of .docs stays", async () => {
+    const root = createRepository();
+    for (const path of [...rendered, ".docs/other.md", "src/a.ts"]) writeRepositoryFile(root, path, "x\n");
+    const commit = commitAll(root, "files");
+
+    const expectedPaths = [".docs/", ".docs/other.md", "src/", "src/a.ts"];
+    expect((await readTree(root)).paths).toEqual(expectedPaths);
+    expect((await readTreeAt(root, commit)).paths).toEqual(expectedPaths);
+  });
+
+  test("leave no .docs folder when nothing else is in it", async () => {
+    const root = createRepository();
+    for (const path of [...rendered, "src/a.ts"]) writeRepositoryFile(root, path, "x\n");
+    const commit = commitAll(root, "files");
+
+    expect((await readTree(root)).paths).toEqual(["src/", "src/a.ts"]);
+    expect((await readTreeAt(root, commit)).paths).toEqual(["src/", "src/a.ts"]);
+  });
+});
 
 describe("readTree", () => {
   test("lists index files and their folders root-relative, folders before their content", async () => {

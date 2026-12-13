@@ -108,3 +108,11 @@ test("a carried note names its earlier path; a read without carriedFrom renders 
   expect(plain).not.toContain("ts/old-git.ts");
   expect(plain).not.toContain("Carried");
 });
+
+test("a note with an entry shows its entry line; a note without entry renders as before", () => {
+  const withEntry = fullNote({ entry: "Backend app" });
+  expect(noteLines(withEntry).join("\n")).toContain("Backend app");
+  expect(renderNote(read({ note: withEntry }))).toContain("Backend app");
+  const withoutEntryLine = noteLines(withEntry).filter((line) => !line.includes("Backend app"));
+  expect(noteLines(fullNote())).toEqual(withoutEntryLine);
+});

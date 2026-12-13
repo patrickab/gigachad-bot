@@ -10,7 +10,8 @@
  * - A path carrying a moved file's note (carriedNotes of ts/notes/read.ts) is confirmed by storing the carried text in
  *   its own log, so the note lives under the new path; the earlier path's log is never written. A write to such a
  *   path stores its own text there likewise
- * - A confirm, and a write whose trimmed text equals the text in force, is stored as a confirmation without text
+ * - The optional `entry` is one line within the line cut like the summary; a write without it stores a text without entry
+ * - A confirm, and a write whose trimmed text (entry included) equals the text in force, is stored as a confirmation without text
  *   (appendNote of ts/notes/versions.ts decides); the answered note still holds the text in force
  * - The answered entries are built from what was stored (state current), not read again: an import without
  *   content is in no baseline and so is missing from the entry's `imports`
@@ -83,12 +84,17 @@ function baselineOfFile(baselines: ReadonlyMap<string, NoteBaseline | null>, pat
 
 /** The trimmed text of a note; `invalid_note` naming the first part that breaks its rule. */
 function checkedNoteContent(text: NoteText): NoteContent {
-  const summary = text.summary.trim();
-  if (!isOneLine(summary)) throw invalidNote("summary", "one non-empty line");
-  if (summary.length > MAX_LINE_CHARS) throw invalidNote("summary", `at most ${MAX_LINE_CHARS} characters, got ${summary.length}`);
-
   const lists = Object.fromEntries(NOTE_LISTS.map((list) => [list, checkedLines(list, text[list] ?? [])]));
-  return { summary, description: text.description.trim(), ...lists } as NoteContent;
+  const entry = text.entry === undefined ? {} : { entry: checkedLine("entry", text.entry) };
+  return { summary: checkedLine("summary", text.summary), description: text.description.trim(), ...lists, ...entry } as NoteContent;
+}
+
+/** The trimmed line of a one-line part within the line cut. */
+function checkedLine(part: "summary" | "entry", value: string): string {
+  const trimmed = value.trim();
+  if (!isOneLine(trimmed)) throw invalidNote(part, "one non-empty line");
+  if (trimmed.length > MAX_LINE_CHARS) throw invalidNote(part, `at most ${MAX_LINE_CHARS} characters, got ${trimmed.length}`);
+  return trimmed;
 }
 
 function checkedLines(list: (typeof NOTE_LISTS)[number], lines: readonly string[]): string[] {

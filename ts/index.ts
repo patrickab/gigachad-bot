@@ -1,4 +1,4 @@
-/** repo-map: directory pages, the module map, file notes (read, write, confirm, render), the repository snapshot, store resolution and the known repositories. */
+/** repo-map: directory pages with structured overviews, the module map, file notes with entry lines (read, write, confirm, render), the repository index and map views by list and detail level, the rendered map in files, the repository snapshot, store resolution and the known repositories. */
 export { readPage, writeOverview } from "./pages/page.ts";
 export { renderPage } from "./pages/render.ts";
 export { readModuleMap } from "./module-map/index.ts";
@@ -8,10 +8,28 @@ export { renderNote } from "./notes/render.ts";
 export { readRepository } from "./notes/snapshot.ts";
 export {
   NOTE_WRITER_GUIDANCE,
+  OVERVIEW_WRITER_GUIDANCE,
   NOTE_READER_GUIDANCE,
   readWriterInstructions,
   readWriterGuidance,
 } from "./notes/guidance.ts";
+export { readRepositoryIndex, readMapViews } from "./views/views.ts";
+export { renderRepositoryIndex, renderMapViews } from "./views/render.ts";
+export type {
+  DirectoryFull,
+  DirectoryMapView,
+  DirectoryState,
+  FileMapView,
+  IndexDirectory,
+  IndexFile,
+  MapDetail,
+  MapViewEntry,
+  MapViewRequest,
+  RepositoryIndex,
+  UnknownMapPath,
+} from "./views/types.ts";
+export { renderMap, type RenderOptions, type RenderResult } from "./render/render.ts";
+export { isRenderedPath } from "./module-map/tree.ts";
 export { listRepositories, resolveStore, type KnownRepository, type ResolvedStore } from "./store.ts";
 export type {
   ContentHash,
@@ -33,8 +51,11 @@ export { repoStoreName, headCommit } from "./git.ts";
 export {
   RepoMapError,
   type Author,
+  type ChangeRow,
   type DirectoryPath,
   type Overview,
+  type OverviewParts,
+  type OverviewPartsWrite,
   type OverviewVersion,
   type OverviewWrite,
   type Page,

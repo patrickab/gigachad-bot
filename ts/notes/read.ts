@@ -1,7 +1,8 @@
 /**
  * Reads of file notes: each file of the module tree with its note, state and import edges, on the working tree or at a commit.
  *
- * - Provides `readNote`, `noteStates` and `readNoteVersions` of the notes contract, and for the later notes modules
+ * - Provides `readNote`, `noteStates` and `readNoteVersions` of the notes contract, `readNotes` (several files whole,
+ *   for the views of ts/views/views.ts; readNote is its single-path case), and for the later notes modules
  *   `readEntries` (some paths, optionally on a tree the caller already read), `readFileViews` (every file with
  *   `importedBy`), `readFileViewsWithHeaders` (the same plus each file's whole header comment, for overview
  *   staleness in ts/notes/snapshot.ts), `readCurrentBaselines` (what a write or confirm stores) and `carriedNotes`
@@ -58,13 +59,22 @@ const DECODER = new TextDecoder();
 
 /** One file whole, with `importedBy` and its content hash; `no_such_file` when `path` is no file of the read's tree. */
 export async function readNote(repositoryDir: string, path: string, options: NotesReadOptions = {}): Promise<NoteRead> {
+  const reads = await readNotes(repositoryDir, [path], options);
+  const noteRead = reads.get(path);
+  if (noteRead === undefined) throw noSuchFile(path);
+  return noteRead;
+}
+
+/** Those of `paths` that are files of the read's tree, each read whole as by `readNote`, keyed by path; other paths are left out. */
+export async function readNotes(repositoryDir: string, paths: readonly string[], options: NotesReadOptions = {}): Promise<Map<string, NoteRead>> {
   const read = await openTreeRead(repositoryDir, options);
-  if (!read.files.has(path)) throw noSuchFile(path);
+  const treePaths = new Set(paths.filter((path) => read.files.has(path)));
+  if (treePaths.size === 0) return new Map();
   const store = await resolveStore(repositoryDir, options);
-  await loadContents(read, [path]);
+  await loadContents(read, treePaths);
   const views = await fileViewsOf(read, store);
-  const view = views.find((candidate) => candidate.path === path) as FileView;
-  return { ...view, contentHash: contentHashOf(read, path) };
+  const requestedViews = views.filter((view) => treePaths.has(view.path));
+  return new Map(requestedViews.map((view) => [view.path, { ...view, contentHash: contentHashOf(read, view.path) }] as const));
 }
 
 /** The entries of those `paths` that are files of the read's tree, sorted by path, each once; other paths are left out. */

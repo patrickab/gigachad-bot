@@ -10,7 +10,16 @@ import {
   git,
   writeRepositoryFile,
 } from "../module-map/test-support.ts";
-import { RepoMapError, type Author, type Overview, type OverviewWrite, type StaleReason, type WriteResult } from "../types.ts";
+import { MAX_LINE_CHARS } from "../module-map/module-lines.ts";
+import {
+  RepoMapError,
+  type Author,
+  type Overview,
+  type OverviewPartsWrite,
+  type OverviewWrite,
+  type StaleReason,
+  type WriteResult,
+} from "../types.ts";
 import { readNote } from "../notes/read.ts";
 import type { FileNote } from "../notes/types.ts";
 import { writeNote } from "../notes/write.ts";
@@ -364,5 +373,122 @@ describe("readPage with notes", () => {
     expect((await read(world, "ts")).overview?.stale).toEqual(reasonsBefore);
     await writeNoteOn(world, "ts/a.ts", "Alpha, replaced.");
     expect((await read(world, "ts")).overview?.stale).toEqual(reasonsBefore);
+  });
+});
+
+const sourceParts: OverviewPartsWrite = {
+  summary: "  The sources. ",
+  description: "\n Alpha and beta.\n",
+  boundaries: [" No I/O. "],
+  whereToChange: [{ change: " A new export ", paths: ["ts/sub", " ts/a.ts", "ts/a.ts"] }],
+};
+
+/** Write `parts` as the first overview of "ts"; answer it. */
+async function writeFirstParts(world: World, parts: OverviewPartsWrite = sourceParts): Promise<Overview> {
+  return writtenOf(await write(world, { directory: "ts", base: null, parts }));
+}
+
+describe("writeOverview with parts", () => {
+  test("reads back with trimmed, normalised parts and a text whose first line is the summary", async () => {
+    const world = createWorld();
+    const written = await writeFirstParts(world);
+
+    expect(written.parts).toEqual({
+      summary: "The sources.",
+      description: "Alpha and beta.",
+      boundaries: ["No I/O."],
+      whereToChange: [{ change: "A new export", paths: ["ts/a.ts", "ts/sub"] }],
+    });
+    expect(written.text.split("\n")[0]).toBe("The sources.");
+    expect((await read(world, "ts")).overview).toEqual(written);
+    expect((await read(world, "")).children).toEqual([{ path: "ts", overviewLine: "The sources." }]);
+  });
+
+  const withRow = (paths: string[], change = "A change"): Partial<OverviewPartsWrite> => ({ whereToChange: [{ change, paths }] });
+  const refusedParts: { name: string; parts: Partial<OverviewPartsWrite> }[] = [
+    { name: "an empty summary", parts: { summary: "  " } },
+    { name: "a two-line summary", parts: { summary: "One.\nTwo." } },
+    { name: "a summary over the line limit", parts: { summary: "x".repeat(MAX_LINE_CHARS + 1) } },
+    { name: "an empty description", parts: { description: " \n " } },
+    { name: "an oversized description", parts: { description: "x".repeat(MAX_TEXT_CHARACTERS + 1) } },
+    { name: "an empty boundary", parts: { boundaries: ["Fine.", " "] } },
+    { name: "a two-line boundary", parts: { boundaries: ["One.\nTwo."] } },
+    { name: "a row with an empty change", parts: withRow(["ts/a.ts"], " ") },
+    { name: "a row with a two-line change", parts: withRow(["ts/a.ts"], "One\nTwo") },
+    { name: "a row without paths", parts: withRow([]) },
+    { name: "a row path absent from the tree", parts: withRow(["ts/nope.ts"]) },
+    { name: "a row path outside the directory", parts: withRow([".repomapignore"]) },
+    { name: "a row path that is the directory itself", parts: withRow(["ts"]) },
+    { name: "a row path with a leading ./", parts: withRow(["./ts/a.ts"]) },
+    { name: "a row directory with a trailing /", parts: withRow(["ts/sub/"]) },
+    { name: "a row path that is a test file", parts: withRow(["ts/a.test.ts"]) },
+    { name: "a row path that is excluded", parts: withRow(["ts/gen/out.ts"]) },
+  ];
+
+  test.each(refusedParts)("$name is refused with invalid_overview and stores nothing", async ({ parts }) => {
+    const world = createWorld();
+    await expectRepoMapError(write(world, { directory: "ts", base: null, parts: { ...sourceParts, ...parts } }), "invalid_overview");
+    expect((await read(world, "ts")).overview).toBeNull();
+  });
+
+  test("text and parts together are refused with invalid_overview and store nothing", async () => {
+    const world = createWorld();
+    await expectRepoMapError(write(world, { directory: "ts", base: null, text: "The sources.", parts: sourceParts }), "invalid_overview");
+    expect((await read(world, "ts")).overview).toBeNull();
+  });
+
+  test("a summary of exactly the line limit is stored", async () => {
+    const world = createWorld();
+    const summary = "x".repeat(MAX_LINE_CHARS);
+    expect((await writeFirstParts(world, { ...sourceParts, summary })).parts.summary).toBe(summary);
+  });
+
+  test("a free-prose write reads with summary null and its text as description", async () => {
+    const world = createWorld();
+    const written = await writeFirst(world, "ts", "The sources.\nMore.");
+    const freeProse = { summary: null, description: "The sources.\nMore.", boundaries: [], whereToChange: [] };
+    expect(written.parts).toEqual(freeProse);
+    expect((await read(world, "ts")).overview?.parts).toEqual(freeProse);
+  });
+
+  test("a log line stored without the parts field reads with summary null and its text as description", async () => {
+    const world = createWorld();
+    const versionWithoutParts = record("directory-overview", {
+      describe: "One version of the overview of the directory the log belongs to",
+      fields: { text: text(), author_role: line(), author_id: line(), baseline: text() },
+    });
+    const logFile = join(world.storeRoot, STORE, "overviews", "ts.jsonl");
+    const baseline = JSON.stringify({ files: {}, children: {} });
+    await new Log(versionWithoutParts, logFile, {}).add({ text: "Old sources.", author_role: coder.role, author_id: coder.id, baseline }, "coder:c-1");
+
+    const overview = (await read(world, "ts")).overview;
+    expect(overview).toMatchObject({ text: "Old sources.", parts: { summary: null, description: "Old sources.", boundaries: [], whereToChange: [] } });
+  });
+
+  test("a confirm keeps the parts and the text", async () => {
+    const world = createWorld();
+    const first = await writeFirstParts(world);
+    const confirmed = writtenOf(await write(world, { directory: "ts", base: first.version, author: scout }));
+    expect(confirmed).toMatchObject({ text: first.text, parts: first.parts, author: scout });
+  });
+
+  const subParts: OverviewPartsWrite = { summary: "Gamma folder.", description: "Holds gamma.", whereToChange: [{ change: "Gamma", paths: ["ts/sub/c.ts"] }] };
+  const rewrites: { name: string; parts: OverviewPartsWrite; expected: StaleReason[] }[] = [
+    { name: "unchanged parts leave the parent current", parts: { ...subParts, summary: " Gamma folder. " }, expected: [] },
+    {
+      name: "changed parts mark the parent",
+      parts: { ...subParts, description: "Holds gamma, rewritten." },
+      expected: [{ kind: "child_overview_replaced", path: "ts/sub" }],
+    },
+  ];
+
+  test.each(rewrites)("rewriting a child: $name", async ({ parts, expected }) => {
+    const world = createWorld();
+    const child = writtenOf(await write(world, { directory: "ts/sub", base: null, parts: subParts }));
+    await writeFirstParts(world);
+
+    writtenOf(await write(world, { directory: "ts/sub", base: child.version, parts }));
+
+    expect((await read(world, "ts")).overview?.stale).toEqual(expected);
   });
 });

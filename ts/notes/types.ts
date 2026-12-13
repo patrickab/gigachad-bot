@@ -36,6 +36,8 @@ export interface FileNote {
   state: string[];
   /** Free facts without category. */
   facts: string[];
+  /** One line: what a reader enters the system through here; the key is absent when the note has none. */
+  entry?: string;
   version: NoteVersion;
   author: Author;
   /** ISO 8601 UTC, of this version. */
@@ -54,6 +56,8 @@ export interface NoteText {
   invariants?: string[];
   state?: string[];
   facts?: string[];
+  /** One line, at most the map's line cut: what a reader enters the system through here; omitted = none. */
+  entry?: string;
 }
 
 /** A file of the map with its note, state and imports. */

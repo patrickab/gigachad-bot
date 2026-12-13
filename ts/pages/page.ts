@@ -9,19 +9,25 @@
  * - Reads the tree of a commit, never the working tree; a read creates nothing in the store but the checkout record of `resolveStore` and its directory
  * - Both operations resolve their store through `resolveStore` (the store under the memory-store root,
  *   whatever the checkout holds); they open the overview logs of the page's directory and its children only
+ * - An overview is free prose (`text`) or structured (`parts`, validated and refused with `invalid_overview` before any
+ *   append); a structured version stores the rendering of its parts as text, whose first line is the summary, so
+ *   every reader of `text` and the parents' baselines keep working; unchanged parts render the same text
  * - A page file carries `note` and `noteStatus` only when it has a note, so a file without stays `{ path, header }`;
  *   overview staleness never looks at notes
  */
 import { headCommit } from "../git.ts";
-import { readHeadersAt } from "../module-map/module-lines.ts";
+import { MAX_LINE_CHARS, readHeadersAt } from "../module-map/module-lines.ts";
 import { readTreeAt, type ModuleTree } from "../module-map/tree.ts";
 import { readEntries } from "../notes/read.ts";
 import { resolveStore } from "../store.ts";
 import {
   RepoMapError,
   type Author,
+  type ChangeRow,
   type DirectoryPath,
   type Overview,
+  type OverviewParts,
+  type OverviewPartsWrite,
   type OverviewWrite,
   type Page,
   type PageFile,
@@ -88,9 +94,15 @@ function baselineOf(contents: DirectoryContents, overviews: Map<DirectoryPath, S
   return pageBaseline(contents.files, childOverviewTexts);
 }
 
+/** The stored parts; a free-prose version reads with its text as description and no summary. */
+function partsOf(stored: StoredOverview): OverviewParts {
+  return stored.parts ?? { summary: null, description: stored.text, boundaries: [], whereToChange: [] };
+}
+
 function overviewOf(stored: StoredOverview, pageBaselineNow: Baseline): Overview {
   return {
     text: stored.text,
+    parts: partsOf(stored),
     version: stored.version,
     author: stored.author,
     time: stored.time,
@@ -174,12 +186,100 @@ function checkedText(text: string): string {
   return trimmed;
 }
 
-/** Store a new version of the overview of `write.directory` when `write.base` is its latest; omitted text confirms. */
+function invalidOverview(field: string, reason: string): RepoMapError {
+  return new RepoMapError("invalid_overview", `overview ${field} ${reason}`);
+}
+
+/** The trimmed `value`; throws `invalid_overview` naming `field` unless it is one non-empty line of at most `maxChars`. */
+function checkedLine(field: string, value: string, maxChars = Number.POSITIVE_INFINITY): string {
+  if (!isOneLine(value)) throw invalidOverview(field, `must be one non-empty line, got ${JSON.stringify(value)}`);
+  const trimmed = value.trim();
+  if (trimmed.length > maxChars) throw invalidOverview(field, `has ${trimmed.length} characters, the limit is ${maxChars}`);
+  return trimmed;
+}
+
+function checkedDescription(description: string): string {
+  const trimmed = description.trim();
+  if (trimmed === "") throw invalidOverview("description", "is empty");
+  if (trimmed.length > MAX_TEXT_CHARACTERS) {
+    throw invalidOverview("description", `has ${trimmed.length} characters, the limit is ${MAX_TEXT_CHARACTERS}`);
+  }
+  return trimmed;
+}
+
+function checkedRow(row: ChangeRow, index: number): ChangeRow {
+  const field = `whereToChange[${index}]`;
+  const change = checkedLine(`${field}.change`, row.change);
+  if (row.paths.length === 0) throw invalidOverview(`${field}.paths`, "is empty");
+  const paths = [...new Set(row.paths.map((path) => path.trim()))].sort();
+  return { change, paths };
+}
+
+/** The trimmed, normalised parts; throws `invalid_overview` on every field check that needs no tree. */
+function checkedParts(parts: OverviewPartsWrite): OverviewParts {
+  return {
+    summary: checkedLine("summary", parts.summary, MAX_LINE_CHARS),
+    description: checkedDescription(parts.description),
+    boundaries: (parts.boundaries ?? []).map((boundary, index) => checkedLine(`boundaries[${index}]`, boundary)),
+    whereToChange: (parts.whereToChange ?? []).map(checkedRow),
+  };
+}
+
+/** True when `path` is a file or a non-root directory of `tree` strictly below `directory`, in the map's form. */
+function isMapPathBelow(tree: ModuleTree, directory: DirectoryPath, path: string): boolean {
+  const isMapPath = !path.endsWith("/") && (tree.paths.includes(path) || tree.paths.includes(`${path}/`));
+  const isBelow = directory === ROOT_DIRECTORY || path.startsWith(`${directory}/`);
+  return isMapPath && isBelow;
+}
+
+/** Throws `invalid_overview` for the first row path that is no file or directory of the map inside the directory. */
+function checkRowPaths(parts: OverviewParts, directoryAt: DirectoryAt): void {
+  parts.whereToChange.forEach((row, index) => {
+    const outsidePath = row.paths.find((path) => !isMapPathBelow(directoryAt.tree, directoryAt.directory, path));
+    if (outsidePath === undefined) return;
+    throw invalidOverview(
+      `whereToChange[${index}].paths`,
+      `names "${outsidePath}", no file or directory of the map inside "${directoryAt.directory}" at ${directoryAt.commit}; ` +
+        `expected a repository-relative path below it without "./" or trailing "/"`,
+    );
+  });
+}
+
+/** The markdown of `parts`; its first line is the summary. The one rendering of structured overviews. */
+function renderParts(parts: OverviewParts): string {
+  const sections = [parts.summary ?? "", parts.description];
+  if (parts.boundaries.length > 0) {
+    sections.push(["Boundaries:", ...parts.boundaries.map((boundary) => `- ${boundary}`)].join("\n"));
+  }
+  if (parts.whereToChange.length > 0) {
+    const rows = parts.whereToChange.map((row) => `- ${row.change}: ${row.paths.map((path) => `\`${path}\``).join(", ")}`);
+    sections.push(["Where to change:", ...rows].join("\n"));
+  }
+  return sections.join("\n\n");
+}
+
+/** The new version's text and parts, checked before any tree is read; both undefined = confirm. */
+function checkedContent(write: OverviewWrite): { text?: string; parts?: OverviewParts } {
+  if (write.text !== undefined && write.parts !== undefined) throw invalidOverview("write", "gives both text and parts");
+  if (write.parts !== undefined) {
+    const parts = checkedParts(write.parts);
+    return { text: renderParts(parts), parts };
+  }
+  return { text: write.text === undefined ? undefined : checkedText(write.text) };
+}
+
+/**
+ * Store a new version of the overview of `write.directory` when `write.base` is its latest.
+ *
+ * - `text` writes free prose, `parts` a structured overview, neither confirms the latest version
+ * - Checks run author, text/parts, directory, then the rows' paths at `commit`; a refusal stores nothing
+ */
 export async function writeOverview(write: OverviewWrite): Promise<WriteResult> {
   checkAuthor(write.author);
-  const text = write.text === undefined ? undefined : checkedText(write.text);
+  const { text, parts } = checkedContent(write);
   const commit = write.commit ?? (await headCommit(write.repositoryDir));
   const directoryAt = await readDirectoryAt(write.repositoryDir, write.directory, commit);
+  if (parts !== undefined) checkRowPaths(parts, directoryAt);
   const store = await resolveStore(write.repositoryDir, { store: write.store, root: write.root });
   const baseline = baselineOf(directoryAt, await latestOverviews(store, directoryAt.childPaths));
 
@@ -188,6 +288,7 @@ export async function writeOverview(write: OverviewWrite): Promise<WriteResult> 
     base: write.base,
     author: write.author,
     text,
+    parts,
     baseline,
   });
   if (!result.ok) return { ok: false, reason: "stale_base", current: overviewOf(result.current, baseline) };

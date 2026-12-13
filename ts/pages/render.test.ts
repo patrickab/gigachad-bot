@@ -8,6 +8,7 @@ const OVERVIEW_TEXT = "The git helpers.\n\n- Only place that starts git";
 function overview(stale: Overview["stale"] = []): Overview {
   return {
     text: OVERVIEW_TEXT,
+    parts: { summary: null, description: OVERVIEW_TEXT, boundaries: [], whereToChange: [] },
     version: "v-7f3a",
     author: { role: "coder", id: "task-42" },
     time: "2025-01-02T03:04:05.000Z",

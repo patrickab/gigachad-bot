@@ -168,6 +168,7 @@ test("readerHtml of a directory escapes every single-line string and renders the
   const text = "<script>overview</script>\n\n- point";
   const overview: Overview = {
     text,
+    parts: { summary: null, description: text, boundaries: [], whereToChange: [] },
     version: "v1",
     author: { role: DIRECTORY_MARKUP.role, id: DIRECTORY_MARKUP.authorId },
     time: DIRECTORY_MARKUP.time,

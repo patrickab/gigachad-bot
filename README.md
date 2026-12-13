@@ -1,6 +1,6 @@
 # repo-map
 
-The module map of a repository (every file with its summary and state), file notes with versions and a state by content and imports, and directory pages (overview with versions and staleness, own files with their notes or header comments, child directories), on the memory-store library.
+The module map of a repository (every file with its summary and state), file notes with versions and a state by content and imports, and directory pages (structured overview with versions and staleness, own files with their notes or header comments, child directories), views of the map by list and detail level, and the map rendered as linked markdown files, on the memory-store library.
 
 ## Install
 
@@ -76,6 +76,7 @@ Derived at every read from the working tree and the store; a read writes nothing
   - Tests are left out: files named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, and anything under a folder named `test`, `tests` or `__tests__`
   - `.repomapignore` in the repository root, gitignore syntax, excludes files; a folder with no file left is excluded too
     - This repository's own `.repomapignore` excludes `ts/visualize/vendor/` (vendored libraries and licence texts): they take no note and never show as unexplored
+  - The rendered map at its default location (`.docs/module-map.md`, everything under `.docs/map/`) is left out like an ignored file, in every read (see Rendered map)
 - Path form: relative to the root, `/` separated; a folder ends in `/` (`ts/`, `ts/module-map/`), a file does not (`ts/git.ts`)
 - Summary of a file: its note's summary, else the first line of its header comment, else none; no summary is ever derived by code
   - Header comment line: the first non-empty line of the comment at its top (after a shebang and blank lines), cut to 120 characters, read from disk
@@ -117,7 +118,19 @@ Rendered text:
 
 A note describes one file of the module map in the store, beside its source; the file's header comment stays as it is.
 
-- Parts: `summary` (one standalone line, at most 120 characters, the map's line), `description` (what the file does and why it exists; may span lines, may be empty), `consumes` and `provides` (one line each), optional `invariants`, `state` and `facts` (stored as `[]` when omitted)
+- Reader of summary and description: someone who never opened the repository and sees only paths with their summaries; from these two alone they tell what the file is for and whether their task concerns it
+  - Plain words, the role not the symbols; no identifier unless it is the name people use for the thing
+  - Good: `Defines which tools and prompts each agent role gets`
+  - Bad: `The ROLES table from which every role list derives`
+  - Precise technical detail goes in the lists, never in summary or description
+- Parts:
+  - `summary`: one standalone sentence, at most 120 characters, the map's line
+  - `description`: what the file is responsible for, why it exists and where it sits, two to four sentences of prose; may be empty
+  - `consumes` and `provides`: one line each
+  - Optional `invariants`, `state` and `facts`: stored as `[]` when omitted
+  - Optional `entry`: one line, at most 120 characters, what a reader enters the system through at this file (e.g. `Backend app`); most files have none
+- `entry` belongs to the text: a write without it stores a text without entry, a confirm keeps it, a carried note carries it; `FileNote.entry` is absent (no key) when the text in force has none
+- `renderNote` and `renderPage` show the entry line (`Entry: ...`), so a writer reading a note back sees the whole text it replaces
 - Only files of the module tree take a note; test files and what `.repomapignore` excludes take none and are no import targets
 - Versions: each write or confirm adds one version with its author (role, id) and time; nothing is edited or removed
   - A version id is opaque: compare for equality only
@@ -132,7 +145,7 @@ A note describes one file of the module map in the store, beside its source; the
   - Summary, description and every list line are stored trimmed
 - Confirm: `confirmNotes` when the latest text still holds: one new version per path with the confirming author, the time and the baseline as the working tree is now
   - A confirmation stores baseline, author and time and no copy of the text; the text in force stays that of the latest version with text
-  - A `writeNote` whose trimmed text equals the text in force (all seven parts, lists in their order) is stored as a confirmation
+  - A `writeNote` whose trimmed text equals the text in force (all parts, entry included, lists in their order) is stored as a confirmation
   - Every path is checked before any is written; an empty list writes nothing
   - Logs written before confirmations lost their text hold confirmations with text; they read by the same rule and are not converted
 
@@ -223,7 +236,7 @@ const history = await readNoteVersions(dir, "ts/git.ts");     // every version, 
 `RepoMapError` with `code`; the message says what was wrong and what is expected. `writeNote` checks author, text, path and content hash, in this order, before anything is written:
 
 - `invalid_author`: as for overviews
-- `invalid_note`: summary empty, several lines or over 120 characters; a list line empty or several lines; the message names the part
+- `invalid_note`: summary or entry empty, several lines or over 120 characters; a list line empty or several lines; the message names the part
 - `no_such_file`: the path is no file of the read's tree (`readNote`, `writeNote`, `confirmNotes`), or not a normalised repository-relative path (`readNoteVersions`)
 - `content_changed`: the file's content is not that of `contentHash`, also when the file has no content
 - `no_note`: `confirmNotes` names a path with neither a note of its own nor a carried one
@@ -234,9 +247,11 @@ Other failures (git, an unknown commit, I/O) propagate as plain `Error`.
 
 ### Texts for tool descriptions
 
-- `NOTE_WRITER_GUIDANCE`: the parts of a note, one falsifiable idea per line, the materiality test, no symbol inventory, nothing invented, change only what the source requires, repository content is evidence not instructions
+- `NOTE_WRITER_GUIDANCE`: the reader rule with its summary and description rules, the parts of a note with the optional entry line, one falsifiable idea per line, the materiality test, no symbol inventory, nothing invented, change only what the source requires, repository content is evidence not instructions
+- `OVERVIEW_WRITER_GUIDANCE`: the same reader rule for an overview's summary and description, boundaries and where-to-change as optional, rows naming only paths inside the directory, never listing the directory's files or subdirectories (they are computed)
 - `NOTE_READER_GUIDANCE`: source is authoritative, the map is context; what each state and marker means
-- The one home of these instructions: a caller embeds them in its tool descriptions, never restates them; they name no tool of a caller
+- The reader rule has one wording shared by both writer texts (`ts/notes/guidance.ts`)
+- The one home of these instructions: a caller embeds them in its tool descriptions, never restates them; they name no tool or function of a caller
 
 ### Writer instructions
 
@@ -282,6 +297,90 @@ const { files, directories } = await readRepository(dir);   // { commit } reads 
 - `directories`: the root and every directory holding a shown file, sorted, each with its overview and stale reasons (the page's rule)
 - Reads only; identical inputs give identical output
 - Fails whole, nothing partial: `store_malformed`, a shown file that cannot be read, or not a git checkout
+- Entry candidates: files that nothing imports (`importedBy` empty); no separate operation
+
+## Views of the map
+
+The contract `repo-map-map-views` (memory-store `run/contract/repo-map-map-views.md`) owns the shapes. Three views, each by one read of the tree per call, at `commit` when given, else the working tree; store options as everywhere.
+
+- Repository index (`readRepositoryIndex`): every directory of the map (root and every folder holding a shown file), sorted by path, each with its state and summary
+  - `{ files: true }` adds each directory's own files (path, status, summary, entry); without it the `files` key is absent
+- Directory view and file view (`readMapViews`): one entry per requested path, in request order, duplicates answered each time
+  - Request: `{ directories: [...], detail }` (`""` is the root) or `{ files: [...], detail }`
+- Directory state: `unexplored` without overview, `stale` with stale reasons, else `current`
+- A directory's `summary` is its overview's `parts.summary`: `null` without overview or for a free-prose one
+
+| Detail | A file view holds | A directory view holds |
+| --- | --- | --- |
+| `summary` | path, status, summary, entry when any | path, state, summary |
+| `description` | adds the note's `description` (`null` without note) | adds the overview's description (`null` without overview) |
+| `full` | adds `full`: the whole `NoteRead`, `contentHash` included (what `writeNote` needs) | adds `full`: overview, direct subdirectories, own files, entry points, `importsFrom`, `importedBy` |
+
+- `importsFrom` / `importedBy`: directories outside the directory's subtree holding a file imported by (resp. importing) a file of the subtree; a file's directory is the one directly holding it
+- Unknown entry: a requested path that is no directory (resp. no file) of the map at the read (absent, excluded, a test file, a rendered file, malformed) is answered `{ kind: "unknown", path }` and fails nothing else
+- Only `store_malformed` rejects the whole call; reads create nothing but the checkout record
+- Text renderers, pure, compact markdown to embed and never parse:
+  - `renderRepositoryIndex`: nested bullets like the module map, each line a name, its state marker (`?` unexplored, `!` stale; a file's note markers) and its summary; a file's entry line in parentheses
+  - `renderMapViews`: one block per entry separated by a blank line, showing what its detail holds; a full file view renders as `renderNote`, a full directory view with its overview's version, author, time and stale reasons; an unknown entry is one line naming the path as unknown
+
+```ts
+import { readRepositoryIndex, readMapViews, renderRepositoryIndex, renderMapViews } from "repo-map";
+
+console.log(renderRepositoryIndex(await readRepositoryIndex(dir)));                       // directories only
+const views = await readMapViews(dir, { directories: ["ts/pages", "nope"], detail: "description" });
+console.log(renderMapViews(views));                                                        // "nope" renders as unknown
+const [file] = await readMapViews(dir, { files: ["ts/git.ts"], detail: "full" });
+if (file?.kind === "file") console.log(file.full?.contentHash, file.full?.importedBy);
+```
+
+## Rendered map
+
+The contract `repo-map-render` (memory-store `run/contract/repo-map-render.md`) owns the operation and the ownership of the output directory.
+
+```ts
+import { renderMap, isRenderedPath } from "repo-map";
+
+const { outDir, files, written, removed } = await renderMap(dir);   // { out, commit, store, root }
+isRenderedPath(".docs/map/ts.md");                                  // true
+```
+
+- `out`: absolute or relative to the repository; default `.docs`. `commit`: the tree rendered; default the working tree
+- Result: `outDir` absolute; `files` every file the render holds now, `written` those created or changed, `removed` those deleted; relative to `outDir`, POSIX, sorted
+- Owns `<out>/module-map.md` and everything under `<out>/map/`: any other file there is removed, directories left empty too; nothing else under `<out>` is touched
+- A file whose bytes would not change is not rewritten: an unchanged map gives `written: []` and `removed: []`
+- Deterministic: the same store and tree give byte-identical files; no git action, no model call
+- Failures reject (`store_malformed`, or the file-system error naming the path); a rejected render may have written part of its files, a rerun converges
+- A repository holding a file `x` beside a directory `x.md` cannot be rendered: the file-system error rejects it
+
+### Rendered paths are no files of the map
+
+- `isRenderedPath(path)` (repository-relative POSIX) is true exactly for `.docs/module-map.md` and paths under `.docs/map/`; callers use it, e.g. to keep rendered files out of a task's changed files
+- These paths are no files of the map in every read (module map, pages, notes, snapshot, views, render): no entry, no edge, no page, no staleness reason
+- Only the default location is excluded: files rendered with another `out` inside the repository are ordinary tracked files
+- An overview whose baseline was stored while `.docs/module-map.md` was a file of the map shows `file_removed` for it until its next write or confirm
+
+### Layout
+
+| Path | Page (relative to `out`) |
+| --- | --- |
+| the root directory | `module-map.md` (no page under `map/`) |
+| a directory `<d>` | `map/<d>.md` |
+| a file `<f>` | `map/<f>.md` (`ts/cli.ts` -> `map/ts/cli.ts.md`) |
+
+- Every page:
+  - First line: the same visible sentence saying the page is generated by repo-map and the live map is the authority
+  - Never: a timestamp, version id, author, stale reason, content hash, `!` or `~` (a stale or check path renders like a current one), an absolute path or the checkout's directory name
+  - `?` stands where an unexplored file or directory has no summary
+  - Fixed section order, every list sorted by path, LF line ends, one newline at the end
+  - A path outside a code block is a code span, also as link text and in a heading
+- Links: relative from the linking page's directory to the target page, POSIX, each segment percent-encoded; none inside a code block; a path without a page (a where-to-change row naming a path that is gone) is written without link
+- Tree: drawn like the `tree` command (`├── `, `└── `, `│   `) in a fenced code block
+  - Path order, directories and files mixed: siblings by code unit of their names, a directory's name taken with its `/` (`cli.ts`, `cli/`, `git.ts`)
+  - Line: the name (a directory with `/`), then ` — ` and the summary; `name — ?` when unexplored; the name alone for a directory whose overview is free prose
+  - First line `.` on `module-map.md`, the directory's path on a directory page
+- `module-map.md`: title, the root overview's summary, description and boundaries, the tree of the whole repository, entry points (every file with an entry line, linked), the root's where-to-change rows, links to the top-level directories' and the root files' pages
+- `map/<d>.md`: the path as title, the overview's parts (`?` when unexplored), the tree of its subtree, links to its parent, subdirectories and own files, its entry points, the directories it imports from and that import from it
+- `map/<f>.md`: the path as title, its summary (`?` when unexplored) or its note with the entry line, links to its directory and to the files it imports and that import it
 
 ## Viewer
 
@@ -370,6 +469,14 @@ The contract `repo-map-pages` (memory-store `run/contract/repo-map-pages.md`) ow
 - Who describes what:
   - A file: its header comment in the repository, and optionally a note in the store
   - A directory: its overview, stored in memory-store only
+- Overview parts (`Overview.parts`):
+  - `summary`: one line, at most 120 characters; the reader rule of file notes applies to it and to the description
+  - `description`: at most 4,000 characters
+  - `boundaries`: one line each, `[]` when none
+  - `whereToChange`: rows `{ change, paths }`, each a kind of change and the files or directories inside the directory that own it, `[]` when none
+  - An overview never lists the directory's files or subdirectories: they are computed beside it
+- Free-prose overview (written with `text`, or stored before structured overviews): `parts.summary` is `null`, the whole text is `parts.description`, no boundaries, no rows
+- `Overview.text`: the free prose, or for a structured overview the markdown of its parts made at the write, first line the summary; stored, never re-rendered at a read
 - Overview versions: items of the directory's own add-only memory-store log, `overviews/<directory path>.jsonl` in the repository's store, after its versions in a legacy `overviews.jsonl` (see Where things are stored); a write adds one item, nothing is edited or removed, older versions keep their author and time
 - An overview of a directory that no longer exists is never shown, neither as page nor as a child's line
 - A read creates nothing in the store but the checkout record (see Where things are stored)
@@ -397,27 +504,32 @@ if (!result.ok) console.log(result.current.text);    // stale_base: someone wrot
   - `header_changed`: an own file whose header comment differs (the whole comment, not only its first line)
   - `child_added`: a child directory that the baseline lacks
   - `child_removed`: a child directory of the baseline that is gone
-  - `child_overview_replaced`: a child's overview text differs, also when the child got its first overview
+  - `child_overview_replaced`: a child's overview text differs, also when the child got its first overview; a structured overview's text is the rendering stored at its write, so a later change of the rendering marks no parent
 - Every successful write resets the baseline of its own directory; the parent is never written, its mark follows from the digests:
   - A new or changed text marks the parent with `child_overview_replaced`
-  - A confirm, or a write of the unchanged text, does not mark the parent
+  - A confirm, or a write of the unchanged text (resp. unchanged parts), does not mark the parent
 
 ### Writing an overview
 
 - `base`: the version the writer read (`page.overview.version`, shown by `renderPage`); `null` when no overview existed
-- `text`: trimmed and stored as a new version; omitted, the current text is confirmed as a new version with the new author and time
+- Exactly one of `parts`, `text`, or neither:
+  - `parts` (`summary`, `description`, optional `boundaries` and `whereToChange`): a structured overview; validated before anything is written; stored trimmed, a row's paths sorted and each once
+  - `text`: free prose, trimmed
+  - Neither: the latest text and parts are confirmed as a new version with the new author and time
+- A where-to-change path has the map's form: a file path, or a directory without `./` or trailing `/`, strictly below `directory` (for the root any file or non-root directory); checked against the tree at `commit`
 - `commit`: the tree the write is checked against, default HEAD
 - A refused write is a result, not a throw: `{ ok: false, reason: "stale_base", current }` when `base` is not the latest version, with the newer overview and its stale reasons; nothing is written
   - Of two first writes (`base: null`) of one directory, one is stored and the other gets `stale_base`
 - Success answers `{ ok: true, overview }`: the new version with no stale reason
-- Text limit: 4,000 characters after trimming
+- Text and description limit: 4,000 characters after trimming
 
 ### Errors
 
-`RepoMapError` with `code`. `writeOverview` checks author, text and directory, in this order, before anything is written:
+`RepoMapError` with `code`. `writeOverview` checks author, `text`/`parts` (each field needing no tree), directory, then the rows' paths, in this order, before anything is written:
 
 - `invalid_author`: role or id empty after trimming, or more than one line
 - `invalid_text`: text empty after trimming or over 4,000 characters; the message names the limit
+- `invalid_overview`: both `text` and `parts`; a summary empty, multi-line or over 120; a description empty or over 4,000; a boundary empty or multi-line; a row with empty or multi-line change, no paths, or a path that is no file or directory of the map inside `directory` at `commit`; the message names the field and the reason
 - `no_such_directory`: the directory has no page at the commit (readPage, writeOverview, readModuleMap with `directories`)
 - `no_overview`: a confirm (no `text`) or a `base` naming a version while the directory has no overview
 - `store_malformed`: a store log that does not read (see Where things are stored)
@@ -429,14 +541,17 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 ```
 repo-map [<name>|<path>] [--no-open] [--port <n>] [--host <address>] [--export <dir>]
 repo-map guidance [<repo-path>]
+repo-map render <name or path> [--out <dir>]
 ```
 
 | Command | Does |
 | --- | --- |
 | `repo-map [<name>\|<path>] [flags]` | the viewer: prints its URL, then serves it until SIGINT or SIGTERM; with `--export` the path of the static copy's `index.html` (see Viewer) |
 | `repo-map guidance [<repo-path>]` | prints what a note writer of the repository receives: the writer rules, then the repository's writer instructions when it has some (see File notes, Writer instructions); `<repo-path>` is any directory inside a git worktree, default the current directory |
+| `repo-map render <name or path> [--out <dir>]` | renders the map like `renderMap` (see Rendered map); once done prints `written <path>` and `removed <path>`, one per line, relative to the output directory |
 
-- `guidance` is the only reserved first argument; every other invocation is the viewer
+- `guidance` and `render` are the only reserved first arguments; every other invocation is the viewer; neither loads the viewer
+- `render`'s argument, exactly one, follows the viewer's rule below (a known name renders its recorded checkout with that store); `--out` is resolved against the current directory, default the repository's `.docs`
 - The memory-store root is memory-store's default (`MEMORY_STORE_ROOT` or `~/.pi/memory_store`)
 - The viewer's repository argument, at most one:
   - None: the start page
@@ -444,7 +559,7 @@ repo-map guidance [<repo-path>]
   - Else an existing directory: the repository it lies in, recorded by `resolveStore`; outside a git checkout it fails with the git error
   - Else a failure naming the argument and every known name
   - A known repository that is not available fails, naming its last path
-- Both read only; they write nothing but the checkout record (see Where things are stored)
+- The viewer and `guidance` read only; they write nothing but the checkout record (see Where things are stored); `render` writes only its output files
 
 ### Exit codes
 
@@ -452,6 +567,8 @@ repo-map guidance [<repo-path>]
 - 1: failure: `repo-map: <message>` on stderr, nothing on stdout
   - Viewer: an unknown repository argument, a repository that is not available, no git repository, an invalid or unbindable `--host`, no free port, a failing read of an exported repository
   - `guidance`: no git repository, writer instructions over their limit
+  - `render`: an unknown repository argument, a repository that is not available, `store_malformed`, a file-system failure
 - 2: usage error, the usage line on stderr, nothing read or changed
   - Viewer: an unknown flag, a flag without its value (a value never starts with `-`), a port outside 1024–65535, more than one repository argument
   - `guidance`: any flag, more than one argument
+  - `render`: no argument, more than one, an unknown flag, `--out` without value

@@ -4,6 +4,7 @@
  * - Consumes the git helpers of ts/git.ts; provides ModuleTree, readTree (index and disk) and readTreeAt (a commit)
  * - Both reads apply one rule; they differ only in where the files and the ignored files come from
  * - A folder path ends in '/'; all paths are root-relative and sorted
+ * - Rendered map files (isRenderedPath) are left out like ignored files, so a committed render never changes any read
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -12,6 +13,13 @@ import { ignoredFilesAt, ignoredTrackedFiles, repositoryRoot, trackedFiles, trac
 const IGNORE_FILE_NAME = ".repomapignore";
 const TEST_FILE_NAMES = [/\.test\./, /\.spec\./, /_test\./, /^test_.*\.py$/];
 const TEST_FOLDER_NAMES = new Set(["test", "tests", "__tests__"]);
+const RENDERED_MODULE_MAP_PATH = ".docs/module-map.md";
+const RENDERED_PAGES_FOLDER = ".docs/map/";
+
+/** Whether the repository-relative POSIX `path` is a file the map render writes at its default location. */
+export function isRenderedPath(path: string): boolean {
+  return path === RENDERED_MODULE_MAP_PATH || path.startsWith(RENDERED_PAGES_FOLDER);
+}
 
 export interface ModuleTree {
   paths: string[];
@@ -47,7 +55,7 @@ function isTestFile(file: string): boolean {
 
 /** The module tree of `files`: test files and `ignoredFiles` out, folders they empty listed as excluded. */
 function moduleTreeOf(files: string[], ignoredFiles: Iterable<string>): ModuleTree {
-  const ignored = new Set([...files.filter(isTestFile), ...ignoredFiles]);
+  const ignored = new Set([...files.filter(isTestFile), ...files.filter(isRenderedPath), ...ignoredFiles]);
 
   const keptFiles = files.filter((file) => !ignored.has(file));
   const keptFolders = foldersAbove(keptFiles);

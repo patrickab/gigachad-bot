@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MAX_LINE_CHARS } from "../module-map/module-lines.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
@@ -79,6 +79,9 @@ describe("writeNote", () => {
     ["an empty summary", "invalid_note", (world) => noteWrite(world, "a.ts", { summary: "  " })],
     ["a summary of several lines", "invalid_note", (world) => noteWrite(world, "a.ts", { summary: "one\ntwo" })],
     ["a summary longer than the line cut", "invalid_note", (world) => noteWrite(world, "a.ts", { summary: "x".repeat(MAX_LINE_CHARS + 1) })],
+    ["an empty entry", "invalid_note", (world) => noteWrite(world, "a.ts", { entry: " " })],
+    ["an entry of several lines", "invalid_note", (world) => noteWrite(world, "a.ts", { entry: "one\ntwo" })],
+    ["an entry longer than the line cut", "invalid_note", (world) => noteWrite(world, "a.ts", { entry: "x".repeat(MAX_LINE_CHARS + 1) })],
     ["an empty list line", "invalid_note", (world) => noteWrite(world, "a.ts", { consumes: ["b.ts", " "] })],
     ["a list line of several lines", "invalid_note", (world) => noteWrite(world, "a.ts", { facts: ["one\ntwo"] })],
     ["an untracked path", "no_such_file", async (world) => ({ ...(await noteWrite(world, "a.ts")), path: "untracked.ts" })],
@@ -145,6 +148,52 @@ describe("writeNote of the text in force", () => {
     const versions = await readNoteVersions(world.repositoryDir, "a.ts", { root: world.root });
     expect(versions.map((version) => version.summary)).toEqual(["A.", "A.", "A changed."]);
     expect(versions[1]).toEqual(confirmed.note!);
+  });
+});
+
+describe("the entry line", () => {
+  test("is stored trimmed and read back; a later write without it answers a note without the key", async () => {
+    const world = createWorld(WORLD_FILES);
+    const written = await writeNote(await noteWrite(world, "a.ts", { entry: "  Backend app " }));
+    expect(written.note!.entry).toBe("Backend app");
+    expect((await readNote(world.repositoryDir, "a.ts", { root: world.root })).note!.entry).toBe("Backend app");
+
+    const rewritten = await writeNote(await noteWrite(world, "a.ts"));
+    expect("entry" in rewritten.note!).toBe(false);
+    expect("entry" in (await readNote(world.repositoryDir, "a.ts", { root: world.root })).note!).toBe(false);
+  });
+
+  test("a confirm keeps it; a write equal with the entry is a confirmation, one differing only in it is stored with text", async () => {
+    const world = createWorld(WORLD_FILES);
+    await writeNote(await noteWrite(world, "a.ts", { entry: "Backend app" }));
+    const [confirmed] = await confirmNotes({ repositoryDir: world.repositoryDir, root: world.root, paths: ["a.ts"], author: CONFIRMER });
+    await writeNote(await noteWrite(world, "a.ts", { entry: "Backend app" }));
+    await writeNote(await noteWrite(world, "a.ts", { entry: "CLI" }));
+
+    expect(confirmed!.note!.entry).toBe("Backend app");
+    const stored = await storedVersionData(world, "a.ts");
+    expect(stored.map((data) => [data.summary, data.entry])).toEqual([
+      ["Note of a.ts.", "Backend app"],
+      [null, null],
+      [null, null],
+      ["Note of a.ts.", "CLI"],
+    ]);
+    const versions = await readNoteVersions(world.repositoryDir, "a.ts", { root: world.root });
+    expect(versions.map((version) => version.entry)).toEqual(["Backend app", "Backend app", "Backend app", "CLI"]);
+  });
+
+  test("a log whose versions lack the field reads without the key", async () => {
+    const world = createWorld(WORLD_FILES);
+    await writeNote(await noteWrite(world, "a.ts"));
+    const store = await resolveStore(world.repositoryDir, { root: world.root });
+    const logFile = join(store.directory, "notes", "a.ts.jsonl");
+    const lineWithoutEntry = JSON.parse(readFileSync(logFile, "utf8"));
+    delete lineWithoutEntry.data.entry;
+    writeFileSync(logFile, `${JSON.stringify(lineWithoutEntry)}\n`);
+
+    const { note } = await readNote(world.repositoryDir, "a.ts", { root: world.root });
+    expect(note!.summary).toBe("Note of a.ts.");
+    expect("entry" in note!).toBe(false);
   });
 });
 

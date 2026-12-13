@@ -1,0 +1,143 @@
+/**
+ * Renders the repository index and the map views as compact markdown for agents and people; pure, no I/O, never parsed.
+ *
+ * - Consumes the shapes of ts/views/types.ts; provides `renderRepositoryIndex` and `renderMapViews`
+ * - Nested bullets like the module map (ts/module-map/render.ts): two spaces per level, ` — ` before the summary,
+ *   a folder ends in `/`; no box-drawing characters, they cost tokens in every agent context
+ * - Markers: files take `stateMarker` of ts/notes/render.ts; a directory shows `?` unexplored, `!` stale, none current
+ * - A full view carries what its writer passes back: a file renders exactly as `renderNote`, a directory shows its
+ *   overview's version, author, time and stale reasons
+ */
+
+import { renderNote, stateMarker } from "../notes/render.ts";
+import type { ChangeRow, DirectoryPath, Overview, StaleReason } from "../types.ts";
+import type {
+  DirectoryFull,
+  DirectoryMapView,
+  DirectoryState,
+  FileMapView,
+  IndexDirectory,
+  IndexFile,
+  MapViewEntry,
+  RepositoryIndex,
+} from "./types.ts";
+
+const INDENT_UNIT = "  ";
+const SEPARATOR = " — ";
+const ROOT_TITLE = "(repository root)";
+const ROOT_DIRECTORY = "";
+
+const DIRECTORY_MARKERS: Record<DirectoryState, string> = {
+  unexplored: "?",
+  stale: "!",
+  current: "",
+};
+
+/** `name — marker summary`, leaving out the parts that are empty. */
+function labelled(name: string, marker: string, summary: string | null): string {
+  const description = [marker, summary ?? ""].filter((part) => part !== "").join(" ");
+  return description === "" ? name : `${name}${SEPARATOR}${description}`;
+}
+
+function lastSegment(path: string): string {
+  return path.split("/").pop() ?? path;
+}
+
+function depthOf(directory: DirectoryPath): number {
+  return directory === ROOT_DIRECTORY ? 0 : directory.split("/").length;
+}
+
+function directoryName(directory: DirectoryPath): string {
+  return directory === ROOT_DIRECTORY ? ROOT_TITLE : `${directory}/`;
+}
+
+function fileLabel(name: string, file: IndexFile): string {
+  const line = labelled(name, stateMarker(file.status), file.summary);
+  return file.entry === undefined ? line : `${line} (entry: ${file.entry})`;
+}
+
+function directoryLabel(name: string, directory: IndexDirectory): string {
+  return labelled(name, DIRECTORY_MARKERS[directory.state], directory.summary);
+}
+
+function indexLines(directory: IndexDirectory): string[] {
+  const depth = depthOf(directory.path);
+  const name = directory.path === ROOT_DIRECTORY ? ROOT_TITLE : `${lastSegment(directory.path)}/`;
+  const fileIndentation = INDENT_UNIT.repeat(depth + 1);
+  const fileLines = (directory.files ?? []).map((file) => `${fileIndentation}- ${fileLabel(lastSegment(file.path), file)}`);
+  return [`${INDENT_UNIT.repeat(depth)}- ${directoryLabel(name, directory)}`, ...fileLines];
+}
+
+/** The index as a tree: the root first, each directory under its parent, its own files right below it. */
+export function renderRepositoryIndex(index: RepositoryIndex): string {
+  return `${index.directories.flatMap(indexLines).join("\n")}\n`;
+}
+
+function renderFileView(view: FileMapView): string {
+  if (view.full !== undefined) return renderNote(view.full).trimEnd();
+  const lines = [`# ${fileLabel(view.path, view)}`];
+  if (view.description !== undefined) lines.push(view.description === null ? "No note." : view.description);
+  return lines.join("\n");
+}
+
+function staleItem(reason: StaleReason): string {
+  return `${reason.kind.replaceAll("_", " ")}: ${reason.path}`;
+}
+
+function changeRowItem(row: ChangeRow): string {
+  return `${row.change}: ${row.paths.map((path) => `\`${path}\``).join(", ")}`;
+}
+
+/** A heading with its bullet lines; nothing for an empty list. */
+function listSection(heading: string, items: string[]): string[] {
+  return items.length === 0 ? [] : ["", `${heading}:`, ...items.map((item) => `- ${item}`)];
+}
+
+function overviewLines(overview: Overview | null): string[] {
+  if (overview === null) return ["No overview."];
+  const { version, author, time, stale, parts } = overview;
+  const versionLine = `Version \`${version}\` by ${author.role} ${author.id} at ${time}`;
+  const staleLines = stale.length === 0 ? [] : ["Stale:", ...stale.map((reason) => `- ${staleItem(reason)}`)];
+  return [
+    versionLine,
+    ...staleLines,
+    "",
+    parts.description,
+    ...listSection("Boundaries", parts.boundaries),
+    ...listSection("Where to change", parts.whereToChange.map(changeRowItem)),
+  ];
+}
+
+function directoryFullLines(full: DirectoryFull): string[] {
+  return [
+    ...overviewLines(full.overview),
+    ...listSection("Subdirectories", full.subdirectories.map((child) => directoryLabel(`${child.path}/`, child))),
+    ...listSection("Files", full.files.map((file) => fileLabel(file.path, file))),
+    ...listSection("Entry points", full.entryPoints),
+    ...listSection("Imports from", full.importsFrom.map(directoryName)),
+    ...listSection("Imported by", full.importedBy.map(directoryName)),
+  ];
+}
+
+function renderDirectoryView(view: DirectoryMapView): string {
+  const lines = [`# ${directoryLabel(directoryName(view.path), view)}`];
+  if (view.full !== undefined) lines.push(...directoryFullLines(view.full));
+  else if (view.description !== undefined) lines.push(view.description ?? "No overview.");
+  return lines.join("\n");
+}
+
+function renderEntry(entry: MapViewEntry): string {
+  switch (entry.kind) {
+    case "file":
+      return renderFileView(entry);
+    case "directory":
+      return renderDirectoryView(entry);
+    case "unknown":
+      return `# ${entry.path}${SEPARATOR}unknown: no such directory or file in the map`;
+  }
+}
+
+/** Each entry in order, separated by a blank line; each shows exactly what its detail level holds. */
+export function renderMapViews(entries: MapViewEntry[]): string {
+  return `${entries.map(renderEntry).join("\n\n")}\n`;
+}

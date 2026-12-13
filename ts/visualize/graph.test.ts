@@ -12,7 +12,8 @@ function fileView(path: string, imports: string[] = [], importedBy: string[] = [
 }
 
 function overview(text: string, stale: Overview["stale"] = []): Overview {
-  return { text, version: "v1", author: { role: "coder", id: "c-1" }, time: "2024-01-01T00:00:00.000Z", stale };
+  const parts = { summary: null, description: text, boundaries: [], whereToChange: [] };
+  return { text, parts, version: "v1", author: { role: "coder", id: "c-1" }, time: "2024-01-01T00:00:00.000Z", stale };
 }
 
 /** Files at the root, in a folder and in a nested folder; directories without, with a current and with a stale overview. */
