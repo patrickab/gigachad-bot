@@ -38,7 +38,7 @@ async function createWorld(): Promise<World> {
 
   await noteFile(world, "lib/util.ts", "Joins x and s.", "Start of the lib.");
   await noteFile(world, "app/main.ts", "The app.");
-  await writeOverview({ repositoryDir, ...world.options, author: coder, directory: "", base: null, text: "Free prose root." });
+  await writeOverview({ repositoryDir, ...world.options, author: coder, directory: "", base: null, text: "Free prose\nroot.\n\nSecond paragraph." });
   await writeStructuredOverview(world, "app", { summary: "The app.", description: "Runs the app." });
   await writeStructuredOverview(world, "lib", { summary: "The library.", description: "Shared helpers." });
   writeRepositoryFile(repositoryDir, "app/extra.ts", "export const extra = 1;\n");

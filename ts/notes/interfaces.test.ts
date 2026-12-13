@@ -13,6 +13,7 @@ const TEXTS = new Map<string, string>([
   ["lib/b.ts", 'export { add } from "./a";\n'],
   ["lib/data.json", "{}"],
   ["lib/index.ts", '// Entry.\nexport { add as plus, limit } from "./a";\nexport * from "./c";\nexport * as aModule from "./a";\n'],
+  ["lib/wrapped.ts", "/**\n * Wraps a long\n * first paragraph.\n *\n * Second paragraph.\n */\nexport const wrapped = 1;\n"],
   ["lib/c.ts", "export class Shelf {}\n"],
   ["api/index.ts", 'import { plus } from "../lib/index";\nexport { plus };\nexport { gone } from "../lib/a";\n'],
   ["loop/x.ts", 'export { name } from "./y";\n'],
@@ -178,6 +179,11 @@ test("a name imported through an index file is credited to the defining file; th
     ["lib/a.ts", "add", "function", 2, "Adds.", undefined, ["app/m.ts"]],
     ["lib/index.ts", "plus", "re-export", 2, "from lib/a.ts", "lib/a.ts", ["app/m.ts"]],
   ]);
+});
+
+test("a row's description is the whole first paragraph of a wrapped documentation", async () => {
+  const rows = await rowsOf({ "app/w.ts": 'import { wrapped } from "../lib/wrapped";\n' });
+  expect(rows.map((row) => row.description)).toEqual(["Wraps a long first paragraph."]);
 });
 
 test("a name is followed through two hops, an import exported again among them", async () => {
