@@ -3,9 +3,10 @@
 /**
  * Folded context: finished conversation topics pi-context-prune folded out of what the model sees (`~/git/pi-context-prune`).
  *
- * - Consumes its `context-fold` messages (hidden in Pi). `details` names the fold's first and last user message by timestamp,
- *   its title, summary and ledger; an epoch (`kind: "epoch"`) lists the folds it covers in `children`. The session keeps
- *   every folded turn whole
+ * - Consumes its `context-fold` messages (hidden in Pi). `details.folds` holds every fold of one call (older sessions: one
+ *   fold as `details`); a later fold with the same id replaces an earlier one. A fold names its first and last user message
+ *   by timestamp, its title, summary and ledger; an epoch (`kind: "epoch"`) lists the folds it covers in `children`. The
+ *   session keeps every folded turn whole
  * - Provides the transcript's view of the agent's context: a closed fold hides its turns and is one row before the first turn
  *   after it; opening it brings its turns back above the row (an epoch brings back its folds' rows and its own turns)
  */
@@ -55,12 +56,21 @@ export function foldIndex(messages: readonly AgentMessage[], turns: readonly Tur
     const message = messages[turn.start]
     if (message?.role === "user") turnAt.set(message.timestamp, index)
   })
-  const raw: FoldInfo[] = []
-  const superseded = new Set<string>()
+  const byId = new Map<string, Record<string, unknown>>()
   for (const message of messages) {
     if (message.role !== "custom" || (message as CustomMessage).customType !== FOLD_TYPE) continue
     const details = (message as CustomMessage).details
-    if (!isRecord(details) || typeof details.id !== "string") continue
+    const batch = isRecord(details) && Array.isArray(details.folds) ? details.folds : [details]
+    for (const fold of batch) {
+      if (!isRecord(fold) || typeof fold.id !== "string") continue
+      byId.delete(fold.id)
+      byId.set(fold.id, fold)
+    }
+  }
+  const raw: FoldInfo[] = []
+  const superseded = new Set<string>()
+  for (const details of byId.values()) {
+    if (typeof details.id !== "string") continue
     const firstTurn = turnAt.get(number(details.fromTs))
     const lastTurn = turnAt.get(number(details.toTs))
     if (firstTurn === undefined || lastTurn === undefined) continue
