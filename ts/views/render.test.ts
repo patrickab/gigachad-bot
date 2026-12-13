@@ -105,17 +105,15 @@ test("a full directory view shows the overview's version and its stale reasons",
 });
 
 const interfaceRows: FileInterface[] = [
-  { path: "lib/a.ts", name: "add", kind: "function", line: 12, description: "Adds two numbers.", signature: "", importedBy: ["app/x.ts", "app/y.ts"] },
-  { path: "lib/b.ts", name: "Box", kind: "class", line: 3, description: "", signature: "", importedBy: ["app/x.ts"] },
-  { path: "lib/c.ts", name: "gone", kind: "unknown", line: null, description: "", signature: "", importedBy: ["app/x.ts"] },
-  { path: "lib/c.ts", name: "whole module", kind: "module", line: null, description: "", signature: "", importedBy: ["app/y.ts"] },
+  { path: "lib/a.ts", name: "add", kind: "function", line: 12, description: "Adds two numbers.", documentation: "Adds two numbers.", signature: "", importedBy: ["app/x.ts", "app/y.ts"], useCount: 12, useCountByImporter: { "app/x.ts": 5, "app/y.ts": 7 } },
+  { path: "lib/b.ts", name: "Box", kind: "class", line: 3, description: "", documentation: "", signature: "", importedBy: ["app/x.ts"], useCount: 1, useCountByImporter: { "app/x.ts": 1 } },
+  { path: "lib/c.ts", name: "gone", kind: "unknown", line: null, description: "", documentation: "", signature: "", importedBy: ["app/x.ts"], useCount: 0, useCountByImporter: { "app/x.ts": 0 } },
 ];
 
 const alignedRowLines = [
-  "lib/a.ts:12  add           function  ×2  Adds two numbers.",
-  "lib/b.ts:3   Box           class     ×1",
-  "lib/c.ts     gone          unknown   ×1",
-  "lib/c.ts     whole module  module    ×1",
+  "lib/a.ts:12  add   function  ×2 files  ×12 uses  Adds two numbers.",
+  "lib/b.ts:3   Box   class     ×1 files  ×1 uses",
+  "lib/c.ts     gone  unknown   ×1 files  ×0 uses",
 ];
 
 test("a view with interfaces ends in one aligned line per row, in order, the path alone for a null line", () => {

@@ -2,7 +2,7 @@
  * The import edges of a file: the files of the tree it imports, by static analysis of its text.
  *
  * - Provides importedFiles (a file's edges), importUses (per edge the exported names taken, or a whole-module use),
- *   hasImportAnalysis (whether a file can have edges) and aliasConfigPath (the one config file whose content a TS/JS file needs)
+ *   reExports (the names a file hands on from other files, for ts/notes/interfaces.ts to follow), hasImportAnalysis (whether a file can have edges) and aliasConfigPath (the one config file whose content a TS/JS file needs)
  * - Pure: no I/O, no git; callers supply the file's content, the tree's files and the config contents
  * - Statements are found by patterns, not by Bun's import scanner: it drops type-only imports, which are dependencies here
  *   - Import-like text in a string or a comment may give an edge; an unresolved one is ignored
@@ -36,16 +36,36 @@ const SCRIPT_SPECIFIER_PATTERNS = [
 ];
 /** Statements naming what they take; each ends at its specifier's closing quote, as the `from` edge pattern does. */
 const SCRIPT_IMPORT_CLAUSE_PATTERN = new RegExp(
-  String.raw`${NOT_A_MEMBER}import(?![\w$])\s*(?:type(?![\w$])\s*)?(?:([\w$]+)\s*,?\s*)?(?:\{([^}]*)\}|(\*)\s*as\s+[\w$]+)?\s*from\s*${QUOTED_SPECIFIER}`,
+  String.raw`${NOT_A_MEMBER}import(?![\w$])\s*(?:type(?![\w$])\s*)?(?:([\w$]+)\s*,?\s*)?(?:\{([^}]*)\}|\*\s*as\s+([\w$]+))?\s*from\s*${QUOTED_SPECIFIER}`,
   "g",
 );
 const SCRIPT_EXPORT_CLAUSE_PATTERN = new RegExp(
   String.raw`${NOT_A_MEMBER}export(?![\w$])\s*(?:type(?![\w$])\s*)?\{([^}]*)\}\s*from\s*${QUOTED_SPECIFIER}`,
   "g",
 );
+/** `export * from` and `export * as ns from`. */
+const SCRIPT_STAR_EXPORT_PATTERN = new RegExp(
+  String.raw`${NOT_A_MEMBER}export(?![\w$])\s*\*\s*(?:as\s+([\w$]+)\s*)?from\s*${QUOTED_SPECIFIER}`,
+  "g",
+);
+/** `export { a, b as c }` without `from`: names bound in the file itself. */
+const SCRIPT_LOCAL_EXPORT_LIST_PATTERN = new RegExp(String.raw`${NOT_A_MEMBER}export(?![\w$])\s*(?:type(?![\w$])\s*)?\{([^}]*)\}(?!\s*from)`, "g");
 const DEFAULT_EXPORT_NAME = "default";
+const SCRIPT_IMPORT_STATEMENT_PATTERNS = [
+  SCRIPT_IMPORT_CLAUSE_PATTERN,
+  SCRIPT_EXPORT_CLAUSE_PATTERN,
+  SCRIPT_STAR_EXPORT_PATTERN,
+  SCRIPT_LOCAL_EXPORT_LIST_PATTERN,
+];
+const SCRIPT_COMMENT_OR_STRING_PATTERN =
+  /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\[\s\S])*`/g;
+const PYTHON_COMMENT_OR_STRING_PATTERN = /#[^\n]*|"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g;
+/** An identifier starts after no identifier character and no single member dot (`...name` is a use), ends before none. */
+const IDENTIFIER_START = String.raw`(?<![\w$])(?<!(?<!\.)\.)`;
+const IDENTIFIER_END = String.raw`(?![\w$])`;
 const PYTHON_IMPORT_PATTERN = /^[ \t]*import[ \t]+([^\n#;]+)/gm;
 const PYTHON_FROM_IMPORT_PATTERN = /^[ \t]*from[ \t]+(\.*)([\w.]*)[ \t]+import[ \t]*(\([^)]*\)|[^\n#;]+)/gm;
+const PYTHON_IMPORT_STATEMENT_PATTERNS = [PYTHON_IMPORT_PATTERN, PYTHON_FROM_IMPORT_PATTERN];
 
 /** What one file takes from one file of the tree it imports. */
 export interface ImportUse {
@@ -55,6 +75,34 @@ export interface ImportUse {
   names: string[];
   /** True when at least one statement reaching `path` names nothing. */
   wholeModule: boolean;
+}
+
+/** A name a file hands on from a file of the tree: `export ... from`, an imported binding exported again, a Python from-import. */
+export interface ReExport {
+  /** The file handed on from: a file of the tree, never the re-exporting file. */
+  path: string;
+  /** The name taken from `path`; null = the whole module (a namespace or a Python submodule), or every name for a star. */
+  name: string | null;
+  /** The name the re-exporting file offers it under; null for a star (`export * from`, `from m import *`), which hands on every name. */
+  exportedName: string | null;
+  /** 1-based line of the statement handing it on. */
+  line: number;
+}
+
+/** How often a file uses a name it imports: the occurrences of the local name the name is bound to. */
+export interface NameUse {
+  /** The imported file, as in `ImportUse`. */
+  path: string;
+  /** The exported name, as in `ImportUse.names`. */
+  name: string;
+  useCount: number;
+}
+
+/** An entry of a name list: the name taken and the name it is bound or exported as (`a as b` -> a, b), at its offset in the list. */
+interface AliasedName {
+  name: string;
+  alias: string;
+  offset: number;
 }
 
 /** One statement's reach into one file: an exported name, or null for the whole module. */
@@ -128,6 +176,90 @@ export function importUses(
   });
 }
 
+/**
+ * The names the file at `importingPath` hands on from files of the tree, in statement order; arguments as `importedFiles`.
+ *
+ * - TS/JS: `export { a, b as c } from`, `export * from`, `export * as ns from`, and `export { b }` of a binding imported from a file
+ * - Python: every from-import binds its names in the module, so each is handed on
+ * - A statement whose target is no file of the tree hands on nothing
+ */
+export function reExports(
+  importingPath: string,
+  content: string,
+  files: ReadonlySet<string>,
+  configContents: ReadonlyMap<string, string>,
+): ReExport[] {
+  const extension = posix.extname(importingPath);
+  if (SCRIPT_FILE_EXTENSIONS.has(extension)) return scriptReExports(importingPath, content, files, configContents);
+  if (extension === PYTHON_FILE_EXTENSION) return [...pythonFromImports(importingPath, content, files)];
+  return [];
+}
+
+/**
+ * Per name the file at `importingPath` binds from a file of the tree, how often it uses it; arguments as `importedFiles`.
+ *
+ * - A use is a whole identifier equal to the local name, outside import and re-export statements, comments and string
+ *   literals, and not after a member dot; text only, so a shadowing local of the same name counts too
+ * - Namespace, side-effect and Python `import m` statements bind no name and give none
+ */
+export function nameUses(
+  importingPath: string,
+  content: string,
+  files: ReadonlySet<string>,
+  configContents: ReadonlyMap<string, string>,
+): NameUse[] {
+  const bindings = boundNames(importingPath, content, files, configContents);
+  if (bindings.length === 0) return [];
+  const localNames = bindings.map(({ localName }) => localName);
+  const identifierCounts = identifierCountsOf(codeOutsideImports(importingPath, content), localNames);
+  return bindings.map(({ path, name, localName }) => ({ path, name, useCount: identifierCounts.get(localName) ?? 0 }));
+}
+
+/** Each name a file binds from a file of the tree, with the local name it is bound to. */
+function boundNames(
+  importingPath: string,
+  content: string,
+  files: ReadonlySet<string>,
+  configContents: ReadonlyMap<string, string>,
+): { path: string; name: string; localName: string }[] {
+  const extension = posix.extname(importingPath);
+  if (SCRIPT_FILE_EXTENSIONS.has(extension)) {
+    const aliases = aliasesFor(importingPath, files, configContents);
+    const targetOf = (specifier: string): string | null => {
+      const path = resolveScriptSpecifier(importingPath, specifier, aliases, files);
+      return path === importingPath ? null : path;
+    };
+    const bindings = [...scriptImportedBindings(content, targetOf)];
+    return bindings.flatMap(([localName, { path, name }]) => (name === null ? [] : [{ path, name, localName }]));
+  }
+  if (extension !== PYTHON_FILE_EXTENSION) return [];
+  const fromImports = [...pythonFromImports(importingPath, content, files)];
+  return fromImports.flatMap(({ path, name, exportedName }) =>
+    name === null || exportedName === null || path === importingPath ? [] : [{ path, name, localName: exportedName }],
+  );
+}
+
+/**
+ * The file's text with each import and re-export statement, comment and string literal turned into one space.
+ *
+ * - Only counted, never located: dropping the text is cheaper than blanking it character by character
+ */
+function codeOutsideImports(importingPath: string, content: string): string {
+  const isPython = posix.extname(importingPath) === PYTHON_FILE_EXTENSION;
+  const statementPatterns = isPython ? PYTHON_IMPORT_STATEMENT_PATTERNS : SCRIPT_IMPORT_STATEMENT_PATTERNS;
+  const withoutStatements = statementPatterns.reduce((text, pattern) => text.replace(pattern, " "), content);
+  return withoutStatements.replace(isPython ? PYTHON_COMMENT_OR_STRING_PATTERN : SCRIPT_COMMENT_OR_STRING_PATTERN, " ");
+}
+
+/** How often each of `identifiers` stands whole in `code`, one after a member dot (not a spread) left out. */
+function identifierCountsOf(code: string, identifiers: readonly string[]): Map<string, number> {
+  const alternatives = [...new Set(identifiers)].map((identifier) => identifier.replaceAll("$", "\\$")).join("|");
+  const identifierPattern = new RegExp(`${IDENTIFIER_START}(?:${alternatives})${IDENTIFIER_END}`, "g");
+  const counts = new Map<string, number>();
+  for (const [identifier] of code.matchAll(identifierPattern)) counts.set(identifier, (counts.get(identifier) ?? 0) + 1);
+  return counts;
+}
+
 function importReferences(
   importingPath: string,
   content: string,
@@ -160,14 +292,74 @@ function* scriptImports(
   }
 }
 
+function scriptReExports(
+  importingPath: string,
+  content: string,
+  files: ReadonlySet<string>,
+  configContents: ReadonlyMap<string, string>,
+): ReExport[] {
+  const aliases = aliasesFor(importingPath, files, configContents);
+  const targetOf = (specifier: string): string | null => {
+    const path = resolveScriptSpecifier(importingPath, specifier, aliases, files);
+    return path === importingPath ? null : path;
+  };
+  const handedOn: ReExport[] = [];
+  for (const match of content.matchAll(SCRIPT_EXPORT_CLAUSE_PATTERN)) {
+    const path = targetOf(match[2]!);
+    if (path === null) continue;
+    const listStart = match.index + match[0].indexOf("{") + 1;
+    for (const { name, alias, offset } of aliasedNamesOf(match[1]!)) {
+      handedOn.push({ path, name, exportedName: alias, line: lineAt(content, listStart + offset) });
+    }
+  }
+  for (const match of content.matchAll(SCRIPT_STAR_EXPORT_PATTERN)) {
+    const path = targetOf(match[2]!);
+    if (path !== null) handedOn.push({ path, name: null, exportedName: match[1] ?? null, line: lineAt(content, match.index) });
+  }
+  const bindings = scriptImportedBindings(content, targetOf);
+  if (bindings.size === 0) return handedOn;
+  for (const match of content.matchAll(SCRIPT_LOCAL_EXPORT_LIST_PATTERN)) {
+    const listStart = match.index + match[0].indexOf("{") + 1;
+    for (const { name: localName, alias, offset } of aliasedNamesOf(match[1]!)) {
+      const binding = bindings.get(localName);
+      if (binding) handedOn.push({ ...binding, exportedName: alias, line: lineAt(content, listStart + offset) });
+    }
+  }
+  return handedOn;
+}
+
+/** Each local name an import statement binds -> the file and the name it takes (null for a namespace). */
+function scriptImportedBindings(
+  content: string,
+  targetOf: (specifier: string) => string | null,
+): Map<string, { path: string; name: string | null }> {
+  const bindings = new Map<string, { path: string; name: string | null }>();
+  for (const match of content.matchAll(SCRIPT_IMPORT_CLAUSE_PATTERN)) {
+    const [, defaultBinding, namedList, namespaceName, specifier] = match;
+    const path = targetOf(specifier!);
+    if (path === null) continue;
+    if (defaultBinding !== undefined) bindings.set(defaultBinding, { path, name: DEFAULT_EXPORT_NAME });
+    if (namespaceName !== undefined) bindings.set(namespaceName, { path, name: null });
+    for (const { name, alias } of aliasedNamesOf(namedList ?? "")) bindings.set(alias, { path, name });
+  }
+  return bindings;
+}
+
+/** The 1-based line of the character at `index`. */
+function lineAt(content: string, index: number): number {
+  let line = 1;
+  for (let cursor = content.indexOf("\n"); cursor !== -1 && cursor < index; cursor = content.indexOf("\n", cursor + 1)) line++;
+  return line;
+}
+
 /** The clauses the name patterns read, keyed by the index just after their specifier's closing quote. */
 function scriptClausesByEnd(content: string): Map<number, ImportClause> {
   const clausesByEnd = new Map<number, ImportClause>();
   for (const match of content.matchAll(SCRIPT_IMPORT_CLAUSE_PATTERN)) {
-    const [, defaultBinding, namedList, namespaceStar] = match;
+    const [, defaultBinding, namedList, namespaceName] = match;
     const names = defaultBinding === undefined ? [] : [DEFAULT_EXPORT_NAME];
     if (namedList !== undefined) names.push(...exportedNamesOf(namedList));
-    clausesByEnd.set(match.index + match[0].length, { names, isWholeModule: namespaceStar !== undefined });
+    clausesByEnd.set(match.index + match[0].length, { names, isWholeModule: namespaceName !== undefined });
   }
   for (const match of content.matchAll(SCRIPT_EXPORT_CLAUSE_PATTERN)) {
     clausesByEnd.set(match.index + match[0].length, { names: exportedNamesOf(match[1]!), isWholeModule: false });
@@ -177,16 +369,36 @@ function scriptClausesByEnd(content: string): Map<number, ImportClause> {
 
 /** The exported names of a brace list, inline `type` and `as` aliases dropped: "type A, b as c" -> ["A", "b"]. */
 function exportedNamesOf(namedList: string): string[] {
-  const withoutComments = namedList.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "");
-  const names: string[] = [];
-  for (const entry of withoutComments.split(",")) {
-    const words = entry.trim().split(/\s+/).filter((word) => word !== "");
+  return aliasedNamesOf(namedList).map((entry) => entry.name);
+}
+
+/** The entries of a brace list, inline `type` dropped: "type A, b as c" -> A as A, b as c. */
+function aliasedNamesOf(namedList: string): AliasedName[] {
+  const entries: AliasedName[] = [];
+  for (const { text, offset } of listEntries(blanked(namedList, /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g))) {
+    const words = text.trim().split(/\s+/).filter((word) => word !== "");
     const isAliasOfType = words.length === 3 && words[1] === "as";
     const hasTypeModifier = words[0] === "type" && words.length > 1 && !isAliasOfType;
-    const exportedName = hasTypeModifier ? words[1] : words[0];
-    if (exportedName !== undefined) names.push(exportedName);
+    const [name, asKeyword, alias] = hasTypeModifier ? words.slice(1) : words;
+    if (name !== undefined) entries.push({ name, alias: asKeyword === "as" && alias !== undefined ? alias : name, offset });
   }
-  return names;
+  return entries;
+}
+
+/** The comma-separated entries of a list, each with the offset of its first non-blank character. */
+function listEntries(list: string): { text: string; offset: number }[] {
+  const entries: { text: string; offset: number }[] = [];
+  let entryStart = 0;
+  for (const text of list.split(",")) {
+    entries.push({ text, offset: entryStart + (text.length - text.trimStart().length) });
+    entryStart += text.length + 1;
+  }
+  return entries;
+}
+
+/** The text with every match of `pattern` turned into spaces, line breaks kept, so offsets and lines stay. */
+function blanked(text: string, pattern: RegExp): string {
+  return text.replace(pattern, (matched) => matched.replace(/[^\n]/g, " "));
 }
 
 function aliasesFor(
@@ -286,30 +498,46 @@ function* pythonImports(importingPath: string, content: string, files: ReadonlyS
       if (path !== null) yield { path, name: null };
     }
   }
+  for (const { path, name } of pythonFromImports(importingPath, content, files)) yield { path, name };
+}
+
+/** What each from-import takes: a submodule whole (name null), a name of the module, or every name for `*` (both null). */
+function* pythonFromImports(importingPath: string, content: string, files: ReadonlySet<string>): Generator<ReExport> {
   for (const match of content.matchAll(PYTHON_FROM_IMPORT_PATTERN)) {
     const dotCount = match[1]!.length;
     const moduleName = match[2]!;
     const isAbsoluteWithoutName = dotCount === 0 && moduleName === "";
     if (isAbsoluteWithoutName) continue;
-    for (const name of importedNames(match[3]!)) {
+    const listStart = match.index + match[0].length - match[3]!.length;
+    for (const { name, alias, offset } of pythonAliasedNames(match[3]!)) {
+      const line = lineAt(content, listStart + offset);
+      const isStar = name === "*";
       const submoduleName = moduleName === "" ? name : `${moduleName}.${name}`;
-      const submodule = name === "*" ? null : resolvePythonModule(importingPath, dotCount, submoduleName, files);
+      const submodule = isStar ? null : resolvePythonModule(importingPath, dotCount, submoduleName, files);
       if (submodule !== null) {
-        yield { path: submodule, name: null };
+        yield { path: submodule, name: null, exportedName: alias, line };
         continue;
       }
       const path = resolvePythonModule(importingPath, dotCount, moduleName, files);
-      if (path !== null) yield { path, name: name === "*" ? null : name };
+      if (path !== null) yield { path, name: isStar ? null : name, exportedName: isStar ? null : alias, line };
     }
   }
 }
 
 /** The names of a comma list, `as` aliases and parentheses dropped: "(a as b,\n c)" -> ["a", "c"]. */
 function importedNames(list: string): string[] {
-  const withoutComments = list.replace(/#[^\n]*/g, "");
-  const withoutParentheses = withoutComments.replace(/[()]/g, "");
-  const entries = withoutParentheses.split(",").map((entry) => entry.trim().split(/\s+/)[0]!);
-  return entries.filter((entry) => entry !== "");
+  return pythonAliasedNames(list).map((entry) => entry.name);
+}
+
+/** The entries of a comma list, parentheses dropped: "(a as b,\n c)" -> a as b, c as c. */
+function pythonAliasedNames(list: string): AliasedName[] {
+  const entries: AliasedName[] = [];
+  for (const { text, offset } of listEntries(blanked(list, /#[^\n]*|[()]/g))) {
+    const [name, asKeyword, alias] = text.trim().split(/\s+/);
+    if (name === undefined || name === "") continue;
+    entries.push({ name, alias: asKeyword === "as" && alias !== undefined ? alias : name, offset });
+  }
+  return entries;
 }
 
 /**

@@ -103,24 +103,34 @@ export interface NotesConfirm extends Partial<StoreOptions> {
   author: Author;
 }
 
-/** What an interface row offers, by the export or definition keyword; "module" = a use of the whole file. */
-export type InterfaceKind = "function" | "class" | "constant" | "type" | "re-export" | "unknown" | "module";
+/** What an interface row offers, by the export or definition keyword. */
+export type InterfaceKind = "function" | "class" | "constant" | "type" | "re-export" | "unknown";
 
 /** One interface row: a name of `path` and the files that import it. */
 export interface FileInterface {
   /** The file offering it, repository-relative POSIX. */
   path: string;
-  /** The exported name as the import statement names it, "default" for a default import; "whole module" exactly in the row of kind "module". */
+  /** The exported name as the import statement names it, "default" for a default import. */
   name: string;
   kind: InterfaceKind;
-  /** 1-based start line of the export or definition; null for kind "module" and when no pattern finds the name. */
+  /** 1-based start line of the export or definition; null when no pattern finds the name. */
   line: number | null;
-  /** First line of the definition's doc comment or docstring; "" when none. */
+  /** First line of the definition's doc comment or docstring, `from <definedIn>` for a followed re-export; "" when none. */
   description: string;
-  /** The export or definition text up to its body, never a body; "" for kinds "module", "re-export" and "unknown". */
+  /** The whole doc comment or docstring, markers stripped, line breaks kept; "" when none. */
+  documentation: string;
+  /** The export or definition text up to its body, never a body; "" for kinds "re-export" and "unknown". */
   signature: string;
+  /** Kind "re-export" only, when the name is followed to its definition: the defining file (the whole file for a namespace). */
+  definedIn?: string;
+  /** With `definedIn` of a name: the name it has there; absent for a namespace. */
+  definedAs?: string;
   /** The distinct importing files that count for this row, sorted, never empty. */
   importedBy: string[];
+  /** How often the importing files use the name, summed over `importedBy`; by text, see `nameUses` of ts/notes/imports.ts. */
+  useCount: number;
+  /** Each of `importedBy` -> its uses of the name. */
+  useCountByImporter: Record<string, number>;
 }
 
 export interface DirectoryView {

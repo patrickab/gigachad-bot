@@ -218,13 +218,19 @@ An interface is a name a file exports that a file of another directory imports. 
   - A directory's row counts importers outside its subtree; a row left without one is dropped, so the root has none
   - Test files, ignored files and rendered files count for nothing
 - Names: the name the imported file exports (`a` of `import { a as b }`), `default` for a default import
-  - An import that names nothing (namespace import, `export * from`, side-effect import, `import()`, `require`, Python `import m`, `from m import *`, a submodule taken by `from m import sub`) is one row `whole module` of kind `module` per file; no name is guessed
-  - A name is credited to the file the import resolves to, also when that file only re-exports it; the re-export is not followed
+  - An import that names nothing (namespace import, `export * from`, side-effect import, `import()`, `require`, Python `import m`, `from m import *`, a submodule taken by `from m import sub`) gives no row: it still makes the importer an importer of the file, no name is guessed
+  - Re-exports are followed to the file that defines the name: `export { a, b as c } from`, `export * from`, `export * as ns from` (gives no row, like a namespace import), a name imported and exported again, Python `from .x import a` in the imported module; any number of hops, cycles stop
+  - The defining file's row counts the distinct files outside its own directory reaching it, directly or through re-exports; a re-exporting file beside the definition makes nothing an interface
+  - The re-exporting file keeps a row `re-export` per name it hands on, naming the defining file (`definedIn`, description `from <path>`)
+  - A re-export that resolves to no definition (target outside the map, name not found) stays credited to the re-exporting file
+  - A statement handing on several names gives one row per name, on the line of that name
+- Uses: per row, the occurrences of the name each counted importer binds it to (its local alias for `as`) as a whole identifier, outside import statements, comments and string literals, summed over the counted importers
+  - An approximation by text: a local that shadows the name is counted too
 - Definition of each name, by patterns over the imported file's top-level text (no parser):
-  - Kind: `function`, `class`, `constant`, `type` (TS/JS `interface`, `type`, `enum`), `re-export` (`export ... from`, Python `from m import name`), `unknown` when no pattern finds it (e.g. a name reaching the importer only through `export * from`)
+  - Kind: `function`, `class`, `constant`, `type` (TS/JS `interface`, `type`, `enum`), `re-export` (`export ... from`, Python `from m import name`), `unknown` when no pattern finds it
   - Line: of the `export` keyword or the definition, not of a comment or decorator
-  - Description: first line of the `/** */` comment directly above, or of a Python docstring; `//` comments are none
-  - Signature: the definition up to its body or value, never a body; empty for `module`, `re-export` and `unknown`; when the end cannot be told, the first line cut before a trailing `{` or `:`
+  - Documentation: the whole `/** */` block or the `//` lines directly above, or the Python docstring, markers stripped, line breaks kept; the description is its first line
+  - Signature: the definition up to its body or value, never a body; empty for `re-export` and `unknown`; when the end cannot be told, the first line cut before a trailing `{` or `:`
 - Computed at every read, stored nowhere; no state rule depends on it
 
 ### API
@@ -342,7 +348,7 @@ The contract `repo-map-map-views` (memory-store `run/contract/repo-map-map-views
 - Text renderers, pure, compact markdown to embed and never parse:
   - `renderRepositoryIndex`: nested bullets like the module map, each line a name, its state marker (`?` unexplored, `!` stale; a file's note markers) and its summary; a file's entry line in parentheses
   - `renderMapViews`: one block per entry separated by a blank line, showing what its detail holds; a full file view renders as `renderNote`, a full directory view with its overview's version, author, time and stale reasons; an unknown entry is one line naming the path as unknown
-    - A view with interfaces adds a heading and one line per row, `<path>:<line>  <name>  <kind>  ×<count>  <description>`, columns aligned by spaces (`<path>` alone without line); a view without renders as it did without them
+    - A view with interfaces adds a heading and one line per row, `<path>:<line>  <name>  <kind>  ×<files> files  ×<uses> uses  <description>`, columns aligned by spaces (`<path>` alone without line); a view without renders as it did without them
 
 ```ts
 import { readRepositoryIndex, readMapViews, renderRepositoryIndex, renderMapViews } from "repo-map";
@@ -409,12 +415,15 @@ isRenderedPath(".docs/map/ts.md");                                  // true
         └── util.ts     Shared helper.
     ```
   - First line `.` on `module-map.md`, the directory's path on a directory page
+- Where-to-change rows on `module-map.md` and directory pages: the paths first, joined by `, `, then ` — ` and the change (the agents' text keeps the change first)
 - `module-map.md`: title, the root overview's summary, description and boundaries, the tree of the whole repository, entry points (every file with an entry line, linked), the root's where-to-change rows, links to the top-level directories' and the root files' pages
 - `map/<d>.md`: the path as title, the overview's parts (`?` when unexplored), the tree of its subtree, links to its parent, subdirectories and own files, its entry points, the directories it imports from and that import from it
 - `map/<f>.md`: the path as title, its summary (`?` when unexplored) or its note with the entry line, links to its directory and to the files it imports and that import it
 - Interfaces: a directory's or file's page with rows ends with `## Interfaces`; a page without rows has none, `module-map.md` never
-  - Table in the view's order, columns `Location` (`<path>:<line>`), `Name` (linked to its file's page), `Kind`, `Importing files` (`×<count>`), `Description`; `|` and `<` in a cell show as text
-  - Then one fenced code block per language with a signature (`ts`, `tsx`, `js`, `jsx`, `python` by extension; blocks by tag), signatures in table order, separated by a blank line
+  - Table in the view's order, columns `Name`, `Kind`, `Imported by (files)`, `Uses`, `Description`, `Location` (`<path>:<line>`); `|` and `<` in a cell show as text
+  - A name links to its entry: on a file page by anchor, otherwise to the entry on its file's page; a followed re-export links to the entry on the defining file's page
+  - Anchor: `interface-<name>` as `<a id>` before the entry; unique on a file page, since a file defines a name once
+  - Then one entry per row in table order, on a file page only behind its anchor: bold name with location, kind, files and uses, `Defined in` for a followed re-export, the signature fenced by language (`ts`, `tsx`, `js`, `jsx`, `python` by extension), then the documentation, cut after 40 lines with a line saying how many follow
 
 ## Viewer
 

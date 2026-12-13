@@ -93,7 +93,7 @@ const COLUMN_GAP = "  ";
 
 function interfaceCells(row: FileInterface): string[] {
   const location = row.line === null ? row.path : `${row.path}:${row.line}`;
-  return [location, row.name, row.kind, `×${row.importedBy.length}`, row.description];
+  return [location, row.name, row.kind, `×${row.importedBy.length} files`, `×${row.useCount} uses`, row.description];
 }
 
 /** One line per row, every cell but the last padded to its column's widest cell; no trailing space. */

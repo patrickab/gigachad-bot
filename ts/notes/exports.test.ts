@@ -38,7 +38,7 @@ describe("TypeScript kinds by keyword", () => {
 
   test("a re-export has its statement's line and neither description nor signature", () => {
     const content = `/** Doc. */\nexport {\n  run,\n  stop,\n} from "./run";`;
-    expect(definitionOf("src/a.ts", content, "stop")).toEqual({ kind: "re-export", line: 2, description: "", signature: "" });
+    expect(definitionOf("src/a.ts", content, "stop")).toEqual({ kind: "re-export", line: 2, description: "", documentation: "", signature: "" });
   });
 
   test("a name found by no pattern is unknown with line null", () => {
@@ -46,6 +46,7 @@ describe("TypeScript kinds by keyword", () => {
       kind: "unknown",
       line: null,
       description: "",
+      documentation: "",
       signature: "",
     });
   });
@@ -75,6 +76,7 @@ describe("TypeScript local export lists", () => {
       kind: "function",
       line: 2,
       description: "Runs it.",
+      documentation: "Runs it.",
       signature: "function run(times: number): void",
     });
   });
@@ -84,12 +86,13 @@ describe("TypeScript local export lists", () => {
       kind: "constant",
       line: 5,
       description: "",
+      documentation: "",
       signature: "const limit",
     });
   });
 
   test("a listed name without definition is unknown at the export's line", () => {
-    expect(definitionOf("src/a.ts", content, "missing")).toEqual({ kind: "unknown", line: 6, description: "", signature: "" });
+    expect(definitionOf("src/a.ts", content, "missing")).toEqual({ kind: "unknown", line: 6, description: "", documentation: "", signature: "" });
   });
 });
 
@@ -98,13 +101,25 @@ describe("TypeScript line and description", () => {
     ["one-line JSDoc", "/** Runs it. */\nexport function run() {}", 2, "Runs it."],
     ["multi-line JSDoc", "/**\n * Runs it.\n *\n * More.\n */\nexport function run() {}", 6, "Runs it."],
     ["no comment", "const a = 1;\nexport function run() {}", 2, ""],
-    ["line comment", "// Runs it.\nexport function run() {}", 2, ""],
+    ["line comments", "// Runs it.\n// More.\nexport function run() {}", 3, "Runs it."],
     ["block comment that is no JSDoc", "/* Runs it. */\nexport function run() {}", 2, ""],
     ["JSDoc not directly above", "/** Runs it. */\n\nexport function run() {}", 3, ""],
   ];
   test.each(cases)("%s", (_form, content, line, description) => {
     const definition = definitionOf("src/a.ts", content, "run");
     expect([definition.line, definition.description]).toEqual([line, description]);
+  });
+});
+
+describe("TypeScript whole doc comment", () => {
+  const cases: [string, string, string][] = [
+    ["JSDoc block", "/**\n * Runs it.\n *\n *   - indented\n * More.\n */\nexport function run() {}", "Runs it.\n\n  - indented\nMore."],
+    ["one-line JSDoc", "/** Runs it. */\nexport function run() {}", "Runs it."],
+    ["line comments", "// Runs it.\n//\n// More.\nexport function run() {}", "Runs it.\n\nMore."],
+    ["none", "export function run() {}", ""],
+  ];
+  test.each(cases)("%s", (_form, content, documentation) => {
+    expect(definitionOf("src/a.ts", content, "run").documentation).toBe(documentation);
   });
 });
 
@@ -201,25 +216,26 @@ describe("Python", () => {
   ].join("\n");
 
   const cases: [string, ExportDefinition][] = [
-    ["helper", { kind: "re-export", line: 1, description: "", signature: "" }],
-    ["renamed", { kind: "re-export", line: 1, description: "", signature: "" }],
-    ["np", { kind: "re-export", line: 2, description: "", signature: "" }],
-    ["LIMIT", { kind: "constant", line: 4, description: "", signature: "LIMIT" }],
-    ["RATE", { kind: "constant", line: 5, description: "", signature: "RATE: float" }],
-    ["NAME", { kind: "constant", line: 6, description: "", signature: "NAME: str" }],
-    ["run", { kind: "function", line: 9, description: "Run it.", signature: "def run(times: int) -> None" }],
+    ["helper", { kind: "re-export", line: 1, description: "", documentation: "", signature: "" }],
+    ["renamed", { kind: "re-export", line: 1, description: "", documentation: "", signature: "" }],
+    ["np", { kind: "re-export", line: 2, description: "", documentation: "", signature: "" }],
+    ["LIMIT", { kind: "constant", line: 4, description: "", documentation: "", signature: "LIMIT" }],
+    ["RATE", { kind: "constant", line: 5, description: "", documentation: "", signature: "RATE: float" }],
+    ["NAME", { kind: "constant", line: 6, description: "", documentation: "", signature: "NAME: str" }],
+    ["run", { kind: "function", line: 9, description: "Run it.", documentation: "Run it.\n\nMore.", signature: "def run(times: int) -> None" }],
     [
       "fetch",
       {
         kind: "function",
         line: 17,
         description: "",
+        documentation: "",
         signature: "async def fetch(\n    url: str,\n    retries: int = 3,\n) -> dict[str, int]",
       },
     ],
-    ["Store", { kind: "class", line: 24, description: "Holds things.", signature: "class Store(Base)" }],
-    ["plain", { kind: "function", line: 30, description: "", signature: "def plain()" }],
-    ["value", { kind: "unknown", line: null, description: "", signature: "" }],
+    ["Store", { kind: "class", line: 24, description: "Holds things.", documentation: "Holds things.", signature: "class Store(Base)" }],
+    ["plain", { kind: "function", line: 30, description: "", documentation: "", signature: "def plain()" }],
+    ["value", { kind: "unknown", line: null, description: "", documentation: "", signature: "" }],
   ];
   test.each(cases)("%s", (name, definition) => {
     expect(definitionOf("pkg/a.py", content, name)).toEqual(definition);

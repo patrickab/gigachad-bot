@@ -230,7 +230,7 @@ describe("the interfaces of the views", () => {
 
     expect(rowsOf(asFile(a).interfaces)).toEqual(["lib/a.ts add ×2", "lib/a.ts zed ×1"]);
     expect(asFile(a).interfaces?.[0]).toMatchObject({ kind: "function", line: 2, description: "Adds.", importedBy: ["app/main.ts", "app/other.ts"] });
-    expect(rowsOf(asFile(d).interfaces)).toEqual(["lib/deep/d.ts deep ×2", "lib/deep/d.ts whole module ×1", "lib/deep/d.ts zed ×1"]);
+    expect(rowsOf(asFile(d).interfaces)).toEqual(["lib/deep/d.ts deep ×2", "lib/deep/d.ts zed ×1"]);
   });
 
   test("a directory's full view rolls up its subtree's rows imported from outside it, by count, name and path", async () => {
@@ -240,7 +240,6 @@ describe("the interfaces of the views", () => {
     expect(rowsOf(asDirectory(lib).interfaces)).toEqual([
       "lib/a.ts add ×2",
       "lib/deep/d.ts deep ×1",
-      "lib/deep/d.ts whole module ×1",
       "lib/a.ts zed ×1",
       "lib/deep/d.ts zed ×1",
     ]);
@@ -248,7 +247,6 @@ describe("the interfaces of the views", () => {
     expect(rowsOf(asDirectory(deep).interfaces)).toEqual([
       "lib/deep/d.ts deep ×2",
       "lib/deep/inner.ts inner ×1",
-      "lib/deep/d.ts whole module ×1",
       "lib/deep/d.ts zed ×1",
     ]);
   });

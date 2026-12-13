@@ -123,10 +123,9 @@ test("the interfaces are the names imported across directories, with definition 
 
   const { interfaces } = await readRepository(world.repositoryDir, world.options);
   expect(interfaces).toEqual([
-    { path: "py/pkg/util.py", name: "helper", kind: "function", line: 1, description: "Help.", signature: "def helper(x: int) -> int", importedBy: ["py/main.py"] },
-    { path: "py/pkg/util.py", name: "whole module", kind: "module", line: null, description: "", signature: "", importedBy: ["py/main.py"] },
-    { path: "src/lib/b.ts", name: "b", kind: "constant", line: 3, description: "The beta value.", signature: "export const b: number", importedBy: ["src/a.ts"] },
-    { path: "src/lib/c.ts", name: "c", kind: "constant", line: 2, description: "", signature: "export const c", importedBy: ["src/a.ts"] },
+    { path: "py/pkg/util.py", name: "helper", kind: "function", line: 1, description: "Help.", documentation: "Help.", signature: "def helper(x: int) -> int", importedBy: ["py/main.py"], useCount: 0, useCountByImporter: { "py/main.py": 0 } },
+    { path: "src/lib/b.ts", name: "b", kind: "constant", line: 3, description: "The beta value.", documentation: "The beta value.", signature: "export const b: number", importedBy: ["src/a.ts"], useCount: 0, useCountByImporter: { "src/a.ts": 0 } },
+    { path: "src/lib/c.ts", name: "c", kind: "constant", line: 2, description: "", documentation: "", signature: "export const c", importedBy: ["src/a.ts"], useCount: 0, useCountByImporter: { "src/a.ts": 0 } },
   ]);
   const atCommit = await readRepository(world.repositoryDir, { ...world.options, commit });
   expect(atCommit.interfaces).toEqual(interfaces);

@@ -1,22 +1,28 @@
 /**
- * The definitions of a file's exported names: kind, start line, one-line description and signature, by patterns over the text.
+ * The definitions of a file's exported names: kind, start line, doc comment, one-line description and signature, by patterns over the text.
  *
- * - Provides exportDefinitions for TS/JS (the script extensions of ts/notes/imports.ts) and Python; ts/notes/interfaces.ts builds the interface rows from it
+ * - Provides exportDefinitions and exportDefinitionLookup (one parse per file, any name later) for TS/JS (the script
+ *   extensions of ts/notes/imports.ts) and Python; ts/notes/interfaces.ts builds the interface rows from it
  * - Pure: no I/O; only top-level statements (starting at a line's first column) are read; the first one exporting (TS/JS) or binding (Python) a name decides
  * - Every asked name is answered: one no pattern finds is kind "unknown" with line null
  * - A signature never holds a body or a value: it is cut before the body's `{` (TS/JS), the body's `:` (Python) or the value's `=`;
  *   when the scan cannot tell the end, it is the statement's first line cut before a trailing `{` or `:`
- * - Re-exports and unknown statements give no description and no signature
+ * - Doc comment: the JSDoc block or the `//` lines directly above (TS/JS), the docstring (Python); markers, a leading `*`
+ *   and common indentation stripped, line breaks kept; the description is its first non-empty line
+ * - Re-exports and unknown statements give no doc comment and no signature
  */
 import { posix } from "node:path";
 import { hasImportAnalysis } from "./imports.ts";
 import type { InterfaceKind } from "./types.ts";
 
 export interface ExportDefinition {
-  kind: Exclude<InterfaceKind, "module">;
+  kind: InterfaceKind;
   /** 1-based; null exactly when kind is "unknown" and no statement was found. */
   line: number | null;
+  /** The first non-empty line of `documentation`. */
   description: string;
+  /** The whole doc comment without comment markers; "" without one. */
+  documentation: string;
   signature: string;
 }
 
@@ -39,11 +45,11 @@ interface Source {
 
 interface Language {
   statements(source: Source): Map<string, Statement>;
-  description(source: Source, statement: Statement, signatureEndIndex: number | null): string;
+  documentation(source: Source, statement: Statement, signatureEndIndex: number | null): string;
   signatureEndIndex(content: string, start: number, signatureEnd: "body" | "value"): number | null;
 }
 
-const NOT_FOUND: ExportDefinition = { kind: "unknown", line: null, description: "", signature: "" };
+const NOT_FOUND: ExportDefinition = { kind: "unknown", line: null, description: "", documentation: "", signature: "" };
 const PYTHON_FILE_EXTENSION = ".py";
 
 /** The definition of each of `names` in the text of the file at `path`; one entry per name, whatever is found. */
@@ -52,15 +58,19 @@ export function exportDefinitions(
   content: string,
   names: ReadonlySet<string>,
 ): Map<string, ExportDefinition> {
+  const definitionOfName = exportDefinitionLookup(path, content);
+  return new Map([...names].map((name) => [name, definitionOfName(name)] as const));
+}
+
+/** The definition of any name in the text of the file at `path`, as `exportDefinitions` answers it; the text is parsed once. */
+export function exportDefinitionLookup(path: string, content: string): (name: string) => ExportDefinition {
   const language = languageOf(path);
   const source = sourceOf(content);
   const statements = language?.statements(source) ?? new Map<string, Statement>();
-  const definitions = new Map<string, ExportDefinition>();
-  for (const name of names) {
+  return (name) => {
     const statement = statements.get(name);
-    definitions.set(name, statement && language ? definitionOf(language, source, statement) : NOT_FOUND);
-  }
-  return definitions;
+    return statement && language ? definitionOf(language, source, statement) : NOT_FOUND;
+  };
 }
 
 function languageOf(path: string): Language | null {
@@ -78,15 +88,30 @@ function sourceOf(content: string): Source {
 
 function definitionOf(language: Language, source: Source, statement: Statement): ExportDefinition {
   const line = statement.lineIndex + 1;
-  if (statement.signatureEnd === null) return { kind: statement.kind, line, description: "", signature: "" };
+  if (statement.signatureEnd === null) return { kind: statement.kind, line, description: "", documentation: "", signature: "" };
   const start = source.lineStarts[statement.lineIndex]!;
   const endIndex = language.signatureEndIndex(source.content, start, statement.signatureEnd);
+  const documentation = language.documentation(source, statement, endIndex);
   return {
     kind: statement.kind,
     line,
-    description: language.description(source, statement, endIndex),
+    description: documentation.split("\n", 1)[0]!.trim(),
+    documentation,
     signature: signatureText(source.content, start, endIndex),
   };
+}
+
+/** The lines without trailing spaces, without the indentation all non-blank lines share, without leading and trailing blank lines. */
+function documentationText(lines: readonly string[]): string {
+  return dedentedLines(lines).join("\n").replace(/^\n+|\n+$/g, "");
+}
+
+/** The lines with line ends trimmed and the indentation common to the non-empty ones removed. */
+function dedentedLines(lines: readonly string[]): string[] {
+  const trimmedLines = lines.map((line) => line.trimEnd());
+  const indentations = trimmedLines.filter((line) => line !== "").map((line) => line.length - line.trimStart().length);
+  const commonIndentation = Math.min(...indentations);
+  return trimmedLines.map((line) => line.slice(commonIndentation));
 }
 
 /** The text from `start` to `endIndex` with line ends trimmed; without an end, the first line cut before a trailing `{` or `:`. */
@@ -137,7 +162,7 @@ const COMMENTS = /\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
 
 const SCRIPT: Language = {
   statements: scriptStatements,
-  description: (source, statement) => docCommentAbove(source.lines, statement.lineIndex),
+  documentation: (source, statement) => scriptDocCommentAbove(source.lines, statement.lineIndex),
   signatureEndIndex: scriptSignatureEndIndex,
 };
 
@@ -220,17 +245,27 @@ function scriptExportList(
   return exports;
 }
 
-/** The first non-empty text line of the `/** ... *\/` comment ending on the line above `lineIndex`; "" without one. */
-function docCommentAbove(lines: string[], lineIndex: number): string {
+/** The text of the `/** ... *\/` comment or the `//` lines ending on the line above `lineIndex`; "" without one. */
+function scriptDocCommentAbove(lines: string[], lineIndex: number): string {
   const closingIndex = lineIndex - 1;
-  if (closingIndex < 0 || !lines[closingIndex]!.trimEnd().endsWith("*/")) return "";
+  if (closingIndex < 0) return "";
+  if (lines[closingIndex]!.trimStart().startsWith("//")) return lineCommentsAbove(lines, closingIndex);
+  if (!lines[closingIndex]!.trimEnd().endsWith("*/")) return "";
   let openingIndex = closingIndex;
   while (openingIndex >= 0 && !lines[openingIndex]!.includes("/*")) openingIndex--;
   if (openingIndex < 0 || !lines[openingIndex]!.trimStart().startsWith("/**")) return "";
   const texts = lines
     .slice(openingIndex, closingIndex + 1)
-    .map((line) => line.trim().replace(/^\/\*\*/, "").replace(/\*\/$/, "").trim().replace(/^\*/, "").trim());
-  return texts.find((text) => text !== "") ?? "";
+    .map((line) => line.trimStart().replace(/^\/\*\* ?/, "").replace(/\*\/\s*$/, "").replace(/^\s*\* ?/, ""));
+  return documentationText(texts);
+}
+
+/** The text of the run of `//` lines ending at `closingIndex`. */
+function lineCommentsAbove(lines: string[], closingIndex: number): string {
+  let openingIndex = closingIndex;
+  while (openingIndex > 0 && lines[openingIndex - 1]!.trimStart().startsWith("//")) openingIndex--;
+  const texts = lines.slice(openingIndex, closingIndex + 1).map((line) => line.trimStart().replace(/^\/\/ ?/, ""));
+  return documentationText(texts);
 }
 
 /**
@@ -305,7 +340,7 @@ const PYTHON_DOCSTRING_OPENING = /(?:\s|#[^\n]*)*[rRuU]?("""|'''|"|')/y;
 
 const PYTHON: Language = {
   statements: pythonStatements,
-  description: (source, statement, signatureEndIndex) =>
+  documentation: (source, statement, signatureEndIndex) =>
     statement.kind === "constant" || signatureEndIndex === null ? "" : pythonDocstring(source.content, signatureEndIndex + 1),
   signatureEndIndex: pythonSignatureEndIndex,
 };
@@ -388,7 +423,7 @@ function isPythonAssignment(content: string, index: number): boolean {
   return content[index] === "=" && !isComparison;
 }
 
-/** The first non-empty line of the docstring opening the body at `bodyStart`; "" without one. */
+/** The text of the docstring opening the body at `bodyStart`, its first line taken as the indentation of the others; "" without one. */
 function pythonDocstring(content: string, bodyStart: number): string {
   PYTHON_DOCSTRING_OPENING.lastIndex = bodyStart;
   const opening = PYTHON_DOCSTRING_OPENING.exec(content);
@@ -396,6 +431,6 @@ function pythonDocstring(content: string, bodyStart: number): string {
   const textStart = PYTHON_DOCSTRING_OPENING.lastIndex;
   const textEnd = content.indexOf(opening[1]!, textStart);
   if (textEnd === -1) return "";
-  const lines = content.slice(textStart, textEnd).split("\n").map((line) => line.trim());
-  return lines.find((line) => line !== "") ?? "";
+  const [firstLine = "", ...otherLines] = content.slice(textStart, textEnd).split("\n");
+  return documentationText([firstLine.trim(), ...dedentedLines(otherLines)]);
 }

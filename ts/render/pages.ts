@@ -13,8 +13,12 @@
  * - The tree is drawn like the `tree` command; siblings sorted by code unit, a directory's name taken with its `/`;
  *   summaries form one column per tree, two spaces after the widest name part (counted in code points), capped at
  *   `TREE_SUMMARY_COLUMN_CAP`; a line without summary has no trailing spaces
- * - A page with interface rows ends with `## Interfaces`: a table, then the signatures in one code block per language;
- *   the rows and their order come from `interfacesOfFile` resp. the directory's full view, never filtered or sorted here
+ * - A page with interface rows ends with `## Interfaces`: a table, then one entry per row (name, kind and counts, the
+ *   defining file of a followed re-export, the signature fenced with its language, the doc comment cut after
+ *   `DOCUMENTATION_LINE_CAP` lines); the rows and their order come from `interfacesOfFile` resp. the directory's full view, never filtered or sorted here
+ * - A name in the table links to its entry: by anchor `interface-<name>` on the file page that defines it, a followed
+ *   re-export to the defining file's entry
+ * - Where to change: the linked paths first, then the change
  */
 import { posix } from "node:path";
 import { noteLines } from "../notes/render.ts";
@@ -33,7 +37,13 @@ const SUMMARY_SEPARATOR = " — ";
 const TREE_SUMMARY_COLUMN_CAP = 50;
 const TREE_SUMMARY_GAP = "  ";
 const CODE_FENCE = "```";
-const INTERFACE_TABLE_HEADER = ["| Location | Name | Kind | Importing files | Description |", "| --- | --- | --- | --- | --- |"];
+/** A longer doc comment is cut on a page, so one interface never buries the rest. */
+const DOCUMENTATION_LINE_CAP = 40;
+const INTERFACE_TABLE_HEADER = [
+  "| Name | Kind | Imported by (files) | Uses | Description | Location |",
+  "| --- | --- | --- | --- | --- | --- |",
+];
+const INTERFACE_ANCHOR_PREFIX = "interface-";
 const LANGUAGE_TAG_BY_EXTENSION: Readonly<Record<string, string>> = {
   ".ts": "ts",
   ".mts": "ts",
@@ -71,6 +81,8 @@ interface MapContext {
   indexFiles: IndexFile[];
   directoryPaths: ReadonlySet<DirectoryPath>;
   filePaths: ReadonlySet<string>;
+  /** `path\nname` of every interface row: the entries a file page holds. */
+  interfaceKeys: ReadonlySet<string>;
 }
 
 /** Every page of the map: `module-map.md`, one per other directory and one per file, keyed by path relative to the output directory. */
@@ -92,6 +104,7 @@ function mapContextOf(snapshot: RepositorySnapshot): MapContext {
     indexFiles: index.directories.flatMap((directory) => directory.files ?? []).sort(byPath),
     directoryPaths: new Set(snapshot.directories.map((directory) => directory.path)),
     filePaths: new Set(snapshot.files.map((file) => file.path)),
+    interfaceKeys: new Set(snapshot.interfaces.map((row) => interfaceKey(row.path, row.name))),
   };
 }
 
@@ -136,7 +149,7 @@ function subdirectoryPage(context: MapContext, view: FullDirectoryView): string 
     linkSection("Entry points", entryPointLines(context, page, full.files)),
     linkSection("Imports from", full.importsFrom.map((path) => pathLink(context, page, path))),
     linkSection("Imported by", full.importedBy.map((path) => pathLink(context, page, path))),
-    interfacesSection(context, page, view.interfaces ?? []),
+    interfacesSection(context, page, view.interfaces ?? [], false),
   ]);
 }
 
@@ -150,7 +163,7 @@ function filePage(context: MapContext, file: FileView): string {
     linkSection("Directory", [pathLink(context, page, parentDirectoryOf(file.path))]),
     linkSection("Imports", file.imports.map((path) => pathLink(context, page, path))),
     linkSection("Imported by", file.importedBy.map((path) => pathLink(context, page, path))),
-    interfacesSection(context, page, interfacesOfFile(context.snapshot.interfaces, file.path)),
+    interfacesSection(context, page, interfacesOfFile(context.snapshot.interfaces, file.path), true),
   ]);
 }
 
@@ -164,7 +177,7 @@ function overviewBlocks(parts: OverviewParts | null): string[][] {
 }
 
 function whereToChangeLines(context: MapContext, page: string, rows: readonly ChangeRow[]): string[] {
-  return rows.map((row) => `${row.change}: ${row.paths.map((path) => pathLink(context, page, path)).join(", ")}`);
+  return rows.map((row) => `${row.paths.map((path) => pathLink(context, page, path)).join(", ")}${SUMMARY_SEPARATOR}${row.change}`);
 }
 
 /** One line per file of `files` that has an entry line: the link to its page, then the entry line. */
@@ -178,32 +191,78 @@ function linkSection(heading: string, lines: readonly string[]): string[] {
   return [`## ${heading}`, "", ...lines.map((line) => `- ${line}`)];
 }
 
-/** The interface table in the rows' order, then one code block per language of the signatures; no block without rows. */
-function interfacesSection(context: MapContext, page: string, rows: readonly FileInterface[]): string[] {
+/**
+ * The interface table in the rows' order, then one entry per row: name line, signature block, doc comment; no section without rows.
+ *
+ * - A file page anchors each entry as `interface-<name>`: names are unique within one file
+ */
+function interfacesSection(context: MapContext, page: string, rows: readonly FileInterface[], isFilePage: boolean): string[] {
   if (rows.length === 0) return [];
   const tableLines = rows.map((row) => interfaceTableRow(context, page, row));
-  return ["## Interfaces", "", ...INTERFACE_TABLE_HEADER, ...tableLines, ...signatureBlocks(rows)];
+  const entries = rows.flatMap((row) => ["", ...interfaceEntry(context, page, row, isFilePage)]);
+  return ["## Interfaces", "", ...INTERFACE_TABLE_HEADER, ...tableLines, ...entries];
 }
 
 function interfaceTableRow(context: MapContext, page: string, row: FileInterface): string {
-  const location = row.line === null ? row.path : `${row.path}:${row.line}`;
   const nameSpan = tableCodeSpan(row.name);
-  const targetPage = pagePathOf(context, row.path);
-  const name = targetPage === null ? nameSpan : `[${nameSpan}](${relativeLink(page, targetPage)})`;
-  const cells = [tableCodeSpan(location), name, row.kind, `×${row.importedBy.length}`, tableText(row.description)];
+  const entryLink = interfaceEntryLink(context, page, row);
+  const name = entryLink === null ? nameSpan : `[${nameSpan}](${entryLink})`;
+  const cells = [name, row.kind, `×${row.importedBy.length}`, `×${row.useCount}`, tableText(row.description), tableCodeSpan(locationOf(row))];
   return `| ${cells.join(" | ")} |`;
 }
 
-/** One fenced block per language tag, tags in code-unit order, signatures in the rows' order separated by a blank line. */
-function signatureBlocks(rows: readonly FileInterface[]): string[] {
-  const signaturesByTag = new Map<string, string[]>();
-  for (const row of rows) {
-    if (row.signature === "") continue;
-    const tag = languageTagOf(row.path);
-    signaturesByTag.set(tag, [...(signaturesByTag.get(tag) ?? []), row.signature]);
-  }
-  const blocks = [...signaturesByTag].sort(([leftTag], [rightTag]) => compareCodeUnits(leftTag, rightTag));
-  return blocks.flatMap(([tag, signatures]) => ["", `${CODE_FENCE}${tag}`, signatures.join("\n\n"), CODE_FENCE]);
+/**
+ * The link to the entry `row` stands for: the defining file's entry for a followed re-export, else the row's own.
+ *
+ * - On the page holding the entry the link is the bare anchor; a namespace or a definition without entry links its page
+ */
+function interfaceEntryLink(context: MapContext, page: string, row: FileInterface): string | null {
+  const entryPath = row.definedIn ?? row.path;
+  const entryName = row.definedIn === undefined ? row.name : row.definedAs;
+  const targetPage = pagePathOf(context, entryPath);
+  if (targetPage === null) return null;
+  const hasEntry = entryName !== undefined && context.interfaceKeys.has(interfaceKey(entryPath, entryName));
+  const pageLink = targetPage === page ? "" : relativeLink(page, targetPage);
+  if (!hasEntry) return pageLink === "" ? null : pageLink;
+  return `${pageLink}#${interfaceAnchor(entryName)}`;
+}
+
+/** The defining file of a followed re-export, linked to its entry like the row's name. */
+function definedInLink(context: MapContext, page: string, row: FileInterface, definedIn: string): string {
+  const entryLink = interfaceEntryLink(context, page, row);
+  const text = codeSpan(displayPath(context, definedIn));
+  return entryLink === null ? text : `[${text}](${entryLink})`;
+}
+
+function interfaceAnchor(name: string): string {
+  return `${INTERFACE_ANCHOR_PREFIX}${name}`;
+}
+
+function interfaceKey(path: string, name: string): string {
+  return `${path}\n${name}`;
+}
+
+/** An anchor on a file page, a bold name line with location, kind and counts, the defining file of a followed re-export, the fenced signature, the capped doc comment. */
+function interfaceEntry(context: MapContext, page: string, row: FileInterface, isFilePage: boolean): string[] {
+  const anchorLines = isFilePage ? [`<a id="${interfaceAnchor(row.name)}"></a>`, ""] : [];
+  const counts = `×${row.importedBy.length} files · ×${row.useCount} uses`;
+  const nameLine = `**${codeSpan(row.name)}** · ${codeSpan(locationOf(row))} · ${row.kind} · ${counts}`;
+  const definedInLines = row.definedIn === undefined ? [] : ["", `Defined in ${definedInLink(context, page, row, row.definedIn)}`];
+  const signatureLines = row.signature === "" ? [] : ["", `${CODE_FENCE}${languageTagOf(row.path)}`, row.signature, CODE_FENCE];
+  const documentationLines = row.documentation === "" ? [] : ["", ...cappedDocumentation(row.documentation)];
+  return [...anchorLines, nameLine, ...definedInLines, ...signatureLines, ...documentationLines];
+}
+
+function locationOf(row: FileInterface): string {
+  return row.line === null ? row.path : `${row.path}:${row.line}`;
+}
+
+/** The doc comment's lines, cut after `DOCUMENTATION_LINE_CAP` with a line saying how many follow. */
+function cappedDocumentation(documentation: string): string[] {
+  const lines = documentation.split("\n");
+  if (lines.length <= DOCUMENTATION_LINE_CAP) return lines;
+  const omittedLineCount = lines.length - DOCUMENTATION_LINE_CAP;
+  return [...lines.slice(0, DOCUMENTATION_LINE_CAP), "", `… ${omittedLineCount} more lines in the source`];
 }
 
 function languageTagOf(path: string): string {

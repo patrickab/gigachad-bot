@@ -115,8 +115,8 @@ export async function checkInterfacesConsumer(): Promise<void> {
   const importedBy: string[] = row.importedBy;
   const kind: InterfaceKind = row.kind;
   const isReExport: boolean = kind === "re-export";
-  const isWholeModule: boolean = row.kind === "module";
-  void [fileInterfaces, directoryInterfaces, line, importedBy, isReExport, isWholeModule];
+  const useCount: number = row.useCount;
+  void [fileInterfaces, directoryInterfaces, line, importedBy, isReExport, useCount];
 }
 
 export function checkMapWritesConsumer(): void {

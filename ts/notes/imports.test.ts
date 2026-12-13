@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { aliasConfigPath, importedFiles, importUses, type ImportUse } from "./imports.ts";
+import { aliasConfigPath, importedFiles, importUses, nameUses, reExports, type ImportUse } from "./imports.ts";
 
 const NO_CONFIGS = new Map<string, string>();
 
@@ -217,5 +217,50 @@ describe("import uses and edges", () => {
     const usePaths = usesOf("src/a.ts", content, files, configs).map((use) => use.path);
     expect(usePaths).toEqual(edgesOf("src/a.ts", content, files, configs));
     expect(usePaths).toEqual(["lib/util.ts", "src/b.ts", "src/c.ts"]);
+  });
+});
+
+describe("re-exported names", () => {
+  test("a statement handing on several names gives one per name, each on its own line or the statement's", () => {
+    const content = ['export { a, b as c } from "./x";', "export {", "  d,", "  e as f,", '} from "./x";', ""].join("\n");
+    const handedOn = reExports("src/index.ts", content, new Set(["src/index.ts", "src/x.ts"]), NO_CONFIGS);
+
+    expect(handedOn.map(({ name, exportedName, line }) => `${name}->${exportedName}@${line}`)).toEqual(["a->a@1", "b->c@1", "d->d@3", "e->f@4"]);
+  });
+
+  test("a Python from-import over several lines gives each name its own line", () => {
+    const content = "from .x import (\n    a,\n    b as c,\n)\n";
+    const handedOn = reExports("pkg/__init__.py", content, new Set(["pkg/__init__.py", "pkg/x.py"]), NO_CONFIGS);
+
+    expect(handedOn.map(({ name, exportedName, line }) => `${name}->${exportedName}@${line}`)).toEqual(["a->a@2", "b->c@3"]);
+  });
+});
+
+describe("name uses", () => {
+  const files = new Set(["src/a.ts", "src/b.ts", "src/c.ts"]);
+  const useCountsOf = (content: string): string[] =>
+    nameUses("src/a.ts", content, files, NO_CONFIGS).map(({ path, name, useCount }) => `${path} ${name} ×${useCount}`);
+
+  test("each bound name counts its local name as a whole identifier, outside imports, comments, strings and member access", () => {
+    const content = [
+      'import { one, two as second } from "./b";',
+      'import three from "./c";',
+      "one(second); one();",
+      "// one in a comment",
+      'const text = "one";',
+      "other.one(); oneMore(); three;",
+      "",
+    ].join("\n");
+
+    expect(useCountsOf(content)).toEqual(["src/b.ts one ×2", "src/b.ts two ×1", "src/c.ts default ×1"]);
+  });
+
+  test("a namespace import binds no name", () => {
+    expect(useCountsOf('import * as b from "./b";\nb.one();\n')).toEqual([]);
+  });
+
+  test("a Python from-import counts its local name", () => {
+    const uses = nameUses("app/main.py", "from pkg.x import run as go\ngo()\ngo()\n", new Set(["app/main.py", "pkg/x.py"]), NO_CONFIGS);
+    expect(uses).toEqual([{ path: "pkg/x.py", name: "run", useCount: 2 }]);
   });
 });

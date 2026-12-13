@@ -117,7 +117,7 @@ export function interfacesOfFile(interfaces: readonly FileInterface[], path: str
 }
 
 /**
- * The rows of the files in the subtree of `directory`, `importedBy` cut down to the files outside it.
+ * The rows of the files in the subtree of `directory`, `importedBy` and the uses cut down to the files outside it.
  *
  * - Rows left without importer are dropped; the root has none, nothing lies outside it
  * - Most imported first, then by name, then by path
@@ -125,9 +125,17 @@ export function interfacesOfFile(interfaces: readonly FileInterface[], path: str
 export function interfacesOfDirectory(interfaces: readonly FileInterface[], directory: DirectoryPath): FileInterface[] {
   const subtreeRows = interfaces.filter((row) => isInSubtree(row.path, directory));
   const rowsImportedFromOutside = subtreeRows
-    .map((row) => ({ ...row, importedBy: row.importedBy.filter((importer) => !isInSubtree(importer, directory)) }))
+    .map((row) => rowCutToImporters(row, (importer) => !isInSubtree(importer, directory)))
     .filter((row) => row.importedBy.length > 0);
   return rowsImportedFromOutside.sort(compareInterfaces);
+}
+
+/** `row` with `importedBy` and the uses counted over the importers `isKept` holds. */
+function rowCutToImporters(row: FileInterface, isKept: (importer: string) => boolean): FileInterface {
+  const importedBy = row.importedBy.filter(isKept);
+  const useCountByImporter = Object.fromEntries(importedBy.map((importer) => [importer, row.useCountByImporter[importer] ?? 0]));
+  const useCount = Object.values(useCountByImporter).reduce((total, count) => total + count, 0);
+  return { ...row, importedBy, useCount, useCountByImporter };
 }
 
 /** Most imported first, then by name, then by path (code units). */

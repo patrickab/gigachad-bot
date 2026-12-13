@@ -83,14 +83,17 @@ function linksOf(page: string): string[] {
   return [...page.matchAll(LINK_PATTERN)].map((match) => match[1]!);
 }
 
-/** Every link outside a code block resolves to a rendered file and holds no space; no code block holds a link. */
+/** Every link outside a code block resolves to a rendered file and its anchor, and holds no space; no code block holds a link. */
 function expectEveryLinkResolves(outDir: string, pages: ReadonlyMap<string, string>): void {
   for (const [path, page] of pages) {
     const { prose, code } = splitCodeBlocks(page);
     expect(linksOf(code)).toEqual([]);
     for (const link of linksOf(prose)) {
       expect(link).not.toContain(" ");
-      expect(existsSync(join(outDir, dirname(path), decodeURIComponent(link)))).toBe(true);
+      const [linkedPath, anchor] = link.split("#");
+      const target = linkedPath ? join(dirname(path), decodeURIComponent(linkedPath)) : path;
+      expect(existsSync(join(outDir, target))).toBe(true);
+      if (anchor !== undefined) expect(pages.get(target)).toContain(`<a id="${anchor}"></a>`);
     }
   }
 }
@@ -106,7 +109,11 @@ async function createInterfaceWorld(): Promise<World> {
     repositoryDir,
     "core/api.ts",
     [
-      "/** Parse a value | null into a <Map>. */",
+      "/**",
+      " * Parse a value | null into a <Map>.",
+      " *",
+      " * - Keeps insertion order",
+      " */",
       "export function parse(text: string): Map<string, number> {",
       "  return new Map();",
       "}",
@@ -115,9 +122,9 @@ async function createInterfaceWorld(): Promise<World> {
       "",
     ].join("\n"),
   );
-  writeRepositoryFile(repositoryDir, "core/helper.ts", "export const helper = 1;\n");
+  writeRepositoryFile(repositoryDir, "core/helper.ts", "// The helper.\nexport const helper = 1;\n");
   writeRepositoryFile(repositoryDir, "core/tool.py", 'def run(value):\n    """Run a value."""\n    return value\n');
-  writeRepositoryFile(repositoryDir, "app/main.ts", 'import { parse, helper, LIMIT } from "../core/api";\n');
+  writeRepositoryFile(repositoryDir, "app/main.ts", 'import { parse, helper, LIMIT } from "../core/api";\nparse(String(helper + LIMIT));\n');
   writeRepositoryFile(repositoryDir, "app/other.ts", 'import { parse } from "../core/api";\n');
   writeRepositoryFile(repositoryDir, "app/script.py", "from core.tool import run\n");
   commitAll(repositoryDir, "first");
@@ -261,7 +268,7 @@ describe("renderMap", () => {
     const moduleMap = readOutDir(outDir).get("module-map.md")!;
 
     expect(moduleMap).toContain("[`app/main.ts`](map/app/main.ts.md) — Run the app from here.");
-    expect(moduleMap).toContain("Change the start: `app/gone.ts`, [`app/main.ts`](map/app/main.ts.md)");
+    expect(moduleMap).toContain("- `app/gone.ts`, [`app/main.ts`](map/app/main.ts.md) — Change the start\n");
   });
 
   test("a render at an older commit shows that commit's files", async () => {
@@ -311,7 +318,7 @@ describe("renderMap", () => {
     expect(existsSync(join(outDir, "map/app/extra.ts.md"))).toBe(false);
   });
 
-  test("a directory's page ends with its interfaces: a table in the view's order, then one signature block per language", async () => {
+  test("a directory's page ends with its interfaces: a table in the view's order, then one entry per interface", async () => {
     const world = await createInterfaceWorld();
     const { outDir } = await renderMap(world.repositoryDir, world.options);
     const pages = readOutDir(outDir);
@@ -320,41 +327,84 @@ describe("renderMap", () => {
       [
         "## Interfaces",
         "",
-        "| Location | Name | Kind | Importing files | Description |",
-        "| --- | --- | --- | --- | --- |",
-        "| `core/api.ts:2` | [`parse`](core/api.ts.md) | function | ×2 | Parse a value \\| null into a &lt;Map>. |",
-        "| `core/api.ts:6` | [`LIMIT`](core/api.ts.md) | constant | ×1 |  |",
-        "| `core/api.ts:5` | [`helper`](core/api.ts.md) | re-export | ×1 |  |",
-        "| `core/tool.py:1` | [`run`](core/tool.py.md) | function | ×1 | Run a value. |",
+        "| Name | Kind | Imported by (files) | Uses | Description | Location |",
+        "| --- | --- | --- | --- | --- | --- |",
+        "| [`parse`](core/api.ts.md#interface-parse) | function | ×2 | ×1 | Parse a value \\| null into a &lt;Map>. | `core/api.ts:6` |",
+        "| [`LIMIT`](core/api.ts.md#interface-LIMIT) | constant | ×1 | ×1 |  | `core/api.ts:10` |",
+        "| [`helper`](core/helper.ts.md#interface-helper) | re-export | ×1 | ×1 | from core/helper.ts | `core/api.ts:9` |",
+        "| [`helper`](core/helper.ts.md#interface-helper) | constant | ×1 | ×1 | The helper. | `core/helper.ts:2` |",
+        "| [`run`](core/tool.py.md#interface-run) | function | ×1 | ×0 | Run a value. | `core/tool.py:1` |",
+        "",
+        "**`parse`** · `core/api.ts:6` · function · ×2 files · ×1 uses",
+        "",
+        "```ts",
+        "export function parse(text: string): Map<string, number>",
+        "```",
+        "",
+        "Parse a value | null into a <Map>.",
+        "",
+        "- Keeps insertion order",
+        "",
+        "**`LIMIT`** · `core/api.ts:10` · constant · ×1 files · ×1 uses",
+        "",
+        "```ts",
+        "export const LIMIT",
+        "```",
+        "",
+        "**`helper`** · `core/api.ts:9` · re-export · ×1 files · ×1 uses",
+        "",
+        "Defined in [`core/helper.ts`](core/helper.ts.md#interface-helper)",
+        "",
+        "**`helper`** · `core/helper.ts:2` · constant · ×1 files · ×1 uses",
+        "",
+        "```ts",
+        "export const helper",
+        "```",
+        "",
+        "The helper.",
+        "",
+        "**`run`** · `core/tool.py:1` · function · ×1 files · ×0 uses",
         "",
         "```python",
         "def run(value)",
         "```",
         "",
-        "```ts",
-        "export function parse(text: string): Map<string, number>",
-        "",
-        "export const LIMIT",
-        "```",
+        "Run a value.",
         "",
       ].join("\n"),
     );
     expectEveryLinkResolves(outDir, pages);
   });
 
-  test("a file's page ends with its own interfaces, its names linking to its own page", async () => {
+  test("a file's page links each name to its entry: its own by anchor, a re-export to the defining file's", async () => {
     const world = await createInterfaceWorld();
     const { outDir } = await renderMap(world.repositoryDir, world.options);
-    const section = interfacesSectionOf(readOutDir(outDir).get("map/core/api.ts.md")!)!;
-    const tableRows = section.split("\n").filter((line) => line.startsWith("| `"));
+    const pages = readOutDir(outDir);
+    const section = interfacesSectionOf(pages.get("map/core/api.ts.md")!)!;
+    const tableRows = section.split("\n").filter((line) => line.startsWith("| ["));
 
-    expect(tableRows.map((row) => tableCellsOf(row).slice(0, 2))).toEqual([
-      ["`core/api.ts:2`", "[`parse`](api.ts.md)"],
-      ["`core/api.ts:6`", "[`LIMIT`](api.ts.md)"],
-      ["`core/api.ts:5`", "[`helper`](api.ts.md)"],
+    expect(tableRows.map((row) => tableCellsOf(row)[0])).toEqual([
+      "[`parse`](#interface-parse)",
+      "[`LIMIT`](#interface-LIMIT)",
+      "[`helper`](helper.ts.md#interface-helper)",
     ]);
-    expect(tableRows.map((row) => tableCellsOf(row).length)).toEqual([5, 5, 5]);
-    expect(splitCodeBlocks(section).code).toBe("ts\nexport function parse(text: string): Map<string, number>\n\nexport const LIMIT\n");
+    expect(tableRows.map((row) => tableCellsOf(row).length)).toEqual([6, 6, 6]);
+    expect(section).toContain('<a id="interface-parse"></a>\n\n**`parse`**');
+    expect(section).toContain("Defined in [`core/helper.ts`](helper.ts.md#interface-helper)");
+    expectEveryLinkResolves(outDir, pages);
+  });
+
+  test("a doc comment longer than the cap is cut with a line saying how many lines follow", async () => {
+    const world = await createInterfaceWorld();
+    const documentationLines = Array.from({ length: 45 }, (_, index) => ` * Line ${index + 1}.`);
+    writeRepositoryFile(world.repositoryDir, "core/long.ts", ["/**", ...documentationLines, " */", "export const long = 1;", ""].join("\n"));
+    writeRepositoryFile(world.repositoryDir, "app/long.ts", 'import { long } from "../core/long";\n');
+    commitAll(world.repositoryDir, "long doc comment");
+    const { outDir } = await renderMap(world.repositoryDir, world.options);
+    const section = interfacesSectionOf(readOutDir(outDir).get("map/core/long.ts.md")!)!;
+
+    expect(section).toContain("Line 40.\n\n… 5 more lines in the source\n");
+    expect(section).not.toContain("Line 41.");
   });
 
   test("module-map.md and a page without rows have no Interfaces section, and a second render writes nothing", async () => {
@@ -362,7 +412,7 @@ describe("renderMap", () => {
     const { outDir } = await renderMap(world.repositoryDir, world.options);
     const pages = readOutDir(outDir);
 
-    for (const path of ["module-map.md", "map/app.md", "map/app/main.ts.md", "map/core/helper.ts.md"]) {
+    for (const path of ["module-map.md", "map/app.md", "map/app/main.ts.md"]) {
       expect(interfacesSectionOf(pages.get(path)!)).toBeNull();
     }
     const second = await renderMap(world.repositoryDir, world.options);
