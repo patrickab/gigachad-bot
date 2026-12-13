@@ -5,7 +5,7 @@
  * - Consumes the overview and note shapes of ts/types.ts and ts/notes/types.ts; ts/views/views.ts builds these shapes
  */
 import type { DirectoryPath, Overview } from "../types.ts";
-import type { FileStatus, NoteRead } from "../notes/types.ts";
+import type { FileInterface, FileStatus, NoteRead } from "../notes/types.ts";
 
 /** State of a directory's overview: unexplored = none written; stale = Overview.stale non-empty; else current. */
 export type DirectoryState = "unexplored" | "stale" | "current";
@@ -47,6 +47,8 @@ export interface FileMapView {
   description?: string | null;
   /** At full only: the whole read, contentHash included. */
   full?: NoteRead;
+  /** At full only: the file's interface rows, most imported first, then by name. */
+  interfaces?: FileInterface[];
 }
 
 export interface DirectoryFull {
@@ -73,6 +75,8 @@ export interface DirectoryMapView {
   description?: string | null;
   /** At full only. */
   full?: DirectoryFull;
+  /** At full only: the subtree's interface rows imported from outside it, most imported first, then by name, then by path. */
+  interfaces?: FileInterface[];
 }
 
 /** A path of the request that is no directory (resp. file) of the map at the read. */

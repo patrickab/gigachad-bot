@@ -209,6 +209,24 @@ Static patterns over the file's text, no dependency. An edge goes only to a file
   - Absolute: tried against the repository root, then each directory down to the file's own; the first that resolves wins
 - Any other file type has no edges
 
+#### Interfaces
+
+An interface is a name a file exports that a file of another directory imports. The same scan that gives the edges gives the names; the shapes are those of the contract `repo-map-interfaces` (memory-store `run/contract/repo-map-interfaces.md`).
+
+- Count: the distinct importing files, never call sites or statements
+  - A file's row counts importers outside the directory directly holding it (an importer in a subdirectory counts, one beside the file does not)
+  - A directory's row counts importers outside its subtree; a row left without one is dropped, so the root has none
+  - Test files, ignored files and rendered files count for nothing
+- Names: the name the imported file exports (`a` of `import { a as b }`), `default` for a default import
+  - An import that names nothing (namespace import, `export * from`, side-effect import, `import()`, `require`, Python `import m`, `from m import *`, a submodule taken by `from m import sub`) is one row `whole module` of kind `module` per file; no name is guessed
+  - A name is credited to the file the import resolves to, also when that file only re-exports it; the re-export is not followed
+- Definition of each name, by patterns over the imported file's top-level text (no parser):
+  - Kind: `function`, `class`, `constant`, `type` (TS/JS `interface`, `type`, `enum`), `re-export` (`export ... from`, Python `from m import name`), `unknown` when no pattern finds it (e.g. a name reaching the importer only through `export * from`)
+  - Line: of the `export` keyword or the definition, not of a comment or decorator
+  - Description: first line of the `/** */` comment directly above, or of a Python docstring; `//` comments are none
+  - Signature: the definition up to its body or value, never a body; empty for `module`, `re-export` and `unknown`; when the end cannot be told, the first line cut before a trailing `{` or `:`
+- Computed at every read, stored nowhere; no state rule depends on it
+
 ### API
 
 ```ts
@@ -298,6 +316,7 @@ const { files, directories } = await readRepository(dir);   // { commit } reads 
 - Reads only; identical inputs give identical output
 - Fails whole, nothing partial: `store_malformed`, a shown file that cannot be read, or not a git checkout
 - Entry candidates: files that nothing imports (`importedBy` empty); no separate operation
+- `interfaces`: every interface row (see Interfaces), sorted by path, then name; `importedBy` holds the importers outside the file's directory
 
 ## Views of the map
 
@@ -316,12 +335,14 @@ The contract `repo-map-map-views` (memory-store `run/contract/repo-map-map-views
 | `description` | adds the note's `description` (`null` without note) | adds the overview's description (`null` without overview) |
 | `full` | adds `full`: the whole `NoteRead`, `contentHash` included (what `writeNote` needs) | adds `full`: overview, direct subdirectories, own files, entry points, `importsFrom`, `importedBy` |
 
+- `interfaces` (see Interfaces): a key of the view itself, present exactly at `full` (`[]` without rows); most imported first, then by name (a directory's then by path); a directory's rows cover its subtree with importers outside it
 - `importsFrom` / `importedBy`: directories outside the directory's subtree holding a file imported by (resp. importing) a file of the subtree; a file's directory is the one directly holding it
 - Unknown entry: a requested path that is no directory (resp. no file) of the map at the read (absent, excluded, a test file, a rendered file, malformed) is answered `{ kind: "unknown", path }` and fails nothing else
 - Only `store_malformed` rejects the whole call; reads create nothing but the checkout record
 - Text renderers, pure, compact markdown to embed and never parse:
   - `renderRepositoryIndex`: nested bullets like the module map, each line a name, its state marker (`?` unexplored, `!` stale; a file's note markers) and its summary; a file's entry line in parentheses
   - `renderMapViews`: one block per entry separated by a blank line, showing what its detail holds; a full file view renders as `renderNote`, a full directory view with its overview's version, author, time and stale reasons; an unknown entry is one line naming the path as unknown
+    - A view with interfaces adds a heading and one line per row, `<path>:<line>  <name>  <kind>  ×<count>  <description>`, columns aligned by spaces (`<path>` alone without line); a view without renders as it did without them
 
 ```ts
 import { readRepositoryIndex, readMapViews, renderRepositoryIndex, renderMapViews } from "repo-map";
@@ -381,6 +402,9 @@ isRenderedPath(".docs/map/ts.md");                                  // true
 - `module-map.md`: title, the root overview's summary, description and boundaries, the tree of the whole repository, entry points (every file with an entry line, linked), the root's where-to-change rows, links to the top-level directories' and the root files' pages
 - `map/<d>.md`: the path as title, the overview's parts (`?` when unexplored), the tree of its subtree, links to its parent, subdirectories and own files, its entry points, the directories it imports from and that import from it
 - `map/<f>.md`: the path as title, its summary (`?` when unexplored) or its note with the entry line, links to its directory and to the files it imports and that import it
+- Interfaces: a directory's or file's page with rows ends with `## Interfaces`; a page without rows has none, `module-map.md` never
+  - Table in the view's order, columns `Location` (`<path>:<line>`), `Name` (linked to its file's page), `Kind`, `Importing files` (`×<count>`), `Description`; `|` and `<` in a cell show as text
+  - Then one fenced code block per language with a signature (`ts`, `tsx`, `js`, `jsx`, `python` by extension; blocks by tag), signatures in table order, separated by a blank line
 
 ## Viewer
 

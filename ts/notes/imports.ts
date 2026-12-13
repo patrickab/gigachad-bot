@@ -1,11 +1,15 @@
 /**
  * The import edges of a file: the files of the tree it imports, by static analysis of its text.
  *
- * - Provides importedFiles (a file's edges), hasImportAnalysis (whether a file can have edges) and aliasConfigPath (the one config file whose content a TS/JS file needs)
+ * - Provides importedFiles (a file's edges), importUses (per edge the exported names taken, or a whole-module use),
+ *   hasImportAnalysis (whether a file can have edges) and aliasConfigPath (the one config file whose content a TS/JS file needs)
  * - Pure: no I/O, no git; callers supply the file's content, the tree's files and the config contents
  * - Statements are found by patterns, not by Bun's import scanner: it drops type-only imports, which are dependencies here
  *   - Import-like text in a string or a comment may give an edge; an unresolved one is ignored
  * - An edge goes only to a file of the tree, never to the importing file; the result is sorted, each file once
+ * - Edges and uses come from one scan of import references, so the paths of importUses always equal importedFiles
+ *   - A name is the one the imported file exports (before `as`, `default` for a default import)
+ *   - A statement whose clause the name patterns do not read names nothing: a whole-module use, never a guessed name
  * - TS/JS aliases: `compilerOptions.paths` of the nearest tsconfig.json (else jsconfig.json in the same directory);
  *   `extends` is not followed, a config that does not parse gives no alias
  */
@@ -30,8 +34,40 @@ const SCRIPT_SPECIFIER_PATTERNS = [
   new RegExp(`${NOT_A_MEMBER}import\\s*${QUOTED_SPECIFIER}`, "g"),
   new RegExp(`${NOT_A_MEMBER}(?:import|require)\\s*\\(\\s*${QUOTED_SPECIFIER}`, "g"),
 ];
+/** Statements naming what they take; each ends at its specifier's closing quote, as the `from` edge pattern does. */
+const SCRIPT_IMPORT_CLAUSE_PATTERN = new RegExp(
+  String.raw`${NOT_A_MEMBER}import(?![\w$])\s*(?:type(?![\w$])\s*)?(?:([\w$]+)\s*,?\s*)?(?:\{([^}]*)\}|(\*)\s*as\s+[\w$]+)?\s*from\s*${QUOTED_SPECIFIER}`,
+  "g",
+);
+const SCRIPT_EXPORT_CLAUSE_PATTERN = new RegExp(
+  String.raw`${NOT_A_MEMBER}export(?![\w$])\s*(?:type(?![\w$])\s*)?\{([^}]*)\}\s*from\s*${QUOTED_SPECIFIER}`,
+  "g",
+);
+const DEFAULT_EXPORT_NAME = "default";
 const PYTHON_IMPORT_PATTERN = /^[ \t]*import[ \t]+([^\n#;]+)/gm;
 const PYTHON_FROM_IMPORT_PATTERN = /^[ \t]*from[ \t]+(\.*)([\w.]*)[ \t]+import[ \t]*(\([^)]*\)|[^\n#;]+)/gm;
+
+/** What one file takes from one file of the tree it imports. */
+export interface ImportUse {
+  /** The imported file: a file of the tree, never the importing file. */
+  path: string;
+  /** The exported names taken, sorted, each once; "default" for a default import. */
+  names: string[];
+  /** True when at least one statement reaching `path` names nothing. */
+  wholeModule: boolean;
+}
+
+/** One statement's reach into one file: an exported name, or null for the whole module. */
+interface ImportReference {
+  path: string;
+  name: string | null;
+}
+
+/** What the clause of one statement names. */
+interface ImportClause {
+  names: string[];
+  isWholeModule: boolean;
+}
 
 interface PathAlias {
   pattern: string;
@@ -67,16 +103,41 @@ export function importedFiles(
   files: ReadonlySet<string>,
   configContents: ReadonlyMap<string, string>,
 ): string[] {
-  const extension = posix.extname(importingPath);
-  let imported: Iterable<string> = [];
-  if (SCRIPT_FILE_EXTENSIONS.has(extension)) {
-    imported = scriptImports(importingPath, content, files, configContents);
-  } else if (extension === PYTHON_FILE_EXTENSION) {
-    imported = pythonImports(importingPath, content, files);
+  return importUses(importingPath, content, files, configContents).map((use) => use.path);
+}
+
+/** Per file of the tree that the file at `importingPath` imports, what it takes; sorted by path, arguments as `importedFiles`. */
+export function importUses(
+  importingPath: string,
+  content: string,
+  files: ReadonlySet<string>,
+  configContents: ReadonlyMap<string, string>,
+): ImportUse[] {
+  const usesByPath = new Map<string, { names: Set<string>; wholeModule: boolean }>();
+  for (const { path, name } of importReferences(importingPath, content, files, configContents)) {
+    if (path === importingPath) continue;
+    const use = usesByPath.get(path) ?? { names: new Set<string>(), wholeModule: false };
+    if (name === null) use.wholeModule = true;
+    else use.names.add(name);
+    usesByPath.set(path, use);
   }
-  const edges = new Set(imported);
-  edges.delete(importingPath);
-  return [...edges].sort();
+  const sortedPaths = [...usesByPath.keys()].sort();
+  return sortedPaths.map((path) => {
+    const { names, wholeModule } = usesByPath.get(path)!;
+    return { path, names: [...names].sort(), wholeModule };
+  });
+}
+
+function importReferences(
+  importingPath: string,
+  content: string,
+  files: ReadonlySet<string>,
+  configContents: ReadonlyMap<string, string>,
+): Iterable<ImportReference> {
+  const extension = posix.extname(importingPath);
+  if (SCRIPT_FILE_EXTENSIONS.has(extension)) return scriptImports(importingPath, content, files, configContents);
+  if (extension === PYTHON_FILE_EXTENSION) return pythonImports(importingPath, content, files);
+  return [];
 }
 
 function* scriptImports(
@@ -84,14 +145,48 @@ function* scriptImports(
   content: string,
   files: ReadonlySet<string>,
   configContents: ReadonlyMap<string, string>,
-): Generator<string> {
+): Generator<ImportReference> {
   const aliases = aliasesFor(importingPath, files, configContents);
+  const clausesByEnd = scriptClausesByEnd(content);
   for (const pattern of SCRIPT_SPECIFIER_PATTERNS) {
     for (const match of content.matchAll(pattern)) {
-      const resolved = resolveScriptSpecifier(importingPath, match[1]!, aliases, files);
-      if (resolved !== null) yield resolved;
+      const path = resolveScriptSpecifier(importingPath, match[1]!, aliases, files);
+      if (path === null) continue;
+      const clause = clausesByEnd.get(match.index + match[0].length);
+      for (const name of clause?.names ?? []) yield { path, name };
+      const isWholeModule = clause === undefined || clause.isWholeModule || clause.names.length === 0;
+      if (isWholeModule) yield { path, name: null };
     }
   }
+}
+
+/** The clauses the name patterns read, keyed by the index just after their specifier's closing quote. */
+function scriptClausesByEnd(content: string): Map<number, ImportClause> {
+  const clausesByEnd = new Map<number, ImportClause>();
+  for (const match of content.matchAll(SCRIPT_IMPORT_CLAUSE_PATTERN)) {
+    const [, defaultBinding, namedList, namespaceStar] = match;
+    const names = defaultBinding === undefined ? [] : [DEFAULT_EXPORT_NAME];
+    if (namedList !== undefined) names.push(...exportedNamesOf(namedList));
+    clausesByEnd.set(match.index + match[0].length, { names, isWholeModule: namespaceStar !== undefined });
+  }
+  for (const match of content.matchAll(SCRIPT_EXPORT_CLAUSE_PATTERN)) {
+    clausesByEnd.set(match.index + match[0].length, { names: exportedNamesOf(match[1]!), isWholeModule: false });
+  }
+  return clausesByEnd;
+}
+
+/** The exported names of a brace list, inline `type` and `as` aliases dropped: "type A, b as c" -> ["A", "b"]. */
+function exportedNamesOf(namedList: string): string[] {
+  const withoutComments = namedList.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "");
+  const names: string[] = [];
+  for (const entry of withoutComments.split(",")) {
+    const words = entry.trim().split(/\s+/).filter((word) => word !== "");
+    const isAliasOfType = words.length === 3 && words[1] === "as";
+    const hasTypeModifier = words[0] === "type" && words.length > 1 && !isAliasOfType;
+    const exportedName = hasTypeModifier ? words[1] : words[0];
+    if (exportedName !== undefined) names.push(exportedName);
+  }
+  return names;
 }
 
 function aliasesFor(
@@ -183,11 +278,12 @@ function resolveScriptPath(path: string, files: ReadonlySet<string>): string | n
   return candidates.find((candidate) => files.has(candidate)) ?? null;
 }
 
-function* pythonImports(importingPath: string, content: string, files: ReadonlySet<string>): Generator<string> {
+/** Python imports: `import m` and a from-import of a submodule file use the whole file, `from m import a` the name `a` of m's file. */
+function* pythonImports(importingPath: string, content: string, files: ReadonlySet<string>): Generator<ImportReference> {
   for (const match of content.matchAll(PYTHON_IMPORT_PATTERN)) {
     for (const moduleName of importedNames(match[1]!)) {
-      const resolved = resolvePythonModule(importingPath, 0, moduleName, files);
-      if (resolved !== null) yield resolved;
+      const path = resolvePythonModule(importingPath, 0, moduleName, files);
+      if (path !== null) yield { path, name: null };
     }
   }
   for (const match of content.matchAll(PYTHON_FROM_IMPORT_PATTERN)) {
@@ -198,8 +294,12 @@ function* pythonImports(importingPath: string, content: string, files: ReadonlyS
     for (const name of importedNames(match[3]!)) {
       const submoduleName = moduleName === "" ? name : `${moduleName}.${name}`;
       const submodule = name === "*" ? null : resolvePythonModule(importingPath, dotCount, submoduleName, files);
-      const resolved = submodule ?? resolvePythonModule(importingPath, dotCount, moduleName, files);
-      if (resolved !== null) yield resolved;
+      if (submodule !== null) {
+        yield { path: submodule, name: null };
+        continue;
+      }
+      const path = resolvePythonModule(importingPath, dotCount, moduleName, files);
+      if (path !== null) yield { path, name: name === "*" ? null : name };
     }
   }
 }

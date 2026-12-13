@@ -5,6 +5,7 @@ import { appendNote } from "../notes/versions.ts";
 import { writeOverview } from "../pages/page.ts";
 import { resolveStore } from "../store.ts";
 import type { Author, OverviewPartsWrite, StoreOptions } from "../types.ts";
+import type { FileInterface } from "../notes/types.ts";
 import type { DirectoryMapView, FileMapView, MapViewEntry } from "./types.ts";
 import { readMapViews, readRepositoryIndex } from "./views.ts";
 
@@ -194,5 +195,83 @@ describe("the views", () => {
     expect(asDirectory(appAtFirst).full?.files.map((file) => file.path)).toEqual(["app/main.ts"]);
     const appFilesAtFirst = indexAtFirst.directories.find((directory) => directory.path === "app")?.files;
     expect(appFilesAtFirst?.map((file) => file.path)).toEqual(["app/main.ts"]);
+  });
+});
+
+/**
+ * A committed repository for interface rows:
+ * - app/main.ts imports add, zed of lib/a.ts and deep of lib/deep/d.ts; app/other.ts imports add of lib/a.ts, zed of
+ *   lib/deep/d.ts and lib/deep/d.ts whole
+ * - lib/b.ts imports Box of lib/a.ts (same directory: no row), deep of lib/deep/d.ts and inner of lib/deep/inner.ts
+ *   (inside the subtree of lib only)
+ */
+function createInterfaceWorld(): { repositoryDir: string; options: StoreOptions } {
+  const repositoryDir = createRepository();
+  writeRepositoryFile(repositoryDir, "lib/a.ts", "/** Adds. */\nexport function add(left: number, right: number): number {\n  return left + right;\n}\nexport const zed = 1;\nexport class Box {}\n");
+  writeRepositoryFile(repositoryDir, "lib/deep/d.ts", "export const deep = 1;\nexport const zed = 2;\n");
+  writeRepositoryFile(repositoryDir, "lib/deep/inner.ts", "export const inner = 1;\n");
+  writeRepositoryFile(repositoryDir, "lib/b.ts", 'import { Box } from "./a";\nimport { deep } from "./deep/d";\nimport { inner } from "./deep/inner";\n');
+  writeRepositoryFile(repositoryDir, "app/main.ts", 'import { add, zed } from "../lib/a";\nimport { deep } from "../lib/deep/d";\n');
+  writeRepositoryFile(repositoryDir, "app/other.ts", 'import { add } from "../lib/a";\nimport { zed } from "../lib/deep/d";\nimport * as d from "../lib/deep/d";\n');
+  commitAll(repositoryDir, "first");
+  return { repositoryDir, options: { store: "repo", root: createTemporaryDirectory() } };
+}
+
+/** Each row as `path name ×count`, in the view's order. */
+function rowsOf(interfaces: FileInterface[] | undefined): string[] {
+  if (interfaces === undefined) throw new Error("expected interfaces");
+  return interfaces.map((row) => `${row.path} ${row.name} ×${row.importedBy.length}`);
+}
+
+describe("the interfaces of the views", () => {
+  test("a file's full view lists its rows most imported first, then by name", async () => {
+    const world = createInterfaceWorld();
+    const [a, d] = await readMapViews(world.repositoryDir, { files: ["lib/a.ts", "lib/deep/d.ts"], detail: "full" }, world.options);
+
+    expect(rowsOf(asFile(a).interfaces)).toEqual(["lib/a.ts add ×2", "lib/a.ts zed ×1"]);
+    expect(asFile(a).interfaces?.[0]).toMatchObject({ kind: "function", line: 2, description: "Adds.", importedBy: ["app/main.ts", "app/other.ts"] });
+    expect(rowsOf(asFile(d).interfaces)).toEqual(["lib/deep/d.ts deep ×2", "lib/deep/d.ts whole module ×1", "lib/deep/d.ts zed ×1"]);
+  });
+
+  test("a directory's full view rolls up its subtree's rows imported from outside it, by count, name and path", async () => {
+    const world = createInterfaceWorld();
+    const [lib, deep] = await readMapViews(world.repositoryDir, { directories: ["lib", "lib/deep"], detail: "full" }, world.options);
+
+    expect(rowsOf(asDirectory(lib).interfaces)).toEqual([
+      "lib/a.ts add ×2",
+      "lib/deep/d.ts deep ×1",
+      "lib/deep/d.ts whole module ×1",
+      "lib/a.ts zed ×1",
+      "lib/deep/d.ts zed ×1",
+    ]);
+    expect(asDirectory(lib).interfaces?.[1]?.importedBy).toEqual(["app/main.ts"]);
+    expect(rowsOf(asDirectory(deep).interfaces)).toEqual([
+      "lib/deep/d.ts deep ×2",
+      "lib/deep/inner.ts inner ×1",
+      "lib/deep/d.ts whole module ×1",
+      "lib/deep/d.ts zed ×1",
+    ]);
+  });
+
+  test("the root's full view has no rows", async () => {
+    const world = createInterfaceWorld();
+    const [root] = await readMapViews(world.repositoryDir, { directories: [""], detail: "full" }, world.options);
+    expect(asDirectory(root).interfaces).toEqual([]);
+  });
+
+  test("views at summary and description have no interfaces key; unknown paths are answered as before", async () => {
+    const world = createInterfaceWorld();
+    for (const detail of ["summary", "description"] as const) {
+      const [file] = await readMapViews(world.repositoryDir, { files: ["lib/a.ts"], detail }, world.options);
+      const [directory] = await readMapViews(world.repositoryDir, { directories: ["lib"], detail }, world.options);
+      expect(file).not.toHaveProperty("interfaces");
+      expect(directory).not.toHaveProperty("interfaces");
+    }
+    const fileViews = await readMapViews(world.repositoryDir, { files: ["absent.ts"], detail: "full" }, world.options);
+    const directoryViews = await readMapViews(world.repositoryDir, { directories: ["absent"], detail: "full" }, world.options);
+    expect([...fileViews, ...directoryViews]).toEqual([
+      { kind: "unknown", path: "absent.ts" },
+      { kind: "unknown", path: "absent" },
+    ]);
   });
 });

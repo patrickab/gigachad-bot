@@ -1,10 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { aliasConfigPath, importedFiles } from "./imports.ts";
+import { aliasConfigPath, importedFiles, importUses, type ImportUse } from "./imports.ts";
 
 const NO_CONFIGS = new Map<string, string>();
 
 function edgesOf(importingPath: string, content: string, files: string[], configs = NO_CONFIGS): string[] {
   return importedFiles(importingPath, content, new Set([importingPath, ...files]), configs);
+}
+
+function usesOf(importingPath: string, content: string, files: string[], configs = NO_CONFIGS): ImportUse[] {
+  return importUses(importingPath, content, new Set([importingPath, ...files]), configs);
 }
 
 describe("TypeScript and JavaScript statement forms", () => {
@@ -137,5 +141,81 @@ describe("the result", () => {
 
   test("a file of another type has no edges", () => {
     expect(edgesOf("README.md", `import "./b";`, ["b.ts"])).toEqual([]);
+  });
+});
+
+describe("TypeScript and JavaScript import uses", () => {
+  const cases: [string, string, string[], boolean][] = [
+    ["named", `import { one, two } from "./b";`, ["one", "two"], false],
+    ["aliased names give the exported name", `import { one as uno, default as main } from "./b";`, ["default", "one"], false],
+    ["default", `import thing from "./b";`, ["default"], false],
+    ["default plus named", `import thing, { one } from "./b";`, ["default", "one"], false],
+    ["import type", `import type { B } from "./b";`, ["B"], false],
+    ["import type default", `import type B from "./b";`, ["default"], false],
+    ["inline type", `import { type B, type C as D, other } from "./b";`, ["B", "C", "other"], false],
+    ["re-export", `export { one, two as deux } from "./b";`, ["one", "two"], false],
+    ["export type", `export type { B } from "./b";`, ["B"], false],
+    ["several lines", `import {\n  one,\n  two as zwei,\n} from\n  "./b";`, ["one", "two"], false],
+    ["namespace", `import * as b from "./b";`, [], true],
+    ["default beside a namespace", `import thing, * as b from "./b";`, ["default"], true],
+    ["re-export all", `export * from "./b";`, [], true],
+    ["re-export all as a namespace", `export * as b from "./b";`, [], true],
+    ["side effect", `import "./b";`, [], true],
+    ["dynamic import", `const b = await import("./b");`, [], true],
+    ["require", `const b = require("./b");`, [], true],
+    ["destructured require", `const { one } = require("./b");`, [], true],
+  ];
+  test.each(cases)("%s", (_form, content, names, wholeModule) => {
+    expect(usesOf("src/a.ts", content, ["src/b.ts"])).toEqual([{ path: "src/b.ts", names, wholeModule }]);
+  });
+
+  test("several statements reaching one file merge into one use with sorted names", () => {
+    const content = `import { zeta } from "./b";\nimport { alpha, zeta as z } from "./b.js";\nimport "./b";\nimport { c } from "./c";`;
+    expect(usesOf("src/a.ts", content, ["src/b.ts", "src/c.ts"])).toEqual([
+      { path: "src/b.ts", names: ["alpha", "zeta"], wholeModule: true },
+      { path: "src/c.ts", names: ["c"], wholeModule: false },
+    ]);
+  });
+});
+
+describe("Python import uses", () => {
+  const files = ["pkg/__init__.py", "pkg/a.py", "pkg/b.py", "pkg/sub/__init__.py", "top.py"];
+  const cases: [string, string, ImportUse[]][] = [
+    ["from-import of names", "from top import a, b as c", [{ path: "top.py", names: ["a", "b"], wholeModule: false }]],
+    [
+      "from-import of a submodule and a name",
+      "from pkg import b, name",
+      [
+        { path: "pkg/__init__.py", names: ["name"], wholeModule: false },
+        { path: "pkg/b.py", names: [], wholeModule: true },
+      ],
+    ],
+    ["star", "from pkg.sub import *", [{ path: "pkg/sub/__init__.py", names: [], wholeModule: true }]],
+    ["import", "import top as t", [{ path: "top.py", names: [], wholeModule: true }]],
+    ["import of a dotted module", "import pkg.sub", [{ path: "pkg/sub/__init__.py", names: [], wholeModule: true }]],
+  ];
+  test.each(cases)("%s", (_form, content, expected) => {
+    expect(usesOf("pkg/a.py", content, files)).toEqual(expected);
+  });
+});
+
+describe("import uses and edges", () => {
+  test("a file of another type has no uses", () => {
+    expect(usesOf("README.md", `import "./b";`, ["b.ts"])).toEqual([]);
+  });
+
+  test("the paths of the uses equal the edges, aliases included", () => {
+    const configs = new Map([["tsconfig.json", `{ "compilerOptions": { "paths": { "@/*": ["lib/*"] } } }`]]);
+    const files = ["tsconfig.json", "lib/util.ts", "src/b.ts", "src/c.ts", "src/a.ts"];
+    const content = [
+      `import { u } from "@/util";`,
+      `export * from "./b";`,
+      `import c, { d } from "./c";`,
+      `const self = require("./a");`,
+      `import { x } from "react";`,
+    ].join("\n");
+    const usePaths = usesOf("src/a.ts", content, files, configs).map((use) => use.path);
+    expect(usePaths).toEqual(edgesOf("src/a.ts", content, files, configs));
+    expect(usePaths).toEqual(["lib/util.ts", "src/b.ts", "src/c.ts"]);
   });
 });

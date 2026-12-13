@@ -29,6 +29,7 @@ const snapshot: RepositorySnapshot = {
     { path: "src", overview: overview("About src.\nMore lines.") },
     { path: "src/lib", overview: overview("About lib.", [{ kind: "file_added", path: "src/lib/c.ts" }]) },
   ],
+  interfaces: [],
 };
 
 test("graphOf gives one node per file and per directory with the contract's ids, states and summaries", () => {
@@ -66,7 +67,7 @@ test("graphOf links every node but the root to its parent and draws one imports 
 });
 
 test("graphOf gives the same JSON text for the same snapshot, whatever the input order", () => {
-  const reordered: RepositorySnapshot = { files: [...snapshot.files].reverse(), directories: [...snapshot.directories].reverse() };
+  const reordered: RepositorySnapshot = { files: [...snapshot.files].reverse(), directories: [...snapshot.directories].reverse(), interfaces: [] };
 
   expect(JSON.stringify(graphOf(reordered, "repo"))).toBe(JSON.stringify(graphOf(snapshot, "repo")));
 });

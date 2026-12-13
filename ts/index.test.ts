@@ -4,10 +4,12 @@ import type {
   ContentHash,
   DirectoryView,
   FileEntry,
+  FileInterface,
   FileNote,
   FileState,
   FileStatus,
   FileView,
+  InterfaceKind,
   NoteRead,
   NoteText,
   NoteVersion,
@@ -38,6 +40,7 @@ import type {
 import {
   isRenderedPath,
   readMapViews,
+  readRepository,
   readRepositoryIndex,
   renderMap,
   renderMapViews,
@@ -99,6 +102,20 @@ export async function checkMapViewsConsumer(): Promise<void> {
   const summary: Overview["parts"]["summary"] = null as string | null;
   const entryLine: FileNote["entry"] = undefined as string | undefined;
   void [summary, entryLine, readRepositoryIndex, renderRepositoryIndex, renderMapViews];
+}
+
+export async function checkInterfacesConsumer(): Promise<void> {
+  const [fileEntry, directoryEntry] = await readMapViews("r", { files: ["a"], directories: ["d"], detail: "full" }, { store: "s" });
+  const fileInterfaces: FileInterface[] | undefined = (fileEntry as FileMapView).interfaces;
+  const directoryInterfaces: FileInterface[] | undefined = (directoryEntry as DirectoryMapView).interfaces;
+  const snapshotInterfaces: FileInterface[] = (await readRepository("r", { store: "s" })).interfaces;
+  const row = snapshotInterfaces[0]!;
+  const line: number | null = row.line;
+  const importedBy: string[] = row.importedBy;
+  const kind: InterfaceKind = row.kind;
+  const isReExport: boolean = kind === "re-export";
+  const isWholeModule: boolean = row.kind === "module";
+  void [fileInterfaces, directoryInterfaces, line, importedBy, isReExport, isWholeModule];
 }
 
 export function checkMapWritesConsumer(): void {

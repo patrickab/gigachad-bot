@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { renderNote } from "../notes/render.ts";
-import type { NoteRead } from "../notes/types.ts";
+import type { FileInterface, NoteRead } from "../notes/types.ts";
 import type { Overview } from "../types.ts";
 import { renderMapViews, renderRepositoryIndex } from "./render.ts";
 import type { DirectoryMapView, FileMapView, MapViewEntry, RepositoryIndex } from "./types.ts";
@@ -102,4 +102,39 @@ test("a full directory view shows the overview's version and its stale reasons",
   expect(text).toContain("ov-7");
   expect(text).toContain("app/new.ts");
   expect(text).toContain("Runs the server.");
+});
+
+const interfaceRows: FileInterface[] = [
+  { path: "lib/a.ts", name: "add", kind: "function", line: 12, description: "Adds two numbers.", signature: "", importedBy: ["app/x.ts", "app/y.ts"] },
+  { path: "lib/b.ts", name: "Box", kind: "class", line: 3, description: "", signature: "", importedBy: ["app/x.ts"] },
+  { path: "lib/c.ts", name: "gone", kind: "unknown", line: null, description: "", signature: "", importedBy: ["app/x.ts"] },
+  { path: "lib/c.ts", name: "whole module", kind: "module", line: null, description: "", signature: "", importedBy: ["app/y.ts"] },
+];
+
+const alignedRowLines = [
+  "lib/a.ts:12  add           function  ×2  Adds two numbers.",
+  "lib/b.ts:3   Box           class     ×1",
+  "lib/c.ts     gone          unknown   ×1",
+  "lib/c.ts     whole module  module    ×1",
+];
+
+test("a view with interfaces ends in one aligned line per row, in order, the path alone for a null line", () => {
+  const fileText = renderMapViews([{ ...fileView("description"), full: noteRead, interfaces: interfaceRows }]);
+  const directory: DirectoryMapView = { kind: "directory", path: "lib", state: "unexplored", summary: null, interfaces: interfaceRows };
+  const directoryText = renderMapViews([directory]);
+
+  for (const text of [fileText, directoryText]) {
+    const lines = text.trimEnd().split("\n");
+    expect(lines.slice(-alignedRowLines.length)).toEqual(alignedRowLines);
+  }
+  expect(fileText.startsWith(renderNote(noteRead).trimEnd())).toBe(true);
+});
+
+test("a view with absent or empty interfaces renders exactly its former text", () => {
+  const directory: DirectoryMapView = { kind: "directory", path: "lib", state: "unexplored", summary: null };
+  const views: MapViewEntry[] = [fileView("summary"), fileView("description"), { ...fileView("description"), full: noteRead }, directory];
+  for (const view of views) {
+    expect(renderMapViews([{ ...view, interfaces: [] } as MapViewEntry])).toBe(renderMapViews([view]));
+  }
+  expect(renderMapViews([{ ...fileView("description"), full: noteRead, interfaces: [] }])).toBe(renderNote(noteRead));
 });

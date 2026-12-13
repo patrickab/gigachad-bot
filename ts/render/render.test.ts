@@ -83,6 +83,58 @@ function linksOf(page: string): string[] {
   return [...page.matchAll(LINK_PATTERN)].map((match) => match[1]!);
 }
 
+/** Every link outside a code block resolves to a rendered file and holds no space; no code block holds a link. */
+function expectEveryLinkResolves(outDir: string, pages: ReadonlyMap<string, string>): void {
+  for (const [path, page] of pages) {
+    const { prose, code } = splitCodeBlocks(page);
+    expect(linksOf(code)).toEqual([]);
+    for (const link of linksOf(prose)) {
+      expect(link).not.toContain(" ");
+      expect(existsSync(join(outDir, dirname(path), decodeURIComponent(link)))).toBe(true);
+    }
+  }
+}
+
+/**
+ * A committed repository whose "core" offers interfaces to "app":
+ * - core/api.ts: `parse` (×2, a doc line with `|` and `<`), `LIMIT` (×1), `helper` re-exported (no signature)
+ * - core/tool.py: `run` (×1); core/helper.ts is imported from beside it only and offers nothing
+ */
+async function createInterfaceWorld(): Promise<World> {
+  const repositoryDir = createRepository();
+  writeRepositoryFile(
+    repositoryDir,
+    "core/api.ts",
+    [
+      "/** Parse a value | null into a <Map>. */",
+      "export function parse(text: string): Map<string, number> {",
+      "  return new Map();",
+      "}",
+      'export { helper } from "./helper";',
+      "export const LIMIT = 3;",
+      "",
+    ].join("\n"),
+  );
+  writeRepositoryFile(repositoryDir, "core/helper.ts", "export const helper = 1;\n");
+  writeRepositoryFile(repositoryDir, "core/tool.py", 'def run(value):\n    """Run a value."""\n    return value\n');
+  writeRepositoryFile(repositoryDir, "app/main.ts", 'import { parse, helper, LIMIT } from "../core/api";\n');
+  writeRepositoryFile(repositoryDir, "app/other.ts", 'import { parse } from "../core/api";\n');
+  writeRepositoryFile(repositoryDir, "app/script.py", "from core.tool import run\n");
+  commitAll(repositoryDir, "first");
+  return { repositoryDir, options: { store: "repo", root: createTemporaryDirectory() } };
+}
+
+/** The `## Interfaces` section of `page` up to its end, null when it has none. */
+function interfacesSectionOf(page: string): string | null {
+  const start = page.indexOf("## Interfaces");
+  return start === -1 ? null : page.slice(start);
+}
+
+/** The cells of a markdown table row, an escaped `\\|` kept inside its cell. */
+function tableCellsOf(row: string): string[] {
+  return row.slice(1, -1).split(/(?<!\\)\|/).map((cell) => cell.trim());
+}
+
 describe("renderMap", () => {
   test("a page for the root, every other directory and every file, and nothing else", async () => {
     const world = await createWorld();
@@ -111,14 +163,7 @@ describe("renderMap", () => {
     const { outDir } = await renderMap(world.repositoryDir, world.options);
     const pages = readOutDir(outDir);
 
-    for (const [path, page] of pages) {
-      const { prose, code } = splitCodeBlocks(page);
-      expect(linksOf(code)).toEqual([]);
-      for (const link of linksOf(prose)) {
-        expect(link).not.toContain(" ");
-        expect(existsSync(join(outDir, dirname(path), decodeURIComponent(link)))).toBe(true);
-      }
-    }
+    expectEveryLinkResolves(outDir, pages);
     expect(linksOf(pages.get("map/lib.md")!)).toContain("lib/my%20dir.md");
   });
 
@@ -223,5 +268,63 @@ describe("renderMap", () => {
     const result = await renderMap(world.repositoryDir, world.options);
     expect(result.removed).toEqual(["map/app/extra.ts.md"]);
     expect(existsSync(join(outDir, "map/app/extra.ts.md"))).toBe(false);
+  });
+
+  test("a directory's page ends with its interfaces: a table in the view's order, then one signature block per language", async () => {
+    const world = await createInterfaceWorld();
+    const { outDir } = await renderMap(world.repositoryDir, world.options);
+    const pages = readOutDir(outDir);
+
+    expect(interfacesSectionOf(pages.get("map/core.md")!)).toBe(
+      [
+        "## Interfaces",
+        "",
+        "| Location | Name | Kind | Importing files | Description |",
+        "| --- | --- | --- | --- | --- |",
+        "| `core/api.ts:2` | [`parse`](core/api.ts.md) | function | ×2 | Parse a value \\| null into a &lt;Map>. |",
+        "| `core/api.ts:6` | [`LIMIT`](core/api.ts.md) | constant | ×1 |  |",
+        "| `core/api.ts:5` | [`helper`](core/api.ts.md) | re-export | ×1 |  |",
+        "| `core/tool.py:1` | [`run`](core/tool.py.md) | function | ×1 | Run a value. |",
+        "",
+        "```python",
+        "def run(value)",
+        "```",
+        "",
+        "```ts",
+        "export function parse(text: string): Map<string, number>",
+        "",
+        "export const LIMIT",
+        "```",
+        "",
+      ].join("\n"),
+    );
+    expectEveryLinkResolves(outDir, pages);
+  });
+
+  test("a file's page ends with its own interfaces, its names linking to its own page", async () => {
+    const world = await createInterfaceWorld();
+    const { outDir } = await renderMap(world.repositoryDir, world.options);
+    const section = interfacesSectionOf(readOutDir(outDir).get("map/core/api.ts.md")!)!;
+    const tableRows = section.split("\n").filter((line) => line.startsWith("| `"));
+
+    expect(tableRows.map((row) => tableCellsOf(row).slice(0, 2))).toEqual([
+      ["`core/api.ts:2`", "[`parse`](api.ts.md)"],
+      ["`core/api.ts:6`", "[`LIMIT`](api.ts.md)"],
+      ["`core/api.ts:5`", "[`helper`](api.ts.md)"],
+    ]);
+    expect(tableRows.map((row) => tableCellsOf(row).length)).toEqual([5, 5, 5]);
+    expect(splitCodeBlocks(section).code).toBe("ts\nexport function parse(text: string): Map<string, number>\n\nexport const LIMIT\n");
+  });
+
+  test("module-map.md and a page without rows have no Interfaces section, and a second render writes nothing", async () => {
+    const world = await createInterfaceWorld();
+    const { outDir } = await renderMap(world.repositoryDir, world.options);
+    const pages = readOutDir(outDir);
+
+    for (const path of ["module-map.md", "map/app.md", "map/app/main.ts.md", "map/core/helper.ts.md"]) {
+      expect(interfacesSectionOf(pages.get(path)!)).toBeNull();
+    }
+    const second = await renderMap(world.repositoryDir, world.options);
+    expect([second.written, second.removed]).toEqual([[], []]);
   });
 });

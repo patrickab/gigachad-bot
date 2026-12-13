@@ -6,7 +6,10 @@
  *   `readEntries` (some paths, optionally on a tree the caller already read), `readFileViews` (every file with
  *   `importedBy`), `readFileViewsWithHeaders` (the same plus each file's whole header comment, for overview
  *   staleness in ts/notes/snapshot.ts), `readCurrentBaselines` (what a write or confirm stores) and `carriedNotes`
- *   (the notes moved files carry, for a confirm)
+ *   (the notes moved files carry, for a confirm), and the interface rows of ts/notes/interfaces.ts: every row from
+ *   `readFileViewsWithHeaders`, the rows of the read files from `readNotesWithInterfaces`
+ * - Interfaces: one scan of a file's imports gives its edges and its uses (`TreeRead.importUses`); the imported files
+ *   are already read whole as analysed files, so the rows read nothing more
  * - Carry-over: a file without own note whose content hash equals the latest baseline content of exactly one orphan
  *   note (stored under a path that is no file of the tree) shows that note, state current, `carriedFrom` its path;
  *   decided per file by content only, so every read gives the same entry
@@ -33,9 +36,10 @@ import { fileHead, HEADER_READ_BYTES, headerComment, headerLine, isMissingFileEr
 import { readTree, readTreeAt, type ModuleTree } from "../module-map/tree.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { RepoMapError, type StoreOptions } from "../types.ts";
-import { aliasConfigPath, hasImportAnalysis, importedFiles } from "./imports.ts";
+import { aliasConfigPath, hasImportAnalysis, importUses, type ImportUse } from "./imports.ts";
+import { interfaceRows } from "./interfaces.ts";
 import { fileStatus } from "./status.ts";
-import type { ContentHash, FileEntry, FileNote, FileView, NoteRead, NotesReadOptions } from "./types.ts";
+import type { ContentHash, FileEntry, FileInterface, FileNote, FileView, NoteRead, NotesReadOptions } from "./types.ts";
 import { latestNotes, noteVersions, orphanNotes, type NoteBaseline, type StoredNote } from "./versions.ts";
 
 /** `tree`: the module tree of the read's tree (working tree, or `commit`) when the caller already read it. */
@@ -53,6 +57,8 @@ interface TreeRead {
   /** Files read up to HEADER_READ_BYTES only, none of them read whole. */
   heads: Map<string, Uint8Array | null>;
   contentHashes: Map<string, ContentHash | null>;
+  /** What each analysed file with content imports, from the one scan that also gives its edges. */
+  importUses: Map<string, ImportUse[]>;
 }
 
 const DECODER = new TextDecoder();
@@ -67,14 +73,36 @@ export async function readNote(repositoryDir: string, path: string, options: Not
 
 /** Those of `paths` that are files of the read's tree, each read whole as by `readNote`, keyed by path; other paths are left out. */
 export async function readNotes(repositoryDir: string, paths: readonly string[], options: NotesReadOptions = {}): Promise<Map<string, NoteRead>> {
+  const { notes } = await notesRead(repositoryDir, paths, options);
+  return notes;
+}
+
+/** `readNotes` plus the interface rows of the files in `notes` only; definitions are looked up in those files only. */
+export async function readNotesWithInterfaces(
+  repositoryDir: string,
+  paths: readonly string[],
+  options: NotesReadOptions = {},
+): Promise<{ notes: Map<string, NoteRead>; interfaces: FileInterface[] }> {
+  const { read, notes } = await notesRead(repositoryDir, paths, options);
+  const interfaces = interfaceRows(read.importUses, (path) => textOrNullOf(read, path), new Set(notes.keys()));
+  return { notes, interfaces };
+}
+
+/** Those of `paths` that are files of the read's tree, read whole, with the read that holds every file's import uses. */
+async function notesRead(
+  repositoryDir: string,
+  paths: readonly string[],
+  options: NotesReadOptions,
+): Promise<{ read: TreeRead; notes: Map<string, NoteRead> }> {
   const read = await openTreeRead(repositoryDir, options);
   const treePaths = new Set(paths.filter((path) => read.files.has(path)));
-  if (treePaths.size === 0) return new Map();
+  if (treePaths.size === 0) return { read, notes: new Map() };
   const store = await resolveStore(repositoryDir, options);
   await loadContents(read, treePaths);
   const views = await fileViewsOf(read, store);
   const requestedViews = views.filter((view) => treePaths.has(view.path));
-  return new Map(requestedViews.map((view) => [view.path, { ...view, contentHash: contentHashOf(read, view.path) }] as const));
+  const notes = new Map(requestedViews.map((view) => [view.path, { ...view, contentHash: contentHashOf(read, view.path) }] as const));
+  return { read, notes };
 }
 
 /** The entries of those `paths` that are files of the read's tree, sorted by path, each once; other paths are left out. */
@@ -105,16 +133,17 @@ export async function readFileViews(repositoryDir: string, options: TreeReadOpti
   return fileViewsOf(read, store);
 }
 
-/** `readFileViews` plus each file's whole header comment, null without one or without content; reads each file once. */
+/** `readFileViews` plus each file's whole header comment (null without one or without content) and every interface row; reads each file once. */
 export async function readFileViewsWithHeaders(
   repositoryDir: string,
   options: TreeReadOptions = {},
-): Promise<{ views: FileView[]; headers: Map<string, string | null> }> {
+): Promise<{ views: FileView[]; headers: Map<string, string | null>; interfaces: FileInterface[] }> {
   const read = await openTreeRead(repositoryDir, options);
   const store = await resolveStore(repositoryDir, options);
   const views = await fileViewsOf(read, store);
   const headers = new Map(views.map((view) => [view.path, headerCommentOf(read, view.path)] as const));
-  return { views, headers };
+  const interfaces = interfaceRows(read.importUses, (path) => textOrNullOf(read, path));
+  return { views, headers, interfaces };
 }
 
 /**
@@ -186,7 +215,7 @@ async function openTreeRead(repositoryDir: string, options: TreeReadOptions): Pr
   const tree = options.tree ?? (commit === undefined ? await readTree(repositoryDir) : await readTreeAt(repositoryDir, commit));
   const files = new Set(tree.paths.filter((path) => !path.endsWith("/")));
   const readBytes = commit === undefined ? diskSource(await repositoryRoot(repositoryDir)) : commitSource(repositoryDir, commit);
-  return { files, readBytes, contents: new Map(), heads: new Map(), contentHashes: new Map() };
+  return { files, readBytes, contents: new Map(), heads: new Map(), contentHashes: new Map(), importUses: new Map() };
 }
 
 /** Bytes from disk under `root`, one file after the other: a large tree must not open every file at once. */
@@ -260,7 +289,7 @@ function contentHashOf(read: TreeRead, path: string): ContentHash | null {
   return read.contentHashes.get(path) as ContentHash | null;
 }
 
-/** The import edges of each of `paths`, after reading whole those analysed and the alias configs they need. */
+/** The import edges of each of `paths`, after reading whole those analysed and the alias configs they need; records their uses in `read`. */
 async function analyseImports(read: TreeRead, paths: readonly string[]): Promise<Map<string, string[]>> {
   const analysedPaths = paths.filter(hasImportAnalysis);
   const configPaths = analysedPaths.map((path) => aliasConfigPath(path, read.files)).filter((path) => path !== null);
@@ -270,7 +299,10 @@ async function analyseImports(read: TreeRead, paths: readonly string[]): Promise
   const importsByPath = new Map<string, string[]>(paths.map((path) => [path, []]));
   for (const path of analysedPaths) {
     const bytes = read.contents.get(path) ?? null;
-    if (bytes !== null) importsByPath.set(path, importedFiles(path, DECODER.decode(bytes), read.files, configContents));
+    if (bytes === null) continue;
+    const uses = importUses(path, DECODER.decode(bytes), read.files, configContents);
+    read.importUses.set(path, uses);
+    importsByPath.set(path, uses.map((use) => use.path));
   }
   return importsByPath;
 }
@@ -298,6 +330,12 @@ function headerCommentOf(read: TreeRead, path: string): string | null {
 function textOf(read: TreeRead, path: string): string {
   const bytes = read.contents.get(path) ?? null;
   return bytes === null ? "" : DECODER.decode(bytes);
+}
+
+/** A file read whole as text; null without content. */
+function textOrNullOf(read: TreeRead, path: string): string | null {
+  const bytes = read.contents.get(path) ?? null;
+  return bytes === null ? null : DECODER.decode(bytes);
 }
 
 /**

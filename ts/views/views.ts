@@ -7,12 +7,14 @@
  *   importedBy) is computed here only: the file render and the viewer's graph (ts/visualize/graph.ts) call these projections
  * - A snapshot lists exactly the directories and files of the map, so a path it does not list is answered unknown;
  *   no error is caught to answer one, so `store_malformed` still rejects the whole call
- * - A files request reads the tree once for all paths: `readEntries` at summary and description, `readNotes` at full
- *   (both of ts/notes/read.ts); the directory a file belongs to is the one directly holding it
+ * - A files request reads the tree once for all paths: `readEntries` at summary and description, `readNotesWithInterfaces`
+ *   at full (both of ts/notes/read.ts); the directory a file belongs to is the one directly holding it
+ * - `interfacesOfFile` and `interfacesOfDirectory` are the one home of filtering and ordering interface rows
+ *   (contract repo-map-interfaces); they take rows, not a snapshot, so snapshot rows and read rows share them
  */
-import { readEntries, readNotes } from "../notes/read.ts";
+import { readEntries, readNotesWithInterfaces } from "../notes/read.ts";
 import { readRepository } from "../notes/snapshot.ts";
-import type { FileEntry, FileView, NotesReadOptions, RepositorySnapshot } from "../notes/types.ts";
+import type { FileEntry, FileInterface, FileView, NotesReadOptions, RepositorySnapshot } from "../notes/types.ts";
 import type { DirectoryPath, Overview } from "../types.ts";
 import type {
   DirectoryFull,
@@ -51,11 +53,11 @@ export async function readMapViews(repositoryDir: string, request: MapViewReques
 }
 
 async function readFullFileViews(repositoryDir: string, paths: string[], options: NotesReadOptions): Promise<MapViewEntry[]> {
-  const noteReads = await readNotes(repositoryDir, paths, options);
+  const { notes, interfaces } = await readNotesWithInterfaces(repositoryDir, paths, options);
   return paths.map((path) => {
-    const noteRead = noteReads.get(path);
+    const noteRead = notes.get(path);
     if (noteRead === undefined) return unknownPath(path);
-    return { ...fileMapViewOf(noteRead, "description"), full: noteRead };
+    return { ...fileMapViewOf(noteRead, "description"), full: noteRead, interfaces: interfacesOfFile(interfaces, path) };
   });
 }
 
@@ -104,7 +106,40 @@ export function directoryMapViewOf(snapshot: RepositorySnapshot, directory: stri
   if (detail === "summary") return view;
   const description = overview?.parts.description ?? null;
   if (detail === "description") return { ...view, description };
-  return { ...view, description, full: directoryFullOf(snapshot, directory, overview) };
+  const full = directoryFullOf(snapshot, directory, overview);
+  return { ...view, description, full, interfaces: interfacesOfDirectory(snapshot.interfaces, directory) };
+}
+
+/** The rows of the file `path`, most imported first, then by name. */
+export function interfacesOfFile(interfaces: readonly FileInterface[], path: string): FileInterface[] {
+  const rowsOfFile = interfaces.filter((row) => row.path === path);
+  return rowsOfFile.sort(compareInterfaces);
+}
+
+/**
+ * The rows of the files in the subtree of `directory`, `importedBy` cut down to the files outside it.
+ *
+ * - Rows left without importer are dropped; the root has none, nothing lies outside it
+ * - Most imported first, then by name, then by path
+ */
+export function interfacesOfDirectory(interfaces: readonly FileInterface[], directory: DirectoryPath): FileInterface[] {
+  const subtreeRows = interfaces.filter((row) => isInSubtree(row.path, directory));
+  const rowsImportedFromOutside = subtreeRows
+    .map((row) => ({ ...row, importedBy: row.importedBy.filter((importer) => !isInSubtree(importer, directory)) }))
+    .filter((row) => row.importedBy.length > 0);
+  return rowsImportedFromOutside.sort(compareInterfaces);
+}
+
+/** Most imported first, then by name, then by path (code units). */
+function compareInterfaces(left: FileInterface, right: FileInterface): number {
+  const byCount = right.importedBy.length - left.importedBy.length;
+  if (byCount !== 0) return byCount;
+  return compareCodeUnits(left.name, right.name) || compareCodeUnits(left.path, right.path);
+}
+
+function compareCodeUnits(left: string, right: string): number {
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
 }
 
 function directoryFullOf(snapshot: RepositorySnapshot, directory: DirectoryPath, overview: Overview | null): DirectoryFull {

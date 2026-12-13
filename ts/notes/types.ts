@@ -103,6 +103,26 @@ export interface NotesConfirm extends Partial<StoreOptions> {
   author: Author;
 }
 
+/** What an interface row offers, by the export or definition keyword; "module" = a use of the whole file. */
+export type InterfaceKind = "function" | "class" | "constant" | "type" | "re-export" | "unknown" | "module";
+
+/** One interface row: a name of `path` and the files that import it. */
+export interface FileInterface {
+  /** The file offering it, repository-relative POSIX. */
+  path: string;
+  /** The exported name as the import statement names it, "default" for a default import; "whole module" exactly in the row of kind "module". */
+  name: string;
+  kind: InterfaceKind;
+  /** 1-based start line of the export or definition; null for kind "module" and when no pattern finds the name. */
+  line: number | null;
+  /** First line of the definition's doc comment or docstring; "" when none. */
+  description: string;
+  /** The export or definition text up to its body, never a body; "" for kinds "module", "re-export" and "unknown". */
+  signature: string;
+  /** The distinct importing files that count for this row, sorted, never empty. */
+  importedBy: string[];
+}
+
 export interface DirectoryView {
   /** "" = root. */
   path: DirectoryPath;
@@ -114,4 +134,6 @@ export interface RepositorySnapshot {
   files: FileView[];
   /** Every directory containing a shown file, root included, sorted by path. */
   directories: DirectoryView[];
+  /** Every row of every file, importers from another directory than the file's; sorted by path, then name. */
+  interfaces: FileInterface[];
 }

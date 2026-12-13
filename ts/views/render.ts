@@ -7,9 +7,12 @@
  * - Markers: files take `stateMarker` of ts/notes/render.ts; a directory shows `?` unexplored, `!` stale, none current
  * - A full view carries what its writer passes back: a file renders exactly as `renderNote`, a directory shows its
  *   overview's version, author, time and stale reasons
+ * - Interface rows follow a view's text as aligned lines under a heading in that view's style; a view without rows
+ *   renders exactly as without the key, since the factory embeds this text
  */
 
 import { renderNote, stateMarker } from "../notes/render.ts";
+import type { FileInterface } from "../notes/types.ts";
 import type { ChangeRow, DirectoryPath, Overview, StaleReason } from "../types.ts";
 import type {
   DirectoryFull,
@@ -73,11 +76,35 @@ export function renderRepositoryIndex(index: RepositoryIndex): string {
   return `${index.directories.flatMap(indexLines).join("\n")}\n`;
 }
 
+const COLUMN_GAP = "  ";
+
+function interfaceCells(row: FileInterface): string[] {
+  const location = row.line === null ? row.path : `${row.path}:${row.line}`;
+  return [location, row.name, row.kind, `×${row.importedBy.length}`, row.description];
+}
+
+/** One line per row, every cell but the last padded to its column's widest cell; no trailing space. */
+function interfaceLines(interfaces: readonly FileInterface[]): string[] {
+  const rows = interfaces.map(interfaceCells);
+  const columnWidths = rows[0]!.map((_, column) => Math.max(...rows.map((cells) => cells[column]!.length)));
+  return rows.map((cells) => cells.map((cell, column) => cell.padEnd(columnWidths[column]!)).join(COLUMN_GAP).trimEnd());
+}
+
+/** The heading and the aligned rows after a blank line; nothing without rows, so such a view renders as before. */
+function interfaceSection(heading: string, interfaces: readonly FileInterface[] = []): string[] {
+  return interfaces.length === 0 ? [] : ["", heading, ...interfaceLines(interfaces)];
+}
+
 function renderFileView(view: FileMapView): string {
-  if (view.full !== undefined) return renderNote(view.full).trimEnd();
+  const lines = view.full !== undefined ? [renderNote(view.full).trimEnd()] : fileViewLines(view);
+  lines.push(...interfaceSection("## Interfaces", view.interfaces));
+  return lines.join("\n");
+}
+
+function fileViewLines(view: FileMapView): string[] {
   const lines = [`# ${fileLabel(view.path, view)}`];
   if (view.description !== undefined) lines.push(view.description === null ? "No note." : view.description);
-  return lines.join("\n");
+  return lines;
 }
 
 function staleItem(reason: StaleReason): string {
@@ -123,6 +150,7 @@ function renderDirectoryView(view: DirectoryMapView): string {
   const lines = [`# ${directoryLabel(directoryName(view.path), view)}`];
   if (view.full !== undefined) lines.push(...directoryFullLines(view.full));
   else if (view.description !== undefined) lines.push(view.description ?? "No overview.");
+  lines.push(...interfaceSection("Interfaces:", view.interfaces));
   return lines.join("\n");
 }
 

@@ -113,6 +113,25 @@ test("two reads of unchanged inputs are deeply equal", async () => {
   expect(second).toEqual(first);
 });
 
+test("the interfaces are the names imported across directories, with definition and importers, the same on the working tree and its commit", async () => {
+  const world = createWorld();
+  writeRepositoryFile(world.repositoryDir, "src/lib/b.ts", "// Beta.\n/** The beta value. */\nexport const b: number = 1;\n");
+  writeRepositoryFile(world.repositoryDir, "src/lib/b.test.ts", 'import { b } from "../a";\n');
+  writeRepositoryFile(world.repositoryDir, "py/pkg/util.py", 'def helper(x: int) -> int:\n    """Help."""\n    return x\n');
+  writeRepositoryFile(world.repositoryDir, "py/main.py", "from pkg.util import helper\nimport pkg.util\n");
+  const commit = commitAll(world.repositoryDir, "interfaces");
+
+  const { interfaces } = await readRepository(world.repositoryDir, world.options);
+  expect(interfaces).toEqual([
+    { path: "py/pkg/util.py", name: "helper", kind: "function", line: 1, description: "Help.", signature: "def helper(x: int) -> int", importedBy: ["py/main.py"] },
+    { path: "py/pkg/util.py", name: "whole module", kind: "module", line: null, description: "", signature: "", importedBy: ["py/main.py"] },
+    { path: "src/lib/b.ts", name: "b", kind: "constant", line: 3, description: "The beta value.", signature: "export const b: number", importedBy: ["src/a.ts"] },
+    { path: "src/lib/c.ts", name: "c", kind: "constant", line: 2, description: "", signature: "export const c", importedBy: ["src/a.ts"] },
+  ]);
+  const atCommit = await readRepository(world.repositoryDir, { ...world.options, commit });
+  expect(atCommit.interfaces).toEqual(interfaces);
+});
+
 test("a store file holding git conflict marker lines rejects the read with store_malformed", async () => {
   const world = await createNotedWorld();
   const store = await resolveStore(world.repositoryDir, world.options);
