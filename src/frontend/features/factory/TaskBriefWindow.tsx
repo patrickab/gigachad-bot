@@ -1,3 +1,7 @@
+// A task's brief in a floating window, opened from the Pi tab's waves and the brainstorm's work list.
+// - Trap: the opener's repo may not be the task's; the task's repo comes from `useTaskRepo` (`tasks.get`)
+// - A task that cannot be loaded shows the factory's message, never an endless "Loading…"
+// - Works with useFactoryTasks (the task and its wave's siblings), useTaskTimeline and taskBrief
 "use client"
 
 import { useEffect, useRef, useState } from "react"
@@ -6,7 +10,7 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { taskBrief } from "./taskBrief"
 import { taskRevision } from "./TaskView"
-import { useFactoryTask, useFactoryTasks } from "./useFactoryTasks"
+import { useFactoryTask, useFactoryTasks, useTaskRepo } from "./useFactoryTasks"
 import { useTaskTimeline } from "./useTaskTimeline"
 
 /** Pixels one press of j or k scrolls. */
@@ -18,10 +22,11 @@ function waveSiblings(waves: ReturnType<typeof useFactoryTasks>["waves"], taskId
   return wave ? wave.tasks.flatMap((task) => (task.taskId ? [task.taskId] : [])) : [taskId]
 }
 
-function Brief({ taskId }: { taskId: string }) {
+/** The brief of `taskId`; `loadError` is why its task cannot be loaded, shown instead of loading forever. */
+function Brief({ taskId, loadError }: { taskId: string; loadError: string | null }) {
   const task = useFactoryTask(taskId)
   const timeline = useTaskTimeline(taskId, taskRevision(task), task?.running ?? false)
-  if (!task) return <p className="text-ink-faint">Loading…</p>
+  if (!task) return loadError ? <ErrorText>{loadError}</ErrorText> : <p className="text-ink-faint">Loading…</p>
   return (
     <>
       {timeline.error && <ErrorText>{timeline.error}</ErrorText>}
@@ -34,10 +39,13 @@ function Brief({ taskId }: { taskId: string }) {
  * A task's brief, final message and messages (`taskBrief`) in a floating window, opened from the Pi tab's waves tree.
  *
  * - Keys: j up, k down, h and l the previous and next started task of its wave, Escape closes
- * - "Open task" leaves for the full task view through `onOpenTask`
+ * - "Open task" leaves for the full task view through `onOpenTask`, with the task's repo
+ * - The task's repo comes from `tasks.get`, `repo` stands in until it answers: an opener may name its own repo for a task of another
  */
-export function TaskBriefWindow({ repo, taskId, onClose, onOpenTask }: { repo: string; taskId: string; onClose: () => void; onOpenTask: (taskId: string) => void }) {
-  const { waves } = useFactoryTasks(repo)
+export function TaskBriefWindow({ repo, taskId, onClose, onOpenTask }: { repo: string; taskId: string; onClose: () => void; onOpenTask: (repo: string, taskId: string) => void }) {
+  const location = useTaskRepo(taskId)
+  const taskRepo = location.repo ?? repo
+  const { waves, error: listError } = useFactoryTasks(taskRepo)
   const [shownId, setShownId] = useState(taskId)
   const scroller = useRef<HTMLDivElement>(null)
   const task = useFactoryTask(shownId)
@@ -65,10 +73,10 @@ export function TaskBriefWindow({ repo, taskId, onClose, onOpenTask }: { repo: s
         {taskKey && <span className="shrink-0 max-w-full break-all font-mono text-ink-muted">{taskKey}</span>}
         <span className="min-w-0 flex-1 truncate font-medium text-ink">{task?.title ?? shownId.slice(0, 8)}</span>
         {siblings.length > 1 && <span className="shrink-0 tabular-nums text-ink-faint">task {position + 1}/{siblings.length}</span>}
-        <button type="button" onClick={() => onOpenTask(shownId)} className="shrink-0 rounded-lg px-2 py-1 text-ink-muted hover:bg-surface-elevated hover:text-ink">Open task</button>
+        <button type="button" onClick={() => onOpenTask(taskRepo, shownId)} className="shrink-0 rounded-lg px-2 py-1 text-ink-muted hover:bg-surface-elevated hover:text-ink">Open task</button>
       </header>
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
-        <article className="px-10 py-8 text-sm leading-relaxed text-ink"><Brief key={shownId} taskId={shownId} /></article>
+        <article className="px-10 py-8 text-sm leading-relaxed text-ink"><Brief key={shownId} taskId={shownId} loadError={location.error ?? listError} /></article>
       </div>
       <footer className="border-t border-divider/50 px-6 py-2 text-xs text-ink-faint">j k scroll · h l task · Esc closes</footer>
     </FloatingWindow>
