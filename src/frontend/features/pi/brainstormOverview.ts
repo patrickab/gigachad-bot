@@ -5,6 +5,7 @@
 // - Every question line carries the ideas in its reach (`ideaIds`): what the Brainstorm tab's answer field records its decision from
 // - A plan's chain walks `from` upward through ideas too, however long; each record once, filed under its nearest chain idea
 // - A card or line needs both its log item and its graph node; an unknown node kind or a dangling id is skipped, never thrown on
+// - A specification line carries its wave nodes (graph order) with their stage, dot and the task nodes whose `from` names the wave
 // - A cancelled plan (graph status "cancelled") is parked whatever waits on it: grey dot, its specifications' stage "cancelled"
 // - An item's record fields may be absent (items older than the field): no factory plans, priority the factory's default 0, empty title
 import type { BrainstormRecordName, GraphNode, GraphNodeKind } from "agent-factory/answers"
@@ -29,15 +30,19 @@ export type OverviewDot = "done" | "notYet" | "working" | "blocked" | "needsYou"
 export interface QuestionLine { question: BrainstormQuestion; answers: BrainstormDecision[]; ideaIds: string[] }
 /** A card another card refers to (idea <-> plan); `id` is the referred card's id. */
 export interface CardReference { id: string; title: string; dot: OverviewDot }
-/** A fast-lane task an idea led to. */
+/** A fast-lane task an idea led to, or a task of a specification's wave. */
 export interface TaskLine { id: string; title: string; dot: OverviewDot }
+/** A wave of a specification: its stage and its tasks, graph order. */
+export interface WaveLine { id: string; title: string; dot: OverviewDot; stage: string; tasks: TaskLine[] }
 /**
  * repo: directory name (last path segment) of `specification.repo`, or of the brainstorm's repo when empty
  * stage: one word for its waves' stage, "" when none applies
  * detailStore: the plan store whose `plans.get` shows this specification's work; null while the plan has not started
+ * waves: the specification's wave nodes, graph order; [] when none
  */
 export interface SpecificationLine {
   specification: BrainstormSpecification; repo: string; dot: OverviewDot; stage: string; detailStore: string | null
+  waves: WaveLine[]
 }
 
 /**
@@ -249,12 +254,15 @@ function specificationDot(node: GraphNode, waves: readonly GraphNode[]): Overvie
   return worstDot(waves.filter(isLiveWave).map(waveDot))
 }
 
+function waveStage(wave: GraphNode): string {
+  const stage = wave.state ?? ""
+  if (stage === "") return ""
+  return waveStageLabel({ stage: stage as FactoryWaveStage, reason: null, interrupted: false }) ?? stage
+}
+
 function specificationStage(waves: readonly GraphNode[], isPlanStarted: boolean): string {
   const firstLiveWave = waves.find(isLiveWave)
-  if (firstLiveWave !== undefined) {
-    const stage = firstLiveWave.state ?? ""
-    return waveStageLabel({ stage: stage as FactoryWaveStage, reason: null, interrupted: false }) ?? stage
-  }
+  if (firstLiveWave !== undefined) return waveStage(firstLiveWave)
   if (waves.some(isMergedWave)) return "merged"
   return isPlanStarted ? "waiting" : ""
 }
@@ -277,7 +285,13 @@ function specificationLine(
     dot: isPlanCancelled ? "notYet" : specificationDot(node, waves),
     stage: isPlanCancelled ? CANCELLED : specificationStage(waves, hasStarted(plan.item)),
     detailStore: detailStore(factoryPlansOf(plan.item), repo),
+    waves: waves.map((wave) => waveLine(wave, index)),
   }
+}
+
+function waveLine(wave: GraphNode, index: GraphIndex): WaveLine {
+  const tasks = (index.childrenById.get(wave.id) ?? []).filter((child) => child.kind === "task")
+  return { id: wave.id, title: wave.title, dot: waveDot(wave), stage: waveStage(wave), tasks: tasks.map(taskLine) }
 }
 
 function planDot(node: GraphNode, specifications: readonly SpecificationLine[]): OverviewDot {

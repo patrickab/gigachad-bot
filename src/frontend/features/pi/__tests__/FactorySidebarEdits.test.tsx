@@ -1,6 +1,6 @@
-// Tests of the Brainstorm tab's edits, each asserted through the `brainstorm.call` it sends: rename, texts with a reason, delete,
-// park, the plan approval controls (architect switch, Approve / Withdraw approval), answering an open question, and a refusal
-// shown on its own card.
+// Tests of the Brainstorm tab's edits through the list and the document, each asserted through the `brainstorm.call` it sends:
+// rename, texts with a reason, delete, park, the plan approval controls (architect switch, Approve / Withdraw approval),
+// answering an open question, and a refusal shown on its own card or document.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { GraphNode } from "agent-factory/answers"
@@ -18,6 +18,13 @@ vi.mock("@/lib/backend/api", () => api)
 vi.mock("@/features/pi/piSocket", () => ({ observePiSocket: () => () => {} }))
 
 import { FactoryBrainstorm } from "../FactorySidebar"
+
+const storedEntries = new Map<string, string>()
+vi.stubGlobal("localStorage", {
+  getItem: (key: string) => storedEntries.get(key) ?? null,
+  setItem: (key: string, value: string) => { storedEntries.set(key, value) },
+  removeItem: (key: string) => { storedEntries.delete(key) },
+})
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 // The published `brainstorm.get` sample, each item and node with the fields its case is about overridden.
@@ -51,6 +58,7 @@ let refuseEdits = false
 
 beforeEach(() => {
   refuseEdits = false
+  storedEntries.clear()
   api.callFactory.mockImplementation(async (action: string, params: { op?: string }) => {
     if (action === "brainstorm.get") return BRAINSTORM
     if (action === "brainstorm.call" && refuseEdits && params.op === "edit") throw new api.ApiError(REFUSAL, 409, "refused")
@@ -66,6 +74,8 @@ afterEach(() => {
 
 const sentCalls = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.call").map(([, params]) => params)
 const card = (title: string) => within(screen.getByRole("group", { name: title }))
+const documentPage = (title: string) => within(screen.getByRole("article", { name: title }))
+const backToList = () => fireEvent.click(screen.getByRole("button", { name: "Back to the list" }))
 const typeAndEnter = (label: string, text: string) => {
   const editor = screen.getByRole("textbox", { name: label })
   fireEvent.change(editor, { target: { value: text } })
@@ -86,12 +96,14 @@ describe("FactoryBrainstorm edits", () => {
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "Rename" })).toBeNull())
 
     fireEvent.click(card("p1").getByRole("button", { name: "Spec" }))
-    fireEvent.click(card("p1").getByRole("button", { name: "Requirements" }))
-    fireEvent.change(screen.getByRole("textbox", { name: "Requirements" }), { target: { value: "a\n\n b " } })
+    fireEvent.click(documentPage("p1").getByRole("button", { name: "Edit What must hold" }))
+    fireEvent.change(screen.getByRole("textbox", { name: "What must hold" }), { target: { value: "a\n\n b " } })
     typeAndEnter("Reason", "sharper")
     await waitFor(() => expect(sentCalls()).toContainEqual(expect.objectContaining(
       { record: "specification", op: "edit", id: "s1", based_on_seq: 8, data: { requirements: ["a", "b"] }, reason: "sharper" },
     )))
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "What must hold" })).toBeNull())
+    backToList()
 
     fireEvent.click(card("Old").getAllByRole("button", { name: "Delete" })[0])
     fireEvent.click(within(screen.getByRole("group", { name: "Delete Old?" })).getByRole("button", { name: "Yes" }))
@@ -133,6 +145,33 @@ describe("FactoryBrainstorm edits", () => {
     expect(card("p1").queryByRole("alert")).toBeNull()
 
     fireEvent.click(card("Old").getByRole("button", { name: "Dismiss" }))
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
+
+  it("renames in the document as the card does, and shows a refused edit there until dismissed", async () => {
+    render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
+    await screen.findByText("Old")
+    fireEvent.click(card("p1").getByRole("button", { name: "Spec" }))
+    const page = documentPage("p1")
+
+    fireEvent.click(page.getAllByRole("button", { name: "Rename" })[1])
+    fireEvent.change(screen.getByRole("textbox", { name: "Rename" }), { target: { value: "Spec 2" } })
+    typeAndEnter("Reason", "clearer")
+    await waitFor(() => expect(sentCalls()).toContainEqual(
+      { repo: REF.repo, record: "specification", op: "edit", id: "s1", based_on_seq: 8, data: { title: "Spec 2" }, reason: "clearer" },
+    ))
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "Rename" })).toBeNull())
+
+    refuseEdits = true
+    fireEvent.click(page.getByRole("button", { name: "Edit What must hold" }))
+    fireEvent.change(screen.getByRole("textbox", { name: "What must hold" }), { target: { value: "new" } })
+    typeAndEnter("Reason", "sharper")
+    expect((await documentPage("p1").findByRole("alert")).textContent).toBe(REFUSAL)
+    expect(sentCalls()).toContainEqual(expect.objectContaining(
+      { record: "specification", op: "edit", id: "s1", data: { requirements: ["new"] }, reason: "sharper" },
+    ))
+
+    fireEvent.click(documentPage("p1").getByRole("button", { name: "Dismiss" }))
     expect(screen.queryByRole("alert")).toBeNull()
   })
 

@@ -1,6 +1,11 @@
+// Sidebar primitives: `SidePanel`, a floating card anchored to a window edge whose width eases open and closed and can be
+// dragged, and `SidePanelScroll`, its scroll area with edge fades and an overlay thumb instead of the native scrollbar.
+// - Every sidebar is a SidePanel with a SidePanelScroll for its scrolling content (.docs/ui.md)
+// - The scroller's fades and thumb are written to the DOM directly, so scrolling never re-renders the content
+// - `scrollerRef` hands out the scrolling element itself (e.g. the Brainstorm panel saves and restores its `scrollTop`)
 "use client"
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react"
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
 import { cn } from "@/lib/utils"
 
@@ -144,9 +149,16 @@ const SCROLLER_STYLE: CSSProperties = {
  * - Content clipped at an edge fades out there, deeper the more is clipped, up to `EDGE_FADE_PX`
  * - A thin overlay thumb shows while hovered or scrolling and can be dragged, it takes no width from the content
  * - `className` styles the scrolling element (padding, gaps)
+ * - `scrollerRef` receives the scrolling element, e.g. to save and restore `scrollTop`
  */
-export function SidePanelScroll({ className, children }: { className?: string; children: ReactNode }) {
+export function SidePanelScroll({ className, scrollerRef: outerScrollerRef, children }: {
+  className?: string
+  scrollerRef?: Ref<HTMLDivElement>
+  children: ReactNode
+}) {
   const scrollerRef = useRef<HTMLDivElement>(null)
+  // SAFETY: the scroller div always renders, so it is mounted whenever the handle is read.
+  useImperativeHandle(outerScrollerRef, () => scrollerRef.current as HTMLDivElement, [])
   const contentRef = useRef<HTMLDivElement>(null)
   const thumbRef = useRef<HTMLDivElement>(null)
   const [scrolling, setScrolling] = useState(false)
