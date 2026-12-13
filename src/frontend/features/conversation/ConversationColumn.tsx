@@ -61,6 +61,8 @@ export interface ConversationColumnProps<T extends ConversationTurn> {
   renderBody: (turn: T, index: number, collapse: (() => void) | undefined) => ReactNode
   /** A row after a turn, e.g. a separator. */
   renderAfter?: (turn: T, index: number) => ReactNode
+  /** A row before a turn, e.g. a fold standing in for hidden turns above it. */
+  renderBefore?: (turn: T, index: number) => ReactNode
   /** Above the column, inside the scroller (e.g. a search bar). */
   header?: ReactNode
   /** Below the last turn, inside the column (e.g. held messages). */
@@ -238,7 +240,7 @@ function glideTo(element: HTMLElement, top: number) {
  * - `reveal` mounts and opens its turn, then scrolls to it (or where its `scroll` says) and holds the view there
  * - Column width (drag a card edge, shared app-wide) and wide mode (the top bar's toggle)
  */
-export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, renderBody, renderAfter, header, footer, reveal = null, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>) {
+export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>) {
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const [pageCount, setPageCount] = useState(TURN_PAGE_SIZE)
   /** First mounted turn while the reader is away from the end, null while following the end. */
@@ -269,6 +271,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   /** A new turn is gliding into view: the scroll events on its way do not count as the reader leaving the end. */
   const glidingRef = useRef(false)
   const turnCountRef = useRef(turns.length)
+  const lastKeyRef = useRef(turns.at(-1)?.key)
   /** Distance from the content's end to the viewport top before a page is prepended, restored after. */
   const restoreRef = useRef<number | null>(null)
 
@@ -286,12 +289,15 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     const element = scrollRef.current
     const previous = turnCountRef.current
     turnCountRef.current = turns.length
+    // Only a new last turn glides in: turns shown again above it (an opened fold) keep the end where it is
+    const appended = lastKeyRef.current !== turns.at(-1)?.key
+    lastKeyRef.current = turns.at(-1)?.key
     if (!element) return
     if (restoreRef.current !== null) {
       element.scrollTop = element.scrollHeight - restoreRef.current
       restoreRef.current = null
     } else if (pinnedRef.current) {
-      if (previous > 0 && turns.length > previous) {
+      if (previous > 0 && turns.length > previous && appended) {
         glidingRef.current = true
         glideTo(element, element.scrollHeight)
       } else {
@@ -480,8 +486,10 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
           const open = isOpen(turn, index)
           const { expand, collapse } = handlersOf(turn.key)
           const after = renderAfter?.(turn, index)
+          const before = renderBefore?.(turn, index)
           return (
             <Fragment key={turn.key}>
+              {before}
               <ColumnTurn
                 turnKey={turn.key}
                 label={turn.label}

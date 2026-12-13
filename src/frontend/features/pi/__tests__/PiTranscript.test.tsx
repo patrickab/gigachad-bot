@@ -299,3 +299,42 @@ describe("cleanSummary", () => {
     expect(cleanSummary("Fact\n\n---\n**Summarized tool refs**: `t1`")).toBe("Fact")
   })
 })
+
+describe("PiTranscript folded context", () => {
+  const fold = (id: string, kind: "qa" | "epoch", title: string, fromTs: number, toTs: number, children: string[] = []): AgentMessage => ({
+    role: "custom", customType: "context-fold", display: false, timestamp: 100,
+    content: `<context-fold id="${id}">`,
+    details: { id, kind, title, summary: `${title} summary`, ledger: [{ id: `L-${id}`, text: `${title} decision` }], supersedes: [], fromTs, toTs, children, beforeChars: 4000, afterChars: 400 },
+  } as AgentMessage)
+  // Six turns: f1 folds 0–1, f2 folds 2–3, the epoch f3 holds both
+  const messages = [...history(6), fold("f1", "qa", "Canvas brainstorm", 0, 10), fold("f2", "qa", "Canvas UI", 20, 30), fold("f3", "epoch", "First canvas iteration", 0, 30, ["f1", "f2"])]
+  const shown = (text: string) => screen.queryAllByText(text).length > 0
+
+  it("hides folded turns behind one row per top-level fold and opens them level by level", () => {
+    render(<PiTranscript transcript={transcriptOf(messages)} fileLinks={fileLinks} />)
+    expect(shown("Prompt 0")).toBe(false)
+    expect(shown("Prompt 3")).toBe(false)
+    expect(shown("Prompt 4")).toBe(true)
+    expect(screen.queryByRole("button", { name: /Canvas brainstorm/ })).toBeNull()
+
+    // The epoch opens into its two folds; their turns stay hidden
+    fireEvent.click(screen.getByRole("button", { name: /Folded · First canvas iteration · 4 turns/ }))
+    expect(screen.getByText("First canvas iteration decision")).toBeTruthy()
+    expect(shown("Prompt 0")).toBe(false)
+
+    fireEvent.click(screen.getByRole("button", { name: /Folded · Canvas brainstorm · 2 turns/ }))
+    expect(shown("Prompt 0")).toBe(true)
+    expect(shown("Prompt 2")).toBe(false)
+
+    // Closing the epoch hides everything below it again
+    fireEvent.click(screen.getByRole("button", { name: /Folded · First canvas iteration/ }))
+    expect(shown("Prompt 0")).toBe(false)
+    expect(screen.queryByRole("button", { name: /Canvas brainstorm/ })).toBeNull()
+  })
+
+  it("ignores a fold whose turns are not on this branch", () => {
+    render(<PiTranscript transcript={transcriptOf([...history(3), fold("f9", "qa", "Elsewhere", 500, 510)])} fileLinks={fileLinks} />)
+    expect(screen.queryByRole("button", { name: /Elsewhere/ })).toBeNull()
+    expect(shown("Prompt 0")).toBe(true)
+  })
+})
