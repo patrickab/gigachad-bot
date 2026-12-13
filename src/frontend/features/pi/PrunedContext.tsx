@@ -205,6 +205,12 @@ export function createPrunedStore(): PrunedStore {
 
 const PrunedContext = createContext<PrunedStore>(createPrunedStore())
 
+/** The session model's characters per token, for token estimates outside the pruned rows (e.g. folds). */
+export function useCharsPerToken(): number {
+  const store = useContext(PrunedContext)
+  return useSyncExternalStore(store.subscribe, store.charsPerToken, () => 4)
+}
+
 export function PrunedProvider({ store, children }: { store: PrunedStore; children: ReactNode }) {
   return <PrunedContext.Provider value={store}>{children}</PrunedContext.Provider>
 }
@@ -243,7 +249,7 @@ const HOLD_MS = 600
  * Keeps `element` at its place on screen while content above it opens or closes, by moving its scroll container frame by
  * frame until the layout settles; a wheel, touch or key of the reader ends it.
  */
-function holdInPlace(element: HTMLElement) {
+export function holdInPlace(element: HTMLElement) {
   let root: HTMLElement | null = element.parentElement
   while (root && !/(auto|scroll)/.test(getComputedStyle(root).overflowY)) root = root.parentElement
   if (!root || typeof requestAnimationFrame === "undefined") return

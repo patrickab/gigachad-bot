@@ -21,6 +21,7 @@ import { isRecord } from "@/lib/utils"
 import { factoryRulings } from "./factoryCard"
 import { createNoticeKeys, FactoryViewProvider, useTabAgentText, type FactoryView } from "./factoryView"
 import { PiSearchBar } from "./PiSearchBar"
+import { FoldRow, foldIndex, foldRows, foldsCovering, hiddenTurns } from "./FoldedContext"
 import { clearPiSearchHit, stepPiSearchHit, type PiSearchFocus } from "./searchFocus"
 import { currentRange, ENTRY_TEXT, useSearchHighlights } from "./useSearchHighlights"
 import { renderCustomMessage, renderToolCall } from "./renderers"
@@ -587,6 +588,28 @@ export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld,
     }
   }), [turns, messages, confirmed, liveTail])
   const views = useTurnViews(columnTurns, messages, confirmed, runs)
+  // Folded context: a closed fold hides its turns and stands in for them as one row before the next turn
+  const folds = useMemo(() => foldIndex(messages, turns), [messages, turns])
+  const [openFolds, setOpenFolds] = useState<ReadonlySet<string>>(() => new Set())
+  const toggleFold = useCallback((id: string) => setOpenFolds((open) => {
+    const next = new Set(open)
+    if (!next.delete(id)) next.add(id)
+    return next
+  }), [])
+  const foldsRef = useRef(folds)
+  useLayoutEffect(() => { foldsRef.current = folds }, [folds])
+  const showTurn = useCallback((turnIndex: number) => setOpenFolds((open) => {
+    const missing = foldsCovering(foldsRef.current, turnIndex).filter((id) => !open.has(id))
+    return missing.length === 0 ? open : new Set([...open, ...missing])
+  }), [])
+  const hidden = useMemo(() => hiddenTurns(folds, openFolds), [folds, openFolds])
+  const shownTurns = useMemo(() => (hidden.size === 0 ? columnTurns : columnTurns.filter((_, index) => !hidden.has(index))), [columnTurns, hidden])
+  const turnIndexOf = useMemo(() => new Map(columnTurns.map((item, index) => [item.key, index])), [columnTurns])
+  const rows = useMemo(() => foldRows(folds, openFolds, turns.length, hidden), [folds, openFolds, turns.length, hidden])
+  const rowsAt = (index: number | undefined) => {
+    const shown = index === undefined ? undefined : rows.get(index)
+    return shown?.map((fold) => <FoldRow key={fold.id} fold={fold} open={openFolds.has(fold.id)} onToggle={toggleFold} />)
+  }
   // Read when an edit is submitted: a count handed to each turn would change for every settled turn on each send and delete
   const keysRef = useRef<string[]>([])
   useLayoutEffect(() => { keysRef.current = columnTurns.map((item) => item.key) }, [columnTurns])
@@ -604,6 +627,8 @@ export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld,
   const hitMessage = hit ? entryIds.indexOf(hit.entryId) : -1
   const hitTurn = hitMessage < 0 || hitMessage >= confirmedMessages.length ? -1 : turns.findIndex((turn) => turn.start <= hitMessage && hitMessage < turn.end)
   const hitKey = hitTurn >= 0 ? columnTurns[hitTurn].key : null
+  // A hit inside a fold opens it
+  useLayoutEffect(() => { if (hitTurn >= 0) showTurn(hitTurn) }, [hitTurn, showTurn])
   // Waits for the session's entries: nothing is loaded yet when a pick opens it
   const reveal = useMemo<ConversationReveal | null>(() => (search && hit && hitKey !== null ? {
     key: hitKey,
@@ -635,6 +660,7 @@ export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld,
       && isRecord((message as CustomMessage).details) && ((message as CustomMessage).details as Record<string, unknown>).key === noticeKey)
     const turnIndex = index < 0 ? -1 : turns.findIndex((turn) => turn.start <= index && index < turn.end)
     if (turnIndex < 0) return
+    showTurn(turnIndex)
     // Negative: a search hit's seq counts up from 1, the column reveals once per seq
     jumpSeq.current -= 1
     setJump({
@@ -650,7 +676,7 @@ export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld,
         },
       },
     })
-  }, [])
+  }, [showTurn])
   // Pruned context: which calls a summary replaced, and the jump from a summary to its first call
   const [pruned] = useState(createPrunedStore)
   const prunedCalls = useMemo(() => prunedIndex(messages, turns), [messages, turns])
@@ -662,6 +688,7 @@ export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld,
       && (message as AssistantMessage).content.some((block) => block.type === "toolCall" && block.id === callId))
     const turnIndex = index < 0 ? -1 : turns.findIndex((turn) => turn.start <= index && index < turn.end)
     if (turnIndex < 0) return
+    showTurn(turnIndex)
     jumpSeq.current -= 1
     setJump({
       search,
@@ -676,7 +703,7 @@ export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld,
         },
       },
     })
-  }), [pruned])
+  }), [pruned, showTurn])
   useImperativeHandle<NoticeJump | null, NoticeJump | null>(revealNoticeRef, () => (readOnly ? null : revealNotice), [readOnly, revealNotice])
   // The notice keys live in one object: a new notice re-renders only the decisions that answer it
   const [notices] = useState(createNoticeKeys)
@@ -695,12 +722,13 @@ export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld,
     event.preventDefault()
   }, { active: tabActive && search !== null })
 
+  const renderBefore = (item: PiColumnTurn) => rowsAt(turnIndexOf.get(item.key))
   const renderPreview = (item: PiColumnTurn) => <PiTurnPreview view={views.get(item.key)!} fileLinks={fileLinks} />
-  const renderBody = (item: PiColumnTurn, index: number, collapse: (() => void) | undefined) => (
+  const renderBody = (item: PiColumnTurn, _index: number, collapse: (() => void) | undefined) => (
     <PiTurnBody
       view={views.get(item.key)!}
       turnKey={item.key}
-      streaming={index === turns.length - 1 ? streaming : null}
+      streaming={item.turn === turns.at(-1) ? streaming : null}
       live={item.live}
       laterTurnsOf={laterTurnsOf}
       onCollapse={collapse}
@@ -718,11 +746,13 @@ export function PiTranscript({ transcript, held = [], onRetryHeld, onDeleteHeld,
         {/* While a run is live no turn is edited or deleted: the host refuses a running session */}
         <TurnEditsPaused.Provider value={liveTail}>
           <ConversationColumn
-            turns={columnTurns}
+            turns={shownTurns}
+            renderBefore={renderBefore}
             renderPreview={renderPreview}
             renderBody={renderBody}
             header={search && <PiSearchBar search={search} />}
             footer={<>
+              {rowsAt(turns.length)}
               <HeldMessages held={held} onRetry={(id) => onRetryHeld?.(id)} onDelete={(id) => onDeleteHeld?.(id)} onOpenImage={setPreview} />
               <AttachmentPreview attachment={preview} onClose={() => setPreview(null)} />
             </>}
