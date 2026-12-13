@@ -139,7 +139,11 @@ function filesParsedWithErrors(graph: ReadonlyMap<string, GraphFile>): string[] 
 function filesReaching(graph: ReadonlyMap<string, GraphFile>, startPaths: readonly string[]): Set<string> {
   const importersByPath = new Map<string, string[]>();
   for (const [path, graphFile] of graph) {
-    for (const imported of graphFile.imports) importersByPath.set(imported, [...(importersByPath.get(imported) ?? []), path]);
+    for (const imported of graphFile.imports) {
+      const importers = importersByPath.get(imported) ?? [];
+      importers.push(path);
+      importersByPath.set(imported, importers);
+    }
   }
   const reaching = new Set(startPaths);
   const pending = [...startPaths];

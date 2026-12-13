@@ -22,7 +22,7 @@
 import { posix } from "node:path";
 import type { ImportResolution, LanguageUnit } from "./unit.ts";
 
-const VERSION = 2;
+const VERSION = 3;
 const MODULE_FILE_EXTENSION = ".py";
 const PACKAGE_FILE_NAME = "__init__.py";
 const PRIVATE_PREFIX = "_";
@@ -85,14 +85,17 @@ const LOCALS_QUERY = `
 [(import_statement) (import_from_statement) (future_import_statement)] @local.ignore
 `;
 
-const STRING_OPENING = /^[a-zA-Z]*("""|'''|"|')/;
+const STRING_OPENING = /^([a-zA-Z]*)("""|'''|"|')/;
+const NON_DOCSTRING_PREFIX = /[fb]/i;
 
 /** The docstring's text: prefix and quotes stripped, first line trimmed, the others dedented, outer blank lines dropped. */
 function documentation(texts: readonly string[]): string {
   const docstring = texts.at(-1);
   if (docstring === undefined) return "";
-  const quote = STRING_OPENING.exec(docstring)?.[1];
-  if (quote === undefined) return "";
+  const opening = STRING_OPENING.exec(docstring);
+  if (opening === null) return "";
+  const [, prefix = "", quote = ""] = opening;
+  if (NON_DOCSTRING_PREFIX.test(prefix)) return "";
   const isClosed = docstring.endsWith(quote) && docstring.length >= docstring.indexOf(quote) + 2 * quote.length;
   const textStart = docstring.indexOf(quote) + quote.length;
   const textEnd = isClosed ? docstring.length - quote.length : docstring.length;

@@ -73,7 +73,7 @@ describe("all", () => {
     ["no file of the graph", "config.yaml.missing"],
     ["excluded by .repomapignore", "ts/ignored.ts"],
     ["no content on disk", "ts/gone.ts"],
-    ["unknown language", "src/main.go"],
+    ["unknown language", "config.yaml"],
     ["Rust", "src/lib.rs"],
     ["__init__.py", "pkg/__init__.py"],
     ["conftest.py", "conftest.py"],
