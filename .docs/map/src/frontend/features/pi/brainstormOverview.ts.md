@@ -34,7 +34,7 @@ The Brainstorm tab's flat model (contract brainstorm-overview): every idea and p
 | [`AgentEntry`](#interface-AgentEntry) | interface | ×1 | ×1 | An agent node as its row shows it (contract agent-window); `handle` opens its window. tier null also for a tier the… | `src/frontend/features/pi/brainstormOverview.ts:38-40` |
 | [`CardReference`](#interface-CardReference) | interface | ×1 | ×1 | A card another card refers to (idea &lt;-> plan); `id` is the referred card's id. | `src/frontend/features/pi/brainstormOverview.ts:36` |
 | [`OverviewDot`](#interface-OverviewDot) | type | ×1 | ×3 | done green, notYet grey, working pulsing, blocked danger; needsYou the accent, set only on cards of the needsYou… | `src/frontend/features/pi/brainstormOverview.ts:28` |
-| [`OverviewSectionKey`](#interface-OverviewSectionKey) | type | ×1 | ×2 |  | `src/frontend/features/pi/brainstormOverview.ts:23` |
+| [`OverviewSectionKey`](#interface-OverviewSectionKey) | type | ×1 | ×3 |  | `src/frontend/features/pi/brainstormOverview.ts:23` |
 | [`TaskLine`](#interface-TaskLine) | interface | ×1 | ×1 | A fast-lane task an idea led to, or a task of a specification's wave; agents: its own, graph order. | `src/frontend/features/pi/brainstormOverview.ts:42` |
 | [`WaveLine`](#interface-WaveLine) | interface | ×1 | ×1 | A wave of a specification: its stage and its tasks, graph order. | `src/frontend/features/pi/brainstormOverview.ts:44` |
 | [`brainstormOverview`](#interface-brainstormOverview) | function | ×1 | ×1 | The Brainstorm tab's sections, non-empty ones only, in OVERVIEW_SECTIONS order; ideas before plans on equal priority. | `src/frontend/features/pi/brainstormOverview.ts:454-555` |
@@ -131,7 +131,7 @@ done green, notYet grey, working pulsing, blocked danger; needsYou the accent, s
 
 <a id="interface-OverviewSectionKey"></a>
 
-**`OverviewSectionKey`** · `src/frontend/features/pi/brainstormOverview.ts:23` · type · ×1 files · ×2 uses
+**`OverviewSectionKey`** · `src/frontend/features/pi/brainstormOverview.ts:23` · type · ×1 files · ×3 uses
 
 ```ts
 export type OverviewSectionKey

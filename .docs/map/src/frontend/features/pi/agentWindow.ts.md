@@ -14,6 +14,7 @@ Opens an agent's floating window by its factory handle (`coder:<taskId>`, `orche
 - [`src/frontend/features/pi/AgentsTable.tsx`](AgentsTable.tsx.md)
 - [`src/frontend/features/pi/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/pi/FactorySidebar.tsx`](FactorySidebar.tsx.md)
+- [`src/frontend/features/pi/InsightSwimlanes.tsx`](InsightSwimlanes.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](PiTopBar.tsx.md)
 - [`src/frontend/features/pi/SessionWaves.tsx`](SessionWaves.tsx.md)
@@ -23,16 +24,24 @@ Opens an agent's floating window by its factory handle (`coder:<taskId>`, `orche
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useAgentWindow`](#interface-useAgentWindow) | function | ×7 | ×7 |  | `src/frontend/features/pi/agentWindow.ts:12-14` |
+| [`useAgentWindow`](#interface-useAgentWindow) | function | ×7 | ×8 |  | `src/frontend/features/pi/agentWindow.ts:12-14` |
+| [`OpenAgentWindow`](#interface-OpenAgentWindow) | type | ×3 | ×8 |  | `src/frontend/features/pi/agentWindow.ts:8` |
 | [`AgentWindowContext`](#interface-AgentWindowContext) | constant | ×1 | ×2 |  | `src/frontend/features/pi/agentWindow.ts:10` |
-| [`OpenAgentWindow`](#interface-OpenAgentWindow) | type | ×1 | ×1 |  | `src/frontend/features/pi/agentWindow.ts:8` |
 
 <a id="interface-useAgentWindow"></a>
 
-**`useAgentWindow`** · `src/frontend/features/pi/agentWindow.ts:12-14` · function · ×7 files · ×7 uses
+**`useAgentWindow`** · `src/frontend/features/pi/agentWindow.ts:12-14` · function · ×7 files · ×8 uses
 
 ```ts
 export function useAgentWindow(): OpenAgentWindow | null
+```
+
+<a id="interface-OpenAgentWindow"></a>
+
+**`OpenAgentWindow`** · `src/frontend/features/pi/agentWindow.ts:8` · type · ×3 files · ×8 uses
+
+```ts
+export type OpenAgentWindow
 ```
 
 <a id="interface-AgentWindowContext"></a>
@@ -41,12 +50,4 @@ export function useAgentWindow(): OpenAgentWindow | null
 
 ```ts
 export const AgentWindowContext
-```
-
-<a id="interface-OpenAgentWindow"></a>
-
-**`OpenAgentWindow`** · `src/frontend/features/pi/agentWindow.ts:8` · type · ×1 files · ×1 uses
-
-```ts
-export type OpenAgentWindow
 ```

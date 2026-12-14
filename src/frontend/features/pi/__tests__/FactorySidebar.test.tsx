@@ -1,6 +1,6 @@
 // Tests of the Brainstorm tab (FactorySidebar, BrainstormCards, BrainstormDocument) over the flat overview: sections, cards,
 // documents and their tabs, the way back, the stored open document, the plan's architect window, robustness, placeholders and
-// the file-panel tab.
+// the file-panel tab with its Plans, Analytics and Tree tabs.
 import { useRef, type ComponentProps } from "react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
@@ -365,7 +365,7 @@ describe("FactorySidebar in the file panel", () => {
         </FilePanelProvider>
       </TabContext.Provider>,
     )
-    const tabNames = () => screen.getAllByRole("tab").map((tabButton) => tabButton.textContent)
+    const tabNames = () => within(screen.getByRole("tablist", { name: "Panel tabs" })).getAllByRole("tab").map((tabButton) => tabButton.textContent)
     expect(tabNames()).toEqual(["Factory", "btw"])
     expect(screen.getByRole("tab", { name: "btw" })).toHaveAttribute("aria-selected", "true")
 
@@ -381,5 +381,58 @@ describe("FactorySidebar in the file panel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Close btw" }))
     expect(btwActions.dismiss).toHaveBeenCalledWith("btw-1")
+  })
+})
+
+describe("FactorySidebar tabs", () => {
+  const renderPanel = () => render(
+    <TabContext.Provider value={{ tab: { id: "tab-1" } } as TabContextValue}>
+      <FilePanelProvider>
+        <FactorySidebar factory={{ brainstorm: REF, waves: [], tree: null, decisions: null, agents: null }} cards={{ notices: new Set(), revealNotice: vi.fn() }} onOpenContext={vi.fn()} />
+        <FilePanelSlot />
+      </FilePanelProvider>
+    </TabContext.Provider>,
+  )
+  const factoryTabs = () => screen.getByRole("tablist", { name: "Factory views" })
+  const factoryTab = (name: string) => within(factoryTabs()).getByRole("tab", { name })
+  const scroller = () => screen.getByRole("tabpanel", { name: "Plans" }).closest(".overflow-y-auto") as HTMLElement
+
+  beforeEach(() => vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} }))
+
+  it("shows Plans, Analytics and Tree, each saying so when it has nothing to show", async () => {
+    renderPanel()
+    expect(within(factoryTabs()).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Plans", "Analytics", "Tree"])
+    expect(factoryTab("Plans")).toHaveAttribute("aria-selected", "true")
+    expect(await screen.findByRole("group", { name: "Map idea" })).toBeInTheDocument()
+
+    fireEvent.click(factoryTab("Analytics"))
+    expect(screen.getByRole("tabpanel", { name: "Analytics" })).toHaveTextContent("This session has no waves yet.")
+    fireEvent.click(factoryTab("Tree"))
+    expect(screen.getByRole("tabpanel", { name: "Tree" })).toHaveTextContent("The factory tree is empty.")
+  })
+
+  it("opens the last open tab after a remount", () => {
+    renderPanel()
+    fireEvent.click(factoryTab("Tree"))
+    cleanup()
+
+    renderPanel()
+    expect(factoryTab("Tree")).toHaveAttribute("aria-selected", "true")
+  })
+
+  it("restores each tab's scroll position when switching away and back", async () => {
+    renderPanel()
+    await screen.findByRole("group", { name: "Map idea" })
+    const scrollingArea = scroller()
+    scrollingArea.scrollTop = 120
+
+    fireEvent.click(factoryTab("Analytics"))
+    expect(scrollingArea.scrollTop).toBe(0)
+    scrollingArea.scrollTop = 40
+
+    fireEvent.click(factoryTab("Plans"))
+    expect(scrollingArea.scrollTop).toBe(120)
+    fireEvent.click(factoryTab("Analytics"))
+    expect(scrollingArea.scrollTop).toBe(40)
   })
 })

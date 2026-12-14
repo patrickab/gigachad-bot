@@ -2,6 +2,7 @@
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import { type FactoryAnswerAction, parseFactoryAnswer } from "../factoryAnswers"
+import { INSIGHTS_SAMPLE_ALL, INSIGHTS_SAMPLE_WAVE } from "./insightsSample"
 
 const LIST = ANSWER_SAMPLES["waves.list"]
 const BRAINSTORM = ANSWER_SAMPLES["brainstorm.get"]
@@ -54,6 +55,7 @@ const oldBrainstorm = {
   ])),
 }
 
+<<<<<<< 644e9c615cdb0ae70a75e9f8429b0c701ac8cfc2
 type GraphNodes = typeof BRAINSTORM.graph.nodes
 /** The sample brainstorm with every graph node changed by `change`. */
 const withGraphNodes = (change: (node: GraphNodes[number]) => object) =>
@@ -72,6 +74,13 @@ const graphOfOlderFactory = withGraphNodes((node) => ({
 const graphWithTimeUnended = withGraphNodes((node) => ({ ...node, time: { started: "2026-01-01T10:00:00.000Z" } }))
 const graphWithCacheReadText = withGraphNodes((node) => ({ ...node, tokens: { ...FOUR_TOKENS.tokens, cacheRead: "300" } }))
 const graphWithCommitHashNull = withGraphNodes((node) => ({ ...node, commit: { hash: null, title: "" } }))
+=======
+const [firstRole, ...otherRoles] = INSIGHTS_SAMPLE_ALL.roles
+const insightsCostString = { ...INSIGHTS_SAMPLE_ALL, roles: [{ ...firstRole, cost: "4.2" }, ...otherRoles] }
+const insightsExtraKeys = {
+  ...INSIGHTS_SAMPLE_WAVE, future: { anything: true }, lanes: INSIGHTS_SAMPLE_WAVE.lanes.map((lane) => ({ ...lane, color: 3 })),
+}
+>>>>>>> d5c96c00638d8c86caa63f8f02ddfca64412cc13
 
 type Case = [name: string, action: FactoryAnswerAction, value: unknown, problemPart: string | null]
 const CASES: Case[] = [
@@ -97,12 +106,20 @@ const CASES: Case[] = [
   ["items of only meta, title and text", "brainstorm.get", oldBrainstorm, null],
   ["an idea's parked a number", "waves.list", { ...LIST, brainstorm: ideaParkedNumber }, "brainstorm.logs.idea.items[0].parked is number"],
   ["an idea without id", "brainstorm.get", ideaWithoutId, "logs.idea.items[0].id is missing"],
+<<<<<<< 644e9c615cdb0ae70a75e9f8429b0c701ac8cfc2
   ["graph nodes with time, commit and four token kinds", "brainstorm.get", graphWithNewFacts, null],
   ["a running agent's time", "waves.list", { ...LIST, brainstorm: graphWithRunningAgent }, null],
   ["an older factory's graph", "brainstorm.get", graphOfOlderFactory, null],
   ["a time without ended", "brainstorm.get", graphWithTimeUnended, "graph.nodes[0].time.ended is missing"],
   ["a cache kind as text", "brainstorm.get", graphWithCacheReadText, "graph.nodes[0].tokens.cacheRead is string"],
   ["a commit hash null", "brainstorm.get", graphWithCommitHashNull, "graph.nodes[0].commit.hash is null"],
+=======
+  ["the insights sample of scope all", "insights", INSIGHTS_SAMPLE_ALL, null],
+  ["the insights sample of scope wave", "insights", INSIGHTS_SAMPLE_WAVE, null],
+  ["insights with unknown keys", "insights", insightsExtraKeys, null],
+  ["a newer insights answer", "insights", { ...INSIGHTS_SAMPLE_ALL, version: 2 }, "the frontend is older than the factory"],
+  ["an insights role's cost a string", "insights", insightsCostString, "roles[0].cost is string"],
+>>>>>>> d5c96c00638d8c86caa63f8f02ddfca64412cc13
 ]
 
 describe("parseFactoryAnswer", () => {
