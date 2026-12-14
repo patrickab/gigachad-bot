@@ -70,14 +70,19 @@ function readStoredPanelTab(): PanelTab {
   return PANEL_TABS.find((tab) => tab.value === stored)?.value ?? "plans"
 }
 
-/** The Plans filter's values in display order, each with the overview sections it shows. */
-const PLAN_FILTERS = [
-  { value: "planning", label: "Planning", sections: ["needsYou", "ideas", "parked"] },
-  { value: "building", label: "Building", sections: ["building"] },
-  { value: "landed", label: "Landed", sections: ["landed"] },
-] as const satisfies readonly { value: string; label: string; sections: readonly OverviewSectionKey[] }[]
+type PlanFilter = "planning" | "building" | "landed"
 
-type PlanFilter = (typeof PLAN_FILTERS)[number]["value"]
+/** The Plans filter's values in display order. */
+const PLAN_FILTERS: readonly { value: PlanFilter; label: string }[] = [
+  { value: "planning", label: "Planning" },
+  { value: "building", label: "Building" },
+  { value: "landed", label: "Landed" },
+]
+
+/** The filter showing each overview section; a new section fails to compile until it has one. */
+const FILTER_OF_SECTION: Record<OverviewSectionKey, PlanFilter> = {
+  needsYou: "planning", ideas: "planning", parked: "planning", building: "building", landed: "landed",
+}
 
 const ALL_PLAN_FILTERS: readonly PlanFilter[] = PLAN_FILTERS.map((filter) => filter.value)
 
@@ -87,12 +92,6 @@ function readStoredPlanFilters(): ReadonlySet<PlanFilter> {
   if (stored === null) return new Set(ALL_PLAN_FILTERS)
   const storedValues = stored.split(",")
   return new Set(ALL_PLAN_FILTERS.filter((value) => storedValues.includes(value)))
-}
-
-function filterOfSection(key: OverviewSectionKey): PlanFilter {
-  const filter = PLAN_FILTERS.find((candidate) => (candidate.sections as readonly OverviewSectionKey[]).includes(key))
-  if (filter === undefined) throw new Error(`Overview section "${key}" belongs to no Plans filter`)
-  return filter.value
 }
 
 /**
@@ -294,9 +293,9 @@ export function FactoryBrainstorm({ brainstormRef, onOpenContext, scrollerRef }:
   const setSectionOpen = (key: OverviewSectionKey, isOpen: boolean) =>
     setSectionOpenOverrides((overrides) => ({ ...overrides, [key]: isOpen }))
   const isListShown = openDocument === null
-  const shownSections = sections.filter((section) => shownFilters.has(filterOfSection(section.key)))
+  const shownSections = sections.filter((section) => shownFilters.has(FILTER_OF_SECTION[section.key]))
   const cardCountOf = (filter: PlanFilter) => sections
-    .filter((section) => filterOfSection(section.key) === filter)
+    .filter((section) => FILTER_OF_SECTION[section.key] === filter)
     .reduce((count, section) => count + section.cards.length, 0)
   const toggleFilter = (filter: PlanFilter) => setShownFilters((shown) => {
     const toggled = new Set(shown)

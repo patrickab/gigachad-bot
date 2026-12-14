@@ -20,10 +20,10 @@ const REVIEWER: InsightsRole = {
   wallMs: 900_000, medianWallMs: 170_000, turns: 40, failedCalls: 0,
   distributions: { cost: distribution(0.1, 0.2, 0.4), wallMs: distribution(60_000, 170_000, 400_000), output: distribution(2_000, 4_000, 9_000) },
 }
-/** Scouts without figures: every total unknown, one distribution null. */
+/** Scouts without figures: every total unknown, its cost distribution null. */
 const SCOUT: InsightsRole = {
   role: "scout", agents: 2, tokens: null, cost: null, costByKind: null, wallMs: 120_000, medianWallMs: 60_000, turns: 6,
-  failedCalls: 1, distributions: { cost: null, wallMs: distribution(40_000, 60_000, 80_000), output: null },
+  failedCalls: 1, distributions: { cost: null, wallMs: distribution(40_000, 60_000, 80_000), output: distribution(500, 800, 1_200) },
 }
 
 export const INSIGHTS_SAMPLE_ALL: InsightsAnswer = {

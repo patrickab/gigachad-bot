@@ -78,4 +78,22 @@ describe("WaveAnalytics", () => {
     const cells = within(scoutRow).getAllByRole("cell").map((cell) => cell.textContent)
     expect(cells[2]).toBe("unknown")
   })
+
+  it("notes the agents without figures", async () => {
+    renderAnalytics()
+
+    expect(await screen.findByText(/^2 agents without figures/)).toBeTruthy()
+  })
+
+  it("draws an outlier as a point on its role's row in box mode", async () => {
+    const openAgentWindow = vi.fn()
+    renderAnalytics(openAgentWindow)
+    await screen.findByRole("region", { name: "Headline" })
+    expect(screen.queryByRole("button", { name: /^parser: / })).toBeNull()
+
+    for (const toggle of screen.getAllByRole("button", { name: "Box plots" })) fireEvent.click(toggle)
+    fireEvent.click(screen.getByRole("button", { name: /^parser: / }))
+
+    expect(openAgentWindow).toHaveBeenCalledWith("coder:c0ffee01")
+  })
 })

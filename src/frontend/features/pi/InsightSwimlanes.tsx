@@ -13,10 +13,11 @@ import type { OpenAgentWindow } from "./agentWindow"
 import { formatDuration } from "./subagents"
 
 const TICK_FRACTIONS = [0, 0.5, 1]
+const DAY_MS = 24 * 60 * 60 * 1000
 const LABEL_CLASS = "w-24 shrink-0 truncate font-sans text-[10px] text-ink-muted"
 const FIGURE_CLASS = "w-16 shrink-0 text-right font-mono text-[12px] tabular-nums"
 
-type TimeAxis = { startMs: number; endMs: number; toPercent: (timeMs: number) => number }
+type TimeAxis = { startMs: number; endMs: number; toPercent: (timeMs: number) => number; formatTime: (timeMs: number) => string }
 type LaneSpan = { lane: InsightsLane; startMs: number; endMs: number; isRunning: boolean }
 
 /** One wave's lanes as bars on a clock-time axis; `now` (ISO) ends every running lane. */
@@ -52,7 +53,7 @@ function Lane({ span, axis, openAgentWindow }: { span: LaneSpan; axis: TimeAxis;
   const left = axis.toPercent(startMs)
   const width = axis.toPercent(endMs) - left
   const timeAtWork = lane.wallMs === null ? "unknown" : formatDuration(lane.wallMs)
-  const description = `${lane.name}: ${clockTime(startMs)} to ${isRunning ? "now, running" : clockTime(endMs)}, ${timeAtWork} at work`
+  const description = `${lane.name}: ${axis.formatTime(startMs)} to ${isRunning ? "now, running" : axis.formatTime(endMs)}, ${timeAtWork} at work`
   const content = (
     <>
       <span className={LABEL_CLASS}>{lane.name}</span>
@@ -87,7 +88,7 @@ function AxisTicks({ axis }: { axis: TimeAxis }) {
     <div className="flex items-center gap-2 pl-2 font-mono text-[9px] tabular-nums text-ink-faint">
       <span className="w-24 shrink-0" />
       <div className="flex min-w-0 flex-1 justify-between">
-        {TICK_FRACTIONS.map((fraction) => <span key={fraction}>{clockTime(axis.startMs + fraction * extentMs)}</span>)}
+        {TICK_FRACTIONS.map((fraction) => <span key={fraction}>{axis.formatTime(axis.startMs + fraction * extentMs)}</span>)}
       </div>
       <span className="w-16 shrink-0" />
     </div>
@@ -106,7 +107,8 @@ function timeAxis(spans: LaneSpan[]): TimeAxis | null {
   const endMs = Math.max(...spans.map((span) => span.endMs))
   const extentMs = endMs - startMs
   const toPercent = (timeMs: number) => (extentMs === 0 ? 0 : ((timeMs - startMs) / extentMs) * 100)
-  return { startMs, endMs, toPercent }
+  const formatTime = endMs - startMs > DAY_MS ? dateTime : clockTime
+  return { startMs, endMs, toPercent, formatTime }
 }
 
 function groupByRole(spans: LaneSpan[]): [AgentType, LaneSpan[]][] {
@@ -117,4 +119,10 @@ function groupByRole(spans: LaneSpan[]): [AgentType, LaneSpan[]][] {
 
 function clockTime(timeMs: number): string {
   return new Date(timeMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+}
+
+/** Clock time with the date, for an axis that spans more than a day. */
+function dateTime(timeMs: number): string {
+  const date = new Date(timeMs).toLocaleDateString([], { month: "short", day: "numeric" })
+  return `${date} ${clockTime(timeMs)}`
 }
