@@ -30,7 +30,7 @@ const idea = (id: string, title: string, parked: "yes" | "no" = "no") =>
 const startedPlan = (id: string, name: string) =>
   ({ ...sampleItem("plan"), id, plan_name: name, approved: "yes" as const, architect: "no" as const, factory_plans: [`repo/${name}`], priority: 0, from: [] })
 const graphNode = (kind: GraphNode["kind"], id: string, title: string, status: GraphStatus, from: string[] = []): GraphNode =>
-  ({ ...SAMPLE.graph.nodes[0], kind, id, title, state: null, cost: 0, tokens: { input: 0, output: 0 }, status, needsOwner: false, from })
+  ({ ...SAMPLE.graph.nodes[0], kind, id, title, state: null, cost: 0, tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, status, needsOwner: false, from })
 
 /** One card per section but Landed, which has two: planning 3 (Needs you, Ideas, Parked), building 1, landed 2. */
 const BRAINSTORM: Brainstorm = {
