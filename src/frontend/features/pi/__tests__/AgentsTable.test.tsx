@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import type { FactoryAgentRow, FactoryAgentTable } from "@/lib/domain/factory"
 import { AgentsTable } from "../AgentsTable"
+import { AgentWindowContext } from "../agentWindow"
 
 const SAMPLE_CODER = ANSWER_SAMPLES["waves.list"].agents.rows.find((row) => row.type === "coder")!
 
@@ -83,16 +84,17 @@ describe("AgentsTable", () => {
     expect(screen.getByRole("button", { name: "wave" })).toBeTruthy()
   })
 
-  it("opens an agent's context on click and Enter, only with onOpenContext", () => {
-    const onOpenContext = vi.fn()
-    const { unmount } = render(<AgentsTable agents={{ ...AGENTS, rows: [agentRow("orchestrator:w1", "orchestrator", 1, 0), agentRow("coder:t1", "coder", 1, 0)] }} onOpenContext={onOpenContext} />)
-    fireEvent.click(screen.getByRole("row", { name: "Context of coder:t1" }))
-    const orchestratorRow = screen.getByRole("row", { name: "Context of orchestrator:w1" })
+  it("opens an agent's window on click and Enter, only under a window host", () => {
+    const openAgentWindow = vi.fn()
+    const agents = { ...AGENTS, rows: [agentRow("orchestrator:w1", "orchestrator", 1, 0), agentRow("coder:t1", "coder", 1, 0)] }
+    const { unmount } = render(<AgentWindowContext.Provider value={openAgentWindow}><AgentsTable agents={agents} /></AgentWindowContext.Provider>)
+    fireEvent.click(screen.getByRole("row", { name: "Open coder:t1" }))
+    const orchestratorRow = screen.getByRole("row", { name: "Open orchestrator:w1" })
     orchestratorRow.focus()
     fireEvent.keyDown(orchestratorRow, { key: "Enter" })
-    expect(onOpenContext.mock.calls).toEqual([[{ kind: "agent", handle: "coder:t1" }], [{ kind: "agent", handle: "orchestrator:w1" }]])
+    expect(openAgentWindow.mock.calls).toEqual([["coder:t1"], ["orchestrator:w1"]])
     unmount()
     render(<AgentsTable agents={AGENTS} />)
-    expect(screen.queryByRole("row", { name: /^Context of/ })).toBeNull()
+    expect(screen.queryByRole("row", { name: /^Open / })).toBeNull()
   })
 })

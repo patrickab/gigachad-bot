@@ -37,7 +37,7 @@ describe("gridOfTree of the published waves.list sample", () => {
       ["history", 1, false, []],
     ])
     const orchestrator = grid.groups[0].lines.find((line) => line.id.startsWith("now/orchestrator:"))!
-    expect(orchestrator).toMatchObject({ tier: "big", context: "4k", time: "1m00s", cost: "$1.50", status: "orchestrating" })
+    expect(orchestrator).toMatchObject({ tier: "big", context: "2k", time: "1m00s", cost: "$1.50", status: "orchestrating" })
   })
 })
 

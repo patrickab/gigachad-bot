@@ -1,8 +1,10 @@
-// The brainstorm of a factory Pi session as the flat overview (contract brainstorm-overview), the pinned tab of the tab's file panel.
-// Sections in model order, each a list of idea and plan cards; a card or reference opens a document (BrainstormDocument.tsx) in
-// place of the list (contract brainstorm-document), with "Back to the list" above it.
-// Consumes `useBrainstorm`, `brainstormOverview` and `brainstormDocument`; opens tasks, a specification's plan detail
-// (FactoryDetailWindow) and the .docs context.
+// The factory panel of a factory Pi session, the first pinned tab of the tab's file panel: the brainstorm, the wave analytics
+// (./WaveAnalytics) and the factory's tree (./SessionWaves), each a collapsible section of one scrolling panel.
+// The brainstorm is the flat overview (contract brainstorm-overview): sections in model order, each a list of idea and plan
+// cards; a card or reference opens a document (BrainstormDocument.tsx) in place of the list (contract brainstorm-document),
+// with "Back to the list" above it.
+// Consumes `useBrainstorm`, `brainstormOverview` and `brainstormDocument`; a plan detail opens its architect's agent window,
+// the Docs button the .docs context; the cards open agents' windows themselves (contract agent-window).
 // - Section open state lives here, keyed by section key, so it survives brainstorm refreshes and a visit to a document
 // - A section's state is the owner's toggle, else the model's `isOpenAtFirst`
 // - The open document target is state mirrored to localStorage `brainstorm-document:<store>`, read once at mount, removed on
@@ -10,13 +12,12 @@
 //   keeps its tab, scroll and drafts. The list's scroll position is saved on the way in and restored on the way back
 // - A failed edit's message is held per card id (contract brainstorm-owner-actions): each card gets its own `run`, so the actions
 //   of the card and its lines report there; it survives refreshes and section moves, and drops once its card leaves the overview
-// - Only the read error shows at the panel top
-// - Props stay as PiTab and its tests use them
+// - Only the read error shows at the brainstorm's top
+// - The brainstorm saves and restores the panel's scroll position (`scrollerRef`): it is the panel's first section
 "use client"
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { createPortal } from "react-dom"
-import { ArrowLeft, BookOpen, ChevronRight, Lightbulb } from "lucide-react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
+import { ArrowLeft, BookOpen, ChevronRight, Factory } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { PinnedPanel } from "@/features/editor/FilePanel"
@@ -29,28 +30,65 @@ import { OverviewCardView, type OverviewActions } from "./BrainstormCards"
 import { BrainstormDocument } from "./BrainstormDocument"
 import { documentOf, type DocumentTarget } from "./brainstormDocument"
 import { brainstormOverview, type OverviewCard, type OverviewSection, type OverviewSectionKey } from "./brainstormOverview"
-import { FactoryDetailWindow } from "./FactoryDetailWindow"
+import { useAgentWindow } from "./agentWindow"
+import { SessionWaves, type SessionCards } from "./SessionWaves"
 import { useBrainstorm } from "./useBrainstorm"
+import type { SessionFactory } from "./useSessionWaves"
+import { WaveAnalytics } from "./WaveAnalytics"
 
 /** First of the file panel's pinned tabs, before `/btw`. */
-const BRAINSTORM_TAB_ORDER = 0
+const FACTORY_TAB_ORDER = 0
 /** localStorage key prefix of the open document, followed by the brainstorm store. */
 const DOCUMENT_STORAGE_PREFIX = "brainstorm-document:"
 const BUTTON_CLASS = "flex items-center gap-1 rounded-md px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink"
 const SECTION_CLASS = "flex w-full min-w-0 items-center gap-1 rounded px-1 py-0.5 text-left text-xs text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
-interface FactoryBrainstormProps {
-  brainstormRef: BrainstormRef
-  onOpenTask: (repo: string, taskId: string) => void
-  onOpenContext: OpenContext
-}
+/** What the factory panel shows of the session's factory. */
+export type FactoryPanelContent = Pick<SessionFactory, "brainstorm" | "waves" | "tree" | "decisions" | "agents">
 
-/** The session's brainstorm as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the panel. */
-export function FactorySidebar({ revealKey = null, ...props }: FactoryBrainstormProps & { revealKey?: string | null }) {
+type PanelSectionKey = "brainstorm" | "analytics" | "tree"
+
+/**
+ * The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the panel.
+ *
+ * - Brainstorm: while the session has one; Analytics: while it has waves; Tree: `SessionWaves`, nothing while empty
+ * - `cards` lets the tree's decisions jump to their cards in this tab's transcript
+ */
+export function FactorySidebar({ factory, cards, revealKey = null, onOpenContext }: {
+  factory: FactoryPanelContent
+  cards: SessionCards
+  revealKey?: string | null
+  onOpenContext: OpenContext
+}) {
+  const scroller = useRef<HTMLDivElement>(null)
+  const [closedSections, setClosedSections] = useState<ReadonlySet<PanelSectionKey>>(() => new Set())
+  const sectionToggle = (key: PanelSectionKey) => ({
+    isOpen: !closedSections.has(key),
+    onToggle: () => setClosedSections((closed) => {
+      const next = new Set(closed)
+      if (!next.delete(key)) next.add(key)
+      return next
+    }),
+  })
+  const { brainstorm, waves } = factory
   return (
-    <PinnedPanel id="brainstorm" label="Brainstorm" icon={Lightbulb} order={BRAINSTORM_TAB_ORDER} revealKey={revealKey}>
-      {/* Keyed by store so the open document never carries over to another brainstorm. */}
-      <FactoryBrainstorm key={props.brainstormRef.store} {...props} />
+    <PinnedPanel id="factory" label="Factory" icon={Factory} order={FACTORY_TAB_ORDER} revealKey={revealKey}>
+      <SidePanelScroll className="flex flex-col gap-3 px-2 pb-3" scrollerRef={scroller}>
+        {brainstorm && (
+          <SectionToggle title="Brainstorm" {...sectionToggle("brainstorm")}>
+            {/* Keyed by store so the open document never carries over to another brainstorm. */}
+            <FactoryBrainstorm key={brainstorm.store} brainstormRef={brainstorm} onOpenContext={onOpenContext} scrollerRef={scroller} />
+          </SectionToggle>
+        )}
+        {waves.length > 0 && (
+          <SectionToggle title="Analytics" {...sectionToggle("analytics")}>
+            <WaveAnalytics waves={waves.map(({ id, tag }) => ({ id, tag }))} />
+          </SectionToggle>
+        )}
+        <SectionToggle title="Tree" {...sectionToggle("tree")}>
+          <SessionWaves tree={factory.tree} waves={waves} decisions={factory.decisions} agents={factory.agents} cards={cards} />
+        </SectionToggle>
+      </SidePanelScroll>
     </PinnedPanel>
   )
 }
@@ -59,19 +97,20 @@ function errorMessage(error: unknown): string {
   return error instanceof ApiError || error instanceof Error ? error.message : String(error)
 }
 
-/** A section's title row with its count, opening and closing its cards. */
-function OverviewSectionView({ section, isOpen, onToggle, children }: {
-  section: OverviewSection
+/** A section's title row, with its count when given, opening and closing its content. */
+function SectionToggle({ title, count, isOpen, onToggle, children }: {
+  title: string
+  count?: number
   isOpen: boolean
   onToggle: () => void
   children: ReactNode
 }) {
   return (
-    <section aria-label={section.title} className="flex min-w-0 flex-col gap-2">
+    <section aria-label={title} className="flex min-w-0 flex-col gap-2">
       <button type="button" aria-expanded={isOpen} onClick={onToggle} className={SECTION_CLASS}>
         <ChevronRight aria-hidden className={cn("h-3 w-3 shrink-0 text-ink-faint transition-transform", isOpen && "rotate-90")} />
-        <span className="font-medium text-ink">{section.title}</span>
-        <span className="tabular-nums text-ink-faint">{section.cards.length}</span>
+        <span className="font-medium text-ink">{title}</span>
+        {count !== undefined && <span className="tabular-nums text-ink-faint">{count}</span>}
       </button>
       {isOpen && children}
     </section>
@@ -92,15 +131,21 @@ function readStoredTarget(storageKey: string): DocumentTarget | null {
   }
 }
 
-/** The read error, the Docs row, and the brainstorm's sections of cards, or the open document in their place. */
-export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: FactoryBrainstormProps) {
+/**
+ * The read error, the Docs row, and the brainstorm's sections of cards, or the open document in their place.
+ * `scrollerRef` is the panel's scrolling element, whose position the way to a document and back saves and restores.
+ */
+export function FactoryBrainstorm({ brainstormRef, onOpenContext, scrollerRef }: {
+  brainstormRef: BrainstormRef
+  onOpenContext: OpenContext
+  scrollerRef: RefObject<HTMLDivElement | null>
+}) {
+  const openAgentWindow = useAgentWindow()
   const brainstorm = useBrainstorm(brainstormRef)
   const storageKey = `${DOCUMENT_STORAGE_PREFIX}${brainstormRef.store}`
   const [refusalsByCardId, setRefusalsByCardId] = useState<Readonly<Record<string, string>>>({})
-  const [shownPlanStore, setShownPlanStore] = useState<string | null>(null)
   const [sectionOpenOverrides, setSectionOpenOverrides] = useState<Partial<Record<OverviewSectionKey, boolean>>>({})
   const [openTarget, setOpenTarget] = useState<DocumentTarget | null>(() => readStoredTarget(storageKey))
-  const scroller = useRef<HTMLDivElement>(null)
   const listScrollTop = useRef(0)
   const pendingScrollTop = useRef<number | null>(null)
   const answer = brainstorm.brainstorm
@@ -124,9 +169,9 @@ export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: 
 
   useLayoutEffect(() => {
     const scrollTop = pendingScrollTop.current
-    if (scrollTop === null || scroller.current === null) return
+    if (scrollTop === null || scrollerRef.current === null) return
     pendingScrollTop.current = null
-    scroller.current.scrollTop = scrollTop
+    scrollerRef.current.scrollTop = scrollTop
   })
 
   const setRefusal = useCallback((cardId: string, refusal: string | null) => setRefusalsByCardId((refusals) => {
@@ -151,11 +196,11 @@ export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: 
     setSectionOpenOverrides((overrides) => ({ ...overrides, [key]: isOpen }))
   const isListShown = openDocument === null
   const openTargetDocument = useCallback((target: DocumentTarget) => {
-    if (isListShown) listScrollTop.current = scroller.current?.scrollTop ?? 0
+    if (isListShown) listScrollTop.current = scrollerRef.current?.scrollTop ?? 0
     const isOtherDocument = target.documentId !== openTarget?.documentId
     if (isOtherDocument) pendingScrollTop.current = 0
     setOpenTarget(target)
-  }, [isListShown, openTarget])
+  }, [isListShown, openTarget, scrollerRef])
   const backToList = () => {
     pendingScrollTop.current = listScrollTop.current
     setOpenTarget(null)
@@ -163,12 +208,11 @@ export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: 
   const actionsFor = (card: OverviewCard): OverviewActions => ({
     brainstorm,
     run: (action) => runForCard(card.id, action),
-    onOpenTask: (taskId) => onOpenTask(brainstormRef.repo, taskId),
-    onOpenPlanDetail: setShownPlanStore,
+    onOpenPlanDetail: (planStore) => openAgentWindow?.(`architect:${planStore}`),
     onOpenDocument: openTargetDocument,
   })
   return (
-    <SidePanelScroll className="px-2 pb-3" scrollerRef={scroller}>
+    <div className="flex min-w-0 flex-col">
       {brainstorm.readError !== null && (
         <ErrorText className="whitespace-pre-wrap break-words px-2 py-1">
           The brainstorm could not be read: {brainstorm.readError}
@@ -194,12 +238,12 @@ export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: 
           {sections.map((section) => {
             const isOpen = isSectionOpen(section)
             return (
-              <OverviewSectionView key={section.key} section={section} isOpen={isOpen} onToggle={() => setSectionOpen(section.key, !isOpen)}>
+              <SectionToggle key={section.key} title={section.title} count={section.cards.length} isOpen={isOpen} onToggle={() => setSectionOpen(section.key, !isOpen)}>
                 {section.cards.map((card) => (
                   <OverviewCardView key={card.id} card={card} refusal={refusalsByCardId[card.id] ?? null}
                     onDismissRefusal={() => setRefusal(card.id, null)} actions={actionsFor(card)} />
                 ))}
-              </OverviewSectionView>
+              </SectionToggle>
             )
           })}
         </div>
@@ -207,11 +251,7 @@ export function FactoryBrainstorm({ brainstormRef, onOpenTask, onOpenContext }: 
       {brainstorm.readError === null && isListShown && (
         <BrainstormPlaceholder isLoading={answer === null} hasCards={sections.length > 0} />
       )}
-      {shownPlanStore !== null && createPortal(
-        <FactoryDetailWindow target={{ kind: "architect", id: shownPlanStore }} orchestrators={[]} onClose={() => setShownPlanStore(null)} />,
-        document.body,
-      )}
-    </SidePanelScroll>
+    </div>
   )
 }
 

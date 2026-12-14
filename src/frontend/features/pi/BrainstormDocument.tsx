@@ -102,7 +102,7 @@ const PointNote = ({ point }: { point: BrainstormPoint }) =>
 const FeedbackNote = ({ feedback }: { feedback: BrainstormItem<"feedback"> }) =>
   <Note kind={feedback.kind} text={feedback.what} detail={feedback.suggestion} />
 
-function WaveEntry({ wave, actions }: { wave: WaveLine; actions: OverviewActions }) {
+function WaveEntry({ wave }: { wave: WaveLine }) {
   return (
     <div className="min-w-0">
       <div className={ROW_CLASS}>
@@ -111,7 +111,7 @@ function WaveEntry({ wave, actions }: { wave: WaveLine; actions: OverviewActions
         {wave.stage && <span className={FAINT_CLASS}>{wave.stage}</span>}
       </div>
       <div className="flex min-w-0 flex-col gap-0.5 pl-3">
-        {wave.tasks.map((task) => <TaskLineView key={task.id} task={task} actions={actions} />)}
+        {wave.tasks.map((task) => <TaskLineView key={task.id} task={task} />)}
       </div>
     </div>
   )
@@ -140,7 +140,7 @@ function planOverviewContents(document: PlanDocument, actions: OverviewActions):
 function specificationContents(line: SpecificationLine, actions: OverviewActions): SectionContents {
   const entry: RecordEntry = { record: "specification", item: line.specification }
   return {
-    work: line.waves.map((wave) => <WaveEntry key={wave.id} wave={wave} actions={actions} />),
+    work: line.waves.map((wave) => <WaveEntry key={wave.id} wave={wave} />),
     today: <LinesField entry={entry} field="today" label="Today" actions={actions} />,
     requirements: <LinesField entry={entry} field="requirements" label="What must hold" actions={actions} />,
     constraints: <LinesField entry={entry} field="constraints" label="Limits" actions={actions} />,
@@ -157,7 +157,7 @@ function ideaContents(document: IdeaDocument, actions: OverviewActions): Section
     answeredQuestions: card.answeredQuestions.map((line) => <AnsweredQuestion key={line.question.id} line={line} actions={actions} />),
     decisions: card.decisions.map((decision) => <DecisionEntry key={decision.id} decision={decision} actions={actions} />),
     plans: <DocumentLinks references={card.plans} actions={actions} />,
-    tasks: card.tasks.map((task) => <TaskLineView key={task.id} task={task} actions={actions} />),
+    tasks: card.tasks.map((task) => <TaskLineView key={task.id} task={task} />),
   }
 }
 

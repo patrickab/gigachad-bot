@@ -2,7 +2,7 @@ import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { SocketObserver } from "@/features/pi/piSocket"
-import type { FactoryAgentRow, FactoryAgentTable, FactoryOrchestrator, FactoryTree, FactoryTreeRow, FactoryWave, FactoryWaveList, FactoryWaveTask } from "@/lib/domain/factory"
+import type { FactoryAgentRow, FactoryAgentTable, FactoryTree, FactoryTreeRow, FactoryWave, FactoryWaveList, FactoryWaveTask } from "@/lib/domain/factory"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 const socket = vi.hoisted(() => ({ observers: new Set<SocketObserver>() }))
@@ -16,6 +16,7 @@ vi.mock("@/features/pi/piSocket", () => ({
   },
 }))
 
+import { AgentWindowContext } from "../agentWindow"
 import { SessionWaves, SessionWavesPanel } from "../SessionWaves"
 
 afterEach(() => {
@@ -28,7 +29,6 @@ afterEach(() => {
 const SAMPLE = ANSWER_SAMPLES["waves.list"]
 const [SAMPLE_WAVE] = SAMPLE.waves
 const [SAMPLE_ROW] = SAMPLE.tree.now
-const SAMPLE_ORCHESTRATOR_AGENT = SAMPLE.agents.rows.find((agent) => agent.type === "orchestrator")!
 
 function task(key: string, fields: Partial<FactoryWaveTask> = {}): FactoryWaveTask {
   return { ...SAMPLE_WAVE.tasks[0], id: key, key, title: key, taskId: null, sessionId: null, state: "pending", usage: null, time: 0, context: null, ...fields }
@@ -36,12 +36,6 @@ function task(key: string, fields: Partial<FactoryWaveTask> = {}): FactoryWaveTa
 
 function wave(id: string, fields: Partial<FactoryWave> = {}): FactoryWave {
   return { ...SAMPLE_WAVE, id, repo: "/git/repo", tag: `p/${id}`, plan: null, title: `title ${id}`, origin: "me", tasks: [], ...fields }
-}
-
-/** The sample holds no orchestrator: one of `waveId` with the launch and usage of the sample's orchestrator agent. */
-function orchestrator(waveId: string, fields: Partial<FactoryOrchestrator> = {}): FactoryOrchestrator {
-  const { agent, usage, context, time } = SAMPLE_ORCHESTRATOR_AGENT
-  return { wave: waveId, tag: `p/${waveId}`, plan: "team/plan", agent, usage, context, time: time ?? 0, doing: null, contracts: [], tasks: [], questions: [], ...fields }
 }
 
 function row(id: string, fields: Partial<FactoryTreeRow> = {}): FactoryTreeRow {
@@ -74,9 +68,8 @@ function coderAgents(foot?: FactoryAgentTable["foot"]): FactoryAgentTable {
   return { rows, window: { kind: "all" }, foot: foot ?? [{ type: "coder", count: rows.length, cost: 0, time: 0 }], totals: [] }
 }
 
-function renderPanel(onOpenTask = vi.fn()) {
-  render(<SessionWavesPanel sessionId="me" onOpenTask={onOpenTask} />)
-  return onOpenTask
+function renderPanel() {
+  render(<SessionWavesPanel sessionId="me" />)
 }
 
 describe("SessionWaves", () => {
@@ -86,7 +79,7 @@ describe("SessionWaves", () => {
     let answer: (value: FactoryWaveList) => void = () => undefined
     const others = (action: string) => (action === "decisions.list" ? { decisions: [] } : { tasks: [] })
     api.callFactory.mockImplementation(async (action: string) => (action === "waves.list" ? waveList([wave("w1")]) : others(action)))
-    const first = render(<SessionWavesPanel sessionId="me" onOpenTask={vi.fn()} />)
+    const first = render(<SessionWavesPanel sessionId="me" />)
     await screen.findByText("p/w1")
     first.unmount()
     api.callFactory.mockReset()
@@ -99,7 +92,7 @@ describe("SessionWaves", () => {
   })
   it("renders nothing without waves", async () => {
     api.callFactory.mockResolvedValue(waveList([]))
-    const { container } = render(<SessionWavesPanel sessionId="me" onOpenTask={vi.fn()} />)
+    const { container } = render(<SessionWavesPanel sessionId="me" />)
     await waitFor(() => expect(api.callFactory).toHaveBeenCalled())
     expect(container.innerHTML).toBe("")
   })
@@ -107,7 +100,7 @@ describe("SessionWaves", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {})
     const cause = new Error("invalid: repo must be an absolute path")
     api.callFactory.mockRejectedValue(cause)
-    render(<SessionWavesPanel sessionId="me" onOpenTask={vi.fn()} />)
+    render(<SessionWavesPanel sessionId="me" />)
     await waitFor(() => expect(error).toHaveBeenCalledWith("waves.list failed", cause))
     error.mockRestore()
   })
@@ -126,7 +119,7 @@ describe("SessionWaves", () => {
   })
 })
 
-const STARTED = task("t1", { id: "task-1", taskId: "factory-t1", state: "running" })
+const STARTED = task("t1", { id: "task-1", taskId: "factory-t1", state: "running", role: "coder" })
 const PENDING = task("t2", { id: "task-2" })
 const WAVE = wave("w1", { repo: "/git/repo", tasks: [STARTED, PENDING] })
 
@@ -152,9 +145,11 @@ function panelTree(): FactoryTree {
   })
 }
 
-function renderTree(onOpenTask = vi.fn()) {
-  render(<SessionWaves tree={panelTree()} waves={[WAVE]} orchestrators={[orchestrator("w1", { contracts: [{ name: "api/shape", op: null }] })]} onOpenTask={onOpenTask} />)
-  return onOpenTask
+/** The panel's tree under an agent window host; returns the host's opener. */
+function renderTree() {
+  const openAgentWindow = vi.fn()
+  render(<AgentWindowContext.Provider value={openAgentWindow}><SessionWaves tree={panelTree()} waves={[WAVE]} /></AgentWindowContext.Provider>)
+  return openAgentWindow
 }
 
 /** The tree's lines of every shown group in order, each with its text and kind. */
@@ -166,19 +161,12 @@ function lineOf(name: string): HTMLElement {
   return treeLines().find((item) => within(item).queryByText(name, { selector: "[data-cell=name]" }))!
 }
 
-describe("SessionWaves above the composer", () => {
-  it("caps its height at 40vh while undragged and scrolls inside", () => {
-    render(<SessionWaves tree={tree([waveRow("w1")])} waves={[wave("w1")]} onOpenTask={vi.fn()} />)
-    const cls = screen.getByRole("region", { name: "Waves" }).className
-    expect(cls).toContain("max-h-[40vh]")
-    expect(cls).toContain("overflow-y-auto")
-  })
-
+describe("SessionWaves in the factory panel", () => {
   const decision = (answers: string, title = "answered the coder") => ({ at: "t", answers, card: { v: 1 as const, kind: "decision" as const, tone: "quiet" as const, title, answers } })
 
   it("shows with decisions but no waves, its Decisions entry jumping through the transcript", () => {
     const cards = { notices: new Set(["k1"]), revealNotice: vi.fn() }
-    render(<SessionWaves tree={null} waves={[]} decisions={[decision("k1"), decision("gone", "answered another")]} cards={cards} onOpenTask={vi.fn()} />)
+    render(<SessionWaves tree={null} waves={[]} decisions={[decision("k1"), decision("gone", "answered another")]} cards={cards} />)
     const header = screen.getByRole("button", { name: /^Factory/ })
     expect(header.textContent).not.toContain("needs you")
     fireEvent.click(header)
@@ -191,7 +179,7 @@ describe("SessionWaves above the composer", () => {
   })
 
   it("rendered <SessionWaves> with tree rows and the sample's two coder agents", () => {
-    render(<SessionWaves tree={tree([waveRow("w1")])} waves={[wave("w1")]} agents={coderAgents()} onOpenTask={vi.fn()} />)
+    render(<SessionWaves tree={tree([waveRow("w1")])} waves={[wave("w1")]} agents={coderAgents()} />)
     const summary = screen.getByRole("button", { name: /Agents · 2/ })
     expect(screen.queryByRole("table", { name: "Agents" })).toBeNull()
     expect(summary.compareDocumentPosition(screen.getByText("p/w1")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -201,7 +189,7 @@ describe("SessionWaves above the composer", () => {
 
   it("counts the agents by the foot, not by the rows window", () => {
     const agents = coderAgents([{ type: "coder", count: 729, cost: 0, time: 0 }, { type: "scout", count: 741, cost: 0, time: 0 }])
-    render(<SessionWaves tree={tree([waveRow("w1")])} waves={[wave("w1")]} agents={agents} onOpenTask={vi.fn()} />)
+    render(<SessionWaves tree={tree([waveRow("w1")])} waves={[wave("w1")]} agents={agents} />)
     expect(screen.getByRole("button", { name: /Agents · 1470/ })).toBeTruthy()
   })
 
@@ -284,28 +272,18 @@ describe("SessionWaves rendered with a tree, waves and orchestrators", () => {
 })
 
 describe("clicks on lines of SessionWaves", () => {
-  it("toggles rows, opens a started task and floats the details", async () => {
-    api.callFactory.mockImplementation(async (action: string) => {
-      if (action === "waves.get") return { wave: { ...WAVE, taskReviews: [], contracts: [] } }
-      const plan = ANSWER_SAMPLES["plans.get"]
-      return { ...plan, plan: "team/plan", specifications: [{ ...plan.specifications[0], id: "specification-2", title: "second" }] }
-    })
-    const onOpenTask = renderTree()
+  it("toggles rows and opens each agent's window by its handle", () => {
+    const openAgentWindow = renderTree()
     fireEvent.click(within(lineOf("team/plan")).getByRole("button"))
     fireEvent.click(within(lineOf("Finished: 1 task")).getByRole("button"))
     expect(within(lineOf("Finished: 1 task")).getByRole("button").getAttribute("aria-expanded")).toBe("true")
     fireEvent.click(within(lineOf("t1")).getByRole("button"))
-    expect(onOpenTask).toHaveBeenCalledWith("/git/repo", "factory-t1")
     fireEvent.click(within(lineOf("orchestrator")).getByRole("button"))
-    expect(await screen.findByText(/api\/shape/)).toBeTruthy()
-    fireEvent.keyDown(document, { key: "Escape" })
     fireEvent.click(within(lineOf("reviewer")).getByRole("button"))
-    await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith("waves.get", { id: "w1" }))
-    fireEvent.keyDown(document, { key: "Escape" })
     fireEvent.click(within(lineOf("architect")).getByRole("button"))
-    await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith("plans.get", { plan: "team/plan" }))
-    expect(await screen.findByText(/## specification-2: second/)).toBeTruthy()
-    fireEvent.keyDown(document, { key: "Escape" })
+    expect(openAgentWindow.mock.calls).toEqual([["coder:factory-t1"], ["orchestrator:w1"], ["reviewer:w1"], ["architect:team/plan"]])
+    // A task not yet started has no agent to open
+    expect(within(lineOf("t2")).queryByRole("button")).toBeNull()
     const waveButton = within(lineOf("p/w1")).getByRole("button")
     fireEvent.click(waveButton)
     expect(waveButton.getAttribute("aria-expanded")).toBe("false")
@@ -331,18 +309,18 @@ describe("SessionWaves sections", () => {
   })
 
   it("reads idle for an empty Now and leaves out empty Plans and History", () => {
-    render(<SessionWaves tree={tree([], { history: [row("history/task:old", { name: "old task" })] })} waves={[]} onOpenTask={vi.fn()} />)
+    render(<SessionWaves tree={tree([], { history: [row("history/task:old", { name: "old task" })] })} waves={[]} />)
     fireEvent.click(screen.getByRole("button", { name: /^Factory/ }))
     expect(sectionLines()).toEqual(["Now · idle", "History · 1"])
   })
 
   it("is absent while all groups and the decisions are empty", () => {
-    const { container } = render(<SessionWaves tree={tree([])} waves={[wave("w1")]} decisions={[]} onOpenTask={vi.fn()} />)
+    const { container } = render(<SessionWaves tree={tree([])} waves={[wave("w1")]} decisions={[]} />)
     expect(container.innerHTML).toBe("")
   })
 
   it("draws a title's prefix in its own column before the text", () => {
-    render(<SessionWaves tree={tree([row("now/wave:w1", { kind: "wave", name: "repo", prefix: "feat(ui)", description: "grouped tree" }), row("now/wave:w2", { kind: "wave", name: "repo2", description: "untitled" })])} waves={[wave("w1")]} onOpenTask={vi.fn()} />)
+    render(<SessionWaves tree={tree([row("now/wave:w1", { kind: "wave", name: "repo", prefix: "feat(ui)", description: "grouped tree" }), row("now/wave:w2", { kind: "wave", name: "repo2", description: "untitled" })])} waves={[wave("w1")]} />)
     const prefixCell = screen.getByText("feat(ui)")
     expect(prefixCell.style.width).toBe(`${"feat(ui)".length}ch`)
     expect(prefixCell.nextElementSibling?.textContent).toBe("grouped tree")
@@ -353,7 +331,7 @@ describe("SessionWaves name cells", () => {
   it("gives every name cell the 90th percentile width and the long name whole", () => {
     const long = "x".repeat(60)
     const rows = [...Array.from({ length: 10 }, (_, index) => row(`r${index}`, { name: `n${index}` })), row("long", { name: long })]
-    render(<SessionWaves tree={tree(rows)} waves={[wave("w1")]} onOpenTask={vi.fn()} />)
+    render(<SessionWaves tree={tree(rows)} waves={[wave("w1")]} />)
     const nameLengths = ["Factory", ...rows.map((item) => item.name)].map((name) => name.length).sort((a, b) => a - b)
     const expected = nameLengths[Math.ceil(0.9 * nameLengths.length) - 1]
     const cells = Array.from(document.querySelectorAll<HTMLElement>("[data-cell=name]"))

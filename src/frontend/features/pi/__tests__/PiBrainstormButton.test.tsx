@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { callFactory, fetchPiSessions, openPiSession, type PiSessionInfo } from "@/lib/backend/api"
 import { FilePanelProvider, FilePanelSlot, PinnedPanel } from "@/features/editor/FilePanel"
 import { MessageCircleQuestion } from "lucide-react"
+import { AgentWindowContext } from "../agentWindow"
 import { PiTab } from "../PiTab"
 import { EMPTY_TRANSCRIPT } from "../transcript"
 
@@ -31,8 +32,8 @@ vi.mock("../piSocket", async (importOriginal) => ({ ...await importOriginal<type
 vi.mock("../PiTranscript", () => ({ PiTranscript: () => null }))
 vi.mock("../FactorySidebar", async () => {
   const { PinnedPanel: Pinned } = await import("@/features/editor/FilePanel")
-  const { Lightbulb: Bulb } = await import("lucide-react")
-  return { FactorySidebar: ({ revealKey }: { revealKey: string | null }) => <Pinned id="brainstorm" label="Brainstorm" icon={Bulb} order={1} revealKey={revealKey}>brainstorm body</Pinned> }
+  const { Factory } = await import("lucide-react")
+  return { FactorySidebar: ({ revealKey }: { revealKey: string | null }) => <Pinned id="factory" label="Factory" icon={Factory} order={1} revealKey={revealKey}>factory body</Pinned> }
 })
 const NO_WIDGETS = {}
 vi.mock("../usePiSession", () => ({
@@ -61,11 +62,13 @@ function renderTab(waves: object) {
   const brainstormSlot = document.body.appendChild(document.createElement("div"))
   const slots = { thinking: null, model: null, usage: null, brainstorm: brainstormSlot }
   render(
-    <FilePanelProvider>
-      <PinnedPanel id="btw" label="btw" icon={MessageCircleQuestion} order={0}>btw body</PinnedPanel>
-      <PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} slots={slots} onOpenTask={vi.fn()} />
-      <FilePanelSlot />
-    </FilePanelProvider>,
+    <AgentWindowContext.Provider value={vi.fn()}>
+      <FilePanelProvider>
+        <PinnedPanel id="btw" label="btw" icon={MessageCircleQuestion} order={0}>btw body</PinnedPanel>
+        <PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} slots={slots} />
+        <FilePanelSlot />
+      </FilePanelProvider>
+    </AgentWindowContext.Provider>,
   )
 }
 
@@ -75,21 +78,21 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 
-describe("Brainstorm top bar button", () => {
-  it("opens the collapsed panel on the Brainstorm tab", async () => {
+describe("Factory top bar button", () => {
+  it("opens the collapsed panel on the Factory tab", async () => {
     renderTab({ ...EMPTY_LIST, brainstorm: { ...ANSWER_SAMPLES["waves.list"].brainstorm, repo: "/home/u/git/repo", store: "s" } })
     fireEvent.click(await screen.findByRole("button", { name: "Close file panel" }))
     expect(screen.queryByRole("button", { name: "Close file panel" })).toBeNull()
 
-    fireEvent.click(await screen.findByRole("button", { name: "Brainstorm" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Factory" }))
 
-    expect(await screen.findByRole("region", { name: "Brainstorm" })).toBeVisible()
+    expect(await screen.findByRole("region", { name: "Factory" })).toBeVisible()
     expect(vi.mocked(callFactory).mock.calls.map(([action]) => action)).not.toContain("brainstorm.open")
   })
 
   it("opens the session's brainstorm first when it has none", async () => {
     renderTab(EMPTY_LIST)
-    fireEvent.click(await screen.findByRole("button", { name: "Brainstorm" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Factory" }))
 
     await waitFor(() => expect(callFactory).toHaveBeenCalledWith("brainstorm.open", { repo: "/home/u/git/repo" }, { origin: "s1" }))
   })

@@ -359,7 +359,12 @@ settings once at `waves.start`.
   runs, the merged commit range). Its description is the document `plan/<tag or prefix>.md`
   of the plan's memory_store, read when its toggle opens (`GET /api/memory/read`). Waves of one column sharing a tag
   prefix are wrapped in one container per prefix segment; a group holding a single wave has no container of its own.
-- **Waves in a Pi tab** (`features/pi/SessionWaves.tsx`, `useSessionWaves.ts`, `factoryGrid.ts`): above the composer, the
+- **Factory panel in a Pi tab** (`features/pi/FactorySidebar.tsx`): the top bar's Factory button reveals the file panel's
+  Factory tab (opening a brainstorm first when the session has none), with three collapsible sections: Brainstorm (while
+  the session has one), Analytics (`WaveAnalytics.tsx`, `waves.table` per session wave, while it has waves) and Tree
+  (below). It shows only under the agent window host (`agentWindow.ts`, provided by `WorkspaceSurface.tsx`); every agent
+  click in it opens that agent's floating window (`features/factory/AgentWindow.tsx`) by handle, never the task view.
+- **Waves in a Pi tab** (`features/pi/SessionWaves.tsx`, `useSessionWaves.ts`, `factoryGrid.ts`): the panel's Tree, the
   factory's `tree` of `waves.list` (`origin`: the session) drawn as one monospace grid; the frontend computes no row,
   mark, count or sum (contract `factory-tree`). Columns: tree marks, mark, `time`, context (or a `done/total` count), tier, `type`,
   name (cut at the 90th percentile name width), the muted `type(scope)` title prefix (as wide as the widest shown, absent
@@ -369,13 +374,11 @@ settings once at `waves.start`.
   active). Below it a closed `Agents · <n>` section (`AgentsTable.tsx`: the `agents` table of `waves.list`, every agent of the session in order of first call, a foot per type; head click sorts, right-click hides, drag reorders, all remembered), the `Decisions · <n>` entry (`decisions.list`, each jumping to the card it answers), then the tree's groups as sections:
   `Now` (current work, `idle` when empty), `Plans` (open plans: the brainstorm, then each plan opening to its architect,
   scouts, specification waves and their tasks) open, and `History` (ended plans, waves, tasks) closed; empty `Plans` and `History` are not drawn. A stored answer of the older flat tree is dropped.
-  A click toggles a section or a row with rows; on a started task it opens its task view, on an orchestrator, reviewer
-  or architect row it floats `FactoryDetailWindow.tsx` (markdown from `factoryDetail.ts`: contracts and questions, task
-  and wave reviews via `waves.get`, the plan via `plans.get`: its stage, then each specification with what was asked,
-  its repo, its cost, its waves and tasks). Width drags on its sides, height on its upper edge (else at most 40% of the view),
-  both remembered. While all three groups and the decisions are empty it is absent.
-- **Factory sidebar** (`features/pi/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the Brainstorm tab,
-  a right panel in a Pi tab whose session has a brainstorm (`waves.list`'s `brainstorm`)
+  A click toggles a section or a row with rows; on a started task, an orchestrator, reviewer or architect row (and on an
+  agents table row) it opens that agent's window (markdown from `factoryDetail.ts`). While all three groups and the
+  decisions are empty it is absent.
+- **Brainstorm** (`features/pi/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the factory panel's
+  Brainstorm section, for a session with a brainstorm (`waves.list`'s `brainstorm`)
   - A flat overview (`brainstormOverview.ts`, contract brainstorm-overview): one card per idea and per plan, shown once,
     in sections Needs you, Building, Ideas, Landed, Parked (empty ones absent; Landed and Parked start closed)
   - Idea and plan refer to each other by name, never by nesting; a click on a reference opens and scrolls to that card
@@ -386,7 +389,7 @@ settings once at `waves.start`.
     count lines for points, factory decisions and feedback; a Building or Landed plan also the chain of ideas, questions,
     decisions and specifications it came from, one indent deep
   - The accent dot only marks what needs the owner; waves, tasks and agents are not drawn and cost shows on plans only: a specification's stage opens
-    the plan's `FactoryDetailWindow`
+    the plan's architect window
   - The owner renames, edits texts in place, deletes (cards and question, decision, specification lines) and parks or
     unparks an idea; every edit takes an optional Reason stored on the log line
   - Every open question has an `Answer` field: Enter records a decision by the user from the question and its ideas
@@ -399,14 +402,13 @@ settings once at `waves.start`.
   first context (`contexts.get`, agent handle `<type>:<id>`)
   - A bar of its parts in order with tokens and cached share; each part expands to its text; a picker when the agent
     has several launches
-  - Opened from a row of the agents table
   - The per-repository `.docs/` entry is built client-side from the repo's rendered `.docs` markdown, tokens estimated as chars/4
 - **Timeline** (task view): per round the trigger, the coder's turn (model, tokens, cost, last message), its
   questions, each gate with duration and failed output, the review with findings, the merge.
 - **Brief** (task view pane, `taskBrief.ts`): the task's request as markdown, its final message once it is finished,
   then what was said to and by its coder in order: messages sent to it, its questions, the message that ended each of
-  its turns, failed gates, rejecting reviews. A click on a task in a Pi tab's waves tree floats the same text in a window
-  (`TaskBriefWindow.tsx`): j and k scroll, h and l step through the wave's started tasks, "Open task" opens the task view.
+  its turns, failed gates, rejecting reviews. A click on a task in a Pi tab's factory panel floats the same text in its agent window
+  (`AgentWindow.tsx`).
 - **Terminal**: `factory-tui` (read-only), or `factory waves.list`, `factory tasks.list`, `factory waves.get`.
 - **Logs**: the backend logs failed or slow (> 5 s) pi-host calls, pi-host slow RPCs, requests and event-loop stalls.
   A runner logs next to its record under `<agent dir>/factory/`.

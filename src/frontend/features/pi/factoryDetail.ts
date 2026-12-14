@@ -1,11 +1,24 @@
-// Pure markdown builders for the factory panel's detail windows (FactoryDetailWindow): an orchestrator's contracts, tasks
-// and questions, a wave's reviews, a plan by specification. Ported from the factory's own text (agent-factory src/task-detail.ts).
+// Pure markdown builders for the factory's agent windows (features/factory AgentWindow): an
+// orchestrator's contracts, tasks and questions, a wave's reviews, a plan by specification, a scout's concern and report.
+// Ported from the factory's own text (agent-factory src/task-detail.ts).
 // - A wave counts whole in every specification it serves, so specification costs need not add up to the plan's
 // - An unknown cost renders as `formatCost`'s unknown mark, never as 0
 import type { FactoryOrchestrator, FactoryPlan, FactoryPlanSpecification, FactoryPlanWave, FactoryWaveDetail, FactoryWaveReview } from "@/lib/domain/factory"
 import { formatCost } from "./subagents"
 
 const NONE = "_none_"
+
+/** The part of `scouts.get`'s scout (agent-factory `ScoutView`) a scout's window shows; not in the synced answer types. */
+export interface FactoryScout {
+  id: string
+  concern: string
+  questions: string[]
+  state: string
+  /** Why it failed; null otherwise. */
+  error: string | null
+  /** Null before the scout is done. */
+  report: string | null
+}
 
 function section(heading: string, entries: string[], separator: string): string {
   return `## ${heading}\n\n${entries.length ? entries.join(separator) : NONE}`
@@ -90,6 +103,18 @@ function specificationMarkdown(specification: FactoryPlanSpecification, waves: F
     ...servingWaves.flatMap(planWaveLines),
     "",
   ]
+}
+
+/** A scout: its state, concern and questions, then its report once written. */
+export function scoutDetail({ concern, questions, state, error, report }: FactoryScout): string {
+  const questionLines = questions.map((question) => `- ${question.trim()}`)
+  return [
+    `state: ${state}`,
+    `## Concern\n\n${concern.trim()}`,
+    ...(questionLines.length ? [section("Questions", questionLines, "\n")] : []),
+    ...(error ? [`## Error\n\n${error.trim()}`] : []),
+    `## Report\n\n${report?.trim() || "_not written yet_"}`,
+  ].join("\n\n")
 }
 
 /** The plan's stage in one line, as the factory's `plans.get` words it. */

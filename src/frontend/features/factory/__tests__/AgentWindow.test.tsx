@@ -1,0 +1,163 @@
+import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
+import type { AgentRow, OrchestratorView } from "agent-factory/answers"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import type { FactoryTask, FactoryWaveDetail, FactoryWaveList, FactoryWaveReview } from "@/lib/domain/factory"
+import type { FactoryScout } from "@/features/pi/factoryDetail"
+import { factoryTask, factoryWave, waveTask } from "./factoryTask"
+
+const WAVES_SAMPLE = ANSWER_SAMPLES["waves.list"]
+const [SAMPLE_ROW] = WAVES_SAMPLE.agents.rows
+
+/** What the factory holds; each case sets the parts it is about. */
+const core = vi.hoisted(() => ({
+  tasks: [] as FactoryTask[],
+  waveList: null as FactoryWaveList | null,
+  waveDetail: null as { wave: FactoryWaveDetail; agents: AgentRow[] } | null,
+  scout: null as (FactoryScout & { caller: { kind: string; id: string | null }; plan: string | null }) | null,
+}))
+const api = vi.hoisted(() => ({
+  fetchPiSessionEntries: vi.fn(async () => ({ entries: [], leafId: null })),
+  callFactory: vi.fn(async (action: string, params: Record<string, unknown>) => {
+    if (action === "tasks.list") return { tasks: core.tasks.filter((task) => task.repo === params.repo) }
+    if (action === "tasks.timeline") return { entries: [], next: 0 }
+    if (action === "waves.list") return core.waveList
+    if (action === "waves.get") return core.waveDetail
+    if (action === "plans.get") return { ...ANSWER_SAMPLES["plans.get"], plan: params.plan }
+    if (action === "scouts.get") return { scout: core.scout }
+    if (action !== "tasks.get") throw new Error(`unexpected ${action}`)
+    const task = core.tasks.find((one) => one.id === params.id)
+    if (!task) throw new Error(`factory: not found: task ${params.id as string}`)
+    return task
+  }),
+}))
+
+vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/features/pi/piSocket", () => ({ observePiSocket: () => () => {} }))
+vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: ({ content }: { content: string }) => <div>{content}</div> }))
+
+import { AgentWindow } from "@/features/factory/AgentWindow"
+
+/** An agent row of the published sample as `id`, without `sessionIds` unless given (a release before them). */
+const agentRow = (id: string, fields: Partial<AgentRow> & { sessionIds?: string[] } = {}): AgentRow => {
+  const [type] = id.split(":") as [AgentRow["type"]]
+  return { ...SAMPLE_ROW, id, type, ...fields }
+}
+
+const waveList = (fields: Partial<FactoryWaveList>): FactoryWaveList => ({ ...WAVES_SAMPLE, waves: [], orchestrators: [], ...fields, agents: { ...WAVES_SAMPLE.agents, ...fields.agents } })
+
+const review = (sessionId: string | null, at: string): FactoryWaveReview => ({
+  round: 1, at, sessionId, agent: { tier: "small", model: "m", thinking: null }, verdict: "approved", status: "", findings: [],
+  usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }, wallMs: 0,
+})
+
+const ORCHESTRATOR: OrchestratorView = {
+  wave: "w1", tag: "team/w1", plan: "team/plan", agent: null, usage: null, context: null, time: 0, doing: null,
+  contracts: [{ name: "api", op: { op: "write_doc" } }], tasks: [], questions: [],
+}
+
+/** Each handle form with the factory it meets, what its overview shows, and the session ids it offers. */
+const CASES: { name: string; handle: string; arrange: () => void; overview: RegExp; sessionIds: string[] }[] = [
+  {
+    name: "a coder of a wave: the task's brief, its row's sessions",
+    handle: "coder:t1",
+    arrange: () => {
+      core.tasks = [factoryTask("t1", { repo: "/git/a", wave: "w1", title: "Brief window" })]
+      core.waveList = waveList({
+        waves: [factoryWave("w1", { repo: "/git/a", tasks: [waveTask("types", { taskId: "t1" })] })],
+        agents: { ...WAVES_SAMPLE.agents, rows: [agentRow("coder:t1", { task: "t1", sessionIds: ["s-old", "s-new"] })] },
+      })
+    },
+    overview: /## Brief/,
+    sessionIds: ["s-old", "s-new"],
+  },
+  {
+    name: "a documenter outside a wave: the task's own session",
+    handle: "documenter:t2",
+    arrange: () => { core.tasks = [factoryTask("t2", { repo: "/git/b" })]; core.waveList = waveList({}) },
+    overview: /## Brief/,
+    sessionIds: ["s-t2"],
+  },
+  {
+    name: "an orchestrator whose row names no session: its detail only",
+    handle: "orchestrator:w1",
+    arrange: () => { core.waveList = waveList({ orchestrators: [ORCHESTRATOR], agents: { ...WAVES_SAMPLE.agents, rows: [agentRow("orchestrator:w1")] } }) },
+    overview: /## Contracts/,
+    sessionIds: [],
+  },
+  {
+    name: "a reviewer before session ids: its reviews' sessions, oldest first",
+    handle: "reviewer:w1",
+    arrange: () => {
+      const wave: FactoryWaveDetail = {
+        ...factoryWave("w1"), tasks: [], contracts: [],
+        taskReviews: [{ ...review("r-1", "2026-01-01T00:00:00Z"), key: "types", taskId: "t1" }],
+        reviews: [review("r-2", "2026-01-02T00:00:00Z"), review(null, "2026-01-03T00:00:00Z")],
+      }
+      core.waveDetail = { wave, agents: [agentRow("reviewer:w1")] }
+    },
+    overview: /## Task reviews/,
+    sessionIds: ["r-1", "r-2"],
+  },
+  {
+    name: "an architect: its plan, its row's session",
+    handle: "architect:team/plan",
+    arrange: () => { core.waveList = waveList({ agents: { ...WAVES_SAMPLE.agents, rows: [agentRow("architect:team/plan", { sessionIds: ["a-1"] })] } }) },
+    overview: /stage: /,
+    sessionIds: ["a-1"],
+  },
+  {
+    name: "a scout: its concern and report",
+    handle: "scout:sc1",
+    arrange: () => {
+      core.scout = { id: "sc1", concern: "Where do sessions live?", questions: [], state: "done", error: null, report: "In pi-host.", caller: { kind: "session", id: "p1" }, plan: null }
+      core.waveList = waveList({})
+    },
+    overview: /## Report\s+In pi-host\./,
+    sessionIds: [],
+  },
+]
+
+afterEach(() => {
+  cleanup()
+  core.tasks = []
+  core.waveList = null
+  core.waveDetail = null
+  core.scout = null
+  api.fetchPiSessionEntries.mockClear()
+})
+
+describe("AgentWindow", () => {
+  it.each(CASES)("$name", async ({ handle, arrange, overview, sessionIds }) => {
+    arrange()
+    render(<AgentWindow handle={handle} onClose={vi.fn()} />)
+
+    expect(await screen.findByText(overview)).toBeTruthy()
+    const lastSessionId = sessionIds.at(-1)
+    if (lastSessionId === undefined) {
+      expect(screen.queryByRole("button", { name: /Open session/ })).toBeNull()
+      return
+    }
+    // A task shows its own session until its wave's rows answer
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /Open session/ })).toHaveLength(sessionIds.length))
+    const sessionButtons = screen.getAllByRole("button", { name: /Open session/ })
+    fireEvent.click(sessionButtons.at(-1)!)
+    expect(await screen.findByRole("button", { name: "Overview" })).toBeTruthy()
+    expect(api.fetchPiSessionEntries).toHaveBeenCalledWith(lastSessionId)
+  })
+
+  it("says why a task cannot be loaded instead of loading forever", async () => {
+    render(<AgentWindow handle="coder:gone0001" onClose={vi.fn()} />)
+
+    expect(await screen.findByText("factory: not found: task gone0001")).toBeTruthy()
+    expect(screen.queryByText("Loading…")).toBeNull()
+  })
+
+  it("offers no route to the factory task page", async () => {
+    CASES[0].arrange()
+    render(<AgentWindow handle="coder:t1" onClose={vi.fn()} />)
+
+    expect(await screen.findByText(/## Brief/)).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Open task" })).toBeNull()
+  })
+})

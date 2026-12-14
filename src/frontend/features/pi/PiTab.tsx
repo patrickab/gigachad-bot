@@ -1,5 +1,7 @@
-// A Pi tab: its session view (transcript, composer, factory panel and brainstorm, each in its own error boundary, subagent roster) and the new-session launcher.
+// A Pi tab: its session view (transcript, composer with the subagent roster, the factory panel in its own error boundary) and the new-session launcher.
+// - The factory UI (top bar's Factory button, factory panel) shows only under an agent window host (`useAgentWindow`)
 // - The session's `subCost` sums its subagents and the factory tree's header cost; null while the factory's cost is unknown
+// - The top bar's active count is exactly the factory's `agents.rows` with `active`: pi-subagents roster rows do not add to it
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
@@ -29,13 +31,14 @@ import { PiTranscript } from "./PiTranscript"
 import type { Transcript } from "./transcript"
 import { usePiSearchFocus } from "./searchFocus"
 import { factoryRulings } from "./factoryCard"
+import { useAgentWindow } from "./agentWindow"
 import { FactorySidebar } from "./FactorySidebar"
-import { SessionWaves, type SessionCards } from "./SessionWaves"
-import { useSessionWaves, type SessionFactory } from "./useSessionWaves"
+import type { SessionCards } from "./SessionWaves"
+import { hasTreeRows, useSessionWaves, type SessionFactory } from "./useSessionWaves"
 import { SubagentRoster, useSubagentRoster } from "./SubagentRoster"
 import { refreshPiSessions } from "./sessionStore"
 import { PiSessionDot } from "./usePiSidebar"
-import { isActive, rowsFromToolDetails, type SubagentRow } from "./subagents"
+import { rowsFromToolDetails, type SubagentRow } from "./subagents"
 import type { ImageContent, PiCommand, PiModel, ToolRun } from "./types"
 import { liveSession, type Notice } from "./liveSession"
 import { removeHeld, useHeld } from "./outbox"
@@ -145,12 +148,11 @@ export function withLead(text: string, lead: string | undefined): string {
 }
 
 /**
- * What the session's subagents and everything the factory ran for it cost, and how many of them work now (the factory's
- * part from its tree header). `subCost` is null while the factory's cost is unknown: never counted as 0.
+ * What the session's subagents and everything the factory ran for it cost: null while the factory's cost is unknown, never counted as 0.
  *
  * A subagent's cost is kept at its highest seen, so dismissing a finished child or the next run's clearing of the roster does not lower the total.
  */
-function useSubSessions(tree: SessionFactory["tree"], rows: readonly SubagentRow[]): { subCost: number | null; subActive: number } {
+function useSubSessionsCost(tree: SessionFactory["tree"], rows: readonly SubagentRow[]): number | null {
   const [seen, setSeen] = useState<Record<string, number>>({})
   let highest = seen
   for (const row of rows) {
@@ -160,9 +162,7 @@ function useSubSessions(tree: SessionFactory["tree"], rows: readonly SubagentRow
   if (highest !== seen) setSeen(highest)
   const factoryCost = tree ? tree.header.cost : 0
   const subagentsCost = Object.values(highest).reduce((total, cost) => total + cost, 0)
-  const subCost = factoryCost === null ? null : factoryCost + subagentsCost
-  const factoryActive = tree?.header.active ?? 0
-  return { subCost, subActive: rows.filter((row) => isActive(row.status)).length + factoryActive }
+  return factoryCost === null ? null : factoryCost + subagentsCost
 }
 
 /** A transcript without turns: nothing confirmed, live, sent or running. */
@@ -223,10 +223,11 @@ function PendingPrompt({ text, fileLinks, paddingBottom }: { text: string; fileL
  * - `docked` keeps the composer at the bottom of an empty session, without the greeting (a side panel)
  * - `composerLeading` renders the composer's controls after its "+" menu from the header
  * - `composerTrailing` renders the readout before the dictation button
- * - With `onOpenTask` the session's factory waves and decisions sit above the subagent roster, given the transcript's factory cards and its jump to a notice
+ * - Under an agent window host the session's factory (brainstorm, analytics, waves tree and decisions) is the file panel's Factory tab, which the top
+ *   bar's Factory button reveals; its decisions jump to the transcript's factory cards
  * - `reopen` (opens the session again, starting a new child) offers Restart Pi, bound to Alt+R while the tab is in front (`usePiRestart`)
  */
-export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLeading, composerTrailing, firstSubmit, onFirstSubmitted, pendingPrompt, onPromptShown, onBranch, insertion, onInserted, lead, onLeadSent, docked = false, onOpenTask, reopen }: {
+export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLeading, composerTrailing, firstSubmit, onFirstSubmitted, pendingPrompt, onPromptShown, onBranch, insertion, onInserted, lead, onLeadSent, docked = false, reopen }: {
   sessionId: string
   cwd: string
   files: PiFileScope
@@ -244,9 +245,9 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
   lead?: string
   onLeadSent?: () => void
   docked?: boolean
-  onOpenTask?: (repo: string, taskId: string) => void
   reopen?: () => Promise<unknown>
 }) {
+  const isFactoryShown = useAgentWindow() !== null
   const openFile = useOpenFile()
   const session = usePiSession(sessionId, openFile)
   const search = usePiSearchFocus(sessionId)
@@ -277,7 +278,9 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
   const { inspectSubagent } = session
   const sessionFactory = useSessionWaves(sessionId)
   const contextPanel = useContextPanel()
-  const { subCost, subActive } = useSubSessions(sessionFactory.tree, roster.rows)
+  const subCost = useSubSessionsCost(sessionFactory.tree, roster.rows)
+  const factoryAgents = sessionFactory.agents
+  const activeAgents = useMemo(() => factoryAgents?.rows.filter((row) => row.active) ?? [], [factoryAgents])
   const inspectRow = useCallback((row: SubagentRow) => inspectSubagent(row.inspect!), [inspectSubagent])
 
   // Known to be empty only once attached: a connecting session keeps the composer at the bottom, like a chat whose history loads
@@ -356,16 +359,17 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
     }
   }, [onBranch, sessionFile, notify])
 
-  // Counts the owner's clicks: the sidebar reveals its tab on each, also when it mounts once the brainstorm exists
-  const [brainstormRequests, setBrainstormRequests] = useState(0)
+  // Counts the owner's clicks: the factory panel reveals its tab on each, also when it mounts once the brainstorm exists
+  const [factoryRequests, setFactoryRequests] = useState(0)
   const { brainstorm: sessionBrainstorm, refresh: refreshFactory } = sessionFactory
-  const openBrainstorm = useCallback(async () => {
+  // A session without a brainstorm gets one first: the panel's brainstorm is where its factory work starts
+  const openFactory = useCallback(async () => {
     try {
       if (!sessionBrainstorm) {
         await callFactory("brainstorm.open", { repo: cwd }, { origin: sessionId })
         refreshFactory()
       }
-      setBrainstormRequests((count) => count + 1)
+      setFactoryRequests((count) => count + 1)
     } catch (reason) {
       notify(reason instanceof Error ? reason.message : String(reason), "error")
     }
@@ -379,17 +383,19 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
       models: session.models,
       thinkingLevel: state?.thinkingLevel ?? null,
       thinkingLevels: session.thinkingLevels,
-      stats: session.stats && { ...session.stats, subCost, subActive },
+      stats: session.stats && { ...session.stats, subCost, subActive: activeAgents.length },
       context,
       onModel: (model) => void setModel(model),
       onThinking: (level) => void setThinking(level),
     },
     column,
-    onOpenBrainstorm: onOpenTask ? openBrainstorm : undefined,
+    activeAgents,
+    onOpenFactory: isFactoryShown ? openFactory : undefined,
   }
 
-  // Only a factory session in a tab that opens tasks has the sidebar
-  const sidebarBrainstorm = onOpenTask ? sessionFactory.brainstorm : null
+  const { tree, waves, decisions } = sessionFactory
+  const hasFactoryWork = sessionBrainstorm !== null || waves.length > 0 || (tree !== null && hasTreeRows(tree)) || (decisions?.length ?? 0) > 0
+  const isFactoryPanelShown = isFactoryShown && hasFactoryWork
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
@@ -407,7 +413,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
             queue={queue}
             notices={notices}
             statusLines={session.statusLines}
-            roster={<>{sessionFactory.error && <ErrorText className="px-3 py-1">Factory panel not updated: {sessionFactory.error}</ErrorText>}{onOpenTask && <ErrorBoundary resetLabel="Reload factory panel"><SessionWaves tree={sessionFactory.tree} waves={sessionFactory.waves} orchestrators={sessionFactory.orchestrators} decisions={sessionFactory.decisions} agents={sessionFactory.agents} cards={cards} onOpenTask={onOpenTask} onOpenContext={contextPanel.open} /></ErrorBoundary>}<SubagentRoster rows={roster.rows} onDismiss={roster.dismiss} onClear={roster.clear} inspect={inspectRow} /></>}
+            roster={<>{sessionFactory.error && <ErrorText className="px-3 py-1">Factory panel not updated: {sessionFactory.error}</ErrorText>}<SubagentRoster rows={roster.rows} onDismiss={roster.dismiss} onClear={roster.clear} inspect={inspectRow} /></>}
             editorText={session.editorText}
             insertion={editInsertion ?? insertion}
             onInserted={editInsertion ? editInserted : onInserted}
@@ -419,7 +425,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
           />
         </ComposerDock>
       </section>
-      {sidebarBrainstorm && onOpenTask && <ErrorBoundary resetLabel="Reload brainstorm"><FactorySidebar brainstormRef={sidebarBrainstorm} revealKey={brainstormRequests > 0 ? String(brainstormRequests) : null} onOpenTask={onOpenTask} onOpenContext={contextPanel.open} /></ErrorBoundary>}
+      {isFactoryPanelShown && <ErrorBoundary resetLabel="Reload factory panel"><FactorySidebar factory={sessionFactory} cards={cards} revealKey={factoryRequests > 0 ? String(factoryRequests) : null} onOpenContext={contextPanel.open} /></ErrorBoundary>}
       <BtwTab threads={session.btw.threads} actions={session.btw} fileLinks={fileLinks} />
       {contextPanel.target && <ContextPanel target={contextPanel.target} request={contextPanel.request} onClose={contextPanel.close} />}
     </div>
@@ -439,17 +445,16 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
  * - A turn's branch action forks the session into a new one that opens in this tab
  * - The repo and live dot sit in the composer's action row, where an empty chat picks its project
  * - `launch` (a chat's first message) starts the session like a send, then `onLaunched` clears it
- * - With `onOpenTask`, the factory waves the session declared sit above the composer, a wave's task opens through it (`repo`, task id).
- *   They are read for the session's cwd (absolute, the core maps it to its checkout), never the view's repo, which may be a checkout name
+ * - Under an agent window host, the factory work the session declared shows in the file panel's Factory tab (`PiSessionView`).
+ *   A new brainstorm opens for the session's cwd (absolute, the core maps it to its checkout), never the view's repo, which may be a checkout name
  */
-export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch = null, onLaunched, onOpenTask }: {
+export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch = null, onLaunched }: {
   view: PiView
   onViewChange: (view: PiView) => void
   modelProps: PiCatalogProps
   slots?: PiTopBarSlots
   launch?: PiLaunch | null
   onLaunched?: () => void
-  onOpenTask?: (repo: string, taskId: string) => void
 }) {
   const [opened, setOpened] = useState<{ sessionId: string; cwd: string; sessionPath: string } | null>(null)
   const [firstSubmit, setFirstSubmit] = useState<PiSubmit | null>(null)
@@ -571,7 +576,6 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
         pendingPrompt={launch?.text ?? null}
         onPromptShown={onLaunched}
         onBranch={branch}
-        onOpenTask={onOpenTask}
         reopen={() => openPiSession(repo, { sessionPath: shown.sessionPath })}
       />
     )

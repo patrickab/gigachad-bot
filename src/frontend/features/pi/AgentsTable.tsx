@@ -1,6 +1,7 @@
 // The factory's agents table: sortable, hideable and reorderable columns, the view kept in localStorage.
 // - Cell texts, sort and view parsing live in ./agentsTable (no React); this file only draws and wires them
 // - Unknown times and costs (null in the answer) show the unknown mark, never 0
+// - A row opens its agent's window by handle (./agentWindow); without a window host rows are inert
 "use client"
 
 import { useState, type DragEvent, type KeyboardEvent, type MouseEvent } from "react"
@@ -17,7 +18,7 @@ import {
   sortedBy,
   sortedRows,
 } from "./agentsTable"
-import type { OpenContext } from "./agentContext"
+import { useAgentWindow } from "./agentWindow"
 import { formatCost } from "./subagents"
 
 const CELL = "whitespace-nowrap px-1.5 py-0.5 text-left"
@@ -29,7 +30,8 @@ function footText(foot: FactoryAgentFoot, column: AgentColumn): string {
   return ""
 }
 
-export function AgentsTable({ agents, onOpenContext }: { agents: FactoryAgentTable; onOpenContext?: OpenContext }) {
+export function AgentsTable({ agents }: { agents: FactoryAgentTable }) {
+  const openAgentWindow = useAgentWindow()
   const [view, updateView] = useStoredJson(AGENTS_TABLE_STORAGE_KEY, parseAgentsTableView)
   const [dragged, setDragged] = useState<AgentColumn | null>(null)
   const shown = view.order.filter((column) => !view.hidden.includes(column))
@@ -77,12 +79,12 @@ export function AgentsTable({ agents, onOpenContext }: { agents: FactoryAgentTab
           {rows.map((row) => (
             <tr
               key={row.id}
-              {...(onOpenContext && {
+              {...(openAgentWindow && {
                 tabIndex: 0,
-                "aria-label": `Context of ${row.id}`,
-                onClick: () => onOpenContext({ kind: "agent", handle: row.id }),
+                "aria-label": `Open ${row.id}`,
+                onClick: () => openAgentWindow(row.id),
                 onKeyDown: (event: KeyboardEvent<HTMLTableRowElement>) => {
-                  if (event.key === "Enter") onOpenContext({ kind: "agent", handle: row.id })
+                  if (event.key === "Enter") openAgentWindow(row.id)
                 },
                 className: "cursor-pointer hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-faint",
               })}

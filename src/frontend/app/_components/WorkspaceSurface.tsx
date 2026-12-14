@@ -1,6 +1,7 @@
 /**
  * The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory, learn).
  * - Provides the conversation bar's measured fit (`TopBarFitContext`) to the bar's controls and the chat column
+ * - Provides the factory agent window's opener (`AgentWindowContext`) and mounts that one window (`AgentWindow`)
  * - Trap: a card bar (its controls cover the column) moves a conversation's surface below the bar; otherwise it runs under the bar
  */
 "use client"
@@ -20,7 +21,8 @@ import { LazyAnnotatedPdfViewer } from "@/features/editor/pdf/LazyAnnotatedPdfVi
 import { CanvasCaptureContext, LazyCanvasWorkspace } from "@/features/editor/canvas/LazyCanvas"
 import type { useCanvasView } from "@/features/editor/canvas/useCanvasView"
 import { LazyArchitectureWindow } from "@/features/editor/architecture/LazyArchitectureWindow"
-import { LazyFactorySurface, LazyTaskBriefWindow } from "@/features/factory/LazyFactory"
+import { LazyAgentWindow, LazyFactorySurface } from "@/features/factory/LazyFactory"
+import { AgentWindowContext } from "@/features/pi/agentWindow"
 import { LazyLearnModelSelector, LazyLearnPlanButton, LazyLearnReasoningSelector, LazyLearnSurface } from "@/features/learn/LazyLearn"
 import { LazyLatexWorkbench } from "@/features/latex/LazyLatexWorkbench"
 import { LazyFileChat, LazyMarkdownWorkbench, LazyNotebookWorkbench } from "@/features/workbench/LazyWorkbench"
@@ -32,7 +34,6 @@ import { ChatContextUsage } from "@/features/chat/ContextUsage"
 import { NO_TOP_BAR_FIT, TopBarFitContext, type TopBarFit } from "@/components/ui/TopBarFit"
 import { TopBar, TopBarPill, TopBarTransparent } from "@/features/navigation/TopBar"
 import { useSidebar } from "@/features/navigation/SidebarContext"
-import { factoryItem as factoryTaskItem } from "@/features/factory/items"
 import { TopBarSlot, useTopBarSlot } from "@/features/navigation/TopBarSlots"
 import { fileItem, shownItem, tabSurface, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useHostAccess } from "@/contexts/SettingsContext"
@@ -130,8 +131,8 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
   const [pdfChatOpen, setPdfChatOpen] = useState(false)
   /** How the conversation bar fits against the chat column (collapsed names, or a card), see `TopBarFit`. */
   const [barFit, setBarFit] = useState<TopBarFit>(NO_TOP_BAR_FIT)
-  /** The task whose brief floats over the Pi tab, from a click in its waves tree. */
-  const [briefTask, setBriefTask] = useState<{ repo: string; taskId: string } | null>(null)
+  /** The handle of the factory agent whose window floats over the surface (`AgentWindowContext`). */
+  const [agentHandle, setAgentHandle] = useState<string | null>(null)
   // The workbench's Pi chats need host access, other logins keep the PDF's local assistant
   const hostAccess = useHostAccess()
   const [workbenchDrawerOpen, setWorkbenchDrawerOpen] = useState(true)
@@ -302,18 +303,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
         }),
         body: shown.pi ? (
           <div className="flex h-full min-h-0 flex-col">
-            <PiTab view={shown.pi} onViewChange={(pi) => setWorkspaceItem({ ...shown, pi })} modelProps={modelProps} slots={piSlots} launch={launch} onLaunched={onLaunched} onOpenTask={(repo, taskId) => setBriefTask({ repo, taskId })} />
-            {briefTask && (
-              <LazyTaskBriefWindow
-                repo={briefTask.repo}
-                taskId={briefTask.taskId}
-                onClose={() => setBriefTask(null)}
-                onOpenTask={(taskRepo, taskId) => {
-                  setBriefTask(null)
-                  setWorkspaceItem(factoryTaskItem(taskRepo, taskId))
-                }}
-              />
-            )}
+            <PiTab view={shown.pi} onViewChange={(pi) => setWorkspaceItem({ ...shown, pi })} modelProps={modelProps} slots={piSlots} launch={launch} onLaunched={onLaunched} />
           </div>
         ) : chatBody,
       }
@@ -363,7 +353,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
   // A chat and a Pi tab have a column the bar fits against
   const conversation = shown?.kind === undefined || shown.kind === "pi"
 
-  return <TopBarFitContext.Provider value={barFit}>
+  return <TopBarFitContext.Provider value={barFit}><AgentWindowContext.Provider value={setAgentHandle}>
     <TopBar
       left={<><TopBarTransparent><div className="flex items-center gap-3"><SidebarOpenButton /></div></TopBarTransparent>{surface.left}</>}
       center={surface.center}
@@ -381,5 +371,6 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
     >
       {surface.body}
     </div>
-  </TopBarFitContext.Provider>
+    {agentHandle && <LazyAgentWindow key={agentHandle} handle={agentHandle} onClose={() => setAgentHandle(null)} />}
+  </AgentWindowContext.Provider></TopBarFitContext.Provider>
 }
