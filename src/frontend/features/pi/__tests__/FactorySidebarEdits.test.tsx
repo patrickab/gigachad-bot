@@ -4,9 +4,8 @@
 import { useRef, type ComponentProps } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import type { GraphNode } from "agent-factory/answers"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
-import { narrowBrainstorm, type Brainstorm, type BrainstormRef } from "@/lib/domain/brainstorm"
+import { narrowBrainstorm, type Brainstorm, type BrainstormGraphNode, type BrainstormRef } from "@/lib/domain/brainstorm"
 
 const api = vi.hoisted(() => {
   class ApiError extends Error {
@@ -39,7 +38,7 @@ const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
 const [SAMPLE_IDEA] = SAMPLE.logs.idea.items
 const [SAMPLE_PLAN] = SAMPLE.logs.plan.items
 const [SAMPLE_SPECIFICATION] = SAMPLE.logs.specification.items
-const node = (kind: GraphNode["kind"], id: string, title: string, from: string[] = []): GraphNode =>
+const node = (kind: BrainstormGraphNode["kind"], id: string, title: string, from: string[] = []): BrainstormGraphNode =>
   ({ ...SAMPLE.graph.nodes[0], kind, id, title, state: null, status: "decided", needsOwner: false, from, missing: [] })
 const BRAINSTORM: Brainstorm = {
   ...SAMPLE, ...REF,
@@ -102,7 +101,7 @@ describe("FactoryBrainstorm edits", () => {
     ))
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "Rename" })).toBeNull())
 
-    fireEvent.click(card("p1").getByRole("button", { name: "Spec" }))
+    fireEvent.click(card("p1").getByRole("link", { name: "Spec" }))
     fireEvent.click(documentPage("p1").getByRole("button", { name: "Edit What must hold" }))
     fireEvent.change(screen.getByRole("textbox", { name: "What must hold" }), { target: { value: "a\n\n b " } })
     typeAndEnter("Reason", "sharper")
@@ -116,9 +115,11 @@ describe("FactoryBrainstorm edits", () => {
     fireEvent.click(within(screen.getByRole("group", { name: "Delete Old?" })).getByRole("button", { name: "Yes" }))
     await waitFor(() => expect(sentCalls()).toContainEqual({ repo: REF.repo, record: "idea", op: "purge", id: "i1" }))
 
-    fireEvent.click(card("p1").getAllByRole("button", { name: "Delete" })[1])
+    fireEvent.click(card("p1").getByRole("link", { name: "Spec" }))
+    fireEvent.click(documentPage("p1").getAllByRole("button", { name: "Delete" })[1])
     fireEvent.click(within(screen.getByRole("group", { name: "Delete Spec?" })).getByRole("button", { name: "Yes" }))
     await waitFor(() => expect(sentCalls()).toContainEqual({ repo: REF.repo, record: "specification", op: "purge", id: "s1" }))
+    backToList()
 
     fireEvent.click(card("p1").getByRole("button", { name: "Approve" }))
     await waitFor(() => expect(sentCalls()).toContainEqual(expect.objectContaining(
@@ -145,9 +146,11 @@ describe("FactoryBrainstorm edits", () => {
 
     const readCount = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.get").length
     const readsBefore = readCount()
-    fireEvent.click(card("p1").getAllByRole("button", { name: "Delete" })[1])
+    fireEvent.click(card("p1").getByRole("link", { name: "Spec" }))
+    fireEvent.click(documentPage("p1").getAllByRole("button", { name: "Delete" })[1])
     fireEvent.click(within(screen.getByRole("group", { name: "Delete Spec?" })).getByRole("button", { name: "Yes" }))
     await waitFor(() => expect(readCount()).toBeGreaterThan(readsBefore))
+    backToList()
     expect(card("Old").getByRole("alert").textContent).toBe(REFUSAL)
     expect(card("p1").queryByRole("alert")).toBeNull()
 
@@ -158,7 +161,7 @@ describe("FactoryBrainstorm edits", () => {
   it("renames in the document as the card does, and shows a refused edit there until dismissed", async () => {
     render(<ScrolledBrainstorm brainstormRef={REF} onOpenContext={vi.fn()} />)
     await screen.findByText("Old")
-    fireEvent.click(card("p1").getByRole("button", { name: "Spec" }))
+    fireEvent.click(card("p1").getByRole("link", { name: "Spec" }))
     const page = documentPage("p1")
 
     fireEvent.click(page.getAllByRole("button", { name: "Rename" })[1])
@@ -204,8 +207,7 @@ describe("FactoryBrainstorm edits", () => {
     const brainstorm = { ...BRAINSTORM, logs: { ...BRAINSTORM.logs, plan: { seq: 6, items: [plan] } } }
     api.callFactory.mockImplementation(async (action: string) => (action === "brainstorm.get" ? brainstorm : {}))
     render(<ScrolledBrainstorm brainstormRef={REF} onOpenContext={vi.fn()} />)
-    await screen.findByText("p1")
-    return within(screen.getByRole("group", { name: "p1" }))
+    return within(await screen.findByRole("group", { name: "p1" }))
   }
 
   it.each([

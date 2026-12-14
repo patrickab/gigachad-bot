@@ -327,7 +327,12 @@ export type BrainstormLog = { seq: number; items: BrainstormItem[] };
 export type BrainstormLook = { repo: string; store: string; logs: Record<BrainstormRecordName, BrainstormLog> };
 export type GraphNodeKind = BrainstormRecordName | "wave" | "task" | "agent";
 export type GraphStatus = "parked" | "open" | "answered" | "decided" | "planned" | "building" | "landed" | "cancelled";
-export type GraphTokens = { input: number; output: number };
+/** Tokens of an agent; on plan, wave and task nodes the sums over the agents below, each run once. `input`: uncached input. */
+export type GraphTokens = { input: number; output: number; cacheRead: number; cacheWrite: number };
+/** Absolute ISO 8601 UTC timestamps (`Date.toISOString()` form). `ended`: null while not ended. */
+export type GraphTime = { started: string; ended: string | null };
+/** A merged commit: `hash` abbreviated as `git rev-parse --short` prints it, `title` its subject line. */
+export type GraphCommit = { hash: string; title: string };
 /** An agent node's launch (null while none is recorded), first-request cache share and its `contexts.get` handle. */
 export type GraphAgent = { role: AgentRow["type"]; tier: string | null; model: string | null; thinking: string | null; cacheShare: number | null; handle: string };
 /**
@@ -335,7 +340,7 @@ export type GraphAgent = { role: AgentRow["type"]; tier: string | null; model: s
  * `cost` (dollars, unrounded) and `tokens`: an agent's own; a plan's, wave's and task's those of the agents below it; null: unknown.
  * `needsOwnerCount` (roots only): nodes needing the owner in the root's subtree, the root included.
  */
-export type GraphNode = { kind: GraphNodeKind; id: string; title: string; state: string | null; status: GraphStatus; cost: number | null; tokens: GraphTokens | null; from: string[]; missing: string[]; needsOwner: boolean; needsOwnerCount?: number; agent?: GraphAgent };
+export type GraphNode = { kind: GraphNodeKind; id: string; title: string; state: string | null; status: GraphStatus; cost: number | null; tokens: GraphTokens | null; from: string[]; missing: string[]; needsOwner: boolean; needsOwnerCount?: number; agent?: GraphAgent; time?: GraphTime; commit?: GraphCommit };
 export type BrainstormGraph = { nodes: GraphNode[]; roots: string[] };
 
 // Views

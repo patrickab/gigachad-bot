@@ -2,6 +2,7 @@
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import { type FactoryAnswerAction, parseFactoryAnswer } from "../factoryAnswers"
+import { INSIGHTS_SAMPLE_ALL, INSIGHTS_SAMPLE_WAVE } from "./insightsSample"
 
 const LIST = ANSWER_SAMPLES["waves.list"]
 const BRAINSTORM = ANSWER_SAMPLES["brainstorm.get"]
@@ -54,6 +55,30 @@ const oldBrainstorm = {
   ])),
 }
 
+type GraphNodes = typeof BRAINSTORM.graph.nodes
+/** The sample brainstorm with every graph node changed by `change`. */
+const withGraphNodes = (change: (node: GraphNodes[number]) => object) =>
+  ({ ...BRAINSTORM, graph: { ...BRAINSTORM.graph, nodes: BRAINSTORM.graph.nodes.map(change) } })
+const TIMED = { time: { started: "2026-01-01T10:00:00.000Z", ended: "2026-01-01T11:00:00.000Z" } }
+const RUNNING = { time: { started: "2026-01-01T10:00:00.000Z", ended: null } }
+const COMMITTED = { commit: { hash: "abc1234", title: "feat: plan tree" } }
+const FOUR_TOKENS = { tokens: { input: 10, output: 5, cacheRead: 300, cacheWrite: 20 } }
+const graphWithNewFacts = withGraphNodes((node) => ({ ...node, ...TIMED, ...COMMITTED, ...FOUR_TOKENS }))
+const graphWithRunningAgent = withGraphNodes((node) => ({ ...node, ...RUNNING }))
+/** The factory installed before contract plan-tree-graph: no time, no commit, tokens input and output only. */
+const NEWER_NODE_KEYS = ["time", "commit"]
+const graphOfOlderFactory = withGraphNodes((node) => ({
+  ...Object.fromEntries(Object.entries(node).filter(([key]) => !NEWER_NODE_KEYS.includes(key))), tokens: { input: 10, output: 5 },
+}))
+const graphWithTimeUnended = withGraphNodes((node) => ({ ...node, time: { started: "2026-01-01T10:00:00.000Z" } }))
+const graphWithCacheReadText = withGraphNodes((node) => ({ ...node, tokens: { ...FOUR_TOKENS.tokens, cacheRead: "300" } }))
+const graphWithCommitHashNull = withGraphNodes((node) => ({ ...node, commit: { hash: null, title: "" } }))
+const [firstRole, ...otherRoles] = INSIGHTS_SAMPLE_ALL.roles
+const insightsCostString = { ...INSIGHTS_SAMPLE_ALL, roles: [{ ...firstRole, cost: "4.2" }, ...otherRoles] }
+const insightsExtraKeys = {
+  ...INSIGHTS_SAMPLE_WAVE, future: { anything: true }, lanes: INSIGHTS_SAMPLE_WAVE.lanes.map((lane) => ({ ...lane, color: 3 })),
+}
+
 type Case = [name: string, action: FactoryAnswerAction, value: unknown, problemPart: string | null]
 const CASES: Case[] = [
   ["the waves.list sample", "waves.list", LIST, null],
@@ -78,6 +103,17 @@ const CASES: Case[] = [
   ["items of only meta, title and text", "brainstorm.get", oldBrainstorm, null],
   ["an idea's parked a number", "waves.list", { ...LIST, brainstorm: ideaParkedNumber }, "brainstorm.logs.idea.items[0].parked is number"],
   ["an idea without id", "brainstorm.get", ideaWithoutId, "logs.idea.items[0].id is missing"],
+  ["graph nodes with time, commit and four token kinds", "brainstorm.get", graphWithNewFacts, null],
+  ["a running agent's time", "waves.list", { ...LIST, brainstorm: graphWithRunningAgent }, null],
+  ["an older factory's graph", "brainstorm.get", graphOfOlderFactory, null],
+  ["a time without ended", "brainstorm.get", graphWithTimeUnended, "graph.nodes[0].time.ended is missing"],
+  ["a cache kind as text", "brainstorm.get", graphWithCacheReadText, "graph.nodes[0].tokens.cacheRead is string"],
+  ["a commit hash null", "brainstorm.get", graphWithCommitHashNull, "graph.nodes[0].commit.hash is null"],
+  ["the insights sample of scope all", "insights", INSIGHTS_SAMPLE_ALL, null],
+  ["the insights sample of scope wave", "insights", INSIGHTS_SAMPLE_WAVE, null],
+  ["insights with unknown keys", "insights", insightsExtraKeys, null],
+  ["a newer insights answer", "insights", { ...INSIGHTS_SAMPLE_ALL, version: 2 }, "the frontend is older than the factory"],
+  ["an insights role's cost a string", "insights", insightsCostString, "roles[0].cost is string"],
 ]
 
 describe("parseFactoryAnswer", () => {

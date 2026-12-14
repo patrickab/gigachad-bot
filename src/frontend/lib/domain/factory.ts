@@ -29,7 +29,7 @@ export type FactoryActionName =
   | "decisions.list" | "sessions.cost"
   | "plans.get" | "waves.message"
   | "brainstorm.open" | "brainstorm.get" | "brainstorm.call" | "brainstorm.flush"
-  | "contexts.get" | "scouts.get"
+  | "contexts.get" | "scouts.get" | "insights"
 
 /** Codes of a failed call, in its `detail.code`: the core's refusals and pi-host's own `factory_plugin_missing`. */
 export type FactoryErrorCode =

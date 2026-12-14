@@ -6,9 +6,12 @@
 // - The package types an item as its meta plus `Record<string, unknown>`; `BrainstormFields` narrows it per record (`narrowBrainstorm`)
 // - `Brainstorm` reads `version` as optional: an answer without it counts as 1 (contract answer-version)
 // - An item's record fields are optional (`BrainstormItem`): items written before a field existed lack it; readers default it
+// - A graph node's cache token kinds are optional (`BrainstormGraphTokens`): an older factory sends only input and output;
+//   readers take an absent kind as unknown
 
 import type {
-  BrainstormAnswer, BrainstormItem as FactoryBrainstormItem, BrainstormLog, BrainstormRecordName, GraphStatus,
+  BrainstormAnswer, BrainstormGraph, BrainstormItem as FactoryBrainstormItem, BrainstormLog, BrainstormRecordName, GraphNode,
+  GraphStatus, GraphTokens,
 } from "agent-factory/answers"
 import type { FactoryVersioned } from "./factory"
 
@@ -57,9 +60,14 @@ export type BrainstormPoint = BrainstormItem<"point">
  */
 export type BrainstormStatus = GraphStatus
 
-/** The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields. */
-export type Brainstorm = Omit<FactoryVersioned<BrainstormAnswer>, "logs"> & {
+/** A graph node's tokens; `cacheRead` and `cacheWrite` absent from an older factory (unknown). */
+export type BrainstormGraphTokens = Pick<GraphTokens, "input" | "output"> & Partial<Pick<GraphTokens, "cacheRead" | "cacheWrite">>
+export type BrainstormGraphNode = Omit<GraphNode, "tokens"> & { tokens: BrainstormGraphTokens | null }
+
+/** The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields and its graph's tokens widened. */
+export type Brainstorm = Omit<FactoryVersioned<BrainstormAnswer>, "logs" | "graph"> & {
   logs: { [R in BrainstormRecordName]: Omit<BrainstormLog, "items"> & { items: BrainstormItem<R>[] } }
+  graph: Omit<BrainstormGraph, "nodes"> & { nodes: BrainstormGraphNode[] }
 }
 /** The repository and store of a session's brainstorm. */
 export type BrainstormRef = Pick<BrainstormAnswer, "repo" | "store">

@@ -1,8 +1,8 @@
-import type { BrainstormRecordName, GraphNode, GraphNodeKind, GraphStatus } from "agent-factory/answers"
+import type { BrainstormRecordName, GraphNodeKind, GraphStatus } from "agent-factory/answers"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import {
-  narrowBrainstorm, type Brainstorm, type BrainstormFields, type BrainstormItem, type BrainstormStatus, type EditableRecordKind,
+  narrowBrainstorm, type Brainstorm, type BrainstormFields, type BrainstormGraphNode, type BrainstormItem, type BrainstormStatus, type EditableRecordKind,
 } from "@/lib/domain/brainstorm"
 import { brainstormOverview, type IdeaCard, type OverviewCard, type PlanCard } from "../brainstormOverview"
 
@@ -32,7 +32,7 @@ const point = (id: string, state: BrainstormItem<"point">["state"], from: string
 const feedback = (id: string, from: string[]): BrainstormItem<"feedback"> =>
   ({ ...META, id, kind: "", what: "", cost: "", suggestion: "", task: "", wave: "", from })
 
-const graphNode = (kind: string, id: string, from: string[], fields: Partial<GraphNode> = {}): GraphNode => ({
+const graphNode = (kind: string, id: string, from: string[], fields: Partial<BrainstormGraphNode> = {}): BrainstormGraphNode => ({
   ...SAMPLE_NODE, kind: kind as GraphNodeKind, id, title: id, state: null, cost: 0, from, status: "open", needsOwner: false, ...fields,
 })
 
@@ -41,7 +41,7 @@ const RECORDS = Object.keys(SAMPLE.logs) as BrainstormRecordName[]
 
 /** The sample with these logs and one record node per item (status from `statuses`) but those of `idsWithoutNode`, plus `extraNodes`. */
 function brainstormOf(
-  items: Partial<Record<BrainstormRecordName, AnyItem[]>>, extraNodes: GraphNode[] = [], statuses: Record<string, BrainstormStatus> = {},
+  items: Partial<Record<BrainstormRecordName, AnyItem[]>>, extraNodes: BrainstormGraphNode[] = [], statuses: Record<string, BrainstormStatus> = {},
   idsWithoutNode: string[] = [],
 ): Brainstorm {
   const logs = Object.fromEntries(RECORDS.map((record) => [record, { seq: 1, items: items[record] ?? [] }])) as Brainstorm["logs"]
@@ -219,7 +219,7 @@ describe("agent rows", () => {
   const agentNode = (handle: string, parentId: string, tier: string | null, cost: number | null) => {
     const [role] = handle.split(":")
     const tokens = cost === null ? null : { input: cost * 100, output: cost * 10 }
-    const agent = { role, tier, model: null, thinking: null, cacheShare: null, handle } as GraphNode["agent"]
+    const agent = { role, tier, model: null, thinking: null, cacheShare: null, handle } as BrainstormGraphNode["agent"]
     return graphNode("agent", handle, [parentId], { title: `${handle} name`, cost, tokens, agent })
   }
   const row = (handle: string, tier: string | null, cost: number | null) => ({
