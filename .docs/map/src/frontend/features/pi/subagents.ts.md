@@ -20,9 +20,11 @@ The subagent roster's data: what the user's pi-subagents extension exposes over 
 - [`src/frontend/features/pi/AgentsTable.tsx`](AgentsTable.tsx.md)
 - [`src/frontend/features/pi/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/pi/FactoryCard.tsx`](FactoryCard.tsx.md)
+- [`src/frontend/features/pi/InsightSwimlanes.tsx`](InsightSwimlanes.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
 - [`src/frontend/features/pi/SubagentMessages.tsx`](SubagentMessages.tsx.md)
 - [`src/frontend/features/pi/SubagentRoster.tsx`](SubagentRoster.tsx.md)
+- [`src/frontend/features/pi/WaveAnalytics.tsx`](WaveAnalytics.tsx.md)
 - [`src/frontend/features/pi/agentsTable.ts`](agentsTable.ts.md)
 - [`src/frontend/features/pi/factoryDetail.ts`](factoryDetail.ts.md)
 - [`src/frontend/features/pi/liveSession.ts`](liveSession.ts.md)
@@ -32,11 +34,11 @@ The subagent roster's data: what the user's pi-subagents extension exposes over 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`formatCost`](#interface-formatCost) | function | ×8 | ×11 |  | `src/frontend/features/pi/subagents.ts:218-220` |
+| [`formatCost`](#interface-formatCost) | function | ×9 | ×18 |  | `src/frontend/features/pi/subagents.ts:218-220` |
+| [`formatDuration`](#interface-formatDuration) | function | ×4 | ×11 |  | `src/frontend/features/pi/subagents.ts:202-209` |
+| [`formatTokens`](#interface-formatTokens) | function | ×4 | ×6 |  | `src/frontend/features/pi/subagents.ts:211-216` |
 | [`SubagentRow`](#interface-SubagentRow) | interface | ×3 | ×9 |  | `src/frontend/features/pi/subagents.ts:24-41` |
-| [`formatTokens`](#interface-formatTokens) | function | ×3 | ×4 |  | `src/frontend/features/pi/subagents.ts:211-216` |
 | [`InspectReply`](#interface-InspectReply) | interface | ×2 | ×8 | `/subagents-inspect-rpc` reply, the parts the roster shows. | `src/frontend/features/pi/subagents.ts:44-50` |
-| [`formatDuration`](#interface-formatDuration) | function | ×2 | ×2 |  | `src/frontend/features/pi/subagents.ts:202-209` |
 | [`EMPTY_ROSTER`](#interface-EMPTY_ROSTER) | constant | ×1 | ×1 |  | `src/frontend/features/pi/subagents.ts:169` |
 | [`INSPECT_WIDGET_KEY`](#interface-INSPECT_WIDGET_KEY) | constant | ×1 | ×1 |  | `src/frontend/features/pi/subagents.ts:16` |
 | [`Roster`](#interface-Roster) | interface | ×1 | ×1 | Rows shown and the ids the user dismissed (or the next run cleared), which stay out. | `src/frontend/features/pi/subagents.ts:164-167` |
@@ -57,10 +59,26 @@ The subagent roster's data: what the user's pi-subagents extension exposes over 
 
 <a id="interface-formatCost"></a>
 
-**`formatCost`** · `src/frontend/features/pi/subagents.ts:218-220` · function · ×8 files · ×11 uses
+**`formatCost`** · `src/frontend/features/pi/subagents.ts:218-220` · function · ×9 files · ×18 uses
 
 ```ts
 export function formatCost(cost: MaybeKnown): string
+```
+
+<a id="interface-formatDuration"></a>
+
+**`formatDuration`** · `src/frontend/features/pi/subagents.ts:202-209` · function · ×4 files · ×11 uses
+
+```ts
+export function formatDuration(ms: MaybeKnown): string
+```
+
+<a id="interface-formatTokens"></a>
+
+**`formatTokens`** · `src/frontend/features/pi/subagents.ts:211-216` · function · ×4 files · ×6 uses
+
+```ts
+export function formatTokens(count: MaybeKnown): string
 ```
 
 <a id="interface-SubagentRow"></a>
@@ -69,14 +87,6 @@ export function formatCost(cost: MaybeKnown): string
 
 ```ts
 export interface SubagentRow
-```
-
-<a id="interface-formatTokens"></a>
-
-**`formatTokens`** · `src/frontend/features/pi/subagents.ts:211-216` · function · ×3 files · ×4 uses
-
-```ts
-export function formatTokens(count: MaybeKnown): string
 ```
 
 <a id="interface-InspectReply"></a>
@@ -88,14 +98,6 @@ export interface InspectReply
 ```
 
 `/subagents-inspect-rpc` reply, the parts the roster shows.
-
-<a id="interface-formatDuration"></a>
-
-**`formatDuration`** · `src/frontend/features/pi/subagents.ts:202-209` · function · ×2 files · ×2 uses
-
-```ts
-export function formatDuration(ms: MaybeKnown): string
-```
 
 <a id="interface-EMPTY_ROSTER"></a>
 
