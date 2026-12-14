@@ -371,7 +371,7 @@ function TitleRowFacts({ card, actions }: { card: OverviewCard; actions: Overvie
   )
 }
 
-/** One idea or plan: its title row (the title opens its document), its refusal, open questions waiting on the owner, a plan's tree, an idea's agents. */
+/** One idea or plan: its title row (the title opens its document), its refusal, open questions waiting on the owner (all inside the plan's tree header), a plan's tree, an idea's agents. */
 export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
   card: OverviewCard
   /** The core's message for the card's last failed action; null when none or dismissed. */
@@ -393,15 +393,15 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
         <TitleRowFacts card={card} actions={actions} />
       </RecordRow>
       {refusal !== null && <RefusalNotice refusal={refusal} onDismiss={onDismissRefusal} />}
+      {isWaitingOnOwner && card.openQuestions.map((line) => (
+        <OpenQuestion key={line.question.id} line={line} isWaitingOnOwner actions={actions} />
+      ))}
     </>
   )
   return (
     <ElevatedContainer role="group" aria-label={card.title}
       className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-divider/40 px-3 py-2 text-[11px] text-ink-muted shadow-[var(--shadow-md)]">
       {card.kind === "idea" && titleRow}
-      {isWaitingOnOwner && card.openQuestions.map((line) => (
-        <OpenQuestion key={line.question.id} line={line} isWaitingOnOwner actions={actions} />
-      ))}
       {card.kind === "plan"
         ? <PlanTree tree={card.tree} planTitle={card.title} planHeader={titleRow} onOpenSpecification={openSpecification} />
         : <AgentRows agents={card.agents} />}

@@ -201,12 +201,12 @@ function AgentRow({ agent, placement, axis, nowMs }: { agent: PlanTreeAgent; pla
   const isRunning = agent.status === "running"
   const onClick = openAgentWindow === null ? undefined : () => openAgentWindow(agent.handle)
   return (
-    <RowFrame onClick={onClick} title={tokensTooltip(agent.tokens)}>
+    <RowFrame onClick={onClick} title={[name, tokensTooltip(agent.tokens)].filter(Boolean).join("\n")}>
       <Lead placement={placement} status={agent.status} />
       <span className={cn(MONO, "truncate pl-1 text-[10px] text-ink-faint")}>{agent.tier ?? ""}</span>
       <span className={cn(MONO, "truncate text-[10px] text-ink-faint")}>{agent.role}</span>
       <TimelineBar span={agent.span} axis={axis} nowMs={nowMs} />
-      <span data-cell="name" title={name || undefined} className={cn("truncate font-sans text-[10px]", isRunning ? "text-ink" : "text-ink-muted")}>{name}</span>
+      <span data-cell="name" className={cn("truncate font-sans text-[10px]", isRunning ? "text-ink" : "text-ink-muted")}>{name}</span>
       <FigureCells tokens={agent.tokens} cost={agent.cost} />
     </RowFrame>
   )
@@ -351,7 +351,8 @@ export function PlanTree({ tree, planTitle, planHeader, onOpenSpecification }: {
   onOpenSpecification?: (specification: BrainstormSpecification) => void
 }) {
   const isPlanRunning = tree.status === "running"
-  const nowMs = useNowMs(NOW_TICK_MS, isPlanRunning)
+  const hasRunningAgent = tree.summary.span?.endedMs === null
+  const nowMs = useNowMs(NOW_TICK_MS, isPlanRunning || hasRunningAgent)
   const axis = axisOf(tree.summary.span, isPlanRunning, nowMs)
   const [openOverrides, setOpenOverrides] = useState<ReadonlyMap<string, boolean>>(new Map())
   const [crosshair, setCrosshair] = useState<Crosshair | null>(null)
