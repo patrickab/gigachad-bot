@@ -1,9 +1,10 @@
 /** Factory routes against stand-in `factory` CLIs named through `AGENT_FACTORY_CLI` (never the installed package). */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { handleFactory } from "../src/factory.ts";
+import { findSession } from "../src/host/local/sessions.ts";
 
 let scratch: string;
 let scripts = 0;
@@ -140,6 +141,25 @@ describe("factory routes", () => {
     for (const path of ["/factory/restart", "/factory/draft"]) {
       const url = new URL(`http://pi-host${path}`);
       expect(await handleFactory(new Request(url, { method: "POST" }), url)).toBeUndefined();
+    }
+  });
+});
+
+describe("findSession", () => {
+  test("finds a wave agent's session two levels below the waves root", async () => {
+    const savedAgentDir = process.env.PI_CODING_AGENT_DIR;
+    const sessionId = "0dec5663-4bf3-475a-91a6-40f5bf4b64d7";
+    const agentDir = join(scratch, "agent");
+    const sessionDir = join(agentDir, "factory", "waves", "77d449a3", "sessions");
+    await mkdir(sessionDir, { recursive: true });
+    const sessionPath = join(sessionDir, `2026-12-13T23-38-50-835Z_${sessionId}.jsonl`);
+    await writeFile(sessionPath, `${JSON.stringify({ type: "session", version: 3, id: sessionId, timestamp: "2026-12-13T23:38:50.835Z", cwd: "/tmp" })}\n`);
+    process.env.PI_CODING_AGENT_DIR = agentDir;
+    try {
+      expect(await findSession(sessionId)).toBe(sessionPath);
+    } finally {
+      if (savedAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+      else process.env.PI_CODING_AGENT_DIR = savedAgentDir;
     }
   });
 });

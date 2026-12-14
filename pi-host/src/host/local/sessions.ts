@@ -291,14 +291,29 @@ async function sessionFiles(root: string, suffix: string): Promise<string[]> {
   return [...top.files, ...nested.flatMap((level) => level.files)];
 }
 
+/** Like `sessionFiles`, plus two levels down: `<wave id>/<sessions|reviews|orchestrator>/` under the waves root. */
+async function waveSessionFiles(root: string, suffix: string): Promise<string[]> {
+  const top = await matchingFiles(root, suffix);
+  const waves = await Promise.all(top.subdirs.map((dir) => matchingFiles(dir, suffix)));
+  const agentDirs = await Promise.all(waves.flatMap((wave) => wave.subdirs).map((dir) => matchingFiles(dir, suffix)));
+  return [...top.files, ...[...waves, ...agentDirs].flatMap((level) => level.files)];
+}
+
 /**
  * Path of the session file with Pi session id `sessionId` (`<timestamp>_<id>.jsonl`): live root first, then the factory
- * task sessions, the wave reviewers' sessions and the archive root.
+ * task sessions, the wave agents' sessions (two levels down) and the archive root.
  */
 export async function findSession(sessionId: string): Promise<string | undefined> {
   if (!sessionId || /[/\\]/.test(sessionId) || sessionId.includes("..")) return undefined;
-  for (const root of [sessionsRoot(), factorySessionsRoot(), factoryWavesRoot(), archiveRoot()]) {
-    for (const candidate of await sessionFiles(root, `_${sessionId}.jsonl`)) {
+  const suffix = `_${sessionId}.jsonl`;
+  const candidates = [
+    () => sessionFiles(sessionsRoot(), suffix),
+    () => sessionFiles(factorySessionsRoot(), suffix),
+    () => waveSessionFiles(factoryWavesRoot(), suffix),
+    () => sessionFiles(archiveRoot(), suffix),
+  ];
+  for (const listCandidates of candidates) {
+    for (const candidate of await listCandidates()) {
       const scanned = await summarize(candidate);
       if (scanned?.summary.sessionId === sessionId) return candidate;
     }
