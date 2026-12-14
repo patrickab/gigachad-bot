@@ -1,7 +1,7 @@
 // The Brainstorm tab's flat cards (contract brainstorm-overview) and the record pieces its documents (BrainstormDocument.tsx) reuse.
-// - A card is its title row, its refusal, the open questions that wait on the owner and, for a plan, one line per specification;
+// - A card is its title row, its refusal, the open questions that wait on the owner and, for a plan, its PlanTree;
 //   deeper content (texts, decisions, points, feedback, the chain) lives in the document only (contract brainstorm-document)
-// - A card's title opens its document, a specification's title its plan's document on that specification's tab, an idea's plan
+// - A card's title opens its document, a specification branch's title in the tree its plan's document on that specification's tab, an idea's plan
 //   reference the plan's document (`onOpenDocument`); nothing opens in place
 // - Every record row edits in place: texts with a reason (InlineText), rename (a plan's specifications follow), delete with an
 //   inline confirm; the accent dot is only the model's `needsYou`
@@ -13,8 +13,9 @@
 // - `actions.run` is bound to the card by the caller, so every action of a card or its document reports a refusal to that card id;
 //   `RefusalNotice` draws it with a Dismiss
 // - A text field an old item lacks edits as empty (`TextEditor`, `LinesField`)
-// - Agents show as AgentLine rows that open the agent's floating window by handle (contract agent-window), a card's below its lines,
-//   a task line's in place of a link; nothing here opens the factory task page. Without a window host (`useAgentWindow` null) no row shows
+// - An idea's agents show as AgentLine rows below its lines, a document task line's in place of a link; a plan's agents are rows of its
+//   PlanTree. Rows open the agent's floating window by handle (contract agent-window); nothing here opens the factory task page.
+//   Without a window host (`useAgentWindow` null) AgentLine rows do not show and tree rows are inert
 // Consumes the cards of ./brainstormOverview, EDITABLE_FIELDS of lib/domain/brainstorm.ts, the edits of `useBrainstorm`, ./agentWindow.
 "use client"
 
@@ -28,7 +29,7 @@ import { InlineText } from "@/components/ui/InlineText"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { Switch } from "@/components/ui/Switch"
 import {
-  EDITABLE_FIELDS, type BrainstormFields, type BrainstormIdea, type BrainstormItem, type EditableRecordKind,
+  EDITABLE_FIELDS, type BrainstormFields, type BrainstormIdea, type BrainstormItem, type BrainstormSpecification, type EditableRecordKind,
 } from "@/lib/domain/brainstorm"
 import { cn } from "@/lib/utils"
 import { OVERVIEW_TAB, type DocumentTarget } from "./brainstormDocument"
@@ -37,6 +38,7 @@ import { useAgentWindow } from "./agentWindow"
 import type {
   AgentEntry, IdeaCard, OverviewCard, OverviewDot, PlanCard, QuestionLine, SpecificationLine, TaskLine,
 } from "./brainstormOverview"
+import { PlanTree } from "./PlanTree"
 import { formatCost } from "./subagents"
 import type { BrainstormData } from "./useBrainstorm"
 
@@ -369,7 +371,7 @@ function TitleRowFacts({ card, actions }: { card: OverviewCard; actions: Overvie
   )
 }
 
-/** One idea or plan: its title row (the title opens its document), its refusal, open questions waiting on the owner, a plan's specifications, its agents. */
+/** One idea or plan: its title row (the title opens its document), its refusal, open questions waiting on the owner, a plan's tree, an idea's agents. */
 export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
   card: OverviewCard
   /** The core's message for the card's last failed action; null when none or dismissed. */
@@ -378,26 +380,31 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
   actions: OverviewActions
 }) {
   const openDocument = () => actions.onOpenDocument({ documentId: card.id, tab: OVERVIEW_TAB })
+  const openSpecification = (specification: BrainstormSpecification) => actions.onOpenDocument({ documentId: card.id, tab: specification.id })
   const isWaitingOnOwner = card.dot === "needsYou"
-  return (
-    <ElevatedContainer role="group" aria-label={card.title}
-      className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-divider/40 px-3 py-2 text-[11px] text-ink-muted shadow-[var(--shadow-md)]">
+  const titleRow = (
+    <>
       <RecordRow entry={recordOf(card)} actions={actions} className="items-baseline"
         extraButtons={card.kind === "idea" && <ParkToggle idea={card.idea} actions={actions} />}>
         <Dot dot={card.dot} />
         <button type="button" onClick={openDocument} className={OPEN_CLASS}>
-          <span className="min-w-0 break-words text-xs font-semibold text-ink">{card.title}</span>
+          <span className={cn("min-w-0 break-words font-semibold text-ink", card.kind === "plan" ? "text-[15px]" : "text-xs")}>{card.title}</span>
         </button>
         <TitleRowFacts card={card} actions={actions} />
       </RecordRow>
       {refusal !== null && <RefusalNotice refusal={refusal} onDismiss={onDismissRefusal} />}
+    </>
+  )
+  return (
+    <ElevatedContainer role="group" aria-label={card.title}
+      className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-divider/40 px-3 py-2 text-[11px] text-ink-muted shadow-[var(--shadow-md)]">
+      {card.kind === "idea" && titleRow}
       {isWaitingOnOwner && card.openQuestions.map((line) => (
         <OpenQuestion key={line.question.id} line={line} isWaitingOnOwner actions={actions} />
       ))}
-      {card.kind === "plan" && card.specifications.map((line) => (
-        <SpecificationLineView key={line.specification.id} line={line} planId={card.id} actions={actions} />
-      ))}
-      <AgentRows agents={card.agents} />
+      {card.kind === "plan"
+        ? <PlanTree tree={card.tree} planTitle={card.title} planHeader={titleRow} onOpenSpecification={openSpecification} />
+        : <AgentRows agents={card.agents} />}
     </ElevatedContainer>
   )
 }

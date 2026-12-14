@@ -1,7 +1,7 @@
-import type { BrainstormRecordName, GraphNode, GraphNodeKind } from "agent-factory/answers"
+import type { BrainstormRecordName, GraphNodeKind } from "agent-factory/answers"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
-import { narrowBrainstorm, type Brainstorm, type BrainstormItem } from "@/lib/domain/brainstorm"
+import { narrowBrainstorm, type Brainstorm, type BrainstormGraphNode, type BrainstormItem } from "@/lib/domain/brainstorm"
 import { brainstormOverview } from "../brainstormOverview"
 import {
   documentHeadings, documentOf, OVERVIEW_TAB, resolvedTab, type IdeaDocument, type PlanDocument,
@@ -29,7 +29,7 @@ const specification = (id: string, planName: string, from: string[] = []): Brain
 const point = (id: string, from: string[]): BrainstormItem<"point"> =>
   ({ ...META, id, key: id, kind: "minor", state: "open", text: "", file: "", line: 0, waveId: "", wave: "", task: "", why: "", from })
 
-const graphNode = (kind: string, id: string, from: string[], fields: Partial<GraphNode> = {}): GraphNode => ({
+const graphNode = (kind: string, id: string, from: string[], fields: Partial<BrainstormGraphNode> = {}): BrainstormGraphNode => ({
   ...SAMPLE.graph.nodes[0], kind: kind as GraphNodeKind, id, title: id, state: null, cost: 0, from, status: "open",
   needsOwner: false, ...fields,
 })
@@ -38,7 +38,7 @@ type AnyItem = BrainstormItem<BrainstormRecordName>
 const RECORDS = Object.keys(SAMPLE.logs) as BrainstormRecordName[]
 
 /** The sample with these logs, one record node per item, plus `extraNodes`. */
-function brainstormOf(items: Partial<Record<BrainstormRecordName, AnyItem[]>>, extraNodes: GraphNode[] = []): Brainstorm {
+function brainstormOf(items: Partial<Record<BrainstormRecordName, AnyItem[]>>, extraNodes: BrainstormGraphNode[] = []): Brainstorm {
   const logs = Object.fromEntries(RECORDS.map((record) => [record, { seq: 1, items: items[record] ?? [] }])) as Brainstorm["logs"]
   const recordNodes = RECORDS.flatMap((record) => (items[record] ?? []).map((item) => graphNode(record, item.id, item.from ?? [])))
   return { ...SAMPLE, repo: "/home/me/git/app", logs, graph: { nodes: [...recordNodes, ...extraNodes], roots: [] } }

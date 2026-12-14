@@ -4,9 +4,9 @@
 import { useRef, type ComponentProps } from "react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import type { BrainstormRecordName, GraphNode, GraphStatus } from "agent-factory/answers"
+import type { BrainstormRecordName, GraphStatus } from "agent-factory/answers"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
-import { narrowBrainstorm, type Brainstorm, type BrainstormItem, type BrainstormRef } from "@/lib/domain/brainstorm"
+import { narrowBrainstorm, type Brainstorm, type BrainstormGraphNode, type BrainstormItem, type BrainstormRef } from "@/lib/domain/brainstorm"
 
 const api = vi.hoisted(() => {
   class ApiError extends Error {
@@ -48,7 +48,7 @@ const plan = (id: string, name: string, approved: "yes" | "no", factoryPlans: st
 const specification = (id: string, planName: string, title: string, repo: string, from: string[]) => ({
   ...sampleItem("specification"), id, plan_name: planName, title, repo, today: [], requirements: ["Must"], constraints: [], priority: 0, from,
 })
-const graphNode = (kind: GraphNode["kind"], id: string, title: string, status: GraphStatus, from: string[] = [], extra: Partial<GraphNode> = {}): GraphNode =>
+const graphNode = (kind: BrainstormGraphNode["kind"], id: string, title: string, status: GraphStatus, from: string[] = [], extra: Partial<BrainstormGraphNode> = {}): BrainstormGraphNode =>
   ({ ...SAMPLE.graph.nodes[0], kind, id, title, state: null, cost: 0, tokens: { input: 0, output: 0 }, status, needsOwner: false, from, ...extra })
 
 /**
@@ -102,7 +102,10 @@ const BRAINSTORM: Brainstorm = {
       graphNode("plan", "pN", "overview", "planned"),
       graphNode("plan", "pB", "building-plan", "building"),
       { ...graphNode("wave", "wB", "m1/w1: Build", "building", ["sB"]), state: "reviewing" },
-      graphNode("future" as GraphNode["kind"], "x1", "From a newer factory", "open"),
+      graphNode("agent", "architect:repo/building-plan", "Planner", "building", ["pB"], {
+        agent: { role: "architect", tier: "huge", model: null, thinking: null, cacheShare: null, handle: "architect:repo/building-plan" },
+      }),
+      graphNode("future" as BrainstormGraphNode["kind"], "x1", "From a newer factory", "open"),
     ],
     roots: ["iA", "iB", "iP", "pL", "pN", "pB", "x1"],
   },
@@ -171,7 +174,6 @@ describe("FactoryBrainstorm overview", () => {
     expect(within(mapIdea).getAllByRole("img", { name: "needs you" })).toHaveLength(2)
     const overview = card("overview")
     expect(within(overview).getByText("feat(pi): flat overview")).toBeInTheDocument()
-    expect(within(overview).getByText("gigachad-bot")).toBeInTheDocument()
     expect(within(overview).getByText("1 specification")).toBeInTheDocument()
     expect(within(card("building-plan")).queryByRole("img", { name: "needs you" })).toBeNull()
   })
@@ -215,7 +217,7 @@ describe("FactoryBrainstorm overview", () => {
 
   it("opens a specification line as its plan's document with that specification's tab selected", async () => {
     await renderBrainstorm()
-    fireEvent.click(within(card("overview")).getByRole("button", { name: "feat(pi): flat overview" }))
+    fireEvent.click(within(card("overview")).getByRole("link", { name: "feat(pi): flat overview" }))
 
     const page = documentPage("overview")
     const tabs = within(page).getByRole("tablist", { name: "Document tabs" })
@@ -229,7 +231,7 @@ describe("FactoryBrainstorm overview", () => {
   it("marks a done specification's tab", async () => {
     await renderBrainstorm()
     fireEvent.click(sectionToggle("Landed"))
-    fireEvent.click(within(card("lean-3")).getByRole("button", { name: "Typed store" }))
+    fireEvent.click(within(card("lean-3")).getByRole("link", { name: "Typed store" }))
 
     expect(within(documentPage("lean-3")).getByRole("tab", { name: "Typed store, done" })).toHaveAttribute("aria-selected", "true")
   })
@@ -281,10 +283,10 @@ describe("FactoryBrainstorm overview", () => {
     expect(localStorage.getItem(`brainstorm-document:${REF.store}`)).toBeNull()
   })
 
-  it("opens a specification's plan in its architect's window from its stage", async () => {
+  it("opens a specification's plan in its architect's window from its tree row", async () => {
     const openAgentWindow = vi.fn()
     render(<AgentWindowContext.Provider value={openAgentWindow}><ScrolledBrainstorm brainstormRef={REF} onOpenContext={vi.fn()} /></AgentWindowContext.Provider>)
-    fireEvent.click(within(await screen.findByRole("group", { name: "building-plan" })).getByRole("button", { name: "reviewing" }))
+    fireEvent.click(within(await screen.findByRole("group", { name: "building-plan" })).getByRole("button", { name: /architect/ }))
 
     expect(openAgentWindow).toHaveBeenCalledWith("architect:repo/building-plan")
   })
@@ -293,7 +295,7 @@ describe("FactoryBrainstorm overview", () => {
     await renderBrainstorm()
     expect(screen.queryByText("From a newer factory")).toBeNull()
     expect(within(card("building-plan")).getByText("Build it")).toBeInTheDocument()
-    fireEvent.click(within(card("building-plan")).getByRole("button", { name: "Build it" }))
+    fireEvent.click(within(card("building-plan")).getByRole("link", { name: "Build it" }))
     expect(within(documentPage("building-plan")).getByText("m1/w1: Build")).toBeInTheDocument()
   })
 
@@ -319,7 +321,7 @@ describe("FactoryBrainstorm overview", () => {
     expect(within(section("Needs you")).getByRole("group", { name: "Map idea" })).toBeInTheDocument()
     const overview = card("overview")
     expect(within(overview).getByRole("button", { name: "Approve" })).toBeInTheDocument()
-    fireEvent.click(within(overview).getByRole("button", { name: "feat(pi): flat overview" }))
+    fireEvent.click(within(overview).getByRole("link", { name: "feat(pi): flat overview" }))
     expect(within(documentPage("overview")).getByRole("button", { name: "Edit Limits" })).toBeInTheDocument()
   })
 

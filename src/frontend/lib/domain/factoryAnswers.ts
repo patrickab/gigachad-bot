@@ -9,10 +9,10 @@
 //   AgentWindow)
 
 import type {
-  AgentLaunch, AgentRow, ArchitectView, BrainstormItem as FactoryBrainstormItem, GraphNode, OrchestratorView, PlanView, TreeRow, TypeTotal,
+  AgentLaunch, AgentRow, ArchitectView, BrainstormItem as FactoryBrainstormItem, OrchestratorView, PlanView, TreeRow, TypeTotal,
   Unknown, Usage, WaveView,
 } from "agent-factory/answers"
-import type { Brainstorm } from "./brainstorm"
+import type { Brainstorm, BrainstormGraphNode } from "./brainstorm"
 import type { FactoryPlan, FactoryWaveList } from "./factory"
 
 export type FactoryAnswerAction = "waves.list" | "brainstorm.get" | "plans.get"
@@ -223,10 +223,15 @@ function itemFields<F extends Record<string, AnySpec>>(recordFields: F): typeof 
   const optionalEntries = Object.entries(recordFields).map(([key, spec]) => [key, { optional: spec }])
   return { ...ITEM_META, ...(Object.fromEntries(optionalEntries) as OptionalFields<F>) }
 }
-const GRAPH_NODE: Spec<GraphNode> = {
+/** An older factory's node lacks `time` and `commit`, and its tokens the cache kinds (`BrainstormGraphNode`). */
+const GRAPH_NODE: Spec<BrainstormGraphNode> = {
   fields: {
     kind: "string", id: "string", title: "string", state: { nullable: "string" }, status: "string",
-    cost: { nullable: "number" }, tokens: { nullable: { fields: { input: "number", output: "number" } } }, ...FROM,
+    cost: { nullable: "number" },
+    tokens: {
+      nullable: { fields: { input: "number", output: "number", cacheRead: { optional: "number" }, cacheWrite: { optional: "number" } } },
+    },
+    ...FROM,
     missing: STRINGS, needsOwner: "boolean", needsOwnerCount: { optional: "number" },
     agent: {
       optional: {
@@ -236,6 +241,8 @@ const GRAPH_NODE: Spec<GraphNode> = {
         },
       },
     },
+    time: { optional: { fields: { started: "string", ended: { nullable: "string" } } } },
+    commit: { optional: { fields: { hash: "string", title: "string" } } },
   },
 }
 

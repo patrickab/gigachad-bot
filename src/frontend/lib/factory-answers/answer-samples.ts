@@ -1452,7 +1452,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
             "cost": 7.5,
             "tokens": {
               "input": 500,
-              "output": 10000
+              "output": 10000,
+              "cacheRead": 0,
+              "cacheWrite": 0
             },
             "from": [],
             "missing": [],
@@ -1482,7 +1484,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
             "cost": 7.5,
             "tokens": {
               "input": 500,
-              "output": 10000
+              "output": 10000,
+              "cacheRead": 0,
+              "cacheWrite": 0
             },
             "from": [
               "question-1"
@@ -1499,7 +1503,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
             "cost": 9,
             "tokens": {
               "input": 510,
-              "output": 10010
+              "output": 10010,
+              "cacheRead": 0,
+              "cacheWrite": 0
             },
             "from": [
               "decision-1"
@@ -1516,7 +1522,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
             "cost": 7.5,
             "tokens": {
               "input": 500,
-              "output": 10000
+              "output": 10000,
+              "cacheRead": 0,
+              "cacheWrite": 0
             },
             "from": [
               "plan-1",
@@ -1534,7 +1542,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
             "cost": 7.5,
             "tokens": {
               "input": 500,
-              "output": 10000
+              "output": 10000,
+              "cacheRead": 0,
+              "cacheWrite": 0
             },
             "from": [
               "plan-1",
@@ -1552,7 +1562,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
             "cost": 1.5,
             "tokens": {
               "input": 100,
-              "output": 2000
+              "output": 2000,
+              "cacheRead": 0,
+              "cacheWrite": 0
             },
             "from": [
               "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
@@ -1569,7 +1581,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
             "cost": 1.5,
             "tokens": {
               "input": 100,
-              "output": 2000
+              "output": 2000,
+              "cacheRead": 0,
+              "cacheWrite": 0
             },
             "from": [
               "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
@@ -1600,7 +1614,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
             "cost": 1.5,
             "tokens": {
               "input": 100,
-              "output": 2000
+              "output": 2000,
+              "cacheRead": 0,
+              "cacheWrite": 0
             },
             "from": [
               "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
@@ -1625,7 +1641,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
             "cost": 1.5,
             "tokens": {
               "input": 100,
-              "output": 2000
+              "output": 2000,
+              "cacheRead": 0,
+              "cacheWrite": 0
             },
             "from": [
               "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
@@ -1650,7 +1668,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
             "cost": 1.5,
             "tokens": {
               "input": 100,
-              "output": 2000
+              "output": 2000,
+              "cacheRead": 0,
+              "cacheWrite": 0
             },
             "from": [
               "record00-1111-4222-8333-944445555666"
@@ -1675,7 +1695,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
             "cost": 1.5,
             "tokens": {
               "input": 100,
-              "output": 2000
+              "output": 2000,
+              "cacheRead": 0,
+              "cacheWrite": 0
             },
             "from": [
               "actions0-1111-4222-8333-944445555666"
@@ -1700,7 +1722,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
             "cost": 1.5,
             "tokens": {
               "input": 100,
-              "output": 2000
+              "output": 2000,
+              "cacheRead": 0,
+              "cacheWrite": 0
             },
             "from": [
               "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
@@ -1725,7 +1749,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
             "cost": 1.5,
             "tokens": {
               "input": 10,
-              "output": 10
+              "output": 10,
+              "cacheRead": 0,
+              "cacheWrite": 0
             },
             "from": [
               "plan-1"
@@ -1871,7 +1897,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
           "cost": 7.5,
           "tokens": {
             "input": 500,
-            "output": 10000
+            "output": 10000,
+            "cacheRead": 0,
+            "cacheWrite": 0
           },
           "from": [],
           "missing": [],
@@ -1901,7 +1929,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
           "cost": 7.5,
           "tokens": {
             "input": 500,
-            "output": 10000
+            "output": 10000,
+            "cacheRead": 0,
+            "cacheWrite": 0
           },
           "from": [
             "question-1"
@@ -1918,7 +1948,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
           "cost": 9,
           "tokens": {
             "input": 510,
-            "output": 10010
+            "output": 10010,
+            "cacheRead": 0,
+            "cacheWrite": 0
           },
           "from": [
             "decision-1"
@@ -1935,7 +1967,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
           "cost": 7.5,
           "tokens": {
             "input": 500,
-            "output": 10000
+            "output": 10000,
+            "cacheRead": 0,
+            "cacheWrite": 0
           },
           "from": [
             "plan-1",
@@ -1953,7 +1987,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
           "cost": 7.5,
           "tokens": {
             "input": 500,
-            "output": 10000
+            "output": 10000,
+            "cacheRead": 0,
+            "cacheWrite": 0
           },
           "from": [
             "plan-1",
@@ -1971,7 +2007,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
           "cost": 1.5,
           "tokens": {
             "input": 100,
-            "output": 2000
+            "output": 2000,
+            "cacheRead": 0,
+            "cacheWrite": 0
           },
           "from": [
             "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
@@ -1988,7 +2026,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
           "cost": 1.5,
           "tokens": {
             "input": 100,
-            "output": 2000
+            "output": 2000,
+            "cacheRead": 0,
+            "cacheWrite": 0
           },
           "from": [
             "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
@@ -2019,7 +2059,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
           "cost": 1.5,
           "tokens": {
             "input": 100,
-            "output": 2000
+            "output": 2000,
+            "cacheRead": 0,
+            "cacheWrite": 0
           },
           "from": [
             "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
@@ -2044,7 +2086,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
           "cost": 1.5,
           "tokens": {
             "input": 100,
-            "output": 2000
+            "output": 2000,
+            "cacheRead": 0,
+            "cacheWrite": 0
           },
           "from": [
             "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
@@ -2069,7 +2113,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
           "cost": 1.5,
           "tokens": {
             "input": 100,
-            "output": 2000
+            "output": 2000,
+            "cacheRead": 0,
+            "cacheWrite": 0
           },
           "from": [
             "record00-1111-4222-8333-944445555666"
@@ -2094,7 +2140,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
           "cost": 1.5,
           "tokens": {
             "input": 100,
-            "output": 2000
+            "output": 2000,
+            "cacheRead": 0,
+            "cacheWrite": 0
           },
           "from": [
             "actions0-1111-4222-8333-944445555666"
@@ -2119,7 +2167,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
           "cost": 1.5,
           "tokens": {
             "input": 100,
-            "output": 2000
+            "output": 2000,
+            "cacheRead": 0,
+            "cacheWrite": 0
           },
           "from": [
             "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
@@ -2144,7 +2194,9 @@ export const ANSWER_SAMPLES: { "waves.list": WavesListAnswer; "brainstorm.get": 
           "cost": 1.5,
           "tokens": {
             "input": 10,
-            "output": 10
+            "output": 10,
+            "cacheRead": 0,
+            "cacheWrite": 0
           },
           "from": [
             "plan-1"
