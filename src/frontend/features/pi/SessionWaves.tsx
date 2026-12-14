@@ -1,42 +1,24 @@
-// The factory panel above a Pi tab's composer: the `waves.list` tree's header line, the agents table, the decisions
-// entry, then the tree's `Now`, `Plans` and `History` sections as one monospace grid (./factoryGrid), and the detail
-// windows a row click floats.
+// The factory's tree in the Pi tab's factory panel (./FactorySidebar): the `waves.list` tree's header line, the agents
+// table, the decisions entry, then the tree's `Now`, `Plans` and `History` sections as one monospace grid (./factoryGrid).
 // - Computes no row, mark, count or sum: the factory answers them; the Agents count is the sum of `agents.foot` counts,
 //   the factory's definition (`agents.rows` is only a window)
-// - Width and height are dragged and remembered in `localStorage`, shared by every session
+// - An agent's line (task, orchestrator, reviewer, architect) opens its agent window by handle (./agentWindow, contract
+//   agent-window); without a window host those lines are inert
 "use client"
 
 import { useMemo, useState } from "react"
-import { createPortal } from "react-dom"
 import { ChevronRight } from "lucide-react"
 import { Disclosure } from "@/components/ui/Disclosure"
-import { ResizeEdges, ResizeTopEdge, useResizableHeight, useResizableWidth, type ResizableHeight, type ResizableWidth } from "@/components/ui/columnResize"
-import type { FactoryAgentTable, FactoryOrchestrator, FactoryTree, FactoryTreeMark, FactoryWave } from "@/lib/domain/factory"
+import type { FactoryAgentTable, FactoryTree, FactoryTreeDetail, FactoryTreeMark, FactoryWave } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
-import type { OpenContext } from "./agentContext"
+import { useAgentWindow } from "./agentWindow"
 import { AgentsTable } from "./AgentsTable"
-import { FactoryDetailWindow, type FactoryDetailTarget } from "./FactoryDetailWindow"
 import { GRID_GAP_CH, gridOfTree, type GridGroup, type GridLine, type GridWidths } from "./factoryGrid"
 import { decisionAnswers, hasTreeRows, useSessionWaves, type FactoryDecision } from "./useSessionWaves"
-
-/** The widget's dragged width, one for every session; the default is the composer's width. */
-const WIDGET_WIDTH: ResizableWidth = {
-  storageKey: "gigachad:session-waves-width",
-  boxSelector: "[data-session-waves]",
-  defaultPx: 672,
-  minPx: 320,
-}
 
 /** Every agent the session ever ran: the foot covers them all, the rows only a window. */
 function agentCount(agents: FactoryAgentTable): number {
   return agents.foot.reduce((total, foot) => total + foot.count, 0)
-}
-
-const WIDGET_HEIGHT: ResizableHeight = {
-  storageKey: "gigachad:session-waves-height",
-  boxSelector: "[data-session-waves]",
-  minPx: 96,
-  maxViewportShare: 0.8,
 }
 
 const RESTING = new Set(["merged", "cancelled"])
@@ -101,17 +83,17 @@ function LineCells({ line, widths }: { line: GridLine; widths: GridWidths }) {
   )
 }
 
-/** The wave task a task row stands for, with its wave's repo, once it has a task id. */
-function startedTask(waves: readonly FactoryWave[], rowTaskId: string): { repo: string; taskId: string } | null {
-  for (const wave of waves) {
-    const task = wave.tasks.find((candidate) => candidate.id === rowTaskId)
-    if (task) return task.taskId ? { repo: wave.repo, taskId: task.taskId } : null
-  }
-  return null
+/**
+ * The agent handle a line's detail names (`<role>:<taskId>`, `orchestrator:<wave>`, `architect:<plan store>`, ...);
+ * null for a task row whose wave task has not started.
+ */
+function agentHandle(waves: readonly FactoryWave[], detail: FactoryTreeDetail): string | null {
+  if (detail.kind !== "task") return `${detail.kind}:${detail.id}`
+  const task = waves.flatMap((wave) => wave.tasks).find((candidate) => candidate.id === detail.id)
+  return task?.taskId ? `${task.role}:${task.taskId}` : null
 }
 
 const ROW = "h-auto py-0.5"
-const NO_ORCHESTRATORS: FactoryOrchestrator[] = []
 
 /**
  * What the tab's transcript knows of its factory cards (`factoryRulings`), and its jump to a notice's card.
@@ -175,35 +157,27 @@ const EMPTY_TREE: FactoryTree = {
 }
 
 /**
- * The factory work a Pi session declared, pinned above the composer: the factory's `tree` as one grid (`gridOfTree`).
+ * The factory work a Pi session declared: the factory's `tree` as one grid (`gridOfTree`).
  *
  * - Header line: active agents, session cost, per-task averages; it collapses everything below it, open while a wave
  *   is neither merged nor cancelled
  * - Below: the agents section, the `Decisions · <n>` entry, then the `Now`, `Plans`, `History` sections; a section
  *   line toggles its group's lines
- * - A line with rows opens or closes them; a started task opens its task view through `onOpenTask`;
- *   an orchestrator, reviewer or architect line floats its detail (`FactoryDetailWindow`)
- * - `onOpenContext` makes each agents table row open that agent's context
+ * - A line with rows opens or closes them; a started task, orchestrator, reviewer or architect line opens its agent window
  * - Renders nothing while all three groups and the decisions are empty
- * - Width drag on its left and right edges, height drag on its upper edge, both remembered across reloads
  */
-export function SessionWaves({ tree, waves, orchestrators = NO_ORCHESTRATORS, decisions = null, agents = null, cards = NO_CARDS, onOpenTask, onOpenContext }: {
+export function SessionWaves({ tree, waves, decisions = null, agents = null, cards = NO_CARDS }: {
   tree: FactoryTree | null
   waves: readonly FactoryWave[]
-  orchestrators?: readonly FactoryOrchestrator[]
   decisions?: readonly FactoryDecision[] | null
   agents?: FactoryAgentTable | null
   cards?: SessionCards
-  onOpenTask: (repo: string, taskId: string) => void
-  onOpenContext?: OpenContext
 }) {
+  const openAgentWindow = useAgentWindow()
   const [toggled, setToggled] = useState<ReadonlySet<string>>(() => new Set())
-  const [shownDetail, setShownDetail] = useState<FactoryDetailTarget | null>(null)
   const isActive = waves.some((wave) => !RESTING.has(wave.stage))
   const [isOpen, setIsOpen] = useState<boolean | null>(null)
   const grid = useMemo(() => gridOfTree(tree ?? EMPTY_TREE, toggled), [tree, toggled])
-  const { width, startResize } = useResizableWidth(WIDGET_WIDTH)
-  const { maxHeight, startResize: startHeightResize } = useResizableHeight(WIDGET_HEIGHT)
   const hasRows = !!tree && hasTreeRows(tree)
   const hasDecisions = !!decisions && decisions.length > 0
   if (!hasRows && !hasDecisions) return null
@@ -215,61 +189,52 @@ export function SessionWaves({ tree, waves, orchestrators = NO_ORCHESTRATORS, de
   })
   const clickOf = (line: GridLine): (() => void) | null => {
     if (line.open !== null) return () => toggle(line.id)
-    const { detail } = line
-    if (detail === null) return null
-    const { kind, id } = detail
-    if (kind !== "task") return () => setShownDetail({ kind, id })
-    const task = startedTask(waves, detail.id)
-    return task && (() => onOpenTask(task.repo, task.taskId))
+    if (line.detail === null || openAgentWindow === null) return null
+    const handle = agentHandle(waves, line.detail)
+    return handle === null ? null : () => openAgentWindow(handle)
   }
   return (
-    <div data-session-waves="" className="pointer-events-auto relative mx-auto mb-2 w-full rounded-xl bg-paper px-2" style={{ maxWidth: width }}>
-      <ResizeEdges onResizeStart={startResize} />
-      <ResizeTopEdge onResizeStart={startHeightResize} />
-      <section aria-label="Waves" style={maxHeight === null ? undefined : { maxHeight }} className={cn("flex flex-col overflow-y-auto px-1 py-1.5 text-xs", maxHeight === null && "max-h-[40vh]")}>
-        <button type="button" aria-label="Factory" aria-expanded={isExpanded} onClick={() => setIsOpen(!isExpanded)} className={cn(LINE, "font-mono", INTERACTIVE)}>
-          <LineCells line={grid.header} widths={grid.widths} />
-        </button>
-        {isExpanded && (
-          <>
-            {agents && agents.rows.length > 0 && (
-              <Disclosure summary={<span className="min-w-0 flex-1">Agents · {agentCount(agents)}</span>} summaryClassName={ROW}>
-                <AgentsTable agents={agents} onOpenContext={onOpenContext} />
-              </Disclosure>
-            )}
-            {hasDecisions && <ul className="flex flex-col"><DecisionsEntry decisions={decisions} cards={cards} /></ul>}
-            {tree && grid.groups.map((group) => (
-              <div key={group.group}>
-                <SectionLine group={group} onToggle={() => toggle(group.group)} />
-                {group.lines.length > 0 && (
-                  <ul aria-label={group.label} className="flex flex-col font-mono">
-                    {group.lines.map((line) => {
-                      const onClick = clickOf(line)
-                      return (
-                        <li key={line.id} data-kind={line.kind}>
-                          {onClick ? (
-                            <button type="button" aria-expanded={line.open ?? undefined} onClick={onClick} className={cn(LINE, INTERACTIVE)}><LineCells line={line} widths={grid.widths} /></button>
-                          ) : (
-                            <div className={LINE}><LineCells line={line} widths={grid.widths} /></div>
-                          )}
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </div>
-            ))}
-          </>
-        )}
-      </section>
-      {/* Portaled: ComposerDock's transform would make the window's fixed backdrop relative to the dock. */}
-      {shownDetail !== null && createPortal(<FactoryDetailWindow target={shownDetail} orchestrators={orchestrators} onClose={() => setShownDetail(null)} />, document.body)}
-    </div>
+    <section aria-label="Waves" className="flex min-w-0 flex-col text-xs">
+      <button type="button" aria-label="Factory" aria-expanded={isExpanded} onClick={() => setIsOpen(!isExpanded)} className={cn(LINE, "font-mono", INTERACTIVE)}>
+        <LineCells line={grid.header} widths={grid.widths} />
+      </button>
+      {isExpanded && (
+        <>
+          {agents && agents.rows.length > 0 && (
+            <Disclosure summary={<span className="min-w-0 flex-1">Agents · {agentCount(agents)}</span>} summaryClassName={ROW}>
+              <AgentsTable agents={agents} />
+            </Disclosure>
+          )}
+          {hasDecisions && <ul className="flex flex-col"><DecisionsEntry decisions={decisions} cards={cards} /></ul>}
+          {tree && grid.groups.map((group) => (
+            <div key={group.group}>
+              <SectionLine group={group} onToggle={() => toggle(group.group)} />
+              {group.lines.length > 0 && (
+                <ul aria-label={group.label} className="flex flex-col font-mono">
+                  {group.lines.map((line) => {
+                    const onClick = clickOf(line)
+                    return (
+                      <li key={line.id} data-kind={line.kind}>
+                        {onClick ? (
+                          <button type="button" aria-expanded={line.open ?? undefined} onClick={onClick} className={cn(LINE, INTERACTIVE)}><LineCells line={line} widths={grid.widths} /></button>
+                        ) : (
+                          <div className={LINE}><LineCells line={line} widths={grid.widths} /></div>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+          ))}
+        </>
+      )}
+    </section>
   )
 }
 
 /** The waves of session `sessionId`, read and shown. */
-export function SessionWavesPanel({ sessionId, cards, onOpenTask }: { sessionId: string; cards?: SessionCards; onOpenTask: (repo: string, taskId: string) => void }) {
-  const { tree, waves, orchestrators, decisions, agents } = useSessionWaves(sessionId)
-  return <SessionWaves tree={tree} waves={waves} orchestrators={orchestrators} decisions={decisions} agents={agents} cards={cards} onOpenTask={onOpenTask} />
+export function SessionWavesPanel({ sessionId, cards }: { sessionId: string; cards?: SessionCards }) {
+  const { tree, waves, decisions, agents } = useSessionWaves(sessionId)
+  return <SessionWaves tree={tree} waves={waves} decisions={decisions} agents={agents} cards={cards} />
 }

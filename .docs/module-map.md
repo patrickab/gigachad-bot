@@ -1,1389 +1,1147 @@
-- .factory/ — ?
-  - .gitignore — ?
-  - agents/ — ?
-    - coder.md — ?
-    - reviewer.md — ?
-- .github/ — ?
-  - dependabot.yml — ?
-- .gitignore — ?
-- .gitmodules — ?
-- .python-version — ?
-- .repomixignore — ?
-- .vscode/ — ?
-  - launch.json — ?
-- AGENTS.md — ?
-- CONTEXT.md — ?
-- DECISIONS.md — ?
-- LICENSE — ?
-- LICENSE-EXCEPTION — ?
-- PRODUCT.md — ?
-- README.md — ?
-- compose.yaml — ?
-- db/ — ?
-  - schema/ — ?
-    - 0001_postgres_storage.sql — ?
-    - 0002_change_notify.sql — ?
-    - 0003_sandbox_asset_kind.sql — ?
-    - 0004_canvas_mutation_log.sql — ?
-    - 0005_canvas_shares.sql — ?
-    - 0007_model_reasoning_levels.sql — ?
-    - 0008_project_rename_events.sql — ?
-    - 0009_drop_project_rename_events.sql — ?
-    - 0010_memory_topics.sql — ?
-    - 0011_document_meta_and_hash.sql — ?
-    - 0013_prune_superseded_changes.sql — ?
-    - 0014_change_moved_to.sql — ?
-    - 0015_change_operation.sql — ?
-    - 0016_drop_model_reasoning_levels.sql — ?
-    - 0017_factory_tasks.sql — ?
-    - 0018_repositories.sql — ?
-    - 0019_user_animated_background.sql — ?
-    - 0020_factory_rows_migrated.sql — ?
-    - 0020_share_links.sql — ?
-    - 0021_share_links_derived_access.sql — ?
-- deploy/ — ?
-  - backup-learnharness.sh — ?
-  - gigachad-bot-learnharness-backup.service — ?
-  - gigachad-bot-learnharness-backup.timer — ?
-  - gigachad-bot-learnharness-gate.service — ?
-  - gigachad-bot-learnharness.service — ?
-  - gigachad-bot-pi-host.service — ?
-  - gigachad-bot-preview-gate.service — ?
-  - gigachad-bot.service — ?
-  - install-systemd-service.sh — ?
-  - lib.sh — ?
-  - load-env.sh — ?
-  - run-production-learnharness.sh — ?
-  - run-production-pi-host.sh — ?
-  - tailscale-serve.sh — ?
-- factory.yaml — ?
-- factory/ — The one test/lint pipeline shared by local runs, factory gates and redeploy
-  - gates.sh — ?
-- learnharness-overlay/ — ?
-  - chrome.test.mjs — ?
-  - embed.test.mjs — ?
-  - embed/ — ?
-    - bridge.tsx — ?
-    - channel.ts — ?
-    - chrome.tsx — ?
-    - drive.ts — ?
-    - freeze.ts — ?
-    - mode.tsx — ?
-    - model.tsx — ?
-    - routes.ts — ?
-    - session-picker.tsx — ?
-    - settings.ts — ?
-    - theme.ts — ?
-  - framing.ts — ?
-  - freeze.test.mjs — ?
-  - inventory.test.mjs — ?
-  - look.test.mjs — ?
-  - model.test.mjs — ?
-  - next.config.ts — ?
-  - overrides/ — ?
-    - components/ — ?
-      - ai-elements/ — ?
-        - message.tsx — ?
-      - model-picker.tsx — ?
-      - sidebar.tsx — ?
-      - top-bar.tsx — ?
-  - root.tsx — ?
-  - seams.patch — ?
-  - theme/ — ?
-    - chrome.css — ?
-    - fonts.css — ?
-    - index.ts — ?
-    - palette.css — ?
-    - prose.css — ?
-    - radius.css — ?
-    - settings.css — ?
-    - tokens.css — ?
-    - type.css — ?
-- pi-extensions/ — ?
-  - exclude.json — ?
-  - files.ts — ?
-  - tsconfig.json — ?
-- pi-host/ — ★ Bun service hosting Pi sessions: supervisor, session host, model gateway, factory bridge
-  - bun.lock — ?
-  - extensions/ — ?
-    - gateway-provider.ts — ?
-    - session-holder.ts — ?
-  - package.json — ?
-  - src/ — pi-host sources: HTTP/WS server, routes, catalog, host, supervisor, gateway, factory bridge
-    - auth.ts — ?
-    - catalog/ — ?
-      - cache.ts — ?
-      - entries.ts — ?
-      - index.ts — ?
-      - sessions.ts — ?
-    - factory.ts — Bridge POST /factory/call and GET /factory/actions to the agent-factory core, no logic of its own
-    - gateway/ — ?
-      - completions.ts — ?
-      - index.ts — ?
-      - models.ts — ?
-      - omp.ts — ?
-      - openai.ts — ?
-      - pi-usage-meters.d.ts — ?
-      - request.ts — ?
-      - response.ts — ?
-      - runtime.ts — ?
-      - usage.ts — ?
-    - host/ — Session host interface and its implementations: spawn, locks, metadata, fork, delete, watch
-      - entries.ts — ?
-      - index.ts — ?
-      - local/ — Local disk host: session files, turns, locks, holders, sandbox, search, file watcher
-        - delete-turn.ts — ?
-        - env.ts — ?
-        - files.ts — ?
-        - fork.ts — ?
-        - holders.ts — ?
-        - index.ts — ?
-        - lock.ts — ?
-        - paths.ts — ?
-        - query.ts — ?
-        - sandbox.ts — ?
-        - search.ts — ?
-        - sessions.ts — ?
-        - state.ts — ?
-        - turns.ts — ?
-        - watch.ts — Watch session, factory and brainstorm log files; report changes in 500 ms batches
-    - json.ts — ?
-    - media.ts — ?
-    - routes.ts — ?
-    - server.ts — ?
-    - sidecar.ts — ?
-    - supervisor/ — Supervise live pi children: registry, spawn profiles, spares, resume, locks, /ws multiplexing
-      - config.ts — ?
-      - host.ts — Supervisor: live session registry, POST /sessions, /ws, eviction, sessions_changed broadcast
-      - index.ts — ?
-      - lock.ts — ?
-      - process-identity.ts — ?
-      - profiles.ts — ?
-      - resume.ts — ?
-      - session.ts — ?
-      - spares.ts — ?
-  - test/ — ?
-    - catalog.test.ts — ?
-    - delete-turn.test.ts — ?
-    - factory.test.ts — ?
-    - fixtures/ — ?
-      - fake-pi.ts — ?
-      - local-catalog.ts — ?
-    - gateway.test.ts — ?
-    - holders.test.ts — ?
-    - host.test.ts — ?
-    - media.test.ts — ?
-    - resume.test.ts — ?
-    - runtime.test.ts — ?
-    - server.test.ts — ?
-    - spares.test.ts — ?
-    - supervisor.test.ts — ?
-    - turns.test.ts — ?
-    - watch.test.ts — ?
-  - tsconfig.json — ?
-- pyproject.toml — ?
-- redeploy.sh — ?
-- run-backend.sh — ?
-- run-frontend.sh — ?
-- run-learnharness.sh — ?
-- run-pi-host.sh — ?
-- run-preview-gate.sh — ?
-- run.sh — ?
-- scripts/ — ?
-  - check.sh — ?
-  - dev-db-from-prod.sh — ?
-  - migrate_memory.py — ?
-  - setup-postgres.sh — ?
-- src/ — The app: Python backend and lib, Next.js frontend, C4 diagram service, config
-  - backend/ — ★ FastAPI backend: server, routes, gates, reverse proxy, identity
-    - __init__.py — ?
-    - http_plumbing.py — ?
-    - identity.py — ?
-    - install_deps.py — ?
-    - jupyter_service.py — ?
-    - learnharness_gate.py — ?
-    - preview_gate.py — ?
-    - reverse_proxy.py — ?
-    - routes/ — FastAPI routers, one per feature area under /api
-      - __init__.py — ?
-      - architecture.py — ?
-      - assets.py — ?
-      - canvases.py — ?
-      - chat.py — ?
-      - config.py — ?
-      - deploy.py — ?
-      - deps.py — ?
-      - dictation.py — ?
-      - documents.py — ?
-      - factory.py — /api/factory: pass factory core actions through pi-host (host access only), task diffs
-      - factory_preview.py — ?
-      - file_attach.py — ?
-      - file_git.py — ?
-      - file_roots.py — ?
-      - file_watch.py — ?
-      - files.py — ?
-      - fileviewer.py — ?
-      - histories.py — ?
-      - jupyter.py — ?
-      - latex.py — ?
-      - learn.py — ?
-      - memory.py — ?
-      - models.py — ?
-      - neovim.py — ?
-      - ocr.py — ?
-      - pi.py — ?
-      - projects.py — ?
-      - schemas.py — ?
-      - share_links.py — ?
-      - sync.py — ?
-      - terminal.py — ?
-      - theme.py — ?
-      - upstream.py — ?
-      - workbench.py — ?
-    - server.py — ?
-    - sync.py — ?
-    - websocket_origin.py — ?
-  - c4/ — ?
-    - .npmrc — ?
-    - ast.ts — ?
-    - fqn.ts — ?
-    - layout.ts — ?
-    - operations.test.ts — ?
-    - ops/ — ?
-      - apply.ts — ?
-      - context.ts — ?
-      - ids.ts — ?
-      - operation.ts — ?
-      - pins.ts — ?
-      - plan-delete.ts — ?
-      - plan-elements.ts — ?
-      - plan-files.ts — ?
-      - plan-move.ts — ?
-      - plan-views.ts — ?
-      - plan.ts — ?
-      - text.ts — ?
-    - package-lock.json — ?
-    - package.json — ?
-    - payload.ts — ?
-    - server.test.ts — ?
-    - server.ts — ?
-    - tsconfig.json — ?
-    - workspace.ts — ?
-  - config.py — ?
-  - frontend/ — ★ Next.js frontend: app shell, features, shared components, hooks, lib, packages
-    - .npmrc — ?
-    - AGENTS.md — ?
-    - CLAUDE.md — ?
-    - app/ — ?
-      - _components/ — ?
-        - App.tsx — ?
-        - AppChrome.tsx — ?
-        - AppEntry.dev.tsx — ?
-        - AppEntry.tsx — ?
-        - AppShell.tsx — ?
-        - AppSidebar.tsx — ?
-        - TabContent.tsx — ?
-        - WorkspaceSurface.tsx — ?
-        - __tests__/ — ?
-          - chatEditDelete.test.tsx — ?
-          - chatStreamingRenders.test.tsx — ?
-          - deepLink.test.ts — ?
-          - measureSidebarInsets.test.ts — ?
-          - tabSwitchRenders.test.tsx — ?
-        - deepLink.ts — ?
-        - useTabChat.ts — ?
-      - fonts/ — ?
-        - ArchitectsDaughter-Regular.woff2 — ?
-        - JetBrainsMono-Variable.woff2 — ?
-        - Outfit-Variable.woff2 — ?
-        - SymbolsNerdFont-LICENSE — ?
-        - SymbolsNerdFontMono-Regular.woff2 — ?
-      - globals.css — ?
-      - layout.tsx — ?
-      - page.tsx — ?
-      - present/ — ?
-        - page.tsx — ?
-      - share/ — ?
-        - page.tsx — ?
-    - components/ — ?
-      - content/ — ?
-        - AssistantChat.tsx — ?
-        - LaTeXMarkdown.tsx — ?
-        - LazyPdfViewer.tsx — ?
-        - PdfViewer.tsx — ?
-        - PlotElement.tsx — ?
-        - __tests__/ — ?
-          - PdfViewer.swap.test.tsx — ?
-          - PlotElement.rerender.test.tsx — ?
-          - PlotElement.test.tsx — ?
-          - htmlMath.test.tsx — ?
-          - relativeImages.test.tsx — ?
-          - selectionToMarkdown.test.tsx — ?
-        - pdf/ — ?
-          - PdfPageSlot.tsx — ?
-          - PdfPages.tsx — ?
-          - PdfZoomControls.tsx — ?
-          - pdfCanvas.ts — ?
-          - pdfLayout.ts — ?
-          - pdfPageRegions.ts — ?
-          - pdfText.ts — ?
-          - pdfjsWorker.ts — ?
-          - usePdfPageWindow.ts — ?
-          - usePdfZoom.ts — ?
-        - plotTheme.ts — ?
-      - ui/ — ?
-        - AmbientCopy.tsx — ?
-        - ArchitectureIcon.tsx — ?
-        - BoardColumn.tsx — ?
-        - Collapse.tsx — ?
-        - CommandPicker.tsx — ?
-        - Composer.tsx — ?
-        - ContainerCard.tsx — ?
-        - ContentArea.tsx — ?
-        - Dialog.tsx — ?
-        - Disclosure.tsx — ?
-        - DocumentLoadState.tsx — ?
-        - ElevatedContainer.tsx — ?
-        - ErrorBoundary.tsx — ?
-        - ErrorText.tsx — ?
-        - Field.tsx — ?
-        - FloatingWindow.tsx — ?
-        - IconButton.tsx — ?
-        - InlineConfirm.tsx — ?
-        - InlineText.tsx — ?
-        - MenuPopover.tsx — ?
-        - ModalBackdrop.tsx — ?
-        - PanelToggleButton.tsx — ?
-        - PillPopover.tsx — ?
-        - PillTabs.tsx — ?
-        - PopoverSelector.tsx — ?
-        - SaveAsModal.tsx — ?
-        - SelectionBubble.tsx — ?
-        - SidePanel.tsx — ?
-        - Skeleton.tsx — ?
-        - StatusDot.tsx — ?
-        - StyledSelect.tsx — ?
-        - Switch.tsx — ?
-        - TopBarFit.tsx — ?
-        - ViewSwitch.tsx — ?
-        - WorktreesIcon.tsx — ?
-        - __tests__/ — ?
-          - CommandPicker.test.tsx — ?
-          - Composer.test.tsx — ?
-          - ErrorBoundary.test.tsx — ?
-          - FileTree.test.tsx — ?
-          - InlineText.test.tsx — ?
-          - PillPopover.test.tsx — ?
-          - PopoverSelector.test.tsx — ?
-          - ViewSwitch.test.tsx — ?
-          - columnResize.test.tsx — ?
-        - columnResize.tsx — ?
-        - file-tree/ — ?
-          - FileTree.tsx — ?
-          - useFileTree.ts — ?
-          - useInlineRename.ts — ?
-    - contexts/ — ?
-      - HostScaleContext.ts — ?
-      - ProjectContext.tsx — ?
-      - SettingsContext.tsx — ?
-      - StartupReadContext.tsx — ?
-      - TabContext.tsx — ?
-      - UndoDeleteContext.tsx — ?
-      - __tests__/ — ?
-        - SettingsContext.test.tsx — ?
-        - StartupReadContext.test.tsx — ?
-        - UndoDeleteContext.test.tsx — ?
-      - tabWorkingDirectory.ts — ?
-    - eslint.config.mjs — ?
-    - features/ — Feature folders, one per product area; cross-feature imports only where eslint boundaries allow
-      - ambient/ — ?
-        - AmbientBackdrop.tsx — ?
-      - chat/ — ?
-        - ChatContainer.tsx — ?
-        - ChatPair.tsx — ?
-        - ChatPicker.tsx — ?
-        - ComposerDock.tsx — ?
-        - ContextUsage.tsx — ?
-        - EnabledToolsContext.tsx — ?
-        - __tests__/ — ?
-          - ChatContainer.test.tsx — ?
-          - ChatPicker.test.tsx — ?
-          - ChatTurnActions.test.tsx — ?
-          - EnabledToolsContext.test.tsx — ?
-          - attachments.test.ts — ?
-          - chatStore.test.ts — ?
-          - toolRenderers.test.tsx — ?
-        - attachToComposer.ts — ?
-        - attachments.ts — ?
-        - chatStore.ts — ?
-        - composer/ — ?
-          - AttachmentChip.tsx — ?
-          - ChatInput.tsx — ?
-          - CompletionMenu.tsx — ?
-          - ComposerControls.tsx — ?
-          - DrawingAttach.tsx — ?
-          - DrawingCanvas.tsx — ?
-          - LazyDrawingCanvas.ts — ?
-          - TextChip.tsx — ?
-          - ToolMenuItem.tsx — ?
-          - __tests__/ — ?
-            - ChatInput.test.tsx — ?
-            - composerChips.test.tsx — ?
-          - composerChips.ts — ?
-          - useComposerDraft.ts — ?
-          - useDraftAttachments.ts — ?
-        - messages/ — ?
-          - ChatMessage.tsx — ?
-          - MessageAttachments.tsx — ?
-          - SandboxOutputElement.tsx — ?
-        - preview/ — ?
-          - AttachmentHoverCard.tsx — ?
-          - AttachmentPreview.tsx — ?
-          - AttachmentView.tsx — ?
-          - NeovimAttachment.tsx — ?
-        - toolCalls.ts — ?
-        - toolRenderers.tsx — ?
-        - toolRun.tsx — ?
-        - tools.ts — ?
-        - useAttachmentLabel.ts — ?
-        - useChatConfig.ts — ?
-        - useChatPersistence.ts — ?
-        - useChatPicker.ts — ?
-        - useChatTurns.ts — ?
-        - useFilePicker.ts — ?
-        - useProjectDocuments.ts — ?
-      - conversation/ — ?
-        - ConversationColumn.tsx — ?
-        - TurnQuestion.tsx — ?
-        - WideModeToggle.tsx — ?
-        - __tests__/ — ?
-          - ConversationColumn.test.tsx — ?
-          - TurnQuestion.test.tsx — ?
-        - tools/ — ?
-          - DiffView.tsx — ?
-          - ProcessDetails.tsx — ?
-          - ToolCallRow.tsx — ?
-          - __tests__/ — ?
-            - tools.test.tsx — ?
-          - format.ts — ?
-          - patch.ts — ?
-          - renderers.ts — ?
-          - tools.css — ?
-          - types.ts — ?
-        - useTextHighlights.ts — ?
-      - editor/ — ?
-        - AssistedConsoleEditor.tsx — ?
-        - ConsoleEditor.tsx — ?
-        - DocumentEditor.tsx — ?
-        - DocumentPicker.tsx — ?
-        - EditorShell.tsx — ?
-        - EditorSidebar.tsx — ?
-        - EditorViewSwitch.tsx — ?
-        - FilePanel.tsx — ?
-        - FileViewer.tsx — ?
-        - LazyDocumentEditor.ts — ?
-        - LazyOCRPanel.ts — ?
-        - NeovimEditor.tsx — ?
-        - OCRPanel.tsx — ?
-        - RawFileView.tsx — ?
-        - RootFileView.tsx — ?
-        - ShellTerminal.tsx — ?
-        - TextDocumentEditor.tsx — ?
-        - __tests__/ — ?
-          - DocumentEditor.test.tsx — ?
-          - FilePanel.test.tsx — ?
-          - NeovimEditor.test.ts — ?
-          - followDisk.test.tsx — ?
-          - useWorkbenchEditor.test.tsx — ?
-        - architecture/ — ?
-          - ArchitectureDiagramSurface.tsx — ?
-          - ArchitectureEdge.tsx — ?
-          - ArchitectureMenu.tsx — ?
-          - ArchitectureNodeCard.tsx — ?
-          - ArchitectureTree.tsx — ?
-          - ArchitectureViewPicker.tsx — ?
-          - ArchitectureWindow.tsx — ?
-          - LazyArchitectureWindow.ts — ?
-          - RemoveReferenceDialog.tsx — ?
-          - __tests__/ — ?
-            - ArchitectureDiagramSurface.test.tsx — ?
-            - ArchitectureWindow.test.tsx — ?
-            - diagramGraph.test.ts — ?
-          - architectureFlow.ts — ?
-          - architectureLabelWidth.ts — ?
-          - architectureSketch.ts — ?
-          - diagramGraph.ts — ?
-          - graphEdits.ts — ?
-          - useArchitectureView.ts — ?
-          - useCardFit.ts — ?
-          - useCardText.ts — ?
-          - useEdgeGeometry.ts — ?
-          - useNodeClipboard.ts — ?
-          - useRemoveFromViewOffer.ts — ?
-          - useSurfaceCamera.ts — ?
-          - useSurfaceDrawing.ts — ?
-        - canvas/ — ?
-          - CanvasContextMenu.tsx — ?
-          - CanvasDocumentEditor.tsx — ?
-          - CanvasEditor.tsx — ?
-          - CanvasResizeHandle.tsx — ?
-          - CanvasTextNote.tsx — ?
-          - CanvasToolbar.tsx — ?
-          - CanvasWorkspace.tsx — ?
-          - FileCanvasEditor.tsx — ?
-          - LazyCanvas.ts — ?
-          - SharedCanvas.tsx — ?
-          - __tests__/ — ?
-            - CanvasEditor.test.tsx — ?
-            - useCollaborativeCanvas.test.tsx — ?
-          - attachments/ — ?
-            - CanvasAddMenu.tsx — ?
-            - CanvasAttachmentWindow.tsx — ?
-            - CanvasDocumentAttachment.tsx — ?
-            - CanvasFrameView.tsx — ?
-            - canvasTransfer.ts — ?
-            - useCanvasAttachments.ts — ?
-            - useCanvasInsert.ts — ?
-            - useCanvasScreenshot.ts — ?
-          - camera/ — ?
-            - CanvasDotGrid.tsx — ?
-            - useCanvasCamera.ts — ?
-          - exportCanvasPdf.ts — ?
-          - ink/ — ?
-            - CanvasStrokeLayer.tsx — ?
-            - canvasInk.ts — ?
-            - useInkSurface.ts — ?
-          - selection/ — ?
-            - CanvasSelectionOverlay.tsx — ?
-            - __tests__/ — ?
-              - canvasSelection.test.ts — ?
-            - canvasSelection.ts — ?
-            - useCanvasDrag.ts — ?
-            - useCanvasSelection.ts — ?
-            - useRubberBand.ts — ?
-          - useCanvasHistory.ts — ?
-          - useCanvasPointer.ts — ?
-          - useCanvasTextNotes.ts — ?
-          - useCanvasView.ts — ?
-          - useCollaborativeCanvas.ts — ?
-        - clipboardPaste.ts — ?
-        - diff/ — ?
-          - DiffViewer.tsx — ?
-          - FileSection.tsx — ?
-          - LazyDiffViewer.ts — ?
-          - ReviewAnnotations.tsx — ?
-          - __tests__/ — ?
-            - DiffViewer.test.tsx — ?
-            - review.test.ts — ?
-          - diffSelection.ts — ?
-          - diffTree.tsx — ?
-          - review.ts — ?
-          - useDiffLayout.ts — ?
-          - useDiffNeovim.ts — ?
-          - useDiffScroll.ts — ?
-          - useReviewSession.ts — ?
-          - useRootDiff.ts — ?
-        - neovimProtocol.ts — ?
-        - pdf/ — ?
-          - AnnotatedPdfViewer.tsx — ?
-          - LazyAnnotatedPdfViewer.ts — ?
-          - LazyPdfAssistant.ts — ?
-          - PdfAssistant.tsx — ?
-          - __tests__/ — ?
-            - PdfAssistant.test.tsx — ?
-            - annotatedPdfExport.test.ts — ?
-          - annotatedPdfExport.ts — ?
-          - pdfInk.ts — ?
-        - terminalSlot.ts — ?
-        - terminalTheme.ts — ?
-        - useEditorView.ts — ?
-        - useOcrStream.ts — ?
-        - useWorkbenchEditor.ts — ?
-      - factory/ — ?
-        - AgentPanel.tsx — ?
-        - ConfigDraft.tsx — ?
-        - FactoryBoard.tsx — ?
-        - FactorySettingsDialog.tsx — ?
-        - FactorySurface.tsx — ?
-        - LazyFactory.ts — ?
-        - NewTaskDialog.tsx — ?
-        - PreviewPane.tsx — ?
-        - ReviewStep.tsx — ?
-        - TaskBriefWindow.tsx — ?
-        - TaskDiff.tsx — ?
-        - TaskHandoff.tsx — ?
-        - TaskSession.tsx — ?
-        - TaskTimeline.tsx — ?
-        - TaskView.tsx — ?
-        - WaveOutcome.tsx — ?
-        - WaveTree.tsx — ?
-        - __tests__/ — ?
-          - AgentPanel.test.tsx — ?
-          - FactoryBoard.test.tsx — ?
-          - FactorySettingsDialog.test.tsx — ?
-          - NewTaskDialog.test.tsx — ?
-          - PreviewPane.test.tsx — ?
-          - TaskTimeline.test.tsx — ?
-          - TaskView.test.tsx — ?
-          - WaveTree.test.tsx — ?
-          - factoryTask.ts — ?
-          - items.test.ts — ?
-          - states.test.ts — ?
-          - taskBrief.test.ts — ?
-          - taskReview.test.ts — ?
-          - usage.test.ts — ?
-          - useFactoryTasks.test.ts — ?
-          - useTaskDiff.test.ts — ?
-          - useTaskSession.test.ts — ?
-          - useTaskTimeline.test.ts — ?
-          - waveTree.test.ts — ?
-        - items.ts — ?
-        - requestImages.tsx — ?
-        - states.ts — ?
-        - styles.ts — ?
-        - taskBrief.ts — ?
-        - taskReview.ts — ?
-        - usage.ts — ?
-        - useFactoryRepos.ts — ?
-        - useFactoryTasks.ts — ?
-        - useTaskDiff.ts — ?
-        - useTaskSession.ts — ?
-        - useTaskTimeline.ts — ?
-        - waveTree.ts — ?
-      - latex/ — ?
-        - AddSlide.tsx — ?
-        - DownloadPdfButton.tsx — ?
-        - LatexBuildStatus.tsx — ?
-        - LatexPdfPane.tsx — ?
-        - LatexRootPicker.tsx — ?
-        - LatexWorkbench.tsx — ?
-        - LazyLatexWorkbench.ts — ?
-        - __tests__/ — ?
-          - LatexWorkbench.test.tsx — ?
-          - latexBuild.test.ts — ?
-          - useLatexBuild.test.ts — ?
-        - latexBuild.ts — ?
-        - present/ — ?
-          - PresentButton.tsx — ?
-          - PresentationWindow.tsx — ?
-          - PresenterView.tsx — ?
-          - SlideView.tsx — ?
-          - __tests__/ — ?
-            - PresentationWindow.test.tsx — ?
-            - slideEmbeds.test.ts — ?
-            - useSlidePosition.test.ts — ?
-          - presentParams.ts — ?
-          - slideEmbeds.ts — ?
-          - slideNotes.ts — ?
-          - useAudienceWindow.ts — ?
-          - useSlidePosition.ts — ?
-        - useLatexBuild.ts — ?
-        - useLatexTemplates.ts — ?
-        - useSynctex.ts — ?
-        - useTexProject.ts — ?
-      - learn/ — ?
-        - LazyLearn.ts — ?
-        - LearnModel.tsx — ?
-        - LearnPlanButton.tsx — ?
-        - LearnProvider.tsx — ?
-        - LearnSessionLink.tsx — ?
-        - LearnSidebar.tsx — ?
-        - LearnSurface.tsx — ?
-        - __tests__/ — ?
-          - LearnModel.test.tsx — ?
-          - LearnPlanButton.test.tsx — ?
-          - LearnProvider.test.tsx — ?
-          - LearnSurfaceFrame.test.tsx — ?
-          - bridge.test.ts — ?
-          - useLearnSessions.test.ts — ?
-        - bridge.ts — ?
-        - items.ts — ?
-        - model.ts — ?
-        - useLearnPanels.ts — ?
-        - useLearnSessions.ts — ?
-      - memory/ — ?
-        - EditableText.tsx — ?
-        - MemoryChrome.tsx — ?
-        - MemoryPage.tsx — ?
-        - MemoryViewer.tsx — ?
-        - MemoryViewerContext.tsx — ?
-        - MemoryWindow.tsx — ?
-        - Overview.tsx — ?
-        - __tests__/ — ?
-          - useMemoryLibrary.test.tsx — ?
-        - memoryUtils.ts — ?
-        - useMemoryLibrary.ts — ?
-      - navigation/ — ?
-        - ArchiveSelector.tsx — ?
-        - BranchContext.tsx — ?
-        - ChatBranchPreview.tsx — ?
-        - FileMountPicker.tsx — ?
-        - ProviderUsage.tsx — ?
-        - Sidebar.tsx — ?
-        - SidebarContext.tsx — ?
-        - TabManager.tsx — ?
-        - TabPicker.tsx — ?
-        - TopBar.tsx — ?
-        - TopBarSlots.tsx — ?
-        - __tests__/ — ?
-          - FileMountPicker.test.tsx — ?
-          - ProviderUsage.test.tsx — ?
-          - Sidebar.test.tsx — ?
-          - TopBarFit.test.tsx — ?
-          - branchContext.test.tsx — ?
-          - fileClosed.test.tsx — ?
-          - hiddenItem.test.tsx — ?
-          - liveDelete.test.tsx — ?
-          - tabs.test.ts — ?
-          - useGitStatus.test.ts — ?
-          - workspaceTreeRows.test.ts — ?
-        - tabs.ts — ?
-        - useArchivedDirectories.ts — ?
-        - useCodeMounts.ts — ?
-        - useDeleteChat.ts — ?
-        - useFileRename.ts — ?
-        - useGitStatus.ts — ?
-        - useProjectActions.ts — ?
-        - useWorkspaceDocuments.ts — ?
-        - useWorkspaceSwitch.ts — ?
-        - useWorktrees.tsx — ?
-        - workspaceTree.ts — ?
-      - notebook/ — ?
-        - NotebookDocument.tsx — ?
-        - NotebookEditor.tsx — ?
-        - NotebookToolbar.tsx — ?
-        - __tests__/ — ?
-          - fakeNotebook.ts — ?
-          - notebookSync.test.ts — ?
-          - notebookText.test.ts — ?
-          - notebookTextStore.test.ts — ?
-          - useKernelShutdown.test.tsx — ?
-          - useNotebookFile.test.tsx — ?
-        - empty.css — ?
-        - markdownRenderer.tsx — ?
-        - notebook-theme.css — ?
-        - notebookSync.ts — ?
-        - notebookText.ts — ?
-        - notebookTextStore.ts — ?
-        - serviceManager.ts — ?
-        - syntaxHighlight.ts — ?
-        - turbopack/ — ?
-          - emptyStylesheetLoader.cjs — ?
-          - stylesheetLoader.cjs — ?
-          - svgMarkupLoader.cjs — ?
-        - useKernelShutdown.ts — ?
-        - useNotebookFile.ts — ?
-        - useNotebookKernel.ts — ?
-        - webpackGlobals.ts — ?
-      - pi/ — Pi tab: live session view, transcript, composer, factory waves/cards, Brainstorm and context panels
-        - AgentsTable.tsx — ?
-        - BrainstormCards.tsx — ?
-        - BrainstormDiffNotice.tsx — ?
-        - BtwPanel.tsx — ?
-        - ContextPanel.tsx — ?
-        - ContextUsagePopover.tsx — ?
-        - FactoryCard.tsx — ?
-        - FactoryDetailWindow.tsx — ?
-        - FactoryNotices.tsx — ?
-        - FactorySidebar.tsx — ?
-        - FactoryTool.tsx — ?
-        - HeldMessages.tsx — ?
-        - HeldSession.tsx — ?
-        - MemoryTool.tsx — ?
-        - PiComposer.tsx — ?
-        - PiSearchBar.tsx — ?
-        - PiSessionPicker.tsx — ?
-        - PiSessionPreview.tsx — ?
-        - PiTab.tsx — ?
-        - PiTopBar.tsx — ?
-        - PiTranscript.tsx — ?
-        - PiWorkspacePicker.tsx — ?
-        - SessionWaves.tsx — ?
-        - ShellNotices.tsx — ?
-        - SubagentMessages.tsx — ?
-        - SubagentRoster.tsx — ?
-        - VideoPreview.tsx — ?
-        - __tests__/ — ?
-          - AgentsTable.test.tsx — ?
-          - BrainstormDiffNotice.test.tsx — ?
-          - ContextPanel.test.tsx — ?
-          - FactoryCard.test.tsx — ?
-          - FactoryDetailWindow.test.tsx — ?
-          - FactoryEvents.test.tsx — ?
-          - FactoryNotices.test.tsx — ?
-          - FactorySidebar.test.tsx — ?
-          - FactorySidebarEdits.test.tsx — ?
-          - FactoryTool.test.tsx — ?
-          - PiBrainstormButton.test.tsx — ?
-          - PiComposer.test.tsx — ?
-          - PiSessionPicker.test.tsx — ?
-          - PiSessionView.test.tsx — ?
-          - PiStreamingRenders.test.tsx — ?
-          - PiTab.test.tsx — ?
-          - PiTopBar.test.tsx — ?
-          - PiTranscript.test.tsx — ?
-          - PiTurnEdits.test.tsx — ?
-          - PiUsage.test.tsx — ?
-          - PiWorkspacePicker.test.tsx — ?
-          - SessionWaves.test.tsx — ?
-          - ShellNotices.test.tsx — ?
-          - SubagentMessages.test.tsx — ?
-          - SubagentRoster.test.tsx — ?
-          - VideoPreview.test.tsx — ?
-          - agentContext.test.ts — ?
-          - agentsTable.test.ts — ?
-          - brainstormView.test.ts — ?
-          - btw.test.tsx — ?
-          - coalescer.test.tsx — ?
-          - composerInput.test.ts — ?
-          - contextUsage.test.tsx — ?
-          - factoryCardFixtures.ts — ?
-          - factoryDetail.test.ts — ?
-          - factoryGrid.test.ts — ?
-          - liveSession.test.ts — ?
-          - notifications.test.ts — ?
-          - outbox.test.ts — ?
-          - resync.test.ts — ?
-          - searchMatch.test.ts — ?
-          - sessionStore.test.tsx — ?
-          - subagents.test.ts — ?
-          - transcript.test.ts — ?
-          - useBrainstorm.test.tsx — ?
-          - usePiSession.test.tsx — ?
-          - usePiSidebar.test.ts — ?
-          - useSessionFile.test.tsx — ?
-          - useSessionWaves.test.tsx — ?
-        - agentContext.ts — ?
-        - agentsTable.ts — ?
-        - brainstormView.ts — ?
-        - btw.ts — ?
-        - coalescer.ts — ?
-        - composerInput.ts — ?
-        - contextUsage.ts — ?
-        - factoryCard.ts — Parse the factory's card contract v1 of notices and factory tool results into typed cards
-        - factoryDetail.ts — ?
-        - factoryGrid.ts — ?
-        - factoryView.tsx — ?
-        - liveSession.ts — ?
-        - notifications.ts — ?
-        - outbox.ts — ?
-        - piSocket.ts — ?
-        - protocol.ts — ?
-        - renderers.ts — ?
-        - resync.ts — ?
-        - searchFocus.ts — ?
-        - searchMatch.ts — ?
-        - sessionStore.ts — ?
-        - subagents.ts — ?
-        - toolImages.ts — ?
-        - tools/ — ?
-          - DiffView.tsx — ?
-          - format.ts — ?
-        - transcript.ts — ?
-        - types.ts — ?
-        - useBrainstorm.ts — ?
-        - usePiSession.ts — ?
-        - usePiSidebar.tsx — ?
-        - useSearchHighlights.ts — ?
-        - useSessionFile.ts — ?
-        - useSessionWaves.ts — ?
-      - projects/ — ?
-        - LazyProjectDashboard.ts — ?
-        - ProjectDashboard.tsx — ?
-      - settings/ — ?
-        - LazySettings.ts — ?
-        - ModelDropdown.tsx — ?
-        - ModelSettingsPanel.tsx — ?
-        - ParamSlider.tsx — ?
-        - PromptEditor.tsx — ?
-        - ReasoningSelector.tsx — ?
-        - SettingsMenu.tsx — ?
-        - ThemeToggle.tsx — ?
-        - __tests__/ — ?
-          - ModelDropdown.test.tsx — ?
-          - PromptEditor.test.tsx — ?
-          - ReasoningSelector.test.tsx — ?
-        - useCompactLabel.ts — ?
-        - useModelSettings.tsx — ?
-      - sharing/ — ?
-        - ShareButton.tsx — ?
-        - __tests__/ — ?
-          - ShareButton.test.tsx — ?
-        - useSharedResource.ts — ?
-      - workbench/ — ?
-        - DocumentChat.tsx — ?
-        - FileChat.tsx — ?
-        - LazyWorkbench.ts — ?
-        - MarkdownWorkbench.tsx — ?
-        - NotebookWorkbench.tsx — ?
-        - Workbench.tsx — ?
-        - WorkbenchChat.tsx — ?
-        - WorkbenchFrame.tsx — ?
-        - WorkbenchSplit.tsx — ?
-        - __tests__/ — ?
-          - DocumentChat.test.tsx — ?
-          - NotebookWorkbench.test.tsx — ?
-          - chatFixtures.tsx — ?
-        - fileLead.ts — ?
-        - pages.ts — ?
-        - quote.ts — ?
-        - useDocumentChat.ts — ?
-        - usePreparedWorkbench.ts — ?
-        - useWorkbenchNotice.ts — ?
-    - hooks/ — ?
-      - __tests__/ — ?
-        - useDebouncedSave.test.tsx — ?
-        - useDebouncedSearch.test.tsx — ?
-        - useEscapeLayer.test.tsx — ?
-        - useFollowFiles.test.tsx — ?
-        - useLoaded.test.tsx — ?
-        - useSpeechInput.test.ts — ?
-      - useAsyncAction.ts — ?
-      - useBusyCount.ts — ?
-      - useDebouncedSave.ts — ?
-      - useDebouncedSearch.ts — ?
-      - useDebouncedValue.ts — ?
-      - useElementSize.ts — ?
-      - useEscapeLayer.ts — ?
-      - useEventListener.ts — ?
-      - useFollowFiles.ts — ?
-      - useFrameAttachment.ts — ?
-      - useFrameOverSlot.ts — ?
-      - useFrameThemeName.ts — ?
-      - useGlassMode.ts — ?
-      - useLatestRequest.ts — ?
-      - useLoadWhile.ts — ?
-      - useLoaded.ts — ?
-      - useModeLabel.ts — ?
-      - useNowMs.ts — ?
-      - useOutsidePress.ts — ?
-      - usePolling.ts — ?
-      - useRequiredContext.ts — ?
-      - useResetOnChange.ts — ?
-      - useResource.ts — ?
-      - useRootFileDocument.ts — ?
-      - useSelectionAction.ts — ?
-      - useSpeechInput.ts — ?
-      - useStore.ts — ?
-      - useStoredJson.ts — ?
-      - useStoredString.ts — ?
-      - useThemeName.ts — ?
-      - useTwoFingerGesture.ts — ?
-      - useUndoRedoKeys.ts — ?
-      - useViewportReframe.ts — ?
-    - lib/ — Shared frontend logic: backend API clients, domain types, utilities
-      - __tests__/ — ?
-        - canvasExport.test.ts — ?
-        - diff.test.ts — ?
-        - models.test.ts — ?
-        - paths.test.ts — ?
-        - resource.test.ts — ?
-      - ambientCanvas.ts — ?
-      - backend/ — ?
-        - __tests__/ — ?
-          - api.test.ts — ?
-          - fileWatch.test.ts — ?
-          - syncStream.test.ts — ?
-          - tokenPacer.test.ts — ?
-          - urls.test.ts — ?
-        - api/ — ?
-          - architecture.ts — ?
-          - canvases.ts — ?
-          - chat.ts — ?
-          - documents.ts — ?
-          - factory.ts — ?
-          - fileroots.ts — ?
-          - git.ts — ?
-          - http.ts — ?
-          - index.ts — ?
-          - jupyter.ts — ?
-          - latex.ts — ?
-          - learn.ts — ?
-          - memory.ts — ?
-          - models.ts — ?
-          - pi.ts — ?
-          - projects.ts — ?
-          - shareLinks.ts — ?
-          - system.ts — ?
-          - uploads.ts — ?
-          - workbench.ts — ?
-        - canvasStream.ts — ?
-        - config.ts — ?
-        - deviceId.ts — ?
-        - fileEvents.ts — ?
-        - fileWatch.ts — ?
-        - references.ts — ?
-        - resources.ts — ?
-        - sse.ts — ?
-        - streaming.ts — ?
-        - syncStream.ts — ?
-        - tokenPacer.ts — ?
-        - urls.ts — ?
-      - canvasExport.ts — ?
-      - diff.ts — ?
-      - domain/ — Domain types and pure logic shared across features (factory, brainstorm, canvas, files...)
-        - __tests__/ — ?
-          - brainstorm.test.ts — ?
-          - canvasDocument.test.ts — ?
-          - edgeRouting.test.ts — ?
-          - viewport.test.ts — ?
-        - architecture.ts — ?
-        - architecturePaths.ts — ?
-        - brainstorm.ts — Brainstorm answer types, sidebar groups, priority edits, live-refresh predicate
-        - canvasAttachments.ts — ?
-        - canvasDocument.ts — ?
-        - canvasRender.ts — ?
-        - edgeRouting.ts — ?
-        - factory.ts — Factory core JSON shapes as /api/factory/call answers them, action names, refresh predicate
-        - files.ts — ?
-        - histories.ts — ?
-        - historyFile.ts — ?
-        - jupyter.ts — ?
-        - latex.ts — ?
-        - memory.ts — ?
-        - memoryTool.ts — ?
-        - pairs.ts — ?
-        - projects.ts — ?
-        - types.ts — ?
-        - viewport.ts — ?
-        - workbench.ts — ?
-      - download.ts — ?
-      - drawing.ts — ?
-      - fileLinks.ts — ?
-      - fuzzy.ts — ?
-      - models.ts — ?
-      - palette.ts — ?
-      - pathTree.ts — ?
-      - paths.ts — ?
-      - pointer.ts — ?
-      - resource.ts — ?
-      - retryImport.ts — ?
-      - storage.ts — ?
-      - store.ts — ?
-      - themeTransition.ts — ?
-      - utils.ts — ?
-    - mathjax.d.ts — ?
-    - next-env.d.ts — ?
-    - next.config.mjs — ?
-    - package-lock.json — ?
-    - package.json — ?
-    - packages/ — ?
-      - chat-ui/ — ?
-        - __tests__/ — ?
-          - hints.test.ts — ?
-          - math.test.ts — ?
-          - previewHead.test.ts — ?
-          - shipped.test.ts — ?
-          - syntaxHighlighting.test.ts — ?
-        - pack.mjs — ?
-        - package.json — ?
-        - src/ — ?
-          - CodeBlock.tsx — ?
-          - MarkdownRenderer.tsx — ?
-          - MarkmapDiagram.tsx — ?
-          - MermaidDiagram.tsx — ?
-          - Turn.tsx — ?
-          - code.css — ?
-          - components.tsx — ?
-          - diagramPalette.ts — ?
-          - fonts.css — ?
-          - fonts/ — ?
-            - Outfit-LICENSE — ?
-            - outfit-latin-ext-wght-normal.woff2 — ?
-            - outfit-latin-wght-normal.woff2 — ?
-          - grammars/ — ?
-            - likec4.tmLanguage.json — ?
-          - hints.css — ?
-          - hints.ts — ?
-          - index.ts — ?
-          - learn-protocol.ts — ?
-          - markdown.css — ?
-          - math.ts — ?
-          - modules.d.ts — ?
-          - palette.css — ?
-          - previewHead.ts — ?
-          - scheme.css — ?
-          - selectionToMarkdown.ts — ?
-          - shikiBundle.ts — ?
-          - syntaxHighlighting.ts — ?
-          - turn.css — ?
-          - useCopyFeedback.ts — ?
-          - useHighlightedHtml.ts — ?
-        - tsconfig.build.json — ?
-      - deepfocus-ambient — ?
-    - postcss.config.mjs — ?
-    - public/ — ?
-      - assets/ — ?
-        - icon.png — ?
-    - tsconfig.json — ?
-    - vitest.config.ts — Vitest setup for frontend tests: jsdom, __tests__ globs, path aliases
-    - vitest.setup.ts — ?
-  - lib/ — ?
-    - agent_sandbox_adapter.py — ?
-    - architecture_service.py — ?
-    - architecture_workspace.py — ?
-    - asset_store.py — ?
-    - async_utils.py — ?
-    - attachment_materialize.py — ?
-    - attachments.py — ?
-    - c4_service.py — ?
-    - canvas_store.py — ?
-    - changes.py — ?
-    - chat_cleanup.py — ?
-    - chat_store.py — ?
-    - clock.py — ?
-    - completions.py — ?
-    - data_store.py — ?
-    - db_schema.py — ?
-    - disk_files.py — ?
-    - document_library.py — ?
-    - document_service.py — ?
-    - extract_queue.py — ?
-    - factory_images.py — ?
-    - factory_preview.py — ?
-    - factory_revert.py — ?
-    - factory_task_code.py — ?
-    - file_roots.py — ?
-    - file_roots_repository.py — ?
-    - file_walk.py — ?
-    - file_watch.py — ?
-    - git.py — ?
-    - git_diff.py — ?
-    - git_worktree.py — ?
-    - host_access.py — ?
-    - identity_store.py — ?
-    - image_paths.py — ?
-    - json_docs.py — ?
-    - json_io.py — ?
-    - jupyter.py — ?
-    - jupyter_service.py — ?
-    - latex.py — ?
-    - latex_references.py — ?
-    - latex_templates.py — ?
-    - learnharness.py — ?
-    - learnharness_config.py — ?
-    - llm_json.py — ?
-    - memory_context.py — ?
-    - mime.py — ?
-    - mineru.py — ?
-    - model_provider_store.py — ?
-    - naming.py — ?
-    - neovim_rpc.py — ?
-    - neovim_session.py — ?
-    - neovim_setup.lua — ?
-    - ollama_models.py — ?
-    - os_theme.py — ?
-    - pi_host.py — ?
-    - pi_media.py — ?
-    - pi_models.py — ?
-    - pi_models_json.py — ?
-    - pi_pastes.py — ?
-    - postgres_data_store.py — ?
-    - postgres_pool.py — ?
-    - process_owner.py — ?
-    - project_rename.py — ?
-    - project_store.py — ?
-    - prompt_store.py — ?
-    - prompts/ — ?
-      - __init__.py — ?
-      - non_user_prompts.py — ?
-    - provider_usage.py — ?
-    - pty_process.py — ?
-    - reasoning_levels.py — ?
-    - references.py — ?
-    - repository_index.py — ?
-    - research.py — ?
-    - sandbox_plot.py — ?
-    - sandbox_service.py — ?
-    - sandbox_store.py — ?
-    - share_links.py — ?
-    - storage_namespace.py — ?
-    - synctex.py — ?
-    - tex_source.py — ?
-    - text_merge.py — ?
-    - tool_context.py — ?
-    - toolcalling.py — ?
-    - tools.py — ?
-    - ttl_cache.py — ?
-    - upstream.py — ?
-    - user_preferences.py — ?
-    - web_search.py — ?
-    - wiki_links.py — ?
-    - workbench/ — ?
-      - __init__.py — ?
-      - links.py — ?
-      - prompts.py — ?
-- templates/ — ?
-  - latex/ — ?
-    - AGENTS.md — ?
-    - draft/ — ?
-      - STYLE.md — ?
-      - beamerthemedraft.sty — ?
-      - skeleton.tex — ?
-      - template.toml — ?
-    - letter/ — ?
-      - layout.lco — ?
-      - sender.lco — ?
-      - skeleton.tex — ?
-      - template.toml — ?
-    - presentation/ — ?
-      - STYLE.md — ?
-      - beamerthemepresentation.sty — ?
-      - example.pdf — ?
-      - example.tex — ?
-      - previews/ — ?
-        - figures/ — ?
-          - 01-fullbleed.png — ?
-          - 02-evidence.png — ?
-          - 03-annotated.png — ?
-          - 04-chart.png — ?
-          - 05-bars.png — ?
-          - 06-figrow.png — ?
-        - numbers/ — ?
-          - 01-hero.png — ?
-          - 02-keyfigures.png — ?
-          - 03-keyequation.png — ?
-          - 04-equations.png — ?
-        - process/ — ?
-          - 01-steps.png — ?
-          - 02-gantt.png — ?
-        - tables/ — ?
-          - 01-datatable.png — ?
-          - 02-decision.png — ?
-        - text/ — ?
-          - 01-bullets.png — ?
-          - 02-cards.png — ?
-          - 03-statement.png — ?
-          - 04-references.png — ?
-      - primitives/ — ?
-        - figures/ — ?
-          - 01-fullbleed.tex — ?
-          - 02-evidence.tex — ?
-          - 03-annotated.tex — ?
-          - 04-chart.tex — ?
-          - 05-bars.tex — ?
-          - 06-figrow.tex — ?
-        - numbers/ — ?
-          - 01-hero.tex — ?
-          - 02-keyfigures.tex — ?
-          - 03-keyequation.tex — ?
-          - 04-equations.tex — ?
-        - process/ — ?
-          - 01-steps.tex — ?
-          - 02-gantt.tex — ?
-        - tables/ — ?
-          - 01-datatable.tex — ?
-          - 02-decision.tex — ?
-        - text/ — ?
-          - 01-bullets.tex — ?
-          - 02-cards.tex — ?
-          - 03-statement.tex — ?
-          - 04-references.tex — ?
-      - skeleton.tex — ?
-      - template.toml — ?
-    - render.py — ?
-  - prompts/ — ?
-    - _blocks/ — ?
-      - didactics.md — ?
-      - format-emoji.md — ?
-      - format-general.md — ?
-      - wiki-style.md — ?
-    - _order — ?
-    - advisor.md — ?
-    - article.md — ?
-    - concept-in-depth.md — ?
-    - empty.md — ?
-    - feynman.md — ?
-    - quick-overview.md — ?
-    - tutor.md — ?
-  - workbench/ — ?
-    - canvas.md — ?
-    - latex.md — ?
-    - markdown.md — ?
-    - notebook.md — ?
-    - pdf.md — ?
-- tests/ — ?
-  - __init__.py — ?
-  - conftest.py — ?
-  - fakes.py — ?
-  - shell.py — ?
-  - test_architecture_workspace.py — ?
-  - test_asset_store.py — ?
-  - test_assets_route.py — ?
-  - test_async_utils.py — ?
-  - test_attachment_materialize.py — ?
-  - test_builtin_tools.py — ?
-  - test_canvas_mutations.py — ?
-  - test_chat_route.py — ?
-  - test_chat_search.py — ?
-  - test_chat_store_message_preservation.py — ?
-  - test_chat_tree_meta.py — ?
-  - test_chat_uploads.py — ?
-  - test_completions.py — ?
-  - test_config_route.py — ?
-  - test_data_store_conformance.py — ?
-  - test_deploy_lib.py — ?
-  - test_dictation_route.py — ?
-  - test_disk_files.py — ?
-  - test_document_state.py — ?
-  - test_extract_queue.py — ?
-  - test_factory.py — ?
-  - test_factory_images.py — ?
-  - test_factory_preview.py — ?
-  - test_factory_task_code.py — ?
-  - test_file_roots.py — ?
-  - test_file_watch.py — ?
-  - test_git_diff.py — ?
-  - test_git_worktree.py — ?
-  - test_http_transfer.py — ?
-  - test_identity.py — ?
-  - test_image_paths.py — ?
-  - test_jupyter.py — ?
-  - test_latex.py — ?
-  - test_latex_references.py — ?
-  - test_latex_rename.py — ?
-  - test_latex_templates.py — ?
-  - test_learnharness_gate.py — ?
-  - test_learnharness_launcher.py — ?
-  - test_learnharness_models.py — ?
-  - test_learnharness_sessions.py — ?
-  - test_memory_context.py — ?
-  - test_memory_route.py — ?
-  - test_memory_tools.py — ?
-  - test_migrate_memory.py — ?
-  - test_model_provider_store.py — ?
-  - test_neovim.py — ?
-  - test_ollama_models.py — ?
-  - test_pi_host.py — ?
-  - test_pi_media.py — ?
-  - test_pi_models.py — ?
-  - test_pi_pastes.py — ?
-  - test_postgres_mode_end_to_end.py — ?
-  - test_preview_gate.py — ?
-  - test_process_lifecycle.py — ?
-  - test_project_rename.py — ?
-  - test_prompt_store.py — ?
-  - test_provider_usage.py — ?
-  - test_reasoning_levels.py — ?
-  - test_redeploy.py — ?
-  - test_references.py — ?
-  - test_repository_index.py — ?
-  - test_research.py — ?
-  - test_route_concurrency.py — ?
-  - test_sandbox_native_runs.py — ?
-  - test_sandbox_plot.py — ?
-  - test_sandbox_runtime_state.py — ?
-  - test_sandbox_service.py — ?
-  - test_sandbox_store.py — ?
-  - test_setup_postgres.py — ?
-  - test_share_links.py — ?
-  - test_sync.py — ?
-  - test_synctex.py — ?
-  - test_terminal.py — ?
-  - test_tex_source.py — ?
-  - test_text_merge.py — ?
-  - test_toolcalling.py — ?
-  - test_upload_assets.py — ?
-  - test_workbench.py — ?
-  - test_workbench_chat.py — ?
-- uv.lock — ?
+Generated by repo-map from the repository's map; the live map is the authority, edit the map instead of this file.
+
+# Module map
+
+?
+
+## Tree
+
+```text
+.
+├── .docs/                                        ?
+│   ├── adr/                                      ?
+│   │   ├── 0001-learnharness-as-unmodified-sidecar.md  ?
+│   │   ├── 0002-agpl-3-0-only.md                 ?
+│   │   └── 0003-pi-as-agent-runtime.md           ?
+│   ├── agent-factory.md                          ?
+│   ├── architecture.md                           ?
+│   ├── database-setup.md                         ?
+│   ├── deployment.md                             ?
+│   ├── integration-learnharness.md               ?
+│   ├── pi-migration.md                           ?
+│   ├── remote-inference.md                       ?
+│   ├── system-overview.md                        ?
+│   └── ui.md                                     ?
+├── .factory/                                     ?
+│   ├── .gitignore                                ?
+│   └── agents/                                   ?
+│       ├── coder.md                              ?
+│       └── reviewer.md                           ?
+├── .github/                                      ?
+│   └── dependabot.yml                            .github/dependabot.yml Every update PR is a supply-chain change: review the lockfile diff before merging. The 7-day…
+├── .gitignore                                    ?
+├── .gitmodules                                   ?
+├── .python-version                               ?
+├── .repomixignore                                Committed files that carry no context for a repomix pack. Gitignored files are skipped already.
+├── .vscode/                                      ?
+│   └── launch.json                               ?
+├── AGENTS.md                                     ?
+├── CONTEXT.md                                    ?
+├── DECISIONS.md                                  ?
+├── LICENSE                                       ?
+├── LICENSE-EXCEPTION                             ?
+├── PRODUCT.md                                    ?
+├── README.md                                     ?
+├── compose.yaml                                  ?
+├── db/                                           ?
+│   └── schema/                                   ?
+│       ├── 0001_postgres_storage.sql             ?
+│       ├── 0002_change_notify.sql                Publish every committed change-log row so other devices learn about it without polling. The payload is metadata only:…
+│       ├── 0003_sandbox_asset_kind.sql           Allow SandboxService to persist sandbox assets.
+│       ├── 0004_canvas_mutation_log.sql          Canvas snapshots remain in documents; this idempotent log orders fine-grained collaboration. A canvas's revision is its…
+│       ├── 0005_canvas_shares.sql                One revocable edit link per canvas. Only the SHA-256 of the link secret is stored; revoking deletes the row, and the…
+│       ├── 0007_model_reasoning_levels.sql       Last resolved reasoning levels per LiteLLM model id, served instantly while a live lookup (OMP registry, Ollama…
+│       ├── 0008_project_rename_events.sql        ?
+│       ├── 0009_drop_project_rename_events.sql   ?
+│       ├── 0010_memory_topics.sql                Memory "category" becomes "topic": rename storage keys and JSON fields (description -> summary, category -> topic).
+│       ├── 0011_document_meta_and_hash.sql       Derived document data next to the content, so hot reads skip parsing or hashing it. Every change is additive: code that…
+│       ├── 0013_prune_superseded_changes.sql     Sync replay sends only the latest change per resource, so every older row of the same (user, kind, key) is redundant.…
+│       ├── 0014_change_moved_to.sql              A renamed resource's vacated change row names the key it moved to, so devices showing the old key follow it.
+│       ├── 0015_change_operation.sql             A change names its operation (write, move, delete), so devices can tell a deleted resource from a rewritten one.
+│       ├── 0016_drop_model_reasoning_levels.sql  Effort ladders come from the Pi gateway's `/v1/models`, cached in process, so no stored copy remains.
+│       ├── 0017_factory_tasks.sql                The agent factory on Pi sessions: the repos it serves with their settings, and its tasks. `repo` is the absolute path…
+│       ├── 0018_repositories.sql                 Where Pi sessions may start: the folders `pi_host.scan_repositories` finds under `~`, host-wide (no user). A cache of…
+│       ├── 0019_user_animated_background.sql     ?
+│       ├── 0020_factory_rows_migrated.sql        The factory's rows move into the factory core one by one (`lib/factory_migration.py`): `migrated_at` marks a row that…
+│       ├── 0020_share_links.sql                  Revocable links granting one stored resource of its owner to whoever holds the secret. Only the secret's SHA-256 is…
+│       └── 0021_share_links_derived_access.sql   What a link allows follows from its resource (`lib.share_links.ShareTarget.access`), so it is not stored.
+├── deploy/                                       ?
+│   ├── backup-learnharness.sh                    Backs up learn mode's LearnHarness data, or restores one backup into an empty home.
+│   ├── gigachad-bot-learnharness-backup.service  ?
+│   ├── gigachad-bot-learnharness-backup.timer    ?
+│   ├── gigachad-bot-learnharness-gate.service    ?
+│   ├── gigachad-bot-learnharness.service         ?
+│   ├── gigachad-bot-pi-host.service              ?
+│   ├── gigachad-bot-preview-gate.service         ?
+│   ├── gigachad-bot.service                      ?
+│   ├── install-systemd-service.sh                Install the user services from a production worktree. It never starts them, retired ones it stops and removes.
+│   ├── lib.sh                                    Shared helpers for the launcher scripts. Source it, do not run it.
+│   ├── load-env.sh                               ?
+│   ├── run-production-learnharness.sh            Production learn mode, picked by the argument:
+│   ├── run-production-pi-host.sh                 Production pi-host (run-pi-host.sh): the Pi sessions, completion gateway and usage service of the production backend,…
+│   └── tailscale-serve.sh                        Configures Tailnet-only HTTPS ingress; it never makes the backend public.
+├── factory.yaml                                  What the agent factory needs to know about this repo: hooks, gates, protected paths and the preview. Per-repo settings…
+├── factory/                                      ?
+│   └── gates.sh                                  The test pipeline: one entry for local runs, the factory's gates (factory.yaml) and checks before a redeploy.
+├── learnharness-overlay/                         ?
+│   ├── embed/                                    ?
+│   │   ├── bridge.tsx                            ?
+│   │   ├── channel.ts                            ?
+│   │   ├── chrome.tsx                            ?
+│   │   ├── drive.ts                              ?
+│   │   ├── freeze.ts                             ?
+│   │   ├── mode.tsx                              ?
+│   │   ├── model.tsx                             ?
+│   │   ├── routes.ts                             ?
+│   │   ├── session-picker.tsx                    ?
+│   │   ├── settings.ts                           The Providers settings section stays hidden: provider keys live in gigachad-bot and reach LearnHarness through the…
+│   │   └── theme.ts                              ?
+│   ├── framing.ts                                ?
+│   ├── next.config.ts                            ?
+│   ├── overrides/                                ?
+│   │   └── components/                           ?
+│   │       ├── ai-elements/                      ?
+│   │       │   └── message.tsx                   ?
+│   │       ├── model-picker.tsx                  ?
+│   │       ├── sidebar.tsx                       No "use client": the root layout, a server component, imports `AppShell` and `SidebarProvider` from here, and a client…
+│   │       └── top-bar.tsx                       ?
+│   ├── root.tsx                                  ?
+│   ├── seams.patch                               ?
+│   └── theme/                                    ?
+│       ├── chrome.css                            Upstream's chrome while the shell drives the frame (`html.cf-shell-drive`): the shell's sidebar and learn tabs stand in…
+│       ├── fonts.css                             gigachad-bot's faces over LearnHarness's, embedded only (`html.cf-embed`).
+│       ├── index.ts                              Overlay theme, imported once by root.tsx.
+│       ├── palette.css                           Role colours while embedded in gigachad-bot (`html.cf-embed`), the only place colours are chosen.
+│       ├── prose.css                             gigachad-bot's markdown, code and chat look over LearnHarness's transcript, embedded only (`html.cf-embed`).
+│       ├── radius.css                            gigachad-bot's corner radii over LearnHarness's ladder, embedded only (`html.cf-embed`).
+│       ├── settings.css                          Every place LearnHarness takes a provider key or subscription, embedded or not: provider keys live in gigachad-bot and…
+│       ├── tokens.css                            LearnHarness's colour tokens (`app/globals.css`, `:root` and `.dark`) expressed through the role colours in…
+│       └── type.css                              gigachad-bot's type sizes over LearnHarness's ladder, embedded only (`html.cf-embed`).
+├── pi-extensions/                                ?
+│   ├── exclude.json                              ?
+│   ├── files.ts                                  `/files`: pick a file the current branch changed through `edit` or `write`, then open it.
+│   └── tsconfig.json                             ?
+├── pi-host/                                      ?
+│   ├── bun.lock                                  ?
+│   ├── extensions/                               ?
+│   │   ├── gateway-provider.ts                   Pi extension pi-host passes with `-e` to its local `coding` and `document` children: the provider `gateway`, this…
+│   │   └── session-holder.ts                     Pi extension that announces the session this Pi process holds (pi-migration M28): Pi locks no session file, so pi-host…
+│   ├── package.json                              ?
+│   ├── src/                                      ?
+│   │   ├── auth.ts                               Bearer tokens and Origin check (M5): loopback is no boundary.
+│   │   ├── catalog/                              ?
+│   │   │   ├── cache.ts                          How long a provider likely keeps a session's prompt cached. Providers report no cache lifetime, and Pi sends a long…
+│   │   │   ├── entries.ts                        `GET /sessions/:id/entries`: a session file's entries for a transcript shown without attaching (the picker preview).
+│   │   │   ├── index.ts                          Catalog HTTP routes: session listing, search, archive/restore, pin, persisted entries, search hits of one session, and…
+│   │   │   └── sessions.ts                       Contract `SessionInfo` (C5): a Host's session metadata plus pin, profile (G5) and live status.
+│   │   ├── factory.ts                            Factory routes: the agent-factory package's `factory` CLI, run once per request. pi-host adds no factory logic of its…
+│   │   ├── gateway/                              ?
+│   │   │   ├── completions.ts                    `POST /v1/chat/completions`: OpenAI chat completions over pi-ai, stream and non-stream.
+│   │   │   ├── index.ts                          Completion gateway and quota: `GET /v1/models`, `POST /v1/chat/completions`, `GET /usage` (.docs/pi-migration.md…
+│   │   │   ├── models.ts                         Model listing and lookup, limited to D13's providers.
+│   │   │   ├── omp.ts                            OMP gateway: Anthropic chat completions through `omp auth-gateway`, the path that worked before the Pi migration.
+│   │   │   ├── openai.ts                         OpenAI chat-completions wire types the gateway accepts and the HTTP error it maps to a status.
+│   │   │   ├── pi-usage-meters.d.ts              Types for the two `pi-usage-meters` core helpers pi-host uses (the package ships plain JS).
+│   │   │   ├── request.ts                        OpenAI request -> pi-ai context and stream options.
+│   │   │   ├── response.ts                       pi-ai results -> OpenAI chat-completion bodies and SSE chunks.
+│   │   │   ├── runtime.ts                        Pi's model runtime for the gateway and /usage: Pi's registry, `auth.json` and token refresh.
+│   │   │   └── usage.ts                          `GET /usage`: the Anthropic subscription quota, cached process-wide for 60 s.
+│   │   ├── host/                                 ?
+│   │   │   ├── entries.ts                        Session file entries: the entry shape, user prompts and the branch walk by `parentId`.
+│   │   │   ├── index.ts                          The machine seam (M23): every machine-local action of pi-host goes through one `Host`.
+│   │   │   └── local/                            ?
+│   │   │       ├── delete-turn.ts                Deleting a turn from a session file on this machine (conversation unification, wave pi/1): delete means gone from disk,…
+│   │   │       ├── env.ts                        The environment a local Pi child or the `agent-sandbox` CLI of a sandboxed one inherits (M6): an allowlist over…
+│   │   │       ├── files.ts                      `@` completion candidates of a cwd on this machine (M7).
+│   │   │       ├── fork.ts                       Fork and clone of a session file the way Pi 1.5.2 writes them (`SessionManager.createBranchedSession`, D11).
+│   │   │       ├── holders.ts                    Holder markers: which session another Pi process holds (M28). Pi locks no session file, so every Pi that loads…
+│   │   │       ├── index.ts                      `LocalHost`: the `Host` of the machine pi-host runs on (machine id `local`).
+│   │   │       ├── lock.ts                       One writer per session file (M1): an exclusive, non-blocking `flock(2)` held for a child's lifetime.
+│   │   │       ├── paths.ts                      Where Pi keeps session files on this machine, resolved the way Pi 1.5.2 does.
+│   │   │       ├── query.ts                      Session search scoring (M24): query compilation, weighted field scores and match spans for snippets.
+│   │   │       ├── sandbox.ts                    The `sandboxed` spawn strategy (C4, C5): Pi in an Agents-in-a-box container through `agent-sandbox pi-rpc`, with the…
+│   │   │       ├── search.ts                     Full-text search over this machine's live session transcripts (M24).
+│   │   │       ├── sessions.ts                   Pi's JSONL session files on this machine: metadata scan, listing per cwd or across cwds, lookup by id, archive and…
+│   │   │       ├── state.ts                      Private state sidecar files `<session>.jsonl.gigachad.json` on this machine (M19, M20, C6).
+│   │   │       ├── turns.ts                      Removing a turn from a session file's entries (conversation unification, wave pi/1).
+│   │   │       └── watch.ts                      Sessions-directory watcher (M25): reports session files written by anyone, the Pi TUI included, so lists update live,…
+│   │   ├── json.ts                               True for a plain JSON object (not null, not an array).
+│   │   ├── media.ts                              Content-addressed store for tool-result images, so frames and history carry a hash instead of inline base64.
+│   │   ├── routes.ts                             The `/sessions/:id/…` routes of the Supervisor and the Catalog: one path parser and one method table.
+│   │   ├── server.ts                             pi-host: Pi session supervisor, completion gateway and usage for gigachad-bot.
+│   │   ├── sidecar.ts                            Private session state, pin and profile marker (M19, M20, C6, G5) over a Host's sidecar operations.
+│   │   └── supervisor/                           ?
+│   │       ├── config.ts                         Supervisor configuration from the environment.
+│   │       ├── host.ts                           The supervisor behind `createSupervisor()`: live session registry, `POST /sessions`, `/ws` multiplexing, eviction, and…
+│   │       ├── index.ts                          Session supervisor: one `pi --mode rpc` child per live session, attach with replay, many clients, idle eviction.
+│   │       ├── lock.ts                           The M1 lock a live session holds on its session file, taken and released through the `Host`.
+│   │       ├── process-identity.ts               Who owns a process id, safe against pid reuse: a pid alone says nothing after a restart or reboot.
+│   │       ├── profiles.ts                       Per-profile Pi arguments (D4, D9, G1, C5): what a child of each profile loads and may use. Host-agnostic plain data,…
+│   │       ├── resume.ts                         Auto-resume of interrupted runs: a small state file per pi-host process lists the sessions with an active run, the next…
+│   │       ├── session.ts                        One live Pi session: a `pi --mode rpc` child, its attached clients and the state replayed on attach and resync.
+│   │       └── spares.ts                         Spare `coding` children: one started child per directory with a recent user session, handed to the next new session…
+│   └── tsconfig.json                             ?
+├── pyproject.toml                                ?
+├── redeploy.sh                                   The one production deploy entry point, from a clean environment (`env -i`), so nothing inherited from the calling shell…
+├── run-backend.sh                                ?
+├── run-frontend.sh                               Starts the frontend dev server on 127.0.0.1:2999 after installing its Python and frontend dependencies.
+├── run-learnharness.sh                           Serves LearnHarness, the learn mode's teaching surface.
+├── run-pi-host.sh                                Starts pi-host (pi-host/): the Pi session supervisor, completion gateway and usage service the backend talks to.
+├── run-preview-gate.sh                           Serves the factory preview gate on 127.0.0.1:30185, the one address a browser reaches every factory preview through…
+├── run.sh                                        ?
+├── scripts/                                      ?
+│   ├── check.sh                                  Moved to factory/gates.sh. Kept for factory tasks started before the move: their `factory.yaml` still names this path.
+│   ├── dev-db-from-prod.sh                       Replace the dev database with a copy of production's, so the dev stack can try anything on real data. Reads production…
+│   ├── migrate_memory.py                         One-time move of every login's old memories (the Postgres `memory/*` documents) into its memory-store root.
+│   ├── setup-postgres.sh                         Bootstrap only the development database, never the application servers.
+│   └── sync-factory-answers.sh                   Copies the installed factory release's answer types into src/frontend/lib/factory-answers/, which the frontend imports…
+├── src/                                          ?
+│   ├── backend/                                  ?
+│   │   ├── __init__.py                           ?
+│   │   ├── http_plumbing.py                      HTTP plumbing shared by the routes: exception-to-status mapping, SSE responses, inline image decoding and response…
+│   │   ├── identity.py                           Trusted Tailnet identity and browser-device registration.
+│   │   ├── install_deps.py                       ?
+│   │   ├── jupyter_service.py                    The Jupyter service: the one process that runs the Jupyter Server, its kernels and the map from notebook to kernel.
+│   │   ├── learnharness_gate.py                  Tailnet identity gate in front of LearnHarness, for browsers on other devices.
+│   │   ├── preview_gate.py                       Identity gate in front of every factory preview: one port for all of them, picked by the URL path.
+│   │   ├── reverse_proxy.py                      Reverse-proxy plumbing shared by the Tailnet gates (LearnHarness, factory previews) and the Jupyter proxy route.
+│   │   ├── routes/                               ?
+│   │   │   ├── __init__.py                       ?
+│   │   │   ├── architecture.py                   HTTP boundary for per-project LikeC4 architecture workspaces.
+│   │   │   ├── assets.py                         Authenticated byte serving for stored assets, always scoped to the requesting user's store.
+│   │   │   ├── canvases.py                       HTTP and SSE adapters for transactional collaborative canvas mutations.
+│   │   │   ├── chat.py                           ?
+│   │   │   ├── config.py                         ?
+│   │   │   ├── deploy.py                         ?
+│   │   │   ├── deps.py                           ?
+│   │   │   ├── dictation.py                      Dictation: a browser recording is transcribed by the host's voxtype, which uses the host's own (GPU) transcription…
+│   │   │   ├── documents.py                      Document routes for the file-tree document feature.
+│   │   │   ├── factory.py                        `/api/factory/*`: the factory core's actions for logins with host access (`backend.identity.HOST_CAPABILITY`).
+│   │   │   ├── factory_preview.py                `/api/factory/tasks/{id}/preview*`: start, read and stop the preview of a factory task, for logins with host access.
+│   │   │   ├── file_attach.py                    Attaching file-root files to chats and projects as live references.
+│   │   │   ├── file_git.py                       Git views of file roots: working-tree diffs against HEAD, and the worktrees of a mounted clone.
+│   │   │   ├── file_roots.py                     File-root routes: mounts, their trees, host browsing, and reading and writing mounted files. The API owns every…
+│   │   │   ├── file_watch.py                     Live file change reports for signed-in logins: `WS /api/files/watch`.
+│   │   │   ├── files.py                          ?
+│   │   │   ├── fileviewer.py                     Generic file-viewer routes backing the reusable ``FileViewer`` primitive.
+│   │   │   ├── histories.py                      ?
+│   │   │   ├── jupyter.py                        Jupyter notebooks for logins with host access (`backend.identity.HOST_CAPABILITY`), kernels run as the host user.
+│   │   │   ├── latex.py                          LaTeX builds and tex projects (a folder holding a root `.tex` file), for logins with host access.
+│   │   │   ├── learn.py                          ?
+│   │   │   ├── memory.py                         The memory window's REST surface: list, read and change the login's memory-store root through `memory_store.store`.
+│   │   │   ├── models.py                         ?
+│   │   │   ├── neovim.py                         Neovim terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`).
+│   │   │   ├── ocr.py                            ?
+│   │   │   ├── pi.py                             `/api/pi/*`: Pi coding sessions for logins with host access (`backend.identity.HOST_CAPABILITY`), served by pi-host.
+│   │   │   ├── projects.py                       ?
+│   │   │   ├── schemas.py                        Request and response models shared across routes.
+│   │   │   ├── share_links.py                    Share links over HTTP (`lib.share_links`).
+│   │   │   ├── sync.py                           Server-sent delivery of the Postgres change log.
+│   │   │   ├── terminal.py                       Shell terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`).
+│   │   │   ├── theme.py                          ?
+│   │   │   ├── upstream.py                       ?
+│   │   │   └── workbench.py                      Workbench files on disk (`lib.workbench`) and the chat sessions of each, for logins with host access.
+│   │   ├── server.py                             ?
+│   │   ├── sync.py                               Fan PostgreSQL change notifications out to per-user subscribers.
+│   │   └── websocket_origin.py                   Which browser origins may reach the host (terminals, file watching, Jupyter kernels): WebSocket upgrades and changing…
+│   ├── c4/                                       ?
+│   │   ├── .npmrc                                Supply-chain hardening: no dependency install scripts, and only releases at least 7 days old.
+│   │   ├── ast.ts                                Narrow types for the LikeC4 syntax-tree nodes the editor reads. Every grammar `$type` string and property shape lives…
+│   │   ├── fqn.ts                                Dotted element FQNs (`shop.api.db`): parent, name and ancestry.
+│   │   ├── layout.ts                             Saved positions, stored the LikeC4 way: one `.likec4/<viewId>.likec4.snap` per view, holding the whole laid-out view as…
+│   │   ├── ops/                                  ?
+│   │   │   ├── apply.ts                          Applies a batch of operations all or nothing, checking each edited model before moving on and carrying saved positions…
+│   │   │   ├── context.ts                        What every planner works against: the parsed workspace, the window's file, and the syntax-tree-aware edit builders they…
+│   │   │   ├── ids.ts                            Element ids: derived from titles, made unique.
+│   │   │   ├── operation.ts                      The structured edits the UI requests, and what planning one produces.
+│   │   │   ├── pins.ts                           Saved positions: following renames and applying `layout` patches.
+│   │   │   ├── plan-delete.ts                    Planners that delete elements and connections, taking every use along.
+│   │   │   ├── plan-elements.ts                  Planners that add elements and connections or edit their properties in place.
+│   │   │   ├── plan-files.ts                     Planners that create whole files: systems, modules, saved views, a file's view.
+│   │   │   ├── plan-move.ts                      Planner that moves an element, rewriting every reference to it.
+│   │   │   ├── plan-views.ts                     Planners that edit a view's `include`/`exclude` rules, and the follow-up that makes a gesture's visible effect match…
+│   │   │   ├── plan.ts                           One planner per operation: what source edits and position changes it makes.
+│   │   │   └── text.ts                           Pure source-text helpers: edits, offsets, indentation and LikeC4 literals.
+│   │   ├── package-lock.json                     ?
+│   │   ├── package.json                          ?
+│   │   ├── payload.ts                            Projects a parsed workspace into the plain JSON the backend and UI consume.
+│   │   ├── server.ts                             Loopback-only JSON API for the FastAPI backend. Stateless: every request carries the workspace sources and every answer…
+│   │   ├── tsconfig.json                         ?
+│   │   └── workspace.ts                          Parses a LikeC4 workspace held in memory and indexes the syntax-tree nodes that ops/ edits surgically; payload.ts…
+│   ├── config.py                                 ?
+│   ├── frontend/                                 ?
+│   │   ├── .npmrc                                Supply-chain hardening: no dependency install scripts, and only releases at least 7 days old.
+│   │   ├── AGENTS.md                             BEGIN:nextjs-agent-rules
+│   │   ├── CLAUDE.md                             ?
+│   │   ├── app/                                  ?
+│   │   │   ├── _components/                      ?
+│   │   │   │   ├── App.tsx                       ?
+│   │   │   │   ├── AppChrome.tsx                 ?
+│   │   │   │   ├── AppEntry.dev.tsx              ?
+│   │   │   │   ├── AppEntry.tsx                  The app as `app/page.tsx` renders it: server-rendered, then hydrated.
+│   │   │   │   ├── AppShell.tsx                  ?
+│   │   │   │   ├── AppSidebar.tsx                ?
+│   │   │   │   ├── TabContent.tsx                ?
+│   │   │   │   ├── WorkspaceSurface.tsx          The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory,…
+│   │   │   │   ├── deepLink.ts                   ?
+│   │   │   │   └── useTabChat.ts                 ?
+│   │   │   ├── fonts/                            ?
+│   │   │   │   ├── ArchitectsDaughter-Regular.woff2  ?
+│   │   │   │   ├── JetBrainsMono-Variable.woff2  ?
+│   │   │   │   ├── Outfit-Variable.woff2         ?
+│   │   │   │   ├── SymbolsNerdFont-LICENSE       ?
+│   │   │   │   └── SymbolsNerdFontMono-Regular.woff2  ?
+│   │   │   ├── globals.css                       ?
+│   │   │   ├── layout.tsx                        ?
+│   │   │   ├── page.tsx                          ?
+│   │   │   ├── present/                          ?
+│   │   │   │   └── page.tsx                      ?
+│   │   │   └── share/                            ?
+│   │   │       └── page.tsx                      ?
+│   │   ├── components/                           ?
+│   │   │   ├── content/                          ?
+│   │   │   │   ├── AssistantChat.tsx             ?
+│   │   │   │   ├── LaTeXMarkdown.tsx             ?
+│   │   │   │   ├── LazyPdfViewer.tsx             ?
+│   │   │   │   ├── PdfViewer.tsx                 ?
+│   │   │   │   ├── PlotElement.tsx               ?
+│   │   │   │   ├── pdf/                          ?
+│   │   │   │   │   ├── PdfPageSlot.tsx           ?
+│   │   │   │   │   ├── PdfPages.tsx              ?
+│   │   │   │   │   ├── PdfZoomControls.tsx       ?
+│   │   │   │   │   ├── pdfCanvas.ts              ?
+│   │   │   │   │   ├── pdfLayout.ts              ?
+│   │   │   │   │   ├── pdfPageRegions.ts         ?
+│   │   │   │   │   ├── pdfText.ts                ?
+│   │   │   │   │   ├── pdfjsWorker.ts            ?
+│   │   │   │   │   ├── usePdfPageWindow.ts       ?
+│   │   │   │   │   └── usePdfZoom.ts             ?
+│   │   │   │   └── plotTheme.ts                  ?
+│   │   │   └── ui/                               ?
+│   │   │       ├── AmbientCopy.tsx               ?
+│   │   │       ├── ArchitectureIcon.tsx          Layered-plane glyph: a gridded top layer over two plain ones, drawn like lucide icons.
+│   │   │       ├── BoardColumn.tsx               ?
+│   │   │       ├── Collapse.tsx                  ?
+│   │   │       ├── CommandPicker.tsx             ?
+│   │   │       ├── Composer.tsx                  ?
+│   │   │       ├── ContainerCard.tsx             ?
+│   │   │       ├── ContentArea.tsx               ?
+│   │   │       ├── Dialog.tsx                    ?
+│   │   │       ├── Disclosure.tsx                ?
+│   │   │       ├── DocumentLoadState.tsx         ?
+│   │   │       ├── ElevatedContainer.tsx         ?
+│   │   │       ├── ErrorBoundary.tsx             ?
+│   │   │       ├── ErrorText.tsx                 ?
+│   │   │       ├── Field.tsx                     ?
+│   │   │       ├── FloatingWindow.tsx            ?
+│   │   │       ├── IconButton.tsx                ?
+│   │   │       ├── InlineConfirm.tsx             ?
+│   │   │       ├── InlineText.tsx                ?
+│   │   │       ├── MenuPopover.tsx               ?
+│   │   │       ├── ModalBackdrop.tsx             ?
+│   │   │       ├── PanelToggleButton.tsx         ?
+│   │   │       ├── PillPopover.tsx               ?
+│   │   │       ├── PillTabs.tsx                  PillTabs: a row of rounded pill buttons choosing one value; plain buttons, or an ARIA tablist when given `tabs`.
+│   │   │       ├── PopoverSelector.tsx           ?
+│   │   │       ├── SaveAsModal.tsx               ?
+│   │   │       ├── SelectionBubble.tsx           ?
+│   │   │       ├── SidePanel.tsx                 Sidebar primitives: `SidePanel`, a floating card anchored to a window edge whose width eases open and closed and can be…
+│   │   │       ├── Skeleton.tsx                  ?
+│   │   │       ├── StatusDot.tsx                 ?
+│   │   │       ├── StyledSelect.tsx              ?
+│   │   │       ├── Switch.tsx                    ?
+│   │   │       ├── TopBarFit.tsx                 What a conversation's top bar tells its controls about the room it has: `TopBar` (features/navigation) measures it and…
+│   │   │       ├── ViewSwitch.tsx                ?
+│   │   │       ├── WorktreesIcon.tsx             Hierarchy glyph: one node branching into three, drawn like lucide icons.
+│   │   │       ├── columnResize.tsx              ?
+│   │   │       └── file-tree/                    ?
+│   │   │           ├── FileTree.tsx              ?
+│   │   │           ├── useFileTree.ts            ?
+│   │   │           └── useInlineRename.ts        ?
+│   │   ├── contexts/                             ?
+│   │   │   ├── HostScaleContext.ts               ?
+│   │   │   ├── ProjectContext.tsx                ?
+│   │   │   ├── SettingsContext.tsx               ?
+│   │   │   ├── StartupReadContext.tsx            ?
+│   │   │   ├── TabContext.tsx                    ?
+│   │   │   ├── UndoDeleteContext.tsx             ?
+│   │   │   └── tabWorkingDirectory.ts            ?
+│   │   ├── eslint.config.mjs                     Next's recommended React, hooks, a11y and TypeScript rules, plus folder boundaries: features own their domain, shared…
+│   │   ├── features/                             ?
+│   │   │   ├── ambient/                          ?
+│   │   │   │   └── AmbientBackdrop.tsx           ?
+│   │   │   ├── chat/                             ?
+│   │   │   │   ├── ChatContainer.tsx             ?
+│   │   │   │   ├── ChatPair.tsx                  ?
+│   │   │   │   ├── ChatPicker.tsx                ?
+│   │   │   │   ├── ComposerDock.tsx              ?
+│   │   │   │   ├── ContextUsage.tsx              ?
+│   │   │   │   ├── EnabledToolsContext.tsx       ?
+│   │   │   │   ├── attachToComposer.ts           ?
+│   │   │   │   ├── attachments.ts                ?
+│   │   │   │   ├── chatStore.ts                  ?
+│   │   │   │   ├── composer/                     ?
+│   │   │   │   │   ├── AttachmentChip.tsx        ?
+│   │   │   │   │   ├── ChatInput.tsx             ?
+│   │   │   │   │   ├── CompletionMenu.tsx        ?
+│   │   │   │   │   ├── ComposerControls.tsx      ?
+│   │   │   │   │   ├── DrawingAttach.tsx         ?
+│   │   │   │   │   ├── DrawingCanvas.tsx         ?
+│   │   │   │   │   ├── LazyDrawingCanvas.ts      ?
+│   │   │   │   │   ├── TextChip.tsx              ?
+│   │   │   │   │   ├── ToolMenuItem.tsx          ?
+│   │   │   │   │   ├── composerChips.ts          ?
+│   │   │   │   │   ├── useComposerDraft.ts       ?
+│   │   │   │   │   └── useDraftAttachments.ts    ?
+│   │   │   │   ├── messages/                     ?
+│   │   │   │   │   ├── ChatMessage.tsx           ?
+│   │   │   │   │   ├── MessageAttachments.tsx    ?
+│   │   │   │   │   └── SandboxOutputElement.tsx  ?
+│   │   │   │   ├── preview/                      ?
+│   │   │   │   │   ├── AttachmentHoverCard.tsx   ?
+│   │   │   │   │   ├── AttachmentPreview.tsx     ?
+│   │   │   │   │   ├── AttachmentView.tsx        ?
+│   │   │   │   │   └── NeovimAttachment.tsx      ?
+│   │   │   │   ├── toolCalls.ts                  ?
+│   │   │   │   ├── toolRenderers.tsx             ?
+│   │   │   │   ├── toolRun.tsx                   ?
+│   │   │   │   ├── tools.ts                      ?
+│   │   │   │   ├── useAttachmentLabel.ts         ?
+│   │   │   │   ├── useChatConfig.ts              ?
+│   │   │   │   ├── useChatPersistence.ts         ?
+│   │   │   │   ├── useChatPicker.ts              ?
+│   │   │   │   ├── useChatTurns.ts               ?
+│   │   │   │   ├── useFilePicker.ts              ?
+│   │   │   │   └── useProjectDocuments.ts        ?
+│   │   │   ├── conversation/                     ?
+│   │   │   │   ├── ConversationColumn.tsx        The scrolling column of a conversation's turn cards, shared by the chat and Pi (windowing, follow-the-end, keyboard…
+│   │   │   │   ├── TurnQuestion.tsx              ?
+│   │   │   │   ├── WideModeToggle.tsx            ?
+│   │   │   │   ├── tools/                        ?
+│   │   │   │   │   ├── DiffView.tsx              Ported from kahme247/ompweb components/MessageView-diff-view.tsx (MIT, Copyright (c) 2026 agegr).
+│   │   │   │   │   ├── ProcessDetails.tsx        Ported from kahme247/ompweb components/ChatWindow-transcript-group-row.tsx (MIT, Copyright (c) 2026 agegr).
+│   │   │   │   │   ├── ToolCallRow.tsx           Ported from kahme247/ompweb components/MessageView.tsx (MIT, Copyright (c) 2026 agegr).
+│   │   │   │   │   ├── format.ts                 Ported from kahme247/ompweb components/MessageView-tool-format.ts (MIT, Copyright (c) 2026 agegr).
+│   │   │   │   │   ├── patch.ts                  Ported from kahme247/ompweb lib/patch.ts (MIT, Copyright (c) 2026 agegr).
+│   │   │   │   │   ├── renderers.ts              The tool rows' extension points, shared by the Pi transcript and the chat: native React UI for a tool, and its display…
+│   │   │   │   │   ├── tools.css                 Ported from kahme247/ompweb app/globals.css (MIT, Copyright (c) 2026 agegr).
+│   │   │   │   │   └── types.ts                  A tool call and its run as a tool row reads them: Pi's protocol shapes (`features/pi/types.ts` re-exports them), which…
+│   │   │   │   └── useTextHighlights.ts          ?
+│   │   │   ├── editor/                           ?
+│   │   │   │   ├── AssistedConsoleEditor.tsx     ?
+│   │   │   │   ├── ConsoleEditor.tsx             ?
+│   │   │   │   ├── DocumentEditor.tsx            ?
+│   │   │   │   ├── DocumentPicker.tsx            ?
+│   │   │   │   ├── EditorShell.tsx               ?
+│   │   │   │   ├── EditorSidebar.tsx             ?
+│   │   │   │   ├── EditorViewSwitch.tsx          ?
+│   │   │   │   ├── FilePanel.tsx                 ?
+│   │   │   │   ├── FileViewer.tsx                ?
+│   │   │   │   ├── LazyDocumentEditor.ts         ?
+│   │   │   │   ├── LazyOCRPanel.ts               ?
+│   │   │   │   ├── NeovimEditor.tsx              ?
+│   │   │   │   ├── OCRPanel.tsx                  ?
+│   │   │   │   ├── RawFileView.tsx               ?
+│   │   │   │   ├── RootFileView.tsx              ?
+│   │   │   │   ├── ShellTerminal.tsx             ?
+│   │   │   │   ├── TextDocumentEditor.tsx        ?
+│   │   │   │   ├── architecture/                 ?
+│   │   │   │   │   ├── ArchitectureDiagramSurface.tsx  ?
+│   │   │   │   │   ├── ArchitectureEdge.tsx      ?
+│   │   │   │   │   ├── ArchitectureMenu.tsx      ?
+│   │   │   │   │   ├── ArchitectureNodeCard.tsx  ?
+│   │   │   │   │   ├── ArchitectureTree.tsx      ?
+│   │   │   │   │   ├── ArchitectureViewPicker.tsx  ?
+│   │   │   │   │   ├── ArchitectureWindow.tsx    ?
+│   │   │   │   │   ├── LazyArchitectureWindow.ts  ?
+│   │   │   │   │   ├── RemoveReferenceDialog.tsx  ?
+│   │   │   │   │   ├── architectureFlow.ts       The React Flow side of the architecture surface: node and edge shapes, and the conversion between the graph's absolute…
+│   │   │   │   │   ├── architectureLabelWidth.ts  The narrowest card: resize floor and minimum drawn size; a card's labels raise it (`nodeMinWidth`).
+│   │   │   │   │   ├── architectureSketch.ts     ?
+│   │   │   │   │   ├── diagramGraph.ts           The graph the architecture surface draws, and the adapter between it and LikeC4: a parsed view becomes a graph, and an…
+│   │   │   │   │   ├── graphEdits.ts             Pure edits the architecture surface applies to its graph: each takes the graph's nodes and returns the new list, with…
+│   │   │   │   │   ├── useArchitectureView.ts    ?
+│   │   │   │   │   ├── useCardFit.ts             ?
+│   │   │   │   │   ├── useCardText.ts            ?
+│   │   │   │   │   ├── useEdgeGeometry.ts        ?
+│   │   │   │   │   ├── useNodeClipboard.ts       ?
+│   │   │   │   │   ├── useRemoveFromViewOffer.ts  ?
+│   │   │   │   │   ├── useSurfaceCamera.ts       ?
+│   │   │   │   │   └── useSurfaceDrawing.ts      ?
+│   │   │   │   ├── canvas/                       ?
+│   │   │   │   │   ├── CanvasContextMenu.tsx     ?
+│   │   │   │   │   ├── CanvasDocumentEditor.tsx  ?
+│   │   │   │   │   ├── CanvasEditor.tsx          ?
+│   │   │   │   │   ├── CanvasResizeHandle.tsx    ?
+│   │   │   │   │   ├── CanvasTextNote.tsx        ?
+│   │   │   │   │   ├── CanvasToolbar.tsx         ?
+│   │   │   │   │   ├── CanvasWorkspace.tsx       ?
+│   │   │   │   │   ├── FileCanvasEditor.tsx      ?
+│   │   │   │   │   ├── LazyCanvas.ts             ?
+│   │   │   │   │   ├── SharedCanvas.tsx          ?
+│   │   │   │   │   ├── attachments/              ?
+│   │   │   │   │   │   ├── CanvasAddMenu.tsx     ?
+│   │   │   │   │   │   ├── CanvasAttachmentWindow.tsx  ?
+│   │   │   │   │   │   ├── CanvasDocumentAttachment.tsx  ?
+│   │   │   │   │   │   ├── CanvasFrameView.tsx   ?
+│   │   │   │   │   │   ├── canvasTransfer.ts     ?
+│   │   │   │   │   │   ├── useCanvasAttachments.ts  ?
+│   │   │   │   │   │   ├── useCanvasInsert.ts    ?
+│   │   │   │   │   │   └── useCanvasScreenshot.ts  ?
+│   │   │   │   │   ├── camera/                   ?
+│   │   │   │   │   │   ├── CanvasDotGrid.tsx     ?
+│   │   │   │   │   │   └── useCanvasCamera.ts    ?
+│   │   │   │   │   ├── exportCanvasPdf.ts        ?
+│   │   │   │   │   ├── ink/                      ?
+│   │   │   │   │   │   ├── CanvasStrokeLayer.tsx  ?
+│   │   │   │   │   │   ├── canvasInk.ts          ?
+│   │   │   │   │   │   └── useInkSurface.ts      ?
+│   │   │   │   │   ├── selection/                ?
+│   │   │   │   │   │   ├── CanvasSelectionOverlay.tsx  ?
+│   │   │   │   │   │   ├── canvasSelection.ts    ?
+│   │   │   │   │   │   ├── useCanvasDrag.ts      ?
+│   │   │   │   │   │   ├── useCanvasSelection.ts  ?
+│   │   │   │   │   │   └── useRubberBand.ts      ?
+│   │   │   │   │   ├── useCanvasHistory.ts       ?
+│   │   │   │   │   ├── useCanvasPointer.ts       ?
+│   │   │   │   │   ├── useCanvasTextNotes.ts     ?
+│   │   │   │   │   ├── useCanvasView.ts          ?
+│   │   │   │   │   └── useCollaborativeCanvas.ts  ?
+│   │   │   │   ├── clipboardPaste.ts             ?
+│   │   │   │   ├── diff/                         ?
+│   │   │   │   │   ├── DiffViewer.tsx            ?
+│   │   │   │   │   ├── FileSection.tsx           ?
+│   │   │   │   │   ├── LazyDiffViewer.ts         ?
+│   │   │   │   │   ├── ReviewAnnotations.tsx     ?
+│   │   │   │   │   ├── diffSelection.ts          ?
+│   │   │   │   │   ├── diffTree.tsx              ?
+│   │   │   │   │   ├── review.ts                 ?
+│   │   │   │   │   ├── useDiffLayout.ts          ?
+│   │   │   │   │   ├── useDiffNeovim.ts          ?
+│   │   │   │   │   ├── useDiffScroll.ts          ?
+│   │   │   │   │   ├── useReviewSession.ts       ?
+│   │   │   │   │   └── useRootDiff.ts            ?
+│   │   │   │   ├── neovimProtocol.ts             The JSON frames between the browser and a backend Neovim session, as `src/backend/routes/neovim.py` documents them.
+│   │   │   │   ├── pdf/                          ?
+│   │   │   │   │   ├── AnnotatedPdfViewer.tsx    ?
+│   │   │   │   │   ├── LazyAnnotatedPdfViewer.ts  ?
+│   │   │   │   │   ├── LazyPdfAssistant.ts       ?
+│   │   │   │   │   ├── PdfAssistant.tsx          ?
+│   │   │   │   │   ├── annotatedPdfExport.ts     ?
+│   │   │   │   │   └── pdfInk.ts                 ?
+│   │   │   │   ├── terminalSlot.ts               ?
+│   │   │   │   ├── terminalTheme.ts              ?
+│   │   │   │   ├── useEditorView.ts              ?
+│   │   │   │   ├── useOcrStream.ts               ?
+│   │   │   │   └── useWorkbenchEditor.ts         ?
+│   │   │   ├── factory/                          ?
+│   │   │   │   ├── AgentPanel.tsx                ?
+│   │   │   │   ├── AgentWindow.tsx               A factory agent's floating window, opened by its handle `<role>:<id>` (contract agent-window): first the agent's…
+│   │   │   │   ├── ConfigDraft.tsx               ?
+│   │   │   │   ├── FactoryBoard.tsx              ?
+│   │   │   │   ├── FactorySettingsDialog.tsx     A repository's factory settings dialog: rounds, preview, the tier models and the tier of each role.
+│   │   │   │   ├── FactorySurface.tsx            A repo's factory tab: the board, or one task's view when the workspace item names a task.
+│   │   │   │   ├── LazyFactory.ts                The factory's client-only entry points for the app shell: the factory surface (board, task view) and the floating agent…
+│   │   │   │   ├── NewTaskDialog.tsx             The dialog that starts a lone factory task: title, request, images and a big model override.
+│   │   │   │   ├── PreviewPane.tsx               ?
+│   │   │   │   ├── ReviewStep.tsx                ?
+│   │   │   │   ├── TaskDiff.tsx                  ?
+│   │   │   │   ├── TaskHandoff.tsx               ?
+│   │   │   │   ├── TaskSession.tsx               ?
+│   │   │   │   ├── TaskTimeline.tsx              A task's pipeline, compact: totals, then each round's trigger, messages, gates, review and merge.
+│   │   │   │   ├── TaskView.tsx                  One factory task's screen: header with its state, panes (session, brief, handoff, changes, preview) and the agent panel.
+│   │   │   │   ├── WaveOutcome.tsx               What happened to a wave as a whole on the board: its reviews, failed gate runs and merged range. Consumes the factory's…
+│   │   │   │   ├── WaveTree.tsx                  ?
+│   │   │   │   ├── items.ts                      ?
+│   │   │   │   ├── requestImages.tsx             ?
+│   │   │   │   ├── states.ts                     What the factory screens show of a task's state. Consumes the core's task (`state`, `interrupted`, `running`), provides…
+│   │   │   │   ├── styles.ts                     Class strings shared by the factory screens so controls keep one shape.
+│   │   │   │   ├── taskBrief.ts                  A task for its reader, as markdown (the task view's Brief pane). Consumes the core's task and its timeline…
+│   │   │   │   ├── taskReview.ts                 Review comments on a task's diff. Consumes the editor diff's review session (notes, drafts, delivery) and the core's…
+│   │   │   │   ├── usage.ts                      Token and dollar figures of a factory task or wave, shared by the timeline, the board's cards and its wave containers.…
+│   │   │   │   ├── useFactoryRepos.ts            ?
+│   │   │   │   ├── useFactoryTasks.ts            Task and wave lists of the factory repos, shared by the board and the task view, and the starts still on their way.…
+│   │   │   │   ├── useTaskDiff.ts                A task's changes. Consumes the backend's task diff, read from the task's branch (its changed files with line counts and…
+│   │   │   │   ├── useTaskSession.ts             A task's coder session as a transcript. Consumes `GET /api/pi/sessions/<id>/entries` (the persisted session file),…
+│   │   │   │   ├── useTaskTimeline.ts            A task's timeline. Consumes the core's `tasks.timeline` (the task's session as entries, read on from a cursor),…
+│   │   │   │   └── waveTree.ts                   The board's waves. Consumes the factory's waves (`waves.list`), provides the column a wave's container sits in…
+│   │   │   ├── latex/                            ?
+│   │   │   │   ├── AddSlide.tsx                  ?
+│   │   │   │   ├── DownloadPdfButton.tsx         ?
+│   │   │   │   ├── LatexBuildStatus.tsx          ?
+│   │   │   │   ├── LatexPdfPane.tsx              ?
+│   │   │   │   ├── LatexRootPicker.tsx           ?
+│   │   │   │   ├── LatexWorkbench.tsx            ?
+│   │   │   │   ├── LazyLatexWorkbench.ts         ?
+│   │   │   │   ├── latexBuild.ts                 Run `build` one at a time. The returned trigger resolves once a build that started after the call has finished.
+│   │   │   │   ├── present/                      ?
+│   │   │   │   │   ├── PresentButton.tsx         ?
+│   │   │   │   │   ├── PresentationWindow.tsx    ?
+│   │   │   │   │   ├── PresenterView.tsx         ?
+│   │   │   │   │   ├── SlideView.tsx             ?
+│   │   │   │   │   ├── presentParams.ts          ?
+│   │   │   │   │   ├── slideEmbeds.ts            ?
+│   │   │   │   │   ├── slideNotes.ts             The fields of a pdf.js annotation that carry a note.
+│   │   │   │   │   ├── useAudienceWindow.ts      ?
+│   │   │   │   │   └── useSlidePosition.ts       ?
+│   │   │   │   ├── useLatexBuild.ts              ?
+│   │   │   │   ├── useLatexTemplates.ts          ?
+│   │   │   │   ├── useSynctex.ts                 ?
+│   │   │   │   └── useTexProject.ts              ?
+│   │   │   ├── learn/                            ?
+│   │   │   │   ├── LazyLearn.ts                  ?
+│   │   │   │   ├── LearnModel.tsx                ?
+│   │   │   │   ├── LearnPlanButton.tsx           ?
+│   │   │   │   ├── LearnProvider.tsx             ?
+│   │   │   │   ├── LearnSessionLink.tsx          ?
+│   │   │   │   ├── LearnSidebar.tsx              ?
+│   │   │   │   ├── LearnSurface.tsx              ?
+│   │   │   │   ├── bridge.ts                     ?
+│   │   │   │   ├── items.ts                      ?
+│   │   │   │   ├── model.ts                      ?
+│   │   │   │   ├── useLearnPanels.ts             ?
+│   │   │   │   └── useLearnSessions.ts           ?
+│   │   │   ├── memory/                           ?
+│   │   │   │   ├── EditableText.tsx              ?
+│   │   │   │   ├── MemoryChrome.tsx              ?
+│   │   │   │   ├── MemoryPage.tsx                ?
+│   │   │   │   ├── MemoryViewer.tsx              ?
+│   │   │   │   ├── MemoryViewerContext.tsx       ?
+│   │   │   │   ├── MemoryWindow.tsx              ?
+│   │   │   │   ├── Overview.tsx                  ?
+│   │   │   │   ├── memoryUtils.ts                ?
+│   │   │   │   └── useMemoryLibrary.ts           ?
+│   │   │   ├── navigation/                       ?
+│   │   │   │   ├── ArchiveSelector.tsx           ?
+│   │   │   │   ├── BranchContext.tsx             ?
+│   │   │   │   ├── ChatBranchPreview.tsx         ?
+│   │   │   │   ├── FileMountPicker.tsx           ?
+│   │   │   │   ├── ProviderUsage.tsx             ?
+│   │   │   │   ├── Sidebar.tsx                   ?
+│   │   │   │   ├── SidebarContext.tsx            ?
+│   │   │   │   ├── TabManager.tsx                ?
+│   │   │   │   ├── TabPicker.tsx                 ?
+│   │   │   │   ├── TopBar.tsx                    The floating single-row top bar and its control containers (`TopBarPill`, `TopBarTransparent`).
+│   │   │   │   ├── TopBarSlots.tsx               ?
+│   │   │   │   ├── tabs.ts                       ?
+│   │   │   │   ├── useArchivedDirectories.ts     ?
+│   │   │   │   ├── useCodeMounts.ts              ?
+│   │   │   │   ├── useDeleteChat.ts              ?
+│   │   │   │   ├── useFileRename.ts              ?
+│   │   │   │   ├── useGitStatus.ts               ?
+│   │   │   │   ├── useProjectActions.ts          ?
+│   │   │   │   ├── useWorkspaceDocuments.ts      ?
+│   │   │   │   ├── useWorkspaceSwitch.ts         ?
+│   │   │   │   ├── useWorktrees.tsx              ?
+│   │   │   │   └── workspaceTree.ts              ?
+│   │   │   ├── notebook/                         ?
+│   │   │   │   ├── NotebookDocument.tsx          ?
+│   │   │   │   ├── NotebookEditor.tsx            ?
+│   │   │   │   ├── NotebookToolbar.tsx           ?
+│   │   │   │   ├── empty.css                     Stand-in for stylesheets of the Jupyter packages the notebook editor does not use, see next.config.mjs.
+│   │   │   │   ├── markdownRenderer.tsx          ?
+│   │   │   │   ├── notebook-theme.css            gigachad-bot look for the notebook editor. Maps the app role tokens (--ink, --paper, --surface, --divider ...) onto…
+│   │   │   │   ├── notebookSync.ts               Pure notebook file logic: nbformat text to and from the editor's content, and the merge of a change written on disk…
+│   │   │   │   ├── notebookText.ts               The notebook as one plain text in the percent format (`# %%` markers), what Neovim edits, and the way back to the model.
+│   │   │   │   ├── notebookTextStore.ts          The notebook as one plain text (percent format, `notebookText.ts`) for Neovim, held per Neovim session.
+│   │   │   │   ├── serviceManager.ts             ?
+│   │   │   │   ├── syntaxHighlight.ts            ?
+│   │   │   │   ├── turbopack/                    ?
+│   │   │   │   │   ├── emptyStylesheetLoader.cjs  Turbopack loader: a stylesheet of a Jupyter package the notebook editor does not use is empty, see next.config.mjs.
+│   │   │   │   │   ├── stylesheetLoader.cjs      Turbopack loader: a stylesheet a Jupyter package imports as text (`?raw`) loads as a stylesheet of the page, which is…
+│   │   │   │   │   └── svgMarkupLoader.cjs       Turbopack loader: an svg imported by a Jupyter package's script is the markup string JupyterLab's LabIcon expects, see…
+│   │   │   │   ├── useKernelShutdown.ts          ?
+│   │   │   │   ├── useNotebookFile.ts            ?
+│   │   │   │   ├── useNotebookKernel.ts          ?
+│   │   │   │   └── webpackGlobals.ts             `@datalayer/jupyter-react` assigns webpack's `__webpack_public_path__`, which only webpack declares. Under Turbopack it…
+│   │   │   ├── pi/                               ?
+│   │   │   │   ├── AgentLine.tsx                 One-line agent row: role, name, then tier, tokens in/out and cost; the whole row opens the agent window.
+│   │   │   │   ├── AgentsTable.tsx               The factory's agents table: sortable, hideable and reorderable columns, the view kept in localStorage.
+│   │   │   │   ├── BrainstormCards.tsx           The Brainstorm tab's flat cards (contract brainstorm-overview) and the record pieces its documents…
+│   │   │   │   ├── BrainstormDiffNotice.tsx      Renders the Pi custom message `brainstorm-diff` (the brainstorm logs the supervisor received at a turn) as a collapsed…
+│   │   │   │   ├── BrainstormDocument.tsx        One idea's or plan's document in the Brainstorm panel (contract brainstorm-document): a written page in place of the…
+│   │   │   │   ├── BtwPanel.tsx                  ?
+│   │   │   │   ├── ContextPanel.tsx              ?
+│   │   │   │   ├── ContextUsagePopover.tsx       ?
+│   │   │   │   ├── FactoryCard.tsx               ?
+│   │   │   │   ├── FactoryNotices.tsx            ?
+│   │   │   │   ├── FactorySidebar.tsx            The factory panel of a factory Pi session, the first pinned tab of the tab's file panel: the brainstorm, the wave…
+│   │   │   │   ├── FactoryTool.tsx               A `factory` tool call in a Pi transcript: its verb and params, then its result as a card, a rendered answer or text.
+│   │   │   │   ├── FoldedContext.tsx             ?
+│   │   │   │   ├── HeldMessages.tsx              ?
+│   │   │   │   ├── HeldSession.tsx               ?
+│   │   │   │   ├── MemoryTool.tsx                ?
+│   │   │   │   ├── PiComposer.tsx                ?
+│   │   │   │   ├── PiSearchBar.tsx               ?
+│   │   │   │   ├── PiSessionPicker.tsx           ?
+│   │   │   │   ├── PiSessionPreview.tsx          ?
+│   │   │   │   ├── PiTab.tsx                     A Pi tab: its session view (transcript, composer with the subagent roster, the factory panel in its own error boundary)…
+│   │   │   │   ├── PiTopBar.tsx                  A Pi tab's top bar and composer readouts: model and thinking controls, context use, session cost and cache share, the…
+│   │   │   │   ├── PiTranscript.tsx              ?
+│   │   │   │   ├── PiWorkspacePicker.tsx         ?
+│   │   │   │   ├── PrunedContext.tsx             ?
+│   │   │   │   ├── SessionWaves.tsx              The factory's tree in the Pi tab's factory panel (./FactorySidebar): the `waves.list` tree's header line, the agents…
+│   │   │   │   ├── ShellNotices.tsx              ?
+│   │   │   │   ├── SubagentMessages.tsx          ?
+│   │   │   │   ├── SubagentRoster.tsx            ?
+│   │   │   │   ├── VideoPreview.tsx              ?
+│   │   │   │   ├── WaveAnalytics.tsx             The analytics section: per session wave, the factory's `waves.table` as a sortable agent table with its per-role sums.
+│   │   │   │   ├── agentContext.ts               ?
+│   │   │   │   ├── agentWindow.ts                Opens an agent's floating window by its factory handle (`coder:<taskId>`, `orchestrator:<waveId>`, ...).
+│   │   │   │   ├── agentsTable.ts                Agents table model: columns, cell texts, sort, hidden columns and order of the stored view (no React); `tier` is the…
+│   │   │   │   ├── brainstormDocument.ts         The Brainstorm panel's documents (contract brainstorm-document): one idea's or plan's page, derived from the sections…
+│   │   │   │   ├── brainstormOverview.ts         The Brainstorm tab's flat model (contract brainstorm-overview): every idea and plan once, as a card in one of the…
+│   │   │   │   ├── btw.ts                        The `/btw` side questions of the user's Pi extension `btw` (`~/.pi/agent/extensions/btw/`, README "Contract with…
+│   │   │   │   ├── coalescer.ts                  Ported from omp-web `lib/message-update-coalescer.ts` (https://github.com/ompweb-dev/ompweb, MIT, Copyright (c) 2026…
+│   │   │   │   ├── composerInput.ts              ?
+│   │   │   │   ├── contextUsage.ts               What a Pi session's context is made of, from the user's Pi extension `context-usage`…
+│   │   │   │   ├── factoryCard.ts                The factory's card (contract `cards`, version 1): the readable form of a factory notice or `factory` tool result,…
+│   │   │   │   ├── factoryDetail.ts              Pure markdown builders for the factory's agent windows (features/factory AgentWindow): an orchestrator's contracts,…
+│   │   │   │   ├── factoryGrid.ts                The factory grid: lays out the factory's server-built `tree` as monospace grid lines.
+│   │   │   │   ├── factoryView.tsx               ?
+│   │   │   │   ├── liveSession.ts                One Pi session's live state on the page's shared pi-host socket (`piSocket.ts`): attach, replay, resync, commands,…
+│   │   │   │   ├── notifications.ts              System notifications for Pi runs, started once by `AppShell` (port of omp-web's notification rules, MIT,…
+│   │   │   │   ├── outbox.ts                     ?
+│   │   │   │   ├── piSocket.ts                   The page's one WebSocket to pi-host (`WS /api/pi/ws`), shared by every open Pi session (M18).
+│   │   │   │   ├── protocol.ts                   The pi-host socket protocol as the browser reads it: the frames of one session and the Pi RPC answers it uses.
+│   │   │   │   ├── renderers.ts                  UI extension points of the Pi transcript (F2, F2b): native React UI for a tool or a `custom` message type.
+│   │   │   │   ├── resync.ts                     Resync of one session on the shared pi-host socket (M2, M22).
+│   │   │   │   ├── searchFocus.ts                The session search hit a Pi transcript is showing: the picker sets it, the transcript scrolls to and paints it,…
+│   │   │   │   ├── searchMatch.ts                Where a session search's query matches in a text: the browser's copy of pi-host's `findSearchMatches`…
+│   │   │   │   ├── sessionStore.ts               ?
+│   │   │   │   ├── subagents.ts                  The subagent roster's data: what the user's pi-subagents extension exposes over Pi RPC, folded into one row per child.
+│   │   │   │   ├── toolImages.ts                 ?
+│   │   │   │   ├── tools/                        ?
+│   │   │   │   │   ├── DiffView.tsx              ?
+│   │   │   │   │   └── format.ts                 ?
+│   │   │   │   ├── transcript.ts                 ?
+│   │   │   │   ├── types.ts                      Pi RPC protocol shapes the prototype reads (`pi --mode rpc`, pi docs `rpc.md`, `json.md`, `message-types.md`).
+│   │   │   │   ├── useBrainstorm.ts              The brainstorm of a factory session and the owner's edits: add (e.g. the answer field's decision), edit and purge.…
+│   │   │   │   ├── usePiRestart.ts               Restart Pi: stop the session's Pi child and open the same session again in the same view, so it runs on a fresh child…
+│   │   │   │   ├── usePiSession.ts               ?
+│   │   │   │   ├── usePiSidebar.tsx              ?
+│   │   │   │   ├── useSearchHighlights.ts        ?
+│   │   │   │   ├── useSessionFile.ts             ?
+│   │   │   │   ├── useSessionWaves.ts            The data of a Pi session's factory panel. Consumes the core's `waves.list {origin}` and `decisions.list`, provides…
+│   │   │   │   └── waveAnalytics.ts              Wave analytics table model (no React): the columns of a `waves.table` answer, their cell texts and the row sort.
+│   │   │   ├── projects/                         ?
+│   │   │   │   ├── LazyProjectDashboard.ts       ?
+│   │   │   │   └── ProjectDashboard.tsx          ?
+│   │   │   ├── settings/                         ?
+│   │   │   │   ├── LazySettings.ts               ?
+│   │   │   │   ├── ModelDropdown.tsx             ?
+│   │   │   │   ├── ModelSettingsPanel.tsx        ?
+│   │   │   │   ├── ParamSlider.tsx               ?
+│   │   │   │   ├── PiPackageGallery.tsx          ?
+│   │   │   │   ├── PromptEditor.tsx              ?
+│   │   │   │   ├── ReasoningSelector.tsx         ?
+│   │   │   │   ├── SettingsMenu.tsx              ?
+│   │   │   │   ├── ThemeToggle.tsx               ?
+│   │   │   │   ├── useCompactLabel.ts            ?
+│   │   │   │   └── useModelSettings.tsx          ?
+│   │   │   ├── sharing/                          ?
+│   │   │   │   ├── ShareButton.tsx               ?
+│   │   │   │   └── useSharedResource.ts          ?
+│   │   │   └── workbench/                        ?
+│   │   │       ├── DocumentChat.tsx              ?
+│   │   │       ├── FileChat.tsx                  ?
+│   │   │       ├── LazyWorkbench.ts              ?
+│   │   │       ├── MarkdownWorkbench.tsx         ?
+│   │   │       ├── NotebookWorkbench.tsx         ?
+│   │   │       ├── Workbench.tsx                 ?
+│   │   │       ├── WorkbenchChat.tsx             ?
+│   │   │       ├── WorkbenchFrame.tsx            ?
+│   │   │       ├── WorkbenchSplit.tsx            ?
+│   │   │       ├── fileLead.ts                   ?
+│   │   │       ├── pages.ts                      The pages of the split view, the one source of their look.
+│   │   │       ├── quote.ts                      ?
+│   │   │       ├── useDocumentChat.ts            ?
+│   │   │       ├── usePreparedWorkbench.ts       ?
+│   │   │       └── useWorkbenchNotice.ts         ?
+│   │   ├── hooks/                                ?
+│   │   │   ├── useAsyncAction.ts                 ?
+│   │   │   ├── useBusyCount.ts                   ?
+│   │   │   ├── useDebouncedSave.ts               ?
+│   │   │   ├── useDebouncedSearch.ts             ?
+│   │   │   ├── useDebouncedValue.ts              ?
+│   │   │   ├── useElementSize.ts                 ?
+│   │   │   ├── useEscapeLayer.ts                 ?
+│   │   │   ├── useEventListener.ts               ?
+│   │   │   ├── useFollowFiles.ts                 ?
+│   │   │   ├── useFrameAttachment.ts             ?
+│   │   │   ├── useFrameOverSlot.ts               ?
+│   │   │   ├── useFrameThemeName.ts              ?
+│   │   │   ├── useGlassMode.ts                   ?
+│   │   │   ├── useLatestRequest.ts               ?
+│   │   │   ├── useLoadWhile.ts                   ?
+│   │   │   ├── useLoaded.ts                      ?
+│   │   │   ├── useModeLabel.ts                   ?
+│   │   │   ├── useNowMs.ts                       ?
+│   │   │   ├── useOutsidePress.ts                ?
+│   │   │   ├── usePolling.ts                     ?
+│   │   │   ├── useRequiredContext.ts             ?
+│   │   │   ├── useResetOnChange.ts               ?
+│   │   │   ├── useResource.ts                    ?
+│   │   │   ├── useRootFileDocument.ts            ?
+│   │   │   ├── useSelectionAction.ts             ?
+│   │   │   ├── useSpeechInput.ts                 ?
+│   │   │   ├── useStore.ts                       ?
+│   │   │   ├── useStoredJson.ts                  ?
+│   │   │   ├── useStoredString.ts                ?
+│   │   │   ├── useThemeName.ts                   ?
+│   │   │   ├── useTwoFingerGesture.ts            ?
+│   │   │   ├── useUndoRedoKeys.ts                ?
+│   │   │   └── useViewportReframe.ts             ?
+│   │   ├── lib/                                  ?
+│   │   │   ├── ambientCanvas.ts                  The canvas the app background draws on, for windows that show the same picture (`AmbientCopy`).
+│   │   │   ├── backend/                          ?
+│   │   │   │   ├── api/                          ?
+│   │   │   │   │   ├── architecture.ts           Architecture model routes under /architecture.
+│   │   │   │   │   ├── canvases.ts               Canvas snapshot and mutation routes.
+│   │   │   │   │   ├── chat.ts                   Chat stream and chat history routes.
+│   │   │   │   │   ├── documents.ts              Project document routes under /documents.
+│   │   │   │   │   ├── factory.ts                Factory routes: every factory action through the core (`POST /api/factory/call`), and the task previews and task diffs…
+│   │   │   │   │   ├── fileroots.ts              File root routes under /fileroots.
+│   │   │   │   │   ├── git.ts                    Git worktree and diff routes of mounted file roots.
+│   │   │   │   │   ├── http.ts                   Fetch core shared by every route family: base URL, device headers, status checks, JSON and SSE bodies.
+│   │   │   │   │   ├── index.ts                  Public entry of the backend HTTP API: an `export` in a domain file is public, internal helpers live in `http.ts`.
+│   │   │   │   │   ├── jupyter.ts                Jupyter notebook kernel routes.
+│   │   │   │   │   ├── latex.ts                  LaTeX build, SyncTeX and template routes.
+│   │   │   │   │   ├── learn.ts                  Learn session routes.
+│   │   │   │   │   ├── memory.ts                 Memory-store routes: list a level, read a memory or document, apply a batch of ops.
+│   │   │   │   │   ├── models.ts                 Model catalog, model settings and prompt routes.
+│   │   │   │   │   ├── pi.ts                     Pi agent routes: repositories and pi-host sessions (`backend/routes/pi.py`).
+│   │   │   │   │   ├── projects.ts               Project, kanban card and project tab routes under /projects.
+│   │   │   │   │   ├── shareLinks.ts             Share links (`backend/routes/share_links.py`): the owner's `/shares` routes and a secret's `/shared/<secret>` routes.
+│   │   │   │   │   ├── system.ts                 Backend config, provider usage, OCR stream, dictation and redeploy routes.
+│   │   │   │   │   ├── uploads.ts                Chat upload routes under /files.
+│   │   │   │   │   └── workbench.ts              Workbench preparation, Pi chat and image routes.
+│   │   │   │   ├── canvasStream.ts               ?
+│   │   │   │   ├── config.ts                     `NEXT_PUBLIC_API_BASE` as an absolute URL.
+│   │   │   │   ├── deviceId.ts                   ?
+│   │   │   │   ├── fileEvents.ts                 ?
+│   │   │   │   ├── fileWatch.ts                  ?
+│   │   │   │   ├── references.ts                 ?
+│   │   │   │   ├── resources.ts                  The user-global backend values every tab shows: models, prompts, provider usage, reasoning levels per model, whether…
+│   │   │   │   ├── sse.ts                        ?
+│   │   │   │   ├── streaming.ts                  ?
+│   │   │   │   ├── syncStream.ts                 ?
+│   │   │   │   ├── tokenPacer.ts                 Jitter buffer for streamed text: chunks go in as they arrive, `emit` gets them at a steady pace.
+│   │   │   │   └── urls.ts                       ?
+│   │   │   ├── canvasExport.ts                   ?
+│   │   │   ├── diff.ts                           ?
+│   │   │   ├── domain/                           ?
+│   │   │   │   ├── architecture.ts               Wire types for /api/architecture: the LikeC4 workspace the C4 service returns and the operations it accepts. The `.c4`…
+│   │   │   │   ├── architecturePaths.ts          Any `.c4` source in a project's workspace, nested folders included: `graph/<slug>/backend/api.c4`.
+│   │   │   │   ├── brainstorm.ts                 The factory's brainstorm as `brainstorm.get {repo}` and `waves.list`'s `brainstorm` answer it, and what of it is…
+│   │   │   │   ├── canvasAttachments.ts          ?
+│   │   │   │   ├── canvasDocument.ts             ?
+│   │   │   │   ├── canvasRender.ts               ?
+│   │   │   │   ├── edgeRouting.ts                Connection routing with libavoid (WebAssembly, served from /libavoid.wasm): right-angled routes that keep clear of…
+│   │   │   │   ├── factory.ts                    The factory core's JSON answers as `POST /api/factory/call` gives them, the backend's task preview, and the one cost…
+│   │   │   │   ├── factoryAnswers.ts             The one parser of the factory answers `waves.list`, `brainstorm.get` and `plans.get` (contract factory-answer-parser):…
+│   │   │   │   ├── files.ts                      ?
+│   │   │   │   ├── histories.ts                  ?
+│   │   │   │   ├── historyFile.ts                Split `slug/filename` (project chat) into parts. A bare filename has no slug.
+│   │   │   │   ├── jupyter.ts                    One kernel environment the backend offers for a notebook, see `GET /api/jupyter/kernelspecs`.
+│   │   │   │   ├── latex.ts                      ?
+│   │   │   │   ├── memory.ts                     Shapes of the memory-store REST API (`/api/memory`): memory_stores hold directories, memories (fact lists) and…
+│   │   │   │   ├── memoryTool.ts                 The text of a memory tool call's row (`list_memories`, `read_memories`, `apply_memory_ops`), shared by the chat's tool…
+│   │   │   │   ├── pairs.ts                      ?
+│   │   │   │   ├── projects.ts                   ?
+│   │   │   │   ├── types.ts                      ?
+│   │   │   │   ├── viewport.ts                   ?
+│   │   │   │   └── workbench.ts                  ?
+│   │   │   ├── download.ts                       Save `blob` as `fileName` through an object URL: the `download` attribute of a cross-origin link is ignored.
+│   │   │   ├── drawing.ts                        ?
+│   │   │   ├── factory-answers/                  ?
+│   │   │   │   ├── actions.json                  ?
+│   │   │   │   ├── answer-samples.ts             Generated by scripts/sync-factory-answers.sh from agent-factory edbcbdd3a906d277182bd1ff7b6eb5c5128ee7b5…
+│   │   │   │   └── answers.ts                    Generated by scripts/sync-factory-answers.sh from agent-factory edbcbdd3a906d277182bd1ff7b6eb5c5128ee7b5…
+│   │   │   ├── fileLinks.ts                      Local file links in agent answers, after kahme247/ompweb `lib/file-links.ts` (MIT, Copyright (c) 2026 agegr).
+│   │   │   ├── fuzzy.ts                          ?
+│   │   │   ├── models.ts                         ?
+│   │   │   ├── palette.ts                        Fallback colors for `readToken` where no CSS custom property resolves (canvas fills, exports).
+│   │   │   ├── pathTree.ts                       Compressed path-prefix tree over path segments, for browsing flat filepaths as directories. Chains of directories with…
+│   │   │   ├── paths.ts                          Return the last segment of a slash-separated path.
+│   │   │   ├── pointer.ts                        Follows the pointer on `window` until it lifts or is cancelled, then runs `end`. The returned function ends the…
+│   │   │   ├── resource.ts                       Shared store for backend values every mounted tab reads, e.g. the model catalog. Consumes one read function per value.…
+│   │   │   ├── retryImport.ts                    Lazy chunk loading that survives a rebuild: while the dev server recompiles (or a deploy swaps chunks) a chunk request…
+│   │   │   ├── storage.ts                        `localStorage.getItem(key)`, null when storage is unavailable.
+│   │   │   ├── store.ts                          One value with listeners: `set` replaces it and calls every subscriber before it returns.
+│   │   │   ├── themeTransition.ts                Color switches share one document, even when several workspace tabs are mounted.
+│   │   │   └── utils.ts                          ?
+│   │   ├── mathjax.d.ts                          ?
+│   │   ├── next-env.d.ts                         / <reference types="next" /> / <reference types="next/image-types/global" />
+│   │   ├── next.config.mjs                       ?
+│   │   ├── package-lock.json                     ?
+│   │   ├── package.json                          ?
+│   │   ├── packages/                             ?
+│   │   │   ├── chat-ui/                          ?
+│   │   │   │   ├── pack.mjs                      Builds what @gigachad/chat-ui ships (the learn protocol, the exported stylesheets, the fonts) and packs it as…
+│   │   │   │   ├── package.json                  ?
+│   │   │   │   ├── src/                          ?
+│   │   │   │   │   ├── CodeBlock.tsx             ?
+│   │   │   │   │   ├── MarkdownRenderer.tsx      ?
+│   │   │   │   │   ├── MarkmapDiagram.tsx        ?
+│   │   │   │   │   ├── MermaidDiagram.tsx        ?
+│   │   │   │   │   ├── Turn.tsx                  ?
+│   │   │   │   │   ├── code.css                  Fenced code and diagrams of @gigachad/chat-ui (`CodeBlock`, `MermaidDiagram`, `MarkmapDiagram`), the only copy: the…
+│   │   │   │   │   ├── components.tsx            ?
+│   │   │   │   │   ├── diagramPalette.ts         Mirrors the role colors in palette.css (sRGB of the oklch palette). Hardcoded because mermaid can't parse oklch() and…
+│   │   │   │   │   ├── fonts.css                 gigachad-bot's UI typeface for hosts that do not load it themselves, `@gigachad/chat-ui/fonts.css`: the LearnHarness…
+│   │   │   │   │   ├── fonts/                    ?
+│   │   │   │   │   │   ├── Outfit-LICENSE        ?
+│   │   │   │   │   │   ├── outfit-latin-ext-wght-normal.woff2  ?
+│   │   │   │   │   │   └── outfit-latin-wght-normal.woff2  ?
+│   │   │   │   │   ├── grammars/                 ?
+│   │   │   │   │   │   └── likec4.tmLanguage.json  ?
+│   │   │   │   │   ├── hints.css                 Click hint labels (`hints.ts`). Reads the host's role tokens (--surface-elevated, --ink, --ink-faint, --divider,…
+│   │   │   │   │   ├── hints.ts                  Keyboard click hints, like Vimium's `f`: label every visible clickable, typing a label activates it.
+│   │   │   │   │   ├── index.ts                  ?
+│   │   │   │   │   ├── learn-protocol.ts         postMessage protocol between gigachad-bot's shell (parent window) and LearnHarness's overlay (`learnharness-overlay/`)…
+│   │   │   │   │   ├── markdown.css              Prose presentation of @gigachad/chat-ui, the only copy: the shell imports this file from source, the LearnHarness…
+│   │   │   │   │   ├── math.ts                   ?
+│   │   │   │   │   ├── modules.d.ts              ?
+│   │   │   │   │   ├── palette.css               gigachad-bot's role colors per mode, the one place their values live.
+│   │   │   │   │   ├── previewHead.ts            ?
+│   │   │   │   │   ├── scheme.css                Fallback copy of the oh-lucy-evening scheme (Neovim/Pi), for installs without ~/.os. Edited by hand, no generator. With…
+│   │   │   │   │   ├── selectionToMarkdown.ts    ?
+│   │   │   │   │   ├── shikiBundle.ts            Shiki with every grammar and theme the code blocks use: one chunk `syntaxHighlighting` loads on the first highlight,…
+│   │   │   │   │   ├── syntaxHighlighting.ts     ?
+│   │   │   │   │   ├── turn.css                  Q&A turn cards (`Turn.tsx`), the one definition gigachad-bot's chat renders.
+│   │   │   │   │   ├── useCopyFeedback.ts        ?
+│   │   │   │   │   └── useHighlightedHtml.ts     ?
+│   │   │   │   └── tsconfig.build.json           ?
+│   │   │   └── deepfocus-ambient                 ?
+│   │   ├── postcss.config.mjs                    ?
+│   │   ├── public/                               ?
+│   │   │   └── assets/                           ?
+│   │   │       └── icon.png                      ?
+│   │   ├── tsconfig.json                         ?
+│   │   ├── vitest.config.ts                      Vitest for the frontend: jsdom, the test setup, and the same path aliases as tsconfig.json (`@/`, the in-repo packages).
+│   │   └── vitest.setup.ts                       ?
+│   └── lib/                                      ?
+│       ├── agent_sandbox_adapter.py              Adapt native sandbox calls to Gigachad's asynchronous runner seam.
+│       ├── architecture_service.py               Validated architecture writes: read the workspace, apply through the C4 service, commit, retry on a lost race.
+│       ├── architecture_workspace.py             Storage for LikeC4 architecture workspaces.
+│       ├── asset_store.py                        PostgreSQL storage for binary application state (uploads, PDFs, drawings).
+│       ├── async_utils.py                        Bridges from blocking code to asyncio.
+│       ├── attachment_materialize.py             Shared attach/parse core for the documents/files/file_roots routes.
+│       ├── attachments.py                        Chat attachments: uploads with their parsed-markdown sidecars, and mounted files attached as live references.
+│       ├── c4_service.py                         Client for the loopback LikeC4 service in ``src/c4`` (parsing, layout, surgical edits).
+│       ├── canvas_store.py                       Transactional authority for collaborative ``.canvas`` mutation batches.
+│       ├── changes.py                            Per-user change log: `UserScope` (pool, user, device) writes rows, `latest_changes` and `head_cursor` read them for…
+│       ├── chat_cleanup.py                       Release what deleted chats leave behind once a store deletion committed: uploads, derived data, sandbox state.
+│       ├── chat_store.py                         Single seam for all chat-file I/O, validation, indexing, and cleanup.
+│       ├── clock.py                              Shared timestamp helpers.
+│       ├── completions.py                        Chat completions through pi-host's OpenAI-compatible gateway, the one path every backend model call takes.
+│       ├── data_store.py                         Backend-neutral storage for application-owned data.
+│       ├── db_schema.py                          Apply checksum-protected PostgreSQL schema steps.
+│       ├── disk_files.py                         Writes of file-root files that tell the user's other devices.
+│       ├── document_library.py                   Helpers for document metadata and storage keys.
+│       ├── document_service.py                   Where a stored document lives (the notes collection or one project's documents).
+│       ├── extract_queue.py                      Background MinerU extraction queue.
+│       ├── factory_images.py                     Images attached to a factory task's request or message, stored on the host where the coder's `read` tool opens them.
+│       ├── factory_preview.py                    On-demand previews of a factory task's code, and where the browser reaches them.
+│       ├── factory_revert.py                     Drop a merged factory task's code from its repository before the task is deleted.
+│       ├── factory_task_code.py                  A factory task's code and diff, computed from the repo's refs instead of the core's worktree folder.
+│       ├── file_roots.py                         Access seam for file roots: directories of Attachment-compatible files.
+│       ├── file_roots_repository.py              Where a user's file root registry lives. File root file contents never pass through here.
+│       ├── file_walk.py                          Ignore-aware listing of a directory, as the file tree and the flat file lists show it.
+│       ├── file_watch.py                         Live reports of changed files: a replaceable set of files and folders watched with `watchfiles`.
+│       ├── git.py                                One way to run git: captured output, a timeout, and a locale-independent environment.
+│       ├── git_diff.py                           Working-tree changes of a git directory, as the file list and unified patches the diff viewer shows.
+│       ├── git_worktree.py                       Clones and their worktrees: clone, list, create, remove, and delete branches.
+│       ├── host_access.py                        What logins with host access reach outside the file roots: the home directory minus credential stores.
+│       ├── identity_store.py                     Database users and browser devices behind a trusted login.
+│       ├── image_paths.py                        Resolve chat upload filenames into image payloads.
+│       ├── json_docs.py                          JSON documents over a ``DataStore``: one reader with a fallback, one writer in the stored byte format.
+│       ├── json_io.py                            The stored JSON byte format, shared by ``JsonDocs`` and atomic multi-document writes.
+│       ├── jupyter.py                            Jupyter notebooks on the host: a private Jupyter Server, kernelspecs, one kernel per notebook, and the proxy to reach…
+│       ├── jupyter_service.py                    The backend workers' side of the Jupyter service (`backend.jupyter_service`), over its Unix socket…
+│       ├── latex.py                              ?
+│       ├── latex_references.py                   Repoints the references a LaTeX project holds to a file that was renamed.
+│       ├── latex_templates.py                    ?
+│       ├── learnharness.py                       Server-to-server client for LearnHarness, the learn mode's teaching surface.
+│       ├── learnharness_config.py                Generator of LearnHarness's model configuration: its custom provider is pi-host's completion gateway.
+│       ├── llm_json.py                           Extract JSON from chatty LLM responses.
+│       ├── memory_context.py                     Which memory-store root a login uses, and the memory block a chat's system prompt gets while the Memory toggle is on.
+│       ├── mime.py                               MIME types and image suffixes of stored and referenced document paths.
+│       ├── mineru.py                             The MinerU PDF extraction engine.
+│       ├── model_provider_store.py               User-managed model providers, each a selector prefix and its model names.
+│       ├── naming.py                             Shared naming utilities.
+│       ├── neovim_rpc.py                         Msgpack-RPC with a running Neovim, plus the Lua that bridges its `:w`, yanks and selections back to the caller.
+│       ├── neovim_session.py                     Neovim in a PTY, editing private copies of documents.
+│       ├── neovim_setup.lua                      ?
+│       ├── ollama_models.py                      Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`.
+│       ├── os_theme.py                           The user's oh-lucy-evening scheme from `~/.config/theme/palette.json` (deployed by the ~/.os dotfiles), as CSS…
+│       ├── pi_host.py                            Server-to-server client for pi-host, the Bun service that supervises Pi sessions and serves the completion gateway.
+│       ├── pi_media.py                           Thumbnails of Pi tool-result images, served by `GET /api/pi/media/<sha256>/thumb`.
+│       ├── pi_models.py                          Pi as a model source: chats reach Pi's logins through pi-host's completion gateway.
+│       ├── pi_models_json.py                     Pi's `models.json`, where `ollama_models` keeps the provider `ollama`: the only thing this app writes into Pi's agent…
+│       ├── pi_pastes.py                          Videos pasted into a Pi composer, stored in the session folder's `.pi/pastes/` where the user's Pi extension…
+│       ├── postgres_data_store.py                PostgreSQL implementation of the application DataStore contract.
+│       ├── postgres_pool.py                      The process-wide PostgreSQL connection pool.
+│       ├── process_owner.py                      Host processes the backend starts never outlive it: each carries its owner, which stops what is left of them.
+│       ├── project_rename.py                     Rewrite stored references in one transaction: rename a project, or relocate one stored document to a new key or disk…
+│       ├── project_store.py                      Single seam for all project catalog I/O, slug logic, kanban CRUD, and tab management.
+│       ├── prompt_store.py                       Prompt store backed by the database-native ``prompt`` namespace.
+│       ├── prompts/                              ?
+│       │   ├── __init__.py                       ?
+│       │   └── non_user_prompts.py               ruff: noqa
+│       ├── provider_usage.py                     Subscription rate-limit usage of Pi's login, read from pi-host's `/usage`.
+│       ├── pty_process.py                        A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on close.
+│       ├── reasoning_levels.py                   Which `reasoning_effort` levels a model accepts, read from the gateway's `/v1/models` `thinking_levels`.
+│       ├── references.py                         What stored items reference, and the cleanup every delete runs to drop derived data nothing references any more.
+│       ├── repository_index.py                   Where Pi sessions may start: the folders `pi_host.scan_repositories` finds, stored in the `repositories` table.
+│       ├── research.py                           Configure and execute serialized GPT-Researcher runs, its chat models served by pi-host's gateway.
+│       ├── sandbox_plot.py                       Create interactive Plotly figures through the fast or persistent sandbox path.
+│       ├── sandbox_service.py                    Coordinate workspace snapshots and durable rich sandbox outputs.
+│       ├── sandbox_store.py                      Persist chat-scoped sandbox metadata.
+│       ├── share_links.py                        Share links: a revocable secret granting one stored resource of its owner to whoever holds it.
+│       ├── storage_namespace.py                  Canonical database namespaces for application-owned artifacts.
+│       ├── synctex.py                            ?
+│       ├── tex_source.py                         ?
+│       ├── text_merge.py                         Three-way text merge through `git merge-file`, conflicting hunks take the other side's text.
+│       ├── tool_context.py                       Request-owned settings and dependencies handed to one built-in tool call.
+│       ├── toolcalling.py                        Offer, parse, dispatch, and answer with at most one tool call per turn.
+│       ├── tools.py                              Bind Gigachad's built-in tools to the generic one-call runtime.
+│       ├── ttl_cache.py                          A single value cached for a fixed number of seconds.
+│       ├── upstream.py                           Shared HTTP plumbing of the server-to-server adapters (LearnHarness, the factory engine, C4, the Jupyter Server).
+│       ├── user_preferences.py                   Per-user display preferences, columns of the `users` row.
+│       ├── web_search.py                         Plan queries and retrieve citation-ready Brave evidence.
+│       ├── wiki_links.py                         Obsidian-style markdown to standard markdown: `![[embed]]`, `[[link]]` and relative images point at mounted files.
+│       └── workbench/                            ?
+│           ├── __init__.py                       Disk layout of workbench documents: one chat directory per kind, one folder per document inside it.
+│           ├── links.py                          The Pi `document` sessions linked to each workbench file or LaTeX project folder, one user's in `workbench/chats.json`…
+│           └── prompts.py                        The system prompt of a workbench chat (Pi `document` session), rendered on every create and resume (G2).
+├── templates/                                    ?
+│   ├── latex/                                    ?
+│   │   ├── AGENTS.md                             ?
+│   │   ├── draft/                                ?
+│   │   │   ├── STYLE.md                          ?
+│   │   │   ├── beamerthemedraft.sty              ?
+│   │   │   ├── skeleton.tex                      ?
+│   │   │   └── template.toml                     ?
+│   │   ├── letter/                               ?
+│   │   │   ├── layout.lco                        ?
+│   │   │   ├── sender.lco                        ?
+│   │   │   ├── skeleton.tex                      ?
+│   │   │   └── template.toml                     ?
+│   │   ├── presentation/                         ?
+│   │   │   ├── STYLE.md                          ?
+│   │   │   ├── beamerthemepresentation.sty       ?
+│   │   │   ├── example.pdf                       ?
+│   │   │   ├── example.tex                       ?
+│   │   │   ├── previews/                         ?
+│   │   │   │   ├── figures/                      ?
+│   │   │   │   │   ├── 01-fullbleed.png          ?
+│   │   │   │   │   ├── 02-evidence.png           ?
+│   │   │   │   │   ├── 03-annotated.png          ?
+│   │   │   │   │   ├── 04-chart.png              ?
+│   │   │   │   │   ├── 05-bars.png               ?
+│   │   │   │   │   └── 06-figrow.png             ?
+│   │   │   │   ├── numbers/                      ?
+│   │   │   │   │   ├── 01-hero.png               ?
+│   │   │   │   │   ├── 02-keyfigures.png         ?
+│   │   │   │   │   ├── 03-keyequation.png        ?
+│   │   │   │   │   └── 04-equations.png          ?
+│   │   │   │   ├── process/                      ?
+│   │   │   │   │   ├── 01-steps.png              ?
+│   │   │   │   │   └── 02-gantt.png              ?
+│   │   │   │   ├── tables/                       ?
+│   │   │   │   │   ├── 01-datatable.png          ?
+│   │   │   │   │   └── 02-decision.png           ?
+│   │   │   │   └── text/                         ?
+│   │   │   │       ├── 01-bullets.png            ?
+│   │   │   │       ├── 02-cards.png              ?
+│   │   │   │       ├── 03-statement.png          ?
+│   │   │   │       └── 04-references.png         ?
+│   │   │   ├── primitives/                       ?
+│   │   │   │   ├── figures/                      ?
+│   │   │   │   │   ├── 01-fullbleed.tex          ?
+│   │   │   │   │   ├── 02-evidence.tex           ?
+│   │   │   │   │   ├── 03-annotated.tex          ?
+│   │   │   │   │   ├── 04-chart.tex              ?
+│   │   │   │   │   ├── 05-bars.tex               ?
+│   │   │   │   │   └── 06-figrow.tex             ?
+│   │   │   │   ├── numbers/                      ?
+│   │   │   │   │   ├── 01-hero.tex               ?
+│   │   │   │   │   ├── 02-keyfigures.tex         ?
+│   │   │   │   │   ├── 03-keyequation.tex        ?
+│   │   │   │   │   └── 04-equations.tex          ?
+│   │   │   │   ├── process/                      ?
+│   │   │   │   │   ├── 01-steps.tex              ?
+│   │   │   │   │   └── 02-gantt.tex              ?
+│   │   │   │   ├── tables/                       ?
+│   │   │   │   │   ├── 01-datatable.tex          ?
+│   │   │   │   │   └── 02-decision.tex           ?
+│   │   │   │   └── text/                         ?
+│   │   │   │       ├── 01-bullets.tex            ?
+│   │   │   │       ├── 02-cards.tex              ?
+│   │   │   │       ├── 03-statement.tex          ?
+│   │   │   │       └── 04-references.tex         ?
+│   │   │   ├── skeleton.tex                      ?
+│   │   │   └── template.toml                     ?
+│   │   └── render.py                             Render each template set's primitives into example.tex, build example.pdf and one preview PNG per primitive.
+│   ├── prompts/                                  ?
+│   │   ├── _blocks/                              ?
+│   │   │   ├── didactics.md                      ?
+│   │   │   ├── format-emoji.md                   ?
+│   │   │   ├── format-general.md                 ?
+│   │   │   └── wiki-style.md                     ?
+│   │   ├── _order                                ?
+│   │   ├── advisor.md                            ?
+│   │   ├── article.md                            ?
+│   │   ├── concept-in-depth.md                   ?
+│   │   ├── empty.md                              ?
+│   │   ├── feynman.md                            ?
+│   │   ├── quick-overview.md                     ?
+│   │   └── tutor.md                              ?
+│   └── workbench/                                ?
+│       ├── canvas.md                             ?
+│       ├── latex.md                              ?
+│       ├── markdown.md                           ?
+│       ├── notebook.md                           ?
+│       └── pdf.md                                ?
+└── uv.lock                                       ?
+```
+
+## Pages
+
+- [`.docs/`](map/.docs.md)
+- [`.factory/`](map/.factory.md)
+- [`.github/`](map/.github.md)
+- [`.gitignore`](map/.gitignore.md)
+- [`.gitmodules`](map/.gitmodules.md)
+- [`.python-version`](map/.python-version.md)
+- [`.repomixignore`](map/.repomixignore.md)
+- [`.vscode/`](map/.vscode.md)
+- [`AGENTS.md`](map/AGENTS.md.md)
+- [`CONTEXT.md`](map/CONTEXT.md.md)
+- [`DECISIONS.md`](map/DECISIONS.md.md)
+- [`LICENSE`](map/LICENSE.md)
+- [`LICENSE-EXCEPTION`](map/LICENSE-EXCEPTION.md)
+- [`PRODUCT.md`](map/PRODUCT.md.md)
+- [`README.md`](map/README.md.md)
+- [`compose.yaml`](map/compose.yaml.md)
+- [`db/`](map/db.md)
+- [`deploy/`](map/deploy.md)
+- [`factory/`](map/factory.md)
+- [`factory.yaml`](map/factory.yaml.md)
+- [`learnharness-overlay/`](map/learnharness-overlay.md)
+- [`pi-extensions/`](map/pi-extensions.md)
+- [`pi-host/`](map/pi-host.md)
+- [`pyproject.toml`](map/pyproject.toml.md)
+- [`redeploy.sh`](map/redeploy.sh.md)
+- [`run-backend.sh`](map/run-backend.sh.md)
+- [`run-frontend.sh`](map/run-frontend.sh.md)
+- [`run-learnharness.sh`](map/run-learnharness.sh.md)
+- [`run-pi-host.sh`](map/run-pi-host.sh.md)
+- [`run-preview-gate.sh`](map/run-preview-gate.sh.md)
+- [`run.sh`](map/run.sh.md)
+- [`scripts/`](map/scripts.md)
+- [`src/`](map/src.md)
+- [`templates/`](map/templates.md)
+- [`uv.lock`](map/uv.lock.md)

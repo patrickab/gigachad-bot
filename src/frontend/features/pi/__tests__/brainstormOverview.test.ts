@@ -211,7 +211,57 @@ describe("relations", () => {
   })
 
   it("lists fast-lane tasks on the idea only", () => {
-    expect(ideaCard("highIdea").tasks).toEqual([{ id: "fastTask", title: "fastTask", dot: "done" }])
+    expect(ideaCard("highIdea").tasks).toEqual([{ id: "fastTask", title: "fastTask", dot: "done", agents: [] }])
+  })
+})
+
+describe("agent rows", () => {
+  const agentNode = (handle: string, parentId: string, tier: string | null, cost: number | null) => {
+    const [role] = handle.split(":")
+    const tokens = cost === null ? null : { input: cost * 100, output: cost * 10 }
+    const agent = { role, tier, model: null, thinking: null, cacheShare: null, handle } as GraphNode["agent"]
+    return graphNode("agent", handle, [parentId], { title: `${handle} name`, cost, tokens, agent })
+  }
+  const row = (handle: string, tier: string | null, cost: number | null) => ({
+    handle, role: handle.split(":")[0], name: `${handle} name`, tier, cost,
+    tokens: cost === null ? null : { input: cost * 100, output: cost * 10 },
+  })
+  const withAgents = brainstormOf(
+    {
+      idea: [idea("i")],
+      plan: [plan("p", { factory_plans: ["repo/p"] }), plan("q")],
+      specification: [specification("s", "p", "")],
+    },
+    [
+      graphNode("task", "fast", ["i"], { state: "done" }),
+      graphNode("wave", "w", ["s"], { state: "building" }),
+      graphNode("task", "t", ["w"], { state: "running" }),
+      agentNode("coder:fast", "fast", "small", 1),
+      agentNode("architect:p", "p", "huge", 2),
+      agentNode("orchestrator:w", "w", "big", null),
+      agentNode("coder:t", "t", "unknown-tier", 3),
+      agentNode("scout:t1", "t", null, 4),
+      agentNode("architect:q", "q", "mini", 5),
+    ],
+  )
+  const cardsWithAgents = brainstormOverview(withAgents).flatMap((section) => section.cards)
+  const cardOf = (id: string) => cardsWithAgents.find((candidate) => candidate.id === id) as OverviewCard
+
+  it.each([
+    { id: "i", agents: [row("coder:fast", "small", 1)] },
+    {
+      id: "p",
+      agents: [row("architect:p", "huge", 2), row("orchestrator:w", "big", null), row("coder:t", null, 3), row("scout:t1", null, 4)],
+    },
+    { id: "q", agents: [row("architect:q", "mini", 5)] },
+  ])("gives card $id each agent below it with the graph's values, graph order", ({ id, agents }) => {
+    expect(cardOf(id).agents).toEqual(agents)
+  })
+
+  it("gives a task line its own agents", () => {
+    const [line] = (cardOf("p") as PlanCard).specifications
+    expect(line.waves[0].tasks[0].agents).toEqual([row("coder:t", null, 3), row("scout:t1", null, 4)])
+    expect((cardOf("i") as IdeaCard).tasks[0].agents).toEqual([row("coder:fast", "small", 1)])
   })
 })
 

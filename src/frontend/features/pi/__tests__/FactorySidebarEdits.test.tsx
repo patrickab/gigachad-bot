@@ -1,6 +1,7 @@
 // Tests of the Brainstorm tab's edits through the list and the document, each asserted through the `brainstorm.call` it sends:
 // rename, texts with a reason, delete, park, the plan approval controls (architect switch, Approve / Withdraw approval),
 // answering an open question, and a refusal shown on its own card or document.
+import { useRef, type ComponentProps } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { GraphNode } from "agent-factory/answers"
@@ -18,6 +19,12 @@ vi.mock("@/lib/backend/api", () => api)
 vi.mock("@/features/pi/piSocket", () => ({ observePiSocket: () => () => {} }))
 
 import { FactoryBrainstorm } from "../FactorySidebar"
+
+/** The brainstorm in a scrolling element, as the factory panel shows it. */
+function ScrolledBrainstorm(props: Omit<ComponentProps<typeof FactoryBrainstorm>, "scrollerRef">) {
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  return <div ref={scrollerRef} className="overflow-y-auto"><FactoryBrainstorm {...props} scrollerRef={scrollerRef} /></div>
+}
 
 const storedEntries = new Map<string, string>()
 vi.stubGlobal("localStorage", {
@@ -84,7 +91,7 @@ const typeAndEnter = (label: string, text: string) => {
 
 describe("FactoryBrainstorm edits", () => {
   it("renames, edits a text with a reason, deletes, approves and renames a plan with its specification", async () => {
-    render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} onOpenContext={vi.fn()} />)
     await screen.findByText("Old")
 
     fireEvent.click(card("Old").getByRole("button", { name: "Rename" }))
@@ -128,7 +135,7 @@ describe("FactoryBrainstorm edits", () => {
   })
 
   it("shows a refused call's message inside its card until dismissed, across a re-read", async () => {
-    render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} onOpenContext={vi.fn()} />)
     await screen.findByText("Old")
     refuseEdits = true
     fireEvent.click(card("Old").getByRole("button", { name: "Rename" }))
@@ -149,7 +156,7 @@ describe("FactoryBrainstorm edits", () => {
   })
 
   it("renames in the document as the card does, and shows a refused edit there until dismissed", async () => {
-    render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} onOpenContext={vi.fn()} />)
     await screen.findByText("Old")
     fireEvent.click(card("p1").getByRole("button", { name: "Spec" }))
     const page = documentPage("p1")
@@ -182,7 +189,7 @@ describe("FactoryBrainstorm edits", () => {
     const idea = { ...BRAINSTORM.logs.idea.items[0], parked }
     const brainstorm = { ...BRAINSTORM, logs: { ...BRAINSTORM.logs, idea: { seq: 5, items: [idea] } } }
     api.callFactory.mockImplementation(async (action: string) => (action === "brainstorm.get" ? brainstorm : {}))
-    render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} onOpenContext={vi.fn()} />)
     const sectionToggle = await screen.findByRole("button", { name: section })
     if (sectionToggle.getAttribute("aria-expanded") === "false") fireEvent.click(sectionToggle)
 
@@ -196,7 +203,7 @@ describe("FactoryBrainstorm edits", () => {
     const plan = { ...BRAINSTORM.logs.plan.items[0], ...changes }
     const brainstorm = { ...BRAINSTORM, logs: { ...BRAINSTORM.logs, plan: { seq: 6, items: [plan] } } }
     api.callFactory.mockImplementation(async (action: string) => (action === "brainstorm.get" ? brainstorm : {}))
-    render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} onOpenContext={vi.fn()} />)
     await screen.findByText("p1")
     return within(screen.getByRole("group", { name: "p1" }))
   }
@@ -241,7 +248,7 @@ describe("FactoryBrainstorm edits", () => {
         if (refusal !== null && params.op === "add") throw new api.ApiError(refusal, 409, "refused")
         return {}
       })
-      render(<FactoryBrainstorm brainstormRef={REF} onOpenTask={vi.fn()} onOpenContext={vi.fn()} />)
+      render(<ScrolledBrainstorm brainstormRef={REF} onOpenContext={vi.fn()} />)
       await screen.findByText("Which?")
       return card("Old").getByRole("textbox", { name: "Answer" }) as HTMLTextAreaElement
     }

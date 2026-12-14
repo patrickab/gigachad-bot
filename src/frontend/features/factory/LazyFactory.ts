@@ -1,3 +1,6 @@
+// The factory's client-only entry points for the app shell: the factory surface (board, task view) and the floating
+// agent window (AgentWindow), each loaded on first render.
+// - Trap: the app imports factory code only through here; a static import would pull it into the start page's bundle
 "use client"
 
 import dynamic from "next/dynamic"
@@ -8,7 +11,7 @@ export const LazyFactorySurface = dynamic(
   { ssr: false },
 )
 
-export const LazyTaskBriefWindow = dynamic(
-  () => import("./TaskBriefWindow").then((m) => ({ default: m.TaskBriefWindow })),
+export const LazyAgentWindow = dynamic(
+  () => import("./AgentWindow").then((m) => ({ default: m.AgentWindow })),
   { ssr: false },
 )

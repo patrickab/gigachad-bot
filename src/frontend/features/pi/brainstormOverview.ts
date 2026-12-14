@@ -8,7 +8,11 @@
 // - A specification line carries its wave nodes (graph order) with their stage, dot and the task nodes whose `from` names the wave
 // - A cancelled plan (graph status "cancelled") is parked whatever waits on it: grey dot, its specifications' stage "cancelled"
 // - An item's record fields may be absent (items older than the field): no factory plans, priority the factory's default 0, empty title
-import type { BrainstormRecordName, GraphNode, GraphNodeKind } from "agent-factory/answers"
+// - Agent nodes become agent rows (contract agent-window) with the graph's values unchanged: a task line carries its own agents; a card
+//   every agent below it, graph order: a plan's below it and its specifications through waves and tasks, an idea's below its fast-lane tasks
+import {
+  TIERS, type AgentType, type BrainstormRecordName, type GraphNode, type GraphNodeKind, type GraphTokens, type Tier,
+} from "agent-factory/answers"
 import {
   type Brainstorm, type BrainstormDecision, type BrainstormIdea, type BrainstormItem, type BrainstormPlan,
   type BrainstormPoint, type BrainstormQuestion, type BrainstormSpecification,
@@ -30,8 +34,12 @@ export type OverviewDot = "done" | "notYet" | "working" | "blocked" | "needsYou"
 export interface QuestionLine { question: BrainstormQuestion; answers: BrainstormDecision[]; ideaIds: string[] }
 /** A card another card refers to (idea <-> plan); `id` is the referred card's id. */
 export interface CardReference { id: string; title: string; dot: OverviewDot }
-/** A fast-lane task an idea led to, or a task of a specification's wave. */
-export interface TaskLine { id: string; title: string; dot: OverviewDot }
+/** An agent node as its row shows it (contract agent-window); `handle` opens its window. tier null also for a tier the frontend does not know. */
+export interface AgentEntry {
+  handle: string; role: AgentType; name: string; tier: Tier | null; tokens: GraphTokens | null; cost: number | null
+}
+/** A fast-lane task an idea led to, or a task of a specification's wave; agents: its own, graph order. */
+export interface TaskLine { id: string; title: string; dot: OverviewDot; agents: AgentEntry[] }
 /** A wave of a specification: its stage and its tasks, graph order. */
 export interface WaveLine { id: string; title: string; dot: OverviewDot; stage: string; tasks: TaskLine[] }
 /**
@@ -65,6 +73,8 @@ interface CardBase {
   /** Their answers are empty. */
   openQuestions: QuestionLine[]
   answeredQuestions: QuestionLine[]
+  /** Every agent below the card, graph order: a plan's through its waves and tasks, an idea's through its fast-lane tasks. */
+  agents: AgentEntry[]
 }
 export interface IdeaCard extends CardBase {
   kind: "idea"
@@ -115,6 +125,9 @@ const CHAIN_KINDS: ReadonlySet<GraphNodeKind> = new Set(["idea", "question", "de
 
 const WAVE_DOTS: Record<string, OverviewDot> = { merged: "done", blocked: "blocked", queued: "notYet", cancelled: "notYet" }
 const TASK_DOTS: Record<string, OverviewDot> = { done: "done", blocked: "blocked", pending: "notYet", cancelled: "notYet" }
+/** The kinds an agent walk passes through below a card: an agent hangs under a plan's records, a wave or a task. */
+const AGENT_PARENT_KINDS: ReadonlySet<GraphNodeKind> = new Set(["wave", "task"])
+
 /** Live dots from least to most severe: the worst one wins. */
 const DOT_SEVERITY: readonly OverviewDot[] = ["notYet", "working", "blocked"]
 
@@ -291,7 +304,9 @@ function specificationLine(
 
 function waveLine(wave: GraphNode, index: GraphIndex): WaveLine {
   const tasks = (index.childrenById.get(wave.id) ?? []).filter((child) => child.kind === "task")
-  return { id: wave.id, title: wave.title, dot: waveDot(wave), stage: waveStage(wave), tasks: tasks.map(taskLine) }
+  return {
+    id: wave.id, title: wave.title, dot: waveDot(wave), stage: waveStage(wave), tasks: tasks.map((task) => taskLine(task, index)),
+  }
 }
 
 function planDot(node: GraphNode, specifications: readonly SpecificationLine[]): OverviewDot {
@@ -307,7 +322,31 @@ function ideaDot(node: GraphNode): OverviewDot {
   return node.status === "building" ? "working" : "notYet"
 }
 
-const taskLine = (task: GraphNode): TaskLine => ({ id: task.id, title: task.title, dot: TASK_DOTS[task.state ?? ""] ?? "working" })
+const tierOf = (tier: string | null): Tier | null => TIERS.find((known) => known === tier) ?? null
+
+function agentEntry(node: GraphNode): AgentEntry[] {
+  if (node.agent === undefined) return []
+  const { handle, role, tier } = node.agent
+  return [{ handle, role, name: node.title, tier: tierOf(tier), tokens: node.tokens, cost: node.cost }]
+}
+
+/** The agents below `starts`, graph order, each once; the walk descends through waves and tasks only. */
+function agentsBelow(starts: readonly GraphNode[], index: GraphIndex): AgentEntry[] {
+  const agentIds = new Set<string>()
+  const visited = new Set(starts.map((node) => node.id))
+  const pending = starts.flatMap((node) => index.childrenById.get(node.id) ?? [])
+  for (let child = pending.pop(); child !== undefined; child = pending.pop()) {
+    if (visited.has(child.id)) continue
+    visited.add(child.id)
+    if (child.kind === "agent") agentIds.add(child.id)
+    else if (AGENT_PARENT_KINDS.has(child.kind)) pending.push(...(index.childrenById.get(child.id) ?? []))
+  }
+  return [...index.nodeById.values()].filter((node) => agentIds.has(node.id)).flatMap(agentEntry)
+}
+
+const taskLine = (task: GraphNode, index: GraphIndex): TaskLine => ({
+  id: task.id, title: task.title, dot: TASK_DOTS[task.state ?? ""] ?? "working", agents: agentsBelow([task], index),
+})
 
 const isOwnerAuthored = (decision: BrainstormDecision) => OWNER_AUTHORS.has(decision.by)
 
@@ -478,9 +517,10 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
     return {
       kind: "idea", idea: item, id: item.id, title: item.title ?? "", dot: dotById.get(item.id) ?? "notYet",
       openQuestions: draft.openQuestions, answeredQuestions: draft.answeredQuestions,
+      agents: agentsBelow(draft.attachments.tasks, index),
       decisions: ideaDecisions(draft, index),
       plans: planIds.map(referenceTo),
-      tasks: draft.attachments.tasks.map(taskLine),
+      tasks: draft.attachments.tasks.map((task) => taskLine(task, index)),
     }
   })
   const planCards = planDrafts.map((draft): PlanCard => {
@@ -490,6 +530,7 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
     return {
       kind: "plan", plan: item, id: item.id, title: item.plan_name ?? "", dot: dotById.get(item.id) ?? "notYet",
       openQuestions: draft.openQuestions, answeredQuestions: draft.answeredQuestions,
+      agents: agentsBelow([node, ...specificationsOf(draft.entry).map((spec) => spec.node)], index),
       isApproved: item.approved === "yes",
       hasStarted: hasStarted(item),
       isCancelled: isCancelled(node),

@@ -1,4 +1,0 @@
-# map/factory/task-code-views — How gigachad views of a factory task locate its code (worktree vs branch) and what writes into the worktree
-
-- [hb8] Frontend: useTaskDiff.ts:89 `getFactoryTaskDiff(taskId)` (lib/backend/api/factory.ts:22, GET /factory/tasks/<id>/diff). TaskView.tsx:144 `TaskDiff root={task.branch}`; TaskView.tsx:69 `useTabWorkingDirectory(task?.repo)` (cwd is the main repo). FactoryTask has id, repo, worktree, branch (factory.ts:141-149); FactoryTaskDiff (factory.ts:197-201) comment: branch, or worktree while it holds the branch, against where it branched. Preview runs in `<state dir>/<task id>/checkout`, a plain-file export (lib/factory_preview.py:3-4, :246-254); nothing writes into the worktree. factory.yaml:41-60 `preview` setup. Review comments go as a message (taskReview.ts). Those non-factory.ts lines were not rechecked this pass.
-(explored at 8fc30febf30c43d7e3ef66628f5e05574cb5e0e7)

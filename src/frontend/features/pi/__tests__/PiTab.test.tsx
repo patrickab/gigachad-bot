@@ -209,7 +209,7 @@ describe("PiTab", () => {
   it("reads the session's waves of every repository", async () => {
     vi.mocked(fetchPiSessions).mockResolvedValue([sessionInfo("s1")])
     vi.mocked(openPiSession).mockResolvedValue(sessionInfo("s1"))
-    render(<PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} onOpenTask={vi.fn()} />)
+    render(<PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
 
     await waitFor(() => expect(callFactory).toHaveBeenCalledWith("waves.list", { origin: "s1" }))
   })

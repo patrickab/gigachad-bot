@@ -1,9 +1,12 @@
-// A Pi tab's top bar and composer readouts: model and thinking controls, context use, session cost and cache share, the Brainstorm button.
+// A Pi tab's top bar and composer readouts: model and thinking controls, context use, session cost and cache share, the Factory button
+// (in the tab bar's `brainstorm` slot) that reveals the file panel's Factory tab.
 // - Session cost: Pi's own for the main agent, the view's `subCost` (subagents and factory) in brackets; an unknown
 //   `subCost` shows the unknown mark of `@/lib/domain/factory`, never 0
+// - Active agents: the count is `stats.subActive`, the factory's active agent rows (`header.activeAgents`) the view counted; with an agent
+//   window host (`useAgentWindow`) the count opens one `AgentLine` per row, each opening that agent's window
 "use client"
 
-import { Lightbulb, LoaderCircle } from "lucide-react"
+import { Factory, LoaderCircle } from "lucide-react"
 import type { ComponentProps, ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
@@ -12,12 +15,15 @@ import { TopBarExtra, useTopBarFit } from "@/components/ui/TopBarFit"
 import { ModelDropdown } from "@/features/settings/ModelDropdown"
 import { ReasoningSelector } from "@/features/settings/ReasoningSelector"
 import { catalogOffering, gatewayModelId, selectorIdOf } from "@/lib/models"
-import { formatKnown, type MaybeKnown } from "@/lib/domain/factory"
+import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
+import { formatKnown, type FactoryAgentRow, type MaybeKnown } from "@/lib/domain/factory"
 import { baseName } from "@/lib/paths"
 import type { PiModel } from "./types"
 import type { PiSessionStats } from "./protocol"
 import type { ContextBreakdown } from "./contextUsage"
 import { ContextUsagePopover } from "./ContextUsagePopover"
+import { AgentLine } from "./AgentLine"
+import { useAgentWindow, type OpenAgentWindow } from "./agentWindow"
 
 /** The session's model and thinking level as a header shows and changes them, with every model Pi offers it (`get_available_models`). */
 export interface PiModelControls {
@@ -62,8 +68,10 @@ export interface PiSessionHeader {
   controls: PiSessionControls
   /** The transcript's turn column, which the model dropdown's name makes way for like a chat's. */
   column: HTMLElement | null
-  /** Opens the right panel on the Brainstorm tab; absent where the session has no factory panel. */
-  onOpenBrainstorm?: () => void
+  /** The factory agents of the session running now, as `waves.list` marks them `active`; `stats.subActive` counts them. */
+  activeAgents?: readonly FactoryAgentRow[]
+  /** Opens the right panel on the Factory tab; absent where the session has no factory panel. */
+  onOpenFactory?: () => void
 }
 
 /** The session's thinking level: the chats' reasoning selector over the model's ladder. Nothing for a model without reasoning (`["off"]`). */
@@ -122,13 +130,49 @@ function formatCached(rate: number | null) {
   return rate === null ? null : `${Math.round(rate * 100)}% cached`
 }
 
+/** The active agents count as a button opening one row per agent; a row opens that agent's window. */
+function ActiveAgentsPopover({ agents, count, openAgentWindow }: { agents: readonly FactoryAgentRow[]; count: ReactNode; openAgentWindow: OpenAgentWindow }) {
+  const popover = usePillPopover()
+  const openAgent = (handle: string) => {
+    popover.close()
+    openAgentWindow(handle)
+  }
+  return (
+    <PillPopover
+      popover={popover}
+      triggerLabel={`${agents.length} factory agents running`}
+      triggerContent={count}
+      triggerClassName="h-6 px-1.5 tabular-nums"
+      label="Running factory agents"
+      placement="below"
+      align="end"
+      portal="trigger"
+      panelClassName="w-[32rem] max-h-[min(70vh,40rem)] overflow-y-auto p-1.5"
+    >
+      {agents.map((agent) => (
+        <AgentLine
+          key={agent.id}
+          role={agent.type}
+          name={agent.description}
+          tier={agent.agent?.tier ?? null}
+          tokens={agent.usage && { input: agent.usage.input, output: agent.usage.output }}
+          cost={agent.usage?.cost ?? null}
+          onOpen={() => openAgent(agent.id)}
+        />
+      ))}
+    </PillPopover>
+  )
+}
+
 /**
- * The top bar's readout as one line, `⟳2 · 62.8k (6%)`: working subsessions (only while some work), context tokens and use (F3)
+ * The top bar's readout as one line, `⟳2 · 62.8k (6%)`: running factory agents (only while some run), context tokens and use (F3)
  * toned by `contextTone`. Cost and cached share are in `PiComposerUsage`. Nothing before Pi reports them.
- * With `context` the context part opens its breakdown (`ContextUsagePopover`).
+ * With `context` the context part opens its breakdown (`ContextUsagePopover`); with `activeAgents` and an agent window host the count
+ * opens the agents' rows.
  */
-export function PiUsage({ stats, context }: { stats: PiSessionStats | null; context?: ContextBreakdown | null }) {
+export function PiUsage({ stats, context, activeAgents }: { stats: PiSessionStats | null; context?: ContextBreakdown | null; activeAgents?: readonly FactoryAgentRow[] }) {
   const compact = useTopBarFit()?.right ?? false
+  const openAgentWindow = useAgentWindow()
   if (!stats) return null
   const usage = stats.contextUsage
   const active = stats.subActive ?? 0
@@ -136,14 +180,17 @@ export function PiUsage({ stats, context }: { stats: PiSessionStats | null; cont
   const percent = usage ? (usage.percent === null ? "?" : `${Math.round(usage.percent)}%`) : null
   const contextLabel = usage && `context ${tokens} tokens, ${percent} of ${compactTokens(usage.contextWindow)}`
   const label = [
-    active > 0 && `${active} subsessions working`,
+    active > 0 && `${active} factory agents running`,
     contextLabel,
   ].filter(Boolean).join(", ")
   const readout = usage && <><TopBarExtra collapsed={compact}>{`${tokens} (`}</TopBarExtra>{percent}<TopBarExtra collapsed={compact}>)</TopBarExtra></>
   const tone = usage ? `inline-flex items-center ${contextTone(usage.tokens)}` : ""
+  const activeCount = <span className="flex items-center gap-1"><LoaderCircle size={11} aria-hidden="true" className="animate-spin" />{active}</span>
   return (
     <span aria-label={label} className="flex shrink-0 items-center whitespace-nowrap px-3 text-xs tabular-nums text-ink-muted">
-      {active > 0 && <><span className="flex items-center gap-1"><LoaderCircle size={11} aria-hidden="true" className="animate-spin" />{active}</span>{usage && <Dot />}</>}
+      {active > 0 && <>{openAgentWindow && activeAgents?.length
+        ? <ActiveAgentsPopover agents={activeAgents} count={activeCount} openAgentWindow={openAgentWindow} />
+        : activeCount}{usage && <Dot />}</>}
       {usage && (context
         ? <ContextUsagePopover breakdown={context} triggerContent={readout} triggerLabel={`Context breakdown, ${contextLabel}`} triggerClassName={tone} />
         : <span className={tone}>{readout}</span>)}
@@ -174,10 +221,10 @@ export interface PiTopBarSlots {
 
 const TOP_BAR_BUTTON = "flex size-8.5 items-center justify-center rounded-full text-ink-muted hover:text-ink hover:bg-hover transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-divider-strong disabled:opacity-40 disabled:pointer-events-none"
 
-function BrainstormButton({ onClick }: { onClick: () => void }) {
+function FactoryButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" aria-label="Brainstorm" onClick={onClick} className={TOP_BAR_BUTTON}>
-      <Lightbulb aria-hidden className="h-4 w-4" />
+    <button type="button" aria-label="Factory" onClick={onClick} className={TOP_BAR_BUTTON}>
+      <Factory aria-hidden className="h-4 w-4" />
     </button>
   )
 }
@@ -194,8 +241,8 @@ export function PiTopBar({ slots, header, controls, modelProps }: { slots: PiTop
     {slots.model && createPortal(<>
       {shown && <PiModelDropdown controls={shown} modelProps={modelProps} chatColumn={header?.column} />}
     </>, slots.model)}
-    {slots.usage && header && createPortal(<PiUsage stats={header.controls.stats} context={header.controls.context} />, slots.usage)}
-    {slots.brainstorm && header?.onOpenBrainstorm && createPortal(<BrainstormButton onClick={header.onOpenBrainstorm} />, slots.brainstorm)}
+    {slots.usage && header && createPortal(<PiUsage stats={header.controls.stats} context={header.controls.context} activeAgents={header.activeAgents} />, slots.usage)}
+    {slots.brainstorm && header?.onOpenFactory && createPortal(<FactoryButton onClick={header.onOpenFactory} />, slots.brainstorm)}
   </>
 }
 
@@ -222,7 +269,7 @@ export function PiPanelBar({ header, modelProps, actions }: { header: PiSessionH
       {shown && <PiThinkingSelector controls={shown} />}
       {shown && <PiModelDropdown controls={shown} modelProps={modelProps} />}
       <div className="ml-auto flex shrink-0 items-center">
-        <PiUsage stats={header?.controls.stats ?? null} context={header?.controls.context} />
+        <PiUsage stats={header?.controls.stats ?? null} context={header?.controls.context} activeAgents={header?.activeAgents} />
         {actions}
       </div>
     </div>

@@ -6,7 +6,7 @@
 // - Brainstorm items are checked against `BrainstormFields` (lib/domain/brainstorm.ts): meta required, record fields optional
 //   (an item written before a field existed lacks it), a present one checked by kind; never throws, whatever the value
 // - For the hooks that read these answers and their stored copies (useSessionWaves, useFactoryTasks, useBrainstorm,
-//   FactoryDetailWindow)
+//   AgentWindow)
 
 import type {
   AgentLaunch, AgentRow, ArchitectView, BrainstormItem as FactoryBrainstormItem, GraphNode, OrchestratorView, PlanView, TreeRow, TypeTotal,

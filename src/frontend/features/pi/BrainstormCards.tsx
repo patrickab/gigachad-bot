@@ -13,7 +13,9 @@
 // - `actions.run` is bound to the card by the caller, so every action of a card or its document reports a refusal to that card id;
 //   `RefusalNotice` draws it with a Dismiss
 // - A text field an old item lacks edits as empty (`TextEditor`, `LinesField`)
-// Consumes the cards of ./brainstormOverview, EDITABLE_FIELDS of lib/domain/brainstorm.ts and the edits of `useBrainstorm`.
+// - Agents show as AgentLine rows that open the agent's floating window by handle (contract agent-window), a card's below its lines,
+//   a task line's in place of a link; nothing here opens the factory task page. Without a window host (`useAgentWindow` null) no row shows
+// Consumes the cards of ./brainstormOverview, EDITABLE_FIELDS of lib/domain/brainstorm.ts, the edits of `useBrainstorm`, ./agentWindow.
 "use client"
 
 import { useState, type KeyboardEvent, type ReactNode } from "react"
@@ -30,15 +32,18 @@ import {
 } from "@/lib/domain/brainstorm"
 import { cn } from "@/lib/utils"
 import { OVERVIEW_TAB, type DocumentTarget } from "./brainstormDocument"
-import type { IdeaCard, OverviewCard, OverviewDot, PlanCard, QuestionLine, SpecificationLine, TaskLine } from "./brainstormOverview"
+import { AgentLine } from "./AgentLine"
+import { useAgentWindow } from "./agentWindow"
+import type {
+  AgentEntry, IdeaCard, OverviewCard, OverviewDot, PlanCard, QuestionLine, SpecificationLine, TaskLine,
+} from "./brainstormOverview"
 import { formatCost } from "./subagents"
 import type { BrainstormData } from "./useBrainstorm"
 
-/** What a card reaches: the brainstorm and its edits, `run` (shows a failed edit on this card, answers success), tasks, plan details, documents. */
+/** What a card reaches: the brainstorm and its edits, `run` (shows a failed edit on this card, answers success), plan details, documents. */
 export interface OverviewActions {
   brainstorm: BrainstormData
   run: (action: () => Promise<unknown>) => Promise<boolean>
-  onOpenTask: (taskId: string) => void
   onOpenPlanDetail: (store: string) => void
   /** Shows the document `target` in place of the list. */
   onOpenDocument: (target: DocumentTarget) => void
@@ -273,11 +278,20 @@ export function SpecificationLineView({ line, planId, actions }: { line: Specifi
   )
 }
 
-export function TaskLineView({ task, actions }: { task: TaskLine; actions: OverviewActions }) {
+/** One AgentLine per agent, each opening its window; nothing without a window host. */
+export function AgentRows({ agents }: { agents: readonly AgentEntry[] }) {
+  const openAgentWindow = useAgentWindow()
+  if (openAgentWindow === null) return null
+  return agents.map(({ handle, ...agent }) => <AgentLine key={handle} {...agent} onOpen={() => openAgentWindow(handle)} />)
+}
+
+/** A task: its agents' rows; its dot and title while it has none. */
+export function TaskLineView({ task }: { task: TaskLine }) {
+  if (task.agents.length > 0) return <AgentRows agents={task.agents} />
   return (
     <div className={ROW_CLASS}>
       <Dot dot={task.dot} />
-      <button type="button" className={LINK_CLASS} onClick={() => actions.onOpenTask(task.id)}>{task.title}</button>
+      <span className="min-w-0 break-words">{task.title}</span>
     </div>
   )
 }
@@ -355,7 +369,7 @@ function TitleRowFacts({ card, actions }: { card: OverviewCard; actions: Overvie
   )
 }
 
-/** One idea or plan: its title row (the title opens its document), its refusal, open questions waiting on the owner, a plan's specifications. */
+/** One idea or plan: its title row (the title opens its document), its refusal, open questions waiting on the owner, a plan's specifications, its agents. */
 export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
   card: OverviewCard
   /** The core's message for the card's last failed action; null when none or dismissed. */
@@ -383,6 +397,7 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
       {card.kind === "plan" && card.specifications.map((line) => (
         <SpecificationLineView key={line.specification.id} line={line} planId={card.id} actions={actions} />
       ))}
+      <AgentRows agents={card.agents} />
     </ElevatedContainer>
   )
 }
