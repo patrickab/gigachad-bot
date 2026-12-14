@@ -1,12 +1,13 @@
-// The one parser of the factory answers `waves.list`, `brainstorm.get` and `plans.get` (contract factory-answer-parser):
+// The one parser of the factory answers `waves.list`, `brainstorm.get`, `plans.get` and `insights` (contract factory-answer-parser):
 // an answer this frontend does not understand becomes one problem line instead of a render crash.
 // - Checks the version first, then the shape: every key the published types (`agent-factory/answers`) reach, by kind only
 //   (a literal union is its primitive kind, never membership); unknown keys are ignored, `unknown` values unchecked
 // - The check tables are typed `Spec<T>` of the answer types: a key they miss, or one the committed snapshot adds, fails `types`
 // - Brainstorm items are checked against `BrainstormFields` (lib/domain/brainstorm.ts): meta required, record fields optional
 //   (an item written before a field existed lacks it), a present one checked by kind; never throws, whatever the value
+// - `insights` is checked against the stand-in types of lib/domain/factoryInsights.ts until a factory release syncs them
 // - For the hooks that read these answers and their stored copies (useSessionWaves, useFactoryTasks, useBrainstorm,
-//   AgentWindow)
+//   AgentWindow) and the Factory sidebar's Analytics tab
 
 import type {
   AgentLaunch, AgentRow, ArchitectView, BrainstormItem as FactoryBrainstormItem, GraphNode, OrchestratorView, PlanView, TreeRow, TypeTotal,
@@ -14,12 +15,17 @@ import type {
 } from "agent-factory/answers"
 import type { Brainstorm } from "./brainstorm"
 import type { FactoryPlan, FactoryWaveList } from "./factory"
+import type { CostByKind, Distribution, InsightsAnswer } from "./factoryInsights"
 
-export type FactoryAnswerAction = "waves.list" | "brainstorm.get" | "plans.get"
+export type FactoryAnswerAction = "waves.list" | "brainstorm.get" | "plans.get" | "insights"
 /** What each action's parser returns. */
-export interface FactoryAnswers { "waves.list": FactoryWaveList; "brainstorm.get": Brainstorm; "plans.get": FactoryPlan }
+export interface FactoryAnswers {
+  "waves.list": FactoryWaveList; "brainstorm.get": Brainstorm; "plans.get": FactoryPlan; insights: InsightsAnswer
+}
 /** The answer version this frontend understands, per action. */
-export const KNOWN_ANSWER_VERSIONS: Record<FactoryAnswerAction, number> = { "waves.list": 1, "brainstorm.get": 1, "plans.get": 1 }
+export const KNOWN_ANSWER_VERSIONS: Record<FactoryAnswerAction, number> = {
+  "waves.list": 1, "brainstorm.get": 1, "plans.get": 1, insights: 1,
+}
 export type ParsedAnswer<T> = { ok: true; answer: T } | { ok: false; problem: string }
 
 // The check table's type, derived from the answer type so the type checker ties every table to its type.
@@ -377,8 +383,87 @@ const PLAN: Spec<FactoryPlan> = {
   },
 }
 
+const DISTRIBUTION: Spec<Distribution> = {
+  fields: {
+    n: "number", min: "number", q1: "number", median: "number", q3: "number", max: "number", low: "number", high: "number",
+  },
+}
+const COST_BY_KIND: Spec<CostByKind> = {
+  fields: { uncached: "number", cacheRead: "number", cacheWrite: "number", output: "number" },
+}
+
+// `version` is required here: the insights type declares it, unlike the older answers' optional one.
+const INSIGHTS: Spec<InsightsAnswer> = {
+  fields: {
+    version: "number",
+    scope: {
+      byKind: {
+        all: { kind: "string", waves: "number" },
+        wave: { kind: "string", wave: "string", tag: "string", plan: "string" },
+      },
+    },
+    at: "string",
+    totals: {
+      fields: {
+        cost: { nullable: "number" }, costByKind: { nullable: COST_BY_KIND }, runtimeMs: "number", cacheShare: { nullable: "number" },
+      },
+    },
+    perTask: {
+      fields: {
+        tasks: "number", durationMs: { nullable: "number" }, cost: { nullable: "number" },
+        distributions: { fields: { durationMs: { nullable: DISTRIBUTION }, cost: { nullable: DISTRIBUTION } } },
+      },
+    },
+    roles: {
+      array: {
+        fields: {
+          role: "string", agents: "number",
+          tokens: {
+            nullable: {
+              fields: {
+                uncached: "number", cacheRead: "number", cacheWrite: "number",
+                output: { fields: { total: "number", reasoning: "number", toolArguments: "number", text: "number" } },
+              },
+            },
+          },
+          cost: { nullable: "number" }, costByKind: { nullable: COST_BY_KIND }, wallMs: { nullable: "number" },
+          medianWallMs: { nullable: "number" }, turns: "number", failedCalls: "number",
+          distributions: {
+            fields: { cost: { nullable: DISTRIBUTION }, wallMs: { nullable: DISTRIBUTION }, output: { nullable: DISTRIBUTION } },
+          },
+        },
+      },
+    },
+    lanes: {
+      array: {
+        fields: {
+          id: "string", role: "string", name: "string", started: "string", ended: { nullable: "string" },
+          wallMs: { nullable: "number" },
+        },
+      },
+    },
+    outliers: {
+      array: {
+        fields: {
+          metric: "string", role: "string", id: "string", name: "string", wave: "string", tag: "string", value: "number",
+          median: "number",
+        },
+      },
+    },
+    trend: {
+      array: {
+        fields: {
+          plan: "string", landedAt: "string", costPerTask: { nullable: "number" }, durationPerTaskMs: { nullable: "number" },
+          cacheShare: { nullable: "number" }, roundsPerTask: { nullable: "number" },
+        },
+      },
+    },
+    unknownAgents: "number",
+  },
+}
+
 const ANSWER_SPECS: Record<FactoryAnswerAction, AnySpec> = {
-  "waves.list": WAVE_LIST, "brainstorm.get": BRAINSTORM, "plans.get": PLAN,
+  "waves.list": WAVE_LIST, "brainstorm.get": BRAINSTORM, "plans.get": PLAN, insights: INSIGHTS,
 }
 
 // The checker: the first problem found, as `<path> is ...`, or null.

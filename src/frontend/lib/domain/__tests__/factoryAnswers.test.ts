@@ -2,6 +2,7 @@
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import { type FactoryAnswerAction, parseFactoryAnswer } from "../factoryAnswers"
+import { INSIGHTS_SAMPLE_ALL, INSIGHTS_SAMPLE_WAVE } from "./insightsSample"
 
 const LIST = ANSWER_SAMPLES["waves.list"]
 const BRAINSTORM = ANSWER_SAMPLES["brainstorm.get"]
@@ -54,6 +55,12 @@ const oldBrainstorm = {
   ])),
 }
 
+const [firstRole, ...otherRoles] = INSIGHTS_SAMPLE_ALL.roles
+const insightsCostString = { ...INSIGHTS_SAMPLE_ALL, roles: [{ ...firstRole, cost: "4.2" }, ...otherRoles] }
+const insightsExtraKeys = {
+  ...INSIGHTS_SAMPLE_WAVE, future: { anything: true }, lanes: INSIGHTS_SAMPLE_WAVE.lanes.map((lane) => ({ ...lane, color: 3 })),
+}
+
 type Case = [name: string, action: FactoryAnswerAction, value: unknown, problemPart: string | null]
 const CASES: Case[] = [
   ["the waves.list sample", "waves.list", LIST, null],
@@ -78,6 +85,11 @@ const CASES: Case[] = [
   ["items of only meta, title and text", "brainstorm.get", oldBrainstorm, null],
   ["an idea's parked a number", "waves.list", { ...LIST, brainstorm: ideaParkedNumber }, "brainstorm.logs.idea.items[0].parked is number"],
   ["an idea without id", "brainstorm.get", ideaWithoutId, "logs.idea.items[0].id is missing"],
+  ["the insights sample of scope all", "insights", INSIGHTS_SAMPLE_ALL, null],
+  ["the insights sample of scope wave", "insights", INSIGHTS_SAMPLE_WAVE, null],
+  ["insights with unknown keys", "insights", insightsExtraKeys, null],
+  ["a newer insights answer", "insights", { ...INSIGHTS_SAMPLE_ALL, version: 2 }, "the frontend is older than the factory"],
+  ["an insights role's cost a string", "insights", insightsCostString, "roles[0].cost is string"],
 ]
 
 describe("parseFactoryAnswer", () => {
