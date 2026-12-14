@@ -22,6 +22,7 @@ The subagent roster's data: what the user's pi-subagents extension exposes over 
 - [`src/frontend/features/pi/FactoryCard.tsx`](FactoryCard.tsx.md)
 - [`src/frontend/features/pi/InsightSwimlanes.tsx`](InsightSwimlanes.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
+- [`src/frontend/features/pi/PlanTree.tsx`](PlanTree.tsx.md)
 - [`src/frontend/features/pi/SubagentMessages.tsx`](SubagentMessages.tsx.md)
 - [`src/frontend/features/pi/SubagentRoster.tsx`](SubagentRoster.tsx.md)
 - [`src/frontend/features/pi/WaveAnalytics.tsx`](WaveAnalytics.tsx.md)
@@ -34,9 +35,9 @@ The subagent roster's data: what the user's pi-subagents extension exposes over 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`formatCost`](#interface-formatCost) | function | ×9 | ×18 |  | `src/frontend/features/pi/subagents.ts:218-220` |
-| [`formatDuration`](#interface-formatDuration) | function | ×4 | ×11 |  | `src/frontend/features/pi/subagents.ts:202-209` |
-| [`formatTokens`](#interface-formatTokens) | function | ×4 | ×6 |  | `src/frontend/features/pi/subagents.ts:211-216` |
+| [`formatCost`](#interface-formatCost) | function | ×10 | ×19 |  | `src/frontend/features/pi/subagents.ts:218-220` |
+| [`formatDuration`](#interface-formatDuration) | function | ×5 | ×12 |  | `src/frontend/features/pi/subagents.ts:202-209` |
+| [`formatTokens`](#interface-formatTokens) | function | ×5 | ×8 |  | `src/frontend/features/pi/subagents.ts:211-216` |
 | [`SubagentRow`](#interface-SubagentRow) | interface | ×3 | ×9 |  | `src/frontend/features/pi/subagents.ts:24-41` |
 | [`InspectReply`](#interface-InspectReply) | interface | ×2 | ×8 | `/subagents-inspect-rpc` reply, the parts the roster shows. | `src/frontend/features/pi/subagents.ts:44-50` |
 | [`EMPTY_ROSTER`](#interface-EMPTY_ROSTER) | constant | ×1 | ×1 |  | `src/frontend/features/pi/subagents.ts:169` |
@@ -59,7 +60,7 @@ The subagent roster's data: what the user's pi-subagents extension exposes over 
 
 <a id="interface-formatCost"></a>
 
-**`formatCost`** · `src/frontend/features/pi/subagents.ts:218-220` · function · ×9 files · ×18 uses
+**`formatCost`** · `src/frontend/features/pi/subagents.ts:218-220` · function · ×10 files · ×19 uses
 
 ```ts
 export function formatCost(cost: MaybeKnown): string
@@ -67,7 +68,7 @@ export function formatCost(cost: MaybeKnown): string
 
 <a id="interface-formatDuration"></a>
 
-**`formatDuration`** · `src/frontend/features/pi/subagents.ts:202-209` · function · ×4 files · ×11 uses
+**`formatDuration`** · `src/frontend/features/pi/subagents.ts:202-209` · function · ×5 files · ×12 uses
 
 ```ts
 export function formatDuration(ms: MaybeKnown): string
@@ -75,7 +76,7 @@ export function formatDuration(ms: MaybeKnown): string
 
 <a id="interface-formatTokens"></a>
 
-**`formatTokens`** · `src/frontend/features/pi/subagents.ts:211-216` · function · ×4 files · ×6 uses
+**`formatTokens`** · `src/frontend/features/pi/subagents.ts:211-216` · function · ×5 files · ×8 uses
 
 ```ts
 export function formatTokens(count: MaybeKnown): string
