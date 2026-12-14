@@ -1,5 +1,5 @@
 // One-line agent row: role, name, then tier, tokens in/out and cost; the whole row opens the agent window.
-// - Values are shown as the factory gives them; unknown (null) shows the unknown mark, never 0
+// - Values are shown as the factory gives them; an unknown (null) cost shows the unknown mark, never 0; an unknown tier or tokens is left out
 // - Formatting is shared with the agents table (./subagents)
 "use client"
 

@@ -59,7 +59,7 @@ describe("sortedWaveRows", () => {
   it.each([
     ["name", ["coder:a", "coder:b", "orchestrator:w1", "reviewer:w1"], []],
     ["id", ["coder:a", "coder:b", "orchestrator:w1", "reviewer:w1"], []],
-    ["tier", ["coder:a", "orchestrator:w1", "coder:b"], ["reviewer:w1"]],
+    ["tier", ["coder:b", "coder:a", "orchestrator:w1"], ["reviewer:w1"]],
     ["output.total", ["orchestrator:w1", "coder:a", "coder:b"], ["reviewer:w1"]],
     ["input.cacheRead", ["orchestrator:w1", "coder:a", "coder:b"], ["reviewer:w1"]],
     ["tool.bash.out", ["orchestrator:w1", "coder:b"], ["reviewer:w1", "coder:a"]],

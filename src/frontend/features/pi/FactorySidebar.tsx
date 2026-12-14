@@ -33,7 +33,7 @@ import { brainstormOverview, type OverviewCard, type OverviewSection, type Overv
 import { useAgentWindow } from "./agentWindow"
 import { SessionWaves, type SessionCards } from "./SessionWaves"
 import { useBrainstorm } from "./useBrainstorm"
-import type { SessionFactory } from "./useSessionWaves"
+import { hasTreeRows, type SessionFactory } from "./useSessionWaves"
 import { WaveAnalytics } from "./WaveAnalytics"
 
 /** First of the file panel's pinned tabs, before `/btw`. */
@@ -71,6 +71,7 @@ export function FactorySidebar({ factory, cards, revealKey = null, onOpenContext
     }),
   })
   const { brainstorm, waves } = factory
+  const hasTree = (factory.tree !== null && hasTreeRows(factory.tree)) || (factory.decisions?.length ?? 0) > 0
   return (
     <PinnedPanel id="factory" label="Factory" icon={Factory} order={FACTORY_TAB_ORDER} revealKey={revealKey}>
       <SidePanelScroll className="flex flex-col gap-3 px-2 pb-3" scrollerRef={scroller}>
@@ -85,9 +86,11 @@ export function FactorySidebar({ factory, cards, revealKey = null, onOpenContext
             <WaveAnalytics waves={waves.map(({ id, tag }) => ({ id, tag }))} />
           </SectionToggle>
         )}
-        <SectionToggle title="Tree" {...sectionToggle("tree")}>
-          <SessionWaves tree={factory.tree} waves={waves} decisions={factory.decisions} agents={factory.agents} cards={cards} />
-        </SectionToggle>
+        {hasTree && (
+          <SectionToggle title="Tree" {...sectionToggle("tree")}>
+            <SessionWaves tree={factory.tree} waves={waves} decisions={factory.decisions} agents={factory.agents} cards={cards} />
+          </SectionToggle>
+        )}
       </SidePanelScroll>
     </PinnedPanel>
   )

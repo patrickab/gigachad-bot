@@ -5,7 +5,7 @@
  * - null is unknown (no session files, unknown cost): the unknown mark; a tool the agent never called: an empty cell
  * - Tool columns are the tools any row called, by name; the sort and formatting follow ./agentsTable and ./subagents
  */
-import type { AgentType, RoleSum, SessionFigures, WaveTableRow } from "agent-factory/answers"
+import { TIERS, type AgentType, type RoleSum, type SessionFigures, type WaveTableRow } from "agent-factory/answers"
 import type { SortDirection } from "./agentsTable"
 import { formatCost, formatTokens } from "./subagents"
 
@@ -59,7 +59,9 @@ export function waveColumns(rows: readonly WaveTableRow[]): WaveColumn[] {
   return [...IDENTITY_COLUMNS, ...KIND_COLUMNS, ...tools.flatMap(toolColumns), COST_COLUMN]
 }
 
-function cellValue(row: WaveTableRow, column: WaveColumn): string | Figure {
+/** The value a column sorts by: tiers by rank (small < big < huge), everything else as shown. */
+function cellValue(row: WaveTableRow, column: WaveColumn): string | number | Figure {
+  if (column.key === "tier") return row.tier === null ? null : TIERS.indexOf(row.tier)
   return "figure" in column ? column.figure(row) : row[column.key]
 }
 

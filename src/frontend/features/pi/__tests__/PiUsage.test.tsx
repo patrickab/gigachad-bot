@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, render } from "@testing-library/react"
 import { PiComposerUsage, PiUsage } from "../PiTopBar"
+import type { FactoryAgentRow } from "@/lib/domain/factory"
 import type { PiSessionStats } from "../protocol"
 
 afterEach(cleanup)
@@ -17,6 +18,13 @@ describe("the top bar usage element rendered from PiSessionStats", () => {
     expect(container.querySelector(".text-warning")).not.toBeNull()
     expect(container.textContent).not.toContain("$")
     expect(container.textContent).not.toContain("cached")
+  })
+
+  it("shows the active count as plain text, with no popover trigger, without an agent window host", () => {
+    const activeAgents = [{ id: "coder:a" }, { id: "coder:b" }] as unknown as readonly FactoryAgentRow[]
+    const { container } = render(<PiUsage stats={withContext} activeAgents={activeAgents} />)
+    expect(container.textContent).toContain("2")
+    expect(container.querySelector("button")).toBeNull()
   })
 })
 
