@@ -145,7 +145,7 @@ function ActiveAgentsPopover({ agents, count, openAgentWindow }: { agents: reado
       triggerClassName="h-6 px-1.5 tabular-nums"
       label="Running factory agents"
       placement="below"
-      align="end"
+      align="center"
       portal="trigger"
       panelClassName="w-[32rem] max-h-[min(70vh,40rem)] overflow-y-auto p-1.5"
     >

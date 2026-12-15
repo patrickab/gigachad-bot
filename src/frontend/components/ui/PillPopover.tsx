@@ -1,3 +1,8 @@
+// Pill trigger with an animated popover panel, inline or portaled to `document.body` at the trigger.
+// Traps: a portaled panel is positioned from the trigger's rect, measured on open and on resize;
+// `align="center"` also needs the panel's own width, so it is placed again once the panel has mounted.
+// Used by the pickers and popovers in features/pi and by CommandPicker and PopoverSelector.
+
 "use client"
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
@@ -17,6 +22,15 @@ const INSTANT = { duration: 0 } as const
 /** The client flag never changes, nothing to subscribe to. */
 const subscribeNothing = () => () => {}
 const closeNothing = () => {}
+
+/** Viewport gap kept by a centred panel clamped to an edge. */
+const VIEWPORT_MARGIN_PX = 8
+
+/** Left edge centring a panel on `anchorCenter`, clamped inside the viewport with a margin. */
+export function centredPanelLeft(anchorCenter: number, panelWidth: number, viewportWidth: number, margin = VIEWPORT_MARGIN_PX): number {
+  const rightmostLeft = viewportWidth - margin - panelWidth
+  return Math.max(margin, Math.min(anchorCenter - panelWidth / 2, rightmostLeft))
+}
 
 export interface PillPopoverState {
   open: boolean
@@ -67,8 +81,9 @@ export function usePillPopover(onClose: () => void = closeNothing): PillPopoverS
  *     Set -> the panel renders in `document.body` (`fixed`, z-60), above layers the top bar sits under, e.g. a picker's dimmed page.
  *     "trigger" -> placed at the trigger.
  *     "docked" -> placed by `panelClassName` alone.
- * align : "start" | "end"
+ * align : "start" | "end" | "center"
  *     Which trigger edge the panel lines up with: "start" (default) its left, "end" its right, for a trigger at the right of a bar.
+ *     "center" -> centred on the trigger, clamped inside the viewport; needs `portal="trigger"`.
  */
 export function PillPopover({
   popover, triggerLabel, triggerContent, triggerClassName, label, placement = "above", align = "start", panelClassName, onKeyDown, portal, children,
@@ -79,7 +94,7 @@ export function PillPopover({
   triggerClassName?: string
   label: string
   placement?: "above" | "below"
-  align?: "start" | "end"
+  align?: "start" | "end" | "center"
   panelClassName?: string
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void
   portal?: "trigger" | "docked"
@@ -94,11 +109,17 @@ export function PillPopover({
   const placeAnchor = useCallback(() => {
     const box = triggerRef.current?.getBoundingClientRect()
     if (!box) return
-    const edge = align === "end" ? { right: window.innerWidth - box.right } : { left: box.left }
+    const panelWidth = panelRef.current?.offsetWidth ?? 0
+    const edge = align === "end" ? { right: window.innerWidth - box.right }
+      : align === "center" ? { left: centredPanelLeft(box.left + box.width / 2, panelWidth, window.innerWidth) }
+      : { left: box.left }
     setAnchor(placement === "below" ? { ...edge, top: box.bottom + 8 } : { ...edge, bottom: window.innerHeight - box.top + 8 })
-  }, [placement, align, triggerRef])
+  }, [placement, align, triggerRef, panelRef])
   const atTrigger = portal === "trigger"
   useLayoutEffect(() => { if (atTrigger && open) placeAnchor() }, [atTrigger, open, placeAnchor])
+  // A centred panel is measured once it has mounted, so it is placed again then
+  const isPanelMounted = anchor !== null
+  useLayoutEffect(() => { if (atTrigger && open && align === "center" && isPanelMounted) placeAnchor() }, [atTrigger, open, align, isPanelMounted, placeAnchor])
   useEventListener("window", "resize", placeAnchor, { active: atTrigger && open })
   const isClient = useSyncExternalStore(subscribeNothing, () => true, () => false)
   const panel = <AnimatePresence>{open && (!atTrigger || anchor) && <motion.div
