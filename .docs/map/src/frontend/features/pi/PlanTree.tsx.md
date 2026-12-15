@@ -26,21 +26,34 @@ A plan card's tree (contract plan-tree-model): the plan row, its specification a
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanTree`](#interface-PlanTree) | function | ×1 | ×1 | One plan's tree: the plan row, its agents and branches, then its landing commit. | `src/frontend/features/pi/PlanTree.tsx:345-410` |
+| [`PlanTree`](#interface-PlanTree) | function | ×1 | ×1 | One plan's tree: the plan row (the card's only title), what waits below it, its agents and branches, then its landing… | `src/frontend/features/pi/PlanTree.tsx:368-436` |
+| [`TaskCount`](#interface-TaskCount) | function | ×1 | ×1 | A plan's or branch's tasks done/total, in normal ink: it follows the title, which truncates first. | `src/frontend/features/pi/PlanTree.tsx:234-236` |
 
 <a id="interface-PlanTree"></a>
 
-**`PlanTree`** · `src/frontend/features/pi/PlanTree.tsx:345-410` · function · ×1 files · ×1 uses
+**`PlanTree`** · `src/frontend/features/pi/PlanTree.tsx:368-436` · function · ×1 files · ×1 uses
 
 ```tsx
-export function PlanTree({ tree, planTitle, planHeader, onOpenSpecification }: {
+export function PlanTree({ tree, planTitle, planHeader, belowPlanRow, onOpenSpecification }: {
   tree: PlanTreeModel
   planTitle: string
-  /** Replaces the plan row's plain title: the caller's title with its controls (the card's title row and refusal). */
+  /** Replaces the plan row's plain title and task count: the caller's title row with its controls (rename, delete, approval), its TaskCount right after the title. */
   planHeader?: ReactNode
+  /** Shown under the plan row, outside it: the card's refusal and the open questions waiting on the owner. */
+  belowPlanRow?: ReactNode
   /** Makes a specification branch's title open that specification; minors branches stay inert. */
   onOpenSpecification?: (specification: BrainstormSpecification) => void
 })
 ```
 
-One plan's tree: the plan row, its agents and branches, then its landing commit.
+One plan's tree: the plan row (the card's only title), what waits below it, its agents and branches, then its landing commit.
+
+<a id="interface-TaskCount"></a>
+
+**`TaskCount`** · `src/frontend/features/pi/PlanTree.tsx:234-236` · function · ×1 files · ×1 uses
+
+```tsx
+export function TaskCount({ summary }: { summary: PlanTreeSummary })
+```
+
+A plan's or branch's tasks done/total, in normal ink: it follows the title, which truncates first.
