@@ -5,7 +5,8 @@
 // - The check tables are typed `Spec<T>` of the answer types: a key they miss, or one the committed snapshot adds, fails `types`
 // - Brainstorm items are checked against `BrainstormFields` (lib/domain/brainstorm.ts): meta required, record fields optional
 //   (an item written before a field existed lacks it), a present one checked by kind; never throws, whatever the value
-// - `insights` is checked against the stand-in types of lib/domain/factoryInsights.ts until a factory release syncs them
+// - `insights` is checked against the stand-in types of lib/domain/factoryInsights.ts until a factory release syncs them;
+//   its `metrics` block (contract factory-insights-metrics) is checked when present, an older factory's answer lacks it
 // - For the hooks that read these answers and their stored copies (useSessionWaves, useFactoryTasks, useBrainstorm,
 //   AgentWindow) and the Factory sidebar's Analytics tab
 
@@ -15,7 +16,7 @@ import type {
 } from "agent-factory/answers"
 import type { Brainstorm, BrainstormGraphNode } from "./brainstorm"
 import type { FactoryPlan, FactoryWaveList } from "./factory"
-import type { CostByKind, Distribution, InsightsAnswer } from "./factoryInsights"
+import type { CostByKind, Distribution, InsightsAnswer, InsightsMetrics } from "./factoryInsights"
 
 export type FactoryAnswerAction = "waves.list" | "brainstorm.get" | "plans.get" | "insights"
 /** What each action's parser returns. */
@@ -399,6 +400,129 @@ const COST_BY_KIND: Spec<CostByKind> = {
   fields: { uncached: "number", cacheRead: "number", cacheWrite: "number", output: "number" },
 }
 
+const SHARE_OF_CHARS = { fields: { chars: "number", share: "number" } } as const
+const INSIGHTS_METRICS: Spec<InsightsMetrics> = {
+  fields: {
+    coverage: { fields: { waves: "number", recorded: "number" } },
+    context: {
+      array: {
+        fields: {
+          role: "string",
+          medians: { nullable: { fields: { uncached: "number", cacheRead: "number", output: "number" } } },
+          cacheShare: { nullable: "number" },
+          launch: {
+            nullable: {
+              fields: {
+                agents: "number",
+                parts: {
+                  fields: {
+                    systemPrompt: SHARE_OF_CHARS, brief: SHARE_OF_CHARS, map: SHARE_OF_CHARS, contracts: SHARE_OF_CHARS,
+                    other: SHARE_OF_CHARS,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    runtime: {
+      nullable: {
+        fields: {
+          wallMs: "number",
+          segments: { array: { fields: { segment: "string", ms: "number", share: "number" } } },
+          gates: {
+            array: {
+              fields: {
+                kind: "string", runs: "number", queueMs: "number", runMs: "number",
+                steps: { array: { fields: { step: "string", ms: "number" } } },
+              },
+            },
+          },
+        },
+      },
+    },
+    gateLanes: {
+      array: {
+        fields: {
+          kind: "string", task: { nullable: "string" }, queued: { nullable: "string" }, started: "string",
+          ended: { nullable: "string" }, passed: { nullable: "boolean" },
+          steps: { array: { fields: { step: "string", ms: "number", passed: "boolean" } } },
+        },
+      },
+    },
+    toolInput: {
+      array: {
+        fields: {
+          role: "string", inTokens: "number",
+          tools: { array: { fields: { tool: "string", inTokens: "number", share: "number" } } },
+        },
+      },
+    },
+    overhead: {
+      fields: {
+        cost: { nullable: "number" }, costShare: { nullable: "number" }, output: { nullable: "number" },
+        outputShare: { nullable: "number" }, firstTaskMs: { nullable: "number" }, firstTaskDistribution: { nullable: DISTRIBUTION },
+      },
+    },
+    parallelism: {
+      fields: {
+        value: { nullable: "number" }, distribution: { nullable: DISTRIBUTION }, codersAverage: { nullable: "number" },
+        codersPeak: { nullable: "number" },
+      },
+    },
+    failedCalls: {
+      fields: {
+        source: "string",
+        tools: {
+          array: {
+            fields: { tool: "string", total: "number", byRole: { array: { fields: { role: "string", count: "number" } } } },
+          },
+        },
+      },
+    },
+    waiting: {
+      array: {
+        fields: {
+          role: "string", waitingMs: { nullable: "number" }, wallMs: { nullable: "number" }, share: { nullable: "number" },
+          top: { array: { fields: { id: "string", name: "string", waitingMs: "number", share: "number" } } },
+        },
+      },
+    },
+    errors: {
+      fields: {
+        total: "number",
+        byKind: { array: { fields: { kind: "string", count: "number" } } },
+        byProvider: { array: { fields: { provider: "string", count: "number" } } },
+        rows: {
+          array: {
+            fields: {
+              at: "string", agent: { nullable: "string" }, name: { nullable: "string" }, role: { nullable: "string" },
+              model: "string", provider: "string", kind: "string", message: "string",
+            },
+          },
+        },
+      },
+    },
+    specifications: {
+      array: {
+        fields: {
+          plan: "string", specification: "string", title: "string", wave: { nullable: "string" },
+          requirements: { nullable: "number" }, textChars: { nullable: "number" }, estimate: { nullable: "string" },
+          repoLines: { nullable: "number" },
+          map: {
+            nullable: {
+              fields: { unexplored: "number", stale: "number", check: "number", current: "number", coverage: "number" },
+            },
+          },
+          cost: { nullable: "number" }, durationMs: { nullable: "number" }, rounds: { nullable: "number" },
+          tasks: { nullable: "number" },
+        },
+      },
+    },
+  },
+}
+
 // `version` is required here: the insights type declares it, unlike the older answers' optional one.
 const INSIGHTS: Spec<InsightsAnswer> = {
   fields: {
@@ -466,6 +590,7 @@ const INSIGHTS: Spec<InsightsAnswer> = {
       },
     },
     unknownAgents: "number",
+    metrics: { optional: INSIGHTS_METRICS },
   },
 }
 

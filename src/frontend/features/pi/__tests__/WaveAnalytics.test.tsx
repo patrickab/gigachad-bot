@@ -1,4 +1,5 @@
-// The Analytics tab over the shared insights fixtures: scopes, problem lines, outlier clicks and unknown figures.
+// The Analytics tab over the shared insights fixtures: scopes, problem lines, outlier clicks, unknown figures and the
+// placement of the metrics views (with metrics in each scope, and without them from an older factory).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { INSIGHTS_SAMPLE_ALL, INSIGHTS_SAMPLE_WAVE } from "@/lib/domain/__tests__/insightsSample"
@@ -26,17 +27,17 @@ function renderAnalytics(openAgentWindow: ((handle: string) => void) | null = nu
 
 describe("WaveAnalytics", () => {
   it("shows the headline and the trend for all waves, without a drill-down", async () => {
-    const { container } = renderAnalytics()
+    renderAnalytics()
 
     const headline = await screen.findByRole("region", { name: "Headline" })
     expect(within(headline).getByLabelText("Cost").textContent).toBe("$5.30")
     expect(screen.getByRole("region", { name: "Trend" })).toBeTruthy()
-    expect(container.querySelector("details")).toBeNull()
+    expect(screen.queryByText(/^Agents of /)).toBeNull()
     expect(api.callFactory).toHaveBeenCalledWith("insights", {})
   })
 
   it("asks for the chosen wave, hides the trend and shows the collapsed drill-down", async () => {
-    const { container } = renderAnalytics()
+    renderAnalytics()
     await screen.findByRole("region", { name: "Trend" })
 
     fireEvent.click(screen.getByRole("button", { name: "Scope" }))
@@ -45,7 +46,7 @@ describe("WaveAnalytics", () => {
     await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith("insights", { wave: "wave0001" }))
     await waitFor(() => expect(screen.queryByRole("region", { name: "Trend" })).toBeNull())
     expect(screen.getByRole("region", { name: "Headline" })).toBeTruthy()
-    const drillDown = container.querySelector("details")!
+    const drillDown = screen.getByText("Agents of insights/spec-27").closest("details")!
     expect(drillDown.open).toBe(false)
     expect(api.callFactory).not.toHaveBeenCalledWith("waves.table", expect.anything())
   })
@@ -84,6 +85,42 @@ describe("WaveAnalytics", () => {
     renderAnalytics()
 
     expect(await screen.findByText(/^2 agents without figures/)).toBeTruthy()
+  })
+
+  it("shows the metrics views for all waves, with specifications and the coverage note", async () => {
+    renderAnalytics()
+    const blockers = await screen.findByRole("region", { name: "What held it up" })
+
+    expect(within(screen.getByRole("region", { name: "Where the money went" })).getByText("Launch context")).toBeTruthy()
+    expect(within(blockers).getByText("Failed calls")).toBeTruthy()
+    expect(within(blockers).getByText("Errors", { exact: false })).toBeTruthy()
+    expect(within(screen.getByRole("region", { name: "Specifications" })).getByRole("table", { name: "Specifications" })).toBeTruthy()
+    expect(screen.getByText(/cover 2 of 3 waves/)).toBeTruthy()
+  })
+
+  it("shows the metrics views for one wave, without specifications or a coverage note", async () => {
+    api.callFactory.mockImplementation(async () => INSIGHTS_SAMPLE_WAVE)
+    renderAnalytics()
+    const blockers = await screen.findByRole("region", { name: "What held it up" })
+
+    expect(within(screen.getByRole("region", { name: "Where the money went" })).getByText("Launch context")).toBeTruthy()
+    expect(within(blockers).getByText("Failed calls")).toBeTruthy()
+    expect(screen.queryByRole("region", { name: "Specifications" })).toBeNull()
+    expect(screen.queryByText(/waves\.$/)).toBeNull()
+  })
+
+  it("keeps the existing views and shows one not-reported line for an answer without metrics", async () => {
+    const answerWithoutMetrics = Object.fromEntries(Object.entries(INSIGHTS_SAMPLE_ALL).filter(([key]) => key !== "metrics"))
+    api.callFactory.mockResolvedValue(answerWithoutMetrics)
+    renderAnalytics()
+
+    expect(await screen.findByText(/does not report .* yet/)).toBeTruthy()
+    for (const existing of ["Headline", "Where the money went", "Where the time went", "Outliers", "Trend"]) {
+      expect(screen.getByRole("region", { name: existing })).toBeTruthy()
+    }
+    expect(screen.queryByRole("region", { name: "What held it up" })).toBeNull()
+    expect(screen.queryByRole("region", { name: "Specifications" })).toBeNull()
+    expect(screen.queryByText("Launch context")).toBeNull()
   })
 
   it("draws an outlier as a point on its role's row in box mode", async () => {

@@ -1,6 +1,7 @@
-// Graphical charts for the Factory sidebar's Analytics tab: horizontal bars, bars switchable to box plots, and a small trend.
-// - Knows nothing of the factory's insights answer: WaveAnalytics maps the answer onto rows and points (contract insights-ui)
-// - A null value is unknown: it reads "unknown" and never draws as a 0 bar or a 0 point
+// Graphical charts for the Factory sidebar's Analytics tab: horizontal bars, bars switchable to box plots, stacked bars and a small trend.
+// - Knows nothing of the factory's insights answer: the Analytics views map it onto rows and points (contracts insights-ui, insights-metrics-ui)
+// - A null value is unknown: it reads "unknown" ("not recorded" in the stacked chart and the newer views) and never draws as a 0 bar or a 0 point
+// - Stacked segments are told apart by ink tone, assigned per segment key in order of first appearance; tones repeat beyond four keys
 // - Drawn with sized elements and SVG in ink tones only; words in Outfit, figures in JetBrains Mono with tabular digits
 "use client"
 
@@ -17,7 +18,23 @@ export interface ChartRow { key: string; label: string; value: number | null; di
 interface ChartProps { title: string; rows: ChartRow[]; formatValue: (value: number) => string }
 interface TrendPoint { key: string; label: string; value: number | null }
 
+export interface StackedSegment { key: string; label: string; value: number }
+/** segments null: not recorded, drawn as no bar and the word NOT_RECORDED. figure: the text right of the bar (e.g. a cache share), optional. */
+export interface StackedRow { key: string; label: string; segments: StackedSegment[] | null; figure?: string }
+
+/** The word every new view shows for a null figure. */
+export const NOT_RECORDED = "not recorded"
+
+/** `format(value)`, or NOT_RECORDED for null. */
+export function formatRecorded(value: number | null, format: (value: number) => string): string {
+  return value === null ? NOT_RECORDED : format(value)
+}
+
+/** 0..1 as a whole percent, e.g. 0.42 -> "42%". */
+export const formatShare = (share: number): string => `${Math.round(share * 100)}%`
+
 const UNKNOWN = "unknown"
+const SEGMENT_TONES = ["bg-ink", "bg-ink-muted", "bg-ink-faint", "bg-divider"]
 const LABEL_CLASS = "w-24 shrink-0 truncate font-sans text-[10px] text-ink-muted"
 const FIGURE_CLASS = "w-16 shrink-0 text-right font-mono text-[12px] tabular-nums"
 const TRACK_CLASS = "relative h-3 min-w-0 flex-1"
@@ -97,6 +114,63 @@ export function TrendChart({ title, points, formatValue }: { title: string; poin
   )
 }
 
+/** Horizontal stacked bars; a row's length is its segments' sum relative to the largest row sum.
+ *  A legend names the segments, hover on a segment shows its label and formatted value. */
+export function StackedBarChart({ title, rows, formatValue, note }: {
+  title: string
+  rows: StackedRow[]
+  formatValue: (value: number) => string
+  note?: string
+}): ReactNode {
+  const legend = segmentLegend(rows)
+  const toneOf = (segmentKey: string) => SEGMENT_TONES[legend.findIndex((entry) => entry.key === segmentKey) % SEGMENT_TONES.length]
+  const rowSum = (segments: StackedSegment[]) => segments.reduce((sum, segment) => sum + segment.value, 0)
+  const largestSum = Math.max(0, ...rows.flatMap((row) => (row.segments === null ? [] : [rowSum(row.segments)])))
+
+  return (
+    <ChartFrame title={title}>
+      {rows.map((row) => {
+        if (row.segments === null) return <ChartLine key={row.key} label={row.label} figure={NOT_RECORDED}>{null}</ChartLine>
+        const sum = rowSum(row.segments)
+        const widthPercent = largestSum > 0 ? (sum / largestSum) * 100 : 0
+        return (
+          <ChartLine key={row.key} label={row.label} figure={row.figure ?? ""}>
+            <div data-chart="stack" className="absolute inset-y-0.5 left-0 flex overflow-hidden rounded-sm" style={{ width: `${widthPercent}%` }}>
+              {row.segments.map((segment) => (
+                <div
+                  key={segment.key}
+                  data-chart="segment"
+                  title={`${segment.label}: ${formatValue(segment.value)}`}
+                  className={cn("h-full", toneOf(segment.key))}
+                  style={{ width: `${sum > 0 ? (segment.value / sum) * 100 : 0}%` }}
+                />
+              ))}
+            </div>
+          </ChartLine>
+        )
+      })}
+      <div className="flex flex-wrap gap-x-2 gap-y-0.5 pt-0.5 font-sans text-[9px] text-ink-faint">
+        {legend.map((entry) => (
+          <span key={entry.key} className="flex items-center gap-1">
+            <span className={cn("size-2 rounded-sm", toneOf(entry.key))} />
+            {entry.label}
+          </span>
+        ))}
+      </div>
+      {note && <div className="font-sans text-[9px] text-ink-faint">{note}</div>}
+    </ChartFrame>
+  )
+}
+
+/** Each segment key once, in order of first appearance across the rows. */
+function segmentLegend(rows: StackedRow[]): { key: string; label: string }[] {
+  const legend = new Map<string, string>()
+  for (const segment of rows.flatMap((row) => row.segments ?? [])) {
+    if (!legend.has(segment.key)) legend.set(segment.key, segment.label)
+  }
+  return [...legend].map(([key, label]) => ({ key, label }))
+}
+
 function ChartFrame({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <figure className="flex flex-col gap-1">
@@ -114,7 +188,7 @@ function ChartLine({ label, figure, children }: { label: string; figure: string;
     <div className="flex items-center gap-2">
       <span className={LABEL_CLASS} title={label}>{label}</span>
       <div className={TRACK_CLASS}>{children}</div>
-      <span className={cn(FIGURE_CLASS, figure === UNKNOWN ? "font-sans text-ink-faint" : "text-ink")}>{figure}</span>
+      <span className={cn(FIGURE_CLASS, figure === UNKNOWN || figure === NOT_RECORDED ? "font-sans text-ink-faint" : "text-ink")}>{figure}</span>
     </div>
   )
 }
