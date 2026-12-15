@@ -29,7 +29,8 @@ One way to run git: captured output, a timeout, and a locale-independent environ
 | [`run_git`](#interface-run_git) | function | ×3 | ×5 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment. | `src/lib/git.py:16-29` |
 | [`git_ok`](#interface-git_ok) | function | ×2 | ×2 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/git.py:48-54` |
 | [`DEFAULT_TIMEOUT_SECONDS`](#interface-DEFAULT_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/git.py:13` |
-| [`repository_top`](#interface-repository_top) | function | ×1 | ×3 | The top of the work tree holding *directory*, None outside one. | `src/lib/git.py:57-62` |
+| [`main_checkout`](#interface-main_checkout) | function | ×1 | ×1 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/git.py:57-69` |
+| [`repository_top`](#interface-repository_top) | function | ×1 | ×3 | The top of the work tree holding *directory*, None outside one. | `src/lib/git.py:72-77` |
 
 <a id="interface-GitError"></a>
 
@@ -88,9 +89,22 @@ Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe
 DEFAULT_TIMEOUT_SECONDS
 ```
 
+<a id="interface-main_checkout"></a>
+
+**`main_checkout`** · `src/lib/git.py:57-69` · function · ×1 files · ×1 uses
+
+```python
+def main_checkout(directory: Path) -> Path | None
+```
+
+The primary checkout of the repository whose work tree holds *directory*, None outside a work tree.
+
+- A linked worktree maps to the clone it branched off, so every worktree of a repository shares one answer
+- A repository without a `.git` folder (bare clone, separate git dir) has no primary checkout: its own top answers
+
 <a id="interface-repository_top"></a>
 
-**`repository_top`** · `src/lib/git.py:57-62` · function · ×1 files · ×3 uses
+**`repository_top`** · `src/lib/git.py:72-77` · function · ×1 files · ×3 uses
 
 ```python
 def repository_top(directory: Path) -> Path | None

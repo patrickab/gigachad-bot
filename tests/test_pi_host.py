@@ -17,12 +17,15 @@ from websockets.exceptions import ConnectionClosed
 
 from backend import websocket_origin
 from backend.identity import get_request_identity
-from backend.routes.deps import get_file_roots
+from backend.routes.deps import get_file_roots, get_project_store
 from backend.routes.pi import router
 import config
 from lib import pi_host, pi_media, upstream
+from lib.chat_store import ChatStore
 from lib.file_roots import FileRoots
+from lib.project_store import ProjectStore
 from tests.conftest import mounted_roots, request_identity, route_client
+from tests.fakes import MemoryDataStore
 
 TOKEN = "secret-token"
 ORIGIN = "http://localhost:2999"
@@ -88,7 +91,11 @@ def _serve(monkeypatch, routes: dict[str, tuple[int, object]]) -> FakeHost:
 
 
 def _client(has_host_access: bool = True, roots: FileRoots | None = None) -> TestClient:
-    overrides = {get_request_identity: request_identity(has_host_access), get_file_roots: roots or mounted_roots()}
+    overrides = {
+        get_request_identity: request_identity(has_host_access),
+        get_file_roots: roots or mounted_roots(),
+        get_project_store: ProjectStore(ChatStore(data_store=MemoryDataStore()), rename=lambda *_: None),
+    }
     return route_client(router, overrides=overrides)
 
 

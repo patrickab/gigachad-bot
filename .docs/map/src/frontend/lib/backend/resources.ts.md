@@ -69,7 +69,7 @@ The user-global backend values every tab shows: models, prompts, provider usage,
 | [`revalidateOnActivation`](#interface-revalidateOnActivation) | function | ×1 | ×1 | Read again what changes without a change event, once a tab comes to the front. Tabs calling it in one task share one… | `src/frontend/lib/backend/resources.ts:137-141` |
 | [`rootTreeResource`](#interface-rootTreeResource) | constant | ×1 | ×1 | The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. | `src/frontend/lib/backend/resources.ts:90` |
 | [`templateSetsResource`](#interface-templateSetsResource) | constant | ×1 | ×1 | The LaTeX template sets a new file can start from. | `src/frontend/lib/backend/resources.ts:96` |
-| [`watchDocumentLists`](#interface-watchDocumentLists) | function | ×1 | ×1 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/backend/resources.ts:173-229` |
+| [`watchDocumentLists`](#interface-watchDocumentLists) | function | ×1 | ×1 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/backend/resources.ts:174-234` |
 | [`worktreesResource`](#interface-worktreesResource) | constant | ×1 | ×2 | Worktrees of each mount, by mount path. | `src/frontend/lib/backend/resources.ts:93` |
 | [`ProviderUsageState`](#interface-ProviderUsageState) | interface | ×0 | ×0 | Subscription usage of the logins that have limits, null before the first read answered, and whether the latest read… | `src/frontend/lib/backend/resources.ts:43-46` |
 
@@ -294,7 +294,7 @@ The LaTeX template sets a new file can start from.
 
 <a id="interface-watchDocumentLists"></a>
 
-**`watchDocumentLists`** · `src/frontend/lib/backend/resources.ts:173-229` · function · ×1 files · ×1 uses
+**`watchDocumentLists`** · `src/frontend/lib/backend/resources.ts:174-234` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchDocumentLists(): () => void
@@ -302,6 +302,7 @@ export function watchDocumentLists(): () => void
 
 Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe.
 
+- A mount added or removed, on any device or by listing Pi sessions (which mounts their repositories), reads the mounts again
 - A change to the project catalog, on any device, reads the projects again
 - A change to a project's file list, on any device, reads that project's documents and all documents again
 - A deleted project lists nothing, all documents read again

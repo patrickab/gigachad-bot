@@ -160,6 +160,7 @@ function withoutRemoved(documents: ProjectDocument[], path: string): ProjectDocu
 /**
  * Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe.
  *
+ * - A mount added or removed, on any device or by listing Pi sessions (which mounts their repositories), reads the mounts again
  * - A change to the project catalog, on any device, reads the projects again
  * - A change to a project's file list, on any device, reads that project's documents and all documents again
  * - A deleted project lists nothing, all documents read again
@@ -175,6 +176,10 @@ export function watchDocumentLists(): () => void {
   const stops = [
     // This device's own changes too, so no list depends on the code that changed it to read it again.
     subscribeToChanges((event) => {
+      if (event.resource_kind === "vault_root") {
+        revalidateMounts()
+        fileRootsEnabledResource.invalidate()
+      }
       if (event.resource_kind !== "document") return
       const key = event.resource_key
       // Creates, renames and deletes of projects all rewrite the catalog.

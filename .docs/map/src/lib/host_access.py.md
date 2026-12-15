@@ -17,14 +17,14 @@ What logins with host access reach outside the file roots: the home directory mi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`host_readable`](#interface-host_readable) | function | ×1 | ×1 | Whether host access may open the resolved *target* outside the roots: under the home directory and no credential store. | `src/lib/host_access.py:45-47` |
+| [`host_readable`](#interface-host_readable) | function | ×1 | ×2 | Whether host access may open the resolved *target* outside the roots: under the home directory and no credential store. | `src/lib/host_access.py:45-47` |
 | [`linked_worktree_of`](#interface-linked_worktree_of) | function | ×1 | ×1 | The linked git worktree holding *target*: the nearest directory with a `.git` marker, when that marker points at a… | `src/lib/host_access.py:59-65` |
 | [`list_directories`](#interface-list_directories) | function | ×1 | ×1 | Resolve *path* (`~` expanded) and list its subdirectory names, hidden ones included. | `src/lib/host_access.py:68-79` |
 | [`is_secret_path`](#interface-is_secret_path) | function | ×0 | ×0 | Whether *path* is a credential store: SSH/GPG/cloud keys, browser profiles, token files, env files, omp/Pi keys. | `src/lib/host_access.py:30-42` |
 
 <a id="interface-host_readable"></a>
 
-**`host_readable`** · `src/lib/host_access.py:45-47` · function · ×1 files · ×1 uses
+**`host_readable`** · `src/lib/host_access.py:45-47` · function · ×1 files · ×2 uses
 
 ```python
 def host_readable(target: Path) -> bool
