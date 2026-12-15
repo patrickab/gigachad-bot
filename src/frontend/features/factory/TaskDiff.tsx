@@ -5,6 +5,7 @@
 import { useRef } from "react"
 import { useColumnWidth } from "@/components/ui/columnResize"
 import { SelectionBubble } from "@/components/ui/SelectionBubble"
+import { SIDEBAR_CARD_CLASS } from "@/components/ui/SidePanel"
 import { selectedComment } from "@/features/editor/diff/diffSelection"
 import { ChangedFiles, ChangeSummary } from "@/features/editor/diff/diffTree"
 import { FileSection } from "@/features/editor/diff/FileSection"
@@ -56,7 +57,7 @@ export function TaskDiff({ files, root, review }: { files: TaskDiffFile[] | unde
   const activePath = shown.some((file) => file.path === selected) ? selected : shown[0]?.path ?? null
 
   return <div className="flex h-full">
-    <nav aria-label="Changed files" className="mb-3 ml-3 flex w-72 shrink-0 flex-col rounded-2xl border border-divider/50 bg-card shadow-[var(--shadow-panel)]">
+    <nav aria-label="Changed files" className={cn("mb-3 ml-3 flex w-72 shrink-0 flex-col border border-divider/50", SIDEBAR_CARD_CLASS)}>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
         {shown.length > 0 && <ChangeSummary files={shown} />}
         <ChangedFiles files={shown} activePath={activePath} onSelect={jumpToFile} root={root} notesByPath={notesByPath} />
