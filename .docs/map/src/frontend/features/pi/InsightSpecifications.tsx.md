@@ -11,10 +11,9 @@ The Analytics tab's specifications table (contract insights-metrics-ui): each sp
 ## Imports
 
 - [`src/frontend/features/pi/InsightCharts.tsx`](InsightCharts.tsx.md)
-- [`src/frontend/features/pi/agentWindow.ts`](agentWindow.ts.md)
 - [`src/frontend/features/pi/sortedByValue.ts`](sortedByValue.ts.md)
 - [`src/frontend/features/pi/subagents.ts`](subagents.ts.md)
-- [`src/frontend/lib/domain/factoryInsights.ts`](../../lib/domain/factoryInsights.ts.md)
+- [`src/frontend/lib/factory-answers/answers.ts`](../../lib/factory-answers/answers.ts.md)
 
 ## Imported by
 
@@ -24,12 +23,12 @@ The Analytics tab's specifications table (contract insights-metrics-ui): each sp
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SpecificationsTable`](#interface-SpecificationsTable) | function | ×1 | ×1 |  | `src/frontend/features/pi/InsightSpecifications.tsx:55-93` |
+| [`SpecificationsTable`](#interface-SpecificationsTable) | function | ×1 | ×1 |  | `src/frontend/features/pi/InsightSpecifications.tsx:63-105` |
 
 <a id="interface-SpecificationsTable"></a>
 
-**`SpecificationsTable`** · `src/frontend/features/pi/InsightSpecifications.tsx:55-93` · function · ×1 files · ×1 uses
+**`SpecificationsTable`** · `src/frontend/features/pi/InsightSpecifications.tsx:63-105` · function · ×1 files · ×1 uses
 
 ```tsx
-export function SpecificationsTable({ metrics, isAllWaves }: { metrics: InsightsMetrics; isAllWaves: boolean; openAgentWindow: OpenAgentWindow | null }): ReactNode
+export function SpecificationsTable({ specifications }: { specifications: SpecificationOutcome[] | null }): ReactNode
 ```

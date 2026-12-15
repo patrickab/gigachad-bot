@@ -10,9 +10,9 @@ Swimlanes of one wave's agents on a shared time axis, grouped by role, for the A
 
 ## Imports
 
+- [`src/frontend/features/pi/InsightCharts.tsx`](InsightCharts.tsx.md)
 - [`src/frontend/features/pi/agentWindow.ts`](agentWindow.ts.md)
 - [`src/frontend/features/pi/subagents.ts`](subagents.ts.md)
-- [`src/frontend/lib/domain/factoryInsights.ts`](../../lib/domain/factoryInsights.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../lib/factory-answers/answers.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -24,19 +24,14 @@ Swimlanes of one wave's agents on a shared time axis, grouped by role, for the A
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InsightSwimlanes`](#interface-InsightSwimlanes) | function | ×1 | ×1 | One wave's lanes and gate runs as bars on a clock-time axis; `now` (ISO) ends every running lane and gate. | `src/frontend/features/pi/InsightSwimlanes.tsx:28-56` |
+| [`InsightSwimlanes`](#interface-InsightSwimlanes) | function | ×1 | ×1 | One wave's lanes as bars on an axis of time since the wave began. | `src/frontend/features/pi/InsightSwimlanes.tsx:25-45` |
 
 <a id="interface-InsightSwimlanes"></a>
 
-**`InsightSwimlanes`** · `src/frontend/features/pi/InsightSwimlanes.tsx:28-56` · function · ×1 files · ×1 uses
+**`InsightSwimlanes`** · `src/frontend/features/pi/InsightSwimlanes.tsx:25-45` · function · ×1 files · ×1 uses
 
 ```tsx
-export function InsightSwimlanes({ lanes, gateLanes, now, openAgentWindow }: {
-  lanes: InsightsLane[]
-  gateLanes: GateLane[]
-  now: string
-  openAgentWindow: OpenAgentWindow | null
-}): ReactNode
+export function InsightSwimlanes({ lanes, openAgentWindow }: { lanes: InsightLane[]; openAgentWindow: OpenAgentWindow | null }): ReactNode
 ```
 
-One wave's lanes and gate runs as bars on a clock-time axis; `now` (ISO) ends every running lane and gate.
+One wave's lanes as bars on an axis of time since the wave began.

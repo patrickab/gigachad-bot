@@ -34,11 +34,11 @@ A factory agent's floating window, opened by its handle `<role>:<id>` (contract 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentWindow`](#interface-AgentWindow) | function | ×0 | ×0 | The agent `handle` in a floating window; Escape and a click on the backdrop call `onClose`. Key it by `handle`. | `src/frontend/features/factory/AgentWindow.tsx:326-332` |
+| [`AgentWindow`](#interface-AgentWindow) | function | ×0 | ×0 | The agent `handle` in a floating window; Escape and a click on the backdrop call `onClose`. Key it by `handle`. | `src/frontend/features/factory/AgentWindow.tsx:322-328` |
 
 <a id="interface-AgentWindow"></a>
 
-**`AgentWindow`** · `src/frontend/features/factory/AgentWindow.tsx:326-332` · function · ×0 files · ×0 uses
+**`AgentWindow`** · `src/frontend/features/factory/AgentWindow.tsx:322-328` · function · ×0 files · ×0 uses
 
 ```tsx
 export function AgentWindow({ handle, onClose }: { handle: string; onClose: () => void })
