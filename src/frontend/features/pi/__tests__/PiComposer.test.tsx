@@ -1,3 +1,4 @@
+// Tests of the Pi tab's composer: sends and queueing, chips, insertions, pasted files and drafts beyond localStorage's quota.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { clearChips, stageChip } from "@/features/chat/composer/composerChips"
@@ -18,6 +19,23 @@ vi.mock("@/lib/backend/api", async (importOriginal) => ({
 }))
 
 const SESSION = "s1"
+
+/** A `localStorage` with room for `freeChars` more characters, like the owner's, filled by other keys. */
+function stubNearlyFullStorage(freeChars: number) {
+  const stored = new Map<string, string>()
+  const usedChars = () => [...stored.values()].reduce((total, value) => total + value.length, 0)
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      const usedByOthers = usedChars() - (stored.get(key)?.length ?? 0)
+      if (usedByOthers + value.length > freeChars) throw new DOMException("The quota has been exceeded.", "QuotaExceededError")
+      stored.set(key, value)
+    },
+    removeItem: (key: string) => { stored.delete(key) },
+  })
+}
+
+const CODE_200_LINES = Array.from({ length: 200 }, (_, line) => `const value${line} = compute(${line})`).join("\n")
 
 function renderComposer({ running = false, disabled = false, onAbort = vi.fn(async () => [] as string[]), files = { repo: "repo" } as PiFileScope, insertion = null as PiInsertion | null, onInserted = vi.fn() } = {}) {
   const onSubmit = vi.fn<(submit: PiSubmit) => void>()
@@ -140,6 +158,26 @@ describe("PiComposer", () => {
     await waitFor(() => expect(onInserted).toHaveBeenCalledOnce())
     send("tighten this")
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: "tighten this\n\n\\begin{frame}" } })))
+  })
+
+  it("shows a pasted 200 lines of code as a chip and sends them with the prompt, also with a full localStorage", async () => {
+    stubNearlyFullStorage(0)
+    const { onSubmit, textbox, send } = renderComposer()
+    fireEvent.paste(textbox, { clipboardData: { files: [], items: [], getData: () => CODE_200_LINES } })
+    expect(screen.getByText(/pasted text · 200 lines/)).toBeInTheDocument()
+    send("review this")
+    await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: `review this\n\n${CODE_200_LINES}` } })))
+  })
+
+  it("keeps text typed past what localStorage still holds and sends all of it", async () => {
+    stubNearlyFullStorage(100)
+    const longText = "x".repeat(5000)
+    const { onSubmit, textbox, send } = renderComposer()
+    fireEvent.change(textbox, { target: { value: longText } })
+    expect(textbox).toHaveValue(longText)
+    send(longText)
+    await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: longText } })))
+    expect(textbox).toHaveValue("")
   })
 
   it("stores a pasted, dropped or inserted video and mentions it in the draft", async () => {
