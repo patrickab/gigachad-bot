@@ -37,6 +37,14 @@ function stubNearlyFullStorage(freeChars: number) {
 
 const CODE_200_LINES = Array.from({ length: 200 }, (_, line) => `const value${line} = compute(${line})`).join("\n")
 
+/** A clipboard like Obsidian's (Electron): the text as `text/plain` and `text/html` string items, no files. */
+function plainAndHtmlClipboard(text: string) {
+  const html = `<pre><code>${text}</code></pre>`
+  const byType: Record<string, string> = { "text/plain": text, "text/html": html }
+  const items = Object.keys(byType).map((type) => ({ kind: "string", type, getAsFile: () => null }))
+  return { files: [], items, types: Object.keys(byType), getData: (type: string) => byType[type] ?? "" }
+}
+
 function renderComposer({ running = false, disabled = false, onAbort = vi.fn(async () => [] as string[]), files = { repo: "repo" } as PiFileScope, insertion = null as PiInsertion | null, onInserted = vi.fn() } = {}) {
   const onSubmit = vi.fn<(submit: PiSubmit) => void>()
   const element = (props: { disabled: boolean; insertion: PiInsertion | null }) => (
@@ -164,6 +172,16 @@ describe("PiComposer", () => {
     stubNearlyFullStorage(0)
     const { onSubmit, textbox, send } = renderComposer()
     fireEvent.paste(textbox, { clipboardData: { files: [], items: [], getData: () => CODE_200_LINES } })
+    expect(screen.getByText(/pasted text · 200 lines/)).toBeInTheDocument()
+    send("review this")
+    await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: `review this\n\n${CODE_200_LINES}` } })))
+  })
+
+  it("takes the plain text of a clipboard that also holds html: a large one as a chip, a small one left to the textarea", async () => {
+    stubNearlyFullStorage(0)
+    const { onSubmit, textbox, send } = renderComposer()
+    expect(fireEvent.paste(textbox, { clipboardData: plainAndHtmlClipboard("short note") })).toBe(true)
+    fireEvent.paste(textbox, { clipboardData: plainAndHtmlClipboard(CODE_200_LINES) })
     expect(screen.getByText(/pasted text · 200 lines/)).toBeInTheDocument()
     send("review this")
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: `review this\n\n${CODE_200_LINES}` } })))

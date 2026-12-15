@@ -1,7 +1,12 @@
+// Composer chips: labeled text staged above a composer's draft and sent with it. Used by `ChatInput`, `PiComposer`
+// and any feature that stages text for a conversation.
+// - Persisted like drafts (`writeStorageOrMemory`): a chip `localStorage` refuses stays in memory for this tab and is
+//   still shown and sent
+// - `chipsByKey` caches each key's parsed chips, so `useSyncExternalStore` gets a stable snapshot
 "use client"
 
 import { useCallback, useEffect, useId, useSyncExternalStore } from "react"
-import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
+import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
 
 /**
  * Composer chips: labeled text staged above a composer's draft and appended verbatim to the message on send.
@@ -38,7 +43,7 @@ function persisted(key: string): boolean {
 function chipsOf(key: string): readonly ComposerChip[] {
   const cached = chipsByKey.get(key)
   if (cached) return cached
-  const stored = persisted(key) ? parseChips(readStorage(`${CHIP_STORAGE_PREFIX}${key}`)) : NO_CHIPS
+  const stored = persisted(key) ? parseChips(readStorageOrMemory(`${CHIP_STORAGE_PREFIX}${key}`)) : NO_CHIPS
   chipsByKey.set(key, stored)
   return stored
 }
@@ -61,11 +66,7 @@ function isChip(value: unknown): value is ComposerChip {
 function setChips(key: string, chips: readonly ComposerChip[]): void {
   const next = chips.length === 0 ? NO_CHIPS : chips
   chipsByKey.set(key, next)
-  if (persisted(key)) {
-    const storageKey = `${CHIP_STORAGE_PREFIX}${key}`
-    if (next.length === 0) removeStorage(storageKey)
-    else writeStorage(storageKey, JSON.stringify(next))
-  }
+  if (persisted(key)) writeStorageOrMemory(`${CHIP_STORAGE_PREFIX}${key}`, next.length === 0 ? null : JSON.stringify(next))
   for (const listener of listeners) listener()
 }
 

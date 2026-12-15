@@ -1,3 +1,5 @@
+// The Pi tab's composer: `ChatInput` wired to a Pi session (prompts, `!` commands, steering and follow-ups, dialogs,
+// pasted videos). Its draft and chips live under `piDraftKey(sessionKey)`, which deleting the session forgets.
 "use client"
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react"
@@ -5,6 +7,7 @@ import { X } from "lucide-react"
 import { ChatInput, type ChatInputHandle } from "@/features/chat/composer/ChatInput"
 import type { DraftPicker } from "@/features/chat/composer/CompletionMenu"
 import { stageChip, useComposerChips } from "@/features/chat/composer/composerChips"
+import { piDraftKey } from "@/features/chat/composer/useComposerDraft"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useLoaded } from "@/hooks/useLoaded"
@@ -127,7 +130,7 @@ interface PiComposerProps {
  */
 export function PiComposer({ sessionKey, files: fileScope, running, disabled, commands, dialog, queue, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
   const inputRef = useRef<ChatInputHandle>(null)
-  const draftKey = `pi:${sessionKey}`
+  const draftKey = piDraftKey(sessionKey)
   const chips = useComposerChips(draftKey)
   const files = useScopeFiles(fileScope)
   const complete = useMemo(() => piCompletions(commands, files), [commands, files])

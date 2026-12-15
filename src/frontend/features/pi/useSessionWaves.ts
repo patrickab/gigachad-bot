@@ -3,8 +3,11 @@
 // and plans as the factory answered them.
 // - Every `waves.list` answer, read or stored, passes `parseFactoryAnswer` (contract factory-answer-parser): a read that fails
 //   it is the panel's `error`, a stored one (e.g. the old flat tree shape) is dropped and its entry removed, never shown
+// - The stored answers are a cache bounded in count and size: one answer can reach megabytes, and an unbounded cache
+//   filled `localStorage` until drafts and other state could no longer be stored
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { callFactory } from "@/lib/backend/api"
+import { readStorage, removeStorageUnder, writeStorage } from "@/lib/storage"
 import { concernsFactory, type FactoryAgentRow, type FactoryTree, type FactoryWaveList } from "@/lib/domain/factory"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
@@ -59,7 +62,14 @@ export type SessionFactory = Omit<FactoryWaveList, "version" | "tree" | "agents"
   refresh: () => void
 }
 
-const storeKey = (sessionId: string) => `gigachad:session-waves:${sessionId}`
+const STORE_PREFIX = "gigachad:session-waves:"
+const storeKey = (sessionId: string) => `${STORE_PREFIX}${sessionId}`
+/** The ids of the sessions whose answers are stored, most recently stored first. */
+const RECENT_SESSIONS_KEY = "gigachad:session-waves-recent"
+/** Answers stored at most: those of the sessions stored most recently. */
+export const MAX_STORED_SESSIONS = 3
+/** A longer serialized answer is not stored: it would take a large share of `localStorage`'s quota. */
+export const MAX_STORED_ANSWER_CHARS = 500_000
 
 /** Whether any of the tree's groups holds a row. */
 export const hasTreeRows = (tree: FactoryTree): boolean => tree.now.length > 0 || tree.plans.length > 0 || tree.history.length > 0
@@ -83,14 +93,26 @@ function storedWaveList(sessionId: string): FactoryWaveList | null {
   }
 }
 
-function storeWaveList(sessionId: string, answer: FactoryWaveList): void {
+function recentSessions(): string[] {
   try {
-    const isEmpty = answer.waves.length === 0 && !hasTreeRows(answer.tree) && !answer.brainstorm
-    if (isEmpty) localStorage.removeItem(storeKey(sessionId))
-    else localStorage.setItem(storeKey(sessionId), JSON.stringify(answer))
+    const recent: unknown = JSON.parse(readStorage(RECENT_SESSIONS_KEY) ?? "[]")
+    return Array.isArray(recent) ? recent.filter((id): id is string => typeof id === "string") : []
   } catch {
-    // A full or unavailable store only costs the early display.
+    return []
   }
+}
+
+/** Store `answer` for the early display; keep only the newest sessions' answers and drop every other one. */
+function storeWaveList(sessionId: string, answer: FactoryWaveList): void {
+  const isEmpty = answer.waves.length === 0 && !hasTreeRows(answer.tree) && !answer.brainstorm
+  const serialized = isEmpty ? "" : JSON.stringify(answer)
+  const isStorable = !isEmpty && serialized.length <= MAX_STORED_ANSWER_CHARS
+  const others = recentSessions().filter((id) => id !== sessionId)
+  const recent = (isStorable ? [sessionId, ...others] : others).slice(0, MAX_STORED_SESSIONS)
+  writeStorage(RECENT_SESSIONS_KEY, JSON.stringify(recent))
+  // Drop first, so the new answer finds room; a write that still fails only costs the early display
+  removeStorageUnder(STORE_PREFIX, new Set(recent.map(storeKey)))
+  if (isStorable) writeStorage(storeKey(sessionId), serialized)
 }
 
 const describeFailure = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))

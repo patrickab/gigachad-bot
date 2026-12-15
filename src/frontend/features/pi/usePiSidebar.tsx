@@ -1,3 +1,5 @@
+// The Pi sessions shown in the workspace sidebar: each repository's Sessions folder with its rows, pins and deletes.
+// - Deleting a session also forgets its composer draft and chips, so they do not stay in `localStorage`
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
@@ -5,6 +7,7 @@ import { Bot, Pin, PinOff } from "lucide-react"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { itemOf, newPiItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { forgetComposerDraft, piDraftKey } from "@/features/chat/composer/useComposerDraft"
 import { ApiError, deletePiSession, pinPiSession, type PiRepository, type PiSessionInfo } from "@/lib/backend/api"
 import { PATH_COLLATOR, baseName, dirName, isInside, relativeIn, trimSlash } from "@/lib/paths"
 import { refreshPiSessions, usePiRepositories, usePiSessions, usePiSessionsSummary, usePiSessionStatus, type PiSessionStatus } from "./sessionStore"
@@ -227,6 +230,7 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
     setDeleted((current) => new Set(current).add(session.sessionId))
     try {
       await deletePiSession(session.sessionId)
+      forgetComposerDraft(piDraftKey(session.sessionId))
       refreshPiSessions()
     } catch (cause) {
       setDeleted((current) => new Set([...current].filter((id) => id !== session.sessionId)))

@@ -1,3 +1,5 @@
+// Tests of `useSessionWaves`: the waves.list answer it exposes, the early display from `localStorage` and the bounds of
+// that store, the brainstorm and the task models. The factory API and pi socket are stubbed.
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, render, waitFor } from "@testing-library/react"
@@ -8,7 +10,7 @@ const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 vi.mock("@/lib/backend/api", () => api)
 vi.mock("@/features/pi/piSocket", () => ({ observePiSocket: () => () => {} }))
 
-import { taskModels, useSessionWaves, type SessionFactory } from "../useSessionWaves"
+import { MAX_STORED_ANSWER_CHARS, MAX_STORED_SESSIONS, taskModels, useSessionWaves, type SessionFactory } from "../useSessionWaves"
 
 afterEach(() => {
   cleanup()
@@ -42,11 +44,11 @@ const OLD_SHAPE_LIST = {
   tree: { header: { time: 1000, count: { done: 0, total: 1, of: "waves" }, cost: 1.25, active: 1, tasks: 0, costPerTask: null, timePerTask: null }, rows: LIST.tree.now },
 }
 
-/** Renders the hook for session `me`, its latest result in `latest.current`. */
-function renderHook(): { current: SessionFactory | null } {
+/** Renders the hook for session `sessionId`, its latest result in `latest.current`. */
+function renderHook(sessionId = "me"): { current: SessionFactory | null } {
   const latest: { current: SessionFactory | null } = { current: null }
   function Probe() {
-    latest.current = useSessionWaves("me")
+    latest.current = useSessionWaves(sessionId)
     return null
   }
   render(<Probe />)
@@ -63,9 +65,13 @@ function stubWritableStorage(entries: Record<string, string> = {}): Record<strin
     getItem: (key: string) => entries[key] ?? null,
     setItem: (key: string, value: string) => { entries[key] = value },
     removeItem: (key: string) => { delete entries[key] },
+    key: (index: number) => Object.keys(entries)[index] ?? null,
+    get length() { return Object.keys(entries).length },
   })
   return entries
 }
+
+const answerOf = (action: string, list: FactoryWaveList) => (action === "waves.list" ? list : action === "decisions.list" ? { decisions: [] } : { tasks: [] })
 
 describe("useSessionWaves", () => {
   it("keeps the whole waves.list answer of its session and never asks sessions.cost", async () => {
@@ -110,6 +116,30 @@ describe("useSessionWaves store", () => {
     api.callFactory.mockImplementation(async (action: string) => (action === "waves.list" ? empty : action === "decisions.list" ? { decisions: [] } : { tasks: [] }))
     renderHook()
     await waitFor(() => expect(stored[STORE_KEY]).toBeUndefined())
+  })
+
+  it("keeps the answers of the newest sessions only, dropping older and leftover entries", async () => {
+    const stored = stubWritableStorage({ "gigachad:session-waves:leftover": JSON.stringify(LIST), "gigachad:draft:pi:s0": "kept" })
+    api.callFactory.mockImplementation(async (action: string) => answerOf(action, LIST))
+    const sessionIds = Array.from({ length: MAX_STORED_SESSIONS + 1 }, (_, index) => `s${index}`)
+    for (const sessionId of sessionIds) {
+      renderHook(sessionId)
+      await waitFor(() => expect(stored[`gigachad:session-waves:${sessionId}`]).toBeDefined())
+      cleanup()
+    }
+    const storedAnswers = Object.keys(stored).filter((key) => key.startsWith("gigachad:session-waves:")).sort()
+    expect(storedAnswers).toEqual(sessionIds.slice(1).map((id) => `gigachad:session-waves:${id}`))
+    expect(stored["gigachad:draft:pi:s0"]).toBe("kept")
+  })
+
+  it("does not store an answer too large for the quota, and drops its older entry", async () => {
+    const stored = stubWritableStorage({ [STORE_KEY]: JSON.stringify(LIST) })
+    const longRow = { ...LIST.tree.now[0], description: "x".repeat(MAX_STORED_ANSWER_CHARS) }
+    const huge: FactoryWaveList = { ...LIST, tree: { ...LIST.tree, now: [longRow] } }
+    api.callFactory.mockImplementation(async (action: string) => answerOf(action, huge))
+    const result = renderHook()
+    await waitFor(() => expect(result.current?.tree).toEqual(huge.tree))
+    expect(stored[STORE_KEY]).toBeUndefined()
   })
 })
 
