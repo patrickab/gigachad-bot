@@ -1,3 +1,5 @@
+// A factory task's diff: its changed files in a sidebar card beside per-file diff sections with review comments.
+// Works with `useTaskDiff`/`useTaskReview` (data) and the editor's diff parts (`FileSection`, `ReviewAnnotations`, `diffTree`).
 "use client"
 
 import { useRef } from "react"
@@ -54,7 +56,7 @@ export function TaskDiff({ files, root, review }: { files: TaskDiffFile[] | unde
   const activePath = shown.some((file) => file.path === selected) ? selected : shown[0]?.path ?? null
 
   return <div className="flex h-full">
-    <nav aria-label="Changed files" className="mb-3 ml-3 flex w-72 shrink-0 flex-col rounded-2xl border border-divider/50 bg-surface shadow-[var(--shadow-lg)]">
+    <nav aria-label="Changed files" className="mb-3 ml-3 flex w-72 shrink-0 flex-col rounded-2xl border border-divider/50 bg-card shadow-[var(--shadow-panel)]">
       <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
         {shown.length > 0 && <ChangeSummary files={shown} />}
         <ChangedFiles files={shown} activePath={activePath} onSelect={jumpToFile} root={root} notesByPath={notesByPath} />
