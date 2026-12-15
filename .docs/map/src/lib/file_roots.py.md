@@ -40,11 +40,11 @@ Access seam for file roots: directories of Attachment-compatible files.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileRoots`](#interface-FileRoots) | class | ×16 | ×76 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:33-245` |
+| [`FileRoots`](#interface-FileRoots) | class | ×16 | ×78 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:34-260` |
 
 <a id="interface-FileRoots"></a>
 
-**`FileRoots`** · `src/lib/file_roots.py:33-245` · class · ×16 files · ×76 uses
+**`FileRoots`** · `src/lib/file_roots.py:34-260` · class · ×16 files · ×78 uses
 
 ```python
 class FileRoots

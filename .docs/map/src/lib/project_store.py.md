@@ -25,6 +25,7 @@ Single seam for all project catalog I/O, slug logic, kanban CRUD, and tab manage
 - [`src/backend/routes/documents.py`](../backend/routes/documents.py.md)
 - [`src/backend/routes/file_attach.py`](../backend/routes/file_attach.py.md)
 - [`src/backend/routes/learn.py`](../backend/routes/learn.py.md)
+- [`src/backend/routes/pi.py`](../backend/routes/pi.py.md)
 - [`src/backend/routes/projects.py`](../backend/routes/projects.py.md)
 - [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
 - [`src/lib/architecture_service.py`](architecture_service.py.md)
@@ -35,14 +36,14 @@ Single seam for all project catalog I/O, slug logic, kanban CRUD, and tab manage
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectStore`](#interface-ProjectStore) | class | ×11 | ×49 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:57-381` |
+| [`ProjectStore`](#interface-ProjectStore) | class | ×12 | ×51 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:57-395` |
 | [`ProjectExists`](#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/project_store.py:27-28` |
 | [`LEARN_SESSIONS`](#interface-LEARN_SESSIONS) | constant | ×0 | ×0 |  | `src/lib/project_store.py:22` |
 | [`Rename`](#interface-Rename) | constant | ×0 | ×0 |  | `src/lib/project_store.py:19` |
 
 <a id="interface-ProjectStore"></a>
 
-**`ProjectStore`** · `src/lib/project_store.py:57-381` · class · ×11 files · ×49 uses
+**`ProjectStore`** · `src/lib/project_store.py:57-395` · class · ×12 files · ×51 uses
 
 ```python
 class ProjectStore
