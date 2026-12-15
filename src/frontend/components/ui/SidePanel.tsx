@@ -17,8 +17,8 @@ const EASE_S = 0.2
 
 type Side = "left" | "right"
 
-/** Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too). */
-export const SIDEBAR_CARD_CLASS = "rounded-2xl bg-surface shadow-[var(--shadow-sm)]"
+/** Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the cards' fill, the panel shadow. */
+export const SIDEBAR_CARD_CLASS = "rounded-2xl bg-card shadow-[var(--shadow-panel)]"
 
 /**
  * The card's width easing to `open ? width : 0`, the content's width, and a drag handler for the inner edge.

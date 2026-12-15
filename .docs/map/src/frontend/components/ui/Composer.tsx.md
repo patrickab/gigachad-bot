@@ -27,7 +27,7 @@ The composer card and its parts: the draft editor (`ComposerEditor`) over an act
 | --- | --- | --- | --- | --- | --- |
 | [`COMPOSER_ICON_BUTTON`](#interface-COMPOSER_ICON_BUTTON) | constant | ×2 | ×3 | Round icon button of the composer's action row, e.g. its "+" and tools menus. | `src/frontend/components/ui/Composer.tsx:12` |
 | [`Composer`](#interface-Composer) | function | ×2 | ×3 | Message card: growing draft editor over an action row with dictation and send/stop. | `src/frontend/components/ui/Composer.tsx:39-84` |
-| [`COMPOSER_CARD_CLASS`](#interface-COMPOSER_CARD_CLASS) | constant | ×1 | ×1 | The composer's card around its draft and action row. It floats over turns of every level, so a hairline edge, not its… | `src/frontend/components/ui/Composer.tsx:19` |
+| [`COMPOSER_CARD_CLASS`](#interface-COMPOSER_CARD_CLASS) | constant | ×1 | ×1 | The composer's card around its draft and action row. It shares the cards' fill and floats over the turns, so its… | `src/frontend/components/ui/Composer.tsx:19` |
 | [`ComposerMicButton`](#interface-ComposerMicButton) | function | ×1 | ×1 | Dictation toggle that writes into `value`. | `src/frontend/components/ui/Composer.tsx:94-124` |
 | [`ComposerSendButton`](#interface-ComposerSendButton) | function | ×1 | ×1 | Stop while streaming, a spinner while `busy`, send otherwise; `ready` already includes "not disabled". `hasFollowUp`… | `src/frontend/components/ui/Composer.tsx:127-147` |
 
@@ -83,7 +83,7 @@ Message card: growing draft editor over an action row with dictation and send/st
 export const COMPOSER_CARD_CLASS
 ```
 
-The composer's card around its draft and action row. It floats over turns of every level, so a hairline edge, not its fill (the middle rung), sets it apart; its depth lifts it and focus deepens the shadow.
+The composer's card around its draft and action row. It shares the cards' fill and floats over the turns, so its hairline edge and the floating shadow set it apart; focus strengthens both.
 
 <a id="interface-ComposerMicButton"></a>
 

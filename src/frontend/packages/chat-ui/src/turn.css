@@ -3,7 +3,7 @@
    Reads the host's role tokens: --paper, --surface, --surface-elevated, --ink, --ink-muted, --ink-subtle,
    --ink-faint, --divider-strong, --danger, --shadow-sm. A host with other token names maps them on `.gc-turn`.
    A host may make the cards glass: --gc-turn-fill and --gc-turn-inset-fill replace the card's and its insets'
-   fills, --gc-turn-backdrop is the card's `backdrop-filter`. */
+   fills, --gc-turn-backdrop is the card's `backdrop-filter`, --gc-turn-shadow replaces the card's --shadow-sm. */
 
 /* On the root, so a host clipping the cards' scroller rounds its edge like the cards' corners */
 :root {
@@ -20,7 +20,7 @@
   overflow: hidden;
   background-color: var(--gc-turn-fill, color-mix(in oklab, var(--surface) 65%, var(--paper)));
   backdrop-filter: var(--gc-turn-backdrop, none);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--gc-turn-shadow, var(--shadow-sm));
   color: var(--ink);
   font-size: 16px;
   line-height: 24px;
@@ -30,7 +30,7 @@
   margin: 16px 12px;
 }
 .gc-turn[data-focused] {
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink-muted) 50%, transparent), var(--shadow-sm);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink-muted) 50%, transparent), var(--gc-turn-shadow, var(--shadow-sm));
 }
 
 /* Mark of a question that is no typed prompt, on the first text line */
