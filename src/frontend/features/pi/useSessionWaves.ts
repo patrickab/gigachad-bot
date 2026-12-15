@@ -1,4 +1,4 @@
-// The data of a Pi session's factory panel. Consumes the core's `waves.list {origin}` and `decisions.list`,
+// The data of a Pi session's factory panel. Consumes the core's `waves.list {origin}`,
 // provides `useSessionWaves`: the session's waves, tree (header and `now`/`plans`/`history` groups), agents, orchestrators
 // and plans as the factory answered them.
 // - Every `waves.list` answer, read or stored, passes `parseFactoryAnswer` (contract factory-answer-parser): a read that fails
@@ -12,25 +12,6 @@ import { concernsFactory, type FactoryAgentRow, type FactoryTree, type FactoryWa
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import { observePiSocket } from "./piSocket"
-import { factoryCard, type FactoryCard } from "./factoryCard"
-
-/** A ruling the supervisor gave in this session, from `decisions.list`. */
-export interface FactoryDecision { at: string; key?: string; answers?: string; card: FactoryCard }
-
-/** The notice key a decision answers: the one place it is read (the decision's own `key` is never a notice key). */
-export function decisionAnswers(decision: FactoryDecision): string | undefined {
-  return decision.answers ?? decision.card.answers
-}
-
-/** The decisions of a `decisions.list` answer, each card validated by `factoryCard`; malformed entries are dropped. */
-function validDecisions(listed: unknown): FactoryDecision[] {
-  if (!Array.isArray(listed)) return []
-  return listed.flatMap((entry: unknown) => {
-    if (typeof entry !== "object" || entry === null) return []
-    const card = factoryCard({ card: (entry as { card?: unknown }).card })
-    return card ? [{ ...(entry as FactoryDecision), card }] : []
-  })
-}
 
 /** The coder model of a task by task id, without its provider. */
 export type TaskModels = Record<string, string>
@@ -52,8 +33,6 @@ export type SessionFactory = Omit<FactoryWaveList, "version" | "tree" | "agents"
   /** Null with `tree`. */
   agents: FactoryWaveList["agents"] | null
   models: TaskModels
-  /** Null until `decisions.list` answered. */
-  decisions: FactoryDecision[] | null
   /** The repository and store of the session's brainstorm; a factory session iff not null. */
   brainstorm: BrainstormRef | null
   /** Why the last `waves.list` read failed or was refused, null after a good one; the list shown is then the last good one. */
@@ -72,7 +51,7 @@ export const MAX_STORED_SESSIONS = 3
 export const MAX_STORED_ANSWER_CHARS = 500_000
 
 /** Whether any of the tree's groups holds a row. */
-export const hasTreeRows = (tree: FactoryTree): boolean => tree.now.length > 0 || tree.plans.length > 0 || tree.history.length > 0
+const hasTreeRows = (tree: FactoryTree): boolean => tree.now.length > 0 || tree.plans.length > 0 || tree.history.length > 0
 
 /**
  * The session's `waves.list` answer as last read in this browser: shown until the first read answers (it takes seconds).
@@ -128,7 +107,6 @@ const NO_LIST = { waves: [], orchestrators: [], plans: [], tree: null, agents: n
  * - `models`: the coder model of each task by task id, from the launches of the answer's coder agents (`agents.rows`)
  */
 export function useSessionWaves(sessionId: string): SessionFactory {
-  const [decisions, setDecisions] = useState<FactoryDecision[] | null>(null)
   const [answered, setAnswered] = useState<{ sessionId: string; list: FactoryWaveList } | null>(null)
   const [error, setError] = useState<{ sessionId: string; message: string } | null>(null)
   const readRef = useRef<() => void>(() => {})
@@ -159,10 +137,6 @@ export function useSessionWaves(sessionId: string): SessionFactory {
           setError({ sessionId, message: `waves.list failed: ${describeFailure(cause)}` })
         },
       )
-      callFactory<{ decisions?: unknown }>("decisions.list", { origin: sessionId }).then(
-        (answer) => { if (current()) setDecisions(validDecisions(answer.decisions)) },
-        (cause: unknown) => { if (current()) console.error("decisions.list failed", cause) },
-      )
     }
     readRef.current = read
     read()
@@ -177,6 +151,6 @@ export function useSessionWaves(sessionId: string): SessionFactory {
     const { waves, orchestrators, plans, tree, agents, brainstorm } = list ?? NO_LIST
     const brainstormRef = brainstorm ? { repo: brainstorm.repo, store: brainstorm.store } : null
     const models = taskModels(agents?.rows ?? [])
-    return { waves, orchestrators, plans, tree, agents, models, decisions, brainstorm: brainstormRef, error: error?.sessionId === sessionId ? error.message : null, refresh }
-  }, [answered, sessionId, decisions, error, refresh])
+    return { waves, orchestrators, plans, tree, agents, models, brainstorm: brainstormRef, error: error?.sessionId === sessionId ? error.message : null, refresh }
+  }, [answered, sessionId, error, refresh])
 }

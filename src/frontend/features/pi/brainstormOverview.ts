@@ -120,6 +120,10 @@ const SECTION_TITLES: Record<OverviewSectionKey, string> = {
 }
 const CLOSED_AT_FIRST: ReadonlySet<OverviewSectionKey> = new Set(["landed", "parked"])
 
+/** The section `key` without cards, for a list that adds cards of its own to it. */
+export const emptySection = (key: OverviewSectionKey): OverviewSection =>
+  ({ key, title: SECTION_TITLES[key], isOpenAtFirst: !CLOSED_AT_FIRST.has(key), cards: [] })
+
 /** Who writes as the owner: the owner through the views and the supervisor; every other author is a factory role. */
 const OWNER_AUTHORS: ReadonlySet<string> = new Set(["user", "supervisor"])
 /** The kinds a reach walks through; it stops at an idea or plan and at every other kind. */

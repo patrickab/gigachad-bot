@@ -4,7 +4,6 @@
  * - An agent's null `time` or `usage` is unknown: its cell shows the unknown mark, never 0 or blank
  */
 import { type FactoryAgentRow, formatDuration } from "@/lib/domain/factory"
-import { contextText, dayClockText } from "./factoryGrid"
 import { sortedByValue } from "./sortedByValue"
 import { formatCost } from "./subagents"
 
@@ -90,6 +89,17 @@ function sortValue(row: FactoryAgentRow, column: AgentColumn): string | number |
 export function sortedRows(rows: readonly FactoryAgentRow[], sort: AgentsTableView["sort"]): FactoryAgentRow[] {
   if (sort === null) return [...rows]
   return sortedByValue(rows, (row) => sortValue(row, sort.column), sort.direction)
+}
+
+function contextText(tokens: number | null): string {
+  return tokens === null ? "" : `${Math.round(tokens / 1000)}k`
+}
+
+/** Day and 24-hour time in European order, e.g. `29.11. 16:05`: rows of several days stay readable when sorted. */
+function dayClockText(iso: string): string {
+  const date = new Date(iso)
+  const twoDigits = (value: number) => String(value).padStart(2, "0")
+  return `${twoDigits(date.getDate())}.${twoDigits(date.getMonth() + 1)}. ${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`
 }
 
 export function cellText(row: FactoryAgentRow, column: AgentColumn): string {

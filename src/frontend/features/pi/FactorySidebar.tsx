@@ -1,11 +1,11 @@
-// The factory panel of a factory Pi session, the first pinned tab of the tab's file panel: tabs Plans (the brainstorm), Analytics
-// (./WaveAnalytics) and Tree (./SessionWaves) above one scrolling area.
+// The factory panel of a factory Pi session, the first pinned tab of the tab's file panel: tabs Plans (the brainstorm) and Analytics
+// (./WaveAnalytics) above one scrolling area.
 // - The tab row sits in `FactoryReleaseRow` (./FactoryRelease): tinted, with a promote button, while the factory is behind its master
 // - Every tab stays mounted (the others `hidden`), so its state survives a switch; a tab with nothing to show says so in one line
 // - Each tab's scroll position is saved on the way out and restored on the way back; the open tab is stored in localStorage
 //   `factory-panel-tab`, read once at mount
 // The brainstorm is the flat overview (contract brainstorm-overview): sections in model order, each a list of idea and plan
-// cards; a card or reference opens a document (BrainstormDocument.tsx) in place of the list (contract brainstorm-document),
+// cards, and the repo's fast-lane tasks (./fastLaneCards, `useFastLaneTasks`) as cards of Building and Landed; a card or reference opens a document (BrainstormDocument.tsx) in place of the list (contract brainstorm-document),
 // with "Back to the list" above it.
 // Consumes `useBrainstorm`, `brainstormOverview` and `brainstormDocument`; a plan detail opens its architect's agent window,
 // the Docs button the .docs context; the cards open agents' windows themselves (contract agent-window).
@@ -34,15 +34,16 @@ import { ApiError } from "@/lib/backend/api"
 import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
 import { cn } from "@/lib/utils"
 import type { OpenContext } from "./agentContext"
-import { OverviewCardView, type OverviewActions } from "./BrainstormCards"
+import { FastLaneCardView, OverviewCardView, type OverviewActions } from "./BrainstormCards"
 import { BrainstormDocument } from "./BrainstormDocument"
 import { documentOf, type DocumentTarget } from "./brainstormDocument"
 import { FactoryReleaseRow } from "./FactoryRelease"
-import { brainstormOverview, type OverviewCard, type OverviewSection, type OverviewSectionKey } from "./brainstormOverview"
+import { brainstormOverview, emptySection, OVERVIEW_SECTIONS, type OverviewCard, type OverviewSection, type OverviewSectionKey } from "./brainstormOverview"
 import { useAgentWindow } from "./agentWindow"
-import { SessionWaves, type SessionCards } from "./SessionWaves"
+import { fastLaneSections, shownTaskIds, type FastLaneCard, type FastLaneSections } from "./fastLaneCards"
 import { useBrainstorm } from "./useBrainstorm"
-import { hasTreeRows, type SessionFactory } from "./useSessionWaves"
+import { useFastLaneTasks } from "./useFastLaneTasks"
+import type { SessionFactory } from "./useSessionWaves"
 import { WaveAnalytics } from "./WaveAnalytics"
 
 /** First of the file panel's pinned tabs, before `/btw`. */
@@ -57,12 +58,11 @@ const BUTTON_CLASS = "flex items-center gap-1 rounded-md px-2 py-0.5 text-xs tex
 const SECTION_CLASS = "flex w-full min-w-0 items-center gap-1 rounded px-1 py-0.5 text-left text-xs text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
 /** What the factory panel shows of the session's factory. */
-export type FactoryPanelContent = Pick<SessionFactory, "brainstorm" | "waves" | "tree" | "decisions" | "agents">
+export type FactoryPanelContent = Pick<SessionFactory, "brainstorm" | "waves">
 
 const PANEL_TABS = [
   { value: "plans", label: "Plans" },
   { value: "analytics", label: "Analytics" },
-  { value: "tree", label: "Tree" },
 ] as const
 
 type PanelTab = (typeof PANEL_TABS)[number]["value"]
@@ -86,6 +86,12 @@ const FILTER_OF_SECTION: Record<OverviewSectionKey, PlanFilter> = {
   needsYou: "planning", ideas: "planning", parked: "planning", building: "building", landed: "landed",
 }
 
+/** The fast-lane cards each section lists besides the brainstorm's; the others list none. */
+const FAST_LANE_SECTIONS: Partial<Record<OverviewSectionKey, keyof FastLaneSections>> = { building: "building", landed: "landed" }
+
+/** A section with the fast-lane cards listed after its brainstorm cards. */
+interface ListedSection { section: OverviewSection; fastLaneCards: FastLaneCard[] }
+
 const ALL_PLAN_FILTERS: readonly PlanFilter[] = PLAN_FILTERS.map((filter) => filter.value)
 
 /** The stored shown filter values; all of them when nothing is stored. */
@@ -99,12 +105,10 @@ function readStoredPlanFilters(): ReadonlySet<PlanFilter> {
 /**
  * The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the panel.
  *
- * - Plans: the brainstorm; Analytics: the session's waves; Tree: `SessionWaves`; each says so when it has nothing to show
- * - `cards` lets the tree's decisions jump to their cards in this tab's transcript
+ * - Plans: the brainstorm; Analytics: the session's waves; each says so when it has nothing to show
  */
-export function FactorySidebar({ factory, cards, revealKey = null, onOpenContext }: {
+export function FactorySidebar({ factory, revealKey = null, onOpenContext }: {
   factory: FactoryPanelContent
-  cards: SessionCards
   revealKey?: string | null
   onOpenContext: OpenContext
 }) {
@@ -124,7 +128,6 @@ export function FactorySidebar({ factory, cards, revealKey = null, onOpenContext
   }
   const panelProps = (tab: PanelTab) => ({ tab, idPrefix: tabIdPrefix, isOpen: tab === openTab })
   const { brainstorm, waves } = factory
-  const hasTree = (factory.tree !== null && hasTreeRows(factory.tree)) || (factory.decisions?.length ?? 0) > 0
   return (
     <PinnedPanel id="factory" label="Factory" icon={Factory} order={FACTORY_TAB_ORDER} revealKey={revealKey}>
       <FactoryReleaseRow>
@@ -142,11 +145,6 @@ export function FactorySidebar({ factory, cards, revealKey = null, onOpenContext
           {waves.length > 0
             ? <WaveAnalytics waves={waves.map(({ id, tag }) => ({ id, tag }))} />
             : <EmptyTabNote>This session has no waves yet.</EmptyTabNote>}
-        </FactoryTabPanel>
-        <FactoryTabPanel {...panelProps("tree")}>
-          {hasTree
-            ? <SessionWaves tree={factory.tree} waves={waves} decisions={factory.decisions} agents={factory.agents} cards={cards} />
-            : <EmptyTabNote>The factory tree is empty.</EmptyTabNote>}
         </FactoryTabPanel>
       </SidePanelScroll>
     </PinnedPanel>
@@ -251,6 +249,17 @@ export function FactoryBrainstorm({ brainstormRef, onOpenContext, scrollerRef }:
   const pendingScrollTop = useRef<number | null>(null)
   const answer = brainstorm.brainstorm
   const sections = useMemo(() => (answer === null ? [] : brainstormOverview(answer)), [answer])
+  const { tasks: fastLaneTasks, readAtMs } = useFastLaneTasks(brainstormRef.repo)
+  const allCards = useMemo(() => sections.flatMap((section) => section.cards), [sections])
+  const fastLane = useMemo(
+    () => fastLaneSections(fastLaneTasks, readAtMs, shownTaskIds(allCards)), [fastLaneTasks, readAtMs, allCards],
+  )
+  const listedSections = useMemo(() => OVERVIEW_SECTIONS.flatMap((key): ListedSection[] => {
+    const section = sections.find((candidate) => candidate.key === key) ?? emptySection(key)
+    const fastLaneKey = FAST_LANE_SECTIONS[key]
+    const fastLaneCards = fastLaneKey === undefined ? [] : fastLane[fastLaneKey]
+    return section.cards.length + fastLaneCards.length > 0 ? [{ section, fastLaneCards }] : []
+  }), [sections, fastLane])
   const openDocument = openTarget === null ? null : documentOf(sections, openTarget.documentId)
   const isOpenTargetGone = answer !== null && openTarget !== null && openDocument === null
   const [prunedForSections, setPrunedForSections] = useState(sections)
@@ -297,10 +306,10 @@ export function FactoryBrainstorm({ brainstormRef, onOpenContext, scrollerRef }:
   const setSectionOpen = (key: OverviewSectionKey, isOpen: boolean) =>
     setSectionOpenOverrides((overrides) => ({ ...overrides, [key]: isOpen }))
   const isListShown = openDocument === null
-  const shownSections = sections.filter((section) => shownFilters.has(FILTER_OF_SECTION[section.key]))
-  const cardCountOf = (filter: PlanFilter) => sections
-    .filter((section) => FILTER_OF_SECTION[section.key] === filter)
-    .reduce((count, section) => count + section.cards.length, 0)
+  const shownSections = listedSections.filter(({ section }) => shownFilters.has(FILTER_OF_SECTION[section.key]))
+  const cardCountOf = (filter: PlanFilter) => listedSections
+    .filter(({ section }) => FILTER_OF_SECTION[section.key] === filter)
+    .reduce((count, { section, fastLaneCards }) => count + section.cards.length + fastLaneCards.length, 0)
   const toggleFilter = (filter: PlanFilter) => setShownFilters((shown) => {
     const toggled = new Set(shown)
     if (toggled.has(filter)) toggled.delete(filter)
@@ -348,14 +357,15 @@ export function FactoryBrainstorm({ brainstormRef, onOpenContext, scrollerRef }:
       {isListShown && <PlanFilterToggles shown={shownFilters} countOf={cardCountOf} onToggle={toggleFilter} />}
       {isListShown && (
         <div className="flex min-w-0 flex-col gap-3">
-          {shownSections.map((section) => {
+          {shownSections.map(({ section, fastLaneCards }) => {
             const isOpen = isSectionOpen(section)
             return (
-              <SectionToggle key={section.key} title={section.title} count={section.cards.length} isOpen={isOpen} onToggle={() => setSectionOpen(section.key, !isOpen)}>
+              <SectionToggle key={section.key} title={section.title} count={section.cards.length + fastLaneCards.length} isOpen={isOpen} onToggle={() => setSectionOpen(section.key, !isOpen)}>
                 {section.cards.map((card) => (
                   <OverviewCardView key={card.id} card={card} refusal={refusalsByCardId[card.id] ?? null}
                     onDismissRefusal={() => setRefusal(card.id, null)} actions={actionsFor(card)} />
                 ))}
+                {fastLaneCards.map((card) => <FastLaneCardView key={card.id} card={card} />)}
               </SectionToggle>
             )
           })}

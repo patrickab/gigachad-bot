@@ -83,7 +83,7 @@ const renderPanel = async () => {
   render(
     <TabContext.Provider value={{ tab: { id: "tab-1" } } as TabContextValue}>
       <FilePanelProvider>
-        <FactorySidebar factory={{ brainstorm: REF, waves: [], tree: null, decisions: null, agents: null }} cards={{ notices: new Set(), revealNotice: vi.fn() }} onOpenContext={vi.fn()} />
+        <FactorySidebar factory={{ brainstorm: REF, waves: [] }} onOpenContext={vi.fn()} />
         <FilePanelSlot />
       </FilePanelProvider>
     </TabContext.Provider>,

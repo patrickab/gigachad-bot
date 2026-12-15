@@ -12,7 +12,7 @@
 import type {
   AgentLaunch, AgentRow, AgentTable, ArchitectTurnView, ArchitectView, BrainstormAnswer, FactoryTree as FactoryTreeAnswer, ModelRole,
   OrchestratorView, PlanAnswer, PlanMap, PlanView, PointsSummary, Roles, ScoutRow, State, Tier, TreeCount, TreeHeader, TreeMark, TreeRow,
-  TreeRowKind, TreeRowType, Usage, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer,
+  TreeRowKind, TreeRowType, TaskRole, Usage, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer,
 } from "agent-factory/answers"
 
 /** Every action of the core, called as `callFactory(action, params)`. */
@@ -204,6 +204,21 @@ export interface FactoryTask {
   usage: FactoryUsage | null
   /** The commit the task's last merge landed, null before one: deleting the task reverts it. */
   merged: string | null
+}
+
+/** The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`). */
+export type FactoryListedTask = Pick<
+  FactoryTask, "id" | "title" | "plan" | "wave" | "question" | "createdAt" | "state" | "at" | "running" | "interrupted" | "usage" | "merged"
+> & {
+  role: TaskRole
+  contextHandles: Pick<FactoryTask["contextHandles"], "coder">
+  /** The coder's recorded launch; null before the task's first `factory-task` entry. */
+  agents: { coder: FactoryAgentLaunch } | null
+}
+
+/** `tasks.list`. */
+export interface FactoryTaskList {
+  tasks: FactoryListedTask[]
 }
 
 /** Settings over the repo's stored ones for one new task. */

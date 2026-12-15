@@ -9,9 +9,7 @@ import { TabContext, type Tab } from "@/contexts/TabContext"
 import "../FactoryNotices"
 import "../FactoryTool"
 import { FACTORY_VIEW_STORAGE_KEY } from "../factoryView"
-import { factoryRulings } from "../factoryCard"
 import { PiTranscript } from "../PiTranscript"
-import { SessionWaves } from "../SessionWaves"
 import { renderCustomMessage, renderToolCall } from "../renderers"
 import { EMPTY_TRANSCRIPT, type Transcript } from "../transcript"
 import type { AgentMessage, CustomMessage, ToolCall, ToolRun } from "../types"
@@ -122,26 +120,6 @@ describe("factory events in a Pi tab", () => {
     fireEvent.click(screen.getByRole("button", { name: "1 blocker" }))
     fireEvent.click(screen.getByRole("button", { name: "src/frontend/features/pi/PiTab.tsx:42" }))
     expect(fileLinks.open).toHaveBeenCalledWith("/repo/src/frontend/features/pi/PiTab.tsx", 42)
-  })
-
-  it("the strip's Decisions entry jumps to the notice's card in this transcript, its turn settled", () => {
-    const scrolled: Element[] = []
-    Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this) }
-    const later: AgentMessage[] = [...messages, { role: "user", content: "Next", timestamp: 6 }, { role: "assistant", content: [{ type: "text", text: "done" }], provider: "anthropic", model: "claude", stopReason: "stop", timestamp: 7 }]
-    const settled: Transcript = { ...EMPTY_TRANSCRIPT, messages: later, entryIds: later.map((_, index) => `e${index}`) }
-    const ref: { current: ((key: string) => void) | null } = { current: null }
-    const rulings = factoryRulings(later)
-    const decisions = [{ at: "t", answers: "task:c8eb1223:question:1", card: CARD_FIXTURES.decision }]
-    const { container } = render(<>
-      {inTab(settled, ref)}
-      <SessionWaves tree={null} waves={[]} decisions={decisions} cards={{ ...rulings, revealNotice: (key) => ref.current?.(key) }} />
-    </>)
-    fireEvent.click(screen.getByRole("button", { name: /^Factory/ }))
-    fireEvent.click(screen.getByRole("button", { name: /Decisions · 1/ }))
-    act(() => fireEvent.click(within(screen.getByRole("list", { name: "Decisions" })).getByRole("button", { name: CARD_FIXTURES.decision.title })))
-    const target = container.querySelector("[data-factory-notice='task:c8eb1223:question:1']")
-    expect(target).not.toBeNull()
-    expect(scrolled).toContain(target)
   })
 
   it("Alt+V switches every card of the tab, remembered per tab", () => {
