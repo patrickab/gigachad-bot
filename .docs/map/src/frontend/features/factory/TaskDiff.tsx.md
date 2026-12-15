@@ -11,6 +11,7 @@ A factory task's diff: its changed files in a sidebar card beside per-file diff 
 ## Imports
 
 - [`src/frontend/components/ui/SelectionBubble.tsx`](../../components/ui/SelectionBubble.tsx.md)
+- [`src/frontend/components/ui/SidePanel.tsx`](../../components/ui/SidePanel.tsx.md)
 - [`src/frontend/components/ui/columnResize.tsx`](../../components/ui/columnResize.tsx.md)
 - [`src/frontend/features/editor/diff/FileSection.tsx`](../editor/diff/FileSection.tsx.md)
 - [`src/frontend/features/editor/diff/ReviewAnnotations.tsx`](../editor/diff/ReviewAnnotations.tsx.md)
@@ -33,12 +34,12 @@ A factory task's diff: its changed files in a sidebar card beside per-file diff 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskDiff`](#interface-TaskDiff) | function | ×1 | ×1 | A task's changes as the editor's diff view shows a checkout's: the changed files as a tree, one section per file,… | `src/frontend/features/factory/TaskDiff.tsx:47-112` |
-| [`TaskDiffReview`](#interface-TaskDiffReview) | interface | ×0 | ×0 | The pending review comments of the task, the open draft and what edits them, from `useTaskReview`. | `src/frontend/features/factory/TaskDiff.tsx:27-33` |
+| [`TaskDiff`](#interface-TaskDiff) | function | ×1 | ×1 | A task's changes as the editor's diff view shows a checkout's: the changed files as a tree, one section per file,… | `src/frontend/features/factory/TaskDiff.tsx:48-113` |
+| [`TaskDiffReview`](#interface-TaskDiffReview) | interface | ×0 | ×0 | The pending review comments of the task, the open draft and what edits them, from `useTaskReview`. | `src/frontend/features/factory/TaskDiff.tsx:28-34` |
 
 <a id="interface-TaskDiff"></a>
 
-**`TaskDiff`** · `src/frontend/features/factory/TaskDiff.tsx:47-112` · function · ×1 files · ×1 uses
+**`TaskDiff`** · `src/frontend/features/factory/TaskDiff.tsx:48-113` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TaskDiff({ files, root, review }: { files: TaskDiffFile[] | undefined; root: string; review: TaskDiffReview })
@@ -53,7 +54,7 @@ unified or split, laid out like `DiffViewer`. `files` come parsed from `useTaskD
 
 <a id="interface-TaskDiffReview"></a>
 
-**`TaskDiffReview`** · `src/frontend/features/factory/TaskDiff.tsx:27-33` · interface · ×0 files · ×0 uses
+**`TaskDiffReview`** · `src/frontend/features/factory/TaskDiff.tsx:28-34` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface TaskDiffReview
