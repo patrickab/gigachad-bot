@@ -1,18 +1,15 @@
 // The composer's unsent text per conversation, persisted in `localStorage` best effort. Used by `ChatInput`.
 // - Typing never depends on the write: a draft `localStorage` refuses (over quota, e.g. filled by other features)
-//   stays in memory in this tab, else the controlled textarea would snap back and cap what can be typed or pasted
+//   stays in memory in this tab (`writeStorageOrMemory`), else the controlled textarea would snap back
 // - Every composer of the same key reads one value: writes notify this tab, the `storage` event other tabs
-// - A draft is stored iff reading it back returns it: `writeStorage` swallows quota errors
 "use client"
 
 import { useCallback, useState, useSyncExternalStore, type SetStateAction } from "react"
-import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
+import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
 import { clearChips } from "./composerChips"
 
 const DRAFT_STORAGE_PREFIX = "gigachad:draft:"
 
-/** Drafts `localStorage` refused, by storage key; they win over the older stored text. */
-const unsavedDrafts = new Map<string, string>()
 const listeners = new Set<() => void>()
 
 function subscribe(listener: () => void): () => void {
@@ -25,22 +22,23 @@ function subscribe(listener: () => void): () => void {
 }
 
 function readDraft(storageKey: string): string {
-  return unsavedDrafts.get(storageKey) ?? readStorage(storageKey) ?? ""
+  return readStorageOrMemory(storageKey) ?? ""
 }
 
-/** Store `text` under `storageKey` (empty removes it), in memory when `localStorage` refuses it. */
+/** Store `text` under `storageKey`, an empty one removes it. */
 function writeDraft(storageKey: string, text: string): void {
-  if (text === "") removeStorage(storageKey)
-  else writeStorage(storageKey, text)
-  const isStored = (readStorage(storageKey) ?? "") === text
-  if (isStored) unsavedDrafts.delete(storageKey)
-  else unsavedDrafts.set(storageKey, text)
+  writeStorageOrMemory(storageKey, text === "" ? null : text)
   for (const listener of listeners) listener()
 }
 
 /** The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like any other draft. */
 export function newChatDraftKey(tabId: string): string {
   return `tab:${tabId}`
+}
+
+/** The draft key of Pi session `sessionKey`, also its chips' key. */
+export function piDraftKey(sessionKey: string): string {
+  return `pi:${sessionKey}`
 }
 
 /** Drop the stored draft and chips of `draftKey`, e.g. a new chat's once its tab is closed. */
