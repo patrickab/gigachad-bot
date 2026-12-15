@@ -16,6 +16,7 @@ The factory panel of a factory Pi session, the first pinned tab of the tab's fil
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
 - [`src/frontend/features/pi/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/pi/BrainstormDocument.tsx`](BrainstormDocument.tsx.md)
+- [`src/frontend/features/pi/FactoryRelease.tsx`](FactoryRelease.tsx.md)
 - [`src/frontend/features/pi/SessionWaves.tsx`](SessionWaves.tsx.md)
 - [`src/frontend/features/pi/WaveAnalytics.tsx`](WaveAnalytics.tsx.md)
 - [`src/frontend/features/pi/agentContext.ts`](agentContext.ts.md)
@@ -37,13 +38,13 @@ The factory panel of a factory Pi session, the first pinned tab of the tab's fil
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactorySidebar`](#interface-FactorySidebar) | function | ×1 | ×1 | The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the… | `src/frontend/features/pi/FactorySidebar.tsx:103-150` |
-| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The read error, the Docs row, and the brainstorm's sections of cards, or the open document in their place.… | `src/frontend/features/pi/FactorySidebar.tsx:234-365` |
-| [`FactoryPanelContent`](#interface-FactoryPanelContent) | type | ×0 | ×0 | What the factory panel shows of the session's factory. | `src/frontend/features/pi/FactorySidebar.tsx:58` |
+| [`FactorySidebar`](#interface-FactorySidebar) | function | ×1 | ×1 | The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the… | `src/frontend/features/pi/FactorySidebar.tsx:105-154` |
+| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The read error, the Docs row, and the brainstorm's sections of cards, or the open document in their place.… | `src/frontend/features/pi/FactorySidebar.tsx:238-369` |
+| [`FactoryPanelContent`](#interface-FactoryPanelContent) | type | ×0 | ×0 | What the factory panel shows of the session's factory. | `src/frontend/features/pi/FactorySidebar.tsx:60` |
 
 <a id="interface-FactorySidebar"></a>
 
-**`FactorySidebar`** · `src/frontend/features/pi/FactorySidebar.tsx:103-150` · function · ×1 files · ×1 uses
+**`FactorySidebar`** · `src/frontend/features/pi/FactorySidebar.tsx:105-154` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactorySidebar({ factory, cards, revealKey = null, onOpenContext }: {
@@ -61,7 +62,7 @@ The session's factory as the first tab of the tab's file panel; a new non-null `
 
 <a id="interface-FactoryBrainstorm"></a>
 
-**`FactoryBrainstorm`** · `src/frontend/features/pi/FactorySidebar.tsx:234-365` · function · ×0 files · ×0 uses
+**`FactoryBrainstorm`** · `src/frontend/features/pi/FactorySidebar.tsx:238-369` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FactoryBrainstorm({ brainstormRef, onOpenContext, scrollerRef }: {
@@ -76,7 +77,7 @@ The read error, the Docs row, and the brainstorm's sections of cards, or the ope
 
 <a id="interface-FactoryPanelContent"></a>
 
-**`FactoryPanelContent`** · `src/frontend/features/pi/FactorySidebar.tsx:58` · type · ×0 files · ×0 uses
+**`FactoryPanelContent`** · `src/frontend/features/pi/FactorySidebar.tsx:60` · type · ×0 files · ×0 uses
 
 ```tsx
 export type FactoryPanelContent
