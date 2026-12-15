@@ -5,6 +5,7 @@
  */
 import { type FactoryAgentRow, formatDuration } from "@/lib/domain/factory"
 import { contextText, dayClockText } from "./factoryGrid"
+import { sortedByValue } from "./sortedByValue"
 import { formatCost } from "./subagents"
 
 export const AGENT_COLUMNS = ["started", "time", "type", "tier", "wave", "cost", "context", "cacheHit", "status"] as const
@@ -88,14 +89,7 @@ function sortValue(row: FactoryAgentRow, column: AgentColumn): string | number |
 /** Stable; null values last in both directions. */
 export function sortedRows(rows: readonly FactoryAgentRow[], sort: AgentsTableView["sort"]): FactoryAgentRow[] {
   if (sort === null) return [...rows]
-  const sign = sort.direction === "asc" ? 1 : -1
-  return [...rows].sort((left, right) => {
-    const leftValue = sortValue(left, sort.column)
-    const rightValue = sortValue(right, sort.column)
-    if (leftValue === null || rightValue === null) return (leftValue === null ? 1 : 0) - (rightValue === null ? 1 : 0)
-    if (leftValue === rightValue) return 0
-    return (leftValue < rightValue ? -1 : 1) * sign
-  })
+  return sortedByValue(rows, (row) => sortValue(row, sort.column), sort.direction)
 }
 
 export function cellText(row: FactoryAgentRow, column: AgentColumn): string {

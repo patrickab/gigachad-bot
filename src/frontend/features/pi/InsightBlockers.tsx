@@ -11,7 +11,7 @@ import type { AgentType } from "agent-factory/answers"
 import type { ErrorKind, ErrorLog, FailedCalls, InsightsMetrics, WaitingRole } from "@/lib/domain/factoryInsights"
 import { cn } from "@/lib/utils"
 import type { OpenAgentWindow } from "./agentWindow"
-import { formatShare, NOT_RECORDED } from "./InsightCharts"
+import { formatShare, labelOf, NOT_RECORDED } from "./InsightCharts"
 import { formatDuration } from "./subagents"
 
 interface ViewProps { metrics: InsightsMetrics; isAllWaves: boolean; openAgentWindow: OpenAgentWindow | null }
@@ -38,10 +38,7 @@ const ERROR_KIND_LABELS: Record<ErrorKind, string> = {
   slowResponse: "slow response",
 }
 
-/** An error kind's label; an unknown kind keeps its raw name. */
-function errorKindLabel(kind: string): string {
-  return ERROR_KIND_LABELS[kind as ErrorKind] ?? kind
-}
+const errorKindLabel = (kind: string): string => labelOf(ERROR_KIND_LABELS, kind)
 
 /** Failed calls by tool and role, and the waiting share per role. */
 export function BlockerViews({ metrics, openAgentWindow }: ViewProps): ReactNode {

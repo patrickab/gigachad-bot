@@ -10,7 +10,7 @@
 import type { ReactNode } from "react"
 import type { ContextRole, InsightsMetrics, LaunchPart, Overhead, ToolInputRole } from "@/lib/domain/factoryInsights"
 import type { OpenAgentWindow } from "./agentWindow"
-import { formatRecorded, formatShare, NOT_RECORDED, StackedBarChart, type StackedRow, type StackedSegment } from "./InsightCharts"
+import { formatRecorded, formatShare, labelOf, NOT_RECORDED, StackedBarChart, type StackedRow, type StackedSegment } from "./InsightCharts"
 import { formatDuration, formatTokens } from "./subagents"
 
 /** Tools named in a role's tool input bar; the rest are summed into one "other" segment. */
@@ -34,9 +34,7 @@ interface ContextViewsProps {
 
 const formatChars = (chars: number): string => `${chars.toLocaleString("en-US")} chars`
 
-function launchPartLabel(part: string): string {
-  return LAUNCH_PART_LABELS[part as LaunchPart] ?? part
-}
+const launchPartLabel = (part: string): string => labelOf(LAUNCH_PART_LABELS, part)
 
 export function ContextViews({ metrics, isAllWaves }: ContextViewsProps): ReactNode {
   const hasRoles = metrics.context.length > 0

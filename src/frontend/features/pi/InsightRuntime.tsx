@@ -8,7 +8,7 @@
 import { useState, type ReactNode } from "react"
 import type { InsightsMetrics, Parallelism, RuntimeBreakdown } from "@/lib/domain/factoryInsights"
 import type { OpenAgentWindow } from "./agentWindow"
-import { DistributionChart, formatRecorded, NOT_RECORDED, StackedBarChart, type StackedRow } from "./InsightCharts"
+import { DistributionChart, formatRecorded, labelOf, NOT_RECORDED, StackedBarChart, type StackedRow } from "./InsightCharts"
 import { formatDuration } from "./subagents"
 
 const SEGMENT_LABELS: Record<string, string> = {
@@ -35,10 +35,6 @@ const LABEL_CELL = "whitespace-nowrap px-1.5 py-0.5 text-left"
 const formatParallelism = (value: number) => `${value.toFixed(1)}×`
 const formatCoders = (value: number) => value.toFixed(1)
 const formatPeak = (value: number) => String(value)
-
-function labelOf(labels: Record<string, string>, key: string): string {
-  return labels[key] ?? key
-}
 
 /** Runtime breakdown with its gates, then effective parallelism. */
 export function RuntimeViews({ metrics, isAllWaves }: {

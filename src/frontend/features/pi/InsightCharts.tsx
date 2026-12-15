@@ -1,7 +1,7 @@
 // Graphical charts for the Factory sidebar's Analytics tab: horizontal bars, bars switchable to box plots, stacked bars and a small trend.
 // - Knows nothing of the factory's insights answer: the Analytics views map it onto rows and points (contracts insights-ui, insights-metrics-ui)
 // - A null value is unknown: it reads "unknown" ("not recorded" in the stacked chart and the newer views) and never draws as a 0 bar or a 0 point
-// - Stacked segments are told apart by ink tone, assigned per segment key in order of first appearance; tones repeat beyond four keys
+// - Stacked segments are told apart by ink tone, assigned per segment key in order of first appearance; twelve tones, repeating beyond twelve keys
 // - Drawn with sized elements and SVG in ink tones only; words in Outfit, figures in JetBrains Mono with tabular digits
 "use client"
 
@@ -19,7 +19,7 @@ interface ChartProps { title: string; rows: ChartRow[]; formatValue: (value: num
 interface TrendPoint { key: string; label: string; value: number | null }
 
 export interface StackedSegment { key: string; label: string; value: number }
-/** segments null: not recorded, drawn as no bar and the word NOT_RECORDED. figure: the text right of the bar (e.g. a cache share), optional. */
+/** segments null: not recorded, drawn as no bar. figure: the text right of the bar (e.g. a cache share); a null-segments row without one shows NOT_RECORDED. */
 export interface StackedRow { key: string; label: string; segments: StackedSegment[] | null; figure?: string }
 
 /** The word every new view shows for a null figure. */
@@ -30,11 +30,16 @@ export function formatRecorded(value: number | null, format: (value: number) => 
   return value === null ? NOT_RECORDED : format(value)
 }
 
+/** The label for `key`; a key without one keeps its raw name. */
+export const labelOf = (labels: Record<string, string>, key: string): string => labels[key] ?? key
+
 /** 0..1 as a whole percent, e.g. 0.42 -> "42%". */
 export const formatShare = (share: number): string => `${Math.round(share * 100)}%`
 
 const UNKNOWN = "unknown"
-const SEGMENT_TONES = ["bg-ink", "bg-ink-muted", "bg-ink-faint", "bg-divider"]
+const INK_STEPS = ["bg-ink", "bg-ink-muted", "bg-ink-faint", "bg-divider"]
+// Fainter repeats of the ink steps keep up to twelve segments apart
+const SEGMENT_TONES = [...INK_STEPS, ...INK_STEPS.map((step) => `${step} opacity-60`), ...INK_STEPS.map((step) => `${step} opacity-30`)]
 const LABEL_CLASS = "w-24 shrink-0 truncate font-sans text-[10px] text-ink-muted"
 const FIGURE_CLASS = "w-16 shrink-0 text-right font-mono text-[12px] tabular-nums"
 const TRACK_CLASS = "relative h-3 min-w-0 flex-1"
@@ -130,7 +135,7 @@ export function StackedBarChart({ title, rows, formatValue, note }: {
   return (
     <ChartFrame title={title}>
       {rows.map((row) => {
-        if (row.segments === null) return <ChartLine key={row.key} label={row.label} figure={NOT_RECORDED}>{null}</ChartLine>
+        if (row.segments === null) return <ChartLine key={row.key} label={row.label} figure={row.figure ?? NOT_RECORDED}>{null}</ChartLine>
         const sum = rowSum(row.segments)
         const widthPercent = largestSum > 0 ? (sum / largestSum) * 100 : 0
         return (

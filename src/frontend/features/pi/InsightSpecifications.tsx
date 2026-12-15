@@ -9,6 +9,7 @@ import { useState, type ReactNode } from "react"
 import type { InsightsMetrics, SpecificationOutcome } from "@/lib/domain/factoryInsights"
 import type { OpenAgentWindow } from "./agentWindow"
 import { formatRecorded, formatShare, NOT_RECORDED } from "./InsightCharts"
+import { sortedByValue } from "./sortedByValue"
 import { formatCost, formatDuration, formatTokens } from "./subagents"
 
 type SortValue = string | number | null
@@ -45,18 +46,10 @@ function nextSort(sort: Sort, key: string): Sort {
   return sort.direction === "asc" ? { key, direction: "desc" } : null
 }
 
-/** Stable; nulls last in both directions. */
 function sortedRows(rows: readonly SpecificationOutcome[], sort: Sort): SpecificationOutcome[] {
   const column = COLUMNS.find((candidate) => candidate.key === sort?.key)
   if (sort === null || column === undefined) return [...rows]
-  const sign = sort.direction === "asc" ? 1 : -1
-  return [...rows].sort((left, right) => {
-    const leftValue = column.sortValue(left)
-    const rightValue = column.sortValue(right)
-    if (leftValue === null || rightValue === null) return (leftValue === null ? 1 : 0) - (rightValue === null ? 1 : 0)
-    if (leftValue === rightValue) return 0
-    return (leftValue < rightValue ? -1 : 1) * sign
-  })
+  return sortedByValue(rows, column.sortValue, sort.direction)
 }
 
 export function SpecificationsTable({ metrics, isAllWaves }: { metrics: InsightsMetrics; isAllWaves: boolean; openAgentWindow: OpenAgentWindow | null }): ReactNode {
