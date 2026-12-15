@@ -36,6 +36,7 @@ import { cn } from "@/lib/utils"
 import { OVERVIEW_TAB, type DocumentTarget } from "./brainstormDocument"
 import { AgentLine } from "./AgentLine"
 import { useAgentWindow } from "./agentWindow"
+import type { FastLaneCard } from "./fastLaneCards"
 import type {
   AgentEntry, IdeaCard, OverviewCard, OverviewDot, PlanCard, QuestionLine, SpecificationLine, TaskLine,
 } from "./brainstormOverview"
@@ -410,6 +411,24 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
         ? <PlanTree tree={card.tree} planTitle={card.title} planHeader={titleRow} belowPlanRow={hasBelowTitle ? belowTitle : undefined}
           onOpenSpecification={openSpecification} />
         : <>{titleRow}{belowTitle}<AgentRows agents={card.agents} /></>}
+    </ElevatedContainer>
+  )
+}
+
+/** A fast-lane task's card: title, "fast lane" label, state and cost, its question while it waits, its coder's row. */
+export function FastLaneCardView({ card }: { card: FastLaneCard }) {
+  return (
+    <ElevatedContainer role="group" aria-label={card.title}
+      className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-divider/40 px-3 py-2 text-[11px] text-ink-muted shadow-[var(--shadow-md)]">
+      <div className={cn(ROW_CLASS, "items-baseline")}>
+        <Dot dot={card.dot} />
+        <span title={card.title} className="min-w-0 flex-1 break-words text-xs font-semibold text-ink">{card.title}</span>
+        <span className={FAINT_CLASS}>fast lane</span>
+        <span className={FAINT_CLASS}>{card.stateLabel}</span>
+        <span aria-label="Cost" className={cn(FAINT_CLASS, "tabular-nums")}>{formatCost(card.cost)}</span>
+      </div>
+      {card.question !== null && <p className="min-w-0 break-words pl-3 text-ink">{card.question}</p>}
+      <AgentRows agents={[card.agent]} />
     </ElevatedContainer>
   )
 }

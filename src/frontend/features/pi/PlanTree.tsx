@@ -9,7 +9,7 @@
 // - Agent rows carry no name: the task row above names the work, the row's tooltip keeps the agent's title
 // - An agent row opens its floating agent window by handle (./agentWindow, contract agent-window); without a window
 //   host the rows are inert
-// - Status marks and colours follow the factory panel's tree (./SessionWaves); formatting is shared (./subagents)
+// - Status marks and colours are its own; formatting is shared (./subagents)
 "use client"
 
 import { useState, type CSSProperties, type PointerEvent, type ReactNode } from "react"

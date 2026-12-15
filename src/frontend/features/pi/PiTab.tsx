@@ -30,11 +30,9 @@ import { piGatewayId, piModelFor, PiComposerUsage, PiRepoLabel, PiTopBar, type P
 import { PiTranscript } from "./PiTranscript"
 import type { Transcript } from "./transcript"
 import { usePiSearchFocus } from "./searchFocus"
-import { factoryRulings } from "./factoryCard"
 import { useAgentWindow } from "./agentWindow"
 import { FactorySidebar } from "./FactorySidebar"
-import type { SessionCards } from "./SessionWaves"
-import { hasTreeRows, useSessionWaves, type SessionFactory } from "./useSessionWaves"
+import { useSessionWaves, type SessionFactory } from "./useSessionWaves"
 import { SubagentRoster, useSubagentRoster } from "./SubagentRoster"
 import { refreshPiSessions } from "./sessionStore"
 import { PiSessionDot } from "./usePiSidebar"
@@ -223,8 +221,8 @@ function PendingPrompt({ text, fileLinks, paddingBottom }: { text: string; fileL
  * - `docked` keeps the composer at the bottom of an empty session, without the greeting (a side panel)
  * - `composerLeading` renders the composer's controls after its "+" menu from the header
  * - `composerTrailing` renders the readout before the dictation button
- * - Under an agent window host the session's factory (brainstorm, analytics, waves tree and decisions) is the file panel's Factory tab, which the top
- *   bar's Factory button reveals; its decisions jump to the transcript's factory cards
+ * - Under an agent window host the session's factory (brainstorm with fast-lane tasks, analytics) is the file panel's Factory tab, which the top
+ *   bar's Factory button reveals
  * - `reopen` (opens the session again, starting a new child) offers Restart Pi, bound to Alt+R while the tab is in front (`usePiRestart`)
  */
 export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLeading, composerTrailing, firstSubmit, onFirstSubmitted, pendingPrompt, onPromptShown, onBranch, insertion, onInserted, lead, onLeadSent, docked = false, reopen }: {
@@ -268,10 +266,6 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
   const tone: StatusTone = status.kind === "ready" ? (running ? "active" : "ready") : status.kind === "connecting" ? "idle" : "error"
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
   // The strip's view of the transcript's factory cards: a jump goes through this tab's transcript, never another
-  const revealNoticeRef = useRef<((key: string) => void) | null>(null)
-  const revealNotice = useCallback((key: string) => revealNoticeRef.current?.(key), [])
-  const rulings = useMemo(() => factoryRulings(messages), [messages])
-  const cards = useMemo<SessionCards>(() => ({ ...rulings, revealNotice }), [rulings, revealNotice])
   const roster = useSubagentRoster(runs, session.widgets, running)
   const contextLines = session.widgets[CONTEXT_USAGE_WIDGET_KEY]
   const context = useMemo(() => parseContextUsage(contextLines), [contextLines])
@@ -393,15 +387,14 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
     onOpenFactory: isFactoryShown ? openFactory : undefined,
   }
 
-  const { tree, waves, decisions } = sessionFactory
-  const hasFactoryWork = sessionBrainstorm !== null || waves.length > 0 || (tree !== null && hasTreeRows(tree)) || (decisions?.length ?? 0) > 0
+  const hasFactoryWork = sessionBrainstorm !== null || sessionFactory.waves.length > 0
   const isFactoryPanelShown = isFactoryShown && hasFactoryWork
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {renderHeader(header)}
         {pendingPrompt && !hasUserMessage && <PendingPrompt text={pendingPrompt} fileLinks={fileLinks} paddingBottom={dock.paddingBottom} />}
-        <LiveTranscript sessionId={sessionId} fileLinks={fileLinks} search={search} onBranch={branch} onDeleteTurn={deleteTurn} onEditTurn={editTurn} paddingBottom={dock.paddingBottom} onColumnChange={setColumn} revealNoticeRef={revealNoticeRef} charsPerToken={context?.usedTokens ? context.totalChars / context.usedTokens : undefined} />
+        <LiveTranscript sessionId={sessionId} fileLinks={fileLinks} search={search} onBranch={branch} onDeleteTurn={deleteTurn} onEditTurn={editTurn} paddingBottom={dock.paddingBottom} onColumnChange={setColumn} charsPerToken={context?.usedTokens ? context.totalChars / context.usedTokens : undefined} />
         <ComposerDock dock={dock}>
           <PiComposer
             sessionKey={sessionId}
@@ -425,7 +418,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
           />
         </ComposerDock>
       </section>
-      {isFactoryPanelShown && <ErrorBoundary resetLabel="Reload factory panel"><FactorySidebar factory={sessionFactory} cards={cards} revealKey={factoryRequests > 0 ? String(factoryRequests) : null} onOpenContext={contextPanel.open} /></ErrorBoundary>}
+      {isFactoryPanelShown && <ErrorBoundary resetLabel="Reload factory panel"><FactorySidebar factory={sessionFactory} revealKey={factoryRequests > 0 ? String(factoryRequests) : null} onOpenContext={contextPanel.open} /></ErrorBoundary>}
       <BtwTab threads={session.btw.threads} actions={session.btw} fileLinks={fileLinks} />
       {contextPanel.target && <ContextPanel target={contextPanel.target} request={contextPanel.request} onClose={contextPanel.close} />}
     </div>

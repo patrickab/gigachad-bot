@@ -18,18 +18,15 @@ The factory's card (contract `cards`, version 1): the readable form of a factory
 - [`src/frontend/features/pi/FactoryCard.tsx`](FactoryCard.tsx.md)
 - [`src/frontend/features/pi/FactoryNotices.tsx`](FactoryNotices.tsx.md)
 - [`src/frontend/features/pi/FactoryTool.tsx`](FactoryTool.tsx.md)
-- [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
 - [`src/frontend/features/pi/PiTranscript.tsx`](PiTranscript.tsx.md)
 - [`src/frontend/features/pi/factoryView.tsx`](factoryView.tsx.md)
-- [`src/frontend/features/pi/useSessionWaves.ts`](useSessionWaves.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryCard`](#interface-factoryCard) | function | ×4 | ×4 | The card in `details.card`, or null when there is none of version 1. | `src/frontend/features/pi/factoryCard.ts:121-148` |
-| [`FactoryCard`](#interface-FactoryCard) | interface | ×3 | ×5 |  | `src/frontend/features/pi/factoryCard.ts:30-60` |
-| [`factoryRulings`](#interface-factoryRulings) | function | ×2 | ×2 | The rulings of `messages` (a Pi transcript's). | `src/frontend/features/pi/factoryCard.ts:235-244` |
+| [`factoryCard`](#interface-factoryCard) | function | ×3 | ×3 | The card in `details.card`, or null when there is none of version 1. | `src/frontend/features/pi/factoryCard.ts:121-148` |
+| [`FactoryCard`](#interface-FactoryCard) | interface | ×2 | ×4 |  | `src/frontend/features/pi/factoryCard.ts:30-60` |
 | [`FactoryCardChange`](#interface-FactoryCardChange) | interface | ×1 | ×1 | One changed part of a contract: `place` is the row's text (`&lt;path>` or `&lt;path> · &lt;section>`), shown as it is. | `src/frontend/features/pi/factoryCard.ts:168` |
 | [`FactoryCardFinding`](#interface-FactoryCardFinding) | interface | ×1 | ×2 |  | `src/frontend/features/pi/factoryCard.ts:13` |
 | [`FactoryCardPoints`](#interface-FactoryCardPoints) | interface | ×1 | ×1 | The counts a card carries in its rows `minors` and `open points`; null = the card does not say. | `src/frontend/features/pi/factoryCard.ts:194` |
@@ -41,6 +38,7 @@ The factory's card (contract `cards`, version 1): the readable form of a factory
 | [`SEVERITIES`](#interface-SEVERITIES) | constant | ×1 | ×1 |  | `src/frontend/features/pi/factoryCard.ts:7` |
 | [`cardBody`](#interface-cardBody) | function | ×1 | ×1 | The contract changes of `card` (a change row, then its `old` and `new` rows) and its remaining rows. | `src/frontend/features/pi/factoryCard.ts:173-191` |
 | [`cardPoints`](#interface-cardPoints) | function | ×1 | ×1 | The card's points, or null when it has no row `open points` whose text starts with a count. | `src/frontend/features/pi/factoryCard.ts:205-216` |
+| [`factoryRulings`](#interface-factoryRulings) | function | ×1 | ×1 | The rulings of `messages` (a Pi transcript's). | `src/frontend/features/pi/factoryCard.ts:235-244` |
 | [`orchestratorQuestionWave`](#interface-orchestratorQuestionWave) | function | ×1 | ×1 | The wave id (prefix) an orchestrator-question card asks for, null for any other card. | `src/frontend/features/pi/factoryCard.ts:151-154` |
 | [`splitConventionalTitle`](#interface-splitConventionalTitle) | function | ×1 | ×1 | A title split into its conventional `type(scope)` prefix (null when it is no conventional title) and its text. | `src/frontend/features/pi/factoryCard.ts:160-163` |
 | [`CARD_KINDS`](#interface-CARD_KINDS) | constant | ×0 | ×0 |  | `src/frontend/features/pi/factoryCard.ts:6` |
@@ -53,7 +51,7 @@ The factory's card (contract `cards`, version 1): the readable form of a factory
 
 <a id="interface-factoryCard"></a>
 
-**`factoryCard`** · `src/frontend/features/pi/factoryCard.ts:121-148` · function · ×4 files · ×4 uses
+**`factoryCard`** · `src/frontend/features/pi/factoryCard.ts:121-148` · function · ×3 files · ×3 uses
 
 ```ts
 export function factoryCard(details: unknown): FactoryCard | null
@@ -63,21 +61,11 @@ The card in `details.card`, or null when there is none of version 1.
 
 <a id="interface-FactoryCard"></a>
 
-**`FactoryCard`** · `src/frontend/features/pi/factoryCard.ts:30-60` · interface · ×3 files · ×5 uses
+**`FactoryCard`** · `src/frontend/features/pi/factoryCard.ts:30-60` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface FactoryCard
 ```
-
-<a id="interface-factoryRulings"></a>
-
-**`factoryRulings`** · `src/frontend/features/pi/factoryCard.ts:235-244` · function · ×2 files · ×2 uses
-
-```ts
-export function factoryRulings(messages: readonly EventLike[]): FactoryRulings
-```
-
-The rulings of `messages` (a Pi transcript's).
 
 <a id="interface-FactoryCardChange"></a>
 
@@ -178,6 +166,16 @@ export function cardPoints(card: FactoryCard): FactoryCardPoints | null
 ```
 
 The card's points, or null when it has no row `open points` whose text starts with a count.
+
+<a id="interface-factoryRulings"></a>
+
+**`factoryRulings`** · `src/frontend/features/pi/factoryCard.ts:235-244` · function · ×1 files · ×1 uses
+
+```ts
+export function factoryRulings(messages: readonly EventLike[]): FactoryRulings
+```
+
+The rulings of `messages` (a Pi transcript's).
 
 <a id="interface-orchestratorQuestionWave"></a>
 
