@@ -160,4 +160,43 @@ describe("AgentWindow", () => {
     expect(await screen.findByText(/## Brief/)).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Open task" })).toBeNull()
   })
+
+  describe("keys j k h l", () => {
+    const arrangeTwoTasks = async () => {
+      core.tasks = [factoryTask("t1", { repo: "/git/a", wave: "w1", title: "First" }), factoryTask("t2", { repo: "/git/a", wave: "w1", title: "Second" })]
+      core.waveList = waveList({
+        waves: [factoryWave("w1", { repo: "/git/a", tasks: [waveTask("a", { taskId: "t1" }), waveTask("b", { taskId: "t2" })] })],
+      })
+      render(<AgentWindow handle="coder:t1" onClose={vi.fn()} />)
+      await screen.findByText("task 1/2")
+    }
+
+    it("are typed into a focused textarea without scrolling or switching tasks", async () => {
+      const scrollBy = vi.fn()
+      Element.prototype.scrollBy = scrollBy
+      await arrangeTwoTasks()
+      const textarea = document.createElement("textarea")
+      document.body.append(textarea)
+      textarea.focus()
+
+      const events = [..."hjkl"].map((key) => fireEvent.keyDown(textarea, { key }))
+
+      expect(events).toEqual([true, true, true, true]) // none default-prevented, so the letter is inserted
+      expect(scrollBy).not.toHaveBeenCalled()
+      expect(screen.getByText("task 1/2")).toBeTruthy()
+      textarea.remove()
+    })
+
+    it("still navigate with focus on the window", async () => {
+      const scrollBy = vi.fn()
+      Element.prototype.scrollBy = scrollBy
+      await arrangeTwoTasks()
+
+      fireEvent.keyDown(document.body, { key: "j" })
+      fireEvent.keyDown(document.body, { key: "l" })
+
+      expect(scrollBy).toHaveBeenCalledTimes(1)
+      expect(await screen.findByText("task 2/2")).toBeTruthy()
+    })
+  })
 })

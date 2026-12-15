@@ -1,7 +1,7 @@
-// Unknown values read as unknown, the per-chart box-plot toggle with clickable outliers, and trend gaps.
+// Unknown values read as unknown, the per-chart box-plot toggle with clickable outliers, trend gaps, and stacked bars.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
-import { BarChart, DistributionChart, TrendChart, type ChartRow } from "../InsightCharts"
+import { BarChart, DistributionChart, StackedBarChart, TrendChart, type ChartRow, type StackedRow } from "../InsightCharts"
 
 afterEach(cleanup)
 
@@ -56,6 +56,35 @@ describe("DistributionChart", () => {
 
     fireEvent.click(wallTimeToggle)
     expect(screen.queryByRole("button", { name: "a: 9s" })).toBeNull()
+  })
+})
+
+describe("StackedBarChart", () => {
+  const rows: StackedRow[] = [
+    { key: "coder", label: "coder", segments: [{ key: "input", label: "Input", value: 6 }, { key: "output", label: "Output", value: 2 }], figure: "42%" },
+    { key: "reviewer", label: "reviewer", segments: [{ key: "input", label: "Input", value: 4 }] },
+    { key: "scout", label: "scout", segments: null },
+  ]
+
+  it("shows null segments as not recorded and draws no bar for them", () => {
+    render(<StackedBarChart title="Context" rows={rows} formatValue={formatValue} />)
+
+    expect(within(rowLine("scout")).getByText("not recorded")).toBeTruthy()
+    expect(rowLine("scout").querySelector('[data-chart="stack"]')).toBeNull()
+  })
+
+  it("scales row lengths to the largest row sum", () => {
+    render(<StackedBarChart title="Context" rows={rows} formatValue={formatValue} />)
+
+    const stackWidth = (label: string) => (rowLine(label).querySelector('[data-chart="stack"]') as HTMLElement).style.width
+    expect([stackWidth("coder"), stackWidth("reviewer")]).toEqual(["100%", "50%"])
+  })
+
+  it("exposes each segment's label and formatted value on hover", () => {
+    render(<StackedBarChart title="Context" rows={rows} formatValue={formatValue} />)
+
+    const coderSegments = [...rowLine("coder").querySelectorAll('[data-chart="segment"]')].map((segment) => segment.getAttribute("title"))
+    expect(coderSegments).toEqual(["Input: 6s", "Output: 2s"])
   })
 })
 

@@ -7,6 +7,7 @@
  */
 import { TIERS, type AgentType, type RoleSum, type SessionFigures, type WaveTableRow } from "agent-factory/answers"
 import type { SortDirection } from "./agentsTable"
+import { sortedByValue } from "./sortedByValue"
 import { formatCost, formatTokens } from "./subagents"
 
 /** A row or a role's sum: what the figure columns read. */
@@ -91,12 +92,5 @@ export function nextWaveSort(sort: WaveSort, key: string): WaveSort {
 export function sortedWaveRows(rows: readonly WaveTableRow[], columns: readonly WaveColumn[], sort: WaveSort): WaveTableRow[] {
   const column = columns.find((candidate) => candidate.key === sort?.key)
   if (sort === null || column === undefined) return [...rows]
-  const sign = sort.direction === "asc" ? 1 : -1
-  return [...rows].sort((left, right) => {
-    const leftValue = cellValue(left, column) ?? null
-    const rightValue = cellValue(right, column) ?? null
-    if (leftValue === null || rightValue === null) return (leftValue === null ? 1 : 0) - (rightValue === null ? 1 : 0)
-    if (leftValue === rightValue) return 0
-    return (leftValue < rightValue ? -1 : 1) * sign
-  })
+  return sortedByValue(rows, (row) => cellValue(row, column) ?? null, sort.direction)
 }

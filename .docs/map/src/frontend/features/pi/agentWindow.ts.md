@@ -14,6 +14,10 @@ Opens an agent's floating window by its factory handle (`coder:<taskId>`, `orche
 - [`src/frontend/features/pi/AgentsTable.tsx`](AgentsTable.tsx.md)
 - [`src/frontend/features/pi/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/pi/FactorySidebar.tsx`](FactorySidebar.tsx.md)
+- [`src/frontend/features/pi/InsightBlockers.tsx`](InsightBlockers.tsx.md)
+- [`src/frontend/features/pi/InsightContext.tsx`](InsightContext.tsx.md)
+- [`src/frontend/features/pi/InsightRuntime.tsx`](InsightRuntime.tsx.md)
+- [`src/frontend/features/pi/InsightSpecifications.tsx`](InsightSpecifications.tsx.md)
 - [`src/frontend/features/pi/InsightSwimlanes.tsx`](InsightSwimlanes.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](PiTopBar.tsx.md)
@@ -26,7 +30,7 @@ Opens an agent's floating window by its factory handle (`coder:<taskId>`, `orche
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useAgentWindow`](#interface-useAgentWindow) | function | ×8 | ×9 |  | `src/frontend/features/pi/agentWindow.ts:12-14` |
-| [`OpenAgentWindow`](#interface-OpenAgentWindow) | type | ×3 | ×8 |  | `src/frontend/features/pi/agentWindow.ts:8` |
+| [`OpenAgentWindow`](#interface-OpenAgentWindow) | type | ×7 | ×17 |  | `src/frontend/features/pi/agentWindow.ts:8` |
 | [`AgentWindowContext`](#interface-AgentWindowContext) | constant | ×1 | ×2 |  | `src/frontend/features/pi/agentWindow.ts:10` |
 
 <a id="interface-useAgentWindow"></a>
@@ -39,7 +43,7 @@ export function useAgentWindow(): OpenAgentWindow | null
 
 <a id="interface-OpenAgentWindow"></a>
 
-**`OpenAgentWindow`** · `src/frontend/features/pi/agentWindow.ts:8` · type · ×3 files · ×8 uses
+**`OpenAgentWindow`** · `src/frontend/features/pi/agentWindow.ts:8` · type · ×7 files · ×17 uses
 
 ```ts
 export type OpenAgentWindow

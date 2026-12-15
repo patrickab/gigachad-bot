@@ -2,6 +2,7 @@
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import { type FactoryAnswerAction, parseFactoryAnswer } from "../factoryAnswers"
+import type { Distribution, InsightsMetrics } from "../factoryInsights"
 import { INSIGHTS_SAMPLE_ALL, INSIGHTS_SAMPLE_WAVE } from "./insightsSample"
 
 const LIST = ANSWER_SAMPLES["waves.list"]
@@ -79,6 +80,68 @@ const insightsExtraKeys = {
   ...INSIGHTS_SAMPLE_WAVE, future: { anything: true }, lanes: INSIGHTS_SAMPLE_WAVE.lanes.map((lane) => ({ ...lane, color: 3 })),
 }
 
+const BOX: Distribution = { n: 4, min: 1, q1: 2, median: 3, q3: 4, max: 5, low: 1, high: 5 }
+const shareOfChars = (chars: number) => ({ chars, share: chars / 1000 })
+/** Scope all: every block filled, the wave-only gate lanes empty. */
+const METRICS_ALL: InsightsMetrics = {
+  coverage: { waves: 3, recorded: 2 },
+  context: [{
+    role: "coder", medians: { uncached: 8_000, cacheRead: 180_000, output: 16_000 }, cacheShare: 0.9,
+    launch: {
+      agents: 5,
+      parts: {
+        systemPrompt: shareOfChars(400), brief: shareOfChars(300), map: shareOfChars(150), contracts: shareOfChars(100),
+        other: shareOfChars(50),
+      },
+    },
+  }],
+  runtime: {
+    wallMs: 1_000,
+    segments: [{ segment: "agentsRunning", ms: 700, share: 0.7 }, { segment: "unaccounted", ms: 300, share: 0.3 }],
+    gates: [{ kind: "task", runs: 2, queueMs: 50, runMs: 200, steps: [{ step: "types", ms: 200 }] }],
+  },
+  gateLanes: [],
+  toolInput: [{ role: "coder", inTokens: 900, tools: [{ tool: "read", inTokens: 900, share: 1 }] }],
+  overhead: { cost: 1.5, costShare: 0.2, output: 9_000, outputShare: 0.1, firstTaskMs: 60_000, firstTaskDistribution: BOX },
+  parallelism: { value: 1.8, distribution: BOX, codersAverage: 1.5, codersPeak: 3 },
+  failedCalls: { source: "log", tools: [{ tool: "edit", total: 4, byRole: [{ role: "coder", count: 4 }] }] },
+  waiting: [{ role: "coder", waitingMs: 100, wallMs: 1_000, share: 0.1, top: [{ id: "coder:a", name: "a", waitingMs: 100, share: 0.1 }] }],
+  errors: {
+    total: 1, byKind: [{ kind: "rateLimit", count: 1 }], byProvider: [{ provider: "anthropic", count: 1 }],
+    rows: [{
+      at: "2026-01-01T10:00:00.000Z", agent: "coder:a", name: "a", role: "coder", model: "opus", provider: "anthropic",
+      kind: "rateLimit", message: "429",
+    }],
+  },
+  specifications: [{
+    plan: "p1", specification: "specification-1", title: "Metrics", wave: "w1", requirements: 4, textChars: 2_000,
+    estimate: "1 day", repoLines: 50_000, map: { unexplored: 1, stale: 1, check: 1, current: 1, coverage: 0.25 },
+    cost: 3, durationMs: 3_600_000, rounds: 2, tasks: 3,
+  }],
+}
+/** Scope wave of an unrecorded wave: every nullable figure null, a running gate lane. */
+const METRICS_WAVE_NULLS: InsightsMetrics = {
+  coverage: { waves: 1, recorded: 0 },
+  context: [{ role: "coder", medians: null, cacheShare: null, launch: null }],
+  runtime: null,
+  gateLanes: [{ kind: "plan", task: null, queued: null, started: "2026-01-01T10:00:00.000Z", ended: null, passed: null, steps: [] }],
+  toolInput: [],
+  overhead: { cost: null, costShare: null, output: null, outputShare: null, firstTaskMs: null, firstTaskDistribution: null },
+  parallelism: { value: null, distribution: null, codersAverage: null, codersPeak: null },
+  failedCalls: { source: "tables", tools: [] },
+  waiting: [{ role: "coder", waitingMs: null, wallMs: null, share: null, top: [] }],
+  errors: {
+    total: 1, byKind: [], byProvider: [],
+    rows: [{ at: "2026-01-01T10:00:00.000Z", agent: null, name: null, role: null, model: "m", provider: "p", kind: "retry", message: "" }],
+  },
+  specifications: [],
+}
+const insightsWithoutMetrics = Object.fromEntries(Object.entries(INSIGHTS_SAMPLE_ALL).filter(([key]) => key !== "metrics"))
+const metricsShareString = {
+  ...INSIGHTS_SAMPLE_WAVE,
+  metrics: { ...METRICS_ALL, waiting: [{ ...METRICS_ALL.waiting[0], share: "0.1" }] },
+}
+
 type Case = [name: string, action: FactoryAnswerAction, value: unknown, problemPart: string | null]
 const CASES: Case[] = [
   ["the waves.list sample", "waves.list", LIST, null],
@@ -114,6 +177,10 @@ const CASES: Case[] = [
   ["insights with unknown keys", "insights", insightsExtraKeys, null],
   ["a newer insights answer", "insights", { ...INSIGHTS_SAMPLE_ALL, version: 2 }, "the frontend is older than the factory"],
   ["an insights role's cost a string", "insights", insightsCostString, "roles[0].cost is string"],
+  ["insights of scope all with metrics", "insights", { ...INSIGHTS_SAMPLE_ALL, metrics: METRICS_ALL }, null],
+  ["insights of scope wave with null metrics", "insights", { ...INSIGHTS_SAMPLE_WAVE, metrics: METRICS_WAVE_NULLS }, null],
+  ["insights without metrics", "insights", insightsWithoutMetrics, null],
+  ["a metrics share a string", "insights", metricsShareString, "metrics.waiting[0].share is string"],
 ]
 
 describe("parseFactoryAnswer", () => {

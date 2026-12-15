@@ -3,7 +3,13 @@
 // - Outliers become their role row's `ChartPoint`s, so box mode draws them; each opens its agent window (./agentWindow),
 //   inert without a window host
 // - Every null reads "unknown", never 0; a failed call or a rejected answer is one problem line with its text
-// - "Where the time went": wall time by role for all waves, the wave's agents as swimlanes (./InsightSwimlanes) for one
+// - "Where the time went": wall time by role for all waves, the wave's agents and gate runs as swimlanes (./InsightSwimlanes)
+//   for one; the runtime breakdown and parallelism (./InsightRuntime) beside either, only when the answer carries `metrics`
+// - `metrics` (contract factory-insights-metrics) adds context cost (./InsightContext) under the money, blockers and the error
+//   log (./InsightBlockers) in their own section, and specifications (./InsightSpecifications) for all waves only; the views
+//   compute nothing and render nothing they lack data for (contract insights-metrics-ui)
+// - An answer without `metrics` (an older factory) keeps the other views and shows one line in place of the new ones;
+//   a scope with unrecorded waves notes the coverage
 // - One wave selected: its per-agent `waves.table` (./waveAnalytics) stays as a collapsed drill-down, loaded when opened
 "use client"
 
@@ -13,9 +19,13 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { callFactory } from "@/lib/backend/api"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
-import type { InsightsAnswer, InsightsOutlier, InsightsRole } from "@/lib/domain/factoryInsights"
+import type { InsightsAnswer, InsightsMetrics, InsightsOutlier, InsightsRole } from "@/lib/domain/factoryInsights"
 import { useAgentWindow, type OpenAgentWindow } from "./agentWindow"
-import { BarChart, DistributionChart, TrendChart, type ChartPoint, type ChartRow } from "./InsightCharts"
+import { BarChart, DistributionChart, formatShare, TrendChart, type ChartPoint, type ChartRow } from "./InsightCharts"
+import { BlockerViews, ErrorLogView } from "./InsightBlockers"
+import { ContextViews } from "./InsightContext"
+import { RuntimeViews } from "./InsightRuntime"
+import { SpecificationsTable } from "./InsightSpecifications"
 import { InsightSwimlanes } from "./InsightSwimlanes"
 import { formatCost, formatDuration, formatTokens } from "./subagents"
 import { nextWaveSort, roleSumCellText, sortedWaveRows, waveCellText, waveColumns, type WaveSort } from "./waveAnalytics"
@@ -31,7 +41,6 @@ type Wave = { id: string; tag: string }
 type Read<T> = { value: T } | { problem: string } | null
 type Formatter = (value: number) => string
 
-const formatShare: Formatter = (share) => `${Math.round(share * 100)}%`
 const formatRounds: Formatter = (rounds) => rounds.toFixed(1)
 
 function known(value: number | null, format: Formatter): string {
@@ -96,24 +105,41 @@ export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode {
 function Insights({ answer }: { answer: InsightsAnswer }) {
   const openAgentWindow = useAgentWindow()
   const isAllWaves = answer.scope.kind === "all"
+  const { metrics } = answer
+  const metricsViewProps = metrics && { metrics, isAllWaves, openAgentWindow }
+  const hasSpecifications = isAllWaves && (metrics?.specifications.length ?? 0) > 0
   return (
     <>
       <Headline answer={answer} />
+      <MetricsCoverage metrics={metrics} />
       <Section title="Where the money went">
         <DistributionChart title="Cost by role" rows={costRows(answer)} formatValue={formatCost} />
         <BarChart title="Cost by token kind" rows={tokenKindRows(answer)} formatValue={formatCost} />
         <DistributionChart title="Output tokens by role" rows={outputRows(answer, openAgentWindow)} formatValue={formatTokens} />
         <RoleTable roles={answer.roles} />
+        {metricsViewProps && <ContextViews {...metricsViewProps} />}
       </Section>
       <Section title="Where the time went">
         {isAllWaves
           ? <DistributionChart title="Wall time by role" rows={wallRows(answer, openAgentWindow)} formatValue={formatDuration} />
-          : <InsightSwimlanes lanes={answer.lanes} now={answer.at} openAgentWindow={openAgentWindow} />}
+          : <InsightSwimlanes lanes={answer.lanes} gateLanes={answer.metrics?.gateLanes ?? []} now={answer.at} openAgentWindow={openAgentWindow} />}
+        {answer.metrics && <RuntimeViews metrics={answer.metrics} isAllWaves={isAllWaves} openAgentWindow={openAgentWindow} />}
       </Section>
       <Section title={`Per task · ${answer.perTask.tasks} done`}>
         <DistributionChart title="Duration per task" rows={[perTaskRow(answer.perTask.durationMs, answer.perTask.distributions.durationMs)]} formatValue={formatDuration} />
         <DistributionChart title="Cost per task" rows={[perTaskRow(answer.perTask.cost, answer.perTask.distributions.cost)]} formatValue={formatCost} />
       </Section>
+      {metricsViewProps && (
+        <Section title="What held it up">
+          <BlockerViews {...metricsViewProps} />
+          <ErrorLogView {...metricsViewProps} />
+        </Section>
+      )}
+      {metricsViewProps && hasSpecifications && (
+        <Section title="Specifications">
+          <SpecificationsTable {...metricsViewProps} />
+        </Section>
+      )}
       {answer.outliers.length > 0 && <Outliers answer={answer} openAgentWindow={openAgentWindow} />}
       {isAllWaves && <Trend answer={answer} />}
       {answer.unknownAgents > 0 && (
@@ -130,6 +156,14 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <div className="flex flex-col gap-2 border-l border-divider pl-2">{children}</div>
     </section>
   )
+}
+
+/** The line in place of the metrics views for an older factory, or the coverage note when some waves are unrecorded. */
+function MetricsCoverage({ metrics }: { metrics: InsightsMetrics | undefined }) {
+  if (!metrics) return <p className={NOTE}>This factory does not report context, runtime, blocker and specification figures yet.</p>
+  const { waves, recorded } = metrics.coverage
+  if (recorded === waves) return null
+  return <p className={NOTE}>Context, runtime, blocker and specification figures cover {recorded} of {waves} waves.</p>
 }
 
 function Headline({ answer }: { answer: InsightsAnswer }) {

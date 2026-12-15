@@ -223,6 +223,13 @@ function waveSiblings(waves: readonly FactoryWave[], taskId: string): string[] {
   return wave ? wave.tasks.flatMap((task) => (task.taskId ? [task.taskId] : [])) : [taskId]
 }
 
+const TEXT_FIELD_SELECTOR = "input, textarea, select, [contenteditable]:not([contenteditable=false])"
+
+/** Whether `element` is, or sits inside, a field that takes typed letters. */
+function isInTextField(element: EventTarget | null): boolean {
+  return element instanceof Element && element.closest(TEXT_FIELD_SELECTOR) !== null
+}
+
 /** The brief of `taskId`; `loadError` is why its task cannot be loaded, shown instead of loading forever. */
 function Brief({ taskId, loadError }: { taskId: string; loadError: string | null }) {
   const task = useFactoryTask(taskId)
@@ -267,6 +274,7 @@ function TaskAgent({ role, taskId, repo }: { role: string; taskId: string; repo:
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
+      if (isInTextField(event.target) || isInTextField(document.activeElement)) return
       const step = { h: -1, l: 1 }[event.key]
       const scroll = { j: -SCROLL_STEP_PX, k: SCROLL_STEP_PX }[event.key]
       if (scroll !== undefined) scroller.current?.scrollBy({ top: scroll })

@@ -206,6 +206,18 @@ describe("PiTab", () => {
     expect(openPiSession).toHaveBeenCalledWith("repo", { forkOf: { sessionPath: "/sessions/s1.jsonl", entryId: "entry-7" } })
   })
 
+  it("shows a large paste as a chip above the session's composer and sends it with the prompt", async () => {
+    vi.mocked(fetchPiSessions).mockResolvedValue([sessionInfo("s1")])
+    vi.mocked(openPiSession).mockResolvedValue(sessionInfo("s1"))
+    const code = Array.from({ length: 200 }, (_, line) => `const value${line} = ${line}`).join("\n")
+    render(<PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
+
+    fireEvent.paste(await screen.findByRole("textbox"), { clipboardData: { files: [], items: [], getData: () => code } })
+    expect(screen.getByRole("button", { name: "Remove pasted text · 200 lines" })).toBeInTheDocument()
+    sendText("review this")
+    await waitFor(() => expect(send).toHaveBeenCalledWith(`review this\n\n${code}`, [], "steer"))
+  })
+
   it("reads the session's waves of every repository", async () => {
     vi.mocked(fetchPiSessions).mockResolvedValue([sessionInfo("s1")])
     vi.mocked(openPiSession).mockResolvedValue(sessionInfo("s1"))
