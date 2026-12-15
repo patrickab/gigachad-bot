@@ -74,8 +74,8 @@ function handleTypedCharacter(view: EditorView, from: number, to: number, text: 
   const main = state.selection.main
   const isPlainTyping = !view.composing && !state.readOnly && text.length === 1
   if (!isPlainTyping || from !== main.from || to !== main.to) return false
-  if (!main.empty) return wrapSelections(view, text)
   if (isInCodeBlock(state, main.head)) return false
+  if (!main.empty) return wrapSelections(view, text)
   return stepOver(view, text) || openFence(view, text) || insertPair(view, text)
 }
 

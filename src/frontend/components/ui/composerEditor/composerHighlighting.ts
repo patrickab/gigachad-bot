@@ -56,13 +56,15 @@ const tokenTheme = EditorView.baseTheme({
 
 type TokenKind = "skill" | "command" | "mention"
 
-/** A whitespace-delimited word that opens with `/` or `@`, at the line start or after whitespace. */
+/** A whitespace-delimited word (trailing punctuation is not part of the token) that opens with `/` or `@`, at the line start or after whitespace. */
 const CANDIDATE = /(?<=^|\s)[/@]\S+/g
 const SKILL_PREFIX = "/skill:"
+const TRAILING_PUNCTUATION = /[.,;!?)\]]+$/
 const MENTION = /^@[^\s@]+/
 const CODE_NODES = new Set(["InlineCode", "FencedCode", "CodeBlock"])
 
-function tokenKind(word: string, commandNames: readonly string[]): { kind: TokenKind; length: number } | null {
+function tokenKind(candidate: string, commandNames: readonly string[]): { kind: TokenKind; length: number } | null {
+  const word = candidate.replace(TRAILING_PUNCTUATION, "")
   if (word.startsWith(SKILL_PREFIX) && word.length > SKILL_PREFIX.length) return { kind: "skill", length: word.length }
   if (word.startsWith("/")) return commandNames.includes(word.slice(1)) ? { kind: "command", length: word.length } : null
   const mention = MENTION.exec(word)

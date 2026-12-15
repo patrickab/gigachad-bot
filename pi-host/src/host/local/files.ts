@@ -13,7 +13,7 @@ const WALK_MAX_FILES = 20_000;
 const WALK_MAX_DEPTH = 12;
 const WALK_SKIPPED_DIRS: Record<string, true> = { node_modules: true, __pycache__: true };
 
-const GENERATED_FILE_PATTERN = /^\.docs\/map\/|(^|\/)repomix-output[^/]*$/;
+const GENERATED_FILE_PATTERN = /(^|\/)\.docs\/map\/|(^|\/)repomix-output[^/]*$/;
 
 const fileCache = new Map<string, { at: number; files: Promise<string[]> }>();
 

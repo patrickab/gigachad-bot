@@ -48,7 +48,7 @@ describe("composerHighlighting tokens", () => {
 
   it("marks only commands named by the facet, at the start or after whitespace", () => {
     const view = createView("/compact then /reload, a/compact and /unknown", composerCommandNames.of(["compact", "reload"]))
-    expect(tokens(view, "command")).toEqual(["/compact"])
+    expect(tokens(view, "command")).toEqual(["/compact", "/reload"])
   })
 
   it("combines facet inputs and has no commands without input", () => {

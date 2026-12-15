@@ -3,7 +3,7 @@
 // - Which `$` open and close inline math is the message renderer's Pandoc rule (`singleDollarEnd` in
 //   packages/chat-ui/src/math.ts), kept here as an own copy: change both together
 // - Inline code and code fences (from the markdown syntax tree) are never math: assumes the markdown language
-// - Decorations come from a state field, not a view plugin: replace decorations that span line breaks must
+// - Decorations come from a state field, not a view plugin: replace decorations that span line breaks must come from a state field
 // - Standalone extension; ComposerEditor wires it in next to markdownEditing() and composerHighlighting()
 import { syntaxTree } from "@codemirror/language"
 import { type EditorState, type Extension, RangeSetBuilder, StateField } from "@codemirror/state"
