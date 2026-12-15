@@ -1,4 +1,4 @@
-// The one parser of the factory answers `waves.list`, `brainstorm.get`, `plans.get` and `insights` (contract factory-answer-parser):
+// The one parser of the factory answers `waves.list`, `brainstorm.get`, `plans.get`, `insights` and `release.status` (contract factory-answer-parser):
 // an answer this frontend does not understand becomes one problem line instead of a render crash.
 // - Checks the version first, then the shape: every key the published types (`agent-factory/answers`) reach, by kind only
 //   (a literal union is its primitive kind, never membership); unknown keys are ignored, `unknown` values unchecked
@@ -6,7 +6,8 @@
 // - Brainstorm items are checked against `BrainstormFields` (lib/domain/brainstorm.ts): meta required, record fields optional
 //   (an item written before a field existed lacks it), a present one checked by kind; never throws, whatever the value
 // - For the hooks that read these answers and their stored copies (useSessionWaves, useFactoryTasks, useBrainstorm,
-//   AgentWindow) and the Factory sidebar's Analytics tab
+//   AgentWindow), the Factory sidebar's Analytics tab and its release indicator (features/pi/FactoryRelease.tsx)
+// - `release.status` is typed by hand in ./factory.ts: the release does not publish it
 
 import {
   CONTEXT_PART_KINDS, GATE_KINDS, MODEL_ROLES, PROVIDER_EVENT_KINDS, RUNTIME_PARTS, TASK_ROLES, type AgentLaunch, type AgentRow,
@@ -15,16 +16,17 @@ import {
   type TreeRow, type TypeTotal, type Unknown, type Usage, type WaveView,
 } from "agent-factory/answers"
 import type { Brainstorm, BrainstormGraphNode } from "./brainstorm"
-import type { FactoryPlan, FactoryWaveList } from "./factory"
+import type { FactoryPlan, FactoryPromotion, FactoryReleaseStatus, FactoryWaveList } from "./factory"
 
-export type FactoryAnswerAction = "waves.list" | "brainstorm.get" | "plans.get" | "insights"
+export type FactoryAnswerAction = "waves.list" | "brainstorm.get" | "plans.get" | "insights" | "release.status"
 /** What each action's parser returns. */
 export interface FactoryAnswers {
   "waves.list": FactoryWaveList; "brainstorm.get": Brainstorm; "plans.get": FactoryPlan; insights: Insights
+  "release.status": FactoryReleaseStatus
 }
 /** The answer version this frontend understands, per action. */
 export const KNOWN_ANSWER_VERSIONS: Record<FactoryAnswerAction, number> = {
-  "waves.list": 1, "brainstorm.get": 1, "plans.get": 1, insights: 1,
+  "waves.list": 1, "brainstorm.get": 1, "plans.get": 1, insights: 1, "release.status": 1,
 }
 export type ParsedAnswer<T> = { ok: true; answer: T } | { ok: false; problem: string }
 
@@ -561,8 +563,23 @@ const INSIGHTS: Spec<Insights> = {
   },
 }
 
+const PROMOTION: Spec<FactoryPromotion> = {
+  fields: {
+    repo: "string", from: { nullable: "string" }, to: "string", state: "string", startedAt: "string",
+    endedAt: { nullable: "string" }, log: "string", error: { nullable: "string" },
+  },
+}
+
+const RELEASE_STATUS: Spec<FactoryReleaseStatus> = {
+  fields: {
+    current: { nullable: "string" }, promotedAt: { nullable: "string" }, master: "string", behind: "boolean", ahead: "number",
+    commits: STRINGS, running: { fields: { tasks: "number", waves: "number" } }, promoting: "boolean", canPromote: "boolean",
+    lastPromotion: { nullable: PROMOTION },
+  },
+}
+
 const ANSWER_SPECS: Record<FactoryAnswerAction, AnySpec> = {
-  "waves.list": WAVE_LIST, "brainstorm.get": BRAINSTORM, "plans.get": PLAN, insights: INSIGHTS,
+  "waves.list": WAVE_LIST, "brainstorm.get": BRAINSTORM, "plans.get": PLAN, insights: INSIGHTS, "release.status": RELEASE_STATUS,
 }
 
 // The checker: the first problem found, as `<path> is ...`, or null.

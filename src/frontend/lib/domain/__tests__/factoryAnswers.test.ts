@@ -3,6 +3,7 @@ import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import { type FactoryAnswerAction, parseFactoryAnswer } from "../factoryAnswers"
 import { CAPTURED_INSIGHTS_ALL, CAPTURED_INSIGHTS_WAVE } from "./insightsCaptured"
+import { CAPTURED_RELEASE_STATUS } from "./releaseStatusCaptured"
 
 const LIST = ANSWER_SAMPLES["waves.list"]
 const BRAINSTORM = ANSWER_SAMPLES["brainstorm.get"]
@@ -80,6 +81,12 @@ const insightsExtraKeys = { ...INSIGHTS, future: { anything: true }, tasks: INSI
 const insightsShareString = {
   ...INSIGHTS, waiting: { ...INSIGHTS.waiting, coder: { ...INSIGHTS.waiting.coder, share: "0.1" } },
 }
+const FAILED_PROMOTION = {
+  repo: "/home/noob/git/agent-factory", from: CAPTURED_RELEASE_STATUS.current, to: CAPTURED_RELEASE_STATUS.master, state: "failed",
+  startedAt: "2026-12-15T21:00:00.000Z", endedAt: null, log: "/factory/promotions/last.log", error: "its runner stopped before it ended",
+}
+const releaseWithPromotion = { ...CAPTURED_RELEASE_STATUS, lastPromotion: FAILED_PROMOTION }
+const releaseWithoutLog = { ...CAPTURED_RELEASE_STATUS, lastPromotion: { ...FAILED_PROMOTION, log: undefined } }
 /** The stand-in shape the Analytics tab was first built against. */
 const insightsOfStandIn = { version: 1, scope: { kind: "all", waves: 1 }, at: INSIGHTS.at, totals: {}, perTask: {}, roles: [] }
 
@@ -122,6 +129,10 @@ const CASES: Case[] = [
   ["an insights role's cost a string", "insights", insightsCostString, "roles.coder.cost is string"],
   ["a waiting share a string", "insights", insightsShareString, "waiting.coder.share is string"],
   ["the stand-in shape", "insights", insightsOfStandIn, "insights: waves is missing"],
+  ["the captured release status", "release.status", CAPTURED_RELEASE_STATUS, null],
+  ["a release status with its last promotion", "release.status", releaseWithPromotion, null],
+  ["a promotion without its log", "release.status", releaseWithoutLog, "lastPromotion.log is missing"],
+  ["behind as text", "release.status", { ...CAPTURED_RELEASE_STATUS, behind: "yes" }, "behind is string"],
 ]
 
 describe("parseFactoryAnswer", () => {
