@@ -1,20 +1,17 @@
 // What blocks the factory, for the Analytics tab: failed calls, waiting share per role and the error log (contract insights-metrics-ui).
-// - Reads `metrics.failedCalls`, `metrics.waiting` and `metrics.errors` of the insights answer (contract factory-insights-metrics);
-//   computes no figure, only formats and scales the answer's shares onto bars
-// - A null figure reads NOT_RECORDED; an error log with total 0 while no wave of the scope is recorded reads NOT_RECORDED too
+// - Reads `failures`, `waiting` and `errors` of the `insights` answer; computes no figure, only formats and scales the answer's
+//   shares onto bars (the error count is the length of its rows, which hold every event in scope)
+// - `failures` or `errors` null (no tool-failure log or no recorded wave covers the scope) reads NOT_RECORDED
 // - Unknown error kinds show their raw name; agent handles open their window through ./agentWindow, inert without a window host
 // - Placed by WaveAnalytics inside its own sections: no section heading here
 "use client"
 
 import { useState, type ReactNode } from "react"
-import type { AgentType } from "agent-factory/answers"
-import type { ErrorKind, ErrorLog, FailedCalls, InsightsMetrics, WaitingRole } from "@/lib/domain/factoryInsights"
+import type { AgentType, ErrorLog, ProviderEventKind, RoleWaiting, ToolFailures } from "agent-factory/answers"
 import { cn } from "@/lib/utils"
 import type { OpenAgentWindow } from "./agentWindow"
-import { formatShare, labelOf, NOT_RECORDED } from "./InsightCharts"
+import { formatShare, labelOf, NOT_RECORDED, presentEntries } from "./InsightCharts"
 import { formatDuration } from "./subagents"
-
-interface ViewProps { metrics: InsightsMetrics; isAllWaves: boolean; openAgentWindow: OpenAgentWindow | null }
 
 const TOOLS_SHOWN_FIRST = 5
 const TITLE = "font-sans text-[12px] text-ink"
@@ -24,38 +21,46 @@ const FIGURE = "font-mono text-[12px] tabular-nums text-ink"
 const CELL = "whitespace-nowrap px-1.5 py-0.5 text-left font-sans text-[10px]"
 const FIGURE_CELL = "whitespace-nowrap px-1.5 py-0.5 text-right font-mono text-[10px] tabular-nums"
 
-const SOURCE_NOTES: Record<FailedCalls["source"], string> = {
-  tables: "Counted from the kept agent tables",
-  log: "Counted from the tool-failure log",
-}
-
-const ERROR_KIND_LABELS: Record<ErrorKind, string> = {
-  providerError: "provider error",
-  rateLimit: "rate limit",
+const ERROR_KIND_LABELS: Record<ProviderEventKind, string> = {
+  provider_error: "provider error",
+  rate_limit: "rate limit",
   overload: "overload",
   retry: "retry",
-  stopReason: "stop reason",
-  slowResponse: "slow response",
+  stop_reason: "stop reason",
+  slow_response: "slow response",
 }
 
 const errorKindLabel = (kind: string): string => labelOf(ERROR_KIND_LABELS, kind)
 
 /** Failed calls by tool and role, and the waiting share per role. */
-export function BlockerViews({ metrics, openAgentWindow }: ViewProps): ReactNode {
+export function BlockerViews({ failures, waiting, openAgentWindow }: {
+  failures: ToolFailures[] | null
+  waiting: Partial<Record<AgentType, RoleWaiting>>
+  openAgentWindow: OpenAgentWindow | null
+}): ReactNode {
+  const roleWaiting = presentEntries(waiting)
   return (
     <>
-      {metrics.failedCalls.tools.length > 0 && <FailedCallsTable failedCalls={metrics.failedCalls} />}
-      {metrics.waiting.length > 0 && <WaitingShares waiting={metrics.waiting} openAgentWindow={openAgentWindow} />}
+      {failures === null ? <NotRecorded title="Failed calls" /> : failures.length > 0 && <FailedCallsTable failures={failures} />}
+      {roleWaiting.length > 0 && <WaitingShares waiting={roleWaiting} openAgentWindow={openAgentWindow} />}
     </>
   )
 }
 
-function FailedCallsTable({ failedCalls }: { failedCalls: FailedCalls }) {
+function NotRecorded({ title }: { title: string }) {
+  return (
+    <div className="flex items-baseline gap-2">
+      <span className={TITLE}>{title}</span>
+      <span className="font-sans text-[12px] text-ink-faint">{NOT_RECORDED}</span>
+    </div>
+  )
+}
+
+function FailedCallsTable({ failures }: { failures: ToolFailures[] }) {
   const [isExpanded, setExpanded] = useState(false)
-  const roles = [...new Set(failedCalls.tools.flatMap((tool) => tool.byRole.map((entry) => entry.role)))]
-  const hiddenCount = failedCalls.tools.length - TOOLS_SHOWN_FIRST
-  const shownTools = isExpanded ? failedCalls.tools : failedCalls.tools.slice(0, TOOLS_SHOWN_FIRST)
-  const countOf = (tool: FailedCalls["tools"][number], role: AgentType) => tool.byRole.find((entry) => entry.role === role)?.count
+  const roles = [...new Set(failures.flatMap((tool) => presentEntries(tool.byRole).map(([role]) => role)))]
+  const hiddenCount = failures.length - TOOLS_SHOWN_FIRST
+  const shownTools = isExpanded ? failures : failures.slice(0, TOOLS_SHOWN_FIRST)
 
   return (
     <figure className="flex flex-col gap-1">
@@ -73,8 +78,8 @@ function FailedCallsTable({ failedCalls }: { failedCalls: FailedCalls }) {
             {shownTools.map((tool) => (
               <tr key={tool.tool}>
                 <td className={CELL}>{tool.tool}</td>
-                <td className={FIGURE_CELL}>{tool.total}</td>
-                {roles.map((role) => <td key={role} className={cn(FIGURE_CELL, "text-ink-muted")}>{countOf(tool, role) ?? ""}</td>)}
+                <td className={FIGURE_CELL}>{tool.failures}</td>
+                {roles.map((role) => <td key={role} className={cn(FIGURE_CELL, "text-ink-muted")}>{tool.byRole[role] ?? ""}</td>)}
               </tr>
             ))}
           </tbody>
@@ -90,24 +95,24 @@ function FailedCallsTable({ failedCalls }: { failedCalls: FailedCalls }) {
           {isExpanded ? "Show fewer tools" : `Show ${hiddenCount} more tools`}
         </button>
       )}
-      <span className={NOTE}>{SOURCE_NOTES[failedCalls.source] ?? failedCalls.source}</span>
+      <span className={NOTE}>Counted from the tool-failure logs</span>
     </figure>
   )
 }
 
-function WaitingShares({ waiting, openAgentWindow }: { waiting: WaitingRole[]; openAgentWindow: OpenAgentWindow | null }) {
+function WaitingShares({ waiting, openAgentWindow }: { waiting: [AgentType, RoleWaiting][]; openAgentWindow: OpenAgentWindow | null }) {
   return (
     <figure className="flex flex-col gap-1">
       <figcaption className={TITLE}>Waiting share</figcaption>
       <div className="flex flex-col gap-1 border-l border-divider pl-2">
-        {waiting.map((role) => (
-          <div key={role.role} className="flex flex-col gap-0.5">
-            <WaitingBar role={role} />
-            {role.top.length > 0 && (
+        {waiting.map(([role, roleWaiting]) => (
+          <div key={role} className="flex flex-col gap-0.5">
+            <WaitingBar role={role} waiting={roleWaiting} />
+            {roleWaiting.top.length > 0 && (
               <ul className="flex flex-col pl-4">
-                {role.top.map((agent) => (
-                  <li key={agent.id}>
-                    <AgentLink handle={agent.id} name={agent.name} openAgentWindow={openAgentWindow}>
+                {roleWaiting.top.map((agent) => (
+                  <li key={agent.agent}>
+                    <AgentLink handle={agent.agent} name={agent.name} openAgentWindow={openAgentWindow}>
                       <span className="font-mono text-[10px] tabular-nums text-ink-muted">
                         {" "}{formatShare(agent.share)} · {formatDuration(agent.waitingMs)}
                       </span>
@@ -123,21 +128,20 @@ function WaitingShares({ waiting, openAgentWindow }: { waiting: WaitingRole[]; o
   )
 }
 
-function WaitingBar({ role }: { role: WaitingRole }) {
-  const isRecorded = role.share !== null
-  const tooltip = role.waitingMs !== null && role.wallMs !== null
-    ? `${formatDuration(role.waitingMs)} waiting of ${formatDuration(role.wallMs)}`
-    : undefined
+/** A share above 1 (waiting counted over overlapping sessions) fills the bar. */
+function WaitingBar({ role, waiting }: { role: AgentType; waiting: RoleWaiting }) {
+  const { share } = waiting
+  const tooltip = `${formatDuration(waiting.waitingMs)} waiting of ${formatDuration(waiting.wallMs)}`
   return (
     <div className="flex items-center gap-2" title={tooltip}>
-      <span className={cn(LABEL, "w-24 shrink-0 truncate")}>{role.role}</span>
+      <span className={cn(LABEL, "w-24 shrink-0 truncate")}>{role}</span>
       <div className="relative h-3 min-w-0 flex-1">
-        {isRecorded && (
-          <div data-chart="bar" className="absolute inset-y-0.5 left-0 rounded-sm bg-ink-muted" style={{ width: `${role.share! * 100}%` }} />
+        {share !== null && (
+          <div data-chart="bar" className="absolute inset-y-0.5 left-0 rounded-sm bg-ink-muted" style={{ width: `${Math.min(share, 1) * 100}%` }} />
         )}
       </div>
-      <span className={cn("w-16 shrink-0 text-right", isRecorded ? FIGURE : "font-sans text-[12px] text-ink-faint")}>
-        {isRecorded ? formatShare(role.share!) : NOT_RECORDED}
+      <span className={cn("w-16 shrink-0 text-right", share !== null ? FIGURE : "font-sans text-[12px] text-ink-faint")}>
+        {share !== null ? formatShare(share) : NOT_RECORDED}
       </span>
     </div>
   )
@@ -163,23 +167,14 @@ function AgentLink({ handle, name, openAgentWindow, children }: {
   )
 }
 
-/** The error log, collapsed: its summary counts by kind and provider, expanded it lists the newest events. */
-export function ErrorLogView({ metrics, openAgentWindow }: ViewProps): ReactNode {
-  const { errors, coverage } = metrics
-  const isRecorded = errors.total > 0 || coverage.recorded > 0
-  if (!isRecorded) {
-    return (
-      <div className="flex items-baseline gap-2">
-        <span className={TITLE}>Errors</span>
-        <span className="font-sans text-[12px] text-ink-faint">{NOT_RECORDED}</span>
-      </div>
-    )
-  }
+/** The error log, collapsed: its summary counts by kind and provider, expanded it lists the events, oldest first. */
+export function ErrorLogView({ errors, openAgentWindow }: { errors: ErrorLog | null; openAgentWindow: OpenAgentWindow | null }): ReactNode {
+  if (errors === null) return <NotRecorded title="Errors" />
   return (
     <details className="flex flex-col gap-1">
       <summary className="cursor-pointer">
         <span className={TITLE}>Errors </span>
-        <span className={FIGURE}>{errors.total}</span>
+        <span className={FIGURE}>{errors.rows.length}</span>
         <ErrorCounts errors={errors} />
       </summary>
       <ErrorRows errors={errors} openAgentWindow={openAgentWindow} />
@@ -189,8 +184,8 @@ export function ErrorLogView({ metrics, openAgentWindow }: ViewProps): ReactNode
 
 function ErrorCounts({ errors }: { errors: ErrorLog }) {
   const counts = [
-    ...errors.byKind.map((entry) => ({ key: `kind:${entry.kind}`, label: errorKindLabel(entry.kind), count: entry.count })),
-    ...errors.byProvider.map((entry) => ({ key: `provider:${entry.provider}`, label: entry.provider, count: entry.count })),
+    ...presentEntries(errors.byKind).map(([kind, count]) => ({ key: `kind:${kind}`, label: errorKindLabel(kind), count })),
+    ...Object.entries(errors.byProvider).map(([provider, count]) => ({ key: `provider:${provider}`, label: provider, count })),
   ]
   if (counts.length === 0) return null
   return (
@@ -206,39 +201,31 @@ function ErrorCounts({ errors }: { errors: ErrorLog }) {
 
 function ErrorRows({ errors, openAgentWindow }: { errors: ErrorLog; openAgentWindow: OpenAgentWindow | null }) {
   if (errors.rows.length === 0) return null
-  const isTruncated = errors.total > errors.rows.length
   return (
-    <>
-      <div className="overflow-x-auto">
-        <table aria-label="Errors" className="text-ink">
-          <thead className="text-ink-faint">
-            <tr>
-              {["time", "agent", "role", "model", "provider", "kind", "message"].map((column) => (
-                <th key={column} className={CELL}>{column}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {errors.rows.map((row, index) => (
-              <tr key={`${row.at}:${index}`}>
-                <td className={cn(FIGURE_CELL, "text-left")}>{formatTime(row.at)}</td>
-                <td className={CELL}>
-                  {row.agent === null
-                    ? ""
-                    : <AgentLink handle={row.agent} name={row.name ?? row.agent} openAgentWindow={openAgentWindow} />}
-                </td>
-                <td className={CELL}>{row.role ?? ""}</td>
-                <td className={CELL}>{row.model}</td>
-                <td className={CELL}>{row.provider}</td>
-                <td className={CELL}>{errorKindLabel(row.kind)}</td>
-                <td className={cn(CELL, "whitespace-normal")}>{row.message}</td>
-              </tr>
+    <div className="overflow-x-auto">
+      <table aria-label="Errors" className="text-ink">
+        <thead className="text-ink-faint">
+          <tr>
+            {["time", "agent", "role", "model", "provider", "kind", "message"].map((column) => (
+              <th key={column} className={CELL}>{column}</th>
             ))}
-          </tbody>
-        </table>
-      </div>
-      {isTruncated && <span className={NOTE}>The newest {errors.rows.length} of {errors.total} events</span>}
-    </>
+          </tr>
+        </thead>
+        <tbody>
+          {errors.rows.map((row, index) => (
+            <tr key={`${row.at}:${index}`}>
+              <td className={cn(FIGURE_CELL, "text-left")}>{formatTime(row.at)}</td>
+              <td className={CELL}><AgentLink handle={row.agent} name={row.agent} openAgentWindow={openAgentWindow} /></td>
+              <td className={CELL}>{row.role}</td>
+              <td className={CELL}>{row.model ?? ""}</td>
+              <td className={CELL}>{row.provider ?? ""}</td>
+              <td className={CELL}>{errorKindLabel(row.kind)}</td>
+              <td className={cn(CELL, "whitespace-normal")}>{row.message}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 

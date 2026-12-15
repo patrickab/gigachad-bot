@@ -5,23 +5,22 @@
 // - The check tables are typed `Spec<T>` of the answer types: a key they miss, or one the committed snapshot adds, fails `types`
 // - Brainstorm items are checked against `BrainstormFields` (lib/domain/brainstorm.ts): meta required, record fields optional
 //   (an item written before a field existed lacks it), a present one checked by kind; never throws, whatever the value
-// - `insights` is checked against the stand-in types of lib/domain/factoryInsights.ts until a factory release syncs them;
-//   its `metrics` block (contract factory-insights-metrics) is checked when present, an older factory's answer lacks it
 // - For the hooks that read these answers and their stored copies (useSessionWaves, useFactoryTasks, useBrainstorm,
 //   AgentWindow) and the Factory sidebar's Analytics tab
 
-import type {
-  AgentLaunch, AgentRow, ArchitectView, BrainstormItem as FactoryBrainstormItem, OrchestratorView, PlanView, TreeRow, TypeTotal,
-  Unknown, Usage, WaveView,
+import {
+  CONTEXT_PART_KINDS, GATE_KINDS, MODEL_ROLES, PROVIDER_EVENT_KINDS, RUNTIME_PARTS, TASK_ROLES, type AgentLaunch, type AgentRow,
+  type AgentType, type ArchitectView, type BrainstormItem as FactoryBrainstormItem, type FiveNumbers, type Insights,
+  type OrchestratorView, type PlanView, type RoleContext, type RoleInsight, type RuntimeBreakdown, type SpecificationOutcome,
+  type TreeRow, type TypeTotal, type Unknown, type Usage, type WaveView,
 } from "agent-factory/answers"
 import type { Brainstorm, BrainstormGraphNode } from "./brainstorm"
 import type { FactoryPlan, FactoryWaveList } from "./factory"
-import type { CostByKind, Distribution, InsightsAnswer, InsightsMetrics } from "./factoryInsights"
 
 export type FactoryAnswerAction = "waves.list" | "brainstorm.get" | "plans.get" | "insights"
 /** What each action's parser returns. */
 export interface FactoryAnswers {
-  "waves.list": FactoryWaveList; "brainstorm.get": Brainstorm; "plans.get": FactoryPlan; insights: InsightsAnswer
+  "waves.list": FactoryWaveList; "brainstorm.get": Brainstorm; "plans.get": FactoryPlan; insights: Insights
 }
 /** The answer version this frontend understands, per action. */
 export const KNOWN_ANSWER_VERSIONS: Record<FactoryAnswerAction, number> = {
@@ -86,6 +85,7 @@ const AGENT_ROW: Spec<AgentRow> = {
     task: { nullable: "string" }, started: "string", time: { nullable: "number" }, usage: { nullable: USAGE },
     firstTurn: { nullable: USAGE }, active: "boolean", agent: { nullable: AGENT_LAUNCH }, tag: { nullable: "string" },
     context: { nullable: "number" }, cacheHit: { nullable: "number" }, status: "string", name: "string", description: "string",
+    sessionIds: STRINGS,
   },
 }
 
@@ -230,7 +230,7 @@ function itemFields<F extends Record<string, AnySpec>>(recordFields: F): typeof 
   const optionalEntries = Object.entries(recordFields).map(([key, spec]) => [key, { optional: spec }])
   return { ...ITEM_META, ...(Object.fromEntries(optionalEntries) as OptionalFields<F>) }
 }
-/** An older factory's node lacks `time` and `commit`, and its tokens the cache kinds (`BrainstormGraphNode`). */
+/** An older factory's node lacks `span` and `commit`, and its tokens the cache kinds (`BrainstormGraphNode`). */
 const GRAPH_NODE: Spec<BrainstormGraphNode> = {
   fields: {
     kind: "string", id: "string", title: "string", state: { nullable: "string" }, status: "string",
@@ -244,11 +244,11 @@ const GRAPH_NODE: Spec<BrainstormGraphNode> = {
       optional: {
         fields: {
           role: "string", tier: { nullable: "string" }, model: { nullable: "string" }, thinking: { nullable: "string" },
-          cacheShare: { nullable: "number" }, handle: "string",
+          cacheShare: { nullable: "number" }, handle: "string", sessionIds: STRINGS,
         },
       },
     },
-    time: { optional: { fields: { started: "string", ended: { nullable: "string" } } } },
+    span: { optional: { nullable: { fields: { start: "string", end: { nullable: "string" } } } } },
     commit: { optional: { fields: { hash: "string", title: "string" } } },
   },
 }
@@ -391,206 +391,173 @@ const PLAN: Spec<FactoryPlan> = {
   },
 }
 
-const DISTRIBUTION: Spec<Distribution> = {
-  fields: {
-    n: "number", min: "number", q1: "number", median: "number", q3: "number", max: "number", low: "number", high: "number",
-  },
-}
-const COST_BY_KIND: Spec<CostByKind> = {
-  fields: { uncached: "number", cacheRead: "number", cacheWrite: "number", output: "number" },
+/** A field per key of `keys`, each checked by `spec`: the check of a `Record` or `Partial<Record>` over a key list. */
+function keyedFields<K extends string, S>(keys: readonly K[], spec: S): Record<K, S> {
+  return Object.fromEntries(keys.map((key) => [key, spec])) as Record<K, S>
 }
 
-const SHARE_OF_CHARS = { fields: { chars: "number", share: "number" } } as const
-const INSIGHTS_METRICS: Spec<InsightsMetrics> = {
+const AGENT_TYPES: readonly AgentType[] = [...new Set<AgentType>([...MODEL_ROLES, ...TASK_ROLES])]
+const NULLABLE_NUMBER = { nullable: "number" } as const
+const FIVE_NUMBERS: Spec<FiveNumbers> = {
+  fields: { min: "number", q1: "number", median: "number", q3: "number", max: "number", n: "number" },
+}
+const WAVE_FIELDS = { wave: "string", tag: "string" } as const
+
+const ROLE_INSIGHT: Spec<RoleInsight> = {
   fields: {
-    coverage: { fields: { waves: "number", recorded: "number" } },
-    context: {
+    agents: "number",
+    input: { fields: { total: "number", cacheRead: "number", cacheWrite: "number", uncached: "number" } },
+    output: { fields: { total: "number", reasoning: "number", toolArguments: "number", text: "number" } },
+    cost: NULLABLE_NUMBER,
+    tokensByKind: { fields: { uncached: "number", cacheRead: "number", cacheWrite: "number", output: "number", reasoning: "number" } },
+    wallMs: { fields: { sum: NULLABLE_NUMBER, median: NULLABLE_NUMBER } },
+    turns: "number", failedCalls: "number",
+    box: { fields: { cost: { nullable: FIVE_NUMBERS }, wallMs: { nullable: FIVE_NUMBERS }, output: { nullable: FIVE_NUMBERS } } },
+    outliers: {
       array: {
-        fields: {
-          role: "string",
-          medians: { nullable: { fields: { uncached: "number", cacheRead: "number", output: "number" } } },
-          cacheShare: { nullable: "number" },
-          launch: {
-            nullable: {
-              fields: {
-                agents: "number",
-                parts: {
-                  fields: {
-                    systemPrompt: SHARE_OF_CHARS, brief: SHARE_OF_CHARS, map: SHARE_OF_CHARS, contracts: SHARE_OF_CHARS,
-                    other: SHARE_OF_CHARS,
-                  },
-                },
-              },
-            },
-          },
-        },
+        fields: { metric: "string", agent: "string", ...WAVE_FIELDS, value: "number", roleMedian: "number", threshold: "number" },
       },
     },
-    runtime: {
+  },
+}
+const ROLE_CONTEXT: Spec<RoleContext> = {
+  fields: {
+    tokens: { fields: { uncached: "number", cacheRead: "number", output: "number" } },
+    medianPerAgent: { nullable: { fields: { uncached: "number", cacheRead: "number", output: "number" } } },
+    cacheShare: NULLABLE_NUMBER,
+    launch: {
       nullable: {
         fields: {
-          wallMs: "number",
-          segments: { array: { fields: { segment: "string", ms: "number", share: "number" } } },
-          gates: {
-            array: {
-              fields: {
-                kind: "string", runs: "number", queueMs: "number", runMs: "number",
-                steps: { array: { fields: { step: "string", ms: "number" } } },
-              },
-            },
-          },
+          launches: "number",
+          chars: { fields: keyedFields(CONTEXT_PART_KINDS, "number" as const) },
+          share: { fields: keyedFields(CONTEXT_PART_KINDS, NULLABLE_NUMBER) },
         },
       },
     },
-    gateLanes: {
-      array: {
+  },
+}
+const RUNTIME_BREAKDOWN: Spec<RuntimeBreakdown> = {
+  fields: {
+    wallMs: "number",
+    parts: { fields: keyedFields(RUNTIME_PARTS, { fields: { ms: "number", share: NULLABLE_NUMBER } } as const) },
+    gates: { fields: keyedFields(GATE_KINDS, { optional: { fields: { runs: "number", queueMs: "number", runMs: "number" } } } as const) },
+    steps: { array: { fields: { name: "string", runs: "number", ms: "number" } } },
+  },
+}
+const SPECIFICATION_OUTCOME: Spec<SpecificationOutcome> = {
+  fields: {
+    plan: "string", id: "string",
+    inputs: {
+      nullable: {
         fields: {
-          kind: "string", task: { nullable: "string" }, queued: { nullable: "string" }, started: "string",
-          ended: { nullable: "string" }, passed: { nullable: "boolean" },
-          steps: { array: { fields: { step: "string", ms: "number", passed: "boolean" } } },
-        },
-      },
-    },
-    toolInput: {
-      array: {
-        fields: {
-          role: "string", inTokens: "number",
-          tools: { array: { fields: { tool: "string", inTokens: "number", share: "number" } } },
-        },
-      },
-    },
-    overhead: {
-      fields: {
-        cost: { nullable: "number" }, costShare: { nullable: "number" }, output: { nullable: "number" },
-        outputShare: { nullable: "number" }, firstTaskMs: { nullable: "number" }, firstTaskDistribution: { nullable: DISTRIBUTION },
-      },
-    },
-    parallelism: {
-      fields: {
-        value: { nullable: "number" }, distribution: { nullable: DISTRIBUTION }, codersAverage: { nullable: "number" },
-        codersPeak: { nullable: "number" },
-      },
-    },
-    failedCalls: {
-      fields: {
-        source: "string",
-        tools: {
-          array: {
-            fields: { tool: "string", total: "number", byRole: { array: { fields: { role: "string", count: "number" } } } },
-          },
-        },
-      },
-    },
-    waiting: {
-      array: {
-        fields: {
-          role: "string", waitingMs: { nullable: "number" }, wallMs: { nullable: "number" }, share: { nullable: "number" },
-          top: { array: { fields: { id: "string", name: "string", waitingMs: "number", share: "number" } } },
-        },
-      },
-    },
-    errors: {
-      fields: {
-        total: "number",
-        byKind: { array: { fields: { kind: "string", count: "number" } } },
-        byProvider: { array: { fields: { provider: "string", count: "number" } } },
-        rows: {
-          array: {
+          at: "string", requirements: "number", textChars: "number", estimate: { nullable: "string" },
+          repo: {
             fields: {
-              at: "string", agent: { nullable: "string" }, name: { nullable: "string" }, role: { nullable: "string" },
-              model: "string", provider: "string", kind: "string", message: "string",
+              sourceFiles: "number", sourceChars: "number",
+              map: { fields: { unexplored: "number", stale: "number", check: "number", current: "number" } },
             },
           },
         },
       },
     },
-    specifications: {
-      array: {
-        fields: {
-          plan: "string", specification: "string", title: "string", wave: { nullable: "string" },
-          requirements: { nullable: "number" }, textChars: { nullable: "number" }, estimate: { nullable: "string" },
-          repoLines: { nullable: "number" },
-          map: {
-            nullable: {
-              fields: { unexplored: "number", stale: "number", check: "number", current: "number", coverage: "number" },
-            },
-          },
-          cost: { nullable: "number" }, durationMs: { nullable: "number" }, rounds: { nullable: "number" },
-          tasks: { nullable: "number" },
-        },
-      },
-    },
+    waves: "number", tasks: "number", rounds: "number", cost: NULLABLE_NUMBER, durationMs: NULLABLE_NUMBER,
   },
 }
 
 // `version` is required here: the insights type declares it, unlike the older answers' optional one.
-const INSIGHTS: Spec<InsightsAnswer> = {
+const INSIGHTS: Spec<Insights> = {
   fields: {
     version: "number",
-    scope: {
-      byKind: {
-        all: { kind: "string", waves: "number" },
-        wave: { kind: "string", wave: "string", tag: "string", plan: "string" },
-      },
-    },
-    at: "string",
-    totals: {
-      fields: {
-        cost: { nullable: "number" }, costByKind: { nullable: COST_BY_KIND }, runtimeMs: "number", cacheShare: { nullable: "number" },
-      },
-    },
-    perTask: {
-      fields: {
-        tasks: "number", durationMs: { nullable: "number" }, cost: { nullable: "number" },
-        distributions: { fields: { durationMs: { nullable: DISTRIBUTION }, cost: { nullable: DISTRIBUTION } } },
-      },
-    },
-    roles: {
+    scope: { byKind: { all: { kind: "string" }, wave: { kind: "string", wave: "string", tag: "string", plan: "string" } } },
+    at: "string", waves: "number", estimated: "string",
+    totals: { fields: { cost: NULLABLE_NUMBER, wallMs: NULLABLE_NUMBER, tasks: "number", cacheShare: NULLABLE_NUMBER } },
+    tasks: {
       array: {
-        fields: {
-          role: "string", agents: "number",
-          tokens: {
-            nullable: {
-              fields: {
-                uncached: "number", cacheRead: "number", cacheWrite: "number",
-                output: { fields: { total: "number", reasoning: "number", toolArguments: "number", text: "number" } },
-              },
-            },
-          },
-          cost: { nullable: "number" }, costByKind: { nullable: COST_BY_KIND }, wallMs: { nullable: "number" },
-          medianWallMs: { nullable: "number" }, turns: "number", failedCalls: "number",
-          distributions: {
-            fields: { cost: { nullable: DISTRIBUTION }, wallMs: { nullable: DISTRIBUTION }, output: { nullable: DISTRIBUTION } },
-          },
-        },
+        fields: { wave: "string", key: "string", title: "string", durationMs: NULLABLE_NUMBER, cost: NULLABLE_NUMBER, rounds: "number" },
       },
     },
+    roles: { fields: keyedFields(AGENT_TYPES, { optional: ROLE_INSIGHT }) },
+    taskBox: { fields: { durationMs: { nullable: FIVE_NUMBERS }, cost: { nullable: FIVE_NUMBERS } } },
     lanes: {
-      array: {
-        fields: {
-          id: "string", role: "string", name: "string", started: "string", ended: { nullable: "string" },
-          wallMs: { nullable: "number" },
-        },
-      },
-    },
-    outliers: {
-      array: {
-        fields: {
-          metric: "string", role: "string", id: "string", name: "string", wave: "string", tag: "string", value: "number",
-          median: "number",
-        },
+      nullable: {
+        array: { fields: { agent: "string", role: "string", name: "string", startMs: "number", endMs: NULLABLE_NUMBER } },
       },
     },
     trend: {
-      array: {
-        fields: {
-          plan: "string", landedAt: "string", costPerTask: { nullable: "number" }, durationPerTaskMs: { nullable: "number" },
-          cacheShare: { nullable: "number" }, roundsPerTask: { nullable: "number" },
+      nullable: {
+        array: {
+          fields: {
+            plan: "string", landedAt: "string", tasks: "number", costPerTask: NULLABLE_NUMBER, durationPerTask: NULLABLE_NUMBER,
+            cacheShare: NULLABLE_NUMBER, roundsPerTask: NULLABLE_NUMBER,
+          },
         },
       },
     },
-    unknownAgents: "number",
-    metrics: { optional: INSIGHTS_METRICS },
+    facts: { fields: { covered: STRINGS, uncovered: STRINGS } },
+    context: { fields: keyedFields(AGENT_TYPES, { optional: ROLE_CONTEXT }) },
+    runtime: {
+      fields: {
+        waves: { array: { fields: { ...WAVE_FIELDS, breakdown: { nullable: RUNTIME_BREAKDOWN } } } },
+        total: { nullable: RUNTIME_BREAKDOWN },
+      },
+    },
+    toolInput: {
+      fields: keyedFields(AGENT_TYPES, { optional: { array: { fields: { tool: "string", inTokens: "number", share: "number" } } } } as const),
+    },
+    overhead: {
+      fields: {
+        cost: NULLABLE_NUMBER, costShare: NULLABLE_NUMBER, output: "number", outputShare: NULLABLE_NUMBER,
+        firstTask: { fields: { median: NULLABLE_NUMBER, waves: { array: { fields: { ...WAVE_FIELDS, ms: NULLABLE_NUMBER } } } } },
+      },
+    },
+    parallelism: {
+      fields: {
+        waves: {
+          array: {
+            fields: {
+              ...WAVE_FIELDS, agentMs: NULLABLE_NUMBER, wallMs: "number", effective: NULLABLE_NUMBER, codersAverage: NULLABLE_NUMBER,
+              codersPeak: NULLABLE_NUMBER,
+            },
+          },
+        },
+        box: { nullable: FIVE_NUMBERS },
+      },
+    },
+    failures: {
+      nullable: {
+        array: {
+          fields: { tool: "string", failures: "number", byRole: { fields: keyedFields(AGENT_TYPES, { optional: "number" } as const) } },
+        },
+      },
+    },
+    waiting: {
+      fields: keyedFields(AGENT_TYPES, {
+        optional: {
+          fields: {
+            waitingMs: "number", wallMs: "number", share: NULLABLE_NUMBER,
+            top: { array: { fields: { agent: "string", name: "string", ...WAVE_FIELDS, waitingMs: "number", share: "number" } } },
+          },
+        },
+      } as const),
+    },
+    errors: {
+      nullable: {
+        fields: {
+          rows: {
+            array: {
+              fields: {
+                at: "string", agent: "string", role: "string", wave: { nullable: "string" }, model: { nullable: "string" },
+                provider: { nullable: "string" }, kind: "string", message: "string", latencyMs: NULLABLE_NUMBER,
+              },
+            },
+          },
+          byKind: { fields: keyedFields(PROVIDER_EVENT_KINDS, { optional: "number" } as const) },
+          incidents: "number",
+          byProvider: { fields: {} },
+        },
+      },
+    },
+    specifications: { nullable: { array: SPECIFICATION_OUTCOME } },
   },
 }
 

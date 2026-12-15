@@ -1,12 +1,12 @@
 // The plan card's tree (contract plan-tree-model) through brainstormOverview's PlanCard.tree: placement by `from`, statuses,
-// summaries, spans and commits, and an older answer without time, cache kinds or commit.
+// summaries, spans and commits, and an older answer without span, cache kinds or commit.
 import type { BrainstormRecordName, GraphNodeKind, GraphStatus } from "agent-factory/answers"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import { narrowBrainstorm, type Brainstorm, type BrainstormGraphNode, type BrainstormItem } from "@/lib/domain/brainstorm"
 import { brainstormOverview, type PlanCard } from "../brainstormOverview"
 
-// The release sample carries no time, commit or cache kinds of its own: every timed or committed node is built here.
+// The release sample carries no span, commit or cache kinds of its own: every timed or committed node is built here.
 const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
 const sampleItem = <R extends BrainstormRecordName>(record: R): BrainstormItem<R> => {
   const [item] = SAMPLE.logs[record].items
@@ -33,7 +33,7 @@ const point = (id: string, state: BrainstormItem<"point">["state"], from: string
 
 const graphNode = (kind: string, id: string, from: string[], fields: Partial<BrainstormGraphNode> = {}): BrainstormGraphNode => ({
   ...SAMPLE_NODE, kind: kind as GraphNodeKind, id, title: id, state: null, cost: 1, tokens: TOKENS, from, status: "open",
-  needsOwner: false, agent: undefined, time: undefined, commit: undefined, ...fields,
+  needsOwner: false, agent: undefined, span: undefined, commit: undefined, ...fields,
 })
 const agentNode = (id: string, role: string, from: string, fields: Partial<BrainstormGraphNode> = {}) =>
   graphNode("agent", id, [from], { agent: { ...SAMPLE_AGENT, handle: `handle-${id}`, role: role as typeof SAMPLE_AGENT.role }, ...fields })
@@ -72,20 +72,20 @@ function timedBrainstorm(): Brainstorm {
       point: [point("open-on-spec", "open", ["s1"]), point("closed-on-spec", "closed", ["s1"]), point("open-on-plan", "open", ["p"])],
     },
     [
-      graphNode("wave", "w1", ["s1"], { state: "building", time: { started: START, ended: null }, cost: 2 }),
+      graphNode("wave", "w1", ["s1"], { state: "building", span: { start: START, end: null }, cost: 2 }),
       graphNode("task", "t1", ["w1"], {
-        state: "done", time: { started: "2025-01-01T10:05:00.000Z", ended: "2025-01-01T10:30:00.000Z" },
+        state: "done", span: { start: "2025-01-01T10:05:00.000Z", end: "2025-01-01T10:30:00.000Z" },
         commit: { hash: "abc1234", title: "t1 lands" },
       }),
-      graphNode("task", "t2", ["w1"], { state: "running", time: { started: "2025-01-01T10:10:00.000Z", ended: null } }),
-      agentNode("orch", "orchestrator", "w1", { title: "orchestrating", time: { started: START, ended: null } }),
-      agentNode("coder1", "coder", "t1", { title: "coder one", time: { started: "2025-01-01T10:05:00.000Z", ended: "2025-01-01T10:25:00.000Z" } }),
-      agentNode("coder2", "coder", "t2", { title: "coder two", time: { started: "2025-01-01T10:10:00.000Z", ended: null } }),
-      agentNode("arch", "architect", "p", { title: "architect", time: { started: "2025-01-01T09:00:00.000Z", ended: "2025-01-01T09:30:00.000Z" } }),
+      graphNode("task", "t2", ["w1"], { state: "running", span: { start: "2025-01-01T10:10:00.000Z", end: null } }),
+      agentNode("orch", "orchestrator", "w1", { title: "orchestrating", span: { start: START, end: null } }),
+      agentNode("coder1", "coder", "t1", { title: "coder one", span: { start: "2025-01-01T10:05:00.000Z", end: "2025-01-01T10:25:00.000Z" } }),
+      agentNode("coder2", "coder", "t2", { title: "coder two", span: { start: "2025-01-01T10:10:00.000Z", end: null } }),
+      agentNode("arch", "architect", "p", { title: "architect", span: { start: "2025-01-01T09:00:00.000Z", end: "2025-01-01T09:30:00.000Z" } }),
       graphNode("wave", "wm", ["p"], {
-        state: "merged", cost: 3, time: { started: "2025-01-01T11:00:00.000Z", ended: "2025-01-01T12:00:00.000Z" },
+        state: "merged", cost: 3, span: { start: "2025-01-01T11:00:00.000Z", end: "2025-01-01T12:00:00.000Z" },
       }),
-      agentNode("rev", "reviewer", "wm", { title: "reviewing", time: { started: "2025-01-01T11:30:00.000Z", ended: "2025-01-01T11:50:00.000Z" } }),
+      agentNode("rev", "reviewer", "wm", { title: "reviewing", span: { start: "2025-01-01T11:30:00.000Z", end: "2025-01-01T11:50:00.000Z" } }),
     ],
   )
 }
@@ -107,7 +107,7 @@ describe("a plan card's tree", () => {
 
   it("places an architect serving one specification on that specification's branch, before its waves' agents", () => {
     const brainstorm = brainstormOf({ plan: [plan("p")], specification: [specification("s1", "p")] }, [
-      graphNode("wave", "w1", ["s1"], { state: "building", time: { started: START, ended: null } }),
+      graphNode("wave", "w1", ["s1"], { state: "building", span: { start: START, end: null } }),
       agentNode("orch", "orchestrator", "w1"),
       agentNode("arch", "architect", "s1"),
     ])
@@ -123,7 +123,7 @@ describe("a plan card's tree", () => {
     expect(names).toEqual([["architect", "architect"], ["reviewer", ""], ["orchestrator", ""], ["coder", "coder one"], ["coder", "coder two"]])
   })
 
-  it("derives statuses: agents from time alone, tasks and waves from their state", () => {
+  it("derives statuses: agents from span alone, tasks and waves from their state", () => {
     const card = planCardOf(timedBrainstorm())
     const { tree } = card
     const [specificationBranch, minorsBranch] = [branchById(card, "s1"), branchById(card, "wm")]
@@ -134,8 +134,8 @@ describe("a plan card's tree", () => {
 
   it("takes a multi-wave specification's status from its latest-started wave and `landed` as done", () => {
     const waves = [
-      graphNode("wave", "w-late", ["s1"], { state: "blocked", time: { started: "2025-01-02T00:00:00.000Z", ended: null } }),
-      graphNode("wave", "w-early", ["s1"], { state: "merged", time: { started: START, ended: "2025-01-01T11:00:00.000Z" } }),
+      graphNode("wave", "w-late", ["s1"], { state: "blocked", span: { start: "2025-01-02T00:00:00.000Z", end: null } }),
+      graphNode("wave", "w-early", ["s1"], { state: "merged", span: { start: START, end: "2025-01-01T11:00:00.000Z" } }),
     ]
     const brainstorm = brainstormOf({ plan: [plan("p")], specification: [specification("s1", "p")] }, waves)
     expect(planCardOf(brainstorm).tree.branches[0].status).toBe("blocked")
@@ -167,7 +167,7 @@ describe("a plan card's tree", () => {
     expect([tree.landing, tree.status]).toEqual([landing, "done"])
   })
 
-  it("builds an older answer without time, cache kinds or commit with nulls", () => {
+  it("builds an older answer without span, cache kinds or commit with nulls", () => {
     const olderTokens = { input: 10, output: 5 }
     const brainstorm = brainstormOf({ plan: [plan("p")], specification: [specification("s1", "p")] }, [
       graphNode("wave", "w1", ["s1"], { state: "building", tokens: olderTokens }),
@@ -199,15 +199,15 @@ describe("a plan card's tree", () => {
   })
 
   it("orders merged branches by merge time, then the others by start time", () => {
-    const span = (started: string, ended: string | null) => ({ started: `2025-01-01T${started}:00.000Z`, ended: ended && `2025-01-01T${ended}:00.000Z` })
+    const span = (start: string, end: string | null) => ({ start: `2025-01-01T${start}:00.000Z`, end: end && `2025-01-01T${end}:00.000Z` })
     const brainstorm = brainstormOf(
       { plan: [plan("p")], specification: ["running-early", "merged-late", "running-late", "waiting", "merged-early"].map((id) => specification(id, "p")) },
       [
-        graphNode("wave", "w-running-early", ["p", "running-early"], { state: "building", time: span("09:00", null) }),
-        graphNode("wave", "w-merged-late", ["p", "merged-late"], { state: "merged", time: span("08:00", "12:00") }),
-        graphNode("wave", "w-running-late", ["p", "running-late"], { state: "building", time: span("11:00", null) }),
-        graphNode("wave", "w-merged-early", ["p", "merged-early"], { state: "merged", time: span("10:00", "10:30") }),
-        graphNode("wave", "w-minors", ["p"], { state: "building", time: span("10:00", null) }),
+        graphNode("wave", "w-running-early", ["p", "running-early"], { state: "building", span: span("09:00", null) }),
+        graphNode("wave", "w-merged-late", ["p", "merged-late"], { state: "merged", span: span("08:00", "12:00") }),
+        graphNode("wave", "w-running-late", ["p", "running-late"], { state: "building", span: span("11:00", null) }),
+        graphNode("wave", "w-merged-early", ["p", "merged-early"], { state: "merged", span: span("10:00", "10:30") }),
+        graphNode("wave", "w-minors", ["p"], { state: "building", span: span("10:00", null) }),
       ],
     )
     expect(planCardOf(brainstorm).tree.branches.map((branch) => branch.id))

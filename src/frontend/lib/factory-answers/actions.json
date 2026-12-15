@@ -1494,6 +1494,21 @@
     },
     "mutates": false
   },
+  "insights": {
+    "summary": "Show the waves' figures aggregated: totals, per role, per task, outliers, context cost, runtime breakdown, tool input, orchestration overhead, parallelism, failed calls, waiting, provider errors and, over all waves, the trend per landed plan and the specifications' inputs against their outcome",
+    "help": "- Without wave: every ended wave with a kept table; with wave: that wave, a live one computed now, with its agents' lanes\n- Text: the totals, one line per role (agents, cost, median wall time, output tokens, turns, failed calls), per role and metric, the count of outliers (wall time or output above Q3 + 1.5 × IQR of their role) and the 3 largest, and, over all waves, one line per landed plan; then context per role, runtime parts with gates and slowest steps, tool input per role, orchestration overhead, parallelism, failed tool calls, waiting per role, provider errors and, over all waves, each specification's inputs against its outcome\n- Run-facts figures are null or unknown for a wave that predates the run facts (`facts.uncovered`)\n- An orchestrator's call reads its own wave whatever it passes\n- Answers the Insights `{version, scope, at, waves, estimated, totals, tasks, roles, taskBox, lanes, trend, facts, context, runtime, toolInput, overhead, parallelism, failures, waiting, errors, specifications}`; costs in dollars and times in ms, unrounded, null when unknown\n- Refused (not_found): no wave matches wave",
+    "params": {
+      "type": "object",
+      "properties": {
+        "wave": {
+          "type": "string",
+          "description": "The wave id or a unique prefix of it"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mutates": false
+  },
   "notices.pending": {
     "summary": "Claim and answer the notices due to a Pi session: the notifier's look",
     "help": "- `origin`: the session; `repo`: its primary checkout, whose origin-less plan waves report to it\n- `lastTurnAt`: informing notices of older states come folded\n- `skip`: ids not read again (final tasks and waves, settled peers' tasks, reported and waited scouts); `settings`: each repository's settings as last answered\n- Answers `{retries, notices, tree, tasks, settled, scouts, watch, settings}`: every notice answered is claimed, so no other call answers it again",

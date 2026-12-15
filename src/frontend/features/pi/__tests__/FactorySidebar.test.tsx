@@ -103,7 +103,7 @@ const BRAINSTORM: Brainstorm = {
       graphNode("plan", "pB", "building-plan", "building"),
       { ...graphNode("wave", "wB", "m1/w1: Build", "building", ["sB"]), state: "reviewing" },
       graphNode("agent", "architect:repo/building-plan", "Planner", "building", ["pB"], {
-        agent: { role: "architect", tier: "huge", model: null, thinking: null, cacheShare: null, handle: "architect:repo/building-plan" },
+        agent: { role: "architect", tier: "huge", model: null, thinking: null, cacheShare: null, handle: "architect:repo/building-plan", sessionIds: [] },
       }),
       graphNode("future" as BrainstormGraphNode["kind"], "x1", "From a newer factory", "open"),
     ],

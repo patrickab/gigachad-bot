@@ -11,9 +11,8 @@ The Analytics tab's runtime views (contract insights-metrics-ui): where a scope'
 ## Imports
 
 - [`src/frontend/features/pi/InsightCharts.tsx`](InsightCharts.tsx.md)
-- [`src/frontend/features/pi/agentWindow.ts`](agentWindow.ts.md)
 - [`src/frontend/features/pi/subagents.ts`](subagents.ts.md)
-- [`src/frontend/lib/domain/factoryInsights.ts`](../../lib/domain/factoryInsights.ts.md)
+- [`src/frontend/lib/factory-answers/answers.ts`](../../lib/factory-answers/answers.ts.md)
 
 ## Imported by
 
@@ -23,17 +22,17 @@ The Analytics tab's runtime views (contract insights-metrics-ui): where a scope'
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RuntimeViews`](#interface-RuntimeViews) | function | ×1 | ×1 | Runtime breakdown with its gates, then effective parallelism. | `src/frontend/features/pi/InsightRuntime.tsx:40-52` |
+| [`RuntimeViews`](#interface-RuntimeViews) | function | ×1 | ×1 | Runtime breakdown with its gates, then effective parallelism. | `src/frontend/features/pi/InsightRuntime.tsx:40-53` |
 
 <a id="interface-RuntimeViews"></a>
 
-**`RuntimeViews`** · `src/frontend/features/pi/InsightRuntime.tsx:40-52` · function · ×1 files · ×1 uses
+**`RuntimeViews`** · `src/frontend/features/pi/InsightRuntime.tsx:40-53` · function · ×1 files · ×1 uses
 
 ```tsx
-export function RuntimeViews({ metrics, isAllWaves }: {
-  metrics: InsightsMetrics
+export function RuntimeViews({ runtime, parallelism, isAllWaves }: {
+  runtime: RuntimeBreakdown | null
+  parallelism: ParallelismInsight
   isAllWaves: boolean
-  openAgentWindow: OpenAgentWindow | null
 }): ReactNode
 ```
 

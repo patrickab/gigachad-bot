@@ -1,14 +1,15 @@
 // The Analytics tab's specifications table (contract insights-metrics-ui): each specification's inputs beside its outcome.
-// - All waves only; renders nothing for one wave or without specifications
-// - Every figure is the answer's `metrics.specifications`: this file formats and sorts, it computes nothing
+// - All waves only; renders nothing without specifications (`specifications` of the `insights` answer, null for one wave)
+// - Every figure is the answer's: this file formats and sorts, it computes nothing
+// - The answer has no specification title: a row shows its id, its plan on hover; the map shows its current files, the
+//   other states on hover
 // - A header click sorts ascending, then descending, then back to the answer's order; nulls sort last in both directions
-// - A null reads NOT_RECORDED (./InsightCharts), never 0
+// - A null (inputs not recorded, a wave still running) reads NOT_RECORDED (./InsightCharts), never 0
 "use client"
 
 import { useState, type ReactNode } from "react"
-import type { InsightsMetrics, SpecificationOutcome } from "@/lib/domain/factoryInsights"
-import type { OpenAgentWindow } from "./agentWindow"
-import { formatRecorded, formatShare, NOT_RECORDED } from "./InsightCharts"
+import type { SpecificationOutcome } from "agent-factory/answers"
+import { formatRecorded, NOT_RECORDED } from "./InsightCharts"
 import { sortedByValue } from "./sortedByValue"
 import { formatCost, formatDuration, formatTokens } from "./subagents"
 
@@ -24,21 +25,28 @@ function figureColumn(key: string, label: string, value: (row: SpecificationOutc
   return { key, label, sortValue: value, text: (row) => formatRecorded(value(row), format) }
 }
 
-const TITLE_COLUMN: Column = { key: "title", label: "Specification", sortValue: (row) => row.title, text: (row) => row.title }
+function mapTitle(row: SpecificationOutcome): string | undefined {
+  const map = row.inputs?.repo.map
+  return map && `current ${map.current}, check ${map.check}, stale ${map.stale}, unexplored ${map.unexplored}`
+}
+
+const ID_COLUMN: Column = { key: "id", label: "Specification", sortValue: (row) => row.id, text: (row) => row.id }
 
 const FIGURE_COLUMNS: Column[] = [
-  figureColumn("requirements", "Requirements", (row) => row.requirements, formatCount),
-  figureColumn("textChars", "Text", (row) => row.textChars, formatTokens),
-  { key: "estimate", label: "Estimate", sortValue: (row) => row.estimate, text: (row) => row.estimate ?? NOT_RECORDED },
-  figureColumn("repoLines", "Repo lines", (row) => row.repoLines, formatTokens),
-  figureColumn("mapCoverage", "Map", (row) => row.map?.coverage ?? null, formatShare),
+  figureColumn("requirements", "Requirements", (row) => row.inputs?.requirements ?? null, formatCount),
+  figureColumn("textChars", "Text", (row) => row.inputs?.textChars ?? null, formatTokens),
+  { key: "estimate", label: "Estimate", sortValue: (row) => row.inputs?.estimate ?? null, text: (row) => row.inputs?.estimate ?? NOT_RECORDED },
+  figureColumn("sourceFiles", "Repo files", (row) => row.inputs?.repo.sourceFiles ?? null, formatCount),
+  figureColumn("sourceChars", "Repo chars", (row) => row.inputs?.repo.sourceChars ?? null, formatTokens),
+  figureColumn("mapCurrent", "Map current", (row) => row.inputs?.repo.map.current ?? null, formatCount),
   figureColumn("cost", "Cost", (row) => row.cost, formatCost),
   figureColumn("durationMs", "Duration", (row) => row.durationMs, formatDuration),
+  figureColumn("waves", "Waves", (row) => row.waves, formatCount),
   figureColumn("rounds", "Rounds", (row) => row.rounds, formatCount),
   figureColumn("tasks", "Tasks", (row) => row.tasks, formatCount),
 ]
 
-const COLUMNS = [TITLE_COLUMN, ...FIGURE_COLUMNS]
+const COLUMNS = [ID_COLUMN, ...FIGURE_COLUMNS]
 
 /** Ascending, then descending, then off. */
 function nextSort(sort: Sort, key: string): Sort {
@@ -52,10 +60,10 @@ function sortedRows(rows: readonly SpecificationOutcome[], sort: Sort): Specific
   return sortedByValue(rows, column.sortValue, sort.direction)
 }
 
-export function SpecificationsTable({ metrics, isAllWaves }: { metrics: InsightsMetrics; isAllWaves: boolean; openAgentWindow: OpenAgentWindow | null }): ReactNode {
+export function SpecificationsTable({ specifications }: { specifications: SpecificationOutcome[] | null }): ReactNode {
   const [sort, setSort] = useState<Sort>(null)
-  if (!isAllWaves || metrics.specifications.length === 0) return null
-  const rows = sortedRows(metrics.specifications, sort)
+  if (specifications === null || specifications.length === 0) return null
+  const rows = sortedRows(specifications, sort)
 
   return (
     <div className="overflow-x-auto text-[10px]">
@@ -81,9 +89,13 @@ export function SpecificationsTable({ metrics, isAllWaves }: { metrics: Insights
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={`${row.plan}/${row.specification}`}>
-              <td className={`${CELL} text-ink`} title={`${row.plan} ${row.specification}`}>{TITLE_COLUMN.text(row)}</td>
-              {FIGURE_COLUMNS.map((column) => <td key={column.key} className={FIGURE_CELL}>{column.text(row)}</td>)}
+            <tr key={`${row.plan}/${row.id}`}>
+              <td className={`${CELL} text-ink`} title={row.plan}>{ID_COLUMN.text(row)}</td>
+              {FIGURE_COLUMNS.map((column) => (
+                <td key={column.key} className={FIGURE_CELL} title={column.key === "mapCurrent" ? mapTitle(row) : undefined}>
+                  {column.text(row)}
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>

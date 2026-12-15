@@ -18,29 +18,31 @@ Graphical charts for the Factory sidebar's Analytics tab: horizontal bars, bars 
 - [`src/frontend/features/pi/InsightContext.tsx`](InsightContext.tsx.md)
 - [`src/frontend/features/pi/InsightRuntime.tsx`](InsightRuntime.tsx.md)
 - [`src/frontend/features/pi/InsightSpecifications.tsx`](InsightSpecifications.tsx.md)
+- [`src/frontend/features/pi/InsightSwimlanes.tsx`](InsightSwimlanes.tsx.md)
 - [`src/frontend/features/pi/WaveAnalytics.tsx`](WaveAnalytics.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NOT_RECORDED`](#interface-NOT_RECORDED) | constant | ×4 | ×6 | The word every new view shows for a null figure. | `src/frontend/features/pi/InsightCharts.tsx:26` |
-| [`formatShare`](#interface-formatShare) | constant | ×4 | ×9 | 0..1 as a whole percent, e.g. 0.42 -> "42%". | `src/frontend/features/pi/InsightCharts.tsx:37` |
+| [`NOT_RECORDED`](#interface-NOT_RECORDED) | constant | ×5 | ×8 | The word every new view shows for a null figure. | `src/frontend/features/pi/InsightCharts.tsx:26` |
+| [`presentEntries`](#interface-presentEntries) | function | ×4 | ×8 | The present entries of a partial record (the answer's per-role figures), in the answer's key order. | `src/frontend/features/pi/InsightCharts.tsx:37-39` |
+| [`StackedBarChart`](#interface-StackedBarChart) | function | ×3 | ×5 | Horizontal stacked bars; a row's length is its segments' sum relative to the largest row sum. A legend names the… | `src/frontend/features/pi/InsightCharts.tsx:129-173` |
+| [`StackedRow`](#interface-StackedRow) | interface | ×3 | ×5 | segments null: not recorded, drawn as no bar. figure: the text right of the bar (e.g. a cache share); a null-segments… | `src/frontend/features/pi/InsightCharts.tsx:23` |
 | [`formatRecorded`](#interface-formatRecorded) | function | ×3 | ×8 | `format(value)`, or NOT_RECORDED for null. | `src/frontend/features/pi/InsightCharts.tsx:29-31` |
-| [`labelOf`](#interface-labelOf) | constant | ×3 | ×4 | The label for `key`; a key without one keeps its raw name. | `src/frontend/features/pi/InsightCharts.tsx:34` |
-| [`DistributionChart`](#interface-DistributionChart) | function | ×2 | ×6 | Bars by default; one toggle in its title row switches this chart alone to horizontal box plots on one axis shared by… | `src/frontend/features/pi/InsightCharts.tsx:61-78` |
-| [`StackedBarChart`](#interface-StackedBarChart) | function | ×2 | ×4 | Horizontal stacked bars; a row's length is its segments' sum relative to the largest row sum. A legend names the… | `src/frontend/features/pi/InsightCharts.tsx:124-168` |
-| [`StackedRow`](#interface-StackedRow) | interface | ×2 | ×4 | segments null: not recorded, drawn as no bar. figure: the text right of the bar (e.g. a cache share); a null-segments… | `src/frontend/features/pi/InsightCharts.tsx:23` |
-| [`BarChart`](#interface-BarChart) | function | ×1 | ×1 | Horizontal bars, lengths relative to the largest known value of its rows. | `src/frontend/features/pi/InsightCharts.tsx:51-57` |
-| [`ChartPoint`](#interface-ChartPoint) | interface | ×1 | ×1 | A point beyond the whiskers (an outlier of the answer); `onSelect` opens its agent window. | `src/frontend/features/pi/InsightCharts.tsx:14` |
-| [`ChartRow`](#interface-ChartRow) | interface | ×1 | ×6 | One row of a horizontal chart. value null: unknown, shown as the word "unknown", never as a 0 bar. | `src/frontend/features/pi/InsightCharts.tsx:16` |
+| [`formatShare`](#interface-formatShare) | constant | ×3 | ×8 | 0..1 as a whole percent, e.g. 0.42 -> "42%". | `src/frontend/features/pi/InsightCharts.tsx:42` |
+| [`DistributionChart`](#interface-DistributionChart) | function | ×2 | ×6 | Bars by default; one toggle in its title row switches this chart alone to horizontal box plots on one axis shared by… | `src/frontend/features/pi/InsightCharts.tsx:66-83` |
+| [`labelOf`](#interface-labelOf) | constant | ×2 | ×3 | The label for `key`; a key without one keeps its raw name. | `src/frontend/features/pi/InsightCharts.tsx:34` |
+| [`ChartPoint`](#interface-ChartPoint) | interface | ×1 | ×1 | A marked point (an outlier of the answer, above its role's threshold); `onSelect` opens its agent window. | `src/frontend/features/pi/InsightCharts.tsx:14` |
+| [`ChartRow`](#interface-ChartRow) | interface | ×1 | ×4 | One row of a horizontal chart. value null: unknown, shown as the word "unknown", never as a 0 bar. | `src/frontend/features/pi/InsightCharts.tsx:16` |
 | [`StackedSegment`](#interface-StackedSegment) | interface | ×1 | ×1 |  | `src/frontend/features/pi/InsightCharts.tsx:21` |
-| [`TrendChart`](#interface-TrendChart) | function | ×1 | ×4 | A small chart of one value per plan, oldest first; a null value is a gap, never 0. | `src/frontend/features/pi/InsightCharts.tsx:81-120` |
-| [`BoxSummary`](#interface-BoxSummary) | interface | ×0 | ×0 | What a box plot draws; `Distribution` is assignable to it. | `src/frontend/features/pi/InsightCharts.tsx:12` |
+| [`TrendChart`](#interface-TrendChart) | function | ×1 | ×4 | A small chart of one value per plan, oldest first; a null value is a gap, never 0. | `src/frontend/features/pi/InsightCharts.tsx:86-125` |
+| [`BarChart`](#interface-BarChart) | function | ×0 | ×0 | Horizontal bars, lengths relative to the largest known value of its rows. | `src/frontend/features/pi/InsightCharts.tsx:56-62` |
+| [`BoxSummary`](#interface-BoxSummary) | interface | ×0 | ×0 | What a box plot draws; the factory's `FiveNumbers` is assignable to it. | `src/frontend/features/pi/InsightCharts.tsx:12` |
 
 <a id="interface-NOT_RECORDED"></a>
 
-**`NOT_RECORDED`** · `src/frontend/features/pi/InsightCharts.tsx:26` · constant · ×4 files · ×6 uses
+**`NOT_RECORDED`** · `src/frontend/features/pi/InsightCharts.tsx:26` · constant · ×5 files · ×8 uses
 
 ```tsx
 export const NOT_RECORDED
@@ -48,50 +50,19 @@ export const NOT_RECORDED
 
 The word every new view shows for a null figure.
 
-<a id="interface-formatShare"></a>
+<a id="interface-presentEntries"></a>
 
-**`formatShare`** · `src/frontend/features/pi/InsightCharts.tsx:37` · constant · ×4 files · ×9 uses
-
-```tsx
-export const formatShare
-```
-
-0..1 as a whole percent, e.g. 0.42 -> "42%".
-
-<a id="interface-formatRecorded"></a>
-
-**`formatRecorded`** · `src/frontend/features/pi/InsightCharts.tsx:29-31` · function · ×3 files · ×8 uses
+**`presentEntries`** · `src/frontend/features/pi/InsightCharts.tsx:37-39` · function · ×4 files · ×8 uses
 
 ```tsx
-export function formatRecorded(value: number | null, format: (value: number) => string): string
+export function presentEntries<K extends string, V>(record: Partial<Record<K, V>>): [K, V][]
 ```
 
-`format(value)`, or NOT_RECORDED for null.
-
-<a id="interface-labelOf"></a>
-
-**`labelOf`** · `src/frontend/features/pi/InsightCharts.tsx:34` · constant · ×3 files · ×4 uses
-
-```tsx
-export const labelOf
-```
-
-The label for `key`; a key without one keeps its raw name.
-
-<a id="interface-DistributionChart"></a>
-
-**`DistributionChart`** · `src/frontend/features/pi/InsightCharts.tsx:61-78` · function · ×2 files · ×6 uses
-
-```tsx
-export function DistributionChart({ title, rows, formatValue }: ChartProps): ReactNode
-```
-
-Bars by default; one toggle in its title row switches this chart alone to horizontal box plots on one axis shared by its rows,
- whiskers at low/high, outliers as points beyond them. A row whose distribution is null or absent shows "unknown" in box mode.
+The present entries of a partial record (the answer's per-role figures), in the answer's key order.
 
 <a id="interface-StackedBarChart"></a>
 
-**`StackedBarChart`** · `src/frontend/features/pi/InsightCharts.tsx:124-168` · function · ×2 files · ×4 uses
+**`StackedBarChart`** · `src/frontend/features/pi/InsightCharts.tsx:129-173` · function · ×3 files · ×5 uses
 
 ```tsx
 export function StackedBarChart({ title, rows, formatValue, note }: {
@@ -107,7 +78,7 @@ Horizontal stacked bars; a row's length is its segments' sum relative to the lar
 
 <a id="interface-StackedRow"></a>
 
-**`StackedRow`** · `src/frontend/features/pi/InsightCharts.tsx:23` · interface · ×2 files · ×4 uses
+**`StackedRow`** · `src/frontend/features/pi/InsightCharts.tsx:23` · interface · ×3 files · ×5 uses
 
 ```tsx
 export interface StackedRow
@@ -115,15 +86,46 @@ export interface StackedRow
 
 segments null: not recorded, drawn as no bar. figure: the text right of the bar (e.g. a cache share); a null-segments row without one shows NOT_RECORDED.
 
-<a id="interface-BarChart"></a>
+<a id="interface-formatRecorded"></a>
 
-**`BarChart`** · `src/frontend/features/pi/InsightCharts.tsx:51-57` · function · ×1 files · ×1 uses
+**`formatRecorded`** · `src/frontend/features/pi/InsightCharts.tsx:29-31` · function · ×3 files · ×8 uses
 
 ```tsx
-export function BarChart({ title, rows, formatValue }: ChartProps): ReactNode
+export function formatRecorded(value: number | null, format: (value: number) => string): string
 ```
 
-Horizontal bars, lengths relative to the largest known value of its rows.
+`format(value)`, or NOT_RECORDED for null.
+
+<a id="interface-formatShare"></a>
+
+**`formatShare`** · `src/frontend/features/pi/InsightCharts.tsx:42` · constant · ×3 files · ×8 uses
+
+```tsx
+export const formatShare
+```
+
+0..1 as a whole percent, e.g. 0.42 -> "42%".
+
+<a id="interface-DistributionChart"></a>
+
+**`DistributionChart`** · `src/frontend/features/pi/InsightCharts.tsx:66-83` · function · ×2 files · ×6 uses
+
+```tsx
+export function DistributionChart({ title, rows, formatValue }: ChartProps): ReactNode
+```
+
+Bars by default; one toggle in its title row switches this chart alone to horizontal box plots on one axis shared by its rows,
+ whiskers at min/max, outliers as points on them. A row whose distribution is null or absent shows "unknown" in box mode.
+
+<a id="interface-labelOf"></a>
+
+**`labelOf`** · `src/frontend/features/pi/InsightCharts.tsx:34` · constant · ×2 files · ×3 uses
+
+```tsx
+export const labelOf
+```
+
+The label for `key`; a key without one keeps its raw name.
 
 <a id="interface-ChartPoint"></a>
 
@@ -133,11 +135,11 @@ Horizontal bars, lengths relative to the largest known value of its rows.
 export interface ChartPoint
 ```
 
-A point beyond the whiskers (an outlier of the answer); `onSelect` opens its agent window.
+A marked point (an outlier of the answer, above its role's threshold); `onSelect` opens its agent window.
 
 <a id="interface-ChartRow"></a>
 
-**`ChartRow`** · `src/frontend/features/pi/InsightCharts.tsx:16` · interface · ×1 files · ×6 uses
+**`ChartRow`** · `src/frontend/features/pi/InsightCharts.tsx:16` · interface · ×1 files · ×4 uses
 
 ```tsx
 export interface ChartRow
@@ -155,13 +157,23 @@ export interface StackedSegment
 
 <a id="interface-TrendChart"></a>
 
-**`TrendChart`** · `src/frontend/features/pi/InsightCharts.tsx:81-120` · function · ×1 files · ×4 uses
+**`TrendChart`** · `src/frontend/features/pi/InsightCharts.tsx:86-125` · function · ×1 files · ×4 uses
 
 ```tsx
 export function TrendChart({ title, points, formatValue }: { title: string; points: TrendPoint[]; formatValue: (value: number) => string }): ReactNode
 ```
 
 A small chart of one value per plan, oldest first; a null value is a gap, never 0.
+
+<a id="interface-BarChart"></a>
+
+**`BarChart`** · `src/frontend/features/pi/InsightCharts.tsx:56-62` · function · ×0 files · ×0 uses
+
+```tsx
+export function BarChart({ title, rows, formatValue }: ChartProps): ReactNode
+```
+
+Horizontal bars, lengths relative to the largest known value of its rows.
 
 <a id="interface-BoxSummary"></a>
 
@@ -171,4 +183,4 @@ A small chart of one value per plan, oldest first; a null value is a gap, never 
 export interface BoxSummary
 ```
 
-What a box plot draws; `Distribution` is assignable to it.
+What a box plot draws; the factory's `FiveNumbers` is assignable to it.
