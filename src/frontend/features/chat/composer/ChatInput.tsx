@@ -30,7 +30,7 @@ interface ChatInputProps {
   extracting?: boolean
   isStreaming?: boolean
   onCancel?: () => void
-  /** Ctrl+Enter and the send button submit while streaming (the agent queues the message), the button stops only with an empty draft. The send tooltip then names Alt+Enter, the follow-up key. */
+  /** Enter and the send button submit while streaming (the agent queues the message), the button stops only with an empty draft. The send tooltip then names Alt+Enter, the follow-up key. */
   sendWhileStreaming?: boolean
   slug?: string | null
   /** gigachad's chat tools menu, off where another agent owns the tools (Pi tabs). */

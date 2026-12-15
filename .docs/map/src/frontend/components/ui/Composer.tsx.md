@@ -69,7 +69,7 @@ export function Composer({
 
 Message card: growing draft editor over an action row with dictation and send/stop.
 
-- Ctrl+Enter (or Alt+Enter) submits, Enter and Shift+Enter add a line
+- Enter (or Ctrl+Enter, Alt+Enter) submits, Shift+Enter adds a line
 - `leading` adds action-row controls on the left
 - `busy` shows a spinner instead of send, e.g. while an attachment is extracted
 - `canSend` defaults to a non-blank `value`

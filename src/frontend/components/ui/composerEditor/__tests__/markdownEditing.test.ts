@@ -24,7 +24,7 @@ function editorWith(document: string): EditorView {
   const state = EditorState.create({
     doc,
     selection: EditorSelection.single(anchor, head),
-    // The composer turns the markdown keymap off: markdownEditing() owns Enter
+    // The composer turns the markdown keymap off: markdownEditing() owns Shift+Enter
     extensions: [markdown({ addKeymap: false }), history(), markdownEditing()],
   })
   view = new EditorView({ state, parent: globalThis.document.body })
@@ -53,8 +53,8 @@ function type(editor: EditorView, text: string): void {
   }
 }
 
-function pressEnter(editor: EditorView): void {
-  runScopeHandlers(editor, new KeyboardEvent("keydown", { key: "Enter" }), "editor")
+function pressShiftEnter(editor: EditorView): void {
+  runScopeHandlers(editor, new KeyboardEvent("keydown", { key: "Enter", shiftKey: true }), "editor")
 }
 
 describe("list continuation", () => {
@@ -70,9 +70,9 @@ describe("list continuation", () => {
     ["plain|", "plain\n|"],
     ["- one|two", "- one\n|two"],
     ["```\n- code|\n```", "```\n- code\n|\n```"],
-  ])("Enter in %j gives %j", (before, after) => {
+  ])("Shift+Enter in %j gives %j", (before, after) => {
     const editor = editorWith(before)
-    pressEnter(editor)
+    pressShiftEnter(editor)
     expect(shown(editor)).toBe(after)
   })
 })

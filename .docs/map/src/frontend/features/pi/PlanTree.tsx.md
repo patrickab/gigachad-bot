@@ -26,12 +26,12 @@ A plan card's tree (contract plan-tree-model): the plan row, its specification a
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanTree`](#interface-PlanTree) | function | ×1 | ×1 | One plan's tree: the plan row (the card's only title), what waits below it, its agents and branches, then its landing… | `src/frontend/features/pi/PlanTree.tsx:368-436` |
+| [`PlanTree`](#interface-PlanTree) | function | ×1 | ×1 | One plan's tree: the plan row (the card's only title), what waits below it, its agents and branches, then its landing… | `src/frontend/features/pi/PlanTree.tsx:368-437` |
 | [`TaskCount`](#interface-TaskCount) | function | ×1 | ×1 | A plan's or branch's tasks done/total, in normal ink: it follows the title, which truncates first. | `src/frontend/features/pi/PlanTree.tsx:234-236` |
 
 <a id="interface-PlanTree"></a>
 
-**`PlanTree`** · `src/frontend/features/pi/PlanTree.tsx:368-436` · function · ×1 files · ×1 uses
+**`PlanTree`** · `src/frontend/features/pi/PlanTree.tsx:368-437` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PlanTree({ tree, planTitle, planHeader, belowPlanRow, onOpenSpecification }: {

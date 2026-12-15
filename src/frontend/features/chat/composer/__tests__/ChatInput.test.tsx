@@ -69,18 +69,18 @@ describe("ChatInput keys", () => {
     return draft
   }
 
-  it("inserts a line break on Enter without sending, Ctrl+Enter sends", () => {
+  it("inserts a line break on Shift+Enter without sending, Enter sends", () => {
     const onSend = vi.fn()
     render(<ChatInput chatId="c1" onSend={onSend} />)
     const draft = composerEditor()
     typeInto(draft, "first")
 
-    pressKey(draft, "Enter")
+    pressKey(draft, "Enter", { shiftKey: true })
     expect(onSend).not.toHaveBeenCalled()
     expect(draftText(draft)).toBe("first\n")
 
     typeInto(draft, "first\nsecond")
-    pressKey(draft, "Enter", { ctrlKey: true })
+    pressKey(draft, "Enter")
     expect(onSend).toHaveBeenCalledWith("first\nsecond", [])
     expect(draftText(draft)).toBe("")
   })

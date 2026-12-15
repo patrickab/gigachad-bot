@@ -66,7 +66,7 @@ afterEach(() => {
 })
 
 describe("the agent composer in a task view", () => {
-  it("keeps typed keys in the draft: Enter adds a line, the click hints' f is left to the editor", () => {
+  it("keeps typed keys in the draft: Shift+Enter adds a line, the click hints' f is left to the editor", () => {
     const uninstallHints = installClickHints()
     try {
       render(<TaskView repo="/git/repo" taskId="t1" onBack={vi.fn()} />)
@@ -75,7 +75,7 @@ describe("the agent composer in a task view", () => {
       typeInto(draft, "Also")
 
       const isLeftToTheEditor = pressKey(draft, "f")
-      pressKey(draft, "Enter")
+      pressKey(draft, "Enter", { shiftKey: true })
 
       expect(isLeftToTheEditor).toBe(true)
       expect(document.querySelector(".gc-hints")).toBeNull()

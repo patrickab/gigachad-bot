@@ -24,12 +24,12 @@ The draft editor of every composer: one CodeMirror 6 editor in markdown mode, co
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ComposerEditor`](#interface-ComposerEditor) | constant | ×2 | ×2 | A growing markdown editor for a composer's draft, scrolling past `MAX_HEIGHT_PX`. | `src/frontend/components/ui/ComposerEditor.tsx:102-198` |
+| [`ComposerEditor`](#interface-ComposerEditor) | constant | ×2 | ×2 | A growing markdown editor for a composer's draft, scrolling past `MAX_HEIGHT_PX`. | `src/frontend/components/ui/ComposerEditor.tsx:102-203` |
 | [`ComposerEditorHandle`](#interface-ComposerEditorHandle) | interface | ×2 | ×2 | What owners of the editor reach through its ref. | `src/frontend/components/ui/ComposerEditor.tsx:77-82` |
 
 <a id="interface-ComposerEditor"></a>
 
-**`ComposerEditor`** · `src/frontend/components/ui/ComposerEditor.tsx:102-198` · constant · ×2 files · ×2 uses
+**`ComposerEditor`** · `src/frontend/components/ui/ComposerEditor.tsx:102-203` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const ComposerEditor
