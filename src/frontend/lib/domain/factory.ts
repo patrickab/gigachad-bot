@@ -7,7 +7,7 @@
 //   factory release's (`agent-factory/answers`, the committed copy in `lib/factory-answers`, contract factory-answer-types): the `Factory*` names here are aliases, never copies
 // - Type imports only, so the bundle carries none of the release; a runtime list of an enumeration is a record keyed by its type
 // - Hand-written: what the release does not publish (the action catalogue, error codes, tasks, settings, config, timeline,
-//   contexts, `waves.get` and `waves.message`), the backend's task preview, stage labels and the formatters
+//   contexts, `waves.get`, `waves.message` and `release.status`), the backend's task preview, stage labels and the formatters
 
 import type {
   AgentLaunch, AgentRow, AgentTable, ArchitectTurnView, ArchitectView, BrainstormAnswer, FactoryTree as FactoryTreeAnswer, ModelRole,
@@ -30,6 +30,7 @@ export type FactoryActionName =
   | "plans.get" | "waves.message"
   | "brainstorm.open" | "brainstorm.get" | "brainstorm.call" | "brainstorm.flush"
   | "contexts.get" | "scouts.get" | "insights"
+  | "release.status" | "release.promote"
 
 /** Codes of a failed call, in its `detail.code`: the core's refusals and pi-host's own `factory_plugin_missing`. */
 export type FactoryErrorCode =
@@ -60,6 +61,41 @@ export interface FactoryActionSpec {
 /** `GET /api/factory/actions`: the core's `ACTIONS`. */
 export interface FactoryActions {
   actions: Partial<Record<FactoryActionName, FactoryActionSpec>>
+}
+
+/** The factory's own repository: `release.status` and `release.promote` compare and promote its master. */
+export const FACTORY_REPO = "/home/noob/git/agent-factory"
+
+/** A promotion of the factory's release to its master's head (`release.promote`, `ReleaseStatus.lastPromotion`). */
+export interface FactoryPromotion {
+  repo: string
+  /** The release current when it started, null without one. */
+  from: string | null
+  /** The master head it promotes. */
+  to: string
+  state: "running" | "ok" | "failed"
+  startedAt: string
+  endedAt: string | null
+  /** Path of the promotion's output. */
+  log: string
+  error: string | null
+}
+
+/** `release.status`: the release the factory runs against its master, what runs, the last promotion. */
+export interface FactoryReleaseStatus {
+  /** The release's commit, null before the first promotion. */
+  current: string | null
+  promotedAt: string | null
+  master: string
+  behind: boolean
+  /** Commits of master not in `current`; `commits` holds the subjects of the newest ten. */
+  ahead: number
+  commits: string[]
+  running: { tasks: number; waves: number }
+  promoting: boolean
+  /** Behind, nothing running and no promotion running. */
+  canPromote: boolean
+  lastPromotion: FactoryPromotion | null
 }
 
 /** `repos.add`: the repo it registered (the primary checkout of the path given) and every registered one. */

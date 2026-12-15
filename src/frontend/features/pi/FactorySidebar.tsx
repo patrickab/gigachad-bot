@@ -1,5 +1,6 @@
 // The factory panel of a factory Pi session, the first pinned tab of the tab's file panel: tabs Plans (the brainstorm), Analytics
 // (./WaveAnalytics) and Tree (./SessionWaves) above one scrolling area.
+// - The tab row sits in `FactoryReleaseRow` (./FactoryRelease): tinted, with a promote button, while the factory is behind its master
 // - Every tab stays mounted (the others `hidden`), so its state survives a switch; a tab with nothing to show says so in one line
 // - Each tab's scroll position is saved on the way out and restored on the way back; the open tab is stored in localStorage
 //   `factory-panel-tab`, read once at mount
@@ -36,6 +37,7 @@ import type { OpenContext } from "./agentContext"
 import { OverviewCardView, type OverviewActions } from "./BrainstormCards"
 import { BrainstormDocument } from "./BrainstormDocument"
 import { documentOf, type DocumentTarget } from "./brainstormDocument"
+import { FactoryReleaseRow } from "./FactoryRelease"
 import { brainstormOverview, type OverviewCard, type OverviewSection, type OverviewSectionKey } from "./brainstormOverview"
 import { useAgentWindow } from "./agentWindow"
 import { SessionWaves, type SessionCards } from "./SessionWaves"
@@ -125,8 +127,10 @@ export function FactorySidebar({ factory, cards, revealKey = null, onOpenContext
   const hasTree = (factory.tree !== null && hasTreeRows(factory.tree)) || (factory.decisions?.length ?? 0) > 0
   return (
     <PinnedPanel id="factory" label="Factory" icon={Factory} order={FACTORY_TAB_ORDER} revealKey={revealKey}>
-      <PillTabs options={PANEL_TABS} value={openTab} onChange={switchTab} className="shrink-0 px-2 pb-2 font-sans"
-        tabs={{ label: "Factory views", idPrefix: tabIdPrefix, panelId: panelIdOf(tabIdPrefix) }} />
+      <FactoryReleaseRow>
+        <PillTabs options={PANEL_TABS} value={openTab} onChange={switchTab} className="font-sans"
+          tabs={{ label: "Factory views", idPrefix: tabIdPrefix, panelId: panelIdOf(tabIdPrefix) }} />
+      </FactoryReleaseRow>
       <SidePanelScroll className="px-2 pb-3" scrollerRef={scroller}>
         <FactoryTabPanel {...panelProps("plans")}>
           {brainstorm
