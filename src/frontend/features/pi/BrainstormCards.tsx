@@ -1,5 +1,6 @@
 // The Brainstorm tab's flat cards (contract brainstorm-overview) and the record pieces its documents (BrainstormDocument.tsx) reuse.
-// - A card is its title row, its refusal, the open questions that wait on the owner and, for a plan, its PlanTree;
+// - A card is its title row, its refusal, the open questions that wait on the owner and, for a plan, its PlanTree
+//   (the plan's title row is the tree's root row, refusal and questions sit below it);
 //   deeper content (texts, decisions, points, feedback, the chain) lives in the document only (contract brainstorm-document)
 // - A card's title opens its document, a specification branch's title in the tree its plan's document on that specification's tab, an idea's plan
 //   reference the plan's document (`onOpenDocument`); nothing opens in place
@@ -38,7 +39,7 @@ import { useAgentWindow } from "./agentWindow"
 import type {
   AgentEntry, IdeaCard, OverviewCard, OverviewDot, PlanCard, QuestionLine, SpecificationLine, TaskLine,
 } from "./brainstormOverview"
-import { PlanTree } from "./PlanTree"
+import { PlanTree, TaskCount } from "./PlanTree"
 import { formatCost } from "./subagents"
 import type { BrainstormData } from "./useBrainstorm"
 
@@ -371,7 +372,7 @@ function TitleRowFacts({ card, actions }: { card: OverviewCard; actions: Overvie
   )
 }
 
-/** One idea or plan: its title row (the title opens its document), its refusal, open questions waiting on the owner (all inside the plan's tree header), a plan's tree, an idea's agents. */
+/** One idea or plan: its title row (the title opens its document; a plan's is its tree's root row), its refusal, open questions waiting on the owner (below a plan's root row), a plan's tree, an idea's agents. */
 export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
   card: OverviewCard
   /** The core's message for the card's last failed action; null when none or dismissed. */
@@ -383,28 +384,32 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
   const openSpecification = (specification: BrainstormSpecification) => actions.onOpenDocument({ documentId: card.id, tab: specification.id })
   const isWaitingOnOwner = card.dot === "needsYou"
   const titleRow = (
+    <RecordRow entry={recordOf(card)} actions={actions} className="items-baseline"
+      extraButtons={card.kind === "idea" && <ParkToggle idea={card.idea} actions={actions} />}>
+      <Dot dot={card.dot} />
+      <button type="button" onClick={openDocument} className={cn(OPEN_CLASS, card.kind === "plan" && "flex-initial")}>
+        <span className={cn("min-w-0 break-words font-semibold text-ink", card.kind === "plan" ? "text-[15px]" : "text-xs")}>{card.title}</span>
+      </button>
+      {card.kind === "plan" && <TaskCount summary={card.tree.summary} />}
+      <TitleRowFacts card={card} actions={actions} />
+    </RecordRow>
+  )
+  const belowTitle = (
     <>
-      <RecordRow entry={recordOf(card)} actions={actions} className="items-baseline"
-        extraButtons={card.kind === "idea" && <ParkToggle idea={card.idea} actions={actions} />}>
-        <Dot dot={card.dot} />
-        <button type="button" onClick={openDocument} className={OPEN_CLASS}>
-          <span className={cn("min-w-0 break-words font-semibold text-ink", card.kind === "plan" ? "text-[15px]" : "text-xs")}>{card.title}</span>
-        </button>
-        <TitleRowFacts card={card} actions={actions} />
-      </RecordRow>
       {refusal !== null && <RefusalNotice refusal={refusal} onDismiss={onDismissRefusal} />}
       {isWaitingOnOwner && card.openQuestions.map((line) => (
         <OpenQuestion key={line.question.id} line={line} isWaitingOnOwner actions={actions} />
       ))}
     </>
   )
+  const hasBelowTitle = refusal !== null || (isWaitingOnOwner && card.openQuestions.length > 0)
   return (
     <ElevatedContainer role="group" aria-label={card.title}
       className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-divider/40 px-3 py-2 text-[11px] text-ink-muted shadow-[var(--shadow-md)]">
-      {card.kind === "idea" && titleRow}
       {card.kind === "plan"
-        ? <PlanTree tree={card.tree} planTitle={card.title} planHeader={titleRow} onOpenSpecification={openSpecification} />
-        : <AgentRows agents={card.agents} />}
+        ? <PlanTree tree={card.tree} planTitle={card.title} planHeader={titleRow} belowPlanRow={hasBelowTitle ? belowTitle : undefined}
+          onOpenSpecification={openSpecification} />
+        : <>{titleRow}{belowTitle}<AgentRows agents={card.agents} /></>}
     </ElevatedContainer>
   )
 }

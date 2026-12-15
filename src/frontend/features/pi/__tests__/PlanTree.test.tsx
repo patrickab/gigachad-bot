@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import type { ReactNode } from "react"
 import { AgentWindowContext } from "../agentWindow"
 import { PlanTree } from "../PlanTree"
 import type { PlanTree as PlanTreeModel, PlanTreeAgent, PlanTreeBranch, PlanTreeSummary, PlanTreeTask } from "../planTree"
@@ -38,15 +39,25 @@ function plan(fields: Partial<PlanTreeModel> = {}): PlanTreeModel {
   return { status: "running", summary: summary({ span: { startedMs: START_MS, endedMs: null } }), agents: [], branches: [], landing: null, ...fields }
 }
 
-function renderTree(tree: PlanTreeModel, openAgentWindow: ((handle: string) => void) | null = vi.fn()) {
-  return render(<AgentWindowContext.Provider value={openAgentWindow}><PlanTree tree={tree} planTitle="The plan" /></AgentWindowContext.Provider>)
+function renderTree(tree: PlanTreeModel, openAgentWindow: ((handle: string) => void) | null = vi.fn(), belowPlanRow?: ReactNode) {
+  return render(
+    <AgentWindowContext.Provider value={openAgentWindow}>
+      <PlanTree tree={tree} planTitle="The plan" belowPlanRow={belowPlanRow} />
+    </AgentWindowContext.Provider>,
+  )
 }
 
-/** The bar of the agent row showing `name`. */
-function barOf(name: string): HTMLElement {
-  const row = screen.getByText(name).closest("button")
-  const bar = row?.querySelector<HTMLElement>("[data-bar]")
-  if (!bar) throw new Error(`no bar on the row of ${name}`)
+/** The row of the agent `handle`. */
+function agentRow(handle: string): HTMLElement {
+  const row = document.querySelector<HTMLElement>(`[data-agent="${handle}"]`)
+  if (!row) throw new Error(`no row of ${handle}`)
+  return row
+}
+
+/** The bar of the agent row of `handle`. */
+function barOf(handle: string): HTMLElement {
+  const bar = agentRow(handle).querySelector<HTMLElement>("[data-bar]")
+  if (!bar) throw new Error(`no bar on the row of ${handle}`)
   return bar
 }
 
@@ -80,20 +91,23 @@ describe("PlanTree", () => {
     const mergedRow = screen.getByText("spec merged").closest("button")
     expect(mergedRow).toHaveAttribute("aria-expanded", "false")
     expect(screen.getByText("spec running").closest("button")).toHaveAttribute("aria-expanded", "true")
-    expect(screen.queryByText("merged-orchestrator")).toBeNull()
-    expect(screen.getByText("running-architect")).toBeInTheDocument()
+    expect(document.querySelector("[data-agent='merged-orchestrator']")).toBeNull()
+    expect(agentRow("running-architect")).toBeInTheDocument()
 
     fireEvent.click(mergedRow!)
-    expect(screen.getByText("merged-orchestrator")).toBeInTheDocument()
+    expect(agentRow("merged-orchestrator")).toBeInTheDocument()
     expect(screen.getByText("merged into The plan")).toBeInTheDocument()
   })
 
-  it("shows no name on orchestrator and reviewer rows", () => {
-    const agents = [agent("orchestrator:w1", { role: "orchestrator" }), agent("reviewer:w1", { role: "reviewer" }), agent("coder:t1")]
-    const { container } = renderTree(plan({ branches: [branch("s1", { agents })] }))
+  it("shows an agent's figures as one labelled line without its name, and – for a node without figures", () => {
+    const tokens = { input: 3_000, output: 2_000, cacheRead: 10_000, cacheWrite: 5_000 }
+    const agents = [agent("coder:t1", { name: "coder one", tokens, cost: 1.5 }), agent("scout:s1", { name: "scout one" })]
+    renderTree(plan({ branches: [branch("s1", { agents })] }))
 
-    const names = [...container.querySelectorAll("[data-cell='name']")].map((cell) => cell.textContent)
-    expect(names).toEqual(["", "", "coder:t1"])
+    expect(screen.queryByText("coder one")).toBeNull()
+    const figuresOf = (handle: string) => agentRow(handle).querySelector("[data-cell='figures']")?.textContent
+    expect(figuresOf("coder:t1")).toBe("input: 15.0k cached · 3.0k uncached │ output: 2.0k │ $1.50")
+    expect(figuresOf("scout:s1")).toBe("input: – cached · – uncached │ output: – │ –")
   })
 
   it("opens an agent's window by handle, and leaves rows inert without a window host", () => {
@@ -101,11 +115,46 @@ describe("PlanTree", () => {
     const tree = plan({ agents: [agent("architect:team/plan", { role: "architect", name: "architect" })] })
     renderTree(tree, openAgentWindow)
 
-    fireEvent.click(screen.getByText("architect", { selector: "[data-cell='name']" }))
+    fireEvent.click(agentRow("architect:team/plan"))
     expect(openAgentWindow.mock.calls).toEqual([["architect:team/plan"]])
     cleanup()
 
     renderTree(tree, null)
-    expect(screen.getByText("architect", { selector: "[data-cell='name']" }).closest("button")).toBeNull()
+    expect(agentRow("architect:team/plan").tagName).not.toBe("BUTTON")
+  })
+
+  it("keeps a blocked plan ticking while an agent's span has no end", () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] })
+    vi.setSystemTime(NOW_MS)
+    const running = agent("coder:t1", { status: "running", span: { startedMs: START_MS, endedMs: null } })
+    renderTree(plan({ status: "blocked", agents: [running] }))
+    expect(screen.getByText(/1m 40s/)).toBeInTheDocument()
+
+    act(() => vi.advanceTimersByTime(5_000))
+    expect(screen.getByText(/1m 45s/)).toBeInTheDocument()
+  })
+
+  it("shows what waits on the owner below the plan row, after the plan title and outside the row", () => {
+    renderTree(plan(), vi.fn(), <span>Which port?</span>)
+
+    const title = screen.getByText("The plan", { selector: "span" })
+    const question = screen.getByText("Which port?")
+    expect(title.compareDocumentPosition(question) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(title.closest("[title]")?.contains(question)).toBe(false)
+  })
+
+  it("shows a branch's task count directly after its title in normal ink", () => {
+    renderTree(plan({ branches: [branch("s1", { summary: summary({ tasksDone: 9, tasksTotal: 9 }) })] }))
+
+    const title = screen.getByText("spec s1")
+    expect(title.nextElementSibling).toHaveTextContent("9/9 tasks")
+    expect(title.nextElementSibling).toHaveClass("text-ink", "shrink-0")
+  })
+
+  it("draws units in the ink of their number", () => {
+    renderTree(plan({ agents: [agent("coder:t1", { tokens: { input: 3_000, output: 2_000, cacheRead: 0, cacheWrite: 0 }, cost: 1.5 })] }))
+
+    expect(agentRow("coder:t1").querySelectorAll("[data-cell='figures'] .text-ink-faint *")).toHaveLength(0)
+    expect(screen.getByText("$1.50").childElementCount).toBe(0)
   })
 })
