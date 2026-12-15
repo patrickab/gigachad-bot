@@ -19,6 +19,7 @@ The page's one WebSocket to pi-host (`WS /api/pi/ws`), shared by every open Pi s
 - [`src/frontend/features/pi/liveSession.ts`](liveSession.ts.md)
 - [`src/frontend/features/pi/sessionStore.ts`](sessionStore.ts.md)
 - [`src/frontend/features/pi/useBrainstorm.ts`](useBrainstorm.ts.md)
+- [`src/frontend/features/pi/useFastLaneTasks.ts`](useFastLaneTasks.ts.md)
 - [`src/frontend/features/pi/useSessionFile.ts`](useSessionFile.ts.md)
 - [`src/frontend/features/pi/useSessionWaves.ts`](useSessionWaves.ts.md)
 
@@ -26,7 +27,7 @@ The page's one WebSocket to pi-host (`WS /api/pi/ws`), shared by every open Pi s
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`observePiSocket`](#interface-observePiSocket) | function | ×5 | ×5 | Watch the socket's traffic. With `hold` the socket also stays connected while nothing is attached, so host events keep… | `src/frontend/features/pi/piSocket.ts:139-156` |
+| [`observePiSocket`](#interface-observePiSocket) | function | ×6 | ×6 | Watch the socket's traffic. With `hold` the socket also stays connected while nothing is attached, so host events keep… | `src/frontend/features/pi/piSocket.ts:139-156` |
 | [`HostEvent`](#interface-HostEvent) | type | ×3 | ×3 | A host frame about no single session, e.g. `{type: "sessions_changed", sessionPaths}`. | `src/frontend/features/pi/piSocket.ts:15` |
 | [`sendPiCommand`](#interface-sendPiCommand) | function | ×1 | ×2 | Forward one raw Pi RPC command to the session. False while the socket is down. | `src/frontend/features/pi/piSocket.ts:159-161` |
 | [`sendPiFrame`](#interface-sendPiFrame) | function | ×1 | ×1 | Send a session frame (`resync`, `attach`, `detach`). False while the socket is down. | `src/frontend/features/pi/piSocket.ts:164-166` |
@@ -37,7 +38,7 @@ The page's one WebSocket to pi-host (`WS /api/pi/ws`), shared by every open Pi s
 
 <a id="interface-observePiSocket"></a>
 
-**`observePiSocket`** · `src/frontend/features/pi/piSocket.ts:139-156` · function · ×5 files · ×5 uses
+**`observePiSocket`** · `src/frontend/features/pi/piSocket.ts:139-156` · function · ×6 files · ×6 uses
 
 ```ts
 export function observePiSocket(observer: SocketObserver, { hold = false }: { hold?: boolean } = {}): () => void

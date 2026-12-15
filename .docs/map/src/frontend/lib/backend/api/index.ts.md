@@ -116,6 +116,7 @@ Public entry of the backend HTTP API: an `export` in a domain file is public, in
 - [`src/frontend/features/pi/sessionStore.ts`](../../../features/pi/sessionStore.ts.md)
 - [`src/frontend/features/pi/transcript.ts`](../../../features/pi/transcript.ts.md)
 - [`src/frontend/features/pi/useBrainstorm.ts`](../../../features/pi/useBrainstorm.ts.md)
+- [`src/frontend/features/pi/useFastLaneTasks.ts`](../../../features/pi/useFastLaneTasks.ts.md)
 - [`src/frontend/features/pi/usePiRestart.ts`](../../../features/pi/usePiRestart.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../../../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/pi/useSessionFile.ts`](../../../features/pi/useSessionFile.ts.md)
@@ -140,7 +141,7 @@ Public entry of the backend HTTP API: an `export` in a domain file is public, in
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`callFactory`](factory.ts.md#interface-callFactory) | re-export | ×17 | ×33 | from src/frontend/lib/backend/api/factory.ts | `src/frontend/lib/backend/api/index.ts:19` |
+| [`callFactory`](factory.ts.md#interface-callFactory) | re-export | ×18 | ×33 | from src/frontend/lib/backend/api/factory.ts | `src/frontend/lib/backend/api/index.ts:19` |
 | [`ApiError`](http.ts.md#interface-ApiError) | re-export | ×14 | ×17 | from src/frontend/lib/backend/api/http.ts | `src/frontend/lib/backend/api/index.ts:2` |
 | [`loadFileViewerText`](fileroots.ts.md#interface-loadFileViewerText) | re-export | ×8 | ×13 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
 | [`PiSessionInfo`](pi.ts.md#interface-PiSessionInfo) | re-export | ×7 | ×37 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
@@ -307,7 +308,7 @@ Public entry of the backend HTTP API: an `export` in a domain file is public, in
 
 <a id="interface-callFactory"></a>
 
-**`callFactory`** · `src/frontend/lib/backend/api/index.ts:19` · re-export · ×17 files · ×33 uses
+**`callFactory`** · `src/frontend/lib/backend/api/index.ts:19` · re-export · ×18 files · ×33 uses
 
 Defined in [`src/frontend/lib/backend/api/factory.ts`](factory.ts.md#interface-callFactory)
 

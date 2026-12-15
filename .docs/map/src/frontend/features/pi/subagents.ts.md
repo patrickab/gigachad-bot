@@ -17,7 +17,6 @@ The subagent roster's data: what the user's pi-subagents extension exposes over 
 ## Imported by
 
 - [`src/frontend/features/pi/AgentLine.tsx`](AgentLine.tsx.md)
-- [`src/frontend/features/pi/AgentsTable.tsx`](AgentsTable.tsx.md)
 - [`src/frontend/features/pi/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/pi/FactoryCard.tsx`](FactoryCard.tsx.md)
 - [`src/frontend/features/pi/InsightBlockers.tsx`](InsightBlockers.tsx.md)
@@ -39,7 +38,7 @@ The subagent roster's data: what the user's pi-subagents extension exposes over 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`formatCost`](#interface-formatCost) | function | ×11 | ×19 |  | `src/frontend/features/pi/subagents.ts:218-220` |
+| [`formatCost`](#interface-formatCost) | function | ×10 | ×19 |  | `src/frontend/features/pi/subagents.ts:218-220` |
 | [`formatDuration`](#interface-formatDuration) | function | ×9 | ×25 |  | `src/frontend/features/pi/subagents.ts:202-209` |
 | [`formatTokens`](#interface-formatTokens) | function | ×7 | ×13 |  | `src/frontend/features/pi/subagents.ts:211-216` |
 | [`SubagentRow`](#interface-SubagentRow) | interface | ×3 | ×9 |  | `src/frontend/features/pi/subagents.ts:24-41` |
@@ -64,7 +63,7 @@ The subagent roster's data: what the user's pi-subagents extension exposes over 
 
 <a id="interface-formatCost"></a>
 
-**`formatCost`** · `src/frontend/features/pi/subagents.ts:218-220` · function · ×11 files · ×19 uses
+**`formatCost`** · `src/frontend/features/pi/subagents.ts:218-220` · function · ×10 files · ×19 uses
 
 ```ts
 export function formatCost(cost: MaybeKnown): string

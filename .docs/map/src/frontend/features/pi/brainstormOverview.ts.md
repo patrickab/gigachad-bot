@@ -21,26 +21,36 @@ The Brainstorm tab's flat model (contract brainstorm-overview): every idea and p
 - [`src/frontend/features/pi/BrainstormDocument.tsx`](BrainstormDocument.tsx.md)
 - [`src/frontend/features/pi/FactorySidebar.tsx`](FactorySidebar.tsx.md)
 - [`src/frontend/features/pi/brainstormDocument.ts`](brainstormDocument.ts.md)
+- [`src/frontend/features/pi/fastLaneCards.ts`](fastLaneCards.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`OverviewCard`](#interface-OverviewCard) | type | ×3 | ×6 |  | `src/frontend/features/pi/brainstormOverview.ts:116` |
 | [`QuestionLine`](#interface-QuestionLine) | interface | ×3 | ×6 | answers: the decisions whose `from` names the question directly; empty = open question. ideaIds: ids of the idea… | `src/frontend/features/pi/brainstormOverview.ts:37` |
+| [`AgentEntry`](#interface-AgentEntry) | interface | ×2 | ×2 | An agent node as its row shows it (contract agent-window); `handle` opens its window. tier null also for a tier the… | `src/frontend/features/pi/brainstormOverview.ts:41-43` |
 | [`IdeaCard`](#interface-IdeaCard) | interface | ×2 | ×3 |  | `src/frontend/features/pi/brainstormOverview.ts:82-90` |
-| [`OverviewCard`](#interface-OverviewCard) | type | ×2 | ×5 |  | `src/frontend/features/pi/brainstormOverview.ts:116` |
-| [`OverviewSection`](#interface-OverviewSection) | interface | ×2 | ×2 | title: "Needs you" \| "Building" \| "Ideas" \| "Landed" \| "Parked"; isOpenAtFirst false for landed and parked only. | `src/frontend/features/pi/brainstormOverview.ts:28` |
+| [`OverviewDot`](#interface-OverviewDot) | type | ×2 | ×6 | done green, notYet grey, working pulsing, blocked danger; needsYou the accent, set only on cards of the needsYou… | `src/frontend/features/pi/brainstormOverview.ts:31` |
+| [`OverviewSection`](#interface-OverviewSection) | interface | ×2 | ×3 | title: "Needs you" \| "Building" \| "Ideas" \| "Landed" \| "Parked"; isOpenAtFirst false for landed and parked only. | `src/frontend/features/pi/brainstormOverview.ts:28` |
 | [`PlanCard`](#interface-PlanCard) | interface | ×2 | ×4 |  | `src/frontend/features/pi/brainstormOverview.ts:91-115` |
 | [`SpecificationLine`](#interface-SpecificationLine) | interface | ×2 | ×4 | repo: directory name (last path segment) of `specification.repo`, or of the brainstorm's repo when empty stage: one… | `src/frontend/features/pi/brainstormOverview.ts:54-57` |
-| [`AgentEntry`](#interface-AgentEntry) | interface | ×1 | ×1 | An agent node as its row shows it (contract agent-window); `handle` opens its window. tier null also for a tier the… | `src/frontend/features/pi/brainstormOverview.ts:41-43` |
 | [`CardReference`](#interface-CardReference) | interface | ×1 | ×1 | A card another card refers to (idea &lt;-> plan); `id` is the referred card's id. | `src/frontend/features/pi/brainstormOverview.ts:39` |
-| [`OverviewDot`](#interface-OverviewDot) | type | ×1 | ×3 | done green, notYet grey, working pulsing, blocked danger; needsYou the accent, set only on cards of the needsYou… | `src/frontend/features/pi/brainstormOverview.ts:31` |
-| [`OverviewSectionKey`](#interface-OverviewSectionKey) | type | ×1 | ×3 |  | `src/frontend/features/pi/brainstormOverview.ts:26` |
+| [`OVERVIEW_SECTIONS`](#interface-OVERVIEW_SECTIONS) | constant | ×1 | ×1 |  | `src/frontend/features/pi/brainstormOverview.ts:25` |
+| [`OverviewSectionKey`](#interface-OverviewSectionKey) | type | ×1 | ×4 |  | `src/frontend/features/pi/brainstormOverview.ts:26` |
 | [`TaskLine`](#interface-TaskLine) | interface | ×1 | ×1 | A fast-lane task an idea led to, or a task of a specification's wave; agents: its own, graph order. | `src/frontend/features/pi/brainstormOverview.ts:45` |
 | [`WaveLine`](#interface-WaveLine) | interface | ×1 | ×1 | A wave of a specification: its stage and its tasks, graph order. | `src/frontend/features/pi/brainstormOverview.ts:47` |
-| [`brainstormOverview`](#interface-brainstormOverview) | function | ×1 | ×1 | The Brainstorm tab's sections, non-empty ones only, in OVERVIEW_SECTIONS order; ideas before plans on equal priority. | `src/frontend/features/pi/brainstormOverview.ts:456-559` |
+| [`brainstormOverview`](#interface-brainstormOverview) | function | ×1 | ×1 | The Brainstorm tab's sections, non-empty ones only, in OVERVIEW_SECTIONS order; ideas before plans on equal priority. | `src/frontend/features/pi/brainstormOverview.ts:460-563` |
+| [`emptySection`](#interface-emptySection) | constant | ×1 | ×1 | The section `key` without cards, for a list that adds cards of its own to it. | `src/frontend/features/pi/brainstormOverview.ts:124-125` |
 | [`ChainGroup`](#interface-ChainGroup) | interface | ×0 | ×0 | One idea of a plan's chain with the chain records filed under it; idea null for the records reaching no chain idea.… | `src/frontend/features/pi/brainstormOverview.ts:63-68` |
-| [`OVERVIEW_SECTIONS`](#interface-OVERVIEW_SECTIONS) | constant | ×0 | ×0 |  | `src/frontend/features/pi/brainstormOverview.ts:25` |
+
+<a id="interface-OverviewCard"></a>
+
+**`OverviewCard`** · `src/frontend/features/pi/brainstormOverview.ts:116` · type · ×3 files · ×6 uses
+
+```ts
+export type OverviewCard
+```
 
 <a id="interface-QuestionLine"></a>
 
@@ -53,6 +63,16 @@ export interface QuestionLine
 answers: the decisions whose `from` names the question directly; empty = open question.
 ideaIds: ids of the idea records in the question's reach, log order; what an answer's decision comes from beside the question.
 
+<a id="interface-AgentEntry"></a>
+
+**`AgentEntry`** · `src/frontend/features/pi/brainstormOverview.ts:41-43` · interface · ×2 files · ×2 uses
+
+```ts
+export interface AgentEntry
+```
+
+An agent node as its row shows it (contract agent-window); `handle` opens its window. tier null also for a tier the frontend does not know.
+
 <a id="interface-IdeaCard"></a>
 
 **`IdeaCard`** · `src/frontend/features/pi/brainstormOverview.ts:82-90` · interface · ×2 files · ×3 uses
@@ -61,17 +81,19 @@ ideaIds: ids of the idea records in the question's reach, log order; what an ans
 export interface IdeaCard extends CardBase
 ```
 
-<a id="interface-OverviewCard"></a>
+<a id="interface-OverviewDot"></a>
 
-**`OverviewCard`** · `src/frontend/features/pi/brainstormOverview.ts:116` · type · ×2 files · ×5 uses
+**`OverviewDot`** · `src/frontend/features/pi/brainstormOverview.ts:31` · type · ×2 files · ×6 uses
 
 ```ts
-export type OverviewCard
+export type OverviewDot
 ```
+
+done green, notYet grey, working pulsing, blocked danger; needsYou the accent, set only on cards of the needsYou section.
 
 <a id="interface-OverviewSection"></a>
 
-**`OverviewSection`** · `src/frontend/features/pi/brainstormOverview.ts:28` · interface · ×2 files · ×2 uses
+**`OverviewSection`** · `src/frontend/features/pi/brainstormOverview.ts:28` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface OverviewSection
@@ -100,16 +122,6 @@ stage: one word for its waves' stage, "" when none applies
 detailStore: the plan store whose `plans.get` shows this specification's work; null while the plan has not started
 waves: the specification's wave nodes, graph order; [] when none
 
-<a id="interface-AgentEntry"></a>
-
-**`AgentEntry`** · `src/frontend/features/pi/brainstormOverview.ts:41-43` · interface · ×1 files · ×1 uses
-
-```ts
-export interface AgentEntry
-```
-
-An agent node as its row shows it (contract agent-window); `handle` opens its window. tier null also for a tier the frontend does not know.
-
 <a id="interface-CardReference"></a>
 
 **`CardReference`** · `src/frontend/features/pi/brainstormOverview.ts:39` · interface · ×1 files · ×1 uses
@@ -120,19 +132,17 @@ export interface CardReference
 
 A card another card refers to (idea <-> plan); `id` is the referred card's id.
 
-<a id="interface-OverviewDot"></a>
+<a id="interface-OVERVIEW_SECTIONS"></a>
 
-**`OverviewDot`** · `src/frontend/features/pi/brainstormOverview.ts:31` · type · ×1 files · ×3 uses
+**`OVERVIEW_SECTIONS`** · `src/frontend/features/pi/brainstormOverview.ts:25` · constant · ×1 files · ×1 uses
 
 ```ts
-export type OverviewDot
+export const OVERVIEW_SECTIONS
 ```
-
-done green, notYet grey, working pulsing, blocked danger; needsYou the accent, set only on cards of the needsYou section.
 
 <a id="interface-OverviewSectionKey"></a>
 
-**`OverviewSectionKey`** · `src/frontend/features/pi/brainstormOverview.ts:26` · type · ×1 files · ×3 uses
+**`OverviewSectionKey`** · `src/frontend/features/pi/brainstormOverview.ts:26` · type · ×1 files · ×4 uses
 
 ```ts
 export type OverviewSectionKey
@@ -160,13 +170,23 @@ A wave of a specification: its stage and its tasks, graph order.
 
 <a id="interface-brainstormOverview"></a>
 
-**`brainstormOverview`** · `src/frontend/features/pi/brainstormOverview.ts:456-559` · function · ×1 files · ×1 uses
+**`brainstormOverview`** · `src/frontend/features/pi/brainstormOverview.ts:460-563` · function · ×1 files · ×1 uses
 
 ```ts
 export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[]
 ```
 
 The Brainstorm tab's sections, non-empty ones only, in OVERVIEW_SECTIONS order; ideas before plans on equal priority.
+
+<a id="interface-emptySection"></a>
+
+**`emptySection`** · `src/frontend/features/pi/brainstormOverview.ts:124-125` · constant · ×1 files · ×1 uses
+
+```ts
+export const emptySection
+```
+
+The section `key` without cards, for a list that adds cards of its own to it.
 
 <a id="interface-ChainGroup"></a>
 
@@ -178,11 +198,3 @@ export interface ChainGroup
 
 One idea of a plan's chain with the chain records filed under it; idea null for the records reaching no chain idea.
 specifications: chain specifications of another plan (the plan's own are its lines).
-
-<a id="interface-OVERVIEW_SECTIONS"></a>
-
-**`OVERVIEW_SECTIONS`** · `src/frontend/features/pi/brainstormOverview.ts:25` · constant · ×0 files · ×0 uses
-
-```ts
-export const OVERVIEW_SECTIONS
-```
