@@ -16,12 +16,12 @@ Composer highlighting: colours the markdown draft as typed and marks skill, comm
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`composerCommandNames`](#interface-composerCommandNames) | constant | ×1 | ×1 |  | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:18-21` |
-| [`composerHighlighting`](#interface-composerHighlighting) | function | ×1 | ×1 | Markdown syntax colours plus skill, command and mention tokens for the composer. | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:161-163` |
+| [`composerCommandNames`](#interface-composerCommandNames) | constant | ×1 | ×1 |  | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:19-22` |
+| [`composerHighlighting`](#interface-composerHighlighting) | function | ×1 | ×1 | Markdown syntax colours plus skill, command and mention tokens for the composer. | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:193-195` |
 
 <a id="interface-composerCommandNames"></a>
 
-**`composerCommandNames`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:18-21` · constant · ×1 files · ×1 uses
+**`composerCommandNames`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:19-22` · constant · ×1 files · ×1 uses
 
 ```ts
 export const composerCommandNames
@@ -29,7 +29,7 @@ export const composerCommandNames
 
 <a id="interface-composerHighlighting"></a>
 
-**`composerHighlighting`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:161-163` · function · ×1 files · ×1 uses
+**`composerHighlighting`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:193-195` · function · ×1 files · ×1 uses
 
 ```ts
 export function composerHighlighting(): Extension
