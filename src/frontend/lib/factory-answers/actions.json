@@ -1509,6 +1509,31 @@
     },
     "mutates": false
   },
+  "map.agentView": {
+    "summary": "What an agent of a role sees of a repository's map: its parts with token estimates",
+    "help": "- `role`: orchestrator (default; also the architect) or coder (also documenter, reviewer, scout)\n- Parts `{name, path, kind, chars, tokens, text}`, rendered as the launch context renders them; tokens are characters / 4\n  - kind always: in every launch; the orchestrator's index with files, the coder's index of directories and writer instructions\n  - kind on-demand: one per directory (`path`, \"\" the root): its full view for the orchestrator (the goal names it), its description view for the coder (the task's directory)\n- Answers `{repo, role, parts, alwaysTokens, onDemandTokens, totalTokens, note?}`; a map that cannot be read answers no parts and a `note`",
+    "params": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        },
+        "role": {
+          "enum": [
+            "orchestrator",
+            "coder"
+          ],
+          "description": "Whose view: orchestrator (default) or coder"
+        }
+      },
+      "required": [
+        "repo"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": false
+  },
   "notices.pending": {
     "summary": "Claim and answer the notices due to a Pi session: the notifier's look",
     "help": "- `origin`: the session; `repo`: its primary checkout, whose origin-less plan waves report to it\n- `lastTurnAt`: informing notices of older states come folded\n- `skip`: ids not read again (final tasks and waves, settled peers' tasks, reported and waited scouts); `settings`: each repository's settings as last answered\n- Answers `{retries, notices, tree, tasks, settled, scouts, watch, settings}`: every notice answered is claimed, so no other call answers it again",
@@ -1670,6 +1695,42 @@
       "required": [
         "plan",
         "ids"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true
+  },
+  "release.status": {
+    "summary": "Show whether the factory's release is behind its repository's master, and whether it can be promoted now",
+    "help": "- Answers {current, promotedAt, master, behind, ahead, commits, running: {tasks, waves}, promoting, canPromote, lastPromotion}\n- current: the release's commit, null before the first promotion; promotedAt: when current was switched last\n- behind: current is not master's head; ahead: master's commits not in current; commits: the subjects of the newest 10\n- running: tasks and waves whose runner lives, on this machine; canPromote: behind, nothing running, no promotion running\n- lastPromotion: null or {repo, from, to, state: running | ok | failed, startedAt, endedAt, log, error}\n- Refused: repo is not the factory's repository (its master has no src/release.ts)",
+    "params": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the factory's own repository. Default: the current directory"
+        }
+      },
+      "required": [
+        "repo"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": false
+  },
+  "release.promote": {
+    "summary": "Promote master's head to the factory's release in the background, as `bun run promote` does",
+    "help": "- Runs the scenario tests, then switches the release; a failure leaves the current release\n- Answers the promotion running: {repo, from, to, state, startedAt, endedAt, log, error}; release.status shows its end\n- Open Pi sessions run the release they started with until /reload\n- Refused: a promotion runs, a task or wave runs, the release is master's head already, or repo is not the factory's repository",
+    "params": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the factory's own repository. Default: the current directory"
+        }
+      },
+      "required": [
+        "repo"
       ],
       "additionalProperties": false
     },

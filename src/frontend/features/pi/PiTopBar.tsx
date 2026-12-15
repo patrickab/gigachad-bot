@@ -1,5 +1,6 @@
 // A Pi tab's top bar and composer readouts: model and thinking controls, context use, session cost and cache share, the Factory button
-// (in the tab bar's `brainstorm` slot) that reveals the file panel's Factory tab.
+// (in the tab bar's `brainstorm` slot) that reveals the file panel's Factory tab, and the composer's repo label, which opens the
+// repo's `.docs` wiki view (./RepoWiki) when it has one.
 // - Session cost: Pi's own for the main agent, the view's `subCost` (subagents and factory) in brackets; an unknown
 //   `subCost` shows the unknown mark of `@/lib/domain/factory`, never 0
 // - Active agents: the count is `stats.subActive`, the factory's active agent rows (`header.activeAgents`) the view counted; with an agent
@@ -7,7 +8,7 @@
 "use client"
 
 import { Factory, LoaderCircle } from "lucide-react"
-import type { ComponentProps, ReactNode } from "react"
+import { useState, type ComponentProps, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { compactTokens, contextTone } from "@/features/chat/ContextUsage"
@@ -24,6 +25,7 @@ import type { ContextBreakdown } from "./contextUsage"
 import { ContextUsagePopover } from "./ContextUsagePopover"
 import { AgentLine } from "./AgentLine"
 import { useAgentWindow, type OpenAgentWindow } from "./agentWindow"
+import { RepoWikiPanel, useRepoDocsFolder } from "./RepoWiki"
 
 /** The session's model and thinking level as a header shows and changes them, with every model Pi offers it (`get_available_models`). */
 export interface PiModelControls {
@@ -247,12 +249,25 @@ export function PiTopBar({ slots, header, controls, modelProps }: { slots: PiTop
 }
 
 /** The session's live dot and folder at the composer's left, where an empty chat shows the project it starts a session in. */
-/** The mount a composer runs in, after its state: a `tone` dot, or `mark` (e.g. the session's live dot) when given. */
+/**
+ * The mount a composer runs in, after its state: a `tone` dot, or `mark` (e.g. the session's live dot) when given.
+ *
+ * - A repo with a `.docs` folder makes its name a button that opens the docs' wiki view (./RepoWiki) in the file panel
+ */
 export function PiRepoLabel({ repo, tone, mark }: { repo: string; tone?: StatusTone; mark?: ReactNode }) {
+  const docsFolder = useRepoDocsFolder(repo)
+  const [isWikiOpen, setIsWikiOpen] = useState(false)
+  const name = baseName(repo)
   return (
     <span className="flex h-8 min-w-0 items-center gap-1.5 px-2 text-xs text-ink-muted">
       {mark ?? (tone && <StatusDot tone={tone} />)}
-      <span className="truncate">{baseName(repo)}</span>
+      {docsFolder === null
+        ? <span className="truncate">{name}</span>
+        : <button type="button" aria-label={`Open the docs of ${name}`} onClick={() => setIsWikiOpen(true)}
+          className="truncate rounded hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+          {name}
+        </button>}
+      {isWikiOpen && docsFolder !== null && <RepoWikiPanel docsFolder={docsFolder} onClose={() => setIsWikiOpen(false)} />}
     </span>
   )
 }

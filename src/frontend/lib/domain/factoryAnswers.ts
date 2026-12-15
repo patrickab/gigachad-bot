@@ -1,4 +1,5 @@
-// The one parser of the factory answers `waves.list`, `brainstorm.get`, `plans.get`, `insights`, `release.status` and `tasks.list` (contract factory-answer-parser):
+// The one parser of the factory answers `waves.list`, `brainstorm.get`, `plans.get`, `insights`, `release.status`, `tasks.list`
+// and `map.agentView` (contract factory-answer-parser):
 // an answer this frontend does not understand becomes one problem line instead of a render crash.
 // - Checks the version first, then the shape: every key the published types (`agent-factory/answers`) reach, by kind only
 //   (a literal union is its primitive kind, never membership); unknown keys are ignored, `unknown` values unchecked
@@ -6,28 +7,29 @@
 // - Brainstorm items are checked against `BrainstormFields` (lib/domain/brainstorm.ts): meta required, record fields optional
 //   (an item written before a field existed lacks it), a present one checked by kind; never throws, whatever the value
 // - For the hooks that read these answers and their stored copies (useSessionWaves, useFactoryTasks, useBrainstorm,
-//   AgentWindow), the Factory sidebar's Analytics tab and its release indicator (features/pi/FactoryRelease.tsx)
+//   AgentWindow), the Factory sidebar's Analytics and Docs tabs and its release indicator (features/pi/FactoryRelease.tsx)
 // - `release.status` and `tasks.list` are typed by hand in ./factory.ts: the release does not publish them; `tasks.list` checks
 //   only the fields the Plans tab reads
 
 import {
   CONTEXT_PART_KINDS, GATE_KINDS, MODEL_ROLES, PROVIDER_EVENT_KINDS, RUNTIME_PARTS, TASK_ROLES, type AgentLaunch, type AgentRow,
-  type AgentType, type ArchitectView, type BrainstormItem as FactoryBrainstormItem, type FiveNumbers, type Insights,
+  type AgentType, type ArchitectView, type MapAgentView, type BrainstormItem as FactoryBrainstormItem, type FiveNumbers, type Insights,
   type OrchestratorView, type PlanView, type RoleContext, type RoleInsight, type RuntimeBreakdown, type SpecificationOutcome,
   type TreeRow, type TypeTotal, type Unknown, type Usage, type WaveView,
 } from "agent-factory/answers"
 import type { Brainstorm, BrainstormGraphNode } from "./brainstorm"
 import type { FactoryPlan, FactoryPromotion, FactoryReleaseStatus, FactoryTaskList, FactoryWaveList } from "./factory"
 
-export type FactoryAnswerAction = "waves.list" | "brainstorm.get" | "plans.get" | "insights" | "release.status" | "tasks.list"
+export type FactoryAnswerAction =
+  | "waves.list" | "brainstorm.get" | "plans.get" | "insights" | "release.status" | "tasks.list" | "map.agentView"
 /** What each action's parser returns. */
 export interface FactoryAnswers {
   "waves.list": FactoryWaveList; "brainstorm.get": Brainstorm; "plans.get": FactoryPlan; insights: Insights
-  "release.status": FactoryReleaseStatus; "tasks.list": FactoryTaskList
+  "release.status": FactoryReleaseStatus; "tasks.list": FactoryTaskList; "map.agentView": MapAgentView
 }
 /** The answer version this frontend understands, per action. */
 export const KNOWN_ANSWER_VERSIONS: Record<FactoryAnswerAction, number> = {
-  "waves.list": 1, "brainstorm.get": 1, "plans.get": 1, insights: 1, "release.status": 1, "tasks.list": 1,
+  "waves.list": 1, "brainstorm.get": 1, "plans.get": 1, insights: 1, "release.status": 1, "tasks.list": 1, "map.agentView": 1,
 }
 export type ParsedAnswer<T> = { ok: true; answer: T } | { ok: false; problem: string }
 
@@ -590,9 +592,20 @@ const LISTED_TASK: Spec<FactoryTaskList["tasks"][number]> = {
 
 const TASK_LIST: Spec<FactoryTaskList> = { fields: { tasks: { array: LISTED_TASK } } }
 
+const MAP_VIEW_PART: Spec<MapAgentView["parts"][number]> = {
+  fields: { name: "string", path: "string", kind: "string", chars: "number", tokens: "number", text: "string" },
+}
+
+const MAP_AGENT_VIEW: Spec<MapAgentView> = {
+  fields: {
+    repo: "string", role: "string", parts: { array: MAP_VIEW_PART }, alwaysTokens: "number", onDemandTokens: "number",
+    totalTokens: "number", note: { optional: "string" },
+  },
+}
+
 const ANSWER_SPECS: Record<FactoryAnswerAction, AnySpec> = {
   "waves.list": WAVE_LIST, "brainstorm.get": BRAINSTORM, "plans.get": PLAN, insights: INSIGHTS, "release.status": RELEASE_STATUS,
-  "tasks.list": TASK_LIST,
+  "tasks.list": TASK_LIST, "map.agentView": MAP_AGENT_VIEW,
 }
 
 // The checker: the first problem found, as `<path> is ...`, or null.

@@ -15,7 +15,7 @@ const [RUNNING, DONE] = CAPTURED_TASKS_LIST.tasks
 const NOW = new Date("2026-12-16T12:00:00.000Z")
 const renderBrainstorm = (openAgentWindow = vi.fn()) => render(
   <AgentWindowContext.Provider value={openAgentWindow}>
-    <FactoryBrainstorm brainstormRef={{ repo: "/git/repo", store: "repo/brainstorm" }} onOpenContext={vi.fn()} scrollerRef={{ current: null }} />
+    <FactoryBrainstorm brainstormRef={{ repo: "/git/repo", store: "repo/brainstorm" }} scrollerRef={{ current: null }} />
   </AgentWindowContext.Provider>,
 )
 const answerWith = (tasks: unknown[]) => api.callFactory.mockImplementation(async (action: string) => {

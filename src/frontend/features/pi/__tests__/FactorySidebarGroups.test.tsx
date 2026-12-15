@@ -1,5 +1,5 @@
-// Tests of the Plans tab's filter toggles (FactorySidebar): planning, building and landed start on with their card counts,
-// switching one off hides exactly its sections, and the choice survives a remount.
+// Tests of the Plans tab's groups (FactorySidebar): Planning, Building and Landed with their card counts, their start states
+// (Building open, Planning open when it has cards, Landed closed), and the owner's toggles surviving a remount.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import type { BrainstormRecordName, GraphNode, GraphStatus } from "agent-factory/answers"
@@ -19,7 +19,7 @@ vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ availa
 
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
-import { FactorySidebar } from "../FactorySidebar"
+import { FactorySidebar, isPlanGroupOpenAtFirst, type PlanGroup } from "../FactorySidebar"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 
@@ -83,50 +83,61 @@ const renderPanel = async () => {
   render(
     <TabContext.Provider value={{ tab: { id: "tab-1" } } as TabContextValue}>
       <FilePanelProvider>
-        <FactorySidebar factory={{ brainstorm: REF, waves: [] }} onOpenContext={vi.fn()} />
+        <FactorySidebar factory={{ brainstorm: REF, waves: [] }} />
         <FilePanelSlot />
       </FilePanelProvider>
     </TabContext.Provider>,
   )
-  await within(plansPanel()).findByRole("group", { name: "Asking idea" })
+  await within(plansPanel()).findByRole("button", { name: /^Building/ })
 }
 const plansPanel = () => screen.getByRole("tabpanel", { name: "Plans" })
-const filterToggle = (label: string) =>
-  within(within(plansPanel()).getByRole("group", { name: "Plans filter" })).getByRole("button", { name: (name) => name.startsWith(label) })
-const sectionTitles = () => within(plansPanel()).getAllByRole("region").map((region) => region.getAttribute("aria-label"))
+const groupToggle = (title: string) => within(within(plansPanel()).getByRole("region", { name: title })).getAllByRole("button")[0]
+const openStates = () => ["Planning", "Building", "Landed"].map((title) => groupToggle(title).getAttribute("aria-expanded"))
+const answerWithout = (cardIds: string[]) => ({
+  ...BRAINSTORM,
+  logs: { ...BRAINSTORM.logs, idea: { seq: 1, items: BRAINSTORM.logs.idea.items.filter((item) => !cardIds.includes(item.id)) } },
+  graph: { ...BRAINSTORM.graph, nodes: BRAINSTORM.graph.nodes.filter((node) => !cardIds.includes(node.id) && !node.from.some((id) => cardIds.includes(id))) },
+})
 
-describe("Plans filter", () => {
-  it("starts with every toggle on, each with its count of cards", async () => {
+describe("isPlanGroupOpenAtFirst", () => {
+  it.each<[PlanGroup, number, boolean]>([
+    ["building", 0, true], ["building", 2, true],
+    ["planning", 0, false], ["planning", 1, true],
+    ["landed", 0, false], ["landed", 3, false],
+  ])("%s with %i cards opens: %s", (group, cardCount, isOpen) => {
+    expect(isPlanGroupOpenAtFirst(group, cardCount)).toBe(isOpen)
+  })
+})
+
+describe("Plans groups", () => {
+  it("shows each group with its count of cards, no filter pills, Building and Planning open, Landed closed", async () => {
     await renderPanel()
 
-    const toggles = ["Planning", "Building", "Landed"].map(filterToggle)
-    expect(toggles.map((toggle) => toggle.getAttribute("aria-pressed"))).toEqual(["true", "true", "true"])
-    expect(toggles.map((toggle) => toggle.textContent)).toEqual(["Planning3", "Building1", "Landed2"])
-    expect(sectionTitles()).toEqual(["Needs you", "Building", "Ideas", "Landed", "Parked"])
+    expect(["Planning", "Building", "Landed"].map((title) => groupToggle(title).textContent)).toEqual(["Planning3", "Building1", "Landed2"])
+    expect(within(plansPanel()).queryByRole("group", { name: "Plans filter" })).toBeNull()
+    expect(openStates()).toEqual(["true", "true", "false"])
+    expect(within(plansPanel()).queryByRole("group", { name: "landed-plan" })).toBeNull()
   })
 
-  it.each([
-    ["Planning", ["Building", "Landed"]],
-    ["Building", ["Needs you", "Ideas", "Landed", "Parked"]],
-    ["Landed", ["Needs you", "Building", "Ideas", "Parked"]],
-  ])("switching %s off hides exactly its sections", async (label, remainingSections) => {
+  it("starts Planning closed when it has no cards", async () => {
+    api.callFactory.mockImplementation(async (action: string) => {
+      if (action === "brainstorm.get") return answerWithout(["iN", "iI", "iP"])
+      throw new api.ApiError("unknown", 404, "not_found")
+    })
     await renderPanel()
-    fireEvent.click(filterToggle(label))
 
-    expect(filterToggle(label)).toHaveAttribute("aria-pressed", "false")
-    expect(sectionTitles()).toEqual(remainingSections)
+    expect(groupToggle("Planning")).toHaveTextContent("Planning0")
+    expect(openStates()).toEqual(["false", "true", "false"])
   })
 
-  it("keeps the choice across a remount", async () => {
+  it("keeps the owner's toggles across a remount", async () => {
     await renderPanel()
-    fireEvent.click(filterToggle("Building"))
-    fireEvent.click(filterToggle("Landed"))
+    fireEvent.click(groupToggle("Building"))
+    fireEvent.click(groupToggle("Landed"))
+    expect(within(plansPanel()).getByRole("group", { name: "landed-plan" })).toBeInTheDocument()
     cleanup()
 
     await renderPanel()
-    expect(filterToggle("Planning")).toHaveAttribute("aria-pressed", "true")
-    expect(filterToggle("Building")).toHaveAttribute("aria-pressed", "false")
-    expect(filterToggle("Landed")).toHaveAttribute("aria-pressed", "false")
-    expect(sectionTitles()).toEqual(["Needs you", "Ideas", "Parked"])
+    expect(openStates()).toEqual(["true", "false", "true"])
   })
 })
