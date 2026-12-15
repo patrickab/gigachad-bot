@@ -46,6 +46,7 @@ Return the last segment of a slash-separated path.
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../features/pi/PiWorkspacePicker.tsx.md)
+- [`src/frontend/features/pi/RepoWiki.tsx`](../features/pi/RepoWiki.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../features/workbench/MarkdownWorkbench.tsx.md)
 - [`src/frontend/features/workbench/NotebookWorkbench.tsx`](../features/workbench/NotebookWorkbench.tsx.md)
@@ -68,11 +69,11 @@ Return the last segment of a slash-separated path.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`baseName`](#interface-baseName) | function | ×28 | ×42 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
-| [`isInside`](#interface-isInside) | function | ×9 | ×17 | Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`. | `src/frontend/lib/paths.ts:72-75` |
+| [`baseName`](#interface-baseName) | function | ×29 | ×44 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
+| [`isInside`](#interface-isInside) | function | ×10 | ×18 | Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`. | `src/frontend/lib/paths.ts:72-75` |
 | [`relativeIn`](#interface-relativeIn) | function | ×8 | ×14 | `path` relative to the directory `base` when below it, else unchanged. | `src/frontend/lib/paths.ts:78-81` |
+| [`dirName`](#interface-dirName) | function | ×7 | ×10 | Return everything before the last slash, or "" when there is none. | `src/frontend/lib/paths.ts:8-11` |
 | [`kindOf`](#interface-kindOf) | function | ×7 | ×9 | How a file is shown: image and PDF from the raw URL, markdown rendered, anything else as text. | `src/frontend/lib/paths.ts:47-53` |
-| [`dirName`](#interface-dirName) | function | ×6 | ×6 | Return everything before the last slash, or "" when there is none. | `src/frontend/lib/paths.ts:8-11` |
 | [`extOf`](#interface-extOf) | function | ×6 | ×7 | Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none). | `src/frontend/lib/paths.ts:40-44` |
 | [`appPath`](#interface-appPath) | function | ×4 | ×4 | `path` (with its leading slash) of this app under the base path it is served at. | `src/frontend/lib/paths.ts:31-33` |
 | [`trimSlash`](#interface-trimSlash) | function | ×4 | ×12 | `path` without trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:67-69` |
@@ -86,7 +87,7 @@ Return the last segment of a slash-separated path.
 
 <a id="interface-baseName"></a>
 
-**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×28 files · ×42 uses
+**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×29 files · ×44 uses
 
 ```ts
 export function baseName(path: string): string
@@ -96,7 +97,7 @@ Return the last segment of a slash-separated path.
 
 <a id="interface-isInside"></a>
 
-**`isInside`** · `src/frontend/lib/paths.ts:72-75` · function · ×9 files · ×17 uses
+**`isInside`** · `src/frontend/lib/paths.ts:72-75` · function · ×10 files · ×18 uses
 
 ```ts
 export function isInside(path: string, root: string): boolean
@@ -114,6 +115,16 @@ export function relativeIn(base: string, path: string): string
 
 `path` relative to the directory `base` when below it, else unchanged.
 
+<a id="interface-dirName"></a>
+
+**`dirName`** · `src/frontend/lib/paths.ts:8-11` · function · ×7 files · ×10 uses
+
+```ts
+export function dirName(path: string): string
+```
+
+Return everything before the last slash, or "" when there is none.
+
 <a id="interface-kindOf"></a>
 
 **`kindOf`** · `src/frontend/lib/paths.ts:47-53` · function · ×7 files · ×9 uses
@@ -123,16 +134,6 @@ export function kindOf(path: string): FileKind
 ```
 
 How a file is shown: image and PDF from the raw URL, markdown rendered, anything else as text.
-
-<a id="interface-dirName"></a>
-
-**`dirName`** · `src/frontend/lib/paths.ts:8-11` · function · ×6 files · ×6 uses
-
-```ts
-export function dirName(path: string): string
-```
-
-Return everything before the last slash, or "" when there is none.
 
 <a id="interface-extOf"></a>
 

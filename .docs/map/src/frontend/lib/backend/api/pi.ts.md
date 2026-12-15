@@ -23,7 +23,7 @@ Pi agent routes: repositories and pi-host sessions (`backend/routes/pi.py`).
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PiSessionInfo`](#interface-PiSessionInfo) | interface | ×8 | ×41 | One Pi session file as pi-host reports it, ISO timestamps. | `src/frontend/lib/backend/api/pi.ts:18-39` |
-| [`PiRepository`](#interface-PiRepository) | interface | ×4 | ×12 |  | `src/frontend/lib/backend/api/pi.ts:5-8` |
+| [`PiRepository`](#interface-PiRepository) | interface | ×5 | ×13 |  | `src/frontend/lib/backend/api/pi.ts:5-8` |
 | [`PiSessionOptions`](#interface-PiSessionOptions) | interface | ×4 | ×6 | Model and thinking level a new session starts with, Pi's defaults when omitted. | `src/frontend/lib/backend/api/pi.ts:51-56` |
 | [`fetchPiSessionEntries`](#interface-fetchPiSessionEntries) | function | ×3 | ×3 | The persisted entries of a session, read from its file: no child attaches. `turns` keeps only the active branch's last… | `src/frontend/lib/backend/api/pi.ts:201-204` |
 | [`PiFileScope`](#interface-PiFileScope) | type | ×2 | ×4 | Where `@` completion finds files: a checkout under `~/git` by name, or an absolute folder (a workbench chat's cwd). | `src/frontend/lib/backend/api/pi.ts:45` |
@@ -66,7 +66,7 @@ One Pi session file as pi-host reports it, ISO timestamps.
 
 <a id="interface-PiRepository"></a>
 
-**`PiRepository`** · `src/frontend/lib/backend/api/pi.ts:5-8` · interface · ×4 files · ×12 uses
+**`PiRepository`** · `src/frontend/lib/backend/api/pi.ts:5-8` · interface · ×5 files · ×13 uses
 
 ```ts
 export interface PiRepository
