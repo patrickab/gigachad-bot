@@ -16,6 +16,7 @@ The data of a Pi session's factory panel. Consumes the core's `waves.list {origi
 - [`src/frontend/lib/domain/brainstorm.ts`](../../lib/domain/brainstorm.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/domain/factoryAnswers.ts`](../../lib/domain/factoryAnswers.ts.md)
+- [`src/frontend/lib/storage.ts`](../../lib/storage.ts.md)
 
 ## Imported by
 
@@ -27,17 +28,19 @@ The data of a Pi session's factory panel. Consumes the core's `waves.list {origi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`hasTreeRows`](#interface-hasTreeRows) | constant | ×3 | ×3 | Whether any of the tree's groups holds a row. | `src/frontend/features/pi/useSessionWaves.ts:65` |
-| [`SessionFactory`](#interface-SessionFactory) | type | ×2 | ×2 | The factory's part of a session's panel. | `src/frontend/features/pi/useSessionWaves.ts:46-60` |
-| [`useSessionWaves`](#interface-useSessionWaves) | function | ×2 | ×2 | The factory's part of session `sessionId`: the factory selects its waves and builds tree, agents, orchestrators and… | `src/frontend/features/pi/useSessionWaves.ts:108-160` |
-| [`FactoryDecision`](#interface-FactoryDecision) | interface | ×1 | ×2 | A ruling the supervisor gave in this session, from `decisions.list`. | `src/frontend/features/pi/useSessionWaves.ts:15` |
-| [`decisionAnswers`](#interface-decisionAnswers) | function | ×1 | ×1 | The notice key a decision answers: the one place it is read (the decision's own `key` is never a notice key). | `src/frontend/features/pi/useSessionWaves.ts:18-20` |
-| [`TaskModels`](#interface-TaskModels) | type | ×0 | ×0 | The coder model of a task by task id, without its provider. | `src/frontend/features/pi/useSessionWaves.ts:33` |
-| [`taskModels`](#interface-taskModels) | function | ×0 | ×0 | Each task's coder model (`provider/model` shown as `model`) from its coder's launch; a task without one is left out. | `src/frontend/features/pi/useSessionWaves.ts:36-43` |
+| [`hasTreeRows`](#interface-hasTreeRows) | constant | ×3 | ×3 | Whether any of the tree's groups holds a row. | `src/frontend/features/pi/useSessionWaves.ts:75` |
+| [`SessionFactory`](#interface-SessionFactory) | type | ×2 | ×2 | The factory's part of a session's panel. | `src/frontend/features/pi/useSessionWaves.ts:49-63` |
+| [`useSessionWaves`](#interface-useSessionWaves) | function | ×2 | ×2 | The factory's part of session `sessionId`: the factory selects its waves and builds tree, agents, orchestrators and… | `src/frontend/features/pi/useSessionWaves.ts:130-182` |
+| [`FactoryDecision`](#interface-FactoryDecision) | interface | ×1 | ×2 | A ruling the supervisor gave in this session, from `decisions.list`. | `src/frontend/features/pi/useSessionWaves.ts:18` |
+| [`decisionAnswers`](#interface-decisionAnswers) | function | ×1 | ×1 | The notice key a decision answers: the one place it is read (the decision's own `key` is never a notice key). | `src/frontend/features/pi/useSessionWaves.ts:21-23` |
+| [`MAX_STORED_ANSWER_CHARS`](#interface-MAX_STORED_ANSWER_CHARS) | constant | ×0 | ×0 | A longer serialized answer is not stored: it would take a large share of `localStorage`'s quota. | `src/frontend/features/pi/useSessionWaves.ts:72` |
+| [`MAX_STORED_SESSIONS`](#interface-MAX_STORED_SESSIONS) | constant | ×0 | ×0 | Answers stored at most: those of the sessions stored most recently. | `src/frontend/features/pi/useSessionWaves.ts:70` |
+| [`TaskModels`](#interface-TaskModels) | type | ×0 | ×0 | The coder model of a task by task id, without its provider. | `src/frontend/features/pi/useSessionWaves.ts:36` |
+| [`taskModels`](#interface-taskModels) | function | ×0 | ×0 | Each task's coder model (`provider/model` shown as `model`) from its coder's launch; a task without one is left out. | `src/frontend/features/pi/useSessionWaves.ts:39-46` |
 
 <a id="interface-hasTreeRows"></a>
 
-**`hasTreeRows`** · `src/frontend/features/pi/useSessionWaves.ts:65` · constant · ×3 files · ×3 uses
+**`hasTreeRows`** · `src/frontend/features/pi/useSessionWaves.ts:75` · constant · ×3 files · ×3 uses
 
 ```ts
 export const hasTreeRows
@@ -47,7 +50,7 @@ Whether any of the tree's groups holds a row.
 
 <a id="interface-SessionFactory"></a>
 
-**`SessionFactory`** · `src/frontend/features/pi/useSessionWaves.ts:46-60` · type · ×2 files · ×2 uses
+**`SessionFactory`** · `src/frontend/features/pi/useSessionWaves.ts:49-63` · type · ×2 files · ×2 uses
 
 ```ts
 export type SessionFactory
@@ -57,7 +60,7 @@ The factory's part of a session's panel.
 
 <a id="interface-useSessionWaves"></a>
 
-**`useSessionWaves`** · `src/frontend/features/pi/useSessionWaves.ts:108-160` · function · ×2 files · ×2 uses
+**`useSessionWaves`** · `src/frontend/features/pi/useSessionWaves.ts:130-182` · function · ×2 files · ×2 uses
 
 ```ts
 export function useSessionWaves(sessionId: string): SessionFactory
@@ -72,7 +75,7 @@ The factory's part of session `sessionId`: the factory selects its waves and bui
 
 <a id="interface-FactoryDecision"></a>
 
-**`FactoryDecision`** · `src/frontend/features/pi/useSessionWaves.ts:15` · interface · ×1 files · ×2 uses
+**`FactoryDecision`** · `src/frontend/features/pi/useSessionWaves.ts:18` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface FactoryDecision
@@ -82,7 +85,7 @@ A ruling the supervisor gave in this session, from `decisions.list`.
 
 <a id="interface-decisionAnswers"></a>
 
-**`decisionAnswers`** · `src/frontend/features/pi/useSessionWaves.ts:18-20` · function · ×1 files · ×1 uses
+**`decisionAnswers`** · `src/frontend/features/pi/useSessionWaves.ts:21-23` · function · ×1 files · ×1 uses
 
 ```ts
 export function decisionAnswers(decision: FactoryDecision): string | undefined
@@ -90,9 +93,29 @@ export function decisionAnswers(decision: FactoryDecision): string | undefined
 
 The notice key a decision answers: the one place it is read (the decision's own `key` is never a notice key).
 
+<a id="interface-MAX_STORED_ANSWER_CHARS"></a>
+
+**`MAX_STORED_ANSWER_CHARS`** · `src/frontend/features/pi/useSessionWaves.ts:72` · constant · ×0 files · ×0 uses
+
+```ts
+export const MAX_STORED_ANSWER_CHARS
+```
+
+A longer serialized answer is not stored: it would take a large share of `localStorage`'s quota.
+
+<a id="interface-MAX_STORED_SESSIONS"></a>
+
+**`MAX_STORED_SESSIONS`** · `src/frontend/features/pi/useSessionWaves.ts:70` · constant · ×0 files · ×0 uses
+
+```ts
+export const MAX_STORED_SESSIONS
+```
+
+Answers stored at most: those of the sessions stored most recently.
+
 <a id="interface-TaskModels"></a>
 
-**`TaskModels`** · `src/frontend/features/pi/useSessionWaves.ts:33` · type · ×0 files · ×0 uses
+**`TaskModels`** · `src/frontend/features/pi/useSessionWaves.ts:36` · type · ×0 files · ×0 uses
 
 ```ts
 export type TaskModels
@@ -102,7 +125,7 @@ The coder model of a task by task id, without its provider.
 
 <a id="interface-taskModels"></a>
 
-**`taskModels`** · `src/frontend/features/pi/useSessionWaves.ts:36-43` · function · ×0 files · ×0 uses
+**`taskModels`** · `src/frontend/features/pi/useSessionWaves.ts:39-46` · function · ×0 files · ×0 uses
 
 ```ts
 export function taskModels(rows: readonly FactoryAgentRow[]): TaskModels

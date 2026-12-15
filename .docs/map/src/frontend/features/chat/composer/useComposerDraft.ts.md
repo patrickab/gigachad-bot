@@ -18,28 +18,21 @@ The composer's unsent text per conversation, persisted in `localStorage` best ef
 - [`src/frontend/app/_components/AppShell.tsx`](../../../app/_components/AppShell.tsx.md)
 - [`src/frontend/app/_components/TabContent.tsx`](../../../app/_components/TabContent.tsx.md)
 - [`src/frontend/features/chat/composer/ChatInput.tsx`](ChatInput.tsx.md)
+- [`src/frontend/features/pi/PiComposer.tsx`](../../pi/PiComposer.tsx.md)
+- [`src/frontend/features/pi/usePiSidebar.tsx`](../../pi/usePiSidebar.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`newChatDraftKey`](#interface-newChatDraftKey) | function | ×2 | ×2 | The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like… | `src/frontend/features/chat/composer/useComposerDraft.ts:42-44` |
-| [`forgetComposerDraft`](#interface-forgetComposerDraft) | function | ×1 | ×1 | Drop the stored draft and chips of `draftKey`, e.g. a new chat's once its tab is closed. | `src/frontend/features/chat/composer/useComposerDraft.ts:47-50` |
-| [`useComposerDraft`](#interface-useComposerDraft) | function | ×1 | ×1 | The composer's unsent text, kept in `localStorage` under `draftKey` so it survives closing the tab or reloading. | `src/frontend/features/chat/composer/useComposerDraft.ts:58-70` |
-
-<a id="interface-newChatDraftKey"></a>
-
-**`newChatDraftKey`** · `src/frontend/features/chat/composer/useComposerDraft.ts:42-44` · function · ×2 files · ×2 uses
-
-```ts
-export function newChatDraftKey(tabId: string): string
-```
-
-The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like any other draft.
+| [`forgetComposerDraft`](#interface-forgetComposerDraft) | function | ×2 | ×2 | Drop the stored draft and chips of `draftKey`, e.g. a new chat's once its tab is closed. | `src/frontend/features/chat/composer/useComposerDraft.ts:45-48` |
+| [`newChatDraftKey`](#interface-newChatDraftKey) | function | ×2 | ×2 | The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like… | `src/frontend/features/chat/composer/useComposerDraft.ts:35-37` |
+| [`piDraftKey`](#interface-piDraftKey) | function | ×2 | ×2 | The draft key of Pi session `sessionKey`, also its chips' key. | `src/frontend/features/chat/composer/useComposerDraft.ts:40-42` |
+| [`useComposerDraft`](#interface-useComposerDraft) | function | ×1 | ×1 | The composer's unsent text, kept in `localStorage` under `draftKey` so it survives closing the tab or reloading. | `src/frontend/features/chat/composer/useComposerDraft.ts:56-68` |
 
 <a id="interface-forgetComposerDraft"></a>
 
-**`forgetComposerDraft`** · `src/frontend/features/chat/composer/useComposerDraft.ts:47-50` · function · ×1 files · ×1 uses
+**`forgetComposerDraft`** · `src/frontend/features/chat/composer/useComposerDraft.ts:45-48` · function · ×2 files · ×2 uses
 
 ```ts
 export function forgetComposerDraft(draftKey: string): void
@@ -47,9 +40,29 @@ export function forgetComposerDraft(draftKey: string): void
 
 Drop the stored draft and chips of `draftKey`, e.g. a new chat's once its tab is closed.
 
+<a id="interface-newChatDraftKey"></a>
+
+**`newChatDraftKey`** · `src/frontend/features/chat/composer/useComposerDraft.ts:35-37` · function · ×2 files · ×2 uses
+
+```ts
+export function newChatDraftKey(tabId: string): string
+```
+
+The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like any other draft.
+
+<a id="interface-piDraftKey"></a>
+
+**`piDraftKey`** · `src/frontend/features/chat/composer/useComposerDraft.ts:40-42` · function · ×2 files · ×2 uses
+
+```ts
+export function piDraftKey(sessionKey: string): string
+```
+
+The draft key of Pi session `sessionKey`, also its chips' key.
+
 <a id="interface-useComposerDraft"></a>
 
-**`useComposerDraft`** · `src/frontend/features/chat/composer/useComposerDraft.ts:58-70` · function · ×1 files · ×1 uses
+**`useComposerDraft`** · `src/frontend/features/chat/composer/useComposerDraft.ts:56-68` · function · ×1 files · ×1 uses
 
 ```ts
 export function useComposerDraft(draftKey: string | null): [string, (update: SetStateAction<string>) => void]
