@@ -3,6 +3,7 @@
  *
  * - Consumes: `git ls-files --cached --others --exclude-standard` in the cwd, a bounded directory walk outside git
  * - Provides: `listFiles(cwd)`, relative paths, briefly cached while the user types
+ * - Leaves out generated files: rendered map pages (`.docs/map/`) and `repomix-output*`
  */
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -11,6 +12,8 @@ const CACHE_TTL_MS = 5_000;
 const WALK_MAX_FILES = 20_000;
 const WALK_MAX_DEPTH = 12;
 const WALK_SKIPPED_DIRS: Record<string, true> = { node_modules: true, __pycache__: true };
+
+const GENERATED_FILE_PATTERN = /^\.docs\/map\/|(^|\/)repomix-output[^/]*$/;
 
 const fileCache = new Map<string, { at: number; files: Promise<string[]> }>();
 
@@ -59,7 +62,9 @@ async function walkFiles(cwd: string): Promise<string[]> {
 export function listFiles(cwd: string): Promise<string[]> {
   const cached = fileCache.get(cwd);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.files;
-  const files = gitFiles(cwd).then((tracked) => tracked ?? walkFiles(cwd));
+  const files = gitFiles(cwd)
+    .then((tracked) => tracked ?? walkFiles(cwd))
+    .then((paths) => paths.filter((path) => !GENERATED_FILE_PATTERN.test(path)));
   fileCache.set(cwd, { at: Date.now(), files });
   files.catch(() => fileCache.delete(cwd));
   return files;

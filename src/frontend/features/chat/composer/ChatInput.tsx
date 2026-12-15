@@ -1,3 +1,6 @@
+// The chat composer (chat tab, Pi tab, workbench chats): draft editor, attachments, staged chips, completions and pickers.
+// Its draft lives in `useComposerDraft`, chips in `composerChips`; the editor is `ComposerEditor`, whose `onKeyDown`
+// gives an open picker or completion menu every key first. Paste and file drop run in the capture phase, before the editor's own.
 "use client"
 
 import { forwardRef, memo, useCallback, useImperativeHandle, useRef, useState, type ElementType, type ReactNode } from "react"
@@ -8,7 +11,8 @@ import { AttachmentPreview } from "@/features/chat/preview/AttachmentPreview"
 import { AttachmentChip, InactiveAttachments, type ContextAttachment } from "./AttachmentChip"
 import { CompletionMenu, useCompletions, useDraftPicker, type CompleteDraft, type DraftPicker } from "./CompletionMenu"
 import { InlineConfirm } from "@/components/ui/InlineConfirm"
-import { COMPOSER_CARD_CLASS, ComposerMicButton, ComposerSendButton, ComposerTextarea } from "@/components/ui/Composer"
+import { COMPOSER_CARD_CLASS, ComposerMicButton, ComposerSendButton } from "@/components/ui/Composer"
+import { ComposerEditor, type ComposerEditorHandle } from "@/components/ui/ComposerEditor"
 import { AttachMenu, ToolsMenu } from "./ComposerControls"
 import { DrawingAttach, type DrawingMode } from "./DrawingAttach"
 import { useDraftAttachments } from "./useDraftAttachments"
@@ -26,7 +30,7 @@ interface ChatInputProps {
   extracting?: boolean
   isStreaming?: boolean
   onCancel?: () => void
-  /** Enter and the send button submit while streaming (the agent queues the message), the button stops only with an empty draft. */
+  /** Ctrl+Enter and the send button submit while streaming (the agent queues the message), the button stops only with an empty draft. The send tooltip then names Alt+Enter, the follow-up key. */
   sendWhileStreaming?: boolean
   slug?: string | null
   /** gigachad's chat tools menu, off where another agent owns the tools (Pi tabs). */
@@ -34,6 +38,8 @@ interface ChatInputProps {
   placeholder?: string
   /** Suggestions while typing (Pi commands and files), none without. */
   complete?: CompleteDraft
+  /** Names a typed `/<name>` is highlighted as a command for (Pi's `/` commands), none without. */
+  commandNames?: readonly string[]
   /** A choice the draft filters (a Pi extension's `select`), shown instead of suggestions. Enter picks, never sends, while set. */
   picker?: DraftPicker
   /** Mode note under the draft. */
@@ -89,6 +95,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   toolsMenu = true,
   placeholder = "Message",
   complete,
+  commandNames,
   picker,
   hint,
   context,
@@ -104,10 +111,10 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   const [text, setText] = useComposerDraft(draftKey)
   const chips = useComposerChips(draftKey)
   const [drawing, setDrawing] = useState<DrawingMode | null>(null)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const editorRef = useRef<ComposerEditorHandle>(null)
 
-  const completions = useCompletions(complete, textareaRef, setText)
-  const focusDraft = useCallback(() => textareaRef.current?.focus(), [])
+  const completions = useCompletions(complete, editorRef)
+  const focusDraft = useCallback(() => editorRef.current?.focus(), [])
   const clearDraft = useCallback(() => setText(""), [setText])
   const draftPicker = useDraftPicker(picker, text, focusDraft, clearDraft)
 
@@ -126,10 +133,10 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
     addAttachment: drafts.add,
     updateText: (update) => {
       setText(update)
-      requestAnimationFrame(() => textareaRef.current?.focus())
+      requestAnimationFrame(() => editorRef.current?.focus())
     },
     addFiles: takeFiles,
-    focus: () => textareaRef.current?.focus(),
+    focus: () => editorRef.current?.focus(),
   }), [drafts.add, setText, takeFiles])
 
   // Staged chips go after the typed text, verbatim
@@ -154,11 +161,10 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
     else void Promise.resolve(result).then((ok) => { if (ok === false) restore() }, restore)
   }
 
-  // Escape layers (completion menu, dialogs) take Escape first, a free Escape leaves the draft
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (draftPicker.handleKey(e) || completions.handleKey(e, text)) return
-    if (e.key === "Escape" && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur() }
-    if (e.key === "Enter" && !e.shiftKey && !submitBlocked) { e.preventDefault(); handleSubmit() }
+  // Escape layers (completion menu, dialogs) take Escape first, the editor blurs on a free one
+  const handleKeyDown = (event: KeyboardEvent) => draftPicker.handleKey(event) || completions.handleKey(event)
+  const submitByKey = () => {
+    if (!submitBlocked) handleSubmit()
   }
 
   // Videos go to `onVideo`, only the first pasted image is attached, a large text becomes a chip
@@ -197,6 +203,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   }
   const handleDrop = (e: React.DragEvent) => {
     if (!onVideo || e.dataTransfer.files.length === 0) return
+    // Prevented, the editor does not read the files into the draft
     e.preventDefault()
     takeFiles([...e.dataTransfer.files])
   }
@@ -217,7 +224,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   /** Settle the pending PDF's extraction choice and return to the draft. */
   const answerExtraction = (extract: boolean) => {
     if (drafts.extractionChoice) drafts.chooseExtraction(drafts.extractionChoice.name, extract)
-    textareaRef.current?.focus()
+    editorRef.current?.focus()
   }
   const showStop = Boolean(isStreaming) && !(sendWhileStreaming && canSend)
   const hintText = hint ?? null
@@ -256,7 +263,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
         />
       )}
 
-      <div onDragOver={handleDragOver} onDrop={handleDrop} className={COMPOSER_CARD_CLASS}>
+      <div onDragOver={handleDragOver} onDropCapture={handleDrop} className={COMPOSER_CARD_CLASS}>
           {picker ? (
             <CompletionMenu
               label={picker.label}
@@ -271,18 +278,20 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
               items={completions.items}
               activeIndex={completions.activeIndex}
               onHover={completions.setActiveIndex}
-              onApply={(item) => completions.apply(text, item)}
+              onApply={completions.apply}
             />
           )}
-          <ComposerTextarea
-            ref={textareaRef}
+          <ComposerEditor
+            ref={editorRef}
             value={text}
-            onChange={(e) => { setText(e.target.value); if (!picker) completions.request(e.target.value, e.target.selectionStart) }}
+            onChange={(typed, caret) => { setText(typed); if (!picker) completions.request(typed, caret) }}
+            onSubmit={submitByKey}
             onKeyDown={handleKeyDown}
             onBlur={completions.close}
             onPaste={handlePaste}
             disabled={disabled && !isStreaming}
             placeholder={placeholder}
+            commandNames={commandNames}
           />
           {hintText && <p className="mt-1 text-xs text-ink-muted">{hintText}</p>}
           <div className="mt-2 flex items-center justify-between">
@@ -294,7 +303,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
               {toolsMenu && <ToolsMenu disabled={disabled} />}
               {trailing}
               <ComposerMicButton value={text} onValueChange={setText} disabled={disabled} />
-              <ComposerSendButton isStreaming={showStop} busy={extracting} ready={canSend && !disabled} onStop={onCancel} onSend={handleSubmit} />
+              <ComposerSendButton isStreaming={showStop} busy={extracting} ready={canSend && !disabled} hasFollowUp={sendWhileStreaming} onStop={onCancel} onSend={handleSubmit} />
             </div>
           </div>
         </div>

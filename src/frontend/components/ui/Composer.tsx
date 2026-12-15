@@ -1,9 +1,12 @@
+// The composer card and its parts: the draft editor (`ComposerEditor`) over an action row with dictation and send/stop.
+// `Composer` is the whole card (AgentPanel, AssistantChat); `ChatInput` builds its own card from the exported parts.
 "use client"
 
-import { useLayoutEffect, useRef, type ClipboardEvent, type ComponentProps, type KeyboardEvent, type ReactNode, type RefObject } from "react"
+import { type ClipboardEvent, type ReactNode } from "react"
 import { ArrowUp, Loader2, Mic, Square } from "lucide-react"
 import { useSpeechInput } from "@/hooks/useSpeechInput"
 import { cn } from "@/lib/utils"
+import { ComposerEditor } from "./ComposerEditor"
 
 /** Round icon button of the composer's action row, e.g. its "+" and tools menus. */
 export const COMPOSER_ICON_BUTTON = "rounded-full p-1.5 text-ink-faint transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:opacity-30"
@@ -12,19 +15,22 @@ const SEND_BUTTON = "ml-1.5 flex h-8 w-8 items-center justify-center rounded-ful
 const SEND_READY = "border-divider bg-hover-strong text-ink hover:border-divider-strong active:scale-[0.96]"
 const SEND_IDLE = "border-divider/50 text-ink-faint"
 
-/** The composer's card around its textarea and action row. It floats over turns of every level, so a hairline edge, not its fill (the middle rung), sets it apart; its depth lifts it and focus deepens the shadow. */
+/** The composer's card around its draft and action row. It floats over turns of every level, so a hairline edge, not its fill (the middle rung), sets it apart; its depth lifts it and focus deepens the shadow. */
 export const COMPOSER_CARD_CLASS = "relative z-20 rounded-2xl border border-divider px-4 pb-2.5 pt-3.5 transition-[box-shadow,border-color] bg-surface shadow-[var(--shadow-lg),var(--inner-highlight)] focus-within:border-divider-strong focus-within:shadow-[var(--shadow-xl),var(--inner-highlight)]"
 
 /** Class of the composer's send/stop circle, raised when `ready`. */
 function composerSendButton(ready: boolean): string {
   return cn(SEND_BUTTON, ready ? SEND_READY : SEND_IDLE)
 }
-const MAX_TEXTAREA_HEIGHT_PX = 200
+/** The send button's tooltip, naming the keys that send. */
+function sendTooltip(hasFollowUp: boolean): string {
+  return hasFollowUp ? "Send: Ctrl+Enter · Follow-up: Alt+Enter" : "Send: Ctrl+Enter"
+}
 
 /**
- * Message card: growing textarea over an action row with dictation and send/stop.
+ * Message card: growing draft editor over an action row with dictation and send/stop.
  *
- * - Enter submits, Shift+Enter adds a line
+ * - Ctrl+Enter (or Alt+Enter) submits, Enter and Shift+Enter add a line
  * - `leading` adds action-row controls on the left
  * - `busy` shows a spinner instead of send, e.g. while an attachment is extracted
  * - `canSend` defaults to a non-blank `value`
@@ -44,28 +50,24 @@ export function Composer({
   isStreaming?: boolean
   busy?: boolean
   canSend?: boolean
-  onPaste?: (event: ClipboardEvent<HTMLTextAreaElement>) => void
+  /** Runs before the editor's own paste, preventing it takes the paste over. */
+  onPaste?: (event: ClipboardEvent<HTMLElement>) => void
   leading?: ReactNode
   children?: ReactNode
 }) {
-  const textarea = useRef<HTMLTextAreaElement>(null)
   const sendable = canSend && !disabled
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key !== "Enter" || event.shiftKey || isStreaming || busy) return
-    event.preventDefault()
-    if (sendable) onSubmit()
+  const submitByKey = () => {
+    if (sendable && !isStreaming && !busy) onSubmit()
   }
 
   return (
     <div className={COMPOSER_CARD_CLASS}>
       {children}
-      <ComposerTextarea
-        ref={textarea}
-        aria-label={label}
+      <ComposerEditor
+        label={label}
         value={value}
-        onChange={(event) => onValueChange(event.target.value)}
-        onKeyDown={handleKeyDown}
+        onChange={onValueChange}
+        onSubmit={submitByKey}
         onPaste={onPaste}
         disabled={disabled && !isStreaming}
         placeholder={placeholder}
@@ -78,44 +80,6 @@ export function Composer({
         </div>
       </div>
     </div>
-  )
-}
-
-/** Fit `element`'s height to its text up to the cap, recording the width it was fitted at. Reset first so scrollHeight can shrink */
-function fitTextarea(element: HTMLTextAreaElement, fittedWidth: { current: number }) {
-  fittedWidth.current = element.clientWidth
-  element.style.height = "0"
-  element.style.height = `${Math.min(element.scrollHeight, MAX_TEXTAREA_HEIGHT_PX)}px`
-}
-
-/** One-line textarea that grows with its text up to a cap and refits when its width changes, e.g. a side panel springing open. */
-export function ComposerTextarea({ ref, ...props }: ComponentProps<"textarea"> & { ref: RefObject<HTMLTextAreaElement | null> }) {
-  const fittedWidth = useRef(-1)
-  useLayoutEffect(() => {
-    if (ref.current) fitTextarea(ref.current, fittedWidth)
-  }, [props.value, ref])
-  useLayoutEffect(() => {
-    const element = ref.current
-    if (!element || typeof ResizeObserver === "undefined") return
-    // Height changes from the fit itself must not refit
-    const observer = new ResizeObserver(() => { if (element.clientWidth !== fittedWidth.current) fitTextarea(element, fittedWidth) })
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [ref])
-
-  return (
-    <textarea
-      ref={ref}
-      rows={1}
-      {...props}
-      spellCheck={false}
-      autoCorrect="off"
-      autoCapitalize="off"
-      data-gramm="false"
-      data-gramm_editor="false"
-      data-enable-grammarly="false"
-      className="w-full resize-none bg-transparent text-sm leading-6 text-ink-muted placeholder:text-ink-faint outline-none"
-    />
   )
 }
 
@@ -159,8 +123,8 @@ export function ComposerMicButton({ value, onValueChange, disabled }: { value: s
   )
 }
 
-/** Stop while streaming, a spinner while `busy`, send otherwise; `ready` already includes "not disabled". */
-export function ComposerSendButton({ isStreaming, busy, ready, onStop, onSend }: { isStreaming?: boolean; busy?: boolean; ready: boolean; onStop?: () => void; onSend: () => void }) {
+/** Stop while streaming, a spinner while `busy`, send otherwise; `ready` already includes "not disabled". `hasFollowUp` names Alt+Enter in the tooltip. */
+export function ComposerSendButton({ isStreaming, busy, ready, hasFollowUp = false, onStop, onSend }: { isStreaming?: boolean; busy?: boolean; ready: boolean; hasFollowUp?: boolean; onStop?: () => void; onSend: () => void }) {
   if (isStreaming) {
     return (
       <button aria-label="Stop generating" onClick={onStop} className={composerSendButton(true)}>
@@ -176,7 +140,7 @@ export function ComposerSendButton({ isStreaming, busy, ready, onStop, onSend }:
     )
   }
   return (
-    <button aria-label="Send message" onClick={onSend} disabled={!ready} className={composerSendButton(ready)}>
+    <button aria-label="Send message" title={sendTooltip(hasFollowUp)} onClick={onSend} disabled={!ready} className={composerSendButton(ready)}>
       <ArrowUp className="h-4 w-4" />
     </button>
   )

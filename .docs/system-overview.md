@@ -129,7 +129,7 @@ Implementation, persistence, access boundaries, contracts and failure semantics:
 
 - Pi coding sessions open as workspace tabs. The sidebar lists sessions per repository and mount (worktrees under their main repository) with running, waiting-on-a-dialog and unread state. A session can start in any folder: Git checkouts, `~/git`, `~/dev` folders and mounted folders are offered.
 - Branch from any turn into a new session. Returned file links open under the shell's file-access policy; an extension command can open a file too (e.g. `/files`).
-- The composer supports prompts, images, abort, model/thinking selection, and `/` or `@` completion. While the agent runs, Enter steers and Alt+Enter queues a follow-up; Esc or Stop aborts.
+- The composer supports prompts, images, abort, model/thinking selection, and `/` or `@` completion. Ctrl+Enter sends (Enter adds a line); while the agent runs, Ctrl+Enter steers and Alt+Enter queues a follow-up; Esc or Stop aborts.
 - The transcript folds agent-directed content (skills, compactions, factory notices, subagent results) into lines that open to their text. The session's subagents and declared factory waves sit above the composer.
 - From an empty chat, the composer's project selector (`None` by default; host access only) starts a Pi session: no folder is a plain chat, a folder turns the first message into a Pi session and the tab into a Pi tab. The session picker (Alt+A; host access only) lists running, recent and older sessions with full-text search.
 - Pi features require host access and a running pi-host. Runs continue while no tab shows them and across backend reloads. Old omp sessions are not shown; they stay reachable through the `omp` CLI.

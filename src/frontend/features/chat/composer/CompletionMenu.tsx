@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react"
+// The menu above a composer's draft and its keyboard state: suggestions while typing (`useCompletions`) or a choice
+// the draft filters (`useDraftPicker`). Both take keys from `ComposerEditor`'s `onKeyDown`, before the editor's own bindings.
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react"
+import type { ComposerEditorHandle } from "@/components/ui/ComposerEditor"
 import type { LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
@@ -28,18 +31,14 @@ export type CompleteDraft = (text: string, caret: number) => Promise<ComposerCom
 const REQUEST_DELAY_MS = 80
 
 /**
- * Suggestion state for a composer textarea.
+ * Suggestion state for a composer's draft editor.
  *
  * - `request` after every edit, debounced, only the latest answer shows
  * - `handleKey` drives the open menu (arrows, Enter/Tab apply) and reports whether it took the key; Escape closes it through an escape layer
- * - Applying asks again, so a directory keeps the menu open for its contents
+ * - Applying edits the draft like typing, so the owner's `onChange` asks again: a directory keeps the menu open for its contents
  * - A new `complete` (its source loaded more) answers the open query again
  */
-export function useCompletions(
-  complete: CompleteDraft | undefined,
-  textareaRef: RefObject<HTMLTextAreaElement | null>,
-  setText: (text: string) => void,
-) {
+export function useCompletions(complete: CompleteDraft | undefined, editorRef: RefObject<ComposerEditorHandle | null>) {
   const [items, setItems] = useState<ComposerCompletion[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
   const { run: runCompletion, cancel: dropCompletion } = useLatestRequest()
@@ -75,23 +74,17 @@ export function useCompletions(
     if (query) request(query.text, query.caret)
   }, [request])
 
-  const apply = useCallback((text: string, item: ComposerCompletion) => {
-    const next = text.slice(0, item.from) + item.insert + text.slice(item.to)
-    const caret = item.from + item.caretOffset
-    setText(next)
+  const apply = useCallback((item: ComposerCompletion) => {
     close()
-    request(next, caret)
-    requestAnimationFrame(() => {
-      textareaRef.current?.focus()
-      textareaRef.current?.setSelectionRange(caret, caret)
-    })
-  }, [setText, close, request, textareaRef])
+    editorRef.current?.replace(item.from, item.to, item.insert, item.from + item.caretOffset)
+    editorRef.current?.focus()
+  }, [close, editorRef])
 
-  const handleKey = useCallback((event: KeyboardEvent, text: string): boolean => {
-    if (items.length === 0 || event.nativeEvent.isComposing) return false
+  const handleKey = useCallback((event: KeyboardEvent): boolean => {
+    if (items.length === 0 || event.isComposing) return false
     const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0
     if (step !== 0) setActiveIndex((index) => (index + step + items.length) % items.length)
-    else if ((event.key === "Enter" && !event.shiftKey) || event.key === "Tab") apply(text, items[activeIndex])
+    else if ((event.key === "Enter" && !event.shiftKey) || event.key === "Tab") apply(items[activeIndex])
     else return false
     event.preventDefault()
     return true
@@ -128,7 +121,7 @@ export interface DraftPicker {
  * Keyboard state of a `DraftPicker` over the draft `text`: arrows move, Enter picks, Escape cancels, `onSettled` follows either.
  *
  * - Takes every Enter while open, so the draft (the picker's query) is never sent
- * - Focuses the draft when the picker opens: the send that triggered it may have disabled, and so blurred, the textarea
+ * - Focuses the draft when the picker opens: the send that triggered it may have disabled, and so blurred, the editor
  */
 export function useDraftPicker(picker: DraftPicker | undefined, text: string, focusDraft: () => void, onSettled: () => void) {
   const items = useMemo(() => picker?.items(text) ?? [], [picker, text])
@@ -149,7 +142,7 @@ export function useDraftPicker(picker: DraftPicker | undefined, text: string, fo
   }, open)
 
   const handleKey = (event: KeyboardEvent): boolean => {
-    if (!picker || event.nativeEvent.isComposing) return false
+    if (!picker || event.isComposing) return false
     const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0
     if (step !== 0) {
       if (items.length > 0) setActiveIndex((index) => (index + step + items.length) % items.length)
@@ -187,7 +180,7 @@ export function CompletionMenu<Item extends MenuItem>({ items, activeIndex, onHo
       {items.map((item, index) => (
         <button key={`${index}:${item.label}`} type="button" role="option" data-index={index}
           aria-selected={index === activeIndex}
-          // Keep focus in the textarea, its blur closes the menu
+          // Keep focus in the draft, its blur closes the menu
           onMouseDown={(event) => event.preventDefault()}
           onMouseEnter={() => onHover(index)}
           onClick={() => onApply(item)}

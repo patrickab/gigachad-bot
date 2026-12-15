@@ -1,6 +1,7 @@
 // Tests of the Pi tab's composer: sends and queueing, chips, insertions, pasted files and drafts beyond localStorage's quota.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { composerEditor, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import { clearChips, stageChip } from "@/features/chat/composer/composerChips"
 import { fetchPiFiles, pastePiVideo, type PiFileScope } from "@/lib/backend/api"
 import { PiComposer, type PiInsertion, type PiSubmit } from "../PiComposer"
@@ -67,11 +68,8 @@ function renderComposer({ running = false, disabled = false, onAbort = vi.fn(asy
     />
   )
   const { rerender } = render(element({ disabled, insertion }))
-  const textbox = screen.getByRole("textbox")
-  const send = (text: string, keys: { altKey?: boolean } = {}) => {
-    fireEvent.change(textbox, { target: { value: text } })
-    fireEvent.keyDown(textbox, { key: "Enter", ...keys })
-  }
+  const textbox = composerEditor()
+  const send = (text: string, keys: { altKey?: boolean } = {}) => sendText(textbox, text, keys)
   const update = (props: { disabled: boolean; insertion: PiInsertion | null }) => rerender(element(props))
   return { onSubmit, onAbort, onInserted, textbox, send, update }
 }
@@ -91,13 +89,13 @@ describe("PiComposer", () => {
     vi.unstubAllGlobals()
   })
 
-  it("steers with Enter while a run streams", async () => {
+  it("steers with Ctrl+Enter while a run streams", async () => {
     const { onSubmit, send } = renderComposer({ running: true })
     send("look at the tests")
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ action: { kind: "prompt", text: "look at the tests" }, images: [], mode: "steer" }))
   })
 
-  it("queues a follow-up with Alt+Enter, and the next Enter steers again", async () => {
+  it("queues a follow-up with Alt+Enter, and the next Ctrl+Enter steers again", async () => {
     const { onSubmit, send } = renderComposer({ running: true })
     send("then summarize", { altKey: true })
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ mode: "followUp" })))
@@ -108,17 +106,17 @@ describe("PiComposer", () => {
   it("aborts with Esc while running and takes the queued messages back into the draft", async () => {
     const onAbort = vi.fn(async () => ["queued steer"])
     const { textbox } = renderComposer({ running: true, onAbort })
-    fireEvent.change(textbox, { target: { value: "draft" } })
+    typeInto(textbox, "draft")
     await act(async () => {
-      fireEvent.keyDown(textbox, { key: "Escape" })
+      pressKey(textbox, "Escape")
     })
     expect(onAbort).toHaveBeenCalledOnce()
-    await waitFor(() => expect(textbox).toHaveValue("queued steer\n\ndraft"))
+    await waitFor(() => expect(draftText(textbox)).toBe("queued steer\n\ndraft"))
   })
 
   it("leaves Esc alone while idle", () => {
     const { onAbort, textbox } = renderComposer()
-    fireEvent.keyDown(textbox, { key: "Escape" })
+    pressKey(textbox, "Escape")
     expect(onAbort).not.toHaveBeenCalled()
   })
 
@@ -139,8 +137,8 @@ describe("PiComposer", () => {
       const { textbox } = renderComposer({ files: { cwd: "/work/markdown" } })
       expect(fetchPiFiles).toHaveBeenLastCalledWith({ cwd: "/work/markdown" })
       await act(() => vi.advanceTimersByTimeAsync(0))
-      ;(textbox as HTMLTextAreaElement).focus()
-      fireEvent.change(textbox, { target: { value: "@app", selectionStart: 4 } })
+      textbox.focus()
+      typeInto(textbox, "@app")
       await act(() => vi.advanceTimersByTimeAsync(100))
       expect(screen.getByRole("option", { name: /src\/app\.ts/ })).toBeInTheDocument()
     } finally {
@@ -151,14 +149,14 @@ describe("PiComposer", () => {
   it("appends an insertion to the draft once the composer is enabled, once per id", async () => {
     const insertion: PiInsertion = { id: 1, text: "notes.md:3-4\n> quoted" }
     const { textbox, onInserted, update } = renderComposer({ disabled: true, insertion })
-    expect(textbox).toHaveValue("")
+    expect(draftText(textbox)).toBe("")
     expect(onInserted).not.toHaveBeenCalled()
 
     update({ disabled: false, insertion })
-    await waitFor(() => expect(textbox).toHaveValue("notes.md:3-4\n> quoted"))
+    await waitFor(() => expect(draftText(textbox)).toBe("notes.md:3-4\n> quoted"))
     expect(onInserted).toHaveBeenCalledOnce()
     update({ disabled: false, insertion: { ...insertion } })
-    expect(textbox).toHaveValue("notes.md:3-4\n> quoted")
+    expect(draftText(textbox)).toBe("notes.md:3-4\n> quoted")
   })
 
   it("stages a labelled insertion as a chip that joins the next prompt", async () => {
@@ -177,10 +175,11 @@ describe("PiComposer", () => {
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: `review this\n\n${CODE_200_LINES}` } })))
   })
 
-  it("takes the plain text of a clipboard that also holds html: a large one as a chip, a small one left to the textarea", async () => {
+  it("takes the plain text of a clipboard that also holds html: a large one as a chip, a small one left to the editor", async () => {
     stubNearlyFullStorage(0)
     const { onSubmit, textbox, send } = renderComposer()
-    expect(fireEvent.paste(textbox, { clipboardData: plainAndHtmlClipboard("short note") })).toBe(true)
+    fireEvent.paste(textbox, { clipboardData: plainAndHtmlClipboard("short note") })
+    expect(draftText(textbox)).toBe("short note")
     fireEvent.paste(textbox, { clipboardData: plainAndHtmlClipboard(CODE_200_LINES) })
     expect(screen.getByText(/pasted text · 200 lines/)).toBeInTheDocument()
     send("review this")
@@ -191,28 +190,28 @@ describe("PiComposer", () => {
     stubNearlyFullStorage(100)
     const longText = "x".repeat(5000)
     const { onSubmit, textbox, send } = renderComposer()
-    fireEvent.change(textbox, { target: { value: longText } })
-    expect(textbox).toHaveValue(longText)
+    typeInto(textbox, longText)
+    expect(draftText(textbox)).toBe(longText)
     send(longText)
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: longText } })))
-    expect(textbox).toHaveValue("")
+    expect(draftText(textbox)).toBe("")
   })
 
   it("stores a pasted, dropped or inserted video and mentions it in the draft", async () => {
     const clip = new File(["v"], "clip.mp4", { type: "video/mp4" })
     const { textbox, update } = renderComposer()
-    fireEvent.change(textbox, { target: { value: "what happens in" } })
+    typeInto(textbox, "what happens in")
     fireEvent.paste(textbox, { clipboardData: { files: [clip], items: [], getData: () => "" } })
-    await waitFor(() => expect(textbox).toHaveValue("what happens in @.pi/pastes/20261119-120000-clip.mp4 "))
+    await waitFor(() => expect(draftText(textbox)).toBe("what happens in @.pi/pastes/20261119-120000-clip.mp4 "))
     expect(pastePiVideo).toHaveBeenLastCalledWith(clip, { repo: "repo" })
 
     const dropped = new File(["v"], "drop.webm", { type: "video/webm" })
     fireEvent.drop(textbox, { dataTransfer: { files: [dropped], types: ["Files"] } })
-    await waitFor(() => expect(textbox).toHaveValue("what happens in @.pi/pastes/20261119-120000-clip.mp4 @.pi/pastes/20261119-120000-drop.webm "))
+    await waitFor(() => expect(draftText(textbox)).toBe("what happens in @.pi/pastes/20261119-120000-clip.mp4 @.pi/pastes/20261119-120000-drop.webm "))
 
     const inserted = new File(["v"], "screen.mov", { type: "video/quicktime" })
     update({ disabled: false, insertion: { id: 3, text: "", files: [inserted] } })
-    await waitFor(() => expect((textbox as HTMLTextAreaElement).value).toMatch(/drop\.webm @\.pi\/pastes\/20261119-120000-screen\.mov $/))
+    await waitFor(() => expect(draftText(textbox)).toMatch(/drop\.webm @\.pi\/pastes\/20261119-120000-screen\.mov $/))
   })
 
   it("shows why a video could not be stored", async () => {
@@ -220,7 +219,7 @@ describe("PiComposer", () => {
     const { textbox } = renderComposer()
     fireEvent.paste(textbox, { clipboardData: { files: [new File(["v"], "big.mp4", { type: "video/mp4" })], items: [], getData: () => "" } })
     expect(await screen.findByRole("alert")).toHaveTextContent("Videos are at most 200 MB")
-    expect(textbox).toHaveValue("")
+    expect(draftText(textbox)).toBe("")
   })
 
   it("refuses a file that is neither image nor video at attach, paste and drop", async () => {

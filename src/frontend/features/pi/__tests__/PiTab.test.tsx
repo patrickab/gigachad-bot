@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { composerEditor, sendText as sendComposerText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import { ApiError, callFactory, fetchPiCatalog, fetchPiSessions, openPiSession, restorePiSession, type PiSessionInfo } from "@/lib/backend/api"
 import type { ModelsResponse, PiCatalog } from "@/lib/domain/types"
 import { PiTab } from "../PiTab"
@@ -84,8 +85,7 @@ function sessionInfo(sessionId: string): PiSessionInfo {
 }
 
 function sendText(text: string) {
-  fireEvent.change(screen.getByRole("textbox"), { target: { value: text } })
-  fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" })
+  sendComposerText(composerEditor(), text)
 }
 
 describe("PiTab", () => {
@@ -156,7 +156,7 @@ describe("PiTab", () => {
 
   it("keeps an empty tab's draft per repo", () => {
     render(<PiTab view={{ repo: "repo", sessionId: null }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "half a thought" } })
+    typeInto(composerEditor(), "half a thought")
     expect(stored.get("gigachad:draft:pi:new:repo")).toBe("half a thought")
   })
 

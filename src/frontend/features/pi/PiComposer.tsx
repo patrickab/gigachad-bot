@@ -13,7 +13,7 @@ import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useLoaded } from "@/hooks/useLoaded"
 import { fetchPiFiles, pastePiVideo, type PiFileScope } from "@/lib/backend/api"
 import type { Attachment } from "@/lib/domain/types"
-import { composerAction, piCompletions, type ComposerAction } from "./composerInput"
+import { commandNames, composerAction, piCompletions, type ComposerAction } from "./composerInput"
 import type { ExtensionDialog, ImageContent, PiCommand } from "./types"
 import type { Notice, QueueMode } from "./liveSession"
 
@@ -22,7 +22,7 @@ const acceptsFile = (file: File) => file.type.startsWith("image/") || file.type.
 
 const CONFIRM_OPTIONS = ["Yes", "No"]
 
-/** One composer send: what it does, its images, and how it queues while a run streams (Enter steers, Alt+Enter follows up). */
+/** One composer send: what it does, its images, and how it queues while a run streams (Ctrl+Enter steers, Alt+Enter follows up). */
 export interface PiSubmit {
   action: ComposerAction
   images: ImageContent[]
@@ -120,7 +120,7 @@ interface PiComposerProps {
 /**
  * gigachad's composer driving Pi: `/` lists Pi's commands, `@` the files of `files`, `!cmd`/`!!cmd` run in the shell, `/compact` compacts.
  *
- * - While a run streams Enter steers, Alt+Enter queues a follow-up, Esc (or Stop) aborts and takes queued messages back into the draft
+ * - While a run streams Ctrl+Enter steers, Alt+Enter queues a follow-up, Esc (or Stop) aborts and takes queued messages back into the draft
  * - Composer chips join prompts, a `!` command leaves them staged for the next message
  * - `insertion` goes into the composer once, as soon as it is enabled (`PiInsertion`), `onInserted` follows
  * - `select`/`confirm` dialogs pick in the composer's menu, `input`/`editor` dialogs take the next send as their answer
@@ -134,6 +134,7 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
   const chips = useComposerChips(draftKey)
   const files = useScopeFiles(fileScope)
   const complete = useMemo(() => piCompletions(commands, files), [commands, files])
+  const highlightedCommands = useMemo(() => commandNames(commands), [commands])
   const picker = useMemo(() => dialogPicker(dialog, onAnswerDialog), [dialog, onAnswerDialog])
   const textDialog = dialog && (dialog.method === "input" || dialog.method === "editor") ? dialog : undefined
   /** Set while an Alt+Enter keydown passes through `ChatInput`, so its send queues a follow-up. */
@@ -227,6 +228,7 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
         toolsMenu={false}
         placeholder={textDialog && textDialog.method === "input" ? textDialog.placeholder ?? "Message" : "Message"}
         complete={textDialog ? undefined : complete}
+        commandNames={highlightedCommands}
         picker={picker}
         onVideo={(video) => { setRefusal(null); void pasteVideo(video) }}
         accept={acceptsFile}

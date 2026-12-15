@@ -1,23 +1,38 @@
-import { useRef, useState } from "react"
-import { fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, expect, it, vi } from "vitest"
-import { ComposerTextarea } from "@/components/ui/Composer"
+// Tests of the composer's draft editor: one editor across edits, and its line-break and submit keys.
+import { useState } from "react"
+import { render } from "@testing-library/react"
+import { expect, it, vi } from "vitest"
+import { ComposerEditor } from "@/components/ui/ComposerEditor"
+import { composerEditor, draftText, pressKey, typeInto } from "./composerDriver"
 
-afterEach(() => vi.unstubAllGlobals())
-
-function Textarea() {
-  const ref = useRef<HTMLTextAreaElement>(null)
+function Draft({ onSubmit = () => {} }: { onSubmit?: () => void }) {
   const [value, setValue] = useState("")
-  return <ComposerTextarea ref={ref} aria-label="Message" value={value} onChange={(e) => setValue(e.target.value)} />
+  return <ComposerEditor label="Message" value={value} onChange={setValue} onSubmit={onSubmit} />
 }
 
-it("keeps one resize observer while the text changes", () => {
-  let observers = 0
-  vi.stubGlobal("ResizeObserver", class { constructor() { observers++ } observe() {} disconnect() {} })
-  render(<Textarea />)
-  const textarea = screen.getByLabelText("Message")
+it("keeps one editor while the text changes", () => {
+  render(<Draft />)
+  const editor = composerEditor("Message")
 
-  for (const text of ["h", "he", "hel", "hell"]) fireEvent.change(textarea, { target: { value: text } })
+  for (const text of ["h", "he", "hel", "hell"]) typeInto(editor, text)
 
-  expect(observers).toBe(1)
+  expect(composerEditor("Message")).toBe(editor)
+  expect(draftText(editor)).toBe("hell")
+})
+
+it("inserts a line break on Enter and Shift+Enter, submits on Ctrl+Enter and Alt+Enter", () => {
+  const onSubmit = vi.fn()
+  render(<Draft onSubmit={onSubmit} />)
+  const editor = composerEditor("Message")
+  typeInto(editor, "a")
+
+  pressKey(editor, "Enter")
+  pressKey(editor, "Enter", { shiftKey: true })
+  expect(draftText(editor)).toBe("a\n\n")
+  expect(onSubmit).not.toHaveBeenCalled()
+
+  pressKey(editor, "Enter", { ctrlKey: true })
+  pressKey(editor, "Enter", { altKey: true })
+  expect(onSubmit).toHaveBeenCalledTimes(2)
+  expect(draftText(editor)).toBe("a\n\n")
 })

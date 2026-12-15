@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
+import { draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import { factoryTask } from "./factoryTask"
 
 const api = vi.hoisted(() => ({
@@ -38,25 +39,27 @@ describe("AgentPanel", () => {
     expect(screen.getByText("Added the toggle.")).toBeTruthy()
   })
 
-  it("sends a message to the core on Enter, a newline with Shift+Enter, and clears the box once sent", async () => {
+  it("sends a message to the core on Ctrl+Enter, a newline with Enter or Shift+Enter, and clears the box once sent", async () => {
     const { onSent, box } = renderPanel()
-    fireEvent.change(box, { target: { value: "Also the README" } })
-    fireEvent.keyDown(box, { key: "Enter", shiftKey: true })
+    typeInto(box, "Also")
+    pressKey(box, "Enter", { shiftKey: true })
+    pressKey(box, "Enter")
+    expect(draftText(box)).toBe("Also\n\n")
     expect(api.callFactory).not.toHaveBeenCalled()
 
-    fireEvent.keyDown(box, { key: "Enter" })
+    sendText(box, "Also the README")
     await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith("tasks.message", { id: "t1", text: "Also the README" }))
-    await waitFor(() => expect(box).toHaveProperty("value", ""))
+    await waitFor(() => expect(draftText(box)).toBe(""))
     expect(onSent).toHaveBeenCalledTimes(1)
   })
 
   it("sends a pasted image as a stored path with the message", async () => {
     const { box } = renderPanel()
-    fireEvent.change(box, { target: { value: "Like this" } })
+    typeInto(box, "Like this")
     fireEvent.paste(box, { clipboardData: { files: [new File(["x"], "shot.png", { type: "image/png" })] } })
     expect(screen.getByText("shot.png")).toBeTruthy()
 
-    fireEvent.keyDown(box, { key: "Enter" })
+    pressKey(box, "Enter", { ctrlKey: true })
 
     await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith("tasks.message", { id: "t1", text: "Like this\n\nImages (open them with the read tool):\n- /stored/shot.png" }))
     await waitFor(() => expect(screen.queryByText("shot.png")).toBeNull())
@@ -65,24 +68,22 @@ describe("AgentPanel", () => {
   it("keeps the text and shows the core's refusal", async () => {
     api.callFactory.mockRejectedValue(new Error("task t1 is merging, send the message when the merge has ended"))
     const { onSent, box } = renderPanel()
-    fireEvent.change(box, { target: { value: "Wait" } })
-    fireEvent.keyDown(box, { key: "Enter" })
+    sendText(box, "Wait")
 
     expect(await screen.findByRole("alert")).toHaveTextContent("task t1 is merging")
-    expect(box).toHaveProperty("value", "Wait")
+    expect(draftText(box)).toBe("Wait")
     expect(onSent).not.toHaveBeenCalled()
   })
 
   it("answers a coder's question with the message", async () => {
     const { box } = renderPanel(true, factoryTask("t1", { state: "waiting_answer", running: false, question: "Keep the flag?" }))
-    fireEvent.change(box, { target: { value: "Drop it" } })
-    fireEvent.keyDown(box, { key: "Enter" })
+    sendText(box, "Drop it")
 
     await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith("tasks.message", { id: "t1", text: "Drop it" }))
   })
 
   it("disables the box while the task takes no message", () => {
     const { box } = renderPanel(false)
-    expect(box).toBeDisabled()
+    expect(box).toHaveAttribute("aria-disabled", "true")
   })
 })
