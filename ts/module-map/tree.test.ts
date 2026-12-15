@@ -22,15 +22,28 @@ describe("isRenderedPath", () => {
   });
 });
 
+describe("the .docs folder", () => {
+  test(".docs/x.md is in no tree, nor in the graph files; a nested .docs stays", async () => {
+    const root = createRepository();
+    for (const path of [".docs/x.md", ".docs/adr/1.md", "sub/.docs/y.md", "src/a.ts"]) writeRepositoryFile(root, path, "x\n");
+    const commit = commitAll(root, "files");
+
+    const expectedPaths = ["src/", "src/a.ts", "sub/", "sub/.docs/", "sub/.docs/y.md"];
+    expect((await readTree(root)).paths).toEqual(expectedPaths);
+    expect((await readTreeAt(root, commit)).paths).toEqual(expectedPaths);
+    expect(await readGraphFiles(root)).toEqual(["src/a.ts", "sub/.docs/y.md"]);
+  });
+});
+
 describe("rendered files", () => {
   const rendered = [".docs/module-map.md", ".docs/map/ts.md", ".docs/map/ts/a.ts.md"];
 
-  test("are no paths of readTree and readTreeAt while another file of .docs stays", async () => {
+  test("are no paths of readTree and readTreeAt, nor is any other file of .docs", async () => {
     const root = createRepository();
     for (const path of [...rendered, ".docs/other.md", "src/a.ts"]) writeRepositoryFile(root, path, "x\n");
     const commit = commitAll(root, "files");
 
-    const expectedPaths = [".docs/", ".docs/other.md", "src/", "src/a.ts"];
+    const expectedPaths = ["src/", "src/a.ts"];
     expect((await readTree(root)).paths).toEqual(expectedPaths);
     expect((await readTreeAt(root, commit)).paths).toEqual(expectedPaths);
   });

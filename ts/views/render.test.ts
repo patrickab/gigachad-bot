@@ -106,6 +106,20 @@ test("a full directory view renders no where-to-change rows and no empty line fo
   expect(text.endsWith("\n\n")).toBe(false);
 });
 
+test("a full directory view holds the interface lines and none of the import information", () => {
+  const view: DirectoryMapView = {
+    kind: "directory",
+    path: "lib",
+    state: "current",
+    summary: "The lib.",
+    full: { overview: { ...staleOverview, stale: [] }, subdirectories: [], files: [], entryPoints: [], importsFrom: ["core"], importedBy: ["app"] },
+    interfaces: interfaceRows,
+  };
+  const text = renderMapViews([view]);
+  expect(text).toContain("lib/a.ts:12  add");
+  expect(text).not.toMatch(/imports from|imported by|core\/|app\/|×\d+ (files|uses)/i);
+});
+
 test("a full directory view shows the overview's version and its stale reasons", () => {
   const view: DirectoryMapView = {
     kind: "directory",
@@ -122,15 +136,15 @@ test("a full directory view shows the overview's version and its stale reasons",
 });
 
 const interfaceRows: FileInterface[] = [
-  { path: "lib/a.ts", name: "add", kind: "function", line: 12, endLine: 12, description: "Adds two numbers.", documentation: "Adds two numbers.", signature: "", importedBy: ["app/x.ts", "app/y.ts"], useCount: 12, useCountByImporter: { "app/x.ts": 5, "app/y.ts": 7 } },
+  { path: "lib/a.ts", name: "add", kind: "function", line: 12, endLine: 12, description: "Adds two numbers.", documentation: "Adds two numbers.", signature: "export function add(a: number,\n  b: number): number", importedBy: ["app/x.ts", "app/y.ts"], useCount: 12, useCountByImporter: { "app/x.ts": 5, "app/y.ts": 7 } },
   { path: "lib/b.ts", name: "Box", kind: "class", line: 3, endLine: 3, description: "", documentation: "", signature: "", importedBy: ["app/x.ts"], useCount: 1, useCountByImporter: { "app/x.ts": 1 } },
   { path: "lib/c.ts", name: "gone", kind: "unknown", line: null, endLine: null, description: "", documentation: "", signature: "", importedBy: ["app/x.ts"], useCount: 0, useCountByImporter: { "app/x.ts": 0 } },
 ];
 
 const alignedRowLines = [
-  "lib/a.ts:12  add   function  ×2 files  ×12 uses  Adds two numbers.",
-  "lib/b.ts:3   Box   class     ×1 files  ×1 uses",
-  "lib/c.ts     gone  unknown   ×1 files  ×0 uses",
+  "lib/a.ts:12  add   function  export function add(a: number, b: number): number  Adds two numbers.",
+  "lib/b.ts:3   Box   class",
+  "lib/c.ts     gone  unknown",
 ];
 
 test("a view with interfaces ends in one aligned line per row, in order, the path alone for a null line", () => {

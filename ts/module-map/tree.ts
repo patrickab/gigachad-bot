@@ -4,7 +4,8 @@
  * - Consumes the git helpers of ts/git.ts; provides ModuleTree, readTree (index and disk) and readTreeAt (a commit)
  * - Both reads apply one rule; they differ only in where the files and the ignored files come from
  * - A folder path ends in '/'; all paths are root-relative and sorted
- * - Rendered map files (isRenderedPath) are left out like ignored files, so a committed render never changes any read
+ * - The `.docs/` folder (isDocumentationPath; the default render location included) is no part of the map: left out like
+ *   ignored files, so hand-written docs and a committed render never change any read
  * - readGraphFiles: the files of the import graph of ts/affected-tests.ts, the same rule but test files kept; it never
  *   changes what readTree and readTreeAt answer, so test files stay out of the map
  */
@@ -15,12 +16,18 @@ import { ignoredFilesAt, ignoredTrackedFiles, repositoryRoot, trackedFiles, trac
 const IGNORE_FILE_NAME = ".repomapignore";
 const TEST_FILE_NAMES = [/\.test\./, /\.spec\./, /_test\./, /^test_.*\.py$/];
 const TEST_FOLDER_NAMES = new Set(["test", "tests", "__tests__"]);
+const DOCUMENTATION_FOLDER = ".docs/";
 const RENDERED_MODULE_MAP_PATH = ".docs/module-map.md";
 const RENDERED_PAGES_FOLDER = ".docs/map/";
 
 /** Whether the repository-relative POSIX `path` is a file the map render writes at its default location. */
 export function isRenderedPath(path: string): boolean {
   return path === RENDERED_MODULE_MAP_PATH || path.startsWith(RENDERED_PAGES_FOLDER);
+}
+
+/** Whether the repository-relative POSIX `path` lies under the root's `.docs/` folder. */
+export function isDocumentationPath(path: string): boolean {
+  return path.startsWith(DOCUMENTATION_FOLDER);
 }
 
 export interface ModuleTree {
@@ -55,9 +62,9 @@ export function isTestFile(file: string): boolean {
   return hasTestName || isInTestFolder;
 }
 
-/** The module tree of `files`: test files, rendered paths and `ignoredFiles` out, folders they empty listed as excluded. */
+/** The module tree of `files`: test files, `.docs/` files and `ignoredFiles` out, folders they empty listed as excluded. */
 function moduleTreeOf(files: string[], ignoredFiles: Iterable<string>): ModuleTree {
-  const ignored = new Set([...files.filter(isTestFile), ...files.filter(isRenderedPath), ...ignoredFiles]);
+  const ignored = new Set([...files.filter(isTestFile), ...files.filter(isDocumentationPath), ...ignoredFiles]);
 
   const keptFiles = files.filter((file) => !ignored.has(file));
   const keptFolders = foldersAbove(keptFiles);
@@ -82,10 +89,10 @@ export async function readTree(repositoryDir: string): Promise<ModuleTree> {
   return moduleTreeOf(files, ignoredFiles);
 }
 
-/** Every file of the index minus rendered paths and what .repomapignore excludes, test files included, sorted. */
+/** Every file of the index minus `.docs/` files and what .repomapignore excludes, test files included, sorted. */
 export async function readGraphFiles(repositoryDir: string): Promise<string[]> {
   const { files, ignoredFiles } = await readIndexFiles(repositoryDir);
-  return files.filter((file) => !isRenderedPath(file) && !ignoredFiles.has(file)).sort();
+  return files.filter((file) => !isDocumentationPath(file) && !ignoredFiles.has(file)).sort();
 }
 
 /** The module tree of `commit`: the rule of readTree on the tree and the .repomapignore of that commit. */

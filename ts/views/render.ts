@@ -7,7 +7,9 @@
  * - Markers: files take `stateMarker` of ts/notes/render.ts; a directory shows `?` unexplored, `!` stale, none current
  * - A full view carries what its writer passes back: a file renders exactly as `renderNote`, a directory shows its
  *   overview's version, author, time and stale reasons
- * - Interface rows follow a view's text as aligned lines under a heading in that view's style; a view without rows
+ * - Import information (directory imports, importers, per-name import and use counts) is left out of the text: agents
+ *   ask for it exactly with ast-grep; the data keeps the fields and the human pages (ts/render/pages.ts) show them
+ * - Interface rows follow a view's text as aligned lines (location, name, kind, one-line signature, description) under a heading in that view's style; a view without rows
  *   renders exactly as without the key, since the factory embeds this text
  * - `interfaceLocation` is the one location text of a row, the rendered pages (ts/render/pages.ts) use it too
  */
@@ -91,6 +93,7 @@ export function renderRepositoryIndex(index: RepositoryIndex): string {
 }
 
 const COLUMN_GAP = "  ";
+const WHITESPACE = /\s+/g;
 
 /** Where a row is defined: `<path>:<start>-<end>` across lines, `<path>:<line>` on one, `<path>` without a line; also the location of ts/render/pages.ts. */
 export function interfaceLocation(row: Pick<FileInterface, "path" | "line" | "endLine">): string {
@@ -100,7 +103,8 @@ export function interfaceLocation(row: Pick<FileInterface, "path" | "line" | "en
 }
 
 function interfaceCells(row: FileInterface): string[] {
-  return [interfaceLocation(row), row.name, row.kind, `×${row.importedBy.length} files`, `×${row.useCount} uses`, row.description];
+  const oneLineSignature = row.signature.replace(WHITESPACE, " ").trim();
+  return [interfaceLocation(row), row.name, row.kind, oneLineSignature, row.description];
 }
 
 /** One line per row, every cell but the last padded to its column's widest cell; no trailing space. */
@@ -154,8 +158,6 @@ function directoryFullLines(full: DirectoryFull): string[] {
     ...listSection("Subdirectories", full.subdirectories.map((child) => directoryLabel(`${child.path}/`, child))),
     ...listSection("Files", full.files.map((file) => fileLabel(file.path, file))),
     ...listSection("Entry points", full.entryPoints),
-    ...listSection("Imports from", full.importsFrom.map(directoryName)),
-    ...listSection("Imported by", full.importedBy.map(directoryName)),
   ];
 }
 
