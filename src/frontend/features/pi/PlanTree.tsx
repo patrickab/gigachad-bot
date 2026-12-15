@@ -311,7 +311,7 @@ function BranchRows({ branch, planTitle, placement, isOpen, onToggle, onOpenSpec
             {lead}
           </button>
         ) : lead}
-        <span style={{ gridColumn: TITLE_COLUMNS }} className="flex min-w-0 items-baseline gap-2 pl-1">
+        <span style={{ gridColumn: TITLE_COLUMNS }} className="flex min-w-0 items-baseline gap-2 pl-1 pr-3">
           {isTitleOpenable
             ? <button type="button" role="link" className={cn(BRANCH_TITLE, "text-left hover:underline")} onClick={() => onOpenSpecification(specification)}>{branch.title}</button>
             : <span className={BRANCH_TITLE}>{branch.title}</span>}
@@ -400,11 +400,12 @@ export function PlanTree({ tree, planTitle, planHeader, belowPlanRow, onOpenSpec
     <div aria-label={planTitle} className="relative" onPointerMove={trackPointer} onPointerLeave={() => setCrosshair(null)}>
       <RowFrame title={tokensTooltip(tree.summary.tokens)} isTall={planHeader !== undefined}>
         <Lead placement={ROOT} status={tree.status} hasChildrenShown={childCount > 0} />
-        <span style={{ gridColumn: TITLE_COLUMNS }} className="flex min-w-0 items-baseline gap-2 pl-1">
+        <span style={{ gridColumn: TITLE_COLUMNS }} className="flex min-w-0 items-baseline gap-2 pl-1 pr-3">
           {planHeader === undefined
             ? <><span className="min-w-0 truncate font-sans text-[15px] font-semibold text-ink">{planTitle}</span><TaskCount summary={tree.summary} /></>
             : <div className="min-w-0 flex-1">{planHeader}</div>}
-          <SummaryFacts summary={tree.summary} nowMs={nowMs} />
+          {/* The caller's title row already names the open points. */}
+          <SummaryFacts summary={planHeader === undefined ? tree.summary : { ...tree.summary, openPoints: 0 }} nowMs={nowMs} />
         </span>
         <FigureLine tokens={tree.summary.tokens} cost={tree.summary.cost} />
       </RowFrame>

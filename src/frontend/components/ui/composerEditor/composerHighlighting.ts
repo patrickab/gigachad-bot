@@ -8,6 +8,7 @@
  *   - `@<path>`: mention token, ends before whitespace or the next `@`
  * - `composerCommandNames` changes at runtime (Pi loads its commands after the editor starts): tokens recompute on reconfiguration
  * - Scans the whole draft on every change: a composer draft stays small
+ * - List lines (`- `, `* `, `<n>. ` items and their wrapped lines) sit slightly indented, so a list stands apart from prose
  * - Colours: app tokens (`--ink*`) and scheme colours (`--md-*`, `--nb-syn-*` from chat-ui `scheme.css`), light and dark alike
  */
 import { HighlightStyle, syntaxHighlighting, syntaxTree } from "@codemirror/language"
@@ -46,6 +47,7 @@ const tokenTheme = EditorView.baseTheme({
   ".cm-composer-skill": { color: ACCENT },
   ".cm-composer-skill-icon": { color: ACCENT, display: "inline-block", width: "0.9em", height: "0.9em", marginRight: "0.15em", verticalAlign: "-0.1em" },
   ".cm-composer-command": { color: "var(--ink)", fontWeight: "600" },
+  ".cm-line.cm-composer-list-line": { paddingLeft: "0.75em" },
   ".cm-composer-mention": {
     color: "color-mix(in oklab, var(--md-link, var(--ink)) 80%, var(--ink))",
     textDecoration: "underline",
@@ -141,6 +143,36 @@ function buildTokens(state: EditorState): DecorationSet {
   return Decoration.set(decorations, true)
 }
 
+const listLine = Decoration.line({ class: "cm-composer-list-line" })
+
+/** A line decoration on every line inside a markdown list item. */
+function buildListLines(state: EditorState): DecorationSet {
+  const lineStarts = new Set<number>()
+  syntaxTree(state).iterate({
+    enter: (node) => {
+      if (node.name !== "ListItem") return undefined
+      const last = state.doc.lineAt(node.to).number
+      for (let number = state.doc.lineAt(node.from).number; number <= last; number++) lineStarts.add(state.doc.line(number).from)
+      return undefined
+    },
+  })
+  return Decoration.set([...lineStarts].sort((a, b) => a - b).map((from) => listLine.range(from)))
+}
+
+const listPlugin = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet
+    constructor(view: EditorView) {
+      this.decorations = buildListLines(view.state)
+    }
+
+    update(update: ViewUpdate) {
+      if (update.docChanged || syntaxTree(update.startState) !== syntaxTree(update.state)) this.decorations = buildListLines(update.state)
+    }
+  },
+  { decorations: (plugin) => plugin.decorations },
+)
+
 const tokenPlugin = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet
@@ -159,5 +191,5 @@ const tokenPlugin = ViewPlugin.fromClass(
 
 /** Markdown syntax colours plus skill, command and mention tokens for the composer. */
 export function composerHighlighting(): Extension {
-  return [syntaxHighlighting(markdownStyle), tokenTheme, tokenPlugin]
+  return [syntaxHighlighting(markdownStyle), tokenTheme, tokenPlugin, listPlugin]
 }
