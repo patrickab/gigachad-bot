@@ -8,9 +8,9 @@
 import { useState, type ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
-/** What a box plot draws; `Distribution` is assignable to it. */
-export interface BoxSummary { min: number; q1: number; median: number; q3: number; max: number; low: number; high: number }
-/** A point beyond the whiskers (an outlier of the answer); `onSelect` opens its agent window. */
+/** What a box plot draws; the factory's `FiveNumbers` is assignable to it. */
+export interface BoxSummary { min: number; q1: number; median: number; q3: number; max: number }
+/** A marked point (an outlier of the answer, above its role's threshold); `onSelect` opens its agent window. */
 export interface ChartPoint { key: string; label: string; value: number; onSelect?: () => void }
 /** One row of a horizontal chart. value null: unknown, shown as the word "unknown", never as a 0 bar. */
 export interface ChartRow { key: string; label: string; value: number | null; distribution?: BoxSummary | null; outliers?: ChartPoint[] }
@@ -32,6 +32,11 @@ export function formatRecorded(value: number | null, format: (value: number) => 
 
 /** The label for `key`; a key without one keeps its raw name. */
 export const labelOf = (labels: Record<string, string>, key: string): string => labels[key] ?? key
+
+/** The present entries of a partial record (the answer's per-role figures), in the answer's key order. */
+export function presentEntries<K extends string, V>(record: Partial<Record<K, V>>): [K, V][] {
+  return Object.entries(record).filter((entry) => entry[1] !== undefined) as [K, V][]
+}
 
 /** 0..1 as a whole percent, e.g. 0.42 -> "42%". */
 export const formatShare = (share: number): string => `${Math.round(share * 100)}%`
@@ -57,7 +62,7 @@ export function BarChart({ title, rows, formatValue }: ChartProps): ReactNode {
 }
 
 /** Bars by default; one toggle in its title row switches this chart alone to horizontal box plots on one axis shared by its rows,
- *  whiskers at low/high, outliers as points beyond them. A row whose distribution is null or absent shows "unknown" in box mode. */
+ *  whiskers at min/max, outliers as points on them. A row whose distribution is null or absent shows "unknown" in box mode. */
 export function DistributionChart({ title, rows, formatValue }: ChartProps): ReactNode {
   const [isBoxMode, setBoxMode] = useState(false)
   const toggle = (
@@ -247,9 +252,9 @@ function BoxPlot({ box, outliers, toPercent, formatValue }: {
   const span = (from: number, to: number) => ({ left: `${toPercent(from)}%`, width: `${toPercent(to) - toPercent(from)}%` })
   return (
     <>
-      <div className="absolute top-1/2 h-px bg-ink-faint" style={span(box.low, box.high)} />
-      <div className="absolute inset-y-0 w-px bg-ink-faint" style={{ left: `${toPercent(box.low)}%` }} />
-      <div className="absolute inset-y-0 w-px bg-ink-faint" style={{ left: `${toPercent(box.high)}%` }} />
+      <div className="absolute top-1/2 h-px bg-ink-faint" style={span(box.min, box.max)} />
+      <div className="absolute inset-y-0 w-px bg-ink-faint" style={{ left: `${toPercent(box.min)}%` }} />
+      <div className="absolute inset-y-0 w-px bg-ink-faint" style={{ left: `${toPercent(box.max)}%` }} />
       <div className="absolute inset-y-0 border border-ink-muted bg-divider" style={span(box.q1, box.q3)} />
       <div className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: `${toPercent(box.median)}%` }} />
       {outliers.map((point) => (

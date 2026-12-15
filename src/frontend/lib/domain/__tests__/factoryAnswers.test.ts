@@ -2,8 +2,7 @@
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import { type FactoryAnswerAction, parseFactoryAnswer } from "../factoryAnswers"
-import type { Distribution, InsightsMetrics } from "../factoryInsights"
-import { INSIGHTS_SAMPLE_ALL, INSIGHTS_SAMPLE_WAVE } from "./insightsSample"
+import { CAPTURED_INSIGHTS_ALL, CAPTURED_INSIGHTS_WAVE } from "./insightsCaptured"
 
 const LIST = ANSWER_SAMPLES["waves.list"]
 const BRAINSTORM = ANSWER_SAMPLES["brainstorm.get"]
@@ -60,87 +59,29 @@ type GraphNodes = typeof BRAINSTORM.graph.nodes
 /** The sample brainstorm with every graph node changed by `change`. */
 const withGraphNodes = (change: (node: GraphNodes[number]) => object) =>
   ({ ...BRAINSTORM, graph: { ...BRAINSTORM.graph, nodes: BRAINSTORM.graph.nodes.map(change) } })
-const TIMED = { time: { started: "2026-01-01T10:00:00.000Z", ended: "2026-01-01T11:00:00.000Z" } }
-const RUNNING = { time: { started: "2026-01-01T10:00:00.000Z", ended: null } }
+const TIMED = { span: { start: "2026-01-01T10:00:00.000Z", end: "2026-01-01T11:00:00.000Z" } }
+const RUNNING = { span: { start: "2026-01-01T10:00:00.000Z", end: null } }
 const COMMITTED = { commit: { hash: "abc1234", title: "feat: plan tree" } }
 const FOUR_TOKENS = { tokens: { input: 10, output: 5, cacheRead: 300, cacheWrite: 20 } }
 const graphWithNewFacts = withGraphNodes((node) => ({ ...node, ...TIMED, ...COMMITTED, ...FOUR_TOKENS }))
 const graphWithRunningAgent = withGraphNodes((node) => ({ ...node, ...RUNNING }))
-/** The factory installed before contract plan-tree-graph: no time, no commit, tokens input and output only. */
-const NEWER_NODE_KEYS = ["time", "commit"]
+/** The factory installed before contract plan-tree-graph: no span, no commit, tokens input and output only. */
+const NEWER_NODE_KEYS = ["span", "commit"]
 const graphOfOlderFactory = withGraphNodes((node) => ({
   ...Object.fromEntries(Object.entries(node).filter(([key]) => !NEWER_NODE_KEYS.includes(key))), tokens: { input: 10, output: 5 },
 }))
-const graphWithTimeUnended = withGraphNodes((node) => ({ ...node, time: { started: "2026-01-01T10:00:00.000Z" } }))
+const graphWithSpanUnended = withGraphNodes((node) => ({ ...node, span: { start: "2026-01-01T10:00:00.000Z" } }))
+const graphWithSpanNull = withGraphNodes((node) => ({ ...node, span: null }))
 const graphWithCacheReadText = withGraphNodes((node) => ({ ...node, tokens: { ...FOUR_TOKENS.tokens, cacheRead: "300" } }))
 const graphWithCommitHashNull = withGraphNodes((node) => ({ ...node, commit: { hash: null, title: "" } }))
-const [firstRole, ...otherRoles] = INSIGHTS_SAMPLE_ALL.roles
-const insightsCostString = { ...INSIGHTS_SAMPLE_ALL, roles: [{ ...firstRole, cost: "4.2" }, ...otherRoles] }
-const insightsExtraKeys = {
-  ...INSIGHTS_SAMPLE_WAVE, future: { anything: true }, lanes: INSIGHTS_SAMPLE_WAVE.lanes.map((lane) => ({ ...lane, color: 3 })),
+const INSIGHTS = ANSWER_SAMPLES.insights
+const insightsCostString = { ...INSIGHTS, roles: { ...INSIGHTS.roles, coder: { ...INSIGHTS.roles.coder, cost: "4.2" } } }
+const insightsExtraKeys = { ...INSIGHTS, future: { anything: true }, tasks: INSIGHTS.tasks.map((task) => ({ ...task, color: 3 })) }
+const insightsShareString = {
+  ...INSIGHTS, waiting: { ...INSIGHTS.waiting, coder: { ...INSIGHTS.waiting.coder, share: "0.1" } },
 }
-
-const BOX: Distribution = { n: 4, min: 1, q1: 2, median: 3, q3: 4, max: 5, low: 1, high: 5 }
-const shareOfChars = (chars: number) => ({ chars, share: chars / 1000 })
-/** Scope all: every block filled, the wave-only gate lanes empty. */
-const METRICS_ALL: InsightsMetrics = {
-  coverage: { waves: 3, recorded: 2 },
-  context: [{
-    role: "coder", medians: { uncached: 8_000, cacheRead: 180_000, output: 16_000 }, cacheShare: 0.9,
-    launch: {
-      agents: 5,
-      parts: {
-        systemPrompt: shareOfChars(400), brief: shareOfChars(300), map: shareOfChars(150), contracts: shareOfChars(100),
-        other: shareOfChars(50),
-      },
-    },
-  }],
-  runtime: {
-    wallMs: 1_000,
-    segments: [{ segment: "agentsRunning", ms: 700, share: 0.7 }, { segment: "unaccounted", ms: 300, share: 0.3 }],
-    gates: [{ kind: "task", runs: 2, queueMs: 50, runMs: 200, steps: [{ step: "types", ms: 200 }] }],
-  },
-  gateLanes: [],
-  toolInput: [{ role: "coder", inTokens: 900, tools: [{ tool: "read", inTokens: 900, share: 1 }] }],
-  overhead: { cost: 1.5, costShare: 0.2, output: 9_000, outputShare: 0.1, firstTaskMs: 60_000, firstTaskDistribution: BOX },
-  parallelism: { value: 1.8, distribution: BOX, codersAverage: 1.5, codersPeak: 3 },
-  failedCalls: { source: "log", tools: [{ tool: "edit", total: 4, byRole: [{ role: "coder", count: 4 }] }] },
-  waiting: [{ role: "coder", waitingMs: 100, wallMs: 1_000, share: 0.1, top: [{ id: "coder:a", name: "a", waitingMs: 100, share: 0.1 }] }],
-  errors: {
-    total: 1, byKind: [{ kind: "rateLimit", count: 1 }], byProvider: [{ provider: "anthropic", count: 1 }],
-    rows: [{
-      at: "2026-01-01T10:00:00.000Z", agent: "coder:a", name: "a", role: "coder", model: "opus", provider: "anthropic",
-      kind: "rateLimit", message: "429",
-    }],
-  },
-  specifications: [{
-    plan: "p1", specification: "specification-1", title: "Metrics", wave: "w1", requirements: 4, textChars: 2_000,
-    estimate: "1 day", repoLines: 50_000, map: { unexplored: 1, stale: 1, check: 1, current: 1, coverage: 0.25 },
-    cost: 3, durationMs: 3_600_000, rounds: 2, tasks: 3,
-  }],
-}
-/** Scope wave of an unrecorded wave: every nullable figure null, a running gate lane. */
-const METRICS_WAVE_NULLS: InsightsMetrics = {
-  coverage: { waves: 1, recorded: 0 },
-  context: [{ role: "coder", medians: null, cacheShare: null, launch: null }],
-  runtime: null,
-  gateLanes: [{ kind: "plan", task: null, queued: null, started: "2026-01-01T10:00:00.000Z", ended: null, passed: null, steps: [] }],
-  toolInput: [],
-  overhead: { cost: null, costShare: null, output: null, outputShare: null, firstTaskMs: null, firstTaskDistribution: null },
-  parallelism: { value: null, distribution: null, codersAverage: null, codersPeak: null },
-  failedCalls: { source: "tables", tools: [] },
-  waiting: [{ role: "coder", waitingMs: null, wallMs: null, share: null, top: [] }],
-  errors: {
-    total: 1, byKind: [], byProvider: [],
-    rows: [{ at: "2026-01-01T10:00:00.000Z", agent: null, name: null, role: null, model: "m", provider: "p", kind: "retry", message: "" }],
-  },
-  specifications: [],
-}
-const insightsWithoutMetrics = Object.fromEntries(Object.entries(INSIGHTS_SAMPLE_ALL).filter(([key]) => key !== "metrics"))
-const metricsShareString = {
-  ...INSIGHTS_SAMPLE_WAVE,
-  metrics: { ...METRICS_ALL, waiting: [{ ...METRICS_ALL.waiting[0], share: "0.1" }] },
-}
+/** The stand-in shape the Analytics tab was first built against. */
+const insightsOfStandIn = { version: 1, scope: { kind: "all", waves: 1 }, at: INSIGHTS.at, totals: {}, perTask: {}, roles: [] }
 
 type Case = [name: string, action: FactoryAnswerAction, value: unknown, problemPart: string | null]
 const CASES: Case[] = [
@@ -166,21 +107,21 @@ const CASES: Case[] = [
   ["items of only meta, title and text", "brainstorm.get", oldBrainstorm, null],
   ["an idea's parked a number", "waves.list", { ...LIST, brainstorm: ideaParkedNumber }, "brainstorm.logs.idea.items[0].parked is number"],
   ["an idea without id", "brainstorm.get", ideaWithoutId, "logs.idea.items[0].id is missing"],
-  ["graph nodes with time, commit and four token kinds", "brainstorm.get", graphWithNewFacts, null],
-  ["a running agent's time", "waves.list", { ...LIST, brainstorm: graphWithRunningAgent }, null],
+  ["graph nodes with span, commit and four token kinds", "brainstorm.get", graphWithNewFacts, null],
+  ["a running agent's span", "waves.list", { ...LIST, brainstorm: graphWithRunningAgent }, null],
+  ["a span null", "brainstorm.get", graphWithSpanNull, null],
   ["an older factory's graph", "brainstorm.get", graphOfOlderFactory, null],
-  ["a time without ended", "brainstorm.get", graphWithTimeUnended, "graph.nodes[0].time.ended is missing"],
+  ["a span without end", "brainstorm.get", graphWithSpanUnended, "graph.nodes[0].span.end is missing"],
   ["a cache kind as text", "brainstorm.get", graphWithCacheReadText, "graph.nodes[0].tokens.cacheRead is string"],
   ["a commit hash null", "brainstorm.get", graphWithCommitHashNull, "graph.nodes[0].commit.hash is null"],
-  ["the insights sample of scope all", "insights", INSIGHTS_SAMPLE_ALL, null],
-  ["the insights sample of scope wave", "insights", INSIGHTS_SAMPLE_WAVE, null],
+  ["the insights sample", "insights", INSIGHTS, null],
+  ["the captured insights of all waves", "insights", CAPTURED_INSIGHTS_ALL, null],
+  ["the captured insights of one wave", "insights", CAPTURED_INSIGHTS_WAVE, null],
   ["insights with unknown keys", "insights", insightsExtraKeys, null],
-  ["a newer insights answer", "insights", { ...INSIGHTS_SAMPLE_ALL, version: 2 }, "the frontend is older than the factory"],
-  ["an insights role's cost a string", "insights", insightsCostString, "roles[0].cost is string"],
-  ["insights of scope all with metrics", "insights", { ...INSIGHTS_SAMPLE_ALL, metrics: METRICS_ALL }, null],
-  ["insights of scope wave with null metrics", "insights", { ...INSIGHTS_SAMPLE_WAVE, metrics: METRICS_WAVE_NULLS }, null],
-  ["insights without metrics", "insights", insightsWithoutMetrics, null],
-  ["a metrics share a string", "insights", metricsShareString, "metrics.waiting[0].share is string"],
+  ["a newer insights answer", "insights", { ...INSIGHTS, version: 2 }, "the frontend is older than the factory"],
+  ["an insights role's cost a string", "insights", insightsCostString, "roles.coder.cost is string"],
+  ["a waiting share a string", "insights", insightsShareString, "waiting.coder.share is string"],
+  ["the stand-in shape", "insights", insightsOfStandIn, "insights: waves is missing"],
 ]
 
 describe("parseFactoryAnswer", () => {

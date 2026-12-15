@@ -2,9 +2,8 @@
 // overview, then on request one of its sessions as a transcript, in the same window.
 // - Overview by role: coder and documenter their task's brief and messages (`taskBrief`, with the task keys j k h l);
 //   orchestrator, reviewer and architect the builders of features/pi/factoryDetail; scout its concern and report
-// - Session ids: the agent's row `sessionIds` (agent-factory fed3ab2d) where the factory gives them, else a task's
-//   `sessionId` or its wave reviews' `sessionId`s; none: no "Open session"
-// - Trap: `AgentRowSessions` fakes `sessionIds` until the answer types are resynced; drop the fallbacks then
+// - Session ids: the agent's row `sessionIds`; a task outside a wave has no row, its own `sessionId` stands in;
+//   none: no "Open session"
 // - Trap: a task's repo comes from `tasks.get` (`useTaskRepo`): its wave's siblings and the brief need it
 // - The window leads nowhere else: no route to the factory task page
 // - Works with useFactoryTasks, useTaskTimeline and useTaskSession (the transcript, `TaskSession`)
@@ -29,9 +28,6 @@ import { useTaskTimeline } from "./useTaskTimeline"
 
 /** Pixels one press of j or k scrolls. */
 const SCROLL_STEP_PX = 80
-
-/** An agent row with its Pi session ids, oldest first (agent-factory fed3ab2d); absent until that release. */
-type AgentRowSessions = AgentRow & { sessionIds?: string[] }
 
 /** What a window shows of an agent besides its overview: the session ids it may open, and whether it works now. */
 interface AgentSessions {
@@ -81,31 +77,29 @@ async function readPlan(store: string): Promise<FactoryPlan> {
   throw new Error(parsed.problem)
 }
 
-/** The sessions of the row matching `isAgent`: its `sessionIds`, else `fallback` (a release without them). */
-function sessionsOf(rows: readonly AgentRowSessions[], isAgent: (row: AgentRow) => boolean, fallback: string[]): AgentSessions {
+/** The sessions of the row matching `isAgent`; none without such a row. */
+function sessionsOf(rows: readonly AgentRow[], isAgent: (row: AgentRow) => boolean): AgentSessions {
   const row = rows.find(isAgent)
-  return { sessionIds: row?.sessionIds ?? fallback, isActive: row?.active ?? false }
+  return { sessionIds: row?.sessionIds ?? [], isActive: row?.active ?? false }
 }
 
 async function loadOrchestrator(handle: string, waveId: string): Promise<AgentDetail> {
   const list = await readWaveList({ id: waveId })
   const orchestrator = list.orchestrators.find((candidate) => candidate.wave === waveId)
   if (!orchestrator) throw new Error(`The factory lists no orchestrator of wave ${waveId}`)
-  const sessions = sessionsOf(list.agents.rows, (row) => row.id === handle, [])
+  const sessions = sessionsOf(list.agents.rows, (row) => row.id === handle)
   return { subject: orchestrator.tag, markdown: orchestratorDetail(orchestrator), ...sessions }
 }
 
 async function loadReviewer(handle: string, waveId: string): Promise<AgentDetail> {
-  const { wave, agents = [] } = await callFactory<{ wave: FactoryWaveDetail; agents?: AgentRowSessions[] }>("waves.get", { id: waveId })
-  const reviews = [...wave.taskReviews, ...wave.reviews].sort((left, right) => left.at.localeCompare(right.at))
-  const reviewSessionIds = [...new Set(reviews.flatMap((review) => (review.sessionId ? [review.sessionId] : [])))]
-  const sessions = sessionsOf(agents, (row) => row.id === handle, reviewSessionIds)
+  const { wave, agents = [] } = await callFactory<{ wave: FactoryWaveDetail; agents?: AgentRow[] }>("waves.get", { id: waveId })
+  const sessions = sessionsOf(agents, (row) => row.id === handle)
   return { subject: wave.tag, markdown: reviewerDetail(wave), ...sessions }
 }
 
 async function loadArchitect(handle: string, store: string): Promise<AgentDetail> {
   const [plan, list] = await Promise.all([readPlan(store), readWaveList({ plan: store })])
-  const sessions = sessionsOf(list.agents.rows, (row) => row.id === handle, [])
+  const sessions = sessionsOf(list.agents.rows, (row) => row.id === handle)
   return { subject: store, markdown: planDetail(plan), ...sessions }
 }
 
@@ -124,7 +118,7 @@ async function loadScout(handle: string, scoutId: string): Promise<AgentDetail> 
   const { scout } = await callFactory<{ scout: Parameters<typeof scoutRowScope>[0] }>("scouts.get", { id: scoutId })
   const scope = await scoutRowScope(scout)
   const rows = scope ? (await readWaveList(scope)).agents.rows : []
-  const sessions = sessionsOf(rows, (row) => row.id === handle, [])
+  const sessions = sessionsOf(rows, (row) => row.id === handle)
   return { subject: scout.concern, markdown: scoutDetail(scout), ...sessions }
 }
 
@@ -243,17 +237,19 @@ function Brief({ taskId, loadError }: { taskId: string; loadError: string | null
   )
 }
 
-/** The sessions of task `task`'s coder or documenter: its wave's agent row, else the task's own `sessionId`. */
+/** The sessions of task `task`'s coder or documenter: its wave's agent row; outside a wave the task's own `sessionId`. */
 function useTaskSessions(task: FactoryTask | undefined): AgentSessions {
-  const fallback: AgentSessions = task?.sessionId ? { sessionIds: [task.sessionId], isActive: task.running } : NO_SESSIONS
+  const ownSession: AgentSessions = task?.sessionId ? { sessionIds: [task.sessionId], isActive: task.running } : NO_SESSIONS
   const waveId = task?.wave ?? null
   const read = useRead(`${task?.id ?? ""}|${waveId ?? ""}|${taskRevision(task)}`, async () => {
-    if (!task || !waveId) return fallback
+    if (!task || !waveId) return ownSession
     const list = await readWaveList({ id: waveId })
     const isTaskAgent = (row: AgentRow) => row.task === task.id && isTaskRole(row.type)
-    return { ...sessionsOf(list.agents.rows, isTaskAgent, fallback.sessionIds), isActive: task.running }
+    return { ...sessionsOf(list.agents.rows, isTaskAgent), isActive: task.running }
   })
-  return read !== null && "value" in read ? read.value : fallback
+  const isWaveTask = waveId !== null
+  if (read !== null && "value" in read) return read.value
+  return isWaveTask ? NO_SESSIONS : ownSession
 }
 
 /**

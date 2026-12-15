@@ -1,55 +1,53 @@
-// The swimlanes: grouping by role, running lanes reaching `at`, agent windows on click, dates on multi-day axes and the gate lane.
+// The swimlanes: grouping by role, lanes placed by ms since the wave began, an unknown end, agent windows on click,
+// and the gate lane the answer does not record.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { INSIGHTS_SAMPLE_WAVE } from "@/lib/domain/__tests__/insightsSample"
-import type { GateLane } from "@/lib/domain/factoryInsights"
+import type { InsightLane } from "agent-factory/answers"
 import { InsightSwimlanes } from "../InsightSwimlanes"
 
 afterEach(cleanup)
 
-const { lanes, at } = INSIGHTS_SAMPLE_WAVE
+const LANES: InsightLane[] = [
+  { agent: "coder:a", role: "coder", name: "parser", startMs: 0, endMs: 300_000 },
+  { agent: "scout:s", role: "scout", name: "where", startMs: 100_000, endMs: null },
+  { agent: "coder:b", role: "coder", name: "printer", startMs: 300_000, endMs: 600_000 },
+  { agent: "reviewer:w", role: "reviewer", name: "reviewer", startMs: 450_000, endMs: 600_000 },
+]
 
 describe("InsightSwimlanes", () => {
   it("groups lanes by role in order of first appearance", () => {
-    const { container } = render(<InsightSwimlanes lanes={lanes} gateLanes={[]} now={at} openAgentWindow={null} />)
+    const { container } = render(<InsightSwimlanes lanes={LANES} openAgentWindow={null} />)
 
-    const roles = [...container.querySelectorAll("figure > div > span.text-ink-faint")].map((role) => role.textContent)
+    const roles = [...container.querySelectorAll("figure > div > span.text-ink-faint:first-child")].map((role) => role.textContent)
     expect(roles).toEqual(["coder", "scout", "reviewer"])
   })
 
-  it("ends a running lane at now", () => {
-    render(<InsightSwimlanes lanes={lanes} gateLanes={[]} now={at} openAgentWindow={null} />)
+  it("places lanes on an axis from the wave's start to the latest end, figures their length", () => {
+    const { container } = render(<InsightSwimlanes lanes={LANES} openAgentWindow={null} />)
 
-    expect(screen.getByTitle(/^round 1: .* to now, running/)).toBeTruthy()
+    const bars = [...container.querySelectorAll<HTMLElement>('[data-chart="lane"]')]
+    expect(bars.map((bar) => [bar.style.left, bar.style.width])).toEqual([["0%", "50%"], ["50%", "50%"], ["16.666666666666664%", "0%"], ["75%", "25%"]])
+    expect(screen.getByTitle(/^printer: /).textContent).toContain("5m")
+  })
+
+  it("reads a lane without an end as unknown", () => {
+    render(<InsightSwimlanes lanes={LANES} openAgentWindow={null} />)
+
+    expect(screen.getByTitle(/^where: .* end unknown, unknown$/).textContent).toContain("unknown")
   })
 
   it("opens the agent window of a clicked lane", () => {
     const openAgentWindow = vi.fn()
-    render(<InsightSwimlanes lanes={lanes} gateLanes={[]} now={at} openAgentWindow={openAgentWindow} />)
+    render(<InsightSwimlanes lanes={LANES} openAgentWindow={openAgentWindow} />)
 
     fireEvent.click(screen.getByRole("button", { name: /^Open parser:/ }))
 
-    expect(openAgentWindow).toHaveBeenCalledWith("coder:c0ffee01")
+    expect(openAgentWindow).toHaveBeenCalledWith("coder:a")
   })
 
-  it("adds the date to times when the axis spans more than a day", () => {
-    const multiDay = [{ ...lanes[0], ended: "2025-06-03T10:00:00.000Z" }]
-    render(<InsightSwimlanes lanes={multiDay} gateLanes={[]} now={at} openAgentWindow={null} />)
+  it("shows the gate runs as not recorded", () => {
+    render(<InsightSwimlanes lanes={LANES} openAgentWindow={null} />)
 
-    expect(screen.getByTitle(/^parser: Jun \d+ /)).toBeTruthy()
-  })
-
-  it("draws gate runs as their own lane on the agents' time axis, a running gate ending at now", () => {
-    // The agents span 10:00 to now (12:00): a gate from 10:30 to 11:00 sits at 25%..50%, one running since 11:30 at 75%..100%.
-    const gateLanes: GateLane[] = [
-      { kind: "task", task: "coder:c0ffee01", queued: null, started: "2025-06-01T10:30:00.000Z", ended: "2025-06-01T11:00:00.000Z", passed: true, steps: [] },
-      { kind: "landing", task: null, queued: null, started: "2025-06-01T11:30:00.000Z", ended: null, passed: null, steps: [] },
-    ]
-    const { container } = render(<InsightSwimlanes lanes={lanes} gateLanes={gateLanes} now={at} openAgentWindow={null} />)
-
-    const gateBars = [...container.querySelectorAll<HTMLElement>('[data-chart="gate"]')]
-    expect(gateBars.map((bar) => [bar.style.left, bar.style.width])).toEqual([["25%", "25%"], ["75%", "25%"]])
-    expect(gateBars[0].parentElement).toBe(gateBars[1].parentElement)
-    expect(gateBars[1].getAttribute("title")).toMatch(/to now, running$/)
+    expect(screen.getByText("gate runs").nextElementSibling?.textContent).toBe("not recorded")
   })
 })

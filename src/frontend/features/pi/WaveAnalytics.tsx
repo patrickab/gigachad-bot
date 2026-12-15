@@ -1,27 +1,29 @@
-// The Factory sidebar's Analytics tab: the factory's `insights` answer (contract factory-insights) for all waves or one.
+// The Factory sidebar's Analytics tab: the factory's `insights` answer for all waves or one.
 // - Every figure is the answer's: this file only formats and maps it onto chart rows (./InsightCharts, contract insights-ui)
+// - Per-role figures come as a partial record by role: views list the present roles in the answer's key order
 // - Outliers become their role row's `ChartPoint`s, so box mode draws them; each opens its agent window (./agentWindow),
-//   inert without a window host
-// - Every null reads "unknown", never 0; a failed call or a rejected answer is one problem line with its text
-// - "Where the time went": wall time by role for all waves, the wave's agents and gate runs as swimlanes (./InsightSwimlanes)
-//   for one; the runtime breakdown and parallelism (./InsightRuntime) beside either, only when the answer carries `metrics`
-// - `metrics` (contract factory-insights-metrics) adds context cost (./InsightContext) under the money, blockers and the error
-//   log (./InsightBlockers) in their own section, and specifications (./InsightSpecifications) for all waves only; the views
-//   compute nothing and render nothing they lack data for (contract insights-metrics-ui)
-// - An answer without `metrics` (an older factory) keeps the other views and shows one line in place of the new ones;
-//   a scope with unrecorded waves notes the coverage
+//   inert without a window host. The answer names an outlier by handle only, so it shows its wave tag and handle
+// - Every null reads "unknown" here, "not recorded" in the context, runtime and blocker views; never 0
+// - A failed call or a rejected answer is one problem line with its text
+// - "Where the time went": wall time by role for all waves, the wave's agents as swimlanes (./InsightSwimlanes) for one;
+//   the runtime breakdown and parallelism (./InsightRuntime) beside either
+// - Context cost (./InsightContext) under the money, blockers and the error log (./InsightBlockers) in their own section,
+//   specifications (./InsightSpecifications) for all waves only; the views compute nothing
+// - Per task: the answer's task box, bars at its median (the answer gives no mean)
+// - A scope with waves before the run facts notes the coverage (`facts`)
 // - One wave selected: its per-agent `waves.table` (./waveAnalytics) stays as a collapsed drill-down, loaded when opened
 "use client"
 
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react"
-import type { AgentType, RoleSum, WaveTable } from "agent-factory/answers"
+import type { AgentType, FiveNumbers, InsightOutlier, Insights, RoleInsight, RoleSum, TrendPoint, WaveTable } from "agent-factory/answers"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { callFactory } from "@/lib/backend/api"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
-import type { InsightsAnswer, InsightsMetrics, InsightsOutlier, InsightsRole } from "@/lib/domain/factoryInsights"
 import { useAgentWindow, type OpenAgentWindow } from "./agentWindow"
-import { BarChart, DistributionChart, formatShare, TrendChart, type ChartPoint, type ChartRow } from "./InsightCharts"
+import {
+  DistributionChart, formatShare, presentEntries, StackedBarChart, TrendChart, type ChartPoint, type ChartRow, type StackedRow,
+} from "./InsightCharts"
 import { BlockerViews, ErrorLogView } from "./InsightBlockers"
 import { ContextViews } from "./InsightContext"
 import { RuntimeViews } from "./InsightRuntime"
@@ -40,6 +42,7 @@ const NOTE = "font-sans text-[9px] text-ink-faint"
 type Wave = { id: string; tag: string }
 type Read<T> = { value: T } | { problem: string } | null
 type Formatter = (value: number) => string
+type RoleEntry = [AgentType, RoleInsight]
 
 const formatRounds: Formatter = (rounds) => rounds.toFixed(1)
 
@@ -65,7 +68,7 @@ function useFactoryRead<T>(key: string, load: (key: string) => Promise<T>): Read
   return result.key === key ? result.read : null
 }
 
-async function loadInsights(wave: string): Promise<InsightsAnswer> {
+async function loadInsights(wave: string): Promise<Insights> {
   const params = wave === ALL_WAVES ? {} : { wave }
   const parsed = parseFactoryAnswer("insights", await callFactory<unknown>("insights", params))
   if (!parsed.ok) throw new Error(parsed.problem)
@@ -102,49 +105,45 @@ export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode {
   )
 }
 
-function Insights({ answer }: { answer: InsightsAnswer }) {
+function Insights({ answer }: { answer: Insights }) {
   const openAgentWindow = useAgentWindow()
   const isAllWaves = answer.scope.kind === "all"
-  const { metrics } = answer
-  const metricsViewProps = metrics && { metrics, isAllWaves, openAgentWindow }
-  const hasSpecifications = isAllWaves && (metrics?.specifications.length ?? 0) > 0
+  const roles = presentEntries(answer.roles)
+  const hasOutliers = roles.some(([, role]) => role.outliers.length > 0)
   return (
     <>
       <Headline answer={answer} />
-      <MetricsCoverage metrics={metrics} />
+      <FactsCoverage facts={answer.facts} waves={answer.waves} />
       <Section title="Where the money went">
-        <DistributionChart title="Cost by role" rows={costRows(answer)} formatValue={formatCost} />
-        <BarChart title="Cost by token kind" rows={tokenKindRows(answer)} formatValue={formatCost} />
-        <DistributionChart title="Output tokens by role" rows={outputRows(answer, openAgentWindow)} formatValue={formatTokens} />
-        <RoleTable roles={answer.roles} />
-        {metricsViewProps && <ContextViews {...metricsViewProps} />}
+        <DistributionChart title="Cost by role" rows={costRows(roles)} formatValue={formatCost} />
+        <StackedBarChart title="Tokens by kind" rows={tokenKindRows(roles)} formatValue={formatTokens} />
+        <DistributionChart title="Output tokens by role" rows={outputRows(roles, openAgentWindow)} formatValue={formatTokens} />
+        <RoleTable roles={roles} />
+        <ContextViews context={answer.context} toolInput={answer.toolInput} overhead={answer.overhead} isAllWaves={isAllWaves} />
       </Section>
       <Section title="Where the time went">
         {isAllWaves
-          ? <DistributionChart title="Wall time by role" rows={wallRows(answer, openAgentWindow)} formatValue={formatDuration} />
-          : <InsightSwimlanes lanes={answer.lanes} gateLanes={answer.metrics?.gateLanes ?? []} now={answer.at} openAgentWindow={openAgentWindow} />}
-        {answer.metrics && <RuntimeViews metrics={answer.metrics} isAllWaves={isAllWaves} openAgentWindow={openAgentWindow} />}
+          ? <DistributionChart title="Wall time by role" rows={wallRows(roles, openAgentWindow)} formatValue={formatDuration} />
+          : <InsightSwimlanes lanes={answer.lanes ?? []} openAgentWindow={openAgentWindow} />}
+        <RuntimeViews runtime={answer.runtime.total} parallelism={answer.parallelism} isAllWaves={isAllWaves} />
       </Section>
-      <Section title={`Per task · ${answer.perTask.tasks} done`}>
-        <DistributionChart title="Duration per task" rows={[perTaskRow(answer.perTask.durationMs, answer.perTask.distributions.durationMs)]} formatValue={formatDuration} />
-        <DistributionChart title="Cost per task" rows={[perTaskRow(answer.perTask.cost, answer.perTask.distributions.cost)]} formatValue={formatCost} />
+      <Section title={`Per task · ${answer.totals.tasks} tasks`}>
+        <DistributionChart title="Duration per task" rows={[perTaskRow(answer.taskBox.durationMs)]} formatValue={formatDuration} />
+        <DistributionChart title="Cost per task" rows={[perTaskRow(answer.taskBox.cost)]} formatValue={formatCost} />
+        <p className={NOTE}>Bars show the median.</p>
       </Section>
-      {metricsViewProps && (
-        <Section title="What held it up">
-          <BlockerViews {...metricsViewProps} />
-          <ErrorLogView {...metricsViewProps} />
-        </Section>
-      )}
-      {metricsViewProps && hasSpecifications && (
+      <Section title="What held it up">
+        <BlockerViews failures={answer.failures} waiting={answer.waiting} openAgentWindow={openAgentWindow} />
+        <ErrorLogView errors={answer.errors} openAgentWindow={openAgentWindow} />
+      </Section>
+      {isAllWaves && (answer.specifications?.length ?? 0) > 0 && (
         <Section title="Specifications">
-          <SpecificationsTable {...metricsViewProps} />
+          <SpecificationsTable specifications={answer.specifications} />
         </Section>
       )}
-      {answer.outliers.length > 0 && <Outliers answer={answer} openAgentWindow={openAgentWindow} />}
-      {isAllWaves && <Trend answer={answer} />}
-      {answer.unknownAgents > 0 && (
-        <p className={NOTE}>{answer.unknownAgents} agents without figures or cost are left out of sums and distributions.</p>
-      )}
+      {hasOutliers && <Outliers roles={roles} openAgentWindow={openAgentWindow} />}
+      {isAllWaves && <Trend trend={answer.trend ?? []} />}
+      <p className={NOTE}>{answer.estimated}</p>
     </>
   )
 }
@@ -158,25 +157,23 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-/** The line in place of the metrics views for an older factory, or the coverage note when some waves are unrecorded. */
-function MetricsCoverage({ metrics }: { metrics: InsightsMetrics | undefined }) {
-  if (!metrics) return <p className={NOTE}>This factory does not report context, runtime, blocker and specification figures yet.</p>
-  const { waves, recorded } = metrics.coverage
-  if (recorded === waves) return null
-  return <p className={NOTE}>Context, runtime, blocker and specification figures cover {recorded} of {waves} waves.</p>
+/** The note when some waves of the scope predate the run facts (launch context, runtime, errors). */
+function FactsCoverage({ facts, waves }: { facts: Insights["facts"]; waves: number }) {
+  if (facts.uncovered.length === 0) return null
+  return <p className={NOTE}>Launch context, runtime and error figures cover {facts.covered.length} of {waves} waves.</p>
 }
 
-function Headline({ answer }: { answer: InsightsAnswer }) {
-  const { totals, perTask } = answer
+function Headline({ answer }: { answer: Insights }) {
+  const { totals, taskBox } = answer
   return (
     <section aria-label="Headline" className="flex flex-col gap-1">
       <div className="flex flex-wrap gap-4">
         <Figure label="Cost" value={known(totals.cost, formatCost)} isLarge />
-        <Figure label="Runtime" value={formatDuration(totals.runtimeMs)} isLarge />
+        <Figure label="Runtime" value={known(totals.wallMs, formatDuration)} isLarge />
       </div>
       <div className="flex flex-wrap gap-4">
-        <Figure label="Duration per task" value={known(perTask.durationMs, formatDuration)} />
-        <Figure label="Cost per task" value={known(perTask.cost, formatCost)} />
+        <Figure label="Duration per task, median" value={known(taskBox.durationMs?.median ?? null, formatDuration)} />
+        <Figure label="Cost per task, median" value={known(taskBox.cost?.median ?? null, formatCost)} />
         <Figure label="Cache share" value={known(totals.cacheShare, formatShare)} />
       </div>
     </section>
@@ -193,56 +190,63 @@ function Figure({ label, value, isLarge = false }: { label: string; value: strin
   )
 }
 
-function outlierPoints(answer: InsightsAnswer, role: AgentType, metric: InsightsOutlier["metric"], openAgentWindow: OpenAgentWindow | null): ChartPoint[] {
-  return answer.outliers
-    .filter((outlier) => outlier.role === role && outlier.metric === metric)
+/** An outlier's name in charts and lists: the answer names it by handle only. */
+const outlierLabel = (outlier: InsightOutlier): string => `${outlier.tag} ${outlier.agent}`
+
+function outlierPoints(role: RoleInsight, metric: InsightOutlier["metric"], openAgentWindow: OpenAgentWindow | null): ChartPoint[] {
+  return role.outliers
+    .filter((outlier) => outlier.metric === metric)
     .map((outlier) => ({
-      key: `${metric}:${outlier.id}`,
-      label: outlier.name,
+      key: `${metric}:${outlier.agent}`,
+      label: outlierLabel(outlier),
       value: outlier.value,
-      onSelect: openAgentWindow ? () => openAgentWindow(outlier.id) : undefined,
+      onSelect: openAgentWindow ? () => openAgentWindow(outlier.agent) : undefined,
     }))
 }
 
-function costRows(answer: InsightsAnswer): ChartRow[] {
-  return answer.roles.map((role) => ({ key: role.role, label: role.role, value: role.cost, distribution: role.distributions.cost }))
+function costRows(roles: RoleEntry[]): ChartRow[] {
+  return roles.map(([name, role]) => ({ key: name, label: name, value: role.cost, distribution: role.box.cost }))
 }
 
-function outputRows(answer: InsightsAnswer, openAgentWindow: OpenAgentWindow | null): ChartRow[] {
-  return answer.roles.map((role) => ({
-    key: role.role,
-    label: role.role,
-    value: role.tokens?.output.total ?? null,
-    distribution: role.distributions.output,
-    outliers: outlierPoints(answer, role.role, "output", openAgentWindow),
+function outputRows(roles: RoleEntry[], openAgentWindow: OpenAgentWindow | null): ChartRow[] {
+  return roles.map(([name, role]) => ({
+    key: name,
+    label: name,
+    value: role.output.total,
+    distribution: role.box.output,
+    outliers: outlierPoints(role, "output", openAgentWindow),
   }))
 }
 
-function wallRows(answer: InsightsAnswer, openAgentWindow: OpenAgentWindow | null): ChartRow[] {
-  return answer.roles.map((role) => ({
-    key: role.role,
-    label: role.role,
-    value: role.wallMs,
-    distribution: role.distributions.wallMs,
-    outliers: outlierPoints(answer, role.role, "wallMs", openAgentWindow),
+function wallRows(roles: RoleEntry[], openAgentWindow: OpenAgentWindow | null): ChartRow[] {
+  return roles.map(([name, role]) => ({
+    key: name,
+    label: name,
+    value: role.wallMs.sum,
+    distribution: role.box.wallMs,
+    outliers: outlierPoints(role, "wallMs", openAgentWindow),
   }))
 }
 
-function tokenKindRows({ totals }: InsightsAnswer): ChartRow[] {
-  const byKind = totals.costByKind
-  return [
-    { key: "uncached", label: "uncached input", value: byKind?.uncached ?? null },
-    { key: "cacheRead", label: "cache read", value: byKind?.cacheRead ?? null },
-    { key: "cacheWrite", label: "cache write", value: byKind?.cacheWrite ?? null },
-    { key: "output", label: "output", value: byKind?.output ?? null },
-  ]
+/** The answer gives tokens, not dollars, by kind; `reasoning` is part of `output`, so it is left out of the stack. */
+function tokenKindRows(roles: RoleEntry[]): StackedRow[] {
+  return roles.map(([name, { tokensByKind }]) => ({
+    key: name,
+    label: name,
+    segments: [
+      { key: "uncached", label: "uncached input", value: tokensByKind.uncached },
+      { key: "cacheRead", label: "cache read", value: tokensByKind.cacheRead },
+      { key: "cacheWrite", label: "cache write", value: tokensByKind.cacheWrite },
+      { key: "output", label: "output", value: tokensByKind.output },
+    ],
+  }))
 }
 
-function perTaskRow(mean: number | null, distribution: ChartRow["distribution"]): ChartRow {
-  return { key: "tasks", label: "tasks", value: mean, distribution }
+function perTaskRow(box: FiveNumbers | null): ChartRow {
+  return { key: "tasks", label: "tasks", value: box?.median ?? null, distribution: box }
 }
 
-function RoleTable({ roles }: { roles: InsightsRole[] }) {
+function RoleTable({ roles }: { roles: RoleEntry[] }) {
   return (
     <div className="overflow-x-auto">
       <table aria-label="Roles" className="border-collapse text-[12px]">
@@ -254,13 +258,13 @@ function RoleTable({ roles }: { roles: InsightsRole[] }) {
           </tr>
         </thead>
         <tbody>
-          {roles.map((role) => (
-            <tr key={role.role}>
-              <td className={CELL}>{role.role}</td>
+          {roles.map(([name, role]) => (
+            <tr key={name}>
+              <td className={CELL}>{name}</td>
               <td className={FIGURE_CELL}>{role.agents}</td>
               <td className={FIGURE_CELL}>{known(role.cost, formatCost)}</td>
-              <td className={FIGURE_CELL}>{known(role.wallMs, formatDuration)}</td>
-              <td className={FIGURE_CELL}>{known(role.medianWallMs, formatDuration)}</td>
+              <td className={FIGURE_CELL}>{known(role.wallMs.sum, formatDuration)}</td>
+              <td className={FIGURE_CELL}>{known(role.wallMs.median, formatDuration)}</td>
               <td className={FIGURE_CELL}>{role.turns}</td>
               <td className={FIGURE_CELL}>{role.failedCalls}</td>
             </tr>
@@ -271,21 +275,21 @@ function RoleTable({ roles }: { roles: InsightsRole[] }) {
   )
 }
 
-const METRIC_LABELS: Record<InsightsOutlier["metric"], { label: string; format: Formatter }> = {
+const METRIC_LABELS: Record<InsightOutlier["metric"], { label: string; format: Formatter }> = {
   wallMs: { label: "wall", format: formatDuration },
   output: { label: "output", format: formatTokens },
 }
 
-function Outliers({ answer, openAgentWindow }: { answer: InsightsAnswer; openAgentWindow: OpenAgentWindow | null }) {
-  const rolesWithOutliers = answer.roles.filter((role) => answer.outliers.some((outlier) => outlier.role === role.role))
+function Outliers({ roles, openAgentWindow }: { roles: RoleEntry[]; openAgentWindow: OpenAgentWindow | null }) {
+  const rolesWithOutliers = roles.filter(([, role]) => role.outliers.length > 0)
   return (
     <Section title="Outliers">
-      {rolesWithOutliers.map(({ role }) => (
-        <div key={role} className="flex flex-col gap-0.5">
-          <span className="text-[10px] text-ink-faint">{role}</span>
+      {rolesWithOutliers.map(([name, role]) => (
+        <div key={name} className="flex flex-col gap-0.5">
+          <span className="text-[10px] text-ink-faint">{name}</span>
           <ul className="flex flex-col border-l border-divider pl-2">
-            {answer.outliers.filter((outlier) => outlier.role === role).map((outlier) => (
-              <li key={`${outlier.metric}:${outlier.id}`}>
+            {role.outliers.map((outlier) => (
+              <li key={`${outlier.metric}:${outlier.agent}`}>
                 <OutlierLine outlier={outlier} openAgentWindow={openAgentWindow} />
               </li>
             ))}
@@ -296,32 +300,32 @@ function Outliers({ answer, openAgentWindow }: { answer: InsightsAnswer; openAge
   )
 }
 
-function OutlierLine({ outlier, openAgentWindow }: { outlier: InsightsOutlier; openAgentWindow: OpenAgentWindow | null }) {
+function OutlierLine({ outlier, openAgentWindow }: { outlier: InsightOutlier; openAgentWindow: OpenAgentWindow | null }) {
   const { label, format } = METRIC_LABELS[outlier.metric]
   const content = (
     <>
-      <span className="text-ink">{outlier.name}</span>
-      <span className="text-[10px] text-ink-faint"> {outlier.tag} · {label} </span>
+      <span className="text-ink">{outlier.tag}</span>
+      <span className="text-[10px] text-ink-faint"> {outlier.agent} · {label} </span>
       <span className="font-mono tabular-nums text-ink">{format(outlier.value)}</span>
       <span className="text-[10px] text-ink-faint"> vs median </span>
-      <span className="font-mono tabular-nums">{format(outlier.median)}</span>
+      <span className="font-mono tabular-nums">{format(outlier.roleMedian)}</span>
     </>
   )
   if (!openAgentWindow) return <span>{content}</span>
   return (
-    <button type="button" onClick={() => openAgentWindow(outlier.id)} className="rounded px-1 text-left hover:bg-hover">
+    <button type="button" onClick={() => openAgentWindow(outlier.agent)} className="rounded px-1 text-left hover:bg-hover">
       {content}
     </button>
   )
 }
 
-function Trend({ answer }: { answer: InsightsAnswer }) {
-  const trendPoints = (value: (point: InsightsAnswer["trend"][number]) => number | null) =>
-    answer.trend.map((point) => ({ key: point.plan, label: point.plan, value: value(point) }))
+function Trend({ trend }: { trend: TrendPoint[] }) {
+  const trendPoints = (value: (point: TrendPoint) => number | null) =>
+    trend.map((point) => ({ key: point.plan, label: point.plan, value: value(point) }))
   return (
     <Section title="Trend">
       <TrendChart title="Cost per task" points={trendPoints((point) => point.costPerTask)} formatValue={formatCost} />
-      <TrendChart title="Duration per task" points={trendPoints((point) => point.durationPerTaskMs)} formatValue={formatDuration} />
+      <TrendChart title="Duration per task" points={trendPoints((point) => point.durationPerTask)} formatValue={formatDuration} />
       <TrendChart title="Cache share" points={trendPoints((point) => point.cacheShare)} formatValue={formatShare} />
       <TrendChart title="Rounds per task" points={trendPoints((point) => point.roundsPerTask)} formatValue={formatRounds} />
     </Section>

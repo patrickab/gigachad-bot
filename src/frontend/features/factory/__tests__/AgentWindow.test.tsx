@@ -38,10 +38,10 @@ vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: ({ content
 
 import { AgentWindow } from "@/features/factory/AgentWindow"
 
-/** An agent row of the published sample as `id`, without `sessionIds` unless given (a release before them). */
-const agentRow = (id: string, fields: Partial<AgentRow> & { sessionIds?: string[] } = {}): AgentRow => {
+/** An agent row of the published sample as `id`, without sessions unless given. */
+const agentRow = (id: string, fields: Partial<AgentRow> = {}): AgentRow => {
   const [type] = id.split(":") as [AgentRow["type"]]
-  return { ...SAMPLE_ROW, id, type, ...fields }
+  return { ...SAMPLE_ROW, id, type, sessionIds: [], ...fields }
 }
 
 const waveList = (fields: Partial<FactoryWaveList>): FactoryWaveList => ({ ...WAVES_SAMPLE, waves: [], orchestrators: [], ...fields, agents: { ...WAVES_SAMPLE.agents, ...fields.agents } })
@@ -86,7 +86,7 @@ const CASES: { name: string; handle: string; arrange: () => void; overview: RegE
     sessionIds: [],
   },
   {
-    name: "a reviewer before session ids: its reviews' sessions, oldest first",
+    name: "a reviewer: its row's sessions",
     handle: "reviewer:w1",
     arrange: () => {
       const wave: FactoryWaveDetail = {
@@ -94,7 +94,7 @@ const CASES: { name: string; handle: string; arrange: () => void; overview: RegE
         taskReviews: [{ ...review("r-1", "2026-01-01T00:00:00Z"), key: "types", taskId: "t1" }],
         reviews: [review("r-2", "2026-01-02T00:00:00Z"), review(null, "2026-01-03T00:00:00Z")],
       }
-      core.waveDetail = { wave, agents: [agentRow("reviewer:w1")] }
+      core.waveDetail = { wave, agents: [agentRow("reviewer:w1", { sessionIds: ["r-1", "r-2"] })] }
     },
     overview: /## Task reviews/,
     sessionIds: ["r-1", "r-2"],
