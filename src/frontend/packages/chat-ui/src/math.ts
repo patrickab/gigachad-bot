@@ -1,4 +1,9 @@
+// Pandoc-style dollar math for the markdown renderer: which `$` open math, `\( \)` delimiters, math inside raw HTML.
+// - `escapeCurrencyDollars` escapes every non-math `$` before remark-math, which would otherwise pair any two dollars
+// - The closing rule is stricter than pandoc: no letter, digit or `_` after it, so `"$HOME" "$PATH"` stays text
+
 const CODE_SEGMENT = /(<(code|pre|kbd|samp|script|style)\b[\s\S]*?<\/\2>|<[a-zA-Z\/][^>\n]*>|```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`\n]*`)/g
+const isWordChar = (c: string | undefined) => c !== undefined && /[\p{L}\p{N}_]/u.test(c)
 const isSpace = (c: string | undefined) => c === undefined || /\s/.test(c)
 
 /** Escape the `$` of `text` that are not Pandoc single-dollar math (see `escapeCurrencyDollars`). */
@@ -38,15 +43,16 @@ function singleDollarEnd(text: string, open: number): number {
     const c = text[j]
     if (c === "\\") j++
     else if (c === "\n" && text[j + 1] === "\n") return -1
-    else if (c === "$" && !isSpace(text[j - 1]) && !/\d/.test(text[j + 1] ?? "")) return j
+    else if (c === "$" && !isSpace(text[j - 1]) && !isWordChar(text[j + 1])) return j
   }
   return -1
 }
 
 /**
  * Pandoc's rule for single-dollar math: an opening `$` is followed by a non-space, a closing `$` is
- * preceded by a non-space and not followed by a digit. Every other `$` becomes `\$`, so "costs $5 and $10"
- * stays text. Code spans, fences and already escaped `\$` are untouched. Run before `normalizeMathDelimiters`.
+ * preceded by a non-space and, stricter than pandoc, not followed by a letter, digit or `_`.
+ * Every other `$` becomes `\$`, so "costs $5 and $10" stays text.
+ * Code spans, fences and already escaped `\$` are untouched. Run before `normalizeMathDelimiters`.
  */
 export function escapeCurrencyDollars(input: string): string {
   if (input.indexOf("$") === -1) return input
@@ -78,8 +84,8 @@ export function normalizeMathDelimiters(input: string): string {
     .join("")
 }
 
-// `$$tex$$`, or `$tex$` without space inside its dollars and no digit after (so `$5 and $10` stays text).
-const DOLLAR_MATH = /\$\$([\s\S]+?)\$\$|\$(?=\S)((?:\\\$|[^$])*?\S)\$(?!\d)/g
+// `$$tex$$`, or `$tex$` without space inside its dollars and no word character after (so `$5 and $10` stays text).
+const DOLLAR_MATH = /\$\$([\s\S]+?)\$\$|\$(?=\S)((?:\\\$|[^$])*?\S)\$(?![\p{L}\p{N}_])/gu
 const HTML_TAG = /(<[^>]*>)/
 const VERBATIM_TAG = /^<(\/?)(code|pre|kbd|samp|script|style)\b/i
 

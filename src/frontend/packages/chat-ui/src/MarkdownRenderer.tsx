@@ -1,3 +1,8 @@
+// Markdown renderer of chat, Pi and factory surfaces: Streamdown with KaTeX math, host code renderers, copy-as-markdown.
+// - Content passes `escapeCurrencyDollars` then `normalizeMathDelimiters` (math.ts) before Streamdown parses it
+// - Raw HTML tags outside the sanitize schema, or unpaired, render as text (literalTags.ts)
+// - Trap: `components` and `remarkPlugins` must stay referentially stable, or Streamdown re-parses every block
+// - Checkbox toggling maps rendered checkboxes to source lines by order, read from the DOM at click time
 "use client"
 
 import { Streamdown, defaultRehypePlugins, defaultRemarkPlugins, type Components } from "streamdown"
@@ -5,6 +10,7 @@ import { createMathPlugin } from "@streamdown/math"
 import remarkBreaks from "remark-breaks"
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, type ClipboardEvent as ReactClipboardEvent, type ComponentProps, type CSSProperties } from "react"
 import { proseComponents, type CodeRenderers } from "./components.tsx"
+import { remarkLiteralTags } from "./literalTags.ts"
 import { escapeCurrencyDollars, normalizeMathDelimiters, remarkHtmlMath } from "./math.ts"
 import { selectionToMarkdown } from "./selectionToMarkdown.ts"
 
@@ -15,7 +21,11 @@ type RehypePlugin = NonNullable<StreamdownProps["rehypePlugins"]>[number]
 const mathPlugin = createMathPlugin({ singleDollarTextMath: true })
 const PLUGINS = { math: mathPlugin }
 const LINK_SAFETY_OFF = { enabled: false }
-const DEFAULT_REMARK_PLUGINS: PluginList = [...Object.values(defaultRemarkPlugins), remarkBreaks, remarkHtmlMath]
+const [, SANITIZE_SCHEMA] = defaultRehypePlugins.sanitize as [unknown, { tagNames?: string[] }]
+if (!SANITIZE_SCHEMA?.tagNames) throw new Error("Streamdown's sanitize plugin no longer carries a schema with tagNames")
+const DEFAULT_REMARK_PLUGINS: PluginList = [
+  ...Object.values(defaultRemarkPlugins), remarkBreaks, [remarkLiteralTags, SANITIZE_SCHEMA.tagNames], remarkHtmlMath,
+]
 /** Streamdown's default rehype chain without its URL hardening. */
 const UNHARDENED: RehypePlugin[] = Object.entries(defaultRehypePlugins).flatMap(([name, plugin]) => name === "harden" ? [] : [plugin])
 

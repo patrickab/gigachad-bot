@@ -36,3 +36,20 @@ describe("escapeCurrencyDollars", () => {
 it("leaves text between HTML tags", () => {
   expect(esc("<td>$5 and $10</td> $5")).toBe("<td>$5 and $10</td> \\$5")
 })
+
+describe("escapeCurrencyDollars closing rule", () => {
+  it("keeps shell variables as text", () => {
+    const notice = '$ bash -c exec "$HOME/git/gigachad-bot/redeploy.sh" landed gigachad "$FACTORY_REPO" "$FACTORY_BRANCH" "$FACTORY_COMMIT"'
+    expect(esc(notice)).toBe(notice.replaceAll("$", "\\$"))
+  })
+  it("rejects a closing dollar before a letter or underscore", () => {
+    expect(esc("$n$th")).toBe("\\$n\\$th")
+    expect(esc("$a$_b")).toBe("\\$a\\$_b")
+  })
+  it("keeps math and prices", () => {
+    expect(esc("$24 and $30")).toBe("\\$24 and \\$30")
+    expect(esc("$\\int f$")).toBe("$\\int f$")
+    expect(esc("$x^2$, done")).toBe("$x^2$, done")
+    expect(esc("`$HOME` and $5")).toBe("`$HOME` and \\$5")
+  })
+})
