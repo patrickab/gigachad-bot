@@ -2,7 +2,8 @@
 
 A user can register several file roots (an Obsidian vault is just one flavor of file root). The list of roots is the
 single source of truth for file locations (nothing is configured in ``config.py``): it lives in ``vault_roots`` rows
-for the authenticated user (``file_roots_repository``). With no registry the roots are empty until the user adds one.
+for the authenticated user (``file_roots_repository``). With no registry the roots are empty until the user adds one, or
+until Pi sessions are listed: their git repositories are mounted then (``mount_repositories_of``).
 
 Listings (flat list, tree, relocation) honor ``.gitignore`` files (``file_walk``). Explicit paths (attach, read, write)
 are not filtered, only validated against the roots. A root that is a git clone also admits its worktrees (``git_worktree``).
@@ -20,7 +21,7 @@ from typing import TYPE_CHECKING
 
 from lib import git_worktree
 from lib.file_walk import build_tree, walk_files
-from lib.git import GitError
+from lib.git import GitError, main_checkout
 from lib.host_access import host_readable, linked_worktree_of
 from lib.wiki_links import resolve_wiki_content
 
@@ -64,6 +65,20 @@ class FileRoots:
             self._roots.append(resolved)
         self._save_roots()
         return resolved
+
+    def mount_repositories_of(self, folders: Iterable[str]) -> list[Path]:
+        """Mount the primary checkout (`main_checkout`) of each git repository holding one of *folders*, return the new mounts.
+
+        - Several folders of one repository, its worktrees included, share one mount; a mounted checkout stays as it is
+        - A folder outside every git work tree, or a checkout host access cannot read, is never mounted
+        """
+        checkouts = {main_checkout(Path(folder)) for folder in set(folders)}
+        mountable = {checkout.resolve() for checkout in checkouts if checkout is not None and host_readable(checkout.resolve())}
+        added = sorted(mountable - set(self._roots))
+        if added:
+            self._roots.extend(added)
+            self._save_roots()
+        return added
 
     def remove_root(self, path: str) -> None:
         resolved = Path(path).expanduser().resolve()

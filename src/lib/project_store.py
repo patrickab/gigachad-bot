@@ -144,7 +144,20 @@ class ProjectStore:
         return {"name": entry["name"], "slug": entry["slug"], "kanban": data.get("kanban", []), "tabs": data.get("tabs", []),
                 "linked_root": data.get("linked_root")}
 
-    def create_project(self, name: str) -> dict[str, Any]:
+    def ensure_folder_project(self, folder: str) -> str:
+        """Slug of the project linked to the mounted *folder*, creating one named after it when none is.
+
+        - Linked: its `linked_root` is *folder*, or it has none and its slug is the folder's name (as `ArchitectureStore`)
+        """
+        name = PurePosixPath(folder).name
+        for slug, data in self._projects():
+            linked_root = data.get("linked_root")
+            if linked_root == folder or (not linked_root and slug == name):
+                return slug
+        return self.create_project(name, linked_root=folder)["slug"]
+
+    def create_project(self, name: str, *, linked_root: str | None = None) -> dict[str, Any]:
+        """Catalog a new project; *linked_root* links it to that mounted folder."""
         name = name.strip()
         if not name:
             raise ValueError("Project name required")
@@ -156,7 +169,8 @@ class ProjectStore:
         entry = {"name": name, "slug": slug, "createdAt": now, "updatedAt": now}
         meta.setdefault("projects", []).append(entry)
         self._write_meta(meta)
-        self._write_project(slug, {"kanban": [], "tabs": []})
+        state: dict[str, Any] = {"kanban": [], "tabs": []}
+        self._write_project(slug, {**state, "linked_root": linked_root} if linked_root else state)
         return {"name": name, "slug": slug, "kanban": [], "tabs": []}
 
     def update_project(self, slug: str, name: str | None = None, *, archived: bool | None = None) -> dict[str, Any]:

@@ -3,6 +3,8 @@
 - Consumes `lib.pi_host`, the only module that knows pi-host (D6). These routes never build pi-host URLs
 - `repo` is a name from `repository_index.list_repositories` (folders under `~/git` and `~/dev`, Git checkouts under `~`),
   resolved to the session folder here (`repository_index.resolve`)
+- `GET /sessions` mounts the git repository of every listed session (the primary checkout, a worktree's main clone) as a
+  file root with a linked project, once per repository; a removed mount comes back with the next list, archiving hides it
 - `GET /files` also takes an absolute `cwd` for the `@` completion of workbench chats: inside the file roots or the
   workbench folder only
 - `POST /pastes` stores a video pasted into a Pi composer in the session folder's `.pi/pastes/` (`lib.pi_pastes`), the
@@ -28,6 +30,7 @@ import json
 import logging
 from pathlib import Path as FilePath
 import re
+import threading
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, Request, Response, UploadFile, WebSocket
@@ -39,11 +42,12 @@ from starlette import status
 from backend.http_plumbing import http_errors, not_modified
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
 from backend.reverse_proxy import relay_websocket
-from backend.routes.deps import get_file_roots
+from backend.routes.deps import get_file_roots, get_project_store
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket, require_trusted_request
 import config
 from lib import pi_host, pi_media, pi_models_json, pi_pastes, repository_index
 from lib.file_roots import FileRoots
+from lib.project_store import ProjectStore
 
 log = logging.getLogger(__name__)
 
@@ -159,12 +163,33 @@ async def get_repositories() -> list[RepositoryOut]:
     return [RepositoryOut(name=repository.name, path=repository.path) for repository in repositories]
 
 
+# Concurrent session lists (several tabs) must not both find a repository unmounted and give it two projects.
+_MOUNTING_SESSION_REPOSITORIES = threading.Lock()
+
+
+def _mount_session_repositories(sessions: list[pi_host.SessionInfo], roots: FileRoots, projects: ProjectStore) -> None:
+    """Mount the repository of every session, each new mount with its project, so files and contexts work there."""
+    with _MOUNTING_SESSION_REPOSITORIES:
+        for folder in roots.mount_repositories_of(session.cwd for session in sessions):
+            repository_index.add(folder)
+            projects.ensure_folder_project(str(folder))
+
+
 @http_router.get("/sessions")
-async def get_sessions(repo: str | None = None, archived: bool = False) -> pi_host.SessionList:
+async def get_sessions(
+    roots: Annotated[FileRoots, Depends(get_file_roots)],
+    projects: Annotated[ProjectStore, Depends(get_project_store)],
+    repo: str | None = None,
+    archived: bool = False,
+) -> pi_host.SessionList:
     """Sessions newest first, of *repo* when given, factory tasks left out (the factory core lists those), so the
-    session picker and sidebar never show one, also an older task whose file sits in Pi's normal root."""
+    session picker and sidebar never show one, also an older task whose file sits in Pi's normal root.
+
+    - Mounts the repositories the sessions ran in (`_mount_session_repositories`), factory tasks included
+    """
     cwd = None if repo is None else await asyncio.to_thread(_cwd, repo)
     sessions = await pi_host.list_sessions(cwd, archived=archived)
+    await asyncio.to_thread(_mount_session_repositories, sessions, roots, projects)
     return pi_host.SessionList(sessions=[session for session in sessions if session.factory is None])
 
 

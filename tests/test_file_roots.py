@@ -4,13 +4,15 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 import pytest
 
+from backend.identity import get_request_identity
 from backend.routes import documents as documents_route
 from backend.routes import file_attach as file_attach_route
 from backend.routes import file_git as file_git_route
 from backend.routes import file_roots as file_roots_route
 from backend.routes import fileviewer as fileviewer_route
+from backend.routes import pi as pi_route
 from backend.routes.deps import get_user_scope
-from lib import git_worktree
+from lib import git_worktree, pi_host
 from lib.attachment_materialize import sync_library_pdf
 from lib.chat_store import ChatStore
 from lib.data_store import write_text
@@ -19,7 +21,7 @@ from lib.document_service import add_extraction
 from lib.file_roots import FileRoots
 from lib.project_store import ProjectStore
 from lib.storage_namespace import library_images_prefix, library_markdown
-from tests.conftest import git, mounted_roots, route_client
+from tests.conftest import git, mounted_roots, request_identity, route_client
 from tests.fakes import MemoryAssetStore, MemoryDataStore, RecordingScope
 
 
@@ -428,3 +430,40 @@ def test_host_access_admits_a_home_file_without_listing_the_clones_worktrees(tmp
 
     assert mounted_roots(*clones, host_access=True).contains(tmp_path / "notes.md")
     assert listed == []
+
+
+def _session(cwd: Path) -> pi_host.SessionInfo:
+    return pi_host.SessionInfo(
+        session_id=cwd.name, session_path=f"{cwd}/session.jsonl", cwd=str(cwd), machine="local",
+        created_at="2025-01-01T00:00:00Z", modified_at="2025-01-01T00:00:00Z", first_message="hi",
+        message_count=1, tokens=0, live=None, pinned=False, archived=False,
+    )
+
+
+def test_listing_pi_sessions_mounts_each_session_repository_once_with_its_project(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    repository, user_mount, plain = tmp_path / "git" / "repo_map", tmp_path / "notes", tmp_path / "plain"
+    for directory in (repository / "src", user_mount, plain):
+        directory.mkdir(parents=True)
+    git(repository, "init", "-q", "-b", "main")
+    git(repository, "commit", "-q", "--allow-empty", "-m", "init")
+    worktree = tmp_path / "git" / "worktrees" / "repo_map" / "task"
+    git(repository, "worktree", "add", "-q", str(worktree), "-b", "task")
+    saved = [str(user_mount)]
+    roots = FileRoots(repository=SimpleNamespace(load=lambda: list(saved), save=lambda paths: saved.__setitem__(slice(None), paths)))
+    projects = ProjectStore(ChatStore(data_store=MemoryDataStore()), rename=lambda *_: None)
+    sessions = [_session(repository / "src"), _session(repository), _session(worktree), _session(plain)]
+
+    async def list_sessions(cwd, *, archived):
+        return sessions
+
+    monkeypatch.setattr(pi_host, "list_sessions", list_sessions)
+    client = route_client(pi_route.router, overrides={
+        get_request_identity: request_identity(), pi_route.get_file_roots: roots, pi_route.get_project_store: projects,
+    })
+
+    for _ in range(2):
+        assert client.get("/api/pi/sessions").status_code == 200
+
+    assert saved == [str(user_mount), str(repository)]
+    assert [(project["name"], project["linked_root"]) for project in projects.list_projects()] == [("repo_map", str(repository))]

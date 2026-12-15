@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import os
-import subprocess
 from pathlib import Path
+import subprocess
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -52,6 +52,21 @@ def git_ok(directory: Path, *args: str) -> bool:
     except GitError:
         return False
     return True
+
+
+def main_checkout(directory: Path) -> Path | None:
+    """The primary checkout of the repository whose work tree holds *directory*, None outside a work tree.
+
+    - A linked worktree maps to the clone it branched off, so every worktree of a repository shares one answer
+    - A repository without a `.git` folder (bare clone, separate git dir) has no primary checkout: its own top answers
+    """
+    try:
+        answer = git_text(directory, "rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel")
+        common_dir, top = answer.splitlines()
+    except GitError:
+        return None
+    common = Path(common_dir)
+    return common.parent if common.name == ".git" else Path(top)
 
 
 def repository_top(directory: Path) -> Path | None:
