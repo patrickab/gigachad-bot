@@ -22,22 +22,22 @@ A plan card's tree: the model between the brainstorm graph and the plan card's v
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanTree`](#interface-PlanTree) | interface | ×2 | ×2 |  | `src/frontend/features/pi/planTree.ts:69-78` |
-| [`PlanTreeAgent`](#interface-PlanTreeAgent) | interface | ×1 | ×1 |  | `src/frontend/features/pi/planTree.ts:20-34` |
-| [`PlanTreeBranch`](#interface-PlanTreeBranch) | interface | ×1 | ×3 |  | `src/frontend/features/pi/planTree.ts:54-68` |
-| [`PlanTreeSummary`](#interface-PlanTreeSummary) | interface | ×1 | ×1 | The figures of a plan or branch row. | `src/frontend/features/pi/planTree.ts:45-53` |
-| [`PlanTreeTask`](#interface-PlanTreeTask) | interface | ×1 | ×1 |  | `src/frontend/features/pi/planTree.ts:35-43` |
-| [`TreeSpan`](#interface-TreeSpan) | interface | ×1 | ×2 | Epoch milliseconds of a graph `time`; endedMs null while running (the view draws it to now). | `src/frontend/features/pi/planTree.ts:16` |
-| [`TreeStatus`](#interface-TreeStatus) | type | ×1 | ×3 | running: started, not ended; waiting: not started; done: ended (merged, done, landed). | `src/frontend/features/pi/planTree.ts:14` |
-| [`TreeTokens`](#interface-TreeTokens) | interface | ×1 | ×2 | input = uncached input; cacheRead/cacheWrite null when the factory did not report them (older answer). | `src/frontend/features/pi/planTree.ts:18` |
-| [`planTree`](#interface-planTree) | function | ×1 | ×1 | A plan card's tree: its specification branches, then its minors waves, with the plan's own agents and figures. | `src/frontend/features/pi/planTree.ts:217-242` |
-| [`tierOf`](#interface-tierOf) | constant | ×1 | ×1 |  | `src/frontend/features/pi/planTree.ts:103` |
-| [`PlanTreeGraph`](#interface-PlanTreeGraph) | interface | ×0 | ×0 | The indexed brainstorm graph; both maps in graph order. | `src/frontend/features/pi/planTree.ts:81-85` |
-| [`PlanTreeSource`](#interface-PlanTreeSource) | interface | ×0 | ×0 | What a plan's tree is built from. | `src/frontend/features/pi/planTree.ts:87-95` |
+| [`PlanTree`](#interface-PlanTree) | interface | ×2 | ×2 |  | `src/frontend/features/pi/planTree.ts:74-83` |
+| [`PlanTreeAgent`](#interface-PlanTreeAgent) | interface | ×1 | ×1 |  | `src/frontend/features/pi/planTree.ts:25-39` |
+| [`PlanTreeBranch`](#interface-PlanTreeBranch) | interface | ×1 | ×3 |  | `src/frontend/features/pi/planTree.ts:59-73` |
+| [`PlanTreeSummary`](#interface-PlanTreeSummary) | interface | ×1 | ×2 | The figures of a plan or branch row; tokens and cost sum the agents below, each once. | `src/frontend/features/pi/planTree.ts:50-58` |
+| [`PlanTreeTask`](#interface-PlanTreeTask) | interface | ×1 | ×1 |  | `src/frontend/features/pi/planTree.ts:40-48` |
+| [`TreeSpan`](#interface-TreeSpan) | interface | ×1 | ×2 | Epoch milliseconds of a graph `time`; endedMs null while running (the view draws it to now). | `src/frontend/features/pi/planTree.ts:21` |
+| [`TreeStatus`](#interface-TreeStatus) | type | ×1 | ×3 | running: started, not ended; waiting: not started; done: ended (merged, done, landed). | `src/frontend/features/pi/planTree.ts:19` |
+| [`TreeTokens`](#interface-TreeTokens) | interface | ×1 | ×3 | input = uncached input; cacheRead/cacheWrite null when the factory did not report them (older answer). | `src/frontend/features/pi/planTree.ts:23` |
+| [`planTree`](#interface-planTree) | function | ×1 | ×1 | A plan card's tree: its specification and minors branches in merge order, with the plan's own agents and figures. | `src/frontend/features/pi/planTree.ts:256-289` |
+| [`tierOf`](#interface-tierOf) | constant | ×1 | ×1 |  | `src/frontend/features/pi/planTree.ts:108` |
+| [`PlanTreeGraph`](#interface-PlanTreeGraph) | interface | ×0 | ×0 | The indexed brainstorm graph; both maps in graph order. | `src/frontend/features/pi/planTree.ts:86-90` |
+| [`PlanTreeSource`](#interface-PlanTreeSource) | interface | ×0 | ×0 | What a plan's tree is built from. | `src/frontend/features/pi/planTree.ts:92-100` |
 
 <a id="interface-PlanTree"></a>
 
-**`PlanTree`** · `src/frontend/features/pi/planTree.ts:69-78` · interface · ×2 files · ×2 uses
+**`PlanTree`** · `src/frontend/features/pi/planTree.ts:74-83` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface PlanTree
@@ -45,7 +45,7 @@ export interface PlanTree
 
 <a id="interface-PlanTreeAgent"></a>
 
-**`PlanTreeAgent`** · `src/frontend/features/pi/planTree.ts:20-34` · interface · ×1 files · ×1 uses
+**`PlanTreeAgent`** · `src/frontend/features/pi/planTree.ts:25-39` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface PlanTreeAgent
@@ -53,7 +53,7 @@ export interface PlanTreeAgent
 
 <a id="interface-PlanTreeBranch"></a>
 
-**`PlanTreeBranch`** · `src/frontend/features/pi/planTree.ts:54-68` · interface · ×1 files · ×3 uses
+**`PlanTreeBranch`** · `src/frontend/features/pi/planTree.ts:59-73` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface PlanTreeBranch
@@ -61,17 +61,17 @@ export interface PlanTreeBranch
 
 <a id="interface-PlanTreeSummary"></a>
 
-**`PlanTreeSummary`** · `src/frontend/features/pi/planTree.ts:45-53` · interface · ×1 files · ×1 uses
+**`PlanTreeSummary`** · `src/frontend/features/pi/planTree.ts:50-58` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface PlanTreeSummary
 ```
 
-The figures of a plan or branch row.
+The figures of a plan or branch row; tokens and cost sum the agents below, each once.
 
 <a id="interface-PlanTreeTask"></a>
 
-**`PlanTreeTask`** · `src/frontend/features/pi/planTree.ts:35-43` · interface · ×1 files · ×1 uses
+**`PlanTreeTask`** · `src/frontend/features/pi/planTree.ts:40-48` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface PlanTreeTask
@@ -79,7 +79,7 @@ export interface PlanTreeTask
 
 <a id="interface-TreeSpan"></a>
 
-**`TreeSpan`** · `src/frontend/features/pi/planTree.ts:16` · interface · ×1 files · ×2 uses
+**`TreeSpan`** · `src/frontend/features/pi/planTree.ts:21` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface TreeSpan
@@ -89,7 +89,7 @@ Epoch milliseconds of a graph `time`; endedMs null while running (the view draws
 
 <a id="interface-TreeStatus"></a>
 
-**`TreeStatus`** · `src/frontend/features/pi/planTree.ts:14` · type · ×1 files · ×3 uses
+**`TreeStatus`** · `src/frontend/features/pi/planTree.ts:19` · type · ×1 files · ×3 uses
 
 ```ts
 export type TreeStatus
@@ -99,7 +99,7 @@ running: started, not ended; waiting: not started; done: ended (merged, done, la
 
 <a id="interface-TreeTokens"></a>
 
-**`TreeTokens`** · `src/frontend/features/pi/planTree.ts:18` · interface · ×1 files · ×2 uses
+**`TreeTokens`** · `src/frontend/features/pi/planTree.ts:23` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface TreeTokens
@@ -109,17 +109,17 @@ input = uncached input; cacheRead/cacheWrite null when the factory did not repor
 
 <a id="interface-planTree"></a>
 
-**`planTree`** · `src/frontend/features/pi/planTree.ts:217-242` · function · ×1 files · ×1 uses
+**`planTree`** · `src/frontend/features/pi/planTree.ts:256-289` · function · ×1 files · ×1 uses
 
 ```ts
 export function planTree({ plan, specifications, planPoints, points }: PlanTreeSource, graph: PlanTreeGraph): PlanTree
 ```
 
-A plan card's tree: its specification branches, then its minors waves, with the plan's own agents and figures.
+A plan card's tree: its specification and minors branches in merge order, with the plan's own agents and figures.
 
 <a id="interface-tierOf"></a>
 
-**`tierOf`** · `src/frontend/features/pi/planTree.ts:103` · constant · ×1 files · ×1 uses
+**`tierOf`** · `src/frontend/features/pi/planTree.ts:108` · constant · ×1 files · ×1 uses
 
 ```ts
 export const tierOf
@@ -127,7 +127,7 @@ export const tierOf
 
 <a id="interface-PlanTreeGraph"></a>
 
-**`PlanTreeGraph`** · `src/frontend/features/pi/planTree.ts:81-85` · interface · ×0 files · ×0 uses
+**`PlanTreeGraph`** · `src/frontend/features/pi/planTree.ts:86-90` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface PlanTreeGraph
@@ -137,7 +137,7 @@ The indexed brainstorm graph; both maps in graph order.
 
 <a id="interface-PlanTreeSource"></a>
 
-**`PlanTreeSource`** · `src/frontend/features/pi/planTree.ts:87-95` · interface · ×0 files · ×0 uses
+**`PlanTreeSource`** · `src/frontend/features/pi/planTree.ts:92-100` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface PlanTreeSource

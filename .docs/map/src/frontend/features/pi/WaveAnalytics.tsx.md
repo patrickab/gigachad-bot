@@ -11,6 +11,7 @@ The Factory sidebar's Analytics tab: the factory's `insights` answer (contract f
 ## Imports
 
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/components/ui/StyledSelect.tsx`](../../components/ui/StyledSelect.tsx.md)
 - [`src/frontend/features/pi/InsightCharts.tsx`](InsightCharts.tsx.md)
 - [`src/frontend/features/pi/InsightSwimlanes.tsx`](InsightSwimlanes.tsx.md)
 - [`src/frontend/features/pi/agentWindow.ts`](agentWindow.ts.md)
@@ -29,11 +30,11 @@ The Factory sidebar's Analytics tab: the factory's `insights` answer (contract f
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveAnalytics`](#interface-WaveAnalytics) | function | ×1 | ×1 |  | `src/frontend/features/pi/WaveAnalytics.tsx:75-97` |
+| [`WaveAnalytics`](#interface-WaveAnalytics) | function | ×1 | ×1 |  | `src/frontend/features/pi/WaveAnalytics.tsx:76-94` |
 
 <a id="interface-WaveAnalytics"></a>
 
-**`WaveAnalytics`** · `src/frontend/features/pi/WaveAnalytics.tsx:75-97` · function · ×1 files · ×1 uses
+**`WaveAnalytics`** · `src/frontend/features/pi/WaveAnalytics.tsx:76-94` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode

@@ -4,6 +4,11 @@
 // - Holds no clock time, duration text or pixel offset: the view derives offsets from spans on the plan's axis and now
 // - Missing facts never throw: absent `time`, cache kinds or `commit` (older factory answer) become null
 // - Statuses: an agent's from its `time` alone; a task's and wave's from their state; a branch takes its latest-started wave's
+// - Each wave once: the factory's wave `from` names the plan and the specifications it serves, so a wave naming one of the
+//   plan's specifications sits only under the first of them (log order); only a wave naming none is a minors branch
+// - Each agent once: one whose `from` names waves of several branches (the plan's architect or orchestrator) is the plan's
+// - Figures sum the agents' own, each once, never the wave or plan node's: those count a shared agent under every wave
+// - Branch order: merged branches by merge time (their waves' latest end), then the others by start time
 
 import { TIERS, type AgentType, type GraphCommit, type GraphTime, type Tier } from "agent-factory/answers"
 import type {
@@ -41,7 +46,7 @@ export interface PlanTreeTask {
   /** Its coder and documenter rows, graph order. */
   agents: PlanTreeAgent[]
 }
-/** The figures of a plan or branch row. */
+/** The figures of a plan or branch row; tokens and cost sum the agents below, each once. */
 export interface PlanTreeSummary {
   /** Earliest started, latest ended over the nodes below carrying time; endedMs null while any of them runs; null when none carries time. */
   span: TreeSpan | null
@@ -69,9 +74,9 @@ export interface PlanTreeBranch {
 export interface PlanTree {
   status: TreeStatus
   summary: PlanTreeSummary
-  /** Agents placed on the plan record node itself (architect or plan scouts serving none or several specifications). */
+  /** Agents on the plan record node, or shared by waves of several branches (architect, the plan's orchestrator). */
   agents: PlanTreeAgent[]
-  /** The plan's specifications in log order, then its minors waves in graph order. */
+  /** Merged branches by merge time, then the others by start time; untimed ones last in their group, log then graph order. */
   branches: PlanTreeBranch[]
   /** The landing commit once the plan landed. */
   landing: GraphCommit | null
@@ -181,27 +186,61 @@ const openPointCount = (points: readonly BrainstormPoint[]) => points.filter((po
 
 interface BranchHead { id: string; kind: PlanTreeBranch["kind"]; title: string; specification: BrainstormSpecification | null; status: TreeStatus }
 
+/** A branch with the times it is ordered by. */
+interface PlacedBranch { branch: PlanTreeBranch; mergedMs: number | null; startedMs: number | null }
+
+const agentsBelow = (branch: PlanTreeBranch) => [...branch.agents, ...branch.tasks.flatMap((task) => task.agents)]
+
+/** Token and cost sums of `agents`, each handle once. */
+function agentFigures(agents: readonly PlanTreeAgent[]): Pick<PlanTreeSummary, "tokens" | "cost"> {
+  const uniqueAgents = [...new Map(agents.map((agent) => [agent.handle, agent])).values()]
+  return { tokens: sumTokens(uniqueAgents.map((agent) => agent.tokens)), cost: sumOfKnown(uniqueAgents.map((agent) => agent.cost)) }
+}
+
 function treeBranch(
-  head: BranchHead, waves: readonly BrainstormGraphNode[], ownAgentNodes: readonly BrainstormGraphNode[], openPoints: number, graph: PlanTreeGraph,
-): PlanTreeBranch {
-  const agentNodes = [...ownAgentNodes, ...childrenOfKind(waves, "agent", graph)]
+  head: BranchHead, waves: readonly BrainstormGraphNode[], agentNodes: readonly BrainstormGraphNode[], openPoints: number, graph: PlanTreeGraph,
+): PlacedBranch {
   const taskNodes = childrenOfKind(waves, "task", graph)
   const tasks = taskNodes.map((task) => treeTask(task, graph))
   const taskAgentNodes = childrenOfKind(taskNodes, "agent", graph)
   const timedNodes = [...waves, ...agentNodes, ...taskNodes, ...taskAgentNodes]
-  return {
+  const agents = agentNodes.flatMap(treeAgent)
+  const span = spanOver(timedNodes.map((node) => spanOf(node.time)))
+  const branch: PlanTreeBranch = {
     ...head,
     summary: {
-      span: spanOver(timedNodes.map((node) => spanOf(node.time))),
+      span,
       tasksDone: tasks.filter((task) => task.status === "done").length,
       tasksTotal: tasks.length,
       openPoints,
-      tokens: sumTokens(waves.map((wave) => treeTokens(wave.tokens))),
-      cost: sumOfKnown(waves.map((wave) => wave.cost)),
+      ...agentFigures([...agents, ...tasks.flatMap((task) => task.agents)]),
     },
-    agents: agentNodes.flatMap(treeAgent),
+    agents,
     tasks,
   }
+  const isMerged = head.status === "done"
+  const mergedMs = isMerged ? spanOver(waves.map((wave) => spanOf(wave.time)))?.endedMs ?? null : null
+  return { branch, mergedMs, startedMs: span?.startedMs ?? null }
+}
+
+/** Merged branches by merge time, then the others by start time; a branch without the time follows the timed ones of its group. */
+function inMergeOrder(placed: readonly PlacedBranch[]): PlanTreeBranch[] {
+  const byTime = (timeOf: (entry: PlacedBranch) => number | null) => (first: PlacedBranch, second: PlacedBranch) =>
+    (timeOf(first) ?? Number.MAX_SAFE_INTEGER) - (timeOf(second) ?? Number.MAX_SAFE_INTEGER)
+  const merged = placed.filter((entry) => entry.branch.status === "done").sort(byTime((entry) => entry.mergedMs))
+  const unmerged = placed.filter((entry) => entry.branch.status !== "done").sort(byTime((entry) => entry.startedMs))
+  return [...merged, ...unmerged].map((entry) => entry.branch)
+}
+
+/** The branch each of the plan's waves belongs to: the first specification (log order) its `from` names, else its own minors branch. */
+function branchIdByWave(waves: readonly BrainstormGraphNode[], specificationIds: readonly string[]): Map<string, string> {
+  return new Map(waves.map((wave) => [wave.id, specificationIds.find((id) => wave.from.includes(id)) ?? wave.id]))
+}
+
+/** The branch an agent serving waves belongs to; null when its waves lie in several branches (an agent of the plan). */
+function agentBranchId(agent: BrainstormGraphNode, branchIdOfWave: ReadonlyMap<string, string>): string | null {
+  const branchIds = new Set(agent.from.flatMap((id) => branchIdOfWave.get(id) ?? []))
+  return branchIds.size === 1 ? [...branchIds][0] : null
 }
 
 /** A plan with branches is blocked when any is, running when any branch or plan agent runs or has finished, else waiting. */
@@ -213,18 +252,27 @@ function planStatus(plan: BrainstormGraphNode, branches: readonly PlanTreeBranch
   return statuses.some((status) => status === "running" || status === "done") ? "running" : "waiting"
 }
 
-/** A plan card's tree: its specification branches, then its minors waves, with the plan's own agents and figures. */
+/** A plan card's tree: its specification and minors branches in merge order, with the plan's own agents and figures. */
 export function planTree({ plan, specifications, planPoints, points }: PlanTreeSource, graph: PlanTreeGraph): PlanTree {
+  const specificationNodes = specifications.map(({ node }) => node)
+  const waves = childrenOfKind([plan, ...specificationNodes], "wave", graph)
+  const branchIdOfWave = branchIdByWave(waves, specificationNodes.map((node) => node.id))
+  const wavesOf = (branchId: string) => waves.filter((wave) => branchIdOfWave.get(wave.id) === branchId)
+  const waveAgentNodes = childrenOfKind(waves, "agent", graph)
+  const waveAgentsOf = (branchId: string) => waveAgentNodes.filter((agent) => agentBranchId(agent, branchIdOfWave) === branchId)
+  const sharedAgentNodes = waveAgentNodes.filter((agent) => agentBranchId(agent, branchIdOfWave) === null)
+
   const specificationBranches = specifications.map(({ item, node }) => {
-    const waves = childrenOfKind([node], "wave", graph)
-    const status = node.status === "landed" ? "done" : latestWaveStatus(waves)
+    const ownWaves = wavesOf(node.id)
+    const status = node.status === "landed" ? "done" : latestWaveStatus(ownWaves)
     const openPoints = openPointCount(points.filter((point) => (point.from ?? []).includes(item.id)))
-    return treeBranch({ id: item.id, kind: "specification", title: item.title ?? "", specification: item, status }, waves, childrenOfKind([node], "agent", graph), openPoints, graph)
+    const agentNodes = [...childrenOfKind([node], "agent", graph), ...waveAgentsOf(node.id)]
+    return treeBranch({ id: item.id, kind: "specification", title: item.title ?? "", specification: item, status }, ownWaves, agentNodes, openPoints, graph)
   })
-  const minorsBranches = childrenOfKind([plan], "wave", graph).map((wave) =>
-    treeBranch({ id: wave.id, kind: "minors", title: wave.title, specification: null, status: stateStatus(wave) }, [wave], [], 0, graph))
-  const branches = [...specificationBranches, ...minorsBranches]
-  const agents = childrenOfKind([plan], "agent", graph).flatMap(treeAgent)
+  const minorsBranches = waves.filter((wave) => branchIdOfWave.get(wave.id) === wave.id).map((wave) =>
+    treeBranch({ id: wave.id, kind: "minors", title: wave.title, specification: null, status: stateStatus(wave) }, [wave], waveAgentsOf(wave.id), 0, graph))
+  const branches = inMergeOrder([...specificationBranches, ...minorsBranches])
+  const agents = [...childrenOfKind([plan], "agent", graph), ...sharedAgentNodes].flatMap(treeAgent)
   return {
     status: planStatus(plan, branches, agents),
     summary: {
@@ -232,8 +280,7 @@ export function planTree({ plan, specifications, planPoints, points }: PlanTreeS
       tasksDone: branches.reduce((sum, branch) => sum + branch.summary.tasksDone, 0),
       tasksTotal: branches.reduce((sum, branch) => sum + branch.summary.tasksTotal, 0),
       openPoints: openPointCount(planPoints),
-      tokens: treeTokens(plan.tokens),
-      cost: plan.cost,
+      ...agentFigures([...agents, ...branches.flatMap(agentsBelow)]),
     },
     agents,
     branches,

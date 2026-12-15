@@ -3,6 +3,10 @@
 // - Computes only offsets on the plan's axis (`tree.summary.span`, to now while the plan runs) and durations to now
 // - Every row shares one column grid, so agent columns align at any depth; the timeline column's pixel position is
 //   known from the fixed columns, which places the now line and the hover crosshair in one overlay over all rows
+// - Agent, branch and plan rows end in one figure line (input cached · uncached │ output │ cost): its numbers sit in
+//   fixed-width cells between identical labels, so they align across rows; units in the ink of their number; an absent figure shows "–"
+// - A plan's or branch's task count follows its title in normal ink; the title truncates, never the count
+// - Agent rows carry no name: the task row above names the work, the row's tooltip keeps the agent's title
 // - An agent row opens its floating agent window by handle (./agentWindow, contract agent-window); without a window
 //   host the rows are inert
 // - Status marks and colours follow the factory panel's tree (./SessionWaves); formatting is shared (./subagents)
@@ -27,18 +31,23 @@ const MAX_DEPTH = 3
 const LEAD_PX = (MAX_DEPTH + 2) * INDENT_PX
 const TIER_PX = 36
 const ROLE_PX = 76
-const NAME_PX = 112
-const FIGURE_PX = 48
-const COST_PX = 52
+/** The figure line's labels, between its four numbers. */
+const FIGURE_LABELS = ["input: ", " cached · ", " uncached │ output: ", " │ "] as const
+const TOKENS_CHARS = 6
+const COST_CHARS = 7
+/** Advance of one character of the 9 px monospace figure text (0.6 em). */
+const FIGURE_CHAR_PX = 5.4
+const FIGURE_LINE_CHARS = FIGURE_LABELS.join("").length + 3 * TOKENS_CHARS + COST_CHARS
+const FIGURES_PX = Math.ceil(FIGURE_LINE_CHARS * FIGURE_CHAR_PX) + 4
+const ABSENT_FIGURE = "–"
 /** Room between the timeline cell's edges and its axis. */
 const TIMELINE_INSET_PX = 6
 const TIMELINE_LEFT_PX = LEAD_PX + TIER_PX + ROLE_PX + TIMELINE_INSET_PX
-const TIMELINE_RIGHT_PX = NAME_PX + 2 * FIGURE_PX + COST_PX + TIMELINE_INSET_PX
-const GRID_COLUMNS = `${LEAD_PX}px ${TIER_PX}px ${ROLE_PX}px minmax(48px, 1fr) ${NAME_PX}px ${FIGURE_PX}px ${FIGURE_PX}px ${COST_PX}px`
-/** Grid lines of the title cell on plan, branch, task and closing rows: from the tier column up to the figures. */
-const TITLE_COLUMNS = "2 / 6"
-const WIDE_COLUMNS = "2 / 9"
-const UNNAMED_ROLES = new Set(["orchestrator", "reviewer"])
+const TIMELINE_RIGHT_PX = FIGURES_PX + TIMELINE_INSET_PX
+const GRID_COLUMNS = `${LEAD_PX}px ${TIER_PX}px ${ROLE_PX}px minmax(48px, 1fr) ${FIGURES_PX}px`
+/** Grid lines of the title cell on plan and branch rows: from the tier column up to the figures. */
+const TITLE_COLUMNS = "2 / 5"
+const WIDE_COLUMNS = "2 / 6"
 
 const MONO = "font-mono tabular-nums"
 const FIGURE_TEXT = cn(MONO, "text-[9px] text-ink-muted")
@@ -133,45 +142,57 @@ function Lead({ placement, status, hasChildrenShown = false, chevron }: {
   )
 }
 
-/** A formatted figure with its unit (`$`, `k`, `M`) fainter than its digits. */
-function Figure({ text }: { text: string }) {
-  const parts = /^(\$?)([\d.]+)([kM]?)$/.exec(text)
-  if (parts === null) return <span className="text-right">{text}</span>
-  const [, prefix, digits, suffix] = parts
-  return (
-    <span className="text-right">
-      {prefix && <span className="text-ink-faint">{prefix}</span>}
-      {digits}
-      {suffix && <span className="text-ink-faint">{suffix}</span>}
-    </span>
-  )
+const figureText = (value: number | null | undefined, format: (known: number) => string) =>
+  value === null || value === undefined ? ABSENT_FIGURE : format(value)
+
+/** Cache read plus cache write; null when either is unknown. */
+function cachedTokens(tokens: TreeTokens | null): number | null {
+  if (tokens === null || tokens.cacheRead === null || tokens.cacheWrite === null) return null
+  return tokens.cacheRead + tokens.cacheWrite
 }
 
-/** Uncached input, output and cost in the three right columns. */
-function FigureCells({ tokens, cost }: { tokens: TreeTokens | null; cost: number | null }) {
+/** A number in a fixed-width, right-aligned cell, so it lines up with the same cell of the other rows. */
+function FigureSlot({ text, chars }: { text: string; chars: number }) {
+  return <span className="inline-block text-right text-ink-muted" style={{ width: `${chars}ch` }}>{text}</span>
+}
+
+/** `input: <cached> cached · <uncached> uncached │ output: <output> │ <cost>`, right-aligned in the figure column. */
+function FigureLine({ tokens, cost }: { tokens: TreeTokens | null; cost: number | null }) {
+  const [inputLabel, cachedLabel, uncachedLabel, costLabel] = FIGURE_LABELS
   return (
-    <>
-      <span className={cn(FIGURE_TEXT, "pr-1 text-right")}><Figure text={formatTokens(tokens?.input)} /></span>
-      <span className={cn(FIGURE_TEXT, "pr-1 text-right")}><Figure text={formatTokens(tokens?.output)} /></span>
-      <span className={cn(FIGURE_TEXT, "pr-1 text-right")}><Figure text={formatCost(cost)} /></span>
-    </>
+    <span data-cell="figures" className={cn(FIGURE_TEXT, "flex justify-end overflow-hidden whitespace-pre pr-1 text-ink-faint")}>
+      <span>{inputLabel}</span>
+      <FigureSlot text={figureText(cachedTokens(tokens), formatTokens)} chars={TOKENS_CHARS} />
+      <span>{cachedLabel}</span>
+      <FigureSlot text={figureText(tokens?.input, formatTokens)} chars={TOKENS_CHARS} />
+      <span>{uncachedLabel}</span>
+      <FigureSlot text={figureText(tokens?.output, formatTokens)} chars={TOKENS_CHARS} />
+      <span>{costLabel}</span>
+      <FigureSlot text={figureText(cost, formatCost)} chars={COST_CHARS} />
+    </span>
   )
 }
 
 const ROW = "grid w-full items-center text-left hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
 /** One row of the shared grid; a button when it has an action. */
-function RowFrame({ onClick, expanded, title, isTall = false, children }: {
+function RowFrame({ onClick, expanded, title, agentHandle, isTall = false, children }: {
   onClick?: () => void
   expanded?: boolean
   title?: string
+  /** Marks an agent's row with its handle. */
+  agentHandle?: string
   /** Grows with its content instead of the fixed row height (a plan row holding editors). */
   isTall?: boolean
   children: ReactNode
 }) {
   const style: CSSProperties = { gridTemplateColumns: GRID_COLUMNS, [isTall ? "minHeight" : "height"]: ROW_HEIGHT_PX }
-  if (onClick === undefined) return <div title={title} style={style} className={ROW}>{children}</div>
-  return <button type="button" title={title} aria-expanded={expanded} onClick={onClick} style={style} className={ROW}>{children}</button>
+  if (onClick === undefined) return <div title={title} data-agent={agentHandle} style={style} className={ROW}>{children}</div>
+  return (
+    <button type="button" title={title} data-agent={agentHandle} aria-expanded={expanded} onClick={onClick} style={style} className={ROW}>
+      {children}
+    </button>
+  )
 }
 
 /** An agent's bar on a faint track: placed by its span on the axis; a running bar reaches now with a live end. */
@@ -197,31 +218,32 @@ function TimelineBar({ span, axis, nowMs }: { span: TreeSpan | null; axis: TimeA
 
 function AgentRow({ agent, placement, axis, nowMs }: { agent: PlanTreeAgent; placement: Placement; axis: TimeAxis | null; nowMs: number }) {
   const openAgentWindow = useAgentWindow()
-  const name = UNNAMED_ROLES.has(agent.role) ? "" : agent.name
-  const isRunning = agent.status === "running"
   const onClick = openAgentWindow === null ? undefined : () => openAgentWindow(agent.handle)
   return (
-    <RowFrame onClick={onClick} title={[name, tokensTooltip(agent.tokens)].filter(Boolean).join("\n")}>
+    <RowFrame onClick={onClick} agentHandle={agent.handle} title={[agent.name, tokensTooltip(agent.tokens)].filter(Boolean).join("\n")}>
       <Lead placement={placement} status={agent.status} />
       <span className={cn(MONO, "truncate pl-1 text-[10px] text-ink-faint")}>{agent.tier ?? ""}</span>
       <span className={cn(MONO, "truncate text-[10px] text-ink-faint")}>{agent.role}</span>
       <TimelineBar span={agent.span} axis={axis} nowMs={nowMs} />
-      <span data-cell="name" className={cn("truncate font-sans text-[10px]", isRunning ? "text-ink" : "text-ink-muted")}>{name}</span>
-      <FigureCells tokens={agent.tokens} cost={agent.cost} />
+      <FigureLine tokens={agent.tokens} cost={agent.cost} />
     </RowFrame>
   )
 }
 
-/** Absolute start, duration, tasks done/total and open points of a plan or branch. */
+/** A plan's or branch's tasks done/total, in normal ink: it follows the title, which truncates first. */
+export function TaskCount({ summary }: { summary: PlanTreeSummary }) {
+  return <span data-cell="task-count" className={cn(MONO, "shrink-0 text-[10px] text-ink")}>{summary.tasksDone}/{summary.tasksTotal} tasks</span>
+}
+
+/** Absolute start, duration and open points of a plan or branch, at the title cell's end. */
 function SummaryFacts({ summary, nowMs }: { summary: PlanTreeSummary; nowMs: number }) {
   const { span } = summary
   const facts = [
     span && formatClock(span.startedMs),
     span && formatDuration((span.endedMs ?? nowMs) - span.startedMs),
-    `${summary.tasksDone}/${summary.tasksTotal} tasks`,
     summary.openPoints > 0 && `${summary.openPoints} open`,
   ].filter(Boolean)
-  return <span className={cn(FIGURE_TEXT, "shrink-0 text-ink-faint")}>{facts.join(" · ")}</span>
+  return <span className={cn(FIGURE_TEXT, "ml-auto shrink-0 text-ink-faint")}>{facts.join(" · ")}</span>
 }
 
 /** A commit's muted short hash and its title. */
@@ -261,7 +283,7 @@ function ClosingRow({ placement, children }: { placement: Placement; children: R
   )
 }
 
-const BRANCH_TITLE = "min-w-0 flex-1 truncate font-sans text-[12px] font-medium text-ink"
+const BRANCH_TITLE = "min-w-0 truncate font-sans text-[12px] font-medium text-ink"
 
 function BranchRows({ branch, planTitle, placement, isOpen, onToggle, onOpenSpecification, axis, nowMs }: {
   branch: PlanTreeBranch
@@ -293,9 +315,10 @@ function BranchRows({ branch, planTitle, placement, isOpen, onToggle, onOpenSpec
           {isTitleOpenable
             ? <button type="button" role="link" className={cn(BRANCH_TITLE, "text-left hover:underline")} onClick={() => onOpenSpecification(specification)}>{branch.title}</button>
             : <span className={BRANCH_TITLE}>{branch.title}</span>}
+          <TaskCount summary={branch.summary} />
           <SummaryFacts summary={branch.summary} nowMs={nowMs} />
         </span>
-        <FigureCells tokens={branch.summary.tokens} cost={branch.summary.cost} />
+        <FigureLine tokens={branch.summary.tokens} cost={branch.summary.cost} />
       </RowFrame>
       {isOpen && (
         <>
@@ -341,12 +364,14 @@ function TimelineOverlay({ axis, isPlanRunning, nowMs, crosshair }: { axis: Time
   )
 }
 
-/** One plan's tree: the plan row, its agents and branches, then its landing commit. */
-export function PlanTree({ tree, planTitle, planHeader, onOpenSpecification }: {
+/** One plan's tree: the plan row (the card's only title), what waits below it, its agents and branches, then its landing commit. */
+export function PlanTree({ tree, planTitle, planHeader, belowPlanRow, onOpenSpecification }: {
   tree: PlanTreeModel
   planTitle: string
-  /** Replaces the plan row's plain title: the caller's title with its controls (the card's title row and refusal). */
+  /** Replaces the plan row's plain title and task count: the caller's title row with its controls (rename, delete, approval), its TaskCount right after the title. */
   planHeader?: ReactNode
+  /** Shown under the plan row, outside it: the card's refusal and the open questions waiting on the owner. */
+  belowPlanRow?: ReactNode
   /** Makes a specification branch's title open that specification; minors branches stay inert. */
   onOpenSpecification?: (specification: BrainstormSpecification) => void
 }) {
@@ -377,12 +402,13 @@ export function PlanTree({ tree, planTitle, planHeader, onOpenSpecification }: {
         <Lead placement={ROOT} status={tree.status} hasChildrenShown={childCount > 0} />
         <span style={{ gridColumn: TITLE_COLUMNS }} className="flex min-w-0 items-baseline gap-2 pl-1">
           {planHeader === undefined
-            ? <span className="min-w-0 flex-1 truncate font-sans text-[15px] font-semibold text-ink">{planTitle}</span>
+            ? <><span className="min-w-0 truncate font-sans text-[15px] font-semibold text-ink">{planTitle}</span><TaskCount summary={tree.summary} /></>
             : <div className="min-w-0 flex-1">{planHeader}</div>}
           <SummaryFacts summary={tree.summary} nowMs={nowMs} />
         </span>
-        <FigureCells tokens={tree.summary.tokens} cost={tree.summary.cost} />
+        <FigureLine tokens={tree.summary.tokens} cost={tree.summary.cost} />
       </RowFrame>
+      {belowPlanRow !== undefined && <div className="flex min-w-0 flex-col gap-0.5 py-0.5" style={{ paddingLeft: INDENT_PX }}>{belowPlanRow}</div>}
       {tree.agents.map((agent, index) => (
         <AgentRow key={agent.handle} agent={agent} placement={rootChild(index)} axis={axis} nowMs={nowMs} />
       ))}

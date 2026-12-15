@@ -35,7 +35,7 @@ The factory's brainstorm as `brainstorm.get {repo}` and `waves.list`'s `brainsto
 | [`BrainstormItem`](#interface-BrainstormItem) | type | ×4 | ×7 | An item of record `R`: meta always, record fields only when the factory wrote them (an old item lacks newer ones). | `src/frontend/lib/domain/brainstorm.ts:49` |
 | [`Brainstorm`](#interface-Brainstorm) | type | ×3 | ×9 | The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields and its graph's tokens… | `src/frontend/lib/domain/brainstorm.ts:68-71` |
 | [`BrainstormDecision`](#interface-BrainstormDecision) | type | ×3 | ×12 |  | `src/frontend/lib/domain/brainstorm.ts:52` |
-| [`BrainstormGraphNode`](#interface-BrainstormGraphNode) | type | ×3 | ×43 |  | `src/frontend/lib/domain/brainstorm.ts:65` |
+| [`BrainstormGraphNode`](#interface-BrainstormGraphNode) | type | ×3 | ×45 |  | `src/frontend/lib/domain/brainstorm.ts:65` |
 | [`BrainstormPoint`](#interface-BrainstormPoint) | type | ×3 | ×9 |  | `src/frontend/lib/domain/brainstorm.ts:55` |
 | [`BrainstormRef`](#interface-BrainstormRef) | type | ×3 | ×3 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:73` |
 | [`BrainstormFields`](#interface-BrainstormFields) | interface | ×2 | ×3 | The fields per record, the factory's items narrowed to what the frontend reads. Refs are item ids; `from` (parent ids)… | `src/frontend/lib/domain/brainstorm.ts:31-47` |
@@ -94,7 +94,7 @@ export type BrainstormDecision
 
 <a id="interface-BrainstormGraphNode"></a>
 
-**`BrainstormGraphNode`** · `src/frontend/lib/domain/brainstorm.ts:65` · type · ×3 files · ×43 uses
+**`BrainstormGraphNode`** · `src/frontend/lib/domain/brainstorm.ts:65` · type · ×3 files · ×45 uses
 
 ```ts
 export type BrainstormGraphNode

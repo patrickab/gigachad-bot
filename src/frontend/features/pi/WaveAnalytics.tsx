@@ -10,6 +10,7 @@
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react"
 import type { AgentType, RoleSum, WaveTable } from "agent-factory/answers"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { StyledSelect } from "@/components/ui/StyledSelect"
 import { callFactory } from "@/lib/backend/api"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import type { InsightsAnswer, InsightsOutlier, InsightsRole } from "@/lib/domain/factoryInsights"
@@ -76,20 +77,16 @@ export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode {
   const [scope, setScope] = useState(ALL_WAVES)
   const read = useFactoryRead(scope, loadInsights)
   const selectedWave = waves.find((wave) => wave.id === scope)
+  const scopeOptions = [{ value: ALL_WAVES, label: "All waves" }, ...waves.map((wave) => ({ value: wave.id, label: wave.tag }))]
 
   return (
     <div className="flex flex-col gap-3 font-sans text-[12px] text-ink-muted">
-      <label className="flex items-center gap-2 text-[10px]">
-        Scope
-        <select
-          value={scope}
-          onChange={(event) => setScope(event.target.value)}
-          className="rounded border border-divider bg-transparent px-1 py-0.5 text-[12px] text-ink"
-        >
-          <option value={ALL_WAVES}>All waves</option>
-          {waves.map((wave) => <option key={wave.id} value={wave.id}>{wave.tag}</option>)}
-        </select>
-      </label>
+      <div className="flex items-center gap-2 text-[10px]">
+        <span aria-hidden>Scope</span>
+        <div className="w-48">
+          <StyledSelect ariaLabel="Scope" value={scope} onChange={setScope} options={scopeOptions} />
+        </div>
+      </div>
       <ReadState read={read}>{(answer) => <Insights answer={answer} />}</ReadState>
       {selectedWave && <WaveDrillDown key={selectedWave.id} wave={selectedWave} />}
     </div>

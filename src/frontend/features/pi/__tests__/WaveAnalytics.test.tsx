@@ -39,7 +39,8 @@ describe("WaveAnalytics", () => {
     const { container } = renderAnalytics()
     await screen.findByRole("region", { name: "Trend" })
 
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "wave0001" } })
+    fireEvent.click(screen.getByRole("button", { name: "Scope" }))
+    fireEvent.click(screen.getByRole("option", { name: "insights/spec-27" }))
 
     await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith("insights", { wave: "wave0001" }))
     await waitFor(() => expect(screen.queryByRole("region", { name: "Trend" })).toBeNull())
