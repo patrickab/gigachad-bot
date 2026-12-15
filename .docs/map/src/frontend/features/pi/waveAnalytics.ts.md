@@ -11,6 +11,7 @@ Wave analytics table model (no React): the columns of a `waves.table` answer, th
 ## Imports
 
 - [`src/frontend/features/pi/agentsTable.ts`](agentsTable.ts.md)
+- [`src/frontend/features/pi/sortedByValue.ts`](sortedByValue.ts.md)
 - [`src/frontend/features/pi/subagents.ts`](subagents.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../lib/factory-answers/answers.ts.md)
 
@@ -22,17 +23,17 @@ Wave analytics table model (no React): the columns of a `waves.table` answer, th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveSort`](#interface-WaveSort) | type | ×1 | ×1 |  | `src/frontend/features/pi/waveAnalytics.ts:23` |
-| [`nextWaveSort`](#interface-nextWaveSort) | function | ×1 | ×1 | Another column or none -> asc; same column asc -> desc; desc -> asc. | `src/frontend/features/pi/waveAnalytics.ts:85-88` |
-| [`roleSumCellText`](#interface-roleSumCellText) | function | ×1 | ×1 | A role's sum under `column`: the role with its count, its figures, nothing under name, id and tier. | `src/frontend/features/pi/waveAnalytics.ts:79-82` |
-| [`sortedWaveRows`](#interface-sortedWaveRows) | function | ×1 | ×1 | Stable; unknown and absent values last in both directions; a sort by a column not in `columns` keeps the answer's order. | `src/frontend/features/pi/waveAnalytics.ts:91-102` |
-| [`waveCellText`](#interface-waveCellText) | function | ×1 | ×1 |  | `src/frontend/features/pi/waveAnalytics.ts:73-76` |
-| [`waveColumns`](#interface-waveColumns) | function | ×1 | ×1 | Identity, tokens by kind, tokens by each tool a row called (by name), cost. | `src/frontend/features/pi/waveAnalytics.ts:57-60` |
-| [`WaveColumn`](#interface-WaveColumn) | type | ×0 | ×0 |  | `src/frontend/features/pi/waveAnalytics.ts:19-21` |
+| [`WaveSort`](#interface-WaveSort) | type | ×1 | ×1 |  | `src/frontend/features/pi/waveAnalytics.ts:24` |
+| [`nextWaveSort`](#interface-nextWaveSort) | function | ×1 | ×1 | Another column or none -> asc; same column asc -> desc; desc -> asc. | `src/frontend/features/pi/waveAnalytics.ts:86-89` |
+| [`roleSumCellText`](#interface-roleSumCellText) | function | ×1 | ×1 | A role's sum under `column`: the role with its count, its figures, nothing under name, id and tier. | `src/frontend/features/pi/waveAnalytics.ts:80-83` |
+| [`sortedWaveRows`](#interface-sortedWaveRows) | function | ×1 | ×1 | Stable; unknown and absent values last in both directions; a sort by a column not in `columns` keeps the answer's order. | `src/frontend/features/pi/waveAnalytics.ts:92-96` |
+| [`waveCellText`](#interface-waveCellText) | function | ×1 | ×1 |  | `src/frontend/features/pi/waveAnalytics.ts:74-77` |
+| [`waveColumns`](#interface-waveColumns) | function | ×1 | ×1 | Identity, tokens by kind, tokens by each tool a row called (by name), cost. | `src/frontend/features/pi/waveAnalytics.ts:58-61` |
+| [`WaveColumn`](#interface-WaveColumn) | type | ×0 | ×0 |  | `src/frontend/features/pi/waveAnalytics.ts:20-22` |
 
 <a id="interface-WaveSort"></a>
 
-**`WaveSort`** · `src/frontend/features/pi/waveAnalytics.ts:23` · type · ×1 files · ×1 uses
+**`WaveSort`** · `src/frontend/features/pi/waveAnalytics.ts:24` · type · ×1 files · ×1 uses
 
 ```ts
 export type WaveSort
@@ -40,7 +41,7 @@ export type WaveSort
 
 <a id="interface-nextWaveSort"></a>
 
-**`nextWaveSort`** · `src/frontend/features/pi/waveAnalytics.ts:85-88` · function · ×1 files · ×1 uses
+**`nextWaveSort`** · `src/frontend/features/pi/waveAnalytics.ts:86-89` · function · ×1 files · ×1 uses
 
 ```ts
 export function nextWaveSort(sort: WaveSort, key: string): WaveSort
@@ -50,7 +51,7 @@ Another column or none -> asc; same column asc -> desc; desc -> asc.
 
 <a id="interface-roleSumCellText"></a>
 
-**`roleSumCellText`** · `src/frontend/features/pi/waveAnalytics.ts:79-82` · function · ×1 files · ×1 uses
+**`roleSumCellText`** · `src/frontend/features/pi/waveAnalytics.ts:80-83` · function · ×1 files · ×1 uses
 
 ```ts
 export function roleSumCellText(role: AgentType, sum: RoleSum, column: WaveColumn): string
@@ -60,7 +61,7 @@ A role's sum under `column`: the role with its count, its figures, nothing under
 
 <a id="interface-sortedWaveRows"></a>
 
-**`sortedWaveRows`** · `src/frontend/features/pi/waveAnalytics.ts:91-102` · function · ×1 files · ×1 uses
+**`sortedWaveRows`** · `src/frontend/features/pi/waveAnalytics.ts:92-96` · function · ×1 files · ×1 uses
 
 ```ts
 export function sortedWaveRows(rows: readonly WaveTableRow[], columns: readonly WaveColumn[], sort: WaveSort): WaveTableRow[]
@@ -70,7 +71,7 @@ Stable; unknown and absent values last in both directions; a sort by a column no
 
 <a id="interface-waveCellText"></a>
 
-**`waveCellText`** · `src/frontend/features/pi/waveAnalytics.ts:73-76` · function · ×1 files · ×1 uses
+**`waveCellText`** · `src/frontend/features/pi/waveAnalytics.ts:74-77` · function · ×1 files · ×1 uses
 
 ```ts
 export function waveCellText(row: WaveTableRow, column: WaveColumn): string
@@ -78,7 +79,7 @@ export function waveCellText(row: WaveTableRow, column: WaveColumn): string
 
 <a id="interface-waveColumns"></a>
 
-**`waveColumns`** · `src/frontend/features/pi/waveAnalytics.ts:57-60` · function · ×1 files · ×1 uses
+**`waveColumns`** · `src/frontend/features/pi/waveAnalytics.ts:58-61` · function · ×1 files · ×1 uses
 
 ```ts
 export function waveColumns(rows: readonly WaveTableRow[]): WaveColumn[]
@@ -88,7 +89,7 @@ Identity, tokens by kind, tokens by each tool a row called (by name), cost.
 
 <a id="interface-WaveColumn"></a>
 
-**`WaveColumn`** · `src/frontend/features/pi/waveAnalytics.ts:19-21` · type · ×0 files · ×0 uses
+**`WaveColumn`** · `src/frontend/features/pi/waveAnalytics.ts:20-22` · type · ×0 files · ×0 uses
 
 ```ts
 export type WaveColumn

@@ -24,18 +24,19 @@ Swimlanes of one wave's agents on a shared time axis, grouped by role, for the A
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InsightSwimlanes`](#interface-InsightSwimlanes) | function | ×1 | ×1 | One wave's lanes as bars on a clock-time axis; `now` (ISO) ends every running lane. | `src/frontend/features/pi/InsightSwimlanes.tsx:24-49` |
+| [`InsightSwimlanes`](#interface-InsightSwimlanes) | function | ×1 | ×1 | One wave's lanes and gate runs as bars on a clock-time axis; `now` (ISO) ends every running lane and gate. | `src/frontend/features/pi/InsightSwimlanes.tsx:28-56` |
 
 <a id="interface-InsightSwimlanes"></a>
 
-**`InsightSwimlanes`** · `src/frontend/features/pi/InsightSwimlanes.tsx:24-49` · function · ×1 files · ×1 uses
+**`InsightSwimlanes`** · `src/frontend/features/pi/InsightSwimlanes.tsx:28-56` · function · ×1 files · ×1 uses
 
 ```tsx
-export function InsightSwimlanes({ lanes, now, openAgentWindow }: {
+export function InsightSwimlanes({ lanes, gateLanes, now, openAgentWindow }: {
   lanes: InsightsLane[]
+  gateLanes: GateLane[]
   now: string
   openAgentWindow: OpenAgentWindow | null
 }): ReactNode
 ```
 
-One wave's lanes as bars on a clock-time axis; `now` (ISO) ends every running lane.
+One wave's lanes and gate runs as bars on a clock-time axis; `now` (ISO) ends every running lane and gate.
