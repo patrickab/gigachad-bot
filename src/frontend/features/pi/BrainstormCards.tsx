@@ -388,7 +388,7 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
       extraButtons={card.kind === "idea" && <ParkToggle idea={card.idea} actions={actions} />}>
       <Dot dot={card.dot} />
       <button type="button" onClick={openDocument} className={cn(OPEN_CLASS, card.kind === "plan" && "flex-initial")}>
-        <span className={cn("min-w-0 break-words font-semibold text-ink", card.kind === "plan" ? "text-[15px]" : "text-xs")}>{card.title}</span>
+        <span title={card.title} className={cn("min-w-0 font-semibold text-ink", card.kind === "plan" ? "block truncate text-[15px]" : "break-words text-xs")}>{card.title}</span>
       </button>
       {card.kind === "plan" && <TaskCount summary={card.tree.summary} />}
       <TitleRowFacts card={card} actions={actions} />
