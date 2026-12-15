@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
+import { centredPanelLeft, PillPopover, usePillPopover } from "@/components/ui/PillPopover"
 
 function Popover({ onClose }: { onClose: () => void }) {
   const popover = usePillPopover(onClose)
@@ -44,5 +44,15 @@ describe("usePillPopover", () => {
     fireEvent.keyDown(document, { key: "Escape" })
     expect(onClose).toHaveBeenCalledTimes(2)
     expect(trigger).toHaveAttribute("aria-expanded", "false")
+  })
+})
+
+describe("centredPanelLeft", () => {
+  it.each([
+    ["centres on the anchor", 500, 200, 1000, 400],
+    ["clamps to the left edge", 50, 200, 1000, 8],
+    ["clamps to the right edge", 980, 200, 1000, 792],
+  ])("%s", (_name, anchorCenter, panelWidth, viewportWidth, left) => {
+    expect(centredPanelLeft(anchorCenter, panelWidth, viewportWidth, 8)).toBe(left)
   })
 })
