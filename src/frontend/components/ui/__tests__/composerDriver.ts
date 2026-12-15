@@ -56,8 +56,8 @@ export function pressKey(editor: HTMLElement, key: string, modifiers: { ctrlKey?
   return fireEvent.keyDown(editor, { key, ...modifiers })
 }
 
-/** Type `text` and send it with Ctrl+Enter (or Alt+Enter with `altKey`). */
+/** Type `text` and send it with Enter (or Alt+Enter with `altKey`). */
 export function sendText(editor: HTMLElement, text: string, { altKey = false } = {}): void {
   typeInto(editor, text)
-  pressKey(editor, "Enter", altKey ? { altKey } : { ctrlKey: true })
+  pressKey(editor, "Enter", altKey ? { altKey } : {})
 }

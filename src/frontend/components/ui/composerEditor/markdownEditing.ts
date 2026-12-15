@@ -1,5 +1,5 @@
 // Markdown editing keys and typing aids for the composer's CodeMirror editor.
-// - Enter continues a `- ` / `* ` / `<n>. ` list item (numbers count up) and ends the list on an empty item
+// - Shift+Enter (plain Enter sends, see ComposerEditor.tsx) continues a `- ` / `* ` / `<n>. ` list item (numbers count up) and ends the list on an empty item
 // - Typing ` ( [ { inserts the closing counterpart, a closing character steps over the same character,
 //   the third backtick at the start of a line yields a fenced block, a selection is wrapped by ` $ ( [ { * _
 // - Traps: every edit is one transaction (one undo step); `$` is never auto-closed; nothing pairs or
@@ -26,7 +26,7 @@ const WORD_CHARACTER_PATTERN = /\w/
 /** Editing keys and typing aids for markdown in the composer. */
 export function markdownEditing(): Extension {
   return [
-    Prec.high(keymap.of([{ key: "Enter", run: continueListOrBreakLine }])),
+    Prec.high(keymap.of([{ key: "Shift-Enter", run: continueListOrBreakLine }])),
     EditorView.inputHandler.of(handleTypedCharacter),
   ]
 }

@@ -39,11 +39,11 @@ describe("AgentPanel", () => {
     expect(screen.getByText("Added the toggle.")).toBeTruthy()
   })
 
-  it("sends a message to the core on Ctrl+Enter, a newline with Enter or Shift+Enter, and clears the box once sent", async () => {
+  it("sends a message to the core on Enter or Ctrl+Enter, a newline with Shift+Enter, and clears the box once sent", async () => {
     const { onSent, box } = renderPanel()
     typeInto(box, "Also")
     pressKey(box, "Enter", { shiftKey: true })
-    pressKey(box, "Enter")
+    pressKey(box, "Enter", { shiftKey: true })
     expect(draftText(box)).toBe("Also\n\n")
     expect(api.callFactory).not.toHaveBeenCalled()
 

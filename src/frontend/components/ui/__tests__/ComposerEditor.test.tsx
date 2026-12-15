@@ -62,13 +62,30 @@ describe("composer editing", () => {
     expect(draftText(editor)).toBe("a word")
   })
 
-  it("continues a list on Enter", () => {
-    render(<Owner draft="1. first" />)
+  it.each([
+    ["a `-` item", "- first", "- first\n- "],
+    ["a numbered item", "1. first", "1. first\n2. "],
+    ["an empty item, which ends the list", "- first\n- ", "- first\n"],
+    ["plain text", "first", "first\n"],
+    ["a code block", "```\n- first", "```\n- first\n"],
+  ])("breaks the line on Shift+Enter in %s", (_name, draft, expected) => {
+    render(<Owner draft={draft} />)
+    const editor = composerEditor("Message")
+
+    pressKey(editor, "Enter", { shiftKey: true })
+
+    expect(draftText(editor)).toBe(expected)
+  })
+
+  it("sends on Enter without breaking the line", () => {
+    const onSend = vi.fn()
+    render(<Owner draft="- first" onSend={onSend} />)
     const editor = composerEditor("Message")
 
     pressKey(editor, "Enter")
 
-    expect(draftText(editor)).toBe("1. first\n2. ")
+    expect(onSend).toHaveBeenCalledWith("- first")
+    expect(draftText(editor)).toBe("- first")
   })
 
   it("lets an open completion menu take Enter before list continuation", () => {

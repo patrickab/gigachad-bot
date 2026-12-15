@@ -171,7 +171,7 @@ describe("Pi session composer key isolation", () => {
     draft.focus()
     typeInto(draft, "more")
 
-    pressKey(draft, "Enter")
+    pressKey(draft, "Enter", { shiftKey: true })
     expect(draftText(draft)).toBe("more\n")
     expect(hits).toHaveTextContent("1 / 2")
 

@@ -3,7 +3,7 @@
 // - `value` is the document: an outside change (a restored draft, an insertion, dictation) replaces it, caret at the end,
 //   outside the undo history and without echoing back through `onChange`; typed changes reach `onChange` with the caret
 // - Composer keys run at `Prec.highest`, before every other binding: `onKeyDown` first (open menus and pickers),
-//   then Ctrl+Enter and Alt+Enter submit, a free Escape blurs; Enter and Shift+Enter insert a line break
+//   then Enter (also Ctrl+Enter and Alt+Enter) submits, a free Escape blurs; Shift+Enter breaks the line (`markdownEditing`)
 // - `onPaste` runs in the capture phase, before CodeMirror's own paste: preventing it takes the paste over
 // - Code fences highlight the languages of `CODE_LANGUAGES`, each package loaded on its first fence
 // - `COMPOSER_EXTENSIONS` adds list and pair editing (`markdownEditing`, `Prec.high`, below the composer keys), highlighting
@@ -60,7 +60,7 @@ const CODE_LANGUAGES: LanguageDescription[] = [
 
 /** Editing behaviour every composer shares. */
 const COMPOSER_EXTENSIONS: Extension[] = [
-  // Without its keymap: `markdownEditing()` owns Enter in lists
+  // Without its keymap: `markdownEditing()` owns Shift+Enter in lists
   markdown({ base: markdownLanguage, codeLanguages: CODE_LANGUAGES, addKeymap: false }),
   // Grammarly rewrites the editor's DOM behind CodeMirror's back
   EditorView.contentAttributes.of({ "data-gramm": "false", "data-gramm_editor": "false", "data-enable-grammarly": "false" }),
@@ -85,7 +85,7 @@ interface ComposerEditorProps {
   value: string
   /** Typed changes, not outside `value` changes, with the caret's offset. */
   onChange: (value: string, caret: number) => void
-  /** Ctrl+Enter and Alt+Enter, taken even when the owner then sends nothing, so they never insert a line. */
+  /** Enter, Ctrl+Enter and Alt+Enter, taken even when the owner then sends nothing, so they never insert a line. Not during an IME composition. */
   onSubmit: () => void
   /** Runs before every other key binding, `true` takes the key, e.g. an open completion menu's arrows. */
   onKeyDown?: (event: KeyboardEvent) => boolean
@@ -125,10 +125,15 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
   const commandNamesConfig = composerCommandNames.of(commandNames)
 
   useLayoutEffect(() => {
-    const submit = () => { callbacks.current.onSubmit(); return true }
+    const submit = (view: EditorView) => {
+      if (view.composing) return false
+      callbacks.current.onSubmit()
+      return true
+    }
     const composerKeys = Prec.highest([
       EditorView.domEventHandlers({ keydown: (event) => callbacks.current.onKeyDown?.(event) ?? false }),
       keymap.of([
+        { key: "Enter", run: submit },
         { key: "Ctrl-Enter", run: submit },
         { key: "Alt-Enter", run: submit },
         { key: "Escape", run: (view) => { view.contentDOM.blur(); return true } },
