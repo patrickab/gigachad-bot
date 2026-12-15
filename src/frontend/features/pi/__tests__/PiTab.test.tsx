@@ -1,3 +1,4 @@
+// Tests of the Pi tab: new sessions, resumes, forks, held sessions, drafts and the factory waves it reads.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { composerEditor, sendText as sendComposerText, typeInto } from "@/components/ui/__tests__/composerDriver"
@@ -26,6 +27,7 @@ vi.mock("@/lib/backend/api", async (importOriginal) => ({
 vi.mock("../sessionStore", () => ({
   refreshPiSessions: vi.fn(),
   usePiSessionStatus: () => ({ running: false, waiting: false, unread: false, failed: false }),
+  usePiRepositories: () => [],
 }))
 vi.mock("../piSocket", async (importOriginal) => ({ ...await importOriginal<typeof import("../piSocket")>(), observePiSocket: () => () => {} }))
 vi.mock("../PiTranscript", () => ({

@@ -139,8 +139,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const renderBrainstorm = async (onOpenContext = vi.fn(), brainstormRef = REF) => {
-  render(<ScrolledBrainstorm brainstormRef={brainstormRef} onOpenContext={onOpenContext} />)
+const renderBrainstorm = async (brainstormRef = REF) => {
+  render(<ScrolledBrainstorm brainstormRef={brainstormRef} />)
   await screen.findByRole("group", { name: "Map idea" })
 }
 const section = (title: string) => screen.getByRole("region", { name: title })
@@ -149,21 +149,19 @@ const card = (title: string) => screen.getByRole("group", { name: title })
 const documentPage = (title: string) => screen.getByRole("article", { name: title })
 
 describe("FactoryBrainstorm overview", () => {
-  it("draws the non-empty sections in order with their counts, Landed and Parked closed, and only Docs in the header", async () => {
-    const onOpenContext = vi.fn()
-    await renderBrainstorm(onOpenContext)
+  it("draws the groups with their counts and Planning's non-empty sections, Landed and Parked closed", async () => {
+    await renderBrainstorm()
 
     const sectionTitles = screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"))
-    expect(sectionTitles).toEqual(["Needs you", "Building", "Landed", "Parked"])
+    expect(sectionTitles).toEqual(["Planning", "Needs you", "Parked", "Building", "Landed"])
+    expect(sectionToggle("Planning")).toHaveTextContent("Planning3")
     expect(sectionToggle("Needs you")).toHaveTextContent("Needs you2")
     expect(sectionToggle("Landed")).toHaveAttribute("aria-expanded", "false")
     expect(sectionToggle("Landed")).toHaveTextContent("Landed2")
     expect(sectionToggle("Parked")).toHaveAttribute("aria-expanded", "false")
     expect(screen.queryByRole("group", { name: "lean-3" })).toBeNull()
     expect(screen.queryByRole("button", { name: "Only open" })).toBeNull()
-
-    fireEvent.click(screen.getByRole("button", { name: "Docs" }))
-    expect(onOpenContext).toHaveBeenCalledWith({ kind: "docs", repo: "/git/repo" })
+    expect(screen.queryByRole("button", { name: "Docs" })).toBeNull()
   })
 
   it("keeps what waits on the owner readable on the cards, with the accent only there", async () => {
@@ -267,11 +265,11 @@ describe("FactoryBrainstorm overview", () => {
     expect(screen.getByRole("tab", { name: "feat(pi): flat overview" })).toHaveAttribute("aria-selected", "true")
 
     cleanup()
-    render(<ScrolledBrainstorm brainstormRef={REF} onOpenContext={vi.fn()} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} />)
     expect(await screen.findByRole("tab", { name: "feat(pi): flat overview", selected: true })).toBeInTheDocument()
 
     cleanup()
-    await renderBrainstorm(vi.fn(), { ...REF, store: "repo/other" })
+    await renderBrainstorm({ ...REF, store: "repo/other" })
     expect(screen.queryByRole("article")).toBeNull()
   })
 
@@ -285,7 +283,7 @@ describe("FactoryBrainstorm overview", () => {
 
   it("opens a specification's plan in its architect's window from its tree row", async () => {
     const openAgentWindow = vi.fn()
-    render(<AgentWindowContext.Provider value={openAgentWindow}><ScrolledBrainstorm brainstormRef={REF} onOpenContext={vi.fn()} /></AgentWindowContext.Provider>)
+    render(<AgentWindowContext.Provider value={openAgentWindow}><ScrolledBrainstorm brainstormRef={REF} /></AgentWindowContext.Provider>)
     fireEvent.click(within(await screen.findByRole("group", { name: "building-plan" })).getByRole("button", { name: /architect/ }))
 
     expect(openAgentWindow).toHaveBeenCalledWith("architect:repo/building-plan")
@@ -331,7 +329,7 @@ describe("FactoryBrainstorm overview", () => {
     api.callFactory.mockImplementation((action: string) => action === "tasks.list"
       ? Promise.resolve({ tasks: [] })
       : new Promise((_, reject) => { failRead = reject }))
-    render(<ScrolledBrainstorm brainstormRef={REF} onOpenContext={vi.fn()} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} />)
     expect(screen.getByText("Loading the brainstorm…")).toBeInTheDocument()
 
     await act(async () => failRead(new api.ApiError("undefined is not an object", 500, "failed")))
@@ -360,7 +358,7 @@ describe("FactorySidebar in the file panel", () => {
       <TabContext.Provider value={tab}>
         <FilePanelProvider>
           <WorkingDirectory directory="/git/repo" />
-          <FactorySidebar factory={{ brainstorm: REF, waves: [] }} onOpenContext={vi.fn()} />
+          <FactorySidebar factory={{ brainstorm: REF, waves: [] }} />
           <BtwTab threads={[btwThread]} actions={btwActions} />
           <OpenFileButton path="/git/repo/docs/plot.png" />
           <FilePanelSlot />
@@ -390,7 +388,7 @@ describe("FactorySidebar tabs", () => {
   const renderPanel = () => render(
     <TabContext.Provider value={{ tab: { id: "tab-1" } } as TabContextValue}>
       <FilePanelProvider>
-        <FactorySidebar factory={{ brainstorm: REF, waves: [] }} onOpenContext={vi.fn()} />
+        <FactorySidebar factory={{ brainstorm: REF, waves: [] }} />
         <FilePanelSlot />
       </FilePanelProvider>
     </TabContext.Provider>,
@@ -401,9 +399,9 @@ describe("FactorySidebar tabs", () => {
 
   beforeEach(() => vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} }))
 
-  it("shows Plans and Analytics, no Tree tab, each saying so when it has nothing to show", async () => {
+  it("shows Plans, Analytics and Docs, no Tree tab, each saying so when it has nothing to show", async () => {
     renderPanel()
-    expect(within(factoryTabs()).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Plans", "Analytics"])
+    expect(within(factoryTabs()).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Plans", "Analytics", "Docs"])
     expect(factoryTab("Plans")).toHaveAttribute("aria-selected", "true")
     expect(await screen.findByRole("group", { name: "Map idea" })).toBeInTheDocument()
 

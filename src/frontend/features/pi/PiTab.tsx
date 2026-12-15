@@ -19,9 +19,7 @@ import { ApiError, callFactory, deletePiTurn, fetchPiCatalog, fetchPiSessions, o
 import type { Attachment, PiCatalog, PiView } from "@/lib/domain/types"
 import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
 import { TurnQuestion } from "@/features/conversation/TurnQuestion"
-import { useContextPanel } from "./agentContext"
 import { BtwTab } from "./BtwPanel"
-import { ContextPanel } from "./ContextPanel"
 import { HELD_REFUSALS, HeldSession, type HeldRefusal } from "./HeldSession"
 import { isBtwCommand } from "./btw"
 import { CONTEXT_USAGE_WIDGET_KEY, parseContextUsage } from "./contextUsage"
@@ -271,7 +269,6 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
   const context = useMemo(() => parseContextUsage(contextLines), [contextLines])
   const { inspectSubagent } = session
   const sessionFactory = useSessionWaves(sessionId)
-  const contextPanel = useContextPanel()
   const subCost = useSubSessionsCost(sessionFactory.tree, roster.rows)
   const factoryAgents = sessionFactory.agents
   const activeAgents = useMemo(() => factoryAgents?.rows.filter((row) => row.active) ?? [], [factoryAgents])
@@ -418,9 +415,8 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
           />
         </ComposerDock>
       </section>
-      {isFactoryPanelShown && <ErrorBoundary resetLabel="Reload factory panel"><FactorySidebar factory={sessionFactory} revealKey={factoryRequests > 0 ? String(factoryRequests) : null} onOpenContext={contextPanel.open} /></ErrorBoundary>}
+      {isFactoryPanelShown && <ErrorBoundary resetLabel="Reload factory panel"><FactorySidebar factory={sessionFactory} revealKey={factoryRequests > 0 ? String(factoryRequests) : null} /></ErrorBoundary>}
       <BtwTab threads={session.btw.threads} actions={session.btw} fileLinks={fileLinks} />
-      {contextPanel.target && <ContextPanel target={contextPanel.target} request={contextPanel.request} onClose={contextPanel.close} />}
     </div>
   )
 }

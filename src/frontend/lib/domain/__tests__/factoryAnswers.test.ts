@@ -3,6 +3,7 @@ import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import { type FactoryAnswerAction, parseFactoryAnswer } from "../factoryAnswers"
 import { CAPTURED_INSIGHTS_ALL, CAPTURED_INSIGHTS_WAVE } from "./insightsCaptured"
+import { CAPTURED_MAP_AGENT_VIEW } from "./mapAgentViewCaptured"
 import { CAPTURED_RELEASE_STATUS } from "./releaseStatusCaptured"
 import { CAPTURED_TASKS_LIST } from "./tasksListCaptured"
 
@@ -138,6 +139,10 @@ const CASES: Case[] = [
   ["a task without its coder handle", "tasks.list", { tasks: [{ ...CAPTURED_TASKS_LIST.tasks[0], contextHandles: {} }] }, "tasks[0].contextHandles.coder is missing"],
   ["tasks not an array", "tasks.list", { tasks: "none" }, "tasks is string"],
   ["behind as text", "release.status", { ...CAPTURED_RELEASE_STATUS, behind: "yes" }, "behind is string"],
+  ["the captured map.agentView", "map.agentView", CAPTURED_MAP_AGENT_VIEW, null],
+  ["an unreadable map with its note", "map.agentView", { ...CAPTURED_MAP_AGENT_VIEW, parts: [], note: "No map" }, null],
+  ["a part without its text", "map.agentView", { ...CAPTURED_MAP_AGENT_VIEW, parts: [{ ...CAPTURED_MAP_AGENT_VIEW.parts[0], text: undefined }] }, "parts[0].text is missing"],
+  ["tokens as text", "map.agentView", { ...CAPTURED_MAP_AGENT_VIEW, totalTokens: "298k" }, "totalTokens is string"],
 ]
 
 describe("parseFactoryAnswer", () => {

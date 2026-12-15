@@ -25,8 +25,8 @@ File root routes under /fileroots.
 | --- | --- | --- | --- | --- | --- |
 | [`loadFileViewerText`](#interface-loadFileViewerText) | function | ×8 | ×13 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/backend/api/fileroots.ts:51-54` |
 | [`writeRootFile`](#interface-writeRootFile) | function | ×6 | ×6 |  | `src/frontend/lib/backend/api/fileroots.ts:46-48` |
-| [`fileRootTree`](#interface-fileRootTree) | function | ×3 | ×3 | Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead. | `src/frontend/lib/backend/api/fileroots.ts:19-21` |
 | [`addFileRoot`](#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/backend/api/fileroots.ts:23-25` |
+| [`fileRootTree`](#interface-fileRootTree) | function | ×2 | ×2 | Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead. | `src/frontend/lib/backend/api/fileroots.ts:19-21` |
 | [`attachRootFile`](#interface-attachRootFile) | function | ×1 | ×1 | Attach a FileRoots file as a live reference: no copy, content is read from the source. | `src/frontend/lib/backend/api/fileroots.ts:57-63` |
 | [`browseDirectories`](#interface-browseDirectories) | function | ×1 | ×1 | List a backend directory for picking a workspace; `~` is the backend user's home. | `src/frontend/lib/backend/api/fileroots.ts:37-39` |
 | [`cloneFileRoot`](#interface-cloneFileRoot) | function | ×1 | ×1 | Clone an https or ssh git link into `~/git/&lt;repository>` on the backend host and mount it. | `src/frontend/lib/backend/api/fileroots.ts:28-30` |
@@ -53,16 +53,6 @@ Read a file's text content (markdown / unknown-treated-as-text).
 export async function writeRootFile(path: string, content: string): Promise<void>
 ```
 
-<a id="interface-fileRootTree"></a>
-
-**`fileRootTree`** · `src/frontend/lib/backend/api/fileroots.ts:19-21` · function · ×3 files · ×3 uses
-
-```ts
-export async function fileRootTree(worktrees: string[] = [], signal?: AbortSignal): Promise<RootTree>
-```
-
-Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead.
-
 <a id="interface-addFileRoot"></a>
 
 **`addFileRoot`** · `src/frontend/lib/backend/api/fileroots.ts:23-25` · function · ×2 files · ×2 uses
@@ -70,6 +60,16 @@ Every mount's tree, a mount listed with one of its `worktrees` shows that worktr
 ```ts
 export async function addFileRoot(path: string): Promise<RootTree>
 ```
+
+<a id="interface-fileRootTree"></a>
+
+**`fileRootTree`** · `src/frontend/lib/backend/api/fileroots.ts:19-21` · function · ×2 files · ×2 uses
+
+```ts
+export async function fileRootTree(worktrees: string[] = [], signal?: AbortSignal): Promise<RootTree>
+```
+
+Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead.
 
 <a id="interface-attachRootFile"></a>
 

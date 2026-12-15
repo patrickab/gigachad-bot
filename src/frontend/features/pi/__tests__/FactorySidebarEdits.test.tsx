@@ -90,7 +90,7 @@ const typeAndEnter = (label: string, text: string) => {
 
 describe("FactoryBrainstorm edits", () => {
   it("renames, edits a text with a reason, deletes, approves and renames a plan with its specification", async () => {
-    render(<ScrolledBrainstorm brainstormRef={REF} onOpenContext={vi.fn()} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} />)
     await screen.findByText("Old")
 
     fireEvent.click(card("Old").getByRole("button", { name: "Rename" }))
@@ -136,7 +136,7 @@ describe("FactoryBrainstorm edits", () => {
   })
 
   it("shows a refused call's message inside its card until dismissed, across a re-read", async () => {
-    render(<ScrolledBrainstorm brainstormRef={REF} onOpenContext={vi.fn()} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} />)
     await screen.findByText("Old")
     refuseEdits = true
     fireEvent.click(card("Old").getByRole("button", { name: "Rename" }))
@@ -159,7 +159,7 @@ describe("FactoryBrainstorm edits", () => {
   })
 
   it("renames in the document as the card does, and shows a refused edit there until dismissed", async () => {
-    render(<ScrolledBrainstorm brainstormRef={REF} onOpenContext={vi.fn()} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} />)
     await screen.findByText("Old")
     fireEvent.click(card("p1").getByRole("link", { name: "Spec" }))
     const page = documentPage("p1")
@@ -192,7 +192,7 @@ describe("FactoryBrainstorm edits", () => {
     const idea = { ...BRAINSTORM.logs.idea.items[0], parked }
     const brainstorm = { ...BRAINSTORM, logs: { ...BRAINSTORM.logs, idea: { seq: 5, items: [idea] } } }
     api.callFactory.mockImplementation(async (action: string) => (action === "brainstorm.get" ? brainstorm : {}))
-    render(<ScrolledBrainstorm brainstormRef={REF} onOpenContext={vi.fn()} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} />)
     const sectionToggle = await screen.findByRole("button", { name: section })
     if (sectionToggle.getAttribute("aria-expanded") === "false") fireEvent.click(sectionToggle)
 
@@ -206,7 +206,7 @@ describe("FactoryBrainstorm edits", () => {
     const plan = { ...BRAINSTORM.logs.plan.items[0], ...changes }
     const brainstorm = { ...BRAINSTORM, logs: { ...BRAINSTORM.logs, plan: { seq: 6, items: [plan] } } }
     api.callFactory.mockImplementation(async (action: string) => (action === "brainstorm.get" ? brainstorm : {}))
-    render(<ScrolledBrainstorm brainstormRef={REF} onOpenContext={vi.fn()} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} />)
     return within(await screen.findByRole("group", { name: "p1" }))
   }
 
@@ -250,7 +250,7 @@ describe("FactoryBrainstorm edits", () => {
         if (refusal !== null && params.op === "add") throw new api.ApiError(refusal, 409, "refused")
         return {}
       })
-      render(<ScrolledBrainstorm brainstormRef={REF} onOpenContext={vi.fn()} />)
+      render(<ScrolledBrainstorm brainstormRef={REF} />)
       await screen.findByText("Which?")
       return card("Old").getByRole("textbox", { name: "Answer" }) as HTMLTextAreaElement
     }

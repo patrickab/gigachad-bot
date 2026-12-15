@@ -22,14 +22,12 @@ A Pi tab: its session view (transcript, composer with the subagent roster, the f
 - [`src/frontend/features/conversation/TurnQuestion.tsx`](../conversation/TurnQuestion.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
 - [`src/frontend/features/pi/BtwPanel.tsx`](BtwPanel.tsx.md)
-- [`src/frontend/features/pi/ContextPanel.tsx`](ContextPanel.tsx.md)
 - [`src/frontend/features/pi/FactorySidebar.tsx`](FactorySidebar.tsx.md)
 - [`src/frontend/features/pi/HeldSession.tsx`](HeldSession.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](PiTopBar.tsx.md)
 - [`src/frontend/features/pi/PiTranscript.tsx`](PiTranscript.tsx.md)
 - [`src/frontend/features/pi/SubagentRoster.tsx`](SubagentRoster.tsx.md)
-- [`src/frontend/features/pi/agentContext.ts`](agentContext.ts.md)
 - [`src/frontend/features/pi/agentWindow.ts`](agentWindow.ts.md)
 - [`src/frontend/features/pi/btw.ts`](btw.ts.md)
 - [`src/frontend/features/pi/contextUsage.ts`](contextUsage.ts.md)
@@ -58,19 +56,19 @@ A Pi tab: its session view (transcript, composer with the subagent roster, the f
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiLaunch`](#interface-PiLaunch) | interface | ×2 | ×2 | First message of a Pi tab started from a chat, sent once the tab's session is ready. | `src/frontend/features/pi/PiTab.tsx:47-53` |
-| [`PiSessionView`](#interface-PiSessionView) | function | ×1 | ×1 | One open Pi session: its header (`renderHeader`), transcript and composer, shared by Pi tabs, the `/pi` page and… | `src/frontend/features/pi/PiTab.tsx:228-426` |
-| [`PiTab`](#interface-PiTab) | function | ×1 | ×1 | A Pi tab: the session `view` names in its repo, laid out like a chat, with its controls in the tab's top bar `slots`… | `src/frontend/features/pi/PiTab.tsx:444-639` |
-| [`PiFork`](#interface-PiFork) | interface | ×0 | ×0 | Where a branch starts: the session file and the last entry it keeps (D11). | `src/frontend/features/pi/PiTab.tsx:56-59` |
-| [`clampThinking`](#interface-clampThinking) | function | ×0 | ×0 | `level` if `levels` offers it, else medium, else the highest offered. Any level for a model without reasoning (Pi turns… | `src/frontend/features/pi/PiTab.tsx:137-140` |
-| [`piLeftOnDisk`](#interface-piLeftOnDisk) | function | ×0 | ×0 | The notice of a turn delete whose cleanup could not remove `paths` (pastes, media hashes). | `src/frontend/features/pi/PiTab.tsx:87-90` |
-| [`piTurnError`](#interface-piTurnError) | function | ×0 | ×0 | The sentence a refused or failed turn delete shows: a 409's reason in words, any other failure's reason as it came. | `src/frontend/features/pi/PiTab.tsx:77-84` |
-| [`useNewSessionModels`](#interface-useNewSessionModels) | function | ×0 | ×0 | Models a new session may start on (`/api/models/pi`), as Pi names them, and each one's thinking ladder by… | `src/frontend/features/pi/PiTab.tsx:117-134` |
-| [`withLead`](#interface-withLead) | function | ×0 | ×0 | `text` led by `lead` and a blank line, unless there is no lead or `text` is a Pi command (`/name`), which must stay… | `src/frontend/features/pi/PiTab.tsx:143-146` |
+| [`PiLaunch`](#interface-PiLaunch) | interface | ×2 | ×2 | First message of a Pi tab started from a chat, sent once the tab's session is ready. | `src/frontend/features/pi/PiTab.tsx:45-51` |
+| [`PiSessionView`](#interface-PiSessionView) | function | ×1 | ×1 | One open Pi session: its header (`renderHeader`), transcript and composer, shared by Pi tabs, the `/pi` page and… | `src/frontend/features/pi/PiTab.tsx:226-422` |
+| [`PiTab`](#interface-PiTab) | function | ×1 | ×1 | A Pi tab: the session `view` names in its repo, laid out like a chat, with its controls in the tab's top bar `slots`… | `src/frontend/features/pi/PiTab.tsx:440-635` |
+| [`PiFork`](#interface-PiFork) | interface | ×0 | ×0 | Where a branch starts: the session file and the last entry it keeps (D11). | `src/frontend/features/pi/PiTab.tsx:54-57` |
+| [`clampThinking`](#interface-clampThinking) | function | ×0 | ×0 | `level` if `levels` offers it, else medium, else the highest offered. Any level for a model without reasoning (Pi turns… | `src/frontend/features/pi/PiTab.tsx:135-138` |
+| [`piLeftOnDisk`](#interface-piLeftOnDisk) | function | ×0 | ×0 | The notice of a turn delete whose cleanup could not remove `paths` (pastes, media hashes). | `src/frontend/features/pi/PiTab.tsx:85-88` |
+| [`piTurnError`](#interface-piTurnError) | function | ×0 | ×0 | The sentence a refused or failed turn delete shows: a 409's reason in words, any other failure's reason as it came. | `src/frontend/features/pi/PiTab.tsx:75-82` |
+| [`useNewSessionModels`](#interface-useNewSessionModels) | function | ×0 | ×0 | Models a new session may start on (`/api/models/pi`), as Pi names them, and each one's thinking ladder by… | `src/frontend/features/pi/PiTab.tsx:115-132` |
+| [`withLead`](#interface-withLead) | function | ×0 | ×0 | `text` led by `lead` and a blank line, unless there is no lead or `text` is a Pi command (`/name`), which must stay… | `src/frontend/features/pi/PiTab.tsx:141-144` |
 
 <a id="interface-PiLaunch"></a>
 
-**`PiLaunch`** · `src/frontend/features/pi/PiTab.tsx:47-53` · interface · ×2 files · ×2 uses
+**`PiLaunch`** · `src/frontend/features/pi/PiTab.tsx:45-51` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface PiLaunch
@@ -80,7 +78,7 @@ First message of a Pi tab started from a chat, sent once the tab's session is re
 
 <a id="interface-PiSessionView"></a>
 
-**`PiSessionView`** · `src/frontend/features/pi/PiTab.tsx:228-426` · function · ×1 files · ×1 uses
+**`PiSessionView`** · `src/frontend/features/pi/PiTab.tsx:226-422` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLeading, composerTrailing, firstSubmit, onFirstSubmitted, pendingPrompt, onPromptShown, onBranch, insertion, onInserted, lead, onLeadSent, docked = false, reopen }: {
@@ -126,7 +124,7 @@ One open Pi session: its header (`renderHeader`), transcript and composer, share
 
 <a id="interface-PiTab"></a>
 
-**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:444-639` · function · ×1 files · ×1 uses
+**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:440-635` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch = null, onLaunched }: {
@@ -156,7 +154,7 @@ A Pi tab: the session `view` names in its repo, laid out like a chat, with its c
 
 <a id="interface-PiFork"></a>
 
-**`PiFork`** · `src/frontend/features/pi/PiTab.tsx:56-59` · interface · ×0 files · ×0 uses
+**`PiFork`** · `src/frontend/features/pi/PiTab.tsx:54-57` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PiFork
@@ -166,7 +164,7 @@ Where a branch starts: the session file and the last entry it keeps (D11).
 
 <a id="interface-clampThinking"></a>
 
-**`clampThinking`** · `src/frontend/features/pi/PiTab.tsx:137-140` · function · ×0 files · ×0 uses
+**`clampThinking`** · `src/frontend/features/pi/PiTab.tsx:135-138` · function · ×0 files · ×0 uses
 
 ```tsx
 export function clampThinking(level: string, levels: string[]): string
@@ -176,7 +174,7 @@ export function clampThinking(level: string, levels: string[]): string
 
 <a id="interface-piLeftOnDisk"></a>
 
-**`piLeftOnDisk`** · `src/frontend/features/pi/PiTab.tsx:87-90` · function · ×0 files · ×0 uses
+**`piLeftOnDisk`** · `src/frontend/features/pi/PiTab.tsx:85-88` · function · ×0 files · ×0 uses
 
 ```tsx
 export function piLeftOnDisk(paths: string[]): string
@@ -186,7 +184,7 @@ The notice of a turn delete whose cleanup could not remove `paths` (pastes, medi
 
 <a id="interface-piTurnError"></a>
 
-**`piTurnError`** · `src/frontend/features/pi/PiTab.tsx:77-84` · function · ×0 files · ×0 uses
+**`piTurnError`** · `src/frontend/features/pi/PiTab.tsx:75-82` · function · ×0 files · ×0 uses
 
 ```tsx
 export function piTurnError(reason: unknown): string
@@ -196,7 +194,7 @@ The sentence a refused or failed turn delete shows: a 409's reason in words, any
 
 <a id="interface-useNewSessionModels"></a>
 
-**`useNewSessionModels`** · `src/frontend/features/pi/PiTab.tsx:117-134` · function · ×0 files · ×0 uses
+**`useNewSessionModels`** · `src/frontend/features/pi/PiTab.tsx:115-132` · function · ×0 files · ×0 uses
 
 ```tsx
 export function useNewSessionModels(enabled: boolean): { models: PiModel[]; levels: Map<string, string[]>; defaultLevels: string[]; settled: boolean }
@@ -209,7 +207,7 @@ when pi-host is offline.
 
 <a id="interface-withLead"></a>
 
-**`withLead`** · `src/frontend/features/pi/PiTab.tsx:143-146` · function · ×0 files · ×0 uses
+**`withLead`** · `src/frontend/features/pi/PiTab.tsx:141-144` · function · ×0 files · ×0 uses
 
 ```tsx
 export function withLead(text: string, lead: string | undefined): string

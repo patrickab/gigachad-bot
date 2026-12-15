@@ -109,9 +109,11 @@ Public entry of the backend HTTP API: an `export` in a domain file is public, in
 - [`src/frontend/features/pi/PiSessionPreview.tsx`](../../../features/pi/PiSessionPreview.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../../../features/pi/PiWorkspacePicker.tsx.md)
+- [`src/frontend/features/pi/RepoWiki.tsx`](../../../features/pi/RepoWiki.tsx.md)
 - [`src/frontend/features/pi/WaveAnalytics.tsx`](../../../features/pi/WaveAnalytics.tsx.md)
-- [`src/frontend/features/pi/agentContext.ts`](../../../features/pi/agentContext.ts.md)
 - [`src/frontend/features/pi/factoryView.tsx`](../../../features/pi/factoryView.tsx.md)
+- [`src/frontend/features/pi/mapAgentView.ts`](../../../features/pi/mapAgentView.ts.md)
+- [`src/frontend/features/pi/repoWiki.ts`](../../../features/pi/repoWiki.ts.md)
 - [`src/frontend/features/pi/searchFocus.ts`](../../../features/pi/searchFocus.ts.md)
 - [`src/frontend/features/pi/sessionStore.ts`](../../../features/pi/sessionStore.ts.md)
 - [`src/frontend/features/pi/transcript.ts`](../../../features/pi/transcript.ts.md)
@@ -146,13 +148,12 @@ Public entry of the backend HTTP API: an `export` in a domain file is public, in
 | [`loadFileViewerText`](fileroots.ts.md#interface-loadFileViewerText) | re-export | ×8 | ×13 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
 | [`PiSessionInfo`](pi.ts.md#interface-PiSessionInfo) | re-export | ×7 | ×37 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
 | [`writeRootFile`](fileroots.ts.md#interface-writeRootFile) | re-export | ×6 | ×6 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
+| [`PiRepository`](pi.ts.md#interface-PiRepository) | re-export | ×5 | ×13 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
 | [`writeDocument`](documents.ts.md#interface-writeDocument) | re-export | ×5 | ×6 | from src/frontend/lib/backend/api/documents.ts | `src/frontend/lib/backend/api/index.ts:9` |
-| [`PiRepository`](pi.ts.md#interface-PiRepository) | re-export | ×4 | ×12 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
 | [`PiSessionOptions`](pi.ts.md#interface-PiSessionOptions) | re-export | ×3 | ×5 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
 | [`canvasEndpoint`](canvases.ts.md#interface-canvasEndpoint) | re-export | ×3 | ×3 | from src/frontend/lib/backend/api/canvases.ts | `src/frontend/lib/backend/api/index.ts:10` |
 | [`fetchPiCatalog`](models.ts.md#interface-fetchPiCatalog) | re-export | ×3 | ×3 | from src/frontend/lib/backend/api/models.ts | `src/frontend/lib/backend/api/index.ts:3` |
 | [`fetchPiSessionEntries`](pi.ts.md#interface-fetchPiSessionEntries) | re-export | ×3 | ×3 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
-| [`fileRootTree`](fileroots.ts.md#interface-fileRootTree) | re-export | ×3 | ×3 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
 | [`uploadFile`](uploads.ts.md#interface-uploadFile) | re-export | ×3 | ×4 | from src/frontend/lib/backend/api/uploads.ts | `src/frontend/lib/backend/api/index.ts:6` |
 | [`writeArchitectureSource`](architecture.ts.md#interface-writeArchitectureSource) | re-export | ×3 | ×3 | from src/frontend/lib/backend/api/architecture.ts | `src/frontend/lib/backend/api/index.ts:12` |
 | [`writeBinaryDocument`](documents.ts.md#interface-writeBinaryDocument) | re-export | ×3 | ×3 | from src/frontend/lib/backend/api/documents.ts | `src/frontend/lib/backend/api/index.ts:9` |
@@ -170,6 +171,7 @@ Public entry of the backend HTTP API: an `export` in a domain file is public, in
 | [`fetchPiSessions`](pi.ts.md#interface-fetchPiSessions) | re-export | ×2 | ×3 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
 | [`fetchPrompts`](models.ts.md#interface-fetchPrompts) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/models.ts | `src/frontend/lib/backend/api/index.ts:3` |
 | [`fetchRootDiffFiles`](git.ts.md#interface-fetchRootDiffFiles) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/git.ts | `src/frontend/lib/backend/api/index.ts:8` |
+| [`fileRootTree`](fileroots.ts.md#interface-fileRootTree) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
 | [`leaveConnectionPool`](http.ts.md#interface-leaveConnectionPool) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/http.ts | `src/frontend/lib/backend/api/index.ts:2` |
 | [`prepareWorkbench`](workbench.ts.md#interface-prepareWorkbench) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/workbench.ts | `src/frontend/lib/backend/api/index.ts:16` |
 | [`readMemory`](memory.ts.md#interface-readMemory) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/memory.ts | `src/frontend/lib/backend/api/index.ts:14` |
@@ -336,17 +338,17 @@ Defined in [`src/frontend/lib/backend/api/pi.ts`](pi.ts.md#interface-PiSessionIn
 
 Defined in [`src/frontend/lib/backend/api/fileroots.ts`](fileroots.ts.md#interface-writeRootFile)
 
+<a id="interface-PiRepository"></a>
+
+**`PiRepository`** · `src/frontend/lib/backend/api/index.ts:15` · re-export · ×5 files · ×13 uses
+
+Defined in [`src/frontend/lib/backend/api/pi.ts`](pi.ts.md#interface-PiRepository)
+
 <a id="interface-writeDocument"></a>
 
 **`writeDocument`** · `src/frontend/lib/backend/api/index.ts:9` · re-export · ×5 files · ×6 uses
 
 Defined in [`src/frontend/lib/backend/api/documents.ts`](documents.ts.md#interface-writeDocument)
-
-<a id="interface-PiRepository"></a>
-
-**`PiRepository`** · `src/frontend/lib/backend/api/index.ts:15` · re-export · ×4 files · ×12 uses
-
-Defined in [`src/frontend/lib/backend/api/pi.ts`](pi.ts.md#interface-PiRepository)
 
 <a id="interface-PiSessionOptions"></a>
 
@@ -371,12 +373,6 @@ Defined in [`src/frontend/lib/backend/api/models.ts`](models.ts.md#interface-fet
 **`fetchPiSessionEntries`** · `src/frontend/lib/backend/api/index.ts:15` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/lib/backend/api/pi.ts`](pi.ts.md#interface-fetchPiSessionEntries)
-
-<a id="interface-fileRootTree"></a>
-
-**`fileRootTree`** · `src/frontend/lib/backend/api/index.ts:7` · re-export · ×3 files · ×3 uses
-
-Defined in [`src/frontend/lib/backend/api/fileroots.ts`](fileroots.ts.md#interface-fileRootTree)
 
 <a id="interface-uploadFile"></a>
 
@@ -479,6 +475,12 @@ Defined in [`src/frontend/lib/backend/api/models.ts`](models.ts.md#interface-fet
 **`fetchRootDiffFiles`** · `src/frontend/lib/backend/api/index.ts:8` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/backend/api/git.ts`](git.ts.md#interface-fetchRootDiffFiles)
+
+<a id="interface-fileRootTree"></a>
+
+**`fileRootTree`** · `src/frontend/lib/backend/api/index.ts:7` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/backend/api/fileroots.ts`](fileroots.ts.md#interface-fileRootTree)
 
 <a id="interface-leaveConnectionPool"></a>
 

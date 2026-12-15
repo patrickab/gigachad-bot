@@ -1,3 +1,4 @@
+// Tests of the top bar's Factory button: it opens the file panel on the Factory tab, opening a brainstorm first when the session has none.
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
@@ -27,6 +28,7 @@ vi.mock("@/lib/backend/api", async (importOriginal) => ({
 vi.mock("../sessionStore", () => ({
   refreshPiSessions: vi.fn(),
   usePiSessionStatus: () => ({ running: false, waiting: false, unread: false, failed: false }),
+  usePiRepositories: () => [],
 }))
 vi.mock("../piSocket", async (importOriginal) => ({ ...await importOriginal<typeof import("../piSocket")>(), observePiSocket: () => () => {} }))
 vi.mock("../PiTranscript", () => ({ PiTranscript: () => null }))

@@ -1,0 +1,71 @@
+// Tests of the Factory sidebar's Docs tab: the map's directory tree with token subtotals (mapAgentView) and the tab over the
+// captured `map.agentView` answer (FactoryDocs): totals, kind marks, a part's text, the role switch and an unknown shape.
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import type { MapViewPart } from "agent-factory/answers"
+
+const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
+vi.mock("@/lib/backend/api", () => api)
+
+import { CAPTURED_MAP_AGENT_VIEW } from "../../../lib/domain/__tests__/mapAgentViewCaptured"
+import { FactoryDocs } from "../FactoryDocs"
+import { mapDirectoryTree, type MapDirectoryNode } from "../mapAgentView"
+
+const part = (path: string, tokens: number, kind: MapViewPart["kind"] = "on-demand"): MapViewPart =>
+  ({ name: path === "" ? "(repository root)" : `${path}/`, path, kind, chars: tokens * 4, tokens, text: "" })
+
+/** Each node as `path=tokens`, depth first. */
+const subtotals = (node: MapDirectoryNode): string[] => [`${node.path}=${node.tokens}`, ...node.children.flatMap(subtotals)]
+
+afterEach(() => {
+  cleanup()
+  api.callFactory.mockReset()
+})
+
+describe("mapDirectoryTree", () => {
+  it("nests the parts by directory and sums each folder's parts at or below it", () => {
+    const parts = [part("", 100, "always"), part("", 10), part("src", 5), part("src/lib", 7), part("src/lib/deep", 3), part("docs", 2)]
+    expect(subtotals(mapDirectoryTree(parts))).toEqual(["=127", "src=15", "src/lib=10", "src/lib/deep=3", "docs=2"])
+  })
+
+  it("gives a directory the answer skips its node, so no part is dropped", () => {
+    expect(subtotals(mapDirectoryTree([part("a/b", 4)]))).toEqual(["=4", "a=4", "a/b=4"])
+  })
+})
+
+describe("FactoryDocs", () => {
+  const view = CAPTURED_MAP_AGENT_VIEW
+
+  it("shows the totals, the tree with subtotals and kinds, and a part's text on click", async () => {
+    api.callFactory.mockResolvedValue(view)
+    render(<FactoryDocs repo={view.repo} />)
+
+    expect(await screen.findByText("298k tokens · 17.9k always loaded")).toBeInTheDocument()
+    expect(api.callFactory).toHaveBeenCalledWith("map.agentView", { repo: view.repo, role: "orchestrator" })
+    const moduleMap = screen.getByRole("button", { name: /^module map/ })
+    expect(moduleMap).toHaveTextContent("module mapalways loaded17.9k")
+    expect(screen.getByRole("button", { name: /^\(repository root\)/ })).toHaveTextContent("on demand347")
+    expect(screen.getByRole("button", { name: /^pi-host\// })).toHaveTextContent("pi-host/1.46k")
+
+    fireEvent.click(moduleMap)
+    expect(screen.getByText(/\.gitmodules/)).toBeInTheDocument()
+  })
+
+  it("reads the coder's view on the role switch", async () => {
+    api.callFactory.mockResolvedValue(view)
+    render(<FactoryDocs repo={view.repo} />)
+    await screen.findByText("298k tokens · 17.9k always loaded")
+
+    api.callFactory.mockResolvedValue({ ...view, role: "coder", parts: [], alwaysTokens: 1000, onDemandTokens: 0, totalTokens: 1000 })
+    fireEvent.click(screen.getByRole("button", { name: "Coder" }))
+    expect(await screen.findByText("1k tokens · 1k always loaded")).toBeInTheDocument()
+    expect(api.callFactory).toHaveBeenLastCalledWith("map.agentView", { repo: view.repo, role: "coder" })
+  })
+
+  it("names the problem of an answer it does not understand", async () => {
+    api.callFactory.mockResolvedValue({ ...view, parts: "none" })
+    render(<FactoryDocs repo={view.repo} />)
+
+    expect(await screen.findByText(/The map could not be read/)).toHaveTextContent("map.agentView: parts is string")
+  })
+})

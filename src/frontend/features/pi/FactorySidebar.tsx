@@ -1,14 +1,15 @@
-// The factory panel of a factory Pi session, the first pinned tab of the tab's file panel: tabs Plans (the brainstorm) and Analytics
-// (./WaveAnalytics) above one scrolling area.
+// The factory panel of a factory Pi session, the first pinned tab of the tab's file panel: tabs Plans (the brainstorm), Analytics
+// (./WaveAnalytics) and Docs (./FactoryDocs, what an agent loads of the session repo's map) above one scrolling area.
 // - The tab row sits in `FactoryReleaseRow` (./FactoryRelease): tinted, with a promote button, while the factory is behind its master
-// - Every tab stays mounted (the others `hidden`), so its state survives a switch; a tab with nothing to show says so in one line
+// - Every tab stays mounted (the others `hidden`), so its state survives a switch; a tab with nothing to show says so in one line.
+//   Docs mounts on its first visit only: its answer is large
 // - Each tab's scroll position is saved on the way out and restored on the way back; the open tab is stored in localStorage
 //   `factory-panel-tab`, read once at mount
 // The brainstorm is the flat overview (contract brainstorm-overview): sections in model order, each a list of idea and plan
 // cards, and the repo's fast-lane tasks (./fastLaneCards, `useFastLaneTasks`) as cards of Building and Landed; a card or reference opens a document (BrainstormDocument.tsx) in place of the list (contract brainstorm-document),
 // with "Back to the list" above it.
-// Consumes `useBrainstorm`, `brainstormOverview` and `brainstormDocument`; a plan detail opens its architect's agent window,
-// the Docs button the .docs context; the cards open agents' windows themselves (contract agent-window).
+// Consumes `useBrainstorm`, `brainstormOverview` and `brainstormDocument`; a plan detail opens its architect's agent window;
+// the cards open agents' windows themselves (contract agent-window).
 // - Section open state lives here, keyed by section key, so it survives brainstorm refreshes and a visit to a document
 // - A section's state is the owner's toggle, else the model's `isOpenAtFirst`
 // - The open document target is state mirrored to localStorage `brainstorm-document:<store>`, read once at mount, removed on
@@ -18,13 +19,13 @@
 //   of the card and its lines report there; it survives refreshes and section moves, and drops once its card leaves the overview
 // - Only the read error shows at the brainstorm's top
 // - The brainstorm saves and restores the panel's scroll position (`scrollerRef`) on its way to a document and back
-// - Three combinable filter toggles above the list (planning: Needs you, Ideas, Parked; building; landed) hide their sections
-//   without touching section order or open state; all start on, and the choice is stored in localStorage `factory-plans-filter`
-//   (the shown values, comma-separated), read once at mount. They live here, outside the plan card (./BrainstormCards)
+// - The list is three collapsible groups with their card counts: Planning (the sections Needs you, Ideas, Parked), Building and
+//   Landed (their cards directly). Building starts open, Planning when it has cards, Landed closed; the owner's toggles are
+//   stored in localStorage `factory-plans-groups`, read once at mount
 "use client"
 
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
-import { ArrowLeft, BookOpen, ChevronRight, Factory } from "lucide-react"
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
+import { ArrowLeft, ChevronRight, Factory } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { PillTabs } from "@/components/ui/PillTabs"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
@@ -33,10 +34,10 @@ import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { ApiError } from "@/lib/backend/api"
 import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
 import { cn } from "@/lib/utils"
-import type { OpenContext } from "./agentContext"
 import { FastLaneCardView, OverviewCardView, type OverviewActions } from "./BrainstormCards"
 import { BrainstormDocument } from "./BrainstormDocument"
 import { documentOf, type DocumentTarget } from "./brainstormDocument"
+import { FactoryDocs } from "./FactoryDocs"
 import { FactoryReleaseRow } from "./FactoryRelease"
 import { brainstormOverview, emptySection, OVERVIEW_SECTIONS, type OverviewCard, type OverviewSection, type OverviewSectionKey } from "./brainstormOverview"
 import { useAgentWindow } from "./agentWindow"
@@ -52,8 +53,8 @@ const FACTORY_TAB_ORDER = 0
 const DOCUMENT_STORAGE_PREFIX = "brainstorm-document:"
 /** localStorage key of the panel's last open tab. */
 const PANEL_TAB_STORAGE_KEY = "factory-panel-tab"
-/** localStorage key of the Plans filter's shown values. */
-const PLANS_FILTER_STORAGE_KEY = "factory-plans-filter"
+/** localStorage key of the owner's open and closed Plans groups. */
+const PLAN_GROUPS_STORAGE_KEY = "factory-plans-groups"
 const BUTTON_CLASS = "flex items-center gap-1 rounded-md px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink"
 const SECTION_CLASS = "flex w-full min-w-0 items-center gap-1 rounded px-1 py-0.5 text-left text-xs text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
@@ -63,6 +64,7 @@ export type FactoryPanelContent = Pick<SessionFactory, "brainstorm" | "waves">
 const PANEL_TABS = [
   { value: "plans", label: "Plans" },
   { value: "analytics", label: "Analytics" },
+  { value: "docs", label: "Docs" },
 ] as const
 
 type PanelTab = (typeof PANEL_TABS)[number]["value"]
@@ -72,19 +74,22 @@ function readStoredPanelTab(): PanelTab {
   return PANEL_TABS.find((tab) => tab.value === stored)?.value ?? "plans"
 }
 
-type PlanFilter = "planning" | "building" | "landed"
+export type PlanGroup = "planning" | "building" | "landed"
 
-/** The Plans filter's values in display order. */
-const PLAN_FILTERS: readonly { value: PlanFilter; label: string }[] = [
-  { value: "planning", label: "Planning" },
-  { value: "building", label: "Building" },
-  { value: "landed", label: "Landed" },
+/** The Plans groups in display order. */
+const PLAN_GROUPS: readonly { key: PlanGroup; title: string }[] = [
+  { key: "planning", title: "Planning" },
+  { key: "building", title: "Building" },
+  { key: "landed", title: "Landed" },
 ]
 
-/** The filter showing each overview section; a new section fails to compile until it has one. */
-const FILTER_OF_SECTION: Record<OverviewSectionKey, PlanFilter> = {
+/** The group listing each overview section; a new section fails to compile until it has one. */
+const GROUP_OF_SECTION: Record<OverviewSectionKey, PlanGroup> = {
   needsYou: "planning", ideas: "planning", parked: "planning", building: "building", landed: "landed",
 }
+
+/** A group's sections show as their own collapsible sections inside it; the others' cards show directly. */
+const GROUPS_WITH_SECTIONS: ReadonlySet<PlanGroup> = new Set(["planning"])
 
 /** The fast-lane cards each section lists besides the brainstorm's; the others list none. */
 const FAST_LANE_SECTIONS: Partial<Record<OverviewSectionKey, keyof FastLaneSections>> = { building: "building", landed: "landed" }
@@ -92,29 +97,49 @@ const FAST_LANE_SECTIONS: Partial<Record<OverviewSectionKey, keyof FastLaneSecti
 /** A section with the fast-lane cards listed after its brainstorm cards. */
 interface ListedSection { section: OverviewSection; fastLaneCards: FastLaneCard[] }
 
-const ALL_PLAN_FILTERS: readonly PlanFilter[] = PLAN_FILTERS.map((filter) => filter.value)
+type GroupOpenOverrides = Partial<Record<PlanGroup, boolean>>
 
-/** The stored shown filter values; all of them when nothing is stored. */
-function readStoredPlanFilters(): ReadonlySet<PlanFilter> {
-  const stored = readStorage(PLANS_FILTER_STORAGE_KEY)
-  if (stored === null) return new Set(ALL_PLAN_FILTERS)
-  const storedValues = stored.split(",")
-  return new Set(ALL_PLAN_FILTERS.filter((value) => storedValues.includes(value)))
+/** Whether a group the owner has not toggled shows open: Building always, Planning when it has cards, Landed never. */
+export function isPlanGroupOpenAtFirst(group: PlanGroup, cardCount: number): boolean {
+  if (group === "building") return true
+  if (group === "planning") return cardCount > 0
+  return false
 }
+
+/** The owner's stored group toggles; none when nothing or something unreadable is stored. */
+function readStoredGroupOverrides(): GroupOpenOverrides {
+  const stored = readStorage(PLAN_GROUPS_STORAGE_KEY)
+  if (stored === null) return {}
+  try {
+    const parsed: unknown = JSON.parse(stored)
+    if (typeof parsed !== "object" || parsed === null) return {}
+    const entries = PLAN_GROUPS.flatMap(({ key }) => {
+      const isOpen = (parsed as Record<string, unknown>)[key]
+      return typeof isOpen === "boolean" ? [[key, isOpen] as const] : []
+    })
+    return Object.fromEntries(entries)
+  } catch {
+    return {}
+  }
+}
+
+const cardCountOf = (listed: readonly ListedSection[]): number =>
+  listed.reduce((count, { section, fastLaneCards }) => count + section.cards.length + fastLaneCards.length, 0)
 
 /**
  * The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the panel.
  *
- * - Plans: the brainstorm; Analytics: the session's waves; each says so when it has nothing to show
+ * - Plans: the brainstorm; Analytics: the session's waves; Docs: the agents' view of the brainstorm repo's map; each says so
+ *   when it has nothing to show
  */
-export function FactorySidebar({ factory, revealKey = null, onOpenContext }: {
+export function FactorySidebar({ factory, revealKey = null }: {
   factory: FactoryPanelContent
   revealKey?: string | null
-  onOpenContext: OpenContext
 }) {
   const scroller = useRef<HTMLDivElement>(null)
   const tabIdPrefix = useId()
   const [openTab, setOpenTab] = useState<PanelTab>(readStoredPanelTab)
+  const [isDocsVisited, setIsDocsVisited] = useState(openTab === "docs")
   const scrollTopByTab = useRef<Partial<Record<PanelTab, number>>>({})
 
   useEffect(() => writeStorage(PANEL_TAB_STORAGE_KEY, openTab), [openTab])
@@ -125,6 +150,7 @@ export function FactorySidebar({ factory, revealKey = null, onOpenContext }: {
   const switchTab = (tab: PanelTab) => {
     scrollTopByTab.current[openTab] = scroller.current?.scrollTop ?? 0
     setOpenTab(tab)
+    if (tab === "docs") setIsDocsVisited(true)
   }
   const panelProps = (tab: PanelTab) => ({ tab, idPrefix: tabIdPrefix, isOpen: tab === openTab })
   const { brainstorm, waves } = factory
@@ -138,13 +164,18 @@ export function FactorySidebar({ factory, revealKey = null, onOpenContext }: {
         <FactoryTabPanel {...panelProps("plans")}>
           {brainstorm
             // Keyed by store so the open document never carries over to another brainstorm.
-            ? <FactoryBrainstorm key={brainstorm.store} brainstormRef={brainstorm} onOpenContext={onOpenContext} scrollerRef={scroller} />
+            ? <FactoryBrainstorm key={brainstorm.store} brainstormRef={brainstorm} scrollerRef={scroller} />
             : <EmptyTabNote>This session has no brainstorm.</EmptyTabNote>}
         </FactoryTabPanel>
         <FactoryTabPanel {...panelProps("analytics")}>
           {waves.length > 0
             ? <WaveAnalytics waves={waves.map(({ id, tag }) => ({ id, tag }))} />
             : <EmptyTabNote>This session has no waves yet.</EmptyTabNote>}
+        </FactoryTabPanel>
+        <FactoryTabPanel {...panelProps("docs")}>
+          {brainstorm
+            ? isDocsVisited && <FactoryDocs key={brainstorm.repo} repo={brainstorm.repo} />
+            : <EmptyTabNote>This session has no brainstorm, so no repository to show the map of.</EmptyTabNote>}
         </FactoryTabPanel>
       </SidePanelScroll>
     </PinnedPanel>
@@ -191,30 +222,6 @@ function SectionToggle({ title, count, isOpen, onToggle, children }: {
   )
 }
 
-/** The Plans filter: one pressed-state toggle per value, each with its count of cards. */
-function PlanFilterToggles({ shown, countOf, onToggle }: {
-  shown: ReadonlySet<PlanFilter>
-  countOf: (filter: PlanFilter) => number
-  onToggle: (filter: PlanFilter) => void
-}) {
-  return (
-    <div role="group" aria-label="Plans filter" className="flex flex-wrap gap-1 pb-2">
-      {PLAN_FILTERS.map(({ value, label }) => {
-        const isShown = shown.has(value)
-        return (
-          <button key={value} type="button" aria-pressed={isShown} onClick={() => onToggle(value)}
-            className={cn("flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-sans text-[10px] transition-colors",
-              "focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted",
-              isShown ? "border-ink-muted text-ink" : "border-divider text-ink-faint hover:text-ink-muted")}>
-            <span>{label}</span>
-            <span className="font-mono tabular-nums">{countOf(value)}</span>
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
 /** The stored open document of the brainstorm store's panel; null when none or unreadable. */
 function readStoredTarget(storageKey: string): DocumentTarget | null {
   const stored = readStorage(storageKey)
@@ -230,12 +237,11 @@ function readStoredTarget(storageKey: string): DocumentTarget | null {
 }
 
 /**
- * The read error, the Docs row, and the brainstorm's sections of cards, or the open document in their place.
+ * The read error and the brainstorm's groups of cards, or the open document with the way back in their place.
  * `scrollerRef` is the panel's scrolling element, whose position the way to a document and back saves and restores.
  */
-export function FactoryBrainstorm({ brainstormRef, onOpenContext, scrollerRef }: {
+export function FactoryBrainstorm({ brainstormRef, scrollerRef }: {
   brainstormRef: BrainstormRef
-  onOpenContext: OpenContext
   scrollerRef: RefObject<HTMLDivElement | null>
 }) {
   const openAgentWindow = useAgentWindow()
@@ -244,7 +250,7 @@ export function FactoryBrainstorm({ brainstormRef, onOpenContext, scrollerRef }:
   const [refusalsByCardId, setRefusalsByCardId] = useState<Readonly<Record<string, string>>>({})
   const [sectionOpenOverrides, setSectionOpenOverrides] = useState<Partial<Record<OverviewSectionKey, boolean>>>({})
   const [openTarget, setOpenTarget] = useState<DocumentTarget | null>(() => readStoredTarget(storageKey))
-  const [shownFilters, setShownFilters] = useState<ReadonlySet<PlanFilter>>(readStoredPlanFilters)
+  const [groupOpenOverrides, setGroupOpenOverrides] = useState<GroupOpenOverrides>(readStoredGroupOverrides)
   const listScrollTop = useRef(0)
   const pendingScrollTop = useRef<number | null>(null)
   const answer = brainstorm.brainstorm
@@ -272,7 +278,7 @@ export function FactoryBrainstorm({ brainstormRef, onOpenContext, scrollerRef }:
   }
   if (isOpenTargetGone) setOpenTarget(null)
 
-  useEffect(() => writeStorage(PLANS_FILTER_STORAGE_KEY, [...shownFilters].join(",")), [shownFilters])
+  useEffect(() => writeStorage(PLAN_GROUPS_STORAGE_KEY, JSON.stringify(groupOpenOverrides)), [groupOpenOverrides])
   useEffect(() => {
     if (openTarget === null) removeStorage(storageKey)
     else writeStorage(storageKey, JSON.stringify(openTarget))
@@ -306,16 +312,9 @@ export function FactoryBrainstorm({ brainstormRef, onOpenContext, scrollerRef }:
   const setSectionOpen = (key: OverviewSectionKey, isOpen: boolean) =>
     setSectionOpenOverrides((overrides) => ({ ...overrides, [key]: isOpen }))
   const isListShown = openDocument === null
-  const shownSections = listedSections.filter(({ section }) => shownFilters.has(FILTER_OF_SECTION[section.key]))
-  const cardCountOf = (filter: PlanFilter) => listedSections
-    .filter(({ section }) => FILTER_OF_SECTION[section.key] === filter)
-    .reduce((count, { section, fastLaneCards }) => count + section.cards.length + fastLaneCards.length, 0)
-  const toggleFilter = (filter: PlanFilter) => setShownFilters((shown) => {
-    const toggled = new Set(shown)
-    if (toggled.has(filter)) toggled.delete(filter)
-    else toggled.add(filter)
-    return toggled
-  })
+  const sectionsOf = (group: PlanGroup) => listedSections.filter(({ section }) => GROUP_OF_SECTION[section.key] === group)
+  const setGroupOpen = (group: PlanGroup, isOpen: boolean) =>
+    setGroupOpenOverrides((overrides) => ({ ...overrides, [group]: isOpen }))
   const openTargetDocument = useCallback((target: DocumentTarget) => {
     if (isListShown) listScrollTop.current = scrollerRef.current?.scrollTop ?? 0
     const isOtherDocument = target.documentId !== openTarget?.documentId
@@ -339,48 +338,54 @@ export function FactoryBrainstorm({ brainstormRef, onOpenContext, scrollerRef }:
           The brainstorm could not be read: {brainstorm.readError}
         </ErrorText>
       )}
-      <div className="flex items-center gap-1 py-1">
-        {openDocument !== null && (
+      {openDocument !== null && (
+        <div className="flex items-center gap-1 py-1">
           <button type="button" className={BUTTON_CLASS} onClick={backToList}>
             <ArrowLeft aria-hidden className="h-3 w-3" />Back to the list
           </button>
-        )}
-        <button type="button" className={BUTTON_CLASS} onClick={() => onOpenContext({ kind: "docs", repo: brainstormRef.repo })}>
-          <BookOpen aria-hidden className="h-3 w-3" />Docs
-        </button>
-      </div>
+        </div>
+      )}
       {openTarget !== null && openDocument !== null && (
         <BrainstormDocument key={openTarget.documentId} document={openDocument} tab={openTarget.tab}
           onSelectTab={(tab) => setOpenTarget({ ...openTarget, tab })} refusal={refusalsByCardId[openTarget.documentId] ?? null}
           onDismissRefusal={() => setRefusal(openTarget.documentId, null)} actions={actionsFor(openDocument.card)} />
       )}
-      {isListShown && <PlanFilterToggles shown={shownFilters} countOf={cardCountOf} onToggle={toggleFilter} />}
       {isListShown && (
-        <div className="flex min-w-0 flex-col gap-3">
-          {shownSections.map(({ section, fastLaneCards }) => {
-            const isOpen = isSectionOpen(section)
+        <div className="flex min-w-0 flex-col gap-3 pt-1">
+          {PLAN_GROUPS.map(({ key: group, title }) => {
+            const groupSections = sectionsOf(group)
+            const cardCount = cardCountOf(groupSections)
+            const isOpen = groupOpenOverrides[group] ?? isPlanGroupOpenAtFirst(group, cardCount)
+            const sectionCards = ({ section, fastLaneCards }: ListedSection) => <>
+              {section.cards.map((card) => (
+                <OverviewCardView key={card.id} card={card} refusal={refusalsByCardId[card.id] ?? null}
+                  onDismissRefusal={() => setRefusal(card.id, null)} actions={actionsFor(card)} />
+              ))}
+              {fastLaneCards.map((card) => <FastLaneCardView key={card.id} card={card} />)}
+            </>
             return (
-              <SectionToggle key={section.key} title={section.title} count={section.cards.length + fastLaneCards.length} isOpen={isOpen} onToggle={() => setSectionOpen(section.key, !isOpen)}>
-                {section.cards.map((card) => (
-                  <OverviewCardView key={card.id} card={card} refusal={refusalsByCardId[card.id] ?? null}
-                    onDismissRefusal={() => setRefusal(card.id, null)} actions={actionsFor(card)} />
-                ))}
-                {fastLaneCards.map((card) => <FastLaneCardView key={card.id} card={card} />)}
+              <SectionToggle key={group} title={title} count={cardCount} isOpen={isOpen} onToggle={() => setGroupOpen(group, !isOpen)}>
+                {GROUPS_WITH_SECTIONS.has(group)
+                  ? groupSections.map((listed) => {
+                    const isSectionShown = isSectionOpen(listed.section)
+                    return (
+                      <div key={listed.section.key} className="pl-3">
+                        <SectionToggle title={listed.section.title} count={cardCountOf([listed])} isOpen={isSectionShown}
+                          onToggle={() => setSectionOpen(listed.section.key, !isSectionShown)}>
+                          {sectionCards(listed)}
+                        </SectionToggle>
+                      </div>
+                    )
+                  })
+                  : groupSections.map((listed) => <Fragment key={listed.section.key}>{sectionCards(listed)}</Fragment>)}
               </SectionToggle>
             )
           })}
         </div>
       )}
-      {brainstorm.readError === null && isListShown && (
-        <BrainstormPlaceholder isLoading={answer === null} hasCards={shownSections.length > 0} />
+      {brainstorm.readError === null && isListShown && answer === null && (
+        <p className="px-2 py-1 text-xs text-ink-faint">Loading the brainstorm…</p>
       )}
     </div>
   )
-}
-
-/** What the tab says instead of an empty view: still loading, or no card to show. */
-function BrainstormPlaceholder({ isLoading, hasCards }: { isLoading: boolean; hasCards: boolean }) {
-  if (isLoading) return <p className="px-2 py-1 text-xs text-ink-faint">Loading the brainstorm…</p>
-  if (hasCards) return null
-  return <p className="px-2 py-1 text-xs text-ink-faint">No cards to show.</p>
 }

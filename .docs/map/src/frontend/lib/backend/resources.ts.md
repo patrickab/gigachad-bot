@@ -40,6 +40,7 @@ The user-global backend values every tab shows: models, prompts, provider usage,
 - [`src/frontend/features/navigation/useCodeMounts.ts`](../../features/navigation/useCodeMounts.ts.md)
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](../../features/navigation/useWorkspaceDocuments.ts.md)
 - [`src/frontend/features/navigation/useWorktrees.tsx`](../../features/navigation/useWorktrees.tsx.md)
+- [`src/frontend/features/pi/RepoWiki.tsx`](../../features/pi/RepoWiki.tsx.md)
 - [`src/frontend/features/settings/PromptEditor.tsx`](../../features/settings/PromptEditor.tsx.md)
 - [`src/frontend/features/settings/ReasoningSelector.tsx`](../../features/settings/ReasoningSelector.tsx.md)
 
@@ -55,6 +56,7 @@ The user-global backend values every tab shows: models, prompts, provider usage,
 | [`notesResource`](#interface-notesResource) | constant | ×2 | ×2 | Canvases and notes outside any project. | `src/frontend/lib/backend/resources.ts:73` |
 | [`refreshProjectDocuments`](#interface-refreshProjectDocuments) | function | ×2 | ×11 | Read project `scope`'s documents again (the loose notes for ""), with all documents, after a file was added to it. | `src/frontend/lib/backend/resources.ts:108-110` |
 | [`refreshRootTree`](#interface-refreshRootTree) | function | ×2 | ×3 | Read the file mount tree again, after this device mounted, unmounted or changed files on disk. | `src/frontend/lib/backend/resources.ts:127-129` |
+| [`rootTreeResource`](#interface-rootTreeResource) | constant | ×2 | ×2 | The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. | `src/frontend/lib/backend/resources.ts:90` |
 | [`allDocumentsResource`](#interface-allDocumentsResource) | constant | ×1 | ×1 | Every document any project references, the document picker's global list. | `src/frontend/lib/backend/resources.ts:87` |
 | [`backendConfigResource`](#interface-backendConfigResource) | constant | ×1 | ×1 | The backend's config for this login: default models, host access, Neovim, LearnHarness, the animated background. | `src/frontend/lib/backend/resources.ts:26` |
 | [`forgetProjectDocuments`](#interface-forgetProjectDocuments) | function | ×1 | ×2 | Empty project `slug`'s documents and read all documents again, once the project was deleted or renamed away. | `src/frontend/lib/backend/resources.ts:121-124` |
@@ -67,7 +69,6 @@ The user-global backend values every tab shows: models, prompts, provider usage,
 | [`refreshProviderUsage`](#interface-refreshProviderUsage) | function | ×1 | ×1 | Read usage past the server's cache into `providerUsageResource`. | `src/frontend/lib/backend/resources.ts:60-62` |
 | [`revalidateMounts`](#interface-revalidateMounts) | function | ×1 | ×1 | Read every loaded mount tree and every mount's loaded worktrees again, which change without a change event. | `src/frontend/lib/backend/resources.ts:144-146` |
 | [`revalidateOnActivation`](#interface-revalidateOnActivation) | function | ×1 | ×1 | Read again what changes without a change event, once a tab comes to the front. Tabs calling it in one task share one… | `src/frontend/lib/backend/resources.ts:137-141` |
-| [`rootTreeResource`](#interface-rootTreeResource) | constant | ×1 | ×1 | The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. | `src/frontend/lib/backend/resources.ts:90` |
 | [`templateSetsResource`](#interface-templateSetsResource) | constant | ×1 | ×1 | The LaTeX template sets a new file can start from. | `src/frontend/lib/backend/resources.ts:96` |
 | [`watchDocumentLists`](#interface-watchDocumentLists) | function | ×1 | ×1 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/backend/resources.ts:174-234` |
 | [`worktreesResource`](#interface-worktreesResource) | constant | ×1 | ×2 | Worktrees of each mount, by mount path. | `src/frontend/lib/backend/resources.ts:93` |
@@ -150,6 +151,16 @@ export async function refreshRootTree(): Promise<void>
 ```
 
 Read the file mount tree again, after this device mounted, unmounted or changed files on disk.
+
+<a id="interface-rootTreeResource"></a>
+
+**`rootTreeResource`** · `src/frontend/lib/backend/resources.ts:90` · constant · ×2 files · ×2 uses
+
+```ts
+export const rootTreeResource
+```
+
+The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines.
 
 <a id="interface-allDocumentsResource"></a>
 
@@ -271,16 +282,6 @@ Read again what changes without a change event, once a tab comes to the front. T
 
 - Every project list holding a folder entry, whose disk tree it embeds, or architecture sources, which a file mount keeps on disk
 - Every value whose latest re-read failed
-
-<a id="interface-rootTreeResource"></a>
-
-**`rootTreeResource`** · `src/frontend/lib/backend/resources.ts:90` · constant · ×1 files · ×1 uses
-
-```ts
-export const rootTreeResource
-```
-
-The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines.
 
 <a id="interface-templateSetsResource"></a>
 
