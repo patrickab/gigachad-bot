@@ -37,8 +37,8 @@ The Pi tab's composer: `ChatInput` wired to a Pi session (prompts, `!` commands,
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PiInsertion`](#interface-PiInsertion) | interface | ×5 | ×7 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:71-76` |
-| [`PiComposer`](#interface-PiComposer) | function | ×2 | ×3 | gigachad's composer driving Pi: `/` lists Pi's commands, `@` the files of `files`, `!cmd`/`!!cmd` run in the shell,… | `src/frontend/features/pi/PiComposer.tsx:131-239` |
-| [`PiSubmit`](#interface-PiSubmit) | interface | ×1 | ×4 | One composer send: what it does, its images, and how it queues while a run streams (Enter steers, Alt+Enter follows up). | `src/frontend/features/pi/PiComposer.tsx:26-30` |
+| [`PiComposer`](#interface-PiComposer) | function | ×2 | ×3 | gigachad's composer driving Pi: `/` lists Pi's commands, `@` the files of `files`, `!cmd`/`!!cmd` run in the shell,… | `src/frontend/features/pi/PiComposer.tsx:131-241` |
+| [`PiSubmit`](#interface-PiSubmit) | interface | ×1 | ×4 | One composer send: what it does, its images, and how it queues while a run streams (Ctrl+Enter steers, Alt+Enter… | `src/frontend/features/pi/PiComposer.tsx:26-30` |
 | [`imageOf`](#interface-imageOf) | function | ×1 | ×1 | `attachment` (an image) as a Pi image block. | `src/frontend/features/pi/PiComposer.tsx:47-56` |
 
 <a id="interface-PiInsertion"></a>
@@ -56,7 +56,7 @@ Text or files put into the composer from outside (a quoted selection, a canvas s
 
 <a id="interface-PiComposer"></a>
 
-**`PiComposer`** · `src/frontend/features/pi/PiComposer.tsx:131-239` · function · ×2 files · ×3 uses
+**`PiComposer`** · `src/frontend/features/pi/PiComposer.tsx:131-241` · function · ×2 files · ×3 uses
 
 ```tsx
 export function PiComposer({ sessionKey, files: fileScope, running, disabled, commands, dialog, queue, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps)
@@ -64,7 +64,7 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
 
 gigachad's composer driving Pi: `/` lists Pi's commands, `@` the files of `files`, `!cmd`/`!!cmd` run in the shell, `/compact` compacts.
 
-- While a run streams Enter steers, Alt+Enter queues a follow-up, Esc (or Stop) aborts and takes queued messages back into the draft
+- While a run streams Ctrl+Enter steers, Alt+Enter queues a follow-up, Esc (or Stop) aborts and takes queued messages back into the draft
 - Composer chips join prompts, a `!` command leaves them staged for the next message
 - `insertion` goes into the composer once, as soon as it is enabled (`PiInsertion`), `onInserted` follows
 - `select`/`confirm` dialogs pick in the composer's menu, `input`/`editor` dialogs take the next send as their answer
@@ -80,7 +80,7 @@ gigachad's composer driving Pi: `/` lists Pi's commands, `@` the files of `files
 export interface PiSubmit
 ```
 
-One composer send: what it does, its images, and how it queues while a run streams (Enter steers, Alt+Enter follows up).
+One composer send: what it does, its images, and how it queues while a run streams (Ctrl+Enter steers, Alt+Enter follows up).
 
 <a id="interface-imageOf"></a>
 
