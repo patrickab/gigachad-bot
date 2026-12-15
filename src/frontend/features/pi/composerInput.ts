@@ -1,3 +1,5 @@
+// What a Pi composer send means (prompt, `!` command, `/compact`) and the composer's `/` and `@` suggestions,
+// plus the command names the draft highlights (what `/` offers, and `reload`). Used by `PiComposer` through `ChatInput`.
 import { MessageSquareText, Puzzle, Shrink, Sparkles, type LucideIcon } from "lucide-react"
 import type { CompleteDraft, ComposerCompletion } from "@/features/chat/composer/CompletionMenu"
 import { fuzzyPathScore, fuzzyScore, rankByScore } from "@/lib/fuzzy"
@@ -21,6 +23,13 @@ const BUILTIN_COMMANDS: { name: string; description: string; icon: LucideIcon }[
 ]
 const COMMAND_ICONS: Record<PiCommand["source"], LucideIcon> = { extension: Puzzle, prompt: MessageSquareText, skill: Sparkles }
 const MAX_FILE_COMPLETIONS = 50
+/** Shown as a command in the draft though `/` does not offer it. */
+const HIGHLIGHT_ONLY_COMMANDS = ["reload"]
+
+/** The names a `/` command token is highlighted for: what `/` offers (builtins, Pi's commands, `skill:<name>`), plus `reload`. */
+export function commandNames(commands: readonly PiCommand[]): string[] {
+  return [...BUILTIN_COMMANDS.map((command) => command.name), ...commands.map((command) => command.name), ...HIGHLIGHT_ONLY_COMMANDS]
+}
 
 /** The typed draft of `sent` (what `ChatInput` sends: the draft, then each chip's text, blank-line separated). */
 export function draftOf(sent: string, chipTexts: readonly string[]): string {

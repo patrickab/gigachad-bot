@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { cleanup, render, waitFor } from "@testing-library/react"
+import { composerEditor, sendText as sendComposerText } from "@/components/ui/__tests__/composerDriver"
 import { PiSessionView } from "../PiTab"
 import { EMPTY_TRANSCRIPT } from "../transcript"
 
@@ -38,8 +39,7 @@ vi.mock("../usePiSession", () => ({
 const PDF_LEAD = "Text: /work/pdf/.text/paper.txt"
 
 function sendText(text: string) {
-  fireEvent.change(screen.getByRole("textbox"), { target: { value: text } })
-  fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" })
+  sendComposerText(composerEditor(), text)
 }
 
 describe("PiSessionView in a document panel", () => {

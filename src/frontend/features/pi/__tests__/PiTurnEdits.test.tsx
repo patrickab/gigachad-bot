@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { composerEditor, draftText } from "@/components/ui/__tests__/composerDriver"
 import { ApiError, deletePiTurn } from "@/lib/backend/api"
 import { PiSessionView } from "../PiTab"
 import { EMPTY_TRANSCRIPT, type Transcript } from "../transcript"
@@ -135,7 +136,7 @@ describe("a Pi turn's delete and edit", () => {
     session.send.mockResolvedValueOnce(false)
     renderSession()
     edit("Prompt 1", "Prompt one, again")
-    await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("Prompt one, again"))
+    await waitFor(() => expect(draftText(composerEditor())).toBe("Prompt one, again"))
   })
 
   it.each([

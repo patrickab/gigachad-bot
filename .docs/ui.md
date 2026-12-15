@@ -17,6 +17,6 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
 ## Hints
 
 - Prefer intuitive, minimal UI over explanatory hints for every input or keybinding. Do not add routine helper text or instructional placeholders.
-- Use consistent keybindings: Enter confirms, Esc cancels or closes, Shift+Enter inserts a newline in multiline inputs.
+- Use consistent keybindings: Enter confirms, Esc cancels or closes, Shift+Enter inserts a newline in multiline inputs. The composer's markdown draft is the exception: Enter and Shift+Enter insert a newline, Ctrl+Enter sends.
 - Keep accessible labels and meaningful errors, they are not instructional hints.
-- No hover tooltips, except on rendered markdown.
+- No hover tooltips, except on rendered markdown and the composer's send button (it names the send keys).

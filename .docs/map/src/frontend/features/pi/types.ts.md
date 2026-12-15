@@ -42,7 +42,7 @@ Pi RPC protocol shapes the prototype reads (`pi --mode rpc`, pi docs `rpc.md`, `
 | [`ToolRun`](../conversation/tools/types.ts.md#interface-ToolRun) | re-export | ×7 | ×31 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:11` |
 | [`ImageContent`](../conversation/tools/types.ts.md#interface-ImageContent) | re-export | ×6 | ×11 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:11` |
 | [`AgentMessage`](#interface-AgentMessage) | type | ×5 | ×34 |  | `src/frontend/features/pi/types.ts:54-61` |
-| [`PiCommand`](#interface-PiCommand) | interface | ×5 | ×7 | `get_commands` row: extension command, prompt template or skill (`skill:&lt;name>`). | `src/frontend/features/pi/types.ts:64` |
+| [`PiCommand`](#interface-PiCommand) | interface | ×5 | ×8 | `get_commands` row: extension command, prompt template or skill (`skill:&lt;name>`). | `src/frontend/features/pi/types.ts:64` |
 | [`PiModel`](#interface-PiModel) | interface | ×4 | ×13 |  | `src/frontend/features/pi/types.ts:66` |
 | [`AssistantMessage`](#interface-AssistantMessage) | interface | ×3 | ×13 |  | `src/frontend/features/pi/types.ts:28-37` |
 | [`UserMessage`](#interface-UserMessage) | interface | ×3 | ×4 |  | `src/frontend/features/pi/types.ts:26` |
@@ -92,7 +92,7 @@ export type AgentMessage
 
 <a id="interface-PiCommand"></a>
 
-**`PiCommand`** · `src/frontend/features/pi/types.ts:64` · interface · ×5 files · ×7 uses
+**`PiCommand`** · `src/frontend/features/pi/types.ts:64` · interface · ×5 files · ×8 uses
 
 ```ts
 export interface PiCommand

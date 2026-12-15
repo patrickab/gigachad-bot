@@ -1,8 +1,11 @@
+// Tests of the chat composer: keys (line breaks, sends, menus first), pickers, streaming sends, drafts, drawings, PDF extraction.
+// The draft is driven through `composerDriver`, since the composer's editor is CodeMirror, not a textarea.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { File as FileIcon } from "lucide-react"
 import type { Attachment } from "@/lib/domain/types"
 import { uploadFile } from "@/lib/backend/api"
+import { composerEditor, draftCaret, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import { ChatInput, type ChatContext } from "../ChatInput"
 
 vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
@@ -49,26 +52,61 @@ describe("ChatInput context chips", () => {
   })
 })
 
-describe("ChatInput Escape", () => {
+describe("ChatInput keys", () => {
   afterEach(() => { cleanup(); vi.useRealTimers() })
 
-  it("closes an open completion menu first, then leaves the draft", async () => {
+  const fileCompletion = async () => [{ label: "a.ts", icon: FileIcon, from: 0, to: 2, insert: "@a.ts ", caretOffset: 6 }]
+
+  /** A composer whose draft `@a` shows the completion menu. */
+  async function renderOpenMenu(onSend = vi.fn()) {
     vi.useFakeTimers()
-    const complete = async () => [{ label: "a.ts", icon: FileIcon, from: 0, to: 2, insert: "@a.ts ", caretOffset: 6 }]
-    render(<ChatInput chatId="c1" onSend={() => {}} complete={complete} />)
-    const draft = screen.getByRole("textbox") as HTMLTextAreaElement
+    render(<ChatInput chatId="c1" onSend={onSend} complete={fileCompletion} />)
+    const draft = composerEditor()
     draft.focus()
-    fireEvent.change(draft, { target: { value: "@a", selectionStart: 2 } })
+    typeInto(draft, "@a")
     await act(() => vi.advanceTimersByTimeAsync(100))
     expect(screen.getByRole("listbox")).toBeInTheDocument()
+    return draft
+  }
 
-    fireEvent.keyDown(draft, { key: "Escape" })
+  it("inserts a line break on Enter without sending, Ctrl+Enter sends", () => {
+    const onSend = vi.fn()
+    render(<ChatInput chatId="c1" onSend={onSend} />)
+    const draft = composerEditor()
+    typeInto(draft, "first")
+
+    pressKey(draft, "Enter")
+    expect(onSend).not.toHaveBeenCalled()
+    expect(draftText(draft)).toBe("first\n")
+
+    typeInto(draft, "first\nsecond")
+    pressKey(draft, "Enter", { ctrlKey: true })
+    expect(onSend).toHaveBeenCalledWith("first\nsecond", [])
+    expect(draftText(draft)).toBe("")
+  })
+
+  it("lets an open completion menu take Enter: it applies the suggestion, caret after it, and sends nothing", async () => {
+    const onSend = vi.fn()
+    const draft = await renderOpenMenu(onSend)
+
+    pressKey(draft, "Enter")
+
+    expect(onSend).not.toHaveBeenCalled()
+    expect(draftText(draft)).toBe("@a.ts ")
+    expect(draftCaret(draft)).toBe("@a.ts ".length)
+    expect(screen.queryByRole("option")).toBeNull()
+  })
+
+  it("closes an open completion menu on Escape first, then leaves the draft", async () => {
+    const draft = await renderOpenMenu()
+
+    pressKey(draft, "Escape")
     expect(screen.queryByRole("listbox")).toBeNull()
     expect(draft).toHaveFocus()
 
-    fireEvent.keyDown(draft, { key: "Escape" })
+    pressKey(draft, "Escape")
     expect(draft).not.toHaveFocus()
-    expect(draft.value).toBe("@a")
+    expect(draftText(draft)).toBe("@a")
   })
 })
 
@@ -86,31 +124,31 @@ describe("ChatInput picker", () => {
       onCancel: vi.fn(),
     }
     render(<ChatInput chatId="c1" onSend={onSend} picker={picker} />)
-    return { onSend, picker, draft: screen.getByRole("textbox") as HTMLTextAreaElement }
+    return { onSend, picker, draft: composerEditor() }
   }
 
   it("takes focus, filters by the draft and picks the arrowed row on Enter without sending it", () => {
     const { onSend, picker, draft } = renderPicker()
     expect(draft).toHaveFocus()
-    fireEvent.change(draft, { target: { value: "readme" } })
+    typeInto(draft, "readme")
     expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["./README.md", "./notes/readme-old.md"])
-    fireEvent.keyDown(draft, { key: "ArrowDown" })
-    fireEvent.keyDown(draft, { key: "Enter" })
+    pressKey(draft, "ArrowDown")
+    pressKey(draft, "Enter")
     expect(picker.onPick).toHaveBeenCalledWith("./notes/readme-old.md")
     expect(onSend).not.toHaveBeenCalled()
-    expect(draft.value).toBe("")
+    expect(draftText(draft)).toBe("")
   })
 
   it("keeps the menu open without matches, Enter then neither picks nor sends, Escape cancels", () => {
     const { onSend, picker, draft } = renderPicker()
-    fireEvent.change(draft, { target: { value: "zzz" } })
+    typeInto(draft, "zzz")
     expect(screen.getByRole("listbox", { name: "Files changed by this session" })).toHaveTextContent("No matches")
-    fireEvent.keyDown(draft, { key: "Enter" })
+    pressKey(draft, "Enter")
     expect(picker.onPick).not.toHaveBeenCalled()
     expect(onSend).not.toHaveBeenCalled()
-    fireEvent.keyDown(draft, { key: "Escape" })
+    pressKey(draft, "Escape")
     expect(picker.onCancel).toHaveBeenCalledOnce()
-    expect(draft.value).toBe("")
+    expect(draftText(draft)).toBe("")
   })
 })
 
@@ -121,25 +159,23 @@ describe("ChatInput while streaming", () => {
     const onSend = vi.fn()
     const onCancel = vi.fn()
     render(<ChatInput chatId="c1" onSend={onSend} onCancel={onCancel} isStreaming sendWhileStreaming={sendWhileStreaming} />)
-    return { onSend, onCancel, draft: screen.getByRole("textbox") as HTMLTextAreaElement }
+    return { onSend, onCancel, draft: composerEditor() }
   }
 
   it("blocks sends by default, the button only stops", () => {
     const { onSend, draft } = renderStreaming(false)
-    fireEvent.change(draft, { target: { value: "more" } })
-    fireEvent.keyDown(draft, { key: "Enter" })
+    sendText(draft, "more")
     expect(onSend).not.toHaveBeenCalled()
     expect(screen.getByRole("button", { name: "Stop generating" })).toBeInTheDocument()
   })
 
-  it("with sendWhileStreaming, sends a draft by Enter or button and stops with an empty draft", () => {
+  it("with sendWhileStreaming, sends a draft by Ctrl+Enter or button and stops with an empty draft", () => {
     const { onSend, onCancel, draft } = renderStreaming(true)
     fireEvent.click(screen.getByRole("button", { name: "Stop generating" }))
     expect(onCancel).toHaveBeenCalledOnce()
-    fireEvent.change(draft, { target: { value: "steer this" } })
-    fireEvent.keyDown(draft, { key: "Enter" })
+    sendText(draft, "steer this")
     expect(onSend).toHaveBeenLastCalledWith("steer this", [])
-    fireEvent.change(draft, { target: { value: "and this" } })
+    typeInto(draft, "and this")
     fireEvent.click(screen.getByRole("button", { name: "Send message" }))
     expect(onSend).toHaveBeenLastCalledWith("and this", [])
     expect(screen.getByRole("button", { name: "Stop generating" })).toBeInTheDocument()
@@ -157,26 +193,24 @@ describe("ChatInput draft", () => {
   })
   afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
-  const draftOf = () => screen.getByRole("textbox") as HTMLTextAreaElement
-
   it("keeps unsent text of its conversation across closing, and drops it once sent", () => {
     const onSend = vi.fn()
     const first = render(<ChatInput chatId="c1" draftKey="chat:a" onSend={onSend} />)
-    fireEvent.change(draftOf(), { target: { value: "half a thought" } })
+    typeInto(composerEditor(), "half a thought")
     first.unmount()
 
     render(<ChatInput chatId="c2" draftKey="chat:b" onSend={onSend} />)
-    expect(draftOf().value).toBe("")
+    expect(draftText(composerEditor())).toBe("")
     cleanup()
 
     render(<ChatInput chatId="c3" draftKey="chat:a" onSend={onSend} />)
-    expect(draftOf().value).toBe("half a thought")
-    fireEvent.keyDown(draftOf(), { key: "Enter" })
+    expect(draftText(composerEditor())).toBe("half a thought")
+    pressKey(composerEditor(), "Enter", { ctrlKey: true })
     expect(onSend).toHaveBeenCalledWith("half a thought", [])
     cleanup()
 
     render(<ChatInput chatId="c4" draftKey="chat:a" onSend={onSend} />)
-    expect(draftOf().value).toBe("")
+    expect(draftText(composerEditor())).toBe("")
   })
 })
 
@@ -218,12 +252,12 @@ describe("ChatInput PDF extraction choice", () => {
   it("Escape sends the PDF without any text extraction", async () => {
     const onSend = vi.fn()
     await uploadPdf(onSend)
-    const draft = screen.getByRole("textbox")
-    fireEvent.keyDown(draft, { key: "Enter" })
+    const draft = composerEditor()
+    pressKey(draft, "Enter", { ctrlKey: true })
     expect(onSend).not.toHaveBeenCalled()
 
     fireEvent.keyDown(window, { key: "Escape" })
-    fireEvent.keyDown(draft, { key: "Enter" })
+    pressKey(draft, "Enter", { ctrlKey: true })
 
     expect(screen.queryByRole("group")).toBeNull()
     const [sent] = onSend.mock.calls[0][1] as Attachment[]
@@ -235,7 +269,7 @@ describe("ChatInput PDF extraction choice", () => {
     const question = await uploadPdf(onSend)
 
     fireEvent.keyDown(question, { key: "Enter" })
-    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" })
+    pressKey(composerEditor(), "Enter", { ctrlKey: true })
 
     const [sent] = onSend.mock.calls[0][1] as Attachment[]
     expect(sent.noExtract).toBeUndefined()

@@ -1,5 +1,7 @@
+// Tests of composer chips: large pastes become chips, chips join sends verbatim, persist per conversation.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { composerEditor, draftText, pressKey, sendText } from "@/components/ui/__tests__/composerDriver"
 import { ChatInput } from "../ChatInput"
 import { stageChip } from "../composerChips"
 
@@ -10,10 +12,8 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
 }))
 
-const draftOf = () => screen.getByRole("textbox") as HTMLTextAreaElement
 const lines = (count: number) => Array.from({ length: count }, (_, index) => `line ${index}`).join("\n")
-/** Paste `text` into the draft, true when the composer took it over instead of the textarea. */
-const paste = (text: string) => !fireEvent.paste(draftOf(), { clipboardData: { files: [], items: [], getData: () => text } })
+const paste = (text: string) => fireEvent.paste(composerEditor(), { clipboardData: { files: [], items: [], getData: () => text } })
 
 describe("composer chips", () => {
   beforeEach(() => {
@@ -29,11 +29,12 @@ describe("composer chips", () => {
   it("turns a large paste into a chip and leaves a small one to the draft", () => {
     render(<ChatInput chatId="c1" onSend={() => {}} />)
 
-    expect(paste("short")).toBe(false)
-    expect(paste(`${lines(40)}\n`)).toBe(true)
+    paste("short")
+    expect(draftText(composerEditor())).toBe("short")
+    paste(`${lines(40)}\n`)
 
     expect(screen.getByText("pasted text · 40 lines")).toBeInTheDocument()
-    expect(draftOf().value).toBe("")
+    expect(draftText(composerEditor())).toBe("short")
   })
 
   it("sends without typed text and appends chip text verbatim in staging order", () => {
@@ -43,13 +44,12 @@ describe("composer chips", () => {
     paste(big)
     act(() => { stageChip("chips:send", { label: "diff hunk", text: "@@ -1 +1 @@\n-a\n+b" }) })
 
-    fireEvent.keyDown(draftOf(), { key: "Enter" })
+    pressKey(composerEditor(), "Enter", { ctrlKey: true })
     expect(onSend).toHaveBeenLastCalledWith(`${big}\n\n@@ -1 +1 @@\n-a\n+b`, [])
     expect(screen.queryByText("diff hunk")).toBeNull()
 
     act(() => { stageChip("chips:send", { label: "test output", text: "1 failed" }) })
-    fireEvent.change(draftOf(), { target: { value: "  why?  " } })
-    fireEvent.keyDown(draftOf(), { key: "Enter" })
+    sendText(composerEditor(), "  why?  ")
     expect(onSend).toHaveBeenLastCalledWith("why?\n\n1 failed", [])
   })
 
@@ -63,7 +63,7 @@ describe("composer chips", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Remove first" }))
     expect(screen.queryByText("first")).toBeNull()
-    fireEvent.keyDown(draftOf(), { key: "Enter" })
+    pressKey(composerEditor(), "Enter", { ctrlKey: true })
     expect(onSend).toHaveBeenCalledWith("two", [])
   })
 

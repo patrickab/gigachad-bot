@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { composerAction, draftOf, fileCompletions, piCompletions } from "../composerInput"
+import { commandNames, composerAction, draftOf, fileCompletions, piCompletions } from "../composerInput"
 
 describe("composerAction", () => {
   it.each([
@@ -58,5 +58,11 @@ describe("piCompletions", () => {
     const labels = (await complete("/", 1)).map((item) => item.label)
     expect(labels).toEqual(["/compact", "/review"])
     expect((await complete("/comp", 5)).map((item) => item.label)).toEqual(["/compact"])
+  })
+})
+
+describe("commandNames", () => {
+  it("lists builtins, Pi's commands and the highlight-only reload", () => {
+    expect(commandNames([{ name: "review", source: "prompt" }])).toEqual(["compact", "review", "reload"])
   })
 })

@@ -1,3 +1,4 @@
+// Render-count tests: a streamed chat frame re-renders the live turn only (see the block comment below).
 import { Profiler, type ComponentProps } from "react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
@@ -10,6 +11,7 @@ import type { Attachment, Message } from "@/lib/domain/types"
 import { SidebarProvider } from "@/features/navigation/SidebarContext"
 import { TabChat, TabContent } from "../TabContent"
 import { useTabChat } from "../useTabChat"
+import { composerEditor, sendText } from "@/components/ui/__tests__/composerDriver"
 
 /**
  * A streamed frame re-renders the live turn only, wired as the app wires it: `useTabChat`'s real outputs, passed to
@@ -128,10 +130,15 @@ vi.mock("@/features/chat/composer/ChatInput", async (importOriginal) => {
   ))
   return { ...actual, ChatInput }
 })
-// Counted inside the composer: only a render of `ChatInput`'s own body renders its textarea
-vi.mock("@/components/ui/Composer", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/components/ui/Composer")>()
-  return { ...actual, ComposerTextarea: (props: ComponentProps<typeof actual.ComposerTextarea>) => { count("ChatInput"); return <actual.ComposerTextarea {...props} /> } }
+// Counted inside the composer: only a render of `ChatInput`'s own body renders its editor
+vi.mock("@/components/ui/ComposerEditor", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/ui/ComposerEditor")>()
+  const { forwardRef } = await import("react")
+  const ComposerEditor = forwardRef<import("@/components/ui/ComposerEditor").ComposerEditorHandle, ComponentProps<typeof actual.ComposerEditor>>((props, ref) => {
+    count("ChatInput")
+    return <actual.ComposerEditor {...props} ref={ref} />
+  })
+  return { ...actual, ComposerEditor }
 })
 vi.mock("../WorkspaceSurface", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../WorkspaceSurface")>()
@@ -289,9 +296,7 @@ describe("a tab's chat while a reply streams", () => {
       </Profiler>,
     )
     await waitFor(() => expect(renders.get("Answer 19")).toBeGreaterThan(0))
-    const input = screen.getByPlaceholderText("Message")
-    fireEvent.change(input, { target: { value: "Question 20" } })
-    fireEvent.keyDown(input, { key: "Enter" })
+    sendText(composerEditor(), "Question 20")
     await waitFor(() => expect(stream.current).not.toBeNull())
 
     let answer = ""
