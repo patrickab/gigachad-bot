@@ -29,7 +29,7 @@ Sidebar primitives: `SidePanel`, a floating card anchored to a window edge whose
 | --- | --- | --- | --- | --- | --- |
 | [`SidePanelScroll`](#interface-SidePanelScroll) | function | ×6 | ×12 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:154-238` |
 | [`SidePanel`](#interface-SidePanel) | function | ×3 | ×6 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:93-133` |
-| [`SIDEBAR_CARD_CLASS`](#interface-SIDEBAR_CARD_CLASS) | constant | ×1 | ×1 | Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too). | `src/frontend/components/ui/SidePanel.tsx:21` |
+| [`SIDEBAR_CARD_CLASS`](#interface-SIDEBAR_CARD_CLASS) | constant | ×1 | ×1 | Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the… | `src/frontend/components/ui/SidePanel.tsx:21` |
 
 <a id="interface-SidePanelScroll"></a>
 
@@ -85,4 +85,4 @@ A sidebar card floating at the `side` edge of the window, the app's one sidebar 
 export const SIDEBAR_CARD_CLASS
 ```
 
-Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too).
+Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the cards' fill, the panel shadow.
