@@ -5,11 +5,12 @@ import { roundedPageClip } from "@/components/ui/TopBarFit"
 import { TopBarPill } from "@/features/navigation/TopBar"
 import { InTopBar } from "@/features/navigation/TopBarSlots"
 import { cn } from "@/lib/utils"
-import { WorkbenchViewSwitch, usePaneLayout, type PaneLayout, type WorkbenchView } from "./WorkbenchSplit"
+import { PageResizeHandles, WorkbenchViewSwitch, usePaneLayout, type PaneLayout, type WorkbenchView } from "./WorkbenchSplit"
 
 /**
  * The workbench layout: Neovim's page and the rendered pane share the width, top and bottom edge, the chat drawer on the right.
  *
+ * - A single pane's page can be resized by dragging its edges (`PageResizeHandles`), split view keeps both at the default width
  * - A hidden pane stays mounted, so Neovim keeps its session and the pane its state
  * - The rendered pane scrolls inside its box, below the top bar, so both panes keep the same height. The box clips to the page's width with the pages' rounded corners, so a page cut at the box's edge keeps them
  * - The view switch and `status` render into the top bar's `workbenchStatus` slot, `center` into its `center` slot, lifted off the bar with `raised`
@@ -35,13 +36,13 @@ export function WorkbenchFrame({ view: workbenchView, onViewChange, editor, rend
   const hasEditor = editor !== null
   const view = hasEditor ? workbenchView : "render"
   const splitRef = useRef<HTMLDivElement>(null)
-  const layout = usePaneLayout(splitRef, view)
+  const { layout, resize } = usePaneLayout(splitRef, view)
 
   return (
     <div className="flex h-full">
       {/* The padding sits outside the measured area: `useElementSize` reads the content box */}
       <div className={cn("flex min-w-0 flex-1", hasEditor && "px-2.5")}>
-        <div ref={splitRef} className="flex min-w-0 flex-1">
+        <div ref={splitRef} className="relative flex min-w-0 flex-1">
           {hasEditor && (
             <div className={cn("min-w-0 flex-1", view === "render" && "hidden")}>
               <PanePage layout={layout}>{editor}</PanePage>
@@ -53,6 +54,7 @@ export function WorkbenchFrame({ view: workbenchView, onViewChange, editor, rend
           >
             {renderPane({ ...layout, top: 0, bottom: 0 })}
           </div>
+          {resize && <PageResizeHandles layout={layout} resize={resize} />}
         </div>
       </div>
       {chat}

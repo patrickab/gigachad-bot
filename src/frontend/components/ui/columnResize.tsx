@@ -65,7 +65,7 @@ export function useColumnWidth(): { width: number; startResize: ResizeStart } {
   return useResizableWidth(CHAT_COLUMN)
 }
 
-/** Invisible drag strips on a card's side edges; the card's wrapper must be `relative`. */
+/** Drag strips on a card's side edges, lit on hover like the sidebars' (`SidePanel`); the card's wrapper must be `relative`. */
 export function ResizeEdges({ onResizeStart }: { onResizeStart?: ResizeStart }) {
   if (!onResizeStart) return null
   return (["left", "right"] as const).map((side) => (
@@ -73,7 +73,7 @@ export function ResizeEdges({ onResizeStart }: { onResizeStart?: ResizeStart }) 
       key={side}
       aria-hidden="true"
       onPointerDown={(e) => onResizeStart(e, side)}
-      className={`absolute top-0 bottom-0 z-10 w-2 cursor-col-resize touch-none ${side === "left" ? "left-0" : "right-0"}`}
+      className={`absolute inset-y-3 z-10 w-1.5 cursor-col-resize touch-none rounded-full transition-colors hover:bg-hover active:bg-hover ${side === "left" ? "left-0" : "right-0"}`}
     />
   ))
 }
