@@ -39,6 +39,17 @@ export function TopBarExtra({ collapsed, children }: { collapsed: boolean; child
 }
 
 /**
+ * The barrier mode of the top bar: a surface below it starts here, as `top-*` and `pt-*`: the bar's bottom (3.5 + 2.5 rem/4)
+ * plus the 14 px gap the bar keeps above itself. Pages keep `PAGE_GUTTER` (the sidebar's 20 px) to the sides and the bottom.
+ */
+export const BARRIER_TOP = "top-17"
+export const BARRIER_PAD = "pt-17"
+export const PAGE_GUTTER = "px-5 pb-5"
+
+/** The look of a page (Neovim, the rendered file) on a barrier surface: rounded, raised, clipping what scrolls inside it. */
+export const PAGE_CLASS = "overflow-hidden rounded-2xl bg-page shadow-[var(--shadow-md)]"
+
+/**
  * `clip-path` of a box that pages or cards scroll through beneath the floating top bar: cut to a centered `width` (CSS length)
  * with rounded corners, so what scrolls past the box's top edge vanishes behind a rounded edge. Shared by the workbench's rendered
  * pane and the conversation column, so both look the same; `roundBottom` false keeps the bottom corners square, `radius` matches

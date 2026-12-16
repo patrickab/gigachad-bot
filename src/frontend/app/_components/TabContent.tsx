@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useState, type RefCallback } from "react"
 import { anchorSceneFallback } from "deepfocus-ambient"
+import { BARRIER_TOP } from "@/components/ui/TopBarFit"
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
 import { SaveAsModal } from "@/components/ui/SaveAsModal"
 import { ChatContainer, type ChatContainerProps, type ChatReveal, type ChatRevealHit } from "@/features/chat/ChatContainer"
@@ -161,7 +162,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
         />
         {isActive && standaloneFile && (
           // File-picker overlays sit below the bar, over whatever surface is open.
-          <div className="absolute inset-x-0 top-11 bottom-0">
+          <div className={`absolute inset-x-0 ${BARRIER_TOP} bottom-0`}>
             {/* Its own scope: a canvas opened here keeps its toolbar inline, the top bar belongs to the surface underneath. */}
             {standaloneFile.kind === "edit" && (
               <TopBarSlotProvider>

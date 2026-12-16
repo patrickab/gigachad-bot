@@ -31,7 +31,7 @@ import { canvasLead } from "@/features/workbench/fileLead"
 import { PiTab, type PiLaunch } from "@/features/pi/PiTab"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import { ChatContextUsage } from "@/features/chat/ContextUsage"
-import { NO_TOP_BAR_FIT, TopBarFitContext, type TopBarFit } from "@/components/ui/TopBarFit"
+import { BARRIER_PAD, BARRIER_TOP, NO_TOP_BAR_FIT, TopBarFitContext, type TopBarFit } from "@/components/ui/TopBarFit"
 import { TopBar, TopBarPill, TopBarTransparent } from "@/features/navigation/TopBar"
 import { useSidebar } from "@/features/navigation/SidebarContext"
 import { TopBarSlot, useTopBarSlot } from "@/features/navigation/TopBarSlots"
@@ -68,7 +68,7 @@ interface Surface {
   /** Centered in the bar, independent of the left and right items. */
   center?: ReactNode
   right: ReactNode
-  /** Scrolling surfaces run on under the floating TopBar. The rest start below it. */
+  /** The bar's two modes: endless surfaces (true) run on under the floating TopBar, every other surface starts below it, at the barrier (`BARRIER_TOP`), and its content cannot pass it. */
   runsUnderTopBar: boolean
   /** Endless surfaces (the canvas) run on under the floating sidebar cards and their gutters, `--under-left`/`--under-right` from `TabContent`. */
   runsUnderSidebars?: boolean
@@ -106,8 +106,8 @@ function WorkbenchItemBody({ item, onItemChange, onModeLabel, drawerOpen, onDraw
   modelProps: ModelProps
 }) {
   const { ready, error, retry } = usePreparedWorkbench(item.path, (path) => onItemChange({ ...item, path }), item.sessionKey)
-  if (error) return <div className="pt-11"><LoadFailure message={error} onRetry={retry} /></div>
-  if (!ready) return <div className="pt-11"><LoadingPlaceholder /></div>
+  if (error) return <div className={BARRIER_PAD}><LoadFailure message={error} onRetry={retry} /></div>
+  if (!ready) return <div className={BARRIER_PAD}><LoadingPlaceholder /></div>
   const sessionKey = item.sessionKey ?? item.path
   const props = {
     path: item.path,
@@ -252,9 +252,9 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
           />,
         }
         return {
-          left: <TopBarTransparent>
+          left: <TopBarPill>
             <ModelDropdown selectedModel={config.selectedModel} onSelect={(model) => updateConfig({ selectedModel: model })} {...modelProps} />
-          </TopBarTransparent>,
+          </TopBarPill>,
           // Shown on hover or keyboard focus, pinned while an ink tool is selected (`data-ink-tool`)
           center: isPdfDocument ? <div className="flex opacity-0 transition-opacity hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[data-ink-tool]]:opacity-100">
             <TopBarSlot name="pdf">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>
@@ -366,7 +366,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
       data-workspace-surface
       // Isolated so its own z-indices stay under the left sidebar card (z-10)
       // A card bar moves a conversation's surface below it, where the column clips its cards (`ConversationColumn`); a clear bar leaves it under the bar
-      className={`absolute inset-x-0 bottom-0 ${surface.runsUnderSidebars ? "isolate" : ""} ${conversation && barFit.card ? "top-[3.75rem]" : surface.runsUnderTopBar ? "top-0" : "top-11"} ${tabSurface(tab) === "canvas" ? "overflow-hidden" : ""}`}
+      className={`absolute inset-x-0 bottom-0 ${surface.runsUnderSidebars ? "isolate" : ""} ${conversation && barFit.card ? "top-[3.75rem]" : surface.runsUnderTopBar ? "top-0" : BARRIER_TOP} ${tabSurface(tab) === "canvas" ? "overflow-hidden" : ""}`}
       style={surface.runsUnderSidebars ? { left: "calc(-1 * var(--under-left, 0px))", right: "calc(-1 * var(--under-right, 0px))" } : undefined}
     >
       {surface.body}
