@@ -166,7 +166,7 @@ const ColumnTurn = memo(function ColumnTurn({ turnKey, label, icon, open, atEnd,
     >
       <TurnCard expanded={open} focused={focused}>
         {/* On the card's own edges: the scroller's clip cuts off everything beside the cards */}
-        {open && <ResizeEdges onResizeStart={onResizeStart} />}
+        <ResizeEdges onResizeStart={onResizeStart} />
         <motion.div
           key={open ? "open" : "closed"}
           initial={toggledByUser && !reduceMotion ? { opacity: 0, y: open ? 6 : -4 } : false}
@@ -315,6 +315,19 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   useEventListener(scrollRef, "touchstart", interact, { passive: true })
   useEventListener(scrollRef, "pointerdown", interact)
   useEventListener(scrollRef, "keydown", interact)
+
+  // The clip-path above also clips hit-testing: a wheel beside the cards lands on the parent, so it is passed on
+  useEffect(() => {
+    const scroller = scrollRef.current
+    const parent = scroller?.parentElement
+    if (!scroller || !parent) return
+    const forward = (event: WheelEvent) => {
+      if (event.target !== parent || event.ctrlKey) return
+      scroller.scrollBy({ top: event.deltaY, left: event.deltaX })
+    }
+    parent.addEventListener("wheel", forward, { passive: true })
+    return () => parent.removeEventListener("wheel", forward)
+  }, [])
 
   useEffect(() => {
     const element = scrollRef.current

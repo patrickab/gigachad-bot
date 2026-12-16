@@ -1,12 +1,12 @@
 "use client"
 
-import { useCallback, useEffect, useState, type RefObject } from "react"
+import { useCallback, useEffect, useState, type PointerEvent, type RefObject } from "react"
 import type { PdfPageBox } from "@/components/content/PdfViewer"
 import { RENDER_WIDTH } from "@/components/content/pdf/pdfLayout"
 import { useElementSize } from "@/hooks/useElementSize"
 import { Columns2, FileText, Terminal } from "lucide-react"
 import { PillTabs } from "@/components/ui/PillTabs"
-import { readStorage, writeStorage } from "@/lib/storage"
+import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
 
 /** What the editor and rendered file split shows: one pane or both side by side. */
 export type WorkbenchView = "editor" | "split" | "render"
@@ -36,17 +36,84 @@ const MARGIN_X = 10
 const PANE_TOP_PX = 68
 const PANE_BOTTOM_PX = 20
 
+const WIDTH_KEY = "workbench_page_width"
+/** Narrowest page a drag can make. */
+const MIN_PAGE_WIDTH = 320
+
+/** What the page-edge handles of a single-pane view do. */
+export interface PageResize {
+  /** Widest page that fits the pane. */
+  max: number
+  setWidth: (width: number) => void
+  /** Back to the default width. */
+  reset: () => void
+}
+
 /**
  * Where Neovim and the rendered file sit in a pane of the split in `areaRef`: same width, same top edge.
  *
- * - Width fills the pane up to the PDF viewer's `RENDER_WIDTH` cap, centered, so opening a side panel only changes the width
+ * - Split view: each page fills its half up to the PDF viewer's `RENDER_WIDTH` cap, centered, so opening a side panel only changes the width
+ * - Single view: the page may be dragged wider or narrower (`resize`, remembered on this device for both single views); without a chosen width it is the split's default
  * - `height` ends `PANE_BOTTOM_PX` above the bottom, the rendered pane scrolls inside it
  */
-export function usePaneLayout(areaRef: RefObject<HTMLElement | null>, view: WorkbenchView): PaneLayout {
+export function usePaneLayout(areaRef: RefObject<HTMLElement | null>, view: WorkbenchView): { layout: PaneLayout; resize: PageResize | null } {
   const area = useElementSize(areaRef)
+  const [chosen, setChosen] = useState<number | null>(() => {
+    const stored = Number(readStorage(WIDTH_KEY))
+    return Number.isFinite(stored) && stored >= MIN_PAGE_WIDTH ? stored : null
+  })
   const paneWidth = view === "split" ? area.width / 2 : area.width
-  const width = Math.max(0, Math.floor(Math.min(RENDER_WIDTH, paneWidth - 2 * MARGIN_X)))
-  return { width, top: PANE_TOP_PX, bottom: PANE_BOTTOM_PX, height: Math.max(0, area.height - PANE_TOP_PX - PANE_BOTTOM_PX) }
+  const max = Math.max(0, Math.floor(paneWidth - 2 * MARGIN_X))
+  const fallback = Math.min(RENDER_WIDTH, max)
+  const single = view !== "split"
+  const width = Math.max(0, Math.floor(single && chosen !== null ? Math.min(max, Math.max(MIN_PAGE_WIDTH, chosen)) : fallback))
+  const layout = { width, top: PANE_TOP_PX, bottom: PANE_BOTTOM_PX, height: Math.max(0, area.height - PANE_TOP_PX - PANE_BOTTOM_PX) }
+  const setWidth = useCallback((next: number | null) => {
+    setChosen(next)
+    if (next === null) removeStorage(WIDTH_KEY)
+    else writeStorage(WIDTH_KEY, String(next))
+  }, [])
+  const resize = single ? { max, setWidth: (next: number) => setWidth(Math.round(next)), reset: () => setWidth(null) } : null
+  return { layout, resize }
+}
+
+/** Strips on both edges of a single-pane page, styled like the sidebars' resize edge,: dragging either resizes the centered page symmetrically, a double click restores the default. Fills its positioned parent. */
+export function PageResizeHandles({ layout, resize }: { layout: PaneLayout; resize: PageResize }) {
+  const drag = (side: 1 | -1) => (event: PointerEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    const target = event.currentTarget
+    target.setPointerCapture(event.pointerId)
+    const startX = event.clientX
+    const startWidth = layout.width
+    const move = (e: globalThis.PointerEvent) => resize.setWidth(Math.min(resize.max, Math.max(MIN_PAGE_WIDTH, startWidth + 2 * side * (e.clientX - startX))))
+    const end = () => {
+      target.removeEventListener("pointermove", move)
+      target.removeEventListener("pointerup", end)
+      target.removeEventListener("pointercancel", end)
+    }
+    target.addEventListener("pointermove", move)
+    target.addEventListener("pointerup", end)
+    target.addEventListener("pointercancel", end)
+  }
+  // The sidebars' strip (`SidePanel`), inside the page's edge and clipped by its corners
+  const grip = (side: 1 | -1) => (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize page"
+      onPointerDown={drag(side)}
+      onDoubleClick={resize.reset}
+      className={`pointer-events-auto absolute inset-y-0 z-10 w-1.5 cursor-col-resize touch-none transition-colors hover:bg-hover active:bg-hover ${side === 1 ? "right-0" : "left-0"}`}
+    />
+  )
+  return (
+    <div className="pointer-events-none absolute inset-x-0 z-10 flex justify-center" style={{ top: layout.top, height: layout.height }}>
+      <div className="relative h-full overflow-hidden rounded-2xl" style={{ width: layout.width }}>
+        {grip(-1)}
+        {grip(1)}
+      </div>
+    </div>
+  )
 }
 
 const VIEW_OPTIONS = [
