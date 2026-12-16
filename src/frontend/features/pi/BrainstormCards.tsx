@@ -1,6 +1,6 @@
 // The Brainstorm tab's flat cards (contract brainstorm-overview) and the record pieces its documents (BrainstormDocument.tsx) reuse.
 // - A card is its title row, its refusal, the open questions that wait on the owner and, for a plan, its PlanTree
-//   (the plan's title row is the tree's root row, refusal and questions sit below it);
+//   (the plan's title row is the tree's root row, its dot in a 12 px box the tree's guide starts from; refusal and questions sit below it);
 //   deeper content (texts, decisions, points, feedback, the chain) lives in the document only (contract brainstorm-document)
 // - A card's title opens its document, a specification branch's title in the tree its plan's document on that specification's tab, an idea's plan
 //   reference the plan's document (`onOpenDocument`); nothing opens in place
@@ -104,9 +104,9 @@ function rename(entry: RecordEntry, actions: OverviewActions, title: string, rea
   })
 }
 
-export function Dot({ dot }: { dot: OverviewDot }) {
+export function Dot({ dot, className }: { dot: OverviewDot; className?: string }) {
   return (
-    <span role="img" aria-label={DOT_LABEL[dot]} className="flex shrink-0 items-center">
+    <span role="img" aria-label={DOT_LABEL[dot]} className={cn("flex shrink-0 items-center", className)}>
       {dot === "needsYou" ? <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-warning" /> : <StatusDot tone={DOT_TONE[dot]} />}
     </span>
   )
@@ -381,7 +381,8 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
   const titleRow = (
     <RecordRow entry={recordOf(card)} actions={actions} className="items-baseline"
       extraButtons={card.kind === "idea" && <ParkToggle idea={card.idea} actions={actions} />}>
-      <Dot dot={card.dot} />
+      {/* A plan's dot sits in a mark-wide box, so the tree's guide runs down from its middle. */}
+      <Dot dot={card.dot} className={cn(card.kind === "plan" && "w-3 justify-center")} />
       <button type="button" onClick={openDocument} className={cn(OPEN_CLASS, card.kind === "plan" && "flex-initial")}>
         <span title={card.title} className={cn("min-w-0 font-semibold text-ink", card.kind === "plan" ? "block truncate text-[15px]" : "break-words text-xs")}>{card.title}</span>
       </button>

@@ -42,10 +42,10 @@ The Brainstorm tab's flat cards (contract brainstorm-overview) and the record pi
 | [`DocumentLink`](#interface-DocumentLink) | function | ×1 | ×2 | A link to the document `target`. | `src/frontend/features/pi/BrainstormCards.tsx:196-198` |
 | [`Dot`](#interface-Dot) | function | ×1 | ×4 |  | `src/frontend/features/pi/BrainstormCards.tsx:107-113` |
 | [`FAINT_CLASS`](#interface-FAINT_CLASS) | constant | ×1 | ×5 |  | `src/frontend/features/pi/BrainstormCards.tsx:71` |
-| [`FastLaneCardView`](#interface-FastLaneCardView) | function | ×1 | ×1 | A fast-lane task's card: title, "fast lane" label, state and cost, its question while it waits, its coder's row. | `src/frontend/features/pi/BrainstormCards.tsx:412-427` |
+| [`FastLaneCardView`](#interface-FastLaneCardView) | function | ×1 | ×1 | A fast-lane task's card: title, "fast lane" label, state and cost, its question while it waits, its coder's row. | `src/frontend/features/pi/BrainstormCards.tsx:413-428` |
 | [`LinesField`](#interface-LinesField) | function | ×1 | ×3 | A lines field (a specification's today, requirements, constraints) as a list; its Edit button edits it in place with a… | `src/frontend/features/pi/BrainstormCards.tsx:172-193` |
 | [`OpenQuestion`](#interface-OpenQuestion) | function | ×1 | ×2 | An open question: its title, full text and answer field, always shown, since it waits on the owner. | `src/frontend/features/pi/BrainstormCards.tsx:241-255` |
-| [`OverviewCardView`](#interface-OverviewCardView) | function | ×1 | ×1 | One idea or plan: its title row (the title opens its document; a plan's is its tree's root row), its refusal, open… | `src/frontend/features/pi/BrainstormCards.tsx:371-409` |
+| [`OverviewCardView`](#interface-OverviewCardView) | function | ×1 | ×1 | One idea or plan: its title row (the title opens its document; a plan's is its tree's root row), its refusal, open… | `src/frontend/features/pi/BrainstormCards.tsx:371-410` |
 | [`ParkToggle`](#interface-ParkToggle) | function | ×1 | ×1 |  | `src/frontend/features/pi/BrainstormCards.tsx:323-327` |
 | [`ROW_CLASS`](#interface-ROW_CLASS) | constant | ×1 | ×4 |  | `src/frontend/features/pi/BrainstormCards.tsx:67` |
 | [`RecordEntry`](#interface-RecordEntry) | type | ×1 | ×5 | A record a card, document or line edits. | `src/frontend/features/pi/BrainstormCards.tsx:57` |
@@ -111,7 +111,7 @@ A link to the document `target`.
 **`Dot`** · `src/frontend/features/pi/BrainstormCards.tsx:107-113` · function · ×1 files · ×4 uses
 
 ```tsx
-export function Dot({ dot }: { dot: OverviewDot })
+export function Dot({ dot, className }: { dot: OverviewDot; className?: string })
 ```
 
 <a id="interface-FAINT_CLASS"></a>
@@ -124,7 +124,7 @@ export const FAINT_CLASS
 
 <a id="interface-FastLaneCardView"></a>
 
-**`FastLaneCardView`** · `src/frontend/features/pi/BrainstormCards.tsx:412-427` · function · ×1 files · ×1 uses
+**`FastLaneCardView`** · `src/frontend/features/pi/BrainstormCards.tsx:413-428` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FastLaneCardView({ card }: { card: FastLaneCard })
@@ -154,7 +154,7 @@ An open question: its title, full text and answer field, always shown, since it 
 
 <a id="interface-OverviewCardView"></a>
 
-**`OverviewCardView`** · `src/frontend/features/pi/BrainstormCards.tsx:371-409` · function · ×1 files · ×1 uses
+**`OverviewCardView`** · `src/frontend/features/pi/BrainstormCards.tsx:371-410` · function · ×1 files · ×1 uses
 
 ```tsx
 export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
