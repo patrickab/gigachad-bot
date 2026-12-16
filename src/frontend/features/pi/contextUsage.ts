@@ -16,7 +16,8 @@ export type ContextCategoryId =
   | "system" | "contextFiles" | "skills" | "tools"
   | "user" | "assistant" | "thinking" | "toolCalls" | "toolResults" | "summaries" | "other"
 
-export interface ContextItem { name: string; chars: number }
+/** `text` is the part as the model gets it, for inspection; absent from an older extension. */
+export interface ContextItem { name: string; chars: number; text?: string }
 
 /** Chars per token when a category carries no estimate and Pi has not measured: the extension's default. */
 const DEFAULT_CHARS_PER_TOKEN = 4
@@ -30,7 +31,7 @@ export interface ContextCategory {
   tokens: number
   /** Image blocks, not part of `chars`. */
   images: number
-  /** Its parts, largest first: system prompt sections, context file paths, tool names. */
+  /** Its parts, largest first: system prompt sections, context file paths, skills, tool names. */
   items?: ContextItem[]
 }
 
@@ -55,7 +56,9 @@ function parseCategory(value: unknown): (Omit<ContextCategory, "tokens"> & { tok
   const raw = value as Record<string, unknown> | null
   if (typeof raw !== "object" || raw === null || typeof raw.id !== "string" || !IDS.has(raw.id) || !isNumber(raw.chars)) return null
   const items = Array.isArray(raw.items)
-    ? raw.items.filter((item): item is ContextItem => typeof item?.name === "string" && isNumber(item?.chars))
+    ? raw.items
+        .filter((item): item is ContextItem => typeof item?.name === "string" && isNumber(item?.chars))
+        .map(({ name, chars, text }) => ({ name, chars, ...(typeof text === "string" ? { text } : {}) }))
     : undefined
   return {
     id: raw.id as ContextCategoryId,

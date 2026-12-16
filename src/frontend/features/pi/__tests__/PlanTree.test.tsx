@@ -10,6 +10,11 @@ const START_MS = Date.UTC(2025, 0, 1, 12)
 const NOW_MS = START_MS + 100_000
 
 beforeEach(() => {
+  const stored = new Map<string, string>()
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => { stored.set(key, value) },
+  })
   vi.useFakeTimers({ toFake: ["Date"] })
   vi.setSystemTime(NOW_MS)
 })
@@ -17,6 +22,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 function agent(handle: string, fields: Partial<PlanTreeAgent> = {}): PlanTreeAgent {
@@ -62,7 +68,21 @@ function barOf(handle: string): HTMLElement {
 }
 
 describe("PlanTree", () => {
+  it("shows figures without bars by default; the switch shows bars without figures on every card and is remembered", () => {
+    const ended = agent("ended", { span: { startedMs: START_MS + 20_000, endedMs: START_MS + 50_000 } })
+    const tree = plan({ branches: [branch("s1", { tasks: [task("t1", [ended])] })] })
+    const { container } = render(<><PlanTree tree={tree} planTitle="one" /><PlanTree tree={tree} planTitle="two" /></>)
+    expect(container.querySelector("[data-bar]")).toBeNull()
+    expect(container.querySelectorAll("[data-cell='figures']").length).toBeGreaterThan(0)
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Show timeline" })[0])
+    expect(container.querySelectorAll("[data-bar]")).toHaveLength(2)
+    expect(container.querySelector("[data-cell='figures']")).toBeNull()
+    expect(localStorage.getItem("gigachad.planTree.view")).toBe("timeline")
+  })
+
   it("places bars by their span on the plan's axis, a running bar reaching now with a live end", () => {
+    localStorage.setItem("gigachad.planTree.view", "timeline")
     const ended = agent("ended", { span: { startedMs: START_MS + 20_000, endedMs: START_MS + 50_000 } })
     const running = agent("running", { status: "running", span: { startedMs: START_MS + 60_000, endedMs: null } })
     renderTree(plan({ branches: [branch("s1", { tasks: [task("t1", [ended, running])] })] }))
@@ -74,6 +94,7 @@ describe("PlanTree", () => {
   })
 
   it("draws the now line only while the plan runs", () => {
+    localStorage.setItem("gigachad.planTree.view", "timeline")
     const { container, unmount } = renderTree(plan())
     expect(container.querySelector("[data-now-line]")).not.toBeNull()
     unmount()
@@ -107,8 +128,8 @@ describe("PlanTree", () => {
     expect(screen.queryByText("coder one")).toBeNull()
     const figuresOf = (handle: string) =>
       [...agentRow(handle).querySelectorAll("[data-cell='figures'] [data-column]")].map((cell) => [cell.getAttribute("data-column"), cell.textContent])
-    expect(figuresOf("coder:t1")).toEqual([["cached", "15.0k"], ["uncached", "3.0k"], ["output", "2.0k"], ["cost", "$1.50"]])
-    expect(figuresOf("scout:s1").map(([, text]) => text)).toEqual(["–", "–", "–", "–"])
+    expect(figuresOf("coder:t1")).toEqual([["cached", "15.0k"], ["uncached", "3,000"], ["output", "2.0k"]])
+    expect(figuresOf("scout:s1").map(([, text]) => text)).toEqual(["–", "–", "–"])
   })
 
   it("names the figure columns once in a header, and no row repeats their labels", () => {
@@ -120,16 +141,17 @@ describe("PlanTree", () => {
     const { container } = renderTree(tree)
 
     const header = container.querySelector("[data-cell='figure-header']")
-    expect([...header!.children].map((cell) => cell.textContent)).toEqual(["input (cached)", "input (uncached)", "output", "cost"])
+    expect([...header!.children].map((cell) => cell.textContent)).toEqual(["cached", "uncached", "output"])
     const rows = [...container.querySelectorAll("[data-cell='figures']")].map((cell) => cell.parentElement!)
     expect(rows.length).toBeGreaterThan(2)
     for (const row of rows) expect(row.textContent).not.toMatch(/cached|input:|output:|tasks/)
     expect(rows[0].querySelector("[data-column='cached']")).toHaveTextContent("33.9M")
     expect(rows[0].querySelector("[data-column='uncached']")).toHaveTextContent("886")
     expect(rows[0].querySelector("[data-column='output']")).toHaveTextContent("258.6k")
-    expect(rows[0].querySelector("[data-column='cost']")).toHaveTextContent("$24.96")
+    expect(rows[0].querySelector("[data-column='cost']")).toBeNull()
+    expect(container).toHaveTextContent("$24.96")
     expect(rows[0].querySelector("[data-cell='task-count']")).toHaveTextContent(/^8\/9$/)
-    expect(rows[0].querySelector("[data-cell='span']")).toHaveTextContent(/·/)
+    expect(rows[0].querySelector("[data-cell='span']")).toHaveTextContent(" · ")
   })
 
   it("opens an agent's window by handle, and leaves rows inert without a window host", () => {
@@ -162,7 +184,7 @@ describe("PlanTree", () => {
     const title = screen.getByText("The plan", { selector: "span" })
     const question = screen.getByText("Which port?")
     expect(title.compareDocumentPosition(question) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(title.closest("[title]")?.contains(question)).toBe(false)
+    expect(title.closest("[data-row]")?.contains(question) ?? false).toBe(false)
   })
 
   it("indents a branch's children one level deeper than the branch, and sibling branches alike", () => {
@@ -206,6 +228,6 @@ describe("PlanTree", () => {
   it("shows a branch's task count as plain numbers in its own column", () => {
     renderTree(plan({ branches: [branch("s1", { summary: summary({ tasksDone: 9, tasksTotal: 9 }) })] }))
 
-    expect(screen.getByText("9/9")).toHaveClass("text-ink")
+    expect(screen.getByText("9/9")).toHaveClass("text-ink-muted")
   })
 })

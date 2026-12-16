@@ -93,21 +93,13 @@
    --inner-highlight-strong: inset 0 1px 0 0 oklch(100% 0 0 / 0.09);
 
    /* --- Cards: sidebars, Q&A turn cards and the composer share one fill, the turn card's, between --paper and --surface.
-          Their levels differ by shadow alone, lowest first: panel (sidebars), card (Q&A turns), composer.
-          On near-black a shadow barely shows, so panel and card add a 1px --ink hairline; the composer has its own border
-          and, like the running-agents popover, a 1px top highlight --- */
+          Sidebars and the composer take the top bar's fill (--surface-elevated) with a symmetric shadow, no outline --- */
    --card: color-mix(in oklab, var(--surface) 65%, var(--paper));
-   --shadow-panel:    0 0 0 1px color-mix(in oklab, var(--ink) 9%, transparent),
-                      0 2px 6px color-mix(in oklab, var(--shadow-color) 55%, transparent),
-                      0 12px 32px color-mix(in oklab, var(--shadow-color) 50%, transparent);
-   --shadow-card:     0 0 0 1px color-mix(in oklab, var(--ink) 8%, transparent),
-                      0 2px 4px color-mix(in oklab, var(--shadow-color) 50%, transparent),
-                      0 8px 22px color-mix(in oklab, var(--shadow-color) 45%, transparent),
-                      var(--inner-highlight);
-   --shadow-composer: 0 2px 6px color-mix(in oklab, var(--shadow-color) 55%, transparent),
-                      0 12px 28px color-mix(in oklab, var(--shadow-color) 50%, transparent),
-                      0 28px 64px color-mix(in oklab, var(--shadow-color) 40%, transparent),
-                      var(--inner-highlight-strong);
+   /* Symmetric (no offset), so a panel's shadow is even on every side; the top bar's pills cast downward */
+   --shadow-panel:    0 0 3px color-mix(in oklab, var(--shadow-color) 35%, transparent),
+                      0 0 22px color-mix(in oklab, var(--shadow-color) 40%, transparent);
+   --shadow-composer: 0 0 4px color-mix(in oklab, var(--shadow-color) 40%, transparent),
+                      0 0 30px color-mix(in oklab, var(--shadow-color) 50%, transparent);
  }
 
   :root.light {
@@ -151,18 +143,6 @@
     --inner-highlight: var(--gc-light-inner-highlight);
     --inner-highlight-strong: inset 0 1px 0 0 oklch(100% 0 0 / 0.7);
 
-    /* --- Card shadow scale (see :root), soft on the light paper --- */
-    --shadow-panel:    0 0 0 1px color-mix(in oklab, var(--ink) 9%, transparent),
-                       0 1px 3px color-mix(in oklab, var(--shadow-color) 14%, transparent),
-                       0 8px 24px color-mix(in oklab, var(--shadow-color) 12%, transparent);
-    --shadow-card:     0 0 0 1px color-mix(in oklab, var(--ink) 7%, transparent),
-                       0 1px 3px color-mix(in oklab, var(--shadow-color) 10%, transparent),
-                       0 8px 24px color-mix(in oklab, var(--shadow-color) 8%, transparent),
-                       var(--inner-highlight);
-    --shadow-composer: 0 2px 6px color-mix(in oklab, var(--shadow-color) 14%, transparent),
-                       0 12px 28px color-mix(in oklab, var(--shadow-color) 14%, transparent),
-                       0 28px 64px color-mix(in oklab, var(--shadow-color) 10%, transparent),
-                       var(--inner-highlight-strong);
   }
 
 /* TAILWIND V4 TOKEN MAPPING
@@ -267,7 +247,7 @@
 
   /* Q&A turn cards (packages/chat-ui/src/turn.css): the card, and with it the question, is dark glass between
      --paper and --surface. The answer's inset is a thin, lighter tint on it, so it stays the lighter of the two */
-  --gc-turn-fill:       color-mix(in oklab, var(--card) 55%, transparent);
+  --gc-turn-fill:       var(--glass-surface-elevated);
   --gc-turn-backdrop:   var(--glass-blur-surface);
   --gc-turn-inset-fill: color-mix(in oklab, var(--surface-elevated) 40%, transparent);
 }
@@ -284,10 +264,6 @@
   .bg-card             { backdrop-filter: var(--glass-blur-surface); }
 }
 
-/* Q&A turn cards take the card level of the shadow scale */
-:root {
-  --gc-turn-shadow: var(--shadow-card);
-}
 
 @keyframes shimmer {
   0% { background-position: 200% 0; }

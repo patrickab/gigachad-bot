@@ -353,10 +353,13 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
   // Counts the owner's clicks: the factory panel reveals its tab on each, also when it mounts once the brainstorm exists
   const [factoryRequests, setFactoryRequests] = useState(0)
   const { brainstorm: sessionBrainstorm, refresh: refreshFactory } = sessionFactory
+  // Only a good `waves.list` read tells that the session has no brainstorm: before it or after a failed one,
+  // opening would re-point an existing brainstorm at the session's cwd
+  const isBrainstormKnown = sessionFactory.tree !== null && sessionFactory.error === null
   // A session without a brainstorm gets one first: the panel's brainstorm is where its factory work starts
   const openFactory = useCallback(async () => {
     try {
-      if (!sessionBrainstorm) {
+      if (!sessionBrainstorm && isBrainstormKnown) {
         await callFactory("brainstorm.open", { repo: cwd }, { origin: sessionId })
         refreshFactory()
       }
@@ -364,7 +367,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
     } catch (reason) {
       notify(reason instanceof Error ? reason.message : String(reason), "error")
     }
-  }, [sessionBrainstorm, refreshFactory, cwd, sessionId, notify])
+  }, [sessionBrainstorm, isBrainstormKnown, refreshFactory, cwd, sessionId, notify])
 
   const header: PiSessionHeader = {
     tone,

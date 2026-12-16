@@ -40,7 +40,7 @@ import type { FastLaneCard } from "./fastLaneCards"
 import type {
   AgentEntry, IdeaCard, OverviewCard, OverviewDot, PlanCard, QuestionLine, SpecificationLine, TaskLine,
 } from "./brainstormOverview"
-import { PlanTree } from "./PlanTree"
+import { ConventionalTitle, PlanTree, TreeViewSwitch } from "./PlanTree"
 import { formatCost } from "./subagents"
 import type { BrainstormData } from "./useBrainstorm"
 
@@ -311,10 +311,12 @@ function planFacts(card: PlanCard): string {
   const startedProgress = card.isCancelled ? "cancelled" : `${card.landedCount}/${total} landed`
   const progress = card.hasStarted ? startedProgress : plural(total, "specification")
   const openPointCount = card.points.filter((point) => point.state === "open").length
-  return [progress, openPointCount > 0 && `${openPointCount} open ${openPointCount === 1 ? "point" : "points"}`].filter(Boolean).join(" · ")
+  const cost = card.tree.summary.cost
+  return [progress, openPointCount > 0 && `${openPointCount} open ${openPointCount === 1 ? "point" : "points"}`, cost !== null && cost > 0 && formatCost(cost)]
+    .filter(Boolean).join(" · ")
 }
 
-/** A card's numbers: an idea's decided and open counts, a plan's progress and open points (a plan's cost is in its tree's cost column). */
+/** A card's numbers: an idea's decided and open counts, a plan's progress, open points and cost. */
 export function CardFacts({ card }: { card: OverviewCard }) {
   const facts = card.kind === "idea" ? ideaFacts(card) : planFacts(card)
   return facts ? <span className={cn(FAINT_CLASS, "tabular-nums")}>{facts}</span> : null
@@ -383,8 +385,9 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
       extraButtons={card.kind === "idea" && <ParkToggle idea={card.idea} actions={actions} />}>
       {/* A plan's dot sits in a mark-wide box, so the tree's guide runs down from its middle. */}
       <Dot dot={card.dot} className={cn(card.kind === "plan" && "w-3 justify-center")} />
+      {card.kind === "plan" && <TreeViewSwitch />}
       <button type="button" onClick={openDocument} className={cn(OPEN_CLASS, card.kind === "plan" && "flex-initial")}>
-        <span title={card.title} className={cn("min-w-0 font-semibold text-ink", card.kind === "plan" ? "block truncate text-[15px]" : "break-words text-xs")}>{card.title}</span>
+        <span className={cn("min-w-0 font-semibold", card.kind === "plan" ? "block truncate text-[15px] text-ink-muted" : "break-words text-xs text-ink")}>{card.title}</span>
       </button>
       <TitleRowFacts card={card} actions={actions} />
     </RecordRow>
@@ -409,20 +412,24 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
   )
 }
 
-/** A fast-lane task's card: title, "fast lane" label, state and cost, its question while it waits, its coder's row. */
+/** A fast-lane task's card, like a plan card: its title with "fast lane", state and cost, its question while it waits,
+ * then its task as a one-agent tree (the coder's row, same columns). */
 export function FastLaneCardView({ card }: { card: FastLaneCard }) {
+  const header = (
+    <div className={cn(ROW_CLASS, "items-center")}>
+      <Dot dot={card.dot} className="w-3 justify-center" />
+      <TreeViewSwitch />
+      <ConventionalTitle title={card.title} className="text-[15px] font-semibold" />
+      <span className={cn(FAINT_CLASS, "shrink-0 tabular-nums")}>
+        {["fast lane", card.stateLabel, card.cost !== null && card.cost > 0 && formatCost(card.cost)].filter(Boolean).join(" · ")}
+      </span>
+    </div>
+  )
+  const question = card.question !== null ? <p className="min-w-0 break-words pl-3 text-ink">{card.question}</p> : undefined
   return (
     <ElevatedContainer role="group" aria-label={card.title}
       className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-divider/40 px-3 py-2 text-[11px] text-ink-muted shadow-[var(--shadow-md)]">
-      <div className={cn(ROW_CLASS, "items-baseline")}>
-        <Dot dot={card.dot} />
-        <span title={card.title} className="min-w-0 flex-1 break-words text-xs font-semibold text-ink">{card.title}</span>
-        <span className={FAINT_CLASS}>fast lane</span>
-        <span className={FAINT_CLASS}>{card.stateLabel}</span>
-        <span aria-label="Cost" className={cn(FAINT_CLASS, "tabular-nums")}>{formatCost(card.cost)}</span>
-      </div>
-      {card.question !== null && <p className="min-w-0 break-words pl-3 text-ink">{card.question}</p>}
-      <AgentRows agents={[card.agent]} />
+      <PlanTree tree={card.tree} planTitle={card.title} planHeader={header} belowPlanRow={question} />
     </ElevatedContainer>
   )
 }

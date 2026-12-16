@@ -1,10 +1,11 @@
 "use client"
 
-import { ChevronRight } from "lucide-react"
-import { useState, type CSSProperties, type ReactNode } from "react"
+import { ArrowLeft, ChevronRight } from "lucide-react"
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
 import { cn } from "@/lib/utils"
-import { contextBar, formatCount, formatShare, type ContextBarSegment, type ContextBreakdown, type ContextCategory, type ContextCategoryId } from "./contextUsage"
+import { contextBar, formatCount, formatShare, type ContextBarSegment, type ContextBreakdown, type ContextCategory, type ContextCategoryId, type ContextItem } from "./contextUsage"
 
 /**
  * The context readout as a trigger, opening what the session's context is made of (`contextUsage.ts`): the window as a bar (parts, free
@@ -24,8 +25,8 @@ export function categoryColor(id: ContextCategoryId): string {
 }
 
 const BUFFER_FILL = "repeating-linear-gradient(135deg, var(--divider-strong) 0 2px, transparent 2px 5px)"
-/** Unfolded rows list this many items, the rest as a count. */
-const MAX_ITEMS = 8
+/** An item opened for inspection: its text, with the part it belongs to. */
+interface Inspected { category: ContextCategory; item: ContextItem }
 type Highlight = ContextCategoryId | "free" | "buffer" | null
 
 function segmentStyle(id: Exclude<Highlight, null>): CSSProperties {
@@ -83,11 +84,12 @@ function Bars({ breakdown, highlight, onHighlight }: { breakdown: ContextBreakdo
 }
 
 /** One part: swatch, label, its estimated tokens and share; a meter of the share behind it. Unfolds its items, in tokens at the part's own ratio. */
-function CategoryRow({ category, total, highlight, onHighlight }: {
+function CategoryRow({ category, total, highlight, onHighlight, onInspect }: {
   category: ContextCategory
   total: number
   highlight: Highlight
   onHighlight: (id: Highlight) => void
+  onInspect: (inspected: Inspected) => void
 }) {
   const [open, setOpen] = useState(false)
   const items = category.items ?? []
@@ -119,13 +121,24 @@ function CategoryRow({ category, total, highlight, onHighlight }: {
       ) : <div className={rowClass} {...hover}>{body}</div>}
       {open && (
         <ul className="mb-1 ml-[1.15rem] border-l border-divider pl-2.5 pr-[3.125rem]">
-          {items.slice(0, MAX_ITEMS).map((item) => (
-            <li key={item.name} className="flex h-5 items-center gap-2 text-[11px]">
-              <span className="min-w-0 flex-1 truncate font-mono text-ink-subtle">{item.name}</span>
+          {items.map((item) => {
+            const content = <>
+              <span className="min-w-0 flex-1 truncate text-left font-mono text-ink-subtle" title={item.name}>{item.name}</span>
               <span className="shrink-0 font-mono tabular-nums text-ink-muted">{formatCount(itemTokens(item.chars))}</span>
-            </li>
-          ))}
-          {items.length > MAX_ITEMS && <li className="h-5 text-[11px] text-ink-faint">+{items.length - MAX_ITEMS} more</li>}
+            </>
+            return (
+              <li key={item.name}>
+                {item.text !== undefined ? (
+                  <button
+                    type="button"
+                    aria-label={`Inspect ${item.name}`}
+                    onClick={() => onInspect({ category, item })}
+                    className="flex h-5 w-full items-center gap-2 rounded px-1 -mx-1 text-[11px] hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-divider-strong"
+                  >{content}</button>
+                ) : <div className="flex h-5 items-center gap-2 text-[11px]">{content}</div>}
+              </li>
+            )
+          })}
         </ul>
       )}
     </li>
@@ -167,8 +180,59 @@ function WindowRow({ id, label, tokens, windowTokens, highlight, onHighlight }: 
 }
 
 /** The panel's content: header, window bar, the prompt and conversation parts, free space and buffer. */
+const TAG_LINE = /^\s*<\/?[\w-]+(?:\s[^>]*)?>\s*$/
+const tagText = (text: string, tag: string) => new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(text)?.[1]?.trim()
+
+/**
+ * Prompt text as markdown. A line holding only a tag (`<tools>`) starts an HTML block in which markdown stays literal until a blank line,
+ * so such lines get blank lines around them and lose their indent. A `<skill>` becomes its name, description and location.
+ */
+function promptMarkdown(category: ContextCategory, text: string): string {
+  const name = category.id === "skills" ? tagText(text, "name") : undefined
+  if (name !== undefined && text.trimStart().startsWith("<skill>")) {
+    const location = tagText(text, "location")
+    return `**${name}**\n\n${tagText(text, "description") ?? ""}${location ? `\n\n\`${location}\`` : ""}`
+  }
+  return text.split("\n").map((line) => (TAG_LINE.test(line) ? `\n${line.trim()}\n` : line)).join("\n")
+}
+
+/** One part's text, read-only, with a way back to the breakdown. */
+function ItemInspector({ inspected, onBack }: { inspected: Inspected; onBack: () => void }) {
+  const { category, item } = inspected
+  const tokens = category.chars > 0 ? Math.round(item.chars * (category.tokens / category.chars)) : 0
+  // Tool declarations are JSON; everything else is prose the model reads as markdown.
+  const markdown = category.id !== "tools"
+  const [raw, setRaw] = useState(false)
+  return (
+    <div className="flex flex-col gap-2 p-3">
+      <button type="button" onClick={onBack} className="flex items-center gap-1.5 self-start rounded px-1.5 py-0.5 text-xs text-ink-muted hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-divider-strong">
+        <ArrowLeft size={12} aria-hidden="true" />{category.label}
+      </button>
+      <div className="flex items-baseline justify-between gap-3 px-1.5">
+        <span className="min-w-0 break-all font-mono text-xs text-ink">{item.name}</span>
+        <span className="shrink-0 font-mono text-xs tabular-nums text-ink-faint">{formatCount(tokens)} tok · {formatCount(item.chars)} chars</span>
+      </div>
+      {markdown && (
+        <button type="button" aria-pressed={raw} onClick={() => setRaw(!raw)} className="self-end rounded px-1.5 py-0.5 text-[11px] text-ink-muted hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-divider-strong">
+          {raw ? "Rendered" : "Raw"}
+        </button>
+      )}
+      {markdown && !raw
+        ? <div className="max-h-[28rem] overflow-auto px-1.5 text-sm"><LaTeXMarkdown content={promptMarkdown(category, item.text ?? "")} compact /></div>
+        : <pre className="max-h-[28rem] overflow-auto whitespace-pre-wrap break-words rounded bg-hover p-2 font-mono text-[11px] leading-snug text-ink-subtle">{item.text}</pre>}
+    </div>
+  )
+}
+
 export function ContextBreakdownView({ breakdown }: { breakdown: ContextBreakdown }) {
   const [highlight, setHighlight] = useState<Highlight>(null)
+  const [inspected, setInspected] = useState<Inspected | null>(null)
+  const root = useRef<HTMLDivElement>(null)
+  const scrollTop = useRef(0)
+  const scroller = () => root.current?.closest<HTMLElement>(".overflow-y-auto") ?? null
+  const inspect = (next: Inspected) => { scrollTop.current = scroller()?.scrollTop ?? 0; setInspected(next) }
+  // The list stays mounted while an item is open, so expanded rows survive; only the scroll position needs restoring.
+  useLayoutEffect(() => { const el = scroller(); if (el) el.scrollTop = inspected ? 0 : scrollTop.current }, [inspected])
   const { contextWindow, usedTokens, compaction, totalChars, model } = breakdown
   const measured = !!contextWindow && usedTokens !== null
   const shown = breakdown.categories.filter((category) => category.chars > 0 || category.images > 0)
@@ -178,12 +242,13 @@ export function ContextBreakdownView({ breakdown }: { breakdown: ContextBreakdow
   const buffer = measured && compaction.enabled ? Math.min(compaction.reserveTokens, contextWindow) : 0
   const free = measured ? Math.max(contextWindow - usedTokens - buffer, 0) : 0
   const rows = (categories: ContextCategory[]) => categories.map((category) => (
-    <CategoryRow key={category.id} category={category} total={totalTokens} highlight={highlight} onHighlight={setHighlight} />
+    <CategoryRow key={category.id} category={category} total={totalTokens} highlight={highlight} onHighlight={setHighlight} onInspect={inspect} />
   ))
   const groupLabel = (categories: ContextCategory[]) => `${formatCount(sum(categories))} tok · ${formatShare(sum(categories), totalTokens)}`
 
-  return (
-    <div className="flex flex-col gap-3 p-3">
+  return (<>
+    {inspected && <ItemInspector inspected={inspected} onBack={() => setInspected(null)} />}
+    <div ref={root} hidden={!!inspected} className="flex flex-col gap-3 p-3">
       <header className="flex items-start justify-between gap-3 px-1.5">
         <div className="flex min-w-0 flex-col">
           <span className="font-mono text-lg leading-tight tabular-nums text-ink">
@@ -208,7 +273,7 @@ export function ContextBreakdownView({ breakdown }: { breakdown: ContextBreakdow
         </Group>
       )}
     </div>
-  )
+  </>)
 }
 
 /** `triggerContent` (the readout) as a button opening the breakdown below it, lined up with its right edge. */
@@ -229,7 +294,7 @@ export function ContextUsagePopover({ breakdown, triggerContent, triggerLabel, t
       placement="below"
       align="end"
       portal="trigger"
-      panelClassName="w-[25rem] max-h-[min(70vh,40rem)] overflow-y-auto"
+      panelClassName="w-[30rem] max-w-[95vw] max-h-[min(80vh,44rem)] overflow-y-auto"
     >
       <ContextBreakdownView breakdown={breakdown} />
     </PillPopover>

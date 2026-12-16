@@ -171,7 +171,7 @@ describe("FactoryBrainstorm overview", () => {
     expect(within(mapIdea).getByText("Filed at the lowest common directory")).toBeInTheDocument()
     expect(within(mapIdea).getAllByRole("img", { name: "needs you" })).toHaveLength(2)
     const overview = card("overview")
-    expect(within(overview).getByText("feat(pi): flat overview")).toBeInTheDocument()
+    expect(within(overview).getByText("flat overview")).toBeInTheDocument()
     expect(within(overview).getByText("1 specification")).toBeInTheDocument()
     expect(within(card("building-plan")).queryByRole("img", { name: "needs you" })).toBeNull()
   })
@@ -215,7 +215,7 @@ describe("FactoryBrainstorm overview", () => {
 
   it("opens a specification line as its plan's document with that specification's tab selected", async () => {
     await renderBrainstorm()
-    fireEvent.click(within(card("overview")).getByRole("link", { name: "feat(pi): flat overview" }))
+    fireEvent.click(within(card("overview")).getByRole("link", { name: "flat overview" }))
 
     const page = documentPage("overview")
     const tabs = within(page).getByRole("tablist", { name: "Document tabs" })
@@ -229,6 +229,7 @@ describe("FactoryBrainstorm overview", () => {
   it("marks a done specification's tab", async () => {
     await renderBrainstorm()
     fireEvent.click(sectionToggle("Landed"))
+    fireEvent.click(within(card("lean-3")).getByRole("button", { name: "Expand lean-3" }))
     fireEvent.click(within(card("lean-3")).getByRole("link", { name: "Typed store" }))
 
     expect(within(documentPage("lean-3")).getByRole("tab", { name: "Typed store, done" })).toHaveAttribute("aria-selected", "true")
@@ -319,7 +320,7 @@ describe("FactoryBrainstorm overview", () => {
     expect(within(section("Needs you")).getByRole("group", { name: "Map idea" })).toBeInTheDocument()
     const overview = card("overview")
     expect(within(overview).getByRole("button", { name: "Approve" })).toBeInTheDocument()
-    fireEvent.click(within(overview).getByRole("link", { name: "feat(pi): flat overview" }))
+    fireEvent.click(within(overview).getByRole("link", { name: "flat overview" }))
     expect(within(documentPage("overview")).getByRole("button", { name: "Edit Limits" })).toBeInTheDocument()
   })
 
