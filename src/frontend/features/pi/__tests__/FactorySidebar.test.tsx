@@ -176,14 +176,14 @@ describe("FactoryBrainstorm overview", () => {
     expect(within(card("building-plan")).queryByRole("img", { name: "needs you" })).toBeNull()
   })
 
-  it("draws a plan reached from two ideas once, with cost on plans only and no token counts", async () => {
+  it("draws a plan reached from two ideas once, with its cost only in the tree's cost column and no token counts", async () => {
     await renderBrainstorm()
     fireEvent.click(sectionToggle("Landed"))
 
     expect(screen.getAllByRole("group", { name: "lean-3" })).toHaveLength(1)
-    expect(within(card("lean-3")).getByLabelText("Cost")).toHaveTextContent("$70.67")
     expect(within(card("lean-3")).getByText("2/2 landed")).toBeInTheDocument()
-    expect(within(card("Root idea")).queryByLabelText("Cost")).toBeNull()
+    expect(within(card("lean-3")).queryByLabelText("Cost")).toBeNull()
+    expect(card("Root idea").querySelector("[data-column='cost']")).toBeNull()
     expect(screen.queryByText(/↑/)).toBeNull()
   })
 

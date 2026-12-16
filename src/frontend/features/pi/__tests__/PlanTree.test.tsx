@@ -99,15 +99,37 @@ describe("PlanTree", () => {
     expect(screen.getByText("merged into The plan")).toBeInTheDocument()
   })
 
-  it("shows an agent's figures as one labelled line without its name, and – for a node without figures", () => {
+  it("shows an agent's figures as unit-bearing values per column without its name, and – for a node without figures", () => {
     const tokens = { input: 3_000, output: 2_000, cacheRead: 10_000, cacheWrite: 5_000 }
     const agents = [agent("coder:t1", { name: "coder one", tokens, cost: 1.5 }), agent("scout:s1", { name: "scout one" })]
     renderTree(plan({ branches: [branch("s1", { agents })] }))
 
     expect(screen.queryByText("coder one")).toBeNull()
-    const figuresOf = (handle: string) => agentRow(handle).querySelector("[data-cell='figures']")?.textContent
-    expect(figuresOf("coder:t1")).toBe("input: 15.0k cached · 3.0k uncached │ output: 2.0k │ $1.50")
-    expect(figuresOf("scout:s1")).toBe("input: – cached · – uncached │ output: – │ –")
+    const figuresOf = (handle: string) =>
+      [...agentRow(handle).querySelectorAll("[data-cell='figures'] [data-column]")].map((cell) => [cell.getAttribute("data-column"), cell.textContent])
+    expect(figuresOf("coder:t1")).toEqual([["cached", "15.0k"], ["uncached", "3.0k"], ["output", "2.0k"], ["cost", "$1.50"]])
+    expect(figuresOf("scout:s1").map(([, text]) => text)).toEqual(["–", "–", "–", "–"])
+  })
+
+  it("names the figure columns once in a header, and no row repeats their labels", () => {
+    const tokens = { input: 886, output: 258_600, cacheRead: 33_900_000, cacheWrite: 0 }
+    const tree = plan({
+      summary: summary({ span: { startedMs: START_MS, endedMs: null }, tasksDone: 8, tasksTotal: 9, tokens, cost: 24.96 }),
+      branches: [branch("s1", { summary: summary({ tasksDone: 1, tasksTotal: 2, tokens, cost: 1 }), tasks: [task("t1", [agent("coder:t1", { tokens, cost: 24.96 })])] })],
+    })
+    const { container } = renderTree(tree)
+
+    const header = container.querySelector("[data-cell='figure-header']")
+    expect([...header!.children].map((cell) => cell.textContent)).toEqual(["input (cached)", "input (uncached)", "output", "cost"])
+    const rows = [...container.querySelectorAll("[data-cell='figures']")].map((cell) => cell.parentElement!)
+    expect(rows.length).toBeGreaterThan(2)
+    for (const row of rows) expect(row.textContent).not.toMatch(/cached|input:|output:|tasks/)
+    expect(rows[0].querySelector("[data-column='cached']")).toHaveTextContent("33.9M")
+    expect(rows[0].querySelector("[data-column='uncached']")).toHaveTextContent("886")
+    expect(rows[0].querySelector("[data-column='output']")).toHaveTextContent("258.6k")
+    expect(rows[0].querySelector("[data-column='cost']")).toHaveTextContent("$24.96")
+    expect(rows[0].querySelector("[data-cell='task-count']")).toHaveTextContent(/^8\/9$/)
+    expect(rows[0].querySelector("[data-cell='span']")).toHaveTextContent(/·/)
   })
 
   it("opens an agent's window by handle, and leaves rows inert without a window host", () => {
@@ -143,18 +165,9 @@ describe("PlanTree", () => {
     expect(title.closest("[title]")?.contains(question)).toBe(false)
   })
 
-  it("shows a branch's task count directly after its title in normal ink", () => {
+  it("shows a branch's task count as plain numbers in its own column", () => {
     renderTree(plan({ branches: [branch("s1", { summary: summary({ tasksDone: 9, tasksTotal: 9 }) })] }))
 
-    const title = screen.getByText("spec s1")
-    expect(title.nextElementSibling).toHaveTextContent("9/9 tasks")
-    expect(title.nextElementSibling).toHaveClass("text-ink", "shrink-0")
-  })
-
-  it("draws units in the ink of their number", () => {
-    renderTree(plan({ agents: [agent("coder:t1", { tokens: { input: 3_000, output: 2_000, cacheRead: 0, cacheWrite: 0 }, cost: 1.5 })] }))
-
-    expect(agentRow("coder:t1").querySelectorAll("[data-cell='figures'] .text-ink-faint *")).toHaveLength(0)
-    expect(screen.getByText("$1.50").childElementCount).toBe(0)
+    expect(screen.getByText("9/9")).toHaveClass("text-ink")
   })
 })
