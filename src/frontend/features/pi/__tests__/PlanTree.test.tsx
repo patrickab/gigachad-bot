@@ -165,6 +165,44 @@ describe("PlanTree", () => {
     expect(title.closest("[title]")?.contains(question)).toBe(false)
   })
 
+  it("indents a branch's children one level deeper than the branch, and sibling branches alike", () => {
+    const branches = [branch("s1", { agents: [agent("architect:s1")], tasks: [task("t1", [agent("coder:t1")])] }), branch("s2")]
+    renderTree(plan({ branches }))
+
+    const rowOf = (text: string) => screen.getByText(text).closest<HTMLElement>("[data-row]")!
+    const markLeft = (row: HTMLElement) => parseFloat(row.querySelector<HTMLElement>("[role='img']")!.style.left)
+    const textLeft = (row: HTMLElement) => parseFloat(row.querySelector<HTMLElement>("[data-cell='text']")!.style.paddingLeft)
+    const [first, second, architect, taskRow, coder] = [rowOf("spec s1"), rowOf("spec s2"), agentRow("architect:s1"), rowOf("task t1"), agentRow("coder:t1")]
+
+    expect(markLeft(second)).toBe(markLeft(first))
+    expect(markLeft(architect)).toBeGreaterThan(markLeft(first))
+    expect(markLeft(taskRow)).toBe(markLeft(architect))
+    expect(markLeft(coder)).toBeGreaterThan(markLeft(taskRow))
+    expect(textLeft(architect)).toBeGreaterThan(markLeft(architect))
+    expect(textLeft(coder)).toBeGreaterThan(textLeft(taskRow))
+  })
+
+  it("shows figures only in the figure columns, every row's in the header's column", () => {
+    const tokens = { input: 886, output: 258_600, cacheRead: 33_900_000, cacheWrite: 0 }
+    const figures = ["33.9M", "886", "258.6k", "$24.96"]
+    const tree = plan({
+      summary: summary({ span: { startedMs: START_MS, endedMs: null }, tasksDone: 8, tasksTotal: 9, tokens, cost: 24.96 }),
+      agents: [agent("architect:plan", { tokens, cost: 24.96 })],
+      branches: [branch("s1", { summary: summary({ tokens, cost: 24.96 }), tasks: [task("t1", [agent("coder:t1", { tokens, cost: 24.96 })])] })],
+    })
+    const { container } = renderTree(tree)
+
+    const headerColumn = container.querySelector<HTMLElement>("[data-cell='figure-header']")!.style.gridColumn
+    const figureCells = [...container.querySelectorAll<HTMLElement>("[data-cell='figures']")]
+    expect(figureCells).toHaveLength(4)
+    for (const cell of figureCells) {
+      expect(cell.style.gridColumn).toBe(headerColumn)
+      const rowWithoutFigures = cell.closest("[data-row]")!.cloneNode(true) as HTMLElement
+      rowWithoutFigures.querySelector("[data-cell='figures']")!.remove()
+      for (const figure of figures) expect(rowWithoutFigures.textContent).not.toContain(figure)
+    }
+  })
+
   it("shows a branch's task count as plain numbers in its own column", () => {
     renderTree(plan({ branches: [branch("s1", { summary: summary({ tasksDone: 9, tasksTotal: 9 }) })] }))
 

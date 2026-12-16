@@ -24,17 +24,18 @@ A plan card's tree (contract plan-tree-model): the plan row, its specification a
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanTree`](#interface-PlanTree) | function | ×1 | ×1 | One plan's tree: the plan row (the card's only title), what waits below it, its agents and branches, then its landing… | `src/frontend/features/pi/PlanTree.tsx:399-472` |
+| [`PlanTree`](#interface-PlanTree) | function | ×1 | ×1 | One plan's tree: the plan row (the card's only title), what waits below it, its agents and branches, then its landing… | `src/frontend/features/pi/PlanTree.tsx:435-522` |
 
 <a id="interface-PlanTree"></a>
 
-**`PlanTree`** · `src/frontend/features/pi/PlanTree.tsx:399-472` · function · ×1 files · ×1 uses
+**`PlanTree`** · `src/frontend/features/pi/PlanTree.tsx:435-522` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PlanTree({ tree, planTitle, planHeader, belowPlanRow, onOpenSpecification }: {
   tree: PlanTreeModel
   planTitle: string
-  /** Replaces the plan row's plain title and task count: the caller's title row with its controls (rename, delete, approval), its TaskCount right after the title. */
+  /** Replaces the plan row's status mark and plain title: the caller's title row with its controls (rename, delete,
+   * approval), starting with its status dot in a 12 px box (`PLAN_TEXT_PX`). */
   planHeader?: ReactNode
   /** Shown under the plan row, outside it: the card's refusal and the open questions waiting on the owner. */
   belowPlanRow?: ReactNode
