@@ -93,8 +93,12 @@ describe("Factory top bar button", () => {
   })
 
   it("opens the session's brainstorm first when it has none", async () => {
-    renderTab(EMPTY_LIST)
-    fireEvent.click(await screen.findByRole("button", { name: "Factory" }))
+    renderTab({ ...EMPTY_LIST, brainstorm: null })
+    const button = await screen.findByRole("button", { name: "Factory" })
+    // Only a read that answered without a brainstorm says the session has none
+    await waitFor(() => expect(callFactory).toHaveBeenCalledWith("waves.list", { origin: "s1" }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    fireEvent.click(button)
 
     await waitFor(() => expect(callFactory).toHaveBeenCalledWith("brainstorm.open", { repo: "/home/u/git/repo" }, { origin: "s1" }))
   })

@@ -123,6 +123,25 @@ function readStoredGroupOverrides(): GroupOpenOverrides {
   }
 }
 
+/** One entry of a section's list: a brainstorm card or a fast-lane card. */
+type ListedCard = { kind: "overview"; card: OverviewCard } | { kind: "fastLane"; card: FastLaneCard }
+
+/** When an entry landed: a plan's last span end, a fast-lane task's merge; null for the rest. */
+function landedMsOf(entry: ListedCard): number | null {
+  if (entry.kind === "fastLane") return entry.card.landedMs
+  return entry.card.kind === "plan" ? entry.card.tree.summary.span?.endedMs ?? null : null
+}
+
+/** A section's cards: brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed last. */
+export function listedCards({ section, fastLaneCards }: ListedSection): ListedCard[] {
+  const entries: ListedCard[] = [
+    ...section.cards.map((card) => ({ kind: "overview" as const, card })),
+    ...fastLaneCards.map((card) => ({ kind: "fastLane" as const, card })),
+  ]
+  if (section.key !== "landed") return entries
+  return entries.toSorted((first, second) => (landedMsOf(second) ?? -Infinity) - (landedMsOf(first) ?? -Infinity))
+}
+
 const cardCountOf = (listed: readonly ListedSection[]): number =>
   listed.reduce((count, { section, fastLaneCards }) => count + section.cards.length + fastLaneCards.length, 0)
 
@@ -356,12 +375,11 @@ export function FactoryBrainstorm({ brainstormRef, scrollerRef }: {
             const groupSections = sectionsOf(group)
             const cardCount = cardCountOf(groupSections)
             const isOpen = groupOpenOverrides[group] ?? isPlanGroupOpenAtFirst(group, cardCount)
-            const sectionCards = ({ section, fastLaneCards }: ListedSection) => <>
-              {section.cards.map((card) => (
-                <OverviewCardView key={card.id} card={card} refusal={refusalsByCardId[card.id] ?? null}
-                  onDismissRefusal={() => setRefusal(card.id, null)} actions={actionsFor(card)} />
-              ))}
-              {fastLaneCards.map((card) => <FastLaneCardView key={card.id} card={card} />)}
+            const sectionCards = (listed: ListedSection) => <>
+              {listedCards(listed).map(({ kind, card }) => kind === "fastLane"
+                ? <FastLaneCardView key={card.id} card={card} />
+                : <OverviewCardView key={card.id} card={card} refusal={refusalsByCardId[card.id] ?? null}
+                  onDismissRefusal={() => setRefusal(card.id, null)} actions={actionsFor(card)} />)}
             </>
             return (
               <SectionToggle key={group} title={title} count={cardCount} isOpen={isOpen} onToggle={() => setGroupOpen(group, !isOpen)}>
