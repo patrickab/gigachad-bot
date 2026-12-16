@@ -40,7 +40,7 @@ export function WorkbenchFrame({ view: workbenchView, onViewChange, editor, rend
   return (
     <div className="flex h-full">
       {/* The padding sits outside the measured area: `useElementSize` reads the content box */}
-      <div className={cn("flex min-w-0 flex-1", hasEditor && "px-3")}>
+      <div className={cn("flex min-w-0 flex-1", hasEditor && "px-2.5")}>
         <div ref={splitRef} className="flex min-w-0 flex-1">
           {hasEditor && (
             <div className={cn("min-w-0 flex-1", view === "render" && "hidden")}>

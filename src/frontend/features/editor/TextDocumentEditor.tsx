@@ -17,6 +17,7 @@ import { TEXT_CODEC, useRootFileDocument } from "@/hooks/useRootFileDocument"
 import { ARTIFACT_FILL, followFileLink, isMarkdownArtifact, plotFigureOf, useEditorView } from "./useEditorView"
 import { ShowAsToggle, ViewPills } from "./EditorViewSwitch"
 import { EditorShell } from "./EditorShell"
+import { PAGE_CLASS, PAGE_GUTTER } from "@/components/ui/TopBarFit"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
@@ -118,7 +119,7 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
   // A tool artifact is the whole document, so its figure takes the pane.
   const preview = (
     <div
-      className={cn("flex-1 overflow-y-auto min-h-0 p-4 pt-10", isArtifact && ARTIFACT_FILL)}
+      className={cn("flex-1 overflow-y-auto min-h-0 p-6", isArtifact && ARTIFACT_FILL)}
       onClick={handlePreviewClick}
     >
       {isPlot
@@ -131,7 +132,7 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
   const editorBody = neovim.enabled ? (
     <div className="relative flex-1 min-h-0 group/editor flex flex-col">
       {pills}
-      <NeovimEditor terminal={neovimSession.terminal} status={neovimSession.status} onRestart={neovimSession.restart} className={view === "edit" ? undefined : "hidden"} />
+      <NeovimEditor terminal={neovimSession.terminal} status={neovimSession.status} onRestart={neovimSession.restart} className={view === "edit" ? "px-3 pt-3" : "hidden"} />
       {view === "preview" && preview}
     </div>
   ) : view === "edit" ? (
@@ -146,11 +147,16 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
   )
 
   return (
-    <EditorShell>
-      {editorBody}
-      <div className="absolute top-2 right-3 z-10 flex items-center gap-1">
-        {saveError && <span role="alert" className="max-w-[min(60ch,60vw)] text-right text-[10px] leading-snug text-danger">{saveError}</span>}
-        {isArtifact && <ShowAsToggle view={view} onViewChange={setView} />}
+    <EditorShell transparent>
+      {/* Barrier surface: the page keeps the workbench's margins and rounded corners, text scrolls inside it */}
+      <div className={cn("flex min-h-0 flex-1 flex-col", PAGE_GUTTER)}>
+        <div className={cn("relative flex min-h-0 flex-1 flex-col", PAGE_CLASS)}>
+          {editorBody}
+          <div className="absolute top-2 right-3 z-10 flex items-center gap-1">
+            {saveError && <span role="alert" className="max-w-[min(60ch,60vw)] text-right text-[10px] leading-snug text-danger">{saveError}</span>}
+            {isArtifact && <ShowAsToggle view={view} onViewChange={setView} />}
+          </div>
+        </div>
       </div>
     </EditorShell>
   )
