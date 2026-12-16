@@ -40,7 +40,7 @@ import type { FastLaneCard } from "./fastLaneCards"
 import type {
   AgentEntry, IdeaCard, OverviewCard, OverviewDot, PlanCard, QuestionLine, SpecificationLine, TaskLine,
 } from "./brainstormOverview"
-import { PlanTree, TaskCount } from "./PlanTree"
+import { PlanTree } from "./PlanTree"
 import { formatCost } from "./subagents"
 import type { BrainstormData } from "./useBrainstorm"
 
@@ -314,16 +314,10 @@ function planFacts(card: PlanCard): string {
   return [progress, openPointCount > 0 && `${openPointCount} open ${openPointCount === 1 ? "point" : "points"}`].filter(Boolean).join(" · ")
 }
 
-/** A card's numbers: an idea's decided and open counts, a plan's progress, open points and cost. */
+/** A card's numbers: an idea's decided and open counts, a plan's progress and open points (a plan's cost is in its tree's cost column). */
 export function CardFacts({ card }: { card: OverviewCard }) {
   const facts = card.kind === "idea" ? ideaFacts(card) : planFacts(card)
-  const isCostShown = card.kind === "plan" && (card.cost === null || card.cost > 0)
-  return (
-    <>
-      {facts && <span className={cn(FAINT_CLASS, "tabular-nums")}>{facts}</span>}
-      {isCostShown && <span aria-label="Cost" className={cn(FAINT_CLASS, "tabular-nums")}>{formatCost(card.cost)}</span>}
-    </>
-  )
+  return facts ? <span className={cn(FAINT_CLASS, "tabular-nums")}>{facts}</span> : null
 }
 
 export function ParkToggle({ idea, actions }: { idea: BrainstormIdea; actions: OverviewActions }) {
@@ -391,7 +385,6 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
       <button type="button" onClick={openDocument} className={cn(OPEN_CLASS, card.kind === "plan" && "flex-initial")}>
         <span title={card.title} className={cn("min-w-0 font-semibold text-ink", card.kind === "plan" ? "block truncate text-[15px]" : "break-words text-xs")}>{card.title}</span>
       </button>
-      {card.kind === "plan" && <TaskCount summary={card.tree.summary} />}
       <TitleRowFacts card={card} actions={actions} />
     </RecordRow>
   )
