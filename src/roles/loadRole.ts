@@ -37,7 +37,17 @@ const THINKING_LEVELS: Record<ThinkingLevel, true> = {
   xhigh: true,
 };
 
-const ROLE_FIELDS = ["name", "tools", "mcpServers", "skills", "contextFiles", "defaults", "handoff", "harness"];
+const ROLE_FIELDS = [
+  "name",
+  "tools",
+  "mcpServers",
+  "serverTools",
+  "skills",
+  "contextFiles",
+  "defaults",
+  "handoff",
+  "harness",
+];
 const DEFAULTS_FIELDS = ["harness", "model", "thinking"];
 const COMMAND_SERVER_FIELDS = ["name", "command", "args", "env"];
 const URL_SERVER_FIELDS = ["name", "url", "headers"];
@@ -56,6 +66,7 @@ export async function loadRole<H = unknown>(path: string): Promise<Role<H>> {
   const name = readName(frontmatter.name, rolePath, issues);
   const tools = readTools(frontmatter.tools ?? [], issues);
   const mcpServers = readMcpServers(frontmatter.mcpServers ?? [], issues);
+  const serverTools = readServerTools(frontmatter.serverTools ?? {}, issues);
   const skills = readSkills(frontmatter.skills ?? [], directory, issues);
   const contextFiles = await readContextFiles(frontmatter.contextFiles ?? [], directory, issues);
   const defaults = readDefaults(frontmatter.defaults, issues);
@@ -75,6 +86,7 @@ export async function loadRole<H = unknown>(path: string): Promise<Role<H>> {
     contextFiles,
     handoffSchema,
     harnessExtras,
+    serverTools,
   };
 }
 
@@ -175,6 +187,17 @@ function readMcpServer(value: unknown, field: string, issues: string[]): McpServ
   }
   // Checked field by field above, unknown fields refused: the value is exactly an `McpServer`.
   return issues.length === issueCountBefore ? (value as McpServer) : null;
+}
+
+function readServerTools(value: unknown, issues: string[]): Role["serverTools"] {
+  const isToolList = (tools: unknown) =>
+    isStringArray(tools) && tools.length > 0 && tools.every((tool) => tool !== "");
+  const isServerToolsMapping = isRecord(value) && Object.values(value).every(isToolList);
+  if (!isServerToolsMapping) {
+    issues.push("serverTools: must map tool server names to non-empty lists of tool names");
+    return {};
+  }
+  return value as Record<string, string[]>;
 }
 
 function readSkills(value: unknown, directory: string, issues: string[]): Role["skills"] {

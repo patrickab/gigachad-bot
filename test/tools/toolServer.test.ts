@@ -1,0 +1,440 @@
+// The tool server kit against a FakeEngine (contract `tool-server`): MCP spoken with the SDK's own client, the event
+// stream with plain requests. Every test creates its own servers and clients, closed in `afterEach`.
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  EngineError,
+  type HarnessId,
+  type Json,
+  type McpServer,
+  type ModelId,
+  type SessionId,
+} from "../../src/contract";
+import {
+  createToolServer,
+  type Tool,
+  type ToolContext,
+  type ToolResult,
+  type ToolServer,
+  type ToolServerOptions,
+  type UiOnlyPart,
+} from "../../src/tools";
+import { FakeEngine } from "../support/fakeEngine";
+
+const FIXED_TOKEN = "f".repeat(64);
+const SESSION = "session-1" as SessionId;
+const INVALID_PARAMS = -32602;
+
+type RecordedCall = { tool: string; input: { [key: string]: Json }; session: SessionId; role: string };
+
+let calls: RecordedCall[];
+let lastContext: ToolContext | undefined;
+let openServers: ToolServer[] = [];
+let openClients: Client[] = [];
+let temporaryDirectories: string[] = [];
+
+function recordingTool(name: string, result: ToolResult = { text: `${name} done` }): Tool {
+  return {
+    name,
+    description: `The ${name} tool`,
+    inputSchema: { type: "object", properties: {} },
+    async call(input, context) {
+      calls.push({ tool: name, input, session: context.session, role: context.role });
+      lastContext = context;
+      return result;
+    },
+  };
+}
+
+const failingTool: Tool = {
+  name: "fail",
+  description: "Always throws",
+  inputSchema: { type: "object" },
+  async call() {
+    throw new Error("the tool broke");
+  },
+};
+
+const reportTool = recordingTool("report", { text: "short summary", uiOnly: { log: ["line 1", "line 2"] } });
+
+async function startServer(overrides: Partial<ToolServerOptions> = {}) {
+  const engine = new FakeEngine([]);
+  const server = await createToolServer({
+    name: "consumer",
+    engine,
+    tools: [recordingTool("alpha"), recordingTool("beta"), failingTool, reportTool],
+    fixedTokens: [{ token: FIXED_TOKEN, role: "terminal", tools: ["alpha", "report"] }],
+    ...overrides,
+  });
+  openServers.push(server);
+  return { server, engine };
+}
+
+/** Creates a session on the fake engine, which `send` (and so a steer wake) needs. */
+async function createEngineSession(engine: FakeEngine): Promise<SessionId> {
+  const agent = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
+  const created = await engine.createSession({
+    agent,
+    harness: "pi" as HarnessId,
+    model: "model" as ModelId,
+    workspace: "/workspace",
+  });
+  return created.id;
+}
+
+async function boundToken(server: ToolServer, tools: string[], session = SESSION): Promise<string> {
+  const grant = server.issue({ role: "worker", tools });
+  await grant.bind(session);
+  return tokenOf(grant.mcpServer);
+}
+
+function tokenOf(mcpServer: McpServer): string {
+  if (!("url" in mcpServer)) throw new Error("A grant's MCP entry is an HTTP entry");
+  return mcpServer.headers!.Authorization!.slice("Bearer ".length);
+}
+
+/** An SDK client connected (initialized) with `token`, plus any extra headers on every request. */
+async function connectClient(server: ToolServer, token: string, headers: Record<string, string> = {}) {
+  const transport = new StreamableHTTPClientTransport(new URL(`${server.url}/mcp`), {
+    requestInit: { headers: { Authorization: `Bearer ${token}`, ...headers } },
+  });
+  const client = new Client({ name: "test-client", version: "1.0.0" });
+  openClients.push(client);
+  await client.connect(transport);
+  return client;
+}
+
+async function callError(client: Client, params: Parameters<Client["callTool"]>[0]) {
+  return client.callTool(params).then(
+    () => undefined,
+    (error: { code?: number }) => error,
+  );
+}
+
+async function temporaryStatePath(): Promise<string> {
+  const directory = await mkdtemp(join(tmpdir(), "tool-server-"));
+  temporaryDirectories.push(directory);
+  return join(directory, "tokens.json");
+}
+
+type StreamEvent = { id: string; event: string; data: any };
+
+/** Reads server-sent events from an event stream response. */
+function eventReader(response: Response) {
+  const reader = response.body!.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  return {
+    async next(): Promise<StreamEvent> {
+      while (true) {
+        const end = buffer.indexOf("\n\n");
+        if (end !== -1) {
+          const block = buffer.slice(0, end);
+          buffer = buffer.slice(end + 2);
+          const fields = Object.fromEntries(
+            block
+              .split("\n")
+              .filter((field) => !field.startsWith(":"))
+              .map((field) => [field.slice(0, field.indexOf(":")), field.slice(field.indexOf(":") + 2)]),
+          );
+          if (fields.event === undefined) continue;
+          return { id: fields.id, event: fields.event, data: JSON.parse(fields.data) };
+        }
+        const chunk = await reader.read();
+        if (chunk.done) throw new Error("The event stream ended");
+        buffer += decoder.decode(chunk.value, { stream: true });
+      }
+    },
+    cancel: () => reader.cancel(),
+  };
+}
+
+function openEventStream(server: ToolServer, session: string, token = FIXED_TOKEN, lastEventId?: string) {
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+  if (lastEventId !== undefined) headers["Last-Event-ID"] = lastEventId;
+  return fetch(`${server.url}/sessions/${session}/events`, { headers });
+}
+
+beforeEach(() => {
+  calls = [];
+  lastContext = undefined;
+});
+
+afterEach(async () => {
+  await Promise.all(openClients.map((client) => client.close()));
+  await Promise.all(openServers.map((server) => server.close()));
+  await Promise.all(temporaryDirectories.map((directory) => rm(directory, { recursive: true, force: true })));
+  openClients = [];
+  openServers = [];
+  temporaryDirectories = [];
+});
+
+describe("issued tokens", () => {
+  test("a bound token lists exactly its grant's tools and a call reaches the tool with its session and role", async () => {
+    const { server } = await startServer();
+    const client = await connectClient(server, await boundToken(server, ["beta", "alpha"]));
+
+    expect(client.getServerVersion()?.name).toBe("consumer");
+    const { tools } = await client.listTools();
+    expect(tools).toEqual([
+      { name: "alpha", description: "The alpha tool", inputSchema: { type: "object", properties: {} } },
+      { name: "beta", description: "The beta tool", inputSchema: { type: "object", properties: {} } },
+    ]);
+
+    const result = await client.callTool({ name: "beta", arguments: { value: 3 } });
+    expect(result).toEqual({ content: [{ type: "text", text: "beta done" }], isError: false });
+    expect(calls).toEqual([{ tool: "beta", input: { value: 3 }, session: SESSION, role: "worker" }]);
+  });
+
+  test("a tool of another grant and an unknown tool answer -32602 without running", async () => {
+    const { server } = await startServer();
+    const client = await connectClient(server, await boundToken(server, ["alpha"]));
+
+    for (const name of ["beta", "nowhere"]) {
+      expect(await callError(client, { name, arguments: {} })).toMatchObject({ code: INVALID_PARAMS });
+    }
+    expect(calls).toEqual([]);
+  });
+
+  test("unbound, revoked and unknown tokens answer 401", async () => {
+    const { server } = await startServer();
+    const unbound = tokenOf(server.issue({ role: "worker", tools: ["alpha"] }).mcpServer);
+    const revokedByGrant = server.issue({ role: "worker", tools: ["alpha"] });
+    await revokedByGrant.bind("session-2" as SessionId);
+    await revokedByGrant.revoke();
+    const revokedBySession = await boundToken(server, ["alpha"], "session-3" as SessionId);
+    await server.revoke("session-3" as SessionId);
+
+    for (const token of [unbound, tokenOf(revokedByGrant.mcpServer), revokedBySession, "0".repeat(64)]) {
+      const response = await fetch(`${server.url}/mcp`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: "{}",
+      });
+      expect(response.status).toBe(401);
+    }
+    const withoutHeader = await fetch(`${server.url}/mcp`, { method: "POST", body: "{}" });
+    expect(withoutHeader.status).toBe(401);
+  });
+
+  test("a throwing tool is an isError result with its message", async () => {
+    const { server } = await startServer();
+    const client = await connectClient(server, await boundToken(server, ["fail"]));
+
+    const result = await client.callTool({ name: "fail" });
+    expect(result).toEqual({ content: [{ type: "text", text: "the tool broke" }], isError: true });
+  });
+
+  test("bound tokens survive a new server on the same statePath, revoked ones do not", async () => {
+    const statePath = await temporaryStatePath();
+    const { server } = await startServer({ statePath });
+    const kept = await boundToken(server, ["alpha"]);
+    const revoked = await boundToken(server, ["alpha"], "session-2" as SessionId);
+    await server.revoke("session-2" as SessionId);
+    await server.close();
+    expect((await stat(statePath)).mode & 0o777).toBe(0o600);
+
+    const { server: restarted } = await startServer({ statePath });
+    const client = await connectClient(restarted, kept);
+    await client.callTool({ name: "alpha" });
+    expect(calls.map((call) => call.session)).toEqual([SESSION]);
+    await expect(connectClient(restarted, revoked)).rejects.toMatchObject({ code: 401 });
+  });
+
+  test("a malformed state file rejects createToolServer", async () => {
+    const statePath = await temporaryStatePath();
+    await Bun.write(statePath, "{ not json");
+    await expect(startServer({ statePath })).rejects.toMatchObject({ code: "invalid_input" });
+    expect(await readFile(statePath, "utf8")).toBe("{ not json");
+  });
+
+  test("a running call's signal aborts when the server closes", async () => {
+    let markStarted: () => void;
+    const started = new Promise<void>((resolve) => (markStarted = resolve));
+    let markAborted: () => void;
+    const aborted = new Promise<void>((resolve) => (markAborted = resolve));
+    const waitingTool: Tool = {
+      name: "wait",
+      description: "Waits until aborted",
+      inputSchema: { type: "object" },
+      call: (_input, context) =>
+        new Promise((resolve) => {
+          context.signal.addEventListener("abort", () => {
+            markAborted();
+            resolve({ text: "aborted" });
+          });
+          markStarted();
+        }),
+    };
+    const { server } = await startServer({ tools: [waitingTool], fixedTokens: [] });
+    const client = await connectClient(server, await boundToken(server, ["wait"]));
+
+    const pending = client.callTool({ name: "wait" }).catch(() => null);
+    await started;
+    await server.close();
+    await aborted;
+    await pending;
+  });
+});
+
+describe("wake", () => {
+  test("wake on a bound session is one steer send; an invalid line rejects without a send", async () => {
+    const { server, engine } = await startServer();
+    const session = await createEngineSession(engine);
+    await boundToken(server, ["alpha"], session);
+
+    await server.wake(session, "the build finished");
+    expect(engine.sendCalls).toEqual([
+      { session, input: { message: [{ type: "text", text: "the build finished" }], delivery: "steer" } },
+    ]);
+
+    for (const line of ["", "two\nlines", "x".repeat(501)]) {
+      await expect(server.wake(session, line)).rejects.toMatchObject({ code: "invalid_input" });
+    }
+    expect(engine.sendCalls).toHaveLength(1);
+  });
+
+  test("a tool wakes its session through its context after the call returned", async () => {
+    const { server, engine } = await startServer();
+    const client = await connectClient(server, await boundToken(server, ["alpha"], await createEngineSession(engine)));
+
+    await client.callTool({ name: "alpha" });
+    await lastContext!.wake("later");
+    expect(engine.sendCalls.map((call) => call.input.delivery)).toEqual(["steer"]);
+  });
+});
+
+describe("UI-only output", () => {
+  test("a result with uiOnly calls onUiOnly once while the MCP result holds only the text", async () => {
+    const parts: UiOnlyPart[] = [];
+    const { server } = await startServer({ onUiOnly: (part) => parts.push(part) });
+    const client = await connectClient(server, await boundToken(server, ["report"]));
+
+    const result = await client.callTool({ name: "report", _meta: { "claudecode/toolUseId": "toolu_1" } });
+    expect(result).toEqual({ content: [{ type: "text", text: "short summary" }], isError: false });
+    expect(parts).toEqual([
+      {
+        session: SESSION,
+        role: "worker",
+        tool: "report",
+        callId: expect.any(String),
+        toolCallId: "toolu_1",
+        at: expect.any(String),
+        content: { log: ["line 1", "line 2"] },
+      },
+    ]);
+    expect(Number.isNaN(Date.parse(parts[0]!.at))).toBe(false);
+  });
+
+  test("a result without uiOnly calls nothing", async () => {
+    const parts: UiOnlyPart[] = [];
+    const { server } = await startServer({ onUiOnly: (part) => parts.push(part) });
+    const client = await connectClient(server, await boundToken(server, ["alpha"]));
+
+    await client.callTool({ name: "alpha" });
+    expect(parts).toEqual([]);
+  });
+});
+
+describe("fixed tokens", () => {
+  test("a fixed-token client names its session per call and per connection, and needs one", async () => {
+    const { server } = await startServer();
+    const perCall = await connectClient(server, FIXED_TOKEN);
+    const perConnection = await connectClient(server, FIXED_TOKEN, { "Harness-Bridge-Session": "pi-b" });
+
+    await perCall.callTool({ name: "alpha", _meta: { "harness-bridge/session": "pi-a" } });
+    await perConnection.callTool({ name: "alpha" });
+    await perConnection.callTool({ name: "alpha", _meta: { "harness-bridge/session": "pi-c" } });
+    expect(calls.map(({ session, role }) => ({ session: session as string, role }))).toEqual([
+      { session: "pi-a", role: "terminal" },
+      { session: "pi-b", role: "terminal" },
+      { session: "pi-c", role: "terminal" },
+    ]);
+
+    expect(await callError(perCall, { name: "alpha" })).toMatchObject({ code: INVALID_PARAMS });
+    expect(calls).toHaveLength(3);
+  });
+
+  test("an issued token's session ignores _meta and the session header", async () => {
+    const { server } = await startServer();
+    const token = await boundToken(server, ["alpha"]);
+    const client = await connectClient(server, token, { "Harness-Bridge-Session": "other" });
+
+    await client.callTool({ name: "alpha", _meta: { "harness-bridge/session": "other" } });
+    expect(calls[0]!.session).toBe(SESSION);
+  });
+
+  test("wake lines and UI-only parts reach the event stream and resume from a cursor without gap or repeat", async () => {
+    const parts: UiOnlyPart[] = [];
+    const { server, engine } = await startServer({ onUiOnly: (part) => parts.push(part) });
+    const live = await openEventStream(server, "pi-a");
+    expect(live.status).toBe(200);
+    expect(live.headers.get("Content-Type")).toBe("text/event-stream");
+    const liveEvents = eventReader(live);
+
+    await server.wake("pi-a" as SessionId, "one");
+    await server.wake("pi-b" as SessionId, "elsewhere");
+    const client = await connectClient(server, FIXED_TOKEN, { "Harness-Bridge-Session": "pi-a" });
+    await client.callTool({ name: "report" });
+    const first = await liveEvents.next();
+    const second = await liveEvents.next();
+    expect(first).toMatchObject({ event: "wake", data: { line: "one" } });
+    expect(second).toMatchObject({ event: "ui-only", data: parts[0] });
+    expect(parts[0]).toMatchObject({ session: "pi-a", role: "terminal", content: { log: ["line 1", "line 2"] } });
+    await liveEvents.cancel();
+    expect(engine.sendCalls).toEqual([]);
+
+    await server.wake("pi-a" as SessionId, "three");
+    const resumed = eventReader(await openEventStream(server, "pi-a", FIXED_TOKEN, first.id));
+    expect((await resumed.next()).event).toBe("ui-only");
+    expect((await resumed.next()).data).toEqual({ line: "three" });
+    await server.wake("pi-a" as SessionId, "four");
+    expect((await resumed.next()).data).toEqual({ line: "four" });
+    await resumed.cancel();
+  });
+
+  test("a foreign cursor answers 410 and an issued token cannot read an event stream", async () => {
+    const { server } = await startServer();
+    await server.wake("pi-a" as SessionId, "one");
+    const { server: other } = await startServer();
+    const otherEvents = eventReader(await openEventStream(other, "pi-a", FIXED_TOKEN));
+    await other.wake("pi-a" as SessionId, "two");
+    const foreignCursor = (await otherEvents.next()).id;
+    await otherEvents.cancel();
+
+    expect((await openEventStream(server, "pi-a", FIXED_TOKEN, foreignCursor)).status).toBe(410);
+    expect((await openEventStream(server, "pi-a", FIXED_TOKEN, "garbage")).status).toBe(410);
+
+    const issued = await boundToken(server, ["alpha"]);
+    expect((await openEventStream(server, "pi-a", issued)).status).toBe(401);
+  });
+});
+
+describe("invalid inputs", () => {
+  test("createToolServer rejects duplicate tools, fixed tokens naming unknown tools and equal fixed tokens", async () => {
+    const invalidOptions: Partial<ToolServerOptions>[] = [
+      { tools: [recordingTool("alpha"), recordingTool("alpha")] },
+      { fixedTokens: [{ token: FIXED_TOKEN, role: "terminal", tools: ["missing"] }] },
+      {
+        fixedTokens: [
+          { token: FIXED_TOKEN, role: "terminal", tools: ["alpha"] },
+          { token: FIXED_TOKEN, role: "other", tools: ["beta"] },
+        ],
+      },
+    ];
+    for (const overrides of invalidOptions) {
+      const rejection = await startServer(overrides).catch((error: unknown) => error);
+      expect(rejection).toBeInstanceOf(EngineError);
+      expect(rejection).toMatchObject({ code: "invalid_input" });
+    }
+  });
+
+  test("issue rejects a tool the server does not have", async () => {
+    const { server } = await startServer();
+    expect(() => server.issue({ role: "worker", tools: ["alpha", "missing"] })).toThrow(EngineError);
+  });
+});

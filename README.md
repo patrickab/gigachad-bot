@@ -1,0 +1,251 @@
+# harness-bridge
+
+The only seam between gigachad-bot / agent-factory and an agent engine (today the private t3code fork).
+
+- `harness-bridge`: the engine contract (`Engine`, its types, `EngineError`) and the role API (`loadRole`, `runRole`)
+- `harness-bridge/t3`: the adapter answering that contract on the t3 fork (`connectT3`)
+- `harness-bridge/tools`: the tool server kit, documented below
+- Consumers never import engine types: everything they need is in this package's contract
+
+Gates: `bun run types` and `bun test`.
+
+## Tool server kit (`harness-bridge/tools`)
+
+A consumer hands its tools to one server. It serves them as one MCP server over loopback HTTP (`127.0.0.1`) to every thread of every harness (Pi, Claude Code, Codex). Each thread gets its own bearer token, which decides the tools it sees.
+
+- Built on the engine contract only: the kit imports nothing of the t3 adapter
+- `@modelcontextprotocol/sdk` is loaded only by this entry. `harness-bridge`, `harness-bridge/t3` and `harness-bridge/conformance` reach the kit with `import type` only, so a consumer of the adapter alone never loads the SDK
+
+### Define tools and create the server
+
+```ts
+import type { Engine } from "harness-bridge";
+import { createToolServer, type Tool } from "harness-bridge/tools";
+
+const awaitReview: Tool = {
+  name: "await_review", // unique in the server
+  description: "Waits for the review and wakes the session when it lands.",
+  // A JSON Schema of type object; listed to the harness, not checked by the kit
+  inputSchema: { type: "object", properties: { task: { type: "string" } }, required: ["task"] },
+  async call(input, context) {
+    // context: { session, role, signal, wake }
+    return { text: `review of ${String(input.task)} requested` };
+  },
+};
+
+const server = await createToolServer({
+  name: "factory",                  // MCP entry name; the name a role file's serverTools uses
+  engine,                           // wakes the sessions this server holds bound tokens for
+  tools: [awaitReview],
+  statePath: "/var/lib/consumer/tool-tokens.json", // optional, see "Tokens across restarts"
+  // port: 4711,                    // optional; left out: a free one
+  // fixedTokens: [...],            // optional, see "Terminal client"
+  // onUiOnly(part) {...},          // optional, see "UI-only output"
+});
+server.url; // "http://127.0.0.1:<port>"
+```
+
+What a tool gets and returns:
+
+| Part | Meaning |
+| --- | --- |
+| `context.session` | Issued token: the engine session it is bound to. Fixed token: the id the caller named |
+| `context.role` | The role the token was issued or configured for |
+| `context.signal` | Aborts when the caller's HTTP request ends before the result, and on `server.close()` |
+| `context.wake(line)` | `server.wake(context.session, line)`; usable after `call` returned |
+| `ToolResult.text` | All the model gets |
+| `ToolResult.isError` | Marks the result as failed; `false` when left out |
+| `ToolResult.uiOnly` | Long output for the consumer's UI only; never reaches the model |
+
+- A `call` that throws answers `isError: true` with the error's message as text
+- The server sets no idle or request timeout: a call may block as long as its tool waits
+- `createToolServer` rejects with `EngineError` `invalid_input` for two tools of one name, a fixed token naming a tool not in `tools`, two equal fixed tokens, or an unreadable or malformed `statePath` file
+
+### Name a role's tools and run it
+
+A role file names the tools it may list and call per server in the frontmatter field `serverTools` (default `{}`). A value other than a mapping of non-empty string lists is a `RoleError` `invalid` naming the field.
+
+```markdown
+---
+name: coder
+defaults: { harness: pi, model: some-model }
+serverTools:
+  factory: [await_review]
+---
+You are the coder.
+```
+
+Pass the running servers to `runRole`:
+
+```ts
+import { loadRole, runRole } from "harness-bridge";
+
+const role = await loadRole("/roles/coder.role.md");
+const run = await runRole(engine, role, { workspace: "/work", task: "build it", toolServers: [server] });
+```
+
+What `runRole` does with them, before the first `send`:
+
+1. Every server name in `serverTools` must be the `name` of one of `toolServers`; otherwise `EngineError` `invalid_input` naming the server, and no session is created
+2. One `server.issue({ role: role.name, tools })` per server; an unknown tool rejects `runRole` with that `invalid_input` unchanged
+3. The definition's `mcpServers`: the role's own, then one `grant.mcpServer` per server in the order of the file
+4. After `createSession`: `grant.bind(session.id)` on every grant. When `createSession` rejects, every grant is revoked and the rejection passes unchanged
+
+The definition stays identical per role and harness except for the token in the entries' headers, which never reaches the model: the prompt prefix stays cacheable.
+
+#### A consumer that calls `createSession` itself
+
+Three steps, in this order:
+
+```ts
+const grant = server.issue({ role: "coder", tools: ["await_review"] }); // throws invalid_input for an unknown tool
+const session = await engine.createSession({
+  agent: { ...definition, mcpServers: [...definition.mcpServers, grant.mcpServer] },
+  harness, model, workspace,
+});
+await grant.bind(session.id); // before the first send: an unbound token is refused (401)
+```
+
+- `grant.mcpServer` is `{ name: <server.name>, url: "<server.url>/mcp", headers: { Authorization: "Bearer <token>" } }`
+- A token is 32 random bytes as lowercase hex
+- `grant.revoke()` drops the token, bound or not; call it when `createSession` rejects
+
+### End a session
+
+- `await server.revoke(session.id)` drops every token bound to that session; a session without one is a no-op
+- Call it when the consumer ends the session (a finished factory run, a deleted thread). The kit follows no engine events: the engine contract has no session end yet
+- `server.close()` stops listening, ends open event streams and aborts running calls' `signal`; idempotent. Bound tokens stay in `statePath`
+
+### Tokens across restarts (`statePath`)
+
+- The fork keeps a thread's definition, token included, across restarts. Without `statePath` tokens live in memory only, so every existing thread loses its tools when the consumer restarts
+- With `statePath` the bound issued tokens (`token`, `session`, `role`, `tools`) are written to that JSON file (mode 0600) on every `bind` and revoke, and read back by `createToolServer`
+- A missing file is an empty state; an unreadable or malformed one rejects `createToolServer` with `invalid_input`
+- The MCP side is stateless (no `Mcp-Session-Id`), so a thread's client goes on calling with its token after the restart
+
+### Wake a session from a tool
+
+```ts
+async call(input, context) {
+  void waitForReview(input).then(() => context.wake("review landed: call await_review again"));
+  return { text: "waiting for the review" };
+}
+```
+
+- `line` is one line (no line break) of 1 to 500 characters; otherwise `wake` rejects `EngineError` `invalid_input` and nothing is sent
+- A session with a bound issued token: `engine.send(session, { message: [{ type: "text", text: line }], delivery: "steer" })`. A steer joins the running turn; on an idle session it starts one. An `EngineError` of that call rejects `wake` unchanged
+- Any other session id (a terminal client's): the line goes to that session's event stream, the engine is not called
+
+### UI-only output (`uiOnly`, `onUiOnly`)
+
+A tool returns long output meant for people as `ToolResult.uiOnly` (any JSON). The model, `engine.transcript` and `engine.events` never hold it: the MCP result carries `text` only.
+
+```ts
+const server = await createToolServer({
+  name: "factory", engine, tools,
+  onUiOnly(part) {
+    // { session, role, tool, callId, toolCallId?, at, content }
+    store.saveUiOnly(part); // the consumer persists it itself
+  },
+});
+
+// in a tool:
+return { text: "12 tests failed, see the log", isError: true, uiOnly: { log: fullTestLog } };
+```
+
+- For every result with `uiOnly`, after the tool returned, `onUiOnly` is called once, for sessions of issued and fixed tokens alike. A result without `uiOnly` calls nothing
+- For a session without a bound issued token (a terminal client's) the part also goes to that session's event stream as `ui-only`
+- What the consumer does: persist the part and show it after its tool call in its own thread view
+- Matching the part to its tool call:
+  - `toolCallId` is the harness's id of the call, set only where its MCP client sends one (MCP itself has none). Known today: Claude Code's `params._meta["claudecode/toolUseId"]`, not verified against a real client
+  - Without it, match by `session`, `tool` (the tool's name) and `at` (when the tool returned, ISO 8601)
+  - `callId` is the kit's own id, unique in the server's lifetime; it does not appear in the transcript
+
+### Terminal client (a Pi not started by harness-bridge)
+
+A client harness-bridge did not start has no issued token. It uses a fixed token from the consumer's configuration and wakes its session itself from the event stream.
+
+**1. Fixed token in the consumer's configuration**
+
+```ts
+const server = await createToolServer({
+  name: "factory", engine, tools,
+  fixedTokens: [{ token: process.env.FACTORY_TERMINAL_TOKEN!, role: "terminal", tools: ["await_review"] }],
+});
+```
+
+- Valid for the server's lifetime and bound to no session
+- Use only lowercase hex (as issued tokens do): no character a harness expands or escapes (`$`, `!`, `~`)
+
+**2. The MCP entry in the client's MCP configuration**
+
+```json
+{
+  "name": "factory",
+  "url": "http://127.0.0.1:4711/mcp",
+  "headers": {
+    "Authorization": "Bearer <fixed token>",
+    "Harness-Bridge-Session": "<session id>"
+  }
+}
+```
+
+- Give the server a fixed `port` so the URL stays stable
+- `Harness-Bridge-Session` names the session for every call of this connection
+
+**3. Naming the session per call**
+
+- A call may name its session in `params._meta["harness-bridge/session"]`; it wins over the header
+- Neither set: JSON-RPC error `-32602`, no tool runs
+- The session id is whatever the client chooses; `context.session` gets it, and so does `context.wake`
+
+**4. Reading the event stream**
+
+```
+GET /sessions/<sessionId>/events
+Authorization: Bearer <fixed token>
+Last-Event-ID: <cursor>          (optional)
+```
+
+- Fixed tokens only: an issued token answers 401
+- `200`, `Content-Type: text/event-stream`, one event per entry with `id: <cursor>`:
+
+```
+id: <cursor>
+event: wake
+data: {"line":"review landed: call await_review again"}
+
+id: <cursor>
+event: ui-only
+data: {"session":"...","role":"terminal","tool":"await_review","callId":"call-1","at":"...","content":{...}}
+```
+
+- Without a cursor the stream starts at the moment of the request
+- With `Last-Event-ID` it first yields every later entry of that session once, in order, then goes on live
+- The server keeps the last 1000 entries per session in memory. A cursor of another run of the server, or one older than the kept entries, answers `410`: connect again without a cursor (entries in between are lost)
+- Several clients may read one session's stream; each gets every entry
+- On a `wake` event the client starts or steers its own turn with the line
+
+### HTTP surface
+
+Every request authenticates with `Authorization: Bearer <token>` before anything else; a missing, unknown, unbound or revoked token answers 401.
+
+| Route | Answer |
+| --- | --- |
+| `POST /mcp` | MCP over Streamable HTTP (the SDK's transport), stateless; `GET`/`DELETE` answer 405 |
+| `GET /sessions/<sessionId>/events` | The session's wake lines and UI-only parts, fixed tokens only |
+
+On `/mcp`:
+
+- A client sends `Accept: application/json, text/event-stream` and `Content-Type: application/json`, one JSON-RPC message per request: `initialize`, then `notifications/initialized`, then requests. An answer arrives as `application/json` or as a `message` event of `text/event-stream`: read both
+- `initialize` answers `capabilities: { tools: {} }` and `serverInfo.name` = the server's `name`
+- `tools/list` lists exactly the token's tools, in the order of `options.tools`
+- `tools/call` of a tool outside the token's tools: JSON-RPC error `-32602`, no tool runs
+- An issued token's session is always its bound one: `_meta` and the session header are ignored
+
+### Known limits
+
+- `engine.fork` copies the source's definition: a fork calls with its source's token and resolves to the source's session
+- No session end in the engine contract yet: the consumer must call `server.revoke(session)` itself
+- `toolCallId` is set only for clients that send their own id; Claude Code's key is unverified
+- Event stream entries live in memory only: after a restart of the consumer every cursor answers 410

@@ -1,6 +1,7 @@
 // Role file types: the loaded `Role`, the per-run input, the run result and the two failure classes.
 // Provides the shapes `loadRole` produces and `runRole` consumes (contract `role-files`); holds no behaviour but the
 // error classes. `H`, the consumer's handoff type, is carried by a type-only member so `runRole` can infer it.
+// `serverTools` and `toolServers` amend the shapes per contract `tool-server`; a tool server is known only by its type.
 import type {
   BuiltinTool,
   ContextBlock,
@@ -13,6 +14,7 @@ import type {
   SessionSummary,
   ThinkingLevel,
 } from "../contract";
+import type { ToolServer } from "../tools/types";
 
 declare const handoffType: unique symbol;
 
@@ -38,6 +40,8 @@ export type Role<H = unknown> = {
   )[];
   readonly handoffSchema: JsonSchema | null;
   readonly harnessExtras: { readonly [harnessId: string]: Json };
+  /** Tool names per tool server name, in the order of the file; `{}` when left out. */
+  readonly serverTools: { readonly [serverName: string]: readonly string[] };
 };
 
 export type RoleRunInput = {
@@ -49,6 +53,8 @@ export type RoleRunInput = {
   thinking?: ThinkingLevel;
   context?: ContextBlock[];
   title?: string;
+  /** The consumer's running tool servers; each server a role's `serverTools` names must be among them. */
+  toolServers?: readonly ToolServer[];
 };
 
 export type RoleRun<H> = { session: SessionSummary; handoff: Promise<H> };

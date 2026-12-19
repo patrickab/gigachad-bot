@@ -1,4 +1,5 @@
-// Tests `runRole` (contract `role-files`) against the in-memory fake engine, with `Role` values written as literals.
+// Tests `runRole` (contracts `role-files`, `tool-server`) against the in-memory fake engine, with `Role` values written
+// as literals and tool servers faked as object literals of the `ToolServer` type.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -10,8 +11,10 @@ import {
   type HarnessId,
   type ModelId,
   type Role,
+  type SessionId,
   type TurnResult,
 } from "../../src/index";
+import type { ToolGrant, ToolServer } from "../../src/tools/types";
 import { FakeEngine, fakeHarness } from "../support/fakeEngine";
 
 const PI = "pi" as HarnessId;
@@ -30,6 +33,7 @@ const plainRole: Role<string> = {
   contextFiles: [{ root: "role", path: "/roles/guide.md" }],
   handoffSchema: null,
   harnessExtras: { [PI]: { extensions: ["factory"] } },
+  serverTools: {},
 };
 
 // The cast only retypes the type-only handoff member the spread carries over from `plainRole`.
@@ -208,6 +212,124 @@ describe("the handoff", () => {
     } finally {
       process.off("unhandledRejection", recordUnhandled);
     }
+  });
+});
+
+type FakeGrant = {
+  server: string;
+  tools: readonly string[];
+  /** The session it was bound to and how many turns had been sent then. */
+  binding: { session: SessionId; sendCountAtBind: number } | null;
+  isRevoked: boolean;
+};
+
+/** A `ToolServer` that records every grant it issues; `sendCount` reads the engine's sends at bind time. */
+function fakeToolServer(name: string, sendCount: () => number, issueError?: Error): ToolServer & { grants: FakeGrant[] } {
+  const grants: FakeGrant[] = [];
+  return {
+    name,
+    url: `http://127.0.0.1:1/${name}`,
+    grants,
+    issue({ tools }): ToolGrant {
+      if (issueError !== undefined) throw issueError;
+      const grant: FakeGrant = { server: name, tools, binding: null, isRevoked: false };
+      grants.push(grant);
+      return {
+        mcpServer: { name, url: `http://127.0.0.1:1/${name}/mcp`, headers: { Authorization: `Bearer ${name}-token` } },
+        bind: async (session) => {
+          grant.binding = { session, sendCountAtBind: sendCount() };
+        },
+        revoke: async () => {
+          grant.isRevoked = true;
+        },
+      };
+    },
+    revoke: async () => {},
+    wake: async () => {},
+    close: async () => {},
+  };
+}
+
+describe("tool servers", () => {
+  const toolRole: Role<string> = { ...plainRole, serverTools: { factory: ["await_review"], memory: ["recall", "store"] } };
+
+  function setUp(issueError?: Error) {
+    const engine = engineWithAllCapabilities();
+    const sendCount = () => engine.sendCalls.length;
+    const memory = fakeToolServer("memory", sendCount);
+    const factory = fakeToolServer("factory", sendCount, issueError);
+    const unused = fakeToolServer("unused", sendCount);
+    return { engine, memory, factory, unused, toolServers: [memory, unused, factory] };
+  }
+
+  test("the definition holds the role's MCP servers, then one grant entry per server in the order of the file", async () => {
+    const { engine, memory, factory, unused, toolServers } = setUp();
+    await runRole(engine, toolRole, { workspace, task: "t", toolServers });
+
+    expect(engine.createSessionCalls[0]!.agent.mcpServers.map((server) => server.name)).toEqual(["memory", "factory", "memory"]);
+    expect(engine.createSessionCalls[0]!.agent.mcpServers[1]).toEqual({
+      name: "factory",
+      url: "http://127.0.0.1:1/factory/mcp",
+      headers: { Authorization: "Bearer factory-token" },
+    });
+    expect([...factory.grants, ...memory.grants].map(({ server, tools }) => ({ server, tools }))).toEqual([
+      { server: "factory", tools: ["await_review"] },
+      { server: "memory", tools: ["recall", "store"] },
+    ]);
+    expect(unused.grants).toEqual([]);
+  });
+
+  test("every grant is bound to the created session before the first send", async () => {
+    const { engine, memory, factory, toolServers } = setUp();
+    const run = await runRole(engine, toolRole, { workspace, task: "t", toolServers });
+
+    const bindings = [...factory.grants, ...memory.grants].map((grant) => grant.binding);
+    expect(bindings).toEqual([
+      { session: run.session.id, sendCountAtBind: 0 },
+      { session: run.session.id, sendCountAtBind: 0 },
+    ]);
+    expect(engine.sendCalls).toHaveLength(1);
+  });
+
+  test("a server missing from toolServers rejects invalid_input before any session", async () => {
+    const { engine, memory } = setUp();
+    const error = await runRole(engine, toolRole, { workspace, task: "t", toolServers: [memory] }).catch(
+      (rejection: unknown) => rejection,
+    );
+
+    expect(error).toBeInstanceOf(EngineError);
+    expect(error).toMatchObject({ code: "invalid_input" });
+    expect((error as EngineError).message).toContain("factory");
+    expect(engine.createSessionCalls).toEqual([]);
+  });
+
+  test("an issue that throws rejects runRole unchanged before any session", async () => {
+    const unknownTool = new EngineError("invalid_input", "unknown tool await_review");
+    const { engine, toolServers } = setUp(unknownTool);
+
+    await expect(runRole(engine, toolRole, { workspace, task: "t", toolServers })).rejects.toBe(unknownTool);
+    expect(engine.createSessionCalls).toEqual([]);
+  });
+
+  test("a rejecting createSession revokes every grant and passes its rejection on", async () => {
+    const { engine, memory, factory, toolServers } = setUp();
+    const unavailable = new EngineError("unavailable", "connection closed");
+    engine.createSession = async () => {
+      throw unavailable;
+    };
+
+    await expect(runRole(engine, toolRole, { workspace, task: "t", toolServers })).rejects.toBe(unavailable);
+    const grants = [...factory.grants, ...memory.grants];
+    expect(grants.map((grant) => grant.isRevoked)).toEqual([true, true]);
+    expect(grants.map((grant) => grant.binding)).toEqual([null, null]);
+  });
+
+  test("a role without serverTools issues nothing", async () => {
+    const { engine, memory, factory, unused, toolServers } = setUp();
+    await runRole(engine, plainRole, { workspace, task: "t", toolServers });
+
+    expect([...memory.grants, ...factory.grants, ...unused.grants]).toEqual([]);
+    expect(engine.createSessionCalls[0]!.agent.mcpServers).toEqual([...plainRole.mcpServers]);
   });
 });
 

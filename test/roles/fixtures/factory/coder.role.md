@@ -1,6 +1,9 @@
 ---
 name: coder
 tools: [read, write, edit, bash, grep, find, ls]
+serverTools:
+  factory: [await_review, report_progress]
+  memory: [recall]
 skills:
   - skills/test-driven
 contextFiles:

@@ -29,6 +29,10 @@ export type ConformanceScenarios = {
   revealPrompt?(): string;
   /** Runs until a steer arrives, then completes with one assistant message holding the steer as the harness received it; needed with `contextInjection`. */
   revealSteer?(): string;
+  /** Completes with one assistant message whose text is the JSON array of the tool names MCP server `server` of the session's definition lists to this session; needed with `callServerTool` for the tool server suite. */
+  listServerTools?(server: string): string;
+  /** Calls `tool` of MCP server `server` with `input` as one tool call (a `tool_call` and its `tool_result`, `output` the result's text), then completes; a JSON-RPC error answer is a failed call (`isError`) holding its message. */
+  callServerTool?(server: string, tool: string, input: { [key: string]: Json }): string;
 };
 
 /** What a fake harness process reports of its own start. */

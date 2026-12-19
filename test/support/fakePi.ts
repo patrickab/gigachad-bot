@@ -22,6 +22,10 @@
 //   launch passes: tools from `--tools +a,+b` (none under `--no-tools`), the system prompt and each context file from
 //   `--system-prompt` / `--append-system-prompt` (a file's content when the value names an existing file, as Pi does),
 //   skill names from the frontmatter of each `--skill <dir>`'s SKILL.md, MCP server names from `<--agent-dir>/mcp.json`
+// - `listServerTools` / `callServerTool` act as Pi's MCP client on an HTTP entry of `<--agent-dir>/mcp.json` (shape of
+//   the fork's `piMcpConfig`: `{ mcpServers: { <name>: { url, headers, exposure } } }`, `$` before `$` or `!` escaped);
+//   a call shows as Pi's MCP tool `mcp__<server>__<tool>`, a JSON-RPC error or `isError` result as a failed call
+// - A step that throws (no such MCP entry, the server unreachable while listing) ends the turn as failed
 // Imported by tests for `writeFakePiLauncher`, whose launcher the rig sets as `pi-bare`'s `binaryPath`, and for the
 // directive builders. Must stay free of dependencies: the fork's server runs it as its own process.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
@@ -30,6 +34,8 @@ import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 
 import type { LoadedDefinition } from "../../src/conformance/subject";
+import type { Json } from "../../src/contract";
+import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry, type McpToolResult } from "./mcpClient";
 
 export const FAKE_PI_REPLY_PREFIX = "fake reply to: ";
 /** The one model the fake lists; the fork names it `<provider>/<id>`. */
@@ -62,6 +68,8 @@ type FakePiStep =
   | { kind: "busy" }
   | { kind: "reply"; text: string }
   | { kind: "loadedDefinition" }
+  | { kind: "listServerTools"; server: string }
+  | { kind: "callServerTool"; server: string; tool: string; input: { [key: string]: Json } }
   | { kind: "revealPrompt" }
   | { kind: "revealSteer" };
 
@@ -112,6 +120,16 @@ export function reply(text: string): string {
 /** One assistant message holding the JSON of the `LoadedDefinition` this process was started with. */
 export function loadedDefinition(): string {
   return directive({ kind: "loadedDefinition" });
+}
+
+/** One assistant message holding the JSON array of the tool names MCP server `server` lists to this thread. */
+export function listServerTools(server: string): string {
+  return directive({ kind: "listServerTools", server });
+}
+
+/** One call of `tool` on MCP server `server`, shown as Pi's tool `mcp__<server>__<tool>` with the result's text. */
+export function callServerTool(server: string, tool: string, input: { [key: string]: Json }): string {
+  return directive({ kind: "callServerTool", server, tool, input });
 }
 
 /** One assistant message holding the whole prompt text this turn received. */
@@ -245,7 +263,11 @@ class TurnPlayer {
     for (const step of steps) {
       if (this.signal.aborted) break;
       if (step.kind === "fail") return this.endFailed(step.message);
-      await this.playStep(step);
+      try {
+        await this.playStep(step);
+      } catch (error) {
+        return this.endFailed(error instanceof Error ? error.message : String(error));
+      }
     }
     if (this.signal.aborted) return this.endAborted();
     this.endMessage({ stopReason: "stop" });
@@ -259,14 +281,24 @@ class TurnPlayer {
       case "reasoning":
         return this.streamReasoning(step.text);
       case "tool":
-        return this.executeTool(step.name, step.input, step.isError, async () => step.output);
+        return this.executeTool(step.name, step.input, async () => ({ text: step.output, isError: step.isError }));
       case "writeFile":
-        return this.executeTool("write", { path: step.path, content: step.content }, false, async () => {
+        return this.executeTool("write", { path: step.path, content: step.content }, async () => {
           const target = resolve(process.cwd(), step.path);
           await mkdir(dirname(target), { recursive: true });
           await writeFile(target, step.content);
-          return `Successfully wrote ${Buffer.byteLength(step.content)} bytes to ${step.path}`;
+          return { text: `Successfully wrote ${Buffer.byteLength(step.content)} bytes to ${step.path}`, isError: false };
         });
+      case "listServerTools": {
+        const entry = await mcpEntryOf(this.launchArguments, step.server);
+        await initializeMcp(entry);
+        const toolNames = (await listMcpTools(entry)).map((tool) => tool.name);
+        return this.streamText([JSON.stringify(toolNames)], 0);
+      }
+      case "callServerTool":
+        return this.executeTool(`mcp__${step.server}__${step.tool}`, step.input, () =>
+          runMcpToolCall(this.launchArguments, step.server, step.tool, step.input),
+        );
       case "busy":
         return untilAborted(this.signal);
       case "reply":
@@ -313,15 +345,15 @@ class TurnPlayer {
   private async executeTool(
     toolName: string,
     args: Record<string, unknown>,
-    isError: boolean,
-    run: () => Promise<string>,
+    run: () => Promise<McpToolResult>,
   ): Promise<void> {
     // Unique as Pi's are: the fork keys its tool items by this id across all threads.
     const toolCallId = `fake-tool-call-${crypto.randomUUID()}`;
     this.openMessage().push({ type: "toolCall", id: toolCallId, name: toolName, arguments: args });
     this.endMessage({ stopReason: "toolUse" });
     this.emit({ type: "tool_execution_start", toolCallId, toolName, args });
-    const result = { content: [{ type: "text", text: await run() }] };
+    const { text, isError } = await run();
+    const result = { content: [{ type: "text", text }] };
     this.emit({ type: "tool_execution_end", toolCallId, toolName, isError, result });
     const toolResult = { role: "toolResult", toolCallId, toolName, content: result.content, isError };
     this.emit({ type: "message_start", message: toolResult });
@@ -481,11 +513,43 @@ async function skillName(skillDirectory: string): Promise<string> {
   return name;
 }
 
-async function mcpServerNamesIn(agentDirectory: string | undefined): Promise<string[]> {
+/** `mcp.json` as the fork writes it into the thread's agent dir; only the fields the fake reads. */
+type PiMcpConfig = { mcpServers?: Record<string, { url?: string; headers?: Record<string, string> }> };
+
+async function readPiMcpConfig(agentDirectory: string | undefined): Promise<PiMcpConfig> {
   const configPath = agentDirectory === undefined ? undefined : join(agentDirectory, "mcp.json");
-  if (configPath === undefined || !existsSync(configPath)) return [];
-  const config = JSON.parse(await readFile(configPath, "utf8")) as { mcpServers?: Record<string, unknown> };
+  if (configPath === undefined || !existsSync(configPath)) return {};
+  return JSON.parse(await readFile(configPath, "utf8")) as PiMcpConfig;
+}
+
+async function mcpServerNamesIn(agentDirectory: string | undefined): Promise<string[]> {
+  const config = await readPiMcpConfig(agentDirectory);
   return Object.keys(config.mcpServers ?? {});
+}
+
+/** The HTTP entry of `server` in the agent dir's `mcp.json`, its header values unescaped as Pi does. */
+async function mcpEntryOf(argv: string[], server: string): Promise<McpHttpEntry> {
+  const config = await readPiMcpConfig(valuesOf(argv, "--agent-dir").at(-1));
+  const entry = config.mcpServers?.[server];
+  if (entry?.url === undefined) throw new Error(`mcp.json has no HTTP MCP server '${server}'`);
+  const headers = Object.entries(entry.headers ?? {}).map(([name, value]) => [name, value.replace(/\$([$!])/g, "$1")]);
+  return { url: entry.url, headers: Object.fromEntries(headers) };
+}
+
+/** One MCP tool call; any failure to reach the server is a failed call holding its message. */
+async function runMcpToolCall(
+  argv: string[],
+  server: string,
+  tool: string,
+  input: { [key: string]: Json },
+): Promise<McpToolResult> {
+  try {
+    const entry = await mcpEntryOf(argv, server);
+    await initializeMcp(entry);
+    return await callMcpTool(entry, tool, input);
+  } catch (error) {
+    return { text: error instanceof Error ? error.message : String(error), isError: true };
+  }
 }
 
 if (import.meta.main) runFakePi(process.argv.slice(2));

@@ -1,6 +1,7 @@
 // The fake Pi CLI's scripted turns on the fork's real server: each directive reaches the fork's stored thread
 // as the real Pi's records would, and a prompt without directives still gets the echo reply.
 // Its session file is checked on the fake alone, spoken to over its RPC stdin and stdout without the server.
+// The MCP client steps run the fake standalone (no fork) against a stub of contract `tool-server`'s `POST /mcp`.
 // Sessions and turns go through `connectT3`; the stored thread, the live stream and the interrupt command through
 // the wire client. One server for the file, stopped by its last test.
 import { afterAll, beforeAll, expect, test } from "bun:test";
@@ -19,12 +20,14 @@ import { decodeTurnId } from "../../src/t3/mapping";
 import { openWire, type Wire } from "../../src/t3/wire";
 import {
   busyUntilAborted,
+  callServerTool,
   failingTurn,
   FAKE_BASE_CONTEXT_TOKENS,
   FAKE_CONTEXT_TOKENS_PER_TURN,
   FAKE_PI_MODEL,
   FAKE_PI_REPLY_PREFIX,
   fakePiPrompt,
+  listServerTools,
   loadedDefinition,
   reasoning,
   reply,
@@ -414,6 +417,115 @@ test("without a named session file the fake plays turns and creates no session f
     await fakePi.stop();
   }
 });
+
+type StubMcpRequest = { authorization: string | null; method: string; params?: { name?: string; arguments?: unknown } };
+/** The fields of the fake's output records the standalone test reads. */
+type PiOutputRecord = {
+  type: string;
+  message?: { content: unknown };
+  toolName?: string;
+  isError?: boolean;
+  result?: { content: { text: string }[] };
+};
+
+const STUB_TOOL_NAMES = ["echo", "broken"];
+
+/**
+ * A fake of contract `tool-server`'s `POST /mcp`: tools `echo` and `broken`, the latter answers a JSON-RPC error.
+ * `tools/list` answers as `text/event-stream`, every other request as `application/json`.
+ */
+function startStubMcpServer() {
+  const received: StubMcpRequest[] = [];
+  const stub = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      const message = (await request.json()) as Omit<StubMcpRequest, "authorization"> & { id?: string };
+      received.push({ authorization: request.headers.get("authorization"), method: message.method, params: message.params });
+      if (message.id === undefined) return new Response(null, { status: 202 });
+      const answer = (body: object) => Response.json({ jsonrpc: "2.0", id: message.id, ...body });
+      // The SDK's transport may answer as an event stream; covers that form of the answer.
+      const answerAsEventStream = (body: object) =>
+        new Response(`event: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", id: message.id, ...body })}\n\n`, {
+          headers: { "Content-Type": "text/event-stream" },
+        });
+      switch (message.method) {
+        case "initialize":
+          return answer({ result: { protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "stub" } } });
+        case "tools/list": {
+          const tools = STUB_TOOL_NAMES.map((name) => ({ name, description: name, inputSchema: { type: "object" } }));
+          return answerAsEventStream({ result: { tools } });
+        }
+        case "tools/call": {
+          if (message.params?.name === "broken") return answer({ error: { code: -32602, message: "tool broken refused" } });
+          const text = `echoed ${JSON.stringify(message.params?.arguments)}`;
+          return answer({ result: { content: [{ type: "text", text }], isError: false } });
+        }
+        default:
+          return answer({ error: { code: -32601, message: "unknown method" } });
+      }
+    },
+  });
+  return { url: `http://127.0.0.1:${stub.port}/mcp`, received, stop: () => stub.stop(true) };
+}
+
+/** Runs the fake as its own process with `agentDirectory`, plays `prompt` as one turn and answers its records. */
+async function playStandalone(agentDirectory: string, prompt: string): Promise<PiOutputRecord[]> {
+  const fakePiPath = join(import.meta.dir, "fakePi.ts");
+  const fake = Bun.spawn([process.execPath, fakePiPath, "--mode", "rpc", "--agent-dir", agentDirectory], {
+    cwd: agentDirectory,
+    stdin: "pipe",
+    stdout: "pipe",
+  });
+  fake.stdin.write(`${JSON.stringify({ id: "1", type: "prompt", message: prompt })}\n`);
+  fake.stdin.flush();
+  const records: PiOutputRecord[] = [];
+  let buffered = "";
+  for await (const chunk of fake.stdout.pipeThrough(new TextDecoderStream())) {
+    buffered += chunk;
+    const lines = buffered.split("\n");
+    buffered = lines.pop()!;
+    records.push(...lines.map((line) => JSON.parse(line) as PiOutputRecord));
+    if (records.some((record) => record.type === "agent_settled")) break;
+  }
+  fake.stdin.end();
+  await fake.exited;
+  return records;
+}
+
+test("standalone, the fake acts as Pi's MCP client on the HTTP entry of its agent dir's mcp.json", async () => {
+  const stub = startStubMcpServer();
+  const agentDirectory = await mkdtemp(join(root, "agent-dir-"));
+  // The shape the fork's `piMcpConfig` writes for an HTTP server, `$` escaped as `$$`.
+  const kitEntry = { url: stub.url, headers: { Authorization: "Bearer to$$ken" }, exposure: "direct" };
+  const mcpConfig = { mcpServers: { kit: kitEntry } };
+  await writeFile(join(agentDirectory, "mcp.json"), JSON.stringify(mcpConfig));
+  try {
+    const listed = await playStandalone(agentDirectory, listServerTools("kit"));
+    const called = await playStandalone(
+      agentDirectory,
+      fakePiPrompt(callServerTool("kit", "echo", { word: "hi" }), callServerTool("kit", "broken", {})),
+    );
+
+    const finalAssistant = listed.filter((record) => record.type === "message_end").at(-1)!.message!;
+    expect(finalAssistant.content).toEqual([{ type: "text", text: JSON.stringify(STUB_TOOL_NAMES) }]);
+    const toolEnds = called.filter((record) => record.type === "tool_execution_end");
+    const toolOutcomes = toolEnds.map(({ toolName, isError, result }) => ({ toolName, isError, text: result?.content[0]?.text }));
+    expect(toolOutcomes).toEqual([
+      { toolName: "mcp__kit__echo", isError: false, text: 'echoed {"word":"hi"}' },
+      { toolName: "mcp__kit__broken", isError: true, text: "tool broken refused" },
+    ]);
+    const echoCall = stub.received.find((request) => request.method === "tools/call");
+    expect(echoCall).toEqual({
+      authorization: "Bearer to$ken",
+      method: "tools/call",
+      params: { name: "echo", arguments: { word: "hi" } },
+    });
+    expect(called.at(-1)).toEqual({ type: "agent_settled" });
+  } finally {
+    stub.stop();
+  }
+}, TURN_TIMEOUT_MS);
 
 test("after the server stops, no server or fake Pi process is left", async () => {
   wire.close();

@@ -5,6 +5,8 @@
 //   becomes a `tool_call` (id = the fork item's id) and, once the item has ended, a `tool_result`
 //   (id = fork item id + `TOOL_RESULT_ID_SUFFIX`) sharing its `callId` (Pi's tool call id, else the item id)
 // - `isError` is derived from the item's status: the fork stores no other failure sign
+// - Codex's MCP tool calls arrive as `dynamic_tool` named `<server>.<tool>`, their output as MCP content blocks
+//   (success) or `{ error }` (failure): both read as their text
 // - Every other kind the contract has no type for passes through unread as `native`, never dropped
 // - A `user` item shows the text as it was sent: the context references the adapter appended are stripped
 // - Declares by hand the fork fields it reads (fork: `packages/contracts/src/orchestrationV2.ts`, `turnItemSchema`)
@@ -110,7 +112,7 @@ function toolItems(item: T3TurnItem, tool: ToolUse): TranscriptItem[] {
 }
 
 function dynamicToolUse(item: T3DynamicTool): ToolUse {
-  const output = item.output === undefined ? "" : textOf(item.output);
+  const output = item.output === undefined ? "" : toolOutputText(item.output);
   return { name: item.toolName ?? item.title ?? item.type, input: item.input, output };
 }
 
@@ -129,6 +131,27 @@ function fileChangeToolUse(item: T3FileChange): ToolUse {
     diff: item.diffStr,
   });
   return { name: item.title ?? item.type, input, output: "" };
+}
+
+/** A tool output as text; the fork stores Codex's MCP results as content blocks or `{ error }`. */
+function toolOutputText(output: Json): string {
+  if (isTextBlockList(output)) return output.map((block) => block.text).join("\n");
+  if (isErrorRecord(output)) return output.error;
+  return textOf(output);
+}
+
+function isTextBlockList(value: Json): value is { type: "text"; text: string }[] {
+  const isTextBlock = (block: Json) =>
+    isRecord(block) && block.type === "text" && typeof block.text === "string";
+  return Array.isArray(value) && value.length > 0 && value.every(isTextBlock);
+}
+
+function isErrorRecord(value: Json): value is { error: string } {
+  return isRecord(value) && typeof value.error === "string";
+}
+
+function isRecord(value: Json): value is { [key: string]: Json } {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function textOf(value: Json): string {

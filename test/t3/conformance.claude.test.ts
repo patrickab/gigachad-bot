@@ -16,8 +16,10 @@ import { connectT3 } from "harness-bridge/t3";
 
 import {
   busy,
+  callServerTool,
   fail,
   FAKE_CLAUDE_MODEL,
+  listServerTools,
   loadedDefinition,
   reasoning,
   reply,
@@ -66,7 +68,7 @@ runConformance({
   harness: HARNESS,
   model: FAKE_CLAUDE_MODEL as ModelId,
   workspace: createWorkspace,
-  scenarios: { slowReply, reasoning, toolCall, writeFile, fail, busy, reply, loadedDefinition },
+  scenarios: { slowReply, reasoning, toolCall, writeFile, fail, busy, reply, loadedDefinition, listServerTools, callServerTool },
   toolNames: {
     read: "Read",
     write: "Write",

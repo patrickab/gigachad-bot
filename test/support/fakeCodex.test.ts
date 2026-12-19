@@ -1,5 +1,6 @@
 // The fake Codex app-server's scenario builders on the fork's real server: each makes the `codex-bare` turn its
 // description states, as the fork stores it, and nothing is left running afterwards.
+// The MCP client steps run the fake standalone (no fork) against a stub of contract `tool-server`'s `POST /mcp`.
 // Sessions and turns go through `connectT3`; the stored thread through the wire client. One server for the file,
 // stopped by its last test.
 import { afterAll, beforeAll, expect, test } from "bun:test";
@@ -16,9 +17,11 @@ import { decodeTurnId } from "../../src/t3/mapping";
 import { openWire, type Wire } from "../../src/t3/wire";
 import {
   busy,
+  callServerTool,
   fail,
   FAKE_CODEX_MODEL,
   FAKE_CODEX_REPLY_PREFIX,
+  listServerTools,
   loadedDefinition,
   reasoning,
   reply,
@@ -195,6 +198,119 @@ test("loadedDefinition answers LoadedDefinition JSON: an empty definition loads 
   expect((await engine.awaitTurn(turn)).status).toBe("completed");
   const [message] = await storedItemsOf(turn);
   expect(JSON.parse(message?.text ?? "")).toEqual({ tools: [], instructions: "" });
+}, TURN_TIMEOUT_MS);
+
+type StubMcpRequest = { authorization: string | null; method: string; params?: { name?: string; arguments?: unknown } };
+/** The fields of the fake's notifications the standalone test reads. */
+type CodexNotification = { method: string; params: { item?: { type: string } & Record<string, unknown> } };
+
+const STUB_TOOL_NAMES = ["echo", "broken"];
+
+/**
+ * A fake of contract `tool-server`'s `POST /mcp`: tools `echo` and `broken`, the latter answers a JSON-RPC error.
+ * `tools/list` answers as `text/event-stream`, every other request as `application/json`.
+ */
+function startStubMcpServer() {
+  const received: StubMcpRequest[] = [];
+  const stub = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      const message = (await request.json()) as Omit<StubMcpRequest, "authorization"> & { id?: string };
+      received.push({ authorization: request.headers.get("authorization"), method: message.method, params: message.params });
+      if (message.id === undefined) return new Response(null, { status: 202 });
+      const answer = (body: object) => Response.json({ jsonrpc: "2.0", id: message.id, ...body });
+      const answerAsEventStream = (body: object) =>
+        new Response(`event: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", id: message.id, ...body })}\n\n`, {
+          headers: { "Content-Type": "text/event-stream" },
+        });
+      switch (message.method) {
+        case "initialize":
+          return answer({ result: { protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "stub" } } });
+        case "tools/list": {
+          const tools = STUB_TOOL_NAMES.map((name) => ({ name, description: name, inputSchema: { type: "object" } }));
+          return answerAsEventStream({ result: { tools } });
+        }
+        case "tools/call": {
+          if (message.params?.name === "broken") return answer({ error: { code: -32602, message: "tool broken refused" } });
+          const text = `echoed ${JSON.stringify(message.params?.arguments)}`;
+          return answer({ result: { content: [{ type: "text", text }], isError: false } });
+        }
+        default:
+          return answer({ error: { code: -32601, message: "unknown method" } });
+      }
+    },
+  });
+  return { url: `http://127.0.0.1:${stub.port}/mcp`, received, stop: () => stub.stop(true) };
+}
+
+/** Runs the fake as its own process, starts a thread with `config`, plays `message` as one turn and answers its notifications. */
+async function playStandalone(config: Record<string, unknown>, message: string): Promise<CodexNotification[]> {
+  const fake = Bun.spawn([process.execPath, join(import.meta.dir, "fakeCodex.ts"), "app-server"], {
+    stdin: "pipe",
+    stdout: "pipe",
+  });
+  const send = (id: number, method: string, params: object) => {
+    fake.stdin.write(`${JSON.stringify({ id, method, params })}\n`);
+    fake.stdin.flush();
+  };
+  send(1, "thread/start", { cwd: root, config });
+  const notifications: CodexNotification[] = [];
+  let buffered = "";
+  for await (const chunk of fake.stdout.pipeThrough(new TextDecoderStream())) {
+    buffered += chunk;
+    const lines = buffered.split("\n");
+    buffered = lines.pop()!;
+    for (const line of lines) {
+      const record = JSON.parse(line) as { id?: number; result?: { thread: { id: string } } } & CodexNotification;
+      if (record.id === 1) send(2, "turn/start", { threadId: record.result!.thread.id, input: [{ type: "text", text: message }] });
+      if (record.method !== undefined) notifications.push(record);
+    }
+    if (notifications.some((notification) => notification.method === "turn/completed")) break;
+  }
+  fake.stdin.end();
+  await fake.exited;
+  return notifications;
+}
+
+/** The items of the turn's `item/completed` notifications, in order. */
+function completedItemsOf(notifications: CodexNotification[]) {
+  return notifications.filter((notification) => notification.method === "item/completed").map(({ params }) => params.item!);
+}
+
+test("standalone, the fake acts as Codex's MCP client on the mcp_servers entry of its thread config", async () => {
+  const stub = startStubMcpServer();
+  // The shape the fork's `codexBare.ts` puts into the thread request for an HTTP server.
+  const config = { "mcp_servers.kit": { url: stub.url, http_headers: { Authorization: "Bearer to$ken" } } };
+  try {
+    const listed = await playStandalone(config, listServerTools("kit"));
+    const called = await playStandalone(
+      config,
+      [callServerTool("kit", "echo", { word: "hi" }), callServerTool("kit", "broken", {})].join("\n"),
+    );
+
+    expect(completedItemsOf(listed)).toMatchObject([{ type: "agentMessage", text: JSON.stringify(STUB_TOOL_NAMES) }]);
+    expect(completedItemsOf(called)).toMatchObject([
+      {
+        type: "mcpToolCall",
+        server: "kit",
+        tool: "echo",
+        arguments: { word: "hi" },
+        status: "completed",
+        result: { content: [{ type: "text", text: 'echoed {"word":"hi"}' }] },
+        error: null,
+      },
+      { type: "mcpToolCall", tool: "broken", status: "failed", result: null, error: { message: "tool broken refused" } },
+    ]);
+    const echoCall = stub.received.find((request) => request.method === "tools/call");
+    expect(echoCall).toEqual({
+      authorization: "Bearer to$ken",
+      method: "tools/call",
+      params: { name: "echo", arguments: { word: "hi" } },
+    });
+  } finally {
+    stub.stop();
+  }
 }, TURN_TIMEOUT_MS);
 
 test("after the server stops, no server or fake Codex process is left", async () => {

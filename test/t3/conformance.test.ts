@@ -20,9 +20,11 @@ import { openWire } from "../../src/t3/wire";
 import { writeFakeClaudeLauncher } from "../support/fakeClaude";
 import {
   busyUntilAborted,
+  callServerTool,
   FAKE_PI_MODEL,
   failingTurn,
   fakePiPrompt,
+  listServerTools,
   loadedDefinition,
   reasoning,
   reply,
@@ -95,6 +97,8 @@ runConformance({
     loadedDefinition,
     revealPrompt,
     revealSteer,
+    listServerTools,
+    callServerTool,
   },
   toolNames: { read: "read", write: "write", edit: "edit", bash: "bash", grep: "grep", find: "find", ls: "ls" },
   extras: { extensions: [] },

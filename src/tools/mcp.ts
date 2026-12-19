@@ -1,0 +1,119 @@
+// The MCP side of the tool server (contract `tool-server`, "/mcp"), on the official `@modelcontextprotocol/sdk`:
+// one stateless SDK server and Streamable HTTP transport per HTTP request, answering one already authenticated
+// caller. The HTTP layer (./toolServer.ts) authenticates, routes and owns everything beyond one request.
+// - Stateless: no `Mcp-Session-Id`, so a thread's client goes on calling after a consumer restart
+// - A tool runs only when the caller's token names it and the server has it; otherwise -32602 and nothing runs
+// - A fixed token's session comes from the call's `_meta`, else the connection's `Harness-Bridge-Session` header
+// - A result's `uiOnly` never reaches the MCP result: it goes to `onUiOnly` (see ./toolServer.ts)
+// Only modules under src/tools/ may import the SDK, so the other entries never load it.
+import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import {
+  CallToolRequestSchema,
+  ErrorCode,
+  ListToolsRequestSchema,
+  McpError,
+  type CallToolResult,
+} from "@modelcontextprotocol/sdk/types.js";
+import type { Json, SessionId } from "../contract";
+import type { ResolvedToken } from "./tokenStore";
+import type { Tool, ToolContext, ToolResult } from "./types";
+
+const SESSION_META_KEY = "harness-bridge/session";
+/** Claude Code's own id of the tool call; not verified against a real client. */
+const TOOL_CALL_ID_META_KEY = "claudecode/toolUseId";
+const SERVER_VERSION = "1.0.0";
+
+export type McpCaller = {
+  token: ResolvedToken;
+  /** The `Harness-Bridge-Session` header of the request, when set. */
+  sessionHeader: string | null;
+  signal: AbortSignal;
+};
+
+export type FinishedCall = {
+  tool: string;
+  session: SessionId;
+  role: string;
+  toolCallId: string | undefined;
+  result: ToolResult;
+};
+
+export type McpServerSide = {
+  name: string;
+  tools: readonly Tool[];
+  wake(session: SessionId, line: string): Promise<void>;
+  /** Called once per tool that returned a result, before the result is answered. */
+  onCallFinished(call: FinishedCall): void;
+};
+
+type JsonObject = { [key: string]: Json };
+
+/** Answers one `/mcp` request of an authenticated caller. */
+export async function handleMcpRequest(request: Request, caller: McpCaller, side: McpServerSide): Promise<Response> {
+  const server = createMcpServer(caller, side);
+  const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
+  await server.connect(transport);
+  try {
+    return await transport.handleRequest(request);
+  } finally {
+    await server.close();
+  }
+}
+
+function createMcpServer(caller: McpCaller, side: McpServerSide): Server {
+  const server = new Server({ name: side.name, version: SERVER_VERSION }, { capabilities: { tools: {} } });
+  const grantedTools = side.tools.filter((tool) => caller.token.tools.includes(tool.name));
+
+  server.setRequestHandler(ListToolsRequestSchema, () => ({
+    tools: grantedTools.map(({ name, description, inputSchema }) => ({
+      name,
+      description,
+      inputSchema: inputSchema as { type: "object" },
+    })),
+  }));
+
+  server.setRequestHandler(CallToolRequestSchema, async (request, extra): Promise<CallToolResult> => {
+    const { name, _meta: meta } = request.params;
+    const tool = grantedTools.find((granted) => granted.name === name);
+    if (tool === undefined) throw new McpError(ErrorCode.InvalidParams, `Tool ${name} is not available to this caller`);
+    const session = callerSession(meta, caller);
+    const context: ToolContext = {
+      session,
+      role: caller.token.role,
+      signal: AbortSignal.any([caller.signal, extra.signal]),
+      wake: (line) => side.wake(session, line),
+    };
+    const result = await runTool(tool, (request.params.arguments ?? {}) as JsonObject, context);
+    const toolCallId = stringMeta(meta, TOOL_CALL_ID_META_KEY);
+    side.onCallFinished({ tool: name, session, role: caller.token.role, toolCallId, result });
+    return { content: [{ type: "text", text: result.text }], isError: result.isError ?? false };
+  });
+
+  return server;
+}
+
+async function runTool(tool: Tool, input: JsonObject, context: ToolContext): Promise<ToolResult> {
+  try {
+    return await tool.call(input, context);
+  } catch (error) {
+    return { text: error instanceof Error ? error.message : String(error), isError: true };
+  }
+}
+
+function callerSession(meta: { [key: string]: unknown } | undefined, caller: McpCaller): SessionId {
+  if (caller.token.kind === "issued") return caller.token.session;
+  const session = stringMeta(meta, SESSION_META_KEY) ?? caller.sessionHeader;
+  if (session === null || session === "") {
+    throw new McpError(
+      ErrorCode.InvalidParams,
+      `A fixed-token call needs _meta["${SESSION_META_KEY}"] or the Harness-Bridge-Session header`,
+    );
+  }
+  return session as SessionId;
+}
+
+function stringMeta(meta: { [key: string]: unknown } | undefined, key: string): string | undefined {
+  const value = meta?.[key];
+  return typeof value === "string" && value !== "" ? value : undefined;
+}

@@ -3,6 +3,9 @@
 //   no session behind
 // - The `AgentDefinition` is built from the role alone (prefix stays cacheable); task, briefing and context travel only
 //   in the first turn's `send`
+// - Tool servers (contract `tool-server`): one grant per server the role's `serverTools` names, issued before
+//   `createSession` (its MCP entry joins the definition after the role's own), bound to the session before the first
+//   `send`, revoked when `createSession` rejects; a server is used only through its `ToolServer` type
 // - `handoff` is marked handled at creation: a rejection the caller awaits late raises no unhandled rejection
 // Works with `role.ts` (types, `RoleRunError`) and the engine contract; never validates the output again.
 import { resolve } from "node:path";
@@ -14,10 +17,12 @@ import {
   type Harness,
   type HarnessId,
   type SessionId,
+  type SessionSummary,
   type TranscriptItem,
   type TurnId,
   type UserContent,
 } from "../contract";
+import type { ToolGrant, ToolServer } from "../tools/types";
 import { RoleRunError, type Role, type RoleRun, type RoleRunInput } from "./role";
 
 export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInput): Promise<RoleRun<H>> {
@@ -27,15 +32,19 @@ export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInpu
   const hasContext = (run.context?.length ?? 0) > 0;
 
   await requireHarness(engine, harness, role.hasHandoff, hasContext);
-  const agent = await buildAgentDefinition(role, harness, run.workspace);
-  const session = await engine.createSession({
-    agent,
-    harness,
-    model,
-    workspace: run.workspace,
-    ...(thinking === undefined ? {} : { thinking }),
-    ...(run.title === undefined ? {} : { title: run.title }),
-  });
+  const grants = issueGrants(role, run.toolServers ?? []);
+  const agent = await buildAgentDefinition(role, harness, run.workspace, grants);
+  const session = await createSessionOrRevoke(grants, () =>
+    engine.createSession({
+      agent,
+      harness,
+      model,
+      workspace: run.workspace,
+      ...(thinking === undefined ? {} : { thinking }),
+      ...(run.title === undefined ? {} : { title: run.title }),
+    }),
+  );
+  await Promise.all(grants.map((grant) => grant.bind(session.id)));
   const turn = await engine.send(session.id, {
     message: firstTurnMessage(run),
     ...(run.context === undefined ? {} : { context: run.context }),
@@ -68,12 +77,42 @@ function requireCapability(harness: Harness, capability: Capability): void {
   }
 }
 
-async function buildAgentDefinition(role: Role<unknown>, harness: HarnessId, workspace: string): Promise<AgentDefinition> {
+/** One grant per server of `role.serverTools`, in the order of the file; a server missing from `toolServers` rejects. */
+function issueGrants(role: Role<unknown>, toolServers: readonly ToolServer[]): ToolGrant[] {
+  const servedTools = Object.entries(role.serverTools).map(([serverName, tools]) => {
+    const server = toolServers.find((candidate) => candidate.name === serverName);
+    if (server === undefined) {
+      throw new EngineError("invalid_input", `Role ${role.name} names tool server ${serverName}, which is not running`);
+    }
+    return { server, tools };
+  });
+  return servedTools.map(({ server, tools }) => server.issue({ role: role.name, tools }));
+}
+
+/** Revoke every grant when `createSession` rejects, then pass its rejection on unchanged. */
+async function createSessionOrRevoke(
+  grants: readonly ToolGrant[],
+  createSession: () => Promise<SessionSummary>,
+): Promise<SessionSummary> {
+  try {
+    return await createSession();
+  } catch (error) {
+    await Promise.all(grants.map((grant) => grant.revoke()));
+    throw error;
+  }
+}
+
+async function buildAgentDefinition(
+  role: Role<unknown>,
+  harness: HarnessId,
+  workspace: string,
+  grants: readonly ToolGrant[],
+): Promise<AgentDefinition> {
   const hasExtras = Object.hasOwn(role.harnessExtras, harness);
   return {
     systemPrompt: role.systemPrompt,
     tools: [...role.tools],
-    mcpServers: [...role.mcpServers],
+    mcpServers: [...role.mcpServers, ...grants.map((grant) => grant.mcpServer)],
     skills: role.skills.map((skill) => ({ ...skill })),
     contextFiles: await resolveContextFiles(role, workspace),
     ...(hasExtras ? { extras: role.harnessExtras[harness] } : {}),

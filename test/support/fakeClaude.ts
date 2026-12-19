@@ -14,12 +14,20 @@
 // - What the process was started with (for `loadedDefinition`): `--tools=` lists the built-in tools, `initialize`'s
 //   `systemPrompt` holds the system prompt with the context files appended by the fork, `--plugin-dir` points at the
 //   plugin whose `skills/*/SKILL.md` are the skills, `--mcp-config` and `mcp_set_servers` name the MCP servers
+// - `listServerTools` / `callServerTool` act as Claude Code's MCP client on an HTTP entry the fork passes in
+//   `--mcp-config` (`{ mcpServers: { <name>: { type: "http", url, headers } } }`) or `mcp_set_servers` (`servers`);
+//   a call shows as Claude Code's tool use `mcp__<server>__<tool>`, a JSON-RPC error or an unreachable server as a
+//   failed tool result; listing on a missing entry or unreachable server throws and the process exits
 // Imported by tests for `writeFakeClaudeLauncher`, whose launcher the rig sets as `claude-bare`'s `binaryPath`, and for
-// the scenario builders. Must stay free of dependencies: the fork's server runs it as its own process.
+// the scenario builders. Must stay free of dependencies (the shared MCP client ./mcpClient.ts is too): the fork's
+// server runs it as its own process.
 import { randomUUID } from "node:crypto";
 import { chmod, mkdir, readdir, readFile, writeFile as writeFileToDisk } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
+
+import type { Json } from "../../src/contract";
+import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry, type McpToolResult } from "./mcpClient";
 
 export const FAKE_CLAUDE_REPLY_PREFIX = "fake reply to: ";
 /** A model of the fork's bundled Claude catalog, so `harnesses()` lists it; the fake answers on any model. */
@@ -36,6 +44,8 @@ const SKILL_NAME_PATTERN = /^---\n[\s\S]*?^name:\s*(.+?)\s*$[\s\S]*?^---/m;
 const USAGE = { input_tokens: 1, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 1 };
 
 type ClaudeRecord = Record<string, unknown>;
+/** An MCP server as `--mcp-config` and `mcp_set_servers` carry it; only HTTP entries have a `url`. */
+type ClaudeMcpServerConfig = { type?: string; url?: string; headers?: Record<string, string> };
 
 /** One scripted part of a turn; a message carries them as directives. */
 type FakeClaudeStep =
@@ -44,6 +54,8 @@ type FakeClaudeStep =
   | { kind: "tool"; name: string; input: Record<string, unknown>; output: string; isError: boolean }
   | { kind: "writeFile"; path: string; content: string }
   | { kind: "loadedDefinition" }
+  | { kind: "listServerTools"; server: string }
+  | { kind: "callServerTool"; server: string; tool: string; input: { [key: string]: Json } }
   | { kind: "fail"; message: string }
   | { kind: "busy" };
 
@@ -91,6 +103,16 @@ export function busy(): string {
 /** Completes with one assistant message whose text is the JSON of a `LoadedDefinition` of this process's start. */
 export function loadedDefinition(): string {
   return directive({ kind: "loadedDefinition" });
+}
+
+/** Completes with one assistant message holding the JSON array of the tool names MCP server `server` lists. */
+export function listServerTools(server: string): string {
+  return directive({ kind: "listServerTools", server });
+}
+
+/** One call of `tool` on MCP server `server`, shown as Claude Code's tool use `mcp__<server>__<tool>`, then completes. */
+export function callServerTool(server: string, tool: string, input: { [key: string]: Json }): string {
+  return directive({ kind: "callServerTool", server, tool, input }) + reply("done");
 }
 
 /**
@@ -144,16 +166,32 @@ function untilAborted(signal: AbortSignal): Promise<void> {
 /** What this process was started with, as `LoadedDefinition` reports it. */
 class StartedWith {
   readonly tools: string[];
-  readonly mcpServerNames = new Set<string>();
+  /** By name, in the order they arrived; a later entry of one name replaces the earlier one. */
+  readonly mcpServers = new Map<string, ClaudeMcpServerConfig>();
   systemPrompt = "";
 
   constructor(private readonly argv: string[]) {
     const [toolList] = flagValues(argv, "--tools");
     this.tools = toolList === undefined || toolList === "" ? [] : toolList.split(",");
     for (const mcpConfig of flagValues(argv, "--mcp-config")) {
-      const { mcpServers = {} } = JSON.parse(mcpConfig) as { mcpServers?: Record<string, unknown> };
-      for (const name of Object.keys(mcpServers)) this.mcpServerNames.add(name);
+      const { mcpServers = {} } = JSON.parse(mcpConfig) as { mcpServers?: Record<string, ClaudeMcpServerConfig> };
+      this.addMcpServers(mcpServers);
     }
+  }
+
+  get mcpServerNames(): string[] {
+    return [...this.mcpServers.keys()];
+  }
+
+  addMcpServers(servers: Record<string, ClaudeMcpServerConfig>): void {
+    for (const [name, config] of Object.entries(servers)) this.mcpServers.set(name, config);
+  }
+
+  /** The HTTP entry of MCP server `server`; throws when the process has none of that name. */
+  mcpEntryOf(server: string): McpHttpEntry {
+    const config = this.mcpServers.get(server);
+    if (config?.url === undefined) throw new Error(`no HTTP MCP server '${server}' was configured`);
+    return { url: config.url, headers: config.headers ?? {} };
   }
 
   async loadedDefinition(): Promise<{ tools: string[]; instructions: string }> {
@@ -215,17 +253,27 @@ class TurnPlayer {
       case "reasoning":
         return this.streamThinking(step.text);
       case "tool":
-        return this.useTool(step.name, step.input, step.isError, async () => step.output);
+        return this.useTool(step.name, step.input, async () => ({ text: step.output, isError: step.isError }));
       case "writeFile": {
         const filePath = resolve(process.cwd(), step.path);
-        return this.useTool("Write", { file_path: filePath, content: step.content }, false, async () => {
+        return this.useTool("Write", { file_path: filePath, content: step.content }, async () => {
           await mkdir(dirname(filePath), { recursive: true });
           await writeFileToDisk(filePath, step.content);
-          return `File created successfully at: ${filePath}`;
+          return { text: `File created successfully at: ${filePath}`, isError: false };
         });
       }
       case "loadedDefinition":
         return this.streamText([JSON.stringify(await this.startedWith.loadedDefinition())], 0);
+      case "listServerTools": {
+        const entry = this.startedWith.mcpEntryOf(step.server);
+        await initializeMcp(entry);
+        const toolNames = (await listMcpTools(entry)).map((tool) => tool.name);
+        return this.streamText([JSON.stringify(toolNames)], 0);
+      }
+      case "callServerTool":
+        return this.useTool(`mcp__${step.server}__${step.tool}`, step.input, () =>
+          this.callServerTool(step.server, step.tool, step.input),
+        );
       case "busy":
         return untilAborted(this.signal);
     }
@@ -251,20 +299,30 @@ class TurnPlayer {
     this.endMessage(messageId, { type: "thinking", thinking, signature: "" });
   }
 
+  /** One MCP tool call; any failure to reach the server is a failed call holding its message. */
+  private async callServerTool(server: string, tool: string, input: { [key: string]: Json }): Promise<McpToolResult> {
+    try {
+      const entry = this.startedWith.mcpEntryOf(server);
+      await initializeMcp(entry);
+      return await callMcpTool(entry, tool, input);
+    } catch (error) {
+      return { text: error instanceof Error ? error.message : String(error), isError: true };
+    }
+  }
+
   /** As the CLI: the assistant message holds the tool use, its result comes back as a user message. */
   private async useTool(
     name: string,
     input: Record<string, unknown>,
-    isError: boolean,
-    run: () => Promise<string>,
+    run: () => Promise<McpToolResult>,
   ): Promise<void> {
     // Unique as Claude's are: the fork keys its tool items by this id.
     const toolUseId = `toolu_${randomUUID().replaceAll("-", "")}`;
     this.emitAssistant(this.newMessageId(), [{ type: "tool_use", id: toolUseId, name, input }]);
-    const output = await run();
+    const { text, isError } = await run();
     this.emit({
       type: "user",
-      message: { role: "user", content: [{ type: "tool_result", tool_use_id: toolUseId, content: output, is_error: isError }] },
+      message: { role: "user", content: [{ type: "tool_result", tool_use_id: toolUseId, content: text, is_error: isError }] },
       parent_tool_use_id: null,
       session_id: this.sessionId,
       uuid: randomUUID(),
@@ -292,7 +350,7 @@ class TurnPlayer {
       claude_code_version: FAKE_CLAUDE_VERSION,
       cwd: process.cwd(),
       tools: this.startedWith.tools,
-      mcp_servers: [...this.startedWith.mcpServerNames].map((name) => ({ name, status: "connected" })),
+      mcp_servers: this.startedWith.mcpServerNames.map((name) => ({ name, status: "connected" })),
       model: this.model,
       permissionMode: "bypassPermissions",
       slash_commands: [],
@@ -377,14 +435,14 @@ function controlResponse(request: ClaudeRecord, startedWith: StartedWith): Claud
       };
     }
     case "mcp_set_servers": {
-      const servers = Object.keys((request.servers ?? {}) as Record<string, unknown>);
-      for (const name of servers) startedWith.mcpServerNames.add(name);
-      return { added: servers, removed: [], errors: {} };
+      const servers = (request.servers ?? {}) as Record<string, ClaudeMcpServerConfig>;
+      startedWith.addMcpServers(servers);
+      return { added: Object.keys(servers), removed: [], errors: {} };
     }
     case "get_usage":
       return { rate_limits_available: false, rate_limits: [] };
     case "mcp_status":
-      return { mcpServers: [...startedWith.mcpServerNames].map((name) => ({ name, status: "connected" })) };
+      return { mcpServers: startedWith.mcpServerNames.map((name) => ({ name, status: "connected" })) };
     default:
       return {};
   }

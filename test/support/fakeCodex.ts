@@ -12,6 +12,10 @@
 // - `thread/start`, `thread/resume` and `thread/fork` record what the thread was started with: the bare fork puts
 //   the definition's system prompt, context files and skill listing into `baseInstructions` and its MCP servers
 //   into `config["mcp_servers.<name>"]`; `loadedDefinition` reports both
+// - `listServerTools` / `callServerTool` act as Codex's MCP client on an HTTP entry of that config (shape of the
+//   fork's `codexBare.ts`: `{ url, http_headers }`); a call shows as Codex's `mcpToolCall` item, `status` `failed`
+//   with `error.message` for a JSON-RPC error, an `isError` result or an unreachable server
+// - A step that throws (no such MCP entry, the server unreachable while listing) ends the turn as failed
 // - A `turn/start` is answered with the in-progress turn, then played as a turn scripted by the directives in its
 //   text; a text without directives is answered by one agent message `FAKE_CODEX_REPLY_PREFIX + <text>`
 // - Directives are `<fake-codex>{json step}</fake-codex>` blocks, written only by the exported builders below; they
@@ -28,6 +32,9 @@
 import { chmod, mkdir, writeFile as writeFileToDisk } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
+
+import type { Json } from "../../src/contract";
+import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry, type McpToolResult } from "./mcpClient";
 
 export const FAKE_CODEX_REPLY_PREFIX = "fake reply to: ";
 /** The one model the fake lists; the fork names it by `model`. */
@@ -57,7 +64,9 @@ type FakeCodexStep =
   | { kind: "writeFile"; path: string; content: string }
   | { kind: "fail"; message: string }
   | { kind: "busy" }
-  | { kind: "loadedDefinition" };
+  | { kind: "loadedDefinition" }
+  | { kind: "listServerTools"; server: string }
+  | { kind: "callServerTool"; server: string; tool: string; input: { [key: string]: Json } };
 
 /** What a fake harness process reports of its own start (the `LoadedDefinition` of the conformance subject). */
 type LoadedDefinition = { tools: string[]; instructions: string };
@@ -105,6 +114,16 @@ export function reply(text: string): string {
 /** Completes with one assistant message whose text is the JSON of the thread's `LoadedDefinition`. */
 export function loadedDefinition(): string {
   return directive({ kind: "loadedDefinition" });
+}
+
+/** Completes with one assistant message holding the JSON array of the tool names MCP server `server` lists. */
+export function listServerTools(server: string): string {
+  return directive({ kind: "listServerTools", server });
+}
+
+/** Completes after one call of `tool` on MCP server `server`, shown as Codex's `mcpToolCall` item. */
+export function callServerTool(server: string, tool: string, input: { [key: string]: Json }): string {
+  return directive({ kind: "callServerTool", server, tool, input });
 }
 
 /**
@@ -163,6 +182,8 @@ type FakeThread = {
   cwd: string;
   model: string;
   loaded: LoadedDefinition;
+  /** The thread request's `config`, where the fork puts the MCP servers. */
+  config: JsonRecord;
   turns: EndedTurn[];
   /** Every token the thread ever used; unlike the context, a revert never lowers it. */
   totalTokens: number;
@@ -187,7 +208,11 @@ class TurnPlayer {
     for (const step of steps) {
       if (this.signal.aborted) break;
       if (step.kind === "fail") return this.endFailed(step.message, startedAt);
-      await this.playStep(step);
+      try {
+        await this.playStep(step);
+      } catch (error) {
+        return this.endFailed(error instanceof Error ? error.message : String(error), startedAt);
+      }
     }
     this.complete(this.signal.aborted ? "interrupted" : "completed", startedAt);
   }
@@ -206,7 +231,27 @@ class TurnPlayer {
         return this.changeFile(step.path, step.content);
       case "busy":
         return untilAborted(this.signal);
+      case "listServerTools": {
+        const entry = mcpEntryOf(this.thread.config, step.server);
+        await initializeMcp(entry);
+        const toolNames = (await listMcpTools(entry)).map((tool) => tool.name);
+        return this.streamAgentMessage([JSON.stringify(toolNames)], 0);
+      }
+      case "callServerTool":
+        return this.callMcpServerTool(step.server, step.tool, step.input);
     }
+  }
+
+  /** As Codex's app-server reports an MCP tool call; the fork drops an item of any other shape. */
+  private async callMcpServerTool(server: string, tool: string, input: { [key: string]: Json }): Promise<void> {
+    const id = newId("mcp");
+    const item = { type: "mcpToolCall", id, server, tool, arguments: input };
+    this.itemStarted({ ...item, status: "inProgress", result: null, error: null });
+    const { text, isError } = await runMcpToolCall(this.thread.config, server, tool, input);
+    const outcome = isError
+      ? { status: "failed", result: null, error: { message: text } }
+      : { status: "completed", result: { content: [{ type: "text", text }] }, error: null };
+    this.itemCompleted({ ...item, ...outcome, durationMs: 1 });
   }
 
   private async streamAgentMessage(chunks: string[], pauseMs: number): Promise<void> {
@@ -311,6 +356,29 @@ function revertThread(thread: FakeThread, beforeTurnId: string): void {
   thread.turns.splice(index);
 }
 
+/** The HTTP entry of MCP server `server` as the fork puts it into the thread's config. */
+function mcpEntryOf(config: JsonRecord, server: string): McpHttpEntry {
+  const entry = config[`${MCP_SERVER_CONFIG_PREFIX}${server}`] as { url?: string; http_headers?: Record<string, string> };
+  if (entry?.url === undefined) throw new Error(`thread config has no HTTP MCP server '${server}'`);
+  return { url: entry.url, headers: entry.http_headers ?? {} };
+}
+
+/** One MCP tool call; any failure to reach the server is a failed call holding its message. */
+async function runMcpToolCall(
+  config: JsonRecord,
+  server: string,
+  tool: string,
+  input: { [key: string]: Json },
+): Promise<McpToolResult> {
+  try {
+    const entry = mcpEntryOf(config, server);
+    await initializeMcp(entry);
+    return await callMcpTool(entry, tool, input);
+  } catch (error) {
+    return { text: error instanceof Error ? error.message : String(error), isError: true };
+  }
+}
+
 /** What a thread-loading request starts the thread with, as the fake can see it. */
 function loadedDefinitionOf(params: JsonRecord): LoadedDefinition {
   const config = (params.config ?? {}) as JsonRecord;
@@ -394,6 +462,7 @@ function runFakeCodex(argv: string[]): void {
       cwd: typeof params.cwd === "string" ? params.cwd : process.cwd(),
       model: typeof params.model === "string" ? params.model : FAKE_CODEX_MODEL.model,
       loaded: loadedDefinitionOf(params),
+      config: (params.config ?? {}) as JsonRecord,
       turns: threads.get(id)?.turns ?? [],
       totalTokens: threads.get(id)?.totalTokens ?? 0,
       runningTurn: threads.get(id)?.runningTurn ?? null,

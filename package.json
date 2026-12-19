@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./t3": "./src/t3/index.ts",
-    "./conformance": "./src/conformance/index.ts"
+    "./conformance": "./src/conformance/index.ts",
+    "./tools": "./src/tools/index.ts"
   },
   "scripts": {
     "types": "tsc --noEmit",
@@ -14,5 +15,8 @@
   "devDependencies": {
     "@types/bun": "latest",
     "typescript": "^5.9.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3"
   }
 }

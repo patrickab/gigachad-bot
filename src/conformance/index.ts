@@ -12,6 +12,7 @@ import { registerSessionImportSuite } from "./sessionImport";
 import { registerSessionListingSuite } from "./sessionListing";
 import { registerStructuredOutputSuite } from "./structuredOutput";
 import type { ConformanceSubject } from "./subject";
+import { registerToolServerSuite } from "./toolServer";
 import { registerTranscriptSuite } from "./transcript";
 import { registerTurnControlSuite } from "./turnControl";
 import { registerTurnSuite } from "./turns";
@@ -32,4 +33,5 @@ export function runConformance(subject: ConformanceSubject): void {
   registerDefinitionSuite(subject);
   registerStructuredOutputSuite(subject);
   registerContextInjectionSuite(subject);
+  registerToolServerSuite(subject);
 }

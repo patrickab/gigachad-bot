@@ -1,6 +1,7 @@
 // The fake Claude CLI's scenarios on the fork's real `claude-bare` instance: each builder's message makes the turn its
 // description states, as `connectT3` reports it (turn result and typed transcript items).
 // One server for the file, stopped by its last test, which also proves no fake process outlives it.
+// The MCP client steps run the fake standalone (no fork) against a stub of contract `tool-server`'s `POST /mcp`.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -13,9 +14,11 @@ import { connectT3 } from "harness-bridge/t3";
 
 import {
   busy,
+  callServerTool,
   fail,
   FAKE_CLAUDE_MODEL,
   FAKE_CLAUDE_REPLY_PREFIX,
+  listServerTools,
   loadedDefinition,
   reasoning,
   reply,
@@ -166,6 +169,111 @@ test("loadedDefinition answers the JSON of what the empty definition started the
   const [answer] = await typedItemsOf(session, turn);
   expect(answer?.type).toBe("assistant");
   expect(JSON.parse(String(answer?.text))).toEqual({ tools: [], instructions: "" });
+}, TURN_TIMEOUT_MS);
+
+type StubMcpRequest = { authorization: string | null; method: string; params?: { name?: string; arguments?: unknown } };
+/** The fields of the fake's output records the standalone test reads. */
+type ClaudeOutputRecord = { type: string; result?: string; message?: { content: Record<string, unknown>[] } };
+
+const STUB_TOOL_NAMES = ["echo", "broken"];
+
+/**
+ * A fake of contract `tool-server`'s `POST /mcp`: tools `echo` and `broken`, the latter answers a JSON-RPC error.
+ * `tools/list` answers as `text/event-stream`, every other request as `application/json`.
+ */
+function startStubMcpServer() {
+  const received: StubMcpRequest[] = [];
+  const stub = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      const message = (await request.json()) as Omit<StubMcpRequest, "authorization"> & { id?: string };
+      received.push({ authorization: request.headers.get("authorization"), method: message.method, params: message.params });
+      if (message.id === undefined) return new Response(null, { status: 202 });
+      const answer = (body: object) => Response.json({ jsonrpc: "2.0", id: message.id, ...body });
+      switch (message.method) {
+        case "initialize":
+          return answer({ result: { protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "stub" } } });
+        case "tools/list": {
+          const tools = STUB_TOOL_NAMES.map((name) => ({ name, description: name, inputSchema: { type: "object" } }));
+          const data = JSON.stringify({ jsonrpc: "2.0", id: message.id, result: { tools } });
+          return new Response(`event: message\ndata: ${data}\n\n`, { headers: { "Content-Type": "text/event-stream" } });
+        }
+        case "tools/call": {
+          if (message.params?.name === "broken") return answer({ error: { code: -32602, message: "tool broken refused" } });
+          const text = `echoed ${JSON.stringify(message.params?.arguments)}`;
+          return answer({ result: { content: [{ type: "text", text }], isError: false } });
+        }
+        default:
+          return answer({ error: { code: -32601, message: "unknown method" } });
+      }
+    },
+  });
+  return { url: `http://127.0.0.1:${stub.port}/mcp`, received, stop: () => stub.stop(true) };
+}
+
+/** Runs the fake as its own process with `mcpConfig`, plays `message` as one turn and answers its records. */
+async function playStandalone(mcpConfig: object, message: string): Promise<ClaudeOutputRecord[]> {
+  const fakeClaudePath = join(import.meta.dir, "fakeClaude.ts");
+  const fake = Bun.spawn([process.execPath, fakeClaudePath, "--mcp-config", JSON.stringify(mcpConfig)], {
+    cwd: root,
+    stdin: "pipe",
+    stdout: "pipe",
+  });
+  const userRecord = { type: "user", message: { role: "user", content: [{ type: "text", text: message }] } };
+  fake.stdin.write(`${JSON.stringify(userRecord)}\n`);
+  fake.stdin.flush();
+  const records: ClaudeOutputRecord[] = [];
+  let buffered = "";
+  for await (const chunk of fake.stdout.pipeThrough(new TextDecoderStream())) {
+    buffered += chunk;
+    const lines = buffered.split("\n");
+    buffered = lines.pop()!;
+    records.push(...lines.map((line) => JSON.parse(line) as ClaudeOutputRecord));
+    if (records.some((record) => record.type === "result")) break;
+  }
+  fake.stdin.end();
+  await fake.exited;
+  return records;
+}
+
+/** Every block of `type` in the assistant and user messages of `records`, in order. */
+function blocksOf(records: ClaudeOutputRecord[], type: string): Record<string, unknown>[] {
+  return records.flatMap((record) => record.message?.content.filter((block) => block.type === type) ?? []);
+}
+
+test("standalone, the fake acts as Claude Code's MCP client on the HTTP entry of its --mcp-config", async () => {
+  const stub = startStubMcpServer();
+  // The shape the fork's `claudeMcpServers` hands the Agent SDK, which passes it on as `--mcp-config`.
+  const mcpConfig = { mcpServers: { kit: { type: "http", url: stub.url, headers: { Authorization: "Bearer token" } } } };
+  try {
+    const listed = await playStandalone(mcpConfig, listServerTools("kit"));
+    const called = await playStandalone(
+      mcpConfig,
+      callServerTool("kit", "echo", { word: "hi" }) + callServerTool("kit", "broken", {}),
+    );
+
+    expect(listed.at(-1)).toMatchObject({ type: "result", subtype: "success", result: JSON.stringify(STUB_TOOL_NAMES) });
+    const toolUses = blocksOf(called, "tool_use").map(({ name, input }) => ({ name, input }));
+    expect(toolUses).toEqual([
+      { name: "mcp__kit__echo", input: { word: "hi" } },
+      { name: "mcp__kit__broken", input: {} },
+    ]);
+    const toolResults = blocksOf(called, "tool_result").map(({ content, is_error }) => ({ content, is_error }));
+    expect(toolResults).toEqual([
+      { content: 'echoed {"word":"hi"}', is_error: false },
+      { content: "tool broken refused", is_error: true },
+    ]);
+    const echoCall = stub.received.find((request) => request.method === "tools/call");
+    expect(echoCall).toEqual({
+      authorization: "Bearer token",
+      method: "tools/call",
+      params: { name: "echo", arguments: { word: "hi" } },
+    });
+    expect(called.at(-1)).toMatchObject({ type: "result", subtype: "success" });
+  } finally {
+    stub.stop();
+  }
 }, TURN_TIMEOUT_MS);
 
 test("after the server stops, no server or fake Claude process is left", async () => {

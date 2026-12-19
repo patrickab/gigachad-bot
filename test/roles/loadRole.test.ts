@@ -58,8 +58,10 @@ describe("fixture role files", () => {
       ],
       handoffSchema: await Bun.file(join(factoryDirectory, "coder.handoff.json")).json(),
       harnessExtras: {},
+      serverTools: { factory: ["await_review", "report_progress"], memory: ["recall"] },
     };
     expect(role).toEqual(expected);
+    expect(Object.keys(role.serverTools)).toEqual(["factory", "memory"]);
   });
 
   test("a gigachad-style role loads with an MCP server, harness extras and no handoff", async () => {
@@ -78,6 +80,7 @@ describe("fixture role files", () => {
       contextFiles: [],
       handoffSchema: null,
       harnessExtras: { pi: { extensions: ["workbench-tools"], idleCommand: "/compact" } },
+      serverTools: {},
     };
     expect(role).toEqual(expected);
   });
@@ -135,6 +138,14 @@ describe("broken role files reject RoleError", () => {
     },
   ];
 
+  const invalidServerTools: { case: string; value: string }[] = [
+    { case: "a list", value: "[await_review]" },
+    { case: "a tool name instead of a list", value: "{ factory: await_review }" },
+    { case: "an empty tool list", value: "{ factory: [] }" },
+    { case: "a non-string tool name", value: "{ factory: [42] }" },
+    { case: "an empty tool name", value: '{ factory: [""] }' },
+  ];
+
   beforeAll(async () => {
     await writeFile(join(directory, "array.json"), "[1, 2]");
   });
@@ -150,6 +161,14 @@ describe("broken role files reject RoleError", () => {
     const error = await loadError(path);
     expect([error.code, error.path]).toEqual(["invalid", path]);
     expect(error.issues).toHaveLength(1);
+  });
+
+  test.each(invalidServerTools)("serverTools as $case is invalid naming the field", async ({ value }) => {
+    const path = await writeRole("servers.role.md", frontmatter("servers", `serverTools: ${value}\n${VALID_DEFAULTS}`));
+    const error = await loadError(path);
+    expect(error.code).toBe("invalid");
+    expect(error.issues).toHaveLength(1);
+    expect(error.issues[0]).toStartWith("serverTools:");
   });
 
   test("a file with two problems reports two issues", async () => {
