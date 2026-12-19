@@ -20,6 +20,7 @@ Trusted Tailnet identity and browser-device registration.
 - [`src/backend/routes/assets.py`](routes/assets.py.md)
 - [`src/backend/routes/chat.py`](routes/chat.py.md)
 - [`src/backend/routes/config.py`](routes/config.py.md)
+- [`src/backend/routes/decisions.py`](routes/decisions.py.md)
 - [`src/backend/routes/deploy.py`](routes/deploy.py.md)
 - [`src/backend/routes/deps.py`](routes/deps.py.md)
 - [`src/backend/routes/factory.py`](routes/factory.py.md)
@@ -42,7 +43,7 @@ Trusted Tailnet identity and browser-device registration.
 | --- | --- | --- | --- | --- | --- |
 | [`RequestIdentity`](#interface-RequestIdentity) | class | ×12 | ×16 |  | `src/backend/identity.py:27-31` |
 | [`get_request_identity`](#interface-get_request_identity) | function | ×11 | ×15 | Resolve a proxy-injected Tailscale login to one database user. | `src/backend/identity.py:55-74` |
-| [`host_access_only`](#interface-host_access_only) | function | ×9 | ×9 | Router dependency refusing logins without the host capability, for features that act on the machine owner's host. | `src/backend/identity.py:82-89` |
+| [`host_access_only`](#interface-host_access_only) | function | ×10 | ×10 | Router dependency refusing logins without the host capability, for features that act on the machine owner's host. | `src/backend/identity.py:82-89` |
 | [`CAPABILITIES_HEADER`](#interface-CAPABILITIES_HEADER) | constant | ×2 | ×3 |  | `src/backend/identity.py:23` |
 | [`host_denied`](#interface-host_denied) | function | ×2 | ×2 | The refusal message for *feature* when the login lacks `HOST_CAPABILITY`. | `src/backend/identity.py:77-79` |
 | [`development_login`](#interface-development_login) | function | ×1 | ×1 | The login every local request acts as, None outside a development checkout. | `src/backend/identity.py:34-36` |
@@ -74,7 +75,7 @@ Resolve a proxy-injected Tailscale login to one database user.
 
 <a id="interface-host_access_only"></a>
 
-**`host_access_only`** · `src/backend/identity.py:82-89` · function · ×9 files · ×9 uses
+**`host_access_only`** · `src/backend/identity.py:82-89` · function · ×10 files · ×10 uses
 
 ```python
 def host_access_only(feature: str) -> DependsMarker

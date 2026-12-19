@@ -23,6 +23,7 @@ from backend.routes import (
     canvases,
     chat,
     config,
+    decisions,
     deploy,
     dictation,
     documents,
@@ -195,5 +196,6 @@ for _router in (
     learn.router,
     factory.router,
     factory_preview.router,
+    decisions.router,
 ):
     app.include_router(_router)

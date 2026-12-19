@@ -33,6 +33,7 @@
 - [`src/frontend/lib/backend/api/architecture.ts`](api/architecture.ts.md)
 - [`src/frontend/lib/backend/api/canvases.ts`](api/canvases.ts.md)
 - [`src/frontend/lib/backend/api/chat.ts`](api/chat.ts.md)
+- [`src/frontend/lib/backend/api/decisions.ts`](api/decisions.ts.md)
 - [`src/frontend/lib/backend/api/documents.ts`](api/documents.ts.md)
 - [`src/frontend/lib/backend/api/fileroots.ts`](api/fileroots.ts.md)
 - [`src/frontend/lib/backend/api/git.ts`](api/git.ts.md)
@@ -55,7 +56,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`toQuery`](#interface-toQuery) | function | ×16 | ×35 | Omits null, undefined and false. Arrays repeat the key. true becomes "true". | `src/frontend/lib/backend/urls.ts:11-20` |
+| [`toQuery`](#interface-toQuery) | function | ×17 | ×36 | Omits null, undefined and false. Arrays repeat the key. true becomes "true". | `src/frontend/lib/backend/urls.ts:11-20` |
 | [`fileViewerRawUrl`](#interface-fileViewerRawUrl) | function | ×10 | ×15 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src. | `src/frontend/lib/backend/urls.ts:48-50` |
 | [`rewriteImages`](#interface-rewriteImages) | function | ×3 | ×3 | Point MinerU's relative `images/&lt;name>` markdown refs at the per-user library cache, keyed by the PDF's stem. | `src/frontend/lib/backend/urls.ts:38-41` |
 | [`apiRoot`](#interface-apiRoot) | function | ×2 | ×2 | What the backend's root-relative paths (`/api/assets/...`) resolve against: its origin, plus the prefix a proxy serves… | `src/frontend/lib/backend/urls.ts:23-25` |
@@ -73,7 +74,7 @@
 
 <a id="interface-toQuery"></a>
 
-**`toQuery`** · `src/frontend/lib/backend/urls.ts:11-20` · function · ×16 files · ×35 uses
+**`toQuery`** · `src/frontend/lib/backend/urls.ts:11-20` · function · ×17 files · ×36 uses
 
 ```ts
 export function toQuery(params: Record<string, QueryValue>): string

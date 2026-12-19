@@ -31,7 +31,7 @@ describe("fastLaneSections", () => {
 
   it.each([
     ["running", { state: "running" as const }, "building", "running"],
-    ["waiting_answer", { state: "waiting_answer" as const, question: "Which one?" }, "building", "waiting answer"],
+    ["waiting_answer", { state: "waiting_answer" as const }, "building", "waiting answer"],
     ["merging", { state: "merging" as const }, "building", "merging"],
     ["blocked", { state: "blocked" as const }, "building", "blocked"],
     ["cancelled", { state: "cancelled" as const }, "building", "cancelled"],
@@ -44,12 +44,6 @@ describe("fastLaneSections", () => {
     const { building, landed } = fastLaneSections([candidate], NOW_MS, NONE)
     expect(placement(candidate)).toEqual({ building: section === "building" ? ["t1"] : [], landed: section === "landed" ? ["t1"] : [] })
     expect([...building, ...landed][0].stateLabel).toBe(stateLabel)
-  })
-
-  it("shows the question of a waiting task only", () => {
-    const [waiting] = fastLaneSections([task("t1", { state: "waiting_answer", question: "Which one?" })], NOW_MS, NONE).building
-    const [working] = fastLaneSections([task("t2", { question: "stale" })], NOW_MS, NONE).building
-    expect([waiting.question, working.question]).toEqual(["Which one?", null])
   })
 
   it("takes title, cost, tier and coder handle from the task", () => {

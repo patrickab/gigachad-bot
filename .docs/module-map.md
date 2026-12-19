@@ -48,7 +48,8 @@
 │       ├── 0019_user_animated_background.sql     ?
 │       ├── 0020_factory_rows_migrated.sql        The factory's rows move into the factory core one by one (`lib/factory_migration.py`): `migrated_at` marks a row that…
 │       ├── 0020_share_links.sql                  Revocable links granting one stored resource of its owner to whoever holds the secret. Only the secret's SHA-256 is…
-│       └── 0021_share_links_derived_access.sql   What a link allows follows from its resource (`lib.share_links.ShareTarget.access`), so it is not stored.
+│       ├── 0021_share_links_derived_access.sql   What a link allows follows from its resource (`lib.share_links.ShareTarget.access`), so it is not stored.
+│       └── 0022_decision_asks.sql                Decision asks and "Decided for you" entries (`lib/decision_asks.py`), host-wide (no user) like `repositories`. An…
 ├── deploy/                                       ?
 │   ├── backup-learnharness.sh                    Backs up learn mode's LearnHarness data, or restores one backup into an empty home.
 │   ├── gigachad-bot-learnharness-backup.service  ?
@@ -115,7 +116,7 @@
 │   │   ├── auth.ts                               Bearer tokens and Origin check (M5): loopback is no boundary.
 │   │   ├── catalog/                              ?
 │   │   │   ├── cache.ts                          How long a provider likely keeps a session's prompt cached. Providers report no cache lifetime, and Pi sends a long…
-│   │   │   ├── entries.ts                        `GET /sessions/:id/entries`: a session file's entries for a transcript shown without attaching (the picker preview).
+│   │   │   ├── entries.ts                        Serves a Pi session file's entries for previews and factory timelines, cached per file version.
 │   │   │   ├── index.ts                          Catalog HTTP routes: session listing, search, archive/restore, pin, persisted entries, search hits of one session, and…
 │   │   │   └── sessions.ts                       Contract `SessionInfo` (C5): a Host's session metadata plus pin, profile (G5) and live status.
 │   │   ├── factory.ts                            Runs the external agent-factory CLI once per request behind POST /factory/call and GET /factory/actions.
@@ -131,7 +132,7 @@
 │   │   │   ├── runtime.ts                        Pi's model runtime for the gateway and /usage: Pi's registry, `auth.json` and token refresh.
 │   │   │   └── usage.ts                          `GET /usage`: the Anthropic subscription quota, cached process-wide for 60 s.
 │   │   ├── host/                                 ?
-│   │   │   ├── entries.ts                        Session file entries: the entry shape, user prompts and the branch walk by `parentId`.
+│   │   │   ├── entries.ts                        Pi session-file entry shape, user-prompt test and the parentId branch walk used by pi-host.
 │   │   │   ├── index.ts                          The machine seam (M23): every machine-local action of pi-host goes through one `Host`.
 │   │   │   └── local/                            ?
 │   │   │       ├── delete-turn.ts                Deleting a turn from a session file on this machine (conversation unification, wave pi/1): delete means gone from disk,…
@@ -152,7 +153,7 @@
 │   │   ├── json.ts                               True for a plain JSON object (not null, not an array).
 │   │   ├── media.ts                              Content-addressed store for tool-result images, so frames and history carry a hash instead of inline base64.
 │   │   ├── routes.ts                             Parses /sessions/:id/<action> paths and enforces each action's HTTP method.
-│   │   ├── server.ts                             pi-host's Bun HTTP+WS server entry: auth, then gateway, media, supervisor, catalog, factory routes.
+│   │   ├── server.ts                             pi-host's Bun HTTP+WS server entry: auth, then gateway, media, engine bridge, supervisor, catalog, factory routes.
 │   │   ├── sidecar.ts                            Private session state, pin and profile marker (M19, M20, C6, G5) over a Host's sidecar operations.
 │   │   └── supervisor/                           ?
 │   │       ├── config.ts                         Supervisor configuration from the environment.
@@ -196,6 +197,7 @@
 │   │   │   ├── canvases.py                       HTTP and SSE adapters for transactional collaborative canvas mutations.
 │   │   │   ├── chat.py                           ?
 │   │   │   ├── config.py                         ?
+│   │   │   ├── decisions.py                      `/api/decisions/*`: decision asks and "Decided for you" entries for logins with host access (contract…
 │   │   │   ├── deploy.py                         ?
 │   │   │   ├── deps.py                           ?
 │   │   │   ├── dictation.py                      Dictation: a browser recording is transcribed by the host's voxtype, which uses the host's own (GPU) transcription…
@@ -668,6 +670,8 @@
 │   │   │   │   ├── BrainstormDocument.tsx        One idea's or plan's document in the Brainstorm panel (contract brainstorm-document): a written page in place of the…
 │   │   │   │   ├── BtwPanel.tsx                  ?
 │   │   │   │   ├── ContextUsagePopover.tsx       ?
+│   │   │   │   ├── DecideInbox.tsx               The Factory sidebar's Decide inbox: one collapsed row per item that waits on the owner (model ./decideInbox), expanding…
+│   │   │   │   ├── DecidedForYou.tsx             The factory sidebar's "Decided for you" list: decisions taken on the owner's behalf (contract decision-asks-api, `GET…
 │   │   │   │   ├── FactoryCard.tsx               ?
 │   │   │   │   ├── FactoryDocs.tsx               The Factory sidebar's Docs tab (./FactorySidebar.tsx): what an agent of the chosen role loads of the session repo's map…
 │   │   │   │   ├── FactoryNotices.tsx            ?
@@ -708,6 +712,7 @@
 │   │   │   │   ├── coalescer.ts                  Ported from omp-web `lib/message-update-coalescer.ts` (https://github.com/ompweb-dev/ompweb, MIT, Copyright (c) 2026…
 │   │   │   │   ├── composerInput.ts              What a Pi composer send means (prompt, `!` command, `/compact`) and the composer's `/` and `@` suggestions, plus the…
 │   │   │   │   ├── contextUsage.ts               What a Pi session's context is made of, from the user's Pi extension `context-usage`…
+│   │   │   │   ├── decideInbox.ts                The Factory sidebar's Decide inbox model: every item that needs the owner, each once. Pure, no React; DecideInbox.tsx…
 │   │   │   │   ├── factoryCard.ts                The factory's card (contract `cards`, version 1): the readable form of a factory notice or `factory` tool result,…
 │   │   │   │   ├── factoryDetail.ts              Pure markdown builders for the factory's agent windows (features/factory AgentWindow): an orchestrator's contracts,…
 │   │   │   │   ├── factoryView.tsx               ?
@@ -818,6 +823,7 @@
 │   │   │   │   │   ├── architecture.ts           Architecture model routes under /architecture.
 │   │   │   │   │   ├── canvases.ts               Canvas snapshot and mutation routes.
 │   │   │   │   │   ├── chat.ts                   Chat stream and chat history routes.
+│   │   │   │   │   ├── decisions.ts              Decision asks and "Decided for you" routes (`/api/decisions`, contract decision-asks-api): one function per route.
 │   │   │   │   │   ├── documents.ts              Project document routes under /documents.
 │   │   │   │   │   ├── factory.ts                Factory routes: every factory action through the core (`POST /api/factory/call`), and the task previews and task diffs…
 │   │   │   │   │   ├── fileroots.ts              File root routes under /fileroots.
@@ -856,6 +862,7 @@
 │   │   │   │   ├── canvasAttachments.ts          ?
 │   │   │   │   ├── canvasDocument.ts             ?
 │   │   │   │   ├── canvasRender.ts               ?
+│   │   │   │   ├── decisions.ts                  Wire shapes of the decision asks and "Decided for you" API (`/api/decisions`, contract decision-asks-api): JSON keys…
 │   │   │   │   ├── edgeRouting.ts                Connection routing with libavoid (WebAssembly, served from /libavoid.wasm): right-angled routes that keep clear of…
 │   │   │   │   ├── factory.ts                    The factory core's JSON answers as `POST /api/factory/call` gives them, the backend's task preview, and the one cost…
 │   │   │   │   ├── factoryAnswers.ts             The one parser of the factory answers `waves.list`, `brainstorm.get`, `plans.get`, `insights`, `release.status`,…
@@ -962,6 +969,7 @@
 │       ├── completions.py                        Chat completions through pi-host's OpenAI-compatible gateway, the one path every backend model call takes.
 │       ├── data_store.py                         Backend-neutral storage for application-owned data.
 │       ├── db_schema.py                          Apply checksum-protected PostgreSQL schema steps.
+│       ├── decision_asks.py                      Decision asks and "Decided for you" entries: their store, validation and delivery (contract decision-asks-api).
 │       ├── disk_files.py                         Writes of file-root files that tell the user's other devices.
 │       ├── document_library.py                   Helpers for document metadata and storage keys.
 │       ├── document_service.py                   Where a stored document lives (the notes collection or one project's documents).

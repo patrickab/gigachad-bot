@@ -11,6 +11,7 @@ Public entry of the backend HTTP API: an `export` in a domain file is public, in
 - [`src/frontend/lib/backend/api/architecture.ts`](architecture.ts.md)
 - [`src/frontend/lib/backend/api/canvases.ts`](canvases.ts.md)
 - [`src/frontend/lib/backend/api/chat.ts`](chat.ts.md)
+- [`src/frontend/lib/backend/api/decisions.ts`](decisions.ts.md)
 - [`src/frontend/lib/backend/api/documents.ts`](documents.ts.md)
 - [`src/frontend/lib/backend/api/factory.ts`](factory.ts.md)
 - [`src/frontend/lib/backend/api/fileroots.ts`](fileroots.ts.md)
@@ -101,6 +102,8 @@ Public entry of the backend HTTP API: an `export` in a domain file is public, in
 - [`src/frontend/features/notebook/useKernelShutdown.ts`](../../../features/notebook/useKernelShutdown.ts.md)
 - [`src/frontend/features/notebook/useNotebookFile.ts`](../../../features/notebook/useNotebookFile.ts.md)
 - [`src/frontend/features/notebook/useNotebookKernel.ts`](../../../features/notebook/useNotebookKernel.ts.md)
+- [`src/frontend/features/pi/DecideInbox.tsx`](../../../features/pi/DecideInbox.tsx.md)
+- [`src/frontend/features/pi/DecidedForYou.tsx`](../../../features/pi/DecidedForYou.tsx.md)
 - [`src/frontend/features/pi/FactoryRelease.tsx`](../../../features/pi/FactoryRelease.tsx.md)
 - [`src/frontend/features/pi/FactorySidebar.tsx`](../../../features/pi/FactorySidebar.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../../features/pi/PiComposer.tsx.md)
@@ -193,6 +196,7 @@ Public entry of the backend HTTP API: an `export` in a domain file is public, in
 | [`addDocument`](documents.ts.md#interface-addDocument) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/documents.ts | `src/frontend/lib/backend/api/index.ts:9` |
 | [`addProjectCard`](projects.ts.md#interface-addProjectCard) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/projects.ts | `src/frontend/lib/backend/api/index.ts:13` |
 | [`addRootFilesToProject`](documents.ts.md#interface-addRootFilesToProject) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/documents.ts | `src/frontend/lib/backend/api/index.ts:9` |
+| [`answerAsk`](decisions.ts.md#interface-answerAsk) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/decisions.ts | `src/frontend/lib/backend/api/index.ts:20` |
 | [`applyMemoryOps`](memory.ts.md#interface-applyMemoryOps) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/memory.ts | `src/frontend/lib/backend/api/index.ts:14` |
 | [`assignLearnSession`](learn.ts.md#interface-assignLearnSession) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/learn.ts | `src/frontend/lib/backend/api/index.ts:18` |
 | [`attachRootFile`](fileroots.ts.md#interface-attachRootFile) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
@@ -221,7 +225,7 @@ Public entry of the backend HTTP API: an `export` in a domain file is public, in
 | [`exportLearnSession`](learn.ts.md#interface-exportLearnSession) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/learn.ts | `src/frontend/lib/backend/api/index.ts:18` |
 | [`fetchBackendConfig`](system.ts.md#interface-fetchBackendConfig) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/system.ts | `src/frontend/lib/backend/api/index.ts:4` |
 | [`fetchBranchMeta`](chat.ts.md#interface-fetchBranchMeta) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
-| [`fetchKernelSpecs`](jupyter.ts.md#interface-fetchKernelSpecs) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/jupyter.ts | `src/frontend/lib/backend/api/index.ts:20` |
+| [`fetchKernelSpecs`](jupyter.ts.md#interface-fetchKernelSpecs) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/jupyter.ts | `src/frontend/lib/backend/api/index.ts:21` |
 | [`fetchLearnSessions`](learn.ts.md#interface-fetchLearnSessions) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/learn.ts | `src/frontend/lib/backend/api/index.ts:18` |
 | [`fetchPiFiles`](pi.ts.md#interface-fetchPiFiles) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
 | [`fetchPiPackages`](pi.ts.md#interface-fetchPiPackages) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
@@ -247,8 +251,10 @@ Public entry of the backend HTTP API: an `export` in a domain file is public, in
 | [`listAllChats`](chat.ts.md#interface-listAllChats) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
 | [`listAllDocuments`](documents.ts.md#interface-listAllDocuments) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/documents.ts | `src/frontend/lib/backend/api/index.ts:9` |
 | [`listChatHistories`](chat.ts.md#interface-listChatHistories) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
+| [`listDecided`](decisions.ts.md#interface-listDecided) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/decisions.ts | `src/frontend/lib/backend/api/index.ts:20` |
 | [`listMemories`](memory.ts.md#interface-listMemories) | re-export | ×1 | ×3 | from src/frontend/lib/backend/api/memory.ts | `src/frontend/lib/backend/api/index.ts:14` |
 | [`listNotes`](documents.ts.md#interface-listNotes) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/documents.ts | `src/frontend/lib/backend/api/index.ts:9` |
+| [`listOpenAsks`](decisions.ts.md#interface-listOpenAsks) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/decisions.ts | `src/frontend/lib/backend/api/index.ts:20` |
 | [`listProjectDocuments`](documents.ts.md#interface-listProjectDocuments) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/documents.ts | `src/frontend/lib/backend/api/index.ts:9` |
 | [`listProjects`](projects.ts.md#interface-listProjects) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/projects.ts | `src/frontend/lib/backend/api/index.ts:13` |
 | [`listRootFiles`](fileroots.ts.md#interface-listRootFiles) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
@@ -267,6 +273,7 @@ Public entry of the backend HTTP API: an `export` in a domain file is public, in
 | [`openPdfAnnotations`](canvases.ts.md#interface-openPdfAnnotations) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/canvases.ts | `src/frontend/lib/backend/api/index.ts:10` |
 | [`openPiSession`](pi.ts.md#interface-openPiSession) | re-export | ×1 | ×5 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
 | [`openWorkbenchChat`](workbench.ts.md#interface-openWorkbenchChat) | re-export | ×1 | ×4 | from src/frontend/lib/backend/api/workbench.ts | `src/frontend/lib/backend/api/index.ts:16` |
+| [`overruleDecided`](decisions.ts.md#interface-overruleDecided) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/decisions.ts | `src/frontend/lib/backend/api/index.ts:20` |
 | [`parseFiles`](uploads.ts.md#interface-parseFiles) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/uploads.ts | `src/frontend/lib/backend/api/index.ts:6` |
 | [`pastePiVideo`](pi.ts.md#interface-pastePiVideo) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
 | [`pinPiSession`](pi.ts.md#interface-pinPiSession) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
@@ -296,9 +303,9 @@ Public entry of the backend HTTP API: an `export` in a domain file is public, in
 | [`shareLinkUrl`](shareLinks.ts.md#interface-shareLinkUrl) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/shareLinks.ts | `src/frontend/lib/backend/api/index.ts:11` |
 | [`sharedCanvasEndpoint`](shareLinks.ts.md#interface-sharedCanvasEndpoint) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/shareLinks.ts | `src/frontend/lib/backend/api/index.ts:11` |
 | [`sharedContentUrl`](shareLinks.ts.md#interface-sharedContentUrl) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/shareLinks.ts | `src/frontend/lib/backend/api/index.ts:11` |
-| [`shutdownKernel`](jupyter.ts.md#interface-shutdownKernel) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/jupyter.ts | `src/frontend/lib/backend/api/index.ts:20` |
+| [`shutdownKernel`](jupyter.ts.md#interface-shutdownKernel) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/jupyter.ts | `src/frontend/lib/backend/api/index.ts:21` |
 | [`startFactoryPreview`](factory.ts.md#interface-startFactoryPreview) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/factory.ts | `src/frontend/lib/backend/api/index.ts:19` |
-| [`startKernel`](jupyter.ts.md#interface-startKernel) | re-export | ×1 | ×2 | from src/frontend/lib/backend/api/jupyter.ts | `src/frontend/lib/backend/api/index.ts:20` |
+| [`startKernel`](jupyter.ts.md#interface-startKernel) | re-export | ×1 | ×2 | from src/frontend/lib/backend/api/jupyter.ts | `src/frontend/lib/backend/api/index.ts:21` |
 | [`startRedeploy`](system.ts.md#interface-startRedeploy) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/system.ts | `src/frontend/lib/backend/api/index.ts:4` |
 | [`stopFactoryPreview`](factory.ts.md#interface-stopFactoryPreview) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/factory.ts | `src/frontend/lib/backend/api/index.ts:19` |
 | [`storeDrawing`](documents.ts.md#interface-storeDrawing) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/documents.ts | `src/frontend/lib/backend/api/index.ts:9` |
@@ -613,6 +620,12 @@ Defined in [`src/frontend/lib/backend/api/projects.ts`](projects.ts.md#interface
 
 Defined in [`src/frontend/lib/backend/api/documents.ts`](documents.ts.md#interface-addRootFilesToProject)
 
+<a id="interface-answerAsk"></a>
+
+**`answerAsk`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/backend/api/decisions.ts`](decisions.ts.md#interface-answerAsk)
+
 <a id="interface-applyMemoryOps"></a>
 
 **`applyMemoryOps`** · `src/frontend/lib/backend/api/index.ts:14` · re-export · ×1 files · ×1 uses
@@ -783,7 +796,7 @@ Defined in [`src/frontend/lib/backend/api/chat.ts`](chat.ts.md#interface-fetchBr
 
 <a id="interface-fetchKernelSpecs"></a>
 
-**`fetchKernelSpecs`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×1 uses
+**`fetchKernelSpecs`** · `src/frontend/lib/backend/api/index.ts:21` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/backend/api/jupyter.ts`](jupyter.ts.md#interface-fetchKernelSpecs)
 
@@ -937,6 +950,12 @@ Defined in [`src/frontend/lib/backend/api/documents.ts`](documents.ts.md#interfa
 
 Defined in [`src/frontend/lib/backend/api/chat.ts`](chat.ts.md#interface-listChatHistories)
 
+<a id="interface-listDecided"></a>
+
+**`listDecided`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/backend/api/decisions.ts`](decisions.ts.md#interface-listDecided)
+
 <a id="interface-listMemories"></a>
 
 **`listMemories`** · `src/frontend/lib/backend/api/index.ts:14` · re-export · ×1 files · ×3 uses
@@ -948,6 +967,12 @@ Defined in [`src/frontend/lib/backend/api/memory.ts`](memory.ts.md#interface-lis
 **`listNotes`** · `src/frontend/lib/backend/api/index.ts:9` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/backend/api/documents.ts`](documents.ts.md#interface-listNotes)
+
+<a id="interface-listOpenAsks"></a>
+
+**`listOpenAsks`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/backend/api/decisions.ts`](decisions.ts.md#interface-listOpenAsks)
 
 <a id="interface-listProjectDocuments"></a>
 
@@ -1056,6 +1081,12 @@ Defined in [`src/frontend/lib/backend/api/pi.ts`](pi.ts.md#interface-openPiSessi
 **`openWorkbenchChat`** · `src/frontend/lib/backend/api/index.ts:16` · re-export · ×1 files · ×4 uses
 
 Defined in [`src/frontend/lib/backend/api/workbench.ts`](workbench.ts.md#interface-openWorkbenchChat)
+
+<a id="interface-overruleDecided"></a>
+
+**`overruleDecided`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/backend/api/decisions.ts`](decisions.ts.md#interface-overruleDecided)
 
 <a id="interface-parseFiles"></a>
 
@@ -1233,7 +1264,7 @@ Defined in [`src/frontend/lib/backend/api/shareLinks.ts`](shareLinks.ts.md#inter
 
 <a id="interface-shutdownKernel"></a>
 
-**`shutdownKernel`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×1 uses
+**`shutdownKernel`** · `src/frontend/lib/backend/api/index.ts:21` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/backend/api/jupyter.ts`](jupyter.ts.md#interface-shutdownKernel)
 
@@ -1245,7 +1276,7 @@ Defined in [`src/frontend/lib/backend/api/factory.ts`](factory.ts.md#interface-s
 
 <a id="interface-startKernel"></a>
 
-**`startKernel`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×2 uses
+**`startKernel`** · `src/frontend/lib/backend/api/index.ts:21` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/backend/api/jupyter.ts`](jupyter.ts.md#interface-startKernel)
 

@@ -1,14 +1,20 @@
 # `pi-host/src/server.ts`
 
-pi-host's Bun HTTP+WS server entry: auth, then gateway, media, supervisor, catalog, factory routes.
+pi-host's Bun HTTP+WS server entry: auth, then gateway, media, engine bridge, supervisor, catalog, factory routes.
 Entry: pi-host service
 
 Consumes:
 - PI_HOST_BIND_HOST, port, token files
 - LocalHost
+- The engine bridge (engine/index.ts), default a lazy one connecting to the t3 engine
 
 Provides:
-- /ws upgrade, /health, route chain gateway→media→supervisor→catalog→factory
+- /ws and /engine/events upgrades, /health, route chain gateway→media→engine→supervisor→catalog→factory
+- startServer with an optional engine bridge (tests inject one or get the lazy default)
+
+Invariants:
+- One socket handler serves supervisor and engine sockets, told apart by their socket data (isEngineSocket)
+- Every route, engine routes included, passes the Origin and bearer check first
 
 ## Directory
 

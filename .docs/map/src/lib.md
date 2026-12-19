@@ -28,6 +28,7 @@
 | [`completions.py`](lib/completions.py.md)                       | Chat completions through pi-host's OpenAI-compatible gateway, the one path every backend model call takes. |
 | [`data_store.py`](lib/data_store.py.md)                         | Backend-neutral storage for application-owned data. |
 | [`db_schema.py`](lib/db_schema.py.md)                           | Apply checksum-protected PostgreSQL schema steps. |
+| [`decision_asks.py`](lib/decision_asks.py.md)                   | Decision asks and "Decided for you" entries: their store, validation and delivery (contract decision-asks-api). |
 | [`disk_files.py`](lib/disk_files.py.md)                         | Writes of file-root files that tell the user's other devices. |
 | [`document_library.py`](lib/document_library.py.md)             | Helpers for document metadata and storage keys. |
 | [`document_service.py`](lib/document_service.py.md)             | Where a stored document lives (the notes collection or one project's documents). |
@@ -158,7 +159,9 @@
 | [`under`](lib/document_service.py.md#interface-under) | function | ×2 | ×3 | Whether *key* is *prefix* itself or lies below it. | `src/lib/document_service.py:45-47` |
 | [`Access`](lib/share_links.py.md#interface-Access) | constant | ×1 | ×1 |  | `src/lib/share_links.py:34` |
 | [`AgentSandboxRunnerAdapter`](lib/agent_sandbox_adapter.py.md#interface-AgentSandboxRunnerAdapter) | class | ×1 | ×1 | Bridge one application-lifetime native sandbox into asyncio. | `src/lib/agent_sandbox_adapter.py:21-37` |
+| [`AnswerRequest`](lib/decision_asks.py.md#interface-AnswerRequest) | class | ×1 | ×1 | Exactly one of `option` (an index into the ask's options) or `text` (the owner's own answer). | `src/lib/decision_asks.py:125-137` |
 | [`ApplyResult`](lib/c4_service.py.md#interface-ApplyResult) | class | ×1 | ×1 |  | `src/lib/c4_service.py:44-47` |
+| [`Ask`](lib/decision_asks.py.md#interface-Ask) | class | ×1 | ×7 |  | `src/lib/decision_asks.py:146-157` |
 | [`C4Model`](lib/c4_service.py.md#interface-C4Model) | class | ×1 | ×1 | The model as the UI draws it; only its parse errors are read here, the rest passes through to the browser as is. | `src/lib/c4_service.py:31-36` |
 | [`C4ServiceUnavailable`](lib/c4_service.py.md#interface-C4ServiceUnavailable) | class | ×1 | ×1 | The C4 service is not running or failed internally. | `src/lib/c4_service.py:19-20` |
 | [`CanvasMutation`](lib/canvas_store.py.md#interface-CanvasMutation) | class | ×1 | ×1 |  | `src/lib/canvas_store.py:50-66` |
@@ -168,6 +171,7 @@
 | [`ChatUploads`](lib/attachments.py.md#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey. | `src/lib/attachments.py:110-228` |
 | [`ClipboardError`](lib/neovim_session.py.md#interface-ClipboardError) | class | ×1 | ×1 | The clipboard could not be read, Neovim shows the message. | `src/lib/neovim_session.py:121-122` |
 | [`DRAWING`](lib/storage_namespace.py.md#interface-DRAWING) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:19` |
+| [`DecidedEntry`](lib/decision_asks.py.md#interface-DecidedEntry) | class | ×1 | ×5 |  | `src/lib/decision_asks.py:191-198` |
 | [`DocumentScope`](lib/document_service.py.md#interface-DocumentScope) | class | ×1 | ×5 | The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced. | `src/lib/document_service.py:51-111` |
 | [`EVENT_KEYS`](lib/changes.py.md#interface-EVENT_KEYS) | constant | ×1 | ×1 |  | `src/lib/changes.py:15` |
 | [`Entity`](lib/canvas_store.py.md#interface-Entity) | constant | ×1 | ×1 |  | `src/lib/canvas_store.py:23` |
@@ -185,6 +189,9 @@
 | [`MINERU`](lib/storage_namespace.py.md#interface-MINERU) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:26` |
 | [`MutationKind`](lib/canvas_store.py.md#interface-MutationKind) | constant | ×1 | ×1 |  | `src/lib/canvas_store.py:24` |
 | [`NeovimSession`](lib/neovim_session.py.md#interface-NeovimSession) | class | ×1 | ×6 | One `nvim` process in a PTY, editing temporary copies of documents. | `src/lib/neovim_session.py:195-534` |
+| [`NewAsk`](lib/decision_asks.py.md#interface-NewAsk) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:98-122` |
+| [`NewDecided`](lib/decision_asks.py.md#interface-NewDecided) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:160-170` |
+| [`OverruleRequest`](lib/decision_asks.py.md#interface-OverruleRequest) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:173-181` |
 | [`PDFS`](lib/storage_namespace.py.md#interface-PDFS) | constant | ×1 | ×2 |  | `src/lib/storage_namespace.py:25` |
 | [`PREVIEW_PORTS`](lib/factory_preview.py.md#interface-PREVIEW_PORTS) | constant | ×1 | ×1 |  | `src/lib/factory_preview.py:55` |
 | [`ParentDiverged`](lib/chat_store.py.md#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/chat_store.py:22-23` |
@@ -616,10 +623,24 @@ class AgentSandboxRunnerAdapter
 
 Bridge one application-lifetime native sandbox into asyncio.
 
+**`AnswerRequest`** · `src/lib/decision_asks.py:125-137` · class · ×1 files · ×1 uses
+
+```python
+class AnswerRequest(_Request)
+```
+
+Exactly one of `option` (an index into the ask's options) or `text` (the owner's own answer).
+
 **`ApplyResult`** · `src/lib/c4_service.py:44-47` · class · ×1 files · ×1 uses
 
 ```python
 class ApplyResult(RenderResult)
+```
+
+**`Ask`** · `src/lib/decision_asks.py:146-157` · class · ×1 files · ×7 uses
+
+```python
+class Ask(_Model)
 ```
 
 **`C4Model`** · `src/lib/c4_service.py:31-36` · class · ×1 files · ×1 uses
@@ -690,6 +711,12 @@ The clipboard could not be read, Neovim shows the message.
 
 ```python
 DRAWING
+```
+
+**`DecidedEntry`** · `src/lib/decision_asks.py:191-198` · class · ×1 files · ×5 uses
+
+```python
+class DecidedEntry(_Model)
 ```
 
 **`DocumentScope`** · `src/lib/document_service.py:51-111` · class · ×1 files · ×5 uses
@@ -826,6 +853,24 @@ Examples
 >>> await session.open_file("/notes/ideas.md", Path("/notes/ideas.md"))  # a second document, shown now
 >>> while (output := await session.read_output()) is not None: ...
 >>> await session.close()
+
+**`NewAsk`** · `src/lib/decision_asks.py:98-122` · class · ×1 files · ×1 uses
+
+```python
+class NewAsk(_Request)
+```
+
+**`NewDecided`** · `src/lib/decision_asks.py:160-170` · class · ×1 files · ×1 uses
+
+```python
+class NewDecided(_Request)
+```
+
+**`OverruleRequest`** · `src/lib/decision_asks.py:173-181` · class · ×1 files · ×1 uses
+
+```python
+class OverruleRequest(_Request)
+```
 
 **`PDFS`** · `src/lib/storage_namespace.py:25` · constant · ×1 files · ×2 uses
 

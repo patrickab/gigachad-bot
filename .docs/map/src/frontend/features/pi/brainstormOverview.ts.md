@@ -19,19 +19,20 @@ The Brainstorm tab's flat model (contract brainstorm-overview): every idea and p
 - [`src/frontend/features/pi/BrainstormDocument.tsx`](BrainstormDocument.tsx.md)
 - [`src/frontend/features/pi/FactorySidebar.tsx`](FactorySidebar.tsx.md)
 - [`src/frontend/features/pi/brainstormDocument.ts`](brainstormDocument.ts.md)
+- [`src/frontend/features/pi/decideInbox.ts`](decideInbox.ts.md)
 - [`src/frontend/features/pi/fastLaneCards.ts`](fastLaneCards.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OverviewCard`](#interface-OverviewCard) | type | ×3 | ×7 |  | `src/frontend/features/pi/brainstormOverview.ts:116` |
-| [`QuestionLine`](#interface-QuestionLine) | interface | ×3 | ×6 | answers: the decisions whose `from` names the question directly; empty = open question. ideaIds: ids of the idea… | `src/frontend/features/pi/brainstormOverview.ts:37` |
+| [`OverviewCard`](#interface-OverviewCard) | type | ×4 | ×10 |  | `src/frontend/features/pi/brainstormOverview.ts:116` |
+| [`QuestionLine`](#interface-QuestionLine) | interface | ×4 | ×8 | answers: the decisions whose `from` names the question directly; empty = open question. ideaIds: ids of the idea… | `src/frontend/features/pi/brainstormOverview.ts:37` |
+| [`PlanCard`](#interface-PlanCard) | interface | ×3 | ×6 |  | `src/frontend/features/pi/brainstormOverview.ts:91-115` |
 | [`AgentEntry`](#interface-AgentEntry) | interface | ×2 | ×4 | An agent node as its row shows it (contract agent-window); `handle` opens its window. tier null also for a tier the… | `src/frontend/features/pi/brainstormOverview.ts:41-43` |
 | [`IdeaCard`](#interface-IdeaCard) | interface | ×2 | ×3 |  | `src/frontend/features/pi/brainstormOverview.ts:82-90` |
 | [`OverviewDot`](#interface-OverviewDot) | type | ×2 | ×8 | done green, notYet grey, working pulsing, blocked danger; needsYou the accent, set only on cards of the needsYou… | `src/frontend/features/pi/brainstormOverview.ts:31` |
 | [`OverviewSection`](#interface-OverviewSection) | interface | ×2 | ×3 | title: "Needs you" \| "Building" \| "Ideas" \| "Landed" \| "Parked"; isOpenAtFirst false for landed and parked only. | `src/frontend/features/pi/brainstormOverview.ts:28` |
-| [`PlanCard`](#interface-PlanCard) | interface | ×2 | ×4 |  | `src/frontend/features/pi/brainstormOverview.ts:91-115` |
 | [`SpecificationLine`](#interface-SpecificationLine) | interface | ×2 | ×4 | repo: directory name (last path segment) of `specification.repo`, or of the brainstorm's repo when empty stage: one… | `src/frontend/features/pi/brainstormOverview.ts:54-57` |
 | [`CardReference`](#interface-CardReference) | interface | ×1 | ×1 | A card another card refers to (idea &lt;-> plan); `id` is the referred card's id. | `src/frontend/features/pi/brainstormOverview.ts:39` |
 | [`OVERVIEW_SECTIONS`](#interface-OVERVIEW_SECTIONS) | constant | ×1 | ×1 |  | `src/frontend/features/pi/brainstormOverview.ts:25` |
@@ -44,7 +45,7 @@ The Brainstorm tab's flat model (contract brainstorm-overview): every idea and p
 
 <a id="interface-OverviewCard"></a>
 
-**`OverviewCard`** · `src/frontend/features/pi/brainstormOverview.ts:116` · type · ×3 files · ×7 uses
+**`OverviewCard`** · `src/frontend/features/pi/brainstormOverview.ts:116` · type · ×4 files · ×10 uses
 
 ```ts
 export type OverviewCard
@@ -52,7 +53,7 @@ export type OverviewCard
 
 <a id="interface-QuestionLine"></a>
 
-**`QuestionLine`** · `src/frontend/features/pi/brainstormOverview.ts:37` · interface · ×3 files · ×6 uses
+**`QuestionLine`** · `src/frontend/features/pi/brainstormOverview.ts:37` · interface · ×4 files · ×8 uses
 
 ```ts
 export interface QuestionLine
@@ -60,6 +61,14 @@ export interface QuestionLine
 
 answers: the decisions whose `from` names the question directly; empty = open question.
 ideaIds: ids of the idea records in the question's reach, log order; what an answer's decision comes from beside the question.
+
+<a id="interface-PlanCard"></a>
+
+**`PlanCard`** · `src/frontend/features/pi/brainstormOverview.ts:91-115` · interface · ×3 files · ×6 uses
+
+```ts
+export interface PlanCard extends CardBase
+```
 
 <a id="interface-AgentEntry"></a>
 
@@ -98,14 +107,6 @@ export interface OverviewSection
 ```
 
 title: "Needs you" | "Building" | "Ideas" | "Landed" | "Parked"; isOpenAtFirst false for landed and parked only.
-
-<a id="interface-PlanCard"></a>
-
-**`PlanCard`** · `src/frontend/features/pi/brainstormOverview.ts:91-115` · interface · ×2 files · ×4 uses
-
-```ts
-export interface PlanCard extends CardBase
-```
 
 <a id="interface-SpecificationLine"></a>
 

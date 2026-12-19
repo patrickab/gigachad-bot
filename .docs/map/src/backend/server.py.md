@@ -14,6 +14,7 @@ FastAPI app assembly: middleware, routers and lifespan of the backend. Works wit
 - [`src/backend/routes/canvases.py`](routes/canvases.py.md)
 - [`src/backend/routes/chat.py`](routes/chat.py.md)
 - [`src/backend/routes/config.py`](routes/config.py.md)
+- [`src/backend/routes/decisions.py`](routes/decisions.py.md)
 - [`src/backend/routes/deploy.py`](routes/deploy.py.md)
 - [`src/backend/routes/dictation.py`](routes/dictation.py.md)
 - [`src/backend/routes/documents.py`](routes/documents.py.md)
@@ -60,16 +61,16 @@ FastAPI app assembly: middleware, routers and lifespan of the backend. Works wit
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:75` |
-| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:111` |
-| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:139-140` |
-| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:86-108` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:65` |
-| [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:78-82` |
+| [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:76` |
+| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:112` |
+| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:140-141` |
+| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:87-109` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:66` |
+| [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:79-83` |
 
 <a id="interface-DEFAULT_EXECUTOR_WORKERS"></a>
 
-**`DEFAULT_EXECUTOR_WORKERS`** · `src/backend/server.py:75` · constant · ×0 files · ×0 uses
+**`DEFAULT_EXECUTOR_WORKERS`** · `src/backend/server.py:76` · constant · ×0 files · ×0 uses
 
 ```python
 DEFAULT_EXECUTOR_WORKERS
@@ -77,7 +78,7 @@ DEFAULT_EXECUTOR_WORKERS
 
 <a id="interface-app"></a>
 
-**`app`** · `src/backend/server.py:111` · constant · ×0 files · ×0 uses
+**`app`** · `src/backend/server.py:112` · constant · ×0 files · ×0 uses
 
 ```python
 app
@@ -85,7 +86,7 @@ app
 
 <a id="interface-healthz"></a>
 
-**`healthz`** · `src/backend/server.py:139-140` · function · ×0 files · ×0 uses
+**`healthz`** · `src/backend/server.py:140-141` · function · ×0 files · ×0 uses
 
 ```python
 async def healthz() -> dict[str, str]
@@ -93,7 +94,7 @@ async def healthz() -> dict[str, str]
 
 <a id="interface-lifespan"></a>
 
-**`lifespan`** · `src/backend/server.py:86-108` · function · ×0 files · ×0 uses
+**`lifespan`** · `src/backend/server.py:87-109` · function · ×0 files · ×0 uses
 
 ```python
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]
@@ -101,7 +102,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]
 
 <a id="interface-log"></a>
 
-**`log`** · `src/backend/server.py:65` · constant · ×0 files · ×0 uses
+**`log`** · `src/backend/server.py:66` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -109,7 +110,7 @@ log
 
 <a id="interface-widen_default_executor"></a>
 
-**`widen_default_executor`** · `src/backend/server.py:78-82` · function · ×0 files · ×0 uses
+**`widen_default_executor`** · `src/backend/server.py:79-83` · function · ×0 files · ×0 uses
 
 ```python
 def widen_default_executor() -> None
