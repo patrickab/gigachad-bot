@@ -1,0 +1,27 @@
+// Entry `harness-bridge/conformance`: registers the `bun:test` suites an engine adapter must pass to be compatible.
+// Each suite lives in a file of its own and opens its own engine through `subject.connect()`; add a suite by
+// writing its file and registering it below. Suites use the `Engine` contract only.
+import { registerCapabilitySuite } from "./capabilities";
+import { registerCheckpointSuite } from "./checkpoints";
+import { registerContextUsageSuite } from "./contextUsage";
+import { registerEventSuite } from "./events";
+import { registerHarnessSuite } from "./harnesses";
+import { registerSessionListingSuite } from "./sessionListing";
+import type { ConformanceSubject } from "./subject";
+import { registerTranscriptSuite } from "./transcript";
+import { registerTurnControlSuite } from "./turnControl";
+import { registerTurnSuite } from "./turns";
+
+export type { ConformanceScenarios, ConformanceSubject } from "./subject";
+
+export function runConformance(subject: ConformanceSubject): void {
+  registerHarnessSuite(subject);
+  registerTurnSuite(subject);
+  registerCapabilitySuite(subject);
+  registerTurnControlSuite(subject);
+  registerEventSuite(subject);
+  registerTranscriptSuite(subject);
+  registerSessionListingSuite(subject);
+  registerCheckpointSuite(subject);
+  registerContextUsageSuite(subject);
+}

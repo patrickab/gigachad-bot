@@ -1,0 +1,68 @@
+// The t3 fork's payload fields the adapter reads, declared by hand: only those fields, in their encoded JSON form.
+// Source of truth is the fork's `packages/contracts/src/orchestrationV2.ts` and `server.ts`; drift is caught by
+// the tests against the real server, not by these types. Internal to `src/t3/`; never in an exported signature.
+
+export type T3RunStatus =
+  | "preparing"
+  | "queued"
+  | "starting"
+  | "running"
+  | "waiting"
+  | "completed"
+  | "interrupted"
+  | "failed"
+  | "cancelled"
+  | "rolled_back";
+
+export type T3Run = {
+  id: string;
+  threadId: string;
+  ordinal: number;
+  userMessageId: string;
+  status: T3RunStatus;
+};
+
+export type T3Thread = {
+  id: string;
+  projectId: string;
+  title: string;
+  providerInstanceId: string;
+  modelSelection: { instanceId: string; model: string };
+  worktreePath: string | null;
+  lineage: { parentThreadId: string | null };
+  createdAt: string;
+  updatedAt: string;
+  archivedAt: string | null;
+  pinnedAt?: string | null;
+};
+
+/** `orchestration.getThreadProjection` with `fields: ["runs"]`, and the snapshot of `subscribeThread`. */
+export type T3ThreadProjection = { thread: T3Thread; runs: T3Run[] };
+
+/** One value of the `orchestration.subscribeThread` stream; kinds the adapter does not read are left open. */
+export type T3ThreadStreamItem =
+  | { kind: "snapshot"; snapshotSequence: number; projection: T3ThreadProjection }
+  | { kind: "event"; sequence: number; event: { type: string; payload: unknown } }
+  | { kind: "text-delta" | "synchronized" | "unknown-event" };
+
+export type T3Project = { id: string; workspaceRoot: string };
+
+/** `GET /api/orchestration/shell`, as far as the adapter reads it. */
+export type T3ShellSnapshot = { projects: T3Project[] };
+
+export type T3ModelOptionDescriptor = { id: string; type: string; options?: { id: string }[] };
+
+export type T3ProviderModel = {
+  slug: string;
+  name: string;
+  capabilities: { optionDescriptors: T3ModelOptionDescriptor[] } | null;
+};
+
+/** One entry of `server.getConfig`'s `providers`: a provider instance. */
+export type T3Provider = {
+  instanceId: string;
+  displayName?: string;
+  enabled: boolean;
+  installed: boolean;
+  models: T3ProviderModel[];
+};

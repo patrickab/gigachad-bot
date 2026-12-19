@@ -1,0 +1,460 @@
+// Live, resumable events on the t3 fork: scope `{ session }` follows the thread's `orchestration.subscribeThread`
+// stream, scope `{ all: true }` the shell's `orchestration.subscribeShell` stream (`session.updated` only).
+// - Without `from` the fork subscription is opened at the call, so nothing between the call and the first `next()`
+//   is lost; its snapshot only seeds the state. A cursor resumes with `afterSequence`; the fork answers a resume it
+//   cannot replay with a snapshot, which rejects `cursor_expired`
+// - Session scope: the thread's record and runs are kept as state; `threadValueEvents` turns one stream value into
+//   zero or more contract events. The emitted non-item events depend only on the state before the value and the value
+// - `session.updated` comes with every thread-record event and with every change of the derived status; its
+//   `updatedAt` is stamped as the fork's projection does, but a change of `updatedAt` alone is not announced
+// - `turn.started` when a run first reaches a started status, `turn.ended` when it first ends (`turnResultOf`)
+// - `item.added` / `item.updated` from the fork's `turn-item.updated` values, each item mapped whole by
+//   `transcriptItems.ts` (the subscription asks for no text deltas, so every value holds the whole item). The first
+//   event of an id in one iteration is `item.added`, every later one `item.updated`; a resumed iteration starts anew
+// - Trap: the fork's wire projection strips the bodies of some item kinds (tool output, file change texts,
+//   checkpoint files). An ended item of those kinds is read whole with `orchestration.getTurnItem` before mapping,
+//   so it equals the transcript's; a running one stays as streamed (a tool call's `input` may be summarized)
+// - `context.usage` whenever a run, run attempt or provider turn value changes the session's usage, derived from the
+//   kept records by `contextUsage.ts`'s one rule (a rewind's rolled back runs no longer count), so an event equals
+//   what `contextUsage` answers at that point
+// - The fork merges repeated streaming updates of one item, live and more so on replay: a resume may leave out item
+//   updates a later one supersedes, so only non-item events replay exactly
+// - A session cursor holds the value's sequence, the event's index within that value and the state the events need
+//   before the value: every run's status and the provider turns' token usage (a rewind later rolls back ended runs
+//   and a provider turn's usage may change, so neither is derivable from the fork afterwards). On resume the thread
+//   record, the run records and the run attempts (fixed once created) are read from the fork as they are now, so a
+//   replayed `session.updated` may show later thread fields (title, pin) than the original did; the sequence of
+//   non-item events is the same
+// - Values are deduplicated by sequence: the fork may overlap a replay and the live tail
+// - Ending the iteration interrupts the subscription on the fork; after `close()` an open iteration ends.
+//   Trap: an iterable without `from` that is never iterated holds its subscription until `close()`
+// - Declares the capabilities it supports in `CAPABILITIES` (none: events are required)
+// Works with `engine.ts` (delegates here), `mapping.ts` (summaries, turn results, turn ids), `transcriptItems.ts`
+// (item mapping), `contextUsage.ts` (usage records) and `wire.ts`.
+import {
+  EngineError,
+  type Capability,
+  type ContextUsage,
+  type Cursor,
+  type EngineEvent,
+  type HarnessId,
+  type SessionId,
+  type SessionSummary,
+} from "harness-bridge";
+
+import {
+  sessionContextUsage,
+  type T3ProviderTurn,
+  type T3RunAttempt,
+  type T3TokenUsage,
+  type T3UsageRecords,
+} from "./contextUsage";
+import { translatingWireErrors } from "./errors";
+import { encodeTurnId, toSessionSummary, turnResultOf } from "./mapping";
+import { toTranscriptItems, type T3TurnItem } from "./transcriptItems";
+import type { Wire } from "./wire";
+import type { T3Run, T3RunStatus, T3Thread, T3ThreadProjection } from "./wireTypes";
+
+export const CAPABILITIES: ReadonlySet<Capability> = new Set();
+
+const STARTED_RUN_STATUSES: ReadonlySet<T3RunStatus> = new Set(["starting", "running", "waiting"]);
+const RUN_EVENT_TYPES: ReadonlySet<string> = new Set(["run.created", "run.updated"]);
+const RUN_ATTEMPT_EVENT_TYPES: ReadonlySet<string> = new Set(["run-attempt.created", "run-attempt.updated"]);
+const TURN_ITEM_EVENT_TYPE = "turn-item.updated";
+const PROVIDER_TURN_EVENT_TYPE = "provider-turn.updated";
+/** Item kinds whose bodies the fork's wire projection (`projectTurnItemForWire`) strips or caps. */
+const WIRE_PROJECTED_ITEM_TYPES: ReadonlySet<string> = new Set([
+  "dynamic_tool",
+  "command_execution",
+  "file_change",
+  "checkpoint",
+  "notification",
+  "handoff",
+  "subagent",
+]);
+const ENDED_ITEM_STATUSES: ReadonlySet<string> = new Set(["completed", "failed", "cancelled", "interrupted"]);
+/** Thread events whose payload is the whole thread record (the fork's `applyToProjection`). */
+const THREAD_RECORD_EVENT_TYPES: ReadonlySet<string> = new Set([
+  "thread.created",
+  "thread.archived",
+  "thread.unarchived",
+  "thread.deleted",
+  "thread.settled",
+  "thread.unsettled",
+  "thread.snoozed",
+  "thread.unsnoozed",
+  "thread.auto-settle-set",
+  "thread.pinned",
+  "thread.unpinned",
+  "thread.pin-reordered",
+  "thread.active-reordered",
+  "thread.tags-updated",
+  "thread.tool-overrides-updated",
+  "thread.visited",
+  "thread.marked-unread",
+  "thread.metadata-updated",
+  "thread.pull-request-synced",
+  "thread.issue-synced",
+  "thread.runtime-mode-updated",
+  "thread.interaction-mode-updated",
+  "thread.model-selection-updated",
+  "thread.provider-switched",
+  "thread.guest-share-updated",
+]);
+// The fork's projection stamps the thread's `updatedAt` with every event's time except these.
+const EVENT_TYPES_KEEPING_UPDATED_AT: ReadonlySet<string> = new Set([
+  "thread.pull-request-link-updated",
+  "thread.visit-recorded",
+]);
+
+/** A contract event before the cursor, session and time of its stream value are attached. */
+export type EventBody<Event = EngineEvent> = Event extends EngineEvent ? Omit<Event, "cursor" | "session" | "at"> : never;
+
+/** One value of the thread stream, as far as this module reads it. */
+type ThreadStreamValue =
+  | {
+      kind: "snapshot";
+      snapshotSequence: number;
+      projection: T3ThreadProjection & Pick<T3UsageRecords, "providerTurns" | "attempts">;
+    }
+  | { kind: "event"; sequence: number; event: { type: string; occurredAt: string; payload: unknown; cleanup?: boolean } }
+  | { kind: "text-delta"; sequence: number; occurredAt: string }
+  | { kind: "unknown-event"; sequence: number }
+  | { kind: "synchronized" };
+type SequencedThreadValue = Exclude<ThreadStreamValue, { kind: "snapshot" | "synchronized" }>;
+
+/** The shell stream's thread record: a thread with the status of its latest run. */
+type T3ShellThread = T3Thread & { status: T3RunStatus | "idle"; latestRunId: string | null };
+
+/** One value of the shell stream; a snapshot with `resolvedRepositoryIdentityRoots` is a project refresh. */
+type ShellStreamValue =
+  | { kind: "snapshot"; resolvedRepositoryIdentityRoots?: string[] }
+  | { kind: "thread.updated"; sequence: number; thread: T3ShellThread }
+  | { kind: string; sequence?: number };
+
+/**
+ * What the session scope's events are derived from: the thread record, its runs, run attempts and provider turns by
+ * id, and the contract item ids this iteration has announced.
+ */
+export type ThreadState = {
+  thread: T3Thread;
+  runs: Map<string, T3Run>;
+  attempts: Map<string, T3RunAttempt>;
+  providerTurns: Map<string, T3ProviderTurn>;
+  announcedItems: Set<string>;
+};
+
+type SessionCursor = {
+  scope: "session";
+  session: string;
+  sequence: number;
+  index: number;
+  runStatuses: [runId: string, status: T3RunStatus][];
+  providerTurns: T3ProviderTurn[];
+};
+type AllCursor = { scope: "all"; sequence: number };
+
+export function events(
+  wire: Wire,
+  scope: { session: SessionId } | { all: true },
+  from?: Cursor,
+): AsyncIterable<EngineEvent> {
+  if ("session" in scope) {
+    const liveValues = from === undefined ? openThreadStream(wire, scope.session) : undefined;
+    return followSession(wire, scope.session, liveValues, from);
+  }
+  const liveValues = from === undefined ? openShellStream(wire) : undefined;
+  return followAllSessions(wire, liveValues, from);
+}
+
+/**
+ * The contract events one thread stream value makes, in order; updates `state` to after the value.
+ * The one place a thread stream value becomes events.
+ */
+export function threadValueEvents(state: ThreadState, value: SequencedThreadValue): EventBody[] {
+  if (value.kind !== "event") return [];
+  const { type, payload, occurredAt } = value.event;
+  const isUpdatedAtStamped = value.event.cleanup !== true && !EVENT_TYPES_KEEPING_UPDATED_AT.has(type);
+  if (isUpdatedAtStamped) state.thread = { ...state.thread, updatedAt: occurredAt };
+  if (RUN_EVENT_TYPES.has(type)) return withContextUsageChange(state, () => runEvents(state, payload as T3Run));
+  if (RUN_ATTEMPT_EVENT_TYPES.has(type)) {
+    const attempt = payload as T3RunAttempt;
+    return withContextUsageChange(state, () => {
+      state.attempts.set(attempt.id, attempt);
+      return [];
+    });
+  }
+  if (type === PROVIDER_TURN_EVENT_TYPE) {
+    const providerTurn = payload as T3ProviderTurn;
+    return withContextUsageChange(state, () => {
+      state.providerTurns.set(providerTurn.id, providerTurn);
+      return [];
+    });
+  }
+  if (type === TURN_ITEM_EVENT_TYPE) return itemEvents(state, payload as T3TurnItem);
+  if (THREAD_RECORD_EVENT_TYPES.has(type)) {
+    state.thread = payload as T3Thread;
+    return [{ type: "session.updated", summary: summaryOf(state) }];
+  }
+  return [];
+}
+
+function runEvents(state: ThreadState, run: T3Run): EventBody[] {
+  const previous = state.runs.get(run.id);
+  const statusBefore = summaryOf(state).status;
+  state.runs.set(run.id, run);
+  const turn = encodeTurnId({ threadId: run.threadId, runId: run.id });
+  const bodies: EventBody[] = [];
+
+  const hadEnded = previous !== undefined && turnResultOf(previous) !== undefined;
+  const hadStarted = previous !== undefined && (STARTED_RUN_STATUSES.has(previous.status) || hadEnded);
+  if (!hadStarted && STARTED_RUN_STATUSES.has(run.status)) bodies.push({ type: "turn.started", turn });
+  const result = turnResultOf(run);
+  if (!hadEnded && result !== undefined) bodies.push({ type: "turn.ended", turn, result });
+
+  const summary = summaryOf(state);
+  if (summary.status !== statusBefore) bodies.push({ type: "session.updated", summary });
+  return bodies;
+}
+
+function itemEvents(state: ThreadState, forkItem: T3TurnItem): EventBody[] {
+  const harness = state.thread.providerInstanceId as HarnessId;
+  return toTranscriptItems(forkItem, harness).map((item): EventBody => {
+    const isAnnounced = state.announcedItems.has(item.id);
+    state.announcedItems.add(item.id);
+    return { type: isAnnounced ? "item.updated" : "item.added", item };
+  });
+}
+
+/** The events `applyValue` makes, followed by `context.usage` when it changed the session's usage. */
+function withContextUsageChange(state: ThreadState, applyValue: () => EventBody[]): EventBody[] {
+  const usageBefore = contextUsageOf(state);
+  const bodies = applyValue();
+  const usage = contextUsageOf(state);
+  const isChanged = usage.usedTokens !== usageBefore.usedTokens || usage.windowTokens !== usageBefore.windowTokens;
+  return isChanged ? [...bodies, { type: "context.usage", usage }] : bodies;
+}
+
+function contextUsageOf(state: ThreadState): ContextUsage {
+  return sessionContextUsage({
+    providerTurns: [...state.providerTurns.values()],
+    attempts: [...state.attempts.values()],
+    runs: [...state.runs.values()],
+  });
+}
+
+/** The value with an ended item the wire projection stripped read whole from the fork; any other value as is. */
+async function withWholeItem(wire: Wire, value: SequencedThreadValue): Promise<SequencedThreadValue> {
+  if (value.kind !== "event" || value.event.type !== TURN_ITEM_EVENT_TYPE) return value;
+  const streamedItem = value.event.payload as T3TurnItem;
+  const isStripped = WIRE_PROJECTED_ITEM_TYPES.has(streamedItem.type) && ENDED_ITEM_STATUSES.has(streamedItem.status);
+  if (!isStripped) return value;
+  const { item } = await translatingWireErrors(
+    wire.call<{ item: T3TurnItem | null }>("orchestration.getTurnItem", {
+      threadId: streamedItem.threadId,
+      itemId: streamedItem.id,
+    }),
+  );
+  return item === null ? value : { ...value, event: { ...value.event, payload: item } };
+}
+
+function summaryOf(state: ThreadState): SessionSummary {
+  return toSessionSummary({ thread: state.thread, runs: [...state.runs.values()] });
+}
+
+async function* followSession(
+  wire: Wire,
+  session: SessionId,
+  liveValues: AsyncIterator<ThreadStreamValue> | undefined,
+  from: Cursor | undefined,
+): AsyncGenerator<EngineEvent> {
+  const start = liveValues === undefined ? await resumeSession(wire, session, from as Cursor) : undefined;
+  const values = start?.values ?? (liveValues as AsyncIterator<ThreadStreamValue>);
+  let state = start?.state;
+  const resumedSequence = start?.cursor.sequence;
+  const resumedIndex = start?.cursor.index ?? -1;
+  let lastSequence = resumedSequence === undefined ? -1 : resumedSequence - 1;
+  try {
+    while (true) {
+      const step = await nextUntilClosed(wire, values);
+      if (step.done) return;
+      const value = step.value;
+      if (value.kind === "synchronized") continue;
+      if (value.kind === "snapshot") {
+        if (state !== undefined) throw expiredCursor();
+        const { thread, runs, attempts, providerTurns } = value.projection;
+        state = {
+          thread,
+          runs: byId(runs),
+          attempts: byId(attempts),
+          providerTurns: byId(providerTurns),
+          announcedItems: new Set(),
+        };
+        lastSequence = value.snapshotSequence;
+        continue;
+      }
+      if (state === undefined) throw new EngineError("unavailable", `The fork's stream of ${session} began without a snapshot`);
+      if (value.sequence <= lastSequence) continue;
+      lastSequence = value.sequence;
+
+      const cursorState = cursorStateOf(state);
+      const at = occurredAtOf(value);
+      const wholeValue = await untilClosed(wire, withWholeItem(wire, value));
+      if (wholeValue === undefined) return;
+      const bodies = threadValueEvents(state, wholeValue);
+      const isResumedValue = value.sequence === resumedSequence;
+      for (const [index, body] of bodies.entries()) {
+        if (isResumedValue && index <= resumedIndex) continue;
+        const cursor: SessionCursor = { scope: "session", session, sequence: value.sequence, index, ...cursorState };
+        yield { ...body, cursor: JSON.stringify(cursor) as Cursor, session, at } as EngineEvent;
+      }
+    }
+  } finally {
+    await values.return?.();
+  }
+}
+
+/** Rebuilds the state a session cursor names and subscribes from its value on. */
+async function resumeSession(wire: Wire, session: SessionId, from: Cursor) {
+  const cursor = decodeCursor(from);
+  if (cursor.scope !== "session" || cursor.session !== session) {
+    throw new EngineError("invalid_input", `Cursor ${from} does not resume the events of session ${session}`);
+  }
+  const projection = await translatingWireErrors(
+    wire.call<T3ThreadProjection & Pick<T3UsageRecords, "attempts">>("orchestration.getThreadProjection", {
+      threadId: session,
+      fields: ["runs", "attempts"],
+    }),
+  );
+  const statusAtCursorById = new Map(cursor.runStatuses);
+  const runsAtCursor = projection.runs
+    .filter((run) => statusAtCursorById.has(run.id))
+    .map((run) => ({ ...run, status: statusAtCursorById.get(run.id)! }));
+  const state: ThreadState = {
+    thread: projection.thread,
+    runs: byId(runsAtCursor),
+    attempts: byId(projection.attempts),
+    providerTurns: byId(cursor.providerTurns),
+    announcedItems: new Set(),
+  };
+  const values = openThreadStream(wire, session, cursor.sequence - 1);
+  return { cursor, state, values };
+}
+
+function cursorStateOf(state: ThreadState): Pick<SessionCursor, "runStatuses" | "providerTurns"> {
+  const runStatuses = [...state.runs.values()].map((run): [string, T3RunStatus] => [run.id, run.status]);
+  const providerTurns = [...state.providerTurns.values()].flatMap(({ id, runAttemptId, tokenUsage }) =>
+    tokenUsage === undefined ? [] : [{ id, runAttemptId, tokenUsage: readTokenUsageFields(tokenUsage) }],
+  );
+  return { runStatuses, providerTurns };
+}
+
+/** Only the fields this adapter reads: the fork's record carries more, which would only grow the cursor. */
+function readTokenUsageFields({ usedTokens, maxTokens, updatedAt }: T3TokenUsage): T3TokenUsage {
+  return { usedTokens, maxTokens, updatedAt };
+}
+
+function byId<Record extends { id: string }>(records: Record[]): Map<string, Record> {
+  return new Map(records.map((record) => [record.id, record]));
+}
+
+function occurredAtOf(value: SequencedThreadValue): string {
+  if (value.kind === "event") return value.event.occurredAt;
+  if (value.kind === "text-delta") return value.occurredAt;
+  return new Date().toISOString();
+}
+
+async function* followAllSessions(
+  wire: Wire,
+  liveValues: AsyncIterator<ShellStreamValue> | undefined,
+  from: Cursor | undefined,
+): AsyncGenerator<EngineEvent> {
+  const resumeSequence = from === undefined ? undefined : allCursorSequence(from);
+  const values = liveValues ?? openShellStream(wire, resumeSequence);
+  let lastSequence = resumeSequence ?? -1;
+  let isFirstValue = true;
+  try {
+    while (true) {
+      const step = await nextUntilClosed(wire, values);
+      if (step.done) return;
+      const value = step.value;
+      const isAuthoritativeSnapshot = value.kind === "snapshot" && !("resolvedRepositoryIdentityRoots" in value);
+      const isAcceptedSnapshot = isFirstValue && resumeSequence === undefined;
+      isFirstValue = false;
+      if (isAuthoritativeSnapshot && !isAcceptedSnapshot) throw expiredCursor();
+      if (!isShellThreadUpdate(value) || value.sequence <= lastSequence) continue;
+      lastSequence = value.sequence;
+      const summary = shellThreadSummary(value.thread);
+      const cursor: AllCursor = { scope: "all", sequence: value.sequence };
+      yield { type: "session.updated", summary, cursor: JSON.stringify(cursor) as Cursor, session: summary.id, at: summary.updatedAt };
+    }
+  } finally {
+    await values.return?.();
+  }
+}
+
+function isShellThreadUpdate(value: ShellStreamValue): value is Extract<ShellStreamValue, { kind: "thread.updated" }> {
+  return value.kind === "thread.updated";
+}
+
+/** The shell's thread as `getSession` answers it: its latest run's status is the one run the status derives from. */
+function shellThreadSummary(thread: T3ShellThread): SessionSummary {
+  const latestRuns: T3Run[] =
+    thread.status === "idle"
+      ? []
+      : [{ id: thread.latestRunId ?? "", threadId: thread.id, ordinal: 0, userMessageId: "", status: thread.status }];
+  return toSessionSummary({ thread, runs: latestRuns });
+}
+
+function allCursorSequence(from: Cursor): number {
+  const cursor = decodeCursor(from);
+  if (cursor.scope !== "all") throw new EngineError("invalid_input", `Cursor ${from} does not resume scope { all: true }`);
+  return cursor.sequence;
+}
+
+function decodeCursor(from: Cursor): SessionCursor | AllCursor {
+  let cursor: unknown;
+  try {
+    cursor = JSON.parse(from);
+  } catch {
+    cursor = undefined;
+  }
+  const isCursor =
+    typeof cursor === "object" &&
+    cursor !== null &&
+    "scope" in cursor &&
+    "sequence" in cursor &&
+    typeof cursor.sequence === "number";
+  if (!isCursor) throw new EngineError("invalid_input", `Not an events cursor: ${from}`);
+  return cursor as SessionCursor | AllCursor;
+}
+
+function expiredCursor(): EngineError {
+  return new EngineError("cursor_expired", "The fork no longer replays the events after this cursor; re-read the transcript");
+}
+
+function openThreadStream(wire: Wire, threadId: string, afterSequence?: number): AsyncIterator<ThreadStreamValue> {
+  const resume = afterSequence === undefined ? {} : { afterSequence };
+  return wire.stream<ThreadStreamValue>("orchestration.subscribeThread", { threadId, ...resume })[Symbol.asyncIterator]();
+}
+
+function openShellStream(wire: Wire, afterSequence?: number): AsyncIterator<ShellStreamValue> {
+  const resume = afterSequence === undefined ? {} : { afterSequence };
+  return wire.stream<ShellStreamValue>("orchestration.subscribeShell", resume)[Symbol.asyncIterator]();
+}
+
+/** The next value; the iteration ends when the client closed the wire, other failures reject as `EngineError`. */
+async function nextUntilClosed<Value>(wire: Wire, values: AsyncIterator<Value>): Promise<IteratorResult<Value>> {
+  const step = await untilClosed(wire, translatingWireErrors(values.next()));
+  return step ?? { done: true, value: undefined };
+}
+
+/** The operation's result, or `undefined` when it failed because the client closed the wire. */
+async function untilClosed<Result>(wire: Wire, operation: Promise<Result>): Promise<Result | undefined> {
+  try {
+    return await operation;
+  } catch (error) {
+    if (wire.isClosed) return undefined;
+    throw error;
+  }
+}

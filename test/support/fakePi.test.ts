@@ -1,0 +1,227 @@
+// The fake Pi CLI's scripted turns on the fork's real server: each directive reaches the fork's stored thread
+// as the real Pi's records would, and a prompt without directives still gets the echo reply.
+// Sessions and turns go through `connectT3`; the stored thread, the live stream and the interrupt command through
+// the wire client. One server for the file, stopped by its last test.
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { execFile } from "node:child_process";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
+
+import type { Engine, HarnessId, ModelId, SessionId, TurnId } from "harness-bridge";
+import { connectT3 } from "harness-bridge/t3";
+
+import { decodeTurnId } from "../../src/t3/mapping";
+import { openWire, type Wire } from "../../src/t3/wire";
+import {
+  busyUntilAborted,
+  failingTurn,
+  FAKE_BASE_CONTEXT_TOKENS,
+  FAKE_CONTEXT_TOKENS_PER_TURN,
+  FAKE_PI_MODEL,
+  FAKE_PI_REPLY_PREFIX,
+  fakePiPrompt,
+  reasoning,
+  streamedText,
+  toolCall,
+  writeFakePiLauncher,
+  writeFileToolCall,
+} from "./fakePi";
+import { isProcessAlive, startT3Server, type T3Server } from "./t3Server";
+
+const SERVER_START_TIMEOUT_MS = 90_000;
+const TURN_TIMEOUT_MS = 30_000;
+const EMPTY_AGENT = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
+const PGREP_NO_MATCH_EXIT_CODE = 1;
+
+const execFileAsync = promisify(execFile);
+
+/** The fields of a stored turn item this test reads. */
+type StoredItem = {
+  runId: string;
+  ordinal: number;
+  type: string;
+  status: string;
+  text?: string;
+  toolName?: string;
+  input?: unknown;
+  fileName?: string;
+};
+type StoredThread = { runs: { id: string; status: string }[]; turnItems: StoredItem[] };
+
+let root: string;
+let fakePiDirectory: string;
+let server: T3Server;
+let engine: Engine;
+let wire: Wire;
+
+beforeAll(async () => {
+  root = await mkdtemp(join(tmpdir(), "harness-bridge-fake-pi-"));
+  fakePiDirectory = join(root, "fake-pi");
+  await mkdir(fakePiDirectory);
+  const binaryPath = await writeFakePiLauncher(fakePiDirectory);
+  server = await startT3Server({ providerConfig: { "pi-bare": { binaryPath } } });
+  engine = await connectT3(server);
+  wire = await openWire(server);
+}, SERVER_START_TIMEOUT_MS);
+
+afterAll(async () => {
+  wire?.close();
+  await engine?.close();
+  await server?.stop();
+  if (root) await rm(root, { recursive: true, force: true });
+});
+
+/** Sends `prompt` as the first turn of a new session in a fresh workspace. */
+async function startTurn(prompt: string): Promise<{ session: SessionId; turn: TurnId; workspace: string }> {
+  const workspace = await mkdtemp(join(root, "workspace-"));
+  await execFileAsync("git", ["init", "--quiet"], { cwd: workspace });
+  const { id: session } = await engine.createSession({
+    agent: EMPTY_AGENT,
+    harness: "pi-bare" as HarnessId,
+    model: `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId,
+    workspace,
+  });
+  const turn = await engine.send(session, { message: [{ type: "text", text: prompt }] });
+  return { session, turn, workspace };
+}
+
+/** The turn's items as the fork stored them, in order, without the user's message. */
+async function storedItemsOf(turn: TurnId): Promise<StoredItem[]> {
+  const { threadId, runId } = decodeTurnId(turn);
+  const thread = await storedThread(threadId);
+  return thread.turnItems
+    .filter((item) => item.runId === runId && item.type !== "user_message")
+    .sort((first, second) => first.ordinal - second.ordinal);
+}
+
+async function storedRunStatus(turn: TurnId): Promise<string | undefined> {
+  const { threadId, runId } = decodeTurnId(turn);
+  const thread = await storedThread(threadId);
+  return thread.runs.find((run) => run.id === runId)?.status;
+}
+
+function storedThread(threadId: string): Promise<StoredThread> {
+  return wire.call<StoredThread>("orchestration.getThreadProjection", { threadId, fields: ["runs", "turnItems"] });
+}
+
+test("a prompt without directives completes with the echo reply", async () => {
+  const prompt = "hello fake";
+  const { turn } = await startTurn(prompt);
+
+  expect(await engine.awaitTurn(turn)).toEqual({ status: "completed", usage: null });
+  const items = await storedItemsOf(turn);
+  expect(items.map(({ type, status, text }) => ({ type, status, text }))).toEqual([
+    { type: "assistant_message", status: "completed", text: `${FAKE_PI_REPLY_PREFIX}${prompt}` },
+  ]);
+}, TURN_TIMEOUT_MS);
+
+test("streamed text keeps the turn running between deltas and is stored as the whole text", async () => {
+  const chunks = ["one ", "two ", "three"];
+  const { session, turn } = await startTurn(streamedText(chunks, { pauseMs: 400 }));
+
+  expect((await engine.getSession(session)).status).toBe("running");
+  expect(await engine.awaitTurn(turn)).toEqual({ status: "completed", usage: null });
+  const items = await storedItemsOf(turn);
+  expect(items.map(({ type, text }) => ({ type, text }))).toEqual([
+    { type: "assistant_message", text: chunks.join("") },
+  ]);
+}, TURN_TIMEOUT_MS);
+
+test("a reasoning block is stored before the text", async () => {
+  const { turn } = await startTurn(fakePiPrompt(reasoning("thinking it over"), streamedText(["answer"])));
+
+  await engine.awaitTurn(turn);
+  const items = await storedItemsOf(turn);
+  expect(items.map(({ type, status, text }) => ({ type, status, text }))).toEqual([
+    { type: "reasoning", status: "completed", text: "thinking it over" },
+    { type: "assistant_message", status: "completed", text: "answer" },
+  ]);
+}, TURN_TIMEOUT_MS);
+
+test("a successful and a failed tool call are stored as tool items with their status", async () => {
+  const { turn } = await startTurn(
+    fakePiPrompt(
+      toolCall({ name: "lookup", input: { query: "first" }, output: "found" }),
+      toolCall({ name: "lookup", input: { query: "second" }, output: "not found", isError: true }),
+    ),
+  );
+
+  expect(await engine.awaitTurn(turn)).toEqual({ status: "completed", usage: null });
+  const items = await storedItemsOf(turn);
+  expect(items.map(({ type, status, toolName, input }) => ({ type, status, toolName, input }))).toEqual([
+    { type: "dynamic_tool", status: "completed", toolName: "lookup", input: { query: "first" } },
+    { type: "dynamic_tool", status: "failed", toolName: "lookup", input: { query: "second" } },
+  ]);
+}, TURN_TIMEOUT_MS);
+
+test("a file-writing tool call writes the file into the workspace and is stored as a file change", async () => {
+  const { turn, workspace } = await startTurn(writeFileToolCall("notes/hello.txt", "hello from the fake\n"));
+
+  await engine.awaitTurn(turn);
+  expect(await readFile(join(workspace, "notes/hello.txt"), "utf8")).toBe("hello from the fake\n");
+  const items = await storedItemsOf(turn);
+  expect(items.map(({ type, status, fileName }) => ({ type, status, fileName }))).toEqual([
+    { type: "file_change", status: "completed", fileName: "notes/hello.txt" },
+  ]);
+}, TURN_TIMEOUT_MS);
+
+test("a failing turn ends its run as failed", async () => {
+  const { turn } = await startTurn(failingTurn("the model broke"));
+
+  expect((await engine.awaitTurn(turn)).status).toBe("failed");
+  expect(await storedRunStatus(turn)).toBe("failed");
+}, TURN_TIMEOUT_MS);
+
+test("a busy turn stays running until the fork's interrupt command, then ends interrupted", async () => {
+  const { session, turn } = await startTurn(fakePiPrompt(streamedText(["working"], { pauseMs: 0 }), busyUntilAborted()));
+  await Bun.sleep(1_000);
+  expect(await storedRunStatus(turn)).toBe("running");
+
+  const { runId } = decodeTurnId(turn);
+  await wire.call("orchestration.dispatchCommand", {
+    type: "run.interrupt",
+    commandId: crypto.randomUUID(),
+    threadId: session,
+    runId,
+  });
+
+  expect(await engine.awaitTurn(turn)).toEqual({ status: "interrupted" });
+  expect(await storedRunStatus(turn)).toBe("interrupted");
+}, TURN_TIMEOUT_MS);
+
+test("the session's context usage grows with every turn played", async () => {
+  const { session, turn } = await startTurn("first");
+  await engine.awaitTurn(turn);
+  await engine.awaitTurn(await engine.send(session, { message: [{ type: "text", text: "second" }] }));
+
+  type ProviderTurns = { providerTurns: { ordinal: number; tokenUsage?: { usedTokens: number; maxTokens: number } }[] };
+  const { providerTurns } = await wire.call<ProviderTurns>("orchestration.getThreadProjection", {
+    threadId: session,
+    fields: ["providerTurns"],
+  });
+  const turnsInOrder = providerTurns.sort((first, second) => first.ordinal - second.ordinal);
+  const usedTokens = turnsInOrder.map((providerTurn) => providerTurn.tokenUsage?.usedTokens);
+  expect(usedTokens).toEqual([
+    FAKE_BASE_CONTEXT_TOKENS + FAKE_CONTEXT_TOKENS_PER_TURN,
+    FAKE_BASE_CONTEXT_TOKENS + 2 * FAKE_CONTEXT_TOKENS_PER_TURN,
+  ]);
+}, TURN_TIMEOUT_MS);
+
+test("after the server stops, no server or fake Pi process is left", async () => {
+  wire.close();
+  await engine.close();
+  await server.stop();
+  expect(isProcessAlive(-server.pid)).toBe(false);
+  expect(await processesRunningFrom(fakePiDirectory)).toEqual([]);
+});
+
+/** PIDs whose command line names `directory`. */
+async function processesRunningFrom(directory: string): Promise<string[]> {
+  const { stdout } = await execFileAsync("pgrep", ["-f", directory]).catch((error: { code?: number }) => {
+    if (error.code === PGREP_NO_MATCH_EXIT_CODE) return { stdout: "" };
+    throw error;
+  });
+  return stdout.split("\n").filter((line) => line.length > 0);
+}

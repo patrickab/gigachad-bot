@@ -1,0 +1,138 @@
+// Pure mapping of one fork turn item to the contract's transcript items. Used by `transcript.ts` for stored items
+// and meant for the events module, which emits `item.added` / `item.updated` with the same ids and shapes.
+// - Input is one item as the fork stores it and streams it, never a whole transcript page
+// - A fork tool item (`dynamic_tool`, `command_execution`, `file_change`) holds call and result in one record: it
+//   becomes a `tool_call` (id = the fork item's id) and, once the item has ended, a `tool_result`
+//   (id = fork item id + `TOOL_RESULT_ID_SUFFIX`) sharing its `callId` (Pi's tool call id, else the item id)
+// - `isError` is derived from the item's status: the fork stores no other failure sign
+// - Every other kind the contract has no type for passes through unread as `native`, never dropped
+// - Declares by hand the fork fields it reads (fork: `packages/contracts/src/orchestrationV2.ts`, `turnItemSchema`)
+// Works with `mapping.ts` (encoding the `TurnId`).
+import type { HarnessId, Json, TranscriptItem, TurnId } from "harness-bridge";
+
+import { encodeTurnId } from "./mapping";
+
+export const TOOL_RESULT_ID_SUFFIX = "#result";
+
+/** Run id standing in for items the fork attaches to no run (e.g. thread lineage records); no turn has it. */
+const NO_RUN_ID = "";
+
+const ENDED_ITEM_STATUSES: ReadonlySet<T3TurnItemStatus> = new Set(["completed", "failed", "cancelled", "interrupted"]);
+
+type T3TurnItemStatus =
+  | "idle"
+  | "pending"
+  | "running"
+  | "waiting"
+  | "completed"
+  | "failed"
+  | "cancelled"
+  | "interrupted";
+
+/** The fields every fork turn item has, as far as the mapping reads them. */
+export type T3TurnItem = {
+  id: string;
+  threadId: string;
+  runId: string | null;
+  type: string;
+  status: T3TurnItemStatus;
+  title: string | null;
+  nativeItemRef: { nativeId: string } | null;
+  startedAt: string | null;
+  updatedAt: string;
+};
+
+type T3TextItem = T3TurnItem & { type: "user_message" | "assistant_message" | "reasoning"; text: string };
+type T3DynamicTool = T3TurnItem & { type: "dynamic_tool"; toolName: string | null; input: Json; output?: Json };
+type T3CommandExecution = T3TurnItem & {
+  type: "command_execution";
+  input: string;
+  description?: string;
+  output?: string;
+};
+type T3FileChange = T3TurnItem & {
+  type: "file_change";
+  fileName: string;
+  operation?: string;
+  oldStr?: string;
+  newStr?: string;
+  diffStr?: string;
+};
+
+/** A fork tool item reduced to what the contract's tool items carry. */
+type ToolUse = { name: string; input: Json; output: string };
+
+type ItemHeader = { id: string; turn: TurnId; at: string };
+
+/** The contract's items for one fork turn item, in transcript order; `harness` is the session's. */
+export function toTranscriptItems(item: T3TurnItem, harness: HarnessId): TranscriptItem[] {
+  const header = headerOf(item);
+  switch (item.type) {
+    case "user_message":
+      return [{ ...header, type: "user", content: [{ type: "text", text: (item as T3TextItem).text }] }];
+    case "assistant_message":
+      return [{ ...header, type: "assistant", text: (item as T3TextItem).text }];
+    case "reasoning":
+      return [{ ...header, type: "reasoning", text: (item as T3TextItem).text }];
+    case "dynamic_tool":
+      return toolItems(item, dynamicToolUse(item as T3DynamicTool));
+    case "command_execution":
+      return toolItems(item, commandToolUse(item as T3CommandExecution));
+    case "file_change":
+      return toolItems(item, fileChangeToolUse(item as T3FileChange));
+    default:
+      return [{ ...header, type: "native", harness, kind: item.type, data: item as unknown as Json }];
+  }
+}
+
+function headerOf(item: T3TurnItem): ItemHeader {
+  return {
+    id: item.id,
+    turn: encodeTurnId({ threadId: item.threadId, runId: item.runId ?? NO_RUN_ID }),
+    // `startedAt` stays fixed while a streamed item changes, so `at` is stable across reads.
+    at: item.startedAt ?? item.updatedAt,
+  };
+}
+
+function toolItems(item: T3TurnItem, tool: ToolUse): TranscriptItem[] {
+  const header = headerOf(item);
+  const callId = item.nativeItemRef?.nativeId ?? item.id;
+  const call: TranscriptItem = { ...header, type: "tool_call", callId, name: tool.name, input: tool.input };
+  if (!ENDED_ITEM_STATUSES.has(item.status)) return [call];
+
+  const isError = item.status !== "completed";
+  const resultId = `${item.id}${TOOL_RESULT_ID_SUFFIX}`;
+  const result: TranscriptItem = { ...header, id: resultId, type: "tool_result", callId, output: tool.output, isError };
+  return [call, result];
+}
+
+function dynamicToolUse(item: T3DynamicTool): ToolUse {
+  const output = item.output === undefined ? "" : textOf(item.output);
+  return { name: item.toolName ?? item.title ?? item.type, input: item.input, output };
+}
+
+function commandToolUse(item: T3CommandExecution): ToolUse {
+  const input = withoutUndefined({ command: item.input, description: item.description });
+  return { name: item.title ?? item.type, input, output: item.output ?? "" };
+}
+
+/** The fork keeps a file change's arguments, not the tool's output text. */
+function fileChangeToolUse(item: T3FileChange): ToolUse {
+  const input = withoutUndefined({
+    path: item.fileName,
+    operation: item.operation,
+    oldText: item.oldStr,
+    newText: item.newStr,
+    diff: item.diffStr,
+  });
+  return { name: item.title ?? item.type, input, output: "" };
+}
+
+function textOf(value: Json): string {
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
+
+function withoutUndefined(fields: Record<string, string | undefined>): { [key: string]: Json } {
+  const entries = Object.entries(fields).filter((entry): entry is [string, string] => entry[1] !== undefined);
+  return Object.fromEntries(entries);
+}

@@ -1,0 +1,87 @@
+// A session's transcript on the t3 fork and the images it references.
+// - Reads the thread's whole stored transcript over HTTP (`GET /api/orchestration/threads/:id/transcript`, oldest
+//   first) and maps each fork item through `transcriptItems.ts`; pages are cut here from the mapped list
+// - A `Cursor` is the decimal offset of the page's first item in that list: the fork only appends, so an offset
+//   stays valid while the session grows
+// - The fork refuses very large threads (`thread_transcript_too_large`); that surfaces as `invalid_input`
+// - `image` rejects `unsupported`: capability `images` is not declared
+// - Declares the capabilities it supports in `CAPABILITIES`; `engine.ts` assembles the engine's set from it
+// Works with `engine.ts` (delegates here), `transcriptItems.ts` (item mapping) and `errors.ts`.
+import {
+  EngineError,
+  type Capability,
+  type Cursor,
+  type HarnessId,
+  type ImageId,
+  type Page,
+  type SessionId,
+  type TranscriptItem,
+} from "harness-bridge";
+
+import { translatingWireErrors, unsupported } from "./errors";
+import { toTranscriptItems, type T3TurnItem } from "./transcriptItems";
+import type { Wire } from "./wire";
+import type { T3ThreadProjection } from "./wireTypes";
+
+export const CAPABILITIES: ReadonlySet<Capability> = new Set();
+
+const ORCHESTRATION_HTTP_HEADERS = { "x-t3-orchestration-protocol": "2" };
+const HTTP_NOT_FOUND = 404;
+const HTTP_BAD_REQUEST = 400;
+
+/** `GET /api/orchestration/threads/:id/transcript`, as far as the adapter reads it. */
+type T3ThreadTranscript = { items: { item: T3TurnItem }[] };
+
+export async function transcript(
+  wire: Wire,
+  id: SessionId,
+  opts: { cursor?: Cursor; limit?: number } = {},
+): Promise<Page<TranscriptItem>> {
+  const start = offsetOf(opts.cursor);
+  const limit = validLimit(opts.limit);
+  const harness = await harnessOf(wire, id);
+  const storedItems = await storedTranscript(wire, id);
+  const items = storedItems.flatMap((item) => toTranscriptItems(item, harness));
+
+  const end = limit === undefined ? items.length : start + limit;
+  const nextCursor = end < items.length ? (String(end) as Cursor) : null;
+  return { items: items.slice(start, end), nextCursor };
+}
+
+export async function image(_wire: Wire, _id: ImageId): Promise<Uint8Array> {
+  throw unsupported("images");
+}
+
+/** The thread's provider instance; rejects `not_found` for an unknown session. */
+async function harnessOf(wire: Wire, id: SessionId): Promise<HarnessId> {
+  const { thread } = await translatingWireErrors(
+    wire.call<T3ThreadProjection>("orchestration.getThreadProjection", { threadId: id, fields: ["runs"] }),
+  );
+  return thread.providerInstanceId as HarnessId;
+}
+
+async function storedTranscript(wire: Wire, id: SessionId): Promise<T3TurnItem[]> {
+  const path = `/api/orchestration/threads/${encodeURIComponent(id)}/transcript`;
+  const response = await translatingWireErrors(wire.http(path, { headers: ORCHESTRATION_HTTP_HEADERS }));
+  if (response.status === HTTP_NOT_FOUND) throw new EngineError("not_found", `Unknown session ${id}`);
+  if (response.status === HTTP_BAD_REQUEST) {
+    throw new EngineError("invalid_input", `The fork refused the transcript of ${id}: ${await response.text()}`);
+  }
+  if (!response.ok) throw new EngineError("unavailable", `Reading the transcript of ${id} answered ${response.status}`);
+  const body = (await response.json()) as T3ThreadTranscript;
+  return body.items.map((row) => row.item);
+}
+
+function offsetOf(cursor: Cursor | undefined): number {
+  if (cursor === undefined) return 0;
+  const isOffset = /^\d+$/.test(cursor);
+  if (!isOffset) throw new EngineError("invalid_input", `Not a transcript cursor: ${cursor}`);
+  return Number(cursor);
+}
+
+function validLimit(limit: number | undefined): number | undefined {
+  if (limit === undefined) return undefined;
+  const isPositiveInteger = Number.isInteger(limit) && limit > 0;
+  if (!isPositiveInteger) throw new EngineError("invalid_input", `The limit must be a positive integer, got ${limit}`);
+  return limit;
+}

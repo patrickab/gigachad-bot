@@ -1,0 +1,194 @@
+// Consumer type-check fixture, checked by `bun run types` only (never run).
+// Imports from the package names `harness-bridge` and `harness-bridge/t3` alone, the way agent-factory does, and
+// proves that `connectT3` answers an Engine, that every Engine method is callable with the contract's arguments,
+// that the unions narrow exhaustively, and that ids are branded.
+import {
+  EngineError,
+  type AgentDefinition,
+  type CheckpointId,
+  type Engine,
+  type EngineEvent,
+  type ErrorCode,
+  type Capability,
+  type Cursor,
+  type HarnessId,
+  type ImageId,
+  type ModelId,
+  type SessionId,
+  type TranscriptItem,
+  type TurnResult,
+} from "harness-bridge";
+import { connectT3 } from "harness-bridge/t3";
+
+function assertNever(value: never): never {
+  throw new Error(`unhandled variant ${JSON.stringify(value)}`);
+}
+
+function describeTurnResult(result: TurnResult): string {
+  switch (result.status) {
+    case "completed":
+      return `completed ${JSON.stringify(result.output ?? null)} ${result.usage?.costUsd ?? "no cost"}`;
+    case "interrupted":
+      return "interrupted";
+    case "failed":
+      return `${result.reason}: ${result.message}`;
+    default:
+      return assertNever(result);
+  }
+}
+
+function describeItem(item: TranscriptItem): string {
+  switch (item.type) {
+    case "user":
+      return item.content.map((part) => (part.type === "text" ? part.text : part.image.id)).join();
+    case "assistant":
+    case "reasoning":
+      return item.text;
+    case "tool_call":
+      return `${item.callId} ${item.name} ${JSON.stringify(item.input)}`;
+    case "tool_result":
+      return `${item.callId} ${item.output} ${item.isError} ${item.images?.length ?? 0}`;
+    case "subagent":
+      return `${item.session} ${item.title}`;
+    case "native":
+      return `${item.harness} ${item.kind} ${JSON.stringify(item.data)}`;
+    default:
+      return assertNever(item);
+  }
+}
+
+function describeEvent(event: EngineEvent): string {
+  const prefix = `${event.cursor} ${event.session} ${event.at}`;
+  switch (event.type) {
+    case "session.updated":
+      return `${prefix} ${event.summary.status}`;
+    case "item.added":
+    case "item.updated":
+      return `${prefix} ${describeItem(event.item)}`;
+    case "turn.started":
+      return `${prefix} ${event.turn}`;
+    case "turn.ended":
+      return `${prefix} ${event.turn} ${describeTurnResult(event.result)}`;
+    case "context.usage":
+      return `${prefix} ${event.usage.usedTokens}/${event.usage.windowTokens}`;
+    case "secret.requested":
+      return `${prefix} ${event.request.requestId} ${event.request.name}`;
+    default:
+      return assertNever(event);
+  }
+}
+
+function describeError(error: unknown): { code: ErrorCode; capability?: Capability } | null {
+  if (!(error instanceof EngineError)) return null;
+  return { code: error.code, capability: error.capability };
+}
+
+export async function useEveryMethod(engine: Engine, workspace: string): Promise<void> {
+  const agent: AgentDefinition = {
+    systemPrompt: "You are a coder.",
+    tools: ["read", "bash"],
+    mcpServers: [
+      { name: "local", command: "server", args: [], env: { KEY: "value" } },
+      { name: "remote", url: "https://example.invalid/mcp", headers: { Authorization: "Bearer x" } },
+    ],
+    skills: [{ name: "skill", path: "/abs/skill" }],
+    contextFiles: [{ path: "/abs/AGENTS.md" }],
+    extras: { anything: [1, "two", null] },
+  };
+
+  const supportsSteer: boolean = engine.capabilities.has("steer");
+  const [harness] = await engine.harnesses();
+  if (!harness) return;
+  const model = harness.models[0];
+  if (!model) return;
+  const meters = await engine.usage(harness.id);
+  const session = await engine.createSession({
+    agent,
+    harness: harness.id,
+    model: model.id,
+    thinking: "high",
+    workspace,
+    title: "title",
+  });
+  await engine.getSession(session.id);
+  const page = await engine.list({ workspace, archived: false, pinned: true, limit: 10 });
+  if (page.nextCursor) await engine.list({ cursor: page.nextCursor });
+  await engine.list();
+  const matches = await engine.search("query", { workspace, limit: 5 });
+  await engine.archive(session.id, true);
+  await engine.pin(session.id, false);
+  await engine.importNative({ harness: harness.id, path: "/abs/native.jsonl" });
+
+  const turn = await engine.send(session.id, {
+    message: [
+      { type: "text", text: "hello" },
+      { type: "image", mimeType: "image/png", data: new Uint8Array() },
+    ],
+    delivery: supportsSteer ? "steer" : "queue",
+    context: [{ label: "state", text: "now" }],
+    outputSchema: { type: "object", required: ["answer"] },
+  });
+  await engine.send(session.id, { message: [{ type: "text", text: "again" }] });
+  await engine.interrupt(session.id);
+  describeTurnResult(await engine.awaitTurn(turn));
+
+  let resumeFrom: Cursor | undefined;
+  for await (const event of engine.events({ session: session.id })) {
+    describeEvent(event);
+    resumeFrom = event.cursor;
+    break;
+  }
+  for await (const event of engine.events({ all: true }, resumeFrom)) describeEvent(event);
+
+  const transcript = await engine.transcript(session.id, { limit: 50 });
+  if (transcript.nextCursor) await engine.transcript(session.id, { cursor: transcript.nextCursor });
+  transcript.items.forEach(describeItem);
+  for (const item of transcript.items) {
+    if (item.type === "tool_result") for (const image of item.images ?? []) await engine.image(image.id);
+  }
+
+  await engine.contextUsage(session.id);
+  const checkpoints = await engine.checkpoints(session.id);
+  const first = checkpoints[0];
+  if (first) {
+    await engine.rewind(session.id, first.id);
+    await engine.fork(session.id, first.id);
+    await engine.diff(session.id, { from: first.id, to: first.id });
+  }
+  await engine.fork(session.id);
+  await engine.diff(session.id);
+  const { streamUrl } = await engine.browser(session.id);
+  await engine.answerSecret("request", { value: "secret" });
+  await engine.answerSecret("request", { declined: true });
+  await engine.close();
+
+  try {
+    await engine.getSession(session.id);
+  } catch (error) {
+    describeError(error);
+  }
+  void [meters, matches, streamUrl, session.parent];
+}
+
+export async function connectsToT3(url: string, token: string, workspace: string): Promise<void> {
+  const engine: Engine = await connectT3({ url, token });
+  await useEveryMethod(engine, workspace);
+}
+
+export async function rejectsPlainStrings(engine: Engine): Promise<void> {
+  // @ts-expect-error a plain string is no SessionId
+  await engine.getSession("session");
+  // @ts-expect-error a plain string is no TurnId
+  await engine.awaitTurn("turn");
+  // @ts-expect-error a plain string is no HarnessId
+  await engine.usage("harness");
+  // @ts-expect-error a plain string is no ImageId
+  await engine.image("image");
+  // @ts-expect-error a plain string is no CheckpointId
+  await engine.rewind("session" as SessionId, "checkpoint");
+  // @ts-expect-error one brand is not another
+  await engine.getSession("harness" as HarnessId);
+  // A cast is the one way to make an id from a string.
+  const ids = ["m" as ModelId, "c" as CheckpointId, "i" as ImageId];
+  void ids;
+}
