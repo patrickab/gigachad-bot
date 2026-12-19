@@ -3,6 +3,7 @@
  * - Provides the conversation bar's measured fit (`TopBarFitContext`) to the bar's controls and the chat column
  * - Provides the factory agent window's opener (`AgentWindowContext`) and mounts that one window (`AgentWindow`)
  * - Trap: a card bar (its controls cover the column) moves a conversation's surface below the bar; otherwise it runs under the bar
+ * - A notebook or LaTeX file opens its workbench only where the platform hosts it (`platform.hasFeature`), else the document editor
  */
 "use client"
 
@@ -40,6 +41,7 @@ import { useHostAccess } from "@/contexts/SettingsContext"
 import type { ChatStore } from "@/features/chat/chatStore"
 import { workbenchKindOf } from "@/lib/domain/workbench"
 import { isNotebookPath } from "@/lib/paths"
+import { platform } from "@/lib/platform"
 
 /** Model picker props shared by the chat, document, learn and Pi top bars. */
 export type ModelProps = Omit<ComponentProps<typeof ModelDropdown>, "selectedModel" | "onSelect" | "chatColumn">
@@ -125,6 +127,12 @@ function WorkbenchItemBody({ item, onItemChange, onModeLabel, drawerOpen, onDraw
     : <LazyMarkdownWorkbench key={sessionKey} {...props} projectSlug={item.projectSlug} onNavigate={navigate} onModeLabel={onModeLabel} />
 }
 
+/** `item` as this platform shows it: a LaTeX workbench item is a document where the platform hosts no LaTeX workbench. */
+function itemForPlatform(item: WorkspaceItem | null): WorkspaceItem | null {
+  const isUnhostedLatex = item?.kind === "workbench" && workbenchKindOf(item.path) === "latex" && !platform.hasFeature("latex")
+  return isUnhostedLatex ? { ...item, kind: "document" } : item
+}
+
 /** The top bar and the surface of the tab's current mode. */
 export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasoningEffort, chat, chatColumn, chatBody, launch, onLaunched }: WorkspaceSurfaceProps) {
   const { tab, setModeLabel, updateConfig, hideItem, setWorkspaceItem } = useTab()
@@ -184,7 +192,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
   }, [])
   const canvasChatPath = hostAccess && canvas.view.kind === "canvas" ? canvas.view.selection?.path ?? null : null
 
-  const shown = shownItem(tab)
+  const shown = itemForPlatform(shownItem(tab))
   const surfaceFor = (): Surface => {
     switch (shown?.kind) {
       case undefined: return {
@@ -240,7 +248,8 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
       }
       case "document": case "diff": {
         const isPdfDocument = shown.kind === "document" && shown.path.toLowerCase().endsWith(".pdf")
-        if (shown.kind === "document" && isNotebookPath(shown.path)) return {
+        const isHostedNotebook = shown.kind === "document" && isNotebookPath(shown.path) && platform.hasFeature("jupyter")
+        if (isHostedNotebook) return {
           ...workbenchBar,
           runsUnderTopBar: true,
           body: <LazyNotebookWorkbench

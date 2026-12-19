@@ -1,3 +1,6 @@
+// Next.js config of the frontend: a build is a static export to `out/` (browser deployment and desktop app alike), `next dev`
+// on :2999 serves the same app with hot reload, under `NEXT_PUBLIC_BASE_PATH` in a factory preview.
+// Trap: the Jupyter seams exist twice, in `turbopack` (dev) and `webpack` (build); a library fix goes into both.
 import { copyFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -7,8 +10,9 @@ import { PHASE_DEVELOPMENT_SERVER } from "next/constants.js";
 const frontendDir = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 
-// Files the browser loads by URL, copied from node_modules into public/ (git-ignored) whenever Next loads this config:
-// Vercel and the factory preview start Next directly, an npm pre-script would not run there.
+// Files the browser loads by URL, copied from node_modules into public/ (git-ignored) whenever Next loads this config, so
+// `next dev` serves them and the export copies them into `out/`: the factory preview starts Next directly, an npm
+// pre-script would not run there.
 const PUBLIC_RUNTIME_FILES = {
   "pdf.worker.min.mjs": "react-pdf/node_modules/pdfjs-dist/build/pdf.worker.min.mjs",
   "libavoid.wasm": "libavoid-js/dist/libavoid.wasm",
@@ -21,18 +25,15 @@ const jupyterLoader = (name) => require.resolve(`./features/notebook/turbopack/$
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: "standalone",
+  // A build writes static files to `out/`, served as they are by the browser deployment and the desktop app (no Node
+  // server). Export mode refuses server features (rewrites, route handlers, cookies), in `next dev` as well.
+  output: "export",
   // Automatic memoization at build time; a file opts out with the directive "use no memo".
   reactCompiler: true,
-  outputFileTracingRoot: frontendDir,
   // A factory preview is served under a path of the preview gate (factory.yaml sets it), `appPath` reads the same variable.
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
   // The dev stack is also reached over the tailnet (Tailscale Serve, port 8447): let it load dev assets. `*` matches one label.
   allowedDevOrigins: ["*.tail8cc40f.ts.net"],
-  // Without a configured API base the page names `/api/theme.css` (app/layout.tsx): in dev it reaches the local backend.
-  async rewrites() {
-    return process.env.NEXT_PUBLIC_API_BASE ? [] : [{ source: "/api/theme.css", destination: "http://127.0.0.1:8001/api/theme.css" }];
-  },
   // The notebook editor is client-only (`features/notebook`), these are the build seams `@datalayer/jupyter-react` needs
   // (see its `examples/next-js/next.config.mjs`). `options.webpack` is Next's own webpack: a second copy breaks every module.
   transpilePackages: ["@jupyterlab/settingregistry", "@jupyterlite/settings"],

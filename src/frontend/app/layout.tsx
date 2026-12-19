@@ -1,7 +1,14 @@
+// The root layout of every page: fonts, metadata, and the inline head scripts that must run before hydration (UUID
+// polyfill, saved theme, the backend's theme stylesheet, touch context menu).
+// - The head scripts are strings: they cannot import modules, so the stylesheet script takes its constants from
+//   `lib/backend/config.ts` and `lib/platform/desktop.ts` at render time and must keep their rules
+// - The layout is prerendered into the static export, so nothing here may depend on the request or the platform
 import type { Metadata } from "next"
 import localFont from "next/font/local"
 import "./globals.css"
 import { appPath } from "@/lib/paths"
+import { LOCAL_BACKEND_API_BASE, LOOPBACK_HOSTNAMES } from "@/lib/backend/config"
+import { SERVER_ORIGIN_STORAGE_KEY } from "@/lib/platform/desktop"
 
 // Latin subsets self-hosted from Google Fonts, so builds never fetch fonts over the network.
 const outfit = localFont({
@@ -60,6 +67,30 @@ const THEME_SCRIPT = `
   })()
 `
 
+// The ~/.os color scheme from the backend, overriding the fallback in chat-ui scheme.css; 404 (ignored) without it.
+// - Written into the head while it is parsed, so the stylesheet blocks the first paint as a static <link> would
+// - The URL follows getApiBase() (lib/backend/config.ts), which no module can answer this early. The desktop check
+//   mirrors lib/platform/index.ts (Tauri injects its globals before any page script); without a chosen server it writes
+//   nothing, the app shows the server-address prompt
+const THEME_STYLESHEET_SCRIPT = `
+  (function() {
+    var base
+    if (window.__TAURI_INTERNALS__) {
+      var serverOrigin = localStorage.getItem(${JSON.stringify(SERVER_ORIGIN_STORAGE_KEY)})
+      if (!serverOrigin) return
+      base = serverOrigin + '/api'
+    } else {
+      var configured = ${JSON.stringify(process.env.NEXT_PUBLIC_API_BASE || "")}
+      var isLoopback = ${JSON.stringify(LOOPBACK_HOSTNAMES)}.indexOf(location.hostname) >= 0
+      base = configured || (isLoopback ? ${JSON.stringify(LOCAL_BACKEND_API_BASE)} : '/api')
+    }
+    var link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.href = base + '/theme.css'
+    document.write(link.outerHTML)
+  })()
+`
+
 // Suppress the long-press context menu for touch pointers only, mouse right-click stays.
 const NO_TOUCH_CONTEXTMENU_SCRIPT = `
   (function() {
@@ -88,9 +119,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning className={`${outfit.variable} ${jetbrainsMono.variable} ${architectsDaughter.variable} ${symbolsNerdFont.variable}`}>
       <head>
-        {/* The ~/.os color scheme from the backend (the browser calls it directly, like every API), 404 (ignored) without it; overrides the fallback in chat-ui scheme.css */}
-        {/* eslint-disable-next-line @next/next/no-css-tags -- runtime file from the backend, not a bundled stylesheet */}
-        <link rel="stylesheet" href={`${process.env.NEXT_PUBLIC_API_BASE || "/api"}/theme.css`} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_STYLESHEET_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: RANDOM_UUID_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: NO_TOUCH_CONTEXTMENU_SCRIPT }} />

@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from fastapi import HTTPException, Request
 
-from config import CORS_ORIGINS
+from config import CORS_ORIGINS, DESKTOP_APP_ORIGIN
 
 if TYPE_CHECKING:
     from fastapi import WebSocket
@@ -27,6 +27,8 @@ def is_trusted_origin(origin: str | None) -> bool:
     """
     if not origin:
         return False
+    if origin == DESKTOP_APP_ORIGIN:
+        return True
     if "*" not in CORS_ORIGINS:
         return origin in CORS_ORIGINS
     return urlsplit(origin).hostname in _LOOPBACK_HOSTS
@@ -39,9 +41,9 @@ def is_allowed_websocket(websocket: WebSocket, identity: RequestIdentity | None 
 
 def is_trusted_request(request: Request) -> bool:
     """Whether *request* comes from the app's own pages: a trusted `Origin`, or for a read without one a request no other site sent."""
-    # Identity comes from the tailnet, not a cookie, so any page the user opens carries their login. CORS stops such a page from reading
-    # the answer, not from sending it: a change needs a trusted `Origin` (browsers send one on every POST, PATCH and DELETE), a read
-    # without `Origin` (a plain `<img src>`) must not be flagged cross-site by `Sec-Fetch-Site`.
+    # Identity comes from the tailnet, not a cookie, so any page the user opens carries their login. CORS stops such a page from
+    # reading the answer, not from sending it: a change needs a trusted `Origin` (browsers send one on every POST, PATCH and
+    # DELETE), a read without `Origin` (a plain `<img src>`) must not be flagged cross-site by `Sec-Fetch-Site`.
     origin = request.headers.get("origin")
     if origin is not None:
         return is_trusted_origin(origin)

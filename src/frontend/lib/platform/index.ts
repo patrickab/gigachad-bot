@@ -1,0 +1,34 @@
+// The frontend's one platform seam: the browser or the Tauri desktop app, resolved once at module load.
+// - Feature code and the data layer import `platform` and never touch Tauri; eslint keeps `@tauri-apps/*` and the
+//   Tauri globals inside this folder (contract desktop-app)
+// - Desktop is chosen when Tauri injected its globals; during the static prerender (no `window`) it is the browser
+// - Importing it in the desktop app installs the external-link handler (`desktop.ts`)
+import { browserPlatform } from "./browser"
+import { createDesktopPlatform, tauriInternals } from "./desktop"
+
+export type PlatformKind = "browser" | "desktop"
+/** Features that need a desktop-class client; the backend's own checks (host access, Neovim installed) still apply on top. */
+export type PlatformFeature = "neovim" | "terminal" | "jupyter" | "latex"
+
+export interface Platform {
+  readonly kind: PlatformKind
+  /** Whether this platform can host `feature`. True for every feature in the browser and the Linux desktop app today. */
+  hasFeature(feature: PlatformFeature): boolean
+  /** The server origin the user chose (`https://host.tailnet.ts.net`, scheme + host [+ port], no path, no trailing slash); always null in the browser, null in the app before the first choice. Synchronous. */
+  serverOrigin(): string | null
+  /** Desktop only (throws in the browser): store `origin` (normalized to the shape above) and reload the app, so every HTTP, SSE and WebSocket client reconnects to it. */
+  setServerOrigin(origin: string): void
+  /** Open an http(s) URL outside the app: a new browser tab, or the system browser in the desktop app. */
+  openExternal(url: string): Promise<void>
+  /** Show a system notification. */
+  notify(title: string, options?: { body?: string; tag?: string }): Promise<void>
+  /** Let the user pick local files; resolves with none when cancelled. */
+  pickFiles(options?: { multiple?: boolean; accept?: string }): Promise<File[]>
+}
+
+function resolvePlatform(): Platform {
+  const internals = typeof window === "undefined" ? undefined : tauriInternals(window)
+  return internals ? createDesktopPlatform(window, internals) : browserPlatform
+}
+
+export const platform: Platform = resolvePlatform()

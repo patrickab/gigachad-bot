@@ -1,0 +1,100 @@
+// The Tauri desktop platform, over the globals Tauri injects (no `@tauri-apps/*` package, contract desktop-app).
+// - Plugin commands called: `plugin:opener|open_url` (openExternal and the external-link handler); notifications go
+//   through the notification plugin's Web Notification shim (`browser.ts`)
+// - Creating it installs the one external-link handler: clicks on links and `window.open` calls to http(s) URLs of
+//   another origin open in the system browser; the opener plugin's own link handler must stay off in Rust, or a
+//   link opens twice
+// - The server origin lives in the webview's `localStorage`, so reading it needs no startup await
+import { notifyThroughWebApi, pickFilesThroughInput } from "./browser"
+import type { Platform } from "./index"
+
+/** The part of `window.__TAURI_INTERNALS__` this platform calls. */
+export interface TauriInternals {
+  invoke(command: string, args?: Record<string, unknown>): Promise<unknown>
+}
+
+type TauriWindow = Window & { __TAURI_INTERNALS__?: TauriInternals }
+
+export const SERVER_ORIGIN_STORAGE_KEY = "server-origin"
+
+const WEB_PROTOCOLS = ["http:", "https:"]
+const HAS_SCHEME = /^[a-z][a-z\d+.-]*:\/\//i
+
+/** Tauri's internals when the page runs inside the desktop app, else undefined. */
+export function tauriInternals(page: Window): TauriInternals | undefined {
+  return (page as TauriWindow).__TAURI_INTERNALS__
+}
+
+/** `input` as scheme + host [+ port]: https when no scheme is typed, any path (`/`, `/api`) dropped. */
+export function normalizeServerOrigin(input: string): string {
+  const trimmed = input.trim()
+  const withScheme = HAS_SCHEME.test(trimmed) ? trimmed : `https://${trimmed}`
+  let url: URL
+  try {
+    url = new URL(withScheme)
+  } catch {
+    throw new Error(`Not a server address: "${input}"; expected a host such as https://host.tailnet.ts.net`)
+  }
+  if (!WEB_PROTOCOLS.includes(url.protocol)) throw new Error(`A server address is http or https, got "${input}"`)
+  return url.origin
+}
+
+/** `url` resolved against `base`, null when it is no URL. */
+function parseUrl(url: string | URL, base?: string): URL | null {
+  try {
+    return new URL(url, base)
+  } catch {
+    return null
+  }
+}
+
+/** `url` resolved against the page when it is an http(s) URL of another origin, else null. */
+function externalWebUrl(page: Window, url: string | URL | undefined): string | null {
+  if (url === undefined || url === "") return null
+  const resolved = parseUrl(url, page.location.href)
+  const isExternal = resolved && WEB_PROTOCOLS.includes(resolved.protocol) && resolved.origin !== page.location.origin
+  return isExternal ? resolved.href : null
+}
+
+/** Route link clicks and `window.open` calls to external http(s) URLs through `openExternal`. */
+function installExternalLinkHandler(page: Window, openExternal: (url: string) => Promise<void>): void {
+  // Bubbling on the document: React's handlers (on the root) run first, a link they took over stays theirs
+  page.document.addEventListener("click", (event) => {
+    if (event.defaultPrevented || !(event.target instanceof Element)) return
+    const anchor = event.target.closest("a[href]")
+    const url = anchor && externalWebUrl(page, anchor.getAttribute("href") ?? undefined)
+    if (!url) return
+    event.preventDefault()
+    void openExternal(url)
+  })
+  const openInWebview = page.open.bind(page)
+  page.open = (url, target, features) => {
+    const external = externalWebUrl(page, url)
+    if (!external) return openInWebview(url, target, features)
+    void openExternal(external)
+    return null
+  }
+}
+
+export function createDesktopPlatform(page: Window, internals: TauriInternals): Platform {
+  const openExternal = async (url: string) => {
+    const protocol = parseUrl(url)?.protocol
+    if (!protocol || !WEB_PROTOCOLS.includes(protocol)) {
+      throw new Error(`openExternal opens http(s) URLs only, got "${url}"`)
+    }
+    await internals.invoke("plugin:opener|open_url", { url })
+  }
+  installExternalLinkHandler(page, openExternal)
+  return {
+    kind: "desktop",
+    hasFeature: () => true,
+    serverOrigin: () => localStorage.getItem(SERVER_ORIGIN_STORAGE_KEY),
+    setServerOrigin: (origin) => {
+      localStorage.setItem(SERVER_ORIGIN_STORAGE_KEY, normalizeServerOrigin(origin))
+      page.location.reload()
+    },
+    openExternal,
+    notify: notifyThroughWebApi,
+    pickFiles: pickFilesThroughInput,
+  }
+}

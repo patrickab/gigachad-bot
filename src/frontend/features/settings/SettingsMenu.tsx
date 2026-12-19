@@ -1,9 +1,14 @@
+// The sidebar's settings popover: system prompt, Deep Research tuning, display switches, the desktop app's server
+// address, and the host-access actions (Pi packages, redeploy).
+// - Rows that depend on the backend (host access, Neovim, Pi resume) show only once `SettingsContext` knows them
+// - The server-address row shows only in the desktop app (`@/lib/platform`, `ServerAddress.tsx`)
 "use client"
 
 import { useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { Blend, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, BookOpen, Pencil, Telescope, SquareTerminal, Package, Rocket, RotateCcw, type LucideIcon } from "lucide-react"
 import { ParamSlider } from "./ParamSlider"
+import { ServerAddressSetting } from "./ServerAddress"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { Field } from "@/components/ui/Field"
@@ -17,6 +22,7 @@ import type { ModelsResponse } from "@/lib/domain/types"
 import { useAnimatedBackground, useHostAccess, usePiAutoResume, useSetAnimatedBackground, useNeovimSetting, type TabConfig } from "@/contexts/SettingsContext"
 import { startRedeploy } from "@/lib/backend/api"
 import { Switch } from "@/components/ui/Switch"
+import { platform } from "@/lib/platform"
 
 interface SettingsMenuProps {
   prompts: Record<string, string>
@@ -240,6 +246,12 @@ export function SettingsMenu({
                 <SwitchRow icon={SquareTerminal} label="Neovim editor" checked={neovim.enabled} onToggle={() => neovim.setPreferred(!neovim.enabled)} />
               )}
             </div>
+
+            {platform.kind === "desktop" && (
+              <div className={SECTION_CLASS}>
+                <ServerAddressSetting rowClassName={ROW_CLASS} labelClassName={ROW_LABEL_CLASS} />
+              </div>
+            )}
 
             {hostAccess && (
               <div className={SECTION_CLASS}>

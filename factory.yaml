@@ -29,9 +29,11 @@ hooks:
 gates:
   - [bash, factory/gates.sh, --changed, --reuse, lint, types]
 # Once before a wave (or a task outside a wave) merges: every step in full, the only stage that runs the whole suites.
+# The desktop app (a ~4 min build) only when the change reaches it.
 merge_gates:
   - [bash, factory/gates.sh]
-# When a wave's task merges into the wave's branch: only what the change reaches.
+  - [bash, factory/gates.sh, --changed, --reuse, desktop]
+# When a wave's task merges into the wave's branch: only what the change reaches, the desktop app included.
 task_gates:
   - [bash, factory/gates.sh, --changed, --reuse]
 # The browser reaches a preview only through the preview gate (`src/backend/preview_gate.py`), which picks it by the port in

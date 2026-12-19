@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # The test pipeline: one entry for local runs, the factory's gates (factory.yaml) and checks before a redeploy.
 #
-#   factory/gates.sh                      every step
-#   factory/gates.sh STEP...              some of: lint types python frontend pi-host
-#   factory/gates.sh --changed [STEP...]  only the steps (and frontend tests) the change since the target branch reaches
+#   factory/gates.sh                      every step but desktop
+#   factory/gates.sh STEP...              some of: lint types python frontend pi-host desktop
+#   factory/gates.sh --changed [STEP...]  only the steps (and frontend tests) the change since the target branch reaches,
+#                                         desktop included when no step is named
 #   factory/gates.sh TEST_FILE...         only these test files, paths from the repository root: `tests/*.py` (pytest, with
 #                                         the throwaway database), `src/frontend/**` (vitest), `pi-host/**` (bun test).
 #                                         Prints each step's full output
@@ -20,7 +21,7 @@
 #   submodule): the factory blocks the task as `infra` instead of asking the coder to fix it. Last line: the reason
 # - --changed: the change is the diff from the merge base with the target branch (the repo's default branch, origin's
 #   HEAD, else local `main`, else `master`) to the working tree, untracked files included. Paths map to steps
-#   (`select_steps`); any path no rule knows, and a missing merge base, run every step. Within a step only what the
+#   (`select_steps`); any path no rule knows, and a missing merge base, run every step but desktop. Within a step only what the
 #   change reaches: `types` the TypeScript projects it touches, `lint` eslint on the changed frontend files (all of them
 #   when eslint's config or the packages changed), vitest the tests the changed files import (`vitest --changed`,
 #   all when a package or config file changed)
@@ -38,12 +39,19 @@
 #   copy is still running) are waited for, an empty submodule is copied from the main checkout
 # - lint checks Python files changed against the merge base with origin/master (the tree predates ruff's rules) and
 #   the frontend with eslint
+# - desktop builds the app as .docs/desktop.md does: the static export (`npm run build`, needs the network for the
+#   ambient video), then `cargo tauri build --bundles deb` with the toolchain of src/desktop/mise.toml. Only
+#   src/desktop/, src/frontend/next.config.mjs and src/frontend/lib/platform/ reach it. Cargo's target directory is
+#   `<git common dir>/desktop-target`, shared by every worktree so a repeat build stays warm. The export rewrites the
+#   tracked src/frontend/next-env.d.ts: the step puts it back. No network, mise, its tools or the WebKitGTK headers: 75
 # - pi-extensions/ has no packages and no tests of its own: types cover it with pi-host's node_modules
 #   (pi-extensions/tsconfig.json). The factory plugin is not here: it is a Pi user extension, tested in its own repo
 set -euo pipefail
 
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+# What a run without step names runs; desktop, slow, only when named or a --changed change reaches it.
 all_steps=(lint types python frontend pi-host)
+known_steps=("${all_steps[@]}" desktop)
 INFRA=75
 
 if [[ -z ${GIGACHAD_CHECK_CLEAN:-} ]]; then
@@ -83,12 +91,14 @@ for arg in "$@"; do
         esac
     else
         step="$arg"
-        [[ " ${all_steps[*]} " == *" $step "* ]] || { printf 'unknown step or file %s (steps: %s)\n' "$step" "${all_steps[*]}" >&2; exit 2; }
+        [[ " ${known_steps[*]} " == *" $step "* ]] || { printf 'unknown step or file %s (steps: %s)\n' "$step" "${known_steps[*]}" >&2; exit 2; }
     fi
     [[ " ${steps[*]} " == *" $step "* ]] || steps+=("$step")
 done
 test_files=$((${#python_files[@]} + ${#frontend_files[@]} + ${#pi_host_files[@]}))
-[[ ${#steps[@]} -eq 0 ]] && steps=("${all_steps[@]}")
+if [[ ${#steps[@]} -eq 0 ]]; then
+    if [[ $changed_mode -eq 1 ]]; then steps=("${known_steps[@]}"); else steps=("${all_steps[@]}"); fi
+fi
 
 primary="$(dirname -- "$(cd -- "$(git rev-parse --git-common-dir)" && pwd)")"
 
@@ -109,15 +119,17 @@ changed_paths() {
     { git diff --name-only --no-renames "$1"; git ls-files --others --exclude-standard; } | sort -u
 }
 
-# The steps the changed paths on stdin reach. A path no rule knows reaches every step.
+# The steps the changed paths on stdin reach. A path no rule knows reaches every step but desktop.
 select_steps() {
     local path wanted=""
     while IFS= read -r path; do
         case "$path" in
             .docs/*|docs/*|README.md|CONTEXT.md|LICENSE) ;;
+            src/desktop/*) wanted+=" desktop" ;;
+            src/frontend/next.config.mjs|src/frontend/lib/platform/*) wanted+=" lint types frontend desktop" ;;
             src/frontend/*) wanted+=" lint types frontend" ;;
             pi-host/*|pi-extensions/*) wanted+=" types pi-host" ;;
-            *) wanted+=" ${all_steps[*]}"; break ;;
+            *) wanted+=" ${all_steps[*]}" ;;
         esac
     done
     printf '%s\n' "$wanted"
@@ -141,7 +153,7 @@ if [[ $changed_mode -eq 1 ]]; then
         # vitest follows imports, not packages or config: a change to those runs every frontend test.
         grep -qE '^src/frontend/([^/]+\.(json|ts|mjs|js)|packages/)' <<<"$paths" || frontend_all=0
         # A path outside the three projects (a step's "every step" rule) keeps every project and every file.
-        if ! grep -qvE '^(src/frontend/|pi-host/|pi-extensions/|\.docs/|docs/|README\.md$|CONTEXT\.md$|LICENSE$)' <<<"$paths"; then
+        if ! grep -qvE '^(src/frontend/|src/desktop/|pi-host/|pi-extensions/|\.docs/|docs/|README\.md$|CONTEXT\.md$|LICENSE$)' <<<"$paths"; then
             type_projects=()
             grep -q '^src/frontend/' <<<"$paths" && type_projects+=(frontend)
             grep -q '^pi-host/' <<<"$paths" && type_projects+=(pi-host)
@@ -340,6 +352,37 @@ step_pi_host() {
     return "$status"
 }
 
+# Runs src/desktop/mise.toml's tools. The config counts as trusted for this run only, so a fresh worktree needs no
+# `mise trust`; a missing tool fails instead of being installed.
+desktop_dir="$(cd src/desktop && pwd -P)"
+desktop_mise=(env MISE_TRUSTED_CONFIG_PATHS="$desktop_dir" MISE_EXEC_AUTO_INSTALL=false mise exec -C "$desktop_dir" --)
+
+# The tools the desktop build needs, 75 when one is missing.
+need_desktop_tools() {
+    [[ $dry_run -eq 1 ]] && return 0
+    pkg-config --exists webkit2gtk-4.1 gtk+-3.0 libsoup-3.0 2>/dev/null \
+        || { infra 'WebKitGTK 4.1, GTK 3 or libsoup 3 development files are missing (see .docs/desktop.md)'; return; }
+    command -v mise >/dev/null || { infra 'mise is missing (see .docs/desktop.md)'; return; }
+    "${desktop_mise[@]}" cargo tauri --version >/dev/null \
+        || { infra 'the desktop toolchain is missing, run `mise install` in src/desktop'; return; }
+    curl -sS -o /dev/null --max-time 20 https://github.com \
+        || infra 'no network: the static export downloads the ambient video from GitHub'
+}
+
+step_desktop() {
+    local target next_env status=0
+    need_node_modules src/frontend || return
+    need_desktop_tools || return
+    target="$(cd -- "$(git rev-parse --git-common-dir)" && pwd)/desktop-target"
+    next_env="$(mktemp)"
+    cp src/frontend/next-env.d.ts "$next_env"
+    (cd src/frontend && slot_run npm run build) || status=1
+    cp "$next_env" src/frontend/next-env.d.ts
+    rm -f "$next_env"
+    [[ $status -eq 0 ]] || return "$status"
+    slot_run env CARGO_TARGET_DIR="$target" "${desktop_mise[@]}" cargo tauri build --bundles deb
+}
+
 # The tree the working tree holds now, untracked files included, without touching the real index.
 working_tree() {
     local index
@@ -366,6 +409,7 @@ summary() {
         types) pattern='error TS[0-9]+' ;;
         lint) pattern='^[A-Z]+[0-9]+ |^ +--> |^/.*\.(ts|tsx|js|mjs)$|^ +[0-9]+:[0-9]+ +error ' ;;
         pi-host) pattern='^\(fail\)|^error:|^Expected|^Received|^ *[0-9]+ fail$' ;;
+        desktop) pattern='^error|^ +--> |Failed to compile|Type error|Error:' ;;
     esac
     { grep -E "$pattern" "$2" || tail -n 30 "$2"; } | awk '!seen[$0]++' | head -n 50
 }

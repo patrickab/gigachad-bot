@@ -1,3 +1,7 @@
+# FastAPI app assembly: middleware, routers and lifespan of the backend. Works with config and backend.websocket_origin.
+# Traps: CORS allows CORS_ORIGINS plus the desktop app origin, but credentials and private-network access stay tied to an
+# exact CORS_ORIGINS list (never the `*` default); production refuses `*` at import.
+
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -48,7 +52,7 @@ from backend.routes import (
 )
 from backend.routes.upstream import UPSTREAM_ERRORS
 from backend.sync import get_change_broker
-from config import CORS_ORIGINS, is_cors_unsafe_for_production
+from config import CORS_ORIGINS, DESKTOP_APP_ORIGIN, is_cors_unsafe_for_production
 from lib import jupyter_service, ollama_models, repository_index, upstream
 from lib.architecture_workspace import ArchitectureError, ArchitectureNotFound
 from lib.c4_service import C4ServiceUnavailable
@@ -110,7 +114,7 @@ app = FastAPI(title="gigachad-bot", lifespan=lifespan, exception_handlers=UPSTRE
 app.add_middleware(TransferMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=CORS_ORIGINS,
+    allow_origins=[*CORS_ORIGINS, DESKTOP_APP_ORIGIN],
     allow_methods=["*"],
     allow_headers=["*"],
     # pdf.js only requests the byte ranges it needs when it can read these on a split-origin deployment.

@@ -25,6 +25,7 @@ node_modules.partial
 src/frontend/node_modules
 src/frontend/.next
 src/frontend/build
+src/frontend/out
 src/frontend/.env.local
 src/frontend/*.tsbuildinfo
 # Copied from node_modules by next.config.mjs whenever Next starts
