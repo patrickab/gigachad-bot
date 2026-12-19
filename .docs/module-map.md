@@ -225,7 +225,7 @@
 │   │   │   ├── theme.py                          ?
 │   │   │   ├── upstream.py                       ?
 │   │   │   └── workbench.py                      Workbench files on disk (`lib.workbench`) and the chat sessions of each, for logins with host access.
-│   │   ├── server.py                             ?
+│   │   ├── server.py                             FastAPI app assembly: middleware, routers and lifespan of the backend. Works with config and backend.websocket_origin.…
 │   │   ├── sync.py                               Fan PostgreSQL change notifications out to per-user subscribers.
 │   │   └── websocket_origin.py                   Which browser origins may reach the host (terminals, file watching, Jupyter kernels): WebSocket upgrades and changing…
 │   ├── c4/                                       ?
@@ -252,7 +252,23 @@
 │   │   ├── server.ts                             Loopback-only JSON API for the FastAPI backend. Stateless: every request carries the workspace sources and every answer…
 │   │   ├── tsconfig.json                         ?
 │   │   └── workspace.ts                          Parses a LikeC4 workspace held in memory and indexes the syntax-tree nodes that ops/ edits surgically; payload.ts…
-│   ├── config.py                                 ?
+│   ├── config.py                                 Backend settings read from the environment: storage roots, CORS origins, production checks. Invariants: CORS_ORIGINS is…
+│   ├── desktop/                                  ?
+│   │   ├── .gitignore                            ?
+│   │   ├── Cargo.lock                            ?
+│   │   ├── Cargo.toml                            Linux desktop shell of GigaChad Bot: one Tauri window over the frontend's static export (.docs/desktop.md).
+│   │   ├── build.rs                              Tauri build step: embeds tauri.conf.json, the capabilities and the icons into the binary.
+│   │   ├── capabilities/                         ?
+│   │   │   └── default.json                      ?
+│   │   ├── icons/                                ?
+│   │   │   ├── 128x128.png                       ?
+│   │   │   ├── 256x256.png                       ?
+│   │   │   ├── 32x32.png                         ?
+│   │   │   └── 512x512.png                       ?
+│   │   ├── mise.toml                             Pinned build toolchain of the desktop app, installed per user by `mise install` (see .docs/desktop.md).
+│   │   ├── src/                                  ?
+│   │   │   └── main.rs                           ! Opens the app's one window over the static export and registers the plugins the frontend's platform module calls. ! !…
+│   │   └── tauri.conf.json                       ?
 │   ├── frontend/                                 ?
 │   │   ├── .npmrc                                Supply-chain hardening: no dependency install scripts, and only releases at least 7 days old.
 │   │   ├── AGENTS.md                             BEGIN:nextjs-agent-rules
@@ -261,10 +277,10 @@
 │   │   │   ├── _components/                      ?
 │   │   │   │   ├── App.tsx                       ?
 │   │   │   │   ├── AppChrome.tsx                 ?
-│   │   │   │   ├── AppEntry.dev.tsx              ?
-│   │   │   │   ├── AppEntry.tsx                  The app as `app/page.tsx` renders it: server-rendered, then hydrated.
+│   │   │   │   ├── AppEntry.dev.tsx              The app entry under `next dev` (aliased in `next.config.mjs` in place of `AppEntry.tsx`): rendered in the browser only.
+│   │   │   │   ├── AppEntry.tsx                  The app as `app/page.tsx` renders it: server-rendered, then hydrated; the desktop app without a server address shows…
 │   │   │   │   ├── AppShell.tsx                  ?
-│   │   │   │   ├── AppSidebar.tsx                ?
+│   │   │   │   ├── AppSidebar.tsx                Renders the app's one Sidebar for the tab in front, apart from every chat, so streamed tokens never re-render…
 │   │   │   │   ├── TabContent.tsx                ?
 │   │   │   │   ├── WorkspaceSurface.tsx          The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory,…
 │   │   │   │   ├── deepLink.ts                   ?
@@ -276,7 +292,7 @@
 │   │   │   │   ├── SymbolsNerdFont-LICENSE       ?
 │   │   │   │   └── SymbolsNerdFontMono-Regular.woff2  ?
 │   │   │   ├── globals.css                       The app's global stylesheet: theme tokens (dark default, `.light`), the Tailwind token mapping, glass mode and app-wide…
-│   │   │   ├── layout.tsx                        ?
+│   │   │   ├── layout.tsx                        The root layout of every page: fonts, metadata, and the inline head scripts that must run before hydration (UUID…
 │   │   │   ├── page.tsx                          ?
 │   │   │   ├── present/                          ?
 │   │   │   │   └── page.tsx                      ?
@@ -351,7 +367,7 @@
 │   │   ├── contexts/                             ?
 │   │   │   ├── HostScaleContext.ts               ?
 │   │   │   ├── ProjectContext.tsx                ?
-│   │   │   ├── SettingsContext.tsx               ?
+│   │   │   ├── SettingsContext.tsx               App-wide settings: tab defaults from the backend config, the Neovim editor setting, host access and per-user toggles.
 │   │   │   ├── StartupReadContext.tsx            ?
 │   │   │   ├── TabContext.tsx                    ?
 │   │   │   ├── UndoDeleteContext.tsx             ?
@@ -434,7 +450,7 @@
 │   │   │   │   ├── OCRPanel.tsx                  ?
 │   │   │   │   ├── RawFileView.tsx               ?
 │   │   │   │   ├── RootFileView.tsx              ?
-│   │   │   │   ├── ShellTerminal.tsx             ?
+│   │   │   │   ├── ShellTerminal.tsx             Floating per-tab login shells on the backend host (xterm over the terminal WebSocket), opened by `t` or…
 │   │   │   │   ├── TextDocumentEditor.tsx        ?
 │   │   │   │   ├── architecture/                 ?
 │   │   │   │   │   ├── ArchitectureDiagramSurface.tsx  ?
@@ -621,12 +637,12 @@
 │   │   │   │   ├── useFileRename.ts              ?
 │   │   │   │   ├── useGitStatus.ts               ?
 │   │   │   │   ├── useProjectActions.ts          ?
-│   │   │   │   ├── useWorkspaceDocuments.ts      ?
+│   │   │   │   ├── useWorkspaceDocuments.ts      The sidebar's loose notes and project documents, with the actions that create, move, upload and delete them.
 │   │   │   │   ├── useWorkspaceSwitch.ts         ?
 │   │   │   │   ├── useWorktrees.tsx              ?
 │   │   │   │   └── workspaceTree.ts              ?
 │   │   │   ├── notebook/                         ?
-│   │   │   │   ├── NotebookDocument.tsx          ?
+│   │   │   │   ├── NotebookDocument.tsx          The notebook editor's mount point for the notebook workbench and the file panel, keyed so a rename keeps the editor.
 │   │   │   │   ├── NotebookEditor.tsx            ?
 │   │   │   │   ├── NotebookToolbar.tsx           ?
 │   │   │   │   ├── empty.css                     Stand-in for stylesheets of the Jupyter packages the notebook editor does not use, see next.config.mjs.
@@ -737,7 +753,8 @@
 │   │   │   │   ├── PiPackageGallery.tsx          ?
 │   │   │   │   ├── PromptEditor.tsx              ?
 │   │   │   │   ├── ReasoningSelector.tsx         ?
-│   │   │   │   ├── SettingsMenu.tsx              ?
+│   │   │   │   ├── ServerAddress.tsx             The desktop app's server address (contract desktop-app): the first-start prompt shown instead of the app…
+│   │   │   │   ├── SettingsMenu.tsx              The sidebar's settings popover: system prompt, Deep Research tuning, display switches, the desktop app's server…
 │   │   │   │   ├── ThemeToggle.tsx               ?
 │   │   │   │   ├── useCompactLabel.ts            ?
 │   │   │   │   └── useModelSettings.tsx          ?
@@ -819,7 +836,7 @@
 │   │   │   │   │   ├── uploads.ts                Chat upload routes under /files.
 │   │   │   │   │   └── workbench.ts              Workbench preparation, Pi chat and image routes.
 │   │   │   │   ├── canvasStream.ts               ?
-│   │   │   │   ├── config.ts                     `NEXT_PUBLIC_API_BASE` as an absolute URL.
+│   │   │   │   ├── config.ts                     The backend's address for every HTTP, SSE and WebSocket client (`getApiBase()`, read at call time), plus app-wide…
 │   │   │   │   ├── deviceId.ts                   ?
 │   │   │   │   ├── fileEvents.ts                 ?
 │   │   │   │   ├── fileWatch.ts                  ?
@@ -854,7 +871,7 @@
 │   │   │   │   ├── types.ts                      ?
 │   │   │   │   ├── viewport.ts                   ?
 │   │   │   │   └── workbench.ts                  ?
-│   │   │   ├── download.ts                       Save `blob` as `fileName` through an object URL: the `download` attribute of a cross-origin link is ignored.
+│   │   │   ├── download.ts                       Saves a generated file (PDF, Markdown) to the user's device, in the browser and in the desktop app alike.
 │   │   │   ├── drawing.ts                        ?
 │   │   │   ├── factory-answers/                  ?
 │   │   │   │   ├── actions.json                  ?
@@ -866,6 +883,10 @@
 │   │   │   ├── palette.ts                        Fallback colors for `readToken` where no CSS custom property resolves (canvas fills, exports).
 │   │   │   ├── pathTree.ts                       Compressed path-prefix tree over path segments, for browsing flat filepaths as directories. Chains of directories with…
 │   │   │   ├── paths.ts                          Return the last segment of a slash-separated path.
+│   │   │   ├── platform/                         ?
+│   │   │   │   ├── browser.ts                    The browser platform, and the Web API helpers the desktop platform shares with it.
+│   │   │   │   ├── desktop.ts                    The Tauri desktop platform, over the globals Tauri injects (no `@tauri-apps/*` package, contract desktop-app).
+│   │   │   │   └── index.ts                      The frontend's one platform seam: the browser or the Tauri desktop app, resolved once at module load.
 │   │   │   ├── pointer.ts                        Follows the pointer on `window` until it lifts or is cancelled, then runs `end`. The returned function ends the…
 │   │   │   ├── resource.ts                       Shared store for backend values every mounted tab reads, e.g. the model catalog. Consumes one read function per value.…
 │   │   │   ├── retryImport.ts                    Lazy chunk loading that survives a rebuild: while the dev server recompiles (or a deploy swaps chunks) a chunk request…
@@ -875,7 +896,7 @@
 │   │   │   └── utils.ts                          ?
 │   │   ├── mathjax.d.ts                          ?
 │   │   ├── next-env.d.ts                         / <reference types="next" /> / <reference types="next/image-types/global" />
-│   │   ├── next.config.mjs                       ?
+│   │   ├── next.config.mjs                       Next.js config of the frontend: a build is a static export to `out/` (browser deployment and desktop app alike), `next…
 │   │   ├── package-lock.json                     ?
 │   │   ├── package.json                          ?
 │   │   ├── packages/                             ?

@@ -102,7 +102,6 @@ Observed when launching the build under Xvfb (no GPU):
 |---|---|---|
 | `MESA-EGL: warning: DRI3 error: Could not get DRI3 device` on stderr | No DRI3 on the X server (Xvfb) | Software rendering; harmless, not seen on a desktop session with a GPU |
 | `Notification.permission` reads `default` right at page load, while `plugin:notification\|is_permission_granted` returns `true` | The plugin's shim sets `permission` once its own `is_permission_granted` call resolves | Code reading `permission` during startup sees `default` |
-| Backend responses blocked by CORS | The running backend lacked `tauri://localhost` in its trusted origins | Fixed by the backend's built-in trust of that origin; requests reached the backend either way |
 | `/present` and `/share` fail when opened directly with no stored address | `getApiBase()` throws until an address is chosen | Expected: both pages are reached from inside the app |
 
 Not observed yet (hand check): downloads, the GTK file chooser, the external-link handler, notifications on a real

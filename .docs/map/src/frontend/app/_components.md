@@ -12,10 +12,10 @@
 | ------------------------------------------------------------- | --- |
 | [`App.tsx`](_components/App.tsx.md)                           | ? |
 | [`AppChrome.tsx`](_components/AppChrome.tsx.md)               | ? |
-| [`AppEntry.dev.tsx`](_components/AppEntry.dev.tsx.md)         | ? |
-| [`AppEntry.tsx`](_components/AppEntry.tsx.md)                 | The app as `app/page.tsx` renders it: server-rendered, then hydrated. |
+| [`AppEntry.dev.tsx`](_components/AppEntry.dev.tsx.md)         | The app entry under `next dev` (aliased in `next.config.mjs` in place of `AppEntry.tsx`): rendered in the browser only. |
+| [`AppEntry.tsx`](_components/AppEntry.tsx.md)                 | The app as `app/page.tsx` renders it: server-rendered, then hydrated; the desktop app without a server address shows… |
 | [`AppShell.tsx`](_components/AppShell.tsx.md)                 | ? |
-| [`AppSidebar.tsx`](_components/AppSidebar.tsx.md)             | ? |
+| [`AppSidebar.tsx`](_components/AppSidebar.tsx.md)             | Renders the app's one Sidebar for the tab in front, apart from every chat, so streamed tokens never re-render… |
 | [`TabContent.tsx`](_components/TabContent.tsx.md)             | ? |
 | [`WorkspaceSurface.tsx`](_components/WorkspaceSurface.tsx.md) | The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory,… |
 | [`deepLink.ts`](_components/deepLink.ts.md)                   | ? |
@@ -48,6 +48,7 @@
 - [`src/frontend/lib/backend/`](../lib/backend.md)
 - [`src/frontend/lib/backend/api/`](../lib/backend/api.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
+- [`src/frontend/lib/platform/`](../lib/platform.md)
 - [`src/frontend/packages/chat-ui/src/`](../packages/chat-ui/src.md)
 
 ## Imported by
@@ -58,17 +59,10 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`App`](_components/App.tsx.md#interface-App) | function | ×1 | ×1 | The whole app: the shell inside the providers every tab shares. | `src/frontend/app/_components/App.tsx:11-27` |
-| [`AppEntry`](_components/App.tsx.md#interface-App) | re-export | ×1 | ×1 | from src/frontend/app/_components/App.tsx | `src/frontend/app/_components/AppEntry.tsx:6` |
+| [`AppEntry`](_components/AppEntry.tsx.md#interface-AppEntry) | function | ×1 | ×1 |  | `src/frontend/app/_components/AppEntry.tsx:30-40` |
 
-**`App`** · `src/frontend/app/_components/App.tsx:11-27` · function · ×1 files · ×1 uses
+**`AppEntry`** · `src/frontend/app/_components/AppEntry.tsx:30-40` · function · ×1 files · ×1 uses
 
 ```tsx
-export function App()
+export function AppEntry()
 ```
-
-The whole app: the shell inside the providers every tab shares.
-
-**`AppEntry`** · `src/frontend/app/_components/AppEntry.tsx:6` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/app/_components/App.tsx`](_components/App.tsx.md#interface-App)

@@ -39,6 +39,7 @@
 - [`src/frontend/lib/backend/api/`](lib/backend/api.md)
 - [`src/frontend/lib/domain/`](lib/domain.md)
 - [`src/frontend/lib/factory-answers/`](lib/factory-answers.md)
+- [`src/frontend/lib/platform/`](lib/platform.md)
 - [`src/frontend/packages/chat-ui/src/`](packages/chat-ui/src.md)
 
 ## Imported by
@@ -105,8 +106,9 @@
 | [`ProviderUsagePoll`](features/navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:66-70` |
 | [`RawFileView`](features/editor/RawFileView.tsx.md#interface-RawFileView) | function | ×1 | ×1 | Image and PDF render from the raw file URL, the way the file finder previews them. | `src/frontend/features/editor/RawFileView.tsx:6-14` |
 | [`ReasoningSelector`](features/settings/ReasoningSelector.tsx.md#interface-ReasoningSelector) | function | ×1 | ×1 |  | `src/frontend/features/settings/ReasoningSelector.tsx:43-59` |
-| [`SettingsMenu`](features/settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:65-271` |
-| [`ShellTerminals`](features/editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access. | `src/frontend/features/editor/ShellTerminal.tsx:202-244` |
+| [`ServerAddressPrompt`](features/settings/ServerAddress.tsx.md#interface-ServerAddressPrompt) | function | ×1 | ×1 | Full-window prompt for the server address, shown by the desktop app before it reaches any backend. | `src/frontend/features/settings/ServerAddress.tsx:52-65` |
+| [`SettingsMenu`](features/settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:71-283` |
+| [`ShellTerminals`](features/editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:206-248` |
 | [`Sidebar`](features/navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:47-181` |
 | [`SidebarProvider`](features/navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab. | `src/frontend/features/navigation/SidebarContext.tsx:17-29` |
 | [`TabManager`](features/navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:122-338` |
@@ -647,7 +649,15 @@ Image and PDF render from the raw file URL, the way the file finder previews the
 export function ReasoningSelector({ levels, reasoningEffort, onReasoningChange, placement = "above" }: ReasoningSelectorProps)
 ```
 
-**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:65-271` · function · ×1 files · ×1 uses
+**`ServerAddressPrompt`** · `src/frontend/features/settings/ServerAddress.tsx:52-65` · function · ×1 files · ×1 uses
+
+```tsx
+export function ServerAddressPrompt()
+```
+
+Full-window prompt for the server address, shown by the desktop app before it reaches any backend.
+
+**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:71-283` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SettingsMenu({
@@ -661,13 +671,13 @@ export function SettingsMenu({
 }: SettingsMenuProps)
 ```
 
-**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:202-244` · function · ×1 files · ×1 uses
+**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:206-248` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ShellTerminals({ activeTabId, tabIds }: { activeTabId: string | null; tabIds: readonly string[] })
 ```
 
-Floating login shells on the backend host, one per tab, for logins with host access.
+Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal.
 
 - A shell starts in the tab's working directory (`useTabWorkingDirectory`: the Pi session, factory task or workbench file the tab shows), else in the home directory
 - `t` outside a text field opens the active tab's shell, 2/3 of the screen wide and high. Another tab shows its own shell, or none

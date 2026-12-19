@@ -1,6 +1,6 @@
 # `src/config.py`
 
-?
+Backend settings read from the environment: storage roots, CORS origins, production checks. Invariants: CORS_ORIGINS is…
 
 ## Directory
 
@@ -29,30 +29,39 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×2 | ×5 |  | `src/config.py:14` |
-| [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×3 |  | `src/config.py:7` |
-| [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:40` |
-| [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:44` |
-| [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:36` |
-| [`TEST_MODEL`](#interface-TEST_MODEL) | constant | ×1 | ×1 |  | `src/config.py:38` |
-| [`is_cors_unsafe_for_production`](#interface-is_cors_unsafe_for_production) | function | ×1 | ×1 | Whether production would let any web page call the API: identity comes from the tailnet, not a cookie. | `src/config.py:27-29` |
-| [`is_development`](#interface-is_development) | function | ×1 | ×1 | Whether this process runs as a local development checkout. | `src/config.py:22-24` |
-| [`REMOTE_ROOT`](#interface-REMOTE_ROOT) | constant | ×0 | ×0 |  | `src/config.py:6` |
-| [`TEMPLATES`](#interface-TEMPLATES) | constant | ×0 | ×0 |  | `src/config.py:11` |
-| [`WORKBENCH`](#interface-WORKBENCH) | constant | ×0 | ×0 |  | `src/config.py:9` |
-| [`is_production`](#interface-is_production) | function | ×0 | ×0 | Whether this process runs as the production deployment. | `src/config.py:17-19` |
+| [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×2 | ×5 |  | `src/config.py:18` |
+| [`DESKTOP_APP_ORIGIN`](#interface-DESKTOP_APP_ORIGIN) | constant | ×2 | ×2 |  | `src/config.py:32` |
+| [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×3 |  | `src/config.py:11` |
+| [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:48` |
+| [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:52` |
+| [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:44` |
+| [`TEST_MODEL`](#interface-TEST_MODEL) | constant | ×1 | ×1 |  | `src/config.py:46` |
+| [`is_cors_unsafe_for_production`](#interface-is_cors_unsafe_for_production) | function | ×1 | ×1 | Whether production would let any web page call the API: identity comes from the tailnet, not a cookie. | `src/config.py:35-37` |
+| [`is_development`](#interface-is_development) | function | ×1 | ×1 | Whether this process runs as a local development checkout. | `src/config.py:26-28` |
+| [`REMOTE_ROOT`](#interface-REMOTE_ROOT) | constant | ×0 | ×0 |  | `src/config.py:10` |
+| [`TEMPLATES`](#interface-TEMPLATES) | constant | ×0 | ×0 |  | `src/config.py:15` |
+| [`WORKBENCH`](#interface-WORKBENCH) | constant | ×0 | ×0 |  | `src/config.py:13` |
+| [`is_production`](#interface-is_production) | function | ×0 | ×0 | Whether this process runs as the production deployment. | `src/config.py:21-23` |
 
 <a id="interface-CORS_ORIGINS"></a>
 
-**`CORS_ORIGINS`** · `src/config.py:14` · constant · ×2 files · ×5 uses
+**`CORS_ORIGINS`** · `src/config.py:18` · constant · ×2 files · ×5 uses
 
 ```python
 CORS_ORIGINS
 ```
 
+<a id="interface-DESKTOP_APP_ORIGIN"></a>
+
+**`DESKTOP_APP_ORIGIN`** · `src/config.py:32` · constant · ×2 files · ×2 uses
+
+```python
+DESKTOP_APP_ORIGIN
+```
+
 <a id="interface-DOCUMENTS"></a>
 
-**`DOCUMENTS`** · `src/config.py:7` · constant · ×2 files · ×3 uses
+**`DOCUMENTS`** · `src/config.py:11` · constant · ×2 files · ×3 uses
 
 ```python
 DOCUMENTS
@@ -60,7 +69,7 @@ DOCUMENTS
 
 <a id="interface-OLLAMA_BASE_URL"></a>
 
-**`OLLAMA_BASE_URL`** · `src/config.py:40` · constant · ×2 files · ×4 uses
+**`OLLAMA_BASE_URL`** · `src/config.py:48` · constant · ×2 files · ×4 uses
 
 ```python
 OLLAMA_BASE_URL
@@ -68,7 +77,7 @@ OLLAMA_BASE_URL
 
 <a id="interface-MINERU_SERVER_URL"></a>
 
-**`MINERU_SERVER_URL`** · `src/config.py:44` · constant · ×1 files · ×2 uses
+**`MINERU_SERVER_URL`** · `src/config.py:52` · constant · ×1 files · ×2 uses
 
 ```python
 MINERU_SERVER_URL
@@ -76,7 +85,7 @@ MINERU_SERVER_URL
 
 <a id="interface-MODEL_DEFAULT_KEYS"></a>
 
-**`MODEL_DEFAULT_KEYS`** · `src/config.py:36` · constant · ×1 files · ×1 uses
+**`MODEL_DEFAULT_KEYS`** · `src/config.py:44` · constant · ×1 files · ×1 uses
 
 ```python
 MODEL_DEFAULT_KEYS
@@ -84,7 +93,7 @@ MODEL_DEFAULT_KEYS
 
 <a id="interface-TEST_MODEL"></a>
 
-**`TEST_MODEL`** · `src/config.py:38` · constant · ×1 files · ×1 uses
+**`TEST_MODEL`** · `src/config.py:46` · constant · ×1 files · ×1 uses
 
 ```python
 TEST_MODEL
@@ -92,7 +101,7 @@ TEST_MODEL
 
 <a id="interface-is_cors_unsafe_for_production"></a>
 
-**`is_cors_unsafe_for_production`** · `src/config.py:27-29` · function · ×1 files · ×1 uses
+**`is_cors_unsafe_for_production`** · `src/config.py:35-37` · function · ×1 files · ×1 uses
 
 ```python
 def is_cors_unsafe_for_production() -> bool
@@ -102,7 +111,7 @@ Whether production would let any web page call the API: identity comes from the 
 
 <a id="interface-is_development"></a>
 
-**`is_development`** · `src/config.py:22-24` · function · ×1 files · ×1 uses
+**`is_development`** · `src/config.py:26-28` · function · ×1 files · ×1 uses
 
 ```python
 def is_development() -> bool
@@ -112,7 +121,7 @@ Whether this process runs as a local development checkout.
 
 <a id="interface-REMOTE_ROOT"></a>
 
-**`REMOTE_ROOT`** · `src/config.py:6` · constant · ×0 files · ×0 uses
+**`REMOTE_ROOT`** · `src/config.py:10` · constant · ×0 files · ×0 uses
 
 ```python
 REMOTE_ROOT
@@ -120,7 +129,7 @@ REMOTE_ROOT
 
 <a id="interface-TEMPLATES"></a>
 
-**`TEMPLATES`** · `src/config.py:11` · constant · ×0 files · ×0 uses
+**`TEMPLATES`** · `src/config.py:15` · constant · ×0 files · ×0 uses
 
 ```python
 TEMPLATES
@@ -128,7 +137,7 @@ TEMPLATES
 
 <a id="interface-WORKBENCH"></a>
 
-**`WORKBENCH`** · `src/config.py:9` · constant · ×0 files · ×0 uses
+**`WORKBENCH`** · `src/config.py:13` · constant · ×0 files · ×0 uses
 
 ```python
 WORKBENCH
@@ -136,7 +145,7 @@ WORKBENCH
 
 <a id="interface-is_production"></a>
 
-**`is_production`** · `src/config.py:17-19` · function · ×0 files · ×0 uses
+**`is_production`** · `src/config.py:21-23` · function · ×0 files · ×0 uses
 
 ```python
 def is_production() -> bool

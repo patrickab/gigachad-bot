@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/ShellTerminal.tsx`
 
-?
+Floating per-tab login shells on the backend host (xterm over the terminal WebSocket), opened by `t` or…
 
 ## Directory
 
@@ -15,6 +15,7 @@
 - [`src/frontend/features/editor/terminalTheme.ts`](terminalTheme.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/lib/backend/urls.ts`](../../lib/backend/urls.ts.md)
+- [`src/frontend/lib/platform/index.ts`](../../lib/platform/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -26,14 +27,14 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentView`](#interface-AgentView) | type | ×1 | ×1 | The running processes (their tmux session) or a picker over the logs of finished ones. | `src/frontend/features/editor/ShellTerminal.tsx:18` |
-| [`ShellTerminals`](#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access. | `src/frontend/features/editor/ShellTerminal.tsx:202-244` |
-| [`openAgentTerminal`](#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on its repo's agent processes. | `src/frontend/features/editor/ShellTerminal.tsx:21-23` |
-| [`OPEN_AGENT_TERMINAL_EVENT`](#interface-OPEN_AGENT_TERMINAL_EVENT) | constant | ×0 | ×0 | Window event that opens the active tab's terminal on the agent processes of its repo (`agent-proc`), detail: an… | `src/frontend/features/editor/ShellTerminal.tsx:15` |
+| [`AgentView`](#interface-AgentView) | type | ×1 | ×1 | The running processes (their tmux session) or a picker over the logs of finished ones. | `src/frontend/features/editor/ShellTerminal.tsx:22` |
+| [`ShellTerminals`](#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:206-248` |
+| [`openAgentTerminal`](#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on its repo's agent processes. | `src/frontend/features/editor/ShellTerminal.tsx:25-27` |
+| [`OPEN_AGENT_TERMINAL_EVENT`](#interface-OPEN_AGENT_TERMINAL_EVENT) | constant | ×0 | ×0 | Window event that opens the active tab's terminal on the agent processes of its repo (`agent-proc`), detail: an… | `src/frontend/features/editor/ShellTerminal.tsx:19` |
 
 <a id="interface-AgentView"></a>
 
-**`AgentView`** · `src/frontend/features/editor/ShellTerminal.tsx:18` · type · ×1 files · ×1 uses
+**`AgentView`** · `src/frontend/features/editor/ShellTerminal.tsx:22` · type · ×1 files · ×1 uses
 
 ```tsx
 export type AgentView
@@ -43,13 +44,13 @@ The running processes (their tmux session) or a picker over the logs of finished
 
 <a id="interface-ShellTerminals"></a>
 
-**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:202-244` · function · ×1 files · ×1 uses
+**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:206-248` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ShellTerminals({ activeTabId, tabIds }: { activeTabId: string | null; tabIds: readonly string[] })
 ```
 
-Floating login shells on the backend host, one per tab, for logins with host access.
+Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal.
 
 - A shell starts in the tab's working directory (`useTabWorkingDirectory`: the Pi session, factory task or workbench file the tab shows), else in the home directory
 - `t` outside a text field opens the active tab's shell, 2/3 of the screen wide and high. Another tab shows its own shell, or none
@@ -60,7 +61,7 @@ Floating login shells on the backend host, one per tab, for logins with host acc
 
 <a id="interface-openAgentTerminal"></a>
 
-**`openAgentTerminal`** · `src/frontend/features/editor/ShellTerminal.tsx:21-23` · function · ×1 files · ×1 uses
+**`openAgentTerminal`** · `src/frontend/features/editor/ShellTerminal.tsx:25-27` · function · ×1 files · ×1 uses
 
 ```tsx
 export function openAgentTerminal(view: AgentView)
@@ -70,7 +71,7 @@ Open the active tab's terminal on its repo's agent processes.
 
 <a id="interface-OPEN_AGENT_TERMINAL_EVENT"></a>
 
-**`OPEN_AGENT_TERMINAL_EVENT`** · `src/frontend/features/editor/ShellTerminal.tsx:15` · constant · ×0 files · ×0 uses
+**`OPEN_AGENT_TERMINAL_EVENT`** · `src/frontend/features/editor/ShellTerminal.tsx:19` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const OPEN_AGENT_TERMINAL_EVENT

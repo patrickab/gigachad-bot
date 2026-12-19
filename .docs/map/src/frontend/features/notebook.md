@@ -11,7 +11,7 @@
 | Name                                                       | Description |
 | ---------------------------------------------------------- | --- |
 | [`turbopack/`](notebook/turbopack.md)                      | ? |
-| [`NotebookDocument.tsx`](notebook/NotebookDocument.tsx.md) | ? |
+| [`NotebookDocument.tsx`](notebook/NotebookDocument.tsx.md) | The notebook editor's mount point for the notebook workbench and the file panel, keyed so a rename keeps the editor. |
 | [`NotebookEditor.tsx`](notebook/NotebookEditor.tsx.md)     | ? |
 | [`NotebookToolbar.tsx`](notebook/NotebookToolbar.tsx.md)   | ? |
 | [`empty.css`](notebook/empty.css.md)                       | Stand-in for stylesheets of the Jupyter packages the notebook editor does not use, see next.config.mjs. |
@@ -37,6 +37,7 @@
 - [`src/frontend/lib/backend/`](../lib/backend.md)
 - [`src/frontend/lib/backend/api/`](../lib/backend/api.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
+- [`src/frontend/lib/platform/`](../lib/platform.md)
 
 ## Imported by
 
@@ -48,12 +49,12 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NotebookDocument`](notebook/NotebookDocument.tsx.md#interface-NotebookDocument) | function | ×2 | ×2 | A notebook (`.ipynb`) of the file `editor` (`useEditorPath`), shown by the tab `tabId`. Keyed by the tab and the… | `src/frontend/features/notebook/NotebookDocument.tsx:34-36` |
+| [`NotebookDocument`](notebook/NotebookDocument.tsx.md#interface-NotebookDocument) | function | ×2 | ×2 | A notebook (`.ipynb`) of the file `editor` (`useEditorPath`), shown by the tab `tabId`. Keyed by the tab and the… | `src/frontend/features/notebook/NotebookDocument.tsx:37-40` |
 | [`createNotebookTextStore`](notebook/notebookTextStore.ts.md#interface-createNotebookTextStore) | function | ×2 | ×3 |  | `src/frontend/features/notebook/notebookTextStore.ts:51-145` |
-| [`useEditorPath`](notebook/NotebookDocument.tsx.md#interface-useEditorPath) | function | ×2 | ×2 | The path the open editor follows. A rename (a file move whose source is the shown path) moves it along and keeps the… | `src/frontend/features/notebook/NotebookDocument.tsx:19-28` |
+| [`useEditorPath`](notebook/NotebookDocument.tsx.md#interface-useEditorPath) | function | ×2 | ×2 | The path the open editor follows. A rename (a file move whose source is the shown path) moves it along and keeps the… | `src/frontend/features/notebook/NotebookDocument.tsx:22-31` |
 | [`useKernelShutdown`](notebook/useKernelShutdown.ts.md#interface-useKernelShutdown) | function | ×1 | ×1 | Shut the kernel of a notebook down when its last tab lets go of it: the tab closed, the file was deleted or the tab… | `src/frontend/features/notebook/useKernelShutdown.ts:14-18` |
 
-**`NotebookDocument`** · `src/frontend/features/notebook/NotebookDocument.tsx:34-36` · function · ×2 files · ×2 uses
+**`NotebookDocument`** · `src/frontend/features/notebook/NotebookDocument.tsx:37-40` · function · ×2 files · ×2 uses
 
 ```tsx
 export function NotebookDocument({ editor, tabId, textStore }: { editor: EditorPath; tabId: string; textStore: NotebookTextStore })
@@ -68,7 +69,7 @@ another file gets a fresh one. Its model is bound into `textStore` while it is l
 export function createNotebookTextStore(): NotebookTextStore
 ```
 
-**`useEditorPath`** · `src/frontend/features/notebook/NotebookDocument.tsx:19-28` · function · ×2 files · ×2 uses
+**`useEditorPath`** · `src/frontend/features/notebook/NotebookDocument.tsx:22-31` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useEditorPath(path: string): EditorPath

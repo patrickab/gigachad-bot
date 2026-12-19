@@ -10,6 +10,8 @@ async function loadPlatform() {
 
 // One `invoke` for every load: each load installs its link handler on the same document, the first one takes the click
 const invoke = vi.fn(async () => undefined)
+// jsdom cannot navigate: `location.reload` is replaced, the rest of `location` is copied
+const reload = vi.fn()
 
 /** Fake the globals Tauri injects, with an `invoke` that records its calls. */
 function fakeTauri() {
@@ -20,6 +22,8 @@ function fakeTauri() {
 
 beforeEach(() => {
   const stored = new Map<string, string>()
+  reload.mockClear()
+  vi.stubGlobal("location", { href: window.location.href, origin: window.location.origin, reload })
   vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value) } })
 })
 
@@ -54,6 +58,7 @@ describe("desktop platform", () => {
     const platform = await loadPlatform()
     platform.setServerOrigin(typed)
     expect(platform.serverOrigin()).toBe(stored)
+    expect(reload).toHaveBeenCalled()
   })
 
   it.each(["", "ftp://host.example", "https://"])("refuses %j as a server address", async (typed) => {
@@ -75,9 +80,12 @@ describe("desktop platform", () => {
     const external = Object.assign(document.createElement("a"), { href: "https://example.com/doc" })
     const internal = Object.assign(document.createElement("a"), { href: "/settings" })
     document.body.append(external, internal)
+    const keepPage = (event: Event) => event.preventDefault()
+    document.addEventListener("click", keepPage)
     external.click()
     internal.click()
     expect(invoke.mock.calls).toEqual([["plugin:opener|open_url", { url: "https://example.com/doc" }]])
+    document.removeEventListener("click", keepPage)
     external.remove()
     internal.remove()
   })

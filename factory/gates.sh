@@ -418,7 +418,9 @@ logs="$(mktemp -d)"
 trap 'rm -rf "$logs"' EXIT
 kept="$(git rev-parse --git-common-dir)/check-logs/$(date +%Y%m%d-%H%M%S)-$$"
 declare -A pids
-for step in "${steps[@]}"; do
+# The desktop build rewrites next-env.d.ts and .next/types, which the types step reads: it starts after the others end.
+start_step() {
+    local step=$1
     if [[ -n $passed_key && -e $passed_dir/$passed_key-$step ]]; then
         printf 'passed on this tree before, skipped\n' >"$logs/$step"
         (exit 0) &
@@ -426,7 +428,12 @@ for step in "${steps[@]}"; do
         ("step_${step//-/_}") >"$logs/$step" 2>&1 &
     fi
     pids[$step]=$!
+}
+for step in "${steps[@]}"; do
+    [[ $step == desktop ]] || start_step "$step"
 done
+while [[ -n "$(jobs -r)" ]]; do sleep 1; done
+[[ " ${steps[*]} " != *" desktop "* ]] || start_step desktop
 failed=() broken=() reasons=()
 for step in "${steps[@]}"; do
     code=0

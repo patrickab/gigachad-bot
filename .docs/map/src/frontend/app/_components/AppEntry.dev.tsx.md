@@ -1,6 +1,6 @@
 # `src/frontend/app/_components/AppEntry.dev.tsx`
 
-?
+The app entry under `next dev` (aliased in `next.config.mjs` in place of `AppEntry.tsx`): rendered in the browser only.
 
 ## Directory
 
@@ -8,24 +8,18 @@
 
 ## Imports
 
-- [`src/frontend/app/_components/App.tsx`](App.tsx.md)
+- [`src/frontend/app/_components/AppEntry.tsx`](AppEntry.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppEntry`](#interface-AppEntry) | constant | ×0 | ×0 | The app under `next dev`: rendered in the browser only. | `src/frontend/app/_components/AppEntry.dev.tsx:12` |
+| [`AppEntry`](#interface-AppEntry) | constant | ×0 | ×0 |  | `src/frontend/app/_components/AppEntry.dev.tsx:11` |
 
 <a id="interface-AppEntry"></a>
 
-**`AppEntry`** · `src/frontend/app/_components/AppEntry.dev.tsx:12` · constant · ×0 files · ×0 uses
+**`AppEntry`** · `src/frontend/app/_components/AppEntry.dev.tsx:11` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const AppEntry
 ```
-
-The app under `next dev`: rendered in the browser only.
-
-- The dev server compiles the app once, for the browser, not a second time for a server render: less work on every
-  edit, less memory
-- A build never loads this file: the page it prerenders is checked by `next build`

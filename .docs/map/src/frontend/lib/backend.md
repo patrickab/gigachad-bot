@@ -12,7 +12,7 @@
 | ----------------------------------------------- | --- |
 | [`api/`](backend/api.md)                        | ? |
 | [`canvasStream.ts`](backend/canvasStream.ts.md) | ? |
-| [`config.ts`](backend/config.ts.md)             | `NEXT_PUBLIC_API_BASE` as an absolute URL. |
+| [`config.ts`](backend/config.ts.md)             | The backend's address for every HTTP, SSE and WebSocket client (`getApiBase()`, read at call time), plus app-wide… |
 | [`deviceId.ts`](backend/deviceId.ts.md)         | ? |
 | [`fileEvents.ts`](backend/fileEvents.ts.md)     | ? |
 | [`fileWatch.ts`](backend/fileWatch.ts.md)       | ? |
@@ -28,9 +28,11 @@
 
 - [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/domain/`](domain.md)
+- [`src/frontend/lib/platform/`](platform.md)
 
 ## Imported by
 
+- [`src/frontend/app/`](../app.md)
 - [`src/frontend/app/_components/`](../app/_components.md)
 - [`src/frontend/app/share/`](../app/share.md)
 - [`src/frontend/components/content/`](../components/content.md)
@@ -150,6 +152,8 @@
 | [`ChatSearchMatch`](backend/api/chat.ts.md#interface-ChatSearchMatch) | interface | ×1 | ×1 | One occurrence of the query: in the question or answer of the pair at `qaIndex`, the `ordinal`-th in that text. | `src/frontend/lib/backend/api/chat.ts:79-84` |
 | [`ChatSearchMatch`](backend/api/chat.ts.md#interface-ChatSearchMatch) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
 | [`FileMove`](backend/fileEvents.ts.md#interface-FileMove) | interface | ×1 | ×1 | A file that changed its path: `from` and `to` are absolute paths. | `src/frontend/lib/backend/fileEvents.ts:6-9` |
+| [`LOCAL_BACKEND_API_BASE`](backend/config.ts.md#interface-LOCAL_BACKEND_API_BASE) | constant | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:12` |
+| [`LOOPBACK_HOSTNAMES`](backend/config.ts.md#interface-LOOPBACK_HOSTNAMES) | constant | ×1 | ×1 | Page hostnames on which the browser talks to the local dev backend directly. | `src/frontend/lib/backend/config.ts:11` |
 | [`LearnDeleteMode`](backend/api/learn.ts.md#interface-LearnDeleteMode) | re-export | ×1 | ×2 | from src/frontend/lib/backend/api/learn.ts | `src/frontend/lib/backend/api/index.ts:18` |
 | [`LearnDeleteMode`](backend/api/learn.ts.md#interface-LearnDeleteMode) | type | ×1 | ×2 | How a learn session is deleted: its Knowledge stays in the graph, or (LearnHarness's "Also remove its graph traces")… | `src/frontend/lib/backend/api/learn.ts:22` |
 | [`OpenedWorkbenchChat`](backend/api/workbench.ts.md#interface-OpenedWorkbenchChat) | re-export | ×1 | ×3 | from src/frontend/lib/backend/api/workbench.ts | `src/frontend/lib/backend/api/index.ts:16` |
@@ -166,12 +170,12 @@
 | [`PiSessionEntry`](backend/api/pi.ts.md#interface-PiSessionEntry) | interface | ×1 | ×1 | A persisted session entry (pi docs `session-format.md`), its type-specific fields untyped. | `src/frontend/lib/backend/api/pi.ts:186-192` |
 | [`PreparedWorkbench`](backend/api/workbench.ts.md#interface-PreparedWorkbench) | re-export | ×1 | ×2 | from src/frontend/lib/backend/api/workbench.ts | `src/frontend/lib/backend/api/index.ts:16` |
 | [`PreparedWorkbench`](backend/api/workbench.ts.md#interface-PreparedWorkbench) | interface | ×1 | ×2 | What `prepareWorkbench` resolves: the file's absolute disk path. The response's `kind` is not read, the client derives… | `src/frontend/lib/backend/api/workbench.ts:8-10` |
-| [`REASONING_LEVELS`](backend/config.ts.md#interface-REASONING_LEVELS) | constant | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:24` |
+| [`REASONING_LEVELS`](backend/config.ts.md#interface-REASONING_LEVELS) | constant | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:40` |
 | [`RenamedDocument`](backend/api/documents.ts.md#interface-RenamedDocument) | type | ×1 | ×1 | The renamed document, and the absolute paths of other files the rename rewrote to follow it (references to it). | `src/frontend/lib/backend/api/documents.ts:45` |
 | [`RenamedDocument`](backend/api/documents.ts.md#interface-RenamedDocument) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/documents.ts | `src/frontend/lib/backend/api/index.ts:9` |
-| [`STORAGE_KEY_GLASS`](backend/config.ts.md#interface-STORAGE_KEY_GLASS) | constant | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:27` |
-| [`STORAGE_KEY_NEOVIM`](backend/config.ts.md#interface-STORAGE_KEY_NEOVIM) | constant | ×1 | ×2 |  | `src/frontend/lib/backend/config.ts:28` |
-| [`STORAGE_KEY_THEME`](backend/config.ts.md#interface-STORAGE_KEY_THEME) | constant | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:26` |
+| [`STORAGE_KEY_GLASS`](backend/config.ts.md#interface-STORAGE_KEY_GLASS) | constant | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:43` |
+| [`STORAGE_KEY_NEOVIM`](backend/config.ts.md#interface-STORAGE_KEY_NEOVIM) | constant | ×1 | ×2 |  | `src/frontend/lib/backend/config.ts:44` |
+| [`STORAGE_KEY_THEME`](backend/config.ts.md#interface-STORAGE_KEY_THEME) | constant | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:42` |
 | [`ShareAccess`](backend/api/shareLinks.ts.md#interface-ShareAccess) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/shareLinks.ts | `src/frontend/lib/backend/api/index.ts:11` |
 | [`ShareAccess`](backend/api/shareLinks.ts.md#interface-ShareAccess) | type | ×1 | ×1 |  | `src/frontend/lib/backend/api/shareLinks.ts:7` |
 | [`ShareTarget`](backend/api/shareLinks.ts.md#interface-ShareTarget) | re-export | ×1 | ×2 | from src/frontend/lib/backend/api/shareLinks.ts | `src/frontend/lib/backend/api/index.ts:11` |
@@ -283,7 +287,7 @@
 | [`findSynctexView`](backend/api/latex.ts.md#interface-findSynctexView) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/latex.ts | `src/frontend/lib/backend/api/index.ts:17` |
 | [`findSynctexView`](backend/api/latex.ts.md#interface-findSynctexView) | function | ×1 | ×1 | The PDF spot SyncTeX finds for 1-based *line* of the source *file* (absolute) in the PDF the root at absolute *root*… | `src/frontend/lib/backend/api/latex.ts:22-24` |
 | [`forgetProjectDocuments`](backend/resources.ts.md#interface-forgetProjectDocuments) | function | ×1 | ×2 | Empty project `slug`'s documents and read all documents again, once the project was deleted or renamed away. | `src/frontend/lib/backend/resources.ts:121-124` |
-| [`getApiBase`](backend/config.ts.md#interface-getApiBase) | function | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:20-22` |
+| [`getApiBase`](backend/config.ts.md#interface-getApiBase) | function | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:33-38` |
 | [`getFactoryActions`](backend/api/factory.ts.md#interface-getFactoryActions) | function | ×1 | ×1 | The core's actions with their parameter schemas. | `src/frontend/lib/backend/api/factory.ts:22-24` |
 | [`getFactoryActions`](backend/api/factory.ts.md#interface-getFactoryActions) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/factory.ts | `src/frontend/lib/backend/api/index.ts:19` |
 | [`getFactoryPreview`](backend/api/factory.ts.md#interface-getFactoryPreview) | function | ×1 | ×2 | The task's preview, null when none was started. | `src/frontend/lib/backend/api/factory.ts:36-38` |
@@ -972,6 +976,20 @@ export interface FileMove
 
 A file that changed its path: `from` and `to` are absolute paths.
 
+**`LOCAL_BACKEND_API_BASE`** · `src/frontend/lib/backend/config.ts:12` · constant · ×1 files · ×1 uses
+
+```ts
+export const LOCAL_BACKEND_API_BASE
+```
+
+**`LOOPBACK_HOSTNAMES`** · `src/frontend/lib/backend/config.ts:11` · constant · ×1 files · ×1 uses
+
+```ts
+export const LOOPBACK_HOSTNAMES
+```
+
+Page hostnames on which the browser talks to the local dev backend directly.
+
 **`LearnDeleteMode`** · `src/frontend/lib/backend/api/index.ts:18` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/backend/api/learn.ts`](backend/api/learn.ts.md#interface-LearnDeleteMode)
@@ -1068,7 +1086,7 @@ export interface PreparedWorkbench
 
 What `prepareWorkbench` resolves: the file's absolute disk path. The response's `kind` is not read, the client derives it from the path.
 
-**`REASONING_LEVELS`** · `src/frontend/lib/backend/config.ts:24` · constant · ×1 files · ×1 uses
+**`REASONING_LEVELS`** · `src/frontend/lib/backend/config.ts:40` · constant · ×1 files · ×1 uses
 
 ```ts
 export const REASONING_LEVELS
@@ -1086,19 +1104,19 @@ The renamed document, and the absolute paths of other files the rename rewrote t
 
 Defined in [`src/frontend/lib/backend/api/documents.ts`](backend/api/documents.ts.md#interface-RenamedDocument)
 
-**`STORAGE_KEY_GLASS`** · `src/frontend/lib/backend/config.ts:27` · constant · ×1 files · ×1 uses
+**`STORAGE_KEY_GLASS`** · `src/frontend/lib/backend/config.ts:43` · constant · ×1 files · ×1 uses
 
 ```ts
 export const STORAGE_KEY_GLASS
 ```
 
-**`STORAGE_KEY_NEOVIM`** · `src/frontend/lib/backend/config.ts:28` · constant · ×1 files · ×2 uses
+**`STORAGE_KEY_NEOVIM`** · `src/frontend/lib/backend/config.ts:44` · constant · ×1 files · ×2 uses
 
 ```ts
 export const STORAGE_KEY_NEOVIM
 ```
 
-**`STORAGE_KEY_THEME`** · `src/frontend/lib/backend/config.ts:26` · constant · ×1 files · ×1 uses
+**`STORAGE_KEY_THEME`** · `src/frontend/lib/backend/config.ts:42` · constant · ×1 files · ×1 uses
 
 ```ts
 export const STORAGE_KEY_THEME
@@ -1755,7 +1773,7 @@ export function forgetProjectDocuments(slug: string): void
 
 Empty project `slug`'s documents and read all documents again, once the project was deleted or renamed away.
 
-**`getApiBase`** · `src/frontend/lib/backend/config.ts:20-22` · function · ×1 files · ×1 uses
+**`getApiBase`** · `src/frontend/lib/backend/config.ts:33-38` · function · ×1 files · ×1 uses
 
 ```ts
 export function getApiBase(): string
