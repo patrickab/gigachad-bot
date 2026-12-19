@@ -55,8 +55,8 @@ A Pi tab: its session view (transcript, composer with the subagent roster, the f
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PiLaunch`](#interface-PiLaunch) | interface | ×2 | ×2 | First message of a Pi tab started from a chat, sent once the tab's session is ready. | `src/frontend/features/pi/PiTab.tsx:45-51` |
-| [`PiSessionView`](#interface-PiSessionView) | function | ×1 | ×1 | One open Pi session: its header (`renderHeader`), transcript and composer, shared by Pi tabs, the `/pi` page and… | `src/frontend/features/pi/PiTab.tsx:226-422` |
-| [`PiTab`](#interface-PiTab) | function | ×1 | ×1 | A Pi tab: the session `view` names in its repo, laid out like a chat, with its controls in the tab's top bar `slots`… | `src/frontend/features/pi/PiTab.tsx:440-635` |
+| [`PiSessionView`](#interface-PiSessionView) | function | ×1 | ×1 | One open Pi session: its header (`renderHeader`), transcript and composer, shared by Pi tabs, the `/pi` page and… | `src/frontend/features/pi/PiTab.tsx:226-425` |
+| [`PiTab`](#interface-PiTab) | function | ×1 | ×1 | A Pi tab: the session `view` names in its repo, laid out like a chat, with its controls in the tab's top bar `slots`… | `src/frontend/features/pi/PiTab.tsx:443-638` |
 | [`PiFork`](#interface-PiFork) | interface | ×0 | ×0 | Where a branch starts: the session file and the last entry it keeps (D11). | `src/frontend/features/pi/PiTab.tsx:54-57` |
 | [`clampThinking`](#interface-clampThinking) | function | ×0 | ×0 | `level` if `levels` offers it, else medium, else the highest offered. Any level for a model without reasoning (Pi turns… | `src/frontend/features/pi/PiTab.tsx:135-138` |
 | [`piLeftOnDisk`](#interface-piLeftOnDisk) | function | ×0 | ×0 | The notice of a turn delete whose cleanup could not remove `paths` (pastes, media hashes). | `src/frontend/features/pi/PiTab.tsx:85-88` |
@@ -76,7 +76,7 @@ First message of a Pi tab started from a chat, sent once the tab's session is re
 
 <a id="interface-PiSessionView"></a>
 
-**`PiSessionView`** · `src/frontend/features/pi/PiTab.tsx:226-422` · function · ×1 files · ×1 uses
+**`PiSessionView`** · `src/frontend/features/pi/PiTab.tsx:226-425` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLeading, composerTrailing, firstSubmit, onFirstSubmitted, pendingPrompt, onPromptShown, onBranch, insertion, onInserted, lead, onLeadSent, docked = false, reopen }: {
@@ -122,7 +122,7 @@ One open Pi session: its header (`renderHeader`), transcript and composer, share
 
 <a id="interface-PiTab"></a>
 
-**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:440-635` · function · ×1 files · ×1 uses
+**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:443-638` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch = null, onLaunched }: {

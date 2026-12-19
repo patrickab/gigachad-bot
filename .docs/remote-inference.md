@@ -52,5 +52,4 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434 ./run.sh
 
 ## Web build
 
-- Build the Next.js frontend with `npm run build` (`output: "standalone"`).
-- Serve it with `npm run start`.
+- `npm run build` writes a static export to `src/frontend/out/`; see `.docs/deployment.md` section 3 for serving it.

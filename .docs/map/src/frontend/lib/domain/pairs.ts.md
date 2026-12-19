@@ -13,25 +13,36 @@
 ## Imported by
 
 - [`src/frontend/features/chat/ChatContainer.tsx`](../../features/chat/ChatContainer.tsx.md)
+- [`src/frontend/features/chat/ChatPreview.tsx`](../../features/chat/ChatPreview.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Pair`](#interface-Pair) | interface | ×1 | ×2 | One question and its answer. Messages alternate user, assistant, so a pair starts at an even message index. | `src/frontend/lib/domain/pairs.ts:4-11` |
+| [`Pair`](#interface-Pair) | interface | ×2 | ×5 | One question and its answer. Messages alternate user, assistant, so a pair starts at an even message index. | `src/frontend/lib/domain/pairs.ts:4-11` |
+| [`pairMessages`](#interface-pairMessages) | function | ×2 | ×2 | Pair user/assistant messages, padding a missing assistant reply with an empty one. | `src/frontend/lib/domain/pairs.ts:14-21` |
 | [`keyPairs`](#interface-keyPairs) | function | ×1 | ×2 | A key per pair that survives the delete of an earlier pair and the replacement of one of its messages (a streamed… | `src/frontend/lib/domain/pairs.ts:34-47` |
-| [`pairMessages`](#interface-pairMessages) | function | ×1 | ×1 | Pair user/assistant messages, padding a missing assistant reply with an empty one. | `src/frontend/lib/domain/pairs.ts:14-21` |
 | [`PairKeys`](#interface-PairKeys) | interface | ×0 | ×0 | Stable keys of the pairs of one message list, and what the next list's keys derive from. | `src/frontend/lib/domain/pairs.ts:24-28` |
 
 <a id="interface-Pair"></a>
 
-**`Pair`** · `src/frontend/lib/domain/pairs.ts:4-11` · interface · ×1 files · ×2 uses
+**`Pair`** · `src/frontend/lib/domain/pairs.ts:4-11` · interface · ×2 files · ×5 uses
 
 ```ts
 export interface Pair
 ```
 
 One question and its answer. Messages alternate user, assistant, so a pair starts at an even message index.
+
+<a id="interface-pairMessages"></a>
+
+**`pairMessages`** · `src/frontend/lib/domain/pairs.ts:14-21` · function · ×2 files · ×2 uses
+
+```ts
+export function pairMessages(messages: Message[]): Pair[]
+```
+
+Pair user/assistant messages, padding a missing assistant reply with an empty one.
 
 <a id="interface-keyPairs"></a>
 
@@ -43,16 +54,6 @@ export function keyPairs(pairs: readonly Pair[], previous?: PairKeys): PairKeys
 
 A key per pair that survives the delete of an earlier pair and the replacement of one of its messages (a streamed answer,
 a toggled attachment): a pair keeps the key of the earlier pair that shares a message with it, else it takes a new one.
-
-<a id="interface-pairMessages"></a>
-
-**`pairMessages`** · `src/frontend/lib/domain/pairs.ts:14-21` · function · ×1 files · ×1 uses
-
-```ts
-export function pairMessages(messages: Message[]): Pair[]
-```
-
-Pair user/assistant messages, padding a missing assistant reply with an empty one.
 
 <a id="interface-PairKeys"></a>
 

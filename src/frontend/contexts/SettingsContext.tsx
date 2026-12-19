@@ -1,3 +1,6 @@
+// App-wide settings: tab defaults from the backend config, the Neovim editor setting, host access and per-user toggles.
+// - Neovim is available only where the platform hosts it (`platform.hasFeature`) and the backend runs it (`neovim_available`)
+// - The hooks other than `useSettings` fall back to "unavailable" outside a `SettingsProvider`
 "use client"
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
@@ -6,6 +9,7 @@ import { STORAGE_KEY_NEOVIM } from "@/lib/backend/config"
 import { backendConfigResource } from "@/lib/backend/resources"
 import { useRequiredContext } from "@/hooks/useRequiredContext"
 import { useResource } from "@/hooks/useResource"
+import { platform } from "@/lib/platform"
 import { readStorage, writeStorage } from "@/lib/storage"
 
 export interface TabConfig {
@@ -43,7 +47,7 @@ export const DEFAULT_TAB_CONFIG: TabConfig = {
 }
 
 export interface NeovimSetting {
-  /** The backend runs Neovim for this user: allow-listed, `nvim` installed, config present. */
+  /** The platform hosts Neovim and the backend runs it for this user: allow-listed, `nvim` installed, config present. */
   available: boolean
   /** Edit text documents in Neovim: chosen on this device and available. */
   enabled: boolean
@@ -111,7 +115,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const defaultModel = config?.default_model ?? ""
   const tabDefaults = useMemo(() => ({ ...DEFAULT_TAB_CONFIG, selectedModel: defaultModel }), [defaultModel])
   const ocrModel = config?.vision_model ?? ""
-  const neovimAvailable = config?.neovim_available ?? false
+  const neovimAvailable = platform.hasFeature("neovim") && (config?.neovim_available ?? false)
   const learnharnessUrl = config?.learnharness_url ?? null
   const hostAccess = config?.host_access ?? false
   const [neovimPreferred, setNeovimPreferred] = useState(readNeovimPreference)

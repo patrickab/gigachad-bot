@@ -1,3 +1,7 @@
+# Backend settings read from the environment: storage roots, CORS origins, production checks.
+# Invariants: CORS_ORIGINS is the owner's list only. The desktop origin tauri://localhost is always trusted, unlisted: no web
+# page can send that Origin, so only the desktop app can, and access to the host stays Tailscale-only.
+
 import os
 from pathlib import Path
 
@@ -22,6 +26,10 @@ def is_production() -> bool:
 def is_development() -> bool:
     """Whether this process runs as a local development checkout."""
     return os.environ.get("GIGACHAD_ENV") == "development"
+
+# Origin of the desktop app's pages (Tauri on Linux). Safe to trust in every configuration: no web page can send this `Origin`,
+# so only the app can, and access to the host stays Tailscale-only.
+DESKTOP_APP_ORIGIN = "tauri://localhost"
 
 
 def is_cors_unsafe_for_production() -> bool:

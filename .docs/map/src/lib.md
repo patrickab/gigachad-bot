@@ -66,7 +66,7 @@
 | [`neovim_setup.lua`](lib/neovim_setup.lua.md)                   | ? |
 | [`ollama_models.py`](lib/ollama_models.py.md)                   | Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`. |
 | [`os_theme.py`](lib/os_theme.py.md)                             | The user's oh-lucy-evening scheme from `~/.config/theme/palette.json` (deployed by the ~/.os dotfiles), as CSS… |
-| [`pi_host.py`](lib/pi_host.py.md)                               | Server-to-server client for pi-host, the Bun service that supervises Pi sessions and serves the completion gateway. |
+| [`pi_host.py`](lib/pi_host.py.md)                               | The backend's only client of pi-host: HTTP calls, WS opener, factory calls, validated contract models. |
 | [`pi_media.py`](lib/pi_media.py.md)                             | Thumbnails of Pi tool-result images, served by `GET /api/pi/media/&lt;sha256>/thumb`. |
 | [`pi_models.py`](lib/pi_models.py.md)                           | Pi as a model source: chats reach Pi's logins through pi-host's completion gateway. |
 | [`pi_models_json.py`](lib/pi_models_json.py.md)                 | Pi's `models.json`, where `ollama_models` keeps the provider `ollama`: the only thing this app writes into Pi's agent… |

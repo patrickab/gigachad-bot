@@ -16,6 +16,7 @@
 | [`ChatContainer.tsx`](chat/ChatContainer.tsx.md)             | ? |
 | [`ChatPair.tsx`](chat/ChatPair.tsx.md)                       | ? |
 | [`ChatPicker.tsx`](chat/ChatPicker.tsx.md)                   | ? |
+| [`ChatPreview.tsx`](chat/ChatPreview.tsx.md)                 | ? |
 | [`ComposerDock.tsx`](chat/ComposerDock.tsx.md)               | ? |
 | [`ContextUsage.tsx`](chat/ContextUsage.tsx.md)               | ? |
 | [`EnabledToolsContext.tsx`](chat/EnabledToolsContext.tsx.md) | ? |
@@ -75,7 +76,7 @@
 | [`ChatContainerProps`](chat/ChatContainer.tsx.md#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:55-87` |
 | [`ChatContextUsage`](chat/ContextUsage.tsx.md#interface-ChatContextUsage) | function | ×1 | ×1 | A chat's readout, `12.3k \| 1%`: the last turn's tokens against the selected model's context window, tokens only when it… | `src/frontend/features/chat/ContextUsage.tsx:22-41` |
 | [`ChatInput`](chat/composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:85-321` |
-| [`ChatPicker`](chat/ChatPicker.tsx.md#interface-ChatPicker) | function | ×1 | ×1 | Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's… | `src/frontend/features/chat/ChatPicker.tsx:69-72` |
+| [`ChatPicker`](chat/ChatPicker.tsx.md#interface-ChatPicker) | function | ×1 | ×1 | Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's… | `src/frontend/features/chat/ChatPicker.tsx:71-74` |
 | [`CompleteDraft`](chat/composer/CompletionMenu.tsx.md#interface-CompleteDraft) | type | ×1 | ×1 | Suggestions for `text` with the caret at `caret`, empty for none. | `src/frontend/features/chat/composer/CompletionMenu.tsx:29` |
 | [`ComposerCompletion`](chat/composer/CompletionMenu.tsx.md#interface-ComposerCompletion) | interface | ×1 | ×3 | One suggestion for the draft. Applying it replaces `text.slice(from, to)` with `insert`, caret at `from + caretOffset`. | `src/frontend/features/chat/composer/CompletionMenu.tsx:21-26` |
 | [`DraftPicker`](chat/composer/CompletionMenu.tsx.md#interface-DraftPicker) | interface | ×1 | ×1 | A choice the draft filters, shown in the menu instead of suggestions, e.g. a Pi extension's `select`. | `src/frontend/features/chat/composer/CompletionMenu.tsx:113-118` |
@@ -243,7 +244,7 @@ A chat's readout, `12.3k | 1%`: the last turn's tokens against the selected mode
 export const ChatInput
 ```
 
-**`ChatPicker`** · `src/frontend/features/chat/ChatPicker.tsx:69-72` · function · ×1 files · ×1 uses
+**`ChatPicker`** · `src/frontend/features/chat/ChatPicker.tsx:71-74` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatPicker({ onOpenChat }: { onOpenChat: OpenChat })
@@ -251,6 +252,7 @@ export function ChatPicker({ onOpenChat }: { onOpenChat: OpenChat })
 
 Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's chat highlighted.
 
+- Tab / Shift+Tab cycles the project filter: All, then projects by their newest chat
 - No query: the chats grouped by project, the group with the newest chat first, chats newest first
 - A query: chats whose title holds every word, each followed by its own content hits, then every content hit of the other chats, one row each
 - Picking a chat opens it in the active tab, picking a hit reveals its pair and paints its match (`onOpenChat`)

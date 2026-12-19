@@ -1,6 +1,6 @@
 # `src/frontend/app/_components/AppSidebar.tsx`
 
-?
+Renders the app's one Sidebar for the tab in front, apart from every chat, so streamed tokens never re-render…
 
 ## Directory
 
@@ -25,11 +25,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppSidebar`](#interface-AppSidebar) | constant | ×1 | ×1 | The sidebar of the tab in front, fed only by stable callbacks and stores the chat stream never touches. | `src/frontend/app/_components/AppSidebar.tsx:31-56` |
+| [`AppSidebar`](#interface-AppSidebar) | constant | ×1 | ×1 | The sidebar of the tab in front, fed only by stable callbacks and stores the chat stream never touches. | `src/frontend/app/_components/AppSidebar.tsx:31-57` |
 
 <a id="interface-AppSidebar"></a>
 
-**`AppSidebar`** · `src/frontend/app/_components/AppSidebar.tsx:31-56` · constant · ×1 files · ×1 uses
+**`AppSidebar`** · `src/frontend/app/_components/AppSidebar.tsx:31-57` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const AppSidebar

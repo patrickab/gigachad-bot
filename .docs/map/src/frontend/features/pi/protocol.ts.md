@@ -1,6 +1,21 @@
 # `src/frontend/features/pi/protocol.ts`
 
-The pi-host socket protocol as the browser reads it: the frames of one session and the Pi RPC answers it uses.
+Types of the pi-host WebSocket frames the browser reads and sends, plus Pi RPC answer shapes.
+
+Frames carry raw Pi stdout records (PiRecord) inside a gigachad envelope (attached, resync, pi, ui_closed, replay_*, lock_held, exit, error).
+
+Consumes:
+- transcript.ts entry types
+- types.ts Pi shapes
+
+Provides:
+- HostFrame
+- ClientFrame (attach, detach, resync, command)
+- PiResponse and PiCommandData per RPC command
+- PiSessionStats
+
+Facts:
+- Raw Pi RPC commands are forwarded in a command frame; no gigachad command layer
 
 ## Directory
 

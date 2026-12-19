@@ -23,8 +23,9 @@ Chat stream and chat history routes.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatListing`](#interface-ChatListing) | interface | ×2 | ×7 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/backend/api/chat.ts:71-76` |
+| [`ChatListing`](#interface-ChatListing) | interface | ×3 | ×10 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/backend/api/chat.ts:71-76` |
 | [`createChatStream`](#interface-createChatStream) | function | ×2 | ×2 | Tools and tool options are sent only when at least one tool is offered. | `src/frontend/lib/backend/api/chat.ts:9-28` |
+| [`loadChatHistory`](#interface-loadChatHistory) | function | ×2 | ×2 |  | `src/frontend/lib/backend/api/chat.ts:38-40` |
 | [`ChatSearchHit`](#interface-ChatSearchHit) | interface | ×1 | ×1 | A chat holding the query, with its matches (capped per chat by the backend). | `src/frontend/lib/backend/api/chat.ts:87-89` |
 | [`ChatSearchMatch`](#interface-ChatSearchMatch) | interface | ×1 | ×1 | One occurrence of the query: in the question or answer of the pair at `qaIndex`, the `ordinal`-th in that text. | `src/frontend/lib/backend/api/chat.ts:79-84` |
 | [`cascadeDelete`](#interface-cascadeDelete) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/chat.ts:66-68` |
@@ -32,7 +33,6 @@ Chat stream and chat history routes.
 | [`fetchBranchMeta`](#interface-fetchBranchMeta) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/chat.ts:34-36` |
 | [`listAllChats`](#interface-listAllChats) | function | ×1 | ×1 | Every chat of the login, newest first. | `src/frontend/lib/backend/api/chat.ts:92-95` |
 | [`listChatHistories`](#interface-listChatHistories) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/chat.ts:30-32` |
-| [`loadChatHistory`](#interface-loadChatHistory) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/chat.ts:38-40` |
 | [`mergeBranch`](#interface-mergeBranch) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/chat.ts:62-64` |
 | [`moveHistoryItem`](#interface-moveHistoryItem) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/chat.ts:54-56` |
 | [`saveChatHistory`](#interface-saveChatHistory) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/chat.ts:49-52` |
@@ -40,7 +40,7 @@ Chat stream and chat history routes.
 
 <a id="interface-ChatListing"></a>
 
-**`ChatListing`** · `src/frontend/lib/backend/api/chat.ts:71-76` · interface · ×2 files · ×7 uses
+**`ChatListing`** · `src/frontend/lib/backend/api/chat.ts:71-76` · interface · ×3 files · ×10 uses
 
 ```ts
 export interface ChatListing
@@ -57,6 +57,14 @@ export function createChatStream(req: ChatRequest): SSEStreamResult
 ```
 
 Tools and tool options are sent only when at least one tool is offered.
+
+<a id="interface-loadChatHistory"></a>
+
+**`loadChatHistory`** · `src/frontend/lib/backend/api/chat.ts:38-40` · function · ×2 files · ×2 uses
+
+```ts
+export async function loadChatHistory(filename: string): Promise<ChatHistory>
+```
 
 <a id="interface-ChatSearchHit"></a>
 
@@ -118,14 +126,6 @@ Every chat of the login, newest first.
 
 ```ts
 export async function listChatHistories(signal?: AbortSignal): Promise<ChatHistoriesResponse>
-```
-
-<a id="interface-loadChatHistory"></a>
-
-**`loadChatHistory`** · `src/frontend/lib/backend/api/chat.ts:38-40` · function · ×1 files · ×1 uses
-
-```ts
-export async function loadChatHistory(filename: string): Promise<ChatHistory>
 ```
 
 <a id="interface-mergeBranch"></a>

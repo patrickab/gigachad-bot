@@ -1,6 +1,6 @@
 # `src/frontend/lib/download.ts`
 
-Save `blob` as `fileName` through an object URL: the `download` attribute of a cross-origin link is ignored.
+Saves a generated file (PDF, Markdown) to the user's device, in the browser and in the desktop app alike.
 
 ## Directory
 
@@ -16,11 +16,11 @@ Save `blob` as `fileName` through an object URL: the `download` attribute of a c
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`saveBlob`](#interface-saveBlob) | function | ×3 | ×3 | Save `blob` as `fileName` through an object URL: the `download` attribute of a cross-origin link is ignored. | `src/frontend/lib/download.ts:2-9` |
+| [`saveBlob`](#interface-saveBlob) | function | ×3 | ×3 | Save `blob` as `fileName` through an object URL: the `download` attribute of a cross-origin link is ignored. | `src/frontend/lib/download.ts:8-15` |
 
 <a id="interface-saveBlob"></a>
 
-**`saveBlob`** · `src/frontend/lib/download.ts:2-9` · function · ×3 files · ×3 uses
+**`saveBlob`** · `src/frontend/lib/download.ts:8-15` · function · ×3 files · ×3 uses
 
 ```ts
 export function saveBlob(blob: Blob, fileName: string)

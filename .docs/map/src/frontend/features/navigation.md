@@ -28,7 +28,7 @@
 | [`useFileRename.ts`](navigation/useFileRename.ts.md)                   | ? |
 | [`useGitStatus.ts`](navigation/useGitStatus.ts.md)                     | ? |
 | [`useProjectActions.ts`](navigation/useProjectActions.ts.md)           | ? |
-| [`useWorkspaceDocuments.ts`](navigation/useWorkspaceDocuments.ts.md)   | ? |
+| [`useWorkspaceDocuments.ts`](navigation/useWorkspaceDocuments.ts.md)   | The sidebar's loose notes and project documents, with the actions that create, move, upload and delete them. |
 | [`useWorkspaceSwitch.ts`](navigation/useWorkspaceSwitch.ts.md)         | ? |
 | [`useWorktrees.tsx`](navigation/useWorktrees.tsx.md)                   | ? |
 | [`workspaceTree.ts`](navigation/workspaceTree.ts.md)                   | ? |
@@ -47,6 +47,7 @@
 - [`src/frontend/lib/backend/`](../lib/backend.md)
 - [`src/frontend/lib/backend/api/`](../lib/backend/api.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
+- [`src/frontend/lib/platform/`](../lib/platform.md)
 
 ## Imported by
 

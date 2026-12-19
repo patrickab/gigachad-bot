@@ -65,9 +65,9 @@
 | [`mapAgentView.ts`](pi/mapAgentView.ts.md)                     | What an agent loads of a repository's map (`map.agentView`), read for the Factory sidebar's Docs tab… |
 | [`notifications.ts`](pi/notifications.ts.md)                   | System notifications for Pi runs, started once by `AppShell` (port of omp-web's notification rules, MIT,… |
 | [`outbox.ts`](pi/outbox.ts.md)                                 | ? |
-| [`piSocket.ts`](pi/piSocket.ts.md)                             | The page's one WebSocket to pi-host (`WS /api/pi/ws`), shared by every open Pi session (M18). |
+| [`piSocket.ts`](pi/piSocket.ts.md)                             | The page's single shared WebSocket to pi-host (/api/pi/ws) with per-session subscribers and reconnect. |
 | [`planTree.ts`](pi/planTree.ts.md)                             | A plan card's tree: the model between the brainstorm graph and the plan card's view (contract plan-tree-model). |
-| [`protocol.ts`](pi/protocol.ts.md)                             | The pi-host socket protocol as the browser reads it: the frames of one session and the Pi RPC answers it uses. |
+| [`protocol.ts`](pi/protocol.ts.md)                             | Types of the pi-host WebSocket frames the browser reads and sends, plus Pi RPC answer shapes. |
 | [`renderers.ts`](pi/renderers.ts.md)                           | UI extension points of the Pi transcript (F2, F2b): native React UI for a tool or a `custom` message type. |
 | [`repoWiki.ts`](pi/repoWiki.ts.md)                             | The human pages of a repository's `.docs` folder for the wiki view (./RepoWiki.tsx), read from the mounted file tree. |
 | [`resync.ts`](pi/resync.ts.md)                                 | Resync of one session on the shared pi-host socket (M2, M22). |
@@ -78,7 +78,7 @@
 | [`subagents.ts`](pi/subagents.ts.md)                           | The subagent roster's data: what the user's pi-subagents extension exposes over Pi RPC, folded into one row per child. |
 | [`toolImages.ts`](pi/toolImages.ts.md)                         | ? |
 | [`transcript.ts`](pi/transcript.ts.md)                         | ? |
-| [`types.ts`](pi/types.ts.md)                                   | Pi RPC protocol shapes the prototype reads (`pi --mode rpc`, pi docs `rpc.md`, `json.md`, `message-types.md`). |
+| [`types.ts`](pi/types.ts.md)                                   | Pi's own message, state, model, command and extension-dialog types as the UI reads them. |
 | [`useBrainstorm.ts`](pi/useBrainstorm.ts.md)                   | The brainstorm of a factory session and the owner's edits: add (e.g. the answer field's decision), edit and purge.… |
 | [`useFastLaneTasks.ts`](pi/useFastLaneTasks.ts.md)             | The fast-lane cards of a repo for the Plans tab: the core's `tasks.list` as the parsed tasks, provides… |
 | [`usePiRestart.ts`](pi/usePiRestart.ts.md)                     | Restart Pi: stop the session's Pi child and open the same session again in the same view, so it runs on a fresh child… |
@@ -122,7 +122,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiInsertion`](pi/PiComposer.tsx.md#interface-PiInsertion) | interface | ×4 | ×5 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:71-76` |
+| [`PiInsertion`](pi/PiComposer.tsx.md#interface-PiInsertion) | interface | ×4 | ×5 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:72-77` |
 | [`PiCatalogProps`](pi/PiTopBar.tsx.md#interface-PiCatalogProps) | type | ×3 | ×3 | The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models. | `src/frontend/features/pi/PiTopBar.tsx:49` |
 | [`formatDuration`](conversation/tools/format.ts.md#interface-formatDuration) | re-export | ×3 | ×3 | from src/frontend/features/conversation/tools/format.ts | `src/frontend/features/pi/tools/format.ts:1` |
 | [`PiLaunch`](pi/PiTab.tsx.md#interface-PiLaunch) | interface | ×2 | ×2 | First message of a Pi tab started from a chat, sent once the tab's session is ready. | `src/frontend/features/pi/PiTab.tsx:45-51` |
@@ -134,10 +134,10 @@
 | [`PiPanelBar`](pi/PiTopBar.tsx.md#interface-PiPanelBar) | function | ×1 | ×1 | The header of a session in a side panel (a workbench chat), ordered like a chat's top bar: live dot, thinking, model,… | `src/frontend/features/pi/PiTopBar.tsx:279-292` |
 | [`PiSessionControls`](pi/PiTopBar.tsx.md#interface-PiSessionControls) | interface | ×1 | ×1 | The session's model, thinking and usage. | `src/frontend/features/pi/PiTopBar.tsx:42-46` |
 | [`PiSessionHeader`](pi/PiTopBar.tsx.md#interface-PiSessionHeader) | interface | ×1 | ×1 | What a session view's header shows. | `src/frontend/features/pi/PiTopBar.tsx:67-77` |
-| [`PiSessionPicker`](pi/PiSessionPicker.tsx.md#interface-PiSessionPicker) | function | ×1 | ×1 | Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first,… | `src/frontend/features/pi/PiSessionPicker.tsx:89-177` |
-| [`PiSessionView`](pi/PiTab.tsx.md#interface-PiSessionView) | function | ×1 | ×1 | One open Pi session: its header (`renderHeader`), transcript and composer, shared by Pi tabs, the `/pi` page and… | `src/frontend/features/pi/PiTab.tsx:226-422` |
+| [`PiSessionPicker`](pi/PiSessionPicker.tsx.md#interface-PiSessionPicker) | function | ×1 | ×1 | Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first,… | `src/frontend/features/pi/PiSessionPicker.tsx:90-189` |
+| [`PiSessionView`](pi/PiTab.tsx.md#interface-PiSessionView) | function | ×1 | ×1 | One open Pi session: its header (`renderHeader`), transcript and composer, shared by Pi tabs, the `/pi` page and… | `src/frontend/features/pi/PiTab.tsx:226-425` |
 | [`PiSessionsProvider`](pi/sessionStore.ts.md#interface-PiSessionsProvider) | function | ×1 | ×2 | Mounted once in `AppShell`: follows the run state of every session the page attaches, and unread marks other tabs set. | `src/frontend/features/pi/sessionStore.ts:285-300` |
-| [`PiTab`](pi/PiTab.tsx.md#interface-PiTab) | function | ×1 | ×1 | A Pi tab: the session `view` names in its repo, laid out like a chat, with its controls in the tab's top bar `slots`… | `src/frontend/features/pi/PiTab.tsx:440-635` |
+| [`PiTab`](pi/PiTab.tsx.md#interface-PiTab) | function | ×1 | ×1 | A Pi tab: the session `view` names in its repo, laid out like a chat, with its controls in the tab's top bar `slots`… | `src/frontend/features/pi/PiTab.tsx:443-638` |
 | [`PiTranscript`](pi/PiTranscript.tsx.md#interface-PiTranscript) | function | ×1 | ×1 | Every turn as the regular chat's Q&A card in the shared `ConversationColumn` (paging, following the end, open state,… | `src/frontend/features/pi/PiTranscript.tsx:549-770` |
 | [`PiWorkspacePicker`](pi/PiWorkspacePicker.tsx.md#interface-PiWorkspacePicker) | function | ×1 | ×1 | Dropdown that picks the directory a chat's first message starts a Pi session in, `None` keeps a plain chat. | `src/frontend/features/pi/PiWorkspacePicker.tsx:64-201` |
 | [`markPiSessionRead`](pi/sessionStore.ts.md#interface-markPiSessionRead) | function | ×1 | ×1 | Clear the unread mark of `sessionId`, e.g. while it is in view. | `src/frontend/features/pi/sessionStore.ts:199-203` |
@@ -152,7 +152,7 @@
 | [`usePiSessionStatus`](pi/sessionStore.ts.md#interface-usePiSessionStatus) | function | ×1 | ×1 | Live status of `sessionId`, idle and read for null. | `src/frontend/features/pi/sessionStore.ts:253-256` |
 | [`usePiSidebar`](pi/usePiSidebar.tsx.md#interface-usePiSidebar) | function | ×1 | ×1 | Sidebar rows for Pi coding sessions, from the app's session store. Workbench `document` chats stay with their file (G5). | `src/frontend/features/pi/usePiSidebar.tsx:209-295` |
 
-**`PiInsertion`** · `src/frontend/features/pi/PiComposer.tsx:71-76` · interface · ×4 files · ×5 uses
+**`PiInsertion`** · `src/frontend/features/pi/PiComposer.tsx:72-77` · interface · ×4 files · ×5 uses
 
 ```tsx
 export interface PiInsertion
@@ -248,7 +248,7 @@ export interface PiSessionHeader
 
 What a session view's header shows.
 
-**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:89-177` · function · ×1 files · ×1 uses
+**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:90-189` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void })
@@ -256,11 +256,12 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
 
 Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first, the front tab's session highlighted; a hovered session previews its transcript.
 
+- Tab / Shift+Tab cycles the project filter: All, then projects (repositories) by last use
 - Typing filters by title and directory and searches the transcripts, matches show the text they matched
 - A content match lists the session's best hits, picking one opens the session at that hit (`focusPiSearchHit`)
 - Picking a session opens it, or switches to the tab already showing it; Delete at the search's end archives the highlighted one, the front tab showing it falls back to the start page, the picker stays open
 
-**`PiSessionView`** · `src/frontend/features/pi/PiTab.tsx:226-422` · function · ×1 files · ×1 uses
+**`PiSessionView`** · `src/frontend/features/pi/PiTab.tsx:226-425` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLeading, composerTrailing, firstSubmit, onFirstSubmitted, pendingPrompt, onPromptShown, onBranch, insertion, onInserted, lead, onLeadSent, docked = false, reopen }: {
@@ -312,7 +313,7 @@ export function PiSessionsProvider({ children }: { children: ReactNode })
 
 Mounted once in `AppShell`: follows the run state of every session the page attaches, and unread marks other tabs set.
 
-**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:440-635` · function · ×1 files · ×1 uses
+**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:443-638` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch = null, onLaunched }: {

@@ -15,7 +15,7 @@
 | [`present/`](app/present.md)         | ? |
 | [`share/`](app/share.md)             | ? |
 | [`globals.css`](app/globals.css.md)  | The app's global stylesheet: theme tokens (dark default, `.light`), the Tailwind token mapping, glass mode and app-wide… |
-| [`layout.tsx`](app/layout.tsx.md)    | ? |
+| [`layout.tsx`](app/layout.tsx.md)    | The root layout of every page: fonts, metadata, and the inline head scripts that must run before hydration (UUID… |
 | [`page.tsx`](app/page.tsx.md)        | ? |
 
 ## Imports from
@@ -47,4 +47,5 @@
 - [`src/frontend/lib/backend/`](lib/backend.md)
 - [`src/frontend/lib/backend/api/`](lib/backend/api.md)
 - [`src/frontend/lib/domain/`](lib/domain.md)
+- [`src/frontend/lib/platform/`](lib/platform.md)
 - [`src/frontend/packages/chat-ui/src/`](packages/chat-ui/src.md)

@@ -1,3 +1,6 @@
+// Floating per-tab login shells on the backend host (xterm over the terminal WebSocket), opened by `t` or `openAgentTerminal`.
+// - Offered only where the platform hosts a terminal (`platform.hasFeature`) and the login has host access
+// - Works with `terminalSlot` (the xterm instance and its socket) and `tabWorkingDirectory` (where a shell starts)
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useState } from "react"
@@ -7,6 +10,7 @@ import { useHostAccess } from "@/contexts/SettingsContext"
 import { useEventListener } from "@/hooks/useEventListener"
 import { tabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { terminalSessionUrl } from "@/lib/backend/urls"
+import { platform } from "@/lib/platform"
 import { isEditableTarget } from "@/lib/utils"
 import { TERMINAL_FONT_SIZE, shellTheme } from "./terminalTheme"
 import { POLICY_VIOLATION, openWhenVisible, useTerminalSlot, type TerminalHandle } from "./terminalSlot"
@@ -190,7 +194,7 @@ interface TabShellState {
   agents: AgentView | null
 }
 
-/** Floating login shells on the backend host, one per tab, for logins with host access.
+/** Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal.
  *
  * - A shell starts in the tab's working directory (`useTabWorkingDirectory`: the Pi session, factory task or workbench file the tab shows), else in the home directory
  * - `t` outside a text field opens the active tab's shell, 2/3 of the screen wide and high. Another tab shows its own shell, or none
@@ -200,7 +204,7 @@ interface TabShellState {
  * - `openAgentTerminal(view)` replaces it with a view of the repo's agent processes (running: tmux, finished: log picker), `t` then shows that view again
  */
 export function ShellTerminals({ activeTabId, tabIds }: { activeTabId: string | null; tabIds: readonly string[] }) {
-  const hostAccess = useHostAccess()
+  const isTerminalOffered = useHostAccess() && platform.hasFeature("terminal")
   const [shells, setShells] = useState<ReadonlyMap<string, TabShellState>>(new Map())
   // Shells of closed tabs leave the state here, their windows already unmounted with the tab
   const update = useCallback((tabId: string, change: (shell: TabShellState | undefined) => TabShellState | undefined) => {
@@ -214,20 +218,20 @@ export function ShellTerminals({ activeTabId, tabIds }: { activeTabId: string | 
   }, [tabIds])
 
   useEventListener("document", "keydown", (event) => {
-    if (!hostAccess || activeTabId === null || !isOpenTerminalKey(event)) return
+    if (!isTerminalOffered || activeTabId === null || !isOpenTerminalKey(event)) return
     event.preventDefault()
     update(activeTabId, (shell) => ({ key: shell?.key ?? 0, visible: true, agents: shell?.agents ?? null }))
   })
 
   useEffect(() => {
     const open = (event: Event) => {
-      if (!hostAccess || activeTabId === null) return
+      if (!isTerminalOffered || activeTabId === null) return
       const view = (event as CustomEvent<AgentView>).detail
       update(activeTabId, (shell) => shell?.agents === view ? { ...shell, visible: true } : { key: (shell?.key ?? 0) + 1, visible: true, agents: view })
     }
     window.addEventListener(OPEN_AGENT_TERMINAL_EVENT, open)
     return () => window.removeEventListener(OPEN_AGENT_TERMINAL_EVENT, open)
-  }, [hostAccess, activeTabId, update])
+  }, [isTerminalOffered, activeTabId, update])
 
   return [...shells].filter(([tabId]) => tabIds.includes(tabId)).map(([tabId, shell]) => (
     <TabShell

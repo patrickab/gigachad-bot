@@ -30,6 +30,7 @@
 | `.docs/ui.md` | Any change the user sees: UI style and hints |
 | `.docs/deployment.md` | Production: deploy, identity, services, verification, rollback |
 | `.docs/remote-inference.md` | Remote OCR and Ollama: SSH tunnels, environment |
+| `.docs/desktop.md` | The Linux desktop app (`src/desktop/`, Tauri): build, run, hand checks, WebKitGTK issues |
 | `.docs/agent-factory.md` | Factory tasks, `src/lib/factory*.py`, `src/frontend/features/factory/`, `factory.yaml` |
 | `.docs/integration-learnharness.md` | Learn mode (LearnHarness) |
 | `.docs/pi-migration.md` | Pi and pi-host work |

@@ -38,15 +38,15 @@
 | --- | --- | --- | --- | --- | --- |
 | [`ToolRun`](conversation/tools/types.ts.md#interface-ToolRun) | interface | ×9 | ×32 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:13-19` |
 | [`ImageContent`](conversation/tools/types.ts.md#interface-ImageContent) | interface | ×7 | ×13 |  | `src/frontend/features/conversation/tools/types.ts:4` |
+| [`ConversationColumn`](conversation/ConversationColumn.tsx.md#interface-ConversationColumn) | function | ×4 | ×4 | The column of a conversation's turns, shared by the chat and Pi: every turn a card, open or collapsed to its header… | `src/frontend/features/conversation/ConversationColumn.tsx:243-528` |
 | [`formatDuration`](conversation/tools/format.ts.md#interface-formatDuration) | function | ×4 | ×4 | Seconds label for a run duration (`0.4s`, `12s`). | `src/frontend/features/conversation/tools/format.ts:123-126` |
-| [`ConversationColumn`](conversation/ConversationColumn.tsx.md#interface-ConversationColumn) | function | ×3 | ×3 | The column of a conversation's turns, shared by the chat and Pi: every turn a card, open or collapsed to its header… | `src/frontend/features/conversation/ConversationColumn.tsx:243-528` |
+| [`ConversationTurn`](conversation/ConversationColumn.tsx.md#interface-ConversationTurn) | interface | ×3 | ×3 | One question and its answer as the column sees it. | `src/frontend/features/conversation/ConversationColumn.tsx:35-44` |
 | [`TextContent`](conversation/tools/types.ts.md#interface-TextContent) | interface | ×3 | ×8 |  | `src/frontend/features/conversation/tools/types.ts:3` |
 | [`ToolCall`](conversation/tools/types.ts.md#interface-ToolCall) | interface | ×3 | ×3 |  | `src/frontend/features/conversation/tools/types.ts:10` |
 | [`TurnQuestion`](conversation/TurnQuestion.tsx.md#interface-TurnQuestion) | function | ×3 | ×6 | A turn's question, the same in the chat and in Pi: its content, and its actions while the turn is settled. | `src/frontend/features/conversation/TurnQuestion.tsx:92-172` |
 | [`registerToolRenderer`](conversation/tools/renderers.ts.md#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:23-25` |
 | [`renderToolCall`](conversation/tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:28-31` |
 | [`ConversationReveal`](conversation/ConversationColumn.tsx.md#interface-ConversationReveal) | interface | ×2 | ×3 | A turn to mount, open and scroll to, once per `seq`. | `src/frontend/features/conversation/ConversationColumn.tsx:47-52` |
-| [`ConversationTurn`](conversation/ConversationColumn.tsx.md#interface-ConversationTurn) | interface | ×2 | ×2 | One question and its answer as the column sees it. | `src/frontend/features/conversation/ConversationColumn.tsx:35-44` |
 | [`TextHighlight`](conversation/useTextHighlights.ts.md#interface-TextHighlight) | interface | ×2 | ×3 | A query painted in a conversation: every hit in the tagged texts, the shown one apart. | `src/frontend/features/conversation/useTextHighlights.ts:11-20` |
 | [`TextMatcher`](conversation/useTextHighlights.ts.md#interface-TextMatcher) | type | ×2 | ×2 | Compiles a query into its finder, null for a query without anything to find. A module-level function: an effect keys on… | `src/frontend/features/conversation/useTextHighlights.ts:8` |
 | [`ToolCallRow`](conversation/tools/ToolCallRow.tsx.md#interface-ToolCallRow) | constant | ×2 | ×2 | One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input and output. | `src/frontend/features/conversation/tools/ToolCallRow.tsx:83-209` |
@@ -76,15 +76,7 @@ Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` even
 export interface ImageContent
 ```
 
-**`formatDuration`** · `src/frontend/features/conversation/tools/format.ts:123-126` · function · ×4 files · ×4 uses
-
-```ts
-export function formatDuration(durationMs: number): string
-```
-
-Seconds label for a run duration (`0.4s`, `12s`).
-
-**`ConversationColumn`** · `src/frontend/features/conversation/ConversationColumn.tsx:243-528` · function · ×3 files · ×3 uses
+**`ConversationColumn`** · `src/frontend/features/conversation/ConversationColumn.tsx:243-528` · function · ×4 files · ×4 uses
 
 ```tsx
 export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>)
@@ -104,6 +96,22 @@ The column of a conversation's turns, shared by the chat and Pi: every turn a ca
   first column that takes it, a text field outside every column keeps its keys. A `readOnly` column takes none
 - `reveal` mounts and opens its turn, then scrolls to it (or where its `scroll` says) and holds the view there
 - Column width (drag a card edge, shared app-wide) and wide mode (the top bar's toggle)
+
+**`formatDuration`** · `src/frontend/features/conversation/tools/format.ts:123-126` · function · ×4 files · ×4 uses
+
+```ts
+export function formatDuration(durationMs: number): string
+```
+
+Seconds label for a run duration (`0.4s`, `12s`).
+
+**`ConversationTurn`** · `src/frontend/features/conversation/ConversationColumn.tsx:35-44` · interface · ×3 files · ×3 uses
+
+```tsx
+export interface ConversationTurn
+```
+
+One question and its answer as the column sees it.
 
 **`TextContent`** · `src/frontend/features/conversation/tools/types.ts:3` · interface · ×3 files · ×8 uses
 
@@ -170,14 +178,6 @@ export interface ConversationReveal
 ```
 
 A turn to mount, open and scroll to, once per `seq`.
-
-**`ConversationTurn`** · `src/frontend/features/conversation/ConversationColumn.tsx:35-44` · interface · ×2 files · ×2 uses
-
-```tsx
-export interface ConversationTurn
-```
-
-One question and its answer as the column sees it.
 
 **`TextHighlight`** · `src/frontend/features/conversation/useTextHighlights.ts:11-20` · interface · ×2 files · ×3 uses
 

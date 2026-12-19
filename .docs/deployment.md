@@ -6,7 +6,7 @@
 
 | Boundary | Contract |
 | --- | --- |
-| Vercel | Serves the frontend bundle, not an API proxy |
+| Vercel | Serves the frontend's static export (`src/frontend/out/`), no Next server, not an API proxy |
 | Browser | Calls the private API directly. Requires Tailnet enrollment and ACL permission |
 | Backend | Binds loopback. Never Funnel, never a public fallback |
 | Production isolation | Separate code worktree and PostgreSQL container/volume |
@@ -318,6 +318,7 @@ Once per production host, before service startup:
    curl --fail --show-error https://<tailnet-hostname>/api/config
    ```
 
+- Serve publishes the backend only (`/api`, `/healthz`); the UI is the static export Vercel serves (section 3).
 - Frame gates get their own HTTPS ports with the same helper: LearnHarness `30182 8444`, factory previews `30185 8445`. Serve accepts any HTTPS port; only Funnel is limited to 443, 8443 and 10000.
 
 ### Host access
@@ -353,10 +354,11 @@ Once per production host, before service startup:
 | --- | --- |
 | Framework | Next.js |
 | Root Directory | `src/frontend` |
-| Install / build | `npm ci` / `npm run build` |
-| Output Directory | Vercel default, not a static-export directory |
+| Install / build | `npm ci` / `npm run build` (static export, `output: "export"` in `next.config.mjs`) |
+| Output Directory | Vercel default: the Next.js preset detects the export and serves `out/` |
 | Production/Preview environment | `NEXT_PUBLIC_API_BASE=https://<tailnet-hostname>/api` |
 
+- The build writes `out/`: the three pages (`/`, `/present`, `/share` as `index.html`, `present.html`, `share.html`) and every file they load. No functions, rewrites or `next start`: any server-side Next feature fails the build.
 - Redeploy after changing the API base (baked into the bundle).
 - Tailnet access goes to browsers, not Vercel: browsers make the API requests.
 - Keep exact production/local origins in `$ENV`'s `GIGACHAD_CORS_ORIGINS`.

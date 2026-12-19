@@ -64,7 +64,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×19 | ×27 |  | `src/frontend/contexts/TabContext.tsx:11-26` |
+| [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×19 | ×29 |  | `src/frontend/contexts/TabContext.tsx:11-26` |
 | [`useTab`](#interface-useTab) | function | ×16 | ×16 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:124-128` |
 | [`useTabActive`](#interface-useTabActive) | function | ×12 | ×13 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:131-133` |
 | [`Tab`](#interface-Tab) | interface | ×5 | ×48 |  | `src/frontend/contexts/TabContext.tsx:48-58` |
@@ -89,7 +89,7 @@
 
 <a id="interface-WorkspaceItem"></a>
 
-**`WorkspaceItem`** · `src/frontend/contexts/TabContext.tsx:11-26` · interface · ×19 files · ×27 uses
+**`WorkspaceItem`** · `src/frontend/contexts/TabContext.tsx:11-26` · interface · ×19 files · ×29 uses
 
 ```tsx
 export interface WorkspaceItem

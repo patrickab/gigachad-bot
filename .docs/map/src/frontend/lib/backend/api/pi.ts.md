@@ -20,7 +20,7 @@ Pi agent routes: repositories and pi-host sessions (`backend/routes/pi.py`).
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiSessionInfo`](#interface-PiSessionInfo) | interface | ×8 | ×41 | One Pi session file as pi-host reports it, ISO timestamps. | `src/frontend/lib/backend/api/pi.ts:18-39` |
+| [`PiSessionInfo`](#interface-PiSessionInfo) | interface | ×8 | ×43 | One Pi session file as pi-host reports it, ISO timestamps. | `src/frontend/lib/backend/api/pi.ts:18-39` |
 | [`PiRepository`](#interface-PiRepository) | interface | ×5 | ×13 |  | `src/frontend/lib/backend/api/pi.ts:5-8` |
 | [`PiSessionOptions`](#interface-PiSessionOptions) | interface | ×4 | ×6 | Model and thinking level a new session starts with, Pi's defaults when omitted. | `src/frontend/lib/backend/api/pi.ts:51-56` |
 | [`fetchPiSessionEntries`](#interface-fetchPiSessionEntries) | function | ×3 | ×3 | The persisted entries of a session, read from its file: no child attaches. `turns` keeps only the active branch's last… | `src/frontend/lib/backend/api/pi.ts:201-204` |
@@ -54,7 +54,7 @@ Pi agent routes: repositories and pi-host sessions (`backend/routes/pi.py`).
 
 <a id="interface-PiSessionInfo"></a>
 
-**`PiSessionInfo`** · `src/frontend/lib/backend/api/pi.ts:18-39` · interface · ×8 files · ×41 uses
+**`PiSessionInfo`** · `src/frontend/lib/backend/api/pi.ts:18-39` · interface · ×8 files · ×43 uses
 
 ```ts
 export interface PiSessionInfo

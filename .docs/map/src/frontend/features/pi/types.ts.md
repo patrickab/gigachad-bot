@@ -1,6 +1,16 @@
 # `src/frontend/features/pi/types.ts`
 
-Pi RPC protocol shapes the prototype reads (`pi --mode rpc`, pi docs `rpc.md`, `json.md`, `message-types.md`).
+Pi's own message, state, model, command and extension-dialog types as the UI reads them.
+
+A subset of Pi RPC shapes; unknown roles and fields are ignored.
+
+Consumes:
+- conversation/tools/types.ts tool shapes
+
+Provides:
+- AgentMessage roles: user, assistant, toolResult, bashExecution, custom, compactionSummary, branchSummary
+- PiState, PiModel, PiCommand
+- ExtensionDialog select/confirm/input/editor, isDialogRequest
 
 ## Directory
 

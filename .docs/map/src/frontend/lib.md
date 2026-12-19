@@ -13,10 +13,11 @@
 | [`backend/`](lib/backend.md)                      | ? |
 | [`domain/`](lib/domain.md)                        | ? |
 | [`factory-answers/`](lib/factory-answers.md)      | ? |
+| [`platform/`](lib/platform.md)                    | ? |
 | [`ambientCanvas.ts`](lib/ambientCanvas.ts.md)     | The canvas the app background draws on, for windows that show the same picture (`AmbientCopy`). |
 | [`canvasExport.ts`](lib/canvasExport.ts.md)       | ? |
 | [`diff.ts`](lib/diff.ts.md)                       | ? |
-| [`download.ts`](lib/download.ts.md)               | Save `blob` as `fileName` through an object URL: the `download` attribute of a cross-origin link is ignored. |
+| [`download.ts`](lib/download.ts.md)               | Saves a generated file (PDF, Markdown) to the user's device, in the browser and in the desktop app alike. |
 | [`drawing.ts`](lib/drawing.ts.md)                 | ? |
 | [`fileLinks.ts`](lib/fileLinks.ts.md)             | Local file links in agent answers, after kahme247/ompweb `lib/file-links.ts` (MIT, Copyright (c) 2026 agegr). |
 | [`fuzzy.ts`](lib/fuzzy.ts.md)                     | ? |
@@ -77,7 +78,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](lib/utils.ts.md#interface-cn) | function | ×91 | ×249 |  | `src/frontend/lib/utils.ts:4-6` |
+| [`cn`](lib/utils.ts.md#interface-cn) | function | ×94 | ×259 |  | `src/frontend/lib/utils.ts:4-6` |
 | [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×45 | ×65 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:14-16` |
 | [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×25 | ×40 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
 | [`Attachment`](lib/domain/types.ts.md#interface-Attachment) | interface | ×22 | ×74 |  | `src/frontend/lib/domain/types.ts:9-24` |
@@ -97,8 +98,10 @@
 | [`AgentType`](lib/factory-answers/answers.ts.md#interface-AgentType) | type | ×8 | ×17 |  | `src/frontend/lib/factory-answers/answers.ts:353` |
 | [`isInside`](lib/paths.ts.md#interface-isInside) | function | ×8 | ×15 | Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`. | `src/frontend/lib/paths.ts:72-75` |
 | [`parseFactoryAnswer`](lib/domain/factoryAnswers.ts.md#interface-parseFactoryAnswer) | function | ×8 | ×10 | Checks a factory answer against the types this frontend knows; never throws. | `src/frontend/lib/domain/factoryAnswers.ts:709-713` |
-| [`PiSessionInfo`](lib/backend/api/pi.ts.md#interface-PiSessionInfo) | re-export | ×7 | ×37 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
-| [`PiSessionInfo`](lib/backend/api/pi.ts.md#interface-PiSessionInfo) | interface | ×7 | ×37 | One Pi session file as pi-host reports it, ISO timestamps. | `src/frontend/lib/backend/api/pi.ts:18-39` |
+| [`platform`](lib/platform/index.ts.md#interface-platform) | constant | ×8 | ×11 |  | `src/frontend/lib/platform/index.ts:34` |
+| [`PiSessionInfo`](lib/backend/api/pi.ts.md#interface-PiSessionInfo) | re-export | ×7 | ×39 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
+| [`PiSessionInfo`](lib/backend/api/pi.ts.md#interface-PiSessionInfo) | interface | ×7 | ×39 | One Pi session file as pi-host reports it, ISO timestamps. | `src/frontend/lib/backend/api/pi.ts:18-39` |
+| [`fileViewerRawUrl`](lib/backend/urls.ts.md#interface-fileViewerRawUrl) | function | ×7 | ×11 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src. | `src/frontend/lib/backend/urls.ts:48-50` |
 | [`loadFileViewerText`](lib/backend/api/fileroots.ts.md#interface-loadFileViewerText) | function | ×7 | ×12 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/backend/api/fileroots.ts:51-54` |
 | [`loadFileViewerText`](lib/backend/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×7 | ×12 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
 | [`relativeIn`](lib/paths.ts.md#interface-relativeIn) | function | ×7 | ×13 | `path` relative to the directory `base` when below it, else unchanged. | `src/frontend/lib/paths.ts:78-81` |
@@ -106,7 +109,6 @@
 | [`Message`](lib/domain/types.ts.md#interface-Message) | interface | ×6 | ×48 |  | `src/frontend/lib/domain/types.ts:136-143` |
 | [`ModelsResponse`](lib/domain/types.ts.md#interface-ModelsResponse) | interface | ×6 | ×11 |  | `src/frontend/lib/domain/types.ts:173-181` |
 | [`dirName`](lib/paths.ts.md#interface-dirName) | function | ×6 | ×9 | Return everything before the last slash, or "" when there is none. | `src/frontend/lib/paths.ts:8-11` |
-| [`fileViewerRawUrl`](lib/backend/urls.ts.md#interface-fileViewerRawUrl) | function | ×6 | ×10 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src. | `src/frontend/lib/backend/urls.ts:48-50` |
 | [`isEditableTarget`](lib/utils.ts.md#interface-isEditableTarget) | function | ×6 | ×6 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:19-23` |
 | [`isTerminalKeyEvent`](lib/utils.ts.md#interface-isTerminalKeyEvent) | function | ×6 | ×6 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:9-11` |
 | [`kindOf`](lib/paths.ts.md#interface-kindOf) | function | ×6 | ×8 | How a file is shown: image and PDF from the raw URL, markdown rendered, anything else as text. | `src/frontend/lib/paths.ts:47-53` |
@@ -154,6 +156,8 @@
 | [`BrainstormRef`](lib/domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×3 | ×3 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:73` |
 | [`BranchMeta`](lib/domain/histories.ts.md#interface-BranchMeta) | interface | ×3 | ×8 |  | `src/frontend/lib/domain/histories.ts:7-13` |
 | [`CanvasAttachment`](lib/domain/canvasDocument.ts.md#interface-CanvasAttachment) | type | ×3 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:57` |
+| [`ChatListing`](lib/backend/api/chat.ts.md#interface-ChatListing) | interface | ×3 | ×10 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/backend/api/chat.ts:71-76` |
+| [`ChatListing`](lib/backend/api/chat.ts.md#interface-ChatListing) | re-export | ×3 | ×10 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
 | [`Fact`](lib/domain/memory.ts.md#interface-Fact) | interface | ×3 | ×5 | An active fact of a memory. | `src/frontend/lib/domain/memory.ts:28-33` |
 | [`FactoryAgentRow`](lib/domain/factory.ts.md#interface-FactoryAgentRow) | type | ×3 | ×8 | One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded. | `src/frontend/lib/domain/factory.ts:374` |
 | [`ModelDefaults`](lib/domain/types.ts.md#interface-ModelDefaults) | interface | ×3 | ×9 |  | `src/frontend/lib/domain/types.ts:186` |
@@ -188,7 +192,7 @@
 | [`refresh`](lib/resource.ts.md#interface-refresh) | function | ×3 | ×3 | `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value. | `src/frontend/lib/resource.ts:202-206` |
 | [`removeStorage`](lib/storage.ts.md#interface-removeStorage) | function | ×3 | ×3 | `localStorage.removeItem(key)`, silently skipped when storage is unavailable. | `src/frontend/lib/storage.ts:25-31` |
 | [`rewriteImages`](lib/backend/urls.ts.md#interface-rewriteImages) | function | ×3 | ×3 | Point MinerU's relative `images/&lt;name>` markdown refs at the per-user library cache, keyed by the PDF's stem. | `src/frontend/lib/backend/urls.ts:38-41` |
-| [`saveBlob`](lib/download.ts.md#interface-saveBlob) | function | ×3 | ×3 | Save `blob` as `fileName` through an object URL: the `download` attribute of a cross-origin link is ignored. | `src/frontend/lib/download.ts:2-9` |
+| [`saveBlob`](lib/download.ts.md#interface-saveBlob) | function | ×3 | ×3 | Save `blob` as `fileName` through an object URL: the `download` attribute of a cross-origin link is ignored. | `src/frontend/lib/download.ts:8-15` |
 | [`uploadFile`](lib/backend/api/uploads.ts.md#interface-uploadFile) | re-export | ×3 | ×4 | from src/frontend/lib/backend/api/uploads.ts | `src/frontend/lib/backend/api/index.ts:6` |
 | [`uploadFile`](lib/backend/api/uploads.ts.md#interface-uploadFile) | function | ×3 | ×4 |  | `src/frontend/lib/backend/api/uploads.ts:12-15` |
 | [`writeBinaryDocument`](lib/backend/api/documents.ts.md#interface-writeBinaryDocument) | function | ×3 | ×3 |  | `src/frontend/lib/backend/api/documents.ts:55-60` |
@@ -207,11 +211,9 @@
 | [`CanvasEndpoint`](lib/backend/api/canvases.ts.md#interface-CanvasEndpoint) | type | ×2 | ×5 | API path of one canvas's snapshot, `/mutations` and `/stream` routes: the owner's by key, or a share link's. | `src/frontend/lib/backend/api/canvases.ts:13` |
 | [`CanvasEndpoint`](lib/backend/api/canvases.ts.md#interface-CanvasEndpoint) | re-export | ×2 | ×5 | from src/frontend/lib/backend/api/canvases.ts | `src/frontend/lib/backend/api/index.ts:10` |
 | [`CanvasFrame`](lib/domain/canvasDocument.ts.md#interface-CanvasFrame) | interface | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:16-23` |
-| [`ChatListing`](lib/backend/api/chat.ts.md#interface-ChatListing) | interface | ×2 | ×7 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/backend/api/chat.ts:71-76` |
-| [`ChatListing`](lib/backend/api/chat.ts.md#interface-ChatListing) | re-export | ×2 | ×7 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
 | [`EditableRecordKind`](lib/domain/brainstorm.ts.md#interface-EditableRecordKind) | type | ×2 | ×4 | The records a card edits; plan notes are only shown. | `src/frontend/lib/domain/brainstorm.ts:21` |
 | [`FALLBACK_ASPECT`](lib/domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:6` |
-| [`FactoryListedTask`](lib/domain/factory.ts.md#interface-FactoryListedTask) | type | ×2 | ×9 | The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`). | `src/frontend/lib/domain/factory.ts:211-218` |
+| [`FactoryListedTask`](lib/domain/factory.ts.md#interface-FactoryListedTask) | type | ×2 | ×10 | The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`). | `src/frontend/lib/domain/factory.ts:211-218` |
 | [`FactoryPlan`](lib/domain/factory.ts.md#interface-FactoryPlan) | type | ×2 | ×3 | `plans.get {plan: &lt;store>}`. | `src/frontend/lib/domain/factory.ts:404` |
 | [`FactoryRoundTrigger`](lib/domain/factory.ts.md#interface-FactoryRoundTrigger) | type | ×2 | ×2 |  | `src/frontend/lib/domain/factory.ts:260` |
 | [`FactoryTier`](lib/domain/factory.ts.md#interface-FactoryTier) | type | ×2 | ×11 |  | `src/frontend/lib/domain/factory.ts:118` |
@@ -230,6 +232,7 @@
 | [`NestedCanvasAttachment`](lib/domain/canvasDocument.ts.md#interface-NestedCanvasAttachment) | type | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:40-44` |
 | [`PI_MODEL_SOURCE`](lib/models.ts.md#interface-PI_MODEL_SOURCE) | constant | ×2 | ×2 | `source` of the catalog row holding every Pi gateway pick (backend `pi_models.SOURCE`). | `src/frontend/lib/models.ts:6` |
 | [`PI_PROVIDER_LABEL`](lib/models.ts.md#interface-PI_PROVIDER_LABEL) | constant | ×2 | ×6 | Label of that row, one selector tab listing `&lt;pi-provider>/&lt;model>` (backend `pi_models.PROVIDER_LABEL`). | `src/frontend/lib/models.ts:8` |
+| [`Pair`](lib/domain/pairs.ts.md#interface-Pair) | interface | ×2 | ×5 | One question and its answer. Messages alternate user, assistant, so a pair starts at an even message index. | `src/frontend/lib/domain/pairs.ts:4-11` |
 | [`PiFileScope`](lib/backend/api/pi.ts.md#interface-PiFileScope) | re-export | ×2 | ×4 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
 | [`PiFileScope`](lib/backend/api/pi.ts.md#interface-PiFileScope) | type | ×2 | ×4 | Where `@` completion finds files: a checkout under `~/git` by name, or an absolute folder (a workbench chat's cwd). | `src/frontend/lib/backend/api/pi.ts:45` |
 | [`PiSessionMatch`](lib/backend/api/pi.ts.md#interface-PiSessionMatch) | re-export | ×2 | ×8 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
@@ -274,9 +277,12 @@
 | [`isDiskPath`](lib/paths.ts.md#interface-isDiskPath) | constant | ×2 | ×4 | Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed. | `src/frontend/lib/paths.ts:61` |
 | [`leaveConnectionPool`](lib/backend/api/http.ts.md#interface-leaveConnectionPool) | function | ×2 | ×2 | Send later requests over a fresh connection, once per stuck pool however many callers report it. | `src/frontend/lib/backend/api/http.ts:57-59` |
 | [`leaveConnectionPool`](lib/backend/api/http.ts.md#interface-leaveConnectionPool) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/http.ts | `src/frontend/lib/backend/api/index.ts:2` |
+| [`loadChatHistory`](lib/backend/api/chat.ts.md#interface-loadChatHistory) | function | ×2 | ×2 |  | `src/frontend/lib/backend/api/chat.ts:38-40` |
+| [`loadChatHistory`](lib/backend/api/chat.ts.md#interface-loadChatHistory) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
 | [`modelsResource`](lib/backend/resources.ts.md#interface-modelsResource) | constant | ×2 | ×3 |  | `src/frontend/lib/backend/resources.ts:28` |
 | [`notesResource`](lib/backend/resources.ts.md#interface-notesResource) | constant | ×2 | ×2 | Canvases and notes outside any project. | `src/frontend/lib/backend/resources.ts:73` |
 | [`offsetToCamera`](lib/domain/viewport.ts.md#interface-offsetToCamera) | function | ×2 | ×4 | Inverse of `cameraToOffset` at a given scale. | `src/frontend/lib/domain/viewport.ts:25-31` |
+| [`pairMessages`](lib/domain/pairs.ts.md#interface-pairMessages) | function | ×2 | ×2 | Pair user/assistant messages, padding a missing assistant reply with an empty one. | `src/frontend/lib/domain/pairs.ts:14-21` |
 | [`parseCanvasDoc`](lib/domain/canvasDocument.ts.md#interface-parseCanvasDoc) | function | ×2 | ×2 | Parse and migrate a saved canvas, returning an empty document for invalid JSON or unknown versions. | `src/frontend/lib/domain/canvasDocument.ts:194-200` |
 | [`parsePatch`](lib/diff.ts.md#interface-parsePatch) | function | ×2 | ×2 | Display lines of a unified patch with line numbers, every file's lines in order, file headers dropped. | `src/frontend/lib/diff.ts:70-72` |
 | [`penPressure`](lib/drawing.ts.md#interface-penPressure) | function | ×2 | ×2 | Pen pressure of a pointer event, with a mid value for mice and pens that report none. | `src/frontend/lib/drawing.ts:83-85` |
@@ -295,12 +301,12 @@
 | [`rootTreeResource`](lib/backend/resources.ts.md#interface-rootTreeResource) | constant | ×2 | ×2 | The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. | `src/frontend/lib/backend/resources.ts:90` |
 | [`selectorIdOf`](lib/models.ts.md#interface-selectorIdOf) | function | ×2 | ×2 | The catalog's selector id for the gateway's `&lt;provider>/&lt;id>`, that id itself when no catalog entry names it. | `src/frontend/lib/models.ts:27-30` |
 | [`serializeCanvasDoc`](lib/domain/canvasDocument.ts.md#interface-serializeCanvasDoc) | function | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:202-204` |
-| [`shortPath`](lib/paths.ts.md#interface-shortPath) | function | ×2 | ×2 | `path` with a home directory shown as `~`. | `src/frontend/lib/paths.ts:14-16` |
+| [`shortPath`](lib/paths.ts.md#interface-shortPath) | function | ×2 | ×3 | `path` with a home directory shown as `~`. | `src/frontend/lib/paths.ts:14-16` |
 | [`subscribeToChanges`](lib/backend/syncStream.ts.md#interface-subscribeToChanges) | function | ×2 | ×2 | Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe… | `src/frontend/lib/backend/syncStream.ts:118-126` |
 | [`switchColors`](lib/themeTransition.ts.md#interface-switchColors) | function | ×2 | ×2 | Apply a color change through the theme bloom: the new palette reveals from the viewport center. | `src/frontend/lib/themeTransition.ts:29-35` |
 | [`trackPointer`](lib/pointer.ts.md#interface-trackPointer) | function | ×2 | ×2 | Follows the pointer on `window` until it lifts or is cancelled, then runs `end`. The returned function ends the… | `src/frontend/lib/pointer.ts:2-18` |
 | [`waveStageLabel`](lib/domain/factory.ts.md#interface-waveStageLabel) | function | ×2 | ×2 | A wave's stage as the board and a Pi tab show it: interrupted over the stage, a blocked wave's reason after it. | `src/frontend/lib/domain/factory.ts:428-431` |
-| [`workbenchKindOf`](lib/domain/workbench.ts.md#interface-workbenchKindOf) | function | ×2 | ×5 | The workbench kind of the file at `path` by its extension: `.tex .bib .sty .cls` LaTeX, `.md` Markdown, else null. | `src/frontend/lib/domain/workbench.ts:11-16` |
+| [`workbenchKindOf`](lib/domain/workbench.ts.md#interface-workbenchKindOf) | function | ×2 | ×6 | The workbench kind of the file at `path` by its extension: `.tex .bib .sty .cls` LaTeX, `.md` Markdown, else null. | `src/frontend/lib/domain/workbench.ts:11-16` |
 | [`writeArchitectureSource`](lib/backend/api/architecture.ts.md#interface-writeArchitectureSource) | function | ×2 | ×2 | Replaces `path` with `content`; rejected unless the model then parses without errors. | `src/frontend/lib/backend/api/architecture.ts:23-25` |
 | [`writeArchitectureSource`](lib/backend/api/architecture.ts.md#interface-writeArchitectureSource) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/architecture.ts | `src/frontend/lib/backend/api/index.ts:12` |
 | [`writeStorageOrMemory`](lib/storage.ts.md#interface-writeStorageOrMemory) | function | ×2 | ×2 | Store `value` under `key` (null removes it); kept in memory for this tab when `localStorage` refuses it. | `src/frontend/lib/storage.ts:52-59` |
@@ -373,6 +379,8 @@
 | [`Insights`](lib/factory-answers/answers.ts.md#interface-Insights) | interface | ×1 | ×4 | The `insights` answer: every final wave's kept figures (`all`), or one wave's (`wave`). `lanes` only for a wave,… | `src/frontend/lib/factory-answers/answers.ts:593-622` |
 | [`KIND_COLLECTION`](lib/domain/canvasDocument.ts.md#interface-KIND_COLLECTION) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:92-97` |
 | [`KanbanColumnId`](lib/domain/projects.ts.md#interface-KanbanColumnId) | type | ×1 | ×11 |  | `src/frontend/lib/domain/projects.ts:12` |
+| [`LOCAL_BACKEND_API_BASE`](lib/backend/config.ts.md#interface-LOCAL_BACKEND_API_BASE) | constant | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:12` |
+| [`LOOPBACK_HOSTNAMES`](lib/backend/config.ts.md#interface-LOOPBACK_HOSTNAMES) | constant | ×1 | ×1 | Page hostnames on which the browser talks to the local dev backend directly. | `src/frontend/lib/backend/config.ts:11` |
 | [`LatexBuild`](lib/domain/latex.ts.md#interface-LatexBuild) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/latex.ts:11-18` |
 | [`LatexIssue`](lib/domain/latex.ts.md#interface-LatexIssue) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/latex.ts:3-9` |
 | [`LatexPrimitive`](lib/domain/latex.ts.md#interface-LatexPrimitive) | interface | ×1 | ×4 | One slide primitive of a template set: `id` is `&lt;group>/&lt;name>`, `group_label` the group's heading, `summary` a… | `src/frontend/lib/domain/latex.ts:67-76` |
@@ -389,7 +397,6 @@
 | [`OpenedWorkbenchChat`](lib/backend/api/workbench.ts.md#interface-OpenedWorkbenchChat) | interface | ×1 | ×3 | An opened workbench chat: its live Pi `document` session, the file's link, its kind, folder and, for a PDF, its text. | `src/frontend/lib/backend/api/workbench.ts:49-55` |
 | [`OrchestrationOverhead`](lib/factory-answers/answers.ts.md#interface-OrchestrationOverhead) | type | ×1 | ×2 | Rows of roles orchestrator, architect and scout against all rows of the scope; `firstTask`: ms from a wave's start to… | `src/frontend/lib/factory-answers/answers.ts:556-559` |
 | [`PI_LITELLM_ID`](lib/models.ts.md#interface-PI_LITELLM_ID) | constant | ×1 | ×1 | Stored selector prefix of Pi gateway models, kept from before Pi: `litellm_proxy/&lt;pi-provider>/&lt;id>`. | `src/frontend/lib/models.ts:4` |
-| [`Pair`](lib/domain/pairs.ts.md#interface-Pair) | interface | ×1 | ×2 | One question and its answer. Messages alternate user, assistant, so a pair starts at an even message index. | `src/frontend/lib/domain/pairs.ts:4-11` |
 | [`ParallelismInsight`](lib/factory-answers/answers.ts.md#interface-ParallelismInsight) | type | ×1 | ×2 |  | `src/frontend/lib/factory-answers/answers.ts:563` |
 | [`PathTreeNode`](lib/pathTree.ts.md#interface-PathTreeNode) | interface | ×1 | ×3 |  | `src/frontend/lib/pathTree.ts:9-16` |
 | [`PiLiveStatus`](lib/backend/api/pi.ts.md#interface-PiLiveStatus) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
@@ -408,7 +415,7 @@
 | [`PromptMeta`](lib/domain/types.ts.md#interface-PromptMeta) | interface | ×1 | ×4 |  | `src/frontend/lib/domain/types.ts:253` |
 | [`ProviderEventKind`](lib/factory-answers/answers.ts.md#interface-ProviderEventKind) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:517` |
 | [`ProviderUsageReport`](lib/domain/types.ts.md#interface-ProviderUsageReport) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:244-251` |
-| [`REASONING_LEVELS`](lib/backend/config.ts.md#interface-REASONING_LEVELS) | constant | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:24` |
+| [`REASONING_LEVELS`](lib/backend/config.ts.md#interface-REASONING_LEVELS) | constant | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:40` |
 | [`RUNTIME_PARTS`](lib/factory-answers/answers.ts.md#interface-RUNTIME_PARTS) | constant | ×1 | ×1 | A wave's wall time split so that every instant counts in exactly one part, in this precedence; parts sum to `wallMs`. | `src/frontend/lib/factory-answers/answers.ts:535` |
 | [`RenamedDocument`](lib/backend/api/documents.ts.md#interface-RenamedDocument) | type | ×1 | ×1 | The renamed document, and the absolute paths of other files the rename rewrote to follow it (references to it). | `src/frontend/lib/backend/api/documents.ts:45` |
 | [`RenamedDocument`](lib/backend/api/documents.ts.md#interface-RenamedDocument) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/documents.ts | `src/frontend/lib/backend/api/index.ts:9` |
@@ -419,9 +426,10 @@
 | [`RoleWaiting`](lib/factory-answers/answers.ts.md#interface-RoleWaiting) | type | ×1 | ×3 | waitingMs over wallMs of a role's rows with both known; `top`: the 3 rows of highest share, highest first. | `src/frontend/lib/factory-answers/answers.ts:569` |
 | [`RootFile`](lib/domain/files.ts.md#interface-RootFile) | interface | ×1 | ×2 |  | `src/frontend/lib/domain/files.ts:3-6` |
 | [`RuntimeBreakdown`](lib/factory-answers/answers.ts.md#interface-RuntimeBreakdown) | type | ×1 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:539-545` |
-| [`STORAGE_KEY_GLASS`](lib/backend/config.ts.md#interface-STORAGE_KEY_GLASS) | constant | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:27` |
-| [`STORAGE_KEY_NEOVIM`](lib/backend/config.ts.md#interface-STORAGE_KEY_NEOVIM) | constant | ×1 | ×2 |  | `src/frontend/lib/backend/config.ts:28` |
-| [`STORAGE_KEY_THEME`](lib/backend/config.ts.md#interface-STORAGE_KEY_THEME) | constant | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:26` |
+| [`SERVER_ORIGIN_STORAGE_KEY`](lib/platform/desktop.ts.md#interface-SERVER_ORIGIN_STORAGE_KEY) | constant | ×1 | ×1 |  | `src/frontend/lib/platform/desktop.ts:18` |
+| [`STORAGE_KEY_GLASS`](lib/backend/config.ts.md#interface-STORAGE_KEY_GLASS) | constant | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:43` |
+| [`STORAGE_KEY_NEOVIM`](lib/backend/config.ts.md#interface-STORAGE_KEY_NEOVIM) | constant | ×1 | ×2 |  | `src/frontend/lib/backend/config.ts:44` |
+| [`STORAGE_KEY_THEME`](lib/backend/config.ts.md#interface-STORAGE_KEY_THEME) | constant | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:42` |
 | [`STROKE_OPTIONS`](lib/drawing.ts.md#interface-STROKE_OPTIONS) | constant | ×1 | ×1 |  | `src/frontend/lib/drawing.ts:26-31` |
 | [`SandboxOutputRecord`](lib/domain/types.ts.md#interface-SandboxOutputRecord) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:122-127` |
 | [`SandboxToolResultRecord`](lib/domain/types.ts.md#interface-SandboxToolResultRecord) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:129-134` |
@@ -566,7 +574,7 @@
 | [`forgetProjectDocuments`](lib/backend/resources.ts.md#interface-forgetProjectDocuments) | function | ×1 | ×2 | Empty project `slug`'s documents and read all documents again, once the project was deleted or renamed away. | `src/frontend/lib/backend/resources.ts:121-124` |
 | [`formatDuration`](lib/domain/factory.ts.md#interface-formatDuration) | function | ×1 | ×1 | `42s`, `2m57s`, `1h05m`; whole seconds floored, negative as `0s`. | `src/frontend/lib/domain/factory.ts:487-498` |
 | [`getAmbientCanvas`](lib/ambientCanvas.ts.md#interface-getAmbientCanvas) | function | ×1 | ×1 |  | `src/frontend/lib/ambientCanvas.ts:15-17` |
-| [`getApiBase`](lib/backend/config.ts.md#interface-getApiBase) | function | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:20-22` |
+| [`getApiBase`](lib/backend/config.ts.md#interface-getApiBase) | function | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:33-38` |
 | [`getFactoryActions`](lib/backend/api/factory.ts.md#interface-getFactoryActions) | function | ×1 | ×1 | The core's actions with their parameter schemas. | `src/frontend/lib/backend/api/factory.ts:22-24` |
 | [`getFactoryActions`](lib/backend/api/factory.ts.md#interface-getFactoryActions) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/factory.ts | `src/frontend/lib/backend/api/index.ts:19` |
 | [`getFactoryPreview`](lib/backend/api/factory.ts.md#interface-getFactoryPreview) | function | ×1 | ×2 | The task's preview, null when none was started. | `src/frontend/lib/backend/api/factory.ts:36-38` |
@@ -586,8 +594,6 @@
 | [`listRootFiles`](lib/backend/api/fileroots.ts.md#interface-listRootFiles) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
 | [`loadCanvasSnapshot`](lib/backend/api/canvases.ts.md#interface-loadCanvasSnapshot) | function | ×1 | ×1 | Canvas snapshots carry their durable mutation revision for gapless stream resume. | `src/frontend/lib/backend/api/canvases.ts:20-22` |
 | [`loadCanvasSnapshot`](lib/backend/api/canvases.ts.md#interface-loadCanvasSnapshot) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/canvases.ts | `src/frontend/lib/backend/api/index.ts:10` |
-| [`loadChatHistory`](lib/backend/api/chat.ts.md#interface-loadChatHistory) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/chat.ts:38-40` |
-| [`loadChatHistory`](lib/backend/api/chat.ts.md#interface-loadChatHistory) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
 | [`loadLatexTemplates`](lib/backend/api/latex.ts.md#interface-loadLatexTemplates) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/latex.ts | `src/frontend/lib/backend/api/index.ts:17` |
 | [`loadLatexTemplates`](lib/backend/api/latex.ts.md#interface-loadLatexTemplates) | function | ×1 | ×1 | The template set of the LaTeX root at absolute *root*, `theme` null when it is not a presentation. | `src/frontend/lib/backend/api/latex.ts:47-49` |
 | [`loadProject`](lib/backend/api/projects.ts.md#interface-loadProject) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/projects.ts | `src/frontend/lib/backend/api/index.ts:13` |
@@ -626,7 +632,6 @@
 | [`opensInWorkbench`](lib/domain/workbench.ts.md#interface-opensInWorkbench) | function | ×1 | ×1 | Whether storage key or disk path `path` opens in the workbench: a `.tex .bib .sty .cls` or `.md` file, except notes… | `src/frontend/lib/domain/workbench.ts:19-21` |
 | [`orderProviders`](lib/models.ts.md#interface-orderProviders) | function | ×1 | ×1 | `providers` in the saved tab order. Unlisted providers (never dragged, or new since the order was saved) fall to the… | `src/frontend/lib/models.ts:53-62` |
 | [`orthogonalRoute`](lib/domain/edgeRouting.ts.md#interface-orthogonalRoute) | function | ×1 | ×1 | The unrouted elbow between two attach points; `axis` is the way a Z's middle lane slides, null for an L. | `src/frontend/lib/domain/edgeRouting.ts:312-332` |
-| [`pairMessages`](lib/domain/pairs.ts.md#interface-pairMessages) | function | ×1 | ×1 | Pair user/assistant messages, padding a missing assistant reply with an empty one. | `src/frontend/lib/domain/pairs.ts:14-21` |
 | [`parseFiles`](lib/backend/api/uploads.ts.md#interface-parseFiles) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/uploads.ts | `src/frontend/lib/backend/api/index.ts:6` |
 | [`parseFiles`](lib/backend/api/uploads.ts.md#interface-parseFiles) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/uploads.ts:22-25` |
 | [`parsePatchFiles`](lib/diff.ts.md#interface-parsePatchFiles) | function | ×1 | ×1 | The files of a unified patch with numbered display lines, the one parser for every diff view (K5). | `src/frontend/lib/diff.ts:29-67` |
@@ -747,7 +752,7 @@
 | [`writeReference`](lib/backend/references.ts.md#interface-writeReference) | function | ×1 | ×1 | Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`). | `src/frontend/lib/backend/references.ts:34-52` |
 | [`zoomCamera`](lib/domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 
-**`cn`** · `src/frontend/lib/utils.ts:4-6` · function · ×91 files · ×249 uses
+**`cn`** · `src/frontend/lib/utils.ts:4-6` · function · ×94 files · ×259 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -895,17 +900,31 @@ export function parseFactoryAnswer<A extends FactoryAnswerAction>(action: A, val
 
 Checks a factory answer against the types this frontend knows; never throws.
 
-**`PiSessionInfo`** · `src/frontend/lib/backend/api/index.ts:15` · re-export · ×7 files · ×37 uses
+**`platform`** · `src/frontend/lib/platform/index.ts:34` · constant · ×8 files · ×11 uses
+
+```ts
+export const platform: Platform
+```
+
+**`PiSessionInfo`** · `src/frontend/lib/backend/api/index.ts:15` · re-export · ×7 files · ×39 uses
 
 Defined in [`src/frontend/lib/backend/api/pi.ts`](lib/backend/api/pi.ts.md#interface-PiSessionInfo)
 
-**`PiSessionInfo`** · `src/frontend/lib/backend/api/pi.ts:18-39` · interface · ×7 files · ×37 uses
+**`PiSessionInfo`** · `src/frontend/lib/backend/api/pi.ts:18-39` · interface · ×7 files · ×39 uses
 
 ```ts
 export interface PiSessionInfo
 ```
 
 One Pi session file as pi-host reports it, ISO timestamps.
+
+**`fileViewerRawUrl`** · `src/frontend/lib/backend/urls.ts:48-50` · function · ×7 files · ×11 uses
+
+```ts
+export function fileViewerRawUrl(path: string): string
+```
+
+Direct URL to a file's raw bytes (images, PDFs), usable as an `<img>`/PDF src.
 
 **`loadFileViewerText`** · `src/frontend/lib/backend/api/fileroots.ts:51-54` · function · ×7 files · ×12 uses
 
@@ -954,14 +973,6 @@ export function dirName(path: string): string
 ```
 
 Return everything before the last slash, or "" when there is none.
-
-**`fileViewerRawUrl`** · `src/frontend/lib/backend/urls.ts:48-50` · function · ×6 files · ×10 uses
-
-```ts
-export function fileViewerRawUrl(path: string): string
-```
-
-Direct URL to a file's raw bytes (images, PDFs), usable as an `<img>`/PDF src.
 
 **`isEditableTarget`** · `src/frontend/lib/utils.ts:19-23` · function · ×6 files · ×6 uses
 
@@ -1301,6 +1312,18 @@ export interface BranchMeta
 export type CanvasAttachment
 ```
 
+**`ChatListing`** · `src/frontend/lib/backend/api/chat.ts:71-76` · interface · ×3 files · ×10 uses
+
+```ts
+export interface ChatListing
+```
+
+A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take.
+
+**`ChatListing`** · `src/frontend/lib/backend/api/index.ts:5` · re-export · ×3 files · ×10 uses
+
+Defined in [`src/frontend/lib/backend/api/chat.ts`](lib/backend/api/chat.ts.md#interface-ChatListing)
+
 **`Fact`** · `src/frontend/lib/domain/memory.ts:28-33` · interface · ×3 files · ×5 uses
 
 ```ts
@@ -1551,7 +1574,7 @@ export function rewriteImages(content: string, pdfName: string): string
 
 Point MinerU's relative `images/<name>` markdown refs at the per-user library cache, keyed by the PDF's stem.
 
-**`saveBlob`** · `src/frontend/lib/download.ts:2-9` · function · ×3 files · ×3 uses
+**`saveBlob`** · `src/frontend/lib/download.ts:8-15` · function · ×3 files · ×3 uses
 
 ```ts
 export function saveBlob(blob: Blob, fileName: string)
@@ -1676,18 +1699,6 @@ Defined in [`src/frontend/lib/backend/api/canvases.ts`](lib/backend/api/canvases
 export interface CanvasFrame
 ```
 
-**`ChatListing`** · `src/frontend/lib/backend/api/chat.ts:71-76` · interface · ×2 files · ×7 uses
-
-```ts
-export interface ChatListing
-```
-
-A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take.
-
-**`ChatListing`** · `src/frontend/lib/backend/api/index.ts:5` · re-export · ×2 files · ×7 uses
-
-Defined in [`src/frontend/lib/backend/api/chat.ts`](lib/backend/api/chat.ts.md#interface-ChatListing)
-
 **`EditableRecordKind`** · `src/frontend/lib/domain/brainstorm.ts:21` · type · ×2 files · ×4 uses
 
 ```ts
@@ -1702,7 +1713,7 @@ The records a card edits; plan notes are only shown.
 export const FALLBACK_ASPECT
 ```
 
-**`FactoryListedTask`** · `src/frontend/lib/domain/factory.ts:211-218` · type · ×2 files · ×9 uses
+**`FactoryListedTask`** · `src/frontend/lib/domain/factory.ts:211-218` · type · ×2 files · ×10 uses
 
 ```ts
 export type FactoryListedTask
@@ -1843,6 +1854,14 @@ export const PI_PROVIDER_LABEL
 ```
 
 Label of that row, one selector tab listing `<pi-provider>/<model>` (backend `pi_models.PROVIDER_LABEL`).
+
+**`Pair`** · `src/frontend/lib/domain/pairs.ts:4-11` · interface · ×2 files · ×5 uses
+
+```ts
+export interface Pair
+```
+
+One question and its answer. Messages alternate user, assistant, so a pair starts at an even message index.
 
 **`PiFileScope`** · `src/frontend/lib/backend/api/index.ts:15` · re-export · ×2 files · ×4 uses
 
@@ -2141,6 +2160,16 @@ Send later requests over a fresh connection, once per stuck pool however many ca
 
 Defined in [`src/frontend/lib/backend/api/http.ts`](lib/backend/api/http.ts.md#interface-leaveConnectionPool)
 
+**`loadChatHistory`** · `src/frontend/lib/backend/api/chat.ts:38-40` · function · ×2 files · ×2 uses
+
+```ts
+export async function loadChatHistory(filename: string): Promise<ChatHistory>
+```
+
+**`loadChatHistory`** · `src/frontend/lib/backend/api/index.ts:5` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/backend/api/chat.ts`](lib/backend/api/chat.ts.md#interface-loadChatHistory)
+
 **`modelsResource`** · `src/frontend/lib/backend/resources.ts:28` · constant · ×2 files · ×3 uses
 
 ```ts
@@ -2162,6 +2191,14 @@ export function offsetToCamera(offset: Point, scale: number, viewport: ViewportS
 ```
 
 Inverse of `cameraToOffset` at a given scale.
+
+**`pairMessages`** · `src/frontend/lib/domain/pairs.ts:14-21` · function · ×2 files · ×2 uses
+
+```ts
+export function pairMessages(messages: Message[]): Pair[]
+```
+
+Pair user/assistant messages, padding a missing assistant reply with an empty one.
 
 **`parseCanvasDoc`** · `src/frontend/lib/domain/canvasDocument.ts:194-200` · function · ×2 files · ×2 uses
 
@@ -2304,7 +2341,7 @@ The catalog's selector id for the gateway's `<provider>/<id>`, that id itself wh
 export function serializeCanvasDoc(doc: CanvasDocument): string
 ```
 
-**`shortPath`** · `src/frontend/lib/paths.ts:14-16` · function · ×2 files · ×2 uses
+**`shortPath`** · `src/frontend/lib/paths.ts:14-16` · function · ×2 files · ×3 uses
 
 ```ts
 export function shortPath(path: string): string
@@ -2348,7 +2385,7 @@ export function waveStageLabel(wave: Pick<FactoryWave, "stage" | "reason" | "int
 
 A wave's stage as the board and a Pi tab show it: interrupted over the stage, a blocked wave's reason after it.
 
-**`workbenchKindOf`** · `src/frontend/lib/domain/workbench.ts:11-16` · function · ×2 files · ×5 uses
+**`workbenchKindOf`** · `src/frontend/lib/domain/workbench.ts:11-16` · function · ×2 files · ×6 uses
 
 ```ts
 export function workbenchKindOf(path: string): WorkbenchKind | null
@@ -2885,6 +2922,20 @@ export const KIND_COLLECTION: Record<CanvasEntityKind, CanvasCollection>
 export type KanbanColumnId
 ```
 
+**`LOCAL_BACKEND_API_BASE`** · `src/frontend/lib/backend/config.ts:12` · constant · ×1 files · ×1 uses
+
+```ts
+export const LOCAL_BACKEND_API_BASE
+```
+
+**`LOOPBACK_HOSTNAMES`** · `src/frontend/lib/backend/config.ts:11` · constant · ×1 files · ×1 uses
+
+```ts
+export const LOOPBACK_HOSTNAMES
+```
+
+Page hostnames on which the browser talks to the local dev backend directly.
+
 **`LatexBuild`** · `src/frontend/lib/domain/latex.ts:11-18` · interface · ×1 files · ×1 uses
 
 ```ts
@@ -2999,14 +3050,6 @@ export const PI_LITELLM_ID
 
 Stored selector prefix of Pi gateway models, kept from before Pi: `litellm_proxy/<pi-provider>/<id>`.
 
-**`Pair`** · `src/frontend/lib/domain/pairs.ts:4-11` · interface · ×1 files · ×2 uses
-
-```ts
-export interface Pair
-```
-
-One question and its answer. Messages alternate user, assistant, so a pair starts at an even message index.
-
 **`ParallelismInsight`** · `src/frontend/lib/factory-answers/answers.ts:563` · type · ×1 files · ×2 uses
 
 ```ts
@@ -3115,7 +3158,7 @@ export type ProviderEventKind
 export interface ProviderUsageReport
 ```
 
-**`REASONING_LEVELS`** · `src/frontend/lib/backend/config.ts:24` · constant · ×1 files · ×1 uses
+**`REASONING_LEVELS`** · `src/frontend/lib/backend/config.ts:40` · constant · ×1 files · ×1 uses
 
 ```ts
 export const REASONING_LEVELS
@@ -3193,19 +3236,25 @@ export interface RootFile
 export type RuntimeBreakdown
 ```
 
-**`STORAGE_KEY_GLASS`** · `src/frontend/lib/backend/config.ts:27` · constant · ×1 files · ×1 uses
+**`SERVER_ORIGIN_STORAGE_KEY`** · `src/frontend/lib/platform/desktop.ts:18` · constant · ×1 files · ×1 uses
+
+```ts
+export const SERVER_ORIGIN_STORAGE_KEY
+```
+
+**`STORAGE_KEY_GLASS`** · `src/frontend/lib/backend/config.ts:43` · constant · ×1 files · ×1 uses
 
 ```ts
 export const STORAGE_KEY_GLASS
 ```
 
-**`STORAGE_KEY_NEOVIM`** · `src/frontend/lib/backend/config.ts:28` · constant · ×1 files · ×2 uses
+**`STORAGE_KEY_NEOVIM`** · `src/frontend/lib/backend/config.ts:44` · constant · ×1 files · ×2 uses
 
 ```ts
 export const STORAGE_KEY_NEOVIM
 ```
 
-**`STORAGE_KEY_THEME`** · `src/frontend/lib/backend/config.ts:26` · constant · ×1 files · ×1 uses
+**`STORAGE_KEY_THEME`** · `src/frontend/lib/backend/config.ts:42` · constant · ×1 files · ×1 uses
 
 ```ts
 export const STORAGE_KEY_THEME
@@ -4114,7 +4163,7 @@ export function formatDuration(ms: MaybeKnown): string
 export function getAmbientCanvas(): HTMLCanvasElement | null
 ```
 
-**`getApiBase`** · `src/frontend/lib/backend/config.ts:20-22` · function · ×1 files · ×1 uses
+**`getApiBase`** · `src/frontend/lib/backend/config.ts:33-38` · function · ×1 files · ×1 uses
 
 ```ts
 export function getApiBase(): string
@@ -4242,16 +4291,6 @@ Canvas snapshots carry their durable mutation revision for gapless stream resume
 **`loadCanvasSnapshot`** · `src/frontend/lib/backend/api/index.ts:10` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/backend/api/canvases.ts`](lib/backend/api/canvases.ts.md#interface-loadCanvasSnapshot)
-
-**`loadChatHistory`** · `src/frontend/lib/backend/api/chat.ts:38-40` · function · ×1 files · ×1 uses
-
-```ts
-export async function loadChatHistory(filename: string): Promise<ChatHistory>
-```
-
-**`loadChatHistory`** · `src/frontend/lib/backend/api/index.ts:5` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/backend/api/chat.ts`](lib/backend/api/chat.ts.md#interface-loadChatHistory)
 
 **`loadLatexTemplates`** · `src/frontend/lib/backend/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
@@ -4503,14 +4542,6 @@ export function orthogonalRoute(from: AttachPoint, to: AttachPoint, bend: number
 ```
 
 The unrouted elbow between two attach points; `axis` is the way a Z's middle lane slides, null for an L.
-
-**`pairMessages`** · `src/frontend/lib/domain/pairs.ts:14-21` · function · ×1 files · ×1 uses
-
-```ts
-export function pairMessages(messages: Message[]): Pair[]
-```
-
-Pair user/assistant messages, padding a missing assistant reply with an empty one.
 
 **`parseFiles`** · `src/frontend/lib/backend/api/index.ts:6` · re-export · ×1 files · ×1 uses
 

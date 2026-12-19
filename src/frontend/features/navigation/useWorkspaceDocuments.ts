@@ -1,3 +1,6 @@
+// The sidebar's loose notes and project documents, with the actions that create, move, upload and delete them.
+// - The lists are shared resources every tab reads; each action refreshes them itself
+// - Uploads pick files through the platform module (`@/lib/platform`), the browser's or the desktop app's chooser
 "use client"
 
 import { useMemo, useState } from "react"
@@ -10,22 +13,11 @@ import { announceFileRemoval } from "@/lib/backend/fileEvents"
 import { notesResource, projectDocumentsResource, refreshProjectDocuments, templateSetsResource } from "@/lib/backend/resources"
 import { isArchitecturePath } from "@/lib/domain/architecturePaths"
 import type { ProjectDocument, ProjectListItem } from "@/lib/domain/projects"
+import { platform } from "@/lib/platform"
 import { errorMessage } from "@/lib/utils"
 
 /** The notes while they load. */
 const NO_NOTES: ProjectDocument[] = []
-
-/** Open the OS file dialog (any platform, the webview provides it) and resolve with the chosen files, none when cancelled. */
-function pickFiles(): Promise<File[]> {
-  return new Promise((resolve) => {
-    const input = document.createElement("input")
-    input.type = "file"
-    input.multiple = true
-    input.onchange = () => resolve(Array.from(input.files ?? []))
-    input.oncancel = () => resolve([])
-    input.click()
-  })
-}
 
 /** Whether `path` is a file stored in a project (not a canvas or a file on disk), the kind that can move into a folder. */
 export const isStoredProjectFile = (path: string) => /^project\/[^/]+\/document\//.test(path) && !path.endsWith(".canvas")
@@ -132,7 +124,7 @@ export function useWorkspaceDocuments({
 
   /** Pick files from this device and store them as documents of project `scope`. */
   const uploadFiles = async (scope: string) => {
-    const files = await pickFiles()
+    const files = await platform.pickFiles({ multiple: true })
     if (files.length === 0) return
     setFileError("")
     try {

@@ -24,10 +24,10 @@ Which browser origins may reach the host (terminals, file watching, Jupyter kern
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`POLICY_VIOLATION`](#interface-POLICY_VIOLATION) | constant | ×5 | ×6 |  | `src/backend/websocket_origin.py:18` |
-| [`is_allowed_websocket`](#interface-is_allowed_websocket) | function | ×5 | ×5 | Whether *websocket* may be accepted: its `Origin` is trusted and, when given, the *identity* holds host access. | `src/backend/websocket_origin.py:35-37` |
-| [`require_trusted_request`](#interface-require_trusted_request) | function | ×2 | ×2 | Dependency answering 403 to a request that is not `is_trusted_request`. | `src/backend/websocket_origin.py:51-54` |
-| [`is_trusted_origin`](#interface-is_trusted_origin) | function | ×0 | ×0 | Allow-listed origins, or loopback ones while CORS is the `*` default. | `src/backend/websocket_origin.py:22-32` |
-| [`is_trusted_request`](#interface-is_trusted_request) | function | ×0 | ×0 | Whether *request* comes from the app's own pages: a trusted `Origin`, or for a read without one a request no other site… | `src/backend/websocket_origin.py:40-48` |
+| [`is_allowed_websocket`](#interface-is_allowed_websocket) | function | ×5 | ×5 | Whether *websocket* may be accepted: its `Origin` is trusted and, when given, the *identity* holds host access. | `src/backend/websocket_origin.py:37-39` |
+| [`require_trusted_request`](#interface-require_trusted_request) | function | ×2 | ×2 | Dependency answering 403 to a request that is not `is_trusted_request`. | `src/backend/websocket_origin.py:53-56` |
+| [`is_trusted_origin`](#interface-is_trusted_origin) | function | ×0 | ×0 | Allow-listed origins, or loopback ones while CORS is the `*` default. | `src/backend/websocket_origin.py:22-34` |
+| [`is_trusted_request`](#interface-is_trusted_request) | function | ×0 | ×0 | Whether *request* comes from the app's own pages: a trusted `Origin`, or for a read without one a request no other site… | `src/backend/websocket_origin.py:42-50` |
 
 <a id="interface-POLICY_VIOLATION"></a>
 
@@ -39,7 +39,7 @@ POLICY_VIOLATION
 
 <a id="interface-is_allowed_websocket"></a>
 
-**`is_allowed_websocket`** · `src/backend/websocket_origin.py:35-37` · function · ×5 files · ×5 uses
+**`is_allowed_websocket`** · `src/backend/websocket_origin.py:37-39` · function · ×5 files · ×5 uses
 
 ```python
 def is_allowed_websocket(websocket: WebSocket, identity: RequestIdentity | None = None) -> bool
@@ -49,7 +49,7 @@ Whether *websocket* may be accepted: its `Origin` is trusted and, when given, th
 
 <a id="interface-require_trusted_request"></a>
 
-**`require_trusted_request`** · `src/backend/websocket_origin.py:51-54` · function · ×2 files · ×2 uses
+**`require_trusted_request`** · `src/backend/websocket_origin.py:53-56` · function · ×2 files · ×2 uses
 
 ```python
 def require_trusted_request(request: Request) -> None
@@ -59,7 +59,7 @@ Dependency answering 403 to a request that is not `is_trusted_request`.
 
 <a id="interface-is_trusted_origin"></a>
 
-**`is_trusted_origin`** · `src/backend/websocket_origin.py:22-32` · function · ×0 files · ×0 uses
+**`is_trusted_origin`** · `src/backend/websocket_origin.py:22-34` · function · ×0 files · ×0 uses
 
 ```python
 def is_trusted_origin(origin: str | None) -> bool
@@ -72,7 +72,7 @@ so any page a user visits must not be able to open one.
 
 <a id="interface-is_trusted_request"></a>
 
-**`is_trusted_request`** · `src/backend/websocket_origin.py:40-48` · function · ×0 files · ×0 uses
+**`is_trusted_request`** · `src/backend/websocket_origin.py:42-50` · function · ×0 files · ×0 uses
 
 ```python
 def is_trusted_request(request: Request) -> bool

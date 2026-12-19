@@ -51,6 +51,30 @@ describe("FactoryDocs", () => {
     expect(screen.getByText(/\.gitmodules/)).toBeInTheDocument()
   })
 
+  it("opens a folder to its own view and subdirectories, each with its kind and tokens in the meta columns", async () => {
+    api.callFactory.mockResolvedValue(view)
+    render(<FactoryDocs repo={view.repo} />)
+    const metaOf = (row: HTMLElement) =>
+      [...row.querySelectorAll("[data-cell='meta'] [data-column]")].map((cell) => [cell.getAttribute("data-column"), cell.textContent])
+
+    const piHost = await screen.findByRole("button", { name: /^pi-host\// })
+    expect(piHost).toHaveAttribute("aria-expanded", "false")
+    expect(metaOf(piHost)).toEqual([["kind", ""], ["tokens", "1.46k"]])
+    expect(screen.queryByRole("button", { name: /^this directory/ })).toBeNull()
+
+    fireEvent.click(piHost)
+    expect(metaOf(screen.getByRole("button", { name: /^this directory/ }))).toEqual([["kind", "on demand"], ["tokens", "44"]])
+    const source = screen.getByRole("button", { name: /^src\// })
+    expect(metaOf(source)).toEqual([["kind", ""], ["tokens", "1.41k"]])
+
+    fireEvent.click(source)
+    const host = screen.getByRole("button", { name: /^host\// })
+    expect(metaOf(host)).toEqual([["kind", "on demand"], ["tokens", "1.17k"]])
+    fireEvent.click(host)
+    expect(host).toHaveAttribute("aria-expanded", "true")
+    expect(screen.getByText(/pi-host\/src\/host\/ — \?/)).toBeInTheDocument()
+  })
+
   it("reads the coder's view on the role switch", async () => {
     api.callFactory.mockResolvedValue(view)
     render(<FactoryDocs repo={view.repo} />)

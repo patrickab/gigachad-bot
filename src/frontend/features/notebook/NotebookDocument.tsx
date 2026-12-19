@@ -1,3 +1,5 @@
+// The notebook editor's mount point for the notebook workbench and the file panel, keyed so a rename keeps the editor.
+// - Shows the editor only where the platform hosts Jupyter (`platform.hasFeature`), else a notice
 "use client"
 
 import dynamic from "next/dynamic"
@@ -5,6 +7,7 @@ import { useEffect, useState } from "react"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import type { NotebookTextStore } from "./notebookTextStore"
 import { onFileMove, type FileMove } from "@/lib/backend/fileEvents"
+import { platform } from "@/lib/platform"
 
 // The notebook libraries touch `document` while they load, so the editor is a client-only chunk.
 const NotebookEditor = dynamic(() => import("./NotebookEditor").then((module) => module.NotebookEditor), { ssr: false, loading: () => <LoadingPlaceholder /> })
@@ -32,5 +35,6 @@ export function useEditorPath(path: string): EditorPath {
  * another file gets a fresh one. Its model is bound into `textStore` while it is loaded.
  */
 export function NotebookDocument({ editor, tabId, textStore }: { editor: EditorPath; tabId: string; textStore: NotebookTextStore }) {
+  if (!platform.hasFeature("jupyter")) return <p className="p-4 text-sm text-ink-subtle">Notebooks are not available in this app.</p>
   return <NotebookEditor key={`${tabId}:${editor.generation}`} path={editor.path} tabId={tabId} textStore={textStore} />
 }

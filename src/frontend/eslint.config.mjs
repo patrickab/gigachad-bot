@@ -90,6 +90,23 @@ export default defineConfig([
     },
   },
   {
+    // Tauri stays behind the platform seam (contract desktop-app): the desktop app and the browser share every other line.
+    // Rules no other block sets, so they add to the Jupyter and package import restrictions instead of replacing them.
+    files: ["**/*.{ts,tsx,mjs}"],
+    ignores: ["lib/platform/**"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [{ group: ["@tauri-apps/*"], message: "Only lib/platform may reach Tauri." }] }],
+      "no-restricted-properties": ["error",
+        { property: "__TAURI__", message: "Only lib/platform may reach Tauri." },
+        { property: "__TAURI_INTERNALS__", message: "Only lib/platform may reach Tauri." },
+      ],
+      "no-restricted-globals": ["error",
+        { name: "__TAURI__", message: "Only lib/platform may reach Tauri." },
+        { name: "__TAURI_INTERNALS__", message: "Only lib/platform may reach Tauri." },
+      ],
+    },
+  },
+  {
     // A reader of the tab goes through `useTabValue`/`useTab`/`useTabId`: a raw read of the tab's context gets null in the app's chrome.
     files: ["{app,components,contexts,features,hooks,lib}/**/*.{ts,tsx}"],
     ignores: ["contexts/TabContext.tsx"],
