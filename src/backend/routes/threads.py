@@ -1,0 +1,355 @@
+"""`/api/threads`: the browser's agent-thread routes and socket over `lib.engine` (contract threads-http-api).
+
+- Every HTTP route needs host access; a thread id in the path passes `owned_thread` (foreign or unknown: 404)
+- Routes that create threads register them to the user (`lib.thread_owners`) before the summary is answered
+- Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down, 409 unsupported, the engine's status for a refusal);
+  `engine.ThreadNotFound` answers 404 here. Operations harness-bridge lacks fail there as unsupported, never emulated
+- Engine JSON (items, events, context usage) passes through unchanged; summaries are `lib.engine`'s camelCase models
+- `GET /{id}/images/{imageId}?mime=` serves `image/*` types only, so an agent's bytes never run as a page of this origin
+- `WS /ws`: one socket per page; each subscribe checks ownership itself and answers a refusal as an `error` frame
+  - A subscription relays `engine.events` as `event` frames; an expired cursor becomes a `resync` frame
+  - `threads_changed` reaches only the owner's sockets of this process: sent after a route changed a summary and for
+    `session.updated` / `session.deleted` events of subscribed threads (an unsubscribed thread's status change sends none)
+"""
+
+import asyncio
+from collections.abc import Callable, Coroutine
+import logging
+from pathlib import Path
+from typing import Annotated, Any, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Request, Response, WebSocket
+from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
+from pydantic import Base64Bytes, JsonValue, TypeAdapter, ValidationError
+from starlette import status
+
+from backend.identity import RequestIdentity, get_request_identity, host_access_only
+from backend.routes.deps import get_thread_owners, owned_thread
+from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
+from lib import engine
+from lib.pi_host import ContractModel
+from lib.thread_owners import ThreadNotOwned, ThreadOwners
+from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
+
+log = logging.getLogger(__name__)
+
+THREAD_NOT_FOUND = "Thread not found"
+CURSOR_EXPIRED = "cursor_expired"
+# Engine events after which the thread's summary differs: lists re-read it.
+SUMMARY_EVENT_TYPES = frozenset({"session.updated", "session.deleted"})
+IMAGE_MIME_PATTERN = r"^image/[A-Za-z0-9.+-]+$"
+
+Frame = dict[str, JsonValue]
+OwnedThread = Annotated[str, Depends(owned_thread)]
+Owners = Annotated[ThreadOwners, Depends(get_thread_owners)]
+
+
+class _UnknownThreadIs404(APIRoute):
+    """Answers `engine.ThreadNotFound` (an owned thread the engine lost, an unknown dialog or image) with 404."""
+
+    def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
+        handler = super().get_route_handler()
+
+        async def handle(request: Request) -> Response:
+            try:
+                return await handler(request)
+            except engine.ThreadNotFound as exc:
+                return JSONResponse(status_code=404, content={"detail": str(exc) or THREAD_NOT_FOUND})
+
+        return handle
+
+
+PREFIX = "/api/threads"
+# The prefix sits on each route's own router: FastAPI refuses the root routes' empty path under a prefix-less router.
+router = APIRouter(tags=["threads"])
+http_router = APIRouter(dependencies=[host_access_only("agent threads")], route_class=_UnknownThreadIs404)
+
+
+class NewThreadBody(ContractModel):
+    cwd: str
+    model: engine.ModelRef
+    role: str | None = None
+    title: str | None = None
+
+
+class OutgoingImage(ContractModel):
+    mime_type: str
+    data: Base64Bytes
+
+
+class SendBody(ContractModel):
+    text: str
+    images: tuple[OutgoingImage, ...] = ()
+    mode: engine.SendMode = "prompt"
+
+
+class ModelBody(ContractModel):
+    model: engine.ModelRef
+
+
+class PinBody(ContractModel):
+    pinned: bool
+
+
+class ArchiveBody(ContractModel):
+    archived: bool
+
+
+class CommandBody(ContractModel):
+    name: str
+    args: str = ""
+
+
+class DialogAnswerBody(ContractModel):
+    answer: JsonValue
+
+
+class ContextBody(ContractModel):
+    text: str
+
+
+class ItemsAnswer(ContractModel):
+    items: list[engine.Item]
+
+
+class _ThreadConnection:
+    """One browser socket: its subscriptions and the outbox every frame goes through, so only one task writes."""
+
+    def __init__(self, websocket: WebSocket, owners: ThreadOwners, user_id: UUID) -> None:
+        self.websocket = websocket
+        self.owners = owners
+        self.user_id = user_id
+        self.outbox: asyncio.Queue[Frame] = asyncio.Queue()
+        self.subscriptions: dict[str, asyncio.Task[None]] = {}
+
+    def post(self, frame: Frame) -> None:
+        self.outbox.put_nowait(frame)
+
+    async def write(self) -> None:
+        while True:
+            await self.websocket.send_json(await self.outbox.get())
+
+    async def subscribe(self, thread_id: str, cursor: engine.Cursor | None) -> None:
+        self.unsubscribe(thread_id)
+        try:
+            await asyncio.to_thread(self.owners.require, thread_id)
+        except ThreadNotOwned:
+            self.post(_error_frame(thread_id, 404, THREAD_NOT_FOUND))
+            return
+        self.subscriptions[thread_id] = asyncio.create_task(self._relay(thread_id, cursor))
+
+    def unsubscribe(self, thread_id: str) -> None:
+        subscription = self.subscriptions.pop(thread_id, None)
+        if subscription is not None:
+            subscription.cancel()
+
+    def close(self) -> None:
+        for subscription in self.subscriptions.values():
+            subscription.cancel()
+        self.subscriptions.clear()
+
+    async def _relay(self, thread_id: str, cursor: engine.Cursor | None) -> None:
+        """Pass the thread's engine events on until the stream ends, a failure as a `resync` or `error` frame."""
+        try:
+            async for event in engine.events(thread_id, cursor):
+                self.post({"type": "event", "threadId": thread_id, "event": event})
+                if event.get("type") in SUMMARY_EVENT_TYPES:
+                    _announce_changed(self.user_id, thread_id)
+        except engine.EngineRejected as exc:
+            if exc.code == CURSOR_EXPIRED:
+                self.post({"type": "resync", "threadId": thread_id})
+            else:
+                self.post(_error_frame(thread_id, exc.status, str(exc)))
+        except engine.ThreadNotFound:
+            self.post(_error_frame(thread_id, 404, THREAD_NOT_FOUND))
+        except (UpstreamUnavailable, UpstreamContractError, UpstreamRequestFailed) as exc:
+            log.warning("events of thread %s failed: %s", thread_id, exc)
+            failure_status = 502 if isinstance(exc, UpstreamContractError) else 503
+            self.post(_error_frame(thread_id, failure_status, str(exc)))
+        finally:
+            if self.subscriptions.get(thread_id) is asyncio.current_task():
+                del self.subscriptions[thread_id]
+
+
+class SubscribeFrame(ContractModel):
+    type: Literal["subscribe"]
+    thread_id: str
+    cursor: engine.Cursor | None = None
+
+
+class UnsubscribeFrame(ContractModel):
+    type: Literal["unsubscribe"]
+    thread_id: str
+
+
+ClientFrame = TypeAdapter[SubscribeFrame | UnsubscribeFrame](SubscribeFrame | UnsubscribeFrame)
+
+# The open sockets of each user in this process, the receivers of their `threads_changed` frames.
+_connections_by_user: dict[UUID, set[_ThreadConnection]] = {}
+
+
+def _error_frame(thread_id: str, error_status: int, message: str) -> Frame:
+    return {"type": "error", "threadId": thread_id, "status": error_status, "message": message}
+
+
+def _announce_changed(user_id: UUID, *thread_ids: str) -> None:
+    """Tell the user's sockets that these threads' summaries changed."""
+    for connection in _connections_by_user.get(user_id, ()):
+        connection.post({"type": "threads_changed", "threadIds": list(thread_ids)})
+
+
+def get_change_announcer(identity: Annotated[RequestIdentity, Depends(get_request_identity)]) -> Callable[[str], None]:
+    """Announces a changed thread to the request user's sockets."""
+    return lambda thread_id: _announce_changed(identity.user_id, thread_id)
+
+
+AnnounceChanged = Annotated[Callable[[str], None], Depends(get_change_announcer)]
+
+
+def _matches_filter(summary: engine.ThreadSummary, archived: bool | None, cwd: str | None) -> bool:
+    is_archive_match = archived is None or summary.archived == archived
+    is_cwd_match = cwd is None or summary.cwd == cwd
+    return is_archive_match and is_cwd_match
+
+
+@http_router.get("/harnesses")
+async def get_harnesses() -> list[engine.Harness]:
+    return await engine.harnesses()
+
+
+@http_router.get("")
+async def get_threads(owners: Owners, archived: bool | None = None, cwd: str | None = None) -> list[engine.ThreadSummary]:
+    """The user's threads, newest registered first; a filter left out does not filter."""
+    owned = await asyncio.to_thread(owners.owned)
+    summaries = await engine.list_threads(owned)
+    return [summary for summary in summaries if _matches_filter(summary, archived, cwd)]
+
+
+@http_router.post("")
+async def post_thread(body: NewThreadBody, owners: Owners, announce: AnnounceChanged) -> engine.ThreadSummary:
+    summary = await engine.create_thread(Path(body.cwd), body.model, role=body.role, title=body.title)
+    await asyncio.to_thread(owners.register, summary.thread_id)
+    announce(summary.thread_id)
+    return summary
+
+
+@http_router.get("/search")
+async def get_search(owners: Owners, q: str) -> list[engine.ThreadSearchResult]:
+    owned = await asyncio.to_thread(owners.owned)
+    return await engine.search_threads(owned, q)
+
+
+@http_router.get("/{thread_id}")
+async def get_thread(thread_id: OwnedThread) -> engine.ThreadSummary:
+    return await engine.get_thread(thread_id)
+
+
+@http_router.get("/{thread_id}/items")
+async def get_items(thread_id: OwnedThread) -> ItemsAnswer:
+    """The whole persisted transcript, oldest first."""
+    return ItemsAnswer(items=await engine.items(thread_id))
+
+
+@http_router.get("/{thread_id}/images/{image_id}", dependencies=[Depends(owned_thread)])
+async def get_image(image_id: str, mime: Annotated[str, Query(pattern=IMAGE_MIME_PATTERN)]) -> Response:
+    """An image a transcript item refers to, served as *mime*, its `ImageRef`'s type."""
+    content = await engine.image(image_id, mime)
+    return Response(content=content, media_type=mime, headers={"X-Content-Type-Options": "nosniff"})
+
+
+@http_router.post("/{thread_id}/send", status_code=204)
+async def post_send(thread_id: OwnedThread, body: SendBody) -> None:
+    images = [engine.ImageRef(mime_type=image.mime_type, data=image.data) for image in body.images]
+    await engine.send(thread_id, body.text, images, body.mode)
+
+
+@http_router.post("/{thread_id}/interrupt", status_code=204)
+async def post_interrupt(thread_id: OwnedThread) -> None:
+    await engine.interrupt(thread_id)
+
+
+@http_router.put("/{thread_id}/model", status_code=204)
+async def put_model(thread_id: OwnedThread, body: ModelBody, announce: AnnounceChanged) -> None:
+    await engine.set_model(thread_id, body.model)
+    announce(thread_id)
+
+
+@http_router.put("/{thread_id}/pin", status_code=204)
+async def put_pin(thread_id: OwnedThread, body: PinBody, announce: AnnounceChanged) -> None:
+    await engine.set_pinned(thread_id, body.pinned)
+    announce(thread_id)
+
+
+@http_router.post("/{thread_id}/archive", status_code=204)
+async def post_archive(thread_id: OwnedThread, body: ArchiveBody, announce: AnnounceChanged) -> None:
+    await engine.set_archived(thread_id, body.archived)
+    announce(thread_id)
+
+
+@http_router.delete("/{thread_id}", status_code=204)
+async def delete_thread(thread_id: OwnedThread, owners: Owners, announce: AnnounceChanged) -> None:
+    await engine.delete_thread(thread_id)
+    await asyncio.to_thread(owners.forget, thread_id)
+    announce(thread_id)
+
+
+@http_router.get("/{thread_id}/commands")
+async def get_commands(thread_id: OwnedThread) -> list[engine.HarnessCommand]:
+    return await engine.commands(thread_id)
+
+
+@http_router.post("/{thread_id}/command", status_code=204)
+async def post_command(thread_id: OwnedThread, body: CommandBody) -> None:
+    await engine.command(thread_id, body.name, body.args)
+
+
+@http_router.post("/{thread_id}/dialogs/{dialog_id}", status_code=204)
+async def post_dialog_answer(thread_id: OwnedThread, dialog_id: str, body: DialogAnswerBody) -> None:
+    await engine.answer_dialog(thread_id, dialog_id, body.answer)
+
+
+@http_router.post("/{thread_id}/context", status_code=204)
+async def post_context(thread_id: OwnedThread, body: ContextBody) -> None:
+    """Context the thread's next turn sees, not a user message."""
+    await engine.inject_context(thread_id, body.text)
+
+
+@http_router.get("/{thread_id}/context-usage")
+async def get_context_usage(thread_id: OwnedThread) -> JsonValue:
+    return await engine.context_usage(thread_id)
+
+
+async def _serve(connection: _ThreadConnection) -> None:
+    """Handle client frames until the browser leaves; a frame of no known shape closes the socket."""
+    writer = asyncio.create_task(connection.write())
+    _connections_by_user.setdefault(connection.user_id, set()).add(connection)
+    try:
+        async for text in connection.websocket.iter_text():
+            try:
+                frame = ClientFrame.validate_json(text)
+            except ValidationError:
+                await connection.websocket.close(code=status.WS_1003_UNSUPPORTED_DATA)
+                return
+            if isinstance(frame, SubscribeFrame):
+                await connection.subscribe(frame.thread_id, frame.cursor)
+            else:
+                connection.unsubscribe(frame.thread_id)
+    finally:
+        _connections_by_user[connection.user_id].discard(connection)
+        connection.close()
+        writer.cancel()
+
+
+@router.websocket(f"{PREFIX}/ws")
+async def thread_socket(websocket: WebSocket, identity: Annotated[RequestIdentity, Depends(get_request_identity)]) -> None:
+    # Refusals accept first: a close before the handshake becomes HTTP 403, and the browser sees 1006 for every case.
+    await websocket.accept()
+    if not is_allowed_websocket(websocket, identity):
+        await websocket.close(code=POLICY_VIOLATION)
+        return
+    await _serve(_ThreadConnection(websocket, get_thread_owners(identity), identity.user_id))
+
+
+router.include_router(http_router, prefix=PREFIX)

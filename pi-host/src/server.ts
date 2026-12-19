@@ -4,14 +4,15 @@
  * - Consumes: the pinned `pi` binary, ~/.pi/agent (auth, sessions, extensions), `PI_HOST_BIND_HOST`, `PI_HOST_PORT`,
  *   the full and gateway token files (`auth.ts`)
  * - Provides: the HTTP + WS contract in .docs/pi-migration.md "Architecture", loopback only, bearer token (C1: the gateway
- *   token opens `/v1/*` only)
+ *   token opens `/v1/*` only); the engine bridge routes `/engine/*` (`engine/index.ts`, contract engine-host-api)
  *
  * One `Host` (M23, `LocalHost` for this machine) serves the supervisor and the catalog. The factory routes run the
  * factory CLI once per request (`factory.ts`): a factory update never needs a pi-host restart.
  */
-import type { Server } from "bun";
+import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { authorize, loadToken, stateDir, type Tokens } from "./auth.ts";
 import { handleCatalog } from "./catalog/index.ts";
+import { createEngineBridge, EVENTS_PATH, isEngineSocket, type EngineBridge, type EngineSocketData } from "./engine/index.ts";
 import { handleFactory } from "./factory.ts";
 import { handleGateway } from "./gateway/index.ts";
 import { stopOmp } from "./gateway/omp.ts";
@@ -21,7 +22,9 @@ import { loadConfig } from "./supervisor/config.ts";
 import { ResumeState } from "./supervisor/resume.ts";
 import { createSupervisor, type SocketData, type Supervisor } from "./supervisor/index.ts";
 
-export type ServerOptions = { hostname: string; port: number; tokens: Tokens; supervisor: Supervisor };
+export type ServerOptions = { hostname: string; port: number; tokens: Tokens; supervisor: Supervisor; engine?: EngineBridge };
+
+type ServerSocketData = SocketData | EngineSocketData;
 
 /** A request answered slower than this is logged, so a stall names its route. */
 const SLOW_REQUEST_MS = 5_000;
@@ -45,9 +48,23 @@ export function watchEventLoop(log: (message: string) => void = console.warn, cl
   return () => clearInterval(timer);
 }
 
+/** One socket handler for the supervisor's `/ws` and the engine's `/engine/events` sockets, told apart by their data. */
+function socketHandler(supervisor: Supervisor, engine: EngineBridge): WebSocketHandler<ServerSocketData> {
+  const supervisorSockets = supervisor.websocket;
+  const asSupervisor = (ws: ServerWebSocket<ServerSocketData>) => ws as ServerWebSocket<SocketData>;
+  const asEngine = (ws: ServerWebSocket<ServerSocketData>) => ws as ServerWebSocket<EngineSocketData>;
+  return {
+    ...supervisorSockets,
+    open: (ws) => (isEngineSocket(ws.data) ? engine.websocket.open?.(asEngine(ws)) : supervisorSockets.open?.(asSupervisor(ws))),
+    message: (ws, message) => (isEngineSocket(ws.data) ? undefined : supervisorSockets.message?.(asSupervisor(ws), message)),
+    close: (ws, code, reason) =>
+      isEngineSocket(ws.data) ? engine.websocket.close?.(asEngine(ws), code, reason) : supervisorSockets.close?.(asSupervisor(ws), code, reason),
+  };
+}
+
 /** Serve every route behind the Origin and bearer check (C3, C1). */
-export function startServer({ hostname, port, tokens, supervisor }: ServerOptions): Server<SocketData> {
-  return Bun.serve<SocketData>({
+export function startServer({ hostname, port, tokens, supervisor, engine = createEngineBridge() }: ServerOptions): Server<ServerSocketData> {
+  return Bun.serve<ServerSocketData>({
     hostname,
     port,
     idleTimeout: 0,
@@ -60,11 +77,13 @@ export function startServer({ hostname, port, tokens, supervisor }: ServerOption
           ? undefined
           : new Response("upgrade failed", { status: 400 });
       }
+      if (url.pathname === EVENTS_PATH) return engine.upgrade(request, url, server);
       if (url.pathname === "/health") return Response.json(await supervisor.health());
       const started = performance.now();
       const response =
         (await handleGateway(request, url)) ??
         (await handleMedia(request, url)) ??
+        (await engine.handle(request, url)) ??
         (await supervisor.handle(request, url)) ??
         (await handleCatalog(request, url, supervisor, supervisor.host)) ??
         (await handleFactory(request, url)) ??
@@ -73,7 +92,7 @@ export function startServer({ hostname, port, tokens, supervisor }: ServerOption
       if (elapsed > SLOW_REQUEST_MS) console.warn(`pi-host: ${request.method} ${url.pathname} took ${(elapsed / 1000).toFixed(1)} s (${response.status})`);
       return response;
     },
-    websocket: supervisor.websocket,
+    websocket: socketHandler(supervisor, engine),
   });
 }
 
@@ -87,9 +106,11 @@ if (import.meta.main) {
     console.error(`pi-host: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
-  /** Stop every Pi session (each persists its session file) and the omp gateway, then exit. */
+  const engine = createEngineBridge();
+  /** Stop every Pi session (each persists its session file), the omp gateway and the engine connection, then exit. */
   async function shutdown(): Promise<never> {
     await supervisor.shutdown();
+    await engine.close();
     stopOmp();
     process.exit(0);
   }
@@ -98,6 +119,7 @@ if (import.meta.main) {
     port: config.gatewayPort,
     tokens,
     supervisor,
+    engine,
   });
   supervisor.startSpares();
   console.log(`pi-host listening on http://${server.hostname}:${server.port}`);

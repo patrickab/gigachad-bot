@@ -1,0 +1,195 @@
+// Pure mapping of the engine's transcript items and events onto `ThreadItem`s (contract thread-view, "Mapping engine items").
+// - Items are replaced by `itemId`, never appended twice: a re-delivered `item.added`, an `item.updated` and a re-read after
+//   a resync all land on the same item
+// - A tool call and its result (same `callId`) are one `toolCall` item at the call's position, keyed by the call's id;
+//   a result whose call has not arrived stays hidden until it does
+// - Tool calls named `pi.custom/`, `pi.entry/`, `pi.widget/` are Pi extension output the t3 fork sends as tools, never real calls
+// - While a turn runs, its newest assistant or reasoning item is `streaming`; it joins `items` once another item follows or the turn ends
+import { threadImageUrl } from "@/lib/backend/api"
+import type { EngineEvent, ImageRef, Json, ThreadStatus, TranscriptItem } from "@/lib/domain/threads"
+import type { ThreadImage, ThreadItem, ThreadState, ToolCallPair } from "./types"
+
+const PI_EXTENSION_TOOL_PREFIXES = ["pi.custom/", "pi.entry/", "pi.widget/"]
+/** `[label](t3-context://v1/...)`: a context reference t3 writes into user text; the label is shown apart from the text. */
+const CONTEXT_REFERENCE = /\[([^\]]*)\]\(t3-context:\/\/v1\/[^)]*\)/g
+
+export function emptyThreadState(status: ThreadStatus = "idle"): ThreadState {
+  return { transcript: { items: [], streaming: null, status, dialog: null }, contextUsage: null, toolCalls: new Map() }
+}
+
+/** The state of a transcript read whole (`GET /items`), before any event. */
+export function loadThreadState(threadId: string, items: TranscriptItem[], status: ThreadStatus): ThreadState {
+  const draft = new ThreadDraft(threadId, emptyThreadState(status))
+  for (const item of items) draft.put(item)
+  return draft.finish()
+}
+
+/** `state` after `events`, in order. Returns `state` itself when `events` is empty. */
+export function applyThreadEvents(state: ThreadState, threadId: string, events: readonly EngineEvent[]): ThreadState {
+  if (events.length === 0) return state
+  const draft = new ThreadDraft(threadId, state)
+  for (const event of events) draft.apply(event)
+  return draft.finish()
+}
+
+function isJsonObject(value: Json | undefined): value is { [key: string]: Json } {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+/** `custom/<customType>`, `entry/<customType>` or `widget/<widgetKey>` for a Pi extension tool name, else null. */
+function piExtensionType(toolName: string): string | null {
+  const prefix = PI_EXTENSION_TOOL_PREFIXES.find((candidate) => toolName.startsWith(candidate))
+  return prefix ? toolName.slice("pi.".length) : null
+}
+
+/** The extension tool's input merged with its parsed output; output that is no JSON object becomes `content`. */
+function piExtensionPayload(input: Json, output: string | undefined): Json {
+  const inputFields = isJsonObject(input) ? input : {}
+  if (output === undefined) return inputFields
+  let parsed: Json
+  try {
+    parsed = JSON.parse(output) as Json
+  } catch {
+    parsed = output
+  }
+  return { ...inputFields, ...(isJsonObject(parsed) ? parsed : { content: parsed }) }
+}
+
+function toolCallItem(callId: string, call: NonNullable<ToolCallPair["call"]>, result: ToolCallPair["result"]): ThreadItem {
+  const extensionType = piExtensionType(call.name)
+  if (extensionType !== null) {
+    return { kind: "harness", itemId: call.id, harness: "pi", type: extensionType, payload: piExtensionPayload(call.input, result?.output) }
+  }
+  const toolResult = result && { content: result.output, isError: result.isError, images: result.images }
+  return { kind: "toolCall", itemId: call.id, callId, toolName: call.name, args: call.input, ...(toolResult && { result: toolResult }) }
+}
+
+function isStreamable(item: ThreadItem): boolean {
+  return item.kind === "assistant" || item.kind === "reasoning"
+}
+
+/** One mutable copy of a state, so a batch of events copies the item list once. */
+class ThreadDraft {
+  private readonly items: ThreadItem[]
+  private streaming: ThreadItem | null
+  private status: ThreadStatus
+  private dialog: ThreadState["transcript"]["dialog"]
+  private contextUsage: ThreadState["contextUsage"]
+  private readonly toolCalls: Map<string, ToolCallPair>
+
+  constructor(private readonly threadId: string, state: ThreadState) {
+    this.items = [...state.transcript.items]
+    this.streaming = state.transcript.streaming
+    this.status = state.transcript.status
+    this.dialog = state.transcript.dialog
+    this.contextUsage = state.contextUsage
+    this.toolCalls = new Map(state.toolCalls)
+  }
+
+  apply(event: EngineEvent): void {
+    switch (event.type) {
+      case "item.added":
+      case "item.updated":
+        return this.put(event.item)
+      case "turn.started":
+        return this.setStatus("running")
+      case "turn.ended":
+        this.dialog = null
+        if (event.result.status === "failed") {
+          this.upsert({ kind: "notice", itemId: `turn-failed:${event.turn}`, level: "error", text: event.result.message })
+        }
+        return this.setStatus(event.result.status === "failed" ? "failed" : "idle")
+      case "session.updated":
+        return this.setStatus(this.dialog ? "waiting" : event.summary.status)
+      case "context.usage":
+        this.contextUsage = event.usage
+        return
+      case "secret.requested":
+        this.dialog = { type: "secret", request: event.request }
+        return this.setStatus("waiting")
+    }
+  }
+
+  put(item: TranscriptItem): void {
+    switch (item.type) {
+      case "tool_call": {
+        const pair = { ...this.toolCalls.get(item.callId), call: { id: item.id, name: item.name, input: item.input } }
+        this.toolCalls.set(item.callId, pair)
+        return this.upsert(toolCallItem(item.callId, pair.call, pair.result))
+      }
+      case "tool_result": {
+        const result = { output: item.output, isError: item.isError, images: (item.images ?? []).map((image) => this.image(image)) }
+        const pair = { ...this.toolCalls.get(item.callId), result }
+        this.toolCalls.set(item.callId, pair)
+        if (pair.call) this.upsert(toolCallItem(item.callId, pair.call, result))
+        return
+      }
+      default:
+        return this.upsert(this.map(item))
+    }
+  }
+
+  finish(): ThreadState {
+    return {
+      transcript: { items: this.items, streaming: this.streaming, status: this.status, dialog: this.dialog },
+      contextUsage: this.contextUsage,
+      toolCalls: this.toolCalls,
+    }
+  }
+
+  private map(item: Exclude<TranscriptItem, { type: "tool_call" | "tool_result" }>): ThreadItem {
+    switch (item.type) {
+      case "user": {
+        const contextLabels: string[] = []
+        const text = item.content
+          .flatMap((part) => part.type === "text" ? [part.text] : [])
+          .join("\n")
+          .replace(CONTEXT_REFERENCE, (_reference, label: string) => {
+            contextLabels.push(label)
+            return ""
+          })
+          .trim()
+        const images = item.content.flatMap((part) => part.type === "image" ? [this.image(part.image)] : [])
+        return { kind: "user", itemId: item.id, text, images, contextLabels }
+      }
+      case "assistant":
+      case "reasoning":
+        return { kind: item.type, itemId: item.id, text: item.text }
+      case "subagent":
+        return { kind: "subagent", itemId: item.id, childThreadId: item.session, label: item.title, status: null }
+      case "native":
+        return { kind: "harness", itemId: item.id, harness: item.harness, type: item.kind, payload: item.data }
+    }
+  }
+
+  private image(image: ImageRef): ThreadImage {
+    return { url: threadImageUrl(this.threadId, image), mimeType: image.mimeType }
+  }
+
+  /** Replace the item with the same id where it is, else add it after every other. */
+  private upsert(item: ThreadItem): void {
+    const index = this.items.findLastIndex((existing) => existing.itemId === item.itemId)
+    if (index >= 0) {
+      this.items[index] = item
+      return
+    }
+    if (this.streaming?.itemId === item.itemId) {
+      this.streaming = item
+      return
+    }
+    this.commitStreaming()
+    if (isStreamable(item) && this.status === "running") this.streaming = item
+    else this.items.push(item)
+  }
+
+  private commitStreaming(): void {
+    if (!this.streaming) return
+    this.items.push(this.streaming)
+    this.streaming = null
+  }
+
+  private setStatus(status: ThreadStatus): void {
+    if (status !== "running") this.commitStreaming()
+    this.status = status
+  }
+}

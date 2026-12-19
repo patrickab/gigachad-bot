@@ -1,0 +1,277 @@
+"""lib.engine against a faked pi-host: summaries and send modes map, items reads every page, events resume, errors map by code."""
+
+import base64
+from collections.abc import Callable
+import json
+
+import httpx
+import pytest
+from websockets.asyncio.server import ServerConnection, serve
+
+from lib import engine, pi_host
+
+TOKEN = "secret-token"
+THREAD_ID = "thread-1"
+SESSION = {
+    "id": THREAD_ID,
+    "harness": "pi",
+    "model": "claude-sonnet",
+    "thinking": "high",
+    "workspace": "/home/me/git/app",
+    "title": "Fix the tests",
+    "createdAt": "2026-11-19T10:00:00.000Z",
+    "updatedAt": "2026-11-19T10:05:00.000Z",
+    "status": "running",
+    "archived": False,
+    "pinned": True,
+    "parent": "thread-0",
+}
+UNSUPPORTED = (409, {"error": {"code": "unsupported", "message": "no dialogs", "capability": "dialogs"}})
+
+Answer = Callable[[list], object]
+
+
+@pytest.fixture(autouse=True)
+def token_file(tmp_path, monkeypatch):
+    path = tmp_path / "pi-host.token"
+    path.write_text(f"{TOKEN}\n")
+    monkeypatch.setenv("PI_HOST_TOKEN_FILE", str(path))
+    engine._pending_context.clear()
+
+
+class FakeEngine:
+    """Answers `POST /engine/call` per method: a value is the `result`, a `(status, body)` tuple a refusal. Calls are kept."""
+
+    def __init__(self, answers: dict[str, object]) -> None:
+        self.answers = answers
+        self.calls: list[tuple[str, list]] = []
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        assert request.headers["authorization"] == f"Bearer {TOKEN}"
+        assert (request.method, request.url.path) == ("POST", "/engine/call")
+        body = json.loads(request.content)
+        self.calls.append((body["method"], body["args"]))
+        answer = self.answers[body["method"]]
+        answer = answer(body["args"]) if callable(answer) else answer
+        if isinstance(answer, tuple):
+            status, error = answer
+            return httpx.Response(status, json=error)
+        return httpx.Response(200, json={"result": answer})
+
+    def args_of(self, method: str) -> list[list]:
+        return [args for name, args in self.calls if name == method]
+
+
+def _fake(monkeypatch, answers: dict[str, object]) -> FakeEngine:
+    fake = FakeEngine(answers)
+    monkeypatch.setattr(pi_host, "_transport", httpx.MockTransport(fake.handle))
+    return fake
+
+
+@pytest.mark.parametrize(
+    ("dialogs", "status"),
+    [([], "running"), ([{"requestId": "d1"}], "waiting"), (UNSUPPORTED, "running")],
+)
+async def test_a_session_summary_maps_to_a_thread_summary(monkeypatch, dialogs, status):
+    _fake(monkeypatch, {"getSession": SESSION, "pendingDialogs": dialogs})
+
+    summary = await engine.get_thread(THREAD_ID)
+
+    assert summary.model_dump(by_alias=True) == {
+        "threadId": THREAD_ID,
+        "title": "Fix the tests",
+        "cwd": "/home/me/git/app",
+        "harness": "pi",
+        "model": {"harness": "pi", "model": "claude-sonnet", "thinking": "high"},
+        "role": None,
+        "createdAt": "2026-11-19T10:00:00.000Z",
+        "updatedAt": "2026-11-19T10:05:00.000Z",
+        "status": status,
+        "archived": False,
+        "pinned": True,
+        "parentThreadId": "thread-0",
+        "imported": None,
+    }
+
+
+async def test_list_threads_leaves_unknown_threads_out(monkeypatch):
+    def session(args: list) -> object:
+        return SESSION if args[0] == THREAD_ID else (404, {"error": {"code": "not_found", "message": "unknown"}})
+
+    _fake(monkeypatch, {"getSession": session, "pendingDialogs": []})
+
+    summaries = await engine.list_threads(["gone", THREAD_ID])
+
+    assert [summary.thread_id for summary in summaries] == [THREAD_ID]
+
+
+async def test_harness_capabilities_dump_as_a_string_list(monkeypatch):
+    model = {"id": "claude-sonnet", "label": "Sonnet", "contextWindow": 200000, "thinkingLevels": ["off", "high"]}
+    _fake(monkeypatch, {"harnesses": [{"id": "pi", "label": "Pi", "capabilities": ["steer", "queue"], "models": [model]}]})
+
+    [harness] = await engine.harnesses()
+
+    dumped = harness.model_dump(by_alias=True)
+    assert dumped["capabilities"] == ["steer", "queue"]
+    assert dumped["models"] == [model]
+    assert (dumped["available"], dumped["unavailableReason"]) == (True, None)
+
+
+@pytest.mark.parametrize(("mode", "delivery"), [("prompt", "send"), ("steer", "steer"), ("followUp", "queue")])
+async def test_send_modes_map_to_deliveries(monkeypatch, mode, delivery):
+    fake = _fake(monkeypatch, {"send": "turn-1"})
+
+    await engine.send(THREAD_ID, "hello", [engine.ImageRef(mime_type="image/png", data=b"\x89PNG")], mode=mode)
+
+    [[thread_id, turn_input]] = fake.args_of("send")
+    assert thread_id == THREAD_ID
+    assert turn_input == {
+        "message": [
+            {"type": "text", "text": "hello"},
+            {"type": "image", "mimeType": "image/png", "data": base64.b64encode(b"\x89PNG").decode()},
+        ],
+        "delivery": delivery,
+    }
+
+
+def _harness(capabilities: list[str]) -> dict:
+    return {"id": "pi", "label": "Pi", "capabilities": capabilities, "models": []}
+
+
+async def test_injected_context_travels_with_the_next_turn_only(monkeypatch):
+    answers = {"send": "turn-1", "getSession": SESSION, "harnesses": [_harness(["contextInjection"])]}
+    fake = _fake(monkeypatch, answers)
+
+    await engine.inject_context(THREAD_ID, "file a.py changed", label="Workbench")
+    await engine.send(THREAD_ID, "go on")
+    await engine.send(THREAD_ID, "and again")
+
+    first, second = (turn_input for _, turn_input in fake.args_of("send"))
+    text, reference = first["message"][0]["text"].split("\n\n")
+    assert text == "go on"
+    assert reference.startswith(f"[Workbench]({engine.CONTEXT_REFERENCE_PREFIX}") and reference.endswith(")")
+    assert first["context"] == [{"label": "Workbench", "text": "file a.py changed"}]
+    assert second == {"message": [{"type": "text", "text": "and again"}], "delivery": "send"}
+
+
+async def test_context_for_a_harness_without_injection_is_refused_and_never_sent(monkeypatch):
+    fake = _fake(monkeypatch, {"send": "turn-1", "getSession": SESSION, "harnesses": [_harness(["steer"])]})
+
+    with pytest.raises(engine.CapabilityUnsupported) as raised:
+        await engine.inject_context(THREAD_ID, "file a.py changed")
+    await engine.send(THREAD_ID, "hi")
+
+    assert raised.value.capability == "contextInjection"
+    assert fake.args_of("send") == [[THREAD_ID, {"message": [{"type": "text", "text": "hi"}], "delivery": "send"}]]
+
+
+async def test_items_follows_every_transcript_page(monkeypatch):
+    pages = {
+        None: {"items": [{"id": "1", "type": "user"}], "nextCursor": "c1"},
+        "c1": {"items": [{"id": "2", "type": "assistant"}], "nextCursor": "c2"},
+        "c2": {"items": [{"id": "3", "type": "assistant"}], "nextCursor": None},
+    }
+    _fake(monkeypatch, {"transcript": lambda args: pages[args[1].get("cursor")]})
+
+    transcript = await engine.items(THREAD_ID)
+
+    assert [item["id"] for item in transcript] == ["1", "2", "3"]
+
+
+@pytest.mark.parametrize(
+    ("code", "exception"),
+    [
+        ("not_found", engine.ThreadNotFound),
+        ("unsupported", engine.CapabilityUnsupported),
+        ("unavailable", engine.EngineUnavailable),
+        ("conflict", engine.EngineRejected),
+        ("invalid_input", engine.EngineRejected),
+        ("cursor_expired", engine.EngineRejected),
+        ("unauthorized", engine.EngineRejected),
+    ],
+)
+async def test_each_error_code_raises_its_exception(monkeypatch, code, exception):
+    status = engine.ERROR_STATUS[code]
+    _fake(monkeypatch, {"interrupt": (status, {"error": {"code": code, "message": "refused", "capability": "steer"}})})
+
+    with pytest.raises(exception) as raised:
+        await engine.interrupt(THREAD_ID)
+
+    if isinstance(raised.value, engine.EngineRejected):
+        assert (raised.value.status, raised.value.code) == (status, code)
+
+
+async def test_an_unreachable_pi_host_is_unavailable(monkeypatch):
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused", request=request)
+
+    monkeypatch.setattr(pi_host, "_transport", httpx.MockTransport(refuse))
+
+    with pytest.raises(engine.EngineUnavailable):
+        await engine.interrupt(THREAD_ID)
+
+
+async def test_context_usage_passes_the_engine_answer_through(monkeypatch):
+    usage = {"usedTokens": 1200, "windowTokens": 200000}
+    fake = _fake(monkeypatch, {"contextUsage": usage})
+
+    assert await engine.context_usage(THREAD_ID) == usage
+    assert fake.args_of("contextUsage") == [[THREAD_ID]]
+
+
+def _serve_images(monkeypatch, images: dict[str, bytes]) -> list[httpx.Request]:
+    requests: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        image_id = request.url.path.removeprefix("/engine/images/")
+        if image_id not in images:
+            return httpx.Response(404, json={"error": {"code": "not_found", "message": f"no image {image_id}"}})
+        return httpx.Response(200, content=images[image_id], headers={"content-type": request.url.params["mime"]})
+
+    monkeypatch.setattr(pi_host, "_transport", httpx.MockTransport(handle))
+    return requests
+
+
+async def test_image_reads_the_bytes_with_their_mime_type_and_an_unknown_one_is_not_found(monkeypatch):
+    requests = _serve_images(monkeypatch, {"img-1": b"\x89PNG"})
+
+    assert await engine.image("img-1", "image/png") == b"\x89PNG"
+    assert (requests[0].method, requests[0].url.params["mime"]) == ("GET", "image/png")
+    with pytest.raises(engine.ThreadNotFound):
+        await engine.image("img-2", "image/png")
+
+
+async def _serve_events(monkeypatch, frames: list[dict], paths: list[str]):
+    async def handle(connection: ServerConnection) -> None:
+        assert connection.request.headers["Authorization"] == f"Bearer {TOKEN}"
+        paths.append(connection.request.path)
+        for frame in frames:
+            await connection.send(json.dumps(frame))
+
+    server = await serve(handle, "127.0.0.1", 0)
+    port = next(iter(server.sockets)).getsockname()[1]
+    monkeypatch.setenv("GIGACHAD_PI_HOST_URL", f"http://127.0.0.1:{port}")
+    return server
+
+
+async def test_events_resume_from_a_cursor(monkeypatch):
+    frames = [
+        {"cursor": "c8", "session": THREAD_ID, "at": "2026-11-19T10:06:00Z", "type": "turn.started", "turn": "t2"},
+        {"cursor": "c9", "session": THREAD_ID, "at": "2026-11-19T10:07:00Z", "type": "session.deleted"},
+    ]
+    paths: list[str] = []
+    async with await _serve_events(monkeypatch, frames, paths):
+        received = [event async for event in engine.events(THREAD_ID, "c7")]
+
+    assert received == frames
+    assert paths == [f"/engine/events?session={THREAD_ID}&from=c7"]
+
+
+async def test_an_error_frame_raises_its_exception(monkeypatch):
+    frames = [{"type": "error", "error": {"code": "cursor_expired", "message": "too old"}}]
+    async with await _serve_events(monkeypatch, frames, []):
+        with pytest.raises(engine.EngineRejected) as raised:
+            [event async for event in engine.events(THREAD_ID, "c0")]
+
+    assert (raised.value.status, raised.value.code) == (410, "cursor_expired")

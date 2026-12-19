@@ -1,0 +1,112 @@
+// Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): the only browser code that knows their paths.
+// Wire shapes live in `lib/domain/threads.ts`; features reach these functions through `features/threads`, never directly.
+import type {
+  ContextUsage, Harness, ImageRef, Json, ModelRef, OutgoingImage, SendMode, ThreadCommand, ThreadId, ThreadSearchResult,
+  ThreadSummary, TranscriptItem,
+} from "@/lib/domain/threads"
+import { getApiBase } from "../config"
+import { toQuery } from "../urls"
+import { jsonInit, post, request, requestVoid } from "./http"
+
+export interface ThreadListFilter {
+  cwd?: string
+  archived?: boolean
+}
+
+export interface NewThread {
+  cwd: string
+  model: ModelRef
+  /** A role file name; omitted for a plain coding thread. */
+  role?: string
+  title?: string
+}
+
+function threadPath(threadId: ThreadId, rest = ""): string {
+  return `/threads/${encodeURIComponent(threadId)}${rest}`
+}
+
+async function postVoid(path: string, body: unknown): Promise<void> {
+  await requestVoid(path, await jsonInit("POST", body))
+}
+
+async function putVoid(path: string, body: unknown): Promise<void> {
+  await requestVoid(path, await jsonInit("PUT", body))
+}
+
+/** URL of an image a transcript item refers to, usable as an `<img>` src; the backend serves it as the ref's type. */
+export function threadImageUrl(threadId: ThreadId, image: ImageRef): string {
+  const path = threadPath(threadId, `/images/${encodeURIComponent(image.id)}${toQuery({ mime: image.mimeType })}`)
+  return `${getApiBase()}${path}`
+}
+
+export function fetchHarnesses(signal?: AbortSignal): Promise<Harness[]> {
+  return request<Harness[]>("/threads/harnesses", { signal })
+}
+
+export function fetchThreads(filter: ThreadListFilter = {}, signal?: AbortSignal): Promise<ThreadSummary[]> {
+  return request<ThreadSummary[]>(`/threads${toQuery({ archived: filter.archived, cwd: filter.cwd })}`, { signal })
+}
+
+/** Start a thread, registered to the current user. */
+export function postThread(thread: NewThread): Promise<ThreadSummary> {
+  return post<ThreadSummary>("/threads", thread)
+}
+
+export function searchThreads(query: string, signal?: AbortSignal): Promise<ThreadSearchResult[]> {
+  return request<ThreadSearchResult[]>(`/threads/search${toQuery({ q: query })}`, { signal })
+}
+
+export function fetchThread(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadSummary> {
+  return request<ThreadSummary>(threadPath(threadId), { signal })
+}
+
+/** The whole persisted transcript, oldest first. */
+export async function fetchThreadItems(threadId: ThreadId, signal?: AbortSignal): Promise<TranscriptItem[]> {
+  const { items } = await request<{ items: TranscriptItem[] }>(threadPath(threadId, "/items"), { signal })
+  return items
+}
+
+export function sendToThread(threadId: ThreadId, text: string, images: OutgoingImage[], mode: SendMode): Promise<void> {
+  return postVoid(threadPath(threadId, "/send"), { text, images, mode })
+}
+
+export function interruptThread(threadId: ThreadId): Promise<void> {
+  return postVoid(threadPath(threadId, "/interrupt"), {})
+}
+
+export function putThreadModel(threadId: ThreadId, model: ModelRef): Promise<void> {
+  return putVoid(threadPath(threadId, "/model"), { model })
+}
+
+export function pinThread(threadId: ThreadId, pinned: boolean): Promise<void> {
+  return putVoid(threadPath(threadId, "/pin"), { pinned })
+}
+
+export function archiveThread(threadId: ThreadId, archived: boolean): Promise<void> {
+  return postVoid(threadPath(threadId, "/archive"), { archived })
+}
+
+export function deleteThread(threadId: ThreadId): Promise<void> {
+  return requestVoid(threadPath(threadId), { method: "DELETE" })
+}
+
+export function fetchThreadCommands(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadCommand[]> {
+  return request<ThreadCommand[]>(threadPath(threadId, "/commands"), { signal })
+}
+
+export function runThreadCommand(threadId: ThreadId, name: string, args: string): Promise<void> {
+  return postVoid(threadPath(threadId, "/command"), { name, args })
+}
+
+export function answerThreadDialog(threadId: ThreadId, dialogId: string, answer: Json): Promise<void> {
+  return postVoid(threadPath(threadId, `/dialogs/${encodeURIComponent(dialogId)}`), { answer })
+}
+
+/** Context the next turn sees, not a user message. */
+export function injectThreadContext(threadId: ThreadId, text: string): Promise<void> {
+  return postVoid(threadPath(threadId, "/context"), { text })
+}
+
+export function fetchThreadContextUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ContextUsage> {
+  return request<ContextUsage>(threadPath(threadId, "/context-usage"), { signal })
+}

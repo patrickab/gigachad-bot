@@ -1,0 +1,483 @@
+"""The backend's one client of the agent engine: threads over pi-host's engine bridge (contract engine-client).
+
+- Speaks only pi-host's engine routes (contract engine-host-api): `POST /engine/call` runs one harness-bridge `Engine`
+  method, `WS /engine/events` streams its `EngineEvent`s; never t3's API
+- Reuses `lib.pi_host` for pi-host's URL, bearer token and HTTP plumbing, so pi-host stays configured in one place
+- Maps harness-bridge shapes to the client's: `SessionSummary` -> `ThreadSummary` (`waiting` while a dialog is pending),
+  send modes prompt/steer/followUp -> deliveries send/steer/queue; transcript items and events pass through as JSON
+- Errors map by the error body's `code`, never by status: `not_found` -> `ThreadNotFound`, `unsupported` ->
+  `CapabilityUnsupported`, `unavailable` and connection failures -> `EngineUnavailable`, others -> `EngineRejected`
+- Never checks thread ownership: callers do (contract thread-ownership)
+- Context given by `inject_context` waits in this process until the thread's next `send`; a restart loses it
+- `image` reads pi-host's `GET /engine/images/{id}`, which serves any image id: callers check the thread is the user's
+"""
+
+import asyncio
+import base64
+from collections.abc import AsyncIterator, Iterable
+from dataclasses import dataclass
+from functools import cache
+import json
+from pathlib import Path
+from typing import Literal
+from urllib.parse import quote, urlencode
+import uuid
+
+import httpx
+from pydantic import JsonValue, TypeAdapter, ValidationError
+from websockets.asyncio.client import connect
+from websockets.exceptions import ConnectionClosedError, WebSocketException
+
+from lib import pi_host
+from lib.pi_host import ContractModel
+from lib.upstream import TIMEOUT_SECONDS, UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
+
+LABEL = "engine"
+# Starting a session, a turn or a command waits on the harness, like a Pi child's RPC behind pi-host.
+HARNESS_TIMEOUT_SECONDS = pi_host.CHILD_TIMEOUT_SECONDS
+TRANSCRIPT_PAGE_SIZE = 200
+DEFAULT_CONTEXT_LABEL = "Context"
+CONTEXT_REFERENCE_PREFIX = "t3-context://v1/gigachad-context/"
+# pi-host's status per error code (contract engine-host-api); used for codes arriving on the event socket.
+ERROR_STATUS = {
+    "invalid_input": 400,
+    "not_found": 404,
+    "conflict": 409,
+    "unsupported": 409,
+    "cursor_expired": 410,
+    "unavailable": 503,
+    "unauthorized": 502,
+}
+UNKNOWN_ERROR_STATUS = 502
+
+ThreadId = str
+HarnessId = str
+Cursor = str
+Item = dict[str, JsonValue]
+Event = dict[str, JsonValue]
+SendMode = Literal["prompt", "steer", "followUp"]
+ThreadStatus = Literal["idle", "running", "waiting", "failed"]
+DELIVERY_BY_MODE: dict[SendMode, str] = {"prompt": "send", "steer": "steer", "followUp": "queue"}
+
+
+class EngineUnavailable(UpstreamUnavailable):
+    """The engine, or pi-host in front of it, does not answer."""
+
+
+class EngineBadResponse(UpstreamContractError):
+    """The engine answered with a shape this client does not know, the message names the field."""
+
+
+class EngineRejected(UpstreamRequestFailed):
+    """The engine refused the request: `status` is pi-host's, `code` harness-bridge's `ErrorCode` (None when absent)."""
+
+    def __init__(self, status: int, message: str, code: str | None = None) -> None:
+        super().__init__(status, message)
+        self.code = code
+
+
+class CapabilityUnsupported(EngineRejected):
+    """The thread's harness lacks `capability`."""
+
+    def __init__(self, status: int, message: str, capability: str | None) -> None:
+        super().__init__(status, message, "unsupported")
+        self.capability = capability
+
+
+class ThreadNotFound(LookupError):
+    """The engine knows no such thread (or no such item the operation names)."""
+
+
+class ModelRef(ContractModel):
+    harness: HarnessId
+    model: str
+    thinking: str | None = None
+
+
+class Model(ContractModel):
+    id: str
+    label: str
+    thinking_levels: list[str]
+    context_window: int | None
+
+
+class Harness(ContractModel):
+    """A harness for the model picker; `capabilities` a plain list, so it dumps to the browser's JSON string array."""
+
+    id: HarnessId
+    label: str
+    available: bool = True
+    unavailable_reason: str | None = None
+    models: list[Model]
+    capabilities: list[str]
+
+
+class ImportedFrom(ContractModel):
+    source: Literal["pi", "omp"]
+    path: str
+
+
+class ThreadSummary(ContractModel):
+    thread_id: ThreadId
+    title: str | None
+    cwd: str
+    harness: HarnessId
+    model: ModelRef
+    role: str | None = None
+    created_at: str
+    updated_at: str
+    status: ThreadStatus
+    archived: bool
+    pinned: bool
+    parent_thread_id: ThreadId | None = None
+    imported: ImportedFrom | None = None
+
+
+class SearchHit(ContractModel):
+    """The *ordinal*th hit (0-based) within item *item_id*; None when the engine names no item."""
+
+    item_id: str | None
+    ordinal: int
+    snippet: str
+
+
+class ThreadSearchResult(ContractModel):
+    thread_id: ThreadId
+    hits: list[SearchHit]
+
+
+class HarnessCommand(ContractModel):
+    name: str
+    description: str | None
+    source: Literal["builtin", "extension", "skill", "prompt"]
+
+
+@dataclass(frozen=True)
+class ImageRef:
+    """An image the user attaches to a message: its bytes and MIME type."""
+
+    mime_type: str
+    data: bytes
+
+
+class _Session(ContractModel):
+    """harness-bridge's `SessionSummary`."""
+
+    id: ThreadId
+    harness: HarnessId
+    model: str
+    thinking: str | None
+    workspace: str
+    title: str | None
+    created_at: str
+    updated_at: str
+    status: Literal["idle", "running", "failed"]
+    archived: bool
+    pinned: bool
+    parent: ThreadId | None = None
+
+
+class _Dialog(ContractModel):
+    request_id: str
+
+
+class _SearchMatch(ContractModel):
+    session: ThreadId
+    snippet: str
+    item: str | None = None
+
+
+class _TranscriptPage(ContractModel):
+    items: list[Item]
+    next_cursor: Cursor | None
+
+
+@dataclass(frozen=True)
+class _PendingContext:
+    context_id: str
+    label: str
+    text: str
+
+
+# Context `inject_context` gave each thread, sent with its next turn.
+_pending_context: dict[ThreadId, list[_PendingContext]] = {}
+
+
+def _error(code: object, message: str, capability: object = None, status: int | None = None) -> Exception:
+    """The client's exception for harness-bridge error *code*."""
+    status = status or ERROR_STATUS.get(str(code), UNKNOWN_ERROR_STATUS)
+    if code == "not_found":
+        return ThreadNotFound(message)
+    if code == "unavailable":
+        return EngineUnavailable(message)
+    if code == "unsupported":
+        return CapabilityUnsupported(status, message, capability if isinstance(capability, str) else None)
+    return EngineRejected(status, message, code if isinstance(code, str) else None)
+
+
+def _rejection(exc: pi_host.PiHostRejected) -> Exception:
+    """pi-host's refusal `{error: {code, message, capability?}}` as the client's exception."""
+    error = exc.body.get("error") if isinstance(exc.body, dict) else None
+    if not isinstance(error, dict):
+        return EngineRejected(exc.status, str(exc))
+    message = str(error.get("message") or exc)
+    return _error(error.get("code"), message, error.get("capability"), exc.status)
+
+
+async def _request(
+    method: str, path: str, *, json: JsonValue = None, params: dict[str, str] | None = None, timeout: float = TIMEOUT_SECONDS
+) -> httpx.Response:
+    """One request to pi-host's engine routes, its failures as the client's exceptions."""
+    try:
+        return await pi_host._send(method, path, json=json, params=params, timeout=timeout)
+    except pi_host.PiHostUnavailable as exc:
+        raise EngineUnavailable(str(exc)) from exc
+    except pi_host.PiHostRejected as exc:
+        raise _rejection(exc) from exc
+
+
+async def _call(method: str, *args: JsonValue, timeout: float = TIMEOUT_SECONDS) -> JsonValue:
+    """Run the engine's *method* with *args* through pi-host and return its `result`."""
+    body: JsonValue = {"method": method, "args": list(args)}
+    response = await _request("POST", "/engine/call", json=body, timeout=timeout)
+    try:
+        answer = response.json()
+    except ValueError as exc:
+        raise EngineBadResponse(f"{LABEL} {method} answered no JSON") from exc
+    if not isinstance(answer, dict) or "result" not in answer:
+        raise EngineBadResponse(f"{LABEL} {method} answered without `result`")
+    return answer["result"]
+
+
+@cache
+def _adapter[Result](result: type[Result]) -> TypeAdapter[Result]:
+    return TypeAdapter(result)
+
+
+async def _call_as[Result](result: type[Result], method: str, *args: JsonValue, timeout: float = TIMEOUT_SECONDS) -> Result:
+    """`_call` with its result validated as *result*, `EngineBadResponse` naming the first bad field otherwise."""
+    value = await _call(method, *args, timeout=timeout)
+    try:
+        return _adapter(result).validate_python(value)
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        field = ".".join(str(part) for part in first["loc"]) or "<root>"
+        raise EngineBadResponse(f"{LABEL} {method}: field `{field}` {first['msg'].lower()}") from exc
+
+
+async def _has_pending_dialog(thread_id: ThreadId) -> bool:
+    """Whether an extension dialog waits for the user; a harness without dialogs never has one."""
+    try:
+        dialogs = await _call_as(list[_Dialog], "pendingDialogs", thread_id)
+    except CapabilityUnsupported:
+        return False
+    return bool(dialogs)
+
+
+async def _thread_summary(session: _Session) -> ThreadSummary:
+    is_waiting = await _has_pending_dialog(session.id)
+    return ThreadSummary(
+        thread_id=session.id,
+        title=session.title,
+        cwd=session.workspace,
+        harness=session.harness,
+        model=ModelRef(harness=session.harness, model=session.model, thinking=session.thinking),
+        created_at=session.created_at,
+        updated_at=session.updated_at,
+        status="waiting" if is_waiting else session.status,
+        archived=session.archived,
+        pinned=session.pinned,
+        parent_thread_id=session.parent,
+    )
+
+
+async def harnesses() -> list[Harness]:
+    return await _call_as(list[Harness], "harnesses")
+
+
+async def create_thread(cwd: Path, model: ModelRef, role: str | None = None, title: str | None = None) -> ThreadSummary:
+    """A new thread in *cwd*; *role* names a role file, None is a plain coding thread."""
+    given: dict[str, JsonValue] = {"thinking": model.thinking, "title": title}
+    request: dict[str, JsonValue] = {"role": role, "harness": model.harness, "model": model.model, "workspace": str(cwd)}
+    request |= {name: value for name, value in given.items() if value is not None}
+    session = await _call_as(_Session, "createSession", request, timeout=HARNESS_TIMEOUT_SECONDS)
+    return await _thread_summary(session)
+
+
+async def get_thread(thread_id: ThreadId) -> ThreadSummary:
+    return await _thread_summary(await _call_as(_Session, "getSession", thread_id))
+
+
+async def _thread_or_none(thread_id: ThreadId) -> ThreadSummary | None:
+    try:
+        return await get_thread(thread_id)
+    except ThreadNotFound:
+        return None
+
+
+async def list_threads(thread_ids: Iterable[ThreadId]) -> list[ThreadSummary]:
+    """The summaries of *thread_ids* in their order, unknown ids left out."""
+    summaries = await asyncio.gather(*(_thread_or_none(thread_id) for thread_id in thread_ids))
+    return [summary for summary in summaries if summary is not None]
+
+
+async def search_threads(thread_ids: Iterable[ThreadId], query: str) -> list[ThreadSearchResult]:
+    """The hits of *query* among *thread_ids*, threads in the engine's order."""
+    wanted = set(thread_ids)
+    matches = await _call_as(list[_SearchMatch], "search", query)
+    hits_by_thread: dict[ThreadId, list[SearchHit]] = {}
+    for match in matches:
+        if match.session not in wanted:
+            continue
+        hits = hits_by_thread.setdefault(match.session, [])
+        ordinal = sum(hit.item_id == match.item for hit in hits)
+        hits.append(SearchHit(item_id=match.item, ordinal=ordinal, snippet=match.snippet))
+    return [ThreadSearchResult(thread_id=thread_id, hits=hits) for thread_id, hits in hits_by_thread.items()]
+
+
+async def set_archived(thread_id: ThreadId, archived: bool) -> None:
+    await _call("archive", thread_id, archived)
+
+
+async def set_pinned(thread_id: ThreadId, pinned: bool) -> None:
+    await _call("pin", thread_id, pinned)
+
+
+async def delete_thread(thread_id: ThreadId) -> None:
+    await _call("deleteSession", thread_id, timeout=HARNESS_TIMEOUT_SECONDS)
+
+
+def _context_reference(context: _PendingContext) -> str:
+    return f"[{context.label}]({CONTEXT_REFERENCE_PREFIX}{context.context_id})"
+
+
+async def send(thread_id: ThreadId, text: str, images: Iterable[ImageRef] = (), mode: SendMode = "prompt") -> None:
+    """Send a user message; context injected since the last turn travels with it and is referenced in its text."""
+    pending = list(_pending_context.get(thread_id, []))
+    references = [_context_reference(context) for context in pending]
+    message_text = "\n\n".join([text, *references]) if references else text
+    image_contents: list[JsonValue] = [
+        {"type": "image", "mimeType": image.mime_type, "data": base64.b64encode(image.data).decode()} for image in images
+    ]
+    turn_input: dict[str, JsonValue] = {
+        "message": [{"type": "text", "text": message_text}, *image_contents],
+        "delivery": DELIVERY_BY_MODE[mode],
+    }
+    if pending:
+        turn_input["context"] = [{"label": context.label, "text": context.text} for context in pending]
+    await _call("send", thread_id, turn_input, timeout=HARNESS_TIMEOUT_SECONDS)
+    remaining = [context for context in _pending_context.pop(thread_id, []) if context not in pending]
+    if remaining:
+        _pending_context[thread_id] = remaining
+
+
+async def interrupt(thread_id: ThreadId) -> None:
+    await _call("interrupt", thread_id)
+
+
+async def set_model(thread_id: ThreadId, model: ModelRef) -> None:
+    """Switch the thread's model and thinking level from its next turn; the harness cannot change."""
+    session = await _call_as(_Session, "getSession", thread_id)
+    if model.harness != session.harness:
+        message = f"thread {thread_id} runs on harness {session.harness!r}, cannot switch to {model.harness!r}"
+        raise EngineRejected(ERROR_STATUS["invalid_input"], message, "invalid_input")
+    change: dict[str, JsonValue] = {"model": model.model}
+    if model.thinking is not None:
+        change["thinking"] = model.thinking
+    await _call("setModel", thread_id, change, timeout=HARNESS_TIMEOUT_SECONDS)
+
+
+async def command(thread_id: ThreadId, name: str, args: str) -> None:
+    """Run harness command *name* (without its slash); its effects arrive as events."""
+    await _call("runCommand", thread_id, {"name": name, "args": args}, timeout=HARNESS_TIMEOUT_SECONDS)
+
+
+async def commands(thread_id: ThreadId) -> list[HarnessCommand]:
+    return await _call_as(list[HarnessCommand], "commands", thread_id)
+
+
+async def answer_dialog(thread_id: ThreadId, dialog_id: str, answer: JsonValue) -> None:
+    """Answer an extension dialog of *thread_id*; a dialog not pending on it is refused 404, also when another thread's."""
+    dialogs = await _call_as(list[_Dialog], "pendingDialogs", thread_id)
+    if all(dialog.request_id != dialog_id for dialog in dialogs):
+        raise EngineRejected(ERROR_STATUS["not_found"], f"no dialog {dialog_id} is pending on thread {thread_id}", "not_found")
+    await _call("answerDialog", dialog_id, answer)
+
+
+async def inject_context(thread_id: ThreadId, text: str, label: str = DEFAULT_CONTEXT_LABEL) -> None:
+    """Context the thread's next turn sees beside its message, not as user text.
+
+    - Refused up front (`CapabilityUnsupported`) when the thread's harness cannot take context, so no `send` inherits it
+    """
+    session = await _call_as(_Session, "getSession", thread_id)
+    harness = next((harness for harness in await harnesses() if harness.id == session.harness), None)
+    if harness is None or "contextInjection" not in harness.capabilities:
+        message = f"harness {session.harness!r} of thread {thread_id} takes no injected context"
+        raise CapabilityUnsupported(ERROR_STATUS["unsupported"], message, "contextInjection")
+    context = _PendingContext(context_id=uuid.uuid4().hex, label=label, text=text)
+    _pending_context.setdefault(thread_id, []).append(context)
+
+
+async def items(thread_id: ThreadId) -> list[Item]:
+    """The whole persisted transcript, oldest first, as harness-bridge's `TranscriptItem` JSON."""
+    collected: list[Item] = []
+    cursor: Cursor | None = None
+    while True:
+        options: dict[str, JsonValue] = {"limit": TRANSCRIPT_PAGE_SIZE}
+        if cursor is not None:
+            options["cursor"] = cursor
+        page = await _call_as(_TranscriptPage, "transcript", thread_id, options)
+        collected.extend(page.items)
+        if page.next_cursor is None:
+            return collected
+        cursor = page.next_cursor
+
+
+async def context_usage(thread_id: ThreadId) -> JsonValue:
+    """The thread's context fill as harness-bridge's `ContextUsage` JSON."""
+    return await _call("contextUsage", thread_id)
+
+
+async def image(image_id: str, mime_type: str) -> bytes:
+    """The bytes of a transcript image; *mime_type* is its `ImageRef`'s, an unknown image raises `ThreadNotFound`."""
+    response = await _request("GET", f"/engine/images/{quote(image_id, safe='')}", params={"mime": mime_type})
+    return response.content
+
+
+def _event(frame: str | bytes) -> Event:
+    """One socket frame as an `EngineEvent`, an error frame raised as the client's exception."""
+    try:
+        event = json.loads(frame)
+    except ValueError as exc:
+        raise EngineBadResponse(f"{LABEL} events sent a frame that is no JSON") from exc
+    if not isinstance(event, dict):
+        raise EngineBadResponse(f"{LABEL} events sent a frame that is no object")
+    if event.get("type") == "error":
+        error = event.get("error") if isinstance(event.get("error"), dict) else {}
+        raise _error(error.get("code"), str(error.get("message") or "engine event stream failed"), error.get("capability"))
+    if not isinstance(event.get("cursor"), str):
+        raise EngineBadResponse(f"{LABEL} events sent an event without `cursor`")
+    return event
+
+
+async def events(thread_id: ThreadId, cursor: Cursor | None = None) -> AsyncIterator[Event]:
+    """The thread's live `EngineEvent`s, each with its `cursor`: those after *cursor*, else from now on.
+
+    - The stream ends when the engine closes it (after `session.deleted`); `cursor_expired` raises `EngineRejected` 410
+    """
+    query = {"session": thread_id} | ({"from": cursor} if cursor is not None else {})
+    url = "ws" + pi_host.base_url().removeprefix("http") + "/engine/events?" + urlencode(query)
+    try:
+        headers = {"Authorization": f"Bearer {pi_host.token()}"}
+    except pi_host.PiHostUnavailable as exc:
+        raise EngineUnavailable(str(exc)) from exc
+    try:
+        socket = await connect(url, additional_headers=headers, max_size=None, compression=None, proxy=None)
+    except (OSError, WebSocketException, TimeoutError) as exc:
+        raise EngineUnavailable(f"{LABEL} events at {url} refused: {exc}") from exc
+    async with socket:
+        try:
+            async for frame in socket:
+                yield _event(frame)
+        except ConnectionClosedError as exc:
+            raise EngineUnavailable(f"{LABEL} events of thread {thread_id} broke off: {exc}") from exc

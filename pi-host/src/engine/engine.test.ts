@@ -1,0 +1,229 @@
+/**
+ * The engine bridge's routes (contract engine-host-api) over a fake `Engine` in place of `connectT3`, served by a
+ * bare `Bun.serve` wired like `server.ts`: calls, error statuses, the events socket and images.
+ */
+import { afterEach, expect, test } from "bun:test";
+import type { Server } from "bun";
+import { EngineError, type Engine, type EngineEvent, type ErrorCode } from "harness-bridge";
+import { createEngineBridge, EVENTS_PATH, type EngineBridge, type EngineSocketData } from "./index.ts";
+
+/** An event stream the test feeds; `isEnded` turns true once the bridge ends the iteration. */
+class FakeEventStream implements AsyncIterator<EngineEvent> {
+  isEnded = false;
+  failure: EngineError | undefined;
+  private readonly queued: EngineEvent[] = [];
+  private waiting: ((result: IteratorResult<EngineEvent>) => void) | undefined;
+  private failWaiting: ((error: unknown) => void) | undefined;
+
+  push(event: EngineEvent): void {
+    if (this.waiting) this.settle().resolve({ value: event, done: false });
+    else this.queued.push(event);
+  }
+
+  fail(error: EngineError): void {
+    if (this.failWaiting) this.settle().reject(error);
+    else this.failure = error;
+  }
+
+  next(): Promise<IteratorResult<EngineEvent>> {
+    const event = this.queued.shift();
+    if (event) return Promise.resolve({ value: event, done: false });
+    if (this.failure) return Promise.reject(this.failure);
+    if (this.isEnded) return Promise.resolve({ value: undefined, done: true });
+    return new Promise((resolve, reject) => {
+      this.waiting = resolve;
+      this.failWaiting = reject;
+    });
+  }
+
+  return(): Promise<IteratorResult<EngineEvent>> {
+    this.isEnded = true;
+    this.waiting?.({ value: undefined, done: true });
+    return Promise.resolve({ value: undefined, done: true });
+  }
+
+  private settle(): { resolve: (result: IteratorResult<EngineEvent>) => void; reject: (error: unknown) => void } {
+    const settled = { resolve: this.waiting!, reject: this.failWaiting! };
+    this.waiting = undefined;
+    this.failWaiting = undefined;
+    return settled;
+  }
+}
+
+type Call = { method: string; args: unknown[] };
+
+function fakeEngine(calls: Call[], stream: FakeEventStream, overrides: Partial<Record<string, (...args: unknown[]) => unknown>> = {}): Engine {
+  const recording = (method: string, answer: unknown) => async (...args: unknown[]) => {
+    calls.push({ method, args });
+    return answer;
+  };
+  return {
+    capabilities: new Set(["steer"]),
+    harnesses: recording("harnesses", [{ id: "pi-bare", label: "Pi", capabilities: new Set(["steer", "queue"]), models: [] }]),
+    send: recording("send", "turn-1"),
+    createSession: recording("createSession", { id: "session-1" }),
+    interrupt: recording("interrupt", undefined),
+    image: async () => new Uint8Array([1, 2, 3]),
+    events: (scope: unknown, from: unknown) => {
+      calls.push({ method: "events", args: [scope, from] });
+      return { [Symbol.asyncIterator]: () => stream };
+    },
+    close: async () => undefined,
+    ...overrides,
+  } as unknown as Engine;
+}
+
+let server: Server<EngineSocketData> | undefined;
+
+afterEach(() => {
+  server?.stop(true);
+  server = undefined;
+});
+
+function serve(bridge: EngineBridge): string {
+  server = Bun.serve<EngineSocketData>({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request, current) {
+      const url = new URL(request.url);
+      if (url.pathname === EVENTS_PATH) return bridge.upgrade(request, url, current);
+      return (await bridge.handle(request, url)) ?? new Response("not found", { status: 404 });
+    },
+    websocket: { ...bridge.websocket, message: () => undefined },
+  });
+  return `127.0.0.1:${server.port}`;
+}
+
+function startBridge(overrides?: Partial<Record<string, (...args: unknown[]) => unknown>>) {
+  const calls: Call[] = [];
+  const stream = new FakeEventStream();
+  const address = serve(createEngineBridge(async () => fakeEngine(calls, stream, overrides)));
+  const call = (method: string, args: unknown[]) =>
+    fetch(`http://${address}/engine/call`, { method: "POST", body: JSON.stringify({ method, args }) });
+  return { calls, stream, address, call };
+}
+
+/** The frames a socket receives until it closes. */
+function collectFrames(socket: WebSocket): { frames: unknown[]; closed: Promise<void> } {
+  const frames: unknown[] = [];
+  const closed = new Promise<void>((resolve) => socket.addEventListener("close", () => resolve()));
+  socket.addEventListener("message", (message) => frames.push(JSON.parse(String(message.data))));
+  return { frames, closed };
+}
+
+async function until(condition: () => boolean): Promise<void> {
+  while (!condition()) await Bun.sleep(5);
+}
+
+function event(cursor: string): EngineEvent {
+  return { cursor, session: "session-1", at: "2025-01-01T00:00:00Z", type: "turn.started", turn: "turn-1" } as unknown as EngineEvent;
+}
+
+test("a call reaches the named method with decoded arguments and answers its JSON result", async () => {
+  const { calls, call } = startBridge();
+  const message = [{ type: "text", text: "hi" }, { type: "image", mimeType: "image/png", data: Buffer.from([7, 8]).toString("base64") }];
+
+  const sent = await call("send", ["session-1", { message, delivery: "steer" }]);
+  const created = await call("createSession", [{ role: null, harness: "pi-bare", model: "m", workspace: "/w" }]);
+  const harnesses = await call("harnesses", []);
+  const interrupted = await call("interrupt", ["session-1"]);
+
+  expect(await sent.json()).toEqual({ result: "turn-1" });
+  expect(calls[0]!.args).toEqual(["session-1", { message: [message[0], { type: "image", mimeType: "image/png", data: new Uint8Array([7, 8]) }], delivery: "steer" }]);
+  expect(await created.json()).toEqual({ result: { id: "session-1" } });
+  expect(calls[1]!.args).toEqual([
+    { harness: "pi-bare", model: "m", workspace: "/w", agent: { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] } },
+  ]);
+  expect(await harnesses.json()).toEqual({ result: [{ id: "pi-bare", label: "Pi", capabilities: ["steer", "queue"], models: [] }] });
+  expect(await interrupted.json()).toEqual({ result: null });
+});
+
+test("each EngineError code answers the contract's status and error body", async () => {
+  const statusByCode: Record<ErrorCode, number> = {
+    invalid_input: 400,
+    not_found: 404,
+    conflict: 409,
+    unsupported: 409,
+    cursor_expired: 410,
+    unavailable: 503,
+    unauthorized: 502,
+  };
+  for (const [code, status] of Object.entries(statusByCode) as [ErrorCode, number][]) {
+    const capability = code === "unsupported" ? "steer" : undefined;
+    const { call } = startBridge({ interrupt: async () => Promise.reject(new EngineError(code, `failed ${code}`, capability)) });
+    const response = await call("interrupt", ["session-1"]);
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual({ error: { code, message: `failed ${code}`, ...(capability ? { capability } : {}) } });
+    server?.stop(true);
+  }
+});
+
+test("a method the engine lacks fails unsupported with its capability; a role fails invalid_input", async () => {
+  const { call } = startBridge();
+  const missing = await call("setModel", ["session-1", { thinking: "high" }]);
+  const withRole = await call("createSession", [{ role: "coding", harness: "pi-bare", model: "m", workspace: "/w" }]);
+
+  expect(missing.status).toBe(409);
+  expect(await missing.json()).toMatchObject({ error: { code: "unsupported", capability: "modelSwitch" } });
+  expect(withRole.status).toBe(400);
+  expect(await withRole.json()).toMatchObject({ error: { code: "invalid_input" } });
+});
+
+test("an unknown method answers 400", async () => {
+  const { calls, call } = startBridge();
+  for (const method of ["nope", "close", "events"]) {
+    const response = await call(method, []);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: { code: "invalid_input" } });
+  }
+  expect(calls).toEqual([]);
+});
+
+test("the engine reconnects after it failed unavailable", async () => {
+  let connects = 0;
+  const calls: Call[] = [];
+  const failing = fakeEngine(calls, new FakeEventStream(), { interrupt: async () => Promise.reject(new EngineError("unavailable", "down")) });
+  const healthy = fakeEngine(calls, new FakeEventStream());
+  const address = serve(createEngineBridge(async () => (++connects === 1 ? failing : healthy)));
+  const interrupt = () => fetch(`http://${address}/engine/call`, { method: "POST", body: JSON.stringify({ method: "interrupt", args: ["s"] }) });
+
+  expect((await interrupt()).status).toBe(503);
+  expect((await interrupt()).status).toBe(200);
+  expect(connects).toBe(2);
+});
+
+test("the events socket relays events in order and ends the iteration on close", async () => {
+  const { calls, stream, address } = startBridge();
+  const socket = new WebSocket(`ws://${address}${EVENTS_PATH}?session=session-1&from=cursor-0`);
+  const { frames } = collectFrames(socket);
+  await new Promise((resolve) => socket.addEventListener("open", resolve));
+  await until(() => calls.some((recorded) => recorded.method === "events"));
+
+  stream.push(event("cursor-1"));
+  stream.push(event("cursor-2"));
+  await until(() => frames.length === 2);
+  socket.close();
+  await until(() => stream.isEnded);
+
+  expect(calls.find((recorded) => recorded.method === "events")!.args).toEqual([{ session: "session-1" }, "cursor-0"]);
+  expect(frames.map((frame) => String((frame as EngineEvent).cursor))).toEqual(["cursor-1", "cursor-2"]);
+});
+
+test("the events socket sends the error frame on cursor_expired, then closes", async () => {
+  const { stream, address } = startBridge();
+  stream.fail(new EngineError("cursor_expired", "too old"));
+  const socket = new WebSocket(`ws://${address}${EVENTS_PATH}?all=1&from=cursor-0`);
+  const { frames, closed } = collectFrames(socket);
+
+  await closed;
+
+  expect(frames).toEqual([{ type: "error", error: { code: "cursor_expired", message: "too old" } }]);
+});
+
+test("image bytes are served with the requested content type", async () => {
+  const { address } = startBridge();
+  const response = await fetch(`http://${address}/engine/images/image-1?mime=image/png`);
+
+  expect(response.headers.get("content-type")).toBe("image/png");
+  expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+});

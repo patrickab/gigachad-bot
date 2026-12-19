@@ -7,6 +7,7 @@
       "dependencies": {
         "@earendil-works/pi-ai": "*",
         "@earendil-works/pi-coding-agent": "*",
+        "harness-bridge": "git+ssh://git@github.com/patrickab/harness-bridge.git#f37f4926",
         "pi-usage-meters": "0.6.4",
       },
       "devDependencies": {
@@ -165,6 +166,8 @@
     "google-logging-utils": ["google-logging-utils@1.1.3", "", {}, "sha512-eAmLkjDjAFCVXg7A1unxHsLf961m6y17QFqXqAXGj/gVkKFrEICfStRfwUlGNfeCEjNRa32JEWOUTlYXPyyKvA=="],
 
     "graceful-fs": ["graceful-fs@4.2.12", "", {}, "sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw=="],
+
+    "harness-bridge": ["harness-bridge@git+ssh://git@github.com/patrickab/harness-bridge.git#f37f4926062ac91a4d948b9fc9f98629ecd654be", {}, "f37f4926062ac91a4d948b9fc9f98629ecd654be"],
 
     "highlight.js": ["highlight.js@10.7.3", "", {}, "sha512-tzcUFauisWKNHaRkN4Wjl/ZA07gENAjFl3J/c480dprkGTg5EQstgaNFqBfUqCq54kZRIEcreTsAgF/m2quD7A=="],
 

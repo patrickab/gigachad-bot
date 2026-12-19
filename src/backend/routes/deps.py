@@ -1,3 +1,9 @@
+"""FastAPI dependencies shared by the routes: per-request user stores, services and access checks.
+
+- Each store is built per request from the request identity's user (`backend.identity`)
+- `owned_thread` guards every agent-thread route: host access (403), then ownership via `lib.thread_owners` (404)
+"""
+
 from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
@@ -9,7 +15,7 @@ from uuid import UUID
 from fastapi import Depends
 
 from backend.http_plumbing import http_errors
-from backend.identity import RequestIdentity, get_request_identity
+from backend.identity import RequestIdentity, get_request_identity, host_access_only
 from lib import document_service, pi_models
 from lib.agent_sandbox_adapter import AgentSandboxRunnerAdapter, SandboxRunner
 from lib.architecture_workspace import ArchitectureStore
@@ -33,6 +39,7 @@ from lib.prompt_store import PromptStore, seed_prompts
 from lib.references import References
 from lib.sandbox_service import SandboxRuntimeState, SandboxService
 from lib.share_links import ShareLinks
+from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.user_preferences import UserPreferences
 
 ExtractionPublisher = Callable[[str, str, str], None]
@@ -40,6 +47,21 @@ ExtractionPublisher = Callable[[str, str, str], None]
 
 def get_user_scope(identity: RequestIdentity = Depends(get_request_identity)) -> UserScope:
     return UserScope(get_postgres_pool(), identity.user_id, identity.device_id)
+
+
+def get_thread_owners(identity: RequestIdentity = Depends(get_request_identity)) -> ThreadOwners:
+    return ThreadOwners(get_postgres_pool(), identity.user_id)
+
+
+def owned_thread(
+    thread_id: str,
+    _host_access: None = host_access_only("agent threads"),
+    owners: ThreadOwners = Depends(get_thread_owners),
+) -> str:
+    """The path's thread id once the request's user owns it; foreign and unknown threads answer the same 404."""
+    with http_errors((ThreadNotOwned, 404, "Thread not found")):
+        owners.require(thread_id)
+    return thread_id
 
 
 def get_user_preferences(identity: RequestIdentity = Depends(get_request_identity)) -> UserPreferences:

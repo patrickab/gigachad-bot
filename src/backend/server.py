@@ -48,6 +48,7 @@ from backend.routes import (
     sync,
     terminal,
     theme,
+    threads,
     workbench,
 )
 from backend.routes.upstream import UPSTREAM_ERRORS
@@ -190,6 +191,7 @@ for _router in (
     share_links.owner_router,
     share_links.guest_router,
     pi.router,
+    threads.router,
     learn.router,
     factory.router,
     factory_preview.router,

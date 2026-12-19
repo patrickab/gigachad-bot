@@ -140,7 +140,7 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 2. Only once configuration is ready, start and check:
 
    ```bash
-   systemctl --user start gigachad-bot-pi-host.service gigachad-bot.service
+   systemctl --user start gigachad-bot-t3-engine.service gigachad-bot-pi-host.service gigachad-bot.service
    systemctl --user status gigachad-bot.service gigachad-bot-pi-host.service
    curl --fail --show-error http://127.0.0.1:8002/healthz
    ```
@@ -160,10 +160,20 @@ Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not 
 - Runner: `deploy/run-production-pi-host.sh` → `run-pi-host.sh`, `PI_HOST_PORT=8301` from the unit.
 - Unit `PATH` includes mise shims (`pi`) and linuxbrew (`bun`).
 - Loads `~/.secrets` (gateway API-key providers) and `$ENV`; installs `pi-host/`'s locked dependencies when missing or older than its manifest or lockfile.
+- pi-host depends on harness-bridge via `git+ssh://git@github.com/patrickab/harness-bridge#f37f4926`: the user running `run-pi-host.sh`'s `bun install` or the factory's `after_merge` install (the production service user included) needs a GitHub ssh key.
 - Runs whatever `pi` is installed (M13: no pin, mise updates Pi). Pi sessions get only pi-host's environment allowlist.
 - No `NoNewPrivileges`, `PrivateTmp` or `UMask`: it runs the user's Pi agents.
 - Development and production pi-hosts share the token file `~/.local/state/gigachad-bot/pi-host.token` (`PI_HOST_TOKEN_FILE` overrides) and `~/.pi/agent` (logins, sessions), like `$ENV` and `~/.secrets`. `src/lib/host_access.py` and the LearnHarness sandbox hide that path.
 - The session-file lock (M1) allows one writer per session across both: a session live in one answers `409 locked` in the other.
+
+`gigachad-bot-t3-engine.service` (the t3 engine: the gigachad t3 fork's headless server, running the threads pi-host's engine bridge drives):
+
+- Runner: `run-t3-engine.sh` at the repo root, from the fork checkout `GIGACHAD_T3_DIR` (default `~/git/gigachad-t3code`) with the Node and pnpm its `package.json` names (via mise); commands per that checkout's `docs/gigachad/engine.md`.
+- Listens on `127.0.0.1:${GIGACHAD_T3_PORT:-8310}`; base dir `~/.local/state/gigachad-bot/t3`. Both settings may come from `$ENV`.
+- Each start: `pnpm install --frozen-lockfile` when the fork's dependencies are missing or older than its lockfile, then the setup (settings), then serve.
+- Token file `~/.local/state/gigachad-bot/t3-engine.token` (mode 0600, one line): issued once with a 10-year TTL (the engine's default is 30 days), re-issued only when missing or empty. Only pi-host reads it (`GIGACHAD_T3_TOKEN_FILE`); a revoked token needs the file deleted and the engine restarted.
+- One engine for development and production: `run.sh` starts the unit when installed (never stops it), else runs the script itself; an engine already on the port is reused.
+- Never restarted by a deploy or landing (a restart ends its running threads): full and landed master runs start it only when `/.well-known/t3/environment` does not answer (`ran` / `skipped t3 engine`). Restart it by hand when idle.
 
 `redeploy.sh` and pi-host (M4, M14):
 
@@ -184,7 +194,7 @@ Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not 
   - The `agent-venv` overlay holds no console scripts: the main venv's are added to it, shebang pointed at the overlay's python.
   - After the switch production checks `.venv/bin/uvicorn --version`; when one fails it installs its own (`uv sync --frozen`) and reports it, and fails the run before any restart when that fails too.
 - Every mode takes `~/.local/state/gigachad-bot/deploy.lock` (waits), except `restart-pi-host`.
-- Report: `~/.local/state/gigachad-bot/deploys/<UTC time>-<full|landed>.log`, path printed first. Header `deploy <full|landed> [gigachad <branch>] <old>..<new> <time>`, then `<ran|skipped|deferred|failed> <step>: <detail>` per step (push, production clone, deps, systemd units, backend, preview gate, learn mode, learn gate, pi-host). The deferred job appends its lines.
+- Report: `~/.local/state/gigachad-bot/deploys/<UTC time>-<full|landed>.log`, path printed first. Header `deploy <full|landed> [gigachad <branch>] <old>..<new> <time>`, then `<ran|skipped|deferred|failed> <step>: <detail>` per step (push, production clone, deps, systemd units, backend, preview gate, learn mode, learn gate, pi-host, t3 engine). The deferred job appends its lines.
 - The factory is not deployed here. The running factory is `~/.pi/agent/factory/releases/current`, and only its own promotion moves it: `bun run promote` in the agent-factory clone (`rollback`, `release-status` beside it; agent-factory `src/release.ts`). A factory landing changes its repository and nothing that runs.
   - `~/.local/bin/factory` and `factory-mcp` point into `current`, and pi-host runs the factory CLI per request (above), so a promotion reaches the next request without a restart.
   - One-time scripts are the promotion's: gigachad's own deploy runs none.
@@ -198,6 +208,7 @@ Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not 
 | LikeC4 | `127.0.0.1:8011` | `127.0.0.1:8012` |
 | PostgreSQL | `gigachad-dev` container/volume | `gigachad-prod` container/volume |
 | pi-host (Pi sessions, completion gateway, usage) | `127.0.0.1:8300` (`run.sh`) | `127.0.0.1:8301`, same token file and `~/.pi/agent` |
+| t3 engine | `127.0.0.1:8310`, one instance for both (the unit when installed) | Same |
 | LearnHarness / gate | `127.0.0.1:30181` / - | Same defaults, one instance per machine, gate `127.0.0.1:30182` (Serve `:8444`) |
 | Factory preview gate | `127.0.0.1:30185` | Same default, one instance per machine, behind Serve `:8445` |
 
@@ -206,6 +217,7 @@ On failure, read the logs; do not expose another listener:
 ```bash
 journalctl --user -u gigachad-bot.service -n 100 --no-pager
 journalctl --user -u gigachad-bot-pi-host.service -n 100 --no-pager
+journalctl --user -u gigachad-bot-t3-engine.service -n 100 --no-pager
 ```
 
 ### Provision the code sandbox

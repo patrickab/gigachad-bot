@@ -10,6 +10,7 @@
   "dependencies": {
     "@earendil-works/pi-ai": "*",
     "@earendil-works/pi-coding-agent": "*",
+    "harness-bridge": "git+ssh://git@github.com/patrickab/harness-bridge.git#f37f4926",
     "pi-usage-meters": "0.6.4"
   },
   "devDependencies": {

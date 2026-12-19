@@ -1,0 +1,161 @@
+// The shared thread socket against a fake backend: resubscribe with the last cursor after a reconnect, re-read on resync.
+import { act } from "@testing-library/react"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import type { EngineEvent, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
+import { liveThread } from "../liveThread"
+
+/** The backend's end of the page's socket: the real `threadSocket` talks to it. */
+class FakeSocket {
+  static OPEN = 1
+  static instances: FakeSocket[] = []
+  readyState = 0
+  sent: { type: string; threadId: string; cursor?: string }[] = []
+  onopen: (() => void) | null = null
+  onmessage: ((message: { data: string }) => void) | null = null
+  onclose: ((event: { reason: string }) => void) | null = null
+
+  constructor() {
+    FakeSocket.instances.push(this)
+  }
+
+  send(data: string) {
+    this.sent.push(JSON.parse(data))
+  }
+
+  close() {}
+
+  open() {
+    this.readyState = FakeSocket.OPEN
+    act(() => this.onopen?.())
+  }
+
+  emit(frame: object) {
+    act(() => this.onmessage?.({ data: JSON.stringify(frame) }))
+  }
+
+  drop() {
+    this.readyState = 3
+    act(() => this.onclose?.({ reason: "gone" }))
+  }
+}
+
+const at = "2026-01-01T00:00:00Z"
+
+function assistant(id: string): TranscriptItem {
+  return { id, turn: "turn-1", at, type: "assistant", text: id }
+}
+
+function added(threadId: string, id: string, cursor: string): object {
+  const event: EngineEvent = { type: "item.added", item: assistant(id), cursor, session: threadId, at }
+  return { type: "event", threadId, event }
+}
+
+function summary(threadId: string): ThreadSummary {
+  return {
+    threadId, title: null, cwd: "/repo", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
+    createdAt: at, updatedAt: at, status: "idle", archived: false, pinned: false, parentThreadId: null, imported: null,
+  }
+}
+
+/** The backend's persisted items per thread, and the item reads not answered yet. */
+const persisted = new Map<string, TranscriptItem[]>()
+const heldItemReads: (() => void)[] = []
+let holdItemReads = false
+const itemReads: string[] = []
+
+function jsonResponse(body: unknown): Response {
+  return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })
+}
+
+async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
+  const path = new URL(String(input)).pathname
+  const [, threadId, rest] = path.match(/\/threads\/([^/]+)(\/items)?$/) ?? []
+  if (!threadId) throw new Error(`Unexpected request ${path}`)
+  if (!rest) return jsonResponse(summary(threadId))
+  itemReads.push(threadId)
+  if (holdItemReads) await new Promise<void>((resolve) => heldItemReads.push(resolve))
+  return jsonResponse({ items: persisted.get(threadId) ?? [] })
+}
+
+function currentSocket(): FakeSocket {
+  return FakeSocket.instances.at(-1)!
+}
+
+function subscribes(socket: FakeSocket, threadId: string) {
+  return socket.sent.filter((frame) => frame.type === "subscribe" && frame.threadId === threadId)
+}
+
+function itemIds(threadId: string): string[] {
+  const { transcript } = liveThread(threadId).store.get().thread
+  return [...transcript.items, ...(transcript.streaming ? [transcript.streaming] : [])].map((item) => item.itemId)
+}
+
+async function waitForItems(threadId: string, expected: string[]) {
+  await vi.waitFor(() => expect(itemIds(threadId)).toEqual(expected))
+}
+
+const releases: (() => void)[] = []
+
+beforeAll(() => {
+  vi.stubGlobal("WebSocket", FakeSocket)
+  vi.stubGlobal("fetch", vi.fn(fakeFetch))
+})
+
+afterEach(() => {
+  releases.splice(0).forEach((release) => release())
+  persisted.clear()
+  itemReads.length = 0
+  holdItemReads = false
+})
+
+describe("the thread socket", () => {
+  it("resubscribes each thread with its last cursor after a reconnect, without re-reading items", async () => {
+    persisted.set("a", [assistant("a0")])
+    persisted.set("b", [assistant("b0")])
+    releases.push(liveThread("a").attach(), liveThread("b").attach())
+    const first = currentSocket()
+    first.open()
+    expect(subscribes(first, "a")).toEqual([{ type: "subscribe", threadId: "a" }])
+    await waitForItems("a", ["a0"])
+    await waitForItems("b", ["b0"])
+
+    first.emit(added("a", "a1", "ca1"))
+    first.emit(added("b", "b1", "cb1"))
+    first.emit(added("a", "a2", "ca2"))
+    first.drop()
+    act(() => { window.dispatchEvent(new Event("online")) })
+    const second = currentSocket()
+    expect(second).not.toBe(first)
+    second.open()
+
+    expect(subscribes(second, "a")).toEqual([{ type: "subscribe", threadId: "a", cursor: "ca2" }])
+    expect(subscribes(second, "b")).toEqual([{ type: "subscribe", threadId: "b", cursor: "cb1" }])
+    second.emit(added("a", "a3", "ca3"))
+    await waitForItems("a", ["a0", "a1", "a2", "a3"])
+    await waitForItems("b", ["b0", "b1"])
+    expect(itemReads).toEqual(["a", "b"])
+  })
+
+  it("re-reads items on resync and subscribes without a cursor, with no duplicate or missing items", async () => {
+    persisted.set("r", [assistant("r0")])
+    releases.push(liveThread("r").attach())
+    const socket = currentSocket()
+    if (socket.readyState !== FakeSocket.OPEN) socket.open()
+    await waitForItems("r", ["r0"])
+    socket.emit(added("r", "r1", "c1"))
+    await waitForItems("r", ["r0", "r1"])
+
+    // Events the client never saw before the cursor expired, then live events while the items are read again
+    persisted.set("r", [assistant("r0"), assistant("r1"), assistant("r2"), assistant("r3")])
+    holdItemReads = true
+    socket.emit({ type: "resync", threadId: "r" })
+    expect(subscribes(socket, "r").at(-1)).toEqual({ type: "subscribe", threadId: "r" })
+    socket.emit(added("r", "r3", "c3"))
+    socket.emit(added("r", "r4", "c4"))
+    await vi.waitFor(() => expect(heldItemReads).toHaveLength(1))
+    act(() => heldItemReads.splice(0).forEach((answer) => answer()))
+
+    await waitForItems("r", ["r0", "r1", "r2", "r3", "r4"])
+    expect(itemReads).toEqual(["r", "r"])
+  })
+})
