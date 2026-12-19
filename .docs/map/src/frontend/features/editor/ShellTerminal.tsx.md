@@ -20,16 +20,30 @@
 ## Imported by
 
 - [`src/frontend/app/_components/AppShell.tsx`](../../app/_components/AppShell.tsx.md)
+- [`src/frontend/features/pi/PiComposer.tsx`](../pi/PiComposer.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ShellTerminals`](#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access. | `src/frontend/features/editor/ShellTerminal.tsx:160-191` |
+| [`AgentView`](#interface-AgentView) | type | ×1 | ×1 | The running processes (their tmux session) or a picker over the logs of finished ones. | `src/frontend/features/editor/ShellTerminal.tsx:18` |
+| [`ShellTerminals`](#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access. | `src/frontend/features/editor/ShellTerminal.tsx:202-244` |
+| [`openAgentTerminal`](#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on its repo's agent processes. | `src/frontend/features/editor/ShellTerminal.tsx:21-23` |
+| [`OPEN_AGENT_TERMINAL_EVENT`](#interface-OPEN_AGENT_TERMINAL_EVENT) | constant | ×0 | ×0 | Window event that opens the active tab's terminal on the agent processes of its repo (`agent-proc`), detail: an… | `src/frontend/features/editor/ShellTerminal.tsx:15` |
+
+<a id="interface-AgentView"></a>
+
+**`AgentView`** · `src/frontend/features/editor/ShellTerminal.tsx:18` · type · ×1 files · ×1 uses
+
+```tsx
+export type AgentView
+```
+
+The running processes (their tmux session) or a picker over the logs of finished ones.
 
 <a id="interface-ShellTerminals"></a>
 
-**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:160-191` · function · ×1 files · ×1 uses
+**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:202-244` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ShellTerminals({ activeTabId, tabIds }: { activeTabId: string | null; tabIds: readonly string[] })
@@ -42,3 +56,24 @@ Floating login shells on the backend host, one per tab, for logins with host acc
 - Esc at the prompt or a click beside it hides it, the shell keeps running and `t` shows it again. While a program runs (vim,
   less) Esc is the program's, a double Esc hides the window
 - `exit` ends the shell and closes the window, closing its tab hangs it up
+- `openAgentTerminal(view)` replaces it with a view of the repo's agent processes (running: tmux, finished: log picker), `t` then shows that view again
+
+<a id="interface-openAgentTerminal"></a>
+
+**`openAgentTerminal`** · `src/frontend/features/editor/ShellTerminal.tsx:21-23` · function · ×1 files · ×1 uses
+
+```tsx
+export function openAgentTerminal(view: AgentView)
+```
+
+Open the active tab's terminal on its repo's agent processes.
+
+<a id="interface-OPEN_AGENT_TERMINAL_EVENT"></a>
+
+**`OPEN_AGENT_TERMINAL_EVENT`** · `src/frontend/features/editor/ShellTerminal.tsx:15` · constant · ×0 files · ×0 uses
+
+```tsx
+export const OPEN_AGENT_TERMINAL_EVENT
+```
+
+Window event that opens the active tab's terminal on the agent processes of its repo (`agent-proc`), detail: an `AgentView`.

@@ -32,6 +32,7 @@
 - [`src/frontend/components/ui/StatusDot.tsx`](../components/ui/StatusDot.tsx.md)
 - [`src/frontend/components/ui/StyledSelect.tsx`](../components/ui/StyledSelect.tsx.md)
 - [`src/frontend/components/ui/Switch.tsx`](../components/ui/Switch.tsx.md)
+- [`src/frontend/components/ui/TreeGuides.tsx`](../components/ui/TreeGuides.tsx.md)
 - [`src/frontend/components/ui/ViewSwitch.tsx`](../components/ui/ViewSwitch.tsx.md)
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](../components/ui/file-tree/FileTree.tsx.md)
 - [`src/frontend/contexts/StartupReadContext.tsx`](../contexts/StartupReadContext.tsx.md)
@@ -174,7 +175,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×91 | ×249 |  | `src/frontend/lib/utils.ts:4-6` |
+| [`cn`](#interface-cn) | function | ×93 | ×258 |  | `src/frontend/lib/utils.ts:4-6` |
 | [`errorMessage`](#interface-errorMessage) | function | ×45 | ×65 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:14-16` |
 | [`isRecord`](#interface-isRecord) | function | ×16 | ×54 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:52-54` |
 | [`isModKey`](#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:26-28` |
@@ -187,7 +188,7 @@
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:4-6` · function · ×91 files · ×249 uses
+**`cn`** · `src/frontend/lib/utils.ts:4-6` · function · ×93 files · ×258 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])

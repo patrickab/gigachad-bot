@@ -1,6 +1,13 @@
 # `pi-host/src/supervisor/profiles.ts`
 
-Per-profile Pi arguments (D4, D9, G1, C5): what a child of each profile loads and may use. Host-agnostic plain data,…
+Maps session profiles (coding, document, sandboxed) to Pi CLI arguments.
+
+Consumes:
+- POST /sessions profile fields
+
+Provides:
+- parseProfileSpec
+- profileArgs: document adds --append-system-prompt, optional --tools allowlist with --no-skills/--no-extensions/--no-prompt-templates/--no-approve
 
 ## Directory
 

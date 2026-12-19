@@ -118,10 +118,10 @@
 │   │   │   ├── entries.ts                        `GET /sessions/:id/entries`: a session file's entries for a transcript shown without attaching (the picker preview).
 │   │   │   ├── index.ts                          Catalog HTTP routes: session listing, search, archive/restore, pin, persisted entries, search hits of one session, and…
 │   │   │   └── sessions.ts                       Contract `SessionInfo` (C5): a Host's session metadata plus pin, profile (G5) and live status.
-│   │   ├── factory.ts                            Factory routes: the agent-factory package's `factory` CLI, run once per request. pi-host adds no factory logic of its…
+│   │   ├── factory.ts                            Runs the external agent-factory CLI once per request behind POST /factory/call and GET /factory/actions.
 │   │   ├── gateway/                              ?
 │   │   │   ├── completions.ts                    `POST /v1/chat/completions`: OpenAI chat completions over pi-ai, stream and non-stream.
-│   │   │   ├── index.ts                          Completion gateway and quota: `GET /v1/models`, `POST /v1/chat/completions`, `GET /usage` (.docs/pi-migration.md…
+│   │   │   ├── index.ts                          OpenAI-compatible completion gateway (/v1/models, /v1/chat/completions) and /usage over Pi's model runtime.
 │   │   │   ├── models.ts                         Model listing and lookup, limited to D13's providers.
 │   │   │   ├── omp.ts                            OMP gateway: Anthropic chat completions through `omp auth-gateway`, the path that worked before the Pi migration.
 │   │   │   ├── openai.ts                         OpenAI chat-completions wire types the gateway accepts and the HTTP error it maps to a status.
@@ -151,8 +151,8 @@
 │   │   │       └── watch.ts                      Sessions-directory watcher (M25): reports session files written by anyone, the Pi TUI included, so lists update live,…
 │   │   ├── json.ts                               True for a plain JSON object (not null, not an array).
 │   │   ├── media.ts                              Content-addressed store for tool-result images, so frames and history carry a hash instead of inline base64.
-│   │   ├── routes.ts                             The `/sessions/:id/…` routes of the Supervisor and the Catalog: one path parser and one method table.
-│   │   ├── server.ts                             pi-host: Pi session supervisor, completion gateway and usage for gigachad-bot.
+│   │   ├── routes.ts                             Parses /sessions/:id/<action> paths and enforces each action's HTTP method.
+│   │   ├── server.ts                             pi-host's Bun HTTP+WS server entry: auth, then gateway, media, supervisor, catalog, factory routes.
 │   │   ├── sidecar.ts                            Private session state, pin and profile marker (M19, M20, C6, G5) over a Host's sidecar operations.
 │   │   └── supervisor/                           ?
 │   │       ├── config.ts                         Supervisor configuration from the environment.
@@ -160,7 +160,7 @@
 │   │       ├── index.ts                          Session supervisor: one `pi --mode rpc` child per live session, attach with replay, many clients, idle eviction.
 │   │       ├── lock.ts                           The M1 lock a live session holds on its session file, taken and released through the `Host`.
 │   │       ├── process-identity.ts               Who owns a process id, safe against pid reuse: a pid alone says nothing after a restart or reboot.
-│   │       ├── profiles.ts                       Per-profile Pi arguments (D4, D9, G1, C5): what a child of each profile loads and may use. Host-agnostic plain data,…
+│   │       ├── profiles.ts                       Maps session profiles (coding, document, sandboxed) to Pi CLI arguments.
 │   │       ├── resume.ts                         Auto-resume of interrupted runs: a small state file per pi-host process lists the sessions with an active run, the next…
 │   │       ├── session.ts                        One live Pi session: a `pi --mode rpc` child, its attached clients and the state replayed on attach and resync.
 │   │       └── spares.ts                         Spare `coding` children: one started child per directory with a recent user session, handed to the next new session…
@@ -336,6 +336,7 @@
 │   │   │       ├── StyledSelect.tsx              ?
 │   │   │       ├── Switch.tsx                    ?
 │   │   │       ├── TopBarFit.tsx                 What a conversation's top bar tells its controls about the room it has: `TopBar` (features/navigation) measures it and…
+│   │   │       ├── TreeGuides.tsx                The tree look shared by the Plans tab's plan tree (features/pi/PlanTree.tsx) and the Docs tab's map tree…
 │   │   │       ├── ViewSwitch.tsx                ?
 │   │   │       ├── WorktreesIcon.tsx             Hierarchy glyph: one node branching into three, drawn like lucide icons.
 │   │   │       ├── columnResize.tsx              ?
@@ -363,6 +364,7 @@
 │   │   │   │   ├── ChatContainer.tsx             ?
 │   │   │   │   ├── ChatPair.tsx                  ?
 │   │   │   │   ├── ChatPicker.tsx                ?
+│   │   │   │   ├── ChatPreview.tsx               ?
 │   │   │   │   ├── ComposerDock.tsx              ?
 │   │   │   │   ├── ContextUsage.tsx              ?
 │   │   │   │   ├── EnabledToolsContext.tsx       ?
@@ -698,9 +700,9 @@
 │   │   │   │   ├── mapAgentView.ts               What an agent loads of a repository's map (`map.agentView`), read for the Factory sidebar's Docs tab…
 │   │   │   │   ├── notifications.ts              System notifications for Pi runs, started once by `AppShell` (port of omp-web's notification rules, MIT,…
 │   │   │   │   ├── outbox.ts                     ?
-│   │   │   │   ├── piSocket.ts                   The page's one WebSocket to pi-host (`WS /api/pi/ws`), shared by every open Pi session (M18).
+│   │   │   │   ├── piSocket.ts                   The page's single shared WebSocket to pi-host (/api/pi/ws) with per-session subscribers and reconnect.
 │   │   │   │   ├── planTree.ts                   A plan card's tree: the model between the brainstorm graph and the plan card's view (contract plan-tree-model).
-│   │   │   │   ├── protocol.ts                   The pi-host socket protocol as the browser reads it: the frames of one session and the Pi RPC answers it uses.
+│   │   │   │   ├── protocol.ts                   Types of the pi-host WebSocket frames the browser reads and sends, plus Pi RPC answer shapes.
 │   │   │   │   ├── renderers.ts                  UI extension points of the Pi transcript (F2, F2b): native React UI for a tool or a `custom` message type.
 │   │   │   │   ├── repoWiki.ts                   The human pages of a repository's `.docs` folder for the wiki view (./RepoWiki.tsx), read from the mounted file tree.
 │   │   │   │   ├── resync.ts                     Resync of one session on the shared pi-host socket (M2, M22).
@@ -714,7 +716,7 @@
 │   │   │   │   │   ├── DiffView.tsx              ?
 │   │   │   │   │   └── format.ts                 ?
 │   │   │   │   ├── transcript.ts                 ?
-│   │   │   │   ├── types.ts                      Pi RPC protocol shapes the prototype reads (`pi --mode rpc`, pi docs `rpc.md`, `json.md`, `message-types.md`).
+│   │   │   │   ├── types.ts                      Pi's own message, state, model, command and extension-dialog types as the UI reads them.
 │   │   │   │   ├── useBrainstorm.ts              The brainstorm of a factory session and the owner's edits: add (e.g. the answer field's decision), edit and purge.…
 │   │   │   │   ├── useFastLaneTasks.ts           The fast-lane cards of a repo for the Plans tab: the core's `tasks.list` as the parsed tasks, provides…
 │   │   │   │   ├── usePiRestart.ts               Restart Pi: stop the session's Pi child and open the same session again in the same view, so it runs on a fresh child…
@@ -977,7 +979,7 @@
 │       ├── neovim_setup.lua                      ?
 │       ├── ollama_models.py                      Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`.
 │       ├── os_theme.py                           The user's oh-lucy-evening scheme from `~/.config/theme/palette.json` (deployed by the ~/.os dotfiles), as CSS…
-│       ├── pi_host.py                            Server-to-server client for pi-host, the Bun service that supervises Pi sessions and serves the completion gateway.
+│       ├── pi_host.py                            The backend's only client of pi-host: HTTP calls, WS opener, factory calls, validated contract models.
 │       ├── pi_media.py                           Thumbnails of Pi tool-result images, served by `GET /api/pi/media/<sha256>/thumb`.
 │       ├── pi_models.py                          Pi as a model source: chats reach Pi's logins through pi-host's completion gateway.
 │       ├── pi_models_json.py                     Pi's `models.json`, where `ollama_models` keeps the provider `ollama`: the only thing this app writes into Pi's agent…
@@ -1108,6 +1110,10 @@
 │       └── pdf.md                                ?
 └── uv.lock                                       ?
 ```
+
+## Entry points
+
+- [`pi-host/src/server.ts`](map/pi-host/src/server.ts.md) — pi-host service
 
 ## Pages
 

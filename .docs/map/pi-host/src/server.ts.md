@@ -1,6 +1,14 @@
 # `pi-host/src/server.ts`
 
-pi-host: Pi session supervisor, completion gateway and usage for gigachad-bot.
+pi-host's Bun HTTP+WS server entry: auth, then gateway, media, supervisor, catalog, factory routes.
+Entry: pi-host service
+
+Consumes:
+- PI_HOST_BIND_HOST, port, token files
+- LocalHost
+
+Provides:
+- /ws upgrade, /health, route chain gateway→media→supervisor→catalog→factory
 
 ## Directory
 

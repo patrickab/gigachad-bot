@@ -15,7 +15,7 @@
 | [`index.ts`](supervisor/index.ts.md)                       | Session supervisor: one `pi --mode rpc` child per live session, attach with replay, many clients, idle eviction. |
 | [`lock.ts`](supervisor/lock.ts.md)                         | The M1 lock a live session holds on its session file, taken and released through the `Host`. |
 | [`process-identity.ts`](supervisor/process-identity.ts.md) | Who owns a process id, safe against pid reuse: a pid alone says nothing after a restart or reboot. |
-| [`profiles.ts`](supervisor/profiles.ts.md)                 | Per-profile Pi arguments (D4, D9, G1, C5): what a child of each profile loads and may use. Host-agnostic plain data,… |
+| [`profiles.ts`](supervisor/profiles.ts.md)                 | Maps session profiles (coding, document, sandboxed) to Pi CLI arguments. |
 | [`resume.ts`](supervisor/resume.ts.md)                     | Auto-resume of interrupted runs: a small state file per pi-host process lists the sessions with an active run, the next… |
 | [`session.ts`](supervisor/session.ts.md)                   | One live Pi session: a `pi --mode rpc` child, its attached clients and the state replayed on attach and resync. |
 | [`spares.ts`](supervisor/spares.ts.md)                     | Spare `coding` children: one started child per directory with a recent user session, handed to the next new session… |

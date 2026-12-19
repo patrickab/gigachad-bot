@@ -26,6 +26,7 @@
 - [`src/frontend/components/ui/`](../../components/ui.md)
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
+- [`src/frontend/lib/backend/`](../../lib/backend.md)
 
 ## Imported by
 

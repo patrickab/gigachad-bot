@@ -11,7 +11,7 @@
 | Name                                                      | Description |
 | --------------------------------------------------------- | --- |
 | [`completions.ts`](gateway/completions.ts.md)             | `POST /v1/chat/completions`: OpenAI chat completions over pi-ai, stream and non-stream. |
-| [`index.ts`](gateway/index.ts.md)                         | Completion gateway and quota: `GET /v1/models`, `POST /v1/chat/completions`, `GET /usage` (.docs/pi-migration.md… |
+| [`index.ts`](gateway/index.ts.md)                         | OpenAI-compatible completion gateway (/v1/models, /v1/chat/completions) and /usage over Pi's model runtime. |
 | [`models.ts`](gateway/models.ts.md)                       | Model listing and lookup, limited to D13's providers. |
 | [`omp.ts`](gateway/omp.ts.md)                             | OMP gateway: Anthropic chat completions through `omp auth-gateway`, the path that worked before the Pi migration. |
 | [`openai.ts`](gateway/openai.ts.md)                       | OpenAI chat-completions wire types the gateway accepts and the HTTP error it maps to a status. |

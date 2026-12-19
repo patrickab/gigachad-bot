@@ -1,6 +1,18 @@
 # `src/frontend/features/pi/piSocket.ts`
 
-The page's one WebSocket to pi-host (`WS /api/pi/ws`), shared by every open Pi session (M18).
+The page's single shared WebSocket to pi-host (/api/pi/ws) with per-session subscribers and reconnect.
+
+Consumes:
+- host frames from pi-host via backend relay
+
+Provides:
+- subscribePiSession
+- observePiSocket
+- sendPiCommand
+- sendPiFrame
+
+State:
+- Module-level subscriber map, socket, retry timers
 
 ## Directory
 

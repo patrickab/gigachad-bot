@@ -74,8 +74,8 @@
 | [`ApiError`](api/http.ts.md#interface-ApiError) | re-export | ×14 | ×17 | from src/frontend/lib/backend/api/http.ts | `src/frontend/lib/backend/api/index.ts:2` |
 | [`loadFileViewerText`](api/fileroots.ts.md#interface-loadFileViewerText) | function | ×8 | ×13 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/backend/api/fileroots.ts:51-54` |
 | [`loadFileViewerText`](api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×8 | ×13 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
-| [`PiSessionInfo`](api/pi.ts.md#interface-PiSessionInfo) | re-export | ×7 | ×37 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
-| [`PiSessionInfo`](api/pi.ts.md#interface-PiSessionInfo) | interface | ×7 | ×37 | One Pi session file as pi-host reports it, ISO timestamps. | `src/frontend/lib/backend/api/pi.ts:18-39` |
+| [`PiSessionInfo`](api/pi.ts.md#interface-PiSessionInfo) | re-export | ×7 | ×39 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
+| [`PiSessionInfo`](api/pi.ts.md#interface-PiSessionInfo) | interface | ×7 | ×39 | One Pi session file as pi-host reports it, ISO timestamps. | `src/frontend/lib/backend/api/pi.ts:18-39` |
 | [`writeRootFile`](api/fileroots.ts.md#interface-writeRootFile) | function | ×6 | ×6 |  | `src/frontend/lib/backend/api/fileroots.ts:46-48` |
 | [`writeRootFile`](api/fileroots.ts.md#interface-writeRootFile) | re-export | ×6 | ×6 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
 | [`PiRepository`](api/pi.ts.md#interface-PiRepository) | re-export | ×5 | ×13 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
@@ -83,6 +83,8 @@
 | [`writeDocument`](api/documents.ts.md#interface-writeDocument) | function | ×5 | ×6 |  | `src/frontend/lib/backend/api/documents.ts:51-53` |
 | [`writeDocument`](api/documents.ts.md#interface-writeDocument) | re-export | ×5 | ×6 | from src/frontend/lib/backend/api/documents.ts | `src/frontend/lib/backend/api/index.ts:9` |
 | [`CanvasEndpoint`](api/canvases.ts.md#interface-CanvasEndpoint) | type | ×4 | ×7 | API path of one canvas's snapshot, `/mutations` and `/stream` routes: the owner's by key, or a share link's. | `src/frontend/lib/backend/api/canvases.ts:13` |
+| [`ChatListing`](api/chat.ts.md#interface-ChatListing) | interface | ×3 | ×10 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/backend/api/chat.ts:71-76` |
+| [`ChatListing`](api/chat.ts.md#interface-ChatListing) | re-export | ×3 | ×10 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
 | [`PiSessionOptions`](api/pi.ts.md#interface-PiSessionOptions) | re-export | ×3 | ×5 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
 | [`PiSessionOptions`](api/pi.ts.md#interface-PiSessionOptions) | interface | ×3 | ×5 | Model and thinking level a new session starts with, Pi's defaults when omitted. | `src/frontend/lib/backend/api/pi.ts:51-56` |
 | [`canvasEndpoint`](api/canvases.ts.md#interface-canvasEndpoint) | function | ×3 | ×3 |  | `src/frontend/lib/backend/api/canvases.ts:15-17` |
@@ -98,8 +100,6 @@
 | [`writeBinaryDocument`](api/documents.ts.md#interface-writeBinaryDocument) | function | ×3 | ×3 |  | `src/frontend/lib/backend/api/documents.ts:55-60` |
 | [`writeBinaryDocument`](api/documents.ts.md#interface-writeBinaryDocument) | re-export | ×3 | ×3 | from src/frontend/lib/backend/api/documents.ts | `src/frontend/lib/backend/api/index.ts:9` |
 | [`CanvasEndpoint`](api/canvases.ts.md#interface-CanvasEndpoint) | re-export | ×2 | ×5 | from src/frontend/lib/backend/api/canvases.ts | `src/frontend/lib/backend/api/index.ts:10` |
-| [`ChatListing`](api/chat.ts.md#interface-ChatListing) | interface | ×2 | ×7 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/backend/api/chat.ts:71-76` |
-| [`ChatListing`](api/chat.ts.md#interface-ChatListing) | re-export | ×2 | ×7 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
 | [`PiFileScope`](api/pi.ts.md#interface-PiFileScope) | re-export | ×2 | ×4 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
 | [`PiFileScope`](api/pi.ts.md#interface-PiFileScope) | type | ×2 | ×4 | Where `@` completion finds files: a checkout under `~/git` by name, or an absolute folder (a workbench chat's cwd). | `src/frontend/lib/backend/api/pi.ts:45` |
 | [`PiSessionMatch`](api/pi.ts.md#interface-PiSessionMatch) | re-export | ×2 | ×8 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
@@ -128,6 +128,8 @@
 | [`fileRootTree`](api/fileroots.ts.md#interface-fileRootTree) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
 | [`leaveConnectionPool`](api/http.ts.md#interface-leaveConnectionPool) | function | ×2 | ×2 | Send later requests over a fresh connection, once per stuck pool however many callers report it. | `src/frontend/lib/backend/api/http.ts:57-59` |
 | [`leaveConnectionPool`](api/http.ts.md#interface-leaveConnectionPool) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/http.ts | `src/frontend/lib/backend/api/index.ts:2` |
+| [`loadChatHistory`](api/chat.ts.md#interface-loadChatHistory) | function | ×2 | ×2 |  | `src/frontend/lib/backend/api/chat.ts:38-40` |
+| [`loadChatHistory`](api/chat.ts.md#interface-loadChatHistory) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
 | [`prepareWorkbench`](api/workbench.ts.md#interface-prepareWorkbench) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/workbench.ts | `src/frontend/lib/backend/api/index.ts:16` |
 | [`prepareWorkbench`](api/workbench.ts.md#interface-prepareWorkbench) | function | ×2 | ×2 | Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back. | `src/frontend/lib/backend/api/workbench.ts:13-15` |
 | [`readMemory`](api/memory.ts.md#interface-readMemory) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/memory.ts | `src/frontend/lib/backend/api/index.ts:14` |
@@ -288,8 +290,6 @@
 | [`listRootFiles`](api/fileroots.ts.md#interface-listRootFiles) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
 | [`loadCanvasSnapshot`](api/canvases.ts.md#interface-loadCanvasSnapshot) | function | ×1 | ×1 | Canvas snapshots carry their durable mutation revision for gapless stream resume. | `src/frontend/lib/backend/api/canvases.ts:20-22` |
 | [`loadCanvasSnapshot`](api/canvases.ts.md#interface-loadCanvasSnapshot) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/canvases.ts | `src/frontend/lib/backend/api/index.ts:10` |
-| [`loadChatHistory`](api/chat.ts.md#interface-loadChatHistory) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/chat.ts:38-40` |
-| [`loadChatHistory`](api/chat.ts.md#interface-loadChatHistory) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
 | [`loadLatexTemplates`](api/latex.ts.md#interface-loadLatexTemplates) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/latex.ts | `src/frontend/lib/backend/api/index.ts:17` |
 | [`loadLatexTemplates`](api/latex.ts.md#interface-loadLatexTemplates) | function | ×1 | ×1 | The template set of the LaTeX root at absolute *root*, `theme` null when it is not a presentation. | `src/frontend/lib/backend/api/latex.ts:47-49` |
 | [`loadProject`](api/projects.ts.md#interface-loadProject) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/projects.ts | `src/frontend/lib/backend/api/index.ts:13` |
@@ -441,11 +441,11 @@ Read a file's text content (markdown / unknown-treated-as-text).
 
 Defined in [`src/frontend/lib/backend/api/fileroots.ts`](api/fileroots.ts.md#interface-loadFileViewerText)
 
-**`PiSessionInfo`** · `src/frontend/lib/backend/api/index.ts:15` · re-export · ×7 files · ×37 uses
+**`PiSessionInfo`** · `src/frontend/lib/backend/api/index.ts:15` · re-export · ×7 files · ×39 uses
 
 Defined in [`src/frontend/lib/backend/api/pi.ts`](api/pi.ts.md#interface-PiSessionInfo)
 
-**`PiSessionInfo`** · `src/frontend/lib/backend/api/pi.ts:18-39` · interface · ×7 files · ×37 uses
+**`PiSessionInfo`** · `src/frontend/lib/backend/api/pi.ts:18-39` · interface · ×7 files · ×39 uses
 
 ```ts
 export interface PiSessionInfo
@@ -490,6 +490,18 @@ export type CanvasEndpoint
 ```
 
 API path of one canvas's snapshot, `/mutations` and `/stream` routes: the owner's by key, or a share link's.
+
+**`ChatListing`** · `src/frontend/lib/backend/api/chat.ts:71-76` · interface · ×3 files · ×10 uses
+
+```ts
+export interface ChatListing
+```
+
+A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take.
+
+**`ChatListing`** · `src/frontend/lib/backend/api/index.ts:5` · re-export · ×3 files · ×10 uses
+
+Defined in [`src/frontend/lib/backend/api/chat.ts`](api/chat.ts.md#interface-ChatListing)
 
 **`PiSessionOptions`** · `src/frontend/lib/backend/api/index.ts:15` · re-export · ×3 files · ×5 uses
 
@@ -570,18 +582,6 @@ Defined in [`src/frontend/lib/backend/api/documents.ts`](api/documents.ts.md#int
 **`CanvasEndpoint`** · `src/frontend/lib/backend/api/index.ts:10` · re-export · ×2 files · ×5 uses
 
 Defined in [`src/frontend/lib/backend/api/canvases.ts`](api/canvases.ts.md#interface-CanvasEndpoint)
-
-**`ChatListing`** · `src/frontend/lib/backend/api/chat.ts:71-76` · interface · ×2 files · ×7 uses
-
-```ts
-export interface ChatListing
-```
-
-A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take.
-
-**`ChatListing`** · `src/frontend/lib/backend/api/index.ts:5` · re-export · ×2 files · ×7 uses
-
-Defined in [`src/frontend/lib/backend/api/chat.ts`](api/chat.ts.md#interface-ChatListing)
 
 **`PiFileScope`** · `src/frontend/lib/backend/api/index.ts:15` · re-export · ×2 files · ×4 uses
 
@@ -742,6 +742,16 @@ Send later requests over a fresh connection, once per stuck pool however many ca
 **`leaveConnectionPool`** · `src/frontend/lib/backend/api/index.ts:2` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/backend/api/http.ts`](api/http.ts.md#interface-leaveConnectionPool)
+
+**`loadChatHistory`** · `src/frontend/lib/backend/api/chat.ts:38-40` · function · ×2 files · ×2 uses
+
+```ts
+export async function loadChatHistory(filename: string): Promise<ChatHistory>
+```
+
+**`loadChatHistory`** · `src/frontend/lib/backend/api/index.ts:5` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/backend/api/chat.ts`](api/chat.ts.md#interface-loadChatHistory)
 
 **`prepareWorkbench`** · `src/frontend/lib/backend/api/index.ts:16` · re-export · ×2 files · ×2 uses
 
@@ -1655,16 +1665,6 @@ Canvas snapshots carry their durable mutation revision for gapless stream resume
 **`loadCanvasSnapshot`** · `src/frontend/lib/backend/api/index.ts:10` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/backend/api/canvases.ts`](api/canvases.ts.md#interface-loadCanvasSnapshot)
-
-**`loadChatHistory`** · `src/frontend/lib/backend/api/chat.ts:38-40` · function · ×1 files · ×1 uses
-
-```ts
-export async function loadChatHistory(filename: string): Promise<ChatHistory>
-```
-
-**`loadChatHistory`** · `src/frontend/lib/backend/api/index.ts:5` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/backend/api/chat.ts`](api/chat.ts.md#interface-loadChatHistory)
 
 **`loadLatexTemplates`** · `src/frontend/lib/backend/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
