@@ -12,7 +12,7 @@ const api = vi.hoisted(() => {
   class ApiError extends Error {
     constructor(message: string, readonly status: number, readonly code?: string) { super(message) }
   }
-  return { callFactory: vi.fn(), loadFileViewerText: vi.fn(), writeRootFile: vi.fn(), ApiError }
+  return { callFactory: vi.fn(), loadFileViewerText: vi.fn(), writeRootFile: vi.fn(), listDecided: vi.fn(async () => []), ApiError }
 })
 
 vi.mock("@/lib/backend/api", () => api)

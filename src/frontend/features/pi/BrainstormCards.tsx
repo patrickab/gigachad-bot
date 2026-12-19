@@ -10,7 +10,7 @@
 // - Every open question line, wherever drawn (a document, the Decide inbox), has its Answer field (contract brainstorm-owner-actions):
 //   Enter records the answer as one `add` of a decision from the question and its `ideaIds`; Shift+Enter a newline, Esc clears,
 //   blur keeps the draft. Not InlineText, which saves on blur and would record a decision when focus merely leaves.
-//   `AnswerField` itself only sends: the Decide inbox reuses it for `tasks.message`
+//   `AnswerField` itself only sends
 // - A plan not yet started shows its approval controls on the title row, never behind hover (contract brainstorm-owner-actions):
 //   the architect switch (fixed once approved) and Approve / Withdraw approval
 // - `actions.run` is bound to the card by the caller, so every action of a card or its document reports a refusal to that card id;
@@ -38,7 +38,7 @@ import { cn } from "@/lib/utils"
 import { OVERVIEW_TAB, type DocumentTarget } from "./brainstormDocument"
 import { AgentLine } from "./AgentLine"
 import { useAgentWindow } from "./agentWindow"
-import { questionDecisionId, taskDecisionId } from "./decideInbox"
+import { questionDecisionId } from "./decideInbox"
 import type { FastLaneCard } from "./fastLaneCards"
 import type {
   AgentEntry, IdeaCard, OverviewCard, OverviewDot, PlanCard, QuestionLine, SpecificationLine, TaskLine,
@@ -451,9 +451,9 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
   )
 }
 
-/** A fast-lane task's card, like a plan card: its title with "fast lane", state and cost, a link to its question in the Decide
- * inbox while it waits, then its task as a one-agent tree (the coder's row, same columns). */
-export function FastLaneCardView({ card, onShowDecision }: { card: FastLaneCard; onShowDecision: (decisionId: string) => void }) {
+/** A fast-lane task's card, like a plan card: its title with "fast lane", state and cost, then its task as a one-agent tree (the
+ * coder's row, same columns). A coder's question is the supervisor's, so the card links to no Decide row. */
+export function FastLaneCardView({ card }: { card: FastLaneCard }) {
   const header = (
     <div className={cn(ROW_CLASS, "items-center")}>
       <Dot dot={card.dot} className="w-3 justify-center" />
@@ -464,13 +464,10 @@ export function FastLaneCardView({ card, onShowDecision }: { card: FastLaneCard;
       </span>
     </div>
   )
-  const question = card.question !== null
-    ? <DecideLink label="Question waits · Decide" onShow={() => onShowDecision(taskDecisionId(card.id))} />
-    : undefined
   return (
     <ElevatedContainer role="group" aria-label={card.title}
       className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-divider/40 px-3 py-2 text-[11px] text-ink-muted shadow-[var(--shadow-md)]">
-      <PlanTree tree={card.tree} planTitle={card.title} planHeader={header} belowPlanRow={question} />
+      <PlanTree tree={card.tree} planTitle={card.title} planHeader={header} />
     </ElevatedContainer>
   )
 }

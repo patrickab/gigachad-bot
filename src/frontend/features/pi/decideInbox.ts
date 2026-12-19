@@ -1,26 +1,26 @@
-// The Factory sidebar's Decide inbox model: every item that waits on the owner, each once. Pure, no React; DecideInbox.tsx draws it.
-// Consumes the brainstorm overview's cards (./brainstormOverview), the repo's parsed `tasks.list` and the session's waves.
+// The Factory sidebar's Decide inbox model: every item that needs the owner, each once. Pure, no React; DecideInbox.tsx draws it.
+// Consumes the brainstorm overview's cards (./brainstormOverview) and the backend's open structured asks (contract decision-asks-api).
+// - Rule: only structured asks, open brainstorm questions and plans awaiting approval. Coder questions (tasks in `waiting_answer`),
+//   blocked or interrupted tasks and orchestrator asks are the supervisor's, never the owner's inbox
+// - Structured asks: each open ask once; its row shows the question and, as its context, the recommended option's label
 // - Brainstorm questions: the open questions of the cards waiting on the owner (dot `needsYou`); a question several cards hold
 //   (an idea and its plan) is one item naming every holder
-// - Coder questions: tasks in `waiting_answer`, outside a wave or in an open wave of the session (waves of other sessions are not ours)
-// - Blocked tasks: fast-lane tasks blocked or interrupted; a wave's own blocked tasks are its orchestrator's to rule on
 // - Plan approvals: plans with specifications, neither approved nor started nor cancelled
 // - Order: most blocking kind first (`KIND_ORDER`), then oldest first, so what waited longest is on top
-// - Orchestrator questions are missing: `waves.list` does not carry a wave's open orchestrator question
-import type { FactoryListedTask, FactoryWave } from "@/lib/domain/factory"
+import type { Ask } from "@/lib/domain/decisions"
 import type { OverviewCard, PlanCard, QuestionLine } from "./brainstormOverview"
 
-export type DecisionKind = "coderQuestion" | "blockedTask" | "brainstormQuestion" | "planApproval"
+export type DecisionKind = "structuredAsk" | "brainstormQuestion" | "planApproval"
 
-/** Kinds by how much they block, first the most: a live coder waits, a task stopped, planning waits, a start waits. */
-const KIND_ORDER: readonly DecisionKind[] = ["coderQuestion", "blockedTask", "brainstormQuestion", "planApproval"]
+/** Kinds by how much they block, first the most: an asker waits, planning waits, a start waits. */
+const KIND_ORDER: readonly DecisionKind[] = ["structuredAsk", "brainstormQuestion", "planApproval"]
 
 interface DecisionBase {
   /** Unique over all kinds: `<kind prefix>:<record or task id>`. */
   id: string
-  /** One line: the question's title, the ask's first line, the task's or plan's title. */
+  /** One line: the question's title, the ask's question, the plan's title. */
   title: string
-  /** What it belongs to: idea or plan names, a wave tag, "fast lane". */
+  /** What it belongs to: idea or plan names; a structured ask's recommended option. */
   context: string
   /** ISO time since it waits. */
   at: string
@@ -29,25 +29,13 @@ interface DecisionBase {
 }
 export type DecisionItem = DecisionBase & (
   | { kind: "brainstormQuestion"; line: QuestionLine }
-  | { kind: "coderQuestion" | "blockedTask"; taskId: string }
   | { kind: "planApproval"; planId: string }
+  | { kind: "structuredAsk"; ask: Ask }
 )
 
-/** The session's waves as the inbox reads them. */
-export type SessionWave = Pick<FactoryWave, "id" | "tag" | "stage">
-
-const FINAL_WAVE_STAGES: ReadonlySet<string> = new Set(["merged", "cancelled"])
-const FAST_LANE = "fast lane"
-
 export const questionDecisionId = (questionId: string) => `question:${questionId}`
-export const taskDecisionId = (taskId: string) => `task:${taskId}`
 const planDecisionId = (planId: string) => `plan:${planId}`
-
-/** The first non-blank line of `text` without its markdown heading or list marker. */
-export function firstLine(text: string): string {
-  const line = text.split("\n").find((candidate) => candidate.trim() !== "") ?? ""
-  return line.replace(/^\s*(?:#+|[-*>])\s*/, "").trim()
-}
+const askDecisionId = (askId: string) => `ask:${askId}`
 
 /** Every open question of the cards waiting on the owner once, with the titles of the cards holding it, ideas first. */
 function brainstormQuestions(cards: readonly OverviewCard[]): DecisionItem[] {
@@ -67,28 +55,6 @@ function brainstormQuestions(cards: readonly OverviewCard[]): DecisionItem[] {
   }))
 }
 
-const isAsking = (task: FactoryListedTask) => task.state === "waiting_answer" && !task.interrupted
-const isBlocked = (task: FactoryListedTask) => task.state === "blocked" || task.interrupted
-
-function taskItems(tasks: readonly FactoryListedTask[], waves: readonly SessionWave[]): DecisionItem[] {
-  const openWaveTags = new Map(waves.filter((wave) => !FINAL_WAVE_STAGES.has(wave.stage)).map((wave) => [wave.id, wave.tag]))
-  const contextOf = (task: FactoryListedTask) => (task.wave === null ? FAST_LANE : openWaveTags.get(task.wave) ?? null)
-  return tasks.flatMap((task): DecisionItem[] => {
-    const context = contextOf(task)
-    const at = task.at ?? task.createdAt
-    const id = taskDecisionId(task.id)
-    if (context === null) return []
-    if (isAsking(task)) {
-      const question = task.question ?? ""
-      return [{ kind: "coderQuestion", id, taskId: task.id, title: firstLine(question) || task.title, context, at, text: question }]
-    }
-    const isFastLane = task.wave === null
-    if (!isFastLane || !isBlocked(task)) return []
-    const why = task.interrupted ? "Interrupted: no runner holds it." : `Blocked${task.reason ? `: ${task.reason}` : ""}.`
-    return [{ kind: "blockedTask", id, taskId: task.id, title: task.title, context, at, text: why }]
-  })
-}
-
 const isAwaitingApproval = (card: PlanCard) => !card.isApproved && !card.hasStarted && !card.isCancelled && card.specifications.length > 0
 
 function planApprovals(cards: readonly OverviewCard[]): DecisionItem[] {
@@ -100,9 +66,19 @@ function planApprovals(cards: readonly OverviewCard[]): DecisionItem[] {
   }))
 }
 
-/** What waits on the owner: most blocking kind first, oldest first within a kind. */
-export function decisionItems(cards: readonly OverviewCard[], tasks: readonly FactoryListedTask[], waves: readonly SessionWave[]): DecisionItem[] {
-  const items = [...brainstormQuestions(cards), ...taskItems(tasks, waves), ...planApprovals(cards)]
+/** The index of the ask's recommended option; the contract guarantees exactly one. */
+export const recommendedIndex = (ask: Ask): number => ask.options.findIndex((option) => option.recommended)
+
+function askItems(asks: readonly Ask[]): DecisionItem[] {
+  return asks.map((ask) => ({
+    kind: "structuredAsk", id: askDecisionId(ask.id), ask, title: ask.question,
+    context: `→ ${ask.options[recommendedIndex(ask)]?.label ?? ""}`, at: ask.at, text: "",
+  }))
+}
+
+/** What needs the owner: most blocking kind first, oldest first within a kind. */
+export function decisionItems(cards: readonly OverviewCard[], asks: readonly Ask[] = []): DecisionItem[] {
+  const items = [...brainstormQuestions(cards), ...askItems(asks), ...planApprovals(cards)]
   const kindRank = (item: DecisionItem) => KIND_ORDER.indexOf(item.kind)
   return items.toSorted((first, second) => kindRank(first) - kindRank(second) || first.at.localeCompare(second.at))
 }

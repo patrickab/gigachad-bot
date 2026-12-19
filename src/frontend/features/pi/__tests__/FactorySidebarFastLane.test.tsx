@@ -52,7 +52,7 @@ describe("fast-lane cards in the Plans tab", () => {
     expect(openAgentWindow).toHaveBeenCalledWith(RUNNING.contextHandles.coder)
   })
 
-  it("links a waiting task's card to its question in Decide and lists a merged one under Landed", async () => {
+  it("leaves a waiting task's question out of its card and Decide, and lists a merged one under Landed", async () => {
     const waiting = { ...RUNNING, id: "w1", title: "Waits", state: "waiting_answer", question: "Which branch?" }
     const merged = { ...DONE, at: "2026-12-15T10:00:00.000Z" }
     answerWith([waiting, merged])
@@ -60,9 +60,8 @@ describe("fast-lane cards in the Plans tab", () => {
 
     const waitingCard = await screen.findByRole("group", { name: "Waits" })
     expect(waitingCard).not.toHaveTextContent("Which branch?")
-    fireEvent.click(within(waitingCard).getByRole("button", { name: "Question waits · Decide" }))
-    expect(within(screen.getByRole("region", { name: "Decide" })).getByRole("button", { name: /Which branch\?/ }))
-      .toHaveAttribute("aria-expanded", "true")
+    expect(within(waitingCard).queryByRole("button", { name: "Question waits · Decide" })).toBeNull()
+    expect(screen.queryByRole("button", { name: /Which branch\?/ })).toBeNull()
     const landed = screen.getByRole("region", { name: "Landed" })
     fireEvent.click(within(landed).getByRole("button", { name: /Landed/ }))
     expect(within(landed).getByRole("group", { name: DONE.title })).toBeInTheDocument()

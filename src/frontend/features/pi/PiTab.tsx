@@ -418,7 +418,7 @@ export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLea
           />
         </ComposerDock>
       </section>
-      {isFactoryPanelShown && <ErrorBoundary resetLabel="Reload factory panel"><FactorySidebar factory={sessionFactory} revealKey={factoryRequests > 0 ? String(factoryRequests) : null} /></ErrorBoundary>}
+      {isFactoryPanelShown && <ErrorBoundary resetLabel="Reload factory panel"><FactorySidebar factory={sessionFactory} origin={sessionId} revealKey={factoryRequests > 0 ? String(factoryRequests) : null} /></ErrorBoundary>}
       <BtwTab threads={session.btw.threads} actions={session.btw} fileLinks={fileLinks} />
     </div>
   )
