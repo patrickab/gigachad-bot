@@ -1,0 +1,10 @@
+hooks:
+  after_create:
+    - [bun, install, --frozen-lockfile]
+  after_merge:
+    - [bun, install, --frozen-lockfile]
+gates:
+  - [bun, run, types]
+merge_gates:
+  - [bun, run, types]
+  - [bun, test]
