@@ -292,7 +292,7 @@ function PickerList<T>({
 
   return <div ref={setRoot} inert={!present} aria-hidden={!present || undefined} className="flex min-h-0 flex-1 flex-col">
     <div className="flex items-center gap-2 border-b border-divider px-3">
-      <Search className="h-3.5 w-3.5 shrink-0 text-ink-faint" />
+      <Search className={"h-3.5 w-3.5 shrink-0 text-ink-faint"} />
       <input
         autoFocus
         role="combobox"
@@ -348,6 +348,39 @@ export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassNam
     {/* PillPopover mounts its panel only while open, its exit animation keeps the last list */}
     <PickerList {...list} close={popover.close} />
   </PillPopover>
+}
+
+/**
+ * Project filter of a picker: "All", then `projects` in the order given (most recently used first), Tab / Shift+Tab cycles it.
+ *
+ * - `active`: the chosen project, null for All (also when the chosen one is gone from `projects`)
+ * - `bar`: the row to pass as the picker's `header`, its active entry kept centered; null while there is only one project
+ * - `onKeyDown`: handles Tab / Shift+Tab, call it from the picker's `onKeyDown`
+ * - `reset`: back to All
+ */
+export function useProjectFilter(projects: readonly string[]) {
+  const [selected, setSelected] = useState<string | null>(null)
+  const active = selected !== null && projects.includes(selected) ? selected : null
+  const barRef = useRef<HTMLSpanElement>(null)
+  const shown = projects.length > 1
+  useLayoutEffect(() => {
+    const bar = barRef.current
+    const chip = bar?.querySelector<HTMLElement>("[data-active]")
+    if (bar && chip && typeof bar.scrollTo === "function") bar.scrollTo({ left: chip.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" })
+  }, [active, shown])
+  const onKeyDown = (event: KeyboardEvent): boolean => {
+    if (event.key !== "Tab" || event.ctrlKey || event.altKey || event.metaKey) return false
+    event.preventDefault()
+    const stops = [null, ...projects]
+    setSelected(stops[(stops.indexOf(active) + (event.shiftKey ? -1 : 1) + stops.length) % stops.length])
+    return true
+  }
+  const bar = shown
+    ? <span ref={barRef} className="relative flex min-w-0 gap-2 overflow-hidden whitespace-nowrap" title="Tab / Shift+Tab switches project">
+      {[null, ...projects].map((name) => <span key={name ?? "all"} data-active={name === active || undefined} className={cn(name === active && "text-ink")}>{name ?? "All"}</span>)}
+    </span>
+    : null
+  return { active, bar, onKeyDown, reset: () => setSelected(null) }
 }
 
 /**

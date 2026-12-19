@@ -37,6 +37,7 @@ vi.mock("react-pdf", async () => {
 
 import { PresentationWindow } from "../PresentationWindow"
 import { parsePresentQuery } from "../presentParams"
+import { fileViewerRawUrl } from "@/lib/backend/urls"
 
 const offsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth")
 const offsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight")
@@ -56,6 +57,7 @@ afterAll(() => {
 afterEach(() => {
   cleanup()
   deck.annotations.clear()
+  vi.restoreAllMocks()
 })
 
 let channelCount = 0
@@ -155,6 +157,65 @@ describe("PresentationWindow", () => {
     await waitFor(() => expect(lastStep()).toBe(2))
     expect(within(current).getByTitle("Slide applet")).toBe(frame)
     expect(post).toHaveBeenLastCalledWith({ type: "deck-shown", shown: true, step: 2 }, "*")
+  })
+
+  /** jsdom has no media playback: play and pause flip `paused` and fire their events, as a browser does. With `refuseSound`, play rejects unless muted, as a browser does in a window nobody has clicked. */
+  const stubMediaPlayback = ({ refuseSound = false } = {}) => {
+    const isPaused = new WeakMap<HTMLMediaElement, boolean>()
+    vi.spyOn(HTMLMediaElement.prototype, "paused", "get").mockImplementation(function (this: HTMLMediaElement) { return isPaused.get(this) ?? true })
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(async function (this: HTMLMediaElement) {
+      if (refuseSound && !this.muted) throw new DOMException("No sound before a click", "NotAllowedError")
+      isPaused.set(this, false)
+      fireEvent(this, new Event("play"))
+    })
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(function (this: HTMLMediaElement) {
+      isPaused.set(this, true)
+      fireEvent(this, new Event("pause"))
+    })
+  }
+  const showVideoSlide = async () => {
+    deck.annotations.set(2, [{ subtype: "Link", unsafeUrl: "videos/clip.mp4", rect: [40, 9, 120, 54] }])
+    const pdfUrl = fileViewerRawUrl("/decks/midterm/.latex-build/main.ab12cd.view.pdf")
+    render(<PresentationWindow pdfUrl={pdfUrl} role="presenter" channel={freshChannel()} />)
+    const current = await screen.findByRole("region", { name: "Current slide" })
+    expect(within(current).queryByTitle("Slide video")).toBeNull()
+    press("ArrowRight")
+    return current
+  }
+
+  it("plays a deck's video links as their slide shows without player controls, pauses and resumes them on click, and shows the still again at their end", async () => {
+    stubMediaPlayback()
+    const current = await showVideoSlide()
+
+    const pause = await within(current).findByRole("button", { name: "Pause slide video" })
+    const video = within(current).getByTitle("Slide video") as HTMLVideoElement
+    expect(video.src).toBe(fileViewerRawUrl("/decks/midterm/videos/clip.mp4"))
+    expect(video.controls).toBe(false)
+    expect(video.muted).toBe(false)
+    expect(video.classList.contains("invisible")).toBe(false)
+    expect(pause.style).toMatchObject({ left: "25%", top: "40%", width: "50%", height: "50%" })
+
+    fireEvent.click(pause)
+    const play = await within(current).findByRole("button", { name: "Play slide video" })
+    expect(video.classList.contains("invisible")).toBe(false)
+
+    fireEvent(video, new Event("ended"))
+    await waitFor(() => expect(video.classList.contains("invisible")).toBe(true))
+
+    // The deck keeps its keys while a clip plays
+    fireEvent.click(play)
+    await within(current).findByRole("button", { name: "Pause slide video" })
+    press(" ")
+    await waitFor(() => expect(screen.getByText("3 / 3")).toBeTruthy())
+    await waitFor(() => expect(within(current).queryByTitle("Slide video")).toBeNull())
+  })
+
+  it("plays a slide video muted where the browser refuses its sound", async () => {
+    stubMediaPlayback({ refuseSound: true })
+    const current = await showVideoSlide()
+
+    await within(current).findByRole("button", { name: "Pause slide video" })
+    expect((within(current).getByTitle("Slide video") as HTMLVideoElement).muted).toBe(true)
   })
 
   it("opens the audience window on the presenter's channel by button and by A, then hides the button", async () => {

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 import { useLoaded } from "@/hooks/useLoaded"
 import type { PdfDocument } from "@/components/content/pdf/pdfLayout"
 import { cn } from "@/lib/utils"
+import type { VideoSource } from "./slideEmbeds"
 import { slideNotes } from "./slideNotes"
 import { SlideView } from "./SlideView"
 import type { AudienceWindow } from "./useAudienceWindow"
@@ -36,14 +37,14 @@ function ElapsedTimer() {
 }
 
 /** The presenter's screen: the current slide large, the next one, or a muted "End" after the last slide, small above the current slide's notes, the slide count, the time since the last timer reset and, until it is open, a button for the audience window. */
-export function PresenterView({ pdf, aspects, page, timerResets, audience }: { pdf: PdfDocument; aspects: number[]; page: number; timerResets: number; audience: AudienceWindow }) {
+export function PresenterView({ pdf, aspects, page, timerResets, audience, videoSrc }: { pdf: PdfDocument; aspects: number[]; page: number; timerResets: number; audience: AudienceWindow; videoSrc?: VideoSource }) {
   const notes = usePageNotes(pdf, page)
   const next = page < pdf.numPages ? page + 1 : null
 
   return <div className="flex h-full flex-col gap-4 p-6">
     <div className="flex min-h-0 flex-1 gap-6">
       <section aria-label="Current slide" className="min-w-0 flex-[3]">
-        <SlideView pageNumber={page} aspects={aspects} pdf={pdf} />
+        <SlideView pageNumber={page} aspects={aspects} pdf={pdf} videoSrc={videoSrc} videosMuted={audience.status === "open"} />
       </section>
       <div className="flex min-w-0 flex-[2] flex-col gap-6">
         <section aria-label="Next slide" className="h-2/5 shrink-0 opacity-80">

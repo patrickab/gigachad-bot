@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { FloatingPicker, isRemoveRowKey, neighbourKey, useAltKeyPicker, type PickerGroup } from "@/components/ui/CommandPicker"
+import { FloatingPicker, isRemoveRowKey, neighbourKey, useAltKeyPicker, useProjectFilter, type PickerGroup } from "@/components/ui/CommandPicker"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import { piSessionOf, useTab, type WorkspaceItem } from "@/contexts/TabContext"
@@ -82,6 +82,7 @@ function SessionRow({ entry: { session, snippet, hit, first = true }, repositori
 /**
  * Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first, the front tab's session highlighted; a hovered session previews its transcript.
  *
+ * - Tab / Shift+Tab cycles the project filter: All, then projects (repositories) by last use
  * - Typing filters by title and directory and searches the transcripts, matches show the text they matched
  * - A content match lists the session's best hits, picking one opens the session at that hit (`focusPiSearchHit`)
  * - Picking a session opens it, or switches to the tab already showing it; Delete at the search's end archives the highlighted one, the front tab showing it falls back to the start page, the picker stays open
@@ -97,13 +98,18 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   const [archiveError, setArchiveError] = useState("")
   const search = useDebouncedSearch(query.trim(), searchCodingSessions)
   const { open, close } = useAltKeyPicker("a", hostAccess)
-  useResetOnChange(open, (isOpen) => { if (!isOpen) setQuery("") })
   const sessionList = useMemo(() => newestFirst(listed), [listed])
+  const projectOf = (session: PiSessionInfo) => piSessionRepository(session, repositories)?.name ?? shortPath(session.cwd)
+  // Projects by last use: the list is newest first, so first appearance orders them
+  const projects = [...new Set(sessionList.map(projectOf))]
+  const filter = useProjectFilter(projects)
+  const inProject = (session: PiSessionInfo) => filter.active === null || projectOf(session) === filter.active
+  useResetOnChange(open, (isOpen) => { if (!isOpen) { setQuery(""); filter.reset() } })
   // The recent sessions' previews are read ahead after load and whenever the list changes, so hovering shows them at once
   useEffect(() => (hostAccess ? prefetchPiSessionPreviews(sessionList) : undefined), [hostAccess, sessionList])
   if (!hostAccess || !open) return null
 
-  const sessions = sessionList.filter((session) => !archiving.has(session.sessionId))
+  const sessions = sessionList.filter((session) => !archiving.has(session.sessionId) && inProject(session))
   const archive = async (session: PiSessionInfo) => {
     setArchiveError("")
     setArchiving((current) => new Set(current).add(session.sessionId))
@@ -127,14 +133,14 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   }
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-    const groups: PickerGroup<Entry>[] = []
+  const groups: PickerGroup<Entry>[] = []
   if (words.length > 0) {
     const named = sessions.filter((session) => {
       const text = [piSessionTitle(session), session.cwd].join(" ").toLowerCase()
       return words.every((word) => text.includes(word))
     })
     const shown = new Set(named.map((session) => session.sessionId))
-    const hits = (search.hits ?? []).filter((hit) => !shown.has(hit.session.sessionId) && !archiving.has(hit.session.sessionId))
+    const hits = (search.hits ?? []).filter((hit) => !shown.has(hit.session.sessionId) && inProject(hit.session) && !archiving.has(hit.session.sessionId))
     groups.push(
       { key: "named", label: "Sessions", items: named.map((session) => ({ session })) },
       { key: "content", label: "Content", items: hits.flatMap((hit): Entry[] => hit.matches.length > 0
@@ -155,11 +161,17 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
     searchPlaceholder="Search sessions…"
     query={query}
     onQueryChange={setQuery}
-    header={error ? <ErrorText className="text-[10px]">{error}</ErrorText> : undefined}
+    header={error || filter.bar
+      ? <>
+        {error && <ErrorText className="text-[10px]">{error}</ErrorText>}
+        {filter.bar}
+      </>
+      : undefined}
     emptyText={words.length > 0 && search.hits === null ? "Searching…" : "No sessions"}
     renderItem={(entry) => <SessionRow entry={entry} repositories={repositories} now={now} />}
     renderPreview={(entry) => <PiSessionPreview session={entry.session} />}
     onKeyDown={(event, entry, list) => {
+      if (filter.onKeyDown(event)) return true
       if (!isRemoveRowKey(event) || !entry) return false
       event.preventDefault()
       const neighbour = neighbourKey(list, entryKey(entry))
