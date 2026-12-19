@@ -10,5 +10,5 @@
     "allowImportingTsExtensions": true
   },
   "include": ["ts/**/*.ts", "scripts/**/*.ts"],
-  "exclude": ["ts/analysis/languages/fixtures/**"]
+  "exclude": ["ts/analysis/languages/fixtures/**", "ts/analysis/fixtures/**"]
 }

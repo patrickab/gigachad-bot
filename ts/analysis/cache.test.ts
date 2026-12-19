@@ -1,9 +1,16 @@
+/**
+ * Tests of the parse cache (./cache.ts) through `analyseFiles`: hits, damaged and foreign caches, kills part-way on
+ * one thread and on parse workers, and the bound. A kill is a child process that SIGKILLs itself as it is about to
+ * write a given cache entry, found by counting the JSON texts of extractions it writes.
+ */
 import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { CACHE_DIRECTORY, cacheEntryPath, MAX_CACHE_ENTRIES, MAX_ENTRIES_PER_SHARD } from "./cache.ts";
+import { CACHE_DIRECTORY, cacheEntryPath, MAX_CACHE_ENTRIES, MAX_ENTRIES_PER_SHARD, openExtractionCache } from "./cache.ts";
+import { extract } from "./extract.ts";
 import { analyseFiles } from "./index.ts";
+import { MIN_FILES_FOR_WORKERS } from "./pool.ts";
 import { unitFor } from "./languages/index.ts";
 import type { AnalysisInput, FileAnalysis } from "./types.ts";
 
@@ -50,6 +57,14 @@ function definitionNames(analysis: FileAnalysis): string[] {
 function numberedInputs(count: number, prefix: string): AnalysisInput[] {
   return Array.from({ length: count }, (_, index) => ({ path: `src/${prefix}${index}.ts`, content: `// ${prefix} ${index}\n${CONTENT}` }));
 }
+
+test("an entry put is answered at once by a fresh cache of the same store", async () => {
+  const store = temporaryStore();
+  const extraction = await extract(CONTENT, UNIT);
+  const writingCache = openExtractionCache(store);
+  writingCache.put(writingCache.get(CONTENT, UNIT).key, extraction);
+  expect(openExtractionCache(store).get(CONTENT, UNIT).extraction).toEqual(extraction);
+});
 
 test("a second call answers from the cache", async () => {
   const store = temporaryStore();
@@ -99,17 +114,30 @@ test("a store directory that cannot be written fails nothing", async () => {
   expect(existsSync(`${storeThatIsAFile}/${CACHE_DIRECTORY}`)).toBe(false);
 });
 
+/**
+ * Run `analyseFiles` on `inputs` in a child process that kills itself with SIGKILL as it is about to write its
+ * `writeCount`-th cache entry, so exactly `writeCount - 1` entries are written before the kill.
+ */
+function analyseUntilKilled(store: string, inputs: readonly AnalysisInput[], writeCount: number, workersSetting: string): void {
+  const killedBeforeWrite = `
+    import { analyseFiles } from ${JSON.stringify(join(import.meta.dir, "index.ts"))};
+    const stringify = JSON.stringify;
+    let extractionWriteCount = 0;
+    JSON.stringify = (value, ...rest) => {
+      const isExtraction = typeof value === "object" && value !== null && "outcome" in value;
+      if (isExtraction && ++extractionWriteCount === ${writeCount}) process.kill(process.pid, "SIGKILL");
+      return stringify(value, ...rest);
+    };
+    await analyseFiles(${JSON.stringify(inputs)}, { files: new Set(), configs: new Map(), storeDirectory: ${JSON.stringify(store)} });
+  `;
+  const child = Bun.spawnSync(["bun", "-e", killedBeforeWrite], { env: { ...process.env, REPO_MAP_PARSE_WORKERS: workersSetting } });
+  expect(child.signalCode).toBe("SIGKILL");
+}
+
 test("an analysis killed part-way keeps what it parsed, and the next one parses only the rest", async () => {
   const store = temporaryStore();
   const inputs = numberedInputs(3, "killed");
-  const killedAfterTwoFiles = `
-    import { analyseFiles } from ${JSON.stringify(join(import.meta.dir, "index.ts"))};
-    const inputs = ${JSON.stringify(inputs)};
-    Object.defineProperty(inputs, 2, { get: () => process.kill(process.pid, "SIGKILL") });
-    await analyseFiles(inputs, { files: new Set(), configs: new Map(), storeDirectory: ${JSON.stringify(store)} });
-  `;
-  const child = Bun.spawnSync(["bun", "-e", killedAfterTwoFiles]);
-  expect(child.signalCode).toBe("SIGKILL");
+  analyseUntilKilled(store, inputs, 3, "0");
 
   markEntry(store, inputs[0]!.content);
   markEntry(store, inputs[1]!.content);
@@ -118,6 +146,64 @@ test("an analysis killed part-way keeps what it parsed, and the next one parses 
   const analyses = await analyseAll(store, inputs);
   expect(inputs.map((input) => definitionNames(analyses.get(input.path)!))).toEqual([["fromCache"], ["fromCache"], ["run"]]);
   expect(existsSync(entryPath(store, inputs[2]!.content))).toBe(true);
+});
+
+test("a parallel analysis killed part-way keeps the extractions whose results were back, and the next one extracts only the rest", async () => {
+  const store = temporaryStore();
+  const inputs = numberedInputs(MIN_FILES_FOR_WORKERS + 4, "parallel");
+  const writtenBeforeKill = 20;
+  analyseUntilKilled(store, inputs, writtenBeforeKill + 1, "2");
+
+  const keptInputs = inputs.filter((input) => existsSync(entryPath(store, input.content)));
+  expect(keptInputs.length).toBe(writtenBeforeKill);
+  for (const input of keptInputs) markEntry(store, input.content);
+
+  const previousSetting = process.env.REPO_MAP_PARSE_WORKERS;
+  process.env.REPO_MAP_PARSE_WORKERS = "2";
+  try {
+    const analyses = await analyseAll(store, inputs);
+    const isKept = (input: AnalysisInput) => keptInputs.includes(input);
+    const expectedNames = inputs.map((input) => (isKept(input) ? ["fromCache"] : ["run"]));
+    expect(inputs.map((input) => definitionNames(analyses.get(input.path)!))).toEqual(expectedNames);
+  } finally {
+    if (previousSetting === undefined) delete process.env.REPO_MAP_PARSE_WORKERS;
+    else process.env.REPO_MAP_PARSE_WORKERS = previousSetting;
+  }
+  expect(inputs.every((input) => existsSync(entryPath(store, input.content)))).toBe(true);
+});
+
+/** `count` inputs whose cache entries all lie in one shard. */
+function inputsOfOneShard(store: string, count: number): AnalysisInput[] {
+  const inputsByShard = new Map<string, AnalysisInput[]>();
+  for (let index = 0; ; index += 1) {
+    const input = { path: `src/shard${index}.ts`, content: `// shard ${index}\n${CONTENT}` };
+    const shard = dirname(entryPath(store, input.content));
+    const shardInputs = [...(inputsByShard.get(shard) ?? []), input];
+    if (shardInputs.length === count) return shardInputs;
+    inputsByShard.set(shard, shardInputs);
+  }
+}
+
+test("a read never drops its own entries when their shard is over its bound", async () => {
+  const store = temporaryStore();
+  const inputs = inputsOfOneShard(store, MAX_ENTRIES_PER_SHARD + 8);
+  const cachedBefore = inputs.slice(0, 8);
+  await analyseAll(store, cachedBefore);
+  const shard = dirname(entryPath(store, inputs[0]!.content));
+  const markedExtraction = readFileSync(entryPath(store, inputs[0]!.content), "utf8");
+  const unusedFiles = Array.from({ length: MAX_ENTRIES_PER_SHARD }, (_, index) => join(shard, `unused ${index}.json`));
+  for (const file of unusedFiles) {
+    writeFileSync(file, markedExtraction);
+    utimesSync(file, new Date(Date.UTC(2020, 0, 1)), new Date(Date.UTC(2020, 0, 1)));
+  }
+
+  await analyseAll(store, inputs);
+
+  expect(inputs.filter((input) => !existsSync(entryPath(store, input.content)))).toEqual([]);
+  expect(unusedFiles.filter((file) => existsSync(file))).toEqual([]);
+  for (const input of inputs) markEntry(store, input.content);
+  const analyses = await analyseAll(store, inputs);
+  expect(inputs.every((input) => definitionNames(analyses.get(input.path)!)[0] === "fromCache")).toBe(true);
 });
 
 test("reads keep each other's entries beyond the former bound, and a full shard drops the least recently used", async () => {

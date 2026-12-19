@@ -7,11 +7,13 @@
  * - Never rejects for file content; rejects with RepoMapError "grammar_unavailable" for an install defect
  * - Extractions come from the parse cache under `storeDirectory` when it holds them (./cache.ts): a file answered from
  *   it is not parsed, so a call answered wholly from the cache loads no WebAssembly
- * - Each new extraction is written to the cache as soon as it is parsed: a call killed part-way keeps what it parsed
+ * - The files the cache lacks are extracted on worker threads or the calling thread (./pool.ts, setting
+ *   `REPO_MAP_PARSE_WORKERS`), each written to the cache as its result is back; resolution runs on the calling thread
+ * - The answer's entries are in input order, whichever thread extracted what
  */
-import { openExtractionCache, type ExtractionCache } from "./cache.ts";
-import { extract } from "./extract.ts";
+import { openExtractionCache } from "./cache.ts";
 import { unitFor } from "./languages/index.ts";
+import { extractAll, type ExtractionRequest } from "./pool.ts";
 import { resolveExtraction, supportOf } from "./resolve.ts";
 import type { AnalysisContext, AnalysisInput, FileAnalysis, LanguageSupport } from "./types.ts";
 
@@ -24,17 +26,21 @@ export function languageOf(path: string): LanguageSupport {
 export { configPathsFor } from "./resolve.ts";
 
 export async function analyseFiles(inputs: readonly AnalysisInput[], context: AnalysisContext): Promise<Map<string, FileAnalysis>> {
-  const cache = openExtractionCache(context.storeDirectory);
+  const requests: ExtractionRequest[] = [];
+  for (const { path, content } of inputs) {
+    const unit = unitFor(path);
+    if (unit !== null) requests.push({ path, content, unit });
+  }
+  const extractions = await extractAll(requests, openExtractionCache(context.storeDirectory));
+
   const analyses = new Map<string, FileAnalysis>();
-  for (const input of inputs) analyses.set(input.path, await analyseFile(input, context, cache));
+  for (const { path } of inputs) {
+    const unit = unitFor(path);
+    analyses.set(path, unit === null ? analysisWithoutGrammar(path) : resolveExtraction(path, unit, extractions.get(path)!, context));
+  }
   return analyses;
 }
 
-async function analyseFile({ path, content }: AnalysisInput, context: AnalysisContext, cache: ExtractionCache): Promise<FileAnalysis> {
-  const unit = unitFor(path);
-  if (unit === null) {
-    return { path, support: supportOf(null), outcome: "no-grammar", imports: [], definitions: [], reExports: [], nameUses: [] };
-  }
-  const extraction = cache.get(content, unit) ?? cache.put(content, unit, await extract(content, unit));
-  return resolveExtraction(path, unit, extraction, context);
+function analysisWithoutGrammar(path: string): FileAnalysis {
+  return { path, support: supportOf(null), outcome: "no-grammar", imports: [], definitions: [], reExports: [], nameUses: [] };
 }

@@ -140,7 +140,8 @@ export class RepoMapError extends Error {
       | "no_note"
       | "invalid_instructions"
       | "store_malformed"
-      | "grammar_unavailable",
+      | "grammar_unavailable"
+      | "invalid_setting",
     message: string,
   ) {
     super(message);

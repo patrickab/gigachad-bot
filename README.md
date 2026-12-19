@@ -207,24 +207,33 @@ Imports, exported definitions, re-exports and uses are read from tree-sitter syn
 
 - A file of any other language has no analysis: no imports, no definitions, no interfaces
 - A file that does not parse or parses with errors never fails a read: what its tree still gives is used, and it is listed in the snapshot's `diagnostics.parseErrorFiles` (see Reading the whole map)
+- Parallel parsing: the files a read's parse cache lacks are parsed on Bun worker threads (`ts/analysis/pool.ts`, worker entry `ts/analysis/worker.ts`); import resolution and cache writes stay on the calling thread, and the result is the same as on one thread, in the same order
+  - `REPO_MAP_PARSE_WORKERS`: the most workers one analysis starts; unset or empty = available cores minus one; `0` = no worker, every file parsed on the calling thread in input order; anything but a non-negative integer fails the read with `invalid_setting`. Read at every analysis
+  - Worker count: the square root of (files to parse / 62.5), rounded down, at most the setting, and none when that gives fewer than two, so a call of fewer than 250 files stays on the calling thread (1,000 files: 4 workers, 5,000 files: 8). It balances about 4 ms per file against about 0.25 s each worker adds to a cold read (WebAssembly runtime, grammars and queries compiled again per worker); the rule and its measurements are in the header of `ts/analysis/pool.ts`. A read answered wholly from the cache starts no worker
+  - Each worker holds at most 4 files and gets the next as each result comes back; every worker is terminated when the analysis ends
+  - A file whose parsing throws in a worker, or that a worker is parsing when it dies, is a failed parse (listed in `diagnostics.parseErrorFiles`) and is not cached; the worker's other files are parsed by a new one. A `grammar_unavailable` in a worker fails the read as on one thread
+  - Workers that cannot start (no `Worker` in the host, the entry does not load): the read parses on the calling thread and says so once per process on stderr
+  - Each worker loads its own WebAssembly runtime and grammars, about 100 MB and 0.4 to 1.7 s CPU per worker: on gigachad-t3code the default starts 8 workers and a cold read takes 1.9 GB peak memory and 36 s CPU, against 1.1 GB and 23 s on one thread (see Read time on a large repository)
 - Parse cache: `<store directory>/.repo-map-cache/extractions-2/<first two hex digits of the key>/<key>.json`, one file per parsed file
   - Key: sha256 over the file's content, the language unit's id, grammar and version, the core extraction version and the installed versions of the runtime and grammar packages
-  - Written as each file is parsed: a read killed part-way keeps all it parsed but the file in progress, and the next read parses only the rest
-  - Bound: 64 entries per shard directory, 16,384 in all (`MAX_CACHE_ENTRIES`); a write trims its shard, the least recently used entries (read or written) first, never one the running read used
+  - Written as each file's result is back: a read killed part-way keeps all it parsed but the files in progress (one on the calling thread, else at most 4 per worker), and the next read parses only the rest
+  - Bound: 64 entries per shard directory, 16,384 in all (`MAX_CACHE_ENTRIES`); a write that takes its shard above the bound trims it, the least recently used entries (read or written) first, never one the running read used
   - No source of truth: delete it at any time, no result changes; a damaged entry is a miss and a failing read or write is ignored; the former single file `extractions.json` is removed at the next write
 - Adding a language: one unit file under `ts/analysis/languages/` (its shape and rules in the header of `unit.ts`), its line in the registry `ts/analysis/languages/index.ts`, its test and fixtures under `fixtures/<unit file>/`
 - Runtime dependencies: `web-tree-sitter` (MIT) and `tree-sitter-wasms` (its `package.json` states Unlicense); grammars are loaded from the installed packages, never downloaded
 
 #### Read time on a large repository
 
-Measured on gigachad-t3code at commit `d1ff458`: 5,684 files in the module tree, 4,794 of them analysed (a grammar exists); bun 1.4.5, 20 cores, one read runs on one core.
+Measured on gigachad-t3code at commit `d1ff458` (5,684 files in the module tree, 4,794 of them analysed: a grammar exists) and gigachad-bot at commit `48ba6e0`; bun 1.4.5, 20 cores.
 
 - Method: a fresh `bun` process calls `readRepositoryIndex(repository, { files: true, root })` with `root` a temporary directory, so the real store and its cache are untouched; cold is an empty root, warm the same root again, resumed a cold read killed with SIGKILL after 12 s and then started again on its root
-- Unchanged map: the sha256 of `JSON.stringify(readRepository(repository, { commit, root }))` with an empty store is the same before and after the changes below
+- Unchanged map: the sha256 of `JSON.stringify(readRepository(repository, { commit, root }))` with an empty store is the same before and after the changes below, and the same for a read on one thread (`REPO_MAP_PARSE_WORKERS=0`) and with the default workers: gigachad-bot `9faf99a4e661…caa4f`, gigachad-t3code `fd4ffdc81a63…25127`
+
+First change, on one thread: queries compiled once per process (gigachad-t3code).
 
 | Read | repo-map version | wall | user CPU | peak memory |
 | --- | --- | --- | --- | --- |
-| Cold, before | `7c506aa` | about 5 min (304 s profiled) | 292 s | 1.4 GB |
+| Cold, before | queries compiled for every file | about 5 min (304 s profiled) | 292 s | 1.4 GB |
 | Cold | queries compiled once per process, cache written as each file is parsed | 25–28 s | 25–27 s | 1.5 GB |
 | Resumed (about 2,000 files saved by the killed read) | same changes | 18 s | 17 s | 1.4 GB |
 | Warm | same changes | 2.3–2.7 s | 2.0–2.4 s | 0.8–0.9 GB |
@@ -233,6 +242,25 @@ Measured on gigachad-t3code at commit `d1ff458`: 5,684 files in the module tree,
 - Now each query is compiled once per process; per-file extraction is still about 90% of a cold read (running the queries about 43%, parsing about 26%). Outside it the largest share is the scan for each directory's contents in `ts/pages/page.ts`, about 1.5 s; these times were measured before that scan was removed
 - A warm read spends about 0.1 s in the cache, however full it is; layout, checkpoint and loss bound are in the Parse cache bullets above
 - The resumed read parsed only the files the killed read had not saved: none of the saved entries was written again, and the cache ended with all 4,794
+
+Second change: files parsed on worker threads (see Parallel parsing above), measured on the final code. Each wall time is the spread of fresh-process runs (gigachad-bot 3, gigachad-t3code 2) taken with a load average below 6; wall includes the start of `bun`.
+
+| Repository | Read | workers started | wall | user CPU | peak memory |
+| --- | --- | --- | --- | --- | --- |
+| gigachad-bot | Cold, one thread (`REPO_MAP_PARSE_WORKERS=0`) | 0 | 2.03–2.06 s | 2.6 s | 0.31 GB |
+| gigachad-bot | Cold, default (setting 4 gives the same) | 3 | 0.99–1.02 s | 3.8–4.0 s | 0.61 GB |
+| gigachad-bot | Warm | 0 | 0.17–0.18 s | 0.2–0.3 s | 0.15 GB |
+| gigachad-t3code | Cold, one thread (`REPO_MAP_PARSE_WORKERS=0`) | 0 | 21.7 s | 22.6–22.7 s | 1.05 GB |
+| gigachad-t3code | Cold, default | 8 | 4.39–4.46 s | 36.2 s | 1.9–2.0 GB |
+| gigachad-t3code | Warm | 0 | 0.98–1.01 s | 1.0–1.1 s | 0.75 GB |
+
+- When workers first came in, the cold read of gigachad-bot was 2.09 s on one thread, 1.33 s with 19 workers and 0.94 s with 4, and gigachad-t3code's 22.49 s on one thread and 5.86 s with the default; the calling thread then limited the read with its cache writes. Cheaper cache writes and the worker count rule gave the table above (those earlier figures were not measured again)
+- Where a parallel cold read's time goes now: not to the calling thread, whose own CPU time (read from `/proc/self/task/<tid>/stat`) is 0.19 s of gigachad-bot's 1.0 s and 1.2 s of gigachad-t3code's 4.4 s; it waits for the workers. The parallel read spends more CPU than the read on one thread: 1.3 s more on gigachad-bot (0.4 s per worker) and 13.6 s more on gigachad-t3code (1.7 s per worker). That surplus is each worker's own start (WebAssembly runtime, grammars, every query compiled again) and contention between workers
+- Native parsers (bindings instead of WebAssembly) were not added; every language stays on WebAssembly
+  - Parsing no longer dominates the cold read: what remains of gigachad-bot's second is worker start, and a native parser could save well under a second, once per repository until the cache is warm
+  - Native bindings add an install step: prebuilt binaries of a transitive dependency, whose install script `bun install` does not run
+  - Their grammar versions differ from those of the WebAssembly grammars, so the map would no longer be the same
+- Not done, possible later speed-ups (not measured here): compiling the grammars once and sharing them with the workers; child processes instead of worker threads, which in one comparison were faster (9 processes against 9 workers)
 
 #### Import resolution
 
@@ -315,6 +343,7 @@ const history = await readNoteVersions(dir, "ts/git.ts");     // every version, 
 - `invalid_instructions`: the repository's writer instructions are over their limit (see Writer instructions)
 - `store_malformed`: a store log that does not read (see Where things are stored)
 - `grammar_unavailable`: an installed grammar package cannot be loaded (an install defect, run `bun install`), in any read that analyses source
+- `invalid_setting`: `REPO_MAP_PARSE_WORKERS` is set to anything but a non-negative integer, in any read that analyses source
 
 Other failures (git, an unknown commit, I/O) propagate as plain `Error`.
 
