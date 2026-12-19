@@ -94,6 +94,23 @@ async def test_a_session_summary_maps_to_a_thread_summary(monkeypatch, dialogs, 
     }
 
 
+async def test_import_session_sends_the_pi_harness_and_absolute_path(monkeypatch, tmp_path):
+    fake = _fake(monkeypatch, {"importNative": SESSION, "pendingDialogs": []})
+
+    summary = await engine.import_session(tmp_path / "session.jsonl")
+
+    assert fake.args_of("importNative") == [[{"harness": "pi", "path": str(tmp_path / "session.jsonl")}]]
+    assert summary.thread_id == THREAD_ID
+
+
+async def test_import_refused_by_the_engine_raises_by_code(monkeypatch, tmp_path):
+    error = {"error": {"code": "unsupported", "message": "no import", "capability": "import"}}
+    _fake(monkeypatch, {"importNative": (engine.ERROR_STATUS["unsupported"], error)})
+
+    with pytest.raises(engine.CapabilityUnsupported):
+        await engine.import_session(tmp_path / "session.jsonl")
+
+
 async def test_list_threads_leaves_unknown_threads_out(monkeypatch):
     def session(args: list) -> object:
         return SESSION if args[0] == THREAD_ID else (404, {"error": {"code": "not_found", "message": "unknown"}})

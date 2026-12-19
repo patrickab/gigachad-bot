@@ -3,6 +3,8 @@
 //   the frontend does not depend on that package, so a change there is copied here by hand
 // - Copy differences, all forced by JSON: branded ids are plain strings, `Harness.capabilities` is an array, not a Set
 // - `ThreadSummary`, `ModelRef` and the socket frames are gigachad's own shapes (contracts engine-client, threads-http-api)
+// - `ThreadItem` is thread-view's engine-neutral item (re-exported by `features/threads/types.ts`); it lives here because
+//   the legacy session route answers it directly (contract legacy-session-transcript)
 
 export type HarnessId = string
 export type ModelId = string
@@ -135,6 +137,38 @@ export interface ModelRef {
 /** `waiting`: a dialog or secret request is open. */
 export type ThreadStatus = "idle" | "running" | "failed" | "waiting"
 
+/** An image a transcript item shows, `url` under `/api/threads`. */
+export interface ThreadImage {
+  url: string
+  mimeType: string
+}
+
+export interface ToolResult {
+  content: string
+  isError: boolean
+  images: ThreadImage[]
+}
+
+interface ItemBase {
+  itemId: string
+  checkpointId?: string
+}
+
+/** The engine-neutral transcript item every agent view renders (contract thread-view). */
+export type ThreadItem = ItemBase & (
+  /** `contextLabels`: the labels of the context references stripped from `text`. */
+  | { kind: "user"; text: string; images: ThreadImage[]; contextLabels: string[] }
+  | { kind: "assistant"; text: string }
+  | { kind: "reasoning"; text: string }
+  /** `result` is absent until the tool's result arrives. */
+  | { kind: "toolCall"; callId: string; toolName: string; args: Json; result?: ToolResult }
+  /** `status` is null until a summary of the child thread is known. */
+  | { kind: "subagent"; childThreadId?: string; label: string; status: ThreadStatus | null }
+  | { kind: "notice"; level: "info" | "warning" | "error"; text: string }
+  /** A harness-specific item passed through, e.g. Pi's `custom/<customType>` extension messages. */
+  | { kind: "harness"; harness: string; type: string; payload: Json }
+)
+
 export interface ThreadSummary {
   threadId: ThreadId
   title: string | null
@@ -149,7 +183,16 @@ export interface ThreadSummary {
   archived: boolean
   pinned: boolean
   parentThreadId: ThreadId | null
-  imported: { source: "pi" | "omp"; path: string } | null
+  /** Set for a thread made from an old Pi or OMP session (contract imported-threads); its old history comes from `/history`. */
+  imported: ImportedFrom | null
+}
+
+export interface ImportedFrom {
+  source: "pi" | "omp"
+  /** The original session file, absolute. */
+  path: string
+  /** False for a read-only thread: the engine refused the session, so no engine action works on it. */
+  continuable: boolean
 }
 
 export interface ThreadSearchResult {

@@ -115,6 +115,7 @@ class Harness(ContractModel):
 class ImportedFrom(ContractModel):
     source: Literal["pi", "omp"]
     path: str
+    continuable: bool
 
 
 class ThreadSummary(ContractModel):
@@ -301,6 +302,13 @@ async def create_thread(cwd: Path, model: ModelRef, role: str | None = None, tit
     request: dict[str, JsonValue] = {"role": role, "harness": model.harness, "model": model.model, "workspace": str(cwd)}
     request |= {name: value for name, value in given.items() if value is not None}
     session = await _call_as(_Session, "createSession", request, timeout=HARNESS_TIMEOUT_SECONDS)
+    return await _thread_summary(session)
+
+
+async def import_session(file: Path) -> ThreadSummary:
+    """A continuable thread from the Pi-format session *file* (left untouched)."""
+    request: dict[str, JsonValue] = {"harness": "pi", "path": str(file.resolve())}
+    session = await _call_as(_Session, "importNative", request, timeout=HARNESS_TIMEOUT_SECONDS)
     return await _thread_summary(session)
 
 

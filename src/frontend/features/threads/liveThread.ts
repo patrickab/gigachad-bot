@@ -4,9 +4,11 @@
 // - A reload (first subscribe, resync, reconnect without cursor) reads summary and items; events arriving meanwhile are
 //   held and applied after them, replacing items by id, so nothing is lost or doubled
 // - Streamed events are applied in one batch per display frame (a burst of deltas renders once)
+// - An imported thread's history (`/history`, contract imported-threads) is read once, on the first reload whose summary
+//   has `imported`, and kept in front of the items of every later reload: it never changes after the import
 // - Views hold it through `useThread`
-import { fetchThread, fetchThreadItems } from "@/lib/backend/api"
-import type { EngineEvent, ThreadSummary } from "@/lib/domain/threads"
+import { fetchThread, fetchThreadHistory, fetchThreadItems } from "@/lib/backend/api"
+import type { EngineEvent, ThreadItem, ThreadSummary } from "@/lib/domain/threads"
 import { createStore, type Store } from "@/lib/store"
 import { subscribeThread, type SocketStatus } from "./threadSocket"
 import { applyThreadEvents, emptyThreadState, loadThreadState } from "./transcript"
@@ -69,6 +71,15 @@ function createLiveThread(threadId: string): LiveThread {
   let summaryGeneration = 0
   let pendingEvents: EngineEvent[] = []
   let cancelFlush: (() => void) | null = null
+  /** The imported history once read; a failed read is forgotten, so the next reload retries it. */
+  let history: Promise<ThreadItem[]> | null = null
+
+  const historyOf = (summary: ThreadSummary): Promise<ThreadItem[]> => {
+    if (!summary.imported) return Promise.resolve([])
+    history ??= fetchThreadHistory(threadId).then(({ items }) => items)
+    history.catch(() => { history = null })
+    return history
+  }
 
   const update = (patch: Partial<LiveThreadState>) => store.set({ ...store.get(), ...patch })
 
@@ -81,17 +92,22 @@ function createLiveThread(threadId: string): LiveThread {
     update({ thread: applyThreadEvents(store.get().thread, threadId, events) })
   }
 
+  const readThread = async () => {
+    const [summary, items] = await Promise.all([fetchThread(threadId), fetchThreadItems(threadId)])
+    const historyItems = await historyOf(summary)
+    return { summary, thread: loadThreadState(threadId, items, summary.status, historyItems) }
+  }
+
   const reload = () => {
     const generation = ++reloadGeneration
     pendingEvents = []
     cancelFlush?.()
     cancelFlush = null
     update({ isLoaded: false })
-    Promise.all([fetchThread(threadId), fetchThreadItems(threadId)]).then(
-      ([summary, items]) => {
+    readThread().then(
+      ({ summary, thread }) => {
         if (generation !== reloadGeneration) return
-        const loaded = loadThreadState(threadId, items, summary.status)
-        update({ summary, thread: loaded, isLoaded: true, error: null })
+        update({ summary, thread, isLoaded: true, error: null })
         flush()
       },
       (error: unknown) => {

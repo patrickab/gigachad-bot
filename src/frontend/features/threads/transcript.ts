@@ -5,6 +5,8 @@
 //   a result whose call has not arrived stays hidden until it does
 // - Tool calls named `pi.custom/`, `pi.entry/`, `pi.widget/` are Pi extension output the t3 fork sends as tools, never real calls
 // - While a turn runs, its newest assistant or reasoning item is `streaming`; it joins `items` once another item follows or the turn ends
+// - An imported thread's history (ready ThreadItems, ids prefixed `history:`) leads `items`; events never touch it, as
+//   no engine item id collides with a history id
 import { threadImageUrl } from "@/lib/backend/api"
 import type { EngineEvent, ImageRef, Json, ThreadStatus, TranscriptItem } from "@/lib/domain/threads"
 import type { ThreadImage, ThreadItem, ThreadState, ToolCallPair } from "./types"
@@ -17,9 +19,13 @@ export function emptyThreadState(status: ThreadStatus = "idle"): ThreadState {
   return { transcript: { items: [], streaming: null, status, dialog: null }, contextUsage: null, toolCalls: new Map() }
 }
 
-/** The state of a transcript read whole (`GET /items`), before any event. */
-export function loadThreadState(threadId: string, items: TranscriptItem[], status: ThreadStatus): ThreadState {
-  const draft = new ThreadDraft(threadId, emptyThreadState(status))
+/** The state of a transcript read whole (`GET /items`), before any event, behind an imported thread's `history`. */
+export function loadThreadState(
+  threadId: string, items: TranscriptItem[], status: ThreadStatus, history: ThreadItem[] = [],
+): ThreadState {
+  const empty = emptyThreadState(status)
+  const withHistory = { ...empty, transcript: { ...empty.transcript, items: history } }
+  const draft = new ThreadDraft(threadId, withHistory)
   for (const item of items) draft.put(item)
   return draft.finish()
 }

@@ -1,8 +1,8 @@
 // Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): the only browser code that knows their paths.
 // Wire shapes live in `lib/domain/threads.ts`; features reach these functions through `features/threads`, never directly.
 import type {
-  ContextUsage, Harness, ImageRef, Json, ModelRef, OpenSecretRequest, OutgoingImage, SendMode, ThreadCommand, ThreadId, ThreadSearchResult,
-  ThreadSummary, TranscriptItem,
+  ContextUsage, Harness, ImageRef, Json, ModelRef, OpenSecretRequest, OutgoingImage, SendMode, ThreadCommand, ThreadId,
+  ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, TranscriptItem,
 } from "@/lib/domain/threads"
 import { getApiBase } from "../config"
 import { toQuery } from "../urls"
@@ -64,6 +64,42 @@ export function fetchThread(threadId: ThreadId, signal?: AbortSignal): Promise<T
 export async function fetchThreadItems(threadId: ThreadId, signal?: AbortSignal): Promise<TranscriptItem[]> {
   const { items } = await request<{ items: TranscriptItem[] }>(threadPath(threadId, "/items"), { signal })
   return items
+}
+
+export interface LegacySessionItems {
+  items: ThreadItem[]
+  /** False when a line could not be parsed, e.g. a file another process still writes. */
+  complete: boolean
+}
+
+const BACKEND_API_PREFIX = "/api"
+
+function onApiBase(image: ThreadImage): ThreadImage {
+  return { ...image, url: `${getApiBase()}${image.url.slice(BACKEND_API_PREFIX.length)}` }
+}
+
+/** Items with their image URLs on `getApiBase()`: the backend answers bare `/api/...` paths, the desktop app's origin differs. */
+export function withImagesOnApiBase(items: ThreadItem[]): ThreadItem[] {
+  return items.map(item => {
+    if (item.kind === "user") return { ...item, images: item.images.map(onApiBase) }
+    if (item.kind === "toolCall" && item.result) {
+      return { ...item, result: { ...item.result, images: item.result.images.map(onApiBase) } }
+    }
+    return item
+  })
+}
+
+/** The active-branch transcript of a Pi or OMP session file that is not a thread (contract legacy-session-transcript). */
+export async function fetchLegacySessionItems(sessionId: string, signal?: AbortSignal): Promise<LegacySessionItems> {
+  const path = `/threads/legacy/${encodeURIComponent(sessionId)}/items`
+  const { items, complete } = await request<LegacySessionItems>(path, { signal })
+  return { items: withImagesOnApiBase(items), complete }
+}
+
+/** An imported thread's history before the import, read from its original file (contract imported-threads). */
+export async function fetchThreadHistory(threadId: ThreadId, signal?: AbortSignal): Promise<LegacySessionItems> {
+  const { items, complete } = await request<LegacySessionItems>(threadPath(threadId, "/history"), { signal })
+  return { items: withImagesOnApiBase(items), complete }
 }
 
 export function sendToThread(threadId: ThreadId, text: string, images: OutgoingImage[], mode: SendMode): Promise<void> {

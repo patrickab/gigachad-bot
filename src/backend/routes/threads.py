@@ -8,6 +8,13 @@
 - `GET /{id}/images/{imageId}?mime=` serves `image/*` types only, so an agent's bytes never run as a page of this origin
 - `/{id}/secrets` lists and settles the thread's secret requests (`lib.thread_secrets`); bodies carry references only,
   a refused reference answers 422 with the CLI's reason
+- `/legacy/{sessionId}/...` reads Pi/OMP session files that are not threads (`lib.pi_session_files`, contract
+  legacy-session-transcript): host access only, no ownership check, no engine; the session roots are the
+  `session_roots` dependency so tests point it at a temp dir
+- Imported threads (`lib.thread_imports`, contract imported-threads): every summary carries `imported`; a read-only
+  import has no engine thread, so its summary comes from its original file, engine actions answer 409
+  (`engine_thread`), `items` is empty and a subscribe yields no events; `/{id}/history` answers the pre-import items
+  of every import, and a continuable import's `items` leave out the engine's projected copy of them
 - `WS /ws`: one socket per page; each subscribe checks ownership itself and answers a refusal as an `error` frame
   - A subscription relays `engine.events` as `event` frames; an expired cursor becomes a `resync` frame
   - `threads_changed` reaches only the owner's sockets of this process: sent after a route changed a summary and for
@@ -23,10 +30,11 @@ from dataclasses import asdict
 from datetime import datetime
 import logging
 from pathlib import Path
+import re
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, Response, WebSocket
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, WebSocket
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from pydantic import Base64Bytes, JsonValue, TypeAdapter, ValidationError, model_validator
@@ -35,10 +43,11 @@ from starlette import status
 from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
 from backend.routes import deps
-from backend.routes.deps import get_thread_owners, owned_thread
+from backend.routes.deps import get_thread_imports, get_thread_owners, owned_thread
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
-from lib import engine
+from lib import engine, pi_session_files, thread_imports
 from lib.pi_host import ContractModel
+from lib.thread_imports import ImportedThread, ThreadImports
 from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound, ThreadSecrets
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
@@ -46,6 +55,8 @@ from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamU
 log = logging.getLogger(__name__)
 
 THREAD_NOT_FOUND = "Thread not found"
+READ_ONLY_THREAD = "read-only imported thread"
+NOT_IMPORTED = "Thread was not imported"
 CURSOR_EXPIRED = "cursor_expired"
 # Engine events after which the thread's summary differs: lists re-read it.
 SUMMARY_EVENT_TYPES = frozenset({"session.updated", "session.deleted"})
@@ -56,6 +67,18 @@ SECRETS_LISTEN_RETRY_SECONDS = 5
 Frame = dict[str, JsonValue]
 OwnedThread = Annotated[str, Depends(owned_thread)]
 Owners = Annotated[ThreadOwners, Depends(get_thread_owners)]
+Imports = Annotated[ThreadImports, Depends(get_thread_imports)]
+
+
+def engine_thread(thread_id: OwnedThread, imports: Imports) -> str:
+    """The owned thread's id once the engine holds it: a read-only import answers 409."""
+    imported = imports.by_thread(thread_id)
+    if imported is not None and imported.is_read_only:
+        raise HTTPException(status_code=409, detail=READ_ONLY_THREAD)
+    return thread_id
+
+
+EngineThread = Annotated[str, Depends(engine_thread)]
 
 
 class _UnknownThreadIs404(APIRoute):
@@ -126,6 +149,11 @@ class ItemsAnswer(ContractModel):
     items: list[engine.Item]
 
 
+class LegacyItemsAnswer(ContractModel):
+    items: list[pi_session_files.ThreadItem]
+    complete: bool
+
+
 class SecretAnswerBody(ContractModel):
     """Either a reference to answer with, or `decline: true`."""
 
@@ -157,9 +185,10 @@ class SecretRequestsAnswer(ContractModel):
 class _ThreadConnection:
     """One browser socket: its subscriptions and the outbox every frame goes through, so only one task writes."""
 
-    def __init__(self, websocket: WebSocket, owners: ThreadOwners, user_id: UUID) -> None:
+    def __init__(self, websocket: WebSocket, owners: ThreadOwners, imports: ThreadImports, user_id: UUID) -> None:
         self.websocket = websocket
         self.owners = owners
+        self.imports = imports
         self.user_id = user_id
         self.outbox: asyncio.Queue[Frame] = asyncio.Queue()
         self.subscriptions: dict[str, asyncio.Task[None]] = {}
@@ -177,6 +206,9 @@ class _ThreadConnection:
             await asyncio.to_thread(self.owners.require, thread_id)
         except ThreadNotOwned:
             self.post(_error_frame(thread_id, 404, THREAD_NOT_FOUND))
+            return
+        imported = await asyncio.to_thread(self.imports.by_thread, thread_id)
+        if imported is not None and imported.is_read_only:
             return
         self.subscriptions[thread_id] = asyncio.create_task(self._relay(thread_id, cursor))
 
@@ -313,11 +345,38 @@ async def get_harnesses() -> list[engine.Harness]:
     return await engine.harnesses()
 
 
+def _read_only_summaries(imports: list[ImportedThread]) -> list[engine.ThreadSummary]:
+    """Summaries of read-only imports from their files; one whose file is gone is left out."""
+    summaries = [thread_imports.read_only_summary(imported) for imported in imports]
+    return [summary for summary in summaries if summary is not None]
+
+
+async def _summaries(thread_ids: list[str], imports_by_thread: dict[str, ImportedThread]) -> list[engine.ThreadSummary]:
+    """Summaries of the threads in *thread_ids* order: engine threads from the engine, read-only imports from files."""
+    read_only_imports = [
+        imports_by_thread[thread_id]
+        for thread_id in thread_ids
+        if thread_id in imports_by_thread and imports_by_thread[thread_id].is_read_only
+    ]
+    read_only_ids = {imported.thread_id for imported in read_only_imports}
+    engine_summaries = await engine.list_threads([thread_id for thread_id in thread_ids if thread_id not in read_only_ids])
+    read_only_summaries = await asyncio.to_thread(_read_only_summaries, read_only_imports)
+    summaries_by_id = {
+        summary.thread_id: thread_imports.with_imported(summary, imports_by_thread.get(summary.thread_id))
+        for summary in engine_summaries
+    }
+    summaries_by_id |= {summary.thread_id: summary for summary in read_only_summaries}
+    return [summaries_by_id[thread_id] for thread_id in thread_ids if thread_id in summaries_by_id]
+
+
 @http_router.get("")
-async def get_threads(owners: Owners, archived: bool | None = None, cwd: str | None = None) -> list[engine.ThreadSummary]:
+async def get_threads(
+    owners: Owners, imports: Imports, archived: bool | None = None, cwd: str | None = None
+) -> list[engine.ThreadSummary]:
     """The user's threads, newest registered first; a filter left out does not filter."""
     owned = await asyncio.to_thread(owners.owned)
-    summaries = await engine.list_threads(owned)
+    imports_by_thread = await asyncio.to_thread(imports.by_threads, owned)
+    summaries = await _summaries(owned, imports_by_thread)
     return [summary for summary in summaries if _matches_filter(summary, archived, cwd)]
 
 
@@ -335,18 +394,74 @@ async def get_search(owners: Owners, q: str) -> list[engine.ThreadSearchResult]:
     return await engine.search_threads(owned, q)
 
 
+def session_roots() -> tuple[Path, ...]:
+    """Where legacy session files are searched."""
+    return pi_session_files.SESSION_ROOTS
+
+
+SessionRoots = Annotated[tuple[Path, ...], Depends(session_roots)]
+SESSION_NOT_FOUND = "Session not found"
+
+
+async def _legacy_session_file(session_id: str, roots: tuple[Path, ...]) -> Path:
+    path = await asyncio.to_thread(pi_session_files.find_session_file, session_id, roots)
+    if path is None:
+        raise HTTPException(status_code=404, detail=SESSION_NOT_FOUND)
+    return path
+
+
+@http_router.get("/legacy/{session_id}/items")
+async def get_legacy_items(session_id: str, roots: SessionRoots) -> LegacyItemsAnswer:
+    """The active branch of a session file that is not a thread; `complete` is false when a line did not parse."""
+    path = await _legacy_session_file(session_id, roots)
+    transcript = await asyncio.to_thread(pi_session_files.read_transcript, path, session_id)
+    return LegacyItemsAnswer(items=transcript.items, complete=transcript.is_complete)
+
+
+@http_router.get("/legacy/{session_id}/images/{entry_id}/{image_index}")
+async def get_legacy_image(session_id: str, entry_id: str, image_index: int, roots: SessionRoots) -> Response:
+    """An image of a legacy session entry; a stored type other than `image/*` is treated as absent."""
+    path = await _legacy_session_file(session_id, roots)
+    image = await asyncio.to_thread(pi_session_files.read_image, path, entry_id, image_index)
+    if image is None or not re.fullmatch(IMAGE_MIME_PATTERN, image.mime_type):
+        raise HTTPException(status_code=404, detail="Image not found")
+    return Response(content=image.data, media_type=image.mime_type, headers={"X-Content-Type-Options": "nosniff"})
+
+
 @http_router.get("/{thread_id}")
-async def get_thread(thread_id: OwnedThread) -> engine.ThreadSummary:
-    return await engine.get_thread(thread_id)
+async def get_thread(thread_id: OwnedThread, imports: Imports) -> engine.ThreadSummary:
+    imported = await asyncio.to_thread(imports.by_thread, thread_id)
+    if imported is None or not imported.is_read_only:
+        return thread_imports.with_imported(await engine.get_thread(thread_id), imported)
+    summary = await asyncio.to_thread(thread_imports.read_only_summary, imported)
+    if summary is None:
+        raise HTTPException(status_code=404, detail=SESSION_NOT_FOUND)
+    return summary
 
 
 @http_router.get("/{thread_id}/items")
-async def get_items(thread_id: OwnedThread) -> ItemsAnswer:
-    """The whole persisted transcript, oldest first."""
-    return ItemsAnswer(items=await engine.items(thread_id))
+async def get_items(thread_id: OwnedThread, imports: Imports) -> ItemsAnswer:
+    """The whole persisted transcript, oldest first, without an import's projected copy of its old history."""
+    imported = await asyncio.to_thread(imports.by_thread, thread_id)
+    if imported is not None and imported.is_read_only:
+        return ItemsAnswer(items=[])
+    items = await engine.items(thread_id)
+    return ItemsAnswer(items=thread_imports.without_projected_history(items, imported))
 
 
-@http_router.get("/{thread_id}/images/{image_id}", dependencies=[Depends(owned_thread)])
+@http_router.get("/{thread_id}/history")
+async def get_history(thread_id: OwnedThread, imports: Imports) -> LegacyItemsAnswer:
+    """An imported thread's items from before its import, read from the original file."""
+    imported = await asyncio.to_thread(imports.by_thread, thread_id)
+    if imported is None:
+        raise HTTPException(status_code=404, detail=NOT_IMPORTED)
+    history = await asyncio.to_thread(thread_imports.read_history, imported)
+    if history is None:
+        raise HTTPException(status_code=404, detail=SESSION_NOT_FOUND)
+    return LegacyItemsAnswer(items=history.items, complete=history.is_complete)
+
+
+@http_router.get("/{thread_id}/images/{image_id}", dependencies=[Depends(engine_thread)])
 async def get_image(image_id: str, mime: Annotated[str, Query(pattern=IMAGE_MIME_PATTERN)]) -> Response:
     """An image a transcript item refers to, served as *mime*, its `ImageRef`'s type."""
     content = await engine.image(image_id, mime)
@@ -354,64 +469,72 @@ async def get_image(image_id: str, mime: Annotated[str, Query(pattern=IMAGE_MIME
 
 
 @http_router.post("/{thread_id}/send", status_code=204)
-async def post_send(thread_id: OwnedThread, body: SendBody) -> None:
+async def post_send(thread_id: EngineThread, body: SendBody) -> None:
     images = [engine.ImageRef(mime_type=image.mime_type, data=image.data) for image in body.images]
     await engine.send(thread_id, body.text, images, body.mode)
 
 
 @http_router.post("/{thread_id}/interrupt", status_code=204)
-async def post_interrupt(thread_id: OwnedThread) -> None:
+async def post_interrupt(thread_id: EngineThread) -> None:
     await engine.interrupt(thread_id)
 
 
 @http_router.put("/{thread_id}/model", status_code=204)
-async def put_model(thread_id: OwnedThread, body: ModelBody, announce: AnnounceChanged) -> None:
+async def put_model(thread_id: EngineThread, body: ModelBody, announce: AnnounceChanged) -> None:
     await engine.set_model(thread_id, body.model)
     announce(thread_id)
 
 
 @http_router.put("/{thread_id}/pin", status_code=204)
-async def put_pin(thread_id: OwnedThread, body: PinBody, announce: AnnounceChanged) -> None:
+async def put_pin(thread_id: EngineThread, body: PinBody, announce: AnnounceChanged) -> None:
     await engine.set_pinned(thread_id, body.pinned)
     announce(thread_id)
 
 
 @http_router.post("/{thread_id}/archive", status_code=204)
-async def post_archive(thread_id: OwnedThread, body: ArchiveBody, announce: AnnounceChanged) -> None:
-    await engine.set_archived(thread_id, body.archived)
+async def post_archive(thread_id: OwnedThread, body: ArchiveBody, imports: Imports, announce: AnnounceChanged) -> None:
+    """A read-only import keeps its archived state in its record, every other thread in the engine."""
+    imported = await asyncio.to_thread(imports.by_thread, thread_id)
+    if imported is not None and imported.is_read_only:
+        await asyncio.to_thread(imports.set_archived, thread_id, body.archived)
+    else:
+        await engine.set_archived(thread_id, body.archived)
     announce(thread_id)
 
 
 @http_router.delete("/{thread_id}", status_code=204)
-async def delete_thread(thread_id: OwnedThread, owners: Owners, announce: AnnounceChanged) -> None:
-    await engine.delete_thread(thread_id)
+async def delete_thread(thread_id: OwnedThread, owners: Owners, imports: Imports, announce: AnnounceChanged) -> None:
+    """Forgetting the owner drops an import's record too; a read-only import has no engine thread to delete."""
+    imported = await asyncio.to_thread(imports.by_thread, thread_id)
+    if imported is None or not imported.is_read_only:
+        await engine.delete_thread(thread_id)
     await asyncio.to_thread(owners.forget, thread_id)
     announce(thread_id)
 
 
 @http_router.get("/{thread_id}/commands")
-async def get_commands(thread_id: OwnedThread) -> list[engine.HarnessCommand]:
+async def get_commands(thread_id: EngineThread) -> list[engine.HarnessCommand]:
     return await engine.commands(thread_id)
 
 
 @http_router.post("/{thread_id}/command", status_code=204)
-async def post_command(thread_id: OwnedThread, body: CommandBody) -> None:
+async def post_command(thread_id: EngineThread, body: CommandBody) -> None:
     await engine.command(thread_id, body.name, body.args)
 
 
 @http_router.post("/{thread_id}/dialogs/{dialog_id}", status_code=204)
-async def post_dialog_answer(thread_id: OwnedThread, dialog_id: str, body: DialogAnswerBody) -> None:
+async def post_dialog_answer(thread_id: EngineThread, dialog_id: str, body: DialogAnswerBody) -> None:
     await engine.answer_dialog(thread_id, dialog_id, body.answer)
 
 
 @http_router.post("/{thread_id}/context", status_code=204)
-async def post_context(thread_id: OwnedThread, body: ContextBody) -> None:
+async def post_context(thread_id: EngineThread, body: ContextBody) -> None:
     """Context the thread's next turn sees, not a user message."""
     await engine.inject_context(thread_id, body.text)
 
 
 @http_router.get("/{thread_id}/context-usage")
-async def get_context_usage(thread_id: OwnedThread) -> JsonValue:
+async def get_context_usage(thread_id: EngineThread) -> JsonValue:
     return await engine.context_usage(thread_id)
 
 
@@ -463,7 +586,8 @@ async def thread_socket(websocket: WebSocket, identity: Annotated[RequestIdentit
     if not is_allowed_websocket(websocket, identity):
         await websocket.close(code=POLICY_VIOLATION)
         return
-    await _serve(_ThreadConnection(websocket, get_thread_owners(identity), identity.user_id), get_thread_secrets())
+    connection = _ThreadConnection(websocket, get_thread_owners(identity), get_thread_imports(), identity.user_id)
+    await _serve(connection, get_thread_secrets())
 
 
 router.include_router(http_router, prefix=PREFIX)

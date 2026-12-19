@@ -39,6 +39,7 @@ from lib.prompt_store import PromptStore, seed_prompts
 from lib.references import References
 from lib.sandbox_service import SandboxRuntimeState, SandboxService
 from lib.share_links import ShareLinks
+from lib.thread_imports import ThreadImports
 from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.user_preferences import UserPreferences
 
@@ -51,6 +52,10 @@ def get_user_scope(identity: RequestIdentity = Depends(get_request_identity)) ->
 
 def get_thread_owners(identity: RequestIdentity = Depends(get_request_identity)) -> ThreadOwners:
     return ThreadOwners(get_postgres_pool(), identity.user_id)
+
+
+def get_thread_imports() -> ThreadImports:
+    return ThreadImports(get_postgres_pool())
 
 
 def owned_thread(
