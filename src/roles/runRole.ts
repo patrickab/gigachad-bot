@@ -1,0 +1,130 @@
+// `runRole`: starts a session from a `Role` on any `Engine` and answers it with the role's handoff (contract `role-files`).
+// - Harness and capabilities are checked through `engine.harnesses()` before `createSession`, so a refused run leaves
+//   no session behind
+// - The `AgentDefinition` is built from the role alone (prefix stays cacheable); task, briefing and context travel only
+//   in the first turn's `send`
+// - `handoff` is marked handled at creation: a rejection the caller awaits late raises no unhandled rejection
+// Works with `role.ts` (types, `RoleRunError`) and the engine contract; never validates the output again.
+import { resolve } from "node:path";
+import {
+  EngineError,
+  type AgentDefinition,
+  type Capability,
+  type Engine,
+  type Harness,
+  type HarnessId,
+  type SessionId,
+  type TranscriptItem,
+  type TurnId,
+  type UserContent,
+} from "../contract";
+import { RoleRunError, type Role, type RoleRun, type RoleRunInput } from "./role";
+
+export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInput): Promise<RoleRun<H>> {
+  const harness = run.harness ?? role.defaults.harness;
+  const model = run.model ?? role.defaults.model;
+  const thinking = run.thinking ?? role.defaults.thinking;
+  const hasContext = (run.context?.length ?? 0) > 0;
+
+  await requireHarness(engine, harness, role.hasHandoff, hasContext);
+  const agent = await buildAgentDefinition(role, harness, run.workspace);
+  const session = await engine.createSession({
+    agent,
+    harness,
+    model,
+    workspace: run.workspace,
+    ...(thinking === undefined ? {} : { thinking }),
+    ...(run.title === undefined ? {} : { title: run.title }),
+  });
+  const turn = await engine.send(session.id, {
+    message: firstTurnMessage(run),
+    ...(run.context === undefined ? {} : { context: run.context }),
+    ...(role.handoffSchema === null ? {} : { outputSchema: role.handoffSchema }),
+  });
+
+  const handoff = settleHandoff<H>(engine, session.id, turn, role.hasHandoff);
+  handoff.catch(() => {});
+  return { session, handoff };
+}
+
+async function requireHarness(
+  engine: Engine,
+  harnessId: HarnessId,
+  needsStructuredOutput: boolean,
+  needsContextInjection: boolean,
+): Promise<void> {
+  const harnesses = await engine.harnesses();
+  const harness = harnesses.find((candidate) => candidate.id === harnessId);
+  if (harness === undefined) {
+    throw new EngineError("invalid_input", `Unknown harness ${harnessId}`);
+  }
+  if (needsStructuredOutput) requireCapability(harness, "structuredOutput");
+  if (needsContextInjection) requireCapability(harness, "contextInjection");
+}
+
+function requireCapability(harness: Harness, capability: Capability): void {
+  if (!harness.capabilities.has(capability)) {
+    throw new EngineError("unsupported", `Harness ${harness.id} does not support ${capability}`, capability);
+  }
+}
+
+async function buildAgentDefinition(role: Role<unknown>, harness: HarnessId, workspace: string): Promise<AgentDefinition> {
+  const hasExtras = Object.hasOwn(role.harnessExtras, harness);
+  return {
+    systemPrompt: role.systemPrompt,
+    tools: [...role.tools],
+    mcpServers: [...role.mcpServers],
+    skills: role.skills.map((skill) => ({ ...skill })),
+    contextFiles: await resolveContextFiles(role, workspace),
+    ...(hasExtras ? { extras: role.harnessExtras[harness] } : {}),
+  };
+}
+
+/** The role's context files in order; a `workspace:` file absent from the run's workspace is left out. */
+async function resolveContextFiles(role: Role<unknown>, workspace: string): Promise<{ path: string }[]> {
+  const contextFiles: { path: string }[] = [];
+  for (const contextFile of role.contextFiles) {
+    if (contextFile.root === "role") {
+      contextFiles.push({ path: contextFile.path });
+      continue;
+    }
+    const absolutePath = resolve(workspace, contextFile.path);
+    if (await Bun.file(absolutePath).exists()) contextFiles.push({ path: absolutePath });
+  }
+  return contextFiles;
+}
+
+function firstTurnMessage(run: RoleRunInput): UserContent[] {
+  const texts = run.briefing === undefined ? [run.task] : [run.briefing, run.task];
+  return texts.map((text) => ({ type: "text", text }));
+}
+
+async function settleHandoff<H>(engine: Engine, session: SessionId, turn: TurnId, hasHandoff: boolean): Promise<H> {
+  const result = await engine.awaitTurn(turn);
+  if (result.status === "interrupted") {
+    throw new RoleRunError("interrupted", session, `Turn ${turn} was interrupted`);
+  }
+  if (result.status === "failed") {
+    const code = result.reason === "error" ? "failed" : "handoff_invalid";
+    throw new RoleRunError(code, session, result.message);
+  }
+  // The handoff schema types the output as `H`; without a schema `H` is the role's text answer.
+  if (hasHandoff) return result.output as H;
+  return (await lastAssistantText(engine, session, turn)) as H;
+}
+
+async function lastAssistantText(engine: Engine, session: SessionId, turn: TurnId): Promise<string> {
+  let lastText = "";
+  let page = await engine.transcript(session);
+  while (true) {
+    for (const item of page.items) {
+      if (isAssistantItemOf(item, turn)) lastText = item.text;
+    }
+    if (page.nextCursor === null) return lastText;
+    page = await engine.transcript(session, { cursor: page.nextCursor });
+  }
+}
+
+function isAssistantItemOf(item: TranscriptItem, turn: TurnId): item is TranscriptItem & { type: "assistant" } {
+  return item.type === "assistant" && item.turn === turn;
+}

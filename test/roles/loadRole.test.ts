@@ -1,0 +1,161 @@
+// `loadRole` against the two fixture role files (one per consumer kind) and a table of broken role files
+// written to a temp dir; each broken file must reject `RoleError` with the contract's code and the file's path.
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { loadRole } from "../../src/roles/loadRole";
+import { RoleError, type Role } from "../../src/roles/role";
+
+const FIXTURES = join(import.meta.dir, "fixtures");
+const FACTORY_ROLE = join(FIXTURES, "factory", "coder.role.md");
+const GIGACHAD_ROLE = join(FIXTURES, "gigachad", "workbench.role.md");
+const VALID_DEFAULTS = "defaults:\n  harness: pi\n  model: claude-opus\n";
+
+let directory: string;
+
+beforeAll(async () => {
+  directory = await mkdtemp(join(tmpdir(), "load-role-"));
+});
+afterAll(async () => {
+  await rm(directory, { recursive: true, force: true });
+});
+
+async function writeRole(fileName: string, content: string): Promise<string> {
+  const path = join(directory, fileName);
+  await writeFile(path, content);
+  return path;
+}
+
+async function loadError(path: string): Promise<RoleError> {
+  const error = await loadRole(path).then(
+    () => null,
+    (rejection: unknown) => rejection,
+  );
+  if (!(error instanceof RoleError)) throw new Error(`expected a RoleError, got ${String(error)}`);
+  return error;
+}
+
+describe("fixture role files", () => {
+  test("a factory-style role loads with resolved paths and the handoff schema from its file", async () => {
+    const role = await loadRole(FACTORY_ROLE);
+    const factoryDirectory = join(FIXTURES, "factory");
+    const expected: Role = {
+      name: "coder",
+      path: FACTORY_ROLE,
+      defaults: { harness: "pi", model: "claude-opus", thinking: "high" } as Role["defaults"],
+      hasHandoff: true,
+      systemPrompt:
+        "You are a coder of the agent factory: you build one task in your own worktree.\n\n" +
+        "Report what you changed and how you checked it.",
+      tools: ["read", "write", "edit", "bash", "grep", "find", "ls"],
+      mcpServers: [],
+      skills: [{ name: "test-driven", path: join(factoryDirectory, "skills", "test-driven") }],
+      contextFiles: [
+        { root: "role", path: join(factoryDirectory, "context", "coding-guidelines.md") },
+        { root: "workspace", path: "AGENTS.md" },
+      ],
+      handoffSchema: await Bun.file(join(factoryDirectory, "coder.handoff.json")).json(),
+      harnessExtras: {},
+    };
+    expect(role).toEqual(expected);
+  });
+
+  test("a gigachad-style role loads with an MCP server, harness extras and no handoff", async () => {
+    const role = await loadRole(GIGACHAD_ROLE);
+    const expected: Role = {
+      name: "workbench",
+      path: GIGACHAD_ROLE,
+      defaults: { harness: "pi", model: "claude-sonnet" } as Role["defaults"],
+      hasHandoff: false,
+      systemPrompt: "You are the workbench assistant of gigachad: answer the user's questions about their documents.",
+      tools: ["read", "web_fetch", "web_search"],
+      mcpServers: [
+        { name: "documents", command: "bun", args: ["run", "mcp/documents.ts"], env: { DOCUMENTS_ROOT: "/srv/documents" } },
+      ],
+      skills: [],
+      contextFiles: [],
+      handoffSchema: null,
+      harnessExtras: { pi: { extensions: ["workbench-tools"], idleCommand: "/compact" } },
+    };
+    expect(role).toEqual(expected);
+  });
+});
+
+test("an inline handoff schema object is taken as written", async () => {
+  const path = await writeRole(
+    "inline.role.md",
+    `---\nname: inline\n${VALID_DEFAULTS}handoff:\n  type: object\n  required: [summary]\n---\nBody`,
+  );
+  const role = await loadRole(path);
+  expect(role.hasHandoff).toBe(true);
+  expect(role.handoffSchema).toEqual({ type: "object", required: ["summary"] });
+});
+
+test("a relative path is resolved and `~` expands to the home directory", async () => {
+  const path = await writeRole("home.role.md", `---\nname: home\nskills: [~/skills/a, ./b]\n${VALID_DEFAULTS}---\n`);
+  const role = await loadRole(path);
+  expect(role.skills).toEqual([
+    { name: "a", path: join(process.env.HOME!, "skills", "a") },
+    { name: "b", path: join(directory, "b") },
+  ]);
+});
+
+describe("broken role files reject RoleError", () => {
+  type BrokenRole = { case: string; fileName: string; content: string };
+  const frontmatter = (name: string, fields: string) => `---\nname: ${name}\n${fields}---\nBody\n`;
+
+  const invalidRoles: BrokenRole[] = [
+    { case: "no frontmatter", fileName: "plain.role.md", content: "Just a prompt\n" },
+    { case: "bad YAML", fileName: "yaml.role.md", content: `---\nname: yaml\ntools: [read\n${VALID_DEFAULTS}---\n` },
+    { case: "an unknown field", fileName: "unknown.role.md", content: frontmatter("unknown", `${VALID_DEFAULTS}task: build it\n`) },
+    { case: "missing defaults", fileName: "nodefaults.role.md", content: frontmatter("nodefaults", "tools: [read]\n") },
+    { case: "a name that differs from the file stem", fileName: "stem.role.md", content: frontmatter("other", VALID_DEFAULTS) },
+    { case: "an unknown tool name", fileName: "tool.role.md", content: frontmatter("tool", `tools: [read, teleport]\n${VALID_DEFAULTS}`) },
+    {
+      case: "a context file entry without prefix",
+      fileName: "prefix.role.md",
+      content: frontmatter("prefix", `contextFiles: [notes.md]\n${VALID_DEFAULTS}`),
+    },
+    {
+      case: "an unreadable role: context file",
+      fileName: "context.role.md",
+      content: frontmatter("context", `contextFiles: ["role:missing.md"]\n${VALID_DEFAULTS}`),
+    },
+    {
+      case: "an unreadable handoff schema",
+      fileName: "handoff.role.md",
+      content: frontmatter("handoff", `handoff: missing.json\n${VALID_DEFAULTS}`),
+    },
+    {
+      case: "a non-object handoff schema",
+      fileName: "array.role.md",
+      content: frontmatter("array", `handoff: array.json\n${VALID_DEFAULTS}`),
+    },
+  ];
+
+  beforeAll(async () => {
+    await writeFile(join(directory, "array.json"), "[1, 2]");
+  });
+
+  test("a missing file is not_found", async () => {
+    const path = join(directory, "absent.role.md");
+    const error = await loadError(path);
+    expect([error.code, error.path]).toEqual(["not_found", path]);
+  });
+
+  test.each(invalidRoles)("$case is invalid", async ({ fileName, content }) => {
+    const path = await writeRole(fileName, content);
+    const error = await loadError(path);
+    expect([error.code, error.path]).toEqual(["invalid", path]);
+    expect(error.issues).toHaveLength(1);
+  });
+
+  test("a file with two problems reports two issues", async () => {
+    const path = await writeRole("two.role.md", frontmatter("two", `tools: [teleport]\ncolor: blue\n${VALID_DEFAULTS}`));
+    const error = await loadError(path);
+    expect(error.code).toBe("invalid");
+    expect(error.issues).toHaveLength(2);
+  });
+});
