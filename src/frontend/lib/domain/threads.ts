@@ -105,10 +105,32 @@ export interface ContextUsage {
   windowTokens: number | null
 }
 
+/** The state captured when `turn` completed: rewinding to it keeps that turn and drops every later one. */
 export interface Checkpoint {
   id: CheckpointId
   turn: TurnId
   at: string
+}
+
+/** The thread's token and cost sums (`GET /threads/{id}/usage`); `costUsd` is null when the harness reports none. */
+export interface ThreadUsage {
+  inputTokens: number
+  outputTokens: number
+  cacheReadTokens: number
+  cacheWriteTokens: number
+  costUsd: number | null
+}
+
+/** One quota meter of a harness; `resetsAt` is an ISO time. */
+export interface UsageMeter {
+  label: string
+  usedFraction: number
+  resetsAt: string | null
+}
+
+export interface HarnessUsage {
+  harness: string
+  meters: UsageMeter[]
 }
 
 export interface SecretRequest {
@@ -151,6 +173,7 @@ export interface ToolResult {
 
 interface ItemBase {
   itemId: string
+  /** The checkpoint of the item's turn: rewinding to it keeps the item. Absent while the turn has none. */
   checkpointId?: string
 }
 

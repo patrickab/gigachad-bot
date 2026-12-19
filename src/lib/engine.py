@@ -10,6 +10,8 @@
 - Never checks thread ownership: callers do (contract thread-ownership)
 - Context given by `inject_context` waits in this process until the thread's next `send`; a restart loses it
 - `image` reads pi-host's `GET /engine/images/{id}`, which serves any image id: callers check the thread is the user's
+- `thread_usage` keeps each ended turn's usage in this process, so it asks the engine (`awaitTurn`) once per turn; the
+  last turn of a running thread is still open and is left out, since `awaitTurn` would wait for its end
 """
 
 import asyncio
@@ -153,6 +155,47 @@ class HarnessCommand(ContractModel):
     source: Literal["builtin", "extension", "skill", "prompt"]
 
 
+class Checkpoint(ContractModel):
+    """harness-bridge's `Checkpoint`: the thread's state once *turn* completed, captured *at* (ISO)."""
+
+    id: str
+    turn: str
+    at: str
+
+
+class UsageMeter(ContractModel):
+    """harness-bridge's `UsageMeter`: how much of a subscription window is used, and when it resets (ISO)."""
+
+    label: str
+    used_fraction: float
+    resets_at: str | None
+
+
+class HarnessUsage(ContractModel):
+    harness: HarnessId
+    meters: list[UsageMeter]
+
+
+class TokenUsage(ContractModel):
+    """harness-bridge's `TurnUsage` of one turn, or the sums over a thread's turns; `cost_usd` None: no cost reported."""
+
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+    cost_usd: float | None = None
+
+    def __add__(self, other: "TokenUsage") -> "TokenUsage":
+        costs = [cost for cost in (self.cost_usd, other.cost_usd) if cost is not None]
+        return TokenUsage(
+            input_tokens=self.input_tokens + other.input_tokens,
+            output_tokens=self.output_tokens + other.output_tokens,
+            cache_read_tokens=self.cache_read_tokens + other.cache_read_tokens,
+            cache_write_tokens=self.cache_write_tokens + other.cache_write_tokens,
+            cost_usd=sum(costs) if costs else None,
+        )
+
+
 @dataclass(frozen=True)
 class ImageRef:
     """An image the user attaches to a message: its bytes and MIME type."""
@@ -193,6 +236,13 @@ class _TranscriptPage(ContractModel):
     next_cursor: Cursor | None
 
 
+class _TurnResult(ContractModel):
+    """harness-bridge's `TurnResult`; only a completed turn carries `usage`."""
+
+    status: Literal["completed", "interrupted", "failed"]
+    usage: TokenUsage | None = None
+
+
 @dataclass(frozen=True)
 class _PendingContext:
     context_id: str
@@ -202,6 +252,8 @@ class _PendingContext:
 
 # Context `inject_context` gave each thread, sent with its next turn.
 _pending_context: dict[ThreadId, list[_PendingContext]] = {}
+# The usage each ended turn counts with, None for a turn that counts nothing; an ended turn's result never changes.
+_turn_usage: dict[str, TokenUsage | None] = {}
 
 
 def _error(code: object, message: str, capability: object = None, status: int | None = None) -> Exception:
@@ -444,6 +496,54 @@ async def items(thread_id: ThreadId) -> list[Item]:
 async def context_usage(thread_id: ThreadId) -> JsonValue:
     """The thread's context fill as harness-bridge's `ContextUsage` JSON."""
     return await _call("contextUsage", thread_id)
+
+
+async def checkpoints(thread_id: ThreadId) -> list[Checkpoint]:
+    """The checkpoints the thread can return to, oldest first."""
+    return await _call_as(list[Checkpoint], "checkpoints", thread_id)
+
+
+async def fork(thread_id: ThreadId, checkpoint_id: str) -> ThreadSummary:
+    """A new thread continuing *thread_id* from *checkpoint_id*; the caller registers it to its user."""
+    session = await _call_as(_Session, "fork", thread_id, checkpoint_id, timeout=HARNESS_TIMEOUT_SECONDS)
+    return await _thread_summary(session)
+
+
+async def rewind(thread_id: ThreadId, checkpoint_id: str, restore_files: bool) -> None:
+    """Drop every turn after *checkpoint_id*, restoring the workspace too.
+
+    - The pinned harness-bridge always restores files, so `restore_files=False` is refused without an engine call
+    """
+    if not restore_files:
+        message = "rewinding without restoring files needs a newer harness-bridge"
+        raise CapabilityUnsupported(ERROR_STATUS["unsupported"], message, "checkpoints")
+    await _call("rewind", thread_id, checkpoint_id, timeout=HARNESS_TIMEOUT_SECONDS)
+
+
+async def harness_usage() -> list[HarnessUsage]:
+    """The subscription meters of every harness that declares `usage`; the others are left out."""
+    metered = [harness.id for harness in await harnesses() if "usage" in harness.capabilities]
+    meters = await asyncio.gather(*(_call_as(list[UsageMeter], "usage", harness_id) for harness_id in metered))
+    metered_meters = zip(metered, meters, strict=True)
+    return [HarnessUsage(harness=harness_id, meters=harness_meters) for harness_id, harness_meters in metered_meters]
+
+
+async def _ended_turn_usage(turn_id: str) -> TokenUsage | None:
+    """What an ended turn counts: a completed turn's usage, None for one without usage, interrupted or failed."""
+    if turn_id not in _turn_usage:
+        result = await _call_as(_TurnResult, "awaitTurn", turn_id)
+        _turn_usage[turn_id] = result.usage if result.status == "completed" else None
+    return _turn_usage[turn_id]
+
+
+async def thread_usage(thread_id: ThreadId) -> TokenUsage:
+    """The token and cost sums over the thread's ended turns."""
+    session, transcript = await asyncio.gather(_call_as(_Session, "getSession", thread_id), items(thread_id))
+    turn_ids = list(dict.fromkeys(str(item["turn"]) for item in transcript))
+    if session.status == "running":
+        turn_ids = turn_ids[:-1]
+    usages = await asyncio.gather(*(_ended_turn_usage(turn_id) for turn_id in turn_ids))
+    return sum((usage for usage in usages if usage is not None), TokenUsage())
 
 
 async def image(image_id: str, mime_type: str) -> bytes:

@@ -1,7 +1,7 @@
 """`/api/threads`: the browser's agent-thread routes and socket over `lib.engine` (contract threads-http-api).
 
 - Every HTTP route needs host access; a thread id in the path passes `owned_thread` (foreign or unknown: 404)
-- Routes that create threads register them to the user (`lib.thread_owners`) before the summary is answered
+- Routes that create threads (create, fork) register them to the user (`lib.thread_owners`) before the summary is answered
 - Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down, 409 unsupported, the engine's status for a refusal);
   `engine.ThreadNotFound` answers 404 here. Operations harness-bridge lacks fail there as unsupported, never emulated
 - Engine JSON (items, events, context usage) passes through unchanged; summaries are `lib.engine`'s camelCase models
@@ -143,6 +143,15 @@ class DialogAnswerBody(ContractModel):
 
 class ContextBody(ContractModel):
     text: str
+
+
+class ForkBody(ContractModel):
+    checkpoint_id: str
+
+
+class RewindBody(ContractModel):
+    checkpoint_id: str
+    restore_files: bool
 
 
 class ItemsAnswer(ContractModel):
@@ -428,6 +437,13 @@ async def get_legacy_image(session_id: str, entry_id: str, image_index: int, roo
     return Response(content=image.data, media_type=image.mime_type, headers={"X-Content-Type-Options": "nosniff"})
 
 
+# Declared before the `/{thread_id}` routes, which would otherwise take `usage` for a thread id.
+@http_router.get("/usage")
+async def get_harness_usage() -> list[engine.HarnessUsage]:
+    """The subscription meters of every harness that reports them."""
+    return await engine.harness_usage()
+
+
 @http_router.get("/{thread_id}")
 async def get_thread(thread_id: OwnedThread, imports: Imports) -> engine.ThreadSummary:
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
@@ -553,6 +569,34 @@ async def post_secret_answer(thread_id: OwnedThread, request_id: str, body: Secr
             await asyncio.to_thread(secrets.decline, thread_id, request_id)
         else:
             await asyncio.to_thread(secrets.answer, thread_id, request_id, body.reference)
+
+
+@http_router.get("/{thread_id}/checkpoints")
+async def get_checkpoints(thread_id: OwnedThread) -> list[engine.Checkpoint]:
+    """The checkpoints the thread can return to, oldest first."""
+    return await engine.checkpoints(thread_id)
+
+
+@http_router.get("/{thread_id}/usage")
+async def get_thread_usage(thread_id: OwnedThread) -> engine.TokenUsage:
+    """The thread's token and cost sums over its ended turns."""
+    return await engine.thread_usage(thread_id)
+
+
+@http_router.post("/{thread_id}/fork")
+async def post_fork(thread_id: OwnedThread, body: ForkBody, owners: Owners, announce: AnnounceChanged) -> engine.ThreadSummary:
+    """A new thread from the checkpoint, registered to the user before it is answered."""
+    summary = await engine.fork(thread_id, body.checkpoint_id)
+    await asyncio.to_thread(owners.register, summary.thread_id)
+    announce(summary.thread_id)
+    return summary
+
+
+@http_router.post("/{thread_id}/rewind", status_code=204)
+async def post_rewind(thread_id: OwnedThread, body: RewindBody, announce: AnnounceChanged) -> None:
+    """Return the thread to the checkpoint; its status and update time change."""
+    await engine.rewind(thread_id, body.checkpoint_id, body.restore_files)
+    announce(thread_id)
 
 
 async def _serve(connection: _ThreadConnection, secrets: ThreadSecrets) -> None:

@@ -1,17 +1,20 @@
 // One agent thread's live state on the shared socket (`threadSocket.ts`): summary, transcript, context usage, connection.
 // - Holders count: the first `attach` subscribes, the last release unsubscribes and empties the state; the object itself
 //   stays registered, so a view that keeps it across a remount and a newcomer share one subscriber
-// - A reload (first subscribe, resync, reconnect without cursor) reads summary and items; events arriving meanwhile are
-//   held and applied after them, replacing items by id, so nothing is lost or doubled
+// - A reload (first subscribe, resync, reconnect without cursor, `reread`) reads summary, items and checkpoints; events
+//   arriving meanwhile are held and applied after them, replacing items by id, so nothing is lost or doubled
+// - Checkpoints are read again after each applied `turn.ended`, so the finished turn's items get their `checkpointId`;
+//   a harness without checkpoints answers 409 and the thread has none
+// - The engine emits no item removal: after a rewind the caller `reread`s, which drops the rewound turns
 // - Streamed events are applied in one batch per display frame (a burst of deltas renders once)
 // - An imported thread's history (`/history`, contract imported-threads) is read once, on the first reload whose summary
 //   has `imported`, and kept in front of the items of every later reload: it never changes after the import
 // - Views hold it through `useThread`
-import { fetchThread, fetchThreadHistory, fetchThreadItems } from "@/lib/backend/api"
-import type { EngineEvent, ThreadItem, ThreadSummary } from "@/lib/domain/threads"
+import { ApiError, fetchThread, fetchThreadCheckpoints, fetchThreadHistory, fetchThreadItems } from "@/lib/backend/api"
+import type { Checkpoint, EngineEvent, ThreadItem, ThreadSummary } from "@/lib/domain/threads"
 import { createStore, type Store } from "@/lib/store"
 import { subscribeThread, type SocketStatus } from "./threadSocket"
-import { applyThreadEvents, emptyThreadState, loadThreadState } from "./transcript"
+import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints } from "./transcript"
 import type { ThreadState } from "./types"
 
 export interface LiveThreadState {
@@ -19,6 +22,8 @@ export interface LiveThreadState {
   thread: ThreadState
   /** Summary and items of the current subscription are read. */
   isLoaded: boolean
+  /** Counts the loads and applied `turn.ended` events: what reads derived from the thread (usage) re-read on. */
+  revision: number
   connection: SocketStatus
   error: string | null
 }
@@ -27,10 +32,14 @@ export interface LiveThread {
   store: Store<LiveThreadState>
   /** Hold the thread live; returns the release. */
   attach: () => () => void
+  /** Read summary, items and checkpoints again while held; resolves once read (or failed into `error`). */
+  reread: () => Promise<void>
 }
 
 /** Delay of a batch while the page is hidden: `requestAnimationFrame` stalls there. */
 const HIDDEN_FLUSH_MS = 50
+/** The engine's answer for a capability the thread's harness lacks (contract threads-http-api). */
+const CAPABILITY_UNSUPPORTED_STATUS = 409
 
 const liveThreads = new Map<string, LiveThread>()
 
@@ -45,7 +54,18 @@ export function liveThread(threadId: string): LiveThread {
 }
 
 function initialState(): LiveThreadState {
-  return { summary: null, thread: emptyThreadState(), isLoaded: false, connection: { kind: "connecting" }, error: null }
+  return { summary: null, thread: emptyThreadState(), isLoaded: false, revision: 0, connection: { kind: "connecting" }, error: null }
+}
+
+/** The thread's checkpoints; none when its harness has no checkpoint capability. */
+async function readCheckpoints(threadId: string): Promise<Checkpoint[]> {
+  try {
+    return await fetchThreadCheckpoints(threadId)
+  } catch (error) {
+    const isUnsupported = error instanceof ApiError && error.status === CAPABILITY_UNSUPPORTED_STATUS
+    if (isUnsupported) return []
+    throw error
+  }
 }
 
 function messageOf(error: unknown): string {
@@ -66,9 +86,10 @@ function createLiveThread(threadId: string): LiveThread {
   const store = createStore<LiveThreadState>(initialState())
   let holders = 0
   let unsubscribe: (() => void) | null = null
-  /** Counts reloads and summary reads: an answer of an outdated one is dropped. */
+  /** Counts reloads, summary and checkpoint reads: an answer of an outdated one is dropped. */
   let reloadGeneration = 0
   let summaryGeneration = 0
+  let checkpointGeneration = 0
   let pendingEvents: EngineEvent[] = []
   let cancelFlush: (() => void) | null = null
   /** The imported history once read; a failed read is forgotten, so the next reload retries it. */
@@ -89,25 +110,30 @@ function createLiveThread(threadId: string): LiveThread {
     if (!store.get().isLoaded || pendingEvents.length === 0) return
     const events = pendingEvents
     pendingEvents = []
-    update({ thread: applyThreadEvents(store.get().thread, threadId, events) })
+    const hasTurnEnded = events.some((event) => event.type === "turn.ended")
+    update({ thread: applyThreadEvents(store.get().thread, threadId, events), ...(hasTurnEnded && { revision: store.get().revision + 1 }) })
+    if (hasTurnEnded) refreshCheckpoints()
   }
 
   const readThread = async () => {
-    const [summary, items] = await Promise.all([fetchThread(threadId), fetchThreadItems(threadId)])
+    const [summary, items, checkpoints] = await Promise.all([
+      fetchThread(threadId), fetchThreadItems(threadId), readCheckpoints(threadId),
+    ])
     const historyItems = await historyOf(summary)
-    return { summary, thread: loadThreadState(threadId, items, summary.status, historyItems) }
+    return { summary, thread: loadThreadState(threadId, items, summary.status, checkpoints, historyItems) }
   }
 
-  const reload = () => {
+  const reload = (): Promise<void> => {
     const generation = ++reloadGeneration
+    checkpointGeneration += 1
     pendingEvents = []
     cancelFlush?.()
     cancelFlush = null
     update({ isLoaded: false })
-    readThread().then(
+    return readThread().then(
       ({ summary, thread }) => {
         if (generation !== reloadGeneration) return
-        update({ summary, thread, isLoaded: true, error: null })
+        update({ summary, thread, isLoaded: true, revision: store.get().revision + 1, error: null })
         flush()
       },
       (error: unknown) => {
@@ -122,6 +148,17 @@ function createLiveThread(threadId: string): LiveThread {
     fetchThread(threadId).then(
       (summary) => { if (generation === summaryGeneration) update({ summary }) },
       (error: unknown) => { if (generation === summaryGeneration) update({ error: messageOf(error) }) },
+    )
+  }
+
+  const refreshCheckpoints = () => {
+    const generation = ++checkpointGeneration
+    readCheckpoints(threadId).then(
+      (checkpoints) => {
+        if (generation !== checkpointGeneration) return
+        update({ thread: withCheckpoints(store.get().thread, threadId, checkpoints) })
+      },
+      (error: unknown) => { if (generation === checkpointGeneration) update({ error: messageOf(error) }) },
     )
   }
 
@@ -143,6 +180,7 @@ function createLiveThread(threadId: string): LiveThread {
     unsubscribe = null
     reloadGeneration += 1
     summaryGeneration += 1
+    checkpointGeneration += 1
     pendingEvents = []
     cancelFlush?.()
     cancelFlush = null
@@ -161,5 +199,6 @@ function createLiveThread(threadId: string): LiveThread {
         release()
       }
     },
+    reread: () => holders > 0 ? reload() : Promise.resolve(),
   }
 }

@@ -61,6 +61,25 @@ class FakeEngine:
         if self.interrupt_failure is not None:
             raise self.interrupt_failure
 
+    async def checkpoints(self, thread_id: str) -> list[engine.Checkpoint]:
+        self.calls.append(("checkpoints", (thread_id,)))
+        return [engine.Checkpoint(id="cp-1", turn="t1", at="2026-11-19T10:06:00Z")]
+
+    async def fork(self, thread_id: str, checkpoint_id: str) -> engine.ThreadSummary:
+        self.calls.append(("fork", (thread_id, checkpoint_id)))
+        return _summary("forked").model_copy(update={"parent_thread_id": thread_id})
+
+    async def rewind(self, thread_id: str, checkpoint_id: str, restore_files: bool) -> None:
+        self.calls.append(("rewind", (thread_id, checkpoint_id, restore_files)))
+
+    async def harness_usage(self) -> list[engine.HarnessUsage]:
+        self.calls.append(("harness_usage", ()))
+        return []
+
+    async def thread_usage(self, thread_id: str) -> engine.TokenUsage:
+        self.calls.append(("thread_usage", (thread_id,)))
+        return engine.TokenUsage(input_tokens=5)
+
     async def events(self, thread_id: str, cursor: str | None) -> AsyncIterator[engine.Event]:
         for event in self.event_frames:
             yield event
@@ -77,7 +96,19 @@ def pool(postgres_pool, monkeypatch):
 @pytest.fixture
 def fake(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in ("create_thread", "get_thread", "list_threads", "send", "interrupt", "events"):
+    for name in (
+        "create_thread",
+        "get_thread",
+        "list_threads",
+        "send",
+        "interrupt",
+        "checkpoints",
+        "fork",
+        "rewind",
+        "events",
+        "harness_usage",
+        "thread_usage",
+    ):
         monkeypatch.setattr(engine, name, getattr(fake, name))
     return fake
 
@@ -104,7 +135,16 @@ def bob(pool) -> UUID:
 @pytest.mark.parametrize("thread_id", ["theirs", "unknown"])
 @pytest.mark.parametrize(
     ("method", "path", "body"),
-    [("GET", "", None), ("GET", "/items", None), ("POST", "/send", {"text": "hi", "mode": "prompt"}), ("DELETE", "", None)],
+    [
+        ("GET", "", None),
+        ("GET", "/items", None),
+        ("POST", "/send", {"text": "hi", "mode": "prompt"}),
+        ("DELETE", "", None),
+        ("GET", "/checkpoints", None),
+        ("POST", "/fork", {"checkpointId": "cp-1"}),
+        ("POST", "/rewind", {"checkpointId": "cp-1", "restoreFiles": True}),
+        ("GET", "/usage", None),
+    ],
 )
 def test_a_foreign_or_unknown_thread_answers_404_without_reaching_the_engine(fake, alice, bob, thread_id, method, path, body):
     response = _client(alice).request(method, f"/api/threads/{thread_id}{path}", json=body)
@@ -137,6 +177,49 @@ def test_create_registers_the_creator_and_tells_only_the_creators_sockets(fake, 
         assert bob_socket.receive_json()["type"] == "error"
 
     assert ThreadOwners(pool, alice).owned() == ["created", "mine"]
+
+
+def test_checkpoints_pass_the_engine_answer_through(fake, alice):
+    response = _client(alice).get("/api/threads/mine/checkpoints")
+
+    assert response.json() == [{"id": "cp-1", "turn": "t1", "at": "2026-11-19T10:06:00Z"}]
+    assert fake.calls == [("checkpoints", ("mine",))]
+
+
+def test_harness_usage_is_not_taken_for_a_thread_id(fake, alice):
+    response = _client(alice).get("/api/threads/usage")
+
+    assert response.json() == []
+    assert fake.calls == [("harness_usage", ())]
+
+
+def test_thread_usage_answers_the_sums(fake, alice):
+    response = _client(alice).get("/api/threads/mine/usage")
+
+    assert response.json() == {"inputTokens": 5, "outputTokens": 0, "cacheReadTokens": 0, "cacheWriteTokens": 0, "costUsd": None}
+
+
+def test_fork_registers_the_new_thread_to_the_requester_and_announces_it(fake, pool, alice):
+    client = _client(alice)
+
+    with client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
+        response = client.post("/api/threads/mine/fork", json={"checkpointId": "cp-1"})
+        assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["forked"]}
+
+    assert (response.json()["threadId"], response.json()["parentThreadId"]) == ("forked", "mine")
+    assert fake.calls == [("fork", ("mine", "cp-1"))]
+    assert ThreadOwners(pool, alice).owned() == ["forked", "mine"]
+
+
+def test_rewind_passes_the_checkpoint_and_announces_the_thread(fake, alice):
+    client = _client(alice)
+
+    with client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
+        response = client.post("/api/threads/mine/rewind", json={"checkpointId": "cp-1", "restoreFiles": True})
+        assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["mine"]}
+
+    assert response.status_code == 204
+    assert fake.calls == [("rewind", ("mine", "cp-1", True))]
 
 
 def test_the_list_holds_only_owned_threads(fake, alice, bob):

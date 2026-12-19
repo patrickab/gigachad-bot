@@ -1,8 +1,8 @@
 // Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): the only browser code that knows their paths.
 // Wire shapes live in `lib/domain/threads.ts`; features reach these functions through `features/threads`, never directly.
 import type {
-  ContextUsage, Harness, ImageRef, Json, ModelRef, OpenSecretRequest, OutgoingImage, SendMode, ThreadCommand, ThreadId,
-  ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, TranscriptItem,
+  Checkpoint, CheckpointId, ContextUsage, Harness, HarnessUsage, ImageRef, Json, ModelRef, OpenSecretRequest, OutgoingImage, SendMode,
+  ThreadCommand, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage, TranscriptItem,
 } from "@/lib/domain/threads"
 import { getApiBase } from "../config"
 import { toQuery } from "../urls"
@@ -143,6 +143,24 @@ export function injectThreadContext(threadId: ThreadId, text: string): Promise<v
   return postVoid(threadPath(threadId, "/context"), { text })
 }
 
+/** The turns the thread can return to, one checkpoint per completed turn, oldest first. */
+export function fetchThreadCheckpoints(threadId: ThreadId, signal?: AbortSignal): Promise<Checkpoint[]> {
+  return request<Checkpoint[]>(threadPath(threadId, "/checkpoints"), { signal })
+}
+
+/**
+ * Drop every turn after the checkpoint's turn, with `restoreFiles` the workspace changes too. Answers once done;
+ * the engine emits no item removal, so the caller re-reads the items.
+ */
+export function rewindThread(threadId: ThreadId, checkpointId: CheckpointId, restoreFiles: boolean): Promise<void> {
+  return postVoid(threadPath(threadId, "/rewind"), { checkpointId, restoreFiles })
+}
+
+/** A new thread holding the transcript up to the checkpoint, registered to the current user. */
+export function forkThread(threadId: ThreadId, checkpointId: CheckpointId): Promise<ThreadSummary> {
+  return post<ThreadSummary>(threadPath(threadId, "/fork"), { checkpointId })
+}
+
 export function fetchThreadContextUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ContextUsage> {
   return request<ContextUsage>(threadPath(threadId, "/context-usage"), { signal })
 }
@@ -160,4 +178,13 @@ export function answerThreadSecret(threadId: ThreadId, requestId: string, refere
 
 export function declineThreadSecret(threadId: ThreadId, requestId: string): Promise<void> {
   return postVoid(threadPath(threadId, `/secrets/${encodeURIComponent(requestId)}`), { decline: true })
+}
+
+export function fetchThreadUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadUsage> {
+  return request<ThreadUsage>(threadPath(threadId, "/usage"), { signal })
+}
+
+/** Quota meters per harness that reports them. */
+export function fetchHarnessUsage(signal?: AbortSignal): Promise<HarnessUsage[]> {
+  return request<HarnessUsage[]>("/threads/usage", { signal })
 }

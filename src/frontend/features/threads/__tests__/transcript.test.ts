@@ -1,7 +1,7 @@
 // Engine items and events mapped onto ThreadItems as contract thread-view states.
 import { describe, expect, it } from "vitest"
 import type { EngineEvent, TranscriptItem } from "@/lib/domain/threads"
-import { applyThreadEvents, emptyThreadState, loadThreadState } from "../transcript"
+import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints } from "../transcript"
 
 const THREAD = "t1"
 const base = { turn: "turn-1", at: "2026-01-01T00:00:00Z" }
@@ -63,6 +63,41 @@ describe("mapping engine items", () => {
     }], "idle")
 
     expect(state.transcript.items[0]).toMatchObject({ kind: "user", text: "Fix this  please", contextLabels: ["main.py"], images: [{ mimeType: "image/jpeg" }] })
+  })
+})
+
+describe("checkpoints", () => {
+  const checkpoint = { id: "cp1", turn: "turn-1", at: base.at }
+  const items: TranscriptItem[] = [
+    { ...base, id: "u1", type: "user", content: [{ type: "text", text: "one" }] },
+    { ...base, id: "c1", type: "tool_call", callId: "k1", name: "bash", input: {} },
+    { ...base, turn: "turn-2", id: "r1", type: "tool_result", callId: "k1", output: "ok", isError: false },
+    { ...base, turn: "turn-2", id: "u2", type: "user", content: [{ type: "text", text: "two" }] },
+  ]
+
+  function checkpointIds(state: ReturnType<typeof loadThreadState>) {
+    return state.transcript.items.map((item) => [item.itemId, item.checkpointId])
+  }
+
+  it("gives items the checkpoint whose turn equals theirs, none while their turn has none", () => {
+    const state = loadThreadState(THREAD, items, "idle", [checkpoint])
+
+    expect(checkpointIds(state)).toEqual([["u1", "cp1"], ["c1", "cp1"], ["u2", undefined]])
+    expect(state.transcript.items[2]).not.toHaveProperty("checkpointId")
+  })
+
+  it("sets and drops checkpointIds when the checkpoints are replaced, also on items added by events", () => {
+    const loaded = loadThreadState(THREAD, items, "idle", [checkpoint])
+    const running = applyThreadEvents(loaded, THREAD, [
+      itemEvent("item.added", { ...base, turn: "turn-2", id: "a2", type: "assistant", text: "done" }),
+    ])
+    expect(running.transcript.items.at(-1)).not.toHaveProperty("checkpointId")
+
+    const ended = withCheckpoints(running, THREAD, [checkpoint, { id: "cp2", turn: "turn-2", at: base.at }])
+    expect(checkpointIds(ended)).toEqual([["u1", "cp1"], ["c1", "cp1"], ["u2", "cp2"], ["a2", "cp2"]])
+
+    const rewound = withCheckpoints(ended, THREAD, [])
+    expect(checkpointIds(rewound).every(([, checkpointId]) => checkpointId === undefined)).toBe(true)
   })
 })
 

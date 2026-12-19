@@ -69,9 +69,10 @@ function jsonResponse(body: unknown): Response {
 
 async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
   const path = new URL(String(input)).pathname
-  const [, threadId, rest] = path.match(/\/threads\/([^/]+)(\/items)?$/) ?? []
+  const [, threadId, rest] = path.match(/\/threads\/([^/]+)(\/items|\/checkpoints)?$/) ?? []
   if (!threadId) throw new Error(`Unexpected request ${path}`)
   if (!rest) return jsonResponse(summary(threadId))
+  if (rest === "/checkpoints") return jsonResponse([])
   itemReads.push(threadId)
   if (holdItemReads) await new Promise<void>((resolve) => heldItemReads.push(resolve))
   return jsonResponse({ items: persisted.get(threadId) ?? [] })

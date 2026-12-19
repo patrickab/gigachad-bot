@@ -37,6 +37,7 @@ def token_file(tmp_path, monkeypatch):
     path.write_text(f"{TOKEN}\n")
     monkeypatch.setenv("PI_HOST_TOKEN_FILE", str(path))
     engine._pending_context.clear()
+    engine._turn_usage.clear()
 
 
 class FakeEngine:
@@ -234,6 +235,106 @@ async def test_context_usage_passes_the_engine_answer_through(monkeypatch):
 
     assert await engine.context_usage(THREAD_ID) == usage
     assert fake.args_of("contextUsage") == [[THREAD_ID]]
+
+
+async def test_checkpoints_are_read_through_the_engine_method(monkeypatch):
+    checkpoint = {"id": "cp-1", "turn": "t1", "at": "2026-11-19T10:06:00Z"}
+    fake = _fake(monkeypatch, {"checkpoints": [checkpoint]})
+
+    [read] = await engine.checkpoints(THREAD_ID)
+
+    assert read.model_dump(by_alias=True) == checkpoint
+    assert fake.args_of("checkpoints") == [[THREAD_ID]]
+
+
+async def test_fork_passes_thread_and_checkpoint_and_answers_the_new_summary(monkeypatch):
+    forked = SESSION | {"id": "thread-2", "parent": THREAD_ID, "status": "idle"}
+    fake = _fake(monkeypatch, {"fork": forked, "pendingDialogs": []})
+
+    summary = await engine.fork(THREAD_ID, "cp-1")
+
+    assert (summary.thread_id, summary.parent_thread_id, summary.status) == ("thread-2", THREAD_ID, "idle")
+    assert fake.args_of("fork") == [[THREAD_ID, "cp-1"]]
+
+
+async def test_rewind_restoring_files_calls_the_engine_with_the_checkpoint(monkeypatch):
+    fake = _fake(monkeypatch, {"rewind": None})
+
+    await engine.rewind(THREAD_ID, "cp-1", restore_files=True)
+
+    assert fake.args_of("rewind") == [[THREAD_ID, "cp-1"]]
+
+
+async def test_rewind_keeping_files_is_refused_without_an_engine_call(monkeypatch):
+    fake = _fake(monkeypatch, {"rewind": None})
+
+    with pytest.raises(engine.CapabilityUnsupported):
+        await engine.rewind(THREAD_ID, "cp-1", restore_files=False)
+
+    assert fake.args_of("rewind") == []
+
+
+def _usage(input_tokens: int, cost_usd: float | None) -> dict:
+    return {"inputTokens": input_tokens, "outputTokens": 10, "cacheReadTokens": 100, "cacheWriteTokens": 1, "costUsd": cost_usd}
+
+
+TURN_RESULTS = {
+    "t1": {"status": "completed", "usage": _usage(5, None)},
+    "t2": {"status": "completed", "usage": None},
+    "t3": {"status": "interrupted"},
+    "t4": {"status": "failed", "reason": "error", "message": "boom"},
+    "t5": {"status": "completed", "output": {"ok": True}, "usage": _usage(7, 0.25)},
+}
+
+
+def _usage_engine(monkeypatch, turns: list[str], status: str = "idle") -> FakeEngine:
+    transcript = {"items": [{"id": f"i{index}", "turn": turn} for index, turn in enumerate(turns)], "nextCursor": None}
+    answers = {
+        "getSession": SESSION | {"status": status},
+        "transcript": transcript,
+        "awaitTurn": lambda args: TURN_RESULTS[args[0]],
+    }
+    return _fake(monkeypatch, answers)
+
+
+@pytest.mark.parametrize(
+    ("turns", "expected"),
+    [
+        ([], {"inputTokens": 0, "outputTokens": 0, "cacheReadTokens": 0, "cacheWriteTokens": 0, "costUsd": None}),
+        (["t1", "t1", "t2", "t3", "t4"], _usage(5, None)),
+        (
+            ["t1", "t1", "t2", "t5", "t5"],
+            {"inputTokens": 12, "outputTokens": 20, "cacheReadTokens": 200, "cacheWriteTokens": 2, "costUsd": 0.25},
+        ),
+    ],
+)
+async def test_thread_usage_sums_the_usage_of_completed_turns(monkeypatch, turns, expected):
+    _usage_engine(monkeypatch, turns)
+
+    usage = await engine.thread_usage(THREAD_ID)
+
+    assert usage.model_dump(by_alias=True) == expected
+
+
+async def test_thread_usage_reads_an_ended_turn_once_and_leaves_a_running_turn_out(monkeypatch):
+    fake = _usage_engine(monkeypatch, ["t1", "t2", "t5"], status="running")
+
+    await engine.thread_usage(THREAD_ID)
+    usage = await engine.thread_usage(THREAD_ID)
+
+    assert usage.input_tokens == 5
+    assert sorted(args[0] for args in fake.args_of("awaitTurn")) == ["t1", "t2"]
+
+
+async def test_harness_usage_reads_the_meters_of_harnesses_declaring_usage(monkeypatch):
+    meter = {"label": "5 hours", "usedFraction": 0.4, "resetsAt": None}
+    claude = {"id": "claudeCode", "label": "Claude Code", "capabilities": ["steer"], "models": []}
+    fake = _fake(monkeypatch, {"harnesses": [_harness(["usage"]), claude], "usage": [meter]})
+
+    usages = await engine.harness_usage()
+
+    assert [usage.model_dump(by_alias=True) for usage in usages] == [{"harness": "pi", "meters": [meter]}]
+    assert fake.args_of("usage") == [["pi"]]
 
 
 def _serve_images(monkeypatch, images: dict[str, bytes]) -> list[httpx.Request]:

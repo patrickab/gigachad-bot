@@ -71,6 +71,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
     return jsonResponse({ requests: openRequests })
   }
   if (path.endsWith("/items")) return jsonResponse({ items: [] })
+  if (path.endsWith("/checkpoints")) return jsonResponse([])
   return jsonResponse(summary(THREAD))
 }
 

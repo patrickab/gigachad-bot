@@ -6,9 +6,11 @@
 // - Tool calls named `pi.custom/`, `pi.entry/`, `pi.widget/` are Pi extension output the t3 fork sends as tools, never real calls
 // - While a turn runs, its newest assistant or reasoning item is `streaming`; it joins `items` once another item follows or the turn ends
 // - An imported thread's history (ready ThreadItems, ids prefixed `history:`) leads `items`; events never touch it, as
-//   no engine item id collides with a history id
+//   no engine item id collides with a history id; it has no turns, so no `checkpointId`
+// - An item's `checkpointId` is the checkpoint whose turn equals the item's turn (a merged tool item: the call's turn);
+//   checkpoints arrive apart from items (`withCheckpoints`), so every item's turn is kept to set it again
 import { threadImageUrl } from "@/lib/backend/api"
-import type { EngineEvent, ImageRef, Json, ThreadStatus, TranscriptItem } from "@/lib/domain/threads"
+import type { Checkpoint, EngineEvent, ImageRef, Json, ThreadStatus, TranscriptItem, TurnId } from "@/lib/domain/threads"
 import type { ThreadImage, ThreadItem, ThreadState, ToolCallPair } from "./types"
 
 const PI_EXTENSION_TOOL_PREFIXES = ["pi.custom/", "pi.entry/", "pi.widget/"]
@@ -16,17 +18,31 @@ const PI_EXTENSION_TOOL_PREFIXES = ["pi.custom/", "pi.entry/", "pi.widget/"]
 const CONTEXT_REFERENCE = /\[([^\]]*)\]\(t3-context:\/\/v1\/[^)]*\)/g
 
 export function emptyThreadState(status: ThreadStatus = "idle"): ThreadState {
-  return { transcript: { items: [], streaming: null, status, dialog: null }, contextUsage: null, toolCalls: new Map() }
+  return {
+    transcript: { items: [], streaming: null, status, dialog: null },
+    contextUsage: null,
+    toolCalls: new Map(),
+    checkpoints: [],
+    itemTurns: new Map(),
+  }
 }
 
-/** The state of a transcript read whole (`GET /items`), before any event, behind an imported thread's `history`. */
+/** The state of a transcript read whole (`GET /items`, `GET /checkpoints`), before any event, behind an imported thread's `history`. */
 export function loadThreadState(
-  threadId: string, items: TranscriptItem[], status: ThreadStatus, history: ThreadItem[] = [],
+  threadId: string, items: TranscriptItem[], status: ThreadStatus, checkpoints: Checkpoint[] = [], history: ThreadItem[] = [],
 ): ThreadState {
   const empty = emptyThreadState(status)
   const withHistory = { ...empty, transcript: { ...empty.transcript, items: history } }
   const draft = new ThreadDraft(threadId, withHistory)
+  draft.setCheckpoints(checkpoints)
   for (const item of items) draft.put(item)
+  return draft.finish()
+}
+
+/** `state` with the thread's checkpoints replaced, every item's `checkpointId` set from them. */
+export function withCheckpoints(state: ThreadState, threadId: string, checkpoints: Checkpoint[]): ThreadState {
+  const draft = new ThreadDraft(threadId, state)
+  draft.setCheckpoints(checkpoints)
   return draft.finish()
 }
 
@@ -70,6 +86,10 @@ function toolCallItem(callId: string, call: NonNullable<ToolCallPair["call"]>, r
   return { kind: "toolCall", itemId: call.id, callId, toolName: call.name, args: call.input, ...(toolResult && { result: toolResult }) }
 }
 
+function checkpointsByTurn(checkpoints: Checkpoint[]): Map<TurnId, string> {
+  return new Map(checkpoints.map((checkpoint) => [checkpoint.turn, checkpoint.id]))
+}
+
 function isStreamable(item: ThreadItem): boolean {
   return item.kind === "assistant" || item.kind === "reasoning"
 }
@@ -82,6 +102,9 @@ class ThreadDraft {
   private dialog: ThreadState["transcript"]["dialog"]
   private contextUsage: ThreadState["contextUsage"]
   private readonly toolCalls: Map<string, ToolCallPair>
+  private checkpoints: Checkpoint[]
+  private checkpointByTurn: Map<TurnId, string>
+  private readonly itemTurns: Map<string, TurnId>
 
   constructor(private readonly threadId: string, state: ThreadState) {
     this.items = [...state.transcript.items]
@@ -90,6 +113,9 @@ class ThreadDraft {
     this.dialog = state.transcript.dialog
     this.contextUsage = state.contextUsage
     this.toolCalls = new Map(state.toolCalls)
+    this.checkpoints = state.checkpoints
+    this.checkpointByTurn = checkpointsByTurn(state.checkpoints)
+    this.itemTurns = new Map(state.itemTurns)
   }
 
   apply(event: EngineEvent): void {
@@ -102,7 +128,7 @@ class ThreadDraft {
       case "turn.ended":
         this.dialog = null
         if (event.result.status === "failed") {
-          this.upsert({ kind: "notice", itemId: `turn-failed:${event.turn}`, level: "error", text: event.result.message })
+          this.upsert({ kind: "notice", itemId: `turn-failed:${event.turn}`, level: "error", text: event.result.message }, event.turn)
         }
         return this.setStatus(event.result.status === "failed" ? "failed" : "idle")
       case "session.updated":
@@ -119,20 +145,27 @@ class ThreadDraft {
   put(item: TranscriptItem): void {
     switch (item.type) {
       case "tool_call": {
-        const pair = { ...this.toolCalls.get(item.callId), call: { id: item.id, name: item.name, input: item.input } }
+        const pair = { ...this.toolCalls.get(item.callId), call: { id: item.id, name: item.name, input: item.input, turn: item.turn } }
         this.toolCalls.set(item.callId, pair)
-        return this.upsert(toolCallItem(item.callId, pair.call, pair.result))
+        return this.upsert(toolCallItem(item.callId, pair.call, pair.result), item.turn)
       }
       case "tool_result": {
         const result = { output: item.output, isError: item.isError, images: (item.images ?? []).map((image) => this.image(image)) }
         const pair = { ...this.toolCalls.get(item.callId), result }
         this.toolCalls.set(item.callId, pair)
-        if (pair.call) this.upsert(toolCallItem(item.callId, pair.call, result))
+        if (pair.call) this.upsert(toolCallItem(item.callId, pair.call, result), pair.call.turn)
         return
       }
       default:
-        return this.upsert(this.map(item))
+        return this.upsert(this.map(item), item.turn)
     }
+  }
+
+  setCheckpoints(checkpoints: Checkpoint[]): void {
+    this.checkpoints = checkpoints
+    this.checkpointByTurn = checkpointsByTurn(checkpoints)
+    this.items.forEach((item, index) => { this.items[index] = this.withCheckpoint(item) })
+    if (this.streaming) this.streaming = this.withCheckpoint(this.streaming)
   }
 
   finish(): ThreadState {
@@ -140,6 +173,8 @@ class ThreadDraft {
       transcript: { items: this.items, streaming: this.streaming, status: this.status, dialog: this.dialog },
       contextUsage: this.contextUsage,
       toolCalls: this.toolCalls,
+      checkpoints: this.checkpoints,
+      itemTurns: this.itemTurns,
     }
   }
 
@@ -172,8 +207,20 @@ class ThreadDraft {
     return { url: threadImageUrl(this.threadId, image), mimeType: image.mimeType }
   }
 
+  /** `item` carrying the checkpoint of its turn, or none when that turn has no checkpoint. */
+  private withCheckpoint(item: ThreadItem): ThreadItem {
+    const turn = this.itemTurns.get(item.itemId)
+    const checkpointId = turn === undefined ? undefined : this.checkpointByTurn.get(turn)
+    if (checkpointId === item.checkpointId) return item
+    const annotated = { ...item, checkpointId }
+    if (checkpointId === undefined) delete annotated.checkpointId
+    return annotated
+  }
+
   /** Replace the item with the same id where it is, else add it after every other. */
-  private upsert(item: ThreadItem): void {
+  private upsert(mappedItem: ThreadItem, turn: TurnId): void {
+    this.itemTurns.set(mappedItem.itemId, turn)
+    const item = this.withCheckpoint(mappedItem)
     const index = this.items.findLastIndex((existing) => existing.itemId === item.itemId)
     if (index >= 0) {
       this.items[index] = item

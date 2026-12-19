@@ -1,11 +1,13 @@
 // The user's thread lists and the harness catalog, shared by every view through `lib/resource`.
 // - Lists stay live: a `threads_changed` frame or a socket reopen (frames lost while down) re-reads every list shown
-// - `createThread` re-reads the lists itself, so a new thread shows before its frame arrives
+// - `createThread` and `forkThread` re-read the lists themselves, so a new thread shows before its frame arrives
 import { useEffect, useState, useSyncExternalStore } from "react"
-import { fetchHarnesses, fetchThreads, postThread, type NewThread, type ThreadListFilter } from "@/lib/backend/api"
+import {
+  fetchHarnesses, fetchThreads, forkThread as postFork, postThread, type NewThread, type ThreadListFilter,
+} from "@/lib/backend/api"
 import { createResource, resourceFamily, type Resource } from "@/lib/resource"
 import { observeThreadSocket } from "./threadSocket"
-import type { Harness, ThreadSummary } from "./types"
+import type { CheckpointId, Harness, ThreadSummary } from "./types"
 
 const NO_THREADS: ThreadSummary[] = []
 const NO_HARNESSES: Harness[] = []
@@ -56,6 +58,13 @@ export function useHarnesses(): Harness[] {
 /** Start a thread, registered to the current user. */
 export async function createThread(thread: NewThread): Promise<ThreadSummary> {
   const summary = await postThread(thread)
+  invalidateThreadLists()
+  return summary
+}
+
+/** A new thread holding `threadId`'s transcript up to the checkpoint, registered to the current user. */
+export async function forkThread(threadId: string, checkpointId: CheckpointId): Promise<ThreadSummary> {
+  const summary = await postFork(threadId, checkpointId)
   invalidateThreadLists()
   return summary
 }
