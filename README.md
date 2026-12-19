@@ -260,7 +260,7 @@ Second change: files parsed on worker threads (see Parallel parsing above), meas
   - Parsing no longer dominates the cold read: what remains of gigachad-bot's second is worker start, and a native parser could save well under a second, once per repository until the cache is warm
   - Native bindings add an install step: prebuilt binaries of a transitive dependency, whose install script `bun install` does not run
   - Their grammar versions differ from those of the WebAssembly grammars, so the map would no longer be the same
-- Not done, possible later speed-ups (not measured here): compiling the grammars once and sharing them with the workers; child processes instead of worker threads, which in one comparison were faster (9 processes against 9 workers)
+- Not done, possible later speed-ups: compiling the grammars once and sharing them with the workers; child processes instead of worker threads, which were faster in a single comparison outside the protocol above (9 processes against 9 workers)
 
 #### Import resolution
 

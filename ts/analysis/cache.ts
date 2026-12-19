@@ -12,8 +12,8 @@
  * - Cost of a checkpoint: the key comes from the lookup (`get` answers it, `put` takes it), so content is hashed once;
  *   a put is one write and one rename. A shard is listed once per analysis (created if missing) and counted in memory
  *   from then on; it is listed again only to trim it, when a write takes it above the bound and it holds files this
- *   analysis did not use, so a shard over its bound by the analysis's own entries alone is never listed again. Measured (bun 1.4.5, tmpfs, 3 KB entry):
- *   a lookup's key 0.02 ms, a put 0.01 ms, against 2 to 6 ms to extract the file
+ *   analysis did not use, so a shard over its bound by the analysis's own entries alone is never listed again.
+ *   Measured (bun 1.4.5, tmpfs, 3 KB entry): a lookup's key 0.02 ms, a put 0.01 ms, against 2 to 6 ms to extract the file
  * - Key: sha256 over the content, the unit's id, grammar and version, `CORE_EXTRACTION_VERSION` and the installed
  *   versions of the runtime and grammar packages; an entry of another key is never hit and ages out of the bound
  * - Bound: `MAX_ENTRIES_PER_SHARD` files per shard, `MAX_CACHE_ENTRIES` in all (about 2.4 KB per entry)
@@ -74,8 +74,8 @@ export function openExtractionCache(storeDirectory: string | null): ExtractionCa
   return new DirectoryExtractionCache(storeDirectory);
 }
 
-/** The directory holding every entry of the cache; the name is kept for the tests of other directories that check it. */
-export function cacheFilePath(storeDirectory: string): string {
+/** The directory holding every entry of the cache. */
+export function cacheEntriesDirectory(storeDirectory: string): string {
   return join(storeDirectory, CACHE_DIRECTORY, ENTRIES_DIRECTORY);
 }
 
@@ -85,7 +85,7 @@ export function cacheEntryPath(storeDirectory: string, content: string, unit: La
 }
 
 function entryPathOf(storeDirectory: string, key: string): string {
-  return join(cacheFilePath(storeDirectory), key.slice(0, SHARD_KEY_DIGITS), `${key}.json`);
+  return join(cacheEntriesDirectory(storeDirectory), key.slice(0, SHARD_KEY_DIGITS), `${key}.json`);
 }
 
 class DirectoryExtractionCache implements ExtractionCache {

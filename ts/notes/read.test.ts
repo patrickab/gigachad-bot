@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } 
 import * as fsPromises from "node:fs/promises";
 import { join } from "node:path";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
-import { cacheFilePath } from "../analysis/cache.ts";
+import { cacheEntriesDirectory } from "../analysis/cache.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError } from "../types.ts";
 import { noteStates, readCurrentBaselines, readNote, readNoteVersions } from "./read.ts";
@@ -236,7 +236,7 @@ describe("readNote", () => {
 
     const store = await resolveStore(world.repositoryDir, { root: world.root });
     expect(store.directory.startsWith(world.root)).toBe(true);
-    expect(existsSync(cacheFilePath(store.directory))).toBe(true);
+    expect(existsSync(cacheEntriesDirectory(store.directory))).toBe(true);
   });
 });
 

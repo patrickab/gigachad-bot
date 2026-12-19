@@ -38,6 +38,8 @@ export const WORKERS_SETTING = "REPO_MAP_PARSE_WORKERS";
 const EXTRACTION_MS_PER_FILE = 4;
 const WORKER_COST_MS = 250;
 const MIN_WORKER_COUNT = 2;
+/** Restarts after a worker died holding no job that a call tolerates before leaving the rest to the calling thread. */
+const MAX_RESTARTS_WITHOUT_PROGRESS = 3;
 /** The fewest files to extract for which a call starts workers: `MIN_WORKER_COUNT` of them. */
 export const MIN_FILES_FOR_WORKERS = Math.ceil((MIN_WORKER_COUNT ** 2 * WORKER_COST_MS) / EXTRACTION_MS_PER_FILE);
 export const FILES_HELD_PER_WORKER = 4;
@@ -152,6 +154,7 @@ function extractOnWorkers(jobs: readonly Job[], workerCount: number, workerEntry
     const waitingJobs = [...jobs];
     const poolWorkers = new Set<PoolWorker>();
     let unsettledCount = jobs.length;
+    let restartsWithoutProgress = 0;
     let isFinished = false;
 
     const finish = (conclude: () => void): void => {
@@ -166,6 +169,7 @@ function extractOnWorkers(jobs: readonly Job[], workerCount: number, workerEntry
       if (heldIndex === -1) return;
       const [job] = poolWorker.heldJobs.splice(heldIndex, 1);
       settle(job!, extraction, isCacheable);
+      restartsWithoutProgress = 0;
       unsettledCount -= 1;
     };
 
@@ -200,7 +204,8 @@ function extractOnWorkers(jobs: readonly Job[], workerCount: number, workerEntry
         if (jobInProgress !== undefined) settleJob(poolWorker, jobInProgress.id, FAILED_EXTRACTION, false);
         waitingJobs.unshift(...poolWorker.heldJobs);
         if (unsettledCount === 0) return finish(() => resolve([]));
-        startWorker();
+        if (jobInProgress === undefined) restartsWithoutProgress += 1;
+        if (restartsWithoutProgress <= MAX_RESTARTS_WITHOUT_PROGRESS) startWorker();
       }
       if (poolWorkers.size === 0) {
         reportStartFailure(poolWorker.startFailure ?? "every parse worker stopped");

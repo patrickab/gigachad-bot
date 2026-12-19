@@ -206,6 +206,20 @@ test("a read never drops its own entries when their shard is over its bound", as
   expect(inputs.every((input) => definitionNames(analyses.get(input.path)!)[0] === "fromCache")).toBe(true);
 });
 
+test("a read that fills one shard beyond its bound keeps every entry it used", async () => {
+  const store = temporaryStore();
+  const inputs = inputsOfOneShard(store, MAX_ENTRIES_PER_SHARD + 8);
+  await analyseAll(store, inputs.slice(0, 1));
+  const unusedFile = join(dirname(entryPath(store, inputs[0]!.content)), "unused.json");
+  writeFileSync(unusedFile, readFileSync(entryPath(store, inputs[0]!.content), "utf8"));
+  utimesSync(unusedFile, new Date(Date.UTC(2020, 0, 1)), new Date(Date.UTC(2020, 0, 1)));
+  rmSync(entryPath(store, inputs[0]!.content));
+
+  await analyseAll(store, inputs);
+
+  expect(inputs.filter((input) => !existsSync(entryPath(store, input.content)))).toEqual([]);
+});
+
 test("reads keep each other's entries beyond the former bound, and a full shard drops the least recently used", async () => {
   const store = temporaryStore();
   await analyse(store);
