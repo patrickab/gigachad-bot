@@ -5,7 +5,25 @@
  * - Provides: `listedProvider` (D13 filter), `resolveModel` (404 on unknown or unlisted), `modelsBody` (`GET /v1/models`)
  */
 import { type Api, getSupportedThinkingLevels, type Model, type Models } from "@earendil-works/pi-ai";
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { HttpError } from "./openai.ts";
+
+/**
+ * Mistral ids on the user's Vibe plan, written by `~/.os/scripts/sync-vibe-models.mjs`.
+ * Absent file means no restriction; Pi cannot hide built-in models, so the gateway filters.
+ */
+export function vibePlanModels(path = `${homedir()}/.pi/agent/vibe-plan-models.json`): Set<string> | undefined {
+  try {
+    return new Set<string>(JSON.parse(readFileSync(path, "utf8")));
+  } catch {
+    return undefined;
+  }
+}
+
+function onPlan(model: Model<Api>): boolean {
+  return model.provider !== "mistral" || (vibePlanModels()?.has(model.id) ?? true);
+}
 
 /** D13: Anthropic (subscription) plus providers with an API key (`models.json` custom ones like `ollama` too), never Codex. */
 export async function listedProvider(models: Models, providerId: string): Promise<boolean> {
@@ -22,7 +40,7 @@ export async function resolveModel(models: Models, id: unknown): Promise<Model<A
     slash > 0
       ? models.getModel(id.slice(0, slash), id.slice(slash + 1))
       : models.getModels().find((candidate) => candidate.id === id);
-  if (!model || !(await listedProvider(models, model.provider))) throw new HttpError(404, `unknown model ${id}`);
+  if (!model || !onPlan(model) || !(await listedProvider(models, model.provider))) throw new HttpError(404, `unknown model ${id}`);
   return model;
 }
 
@@ -36,7 +54,7 @@ export async function modelsBody(models: Models) {
   return {
     object: "list",
     data: available
-      .filter((model) => listed.has(model.provider))
+      .filter((model) => listed.has(model.provider) && onPlan(model))
       .map((model) => ({
         id: `${model.provider}/${model.id}`,
         object: "model",
