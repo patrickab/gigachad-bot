@@ -126,6 +126,17 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 
 - URLs and model names are configuration, not credentials. Brave requests run server-side: its API key must never reach the browser.
 
+### Provision thread secret requests
+
+- The backend answers a thread's secret request (`POST /api/threads/{id}/secrets/{requestId}`) by resolving the reference (`bw://<item>/<field>` or `op://<vault>/<item>/<field>`) with the `bw` or `op` CLI. The value never reaches the browser or a stored item.
+- Without credentials for the CLI in use, every answer fails with 422.
+- The CLIs inherit the backend's environment (`run-backend.sh` sources `~/.secrets`, then `$ENV` through `deploy/load-env.sh`). These are credentials: put them in `~/.secrets` as `export NAME=value`, never in `$ENV`.
+- Install `bw` and/or `op` on the backend unit's `PATH`, for the service user.
+- Bitwarden: `export BW_SESSION=<output of bw unlock --raw>`. The session ends when the vault locks: renew the value and restart the backend.
+- 1Password: `export OP_SERVICE_ACCOUNT_TOKEN=<token>` (non-interactive, preferred), or `OP_SESSION_<account>` from a signed-in `op`.
+- Check the credentials as the service user: `bash -c 'source ~/.secrets; bw get item <item> >/dev/null'` or `bash -c 'source ~/.secrets; op read op://<vault>/<item>/<field> >/dev/null'` exits 0.
+- Check the running backend has them, without printing values (the unit's `MainPID` is the `run-backend.sh` wrapper, whose environment predates `~/.secrets`: read the uvicorn process): `tr '\0' '\n' < /proc/$(pgrep -f -o 'uvicorn src.backend.server:app')/environ | grep -c '^\(BW_SESSION\|OP_SERVICE_ACCOUNT_TOKEN\|OP_SESSION_\)'` prints at least 1. Restart the backend after any change.
+
 ### Provision the systemd services
 
 1. Install the units (backend, pi-host, others) without starting them; enable lingering so services survive logout and start at boot:

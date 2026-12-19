@@ -1,0 +1,75 @@
+// The open secret requests of one agent thread (contract thread-view, "Secret requests"), for `SecretRequestCard`.
+// - Not transcript items: gigachad's backend holds them (`GET /api/threads/{id}/secrets`), not the engine
+// - Re-read on the socket's `secrets_changed` for this thread, on every subscribe of it without cursor (frames may have
+//   been missed) and after an answer or decline; an outdated read's answer is dropped
+// - Holds the thread on the socket through `liveThread`, shared with the thread view, so its frames arrive
+// - Only references (`bw://`, `op://`) pass through here, never a secret value
+import { useCallback, useEffect, useRef, useState } from "react"
+import { answerThreadSecret, declineThreadSecret, fetchThreadSecrets } from "@/lib/backend/api"
+import type { OpenSecretRequest, ThreadId } from "@/lib/domain/threads"
+import { liveThread } from "./liveThread"
+import { observeThreadSocket } from "./threadSocket"
+
+export interface ThreadSecrets {
+  requests: OpenSecretRequest[]
+  /** The last read failed; `requests` keeps the list read before. */
+  error: string | null
+  /** Rejects with the route's message when the reference is refused (malformed, other scheme, not resolvable). */
+  answer: (requestId: string, reference: string) => Promise<void>
+  decline: (requestId: string) => Promise<void>
+}
+
+export function useThreadSecrets(threadId: ThreadId): ThreadSecrets {
+  // Keyed by thread: after a thread switch the previous thread's list is not shown while the new one is read
+  const [read, setRead] = useState<{ threadId: ThreadId; requests: OpenSecretRequest[]; error: string | null }>(
+    { threadId, requests: [], error: null },
+  )
+  const readGeneration = useRef(0)
+
+  const reread = useCallback(() => {
+    const generation = ++readGeneration.current
+    fetchThreadSecrets(threadId).then(
+      (open) => {
+        if (generation === readGeneration.current) setRead({ threadId, requests: open, error: null })
+      },
+      (failure: unknown) => {
+        if (generation !== readGeneration.current) return
+        const error = failure instanceof Error ? failure.message : String(failure)
+        setRead((previous) => ({ threadId, requests: previous.threadId === threadId ? previous.requests : [], error }))
+      },
+    )
+  }, [threadId])
+
+  useEffect(() => {
+    const isThisThread = (changedThreadId: ThreadId) => changedThreadId === threadId
+    const unobserve = observeThreadSocket({
+      onSecretsChanged: (changedThreadId) => { if (isThisThread(changedThreadId)) reread() },
+      onSubscribedWithoutCursor: (subscribedThreadId) => { if (isThisThread(subscribedThreadId)) reread() },
+    })
+    const release = liveThread(threadId).attach()
+    reread()
+    return () => {
+      readGeneration.current += 1
+      release()
+      unobserve()
+    }
+  }, [threadId, reread])
+
+  const answer = useCallback(async (requestId: string, reference: string) => {
+    await answerThreadSecret(threadId, requestId, reference)
+    reread()
+  }, [threadId, reread])
+
+  const decline = useCallback(async (requestId: string) => {
+    await declineThreadSecret(threadId, requestId)
+    reread()
+  }, [threadId, reread])
+
+  const isCurrentThread = read.threadId === threadId
+  return {
+    requests: isCurrentThread ? read.requests : [],
+    error: isCurrentThread ? read.error : null,
+    answer,
+    decline,
+  }
+}

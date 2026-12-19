@@ -6,14 +6,21 @@
   `engine.ThreadNotFound` answers 404 here. Operations harness-bridge lacks fail there as unsupported, never emulated
 - Engine JSON (items, events, context usage) passes through unchanged; summaries are `lib.engine`'s camelCase models
 - `GET /{id}/images/{imageId}?mime=` serves `image/*` types only, so an agent's bytes never run as a page of this origin
+- `/{id}/secrets` lists and settles the thread's secret requests (`lib.thread_secrets`); bodies carry references only,
+  a refused reference answers 422 with the CLI's reason
 - `WS /ws`: one socket per page; each subscribe checks ownership itself and answers a refusal as an `error` frame
   - A subscription relays `engine.events` as `event` frames; an expired cursor becomes a `resync` frame
   - `threads_changed` reaches only the owner's sockets of this process: sent after a route changed a summary and for
     `session.updated` / `session.deleted` events of subscribed threads (an unsubscribed thread's status change sends none)
+  - `secrets_changed` reaches every socket subscribed to the thread on every worker: while any socket is open, the
+    process holds one Postgres LISTEN (`ThreadSecrets.changes`), ready before the first socket handles a frame
 """
 
 import asyncio
 from collections.abc import Callable, Coroutine
+from contextlib import suppress
+from dataclasses import asdict
+from datetime import datetime
 import logging
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -22,15 +29,18 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request, Response, WebSocket
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
-from pydantic import Base64Bytes, JsonValue, TypeAdapter, ValidationError
+from pydantic import Base64Bytes, JsonValue, TypeAdapter, ValidationError, model_validator
 from starlette import status
 
+from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
+from backend.routes import deps
 from backend.routes.deps import get_thread_owners, owned_thread
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
 from lib import engine
 from lib.pi_host import ContractModel
 from lib.thread_owners import ThreadNotOwned, ThreadOwners
+from lib.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound, ThreadSecrets
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
 log = logging.getLogger(__name__)
@@ -40,6 +50,8 @@ CURSOR_EXPIRED = "cursor_expired"
 # Engine events after which the thread's summary differs: lists re-read it.
 SUMMARY_EVENT_TYPES = frozenset({"session.updated", "session.deleted"})
 IMAGE_MIME_PATTERN = r"^image/[A-Za-z0-9.+-]+$"
+SECRET_REQUEST_NOT_FOUND = "Secret request not found"
+SECRETS_LISTEN_RETRY_SECONDS = 5
 
 Frame = dict[str, JsonValue]
 OwnedThread = Annotated[str, Depends(owned_thread)]
@@ -112,6 +124,34 @@ class ContextBody(ContractModel):
 
 class ItemsAnswer(ContractModel):
     items: list[engine.Item]
+
+
+class SecretAnswerBody(ContractModel):
+    """Either a reference to answer with, or `decline: true`."""
+
+    reference: str | None = None
+    decline: Literal[True] | None = None
+
+    @model_validator(mode="after")
+    def _is_one_answer(self) -> "SecretAnswerBody":
+        if (self.reference is None) == (self.decline is None):
+            raise ValueError("Send either a reference or decline: true")
+        return self
+
+
+class SecretRequestView(ContractModel):
+    request_id: str
+    name: str
+    purpose: str
+    created_at: datetime
+
+    @classmethod
+    def of(cls, request: SecretRequest) -> "SecretRequestView":
+        return cls(**asdict(request))
+
+
+class SecretRequestsAnswer(ContractModel):
+    requests: list[SecretRequestView]
 
 
 class _ThreadConnection:
@@ -190,6 +230,53 @@ ClientFrame = TypeAdapter[SubscribeFrame | UnsubscribeFrame](SubscribeFrame | Un
 _connections_by_user: dict[UUID, set[_ThreadConnection]] = {}
 
 
+class _SecretChangeRelay:
+    """The process's one LISTEN for secret request changes, held while any thread socket is open."""
+
+    def __init__(self) -> None:
+        self._task: asyncio.Task[None] | None = None
+
+    async def start(self, secrets: ThreadSecrets) -> None:
+        """Listen unless already listening; returns once the LISTEN stands or its first attempt failed."""
+        if self._task is not None:
+            return
+        has_tried = asyncio.Event()
+        self._task = asyncio.create_task(self._relay_forever(secrets, has_tried))
+        await has_tried.wait()
+
+    async def stop(self) -> None:
+        task, self._task = self._task, None
+        if task is None:
+            return
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+
+    async def _relay_forever(self, secrets: ThreadSecrets, has_tried: asyncio.Event) -> None:
+        while True:
+            try:
+                async with secrets.changes() as changed_thread_ids:
+                    has_tried.set()
+                    async for thread_id in changed_thread_ids:
+                        _announce_secrets_changed(thread_id)
+            except Exception:
+                # Like `backend.sync`'s listener: a lost LISTEN is retried, sockets keep working meanwhile.
+                log.exception("Listening for secret request changes failed; retrying")
+            has_tried.set()
+            await asyncio.sleep(SECRETS_LISTEN_RETRY_SECONDS)
+
+
+_secret_change_relay = _SecretChangeRelay()
+
+
+def _announce_secrets_changed(thread_id: str) -> None:
+    """Tell this process's sockets subscribed to the thread that its open secret requests changed."""
+    for connections in _connections_by_user.values():
+        for connection in connections:
+            if thread_id in connection.subscriptions:
+                connection.post({"type": "secrets_changed", "threadId": thread_id})
+
+
 def _error_frame(thread_id: str, error_status: int, message: str) -> Frame:
     return {"type": "error", "threadId": thread_id, "status": error_status, "message": message}
 
@@ -206,6 +293,13 @@ def get_change_announcer(identity: Annotated[RequestIdentity, Depends(get_reques
 
 
 AnnounceChanged = Annotated[Callable[[str], None], Depends(get_change_announcer)]
+
+
+def get_thread_secrets() -> ThreadSecrets:
+    return ThreadSecrets(deps.get_postgres_pool())
+
+
+Secrets = Annotated[ThreadSecrets, Depends(get_thread_secrets)]
 
 
 def _matches_filter(summary: engine.ThreadSummary, archived: bool | None, cwd: str | None) -> bool:
@@ -321,11 +415,29 @@ async def get_context_usage(thread_id: OwnedThread) -> JsonValue:
     return await engine.context_usage(thread_id)
 
 
-async def _serve(connection: _ThreadConnection) -> None:
+@http_router.get("/{thread_id}/secrets")
+async def get_secrets(thread_id: OwnedThread, secrets: Secrets) -> SecretRequestsAnswer:
+    """The thread's open secret requests, oldest first."""
+    open_requests = await asyncio.to_thread(secrets.open_requests, thread_id)
+    return SecretRequestsAnswer(requests=[SecretRequestView.of(request) for request in open_requests])
+
+
+@http_router.post("/{thread_id}/secrets/{request_id}", status_code=204)
+async def post_secret_answer(thread_id: OwnedThread, request_id: str, body: SecretAnswerBody, secrets: Secrets) -> None:
+    """Answer an open request with a reference that resolves now, or decline it."""
+    with http_errors((SecretRequestNotFound, 404, SECRET_REQUEST_NOT_FOUND), (SecretReferenceRefused, 422, None)):
+        if body.reference is None:
+            await asyncio.to_thread(secrets.decline, thread_id, request_id)
+        else:
+            await asyncio.to_thread(secrets.answer, thread_id, request_id, body.reference)
+
+
+async def _serve(connection: _ThreadConnection, secrets: ThreadSecrets) -> None:
     """Handle client frames until the browser leaves; a frame of no known shape closes the socket."""
     writer = asyncio.create_task(connection.write())
     _connections_by_user.setdefault(connection.user_id, set()).add(connection)
     try:
+        await _secret_change_relay.start(secrets)
         async for text in connection.websocket.iter_text():
             try:
                 frame = ClientFrame.validate_json(text)
@@ -340,6 +452,8 @@ async def _serve(connection: _ThreadConnection) -> None:
         _connections_by_user[connection.user_id].discard(connection)
         connection.close()
         writer.cancel()
+        if not any(_connections_by_user.values()):
+            await _secret_change_relay.stop()
 
 
 @router.websocket(f"{PREFIX}/ws")
@@ -349,7 +463,7 @@ async def thread_socket(websocket: WebSocket, identity: Annotated[RequestIdentit
     if not is_allowed_websocket(websocket, identity):
         await websocket.close(code=POLICY_VIOLATION)
         return
-    await _serve(_ThreadConnection(websocket, get_thread_owners(identity), identity.user_id))
+    await _serve(_ThreadConnection(websocket, get_thread_owners(identity), identity.user_id), get_thread_secrets())
 
 
 router.include_router(http_router, prefix=PREFIX)

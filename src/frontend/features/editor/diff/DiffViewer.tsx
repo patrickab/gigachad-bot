@@ -1,7 +1,12 @@
+// The workspace's folder diff: changed files, inline line notes and the review they form.
+// - The review goes to the caller's `review` target (with an optional choice among receivers) or, without one, to the clipboard
+// - `root` is fixed per mount: callers key the viewer by it
+// - Works with the review session, scroll and layout hooks beside it, and Neovim for editing a changed file
 "use client"
 
 import { useRef, useState } from "react"
 import { SelectionBubble } from "@/components/ui/SelectionBubble"
+import { StyledSelect } from "@/components/ui/StyledSelect"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { cn, isModKey } from "@/lib/utils"
 import { useSelectionAction } from "@/hooks/useSelectionAction"
@@ -71,6 +76,13 @@ export function DiffViewer({ root, review }: { root: string; review?: ReviewTarg
         </div>)}
       </div>
       {notes.length > 0 && <div aria-label="Review" className="border-t border-divider/50 px-3 py-2.5">
+        {review?.choice && <div className="mb-2"><StyledSelect
+          quiet
+          ariaLabel="Send review to"
+          value={review.choice.chosen}
+          onChange={review.choice.choose}
+          options={review.choice.options.map((option) => ({ value: option.id, label: option.label }))}
+        /></div>}
         <div className="flex items-center gap-2 text-xs text-ink-muted">
           <span className="flex-1 tabular-nums">{notes.length} {notes.length === 1 ? "note" : "notes"}</span>
           <button

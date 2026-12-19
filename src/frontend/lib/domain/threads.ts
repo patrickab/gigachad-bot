@@ -185,3 +185,14 @@ export type ThreadServerFrame =
   | { type: "error"; threadId: ThreadId; status: number; message: string }
   /** Summaries of these threads changed: lists read `GET /api/threads` again. */
   | { type: "threads_changed"; threadIds: ThreadId[] }
+  /** The thread's open secret requests changed: read `GET /{id}/secrets` again. */
+  | { type: "secrets_changed"; threadId: ThreadId }
+
+/** A secret an agent asked for, open until the user answers it with a reference or declines it (gigachad's, not the engine's). */
+export interface OpenSecretRequest {
+  requestId: string
+  name: string
+  purpose: string
+  /** ISO time. */
+  createdAt: string
+}

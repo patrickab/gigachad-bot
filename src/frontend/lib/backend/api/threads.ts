@@ -1,7 +1,7 @@
 // Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): the only browser code that knows their paths.
 // Wire shapes live in `lib/domain/threads.ts`; features reach these functions through `features/threads`, never directly.
 import type {
-  ContextUsage, Harness, ImageRef, Json, ModelRef, OutgoingImage, SendMode, ThreadCommand, ThreadId, ThreadSearchResult,
+  ContextUsage, Harness, ImageRef, Json, ModelRef, OpenSecretRequest, OutgoingImage, SendMode, ThreadCommand, ThreadId, ThreadSearchResult,
   ThreadSummary, TranscriptItem,
 } from "@/lib/domain/threads"
 import { getApiBase } from "../config"
@@ -109,4 +109,19 @@ export function injectThreadContext(threadId: ThreadId, text: string): Promise<v
 
 export function fetchThreadContextUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ContextUsage> {
   return request<ContextUsage>(threadPath(threadId, "/context-usage"), { signal })
+}
+
+/** The thread's open secret requests, oldest first. */
+export async function fetchThreadSecrets(threadId: ThreadId, signal?: AbortSignal): Promise<OpenSecretRequest[]> {
+  const { requests } = await request<{ requests: OpenSecretRequest[] }>(threadPath(threadId, "/secrets"), { signal })
+  return requests
+}
+
+/** Answer with a `bw://` or `op://` reference, resolved by the backend; a refused reference throws its 422 message. */
+export function answerThreadSecret(threadId: ThreadId, requestId: string, reference: string): Promise<void> {
+  return postVoid(threadPath(threadId, `/secrets/${encodeURIComponent(requestId)}`), { reference })
+}
+
+export function declineThreadSecret(threadId: ThreadId, requestId: string): Promise<void> {
+  return postVoid(threadPath(threadId, `/secrets/${encodeURIComponent(requestId)}`), { decline: true })
 }
