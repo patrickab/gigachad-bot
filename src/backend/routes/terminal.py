@@ -4,7 +4,11 @@
 directory when it is absent or not a directory), one per connection. Binary frames carry
 terminal bytes both ways, text frames carry JSON control messages:
 
-- client -> server: `{"type": "open", "rows", "cols", "cwd"?}` first, then `{"type": "resize", "rows", "cols"}` and
+`"agents"` views `cwd`'s repo's agent processes (`agent-proc`, `~/.local/bin`) instead: `"running"` attaches its tmux
+session (agent-proc's naming: the git top-level folder's name, holding only the running `agent-*` windows) as a grouped
+session that closes with the connection, `"finished"` runs `agent-proc browse`, a picker over the logs of finished runs.
+
+- client -> server: `{"type": "open", "rows", "cols", "cwd"?, "agents"?: "running"|"finished"}` first, then `{"type": "resize", "rows", "cols"}` and
   `{"type": "escape"}` (Esc pressed: the shell gets it while a program runs in the foreground, else the browser is told to leave)
 - server -> client: `{"type": "leave"}` for an Esc at the shell's prompt, `{"type": "exit", "code"}` when the shell exits
 
@@ -18,7 +22,9 @@ import contextlib
 import json
 import os
 from pathlib import Path
+from typing import Literal
 import pwd
+import subprocess
 
 from fastapi import APIRouter, Depends, WebSocket
 from pydantic import BaseModel, Field, ValidationError
@@ -37,6 +43,14 @@ class OpenMessage(BaseModel):
     rows: int = Field(gt=0, le=1000)
     cols: int = Field(gt=0, le=1000)
     cwd: str | None = None
+    agents: Literal["running", "finished"] | None = None
+
+
+def agent_session_command(directory: Path) -> list[str]:
+    """tmux attaching a throwaway session grouped with `directory`'s agent-proc session (its windows are the running processes)."""
+    toplevel = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=directory, capture_output=True, text=True)
+    session = Path(toplevel.stdout.strip() if toplevel.returncode == 0 else directory).name
+    return ["tmux", "new-session", "-t", f"={session}:", ";", "set-option", "destroy-unattached", "on"]
 
 
 def login_shell() -> str:
@@ -88,7 +102,14 @@ async def terminal_session(websocket: WebSocket, identity: RequestIdentity = Dep
     except (ValidationError, ValueError):
         await websocket.close(code=status.WS_1003_UNSUPPORTED_DATA)
         return
-    shell = PtyProcess.spawn([login_shell(), "-l"], cwd=start_directory(opening.cwd), rows=opening.rows, cols=opening.cols)
+    directory = start_directory(opening.cwd)
+    if opening.agents == "running":
+        argv = await asyncio.to_thread(agent_session_command, directory)
+    elif opening.agents == "finished":
+        argv = [login_shell(), "-lc", "agent-proc browse"]
+    else:
+        argv = [login_shell(), "-l"]
+    shell = PtyProcess.spawn(argv, cwd=directory, rows=opening.rows, cols=opening.cols)
     relays = [asyncio.create_task(_relay_output(websocket, shell)), asyncio.create_task(_relay_input(websocket, shell))]
     try:
         await asyncio.wait(relays, return_when=asyncio.FIRST_COMPLETED)

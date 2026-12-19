@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Document } from "react-pdf"
 import "@/components/content/pdf/pdfjsWorker"
 import { readPageAspects, type PdfDocument } from "@/components/content/pdf/pdfLayout"
@@ -9,7 +9,7 @@ import { useEventListener } from "@/hooks/useEventListener"
 import { cn } from "@/lib/utils"
 import type { PresentParams } from "./presentParams"
 import { PresenterView } from "./PresenterView"
-import { deckKey } from "./slideEmbeds"
+import { deckKey, videoSrcOf } from "./slideEmbeds"
 import { FALLBACK_ASPECT, SlideView } from "./SlideView"
 import { useAudienceWindow } from "./useAudienceWindow"
 import { useSlidePosition } from "./useSlidePosition"
@@ -32,6 +32,7 @@ export function PresentationWindow({ pdfUrl, role, channel }: PresentParams) {
   const pageCount = deck?.pdf.numPages ?? 0
   const { page, go } = useSlidePosition(channel, pageCount)
   const audience = useAudienceWindow({ pdfUrl, role: "audience", channel })
+  const videoSrc = useMemo(() => videoSrcOf(pdfUrl), [pdfUrl])
 
   const next = () => go(page + 1)
   const previous = () => go(page - 1)
@@ -83,8 +84,8 @@ export function PresentationWindow({ pdfUrl, role, channel }: PresentParams) {
   >
     {deck && (role === "audience"
       ? <main aria-label="Slide" className="h-full" onClick={enterFullscreen}>
-        <SlideView pageNumber={page} aspects={deck.aspects} pdf={deck.pdf} />
+        <SlideView pageNumber={page} aspects={deck.aspects} pdf={deck.pdf} videoSrc={videoSrc} />
       </main>
-      : <PresenterView pdf={deck.pdf} aspects={deck.aspects} page={page} timerResets={timerResets} audience={audience} />)}
+      : <PresenterView pdf={deck.pdf} aspects={deck.aspects} page={page} timerResets={timerResets} audience={audience} videoSrc={videoSrc} />)}
   </Document>
 }

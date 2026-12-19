@@ -11,6 +11,17 @@ import { isEditableTarget } from "@/lib/utils"
 import { TERMINAL_FONT_SIZE, shellTheme } from "./terminalTheme"
 import { POLICY_VIOLATION, openWhenVisible, useTerminalSlot, type TerminalHandle } from "./terminalSlot"
 
+/** Window event that opens the active tab's terminal on the agent processes of its repo (`agent-proc`), detail: an `AgentView`. */
+export const OPEN_AGENT_TERMINAL_EVENT = "open-agent-terminal"
+
+/** The running processes (their tmux session) or a picker over the logs of finished ones. */
+export type AgentView = "running" | "finished"
+
+/** Open the active tab's terminal on its repo's agent processes. */
+export function openAgentTerminal(view: AgentView) {
+  window.dispatchEvent(new CustomEvent<AgentView>(OPEN_AGENT_TERMINAL_EVENT, { detail: view }))
+}
+
 /** A second Esc this soon hides the window even while a program (vim, less) took the first one. */
 const DOUBLE_ESCAPE_MS = 400
 
@@ -30,7 +41,7 @@ function isLeaveKey(event: KeyboardEvent): boolean {
  * - `onExit` follows the shell's `exit`
  * - `onLeave` follows an Esc at the shell's prompt, or a double Esc while a program runs (the program gets the first one)
  */
-function useShellSession(tabId: string, sessionKey: number, onExit: () => void, onLeave: () => void) {
+function useShellSession(tabId: string, sessionKey: number, agents: AgentView | null, onExit: () => void, onLeave: () => void) {
   const [terminal, setTerminal] = useState<TerminalHandle | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const exit = useEffectEvent(onExit)
@@ -54,7 +65,7 @@ function useShellSession(tabId: string, sessionKey: number, onExit: () => void, 
       socket.binaryType = "arraybuffer"
       const send = (data: string | Uint8Array<ArrayBuffer>) => { if (socket.readyState === WebSocket.OPEN) socket.send(data) }
       const encoder = new TextEncoder()
-      socket.onopen = () => send(JSON.stringify({ type: "open", rows: xterm.rows, cols: xterm.cols, cwd: tabWorkingDirectory(tabId) }))
+      socket.onopen = () => send(JSON.stringify({ type: "open", rows: xterm.rows, cols: xterm.cols, cwd: tabWorkingDirectory(tabId), agents }))
       socket.onmessage = (event: MessageEvent<ArrayBuffer | string>) => {
         if (typeof event.data !== "string") { xterm.write(new Uint8Array(event.data)); return }
         const message = JSON.parse(event.data)
@@ -101,7 +112,7 @@ function useShellSession(tabId: string, sessionKey: number, onExit: () => void, 
       dispose()
       setTerminal(null)
     }
-  }, [tabId, sessionKey])
+  }, [tabId, sessionKey, agents])
 
   return { terminal, failure }
 }
@@ -125,19 +136,20 @@ function ShellTerminalSlot({ terminal, failure, onRestart }: { terminal: Termina
 }
 
 /** One tab's shell: `sessionKey` names its run, the window shows while `shown`. Unmounting hangs the shell up. */
-function TabShell({ tabId, sessionKey, shown, onExit, onHide, onRestart }: {
+function TabShell({ tabId, sessionKey, agents, shown, onExit, onHide, onRestart }: {
   tabId: string
   sessionKey: number
+  agents: AgentView | null
   shown: boolean
   onExit: () => void
   onHide: () => void
   onRestart: () => void
 }) {
-  const { terminal, failure } = useShellSession(tabId, sessionKey, onExit, onHide)
+  const { terminal, failure } = useShellSession(tabId, sessionKey, agents, onExit, onHide)
   if (!shown) return null
   return (
     // Black in both modes, xterm's colors and prompts need a dark background. `shellTheme` reads it from here
-    <FloatingWindow onClose={onHide} label="Terminal" panelClassName="h-[66.667vh] max-h-full w-[66.667vw] max-w-full p-3 bg-[#000]">
+    <FloatingWindow onClose={onHide} label={agents === "running" ? "Agent processes" : agents === "finished" ? "Finished agent processes" : "Terminal"} panelClassName="h-[66.667vh] max-h-full w-[66.667vw] max-w-full p-3 bg-[#000]">
       <ShellTerminalSlot terminal={terminal} failure={failure} onRestart={onRestart} />
     </FloatingWindow>
   )
@@ -147,6 +159,8 @@ function TabShell({ tabId, sessionKey, shown, onExit, onHide, onRestart }: {
 interface TabShellState {
   key: number
   visible: boolean
+  /** Viewing the repo's agent processes instead of a login shell */
+  agents: AgentView | null
 }
 
 /** Floating login shells on the backend host, one per tab, for logins with host access.
@@ -156,6 +170,7 @@ interface TabShellState {
  * - Esc at the prompt or a click beside it hides it, the shell keeps running and `t` shows it again. While a program runs (vim,
  *   less) Esc is the program's, a double Esc hides the window
  * - `exit` ends the shell and closes the window, closing its tab hangs it up
+ * - `openAgentTerminal(view)` replaces it with a view of the repo's agent processes (running: tmux, finished: log picker), `t` then shows that view again
  */
 export function ShellTerminals({ activeTabId, tabIds }: { activeTabId: string | null; tabIds: readonly string[] }) {
   const hostAccess = useHostAccess()
@@ -174,14 +189,25 @@ export function ShellTerminals({ activeTabId, tabIds }: { activeTabId: string | 
   useEventListener("document", "keydown", (event) => {
     if (!hostAccess || activeTabId === null || !isOpenTerminalKey(event)) return
     event.preventDefault()
-    update(activeTabId, (shell) => ({ key: shell?.key ?? 0, visible: true }))
+    update(activeTabId, (shell) => ({ key: shell?.key ?? 0, visible: true, agents: shell?.agents ?? null }))
   })
+
+  useEffect(() => {
+    const open = (event: Event) => {
+      if (!hostAccess || activeTabId === null) return
+      const view = (event as CustomEvent<AgentView>).detail
+      update(activeTabId, (shell) => shell?.agents === view ? { ...shell, visible: true } : { key: (shell?.key ?? 0) + 1, visible: true, agents: view })
+    }
+    window.addEventListener(OPEN_AGENT_TERMINAL_EVENT, open)
+    return () => window.removeEventListener(OPEN_AGENT_TERMINAL_EVENT, open)
+  }, [hostAccess, activeTabId, update])
 
   return [...shells].filter(([tabId]) => tabIds.includes(tabId)).map(([tabId, shell]) => (
     <TabShell
       key={tabId}
       tabId={tabId}
       sessionKey={shell.key}
+      agents={shell.agents}
       shown={shell.visible && tabId === activeTabId}
       onExit={() => update(tabId, () => undefined)}
       onHide={() => update(tabId, (current) => current && { ...current, visible: false })}

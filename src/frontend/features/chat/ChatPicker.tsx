@@ -1,7 +1,7 @@
 "use client"
 
-import { useState } from "react"
-import { FloatingPicker, useAltKeyPicker, type PickerGroup } from "@/components/ui/CommandPicker"
+import { useEffect, useState } from "react"
+import { FloatingPicker, useAltKeyPicker, useProjectFilter, type PickerGroup } from "@/components/ui/CommandPicker"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useProject } from "@/contexts/ProjectContext"
 import { useTab } from "@/contexts/TabContext"
@@ -10,6 +10,7 @@ import type { ChatListing, ChatSearchMatch } from "@/lib/backend/api"
 import type { ChatRevealHit } from "./ChatContainer"
 import type { ProjectListItem } from "@/lib/domain/projects"
 import { cn, compactElapsed } from "@/lib/utils"
+import { ChatPreview, prefetchChatPreviews } from "./ChatPreview"
 import { QUERY_MAX_LENGTH, useAllChats, useChatSearch } from "./useChatPicker"
 
 const GENERAL = "General"
@@ -62,6 +63,7 @@ function ChatRow({ entry: { chat, match, first = true }, query, now }: { entry: 
 /**
  * Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's chat highlighted.
  *
+ * - Tab / Shift+Tab cycles the project filter: All, then projects by their newest chat
  * - No query: the chats grouped by project, the group with the newest chat first, chats newest first
  * - A query: chats whose title holds every word, each followed by its own content hits, then every content hit of the other chats, one row each
  * - Picking a chat opens it in the active tab, picking a hit reveals its pair and paints its match (`onOpenChat`)
@@ -79,28 +81,34 @@ function ChatPickerPanel({ onOpenChat, onClose }: { onOpenChat: OpenChat; onClos
   const [query, setQuery] = useState("")
   const { chats, error: listError } = useAllChats()
   const search = useChatSearch(query)
+  const projectOf = (slug: string | null) => (slug === null ? GENERAL : projects.find((project) => project.slug === slug)?.name ?? slug)
+  // Projects by last use: chats newest first, so first appearance orders them
+  const filter = useProjectFilter([...new Set([...(chats ?? [])].sort(newestFirst).map((chat) => projectOf(chat.projectSlug)))])
+  const inProject = (chat: { projectSlug: string | null }) => filter.active === null || projectOf(chat.projectSlug) === filter.active
 
   // Cut as `useChatSearch` cuts it before sending, so the reveal paints what was searched
   const trimmed = query.trim().slice(0, QUERY_MAX_LENGTH)
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   let groups: PickerGroup<Entry>[]
   if (words.length > 0) {
-    const named = (chats ?? []).filter((chat) => words.every((word) => chat.title.toLowerCase().includes(word))).sort(newestFirst)
+    const named = (chats ?? []).filter((chat) => inProject(chat) && words.every((word) => chat.title.toLowerCase().includes(word))).sort(newestFirst)
     const hitsOf = new Map((search.hits ?? []).map((hit) => [hit.historyFile, hit]))
     // A chat whose title matches leads with its title row, its content hits follow as rows of their own
     const namedItems = named.flatMap((chat): Entry[] => [{ chat }, ...(hitsOf.get(chat.historyFile)?.matches ?? []).map((match) => ({ chat, match, first: false }))])
     const shown = new Set(named.map((chat) => chat.historyFile))
     groups = [
       { key: "named", label: "Chats", items: namedItems },
-      { key: "content", label: "Content", items: (search.hits ?? []).filter((hit) => !shown.has(hit.historyFile)).flatMap((hit): Entry[] => {
+      { key: "content", label: "Content", items: (search.hits ?? []).filter((hit) => !shown.has(hit.historyFile) && inProject(hit)).flatMap((hit): Entry[] => {
         const chat: ChatListing = { historyFile: hit.historyFile, projectSlug: hit.projectSlug, title: hit.title, updatedAt: hit.updatedAt }
         return hit.matches.length > 0 ? hit.matches.map((match, index) => ({ chat, match, first: index === 0 })) : [{ chat }]
       }) },
     ]
   } else {
-    groups = groupByProject(chats ?? [], projects)
+    groups = groupByProject((chats ?? []).filter(inProject), projects)
   }
   const error = search.error || listError
+  // The recent chats' previews are read ahead, so hovering shows them at once
+  useEffect(() => (chats ? prefetchChatPreviews([...chats].sort(newestFirst)) : undefined), [chats])
   const loading = words.length > 0 ? search.hits === null : chats === null
 
   return <FloatingPicker<Entry>
@@ -112,9 +120,16 @@ function ChatPickerPanel({ onOpenChat, onClose }: { onOpenChat: OpenChat; onClos
     searchPlaceholder="Search chats…"
     query={query}
     onQueryChange={setQuery}
-    header={error ? <ErrorText className="text-[10px]">{error}</ErrorText> : undefined}
+    header={error || filter.bar
+      ? <>
+        {error && <ErrorText className="text-[10px]">{error}</ErrorText>}
+        {filter.bar}
+      </>
+      : undefined}
+    onKeyDown={(event) => filter.onKeyDown(event)}
     emptyText={loading ? (words.length > 0 ? "Searching…" : "Loading…") : "No chats"}
     renderItem={(entry) => <ChatRow entry={entry} query={trimmed} now={now} />}
+    renderPreview={(entry) => <ChatPreview chat={entry.chat} />}
     onPick={({ chat, match }) => {
       if (match) onOpenChat(chat.historyFile, match.qaIndex, { query: trimmed, role: match.role, ordinal: match.ordinal })
       else onOpenChat(chat.historyFile)
