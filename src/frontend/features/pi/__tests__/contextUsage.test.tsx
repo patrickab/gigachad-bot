@@ -98,7 +98,8 @@ describe("PiUsage with a breakdown", () => {
     expect(within(panel).getByText("Free space")).toBeTruthy()
     fireEvent.click(within(panel).getByRole("button", { name: "tools: about 120 tokens, 10 parts" }))
     expect(within(panel).getByText("tool0")).toBeTruthy()
-    expect(within(panel).getByText("+2 more")).toBeTruthy()
+    // Every part is listed, none folded into a count
+    expect(within(panel).getByText("tool9")).toBeTruthy()
   })
 
   it("stays a plain readout without a breakdown", () => {
