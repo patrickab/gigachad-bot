@@ -1,7 +1,8 @@
 // What a conformance suite is run against, and the per-suite engine connection every suite file shares.
 // Suites use only the `Engine` contract, never anything of an adapter.
+// A suite gates on the capabilities of the subject's harness as `harnesses()` lists it, never on the engine's whole set.
 import { afterAll, beforeAll } from "bun:test";
-import type { Engine, HarnessId, ModelId } from "harness-bridge";
+import type { BuiltinTool, Capability, Engine, HarnessId, Json, ModelId } from "harness-bridge";
 
 /** Suites start the engine themselves; allow a slow adapter to connect. */
 export const CONNECT_TIMEOUT_MS = 30_000;
@@ -20,6 +21,22 @@ export type ConformanceScenarios = {
   fail(): string;
   /** Keeps running until interrupted. */
   busy(): string;
+  /** Completes with `text` as its only assistant message; with `""` it completes without any assistant message. */
+  reply(text: string): string;
+  /** Completes with one assistant message whose text is the JSON of a `LoadedDefinition`. */
+  loadedDefinition(): string;
+  /** Completes with one assistant message holding the whole prompt the harness received; needed with `contextInjection`. */
+  revealPrompt?(): string;
+  /** Runs until a steer arrives, then completes with one assistant message holding the steer as the harness received it; needed with `contextInjection`. */
+  revealSteer?(): string;
+};
+
+/** What a fake harness process reports of its own start. */
+export type LoadedDefinition = {
+  /** The built-in tools it was told to enable, by the harness's own names; may hold more than the definition lists where the harness adds its own (Claude's `Skill`). */
+  tools: string[];
+  /** One text holding what else it was started with, however it got it (arguments, files it was pointed to, requests): the system prompt, each context file's content, the `name` of each skill's SKILL.md frontmatter, each MCP server's name. */
+  instructions: string;
 };
 
 export type ConformanceSubject = {
@@ -32,6 +49,10 @@ export type ConformanceSubject = {
   /** A fresh, empty git repository (one initial commit) owned by the caller, one per call. */
   workspace(): Promise<string>;
   scenarios: ConformanceScenarios;
+  /** The harness's own name of each built-in tool it can enable; a tool absent here must reject `unsupported`, field `tools`. */
+  toolNames: Partial<Record<BuiltinTool, string>>;
+  /** An `extras` value the harness applies; left out when the harness takes none: then any `extras` must reject `unsupported`, field `extras`. */
+  extras?: Json;
 };
 
 /**
@@ -49,5 +70,25 @@ export function useEngine(subject: ConformanceSubject): () => Engine {
   return () => {
     if (engine === undefined) throw new Error(`${subject.name}: the engine did not connect`);
     return engine;
+  };
+}
+
+/**
+ * Reads the capabilities `engine().harnesses()` lists for `subject.harness` once before the enclosing `describe`'s tests.
+ * Call inside a `describe`, after `useEngine`; read the set from the returned getter inside tests.
+ */
+export function useHarnessCapabilities(
+  subject: ConformanceSubject,
+  engine: () => Engine,
+): () => ReadonlySet<Capability> {
+  let capabilities: ReadonlySet<Capability> | undefined;
+  beforeAll(async () => {
+    const harness = (await engine().harnesses()).find((candidate) => candidate.id === subject.harness);
+    if (harness === undefined) throw new Error(`${subject.name}: the engine does not list harness ${subject.harness}`);
+    capabilities = harness.capabilities;
+  }, CONNECT_TIMEOUT_MS);
+  return () => {
+    if (capabilities === undefined) throw new Error(`${subject.name}: the harness's capabilities were not read`);
+    return capabilities;
   };
 }

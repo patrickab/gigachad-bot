@@ -46,16 +46,31 @@ export type Capability =
   | "subagents"
   | "structuredOutput";
 
-/** The only error an engine operation rejects with; `capability` is set for `unsupported`. */
+/** A top-level field of an agent definition that a harness cannot apply. */
+export type UnappliedDefinitionField = {
+  /** A top-level key of `AgentDefinition`, e.g. `tools` or `extras`. */
+  field: string;
+  harness: HarnessId;
+};
+
+/**
+ * The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation
+ * the engine or harness lacks) or `field` and `harness` (a definition field that harness cannot apply).
+ */
 export class EngineError extends Error {
   override readonly name = "EngineError";
+  readonly field?: string;
+  readonly harness?: HarnessId;
 
   constructor(
     readonly code: ErrorCode,
     message: string,
     readonly capability?: Capability,
+    unappliedField?: UnappliedDefinitionField,
   ) {
     super(message);
+    this.field = unappliedField?.field;
+    this.harness = unappliedField?.harness;
   }
 }
 

@@ -2,8 +2,8 @@
 // event stream announces that value as `context.usage`, a rewind takes the usage back to the checkpoint's turn (read
 // and stream alike: from the rewind on the stream announces only values the rewound session has), and an unknown
 // session rejects `not_found`.
-// Each test returns early when the engine does not declare `contextUsage` (and `checkpoints` for the rewind): the
-// capability suite covers that side. Usage may arrive before or after a turn ends, so turns wait for both.
+// Each test returns early when the subject's harness does not declare `contextUsage` (and `checkpoints` for the
+// rewind): the capability suite covers that side. Usage may arrive before or after a turn ends, so turns wait for both.
 import { describe, expect, test } from "bun:test";
 import {
   EngineError,
@@ -14,7 +14,7 @@ import {
   type TurnId,
 } from "harness-bridge";
 
-import { useEngine, type ConformanceSubject } from "./subject";
+import { useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -24,7 +24,8 @@ const REWOUND_FILE = "rewound.txt";
 export function registerContextUsageSuite(subject: ConformanceSubject): void {
   describe(`${subject.name}: context usage`, () => {
     const engine = useEngine(subject);
-    const hasCapability = () => engine().capabilities.has("contextUsage");
+    const harnessCapabilities = useHarnessCapabilities(subject, engine);
+    const hasCapability = () => harnessCapabilities().has("contextUsage");
 
     const newSession = async () =>
       engine().createSession({
@@ -66,7 +67,7 @@ export function registerContextUsageSuite(subject: ConformanceSubject): void {
     test(
       "after a rewind to the first turn's checkpoint the usage is the first turn's again",
       async () => {
-        if (!hasCapability() || !engine().capabilities.has("checkpoints")) return;
+        if (!hasCapability() || !harnessCapabilities().has("checkpoints")) return;
         const session = await newSession();
         await runTurnAnnouncingUsage(session.id, subject.scenarios.writeFile(REWOUND_FILE, "first\n"));
         const afterFirstTurn = await engine().contextUsage(session.id);
@@ -85,7 +86,7 @@ export function registerContextUsageSuite(subject: ConformanceSubject): void {
     test(
       "from a rewind on the session's stream announces only usage the rewound session has",
       async () => {
-        if (!hasCapability() || !engine().capabilities.has("checkpoints")) return;
+        if (!hasCapability() || !harnessCapabilities().has("checkpoints")) return;
         const session = await newSession();
         await runTurnAnnouncingUsage(session.id, subject.scenarios.writeFile(REWOUND_FILE, "first\n"));
         const afterFirstTurn = await engine().contextUsage(session.id);

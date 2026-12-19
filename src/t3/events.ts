@@ -8,6 +8,8 @@
 // - `session.updated` comes with every thread-record event and with every change of the derived status; its
 //   `updatedAt` is stamped as the fork's projection does, but a change of `updatedAt` alone is not announced
 // - `turn.started` when a run first reaches a started status, `turn.ended` when it first ends (`turnResultOf`)
+// - A run event keeps the output `run.output-submitted` set earlier (`mergeRunUpdate`); a completed schema run without
+//   output is read for its assistant text (`withAssistantTextFact`) before its value becomes events
 // - `item.added` / `item.updated` from the fork's `turn-item.updated` values, each item mapped whole by
 //   `transcriptItems.ts` (the subscription asks for no text deltas, so every value holds the whole item). The first
 //   event of an id in one iteration is `item.added`, every later one `item.updated`; a resumed iteration starts anew
@@ -16,7 +18,8 @@
 //   so it equals the transcript's; a running one stays as streamed (a tool call's `input` may be summarized)
 // - `context.usage` whenever a run, run attempt or provider turn value changes the session's usage, derived from the
 //   kept records by `contextUsage.ts`'s one rule (a rewind's rolled back runs no longer count), so an event equals
-//   what `contextUsage` answers at that point
+//   what `contextUsage` answers at that point. A provider turn value is merged over the kept one, as the fork does:
+//   a field it leaves out (Codex's turn end has no `tokenUsage`) keeps its earlier value
 // - The fork merges repeated streaming updates of one item, live and more so on replay: a resume may leave out item
 //   updates a later one supersedes, so only non-item events replay exactly
 // - A session cursor holds the value's sequence, the event's index within that value and the state the events need
@@ -50,15 +53,17 @@ import {
   type T3UsageRecords,
 } from "./contextUsage";
 import { translatingWireErrors } from "./errors";
-import { encodeTurnId, toSessionSummary, turnResultOf } from "./mapping";
+import { encodeTurnId, isRunEnded, mergeRunUpdate, toSessionSummary, turnResultOf } from "./mapping";
+import { withAssistantTextFact } from "./threadRuns";
 import { toTranscriptItems, type T3TurnItem } from "./transcriptItems";
 import type { Wire } from "./wire";
-import type { T3Run, T3RunStatus, T3Thread, T3ThreadProjection } from "./wireTypes";
+import type { T3Run, T3RunOutputSubmitted, T3RunStatus, T3Thread, T3ThreadProjection } from "./wireTypes";
 
 export const CAPABILITIES: ReadonlySet<Capability> = new Set();
 
 const STARTED_RUN_STATUSES: ReadonlySet<T3RunStatus> = new Set(["starting", "running", "waiting"]);
 const RUN_EVENT_TYPES: ReadonlySet<string> = new Set(["run.created", "run.updated"]);
+const RUN_OUTPUT_EVENT_TYPE = "run.output-submitted";
 const RUN_ATTEMPT_EVENT_TYPES: ReadonlySet<string> = new Set(["run-attempt.created", "run-attempt.updated"]);
 const TURN_ITEM_EVENT_TYPE = "turn-item.updated";
 const PROVIDER_TURN_EVENT_TYPE = "provider-turn.updated";
@@ -177,6 +182,12 @@ export function threadValueEvents(state: ThreadState, value: SequencedThreadValu
   const isUpdatedAtStamped = value.event.cleanup !== true && !EVENT_TYPES_KEEPING_UPDATED_AT.has(type);
   if (isUpdatedAtStamped) state.thread = { ...state.thread, updatedAt: occurredAt };
   if (RUN_EVENT_TYPES.has(type)) return withContextUsageChange(state, () => runEvents(state, payload as T3Run));
+  if (type === RUN_OUTPUT_EVENT_TYPE) {
+    const { runId, output } = payload as T3RunOutputSubmitted;
+    const run = state.runs.get(runId);
+    if (run !== undefined) state.runs.set(runId, { ...run, output });
+    return [];
+  }
   if (RUN_ATTEMPT_EVENT_TYPES.has(type)) {
     const attempt = payload as T3RunAttempt;
     return withContextUsageChange(state, () => {
@@ -185,8 +196,10 @@ export function threadValueEvents(state: ThreadState, value: SequencedThreadValu
     });
   }
   if (type === PROVIDER_TURN_EVENT_TYPE) {
-    const providerTurn = payload as T3ProviderTurn;
+    const reportedProviderTurn = payload as T3ProviderTurn;
     return withContextUsageChange(state, () => {
+      // Codex's turn-end update leaves out the `tokenUsage` its usage update carried; the fork's projection merges too.
+      const providerTurn = { ...state.providerTurns.get(reportedProviderTurn.id), ...reportedProviderTurn };
       state.providerTurns.set(providerTurn.id, providerTurn);
       return [];
     });
@@ -199,14 +212,15 @@ export function threadValueEvents(state: ThreadState, value: SequencedThreadValu
   return [];
 }
 
-function runEvents(state: ThreadState, run: T3Run): EventBody[] {
-  const previous = state.runs.get(run.id);
+function runEvents(state: ThreadState, reportedRun: T3Run): EventBody[] {
+  const previous = state.runs.get(reportedRun.id);
+  const run = mergeRunUpdate(previous, reportedRun);
   const statusBefore = summaryOf(state).status;
   state.runs.set(run.id, run);
   const turn = encodeTurnId({ threadId: run.threadId, runId: run.id });
   const bodies: EventBody[] = [];
 
-  const hadEnded = previous !== undefined && turnResultOf(previous) !== undefined;
+  const hadEnded = previous !== undefined && isRunEnded(previous);
   const hadStarted = previous !== undefined && (STARTED_RUN_STATUSES.has(previous.status) || hadEnded);
   if (!hadStarted && STARTED_RUN_STATUSES.has(run.status)) bodies.push({ type: "turn.started", turn });
   const result = turnResultOf(run);
@@ -241,6 +255,18 @@ function contextUsageOf(state: ThreadState): ContextUsage {
     attempts: [...state.attempts.values()],
     runs: [...state.runs.values()],
   });
+}
+
+/** The value with a run whose result needs it carrying `hasAssistantText`; any other value as is. */
+async function withRunResultFacts(
+  wire: Wire,
+  state: ThreadState,
+  value: SequencedThreadValue,
+): Promise<SequencedThreadValue> {
+  if (value.kind !== "event" || !RUN_EVENT_TYPES.has(value.event.type)) return value;
+  const reportedRun = value.event.payload as T3Run;
+  const run = await withAssistantTextFact(wire, mergeRunUpdate(state.runs.get(reportedRun.id), reportedRun));
+  return { ...value, event: { ...value.event, payload: run } };
 }
 
 /** The value with an ended item the wire projection stripped read whole from the fork; any other value as is. */
@@ -301,7 +327,9 @@ async function* followSession(
       const at = occurredAtOf(value);
       const wholeValue = await untilClosed(wire, withWholeItem(wire, value));
       if (wholeValue === undefined) return;
-      const bodies = threadValueEvents(state, wholeValue);
+      const completeValue = await untilClosed(wire, withRunResultFacts(wire, state, wholeValue));
+      if (completeValue === undefined) return;
+      const bodies = threadValueEvents(state, completeValue);
       const isResumedValue = value.sequence === resumedSequence;
       for (const [index, body] of bodies.entries()) {
         if (isResumedValue && index <= resumedIndex) continue;

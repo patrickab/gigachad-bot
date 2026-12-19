@@ -1,6 +1,7 @@
 // The t3 adapter against the fork's real headless server: the conformance suites through the public entries,
-// connectT3's own failures, and that nothing is left running. Turns run offline on the fake Pi CLI, which the
-// rig sets as `pi-bare`'s binary. One server for the file, stopped by its last test.
+// connectT3's own failures, the harnesses' capabilities and that nothing is left running. Turns run offline on the
+// fake Pi CLI, which the rig sets as `pi-bare`'s binary; the fake Claude CLI is only `claudeAgent`'s binary, so that
+// non-bare harness is listed as installed. One server for the file, stopped by its last test.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
@@ -12,12 +13,17 @@ import { EngineError, type HarnessId, type ModelId } from "harness-bridge";
 import { runConformance } from "harness-bridge/conformance";
 import { connectT3 } from "harness-bridge/t3";
 
+import { writeFakeClaudeLauncher } from "../support/fakeClaude";
 import {
   busyUntilAborted,
   FAKE_PI_MODEL,
   failingTurn,
   fakePiPrompt,
+  loadedDefinition,
   reasoning,
+  reply,
+  revealPrompt,
+  revealSteer,
   streamedText,
   toolCall,
   writeFakePiLauncher,
@@ -32,14 +38,21 @@ const execFileAsync = promisify(execFile);
 
 let root: string;
 let fakePiDirectory: string;
+let fakeClaudeDirectory: string;
 let server: T3Server;
 
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), "harness-bridge-conformance-"));
   fakePiDirectory = join(root, "fake-pi");
   await mkdir(fakePiDirectory);
-  const binaryPath = await writeFakePiLauncher(fakePiDirectory);
-  server = await startT3Server({ providerConfig: { "pi-bare": { binaryPath } } });
+  fakeClaudeDirectory = join(root, "fake-claude");
+  await mkdir(fakeClaudeDirectory);
+  server = await startT3Server({
+    providerConfig: {
+      "pi-bare": { binaryPath: await writeFakePiLauncher(fakePiDirectory) },
+      claudeAgent: { binaryPath: await writeFakeClaudeLauncher(fakeClaudeDirectory) },
+    },
+  });
 }, SERVER_START_TIMEOUT_MS);
 
 afterAll(async () => {
@@ -70,7 +83,13 @@ runConformance({
     writeFile: writeFileToolCall,
     fail: () => failingTurn("scripted failure"),
     busy: busyUntilAborted,
+    reply,
+    loadedDefinition,
+    revealPrompt,
+    revealSteer,
   },
+  toolNames: { read: "read", write: "write", edit: "edit", bash: "bash", grep: "grep", find: "find", ls: "ls" },
+  extras: { extensions: [] },
 });
 
 async function engineErrorOf(operation: Promise<unknown>): Promise<EngineError> {
@@ -81,6 +100,18 @@ async function engineErrorOf(operation: Promise<unknown>): Promise<EngineError> 
   expect(error).toBeInstanceOf(EngineError);
   return error as EngineError;
 }
+
+test("a non-bare harness declares no capability and pi-bare declares the engine's", async () => {
+  const engine = await connectT3(server);
+  try {
+    const harnesses = await engine.harnesses();
+    const capabilitiesOf = (id: string) => harnesses.find((harness) => harness.id === id)?.capabilities;
+    expect(capabilitiesOf("claudeAgent")).toEqual(new Set());
+    expect(capabilitiesOf("pi-bare")).toEqual(engine.capabilities);
+  } finally {
+    await engine.close();
+  }
+});
 
 test("connectT3 rejects a bad token as unauthorized", async () => {
   const error = await engineErrorOf(connectT3({ url: server.url, token: "wrong-token" }));
@@ -96,6 +127,7 @@ test("after the server stops, no server or fake Pi process is left", async () =>
   await server.stop();
   expect(isProcessAlive(-server.pid)).toBe(false);
   expect(await processesRunningFrom(fakePiDirectory)).toEqual([]);
+  expect(await processesRunningFrom(fakeClaudeDirectory)).toEqual([]);
 });
 
 const PGREP_NO_MATCH_EXIT_CODE = 1;

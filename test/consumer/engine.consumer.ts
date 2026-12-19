@@ -78,9 +78,11 @@ function describeEvent(event: EngineEvent): string {
   }
 }
 
-function describeError(error: unknown): { code: ErrorCode; capability?: Capability } | null {
+function describeError(
+  error: unknown,
+): { code: ErrorCode; capability?: Capability; field?: string; harness?: HarnessId } | null {
   if (!(error instanceof EngineError)) return null;
-  return { code: error.code, capability: error.capability };
+  return { code: error.code, capability: error.capability, field: error.field, harness: error.harness };
 }
 
 export async function useEveryMethod(engine: Engine, workspace: string): Promise<void> {

@@ -11,19 +11,39 @@
 //   them
 // - Held runs (see `mapping.ts`) never start for this engine and already answer `interrupted`: a turn started on a
 //   session without an active run first cancels them on the fork, so they cannot run later behind the new one
+// - An output schema goes out on the `message.dispatch` as `outputSchema`; the fork asks the harness for the JSON as
+//   the final message and records the value on the run (read by `mapping.ts`)
+// - Context blocks go out as `message.dispatch`'s `context` records, referenced from the text (see `mapping.ts`);
+//   the fork expands them at turn start and at a steer, for every driver alike
 // - Declares the capabilities it supports in `CAPABILITIES`; `engine.ts` assembles the engine's set from it
-// Works with `engine.ts` (delegates here), `threadRuns.ts` (following runs), `mapping.ts` (run states, turn ids),
-// `agentDefinition.ts` (output schema).
-import { EngineError, type Capability, type Engine, type SessionId, type TurnId } from "harness-bridge";
+// - `send` rejects `unsupported` for each capability the input uses that the session's harness does not declare,
+//   as `engine.ts` answers them per harness (`HarnessCapabilities`)
+// Works with `engine.ts` (delegates here), `threadRuns.ts` (following runs), `mapping.ts` (run states, turn ids,
+// context references).
+import {
+  EngineError,
+  type Capability,
+  type Engine,
+  type HarnessId,
+  type SessionId,
+  type TurnId,
+} from "harness-bridge";
 
-import { outputSchemaDispatchFields } from "./agentDefinition";
 import { translatingWireErrors, unsupported } from "./errors";
-import { encodeTurnId, isRunActive, isRunHeld } from "./mapping";
+import { encodeTurnId, isRunActive, isRunHeld, withContextReferences } from "./mapping";
 import { watchThreadRuns } from "./threadRuns";
 import type { Wire } from "./wire";
-import type { T3Run, T3ThreadProjection } from "./wireTypes";
+import type { T3MessageContext, T3Run, T3ThreadProjection } from "./wireTypes";
 
-export const CAPABILITIES: ReadonlySet<Capability> = new Set(["steer", "queue"]);
+export const CAPABILITIES: ReadonlySet<Capability> = new Set([
+  "steer",
+  "queue",
+  "structuredOutput",
+  "contextInjection",
+]);
+
+/** The capabilities a session of `harness` supports. */
+export type HarnessCapabilities = (harness: HarnessId) => ReadonlySet<Capability>;
 
 // `server` does not release the fork's held queues the way a UI source (`web`) does.
 const COMMAND_ORIGIN = { createdBy: "user", creationSource: "server" } as const;
@@ -34,13 +54,22 @@ type DispatchMode =
   | { type: "queue_after_active" }
   | { type: "steer_active"; targetRunId: string };
 
-export async function send(wire: Wire, id: SessionId, input: SendInput): Promise<TurnId> {
-  const schemaFields = outputSchemaDispatchFields(input.outputSchema);
-  const text = messageTextOf(input);
-  const runs = await runsOf(wire, id);
+export async function send(
+  wire: Wire,
+  id: SessionId,
+  input: SendInput,
+  capabilitiesOf: HarnessCapabilities,
+): Promise<TurnId> {
+  const { thread, runs } = await projectionOf(wire, id);
+  const harnessCapabilities = capabilitiesOf(thread.providerInstanceId as HarnessId);
+  const missingCapability = capabilitiesUsedBy(input).find((capability) => !harnessCapabilities.has(capability));
+  if (missingCapability !== undefined) throw unsupported(missingCapability);
+
+  const schemaFields = input.outputSchema === undefined ? {} : { outputSchema: input.outputSchema };
+  const message = messageOf(input);
   const activeRun = runs.find(isRunActive);
   const dispatch = (dispatchMode: DispatchMode, messageId: string) =>
-    dispatchMessage(wire, { ...schemaFields, threadId: id, messageId, text, dispatchMode });
+    dispatchMessage(wire, { ...schemaFields, ...message, threadId: id, messageId, dispatchMode });
 
   if (activeRun === undefined) {
     await cancelRuns(wire, id, runs.filter(isRunHeld));
@@ -105,7 +134,13 @@ async function startTurn(
 
 function dispatchMessage(
   wire: Wire,
-  message: { threadId: string; messageId: string; text: string; dispatchMode: DispatchMode },
+  message: {
+    threadId: string;
+    messageId: string;
+    text: string;
+    context?: T3MessageContext;
+    dispatchMode: DispatchMode;
+  },
 ): Promise<unknown> {
   const isQueued = message.dispatchMode.type === "queue_after_active";
   return translatingWireErrors(
@@ -121,10 +156,13 @@ function dispatchMessage(
 }
 
 async function runsOf(wire: Wire, threadId: SessionId): Promise<T3Run[]> {
-  const projection = await translatingWireErrors(
+  return (await projectionOf(wire, threadId)).runs;
+}
+
+function projectionOf(wire: Wire, threadId: SessionId): Promise<T3ThreadProjection> {
+  return translatingWireErrors(
     wire.call<T3ThreadProjection>("orchestration.getThreadProjection", { threadId, fields: ["runs"] }),
   );
-  return projection.runs;
 }
 
 async function isRunStillActive(wire: Wire, threadId: SessionId, runId: string): Promise<boolean> {
@@ -137,9 +175,21 @@ function isRunInProgress(run: T3Run): boolean {
   return isRunActive(run) && run.status !== "queued";
 }
 
-/** The message as the fork's text; rejects what this engine cannot deliver. */
-function messageTextOf(input: SendInput): string {
-  if ((input.context ?? []).length > 0) throw unsupported("contextInjection");
-  if (input.message.some((part) => part.type === "image")) throw unsupported("images");
-  return input.message.map((part) => (part.type === "text" ? part.text : "")).join("\n");
+/** Every capability the input relies on. */
+function capabilitiesUsedBy(input: SendInput): Capability[] {
+  const usage: [Capability, boolean][] = [
+    ["steer", input.delivery === "steer"],
+    ["queue", input.delivery === "queue"],
+    ["structuredOutput", input.outputSchema !== undefined],
+    ["contextInjection", (input.context ?? []).length > 0],
+    ["images", input.message.some((part) => part.type === "image")],
+  ];
+  return usage.filter(([, isUsed]) => isUsed).map(([capability]) => capability);
+}
+
+/** The message's text and context as the fork takes them; only called once images are ruled out. */
+function messageOf(input: SendInput): { text: string; context?: T3MessageContext } {
+  const text = input.message.map((part) => (part.type === "text" ? part.text : "")).join("\n");
+  const context = input.context ?? [];
+  return context.length === 0 ? { text } : withContextReferences(text, context);
 }

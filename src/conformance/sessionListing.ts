@@ -11,7 +11,7 @@ import {
   type SessionSummary,
 } from "harness-bridge";
 
-import { useEngine, type ConformanceSubject } from "./subject";
+import { useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
 
 const TEST_TIMEOUT_MS = 60_000;
 const SESSIONS_PER_WORKSPACE = 3;
@@ -21,6 +21,7 @@ const UNKNOWN_SESSION = "unknown-session" as SessionId;
 export function registerSessionListingSuite(subject: ConformanceSubject): void {
   describe(`${subject.name}: session listing`, () => {
     const engine = useEngine(subject);
+    const harnessCapabilities = useHarnessCapabilities(subject, engine);
 
     async function createSessions(workspace: string, count: number): Promise<SessionSummary[]> {
       const sessions: SessionSummary[] = [];
@@ -90,7 +91,7 @@ export function registerSessionListingSuite(subject: ConformanceSubject): void {
     test(
       "archive sets and clears the flag, seen by getSession and the archived filter",
       async () => {
-        if (!engine().capabilities.has("archive")) return;
+        if (!harnessCapabilities().has("archive")) return;
         const workspace = await subject.workspace();
         const [archived, kept] = await createSessions(workspace, 2);
 
@@ -109,7 +110,7 @@ export function registerSessionListingSuite(subject: ConformanceSubject): void {
     test(
       "pin sets and clears the flag, seen by getSession and the pinned filter",
       async () => {
-        if (!engine().capabilities.has("pin")) return;
+        if (!harnessCapabilities().has("pin")) return;
         const workspace = await subject.workspace();
         const [pinned, unpinned] = await createSessions(workspace, 2);
 
@@ -128,8 +129,8 @@ export function registerSessionListingSuite(subject: ConformanceSubject): void {
     test("archive and pin of an unknown session reject not_found", async () => {
       // Each operation starts only when awaited: a rejection never waits unhandled behind the other one.
       const operations = [
-        engine().capabilities.has("archive") && (() => engine().archive(UNKNOWN_SESSION, true)),
-        engine().capabilities.has("pin") && (() => engine().pin(UNKNOWN_SESSION, true)),
+        harnessCapabilities().has("archive") && (() => engine().archive(UNKNOWN_SESSION, true)),
+        harnessCapabilities().has("pin") && (() => engine().pin(UNKNOWN_SESSION, true)),
       ].filter((operation) => operation !== false);
       for (const operation of operations) {
         const error = await operation().then(
@@ -144,7 +145,7 @@ export function registerSessionListingSuite(subject: ConformanceSubject): void {
     test(
       "search finds a session by a word of its turn's text",
       async () => {
-        if (!engine().capabilities.has("search")) return;
+        if (!harnessCapabilities().has("search")) return;
         const workspace = await subject.workspace();
         const [session] = await createSessions(workspace, 1);
         const word = uniqueWord();

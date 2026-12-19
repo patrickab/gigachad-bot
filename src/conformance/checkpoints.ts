@@ -1,7 +1,7 @@
 // Conformance suite: `checkpoints`, `rewind`, `fork` and `diff` on sessions whose turns write files to the workspace.
 // One session runs three file-writing turns; its tests run in order, as the rewind test changes it last. Fork runs on a
 // session of its own, since a fork may share its source's workspace. Rewind and fork are checked in the transcript
-// too, by the turns its items belong to. Each test returns early when the engine does not declare its capability:
+// too, by the turns its items belong to. Each test returns early when the subject's harness does not declare its capability:
 // the capability suite covers that side.
 import { beforeAll, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
@@ -20,7 +20,7 @@ import {
   type TurnId,
 } from "harness-bridge";
 
-import { useEngine, type ConformanceSubject } from "./subject";
+import { useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -35,7 +35,8 @@ const SECOND_CONTENT = "second\n";
 export function registerCheckpointSuite(subject: ConformanceSubject): void {
   describe(`${subject.name}: checkpoints`, () => {
     const engine = useEngine(subject);
-    const hasCapability = (capability: Capability) => engine().capabilities.has(capability);
+    const harnessCapabilities = useHarnessCapabilities(subject, engine);
+    const hasCapability = (capability: Capability) => harnessCapabilities().has(capability);
     let session: SessionSummary;
     let turns: TurnId[];
 

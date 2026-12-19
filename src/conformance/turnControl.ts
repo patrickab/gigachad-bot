@@ -2,7 +2,7 @@
 // Busy turns come from `subject.scenarios.busy()` and are always interrupted before their test ends. Steer and queue
 // join a slow reply instead: it ends by itself, and nothing is sent after an interrupted turn whose harness may
 // not have seen it start.
-// Tests of `steer` and `queue` pass at once when the engine does not declare the capability: the capability suite
+// Tests of `steer` and `queue` pass at once when the subject's harness does not declare the capability: the capability suite
 // covers that side.
 import { describe, expect, test } from "bun:test";
 import {
@@ -14,7 +14,7 @@ import {
   type UserContent,
 } from "harness-bridge";
 
-import { useEngine, type ConformanceSubject } from "./subject";
+import { useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -26,6 +26,7 @@ function textMessage(text: string): UserContent[] {
 export function registerTurnControlSuite(subject: ConformanceSubject): void {
   describe(`${subject.name}: turn control`, () => {
     const engine = useEngine(subject);
+    const harnessCapabilities = useHarnessCapabilities(subject, engine);
 
     async function newSession(): Promise<SessionId> {
       const workspace = await subject.workspace();
@@ -47,7 +48,7 @@ export function registerTurnControlSuite(subject: ConformanceSubject): void {
     }
 
     function isDeclared(capability: Capability): boolean {
-      return engine().capabilities.has(capability);
+      return harnessCapabilities().has(capability);
     }
 
     test(

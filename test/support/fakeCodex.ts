@@ -1,0 +1,483 @@
+// A standalone stand-in for the Codex CLI that the fork's `codex-bare` provider spawns, so turns run offline.
+// Run as a program it speaks the Codex app-server protocol: JSON-RPC messages, one JSON object per line, on
+// stdin and stdout (no `jsonrpc` key, as the real app-server).
+// - `--version` prints a `codex-cli <semver>` line; any other argv (`app-server`, the launcher's `--launcher <path>`
+//   marker) is taken as app-server mode
+// - The fork decodes every response and notification with Codex's generated schemas: a response of the wrong shape
+//   fails the request, a notification of the wrong shape is dropped silently. Shapes here follow the fork's
+//   `packages/effect-codex-app-server/src/_generated/schema.gen.ts`
+// - The provider probe lists the harness as installed from `initialize` (`userAgent` carries the version),
+//   `account/read` (an API-key account, so it is ready), `model/list` (the one fake model), `skills/list`,
+//   `config/read` and `configRequirements/read`
+// - `thread/start`, `thread/resume` and `thread/fork` record what the thread was started with: the bare fork puts
+//   the definition's system prompt, context files and skill listing into `baseInstructions` and its MCP servers
+//   into `config["mcp_servers.<name>"]`; `loadedDefinition` reports both
+// - A `turn/start` is answered with the in-progress turn, then played as a turn scripted by the directives in its
+//   text; a text without directives is answered by one agent message `FAKE_CODEX_REPLY_PREFIX + <text>`
+// - Directives are `<fake-codex>{json step}</fake-codex>` blocks, written only by the exported builders below; they
+//   play in order within one turn. Plain text beside them (e.g. the fork's output instructions) is ignored
+// - `turn/interrupt` ends the running turn of its thread at once with `turn/completed` status `interrupted`
+// - Every turn adds `TOKENS_PER_TURN` to its thread's context and announces it by `thread/tokenUsage/updated`
+//   (`last` = the context, `total` = all tokens ever used) right after its `turn/started`: the fork drops usage that
+//   arrives after the turn ended
+// - Rewind as the fork drives it: `thread/read` answers a loaded thread with paginated history, `thread/turns/list`
+//   the ended turns newest first in one page, `thread/revert` drops `beforeTurnId` and every later turn
+// - Any other request is answered with an empty result
+// Imported by tests for `writeFakeCodexLauncher`, whose launcher the rig sets as `codex-bare`'s `binaryPath`, and for
+// the scenario builders. Must stay free of dependencies: the fork's server runs it as its own process.
+import { chmod, mkdir, writeFile as writeFileToDisk } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { createInterface } from "node:readline";
+
+export const FAKE_CODEX_REPLY_PREFIX = "fake reply to: ";
+/** The one model the fake lists; the fork names it by `model`. */
+export const FAKE_CODEX_MODEL = { model: "fake-codex", displayName: "Fake Codex" };
+/** Pause between two streamed text deltas of `slowReply`. */
+export const SLOW_REPLY_PAUSE_MS = 400;
+
+const FAKE_CODEX_VERSION = "0.179.0";
+const FAKE_MODEL_PROVIDER = "fake";
+const REASONING_TEXT = "thinking it over";
+const TOOL_COMMAND = "lookup x";
+const FAIL_MESSAGE = "scripted failure";
+const SLOW_REPLY_CHUNKS = ["one\n\n", "two\n\n", "three"];
+const DIRECTIVE_PATTERN = /<fake-codex>(.*?)<\/fake-codex>/gs;
+const MCP_SERVER_CONFIG_PREFIX = "mcp_servers.";
+const JSON_RPC_INVALID_PARAMS = -32602;
+const TOKENS_PER_TURN = 100;
+const MODEL_CONTEXT_WINDOW_TOKENS = 200_000;
+
+type JsonRecord = Record<string, unknown>;
+
+/** One scripted part of a turn; a message carries them as directives. */
+type FakeCodexStep =
+  | { kind: "text"; chunks: string[]; pauseMs: number }
+  | { kind: "reasoning"; text: string }
+  | { kind: "command"; command: string; output: string; isError: boolean }
+  | { kind: "writeFile"; path: string; content: string }
+  | { kind: "fail"; message: string }
+  | { kind: "busy" }
+  | { kind: "loadedDefinition" };
+
+/** What a fake harness process reports of its own start (the `LoadedDefinition` of the conformance subject). */
+type LoadedDefinition = { tools: string[]; instructions: string };
+
+function directive(step: FakeCodexStep): string {
+  return `<fake-codex>${JSON.stringify(step)}</fake-codex>`;
+}
+
+/** Streams assistant text in several deltas over about a second, then completes. */
+export function slowReply(): string {
+  return directive({ kind: "text", chunks: SLOW_REPLY_CHUNKS, pauseMs: SLOW_REPLY_PAUSE_MS });
+}
+
+/** Completes with a reasoning item before its assistant text. */
+export function reasoning(): string {
+  return [directive({ kind: "reasoning", text: REASONING_TEXT }), reply("done")].join("\n");
+}
+
+/** Completes with one command execution, Codex's own tool, failed with exit code 1 when `fails`. */
+export function toolCall({ fails = false }: { fails?: boolean } = {}): string {
+  const output = fails ? "not found" : "found";
+  return directive({ kind: "command", command: TOOL_COMMAND, output, isError: fails });
+}
+
+/** Completes after a file change that really writes `content` to `path`, relative to the thread's cwd. */
+export function writeFile(path: string, content: string): string {
+  return directive({ kind: "writeFile", path, content });
+}
+
+/** Ends the turn `failed` with a model error. */
+export function fail(): string {
+  return directive({ kind: "fail", message: FAIL_MESSAGE });
+}
+
+/** Keeps the turn running until a `turn/interrupt` arrives. */
+export function busy(): string {
+  return directive({ kind: "busy" });
+}
+
+/** Completes with `text` as its only assistant message; with `""` without any assistant message. */
+export function reply(text: string): string {
+  return directive({ kind: "text", chunks: text === "" ? [] : [text], pauseMs: 0 });
+}
+
+/** Completes with one assistant message whose text is the JSON of the thread's `LoadedDefinition`. */
+export function loadedDefinition(): string {
+  return directive({ kind: "loadedDefinition" });
+}
+
+/**
+ * Writes an executable `codex` launcher into `directory` that runs this file with the current bun binary.
+ * The fork's server runs with PATH limited to system dirs, so the launcher names bun by absolute path.
+ * The exec'd command line carries `--launcher <launcher path>`, so a test finds a running fake by its directory.
+ */
+export async function writeFakeCodexLauncher(directory: string): Promise<string> {
+  const launcherPath = join(directory, "codex");
+  const launcher = `#!/bin/sh\nexec '${process.execPath}' '${import.meta.path}' --launcher '${launcherPath}' "$@"\n`;
+  await writeFileToDisk(launcherPath, launcher);
+  await chmod(launcherPath, 0o755);
+  return launcherPath;
+}
+
+function stepsOf(messageText: string): FakeCodexStep[] {
+  const steps = [...messageText.matchAll(DIRECTIVE_PATTERN)].map((match) => JSON.parse(match[1]!) as FakeCodexStep);
+  if (steps.length > 0) return steps;
+  return [{ kind: "text", chunks: [`${FAKE_CODEX_REPLY_PREFIX}${messageText}`], pauseMs: 0 }];
+}
+
+/** Resolves after `milliseconds`, or at once when `signal` aborts. */
+function pause(milliseconds: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolvePause) => {
+    if (signal.aborted) return resolvePause();
+    const timer = setTimeout(resolvePause, milliseconds);
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      resolvePause();
+    }, { once: true });
+  });
+}
+
+function untilAborted(signal: AbortSignal): Promise<void> {
+  return new Promise((resolveWait) => {
+    if (signal.aborted) return resolveWait();
+    signal.addEventListener("abort", () => resolveWait(), { once: true });
+  });
+}
+
+function nowSeconds(): number {
+  return Math.floor(Date.now() / 1000);
+}
+
+function newId(kind: string): string {
+  // Unique across processes: the fork keys native items by these ids.
+  return `fake-codex-${kind}-${crypto.randomUUID()}`;
+}
+
+/** An ended turn of a thread's history, with the thread's context size after it. */
+type EndedTurn = { record: JsonRecord; contextTokens: number };
+
+/** A thread as the fake knows it: where it runs, what it was started with, its history, its running turn. */
+type FakeThread = {
+  id: string;
+  cwd: string;
+  model: string;
+  loaded: LoadedDefinition;
+  turns: EndedTurn[];
+  /** Every token the thread ever used; unlike the context, a revert never lowers it. */
+  totalTokens: number;
+  runningTurn: { id: string; abort: AbortController } | null;
+};
+
+type Notify = (method: string, params: JsonRecord) => void;
+
+class TurnPlayer {
+  constructor(
+    private readonly thread: FakeThread,
+    private readonly turnId: string,
+    private readonly notify: Notify,
+    private readonly signal: AbortSignal,
+  ) {}
+
+  /** Plays the steps as one turn; ends it as completed, failed or interrupted. */
+  async play(steps: FakeCodexStep[]): Promise<void> {
+    const startedAt = nowSeconds();
+    this.notify("turn/started", { threadId: this.thread.id, turn: turnRecord(this.turnId, "inProgress", startedAt) });
+    this.announceTokenUsage();
+    for (const step of steps) {
+      if (this.signal.aborted) break;
+      if (step.kind === "fail") return this.endFailed(step.message, startedAt);
+      await this.playStep(step);
+    }
+    this.complete(this.signal.aborted ? "interrupted" : "completed", startedAt);
+  }
+
+  private async playStep(step: Exclude<FakeCodexStep, { kind: "fail" }>): Promise<void> {
+    switch (step.kind) {
+      case "text":
+        return this.streamAgentMessage(step.chunks, step.pauseMs);
+      case "loadedDefinition":
+        return this.streamAgentMessage([JSON.stringify(this.thread.loaded)], 0);
+      case "reasoning":
+        return this.reason(step.text);
+      case "command":
+        return this.runCommand(step.command, step.output, step.isError);
+      case "writeFile":
+        return this.changeFile(step.path, step.content);
+      case "busy":
+        return untilAborted(this.signal);
+    }
+  }
+
+  private async streamAgentMessage(chunks: string[], pauseMs: number): Promise<void> {
+    if (chunks.length === 0) return;
+    const id = newId("message");
+    this.itemStarted({ type: "agentMessage", id, text: "" });
+    let text = "";
+    for (const chunk of chunks) {
+      if (pauseMs > 0) await pause(pauseMs, this.signal);
+      if (this.signal.aborted) break;
+      text += chunk;
+      this.notify("item/agentMessage/delta", { ...this.turnRef(), itemId: id, delta: chunk });
+    }
+    this.itemCompleted({ type: "agentMessage", id, text });
+  }
+
+  private reason(text: string): void {
+    const id = newId("reasoning");
+    this.itemStarted({ type: "reasoning", id, summary: [], content: [] });
+    this.notify("item/reasoning/textDelta", { ...this.turnRef(), itemId: id, contentIndex: 0, delta: text });
+    this.itemCompleted({ type: "reasoning", id, summary: [], content: [text] });
+  }
+
+  private runCommand(command: string, output: string, isError: boolean): void {
+    const id = newId("command");
+    const item = { type: "commandExecution", id, command, cwd: this.thread.cwd, commandActions: [], source: "agent" };
+    this.itemStarted({ ...item, status: "inProgress", aggregatedOutput: null, exitCode: null });
+    this.itemCompleted({
+      ...item,
+      status: isError ? "failed" : "completed",
+      aggregatedOutput: output,
+      exitCode: isError ? 1 : 0,
+      durationMs: 1,
+    });
+  }
+
+  private async changeFile(path: string, content: string): Promise<void> {
+    const id = newId("patch");
+    const target = resolve(this.thread.cwd, path);
+    const changes = [{ path: target, kind: { type: "add" }, diff: content }];
+    this.itemStarted({ type: "fileChange", id, status: "inProgress", changes });
+    await mkdir(dirname(target), { recursive: true });
+    await writeFileToDisk(target, content);
+    this.itemCompleted({ type: "fileChange", id, status: "completed", changes });
+  }
+
+  /** As Codex on a model error: an `error` notification, then the turn completes `failed` with that error. */
+  private endFailed(message: string, startedAt: number): void {
+    const error = { message, codexErrorInfo: null, additionalDetails: null };
+    this.notify("error", { ...this.turnRef(), error, willRetry: false });
+    this.complete("failed", startedAt, error);
+  }
+
+  private complete(status: string, startedAt: number, error: JsonRecord | null = null): void {
+    this.thread.runningTurn = null;
+    const turn = { ...turnRecord(this.turnId, status, startedAt), error, completedAt: nowSeconds() };
+    this.thread.turns.push({ record: turn, contextTokens: this.contextTokensWithThisTurn() });
+    this.notify("turn/completed", { threadId: this.thread.id, turn });
+  }
+
+  /** As Codex after the model's response, well before the turn ends: the fork drops usage of a turn it has finalized. */
+  private announceTokenUsage(): void {
+    this.thread.totalTokens += TOKENS_PER_TURN;
+    const tokenUsage = {
+      last: tokenUsageBreakdown(this.contextTokensWithThisTurn()),
+      total: tokenUsageBreakdown(this.thread.totalTokens),
+      modelContextWindow: MODEL_CONTEXT_WINDOW_TOKENS,
+    };
+    this.notify("thread/tokenUsage/updated", { ...this.turnRef(), tokenUsage });
+  }
+
+  private contextTokensWithThisTurn(): number {
+    return (this.thread.turns.at(-1)?.contextTokens ?? 0) + TOKENS_PER_TURN;
+  }
+
+  private itemStarted(item: JsonRecord): void {
+    this.notify("item/started", { ...this.turnRef(), startedAtMs: Date.now(), item });
+  }
+
+  private itemCompleted(item: JsonRecord): void {
+    this.notify("item/completed", { ...this.turnRef(), completedAtMs: Date.now(), item });
+  }
+
+  private turnRef(): { threadId: string; turnId: string } {
+    return { threadId: this.thread.id, turnId: this.turnId };
+  }
+}
+
+function turnRecord(id: string, status: string, startedAt: number): JsonRecord {
+  return { id, items: [], itemsView: "notLoaded", status, error: null, startedAt, completedAt: null, durationMs: null };
+}
+
+/** All `tokens` counted as input: the fake has no output or reasoning of its own to tell apart. */
+function tokenUsageBreakdown(tokens: number): JsonRecord {
+  return { inputTokens: tokens, cachedInputTokens: 0, outputTokens: 0, reasoningOutputTokens: 0, totalTokens: tokens };
+}
+
+/** Drops `beforeTurnId` and every later turn from the thread's history. */
+function revertThread(thread: FakeThread, beforeTurnId: string): void {
+  const index = thread.turns.findIndex((turn) => turn.record.id === beforeTurnId);
+  if (index === -1) throw new Error(`turn not found: ${beforeTurnId}`);
+  thread.turns.splice(index);
+}
+
+/** What a thread-loading request starts the thread with, as the fake can see it. */
+function loadedDefinitionOf(params: JsonRecord): LoadedDefinition {
+  const config = (params.config ?? {}) as JsonRecord;
+  const mcpServerNames = Object.keys(config)
+    .filter((key) => key.startsWith(MCP_SERVER_CONFIG_PREFIX))
+    .map((key) => key.slice(MCP_SERVER_CONFIG_PREFIX.length));
+  const baseInstructions = typeof params.baseInstructions === "string" ? params.baseInstructions : "";
+  // Codex is told no tool list: its built-ins cannot be switched off or chosen.
+  return { tools: [], instructions: [baseInstructions, ...mcpServerNames].join("\n") };
+}
+
+function threadRecord(thread: FakeThread): JsonRecord {
+  const createdAt = nowSeconds();
+  return {
+    id: thread.id,
+    sessionId: thread.id,
+    cliVersion: FAKE_CODEX_VERSION,
+    createdAt,
+    updatedAt: createdAt,
+    cwd: thread.cwd,
+    ephemeral: false,
+    modelProvider: FAKE_MODEL_PROVIDER,
+    preview: "",
+    projectId: null,
+    source: "appServer",
+    status: { type: "idle" },
+    // The fork reverts only paginated history; the generated schema leaves this key out, so it is read raw.
+    historyMode: "paginated",
+    turns: [],
+  };
+}
+
+function threadResponse(thread: FakeThread): JsonRecord {
+  return {
+    thread: threadRecord(thread),
+    model: thread.model,
+    modelProvider: FAKE_MODEL_PROVIDER,
+    cwd: thread.cwd,
+    approvalPolicy: "never",
+    approvalsReviewer: "user",
+    sandbox: { type: "dangerFullAccess" },
+  };
+}
+
+const MODEL_LIST_RESPONSE = {
+  data: [
+    {
+      id: FAKE_CODEX_MODEL.model,
+      model: FAKE_CODEX_MODEL.model,
+      displayName: FAKE_CODEX_MODEL.displayName,
+      description: "Plays scripted turns offline",
+      hidden: false,
+      isDefault: true,
+      defaultReasoningEffort: "medium",
+      supportedReasoningEfforts: [{ reasoningEffort: "medium", description: "Medium" }],
+    },
+  ],
+  nextCursor: null,
+};
+
+function textOfInput(input: unknown): string {
+  if (!Array.isArray(input)) return "";
+  return input
+    .filter((part: JsonRecord) => part.type === "text")
+    .map((part: JsonRecord) => String(part.text))
+    .join("\n");
+}
+
+function runFakeCodex(argv: string[]): void {
+  if (argv.includes("--version")) {
+    console.log(`codex-cli ${FAKE_CODEX_VERSION}`);
+    return;
+  }
+  const threads = new Map<string, FakeThread>();
+  const write = (message: JsonRecord) => process.stdout.write(`${JSON.stringify(message)}\n`);
+  const notify: Notify = (method, params) => write({ method, params });
+
+  const loadThread = (id: string, params: JsonRecord): FakeThread => {
+    const thread: FakeThread = {
+      id,
+      cwd: typeof params.cwd === "string" ? params.cwd : process.cwd(),
+      model: typeof params.model === "string" ? params.model : FAKE_CODEX_MODEL.model,
+      loaded: loadedDefinitionOf(params),
+      turns: threads.get(id)?.turns ?? [],
+      totalTokens: threads.get(id)?.totalTokens ?? 0,
+      runningTurn: threads.get(id)?.runningTurn ?? null,
+    };
+    threads.set(id, thread);
+    return thread;
+  };
+
+  const startTurn = (params: JsonRecord): JsonRecord => {
+    const thread = threads.get(String(params.threadId));
+    if (thread === undefined) throw new Error(`thread not found: ${String(params.threadId)}`);
+    const turnId = newId("turn");
+    const abort = new AbortController();
+    thread.runningTurn = { id: turnId, abort };
+    const steps = stepsOf(textOfInput(params.input));
+    // After the response: Codex answers `turn/start` before it streams the turn.
+    setTimeout(() => void new TurnPlayer(thread, turnId, notify, abort.signal).play(steps), 0);
+    return { turn: turnRecord(turnId, "inProgress", nowSeconds()) };
+  };
+
+  const threadOf = (params: JsonRecord): FakeThread => {
+    const thread = threads.get(String(params.threadId));
+    if (thread === undefined) throw new Error(`thread not found: ${String(params.threadId)}`);
+    return thread;
+  };
+
+  const resultOf = (method: string, params: JsonRecord): JsonRecord => {
+    switch (method) {
+      case "initialize":
+        return {
+          userAgent: `codex_cli_rs/${FAKE_CODEX_VERSION} (fake)`,
+          codexHome: process.env.CODEX_HOME ?? process.cwd(),
+          platformFamily: "unix",
+          platformOs: "linux",
+        };
+      case "account/read":
+        return { account: { type: "apiKey" }, requiresOpenaiAuth: false };
+      case "model/list":
+        return MODEL_LIST_RESPONSE;
+      case "skills/list":
+        return { data: [] };
+      case "config/read":
+        return { config: {}, origins: {} };
+      case "configRequirements/read":
+        return { requirements: null };
+      case "thread/start":
+      case "thread/fork":
+        return threadResponse(loadThread(newId("thread"), params));
+      case "thread/resume":
+        return threadResponse(loadThread(String(params.threadId), params));
+      case "thread/read":
+        return { thread: threadRecord(threadOf(params)) };
+      case "thread/turns/list": {
+        const newestFirst = threadOf(params).turns.map((turn) => turn.record).reverse();
+        return { data: newestFirst, nextCursor: null };
+      }
+      case "thread/revert": {
+        const thread = threadOf(params);
+        revertThread(thread, String(params.beforeTurnId));
+        return { thread: threadRecord(thread) };
+      }
+      case "turn/start":
+        return startTurn(params);
+      case "turn/interrupt":
+        threads.get(String(params.threadId))?.runningTurn?.abort.abort();
+        return {};
+      default:
+        return {};
+    }
+  };
+
+  const input = createInterface({ input: process.stdin });
+  input.on("line", (line) => {
+    if (line.trim().length === 0) return;
+    const message = JSON.parse(line) as JsonRecord;
+    const isRequest = typeof message.method === "string" && message.id !== undefined;
+    if (!isRequest) return;
+    try {
+      write({ id: message.id, result: resultOf(String(message.method), (message.params ?? {}) as JsonRecord) });
+    } catch (error) {
+      write({ id: message.id, error: { code: JSON_RPC_INVALID_PARAMS, message: String(error) } });
+    }
+  });
+  input.on("close", () => process.exit(0));
+}
+
+if (import.meta.main) runFakeCodex(process.argv.slice(2));

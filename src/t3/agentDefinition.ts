@@ -1,37 +1,143 @@
-// The one place that decides whether the fork can honour an agent definition, a harness's bareness or an output
-// schema, and that hands them to the fork. At fork commit 3a0bef8164 `pi-bare` launches Pi with a fixed prompt and
-// nothing else and takes no per-thread definition, so only the empty definition passes, on bare instances only,
-// and no output schema passes (owner's ruling). When the fork accepts them, they are wired in here alone.
-import { EngineError, type AgentDefinition, type JsonSchema } from "harness-bridge";
+// The one place that decides whether the fork can honour an agent definition, and that hands it to the fork.
+// - Only the bare instances (`pi-bare`, `claude-bare`, `codex-bare`) load exactly a thread's definition; a session
+//   on any other harness is refused, it would load more than its definition
+// - The definition is translated to the fork's body (paths for skills and context files, each harness's own tool
+//   names, `extras` under the harness's key) and PUT for the thread id before the thread launches
+// - A field the harness cannot apply is refused here, before anything reaches the fork: the fork would report it
+//   only as the untyped failure text of the thread's first run
+// - The fork has no route to read a definition back and a forked thread does not inherit one, so each connection
+//   remembers the definitions it PUT and copies the source's to a fork (`ThreadDefinitions`)
+// Used by `engine.ts` (createSession, each harness's capabilities) and `checkpoints.ts` (fork).
+import {
+  EngineError,
+  type AgentDefinition,
+  type BuiltinTool,
+  type HarnessId,
+  type Json,
+  type McpServer,
+} from "harness-bridge";
 
-import { unsupported } from "./errors";
+import { translatingWireErrors, unsupported } from "./errors";
+import type { Wire } from "./wire";
 
-/** Provider instances the fork launches bare: nothing loaded beyond what the thread is given. */
-const BARE_INSTANCE_IDS: ReadonlySet<string> = new Set(["pi-bare"]);
+type DriverKind = "pi" | "claudeAgent" | "codex";
 
-/** Fields of `orchestration.launchThread` that carry the definition; rejects what the fork cannot honour. */
-export function definitionLaunchFields(harness: string, agent: AgentDefinition): Record<string, never> {
-  if (!BARE_INSTANCE_IDS.has(harness)) {
+/** Provider instances the fork launches bare, by the driver kind that runs them. */
+const DRIVER_KIND_BY_BARE_HARNESS: Readonly<Record<string, DriverKind>> = {
+  "pi-bare": "pi",
+  "claude-bare": "claudeAgent",
+  "codex-bare": "codex",
+};
+
+/** Each driver's own name of the built-in tools it can enable; a tool left out has none there. */
+const TOOL_NAMES_BY_DRIVER: Readonly<Record<DriverKind, Partial<Record<BuiltinTool, string>>>> = {
+  pi: { read: "read", write: "write", edit: "edit", bash: "bash", grep: "grep", find: "find", ls: "ls" },
+  // Claude Code's built-ins as the fork's apps/server/src/gigachad/claudeBare.ts accepts them; it has no `ls`.
+  claudeAgent: {
+    read: "Read",
+    write: "Write",
+    edit: "Edit",
+    bash: "Bash",
+    grep: "Grep",
+    find: "Glob",
+    web_fetch: "WebFetch",
+    web_search: "WebSearch",
+  },
+  // Codex has no tool allowlist: it always keeps all its built-ins, so none can be listed.
+  codex: {},
+};
+
+/** The drivers whose `extras` the fork reads, under this key of its `extras`. */
+const EXTRAS_KEY_BY_DRIVER: Readonly<Partial<Record<DriverKind, string>>> = { pi: "pi" };
+
+const DEFINITION_ROUTE = (threadId: string) => `/api/gigachad/threads/${encodeURIComponent(threadId)}/agent-definition`;
+const HTTP_NO_CONTENT = 204;
+const HTTP_BAD_REQUEST = 400;
+
+/** The body of the fork's agent-definition PUT. */
+export type T3AgentDefinition = {
+  systemPrompt: string;
+  tools: string[];
+  skills: string[];
+  contextFiles: string[];
+  mcpServers: McpServer[];
+  extras?: { [harnessKey: string]: Json };
+};
+
+/** Whether the fork launches `harness` bare, so a session can be created on it. */
+export function isBareHarness(harness: HarnessId): boolean {
+  return Object.hasOwn(DRIVER_KIND_BY_BARE_HARNESS, harness);
+}
+
+/** The fork's body for `agent` on `harness`; rejects what that harness cannot load exactly. */
+export function translateDefinition(harness: HarnessId, agent: AgentDefinition): T3AgentDefinition {
+  const driverKind = DRIVER_KIND_BY_BARE_HARNESS[harness];
+  if (driverKind === undefined) {
     throw new EngineError("invalid_input", `Harness ${harness} is not bare: it would load more than the definition`);
   }
-  if (!isEmptyDefinition(agent)) {
-    throw new EngineError(
-      "unsupported",
-      `Harness ${harness} takes no per-session agent definition yet: only an empty one is accepted`,
+  return {
+    systemPrompt: agent.systemPrompt,
+    tools: agent.tools.map((tool) => harnessToolName(harness, driverKind, tool)),
+    skills: agent.skills.map((skill) => skill.path),
+    contextFiles: agent.contextFiles.map((file) => file.path),
+    mcpServers: agent.mcpServers,
+    ...extrasFields(harness, driverKind, agent.extras),
+  };
+}
+
+/** The definitions this connection PUT to the fork, by thread id. */
+export class ThreadDefinitions {
+  private readonly byThreadId = new Map<string, T3AgentDefinition>();
+
+  constructor(private readonly wire: Wire) {}
+
+  /** Stores `definition` on the fork for `threadId`, which need not exist yet. */
+  async put(threadId: string, definition: T3AgentDefinition): Promise<void> {
+    const response = await translatingWireErrors(
+      this.wire.http(DEFINITION_ROUTE(threadId), {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(definition),
+      }),
     );
+    if (response.status === HTTP_BAD_REQUEST) {
+      const refusal = (await response.json().catch(() => ({}))) as { error?: string; detail?: string };
+      throw new EngineError("invalid_input", `The fork refused the agent definition: ${refusal.detail ?? refusal.error}`);
+    }
+    if (response.status !== HTTP_NO_CONTENT) {
+      throw new EngineError("unavailable", `Storing the agent definition answered ${response.status}`);
+    }
+    this.byThreadId.set(threadId, definition);
   }
-  return {};
+
+  /** Gives `targetThreadId` the definition of `sourceThreadId`; rejects when this connection does not hold it. */
+  async copy(sourceThreadId: string, targetThreadId: string): Promise<void> {
+    const definition = this.byThreadId.get(sourceThreadId);
+    if (definition === undefined) {
+      throw unsupported("fork", `session ${sourceThreadId} was not created through this connection, so its agent definition is unknown`);
+    }
+    await this.put(targetThreadId, definition);
+  }
 }
 
-/** Fields of `message.dispatch` that carry the output schema; rejects any schema for now. */
-export function outputSchemaDispatchFields(outputSchema: JsonSchema | undefined): Record<string, never> {
-  if (outputSchema !== undefined) throw unsupported("structuredOutput");
-  return {};
+function harnessToolName(harness: HarnessId, driverKind: DriverKind, tool: BuiltinTool): string {
+  const name = TOOL_NAMES_BY_DRIVER[driverKind][tool];
+  if (name === undefined) throw unappliedField(harness, "tools", `it has no built-in tool "${tool}"`);
+  return name;
 }
 
-function isEmptyDefinition(agent: AgentDefinition): boolean {
-  const hasNoLists = [agent.tools, agent.mcpServers, agent.skills, agent.contextFiles].every(
-    (list) => list.length === 0,
-  );
-  return agent.systemPrompt === "" && hasNoLists && agent.extras === undefined;
+function extrasFields(
+  harness: HarnessId,
+  driverKind: DriverKind,
+  extras: Json | undefined,
+): Pick<T3AgentDefinition, "extras"> {
+  if (extras === undefined) return {};
+  const extrasKey = EXTRAS_KEY_BY_DRIVER[driverKind];
+  if (extrasKey === undefined) throw unappliedField(harness, "extras", "it takes no extras");
+  return { extras: { [extrasKey]: extras } };
+}
+
+function unappliedField(harness: HarnessId, field: keyof AgentDefinition, reason: string): EngineError {
+  const message = `Harness ${harness} cannot apply the agent definition's field "${field}": ${reason}`;
+  return new EngineError("unsupported", message, undefined, { field, harness });
 }

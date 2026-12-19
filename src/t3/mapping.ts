@@ -6,9 +6,19 @@
 // - A held run (queued with `queueHeld`) is ended, not active: the fork holds the queue after a provider failure
 //   or a stop until a person resumes it, which nobody does for this engine. It answers `interrupted`, the result
 //   of the cancellation that `turnControl.ts` sends the fork before the session's next turn
+// - A completed run sent with an output schema answers its `output`, or fails `output_missing` / `output_invalid`
+//   by whether it produced assistant text; the fork records only the value, so that fact is read by `threadRuns.ts`
+//   and carried on the run (`T3RunWithText`) before its result is mapped
+// - Run events may carry a copy of the run from before its output was submitted: `mergeRunUpdate` keeps the output
+// - Per-turn context travels as records the message text references as `[label](t3-context://v1/<kind>/<id>)`, a
+//   block of them appended after the text; the fork expands only that exact form into the harness's prompt (fork:
+//   packages/shared/src/composerContextReferences.ts). `withContextReferences` writes it and
+//   `withoutContextReferences` strips it again for the `user` item: references never leave the adapter
+//   Trap: the fork drops a record it cannot decode (label over 200, payload JSON over 64 000) without an error
 import {
   EngineError,
   type Capability,
+  type ContextBlock,
   type Harness,
   type HarnessId,
   type Model,
@@ -20,7 +30,15 @@ import {
   type TurnResult,
 } from "harness-bridge";
 
-import type { T3Provider, T3ProviderModel, T3Run, T3RunStatus, T3ThreadProjection } from "./wireTypes";
+import type {
+  T3ContextRecord,
+  T3MessageContext,
+  T3Provider,
+  T3ProviderModel,
+  T3Run,
+  T3RunStatus,
+  T3ThreadProjection,
+} from "./wireTypes";
 
 const ACTIVE_RUN_STATUSES: ReadonlySet<T3RunStatus> = new Set([
   "preparing",
@@ -33,6 +51,9 @@ const THINKING_OPTION_ID = "thinking";
 
 /** The fork's hold flag of a queued run, read only here. */
 type T3QueuedRun = T3Run & { queueHeld?: boolean };
+
+/** A run with whether it produced assistant text, set where `isAssistantTextNeeded` asked for it. */
+export type T3RunWithText = T3Run & { hasAssistantText?: boolean };
 const THINKING_LEVELS: readonly ThinkingLevel[] = ["off", "minimal", "low", "medium", "high", "xhigh"];
 
 export type RunReference = { threadId: string; runId: string };
@@ -80,12 +101,31 @@ export function toSessionSummary({ thread, runs }: T3ThreadProjection): SessionS
   return parent === null ? summary : { ...summary, parent: parent as SessionId };
 }
 
-/** The result of a run that has ended, or `undefined` while it is still active. */
-export function turnResultOf(run: T3Run): TurnResult | undefined {
+/** `next` as a run event reports it, keeping the output `previous` already had. */
+export function mergeRunUpdate(previous: T3Run | undefined, next: T3RunWithText): T3RunWithText {
+  const output = next.output ?? previous?.output;
+  return output === undefined ? next : { ...next, output };
+}
+
+/** Whether the run's result depends on `hasAssistantText` and the run does not carry it yet. */
+export function isAssistantTextNeeded(run: T3RunWithText): boolean {
+  const isUnansweredSchemaRun = run.outputSchema !== undefined && run.output === undefined;
+  return run.status === "completed" && isUnansweredSchemaRun && run.hasAssistantText === undefined;
+}
+
+/** Whether the run has a result (`turnResultOf` answers one): it ended, or is held. */
+export function isRunEnded(run: T3Run): boolean {
+  return !isRunActive(run);
+}
+
+/**
+ * The result of a run that has ended, or `undefined` while it is still active.
+ * Throws for a run that `isAssistantTextNeeded` and does not carry that fact.
+ */
+export function turnResultOf(run: T3RunWithText): TurnResult | undefined {
   switch (run.status) {
     case "completed":
-      // pi-bare reports no token counts to the fork's run.
-      return { status: "completed", usage: null };
+      return completedResultOf(run);
     case "failed":
       return { status: "failed", reason: "error", message: `Turn ${run.id} failed` };
     case "interrupted":
@@ -97,6 +137,18 @@ export function turnResultOf(run: T3Run): TurnResult | undefined {
     default:
       return undefined;
   }
+}
+
+function completedResultOf(run: T3RunWithText): TurnResult {
+  // pi-bare reports no token counts to the fork's run.
+  if (run.output !== undefined) return { status: "completed", output: run.output.value, usage: null };
+  if (run.outputSchema === undefined) return { status: "completed", usage: null };
+  if (run.hasAssistantText === undefined) {
+    throw new Error(`Run ${run.id} was mapped without reading whether it produced assistant text`);
+  }
+  return run.hasAssistantText
+    ? { status: "failed", reason: "output_invalid", message: `Turn ${run.id} ended with text that is not JSON valid against its schema` }
+    : { status: "failed", reason: "output_missing", message: `Turn ${run.id} ended without assistant text to read the output from` };
 }
 
 /** A provider instance as a harness; the fork's model list carries no context window. */
@@ -126,6 +178,58 @@ function sessionStatusOf(runs: T3Run[]): SessionSummary["status"] {
     undefined,
   );
   return latestRun?.status === "failed" ? "failed" : "idle";
+}
+
+const CONTEXT_KIND = "gigachad-context";
+const CONTEXT_REFERENCE_SEPARATOR = "\n\n";
+const CONTEXT_LABEL_MAX_CHARS = 200;
+const CONTEXT_PAYLOAD_MAX_CHARS = 64_000;
+const CONTEXT_MAX_RECORDS = 200;
+const CONTEXT_REFERENCE = String.raw`\[[^[\]\n]*\]\(t3-context://v1/[^\s)]+\)`;
+/** The block of references `withContextReferences` appends, at the end of a message text. */
+const TRAILING_CONTEXT_REFERENCES = new RegExp(
+  `(?:^|${CONTEXT_REFERENCE_SEPARATOR})${CONTEXT_REFERENCE}(?:\\n${CONTEXT_REFERENCE})*$`,
+);
+
+/** The message text referencing one record per block, and those records; rejects what the fork would drop. */
+export function withContextReferences(
+  text: string,
+  blocks: readonly ContextBlock[],
+): { text: string; context: T3MessageContext } {
+  if (blocks.length > CONTEXT_MAX_RECORDS) {
+    throw new EngineError("invalid_input", `A turn takes at most ${CONTEXT_MAX_RECORDS} context blocks, got ${blocks.length}`);
+  }
+  const records = blocks.map(toContextRecord);
+  const references = records.map(
+    (record) => `[${record.label}](t3-context://v1/${CONTEXT_KIND}/${record.contextId})`,
+  );
+  const separator = text === "" ? "" : CONTEXT_REFERENCE_SEPARATOR;
+  return { text: `${text}${separator}${references.join("\n")}`, context: { version: 1, records } };
+}
+
+/** The text as it was sent, without the references `withContextReferences` appended. */
+export function withoutContextReferences(text: string): string {
+  return text.replace(TRAILING_CONTEXT_REFERENCES, "");
+}
+
+function toContextRecord(block: ContextBlock): T3ContextRecord {
+  const payload = { label: block.label, text: block.text };
+  if (JSON.stringify(payload).length > CONTEXT_PAYLOAD_MAX_CHARS) {
+    throw new EngineError(
+      "invalid_input",
+      `Context block "${block.label}" exceeds ${CONTEXT_PAYLOAD_MAX_CHARS} characters as JSON`,
+    );
+  }
+  const contextId = crypto.randomUUID();
+  return { version: 1, contextId, label: referenceLabelOf(block.label), kind: CONTEXT_KIND, payload };
+}
+
+/** The label as a reference holds it: no brackets, backslashes or line breaks, within the fork's length. */
+function referenceLabelOf(label: string): string {
+  const cleaned = label.replace(/[[\]\\\r\n]/g, " ").replace(/\s+/g, " ").trim();
+  if (cleaned.length <= CONTEXT_LABEL_MAX_CHARS) return cleaned;
+  // Never end on the first half of a surrogate pair.
+  return cleaned.slice(0, CONTEXT_LABEL_MAX_CHARS).replace(/[\uD800-\uDBFF]$/, "");
 }
 
 function parseJsonOrUndefined(text: string): unknown {

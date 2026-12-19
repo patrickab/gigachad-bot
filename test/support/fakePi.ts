@@ -6,16 +6,26 @@
 //   the fork probes it before it ends a run
 // - A `prompt` is acknowledged, then played as a turn scripted by the directives in its text; a prompt without
 //   directives is answered by one assistant message `FAKE_PI_REPLY_PREFIX + <prompt text>`
+// - History the fork inlines ahead of the user's text (up to `User message:`) is context: its directives never play
 // - Directives are `<fake-pi>{json step}</fake-pi>` blocks, written only by the exported builders below; they play
 //   in prompt order within one turn, in the records the real Pi emits (shapes from the fork's `provider-pi`)
 // - `abort` ends a running turn at once as Pi does: assistant `stopReason: "aborted"`, `agent_settled` with `aborted`
 // - `get_session_stats` reports context usage that grows by a fixed amount with every turn played
-// - A `prompt` while a turn runs without `streamingBehavior` is refused with Pi's error; steer/queue are not played
+// - A `prompt` while a turn runs without `streamingBehavior` is refused with Pi's error; steer/queue are not played,
+//   a steer only reaches a `revealSteer` step of the running turn
+// - `revealPrompt` and `revealSteer` answer the prompt or steer text as the fork sent it, after its context expansion
+// - The `loadedDefinition` directive answers what the process was started with, read from the argv the fork's bare
+//   launch passes: tools from `--tools +a,+b` (none under `--no-tools`), the system prompt and each context file from
+//   `--system-prompt` / `--append-system-prompt` (a file's content when the value names an existing file, as Pi does),
+//   skill names from the frontmatter of each `--skill <dir>`'s SKILL.md, MCP server names from `<--agent-dir>/mcp.json`
 // Imported by tests for `writeFakePiLauncher`, whose launcher the rig sets as `pi-bare`'s `binaryPath`, and for the
 // directive builders. Must stay free of dependencies: the fork's server runs it as its own process.
-import { chmod, mkdir, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
+
+import type { LoadedDefinition } from "../../src/conformance/subject";
 
 export const FAKE_PI_REPLY_PREFIX = "fake reply to: ";
 /** The one model the fake lists; the fork names it `<provider>/<id>`. */
@@ -32,6 +42,9 @@ const ABORTED_ERROR_MESSAGE = "Request was aborted";
 const BUSY_PROMPT_ERROR =
   "Agent is already processing. Specify streamingBehavior ('steer' or 'followUp') to queue the message.";
 const DIRECTIVE_PATTERN = /<fake-pi>(.*?)<\/fake-pi>/gs;
+/** Ends the history the fork inlines ahead of the user's text (a fork whose native fork failed, a handoff). */
+const INLINE_CONTEXT_SEPARATOR = "\n\nUser message:\n";
+const FRONTMATTER_NAME_PATTERN = /^---\n[\s\S]*?^name:\s*(.+?)\s*$[\s\S]*?^---$/m;
 
 type PiRecord = Record<string, unknown>;
 
@@ -42,7 +55,11 @@ type FakePiStep =
   | { kind: "tool"; name: string; input: Record<string, unknown>; output: string; isError: boolean }
   | { kind: "writeFile"; path: string; content: string }
   | { kind: "fail"; message: string }
-  | { kind: "busy" };
+  | { kind: "busy" }
+  | { kind: "reply"; text: string }
+  | { kind: "loadedDefinition" }
+  | { kind: "revealPrompt" }
+  | { kind: "revealSteer" };
 
 function directive(step: FakePiStep): string {
   return `<fake-pi>${JSON.stringify(step)}</fake-pi>`;
@@ -83,6 +100,26 @@ export function busyUntilAborted(): string {
   return directive({ kind: "busy" });
 }
 
+/** One assistant message of exactly `text`, in one delta; `""` plays no assistant message at all. */
+export function reply(text: string): string {
+  return directive({ kind: "reply", text });
+}
+
+/** One assistant message holding the JSON of the `LoadedDefinition` this process was started with. */
+export function loadedDefinition(): string {
+  return directive({ kind: "loadedDefinition" });
+}
+
+/** One assistant message holding the whole prompt text this turn received. */
+export function revealPrompt(): string {
+  return directive({ kind: "revealPrompt" });
+}
+
+/** Keeps the turn running until a steer arrives, then one assistant message holding the steer's text. */
+export function revealSteer(): string {
+  return directive({ kind: "revealSteer" });
+}
+
 /** Joins directives (and any plain text) into one prompt. */
 export function fakePiPrompt(...parts: string[]): string {
   return parts.join("\n");
@@ -102,9 +139,10 @@ export async function writeFakePiLauncher(directory: string): Promise<string> {
 }
 
 function stepsOf(promptText: string): FakePiStep[] {
-  const steps = [...promptText.matchAll(DIRECTIVE_PATTERN)].map((match) => JSON.parse(match[1]!) as FakePiStep);
+  const userText = promptText.split(INLINE_CONTEXT_SEPARATOR).at(-1)!;
+  const steps = [...userText.matchAll(DIRECTIVE_PATTERN)].map((match) => JSON.parse(match[1]!) as FakePiStep);
   if (steps.length > 0) return steps;
-  return [{ kind: "text", chunks: [`${FAKE_PI_REPLY_PREFIX}${promptText}`], pauseMs: 0 }];
+  return [{ kind: "text", chunks: [`${FAKE_PI_REPLY_PREFIX}${userText}`], pauseMs: 0 }];
 }
 
 /** Resolves after `milliseconds`, or at once when `signal` aborts. */
@@ -117,6 +155,32 @@ function pause(milliseconds: number, signal: AbortSignal): Promise<void> {
       resolvePause();
     }, { once: true });
   });
+}
+
+/** The steer texts that reach one running turn, buffered until a step takes them. */
+class SteerInbox {
+  private readonly received: string[] = [];
+  private takeNext: ((text: string) => void) | null = null;
+
+  deliver(text: string): void {
+    const takeNext = this.takeNext;
+    this.takeNext = null;
+    if (takeNext === null) this.received.push(text);
+    else takeNext(text);
+  }
+
+  /** The next steer's text, or `undefined` when `signal` aborts first. */
+  next(signal: AbortSignal): Promise<string | undefined> {
+    const buffered = this.received.shift();
+    if (buffered !== undefined) return Promise.resolve(buffered);
+    return new Promise((resolveNext) => {
+      this.takeNext = resolveNext;
+      void untilAborted(signal).then(() => {
+        this.takeNext = null;
+        resolveNext(undefined);
+      });
+    });
+  }
 }
 
 function untilAborted(signal: AbortSignal): Promise<void> {
@@ -132,6 +196,9 @@ class TurnPlayer {
   constructor(
     private readonly emit: (record: PiRecord) => void,
     private readonly signal: AbortSignal,
+    private readonly launchArguments: string[],
+    private readonly promptText: string,
+    private readonly steers: SteerInbox,
   ) {}
 
   /** Plays the steps as one turn; ends it as settled, failed or aborted. */
@@ -164,6 +231,20 @@ class TurnPlayer {
         });
       case "busy":
         return untilAborted(this.signal);
+      case "reply":
+        if (step.text === "") return;
+        return this.streamText([step.text], 0);
+      case "loadedDefinition": {
+        const loaded = await readLoadedDefinition(this.launchArguments);
+        return this.streamText([JSON.stringify(loaded)], 0);
+      }
+      case "revealPrompt":
+        return this.streamText([this.promptText], 0);
+      case "revealSteer": {
+        const steerText = await this.steers.next(this.signal);
+        if (steerText === undefined) return;
+        return this.streamText([steerText], 0);
+      }
     }
   }
 
@@ -251,6 +332,7 @@ function runFakePi(argv: string[]): void {
   }
   const session = { sessionFile: join(process.cwd(), ".fake-pi-session.jsonl") };
   let runningTurn: AbortController | null = null;
+  let runningTurnSteers: SteerInbox | null = null;
   let playedTurnCount = 0;
   const emit = (record: PiRecord) => process.stdout.write(`${JSON.stringify(record)}\n`);
 
@@ -298,14 +380,17 @@ function runFakePi(argv: string[]): void {
 
   const playTurn = async (prompt: PiRecord) => {
     const turn = new AbortController();
+    const steers = new SteerInbox();
     runningTurn = turn;
+    runningTurnSteers = steers;
     playedTurnCount += 1;
     const emitWhileRunning = (record: PiRecord) => {
       // Pi reports idle from the moment it settles.
       if (record.type === "agent_settled") runningTurn = null;
       emit(record);
     };
-    await new TurnPlayer(emitWhileRunning, turn.signal).play(stepsOf(String(prompt.message ?? "")));
+    const promptText = String(prompt.message ?? "");
+    await new TurnPlayer(emitWhileRunning, turn.signal, argv, promptText, steers).play(stepsOf(promptText));
   };
 
   const input = createInterface({ input: process.stdin });
@@ -313,11 +398,49 @@ function runFakePi(argv: string[]): void {
     if (line.trim().length === 0) return;
     const record = JSON.parse(line) as PiRecord;
     const isNewTurn = record.type === "prompt" && runningTurn === null;
+    const isSteer = record.type === "prompt" && runningTurn !== null && record.streamingBehavior === "steer";
     if (record.id !== undefined) emit(respond(record));
     if (record.type === "abort") runningTurn?.abort();
+    if (isSteer) runningTurnSteers?.deliver(String(record.message ?? ""));
     if (isNewTurn) void playTurn(record);
   });
   input.on("close", () => process.exit(0));
+}
+
+/** What the fork's bare launch passed this process; see the header for where each part comes from. */
+async function readLoadedDefinition(argv: string[]): Promise<LoadedDefinition> {
+  const toolSelection = valuesOf(argv, "--tools").at(-1);
+  const tools = toolSelection === undefined ? [] : toolSelection.split(",").map((tool) => tool.replace(/^\+/, ""));
+  const promptSources = [...valuesOf(argv, "--system-prompt"), ...valuesOf(argv, "--append-system-prompt")];
+  const prompts = await Promise.all(promptSources.map(textOrFileContent));
+  const skillNames = await Promise.all(valuesOf(argv, "--skill").map(skillName));
+  const mcpServerNames = await mcpServerNamesIn(valuesOf(argv, "--agent-dir").at(-1));
+  const instructions = [...prompts, ...skillNames, ...mcpServerNames].filter((part) => part.trim() !== "");
+  return { tools, instructions: instructions.join("\n\n") };
+}
+
+/** Every value that follows `flag` in `argv`, in order. */
+function valuesOf(argv: string[], flag: string): string[] {
+  return argv.flatMap((argument, index) => (argument === flag && index + 1 < argv.length ? [argv[index + 1]!] : []));
+}
+
+/** As Pi reads a prompt argument: the file's content when it names an existing file, else the text itself. */
+async function textOrFileContent(value: string): Promise<string> {
+  return value !== "" && existsSync(value) ? readFile(value, "utf8") : value;
+}
+
+async function skillName(skillDirectory: string): Promise<string> {
+  const skillFile = await readFile(join(skillDirectory, "SKILL.md"), "utf8");
+  const name = FRONTMATTER_NAME_PATTERN.exec(skillFile)?.[1];
+  if (name === undefined) throw new Error(`${skillDirectory}/SKILL.md has no frontmatter name`);
+  return name;
+}
+
+async function mcpServerNamesIn(agentDirectory: string | undefined): Promise<string[]> {
+  const configPath = agentDirectory === undefined ? undefined : join(agentDirectory, "mcp.json");
+  if (configPath === undefined || !existsSync(configPath)) return [];
+  const config = JSON.parse(await readFile(configPath, "utf8")) as { mcpServers?: Record<string, unknown> };
+  return Object.keys(config.mcpServers ?? {});
 }
 
 if (import.meta.main) runFakePi(process.argv.slice(2));

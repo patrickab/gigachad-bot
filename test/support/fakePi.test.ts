@@ -4,12 +4,13 @@
 // the wire client. One server for the file, stopped by its last test.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-import type { Engine, HarnessId, ModelId, SessionId, TurnId } from "harness-bridge";
+import type { AgentDefinition, Engine, HarnessId, ModelId, SessionId, TurnId } from "harness-bridge";
+import type { LoadedDefinition } from "harness-bridge/conformance";
 import { connectT3 } from "harness-bridge/t3";
 
 import { decodeTurnId } from "../../src/t3/mapping";
@@ -22,7 +23,11 @@ import {
   FAKE_PI_MODEL,
   FAKE_PI_REPLY_PREFIX,
   fakePiPrompt,
+  loadedDefinition,
   reasoning,
+  reply,
+  revealPrompt,
+  revealSteer,
   streamedText,
   toolCall,
   writeFakePiLauncher,
@@ -74,11 +79,14 @@ afterAll(async () => {
 });
 
 /** Sends `prompt` as the first turn of a new session in a fresh workspace. */
-async function startTurn(prompt: string): Promise<{ session: SessionId; turn: TurnId; workspace: string }> {
+async function startTurn(
+  prompt: string,
+  agent: AgentDefinition = EMPTY_AGENT,
+): Promise<{ session: SessionId; turn: TurnId; workspace: string }> {
   const workspace = await mkdtemp(join(root, "workspace-"));
   await execFileAsync("git", ["init", "--quiet"], { cwd: workspace });
   const { id: session } = await engine.createSession({
-    agent: EMPTY_AGENT,
+    agent,
     harness: "pi-bare" as HarnessId,
     model: `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId,
     workspace,
@@ -208,6 +216,72 @@ test("the session's context usage grows with every turn played", async () => {
     FAKE_BASE_CONTEXT_TOKENS + 2 * FAKE_CONTEXT_TOKENS_PER_TURN,
   ]);
 }, TURN_TIMEOUT_MS);
+
+test("reply completes with exactly its text, and with no assistant message for the empty text", async () => {
+  const replyText = "exactly this";
+  const { turn } = await startTurn(fakePiPrompt(reply(replyText), "trailing instructions the fake ignores"));
+  const { turn: emptyTurn } = await startTurn(reply(""));
+
+  expect(await engine.awaitTurn(turn)).toEqual({ status: "completed", usage: null });
+  expect(await engine.awaitTurn(emptyTurn)).toEqual({ status: "completed", usage: null });
+  // The fork adds a `checkpoint` item in a git workspace; only the assistant messages matter here.
+  const assistantTextsOf = async (ofTurn: TurnId) =>
+    (await storedItemsOf(ofTurn)).filter((item) => item.type === "assistant_message").map((item) => item.text);
+  expect(await assistantTextsOf(turn)).toEqual([replyText]);
+  expect(await assistantTextsOf(emptyTurn)).toEqual([]);
+}, TURN_TIMEOUT_MS);
+
+test("loadedDefinition reports the tools and instructions the fork started it with", async () => {
+  const skillDirectory = join(root, "skill-dir");
+  await mkdir(skillDirectory);
+  await writeFile(join(skillDirectory, "SKILL.md"), "---\nname: skill-marker\ndescription: A skill.\n---\nBody.\n");
+  const contextFile = join(root, "context.md");
+  await writeFile(contextFile, "context-file-marker\n");
+  const agent: AgentDefinition = {
+    systemPrompt: "system-prompt-marker",
+    tools: ["read", "bash"],
+    mcpServers: [{ name: "mcp-server-marker", command: "/bin/true", args: [] }],
+    skills: [{ name: "skill-marker", path: skillDirectory }],
+    contextFiles: [{ path: contextFile }],
+  };
+  const { turn } = await startTurn(loadedDefinition(), agent);
+  const { turn: emptyTurn } = await startTurn(loadedDefinition());
+
+  const loaded = await loadedDefinitionOf(turn);
+  expect(loaded.tools).toEqual(["read", "bash"]);
+  for (const marker of ["system-prompt-marker", "context-file-marker", "skill-marker", "mcp-server-marker"]) {
+    expect(loaded.instructions).toContain(marker);
+  }
+  expect(await loadedDefinitionOf(emptyTurn)).toEqual({ tools: [], instructions: "" });
+}, TURN_TIMEOUT_MS);
+
+test("revealPrompt completes with the prompt the fake received", async () => {
+  const { turn } = await startTurn(fakePiPrompt(revealPrompt(), "prompt-marker"));
+
+  expect(await engine.awaitTurn(turn)).toEqual({ status: "completed", usage: null });
+  expect(await assistantTextsOf(turn)).toEqual([expect.stringContaining("prompt-marker")]);
+}, TURN_TIMEOUT_MS);
+
+test("revealSteer keeps running until a steer arrives, then completes with the steer it received", async () => {
+  const { session, turn } = await startTurn(revealSteer());
+
+  await engine.send(session, { message: [{ type: "text", text: "steer-marker" }], delivery: "steer" });
+
+  expect(await engine.awaitTurn(turn)).toEqual({ status: "completed", usage: null });
+  expect(await assistantTextsOf(turn)).toEqual([expect.stringContaining("steer-marker")]);
+}, TURN_TIMEOUT_MS);
+
+/** The texts of the turn's stored assistant messages, in order. */
+async function assistantTextsOf(turn: TurnId): Promise<(string | undefined)[]> {
+  const items = await storedItemsOf(turn);
+  return items.filter((item) => item.type === "assistant_message").map((item) => item.text);
+}
+
+async function loadedDefinitionOf(turn: TurnId): Promise<LoadedDefinition> {
+  expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+  const assistantItem = (await storedItemsOf(turn)).find((item) => item.type === "assistant_message");
+  return JSON.parse(assistantItem!.text!) as LoadedDefinition;
+}
 
 test("after the server stops, no server or fake Pi process is left", async () => {
   wire.close();

@@ -1,0 +1,158 @@
+// Conformance suite: a session's harness starts with exactly the agent definition it was created from.
+// - Each definition part carries a unique marker the subject's `loadedDefinition()` turn must report back: system
+//   prompt, context file content, skill frontmatter name, MCP server name; tools are checked by `subject.toolNames`
+// - Rejections: each built-in tool without a name on the harness, and `extras` on a harness that takes none, reject
+//   `unsupported` with `field` and `harness`, before any session exists for the workspace
+// - With the harness's capability `fork`, a fork reports its source's definition
+// Skill and context files live in a temp directory of the suite's own. Uses the `Engine` contract only.
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import {
+  EngineError,
+  type AgentDefinition,
+  type BuiltinTool,
+  type SessionId,
+} from "harness-bridge";
+
+import { useEngine, useHarnessCapabilities, type ConformanceSubject, type LoadedDefinition } from "./subject";
+
+const TURN_TIMEOUT_MS = 60_000;
+const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
+const BUILTIN_TOOLS = Object.keys({
+  read: true,
+  write: true,
+  edit: true,
+  bash: true,
+  grep: true,
+  find: true,
+  ls: true,
+  web_fetch: true,
+  web_search: true,
+} satisfies Record<BuiltinTool, true>) as BuiltinTool[];
+const UNTAKEN_EXTRAS = { conformance: true };
+
+/** A definition whose every part carries a marker the harness must report back. */
+type MarkedDefinition = { agent: AgentDefinition; markers: string[]; listedTools: string[]; unlistedTool?: string };
+
+export function registerDefinitionSuite(subject: ConformanceSubject): void {
+  describe(`${subject.name}: agent definitions`, () => {
+    const engine = useEngine(subject);
+    const harnessCapabilities = useHarnessCapabilities(subject, engine);
+    let definitionFiles: string;
+
+    beforeAll(async () => {
+      definitionFiles = await mkdtemp(join(tmpdir(), "harness-bridge-definitions-"));
+    });
+    afterAll(async () => {
+      if (definitionFiles) await rm(definitionFiles, { recursive: true, force: true });
+    });
+
+    const createSession = async (agent: AgentDefinition, workspace?: string) =>
+      engine().createSession({
+        agent,
+        harness: subject.harness,
+        model: subject.model,
+        workspace: workspace ?? (await subject.workspace()),
+      });
+
+    /** Runs the subject's `loadedDefinition()` turn and parses its one assistant message. */
+    const loadedDefinitionOf = async (session: SessionId): Promise<LoadedDefinition> => {
+      const message = [{ type: "text" as const, text: subject.scenarios.loadedDefinition() }];
+      const turn = await engine().send(session, { message });
+      expect(await engine().awaitTurn(turn)).toMatchObject({ status: "completed" });
+      const { items } = await engine().transcript(session);
+      const replies = items.flatMap((item) => (item.turn === turn && item.type === "assistant" ? [item.text] : []));
+      expect(replies).toHaveLength(1);
+      return JSON.parse(replies[0]!) as LoadedDefinition;
+    };
+
+    const expectLoaded = (loaded: LoadedDefinition, definition: MarkedDefinition) => {
+      for (const marker of definition.markers) expect(loaded.instructions).toContain(marker);
+      expect(loaded.tools).toEqual(expect.arrayContaining(definition.listedTools));
+      if (definition.unlistedTool !== undefined) expect(loaded.tools).not.toContain(definition.unlistedTool);
+    };
+
+    const markedDefinition = () => writeMarkedDefinition(subject, definitionFiles);
+
+    test("a session's harness loads its definition", async () => {
+      const definition = await markedDefinition();
+      const session = await createSession(definition.agent);
+
+      expectLoaded(await loadedDefinitionOf(session.id), definition);
+    }, TURN_TIMEOUT_MS);
+
+    test("each built-in tool without a name on the harness rejects unsupported, field tools", async () => {
+      const unnamedTools = BUILTIN_TOOLS.filter((tool) => subject.toolNames[tool] === undefined);
+      for (const tool of unnamedTools) {
+        await expectUnappliedField({ ...EMPTY_AGENT, tools: [tool] }, "tools");
+      }
+    });
+
+    test("extras on a harness that takes none rejects unsupported, field extras", async () => {
+      if (subject.extras !== undefined) return;
+      await expectUnappliedField({ ...EMPTY_AGENT, extras: UNTAKEN_EXTRAS }, "extras");
+    });
+
+    test("a fork loads its source's definition", async () => {
+      if (!harnessCapabilities().has("fork")) return;
+      const definition = await markedDefinition();
+      const source = await createSession(definition.agent);
+      expectLoaded(await loadedDefinitionOf(source.id), definition);
+
+      const forked = await engine().fork(source.id);
+
+      expectLoaded(await loadedDefinitionOf(forked.id), definition);
+    }, TURN_TIMEOUT_MS);
+
+    /** `agent` rejects naming `field` and the harness, and no session exists for its workspace afterwards. */
+    async function expectUnappliedField(agent: AgentDefinition, field: keyof AgentDefinition): Promise<void> {
+      const workspace = await subject.workspace();
+      const error = await createSession(agent, workspace).then(
+        () => undefined,
+        (rejection: unknown) => rejection,
+      );
+      expect(error).toBeInstanceOf(EngineError);
+      expect(error).toMatchObject({ code: "unsupported", field, harness: subject.harness });
+      expect((await engine().list({ workspace })).items).toEqual([]);
+    }
+  });
+}
+
+/** Writes a skill and a context file under `directory` and answers a definition using them, each part marked. */
+async function writeMarkedDefinition(subject: ConformanceSubject, directory: string): Promise<MarkedDefinition> {
+  const marker = (part: string) => `marker-${part}-${crypto.randomUUID().slice(0, 8)}`;
+  const markers = {
+    systemPrompt: marker("system-prompt"),
+    contextFile: marker("context-file"),
+    skill: marker("skill"),
+    mcpServer: marker("mcp-server"),
+  };
+
+  const skillDirectory = join(directory, markers.skill);
+  await mkdir(skillDirectory);
+  const skillFrontmatter = `---\nname: ${markers.skill}\ndescription: A conformance skill.\n---\n`;
+  await writeFile(join(skillDirectory, "SKILL.md"), `${skillFrontmatter}\nDo nothing.\n`);
+  const contextFile = join(directory, `${markers.contextFile}.md`);
+  await writeFile(contextFile, `Context: ${markers.contextFile}\n`);
+
+  // All named tools but the last are listed, so the last one shows that an unlisted tool stays off.
+  const namedTools = Object.entries(subject.toolNames) as [BuiltinTool, string][];
+  const listed = namedTools.slice(0, -1);
+  const agent: AgentDefinition = {
+    systemPrompt: `System prompt: ${markers.systemPrompt}`,
+    tools: listed.map(([tool]) => tool),
+    mcpServers: [{ name: markers.mcpServer, command: "/bin/true", args: [] }],
+    skills: [{ name: markers.skill, path: skillDirectory }],
+    contextFiles: [{ path: contextFile }],
+    ...(subject.extras === undefined ? {} : { extras: subject.extras }),
+  };
+  return {
+    agent,
+    markers: Object.values(markers),
+    listedTools: listed.map(([, name]) => name),
+    unlistedTool: namedTools.at(-1)?.[1],
+  };
+}

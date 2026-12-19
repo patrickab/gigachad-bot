@@ -7,8 +7,11 @@
 //   `provider-thread.updated` the fork commits once transcript and workspace are back
 // - `diff` asks the fork for one patch over a run-count range and splits it into one `FileDiff` per file
 // - A forked thread shares the workspace of its source; the fork then refuses a file-restoring rewind of either
+// - A forked thread does not inherit its source's agent definition: `fork` PUTs the source's for the new thread id
+//   before dispatching, and rejects `unsupported` when this connection does not hold the source's definition
 // - Declares the capabilities it supports in `CAPABILITIES`; `engine.ts` assembles the engine's set from it
-// Works with `engine.ts` (delegates here), `threadRuns.ts` (following the thread), `mapping.ts` (shapes).
+// Works with `engine.ts` (delegates here), `threadRuns.ts` (following the thread), `mapping.ts` (shapes),
+// `agentDefinition.ts` (the definitions a fork copies).
 import {
   EngineError,
   type Capability,
@@ -19,6 +22,7 @@ import {
   type SessionSummary,
 } from "harness-bridge";
 
+import type { ThreadDefinitions } from "./agentDefinition";
 import { translatingWireErrors } from "./errors";
 import { encodeTurnId, toSessionSummary } from "./mapping";
 import { subscribeThread, watchThreadRuns } from "./threadRuns";
@@ -75,7 +79,12 @@ export async function rewind(wire: Wire, id: SessionId, checkpointId: Checkpoint
   await translatingWireErrors(awaitRollback(wire, id, commandId, target.id, rollback));
 }
 
-export async function fork(wire: Wire, id: SessionId, checkpointId?: CheckpointId): Promise<SessionSummary> {
+export async function fork(
+  wire: Wire,
+  definitions: ThreadDefinitions,
+  id: SessionId,
+  checkpointId?: CheckpointId,
+): Promise<SessionSummary> {
   // Also proves the session exists: the fork's own refusal of an unknown source carries no tag of its own.
   const restorable = await restorableCheckpoints(wire, id);
   const sourcePoint =
@@ -83,6 +92,7 @@ export async function fork(wire: Wire, id: SessionId, checkpointId?: CheckpointI
       ? { type: "latest_stable" }
       : { type: "checkpoint", checkpointId: findCheckpoint(restorable, checkpointId).id };
   const forkId = crypto.randomUUID();
+  await definitions.copy(id, forkId);
   await translatingWireErrors(
     wire.call("orchestration.dispatchCommand", {
       ...COMMAND_ORIGIN,

@@ -3,16 +3,19 @@
 // writing its file and registering it below. Suites use the `Engine` contract only.
 import { registerCapabilitySuite } from "./capabilities";
 import { registerCheckpointSuite } from "./checkpoints";
+import { registerContextInjectionSuite } from "./contextInjection";
 import { registerContextUsageSuite } from "./contextUsage";
+import { registerDefinitionSuite } from "./definitions";
 import { registerEventSuite } from "./events";
 import { registerHarnessSuite } from "./harnesses";
 import { registerSessionListingSuite } from "./sessionListing";
+import { registerStructuredOutputSuite } from "./structuredOutput";
 import type { ConformanceSubject } from "./subject";
 import { registerTranscriptSuite } from "./transcript";
 import { registerTurnControlSuite } from "./turnControl";
 import { registerTurnSuite } from "./turns";
 
-export type { ConformanceScenarios, ConformanceSubject } from "./subject";
+export type { ConformanceScenarios, ConformanceSubject, LoadedDefinition } from "./subject";
 
 export function runConformance(subject: ConformanceSubject): void {
   registerHarnessSuite(subject);
@@ -24,4 +27,7 @@ export function runConformance(subject: ConformanceSubject): void {
   registerSessionListingSuite(subject);
   registerCheckpointSuite(subject);
   registerContextUsageSuite(subject);
+  registerDefinitionSuite(subject);
+  registerStructuredOutputSuite(subject);
+  registerContextInjectionSuite(subject);
 }

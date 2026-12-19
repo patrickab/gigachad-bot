@@ -6,11 +6,12 @@
 //   (id = fork item id + `TOOL_RESULT_ID_SUFFIX`) sharing its `callId` (Pi's tool call id, else the item id)
 // - `isError` is derived from the item's status: the fork stores no other failure sign
 // - Every other kind the contract has no type for passes through unread as `native`, never dropped
+// - A `user` item shows the text as it was sent: the context references the adapter appended are stripped
 // - Declares by hand the fork fields it reads (fork: `packages/contracts/src/orchestrationV2.ts`, `turnItemSchema`)
-// Works with `mapping.ts` (encoding the `TurnId`).
+// Works with `mapping.ts` (encoding the `TurnId`, stripping context references).
 import type { HarnessId, Json, TranscriptItem, TurnId } from "harness-bridge";
 
-import { encodeTurnId } from "./mapping";
+import { encodeTurnId, withoutContextReferences } from "./mapping";
 
 export const TOOL_RESULT_ID_SUFFIX = "#result";
 
@@ -68,8 +69,10 @@ type ItemHeader = { id: string; turn: TurnId; at: string };
 export function toTranscriptItems(item: T3TurnItem, harness: HarnessId): TranscriptItem[] {
   const header = headerOf(item);
   switch (item.type) {
-    case "user_message":
-      return [{ ...header, type: "user", content: [{ type: "text", text: (item as T3TextItem).text }] }];
+    case "user_message": {
+      const sentText = withoutContextReferences((item as T3TextItem).text);
+      return [{ ...header, type: "user", content: [{ type: "text", text: sentText }] }];
+    }
     case "assistant_message":
       return [{ ...header, type: "assistant", text: (item as T3TextItem).text }];
     case "reasoning":

@@ -4,11 +4,21 @@
 // - `createSession` answers only once the fork has recorded the thread's workspace: the launch answers before its
 //   background preparation, whose `thread.metadata.update` (branch and path, also for a non-git folder) moves
 //   `updatedAt` once more. Seen as `updatedAt` past `createdAt` in the thread's snapshot, or as the thread's
-//   `thread.metadata-updated` event after it; nothing marks a preparation that fails before that update
+//   `thread.metadata-updated` event after it
+// - A preparation that fails before that update leaves the turn item `turn-item:launch:<commandId>:preparation-failed`
+//   (type `error`, `runId: null`) in the stream instead; createSession rejects `invalid_input` with its message.
+//   Trap: a failure after the update (a synchronous setup script) shows only as that item on the resolved session,
+//   since the fork marks no successful end of a run-less `existing_worktree` preparation
+// - The agent definition is translated (and refused when the harness cannot apply it) before anything is sent, then
+//   PUT for the client-chosen thread id before the launch; `definitions` remembers it for a later `fork`
 // - A turn is a fork run; `awaitTurn` follows the run named by the `TurnId`
 // - Operation groups live in modules of their own, each called with the wire and the operation's arguments:
 //   `turnControl.ts`, `events.ts`, `transcript.ts`, `sessionListing.ts`, `checkpoints.ts`, `contextUsage.ts`
-// - The engine's capabilities are the union of the groups' `CAPABILITIES`; every harness gets the same set
+// - The engine's capabilities are the union of the groups' `CAPABILITIES`. `capabilitiesOfHarness` is the one
+//   per-harness declaration: a bare harness declares them all except those its conformance run has not proven
+//   (`UNPROVEN_CAPABILITIES_BY_HARNESS`), every other harness none, since no session can be created on it.
+//   `harnesses()` lists it, and an operation group handed it rejects `unsupported` on a session whose harness lacks
+//   a capability the call uses (today `turnControl.ts`'s `send`)
 // - `usage`, `browser` and `answerSecret` reject `unsupported` here
 // Works with `wire.ts` (transport), `mapping.ts` (shapes), `threadRuns.ts` (following runs),
 // `agentDefinition.ts` (what a definition may be) and `errors.ts`.
@@ -40,7 +50,7 @@ import {
   type UsageMeter,
 } from "harness-bridge";
 
-import { definitionLaunchFields } from "./agentDefinition";
+import { isBareHarness, ThreadDefinitions, translateDefinition } from "./agentDefinition";
 import * as checkpointGroup from "./checkpoints";
 import * as contextUsageGroup from "./contextUsage";
 import { translatingWireErrors, unsupported } from "./errors";
@@ -56,24 +66,57 @@ import type { T3Project, T3Provider, T3ShellSnapshot, T3ThreadProjection, T3Thre
 const DEFAULT_SESSION_TITLE = "New session";
 /** The fork's event for the launch's workspace update (and any later metadata update) of a thread. */
 const WORKSPACE_RECORDED_EVENT = "thread.metadata-updated";
+const TURN_ITEM_EVENT = "turn-item.updated";
+const PREPARATION_FAILED_ITEM_ID_SUFFIX = ":preparation-failed";
+
+/** A turn item as far as the launch wait reads it: the fork's failed-preparation item carries a `failure`. */
+type LaunchTurnItem = { id: string; type: string; runId: string | null; failure?: { message: string } };
+
+/** The turn items a stream value carries: a snapshot's whole list, or the one item of a `turn-item.updated` event. */
+function turnItemsOf(item: T3ThreadStreamItem): LaunchTurnItem[] {
+  if (item.kind === "snapshot") return (item.projection as { turnItems?: LaunchTurnItem[] }).turnItems ?? [];
+  if (item.kind === "event" && item.event.type === TURN_ITEM_EVENT) return [item.event.payload as LaunchTurnItem];
+  return [];
+}
+
+function isPreparationFailure(item: LaunchTurnItem): boolean {
+  return item.type === "error" && item.runId === null && item.id.endsWith(PREPARATION_FAILED_ITEM_ID_SUFFIX);
+}
 const ORCHESTRATION_HTTP_HEADERS = { "x-t3-orchestration-protocol": "2" };
 
 const OPERATION_GROUPS = [turnControlGroup, eventGroup, transcriptGroup, sessionListingGroup, checkpointGroup, contextUsageGroup];
 const ENGINE_CAPABILITIES: ReadonlySet<Capability> = new Set(
   OPERATION_GROUPS.flatMap((group) => [...group.CAPABILITIES]),
 );
+const NO_CAPABILITIES: ReadonlySet<Capability> = new Set();
+/** Engine capabilities a bare harness does not declare: no conformance run proves them for it. */
+const UNPROVEN_CAPABILITIES_BY_HARNESS: Readonly<Record<string, readonly Capability[]>> = {
+  "claude-bare": ["contextInjection"],
+  "codex-bare": ["contextInjection"],
+};
+
+function capabilitiesOfHarness(harness: HarnessId): ReadonlySet<Capability> {
+  if (!isBareHarness(harness)) return NO_CAPABILITIES;
+  const unproven = new Set(UNPROVEN_CAPABILITIES_BY_HARNESS[harness] ?? []);
+  return new Set([...ENGINE_CAPABILITIES].filter((capability) => !unproven.has(capability)));
+}
 
 export class T3Engine implements Engine {
   readonly capabilities: ReadonlySet<Capability> = ENGINE_CAPABILITIES;
+  private readonly definitions: ThreadDefinitions;
 
-  constructor(private readonly wire: Wire) {}
+  constructor(private readonly wire: Wire) {
+    this.definitions = new ThreadDefinitions(wire);
+  }
 
   async harnesses(): Promise<Harness[]> {
     const config = await translatingWireErrors(
       this.wire.call<{ providers: T3Provider[] }>("server.getConfig", {}),
     );
     const availableProviders = config.providers.filter((provider) => provider.enabled && provider.installed);
-    return availableProviders.map((provider) => toHarness(provider, this.capabilities));
+    return availableProviders.map((provider) =>
+      toHarness(provider, capabilitiesOfHarness(provider.instanceId as HarnessId)),
+    );
   }
 
   async createSession(input: {
@@ -84,17 +127,18 @@ export class T3Engine implements Engine {
     workspace: string;
     title?: string;
   }): Promise<SessionSummary> {
-    const definitionFields = definitionLaunchFields(input.harness, input.agent);
+    const definition = translateDefinition(input.harness, input.agent);
     if (!isAbsolute(input.workspace)) {
       throw new EngineError("invalid_input", `The workspace must be an absolute path, got ${input.workspace}`);
     }
     const project = await this.projectFor(input.workspace);
     const thinkingOptions = input.thinking === undefined ? {} : { options: [{ id: "thinking", value: input.thinking }] };
+    const threadId = crypto.randomUUID();
+    await this.definitions.put(threadId, definition);
     const launch = await translatingWireErrors(
       this.wire.call<{ projection: T3ThreadProjection }>("orchestration.launchThread", {
-        ...definitionFields,
         commandId: crypto.randomUUID(),
-        threadId: crypto.randomUUID(),
+        threadId,
         projectId: project.id,
         title: input.title ?? DEFAULT_SESSION_TITLE,
         modelSelection: { instanceId: input.harness, model: input.model, ...thinkingOptions },
@@ -114,7 +158,7 @@ export class T3Engine implements Engine {
   }
 
   send(id: SessionId, input: Parameters<Engine["send"]>[1]): Promise<TurnId> {
-    return turnControlGroup.send(this.wire, id, input);
+    return turnControlGroup.send(this.wire, id, input, capabilitiesOfHarness);
   }
 
   interrupt(id: SessionId): Promise<void> {
@@ -175,7 +219,7 @@ export class T3Engine implements Engine {
   }
 
   fork(id: SessionId, checkpoint?: CheckpointId): Promise<SessionSummary> {
-    return checkpointGroup.fork(this.wire, id, checkpoint);
+    return checkpointGroup.fork(this.wire, this.definitions, id, checkpoint);
   }
 
   diff(id: SessionId, range?: { from?: CheckpointId; to?: CheckpointId }): Promise<FileDiff[]> {
@@ -206,6 +250,11 @@ export class T3Engine implements Engine {
         : item.kind === "event" && item.event.type === WORKSPACE_RECORDED_EVENT;
     const waitForRecord = async () => {
       for await (const item of subscribeThread(this.wire, threadId)) {
+        const preparationFailure = turnItemsOf(item).find(isPreparationFailure);
+        if (preparationFailure) {
+          const message = preparationFailure.failure?.message ?? "The fork's workspace preparation failed";
+          throw new EngineError("invalid_input", message);
+        }
         if (isWorkspaceRecorded(item)) return;
       }
       throw new EngineError("unavailable", `The fork ended the subscription of thread ${threadId} before its launch settled`);

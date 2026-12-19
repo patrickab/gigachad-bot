@@ -1,0 +1,443 @@
+// A standalone stand-in for the Claude Code CLI that the fork's `claude-bare` instance starts, so turns run offline.
+// Run as a program it speaks the Agent SDK's stream-json protocol: LF-delimited JSON on stdin and stdout.
+// - `--version` prints `<semver> (Claude Code)`; the fork lists the harness as installed from it
+// - Every `control_request` is answered `success`; `initialize` must carry an `account`, or the fork's probe reports
+//   the harness unauthenticated
+// - A `user` message is played as a turn scripted by the directives in its text; a message without directives is
+//   answered by one assistant message `FAKE_CLAUDE_REPLY_PREFIX + <message text>`
+// - Directives are `<fake-claude>{json step}</fake-claude>` blocks, written only by the exported scenario builders;
+//   they play in message order within one turn, as the records the real CLI emits with partial messages on
+// - History the fork inlines ahead of the user's text (up to `User message:`, after a fork) is context: its
+//   directives never play
+// - The fork reads a turn's end only from its `result` record: `subtype: "success"` completes it, an error subtype
+//   fails it, and `terminal_reason: "aborted_streaming"` (sent after an `interrupt` control request) interrupts it
+// - What the process was started with (for `loadedDefinition`): `--tools=` lists the built-in tools, `initialize`'s
+//   `systemPrompt` holds the system prompt with the context files appended by the fork, `--plugin-dir` points at the
+//   plugin whose `skills/*/SKILL.md` are the skills, `--mcp-config` and `mcp_set_servers` name the MCP servers
+// Imported by tests for `writeFakeClaudeLauncher`, whose launcher the rig sets as `claude-bare`'s `binaryPath`, and for
+// the scenario builders. Must stay free of dependencies: the fork's server runs it as its own process.
+import { randomUUID } from "node:crypto";
+import { chmod, mkdir, readdir, readFile, writeFile as writeFileToDisk } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { createInterface } from "node:readline";
+
+export const FAKE_CLAUDE_REPLY_PREFIX = "fake reply to: ";
+/** A model of the fork's bundled Claude catalog, so `harnesses()` lists it; the fake answers on any model. */
+export const FAKE_CLAUDE_MODEL = "claude-opus-5-5";
+
+const FAKE_CLAUDE_VERSION = "2.1.353";
+// The fork streams assistant text at paragraph boundaries, at most every 400ms: each chunk ends a paragraph.
+const SLOW_REPLY_CHUNKS = ["one\n\n", "two\n\n", "three"];
+const SLOW_REPLY_PAUSE_MS = 450;
+const INTERRUPTED_ERROR = "[Request interrupted by user]";
+const DIRECTIVE_PATTERN = /<fake-claude>(.*?)<\/fake-claude>/gs;
+const INLINE_CONTEXT_SEPARATOR = "\n\nUser message:\n";
+const SKILL_NAME_PATTERN = /^---\n[\s\S]*?^name:\s*(.+?)\s*$[\s\S]*?^---/m;
+const USAGE = { input_tokens: 1, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 1 };
+
+type ClaudeRecord = Record<string, unknown>;
+
+/** One scripted part of a turn; a message carries them as directives. */
+type FakeClaudeStep =
+  | { kind: "text"; chunks: string[]; pauseMs: number }
+  | { kind: "reasoning"; text: string }
+  | { kind: "tool"; name: string; input: Record<string, unknown>; output: string; isError: boolean }
+  | { kind: "writeFile"; path: string; content: string }
+  | { kind: "loadedDefinition" }
+  | { kind: "fail"; message: string }
+  | { kind: "busy" };
+
+function directive(step: FakeClaudeStep): string {
+  return `<fake-claude>${JSON.stringify(step)}</fake-claude>`;
+}
+
+/** Completes with `text` as its only assistant message; with `""` it completes without any assistant message. */
+export function reply(text: string): string {
+  return directive({ kind: "text", chunks: text.length === 0 ? [] : [text], pauseMs: 0 });
+}
+
+/** Streams assistant text in several steps over about a second, then completes. */
+export function slowReply(): string {
+  return directive({ kind: "text", chunks: SLOW_REPLY_CHUNKS, pauseMs: SLOW_REPLY_PAUSE_MS });
+}
+
+/** Completes with a thinking block before its assistant text. */
+export function reasoning(): string {
+  return directive({ kind: "reasoning", text: "thinking it over" }) + reply("answer");
+}
+
+/** Completes with one tool call and its result (`is_error` when `fails`). */
+export function toolCall(options: { fails?: boolean } = {}): string {
+  const isError = options.fails ?? false;
+  const output = isError ? "lookup failed" : "found";
+  return directive({ kind: "tool", name: "lookup", input: { query: "fake" }, output, isError }) + reply("done");
+}
+
+/** Claude's `Write` tool: the fake really writes `content` to `path`, relative to the session's working directory. */
+export function writeFile(path: string, content: string): string {
+  return directive({ kind: "writeFile", path, content }) + reply("written");
+}
+
+/** Ends the turn with an error result. */
+export function fail(): string {
+  return directive({ kind: "fail", message: "the model broke" });
+}
+
+/** Keeps the turn running until an `interrupt` control request arrives. */
+export function busy(): string {
+  return directive({ kind: "busy" });
+}
+
+/** Completes with one assistant message whose text is the JSON of a `LoadedDefinition` of this process's start. */
+export function loadedDefinition(): string {
+  return directive({ kind: "loadedDefinition" });
+}
+
+/**
+ * Writes an executable `claude` launcher into `directory` that runs this file with the current bun binary.
+ * The fork's server runs with PATH limited to system dirs, so the launcher names bun by absolute path.
+ * The exec'd command line carries `--launcher <launcher path>`, so a test finds a running fake by its directory.
+ */
+export async function writeFakeClaudeLauncher(directory: string): Promise<string> {
+  const launcherPath = join(directory, "claude");
+  const launcher = `#!/bin/sh\nexec '${process.execPath}' '${import.meta.path}' --launcher '${launcherPath}' "$@"\n`;
+  await writeFileToDisk(launcherPath, launcher);
+  await chmod(launcherPath, 0o755);
+  return launcherPath;
+}
+
+function stepsOf(messageText: string): FakeClaudeStep[] {
+  const userText = messageText.split(INLINE_CONTEXT_SEPARATOR).at(-1)!;
+  const steps = [...userText.matchAll(DIRECTIVE_PATTERN)].map((match) => JSON.parse(match[1]!) as FakeClaudeStep);
+  if (steps.length > 0) return steps;
+  return [{ kind: "text", chunks: [`${FAKE_CLAUDE_REPLY_PREFIX}${userText}`], pauseMs: 0 }];
+}
+
+/** Every value of `flag` in `argv`, given as `--flag value` or `--flag=value`. */
+function flagValues(argv: string[], flag: string): string[] {
+  return argv.flatMap((argument, index) => {
+    if (argument.startsWith(`${flag}=`)) return [argument.slice(flag.length + 1)];
+    if (argument === flag && index + 1 < argv.length) return [argv[index + 1]!];
+    return [];
+  });
+}
+
+/** Resolves after `milliseconds`, or at once when `signal` aborts. */
+function pause(milliseconds: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolvePause) => {
+    if (signal.aborted) return resolvePause();
+    const timer = setTimeout(resolvePause, milliseconds);
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      resolvePause();
+    }, { once: true });
+  });
+}
+
+function untilAborted(signal: AbortSignal): Promise<void> {
+  return new Promise((resolveWait) => {
+    if (signal.aborted) return resolveWait();
+    signal.addEventListener("abort", () => resolveWait(), { once: true });
+  });
+}
+
+/** What this process was started with, as `LoadedDefinition` reports it. */
+class StartedWith {
+  readonly tools: string[];
+  readonly mcpServerNames = new Set<string>();
+  systemPrompt = "";
+
+  constructor(private readonly argv: string[]) {
+    const [toolList] = flagValues(argv, "--tools");
+    this.tools = toolList === undefined || toolList === "" ? [] : toolList.split(",");
+    for (const mcpConfig of flagValues(argv, "--mcp-config")) {
+      const { mcpServers = {} } = JSON.parse(mcpConfig) as { mcpServers?: Record<string, unknown> };
+      for (const name of Object.keys(mcpServers)) this.mcpServerNames.add(name);
+    }
+  }
+
+  async loadedDefinition(): Promise<{ tools: string[]; instructions: string }> {
+    const skillNames = await this.skillNames();
+    const instructions = [this.systemPrompt, ...skillNames, ...this.mcpServerNames].join("\n");
+    return { tools: this.tools, instructions };
+  }
+
+  /** The frontmatter `name` of each SKILL.md in the plugins `--plugin-dir` points at. */
+  private async skillNames(): Promise<string[]> {
+    const pluginDirectories = [
+      ...flagValues(this.argv, "--plugin-dir"),
+      ...flagValues(this.argv, "--plugin-dir-no-mcp"),
+    ];
+    const names: string[] = [];
+    for (const pluginDirectory of pluginDirectories) {
+      const skillsDirectory = join(pluginDirectory, "skills");
+      for (const skillDirectory of await readdir(skillsDirectory)) {
+        const skillFile = await readFile(join(skillsDirectory, skillDirectory, "SKILL.md"), "utf8");
+        const name = SKILL_NAME_PATTERN.exec(skillFile)?.[1];
+        if (name !== undefined) names.push(name);
+      }
+    }
+    return names;
+  }
+}
+
+class TurnPlayer {
+  private readonly signal: AbortSignal;
+  private lastText = "";
+
+  constructor(
+    private readonly emit: (record: ClaudeRecord) => void,
+    private readonly startedWith: StartedWith,
+    private readonly sessionId: string,
+    private readonly model: string,
+    private readonly usage: typeof USAGE,
+    turn: AbortController,
+  ) {
+    this.signal = turn.signal;
+  }
+
+  /** Plays the steps as one turn and ends it with its `result`: completed, failed or interrupted. */
+  async play(steps: FakeClaudeStep[]): Promise<void> {
+    this.emitInit();
+    for (const step of steps) {
+      if (this.signal.aborted) break;
+      if (step.kind === "fail") return this.endFailed(step.message);
+      await this.playStep(step);
+    }
+    if (this.signal.aborted) return this.endInterrupted();
+    this.emitResult({ subtype: "success", is_error: false, result: this.lastText, stop_reason: "end_turn" });
+  }
+
+  private async playStep(step: Exclude<FakeClaudeStep, { kind: "fail" }>): Promise<void> {
+    switch (step.kind) {
+      case "text":
+        return this.streamText(step.chunks, step.pauseMs);
+      case "reasoning":
+        return this.streamThinking(step.text);
+      case "tool":
+        return this.useTool(step.name, step.input, step.isError, async () => step.output);
+      case "writeFile": {
+        const filePath = resolve(process.cwd(), step.path);
+        return this.useTool("Write", { file_path: filePath, content: step.content }, false, async () => {
+          await mkdir(dirname(filePath), { recursive: true });
+          await writeFileToDisk(filePath, step.content);
+          return `File created successfully at: ${filePath}`;
+        });
+      }
+      case "loadedDefinition":
+        return this.streamText([JSON.stringify(await this.startedWith.loadedDefinition())], 0);
+      case "busy":
+        return untilAborted(this.signal);
+    }
+  }
+
+  private async streamText(chunks: string[], pauseMs: number): Promise<void> {
+    if (chunks.length === 0) return;
+    const messageId = this.startMessage({ type: "text", text: "" });
+    let text = "";
+    for (const chunk of chunks) {
+      if (pauseMs > 0) await pause(pauseMs, this.signal);
+      if (this.signal.aborted) break;
+      text += chunk;
+      this.emitStreamEvent({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: chunk } });
+    }
+    this.endMessage(messageId, { type: "text", text });
+    this.lastText = text;
+  }
+
+  private streamThinking(thinking: string): void {
+    const messageId = this.startMessage({ type: "thinking", thinking: "", signature: "" });
+    this.emitStreamEvent({ type: "content_block_delta", index: 0, delta: { type: "thinking_delta", thinking } });
+    this.endMessage(messageId, { type: "thinking", thinking, signature: "" });
+  }
+
+  /** As the CLI: the assistant message holds the tool use, its result comes back as a user message. */
+  private async useTool(
+    name: string,
+    input: Record<string, unknown>,
+    isError: boolean,
+    run: () => Promise<string>,
+  ): Promise<void> {
+    // Unique as Claude's are: the fork keys its tool items by this id.
+    const toolUseId = `toolu_${randomUUID().replaceAll("-", "")}`;
+    this.emitAssistant(this.newMessageId(), [{ type: "tool_use", id: toolUseId, name, input }]);
+    const output = await run();
+    this.emit({
+      type: "user",
+      message: { role: "user", content: [{ type: "tool_result", tool_use_id: toolUseId, content: output, is_error: isError }] },
+      parent_tool_use_id: null,
+      session_id: this.sessionId,
+      uuid: randomUUID(),
+    });
+  }
+
+  private endFailed(message: string): void {
+    this.emitResult({ subtype: "error_during_execution", is_error: true, errors: [message] });
+  }
+
+  private endInterrupted(): void {
+    this.emitResult({
+      subtype: "error_during_execution",
+      is_error: true,
+      errors: [INTERRUPTED_ERROR],
+      terminal_reason: "aborted_streaming",
+    });
+  }
+
+  private emitInit(): void {
+    this.emit({
+      type: "system",
+      subtype: "init",
+      apiKeySource: "none",
+      claude_code_version: FAKE_CLAUDE_VERSION,
+      cwd: process.cwd(),
+      tools: this.startedWith.tools,
+      mcp_servers: [...this.startedWith.mcpServerNames].map((name) => ({ name, status: "connected" })),
+      model: this.model,
+      permissionMode: "bypassPermissions",
+      slash_commands: [],
+      output_style: "default",
+      skills: [],
+      plugins: [],
+      agents: [],
+      uuid: randomUUID(),
+      session_id: this.sessionId,
+    });
+  }
+
+  private startMessage(emptyBlock: ClaudeRecord): string {
+    const messageId = this.newMessageId();
+    const message = { id: messageId, type: "message", role: "assistant", model: this.model, content: [], usage: this.usage };
+    this.emitStreamEvent({ type: "message_start", message });
+    this.emitStreamEvent({ type: "content_block_start", index: 0, content_block: emptyBlock });
+    return messageId;
+  }
+
+  private endMessage(messageId: string, block: ClaudeRecord): void {
+    this.emitStreamEvent({ type: "content_block_stop", index: 0 });
+    this.emitAssistant(messageId, [block]);
+    this.emitStreamEvent({ type: "message_stop" });
+  }
+
+  private emitAssistant(messageId: string, content: ClaudeRecord[]): void {
+    this.emit({
+      type: "assistant",
+      message: {
+        id: messageId,
+        type: "message",
+        role: "assistant",
+        model: this.model,
+        content,
+        stop_reason: null,
+        stop_sequence: null,
+        usage: this.usage,
+      },
+      parent_tool_use_id: null,
+      session_id: this.sessionId,
+      uuid: randomUUID(),
+    });
+  }
+
+  private emitStreamEvent(event: ClaudeRecord): void {
+    this.emit({ type: "stream_event", event, parent_tool_use_id: null, session_id: this.sessionId, uuid: randomUUID() });
+  }
+
+  private emitResult(ending: ClaudeRecord): void {
+    this.emit({
+      type: "result",
+      duration_ms: 0,
+      duration_api_ms: 0,
+      num_turns: 1,
+      session_id: this.sessionId,
+      total_cost_usd: 0,
+      usage: this.usage,
+      modelUsage: {},
+      permission_denials: [],
+      uuid: randomUUID(),
+      ...ending,
+    });
+  }
+
+  private newMessageId(): string {
+    return `msg_${randomUUID().replaceAll("-", "").slice(0, 24)}`;
+  }
+}
+
+function controlResponse(request: ClaudeRecord, startedWith: StartedWith): ClaudeRecord {
+  switch (request.subtype) {
+    case "initialize": {
+      const systemPrompt = request.systemPrompt;
+      startedWith.systemPrompt = Array.isArray(systemPrompt) ? systemPrompt.join("\n\n") : String(systemPrompt ?? "");
+      return {
+        commands: [],
+        output_style: "default",
+        available_output_styles: ["default"],
+        models: [],
+        account: { email: "fake@example.com", subscriptionType: "max", tokenSource: "claude.ai" },
+      };
+    }
+    case "mcp_set_servers": {
+      const servers = Object.keys((request.servers ?? {}) as Record<string, unknown>);
+      for (const name of servers) startedWith.mcpServerNames.add(name);
+      return { added: servers, removed: [], errors: {} };
+    }
+    case "get_usage":
+      return { rate_limits_available: false, rate_limits: [] };
+    case "mcp_status":
+      return { mcpServers: [...startedWith.mcpServerNames].map((name) => ({ name, status: "connected" })) };
+    default:
+      return {};
+  }
+}
+
+function messageText(record: ClaudeRecord): string {
+  const content = (record.message as { content?: unknown } | undefined)?.content;
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content.map((block: { text?: string }) => block.text ?? "").join("\n");
+}
+
+function runFakeClaude(argv: string[]): void {
+  if (argv.includes("--version")) {
+    console.log(`${FAKE_CLAUDE_VERSION} (Claude Code)`);
+    return;
+  }
+  const startedWith = new StartedWith(argv);
+  const sessionId = flagValues(argv, "--session-id")[0] ?? flagValues(argv, "--resume")[0] ?? randomUUID();
+  const model = flagValues(argv, "--model")[0] ?? FAKE_CLAUDE_MODEL;
+  const emit = (record: ClaudeRecord) => process.stdout.write(`${JSON.stringify(record)}\n`);
+  let runningTurn: AbortController | null = null;
+  let turns = Promise.resolve();
+  // One input token per character of every message this process played, so each turn reports a larger usage; a
+  // process the fork restarts (after a rewind) counts anew from its own first message.
+  let contextTokens = 0;
+
+  const playTurn = async (text: string) => {
+    const turn = new AbortController();
+    runningTurn = turn;
+    contextTokens += text.length;
+    const usage = { ...USAGE, input_tokens: contextTokens };
+    await new TurnPlayer(emit, startedWith, sessionId, model, usage, turn).play(stepsOf(text));
+    runningTurn = null;
+  };
+
+  const input = createInterface({ input: process.stdin, crlfDelay: Number.POSITIVE_INFINITY });
+  input.on("line", (line) => {
+    if (line.trim().length === 0) return;
+    const record = JSON.parse(line) as ClaudeRecord;
+    if (record.type === "control_request") {
+      const request = (record.request ?? {}) as ClaudeRecord;
+      const response = { subtype: "success", request_id: record.request_id, response: controlResponse(request, startedWith) };
+      emit({ type: "control_response", response });
+      if (request.subtype === "interrupt") runningTurn?.abort();
+      return;
+    }
+    if (record.type === "user") {
+      const text = messageText(record);
+      turns = turns.then(() => playTurn(text));
+    }
+  });
+  input.on("close", () => void turns.then(() => process.exit(0)));
+}
+
+if (import.meta.main) runFakeClaude(process.argv.slice(2));

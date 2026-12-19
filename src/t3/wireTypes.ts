@@ -1,6 +1,7 @@
 // The t3 fork's payload fields the adapter reads, declared by hand: only those fields, in their encoded JSON form.
 // Source of truth is the fork's `packages/contracts/src/orchestrationV2.ts` and `server.ts`; drift is caught by
 // the tests against the real server, not by these types. Internal to `src/t3/`; never in an exported signature.
+import type { Json, JsonSchema } from "harness-bridge";
 
 export type T3RunStatus =
   | "preparing"
@@ -20,7 +21,23 @@ export type T3Run = {
   ordinal: number;
   userMessageId: string;
   status: T3RunStatus;
+  /** The schema the run was sent with (`message.dispatch`'s `outputSchema`). */
+  outputSchema?: JsonSchema;
+  /**
+   * The value the fork accepted against `outputSchema`; set by the event `run.output-submitted`. A later
+   * `run.created` / `run.updated` payload may leave it out although it was set: those carry older copies of the run.
+   */
+  output?: { value: Json; submittedAt: string };
 };
+
+/** One record of `message.dispatch`'s `context`; the fork drops a record it cannot decode without an error. */
+export type T3ContextRecord = { version: 1; contextId: string; label: string; kind: "gigachad-context"; payload: Json };
+
+/** `message.dispatch`'s `context`: the records its text references. */
+export type T3MessageContext = { version: 1; records: T3ContextRecord[] };
+
+/** Payload of the fork's `run.output-submitted` event. */
+export type T3RunOutputSubmitted = { runId: string; output: NonNullable<T3Run["output"]> };
 
 export type T3Thread = {
   id: string;

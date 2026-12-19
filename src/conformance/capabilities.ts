@@ -1,5 +1,5 @@
-// Conformance suite: a capability the engine does not declare makes every operation it gates reject `unsupported`
-// with that capability, and every harness declares a subset of the engine's capabilities.
+// Conformance suite: a capability the subject's harness does not declare (as `harnesses()` lists it) makes every
+// operation it gates reject `unsupported` with that capability on a session of that harness.
 // The table below names, for each `Capability`, the calls it gates; a declared capability is left to its group's
 // suite. The calls run on one session of the subject, created for this suite.
 import { beforeAll, describe, expect, test } from "bun:test";
@@ -14,7 +14,7 @@ import {
   type UserContent,
 } from "harness-bridge";
 
-import { CONNECT_TIMEOUT_MS, useEngine, type ConformanceSubject } from "./subject";
+import { CONNECT_TIMEOUT_MS, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
 
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TEXT_MESSAGE: UserContent[] = [{ type: "text", text: "Capability check." }];
@@ -65,6 +65,7 @@ const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
 export function registerCapabilitySuite(subject: ConformanceSubject): void {
   describe(`${subject.name}: capabilities`, () => {
     const engine = useEngine(subject);
+    const harnessCapabilities = useHarnessCapabilities(subject, engine);
     let context: GatedCallContext;
 
     beforeAll(async () => {
@@ -80,7 +81,7 @@ export function registerCapabilitySuite(subject: ConformanceSubject): void {
 
     for (const [capability, gatedCalls] of Object.entries(CALLS_GATED_BY) as [Capability, GatedCall[]][]) {
       test(`without "${capability}", each operation it gates rejects unsupported`, async () => {
-        if (engine().capabilities.has(capability)) return;
+        if (harnessCapabilities().has(capability)) return;
         for (const call of gatedCalls) {
           const error = await rejectionOf(call(context));
           expect(error).toBeInstanceOf(EngineError);
@@ -88,14 +89,6 @@ export function registerCapabilitySuite(subject: ConformanceSubject): void {
         }
       });
     }
-
-    test("every harness declares a subset of the engine's capabilities", async () => {
-      const harnesses = await engine().harnesses();
-      for (const harness of harnesses) {
-        const beyondEngine = [...harness.capabilities].filter((capability) => !engine().capabilities.has(capability));
-        expect(beyondEngine).toEqual([]);
-      }
-    });
   });
 }
 
