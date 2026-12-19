@@ -12,6 +12,7 @@ import {
   type TranscriptContext,
 } from "@earendil-works/pi-ai";
 import { createGateway, type GatewayHandler } from "../src/gateway/index.ts";
+import { vibeQuotaPayload } from "../src/gateway/request.ts";
 import { mapAnthropicUsage } from "../src/gateway/usage.ts";
 
 let faux: FauxProviderHandle;
@@ -304,5 +305,17 @@ describe("OMP gateway routing", () => {
       JSON.parse = parse;
       Request.prototype.json = json;
     }
+  });
+});
+
+describe("Mistral Vibe quota", () => {
+  const model = (provider: string) => ({ provider }) as Parameters<typeof vibeQuotaPayload>[1];
+
+  test("mistral requests carry metadata.call_source=vibe_code and keep other metadata", () => {
+    expect(vibeQuotaPayload({ model: "m", metadata: { a: 1 } }, model("mistral"))).toEqual({ model: "m", metadata: { a: 1, call_source: "vibe_code" } });
+  });
+
+  test("other providers are left untouched", () => {
+    expect(vibeQuotaPayload({ model: "m" }, model("anthropic"))).toBeUndefined();
   });
 });

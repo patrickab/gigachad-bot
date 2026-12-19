@@ -3,7 +3,7 @@
  *
  * - Consumes: an `OpenAIRequest` and the resolved pi-ai model
  * - Provides: `toContext` (messages, images, tools, signed thinking back in) and `streamOptions`
- *   (tool_choice, clamped reasoning_effort, max tokens, temperature)
+ *   (tool_choice, clamped reasoning_effort, max tokens, temperature, Mistral Vibe-quota metadata)
  */
 import {
   type Api,
@@ -145,6 +145,17 @@ export async function toContext(body: OpenAIRequest, model: Model<Api>, signal: 
   return { systemPrompt: system.length ? system.join("\n\n") : undefined, messages, tools };
 }
 
+/**
+ * Mistral bills a request to the plan's Vibe Code quota instead of the exhausted API budget when its body carries
+ * `metadata.call_source = "vibe_code"`, as the Vibe CLI sends it. The Pi extension `mistral-vibe.ts` does the same
+ * for Pi sessions; gateway calls bypass Pi's extension hooks, so it is set here.
+ */
+export function vibeQuotaPayload(payload: unknown, model: Model<Api>): unknown {
+  if (model.provider !== "mistral" || typeof payload !== "object" || payload === null) return undefined;
+  const metadata = (payload as { metadata?: Record<string, unknown> }).metadata;
+  return { ...payload, metadata: { ...metadata, call_source: "vibe_code" } };
+}
+
 /** Stream options: tool_choice degrades to auto/none, effort is clamped, temperature drops while thinking. */
 export function streamOptions(body: OpenAIRequest, model: Model<Api>, signal: AbortSignal): ModelsSimpleStreamOptions {
   const effort = body.reasoning_effort;
@@ -158,5 +169,6 @@ export function streamOptions(body: OpenAIRequest, model: Model<Api>, signal: Ab
     maxTokens: body.max_completion_tokens ?? body.max_tokens,
     // Anthropic rejects temperature together with thinking.
     temperature: reasoning ? undefined : body.temperature,
+    onPayload: vibeQuotaPayload,
   };
 }
