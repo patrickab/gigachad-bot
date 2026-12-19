@@ -40,8 +40,10 @@ function toRgb(cssColor: string): [number, number, number] {
 export function AmbientBackdrop() {
   // Nothing is drawn until the stored setting is known, so a user who turned it off never sees it start
   const animated = useAnimatedBackground()
+  const theme = useThemeName()
   if (animated === null) return null
-  return animated ? <NightOcean /> : <Grain />
+  // The still backdrop is only grain, which the light theme goes without
+  return animated ? <NightOcean /> : theme === "light" ? null : <Grain />
 }
 
 /** The ocean's film grain (night-ocean `GRAIN`, `GRAIN_FPS` and the sky's 0.55 weight), alone, for a page without the sea. */

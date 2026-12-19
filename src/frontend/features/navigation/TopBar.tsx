@@ -189,7 +189,7 @@ export function TopBar({ left, center, right, raised = false, adaptive = false, 
  * Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a portal slot.
  */
 export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; raised?: boolean }) {
-  return <div ref={ref} className="pointer-events-auto relative flex h-8.5 min-w-0 items-center gap-1 rounded-full bg-surface-elevated shadow-[var(--shadow-md),var(--inner-highlight)] group-data-[fit=card]/topbar:shadow-[var(--shadow-sm)] empty:hidden">
+  return <div ref={ref} className="pointer-events-auto relative flex h-8.5 min-w-0 items-center gap-1 rounded-full bg-surface-elevated shadow-[var(--shadow-topbar),var(--inner-highlight)] group-data-[fit=card]/topbar:shadow-[var(--shadow-sm)] empty:hidden">
     {children}
   </div>
 }

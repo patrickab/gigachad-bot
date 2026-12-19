@@ -98,6 +98,8 @@
    /* Symmetric (no offset), so a panel's shadow is even on every side; the top bar's pills cast downward */
    --shadow-panel:    0 0 3px color-mix(in oklab, var(--shadow-color) 35%, transparent),
                       0 0 22px color-mix(in oklab, var(--shadow-color) 40%, transparent);
+   /* The top bar's pills; light mode drops it */
+   --shadow-topbar:   var(--shadow-md);
    --shadow-composer: 0 0 4px color-mix(in oklab, var(--shadow-color) 40%, transparent),
                       0 0 30px color-mix(in oklab, var(--shadow-color) 50%, transparent);
  }
@@ -139,9 +141,12 @@
                   0 12px 24px color-mix(in oklab, var(--shadow-color) 2%, transparent),
                   0 24px 48px color-mix(in oklab, var(--shadow-color) 2%, transparent);
 
-    /* Light mode: panels and the composer use the cards' shadow (--shadow-sm), no extra emphasis */
+    /* Light mode: the small elevation (Q&A cards, sidebars, composer, top bar) casts only a barely visible shadow */
+    --shadow-sm:       0 1px 3px color-mix(in oklab, var(--shadow-color) 3%, transparent),
+                       0 4px 14px color-mix(in oklab, var(--shadow-color) 2%, transparent);
     --shadow-panel:    var(--shadow-sm);
     --shadow-composer: var(--shadow-sm);
+    --shadow-topbar:   var(--shadow-sm);
 
     /* --- Inner highlight stronger on light mode --- */
     --inner-highlight: var(--gc-light-inner-highlight);
@@ -717,7 +722,7 @@ body::after {
 }
 
 .light body::after {
-  opacity: 0.018;
+  display: none;
 }
 
 ::selection {
