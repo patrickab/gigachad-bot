@@ -10,13 +10,16 @@
  * forms: base64 image data in, `ReadonlySet` out as an array, `undefined` out as `null`. The engine connects on first
  * use and again after it failed `unavailable`. Methods of the contract that the pinned harness-bridge lacks fail
  * `unsupported` with their capability, as an engine without that capability would; they pass through once it has them.
+ * `createSession`'s `role` becomes the agent definition (`roleDefinition.ts`, contract role-files); `role: null` the
+ * empty one. An error body carries `capability`, `field` and `harness` when the `EngineError` has them.
  */
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { readFile } from "node:fs/promises";
-import { EngineError, type AgentDefinition, type Capability, type Engine, type ErrorCode } from "harness-bridge";
+import { EngineError, type AgentDefinition, type Capability, type Engine, type ErrorCode, type HarnessId } from "harness-bridge";
 import { connectT3 } from "harness-bridge/t3";
 import { stateDir } from "../auth.ts";
 import { isRecord } from "../json.ts";
+import { roleDefinition, ROLES_DIRECTORY } from "./roleDefinition.ts";
 
 const ENGINE_URL = process.env.GIGACHAD_T3_URL ?? "http://127.0.0.1:8310";
 const ENGINE_TOKEN_PATH = process.env.GIGACHAD_T3_TOKEN_FILE ?? `${stateDir}/t3-engine.token`;
@@ -38,7 +41,7 @@ const LATER_METHOD_CAPABILITIES: Record<string, string> = {
   deleteSession: "delete",
 };
 
-/** The definition `role: null` stands for, until roles are built (harness-bridge specification-89). */
+/** The definition `role: null` stands for. */
 const EMPTY_DEFINITION: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 
 const STATUS_BY_CODE: Record<ErrorCode, number> = {
@@ -88,8 +91,11 @@ export function isEngineSocket(data: unknown): data is EngineSocketData {
   return isRecord(data) && "engineEvents" in data;
 }
 
-/** A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`. */
-export function createEngineBridge(connect: () => Promise<Engine> = connectEngine): EngineBridge {
+/**
+ * A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read
+ * from `rolesDirectory`.
+ */
+export function createEngineBridge(connect: () => Promise<Engine> = connectEngine, rolesDirectory = ROLES_DIRECTORY): EngineBridge {
   let connection: Promise<Engine> | undefined;
 
   function engine(): Promise<Engine> {
@@ -117,8 +123,9 @@ export function createEngineBridge(connect: () => Promise<Engine> = connectEngin
 
   async function call(request: Request): Promise<Response> {
     const { method, args } = parseCall(await readJson(request));
+    const decodedArguments = await decodeArguments(method, args, rolesDirectory);
     const target = await engine();
-    const result = await invoke(target, method, decodeArguments(method, args));
+    const result = await invoke(target, method, decodedArguments);
     return new Response(encodeJson({ result: result ?? null }), { headers: { "content-type": "application/json" } });
   }
 
@@ -187,7 +194,13 @@ export function createEngineBridge(connect: () => Promise<Engine> = connectEngin
 }
 
 function errorResponse(error: EngineError): Response {
-  const body = { code: error.code, message: error.message, ...(error.capability ? { capability: error.capability } : {}) };
+  const body = {
+    code: error.code,
+    message: error.message,
+    ...(error.capability ? { capability: error.capability } : {}),
+    ...(error.field ? { field: error.field } : {}),
+    ...(error.harness ? { harness: error.harness } : {}),
+  };
   return Response.json({ error: body }, { status: STATUS_BY_CODE[error.code] });
 }
 
@@ -218,17 +231,21 @@ function invoke(engine: Engine, method: string, args: unknown[]): Promise<unknow
 }
 
 /** The engine's arguments from their JSON forms: `role` becomes the agent definition, base64 image data bytes. */
-function decodeArguments(method: string, args: unknown[]): unknown[] {
-  if (method === "createSession") return [definedSession(args[0]), ...args.slice(1)];
+async function decodeArguments(method: string, args: unknown[], rolesDirectory: string): Promise<unknown[]> {
+  if (method === "createSession") return [await definedSession(args[0], rolesDirectory), ...args.slice(1)];
   if (method === "send") return [args[0], withImageBytes(args[1]), ...args.slice(2)];
   return args;
 }
 
-function definedSession(input: unknown): unknown {
+async function definedSession(input: unknown, rolesDirectory: string): Promise<unknown> {
   if (!isRecord(input)) throw new EngineError("invalid_input", "createSession expects an object");
   const { role, ...rest } = input;
-  if (role !== null) throw new EngineError("invalid_input", `roles are not available yet: role must be null, got ${JSON.stringify(role)}`);
-  return { ...rest, agent: EMPTY_DEFINITION };
+  if (role === null) return { ...rest, agent: EMPTY_DEFINITION };
+  if (typeof rest.harness !== "string" || typeof rest.workspace !== "string") {
+    throw new EngineError("invalid_input", "createSession expects harness and workspace strings");
+  }
+  const session = { harness: rest.harness as HarnessId, workspace: rest.workspace };
+  return { ...rest, agent: await roleDefinition(role, session, rolesDirectory) };
 }
 
 function withImageBytes(input: unknown): unknown {

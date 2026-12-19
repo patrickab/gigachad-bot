@@ -1,6 +1,8 @@
 /**
- * Pi extension pi-host passes with `-e` to its local `coding` and `document` children: the provider `gateway`, this
- * pi-host's completion gateway (`/v1`), for models of providers the child has no credentials for.
+ * Pi extension pi-host passes with `-e` to its local `coding` and `document` children, and that the role
+ * `roles/coding.role.md` loads into the t3 engine's Pi threads: the provider `gateway`, pi-host's completion gateway
+ * (`/v1`), for models of providers the child has no credentials for. The t3 engine's children get the env from
+ * `run-t3-engine.sh`.
  *
  * - Consumes: `PI_GATEWAY_URL` (pi-host's `/v1`), `PI_GATEWAY_TOKEN` (the gateway-only token, C1), `GET /v1/models`
  * - Provides: provider `gateway`, model ids `<provider>/<id>` as sandboxed children name them (C2)
