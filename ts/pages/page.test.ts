@@ -24,7 +24,7 @@ import {
 import { readNote } from "../notes/read.ts";
 import type { FileNote } from "../notes/types.ts";
 import { writeNote } from "../notes/write.ts";
-import { readPage, writeOverview } from "./page.ts";
+import { directoryContentsOf, readPage, writeOverview } from "./page.ts";
 
 afterEach(cleanUpTestWorld);
 
@@ -77,6 +77,39 @@ async function expectRepoMapError(promise: Promise<unknown>, code: RepoMapError[
   expect(error).toBeInstanceOf(RepoMapError);
   expect((error as RepoMapError).code).toBe(code);
 }
+
+describe("directoryContentsOf", () => {
+  test("lists exactly the own files and direct child directories, in tree order", () => {
+    const tree = {
+      paths: [
+        "README.md",
+        "ts/",
+        "ts/a.ts",
+        "ts/sub/",
+        "ts/sub/c.ts",
+        "ts/sub/deep/",
+        "ts/sub/deep/d.ts",
+        "ts/subway/",
+        "ts/subway/e.ts",
+        "ts/z.ts",
+      ],
+      excluded: [],
+    };
+    const headers = new Map([["ts/a.ts", "Alpha."]]);
+
+    const contentsOf = (directory: string) => {
+      const { files, childPaths } = directoryContentsOf(tree, directory, headers);
+      return { files: files.map((file) => file.path), childPaths };
+    };
+
+    expect(contentsOf("")).toEqual({ files: ["README.md"], childPaths: ["ts"] });
+    expect(contentsOf("ts")).toEqual({ files: ["ts/a.ts", "ts/z.ts"], childPaths: ["ts/sub", "ts/subway"] });
+    expect(contentsOf("ts/sub")).toEqual({ files: ["ts/sub/c.ts"], childPaths: ["ts/sub/deep"] });
+    expect(contentsOf("ts/subway")).toEqual({ files: ["ts/subway/e.ts"], childPaths: [] });
+    expect(contentsOf("ts/sub/deep/d.ts")).toEqual({ files: [], childPaths: [] });
+    expect(directoryContentsOf(tree, "ts", headers).files[0]).toEqual({ path: "ts/a.ts", header: "Alpha." });
+  });
+});
 
 describe("readPage", () => {
   test("shows the own files with the headers of the commit, the children and no tests, whatever the disk holds", async () => {

@@ -1,6 +1,10 @@
+/**
+ * Tests of the analysis entry: language support per path, grammar loading, query compilation and the outcomes
+ * of files without a grammar or with syntax errors. Language-specific extraction is tested by the fixture suites.
+ */
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { compileQuery, loadGrammar, parse } from "./grammars.ts";
+import { loadGrammar, parse, sharedQuery } from "./grammars.ts";
 import { analyseFiles, languageOf } from "./index.ts";
 import { LANGUAGE_UNITS } from "./languages/index.ts";
 import type { FileAnalysis, LanguageSupport } from "./types.ts";
@@ -35,7 +39,7 @@ test("every registered grammar loads and parses a small text", async () => {
 test("every unit's queries compile against its grammar", async () => {
   for (const unit of LANGUAGE_UNITS) {
     const language = await loadGrammar(unit.grammar);
-    for (const source of Object.values(unit.queries ?? {})) compileQuery(language, source).delete();
+    for (const source of Object.values(unit.queries ?? {})) sharedQuery(language, source);
   }
 });
 

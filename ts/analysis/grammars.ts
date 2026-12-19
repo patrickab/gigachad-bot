@@ -4,7 +4,9 @@
  * - Lazy: importing this module loads no WebAssembly; the runtime and a grammar load at their first use, once per process
  * - Grammars are found by module resolution from this file, so they load when repo-map is a dependency of another project
  * - A grammar that cannot be loaded is an install defect: RepoMapError "grammar_unavailable"
- * - Callers own what `parse` gives: free the tree, and every query they build, with `delete()`
+ * - Callers own the tree `parse` gives: free it with `delete()`
+ * - This module owns every query `sharedQuery` gives: each is compiled once per process and grammar and lives as long
+ *   as the process; callers never free one. Compiling is most of a file's extraction time, so it is never per file
  */
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -20,6 +22,7 @@ const GRAMMAR_PACKAGE = "tree-sitter-wasms";
 
 let runtimeReady: Promise<void> | null = null;
 const languagesByGrammar = new Map<string, Promise<Language>>();
+const queriesByLanguage = new Map<Language, Map<string, Query>>();
 
 /** The installed versions of the runtime and grammar packages, as a cache key needs them. */
 export function packageVersions(): { runtime: string; grammars: string } {
@@ -47,8 +50,19 @@ export function parse(language: Language, text: string): Tree | null {
   }
 }
 
-export function compileQuery(language: Language, source: string): Query {
-  return new Query(language, source);
+/** The query `source` compiled against `language`, compiled at its first use and shared by every later caller. */
+export function sharedQuery(language: Language, source: string): Query {
+  let queriesBySource = queriesByLanguage.get(language);
+  if (queriesBySource === undefined) {
+    queriesBySource = new Map();
+    queriesByLanguage.set(language, queriesBySource);
+  }
+  let query = queriesBySource.get(source);
+  if (query === undefined) {
+    query = new Query(language, source);
+    queriesBySource.set(source, query);
+  }
+  return query;
 }
 
 async function loadLanguage(grammar: string): Promise<Language> {

@@ -7,6 +7,7 @@
  * - Never rejects for file content; rejects with RepoMapError "grammar_unavailable" for an install defect
  * - Extractions come from the parse cache under `storeDirectory` when it holds them (./cache.ts): a file answered from
  *   it is not parsed, so a call answered wholly from the cache loads no WebAssembly
+ * - Each new extraction is written to the cache as soon as it is parsed: a call killed part-way keeps what it parsed
  */
 import { openExtractionCache, type ExtractionCache } from "./cache.ts";
 import { extract } from "./extract.ts";
@@ -26,7 +27,6 @@ export async function analyseFiles(inputs: readonly AnalysisInput[], context: An
   const cache = openExtractionCache(context.storeDirectory);
   const analyses = new Map<string, FileAnalysis>();
   for (const input of inputs) analyses.set(input.path, await analyseFile(input, context, cache));
-  cache.save();
   return analyses;
 }
 

@@ -207,12 +207,32 @@ Imports, exported definitions, re-exports and uses are read from tree-sitter syn
 
 - A file of any other language has no analysis: no imports, no definitions, no interfaces
 - A file that does not parse or parses with errors never fails a read: what its tree still gives is used, and it is listed in the snapshot's `diagnostics.parseErrorFiles` (see Reading the whole map)
-- Parse cache: `<store directory>/.repo-map-cache/extractions.json`
+- Parse cache: `<store directory>/.repo-map-cache/extractions-2/<first two hex digits of the key>/<key>.json`, one file per parsed file
   - Key: sha256 over the file's content, the language unit's id, grammar and version, the core extraction version and the installed versions of the runtime and grammar packages
-  - Bound: 5,000 entries (`MAX_CACHE_ENTRIES`); the least recently saved go first
-  - No source of truth: delete it at any time, no result changes; a damaged file is an empty cache and a failing read or write is ignored
+  - Written as each file is parsed: a read killed part-way keeps all it parsed but the file in progress, and the next read parses only the rest
+  - Bound: 64 entries per shard directory, 16,384 in all (`MAX_CACHE_ENTRIES`); a write trims its shard, the least recently used entries (read or written) first, never one the running read used
+  - No source of truth: delete it at any time, no result changes; a damaged entry is a miss and a failing read or write is ignored; the former single file `extractions.json` is removed at the next write
 - Adding a language: one unit file under `ts/analysis/languages/` (its shape and rules in the header of `unit.ts`), its line in the registry `ts/analysis/languages/index.ts`, its test and fixtures under `fixtures/<unit file>/`
 - Runtime dependencies: `web-tree-sitter` (MIT) and `tree-sitter-wasms` (its `package.json` states Unlicense); grammars are loaded from the installed packages, never downloaded
+
+#### Read time on a large repository
+
+Measured on gigachad-t3code at commit `d1ff458`: 5,684 files in the module tree, 4,794 of them analysed (a grammar exists); bun 1.4.5, 20 cores, one read runs on one core.
+
+- Method: a fresh `bun` process calls `readRepositoryIndex(repository, { files: true, root })` with `root` a temporary directory, so the real store and its cache are untouched; cold is an empty root, warm the same root again, resumed a cold read killed with SIGKILL after 12 s and then started again on its root
+- Unchanged map: the sha256 of `JSON.stringify(readRepository(repository, { commit, root }))` with an empty store is the same before and after the changes below
+
+| Read | repo-map version | wall | user CPU | peak memory |
+| --- | --- | --- | --- | --- |
+| Cold, before | `7c506aa` | about 5 min (304 s profiled) | 292 s | 1.4 GB |
+| Cold | queries compiled once per process, cache written as each file is parsed | 25–28 s | 25–27 s | 1.5 GB |
+| Resumed (about 2,000 files saved by the killed read) | same changes | 18 s | 17 s | 1.4 GB |
+| Warm | same changes | 2.3–2.7 s | 2.0–2.4 s | 0.8–0.9 GB |
+
+- Before: about 90% of a 302 s profile was query compilation, since every query of a language was compiled again for each file; running the queries took 12 s, parsing 7 s, everything else about 3 s
+- Now each query is compiled once per process; per-file extraction is still about 90% of a cold read (running the queries about 43%, parsing about 26%). Outside it the largest share is the scan for each directory's contents in `ts/pages/page.ts`, about 1.5 s; these times were measured before that scan was removed
+- A warm read spends about 0.1 s in the cache, however full it is; layout, checkpoint and loss bound are in the Parse cache bullets above
+- The resumed read parsed only the files the killed read had not saved: none of the saved entries was written again, and the cache ended with all 4,794
 
 #### Import resolution
 

@@ -18,6 +18,8 @@
  * - A structured description may be empty (stored as ""); no rendering prints an empty paragraph for it
  * - A page file carries `note` and `noteStatus` only when it has a note, so a file without stays `{ path, header }`;
  *   overview staleness never looks at notes
+ * - A tree's paths are grouped by parent once per tree object (cached weakly), so reading every page stays linear;
+ *   this assumes a `ModuleTree` is never mutated after it is read
  */
 import { headCommit } from "../git.ts";
 import { MAX_LINE_CHARS, readHeadersAt } from "../module-map/module-lines.ts";
@@ -63,12 +65,40 @@ function parentOf(path: string): DirectoryPath {
   return segments.slice(0, -1).join("/");
 }
 
-/** The own file paths and child directories of `directory` in `tree`. */
-function ownPathsOf(tree: ModuleTree, directory: DirectoryPath): { filePaths: string[]; childPaths: DirectoryPath[] } {
-  const ownPaths = tree.paths.filter((path) => parentOf(path) === directory);
-  const filePaths = ownPaths.filter((path) => !path.endsWith("/"));
-  const childPaths = ownPaths.filter((path) => path.endsWith("/")).map((path) => path.slice(0, -1));
-  return { filePaths, childPaths };
+interface OwnPaths {
+  filePaths: string[];
+  childPaths: DirectoryPath[];
+}
+
+const NO_OWN_PATHS: OwnPaths = { filePaths: [], childPaths: [] };
+
+/** Each tree's paths grouped by parent, built once per tree so a read of all pages stays linear in the paths. */
+const ownPathsByTree = new WeakMap<ModuleTree, Map<DirectoryPath, OwnPaths>>();
+
+/** The paths of `tree` grouped by their parent directory, each group in tree order. */
+function groupByParent(tree: ModuleTree): Map<DirectoryPath, OwnPaths> {
+  const groups = new Map<DirectoryPath, OwnPaths>();
+  for (const path of tree.paths) {
+    const parent = parentOf(path);
+    let group = groups.get(parent);
+    if (group === undefined) {
+      group = { filePaths: [], childPaths: [] };
+      groups.set(parent, group);
+    }
+    if (path.endsWith("/")) group.childPaths.push(path.slice(0, -1));
+    else group.filePaths.push(path);
+  }
+  return groups;
+}
+
+/** The own file paths and child directories of `directory` in `tree`; callers must not mutate them. */
+function ownPathsOf(tree: ModuleTree, directory: DirectoryPath): OwnPaths {
+  let groups = ownPathsByTree.get(tree);
+  if (groups === undefined) {
+    groups = groupByParent(tree);
+    ownPathsByTree.set(tree, groups);
+  }
+  return groups.get(directory) ?? NO_OWN_PATHS;
 }
 
 /** The contents of `directory` in `tree`, each own file with its header from `headers` (absent or null: none). */
@@ -79,7 +109,7 @@ export function directoryContentsOf(
 ): DirectoryContents {
   const { filePaths, childPaths } = ownPathsOf(tree, directory);
   const files = filePaths.map((path) => ({ path, header: headers.get(path) ?? null }));
-  return { files, childPaths };
+  return { files, childPaths: [...childPaths] };
 }
 
 async function readDirectoryAt(repositoryDir: string, directory: DirectoryPath, commit: string): Promise<DirectoryAt> {

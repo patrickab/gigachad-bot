@@ -2,7 +2,7 @@
  * The per-file pass: text + language unit -> extraction. The only code that holds a syntax tree.
  *
  * - An extraction depends on the text and the unit alone and is JSON-serialisable (what a parse cache may store)
- * - Every tree and query of the pass is freed before it returns, also when it throws
+ * - The pass's tree is freed before it returns, also when it throws; its queries are shared ones that ./grammars.ts owns
  * - The generic reading of the unit's captures is described in ./languages/unit.ts; no language name appears here
  * - Local export lists are joined here: a listed import binding becomes a hand-on of its import, a listed local
  *   definition is offered under the listed name; unlisted local definitions are dropped
@@ -10,7 +10,7 @@
  */
 import type { Definition, ParseOutcome } from "./types.ts";
 import type { InterfaceKind } from "../notes/types.ts";
-import { compileQuery, loadGrammar, parse, type Language, type Node, type QueryMatch, type Tree } from "./grammars.ts";
+import { loadGrammar, sharedQuery, parse, type Language, type Node, type QueryMatch, type Tree } from "./grammars.ts";
 import type { LanguageUnit } from "./languages/unit.ts";
 
 export interface ExtractedName {
@@ -110,12 +110,7 @@ export async function extract(content: string, unit: LanguageUnit): Promise<Extr
 
 function runQuery<T>(language: Language, tree: Tree, source: string | undefined, read: (matches: QueryMatch[]) => T[]): T[] {
   if (source === undefined) return [];
-  const query = compileQuery(language, source);
-  try {
-    return read(query.matches(tree.rootNode));
-  } finally {
-    query.delete();
-  }
+  return read(sharedQuery(language, source).matches(tree.rootNode));
 }
 
 function definitionOf(
