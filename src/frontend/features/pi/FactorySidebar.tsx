@@ -19,6 +19,8 @@
 //   of the card and its lines report there; it survives refreshes and section moves, and drops once its card leaves the overview
 // - Only the read error shows at the brainstorm's top
 // - The brainstorm saves and restores the panel's scroll position (`scrollerRef`) on its way to a document and back
+// - Above the groups the Decide section (./DecideInbox, model ./decideInbox) lists what waits on the owner, each once; it shows
+//   while it has items, starts open, and holds which row is expanded so a card's link opens and scrolls to its row
 // - The list is three collapsible groups with their card counts: Planning (the sections Needs you, Ideas, Parked), Building and
 //   Landed (their cards directly). Building starts open, Planning when it has cards, Landed closed; the owner's toggles are
 //   stored in localStorage `factory-plans-groups`, read once at mount
@@ -36,9 +38,11 @@ import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
 import { cn } from "@/lib/utils"
 import { FastLaneCardView, OverviewCardView, type OverviewActions } from "./BrainstormCards"
 import { BrainstormDocument } from "./BrainstormDocument"
-import { documentOf, type DocumentTarget } from "./brainstormDocument"
+import { documentOf, OVERVIEW_TAB, type DocumentTarget } from "./brainstormDocument"
 import { FactoryDocs } from "./FactoryDocs"
 import { FactoryReleaseRow } from "./FactoryRelease"
+import { DecideInbox } from "./DecideInbox"
+import { decisionItems, type SessionWave } from "./decideInbox"
 import { brainstormOverview, emptySection, OVERVIEW_SECTIONS, type OverviewCard, type OverviewSection, type OverviewSectionKey } from "./brainstormOverview"
 import { useAgentWindow } from "./agentWindow"
 import { fastLaneSections, shownTaskIds, type FastLaneCard, type FastLaneSections } from "./fastLaneCards"
@@ -183,7 +187,7 @@ export function FactorySidebar({ factory, revealKey = null }: {
         <FactoryTabPanel {...panelProps("plans")}>
           {brainstorm
             // Keyed by store so the open document never carries over to another brainstorm.
-            ? <FactoryBrainstorm key={brainstorm.store} brainstormRef={brainstorm} scrollerRef={scroller} />
+            ? <FactoryBrainstorm key={brainstorm.store} brainstormRef={brainstorm} waves={waves} scrollerRef={scroller} />
             : <EmptyTabNote>This session has no brainstorm.</EmptyTabNote>}
         </FactoryTabPanel>
         <FactoryTabPanel {...panelProps("analytics")}>
@@ -241,6 +245,8 @@ function SectionToggle({ title, count, isOpen, onToggle, children }: {
   )
 }
 
+const NO_WAVES: readonly SessionWave[] = []
+
 /** The stored open document of the brainstorm store's panel; null when none or unreadable. */
 function readStoredTarget(storageKey: string): DocumentTarget | null {
   const stored = readStorage(storageKey)
@@ -256,11 +262,13 @@ function readStoredTarget(storageKey: string): DocumentTarget | null {
 }
 
 /**
- * The read error and the brainstorm's groups of cards, or the open document with the way back in their place.
+ * The read error, the Decide inbox and the brainstorm's groups of cards, or the open document with the way back in their place.
  * `scrollerRef` is the panel's scrolling element, whose position the way to a document and back saves and restores.
+ * `waves`: the session's waves, whose open ones' coder questions the inbox lists.
  */
-export function FactoryBrainstorm({ brainstormRef, scrollerRef }: {
+export function FactoryBrainstorm({ brainstormRef, waves = NO_WAVES, scrollerRef }: {
   brainstormRef: BrainstormRef
+  waves?: readonly SessionWave[]
   scrollerRef: RefObject<HTMLDivElement | null>
 }) {
   const openAgentWindow = useAgentWindow()
@@ -270,8 +278,11 @@ export function FactoryBrainstorm({ brainstormRef, scrollerRef }: {
   const [sectionOpenOverrides, setSectionOpenOverrides] = useState<Partial<Record<OverviewSectionKey, boolean>>>({})
   const [openTarget, setOpenTarget] = useState<DocumentTarget | null>(() => readStoredTarget(storageKey))
   const [groupOpenOverrides, setGroupOpenOverrides] = useState<GroupOpenOverrides>(readStoredGroupOverrides)
+  const [isDecideOpen, setIsDecideOpen] = useState(true)
+  const [expandedDecisionId, setExpandedDecisionId] = useState<string | null>(null)
   const listScrollTop = useRef(0)
   const pendingScrollTop = useRef<number | null>(null)
+  const pendingRevealDecisionId = useRef<string | null>(null)
   const answer = brainstorm.brainstorm
   const sections = useMemo(() => (answer === null ? [] : brainstormOverview(answer)), [answer])
   const { tasks: fastLaneTasks, readAtMs } = useFastLaneTasks(brainstormRef.repo)
@@ -279,6 +290,7 @@ export function FactoryBrainstorm({ brainstormRef, scrollerRef }: {
   const fastLane = useMemo(
     () => fastLaneSections(fastLaneTasks, readAtMs, shownTaskIds(allCards)), [fastLaneTasks, readAtMs, allCards],
   )
+  const decisions = useMemo(() => decisionItems(allCards, fastLaneTasks, waves), [allCards, fastLaneTasks, waves])
   const listedSections = useMemo(() => OVERVIEW_SECTIONS.flatMap((key): ListedSection[] => {
     const section = sections.find((candidate) => candidate.key === key) ?? emptySection(key)
     const fastLaneKey = FAST_LANE_SECTIONS[key]
@@ -302,6 +314,13 @@ export function FactoryBrainstorm({ brainstormRef, scrollerRef }: {
     if (openTarget === null) removeStorage(storageKey)
     else writeStorage(storageKey, JSON.stringify(openTarget))
   }, [openTarget, storageKey])
+
+  useLayoutEffect(() => {
+    const decisionId = pendingRevealDecisionId.current
+    if (decisionId === null) return
+    pendingRevealDecisionId.current = null
+    scrollerRef.current?.querySelector(`[data-decision-id="${decisionId}"]`)?.scrollIntoView?.({ block: "nearest" })
+  })
 
   useLayoutEffect(() => {
     const scrollTop = pendingScrollTop.current
@@ -340,6 +359,13 @@ export function FactoryBrainstorm({ brainstormRef, scrollerRef }: {
     if (isOtherDocument) pendingScrollTop.current = 0
     setOpenTarget(target)
   }, [isListShown, openTarget, scrollerRef])
+  const showDecision = useCallback((decisionId: string) => {
+    pendingRevealDecisionId.current = decisionId
+    setIsDecideOpen(true)
+    setExpandedDecisionId(decisionId)
+  }, [])
+  const toggleDecision = (decisionId: string) => setExpandedDecisionId((expanded) => (expanded === decisionId ? null : decisionId))
+  const openPlan = (planId: string) => openTargetDocument({ documentId: planId, tab: OVERVIEW_TAB })
   const backToList = () => {
     pendingScrollTop.current = listScrollTop.current
     setOpenTarget(null)
@@ -349,6 +375,7 @@ export function FactoryBrainstorm({ brainstormRef, scrollerRef }: {
     run: (action) => runForCard(card.id, action),
     onOpenPlanDetail: (planStore) => openAgentWindow?.(`architect:${planStore}`),
     onOpenDocument: openTargetDocument,
+    onShowDecision: showDecision,
   })
   return (
     <div className="flex min-w-0 flex-col">
@@ -371,13 +398,19 @@ export function FactoryBrainstorm({ brainstormRef, scrollerRef }: {
       )}
       {isListShown && (
         <div className="flex min-w-0 flex-col gap-3 pt-1">
+          {decisions.length > 0 && (
+            <SectionToggle title="Decide" count={decisions.length} isOpen={isDecideOpen} onToggle={() => setIsDecideOpen(!isDecideOpen)}>
+              <DecideInbox items={decisions} brainstorm={brainstorm} expandedId={expandedDecisionId} onToggle={toggleDecision}
+                onOpenPlan={openPlan} />
+            </SectionToggle>
+          )}
           {PLAN_GROUPS.map(({ key: group, title }) => {
             const groupSections = sectionsOf(group)
             const cardCount = cardCountOf(groupSections)
             const isOpen = groupOpenOverrides[group] ?? isPlanGroupOpenAtFirst(group, cardCount)
             const sectionCards = (listed: ListedSection) => <>
               {listedCards(listed).map(({ kind, card }) => kind === "fastLane"
-                ? <FastLaneCardView key={card.id} card={card} />
+                ? <FastLaneCardView key={card.id} card={card} onShowDecision={showDecision} />
                 : <OverviewCardView key={card.id} card={card} refusal={refusalsByCardId[card.id] ?? null}
                   onDismissRefusal={() => setRefusal(card.id, null)} actions={actionsFor(card)} />)}
             </>

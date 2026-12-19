@@ -66,8 +66,8 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`callFactory`](backend/api/factory.ts.md#interface-callFactory) | function | ×18 | ×33 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/backend/api/factory.ts:12-19` |
-| [`callFactory`](backend/api/factory.ts.md#interface-callFactory) | re-export | ×18 | ×33 | from src/frontend/lib/backend/api/factory.ts | `src/frontend/lib/backend/api/index.ts:19` |
+| [`callFactory`](backend/api/factory.ts.md#interface-callFactory) | function | ×19 | ×36 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/backend/api/factory.ts:12-19` |
+| [`callFactory`](backend/api/factory.ts.md#interface-callFactory) | re-export | ×19 | ×36 | from src/frontend/lib/backend/api/factory.ts | `src/frontend/lib/backend/api/index.ts:19` |
 | [`ApiError`](backend/api/http.ts.md#interface-ApiError) | class | ×13 | ×16 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/backend/api/http.ts:11-16` |
 | [`ApiError`](backend/api/http.ts.md#interface-ApiError) | re-export | ×13 | ×16 | from src/frontend/lib/backend/api/http.ts | `src/frontend/lib/backend/api/index.ts:2` |
 | [`fileViewerRawUrl`](backend/urls.ts.md#interface-fileViewerRawUrl) | function | ×8 | ×13 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src. | `src/frontend/lib/backend/urls.ts:48-50` |
@@ -430,7 +430,7 @@
 | [`worktreesResource`](backend/resources.ts.md#interface-worktreesResource) | constant | ×1 | ×2 | Worktrees of each mount, by mount path. | `src/frontend/lib/backend/resources.ts:93` |
 | [`writeReference`](backend/references.ts.md#interface-writeReference) | function | ×1 | ×1 | Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`). | `src/frontend/lib/backend/references.ts:34-52` |
 
-**`callFactory`** · `src/frontend/lib/backend/api/factory.ts:12-19` · function · ×18 files · ×33 uses
+**`callFactory`** · `src/frontend/lib/backend/api/factory.ts:12-19` · function · ×19 files · ×36 uses
 
 ```ts
 export function callFactory<T>(
@@ -445,7 +445,7 @@ core's one-sentence message, its `code` (`invalid`, `not_found`, `busy`, `refuse
 (`{force: true}` on a removal `force` would allow). `options.origin` names the calling Pi session, sent beside the
 params: the factory reads it from the CLI's environment, never from params.
 
-**`callFactory`** · `src/frontend/lib/backend/api/index.ts:19` · re-export · ×18 files · ×33 uses
+**`callFactory`** · `src/frontend/lib/backend/api/index.ts:19` · re-export · ×19 files · ×36 uses
 
 Defined in [`src/frontend/lib/backend/api/factory.ts`](backend/api/factory.ts.md#interface-callFactory)
 

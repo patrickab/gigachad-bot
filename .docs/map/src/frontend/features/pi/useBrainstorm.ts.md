@@ -18,18 +18,19 @@ The brainstorm of a factory session and the owner's edits: add (e.g. the answer 
 ## Imported by
 
 - [`src/frontend/features/pi/BrainstormCards.tsx`](BrainstormCards.tsx.md)
+- [`src/frontend/features/pi/DecideInbox.tsx`](DecideInbox.tsx.md)
 - [`src/frontend/features/pi/FactorySidebar.tsx`](FactorySidebar.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrainstormData`](#interface-BrainstormData) | interface | ×1 | ×1 |  | `src/frontend/features/pi/useBrainstorm.ts:15-26` |
+| [`BrainstormData`](#interface-BrainstormData) | interface | ×2 | ×4 |  | `src/frontend/features/pi/useBrainstorm.ts:15-26` |
 | [`useBrainstorm`](#interface-useBrainstorm) | function | ×1 | ×1 | The brainstorm of `brainstormRef`; null until the first answer and for a null ref. | `src/frontend/features/pi/useBrainstorm.ts:36-117` |
 
 <a id="interface-BrainstormData"></a>
 
-**`BrainstormData`** · `src/frontend/features/pi/useBrainstorm.ts:15-26` · interface · ×1 files · ×1 uses
+**`BrainstormData`** · `src/frontend/features/pi/useBrainstorm.ts:15-26` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface BrainstormData

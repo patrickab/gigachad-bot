@@ -52,13 +52,17 @@ describe("fast-lane cards in the Plans tab", () => {
     expect(openAgentWindow).toHaveBeenCalledWith(RUNNING.contextHandles.coder)
   })
 
-  it("shows the question of a waiting task and lists a merged one under Landed", async () => {
+  it("links a waiting task's card to its question in Decide and lists a merged one under Landed", async () => {
     const waiting = { ...RUNNING, id: "w1", title: "Waits", state: "waiting_answer", question: "Which branch?" }
     const merged = { ...DONE, at: "2026-12-15T10:00:00.000Z" }
     answerWith([waiting, merged])
     renderBrainstorm()
 
-    expect(await screen.findByRole("group", { name: "Waits" })).toHaveTextContent("Which branch?")
+    const waitingCard = await screen.findByRole("group", { name: "Waits" })
+    expect(waitingCard).not.toHaveTextContent("Which branch?")
+    fireEvent.click(within(waitingCard).getByRole("button", { name: "Question waits · Decide" }))
+    expect(within(screen.getByRole("region", { name: "Decide" })).getByRole("button", { name: /Which branch\?/ }))
+      .toHaveAttribute("aria-expanded", "true")
     const landed = screen.getByRole("region", { name: "Landed" })
     fireEvent.click(within(landed).getByRole("button", { name: /Landed/ }))
     expect(within(landed).getByRole("group", { name: DONE.title })).toBeInTheDocument()

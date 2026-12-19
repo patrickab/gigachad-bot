@@ -78,12 +78,12 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](lib/utils.ts.md#interface-cn) | function | ×94 | ×259 |  | `src/frontend/lib/utils.ts:4-6` |
+| [`cn`](lib/utils.ts.md#interface-cn) | function | ×95 | ×261 |  | `src/frontend/lib/utils.ts:4-6` |
 | [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×45 | ×65 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:14-16` |
 | [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×25 | ×40 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
 | [`Attachment`](lib/domain/types.ts.md#interface-Attachment) | interface | ×22 | ×74 |  | `src/frontend/lib/domain/types.ts:9-24` |
-| [`callFactory`](lib/backend/api/factory.ts.md#interface-callFactory) | function | ×18 | ×33 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/backend/api/factory.ts:12-19` |
-| [`callFactory`](lib/backend/api/factory.ts.md#interface-callFactory) | re-export | ×18 | ×33 | from src/frontend/lib/backend/api/factory.ts | `src/frontend/lib/backend/api/index.ts:19` |
+| [`callFactory`](lib/backend/api/factory.ts.md#interface-callFactory) | function | ×19 | ×36 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/backend/api/factory.ts:12-19` |
+| [`callFactory`](lib/backend/api/factory.ts.md#interface-callFactory) | re-export | ×19 | ×36 | from src/frontend/lib/backend/api/factory.ts | `src/frontend/lib/backend/api/index.ts:19` |
 | [`isModKey`](lib/utils.ts.md#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:26-28` |
 | [`CanvasDocument`](lib/domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×14 | ×42 |  | `src/frontend/lib/domain/canvasDocument.ts:74-81` |
 | [`isRecord`](lib/utils.ts.md#interface-isRecord) | function | ×14 | ×51 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:52-54` |
@@ -99,13 +99,13 @@
 | [`isInside`](lib/paths.ts.md#interface-isInside) | function | ×8 | ×15 | Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`. | `src/frontend/lib/paths.ts:72-75` |
 | [`parseFactoryAnswer`](lib/domain/factoryAnswers.ts.md#interface-parseFactoryAnswer) | function | ×8 | ×10 | Checks a factory answer against the types this frontend knows; never throws. | `src/frontend/lib/domain/factoryAnswers.ts:709-713` |
 | [`platform`](lib/platform/index.ts.md#interface-platform) | constant | ×8 | ×11 |  | `src/frontend/lib/platform/index.ts:34` |
+| [`FactoryWave`](lib/domain/factory.ts.md#interface-FactoryWave) | type | ×7 | ×13 | A wave as every client sees it: tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:343` |
 | [`PiSessionInfo`](lib/backend/api/pi.ts.md#interface-PiSessionInfo) | re-export | ×7 | ×39 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
 | [`PiSessionInfo`](lib/backend/api/pi.ts.md#interface-PiSessionInfo) | interface | ×7 | ×39 | One Pi session file as pi-host reports it, ISO timestamps. | `src/frontend/lib/backend/api/pi.ts:18-39` |
 | [`fileViewerRawUrl`](lib/backend/urls.ts.md#interface-fileViewerRawUrl) | function | ×7 | ×11 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src. | `src/frontend/lib/backend/urls.ts:48-50` |
 | [`loadFileViewerText`](lib/backend/api/fileroots.ts.md#interface-loadFileViewerText) | function | ×7 | ×12 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/backend/api/fileroots.ts:51-54` |
 | [`loadFileViewerText`](lib/backend/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×7 | ×12 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
 | [`relativeIn`](lib/paths.ts.md#interface-relativeIn) | function | ×7 | ×13 | `path` relative to the directory `base` when below it, else unchanged. | `src/frontend/lib/paths.ts:78-81` |
-| [`FactoryWave`](lib/domain/factory.ts.md#interface-FactoryWave) | type | ×6 | ×12 | A wave as every client sees it: tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:343` |
 | [`Message`](lib/domain/types.ts.md#interface-Message) | interface | ×6 | ×48 |  | `src/frontend/lib/domain/types.ts:136-143` |
 | [`ModelsResponse`](lib/domain/types.ts.md#interface-ModelsResponse) | interface | ×6 | ×11 |  | `src/frontend/lib/domain/types.ts:173-181` |
 | [`dirName`](lib/paths.ts.md#interface-dirName) | function | ×6 | ×9 | Return everything before the last slash, or "" when there is none. | `src/frontend/lib/paths.ts:8-11` |
@@ -160,6 +160,7 @@
 | [`ChatListing`](lib/backend/api/chat.ts.md#interface-ChatListing) | re-export | ×3 | ×10 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
 | [`Fact`](lib/domain/memory.ts.md#interface-Fact) | interface | ×3 | ×5 | An active fact of a memory. | `src/frontend/lib/domain/memory.ts:28-33` |
 | [`FactoryAgentRow`](lib/domain/factory.ts.md#interface-FactoryAgentRow) | type | ×3 | ×8 | One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded. | `src/frontend/lib/domain/factory.ts:374` |
+| [`FactoryListedTask`](lib/domain/factory.ts.md#interface-FactoryListedTask) | type | ×3 | ×15 | The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`). | `src/frontend/lib/domain/factory.ts:211-218` |
 | [`ModelDefaults`](lib/domain/types.ts.md#interface-ModelDefaults) | interface | ×3 | ×9 |  | `src/frontend/lib/domain/types.ts:186` |
 | [`ModelProvider`](lib/domain/types.ts.md#interface-ModelProvider) | interface | ×3 | ×10 |  | `src/frontend/lib/domain/types.ts:188-195` |
 | [`PATH_COLLATOR`](lib/paths.ts.md#interface-PATH_COLLATOR) | constant | ×3 | ×5 | Natural, case-insensitive order for paths and file names ("file2" before "file10"). | `src/frontend/lib/paths.ts:64` |
@@ -213,7 +214,6 @@
 | [`CanvasFrame`](lib/domain/canvasDocument.ts.md#interface-CanvasFrame) | interface | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:16-23` |
 | [`EditableRecordKind`](lib/domain/brainstorm.ts.md#interface-EditableRecordKind) | type | ×2 | ×4 | The records a card edits; plan notes are only shown. | `src/frontend/lib/domain/brainstorm.ts:21` |
 | [`FALLBACK_ASPECT`](lib/domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:6` |
-| [`FactoryListedTask`](lib/domain/factory.ts.md#interface-FactoryListedTask) | type | ×2 | ×10 | The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`). | `src/frontend/lib/domain/factory.ts:211-218` |
 | [`FactoryPlan`](lib/domain/factory.ts.md#interface-FactoryPlan) | type | ×2 | ×3 | `plans.get {plan: &lt;store>}`. | `src/frontend/lib/domain/factory.ts:404` |
 | [`FactoryRoundTrigger`](lib/domain/factory.ts.md#interface-FactoryRoundTrigger) | type | ×2 | ×2 |  | `src/frontend/lib/domain/factory.ts:260` |
 | [`FactoryTier`](lib/domain/factory.ts.md#interface-FactoryTier) | type | ×2 | ×11 |  | `src/frontend/lib/domain/factory.ts:118` |
@@ -752,7 +752,7 @@
 | [`writeReference`](lib/backend/references.ts.md#interface-writeReference) | function | ×1 | ×1 | Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`). | `src/frontend/lib/backend/references.ts:34-52` |
 | [`zoomCamera`](lib/domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 
-**`cn`** · `src/frontend/lib/utils.ts:4-6` · function · ×94 files · ×259 uses
+**`cn`** · `src/frontend/lib/utils.ts:4-6` · function · ×95 files · ×261 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -780,7 +780,7 @@ Return the last segment of a slash-separated path.
 export interface Attachment
 ```
 
-**`callFactory`** · `src/frontend/lib/backend/api/factory.ts:12-19` · function · ×18 files · ×33 uses
+**`callFactory`** · `src/frontend/lib/backend/api/factory.ts:12-19` · function · ×19 files · ×36 uses
 
 ```ts
 export function callFactory<T>(
@@ -795,7 +795,7 @@ core's one-sentence message, its `code` (`invalid`, `not_found`, `busy`, `refuse
 (`{force: true}` on a removal `force` would allow). `options.origin` names the calling Pi session, sent beside the
 params: the factory reads it from the CLI's environment, never from params.
 
-**`callFactory`** · `src/frontend/lib/backend/api/index.ts:19` · re-export · ×18 files · ×33 uses
+**`callFactory`** · `src/frontend/lib/backend/api/index.ts:19` · re-export · ×19 files · ×36 uses
 
 Defined in [`src/frontend/lib/backend/api/factory.ts`](lib/backend/api/factory.ts.md#interface-callFactory)
 
@@ -906,6 +906,14 @@ Checks a factory answer against the types this frontend knows; never throws.
 export const platform: Platform
 ```
 
+**`FactoryWave`** · `src/frontend/lib/domain/factory.ts:343` · type · ×7 files · ×13 uses
+
+```ts
+export type FactoryWave
+```
+
+A wave as every client sees it: tasks on one branch, reviewed and merged as a whole.
+
 **`PiSessionInfo`** · `src/frontend/lib/backend/api/index.ts:15` · re-export · ×7 files · ×39 uses
 
 Defined in [`src/frontend/lib/backend/api/pi.ts`](lib/backend/api/pi.ts.md#interface-PiSessionInfo)
@@ -945,14 +953,6 @@ export function relativeIn(base: string, path: string): string
 ```
 
 `path` relative to the directory `base` when below it, else unchanged.
-
-**`FactoryWave`** · `src/frontend/lib/domain/factory.ts:343` · type · ×6 files · ×12 uses
-
-```ts
-export type FactoryWave
-```
-
-A wave as every client sees it: tasks on one branch, reviewed and merged as a whole.
 
 **`Message`** · `src/frontend/lib/domain/types.ts:136-143` · interface · ×6 files · ×48 uses
 
@@ -1340,6 +1340,14 @@ export type FactoryAgentRow
 
 One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded.
 
+**`FactoryListedTask`** · `src/frontend/lib/domain/factory.ts:211-218` · type · ×3 files · ×15 uses
+
+```ts
+export type FactoryListedTask
+```
+
+The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`).
+
 **`ModelDefaults`** · `src/frontend/lib/domain/types.ts:186` · interface · ×3 files · ×9 uses
 
 ```ts
@@ -1712,14 +1720,6 @@ The records a card edits; plan notes are only shown.
 ```ts
 export const FALLBACK_ASPECT
 ```
-
-**`FactoryListedTask`** · `src/frontend/lib/domain/factory.ts:211-218` · type · ×2 files · ×10 uses
-
-```ts
-export type FactoryListedTask
-```
-
-The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`).
 
 **`FactoryPlan`** · `src/frontend/lib/domain/factory.ts:404` · type · ×2 files · ×3 uses
 

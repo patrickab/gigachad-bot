@@ -99,8 +99,8 @@
 | [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×9 | ×11 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×8 | ×11 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
 | [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×7 | ×7 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:32-60` |
+| [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×6 | ×6 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
 | [`useModeLabel`](hooks/useModeLabel.ts.md#interface-useModeLabel) | function | ×5 | ×5 | Announce `label` to the host through `onModeLabel` whenever `label` changes or `enabled` turns true. | `src/frontend/hooks/useModeLabel.ts:6-9` |
-| [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×5 | ×5 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
 | [`useResetOnOpen`](hooks/useResetOnChange.ts.md#interface-useResetOnOpen) | function | ×5 | ×5 | Call `reset()` during render each time `open` turns true. | `src/frontend/hooks/useResetOnChange.ts:15-17` |
 | [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×4 | ×5 | Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`;… | `src/frontend/hooks/useElementSize.ts:13-31` |
 | [`useOutsidePress`](hooks/useOutsidePress.ts.md#interface-useOutsidePress) | function | ×4 | ×4 | Call `onOutside` on a document press outside `ref` while `active`; no Escape handling. | `src/frontend/hooks/useOutsidePress.ts:7-15` |
@@ -230,6 +230,14 @@ Run `load` at once and then every `intervalMs` while polling, never twice at the
 - `load` gets a signal that aborts when that polling run stops, so a late result can be dropped
 - The latest `load` is always called, so it may be an inline closure
 
+**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×6 files · ×6 uses
+
+```ts
+export function useNowMs(intervalMs = 60_000, active = true): number
+```
+
+Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch).
+
 **`useModeLabel`** · `src/frontend/hooks/useModeLabel.ts:6-9` · function · ×5 files · ×5 uses
 
 ```ts
@@ -237,14 +245,6 @@ export function useModeLabel(label: string, enabled: boolean, onModeLabel?: (lab
 ```
 
 Announce `label` to the host through `onModeLabel` whenever `label` changes or `enabled` turns true.
-
-**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×5 files · ×5 uses
-
-```ts
-export function useNowMs(intervalMs = 60_000, active = true): number
-```
-
-Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch).
 
 **`useResetOnOpen`** · `src/frontend/hooks/useResetOnChange.ts:15-17` · function · ×5 files · ×5 uses
 
