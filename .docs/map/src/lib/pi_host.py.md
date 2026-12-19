@@ -1,6 +1,16 @@
 # `src/lib/pi_host.py`
 
-Server-to-server client for pi-host, the Bun service that supervises Pi sessions and serves the completion gateway.
+The backend's only client of pi-host: HTTP calls, WS opener, factory calls, validated contract models.
+
+Consumes:
+- pi-host HTTP/WS
+- shared bearer token file
+
+Provides:
+- open_session, list/close/archive/delete session, entries, search
+- factory_call, factory_actions
+- open_websocket
+- gateway_url, gateway_token
 
 ## Directory
 

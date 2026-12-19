@@ -92,12 +92,12 @@
 | [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×36 | ×53 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
 | [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×33 | ×35 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:28-44` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×15 | ×16 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
+| [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×14 | ×14 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×14 | ×16 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:43-45` |
-| [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×13 | ×13 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×11 | ×14 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×10 | ×14 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
 | [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×9 | ×11 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
-| [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×8 | ×10 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
+| [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×8 | ×11 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
 | [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×7 | ×7 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:32-60` |
 | [`useModeLabel`](hooks/useModeLabel.ts.md#interface-useModeLabel) | function | ×5 | ×5 | Announce `label` to the host through `onModeLabel` whenever `label` changes or `enabled` turns true. | `src/frontend/hooks/useModeLabel.ts:6-9` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×5 | ×5 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
@@ -165,15 +165,7 @@ export function useAsyncAction<A extends unknown[]>(action: (...args: A) => Prom
 
 Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function `fallback` builds the message from the call's arguments.
 
-**`useResource`** · `src/frontend/hooks/useResource.ts:43-45` · function · ×14 files · ×16 uses
-
-```ts
-export function useResource<T>(label: string | null, resource: Resource<T>, enabled = true): T | undefined
-```
-
-`resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded.
-
-**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×13 files · ×13 uses
+**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×14 files · ×14 uses
 
 ```ts
 export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): { value: T | undefined; error: unknown }
@@ -181,6 +173,14 @@ export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): { 
 
 What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and for a null key.
  `error` is the failure of the current read, else null. A result for an earlier key or load is dropped. Pass a stable `load`.
+
+**`useResource`** · `src/frontend/hooks/useResource.ts:43-45` · function · ×14 files · ×16 uses
+
+```ts
+export function useResource<T>(label: string | null, resource: Resource<T>, enabled = true): T | undefined
+```
+
+`resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded.
 
 **`useResetOnChange`** · `src/frontend/hooks/useResetOnChange.ts:6-12` · function · ×11 files · ×14 uses
 
@@ -210,7 +210,7 @@ export function useRequiredContext<T>(context: Context<T | null>, message: strin
 
 Value of `context`, throwing `message` when used outside its provider.
 
-**`useThemeName`** · `src/frontend/hooks/useThemeName.ts:14-16` · function · ×8 files · ×10 uses
+**`useThemeName`** · `src/frontend/hooks/useThemeName.ts:14-16` · function · ×8 files · ×11 uses
 
 ```ts
 export function useThemeName(): ThemeName

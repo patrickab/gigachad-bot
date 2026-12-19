@@ -37,15 +37,16 @@ The factory panel of a factory Pi session, the first pinned tab of the tab's fil
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactorySidebar`](#interface-FactorySidebar) | function | ×1 | ×1 | The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the… | `src/frontend/features/pi/FactorySidebar.tsx:135-183` |
-| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The read error and the brainstorm's groups of cards, or the open document with the way back in their place.… | `src/frontend/features/pi/FactorySidebar.tsx:243-391` |
+| [`FactorySidebar`](#interface-FactorySidebar) | function | ×1 | ×1 | The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the… | `src/frontend/features/pi/FactorySidebar.tsx:154-202` |
+| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The read error and the brainstorm's groups of cards, or the open document with the way back in their place.… | `src/frontend/features/pi/FactorySidebar.tsx:262-409` |
 | [`FactoryPanelContent`](#interface-FactoryPanelContent) | type | ×0 | ×0 | What the factory panel shows of the session's factory. | `src/frontend/features/pi/FactorySidebar.tsx:62` |
 | [`PlanGroup`](#interface-PlanGroup) | type | ×0 | ×0 |  | `src/frontend/features/pi/FactorySidebar.tsx:77` |
 | [`isPlanGroupOpenAtFirst`](#interface-isPlanGroupOpenAtFirst) | function | ×0 | ×0 | Whether a group the owner has not toggled shows open: Building always, Planning when it has cards, Landed never. | `src/frontend/features/pi/FactorySidebar.tsx:103-107` |
+| [`listedCards`](#interface-listedCards) | function | ×0 | ×0 | A section's cards: brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed… | `src/frontend/features/pi/FactorySidebar.tsx:136-143` |
 
 <a id="interface-FactorySidebar"></a>
 
-**`FactorySidebar`** · `src/frontend/features/pi/FactorySidebar.tsx:135-183` · function · ×1 files · ×1 uses
+**`FactorySidebar`** · `src/frontend/features/pi/FactorySidebar.tsx:154-202` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactorySidebar({ factory, revealKey = null }: {
@@ -61,7 +62,7 @@ The session's factory as the first tab of the tab's file panel; a new non-null `
 
 <a id="interface-FactoryBrainstorm"></a>
 
-**`FactoryBrainstorm`** · `src/frontend/features/pi/FactorySidebar.tsx:243-391` · function · ×0 files · ×0 uses
+**`FactoryBrainstorm`** · `src/frontend/features/pi/FactorySidebar.tsx:262-409` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FactoryBrainstorm({ brainstormRef, scrollerRef }: {
@@ -100,3 +101,13 @@ export function isPlanGroupOpenAtFirst(group: PlanGroup, cardCount: number): boo
 ```
 
 Whether a group the owner has not toggled shows open: Building always, Planning when it has cards, Landed never.
+
+<a id="interface-listedCards"></a>
+
+**`listedCards`** · `src/frontend/features/pi/FactorySidebar.tsx:136-143` · function · ×0 files · ×0 uses
+
+```tsx
+export function listedCards({ section, fastLaneCards }: ListedSection): ListedCard[]
+```
+
+A section's cards: brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed last.

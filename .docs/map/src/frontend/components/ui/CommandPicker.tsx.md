@@ -34,12 +34,13 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FloatingPicker`](#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:373-382` |
+| [`FloatingPicker`](#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:406-415` |
 | [`PickerGroup`](#interface-PickerGroup) | interface | ×3 | ×5 | Headed section of a picker list, `label` omitted for a list without headings. | `src/frontend/components/ui/CommandPicker.tsx:25` |
 | [`CommandPicker`](#interface-CommandPicker) | function | ×2 | ×2 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:323-351` |
 | [`isRemoveRowKey`](#interface-isRemoveRowKey) | function | ×2 | ×2 | A bare Delete with the search caret at its end (before that it edits the search): the key that removes the highlighted… | `src/frontend/components/ui/CommandPicker.tsx:82-86` |
 | [`neighbourKey`](#interface-neighbourKey) | function | ×2 | ×2 | The row after `key` in `list`, the one before it at the end: where the highlight goes once `key`'s row is removed. | `src/frontend/components/ui/CommandPicker.tsx:89-92` |
-| [`useAltKeyPicker`](#interface-useAltKeyPicker) | function | ×2 | ×2 | Open state of a `FloatingPicker`: Alt+`key` (only modifier, not from a terminal) toggles it in the active tab while… | `src/frontend/components/ui/CommandPicker.tsx:357-370` |
+| [`useAltKeyPicker`](#interface-useAltKeyPicker) | function | ×2 | ×2 | Open state of a `FloatingPicker`: Alt+`key` (only modifier, not from a terminal) toggles it in the active tab while… | `src/frontend/components/ui/CommandPicker.tsx:390-403` |
+| [`useProjectFilter`](#interface-useProjectFilter) | function | ×2 | ×2 | Project filter of a picker: "All", then `projects` in the order given (most recently used first), Tab / Shift+Tab… | `src/frontend/components/ui/CommandPicker.tsx:361-384` |
 | [`PICKER_PANEL_RADIUS_PX`](#interface-PICKER_PANEL_RADIUS_PX) | constant | ×1 | ×1 | Corner radius of `PICKER_PANEL_CLASS` (rounded-2xl), a tab previewed in the window is clipped to it. | `src/frontend/components/ui/CommandPicker.tsx:22` |
 | [`Box`](#interface-Box) | interface | ×0 | ×0 |  | `src/frontend/components/ui/CommandPicker.tsx:111` |
 | [`PickerKeyContext`](#interface-PickerKeyContext) | interface | ×0 | ×0 | The shown rows of a picker for a key handler: `keys` in order, `highlight` moves the highlight to one of them. | `src/frontend/components/ui/CommandPicker.tsx:79` |
@@ -47,7 +48,7 @@
 
 <a id="interface-FloatingPicker"></a>
 
-**`FloatingPicker`** · `src/frontend/components/ui/CommandPicker.tsx:373-382` · function · ×4 files · ×4 uses
+**`FloatingPicker`** · `src/frontend/components/ui/CommandPicker.tsx:406-415` · function · ×4 files · ×4 uses
 
 ```tsx
 export function FloatingPicker<T>({ onClose, panelClassName, ...list }: PickerListProps<T> & { onClose: () => void; panelClassName?: string })
@@ -105,7 +106,7 @@ The row after `key` in `list`, the one before it at the end: where the highlight
 
 <a id="interface-useAltKeyPicker"></a>
 
-**`useAltKeyPicker`** · `src/frontend/components/ui/CommandPicker.tsx:357-370` · function · ×2 files · ×2 uses
+**`useAltKeyPicker`** · `src/frontend/components/ui/CommandPicker.tsx:390-403` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useAltKeyPicker(key: string, enabled = true): { open: boolean; close: () => void }
@@ -113,6 +114,21 @@ export function useAltKeyPicker(key: string, enabled = true): { open: boolean; c
 
 Open state of a `FloatingPicker`: Alt+`key` (only modifier, not from a terminal) toggles it in the active tab while `enabled`.
 A tab sent to the background closes it, and so does another tab coming to the front of the app's chrome.
+
+<a id="interface-useProjectFilter"></a>
+
+**`useProjectFilter`** · `src/frontend/components/ui/CommandPicker.tsx:361-384` · function · ×2 files · ×2 uses
+
+```tsx
+export function useProjectFilter(projects: readonly string[])
+```
+
+Project filter of a picker: "All", then `projects` in the order given (most recently used first), Tab / Shift+Tab cycles it.
+
+- `active`: the chosen project, null for All (also when the chosen one is gone from `projects`)
+- `bar`: the row to pass as the picker's `header`, its active entry kept centered; null while there is only one project
+- `onKeyDown`: handles Tab / Shift+Tab, call it from the picker's `onKeyDown`
+- `reset`: back to All
 
 <a id="interface-PICKER_PANEL_RADIUS_PX"></a>
 

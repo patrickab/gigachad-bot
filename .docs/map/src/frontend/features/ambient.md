@@ -26,9 +26,9 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AmbientBackdrop`](ambient/AmbientBackdrop.tsx.md#interface-AmbientBackdrop) | function | ×1 | ×1 | The night ocean of `deepfocus-ambient` behind the whole app, in the theme's colors. | `src/frontend/features/ambient/AmbientBackdrop.tsx:40-45` |
+| [`AmbientBackdrop`](ambient/AmbientBackdrop.tsx.md#interface-AmbientBackdrop) | function | ×1 | ×1 | The night ocean of `deepfocus-ambient` behind the whole app, in the theme's colors. | `src/frontend/features/ambient/AmbientBackdrop.tsx:40-47` |
 
-**`AmbientBackdrop`** · `src/frontend/features/ambient/AmbientBackdrop.tsx:40-45` · function · ×1 files · ×1 uses
+**`AmbientBackdrop`** · `src/frontend/features/ambient/AmbientBackdrop.tsx:40-47` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AmbientBackdrop()

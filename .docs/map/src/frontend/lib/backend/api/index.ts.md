@@ -37,6 +37,7 @@ Public entry of the backend HTTP API: an `export` in a domain file is public, in
 - [`src/frontend/contexts/SettingsContext.tsx`](../../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/StartupReadContext.tsx`](../../../contexts/StartupReadContext.tsx.md)
 - [`src/frontend/features/chat/ChatPicker.tsx`](../../../features/chat/ChatPicker.tsx.md)
+- [`src/frontend/features/chat/ChatPreview.tsx`](../../../features/chat/ChatPreview.tsx.md)
 - [`src/frontend/features/chat/attachments.ts`](../../../features/chat/attachments.ts.md)
 - [`src/frontend/features/chat/chatStore.ts`](../../../features/chat/chatStore.ts.md)
 - [`src/frontend/features/chat/composer/DrawingCanvas.tsx`](../../../features/chat/composer/DrawingCanvas.tsx.md)
@@ -144,10 +145,11 @@ Public entry of the backend HTTP API: an `export` in a domain file is public, in
 | [`callFactory`](factory.ts.md#interface-callFactory) | re-export | ×18 | ×33 | from src/frontend/lib/backend/api/factory.ts | `src/frontend/lib/backend/api/index.ts:19` |
 | [`ApiError`](http.ts.md#interface-ApiError) | re-export | ×14 | ×17 | from src/frontend/lib/backend/api/http.ts | `src/frontend/lib/backend/api/index.ts:2` |
 | [`loadFileViewerText`](fileroots.ts.md#interface-loadFileViewerText) | re-export | ×8 | ×13 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
-| [`PiSessionInfo`](pi.ts.md#interface-PiSessionInfo) | re-export | ×7 | ×37 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
+| [`PiSessionInfo`](pi.ts.md#interface-PiSessionInfo) | re-export | ×7 | ×39 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
 | [`writeRootFile`](fileroots.ts.md#interface-writeRootFile) | re-export | ×6 | ×6 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
 | [`PiRepository`](pi.ts.md#interface-PiRepository) | re-export | ×5 | ×13 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
 | [`writeDocument`](documents.ts.md#interface-writeDocument) | re-export | ×5 | ×6 | from src/frontend/lib/backend/api/documents.ts | `src/frontend/lib/backend/api/index.ts:9` |
+| [`ChatListing`](chat.ts.md#interface-ChatListing) | re-export | ×3 | ×10 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
 | [`PiSessionOptions`](pi.ts.md#interface-PiSessionOptions) | re-export | ×3 | ×5 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
 | [`canvasEndpoint`](canvases.ts.md#interface-canvasEndpoint) | re-export | ×3 | ×3 | from src/frontend/lib/backend/api/canvases.ts | `src/frontend/lib/backend/api/index.ts:10` |
 | [`fetchPiCatalog`](models.ts.md#interface-fetchPiCatalog) | re-export | ×3 | ×3 | from src/frontend/lib/backend/api/models.ts | `src/frontend/lib/backend/api/index.ts:3` |
@@ -156,7 +158,6 @@ Public entry of the backend HTTP API: an `export` in a domain file is public, in
 | [`writeArchitectureSource`](architecture.ts.md#interface-writeArchitectureSource) | re-export | ×3 | ×3 | from src/frontend/lib/backend/api/architecture.ts | `src/frontend/lib/backend/api/index.ts:12` |
 | [`writeBinaryDocument`](documents.ts.md#interface-writeBinaryDocument) | re-export | ×3 | ×3 | from src/frontend/lib/backend/api/documents.ts | `src/frontend/lib/backend/api/index.ts:9` |
 | [`CanvasEndpoint`](canvases.ts.md#interface-CanvasEndpoint) | re-export | ×2 | ×5 | from src/frontend/lib/backend/api/canvases.ts | `src/frontend/lib/backend/api/index.ts:10` |
-| [`ChatListing`](chat.ts.md#interface-ChatListing) | re-export | ×2 | ×7 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
 | [`PiFileScope`](pi.ts.md#interface-PiFileScope) | re-export | ×2 | ×4 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
 | [`PiSessionMatch`](pi.ts.md#interface-PiSessionMatch) | re-export | ×2 | ×8 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
 | [`addFileRoot`](fileroots.ts.md#interface-addFileRoot) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
@@ -171,6 +172,7 @@ Public entry of the backend HTTP API: an `export` in a domain file is public, in
 | [`fetchRootDiffFiles`](git.ts.md#interface-fetchRootDiffFiles) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/git.ts | `src/frontend/lib/backend/api/index.ts:8` |
 | [`fileRootTree`](fileroots.ts.md#interface-fileRootTree) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
 | [`leaveConnectionPool`](http.ts.md#interface-leaveConnectionPool) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/http.ts | `src/frontend/lib/backend/api/index.ts:2` |
+| [`loadChatHistory`](chat.ts.md#interface-loadChatHistory) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
 | [`prepareWorkbench`](workbench.ts.md#interface-prepareWorkbench) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/workbench.ts | `src/frontend/lib/backend/api/index.ts:16` |
 | [`readMemory`](memory.ts.md#interface-readMemory) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/memory.ts | `src/frontend/lib/backend/api/index.ts:14` |
 | [`removeDocument`](documents.ts.md#interface-removeDocument) | re-export | ×2 | ×2 | from src/frontend/lib/backend/api/documents.ts | `src/frontend/lib/backend/api/index.ts:9` |
@@ -251,7 +253,6 @@ Public entry of the backend HTTP API: an `export` in a domain file is public, in
 | [`listProjects`](projects.ts.md#interface-listProjects) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/projects.ts | `src/frontend/lib/backend/api/index.ts:13` |
 | [`listRootFiles`](fileroots.ts.md#interface-listRootFiles) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
 | [`loadCanvasSnapshot`](canvases.ts.md#interface-loadCanvasSnapshot) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/canvases.ts | `src/frontend/lib/backend/api/index.ts:10` |
-| [`loadChatHistory`](chat.ts.md#interface-loadChatHistory) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
 | [`loadLatexTemplates`](latex.ts.md#interface-loadLatexTemplates) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/latex.ts | `src/frontend/lib/backend/api/index.ts:17` |
 | [`loadProject`](projects.ts.md#interface-loadProject) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/projects.ts | `src/frontend/lib/backend/api/index.ts:13` |
 | [`loadTemplateSets`](latex.ts.md#interface-loadTemplateSets) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/latex.ts | `src/frontend/lib/backend/api/index.ts:17` |
@@ -326,7 +327,7 @@ Defined in [`src/frontend/lib/backend/api/fileroots.ts`](fileroots.ts.md#interfa
 
 <a id="interface-PiSessionInfo"></a>
 
-**`PiSessionInfo`** · `src/frontend/lib/backend/api/index.ts:15` · re-export · ×7 files · ×37 uses
+**`PiSessionInfo`** · `src/frontend/lib/backend/api/index.ts:15` · re-export · ×7 files · ×39 uses
 
 Defined in [`src/frontend/lib/backend/api/pi.ts`](pi.ts.md#interface-PiSessionInfo)
 
@@ -347,6 +348,12 @@ Defined in [`src/frontend/lib/backend/api/pi.ts`](pi.ts.md#interface-PiRepositor
 **`writeDocument`** · `src/frontend/lib/backend/api/index.ts:9` · re-export · ×5 files · ×6 uses
 
 Defined in [`src/frontend/lib/backend/api/documents.ts`](documents.ts.md#interface-writeDocument)
+
+<a id="interface-ChatListing"></a>
+
+**`ChatListing`** · `src/frontend/lib/backend/api/index.ts:5` · re-export · ×3 files · ×10 uses
+
+Defined in [`src/frontend/lib/backend/api/chat.ts`](chat.ts.md#interface-ChatListing)
 
 <a id="interface-PiSessionOptions"></a>
 
@@ -395,12 +402,6 @@ Defined in [`src/frontend/lib/backend/api/documents.ts`](documents.ts.md#interfa
 **`CanvasEndpoint`** · `src/frontend/lib/backend/api/index.ts:10` · re-export · ×2 files · ×5 uses
 
 Defined in [`src/frontend/lib/backend/api/canvases.ts`](canvases.ts.md#interface-CanvasEndpoint)
-
-<a id="interface-ChatListing"></a>
-
-**`ChatListing`** · `src/frontend/lib/backend/api/index.ts:5` · re-export · ×2 files · ×7 uses
-
-Defined in [`src/frontend/lib/backend/api/chat.ts`](chat.ts.md#interface-ChatListing)
 
 <a id="interface-PiFileScope"></a>
 
@@ -485,6 +486,12 @@ Defined in [`src/frontend/lib/backend/api/fileroots.ts`](fileroots.ts.md#interfa
 **`leaveConnectionPool`** · `src/frontend/lib/backend/api/index.ts:2` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/backend/api/http.ts`](http.ts.md#interface-leaveConnectionPool)
+
+<a id="interface-loadChatHistory"></a>
+
+**`loadChatHistory`** · `src/frontend/lib/backend/api/index.ts:5` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/backend/api/chat.ts`](chat.ts.md#interface-loadChatHistory)
 
 <a id="interface-prepareWorkbench"></a>
 
@@ -965,12 +972,6 @@ Defined in [`src/frontend/lib/backend/api/fileroots.ts`](fileroots.ts.md#interfa
 **`loadCanvasSnapshot`** · `src/frontend/lib/backend/api/index.ts:10` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/backend/api/canvases.ts`](canvases.ts.md#interface-loadCanvasSnapshot)
-
-<a id="interface-loadChatHistory"></a>
-
-**`loadChatHistory`** · `src/frontend/lib/backend/api/index.ts:5` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/backend/api/chat.ts`](chat.ts.md#interface-loadChatHistory)
 
 <a id="interface-loadLatexTemplates"></a>
 

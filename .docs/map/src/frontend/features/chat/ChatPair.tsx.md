@@ -20,24 +20,35 @@
 ## Imported by
 
 - [`src/frontend/features/chat/ChatContainer.tsx`](ChatContainer.tsx.md)
+- [`src/frontend/features/chat/ChatPreview.tsx`](ChatPreview.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatPairBody`](#interface-ChatPairBody) | function | ×1 | ×1 | An open pair's card content: the question, its tool calls and the answer. Props stay equal for a settled pair, so a… | `src/frontend/features/chat/ChatPair.tsx:88-122` |
+| [`ChatPairBody`](#interface-ChatPairBody) | function | ×2 | ×2 | An open pair's card content: the question, its tool calls and the answer. Props stay equal for a settled pair, so a… | `src/frontend/features/chat/ChatPair.tsx:88-122` |
+| [`pairLabel`](#interface-pairLabel) | function | ×2 | ×2 | One-line label for a collapsed question: its first line, else the attachment names. | `src/frontend/features/chat/ChatPair.tsx:16-21` |
 | [`chatPairPreview`](#interface-chatPairPreview) | function | ×1 | ×1 | A collapsed pair's preview: the question's images, the tools its answer used and the answer's head; null when it has… | `src/frontend/features/chat/ChatPair.tsx:46-50` |
-| [`pairLabel`](#interface-pairLabel) | function | ×1 | ×1 | One-line label for a collapsed question: its first line, else the attachment names. | `src/frontend/features/chat/ChatPair.tsx:16-21` |
 
 <a id="interface-ChatPairBody"></a>
 
-**`ChatPairBody`** · `src/frontend/features/chat/ChatPair.tsx:88-122` · function · ×1 files · ×1 uses
+**`ChatPairBody`** · `src/frontend/features/chat/ChatPair.tsx:88-122` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ChatPairBody({ user, assistant, globalIndex, qaIndex, isStreaming, onCollapse, onAttachmentClick, onDelete, onEdit, laterTurnsOf, onBranch }: ChatPairBodyProps)
 ```
 
 An open pair's card content: the question, its tool calls and the answer. Props stay equal for a settled pair, so a streamed frame skips it.
+
+<a id="interface-pairLabel"></a>
+
+**`pairLabel`** · `src/frontend/features/chat/ChatPair.tsx:16-21` · function · ×2 files · ×2 uses
+
+```tsx
+export function pairLabel(user: Message): string
+```
+
+One-line label for a collapsed question: its first line, else the attachment names.
 
 <a id="interface-chatPairPreview"></a>
 
@@ -49,13 +60,3 @@ export function chatPairPreview(props: ChatPairPreviewProps): ReactNode
 
 A collapsed pair's preview: the question's images, the tools its answer used and the answer's head; null when it has none of them.
 The column renders it near the viewport only. Props stay equal for a settled pair, so a streamed frame skips it.
-
-<a id="interface-pairLabel"></a>
-
-**`pairLabel`** · `src/frontend/features/chat/ChatPair.tsx:16-21` · function · ×1 files · ×1 uses
-
-```tsx
-export function pairLabel(user: Message): string
-```
-
-One-line label for a collapsed question: its first line, else the attachment names.

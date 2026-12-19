@@ -78,7 +78,7 @@ Return the last segment of a slash-separated path.
 | [`PATH_COLLATOR`](#interface-PATH_COLLATOR) | constant | ×3 | ×5 | Natural, case-insensitive order for paths and file names ("file2" before "file10"). | `src/frontend/lib/paths.ts:64` |
 | [`isNotebookPath`](#interface-isNotebookPath) | function | ×3 | ×3 | Whether `path` is a notebook the notebook editor opens: an absolute `.ipynb` (kernels and saves need the host path). | `src/frontend/lib/paths.ts:56-58` |
 | [`isDiskPath`](#interface-isDiskPath) | constant | ×2 | ×4 | Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed. | `src/frontend/lib/paths.ts:61` |
-| [`shortPath`](#interface-shortPath) | function | ×2 | ×2 | `path` with a home directory shown as `~`. | `src/frontend/lib/paths.ts:14-16` |
+| [`shortPath`](#interface-shortPath) | function | ×2 | ×3 | `path` with a home directory shown as `~`. | `src/frontend/lib/paths.ts:14-16` |
 | [`FileKind`](#interface-FileKind) | type | ×1 | ×1 |  | `src/frontend/lib/paths.ts:37` |
 | [`abbreviatePath`](#interface-abbreviatePath) | function | ×1 | ×2 | `path` cut to `&lt;root>&lt;first dir>/.../&lt;last dir>`, e.g. `~/git/.../feat`; paths with fewer than three dirs stay whole. | `src/frontend/lib/paths.ts:19-23` |
 | [`relativeTo`](#interface-relativeTo) | function | ×1 | ×1 | `path` relative to the directory `folder`: `chapters/intro.tex`, or `../main.tex` when it lies above or beside the… | `src/frontend/lib/paths.ts:84-91` |
@@ -198,7 +198,7 @@ Disk paths are absolute, a stored key like `project/notes.md` is not and gets it
 
 <a id="interface-shortPath"></a>
 
-**`shortPath`** · `src/frontend/lib/paths.ts:14-16` · function · ×2 files · ×2 uses
+**`shortPath`** · `src/frontend/lib/paths.ts:14-16` · function · ×2 files · ×3 uses
 
 ```ts
 export function shortPath(path: string): string

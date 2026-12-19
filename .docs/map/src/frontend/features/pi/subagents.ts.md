@@ -36,9 +36,9 @@ The subagent roster's data: what the user's pi-subagents extension exposes over 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`formatCost`](#interface-formatCost) | function | ×10 | ×18 |  | `src/frontend/features/pi/subagents.ts:218-220` |
+| [`formatCost`](#interface-formatCost) | function | ×10 | ×19 |  | `src/frontend/features/pi/subagents.ts:218-220` |
 | [`formatDuration`](#interface-formatDuration) | function | ×9 | ×25 |  | `src/frontend/features/pi/subagents.ts:202-209` |
-| [`formatTokens`](#interface-formatTokens) | function | ×7 | ×13 |  | `src/frontend/features/pi/subagents.ts:211-216` |
+| [`formatTokens`](#interface-formatTokens) | function | ×7 | ×12 |  | `src/frontend/features/pi/subagents.ts:211-216` |
 | [`SubagentRow`](#interface-SubagentRow) | interface | ×3 | ×9 |  | `src/frontend/features/pi/subagents.ts:24-41` |
 | [`InspectReply`](#interface-InspectReply) | interface | ×2 | ×8 | `/subagents-inspect-rpc` reply, the parts the roster shows. | `src/frontend/features/pi/subagents.ts:44-50` |
 | [`EMPTY_ROSTER`](#interface-EMPTY_ROSTER) | constant | ×1 | ×1 |  | `src/frontend/features/pi/subagents.ts:169` |
@@ -61,7 +61,7 @@ The subagent roster's data: what the user's pi-subagents extension exposes over 
 
 <a id="interface-formatCost"></a>
 
-**`formatCost`** · `src/frontend/features/pi/subagents.ts:218-220` · function · ×10 files · ×18 uses
+**`formatCost`** · `src/frontend/features/pi/subagents.ts:218-220` · function · ×10 files · ×19 uses
 
 ```ts
 export function formatCost(cost: MaybeKnown): string
@@ -77,7 +77,7 @@ export function formatDuration(ms: MaybeKnown): string
 
 <a id="interface-formatTokens"></a>
 
-**`formatTokens`** · `src/frontend/features/pi/subagents.ts:211-216` · function · ×7 files · ×13 uses
+**`formatTokens`** · `src/frontend/features/pi/subagents.ts:211-216` · function · ×7 files · ×12 uses
 
 ```ts
 export function formatTokens(count: MaybeKnown): string

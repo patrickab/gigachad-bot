@@ -25,6 +25,7 @@
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../../features/editor/pdf/AnnotatedPdfViewer.tsx.md)
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../../features/editor/pdf/PdfAssistant.tsx.md)
 - [`src/frontend/features/latex/AddSlide.tsx`](../../features/latex/AddSlide.tsx.md)
+- [`src/frontend/features/latex/present/slideEmbeds.ts`](../../features/latex/present/slideEmbeds.ts.md)
 - [`src/frontend/features/latex/useLatexBuild.ts`](../../features/latex/useLatexBuild.ts.md)
 - [`src/frontend/features/notebook/serviceManager.ts`](../../features/notebook/serviceManager.ts.md)
 - [`src/frontend/features/pi/piSocket.ts`](../../features/pi/piSocket.ts.md)
@@ -55,7 +56,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`toQuery`](#interface-toQuery) | function | ×16 | ×35 | Omits null, undefined and false. Arrays repeat the key. true becomes "true". | `src/frontend/lib/backend/urls.ts:11-20` |
-| [`fileViewerRawUrl`](#interface-fileViewerRawUrl) | function | ×9 | ×14 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src. | `src/frontend/lib/backend/urls.ts:48-50` |
+| [`fileViewerRawUrl`](#interface-fileViewerRawUrl) | function | ×10 | ×15 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src. | `src/frontend/lib/backend/urls.ts:48-50` |
 | [`rewriteImages`](#interface-rewriteImages) | function | ×3 | ×3 | Point MinerU's relative `images/&lt;name>` markdown refs at the per-user library cache, keyed by the PDF's stem. | `src/frontend/lib/backend/urls.ts:38-41` |
 | [`apiRoot`](#interface-apiRoot) | function | ×2 | ×2 | What the backend's root-relative paths (`/api/assets/...`) resolve against: its origin, plus the prefix a proxy serves… | `src/frontend/lib/backend/urls.ts:23-25` |
 | [`chatFileUrl`](#interface-chatFileUrl) | function | ×2 | ×2 |  | `src/frontend/lib/backend/urls.ts:43-45` |
@@ -82,7 +83,7 @@ Omits null, undefined and false. Arrays repeat the key. true becomes "true".
 
 <a id="interface-fileViewerRawUrl"></a>
 
-**`fileViewerRawUrl`** · `src/frontend/lib/backend/urls.ts:48-50` · function · ×9 files · ×14 uses
+**`fileViewerRawUrl`** · `src/frontend/lib/backend/urls.ts:48-50` · function · ×10 files · ×15 uses
 
 ```ts
 export function fileViewerRawUrl(path: string): string

@@ -22,6 +22,7 @@ The scrolling column of a conversation's turn cards, shared by the chat and Pi (
 ## Imported by
 
 - [`src/frontend/features/chat/ChatContainer.tsx`](../chat/ChatContainer.tsx.md)
+- [`src/frontend/features/chat/ChatPreview.tsx`](../chat/ChatPreview.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/PiTranscript.tsx`](../pi/PiTranscript.tsx.md)
 
@@ -29,16 +30,16 @@ The scrolling column of a conversation's turn cards, shared by the chat and Pi (
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConversationColumn`](#interface-ConversationColumn) | function | ×3 | ×3 | The column of a conversation's turns, shared by the chat and Pi: every turn a card, open or collapsed to its header… | `src/frontend/features/conversation/ConversationColumn.tsx:243-528` |
+| [`ConversationColumn`](#interface-ConversationColumn) | function | ×4 | ×4 | The column of a conversation's turns, shared by the chat and Pi: every turn a card, open or collapsed to its header… | `src/frontend/features/conversation/ConversationColumn.tsx:243-528` |
+| [`ConversationTurn`](#interface-ConversationTurn) | interface | ×3 | ×3 | One question and its answer as the column sees it. | `src/frontend/features/conversation/ConversationColumn.tsx:35-44` |
 | [`ConversationReveal`](#interface-ConversationReveal) | interface | ×2 | ×3 | A turn to mount, open and scroll to, once per `seq`. | `src/frontend/features/conversation/ConversationColumn.tsx:47-52` |
-| [`ConversationTurn`](#interface-ConversationTurn) | interface | ×2 | ×2 | One question and its answer as the column sees it. | `src/frontend/features/conversation/ConversationColumn.tsx:35-44` |
 | [`scrollToTurn`](#interface-scrollToTurn) | function | ×1 | ×1 | Scrolls the turn `key` to the top of the view, true when it is mounted. | `src/frontend/features/conversation/ConversationColumn.tsx:215-219` |
 | [`ConversationColumnProps`](#interface-ConversationColumnProps) | interface | ×0 | ×0 |  | `src/frontend/features/conversation/ConversationColumn.tsx:54-84` |
 | [`TURN_PAGE_SIZE`](#interface-TURN_PAGE_SIZE) | constant | ×0 | ×0 | Turns mounted at first and added per "Show earlier turns": older ones create no elements (smooth streaming). | `src/frontend/features/conversation/ConversationColumn.tsx:22` |
 
 <a id="interface-ConversationColumn"></a>
 
-**`ConversationColumn`** · `src/frontend/features/conversation/ConversationColumn.tsx:243-528` · function · ×3 files · ×3 uses
+**`ConversationColumn`** · `src/frontend/features/conversation/ConversationColumn.tsx:243-528` · function · ×4 files · ×4 uses
 
 ```tsx
 export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>)
@@ -59,6 +60,16 @@ The column of a conversation's turns, shared by the chat and Pi: every turn a ca
 - `reveal` mounts and opens its turn, then scrolls to it (or where its `scroll` says) and holds the view there
 - Column width (drag a card edge, shared app-wide) and wide mode (the top bar's toggle)
 
+<a id="interface-ConversationTurn"></a>
+
+**`ConversationTurn`** · `src/frontend/features/conversation/ConversationColumn.tsx:35-44` · interface · ×3 files · ×3 uses
+
+```tsx
+export interface ConversationTurn
+```
+
+One question and its answer as the column sees it.
+
 <a id="interface-ConversationReveal"></a>
 
 **`ConversationReveal`** · `src/frontend/features/conversation/ConversationColumn.tsx:47-52` · interface · ×2 files · ×3 uses
@@ -68,16 +79,6 @@ export interface ConversationReveal
 ```
 
 A turn to mount, open and scroll to, once per `seq`.
-
-<a id="interface-ConversationTurn"></a>
-
-**`ConversationTurn`** · `src/frontend/features/conversation/ConversationColumn.tsx:35-44` · interface · ×2 files · ×2 uses
-
-```tsx
-export interface ConversationTurn
-```
-
-One question and its answer as the column sees it.
 
 <a id="interface-scrollToTurn"></a>
 

@@ -31,7 +31,7 @@ The Pi sessions shown in the workspace sidebar: each repository's Sessions folde
 | --- | --- | --- | --- | --- | --- |
 | [`piSessionItem`](#interface-piSessionItem) | function | ×3 | ×3 | The workspace item opening `session` in a pi tab of checkout `repo`. | `src/frontend/features/pi/usePiSidebar.tsx:60-62` |
 | [`PiSessionDot`](#interface-PiSessionDot) | function | ×2 | ×2 | The live dot of a session (`piStatusMark`). | `src/frontend/features/pi/usePiSidebar.tsx:177-180` |
-| [`piSessionRepository`](#interface-piSessionRepository) | function | ×2 | ×4 | The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows… | `src/frontend/features/pi/usePiSidebar.tsx:43-51` |
+| [`piSessionRepository`](#interface-piSessionRepository) | function | ×2 | ×5 | The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows… | `src/frontend/features/pi/usePiSidebar.tsx:43-51` |
 | [`piSessionTitle`](#interface-piSessionTitle) | function | ×2 | ×3 | Sidebar, picker and tab title of a session: its name when it has one, else the first line of its first prompt. | `src/frontend/features/pi/usePiSidebar.tsx:19-21` |
 | [`piSessionError`](#interface-piSessionError) | function | ×1 | ×1 | Readable text of a failed session action: a known pi-host error code as a short sentence, else `fallback`. | `src/frontend/features/pi/usePiSidebar.tsx:33-35` |
 | [`piSessionWorktree`](#interface-piSessionWorktree) | function | ×1 | ×1 | Branch folder of a session that ran in a worktree, else null. | `src/frontend/features/pi/usePiSidebar.tsx:54-57` |
@@ -71,7 +71,7 @@ The live dot of a session (`piStatusMark`).
 
 <a id="interface-piSessionRepository"></a>
 
-**`piSessionRepository`** · `src/frontend/features/pi/usePiSidebar.tsx:43-51` · function · ×2 files · ×4 uses
+**`piSessionRepository`** · `src/frontend/features/pi/usePiSidebar.tsx:43-51` · function · ×2 files · ×5 uses
 
 ```tsx
 export function piSessionRepository(session: Pick<PiSessionInfo, "cwd">, repositories: readonly PiRepository[]): PiRepository | undefined

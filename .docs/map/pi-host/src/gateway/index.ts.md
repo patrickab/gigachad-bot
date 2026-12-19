@@ -1,6 +1,16 @@
 # `pi-host/src/gateway/index.ts`
 
-Completion gateway and quota: `GET /v1/models`, `POST /v1/chat/completions`, `GET /usage` (.docs/pi-migration.md…
+OpenAI-compatible completion gateway (/v1/models, /v1/chat/completions) and /usage over Pi's model runtime.
+
+Independent of Pi RPC sessions; uses Pi's ModelRuntime for provider access, optionally OMP for Anthropic.
+
+Consumes:
+- Pi ModelRuntime
+- OMP gateway
+
+Provides:
+- handleGateway
+- createGateway
 
 ## Directory
 

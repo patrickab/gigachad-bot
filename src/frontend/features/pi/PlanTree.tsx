@@ -25,13 +25,18 @@
 // - Text tones follow the chat's body text (--ink-muted); --ink stays for running work only
 // - An agent row opens its floating agent window by handle (./agentWindow, contract agent-window); without a window
 //   host the rows are inert
-// - Status marks and colours are its own; formatting is shared (./subagents)
+// - Status marks and colours are its own; formatting is shared (./subagents); guides, mark slots, row frame and figure
+//   columns are the shared tree look (components/ui/TreeGuides), also drawn by the Docs tab's map tree
 "use client"
 
-import { createContext, useContext, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent, type ReactNode } from "react"
+import { createContext, useContext, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type PointerEvent, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { surfaceClass } from "@/components/ui/PillPopover"
-import { ChartGantt, ChevronRight, Hash } from "lucide-react"
+import { ChartGantt, Hash } from "lucide-react"
+import {
+  ROOT_PLACEMENT, TREE_LABEL_TEXT, TREE_LINE_HEIGHT_PX as LINE_HEIGHT_PX, TREE_META_TEXT, TREE_ROW, TreeChevron, TreeLead, TreeMark,
+  TreeMeta, childPlacement, textStartPx, type Placement, type TreeMetaColumn,
+} from "@/components/ui/TreeGuides"
 import type { GraphCommit } from "agent-factory/answers"
 import type { BrainstormSpecification } from "@/lib/domain/brainstorm"
 import { useNowMs } from "@/hooks/useNowMs"
@@ -41,33 +46,26 @@ import type { PlanTree as PlanTreeModel, PlanTreeAgent, PlanTreeBranch, PlanTree
 import { formatCost, formatDuration, formatTokens } from "./subagents"
 
 const NOW_TICK_MS = 1_000
-/** One line of a task or agent row. */
-const LINE_HEIGHT_PX = 20
 /** A plan's root row and a branch's title line. */
 const TALL_LINE_PX = 26
 /** A branch's timeline line under its title: smaller than a row line. */
 const META_LINE_PX = 14
 const LINE_STYLE: CSSProperties = { height: LINE_HEIGHT_PX }
-const INDENT_PX = 12
-/** Below a status glyph's middle: where the guide down to a row's children starts. */
-const MARK_HALF_PX = 6
-/** Room between a mark or chevron and the row's text. */
-const TEXT_GAP_PX = 4
 /** Task agents sit deepest: plan 0, branch 1, task 2, agent 3. */
 const MAX_DEPTH = 3
 const TIER_PX = 36
 const ROLE_PX = 76
 /** The text column: the deepest agent's mark, its tier and role. */
-const LABEL_PX = (MAX_DEPTH + 1) * INDENT_PX + TEXT_GAP_PX + TIER_PX + ROLE_PX
+const LABEL_PX = textStartPx(MAX_DEPTH + 1) + TIER_PX + ROLE_PX
 /** The unnamed task count column, as wide as "25/25" at 11 px. */
 const COUNT_PX = 36
 const TIMELINE_MIN_PX = 48
 /** The figure columns, in order; each as wide as its longest value or header plus a gap. */
-const FIGURE_COLUMNS = [
+const FIGURE_COLUMNS: readonly TreeMetaColumn<"cached" | "uncached" | "output">[] = [
   { key: "cached", header: "cached", chars: 9 },
   { key: "uncached", header: "uncached", chars: 10 },
   { key: "output", header: "output", chars: 9 },
-] as const
+]
 /** Advance of one character of the 9 px monospace figure text (0.6 em). */
 const FIGURE_CHAR_PX = 5.4
 const FIGURES_PX = Math.ceil(FIGURE_COLUMNS.reduce((sum, { chars }) => sum + chars, 0) * FIGURE_CHAR_PX) + 4
@@ -108,26 +106,9 @@ const TEXT_COLUMNS = "1 / 3"
 const WIDE_COLUMNS = "1 / 4"
 
 const MONO = "font-mono tabular-nums"
-const FIGURE_TEXT = cn(MONO, "text-[9px] text-ink-muted")
 
 /** Epoch ms where the plan's axis starts and ends. */
 interface TimeAxis { startMs: number; endMs: number }
-
-/** Where a row sits in the tree: its depth, whether it is its parent's last child, and which guides of the levels above run on. */
-interface Placement { depth: number; isLast: boolean; continues: readonly boolean[] }
-
-const ROOT: Placement = { depth: 0, isLast: true, continues: [] }
-
-function childPlacement(parent: Placement, isLast: boolean): Placement {
-  const continues = parent.depth === 0 ? [] : [...parent.continues, !parent.isLast]
-  return { depth: parent.depth + 1, isLast, continues }
-}
-
-/** The x of the guide below the status mark of `level`: the mark's middle. */
-const guideX = (level: number) => level * INDENT_PX + INDENT_PX / 2
-
-/** Where a row's text starts after `slots` mark-wide slots (its mark, a branch's chevron). */
-const textStartPx = (slots: number) => slots * INDENT_PX + TEXT_GAP_PX
 
 function axisOf(span: TreeSpan | null, isPlanRunning: boolean, nowMs: number): TimeAxis | null {
   if (span === null) return null
@@ -155,51 +136,21 @@ const STATUS_MARKS: Record<Exclude<TreeStatus, "running">, { glyph: string; clas
 
 /** A row's status mark, centred on its line: a turning ring while running, else its glyph. */
 function StatusMark({ status, depth, lineHeight }: { status: TreeStatus; depth: number; lineHeight: number }) {
-  const style: CSSProperties = { left: depth * INDENT_PX, top: 0, width: INDENT_PX, height: lineHeight }
-  const cell = "absolute flex items-center justify-center text-[10px]"
   if (status === "running") {
     return (
-      <span role="img" aria-label="Running" style={style} className={cell}>
+      <TreeMark depth={depth} lineHeight={lineHeight} label="Running">
         <span className="h-2 w-2 animate-spin rounded-full border border-ink-faint border-t-ink-muted motion-reduce:animate-none" />
-      </span>
+      </TreeMark>
     )
   }
   const { glyph, className, label } = STATUS_MARKS[status]
-  return <span role="img" aria-label={label} style={style} className={cn(cell, className)}>{glyph}</span>
+  return <TreeMark depth={depth} lineHeight={lineHeight} label={label} className={className}>{glyph}</TreeMark>
 }
 
-const GUIDE = "absolute bg-ink-faint"
-
-/** A row's tree marks, placed over the whole row: 1 px guides of the levels above, the elbow into its status mark,
- * the guide down to its children, and an optional chevron after the mark (its box also covers the mark, as a toggle's hit area). */
-function Lead({ placement, status, hasChildrenShown = false, chevron, lineHeight = LINE_HEIGHT_PX }: {
-  placement: Placement
-  status: TreeStatus | null
-  hasChildrenShown?: boolean
-  chevron?: ReactNode
-  lineHeight?: number
-}) {
-  const { depth, isLast, continues } = placement
-  const elbowLevel = depth - 1
-  const middlePx = lineHeight / 2
-  return (
-    <>
-      {continues.map((runsOn, level) => runsOn && <span key={level} className={cn(GUIDE, "inset-y-0 w-px")} style={{ left: guideX(level) }} />)}
-      {depth > 0 && (
-        <>
-          <span className={cn(GUIDE, "top-0 w-px")} style={{ left: guideX(elbowLevel), height: isLast ? middlePx : "100%" }} />
-          <span className={cn(GUIDE, "h-px")} style={{ left: guideX(elbowLevel), top: middlePx, width: INDENT_PX / 2 }} />
-        </>
-      )}
-      {hasChildrenShown && <span className={cn(GUIDE, "bottom-0 w-px")} style={{ left: guideX(depth), top: middlePx + MARK_HALF_PX }} />}
-      {status !== null && <StatusMark status={status} depth={depth} lineHeight={lineHeight} />}
-      {chevron && (
-        <span className="absolute flex items-center justify-end" style={{ left: depth * INDENT_PX, top: 0, width: 2 * INDENT_PX, height: lineHeight }}>
-          {chevron}
-        </span>
-      )}
-    </>
-  )
+/** A row's tree marks (TreeLead) with its status mark. */
+function Lead({ placement, status, lineHeight = LINE_HEIGHT_PX, ...props }: Omit<ComponentProps<typeof TreeLead>, "mark"> & { status: TreeStatus | null }) {
+  const mark = status !== null && <StatusMark status={status} depth={placement.depth} lineHeight={lineHeight} />
+  return <TreeLead placement={placement} mark={mark} lineHeight={lineHeight} {...props} />
 }
 
 const figureText = (value: number | null | undefined, format: (known: number) => string) =>
@@ -209,11 +160,6 @@ const figureText = (value: number | null | undefined, format: (known: number) =>
 function cachedTokens(tokens: TreeTokens | null): number | null {
   if (tokens === null || tokens.cacheRead === null || tokens.cacheWrite === null) return null
   return tokens.cacheRead + tokens.cacheWrite
-}
-
-/** A figure in its column's fixed-width, right-aligned cell, so it lines up with the same cell of the other rows. */
-function FigureSlot({ column, children }: { column: (typeof FIGURE_COLUMNS)[number]; children: ReactNode }) {
-  return <span data-column={column.key} className="inline-block shrink-0 text-right" style={{ width: `${column.chars}ch` }}>{children}</span>
 }
 
 /** Uncached input stays small: a plain count, no unit. */
@@ -228,12 +174,7 @@ function FigureValues({ tokens, lineHeight = LINE_HEIGHT_PX, gridRow }: { tokens
     uncached: figureText(tokens?.input, formatCount),
     output: figureText(tokens?.output, formatTokens),
   }
-  return (
-    <span data-cell="figures" style={{ height: lineHeight, gridColumn: FIGURES_COLUMN, gridRow }}
-      className={cn(FIGURE_TEXT, "flex items-center justify-end overflow-hidden whitespace-pre pr-1")}>
-      {FIGURE_COLUMNS.map((column) => <FigureSlot key={column.key} column={column}>{texts[column.key]}</FigureSlot>)}
-    </span>
-  )
+  return <TreeMeta columns={FIGURE_COLUMNS} texts={texts} cell="figures" style={{ height: lineHeight, gridColumn: FIGURES_COLUMN, gridRow }} />
 }
 
 /** The card's top line: the plan's title at the top-left, the figure columns' names at the right, aligned with their values. */
@@ -242,11 +183,7 @@ function CardHeader({ title }: { title: ReactNode }) {
   return (
     <div style={{ gridTemplateColumns: gridColumns(view), minHeight: TALL_LINE_PX }} className="grid w-full items-center">
       <div data-cell="title" style={{ gridColumn: TEXT_COLUMNS }} className="min-w-0 pr-3">{title}</div>
-      {view === "figures" && (
-        <span data-cell="figure-header" style={{ gridColumn: FIGURES_COLUMN }} className={cn(FIGURE_TEXT, "flex justify-end pr-1 text-ink-faint")}>
-          {FIGURE_COLUMNS.map((column) => <FigureSlot key={column.key} column={column}>{column.header}</FigureSlot>)}
-        </span>
-      )}
+      {view === "figures" && <TreeMeta columns={FIGURE_COLUMNS} cell="figure-header" style={{ gridColumn: FIGURES_COLUMN }} />}
     </div>
   )
 }
@@ -268,7 +205,7 @@ export function TreeViewSwitch() {
   )
 }
 
-const ROW = "relative grid w-full items-start text-left hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const ROW = cn(TREE_ROW, "grid items-start")
 
 /** One row of the shared grid, as tall as its lines; a button when it has an action. */
 function RowFrame({ onClick, expanded, label, agentHandle, children }: {
@@ -358,7 +295,7 @@ function SpanText({ summary, nowMs }: { summary: PlanTreeSummary; nowMs: number 
 /** A branch's open points, at its title line's end. */
 function OpenPoints({ summary }: { summary: PlanTreeSummary }) {
   if (summary.openPoints === 0) return null
-  return <span className={cn(FIGURE_TEXT, "ml-auto shrink-0 text-ink-faint")}>{summary.openPoints} open</span>
+  return <span className={cn(TREE_META_TEXT, "ml-auto shrink-0 text-ink-faint")}>{summary.openPoints} open</span>
 }
 
 /** A commit's muted short hash and its title. */
@@ -366,7 +303,7 @@ function CommitLine({ commit }: { commit: GraphCommit }) {
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <span className={cn(MONO, "shrink-0 text-[9px] text-ink-faint")}>{commit.hash}</span>
-      <span className="truncate font-sans text-[10px] text-ink-muted">{commit.title}</span>
+      <span className={cn(TREE_LABEL_TEXT, "text-ink-muted")}>{commit.title}</span>
     </span>
   )
 }
@@ -388,7 +325,7 @@ function TaskRows({ task, placement, axis, nowMs }: { task: PlanTreeTask; placem
         <Lead placement={placement} status={task.status} hasChildrenShown={task.agents.length > 0} />
         <WideText placement={placement}>
           {task.commit && <span className={cn(MONO, "shrink-0 text-[9px] text-ink-faint")}>{task.commit.hash}</span>}
-          <span className={cn("truncate font-sans text-[10px]", task.status === "running" ? "text-ink" : "text-ink-muted")}>{task.title}</span>
+          <span className={cn(TREE_LABEL_TEXT, task.status === "running" ? "text-ink" : "text-ink-muted")}>{task.title}</span>
         </WideText>
       </RowFrame>
       {task.agents.map((agent, index) => (
@@ -495,7 +432,7 @@ function BranchRows({ branch, planTitle, placement, isOpen, onToggle, onOpenSpec
   const isLastChild = (index: number) => index === childCount - 1
   const titleParts = branchTitleParts(branch)
   const titleClass = titleParts.isMinors ? "font-normal text-ink-faint" : undefined
-  const chevronIcon = <ChevronRight aria-hidden className={cn("h-3 w-3 text-ink-faint transition-transform", isOpen && "rotate-90")} />
+  const chevronIcon = <TreeChevron isOpen={isOpen} />
   // The title is its own button, so the row cannot be one: only the chevron toggles.
   const chevron = isTitleOpenable
     ? (
@@ -532,7 +469,7 @@ function BranchRows({ branch, planTitle, placement, isOpen, onToggle, onOpenSpec
           ))}
           {isMerged && (
             <ClosingRow placement={childPlacement(placement, true)}>
-              <span className="truncate font-sans text-[10px] text-ink-faint">merged into {planTitle}</span>
+              <span className={cn(TREE_LABEL_TEXT, "text-ink-faint")}>merged into {planTitle}</span>
             </ClosingRow>
           )}
         </>
@@ -606,9 +543,9 @@ export function PlanTree({ tree, planTitle, planHeader, belowPlanRow, onOpenSpec
   const childCount = tree.agents.length + tree.branches.length + (tree.landing ? 1 : 0)
   const hasChildren = childCount > 0
   const planChevron = hasChildren
-    ? <ChevronRight aria-hidden className={cn("h-3 w-3 text-ink-faint transition-transform", isPlanOpen && "rotate-90")} />
+    ? <TreeChevron isOpen={isPlanOpen} />
     : undefined
-  const rootChild = (index: number) => childPlacement(ROOT, index === childCount - 1)
+  const rootChild = (index: number) => childPlacement(ROOT_PLACEMENT, index === childCount - 1)
   const title = planHeader ?? (
     <span className="flex min-w-0 items-center gap-2">
       <TreeViewSwitch />
@@ -625,7 +562,7 @@ export function PlanTree({ tree, planTitle, planHeader, belowPlanRow, onOpenSpec
       {belowPlanRow !== undefined && <div className="flex min-w-0 flex-col gap-0.5 py-0.5">{belowPlanRow}</div>}
       <RowFrame onClick={hasChildren ? () => setPlanOpenOverride(!isPlanOpen) : undefined} expanded={hasChildren ? isPlanOpen : undefined}
         label={hasChildren ? `${isPlanOpen ? "Collapse" : "Expand"} ${planTitle}` : undefined}>
-        <Lead placement={ROOT} status={tree.status} hasChildrenShown={isPlanOpen && hasChildren} chevron={planChevron} lineHeight={TALL_LINE_PX} />
+        <Lead placement={ROOT_PLACEMENT} status={tree.status} hasChildrenShown={isPlanOpen && hasChildren} chevron={planChevron} lineHeight={TALL_LINE_PX} />
         <span data-cell="text" style={{ height: TALL_LINE_PX, gridColumn: TEXT_COLUMNS, paddingLeft: textStartPx(2) }} className="flex min-w-0 items-center gap-1 pr-3">
           <TaskCount summary={tree.summary} />
           <SpanText summary={tree.summary} nowMs={nowMs} />

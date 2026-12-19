@@ -46,6 +46,7 @@
 | [`StyledSelect.tsx`](ui/StyledSelect.tsx.md)           | ? |
 | [`Switch.tsx`](ui/Switch.tsx.md)                       | ? |
 | [`TopBarFit.tsx`](ui/TopBarFit.tsx.md)                 | What a conversation's top bar tells its controls about the room it has: `TopBar` (features/navigation) measures it and… |
+| [`TreeGuides.tsx`](ui/TreeGuides.tsx.md)               | The tree look shared by the Plans tab's plan tree (features/pi/PlanTree.tsx) and the Docs tab's map tree… |
 | [`ViewSwitch.tsx`](ui/ViewSwitch.tsx.md)               | ? |
 | [`WorktreesIcon.tsx`](ui/WorktreesIcon.tsx.md)         | Hierarchy glyph: one node branching into three, drawn like lucide icons. |
 | [`columnResize.tsx`](ui/columnResize.tsx.md)           | ? |
@@ -94,26 +95,25 @@
 | [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×32 | ×100 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×12 | ×26 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
 | [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×12 | ×12 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
-| [`FileTreeItem`](ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×8 | ×38 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
 | [`LoadFailure`](ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×8 | ×8 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
 | [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×8 | ×11 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:24-26` |
+| [`FileTreeItem`](ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×7 | ×35 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
 | [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×7 | ×14 | Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
 | [`PillTabs`](ui/PillTabs.tsx.md#interface-PillTabs) | function | ×7 | ×7 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-116` |
 | [`StyledSelect`](ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×7 | ×14 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:23-69` |
-| [`FileTree`](ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×6 | ×8 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` |
 | [`MenuPopover`](ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×6 | ×14 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape. | `src/frontend/components/ui/MenuPopover.tsx:84-125` |
 | [`StatusTone`](ui/StatusDot.tsx.md#interface-StatusTone) | type | ×6 | ×9 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
 | [`Collapse`](ui/Collapse.tsx.md#interface-Collapse) | function | ×5 | ×10 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
 | [`Dialog`](ui/Dialog.tsx.md#interface-Dialog) | function | ×5 | ×10 | Centered modal shell: backdrop, animated card with icon + title header, Escape and backdrop-click close. The card fades… | `src/frontend/components/ui/Dialog.tsx:25-60` |
 | [`Disclosure`](ui/Disclosure.tsx.md#interface-Disclosure) | function | ×5 | ×20 | A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring. The… | `src/frontend/components/ui/Disclosure.tsx:46-81` |
 | [`ErrorBoundary`](ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×5 | ×12 | Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children. | `src/frontend/components/ui/ErrorBoundary.tsx:16-46` |
+| [`FileTree`](ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×5 | ×7 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` |
 | [`InlineConfirm`](ui/InlineConfirm.tsx.md#interface-InlineConfirm) | function | ×5 | ×6 | One-line yes/no question: Enter answers yes, Escape no, both answers are also buttons. | `src/frontend/components/ui/InlineConfirm.tsx:9-30` |
 | [`ViewSwitch`](ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×5 | ×6 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:4-29` |
-| [`FloatingPicker`](ui/CommandPicker.tsx.md#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:373-382` |
+| [`FloatingPicker`](ui/CommandPicker.tsx.md#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:406-415` |
 | [`PanelToggleButton`](ui/PanelToggleButton.tsx.md#interface-PanelToggleButton) | function | ×4 | ×7 | Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
 | [`PopoverSelector`](ui/PopoverSelector.tsx.md#interface-PopoverSelector) | function | ×4 | ×4 |  | `src/frontend/components/ui/PopoverSelector.tsx:64-148` |
 | [`SidePanelScroll`](ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×4 | ×8 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:154-238` |
-| [`usePathTree`](ui/file-tree/useFileTree.ts.md#interface-usePathTree) | function | ×4 | ×4 | Unpersisted expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents. | `src/frontend/components/ui/file-tree/useFileTree.ts:51-64` |
 | [`useTopBarFit`](ui/TopBarFit.tsx.md#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/TopBarFit.tsx:23-25` |
 | [`ElevatedContainer`](ui/ElevatedContainer.tsx.md#interface-ElevatedContainer) | function | ×3 | ×12 | A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level. | `src/frontend/components/ui/ElevatedContainer.tsx:24-45` |
 | [`Field`](ui/Field.tsx.md#interface-Field) | function | ×3 | ×26 | Labelled form control: a small caption above `children`. | `src/frontend/components/ui/Field.tsx:11-19` |
@@ -124,6 +124,7 @@
 | [`useColumnWidth`](ui/columnResize.tsx.md#interface-useColumnWidth) | function | ×3 | ×3 | The chat column width, shared by every chat and Pi session: the `[data-chat-column]` box, never narrower than its… | `src/frontend/components/ui/columnResize.tsx:64-66` |
 | [`useFileTree`](ui/file-tree/useFileTree.ts.md#interface-useFileTree) | function | ×3 | ×3 | Share persisted expansion across mounted tabs without activating their contents. | `src/frontend/components/ui/file-tree/useFileTree.ts:24-48` |
 | [`useInlineRename`](ui/file-tree/useInlineRename.ts.md#interface-useInlineRename) | function | ×3 | ×3 | Which row of a tree is being renamed: one at a time, by a `key` unique across the trees showing it. | `src/frontend/components/ui/file-tree/useInlineRename.ts:20-30` |
+| [`usePathTree`](ui/file-tree/useFileTree.ts.md#interface-usePathTree) | function | ×3 | ×3 | Unpersisted expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents. | `src/frontend/components/ui/file-tree/useFileTree.ts:51-64` |
 | [`usePillPopover`](ui/PillPopover.tsx.md#interface-usePillPopover) | function | ×3 | ×3 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:45-64` |
 | [`ArchitectureIcon`](ui/ArchitectureIcon.tsx.md#interface-ArchitectureIcon) | function | ×2 | ×2 | Layered-plane glyph: a gridded top layer over two plain ones, drawn like lucide icons. | `src/frontend/components/ui/ArchitectureIcon.tsx:2-14` |
 | [`BARRIER_TOP`](ui/TopBarFit.tsx.md#interface-BARRIER_TOP) | constant | ×2 | ×2 | The barrier mode of the top bar: a surface below it starts here, as `top-*` and `pt-*`: the bar's bottom (3.5 + 2.5… | `src/frontend/components/ui/TopBarFit.tsx:45` |
@@ -135,18 +136,32 @@
 | [`ElevationProvider`](ui/ElevatedContainer.tsx.md#interface-ElevationProvider) | function | ×2 | ×4 | Reset the nesting level for the outermost `ElevatedContainer`s below: to zero (--paper), or to `base`. | `src/frontend/components/ui/ElevatedContainer.tsx:13-15` |
 | [`NO_TOP_BAR_FIT`](ui/TopBarFit.tsx.md#interface-NO_TOP_BAR_FIT) | constant | ×2 | ×5 |  | `src/frontend/components/ui/TopBarFit.tsx:18` |
 | [`PillPopover`](ui/PillPopover.tsx.md#interface-PillPopover) | function | ×2 | ×4 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:88-158` |
+| [`Placement`](ui/TreeGuides.tsx.md#interface-Placement) | interface | ×2 | ×7 | Where a row sits in the tree: its depth, whether it is its parent's last child, and which guides of the levels above… | `src/frontend/components/ui/TreeGuides.tsx:30` |
+| [`ROOT_PLACEMENT`](ui/TreeGuides.tsx.md#interface-ROOT_PLACEMENT) | constant | ×2 | ×3 |  | `src/frontend/components/ui/TreeGuides.tsx:32` |
 | [`ResizeEdges`](ui/columnResize.tsx.md#interface-ResizeEdges) | function | ×2 | ×2 | Drag strips on a card's side edges, lit on hover like the sidebars' (`SidePanel`); the card's wrapper must be… | `src/frontend/components/ui/columnResize.tsx:69-79` |
 | [`ResizeStart`](ui/columnResize.tsx.md#interface-ResizeStart) | type | ×2 | ×2 |  | `src/frontend/components/ui/columnResize.tsx:9` |
 | [`SaveAsModal`](ui/SaveAsModal.tsx.md#interface-SaveAsModal) | function | ×2 | ×2 | Modal with one text input; Enter submits the trimmed value. | `src/frontend/components/ui/SaveAsModal.tsx:19-52` |
 | [`Skeleton`](ui/Skeleton.tsx.md#interface-Skeleton) | function | ×2 | ×3 |  | `src/frontend/components/ui/Skeleton.tsx:7-16` |
+| [`TREE_LABEL_TEXT`](ui/TreeGuides.tsx.md#interface-TREE_LABEL_TEXT) | constant | ×2 | ×4 | A row's label text; the caller adds its ink. | `src/frontend/components/ui/TreeGuides.tsx:25` |
+| [`TREE_LINE_HEIGHT_PX`](ui/TreeGuides.tsx.md#interface-TREE_LINE_HEIGHT_PX) | constant | ×2 | ×5 | One line of a row. | `src/frontend/components/ui/TreeGuides.tsx:16` |
+| [`TREE_ROW`](ui/TreeGuides.tsx.md#interface-TREE_ROW) | constant | ×2 | ×2 | A row's frame: `relative` for its guides, a hover tint and a keyboard focus ring. | `src/frontend/components/ui/TreeGuides.tsx:23` |
 | [`TopBarExtra`](ui/TopBarFit.tsx.md#interface-TopBarExtra) | function | ×2 | ×6 | Part of a control that collapses when the bar is short of room (`collapsed`). `TopBar` reads its natural and its… | `src/frontend/components/ui/TopBarFit.tsx:31-39` |
 | [`TopBarFit`](ui/TopBarFit.tsx.md#interface-TopBarFit) | interface | ×2 | ×6 | How a conversation bar fits against the chat column it floats over, measured by `TopBar` (`adaptive`): | `src/frontend/components/ui/TopBarFit.tsx:16` |
 | [`TopBarFitContext`](ui/TopBarFit.tsx.md#interface-TopBarFitContext) | constant | ×2 | ×3 | The surrounding bar's fit; null outside a provider, where controls decide for themselves. | `src/frontend/components/ui/TopBarFit.tsx:21` |
+| [`TreeChevron`](ui/TreeGuides.tsx.md#interface-TreeChevron) | function | ×2 | ×3 | A chevron that turns while its row is open. | `src/frontend/components/ui/TreeGuides.tsx:53-55` |
+| [`TreeLead`](ui/TreeGuides.tsx.md#interface-TreeLead) | function | ×2 | ×3 | A row's tree marks, placed over the whole row: the guides of the levels above, the elbow into its mark slot, the guide… | `src/frontend/components/ui/TreeGuides.tsx:79-107` |
+| [`TreeMark`](ui/TreeGuides.tsx.md#interface-TreeMark) | function | ×2 | ×6 | A row's mark (a status glyph, a chevron), centred in the slot at `depth`; with `label` it is an image of that name. | `src/frontend/components/ui/TreeGuides.tsx:58-72` |
+| [`TreeMeta`](ui/TreeGuides.tsx.md#interface-TreeMeta) | function | ×2 | ×4 | A row's meta values, or the columns' headers when `texts` is omitted, right-aligned in their columns. `cell` names the… | `src/frontend/components/ui/TreeGuides.tsx:121-134` |
+| [`TreeMetaColumn`](ui/TreeGuides.tsx.md#interface-TreeMetaColumn) | interface | ×2 | ×2 | A right-aligned meta column: its key, its header and its width in characters of the meta text. | `src/frontend/components/ui/TreeGuides.tsx:110` |
+| [`childPlacement`](ui/TreeGuides.tsx.md#interface-childPlacement) | function | ×2 | ×7 |  | `src/frontend/components/ui/TreeGuides.tsx:34-37` |
 | [`isRemoveRowKey`](ui/CommandPicker.tsx.md#interface-isRemoveRowKey) | function | ×2 | ×2 | A bare Delete with the search caret at its end (before that it edits the search): the key that removes the highlighted… | `src/frontend/components/ui/CommandPicker.tsx:82-86` |
 | [`neighbourKey`](ui/CommandPicker.tsx.md#interface-neighbourKey) | function | ×2 | ×2 | The row after `key` in `list`, the one before it at the end: where the highlight goes once `key`'s row is removed. | `src/frontend/components/ui/CommandPicker.tsx:89-92` |
 | [`roundedPageClip`](ui/TopBarFit.tsx.md#interface-roundedPageClip) | function | ×2 | ×2 | `clip-path` of a box that pages or cards scroll through beneath the floating top bar: cut to a centered `width` (CSS… | `src/frontend/components/ui/TopBarFit.tsx:58-61` |
-| [`useAltKeyPicker`](ui/CommandPicker.tsx.md#interface-useAltKeyPicker) | function | ×2 | ×2 | Open state of a `FloatingPicker`: Alt+`key` (only modifier, not from a terminal) toggles it in the active tab while… | `src/frontend/components/ui/CommandPicker.tsx:357-370` |
+| [`surfaceClass`](ui/PillPopover.tsx.md#interface-surfaceClass) | constant | ×2 | ×2 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:15` |
+| [`textStartPx`](ui/TreeGuides.tsx.md#interface-textStartPx) | constant | ×2 | ×7 | Where a row's text starts after `slots` mark-wide slots (its mark, a chevron). | `src/frontend/components/ui/TreeGuides.tsx:40` |
+| [`useAltKeyPicker`](ui/CommandPicker.tsx.md#interface-useAltKeyPicker) | function | ×2 | ×2 | Open state of a `FloatingPicker`: Alt+`key` (only modifier, not from a terminal) toggles it in the active tab while… | `src/frontend/components/ui/CommandPicker.tsx:390-403` |
 | [`useMenuPopover`](ui/MenuPopover.tsx.md#interface-useMenuPopover) | function | ×2 | ×2 | Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape on the… | `src/frontend/components/ui/MenuPopover.tsx:21-31` |
+| [`useProjectFilter`](ui/CommandPicker.tsx.md#interface-useProjectFilter) | function | ×2 | ×2 | Project filter of a picker: "All", then `projects` in the order given (most recently used first), Tab / Shift+Tab… | `src/frontend/components/ui/CommandPicker.tsx:361-384` |
 | [`BARRIER_PAD`](ui/TopBarFit.tsx.md#interface-BARRIER_PAD) | constant | ×1 | ×2 |  | `src/frontend/components/ui/TopBarFit.tsx:46` |
 | [`COMPOSER_CARD_CLASS`](ui/Composer.tsx.md#interface-COMPOSER_CARD_CLASS) | constant | ×1 | ×1 | The composer's card around its draft and action row. It shares the cards' fill and floats over the turns like the… | `src/frontend/components/ui/Composer.tsx:19` |
 | [`CardMeta`](ui/ContainerCard.tsx.md#interface-CardMeta) | function | ×1 | ×1 | A container's meta line: its stage and spend on a quiet line under the title and the description toggle. | `src/frontend/components/ui/ContainerCard.tsx:9-25` |
@@ -163,9 +178,10 @@
 | [`PAGE_GUTTER`](ui/TopBarFit.tsx.md#interface-PAGE_GUTTER) | constant | ×1 | ×1 |  | `src/frontend/components/ui/TopBarFit.tsx:47` |
 | [`PICKER_PANEL_RADIUS_PX`](ui/CommandPicker.tsx.md#interface-PICKER_PANEL_RADIUS_PX) | constant | ×1 | ×1 | Corner radius of `PICKER_PANEL_CLASS` (rounded-2xl), a tab previewed in the window is clipped to it. | `src/frontend/components/ui/CommandPicker.tsx:22` |
 | [`SIDEBAR_CARD_CLASS`](ui/SidePanel.tsx.md#interface-SIDEBAR_CARD_CLASS) | constant | ×1 | ×1 | Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the… | `src/frontend/components/ui/SidePanel.tsx:21` |
+| [`TREE_META_TEXT`](ui/TreeGuides.tsx.md#interface-TREE_META_TEXT) | constant | ×1 | ×1 | The meta columns' text: small, monospace, tabular. | `src/frontend/components/ui/TreeGuides.tsx:27` |
 | [`TreeActionButton`](ui/file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×5 | A sidebar row's small icon action: faint ink, brighter on hover, red on hover when `danger`. | `src/frontend/components/ui/file-tree/FileTree.tsx:137-149` |
+| [`TreeContinuingGuides`](ui/TreeGuides.tsx.md#interface-TreeContinuingGuides) | function | ×1 | ×1 | The guides of the levels above that run on, over the full height of the enclosing `relative` box. | `src/frontend/components/ui/TreeGuides.tsx:48-50` |
 | [`WorktreesIcon`](ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Hierarchy glyph: one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
-| [`surfaceClass`](ui/PillPopover.tsx.md#interface-surfaceClass) | constant | ×1 | ×1 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:15` |
 | [`useContentAreaRef`](ui/ContentArea.tsx.md#interface-useContentAreaRef) | function | ×1 | ×1 | Ref callback that registers its element as a content area. | `src/frontend/components/ui/ContentArea.tsx:35-38` |
 
 **`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×32 files · ×100 uses
@@ -192,12 +208,6 @@ export function LoadingPlaceholder({ size = "panel" }: { size?: LoadStateSize })
 
 Placeholder while a document loads.
 
-**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` · interface · ×8 files · ×38 uses
-
-```tsx
-export interface FileTreeItem<T = unknown>
-```
-
 **`LoadFailure`** · `src/frontend/components/ui/DocumentLoadState.tsx:7-19` · function · ×8 files · ×8 uses
 
 ```tsx
@@ -213,6 +223,12 @@ export function StatusDot({ tone, hollow = false }: { tone: StatusTone; hollow?:
 ```
 
 Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on failure. `hollow` draws only its ring.
+
+**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` · interface · ×7 files · ×35 uses
+
+```tsx
+export interface FileTreeItem<T = unknown>
+```
 
 **`FloatingWindow`** · `src/frontend/components/ui/FloatingWindow.tsx:58-81` · function · ×7 files · ×14 uses
 
@@ -258,14 +274,6 @@ export function StyledSelect({ options, value, onChange, ariaLabel = "Select opt
 ```
 
 Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open.
-
-**`FileTree`** · `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` · function · ×6 files · ×8 uses
-
-```tsx
-export function FileTree<T>({ items, controller, label, loading, create, headerActions, renderBeforeItem, onMoveToRoot, labelAction }: FileTreeProps<T>)
-```
-
-Render every hierarchy level with the same indentation, disclosure, selection and action rules.
 
 **`MenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:84-125` · function · ×6 files · ×14 uses
 
@@ -324,6 +332,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
 Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children.
 
+**`FileTree`** · `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` · function · ×5 files · ×7 uses
+
+```tsx
+export function FileTree<T>({ items, controller, label, loading, create, headerActions, renderBeforeItem, onMoveToRoot, labelAction }: FileTreeProps<T>)
+```
+
+Render every hierarchy level with the same indentation, disclosure, selection and action rules.
+
 **`InlineConfirm`** · `src/frontend/components/ui/InlineConfirm.tsx:9-30` · function · ×5 files · ×6 uses
 
 ```tsx
@@ -354,7 +370,7 @@ export function ViewSwitch<T extends string | boolean>({ label = "Show as", valu
 
 A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`.
 
-**`FloatingPicker`** · `src/frontend/components/ui/CommandPicker.tsx:373-382` · function · ×4 files · ×4 uses
+**`FloatingPicker`** · `src/frontend/components/ui/CommandPicker.tsx:406-415` · function · ×4 files · ×4 uses
 
 ```tsx
 export function FloatingPicker<T>({ onClose, panelClassName, ...list }: PickerListProps<T> & { onClose: () => void; panelClassName?: string })
@@ -401,14 +417,6 @@ The vertical scroll area of a sidebar, without the native scrollbar.
 - A thin overlay thumb shows while hovered or scrolling and can be dragged, it takes no width from the content
 - `className` styles the scrolling element (padding, gaps)
 - `scrollerRef` receives the scrolling element, e.g. to save and restore `scrollTop`
-
-**`usePathTree`** · `src/frontend/components/ui/file-tree/useFileTree.ts:51-64` · function · ×4 files · ×4 uses
-
-```ts
-export function usePathTree(): FileBranchController
-```
-
-Unpersisted expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents.
 
 **`useTopBarFit`** · `src/frontend/components/ui/TopBarFit.tsx:23-25` · function · ×4 files · ×4 uses
 
@@ -507,6 +515,14 @@ export function useInlineRename()
 Which row of a tree is being renamed: one at a time, by a `key` unique across the trees showing it.
 
 - `renameOf` gives a row's `FileTreeItem.rename`, `start` begins a rename from outside (F2, a menu)
+
+**`usePathTree`** · `src/frontend/components/ui/file-tree/useFileTree.ts:51-64` · function · ×3 files · ×3 uses
+
+```ts
+export function usePathTree(): FileBranchController
+```
+
+Unpersisted expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents.
 
 **`usePillPopover`** · `src/frontend/components/ui/PillPopover.tsx:45-64` · function · ×3 files · ×3 uses
 
@@ -661,6 +677,20 @@ align : "start" | "end" | "center"
     Which trigger edge the panel lines up with: "start" (default) its left, "end" its right, for a trigger at the right of a bar.
     "center" -> centred on the trigger, clamped inside the viewport; needs `portal="trigger"`.
 
+**`Placement`** · `src/frontend/components/ui/TreeGuides.tsx:30` · interface · ×2 files · ×7 uses
+
+```tsx
+export interface Placement
+```
+
+Where a row sits in the tree: its depth, whether it is its parent's last child, and which guides of the levels above run on.
+
+**`ROOT_PLACEMENT`** · `src/frontend/components/ui/TreeGuides.tsx:32` · constant · ×2 files · ×3 uses
+
+```tsx
+export const ROOT_PLACEMENT: Placement
+```
+
 **`ResizeEdges`** · `src/frontend/components/ui/columnResize.tsx:69-79` · function · ×2 files · ×2 uses
 
 ```tsx
@@ -689,6 +719,30 @@ Modal with one text input; Enter submits the trimmed value.
 export function Skeleton({ className }: SkeletonProps)
 ```
 
+**`TREE_LABEL_TEXT`** · `src/frontend/components/ui/TreeGuides.tsx:25` · constant · ×2 files · ×4 uses
+
+```tsx
+export const TREE_LABEL_TEXT
+```
+
+A row's label text; the caller adds its ink.
+
+**`TREE_LINE_HEIGHT_PX`** · `src/frontend/components/ui/TreeGuides.tsx:16` · constant · ×2 files · ×5 uses
+
+```tsx
+export const TREE_LINE_HEIGHT_PX
+```
+
+One line of a row.
+
+**`TREE_ROW`** · `src/frontend/components/ui/TreeGuides.tsx:23` · constant · ×2 files · ×2 uses
+
+```tsx
+export const TREE_ROW
+```
+
+A row's frame: `relative` for its guides, a hover tint and a keyboard focus ring.
+
 **`TopBarExtra`** · `src/frontend/components/ui/TopBarFit.tsx:31-39` · function · ×2 files · ×6 uses
 
 ```tsx
@@ -715,6 +769,72 @@ export const TopBarFitContext
 ```
 
 The surrounding bar's fit; null outside a provider, where controls decide for themselves.
+
+**`TreeChevron`** · `src/frontend/components/ui/TreeGuides.tsx:53-55` · function · ×2 files · ×3 uses
+
+```tsx
+export function TreeChevron({ isOpen }: { isOpen: boolean })
+```
+
+A chevron that turns while its row is open.
+
+**`TreeLead`** · `src/frontend/components/ui/TreeGuides.tsx:79-107` · function · ×2 files · ×3 uses
+
+```tsx
+export function TreeLead({ placement, mark, hasChildrenShown = false, chevron, lineHeight = TREE_LINE_HEIGHT_PX }: {
+  placement: Placement
+  mark?: ReactNode
+  hasChildrenShown?: boolean
+  chevron?: ReactNode
+  lineHeight?: number
+})
+```
+
+A row's tree marks, placed over the whole row: the guides of the levels above, the elbow into its mark slot, the
+guide down to its children, its `mark` (a TreeMark), and an optional `chevron` after the mark (its box also covers
+the mark, as a toggle's hit area).
+
+**`TreeMark`** · `src/frontend/components/ui/TreeGuides.tsx:58-72` · function · ×2 files · ×6 uses
+
+```tsx
+export function TreeMark({ depth, lineHeight = TREE_LINE_HEIGHT_PX, label, className, children }: {
+  depth: number
+  lineHeight?: number
+  label?: string
+  className?: string
+  children: ReactNode
+})
+```
+
+A row's mark (a status glyph, a chevron), centred in the slot at `depth`; with `label` it is an image of that name.
+
+**`TreeMeta`** · `src/frontend/components/ui/TreeGuides.tsx:121-134` · function · ×2 files · ×4 uses
+
+```tsx
+export function TreeMeta<Key extends string>({ columns, texts, cell, style }: {
+  columns: readonly TreeMetaColumn<Key>[]
+  texts?: Record<Key, ReactNode>
+  cell: string
+  style?: CSSProperties
+})
+```
+
+A row's meta values, or the columns' headers when `texts` is omitted, right-aligned in their columns.
+`cell` names the box (`data-cell`); `style` places it, e.g. its height or grid cell.
+
+**`TreeMetaColumn`** · `src/frontend/components/ui/TreeGuides.tsx:110` · interface · ×2 files · ×2 uses
+
+```tsx
+export interface TreeMetaColumn<Key extends string = string>
+```
+
+A right-aligned meta column: its key, its header and its width in characters of the meta text.
+
+**`childPlacement`** · `src/frontend/components/ui/TreeGuides.tsx:34-37` · function · ×2 files · ×7 uses
+
+```tsx
+export function childPlacement(parent: Placement, isLast: boolean): Placement
+```
 
 **`isRemoveRowKey`** · `src/frontend/components/ui/CommandPicker.tsx:82-86` · function · ×2 files · ×2 uses
 
@@ -743,7 +863,23 @@ with rounded corners, so what scrolls past the box's top edge vanishes behind a 
 pane and the conversation column, so both look the same; `roundBottom` false keeps the bottom corners square, `radius` matches
 the corners to what scrolls through (the conversation's cards).
 
-**`useAltKeyPicker`** · `src/frontend/components/ui/CommandPicker.tsx:357-370` · function · ×2 files · ×2 uses
+**`surfaceClass`** · `src/frontend/components/ui/PillPopover.tsx:15` · constant · ×2 files · ×2 uses
+
+```tsx
+export const surfaceClass
+```
+
+Raised card look shared by the panel and anything shown beside it.
+
+**`textStartPx`** · `src/frontend/components/ui/TreeGuides.tsx:40` · constant · ×2 files · ×7 uses
+
+```tsx
+export const textStartPx
+```
+
+Where a row's text starts after `slots` mark-wide slots (its mark, a chevron).
+
+**`useAltKeyPicker`** · `src/frontend/components/ui/CommandPicker.tsx:390-403` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useAltKeyPicker(key: string, enabled = true): { open: boolean; close: () => void }
@@ -759,6 +895,19 @@ export function useMenuPopover({ escape = true }: { escape?: boolean } = {}): Me
 ```
 
 Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape on the document.
+
+**`useProjectFilter`** · `src/frontend/components/ui/CommandPicker.tsx:361-384` · function · ×2 files · ×2 uses
+
+```tsx
+export function useProjectFilter(projects: readonly string[])
+```
+
+Project filter of a picker: "All", then `projects` in the order given (most recently used first), Tab / Shift+Tab cycles it.
+
+- `active`: the chosen project, null for All (also when the chosen one is gone from `projects`)
+- `bar`: the row to pass as the picker's `header`, its active entry kept centered; null while there is only one project
+- `onKeyDown`: handles Tab / Shift+Tab, call it from the picker's `onKeyDown`
+- `reset`: back to All
 
 **`BARRIER_PAD`** · `src/frontend/components/ui/TopBarFit.tsx:46` · constant · ×1 files · ×2 uses
 
@@ -914,6 +1063,14 @@ export const SIDEBAR_CARD_CLASS
 
 Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the cards' fill, the panel shadow.
 
+**`TREE_META_TEXT`** · `src/frontend/components/ui/TreeGuides.tsx:27` · constant · ×1 files · ×1 uses
+
+```tsx
+export const TREE_META_TEXT
+```
+
+The meta columns' text: small, monospace, tabular.
+
 **`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:137-149` · function · ×1 files · ×5 uses
 
 ```tsx
@@ -929,6 +1086,14 @@ export function TreeActionButton({ icon: Icon, label, onClick, disabled, danger 
 
 A sidebar row's small icon action: faint ink, brighter on hover, red on hover when `danger`.
 
+**`TreeContinuingGuides`** · `src/frontend/components/ui/TreeGuides.tsx:48-50` · function · ×1 files · ×1 uses
+
+```tsx
+export function TreeContinuingGuides({ continues }: { continues: readonly boolean[] })
+```
+
+The guides of the levels above that run on, over the full height of the enclosing `relative` box.
+
 **`WorktreesIcon`** · `src/frontend/components/ui/WorktreesIcon.tsx:2-16` · function · ×1 files · ×1 uses
 
 ```tsx
@@ -936,14 +1101,6 @@ export function WorktreesIcon({ className }: { className?: string })
 ```
 
 Hierarchy glyph: one node branching into three, drawn like lucide icons.
-
-**`surfaceClass`** · `src/frontend/components/ui/PillPopover.tsx:15` · constant · ×1 files · ×1 uses
-
-```tsx
-export const surfaceClass
-```
-
-Raised card look shared by the panel and anything shown beside it.
 
 **`useContentAreaRef`** · `src/frontend/components/ui/ContentArea.tsx:35-38` · function · ×1 files · ×1 uses
 

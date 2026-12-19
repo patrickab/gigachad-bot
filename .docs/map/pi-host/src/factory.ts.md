@@ -1,6 +1,16 @@
 # `pi-host/src/factory.ts`
 
-Factory routes: the agent-factory package's `factory` CLI, run once per request. pi-host adds no factory logic of its…
+Runs the external agent-factory CLI once per request behind POST /factory/call and GET /factory/actions.
+
+Consumes:
+- factory CLI (AGENT_FACTORY_CLI or PATH)
+
+Provides:
+- handleFactory
+
+Invariants:
+- origin session is passed only via PI_SESSION_ID env
+- No factory state or logic in pi-host
 
 ## Directory
 

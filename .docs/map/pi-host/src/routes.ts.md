@@ -1,6 +1,12 @@
 # `pi-host/src/routes.ts`
 
-The `/sessions/:id/…` routes of the Supervisor and the Catalog: one path parser and one method table.
+Parses /sessions/:id/<action> paths and enforces each action's HTTP method.
+
+Consumes:
+- Request URL and method
+
+Provides:
+- sessionRoute: close, turns/:entry/delete, archive, restore, pin, entries, matches, bare DELETE
 
 ## Directory
 

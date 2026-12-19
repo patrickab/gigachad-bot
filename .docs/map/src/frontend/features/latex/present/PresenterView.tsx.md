@@ -10,6 +10,7 @@
 
 - [`src/frontend/components/content/pdf/pdfLayout.ts`](../../../components/content/pdf/pdfLayout.ts.md)
 - [`src/frontend/features/latex/present/SlideView.tsx`](SlideView.tsx.md)
+- [`src/frontend/features/latex/present/slideEmbeds.ts`](slideEmbeds.ts.md)
 - [`src/frontend/features/latex/present/slideNotes.ts`](slideNotes.ts.md)
 - [`src/frontend/features/latex/present/useAudienceWindow.ts`](useAudienceWindow.ts.md)
 - [`src/frontend/hooks/useLoaded.ts`](../../../hooks/useLoaded.ts.md)
@@ -23,14 +24,14 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PresenterView`](#interface-PresenterView) | function | ×1 | ×1 | The presenter's screen: the current slide large, the next one, or a muted "End" after the last slide, small above the… | `src/frontend/features/latex/present/PresenterView.tsx:39-71` |
+| [`PresenterView`](#interface-PresenterView) | function | ×1 | ×1 | The presenter's screen: the current slide large, the next one, or a muted "End" after the last slide, small above the… | `src/frontend/features/latex/present/PresenterView.tsx:40-72` |
 
 <a id="interface-PresenterView"></a>
 
-**`PresenterView`** · `src/frontend/features/latex/present/PresenterView.tsx:39-71` · function · ×1 files · ×1 uses
+**`PresenterView`** · `src/frontend/features/latex/present/PresenterView.tsx:40-72` · function · ×1 files · ×1 uses
 
 ```tsx
-export function PresenterView({ pdf, aspects, page, timerResets, audience }: { pdf: PdfDocument; aspects: number[]; page: number; timerResets: number; audience: AudienceWindow })
+export function PresenterView({ pdf, aspects, page, timerResets, audience, videoSrc }: { pdf: PdfDocument; aspects: number[]; page: number; timerResets: number; audience: AudienceWindow; videoSrc?: VideoSource })
 ```
 
 The presenter's screen: the current slide large, the next one, or a muted "End" after the last slide, small above the current slide's notes, the slide count, the time since the last timer reset and, until it is open, a button for the audience window.
