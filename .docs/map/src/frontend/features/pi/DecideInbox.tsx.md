@@ -10,12 +10,12 @@ The Factory sidebar's Decide inbox: one collapsed row per item that waits on the
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
-- [`src/frontend/components/ui/InlineConfirm.tsx`](../../components/ui/InlineConfirm.tsx.md)
 - [`src/frontend/features/pi/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/pi/decideInbox.ts`](decideInbox.ts.md)
 - [`src/frontend/features/pi/useBrainstorm.ts`](useBrainstorm.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../hooks/useNowMs.ts.md)
 - [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/domain/decisions.ts`](../../lib/domain/decisions.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -26,14 +26,14 @@ The Factory sidebar's Decide inbox: one collapsed row per item that waits on the
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DecideInbox`](#interface-DecideInbox) | function | ×1 | ×1 | The inbox's rows, in the model's order. | `src/frontend/features/pi/DecideInbox.tsx:46-56` |
+| [`DecideInbox`](#interface-DecideInbox) | function | ×1 | ×1 | The inbox's rows, in the model's order. | `src/frontend/features/pi/DecideInbox.tsx:53-63` |
 
 <a id="interface-DecideInbox"></a>
 
-**`DecideInbox`** · `src/frontend/features/pi/DecideInbox.tsx:46-56` · function · ×1 files · ×1 uses
+**`DecideInbox`** · `src/frontend/features/pi/DecideInbox.tsx:53-63` · function · ×1 files · ×1 uses
 
 ```tsx
-export function DecideInbox({ items, brainstorm, expandedId, onToggle, onOpenPlan }: DecideInboxProps)
+export function DecideInbox({ items, expandedId, onToggle, ...controlProps }: DecideInboxProps)
 ```
 
 The inbox's rows, in the model's order.

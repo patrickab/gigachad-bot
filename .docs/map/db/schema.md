@@ -30,3 +30,4 @@
 | [`0020_factory_rows_migrated.sql`](schema/0020_factory_rows_migrated.sql.md)             | The factory's rows move into the factory core one by one (`lib/factory_migration.py`): `migrated_at` marks a row that… |
 | [`0020_share_links.sql`](schema/0020_share_links.sql.md)                                 | Revocable links granting one stored resource of its owner to whoever holds the secret. Only the secret's SHA-256 is… |
 | [`0021_share_links_derived_access.sql`](schema/0021_share_links_derived_access.sql.md)   | What a link allows follows from its resource (`lib.share_links.ShareTarget.access`), so it is not stored. |
+| [`0022_decision_asks.sql`](schema/0022_decision_asks.sql.md)                             | Decision asks and "Decided for you" entries (`lib/decision_asks.py`), host-wide (no user) like `repositories`. An… |

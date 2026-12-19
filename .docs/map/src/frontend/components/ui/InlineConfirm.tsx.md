@@ -17,17 +17,16 @@
 - [`src/frontend/features/factory/TaskView.tsx`](../../features/factory/TaskView.tsx.md)
 - [`src/frontend/features/navigation/useWorktrees.tsx`](../../features/navigation/useWorktrees.tsx.md)
 - [`src/frontend/features/pi/BrainstormCards.tsx`](../../features/pi/BrainstormCards.tsx.md)
-- [`src/frontend/features/pi/DecideInbox.tsx`](../../features/pi/DecideInbox.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InlineConfirm`](#interface-InlineConfirm) | function | ×6 | ×7 | One-line yes/no question: Enter answers yes, Escape no, both answers are also buttons. | `src/frontend/components/ui/InlineConfirm.tsx:9-30` |
+| [`InlineConfirm`](#interface-InlineConfirm) | function | ×5 | ×6 | One-line yes/no question: Enter answers yes, Escape no, both answers are also buttons. | `src/frontend/components/ui/InlineConfirm.tsx:9-30` |
 
 <a id="interface-InlineConfirm"></a>
 
-**`InlineConfirm`** · `src/frontend/components/ui/InlineConfirm.tsx:9-30` · function · ×6 files · ×7 uses
+**`InlineConfirm`** · `src/frontend/components/ui/InlineConfirm.tsx:9-30` · function · ×5 files · ×6 uses
 
 ```tsx
 export function InlineConfirm({ question, busy, onYes, onNo }: {

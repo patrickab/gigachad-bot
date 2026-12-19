@@ -5,7 +5,8 @@
 // - A row: what was decided, the rejected alternative when recorded, who decided, how long ago; "Overrule" opens a field that posts
 //   the correction with the entry's id and decider (`overruleDecided`), then `onOverruled` re-reads the list
 // - An overruled row shows the correction and its delivery: sent, pending (stored until a session channel exists) or failed with its error
-// FactorySidebar.tsx mounts the list below the Decide inbox, inside its own collapsible section.
+// FactorySidebar.tsx mounts the list at the Plans panel's end, inside its own collapsible section.
+// - A read superseded by a newer one (also after `origin` changed) is ignored
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react"
@@ -32,15 +33,18 @@ export function useDecidedForYou(origin: string | null): {
   const [entries, setEntries] = useState<readonly DecidedEntry[]>(NO_ENTRIES)
   const [readError, setReadError] = useState<string | null>(null)
   const isMounted = useRef(true)
+  const latestRead = useRef(0)
   const refresh = useCallback(() => {
+    const read = ++latestRead.current
+    const isCurrent = () => isMounted.current && read === latestRead.current
     // Started inside a promise so even a synchronous failure counts as a failed read
     Promise.resolve().then(() => listDecided(origin)).then(
       (decided) => {
-        if (!isMounted.current) return
+        if (!isCurrent()) return
         setEntries(decided)
         setReadError(null)
       },
-      (failure) => isMounted.current && setReadError(errorMessage(failure)),
+      (failure) => isCurrent() && setReadError(errorMessage(failure)),
     )
   }, [origin])
   useEffect(() => {

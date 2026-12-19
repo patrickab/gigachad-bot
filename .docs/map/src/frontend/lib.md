@@ -82,8 +82,8 @@
 | [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×45 | ×65 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:14-16` |
 | [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×25 | ×40 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
 | [`Attachment`](lib/domain/types.ts.md#interface-Attachment) | interface | ×22 | ×74 |  | `src/frontend/lib/domain/types.ts:9-24` |
-| [`callFactory`](lib/backend/api/factory.ts.md#interface-callFactory) | function | ×19 | ×36 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/backend/api/factory.ts:12-19` |
-| [`callFactory`](lib/backend/api/factory.ts.md#interface-callFactory) | re-export | ×19 | ×36 | from src/frontend/lib/backend/api/factory.ts | `src/frontend/lib/backend/api/index.ts:19` |
+| [`callFactory`](lib/backend/api/factory.ts.md#interface-callFactory) | function | ×18 | ×33 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/backend/api/factory.ts:12-19` |
+| [`callFactory`](lib/backend/api/factory.ts.md#interface-callFactory) | re-export | ×18 | ×33 | from src/frontend/lib/backend/api/factory.ts | `src/frontend/lib/backend/api/index.ts:19` |
 | [`isModKey`](lib/utils.ts.md#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:26-28` |
 | [`CanvasDocument`](lib/domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×14 | ×42 |  | `src/frontend/lib/domain/canvasDocument.ts:74-81` |
 | [`isRecord`](lib/utils.ts.md#interface-isRecord) | function | ×14 | ×51 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:52-54` |
@@ -99,13 +99,13 @@
 | [`isInside`](lib/paths.ts.md#interface-isInside) | function | ×8 | ×15 | Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`. | `src/frontend/lib/paths.ts:72-75` |
 | [`parseFactoryAnswer`](lib/domain/factoryAnswers.ts.md#interface-parseFactoryAnswer) | function | ×8 | ×10 | Checks a factory answer against the types this frontend knows; never throws. | `src/frontend/lib/domain/factoryAnswers.ts:709-713` |
 | [`platform`](lib/platform/index.ts.md#interface-platform) | constant | ×8 | ×11 |  | `src/frontend/lib/platform/index.ts:34` |
-| [`FactoryWave`](lib/domain/factory.ts.md#interface-FactoryWave) | type | ×7 | ×13 | A wave as every client sees it: tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:343` |
 | [`PiSessionInfo`](lib/backend/api/pi.ts.md#interface-PiSessionInfo) | re-export | ×7 | ×39 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
 | [`PiSessionInfo`](lib/backend/api/pi.ts.md#interface-PiSessionInfo) | interface | ×7 | ×39 | One Pi session file as pi-host reports it, ISO timestamps. | `src/frontend/lib/backend/api/pi.ts:18-39` |
 | [`fileViewerRawUrl`](lib/backend/urls.ts.md#interface-fileViewerRawUrl) | function | ×7 | ×11 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src. | `src/frontend/lib/backend/urls.ts:48-50` |
 | [`loadFileViewerText`](lib/backend/api/fileroots.ts.md#interface-loadFileViewerText) | function | ×7 | ×12 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/backend/api/fileroots.ts:51-54` |
 | [`loadFileViewerText`](lib/backend/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×7 | ×12 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
 | [`relativeIn`](lib/paths.ts.md#interface-relativeIn) | function | ×7 | ×13 | `path` relative to the directory `base` when below it, else unchanged. | `src/frontend/lib/paths.ts:78-81` |
+| [`FactoryWave`](lib/domain/factory.ts.md#interface-FactoryWave) | type | ×6 | ×12 | A wave as every client sees it: tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:343` |
 | [`Message`](lib/domain/types.ts.md#interface-Message) | interface | ×6 | ×48 |  | `src/frontend/lib/domain/types.ts:136-143` |
 | [`ModelsResponse`](lib/domain/types.ts.md#interface-ModelsResponse) | interface | ×6 | ×11 |  | `src/frontend/lib/domain/types.ts:173-181` |
 | [`dirName`](lib/paths.ts.md#interface-dirName) | function | ×6 | ×9 | Return everything before the last slash, or "" when there is none. | `src/frontend/lib/paths.ts:8-11` |
@@ -151,6 +151,7 @@
 | [`writeDocument`](lib/backend/api/documents.ts.md#interface-writeDocument) | function | ×4 | ×4 |  | `src/frontend/lib/backend/api/documents.ts:51-53` |
 | [`writeDocument`](lib/backend/api/documents.ts.md#interface-writeDocument) | re-export | ×4 | ×4 | from src/frontend/lib/backend/api/documents.ts | `src/frontend/lib/backend/api/index.ts:9` |
 | [`ArchitectureWorkspace`](lib/domain/architecture.ts.md#interface-ArchitectureWorkspace) | interface | ×3 | ×5 |  | `src/frontend/lib/domain/architecture.ts:85-88` |
+| [`Ask`](lib/domain/decisions.ts.md#interface-Ask) | interface | ×3 | ×8 | A structured ask; `answer` and `delivery` are null while it is open. | `src/frontend/lib/domain/decisions.ts:27-44` |
 | [`BrainstormDecision`](lib/domain/brainstorm.ts.md#interface-BrainstormDecision) | type | ×3 | ×12 |  | `src/frontend/lib/domain/brainstorm.ts:52` |
 | [`BrainstormPoint`](lib/domain/brainstorm.ts.md#interface-BrainstormPoint) | type | ×3 | ×9 |  | `src/frontend/lib/domain/brainstorm.ts:55` |
 | [`BrainstormRef`](lib/domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×3 | ×3 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:73` |
@@ -160,7 +161,6 @@
 | [`ChatListing`](lib/backend/api/chat.ts.md#interface-ChatListing) | re-export | ×3 | ×10 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
 | [`Fact`](lib/domain/memory.ts.md#interface-Fact) | interface | ×3 | ×5 | An active fact of a memory. | `src/frontend/lib/domain/memory.ts:28-33` |
 | [`FactoryAgentRow`](lib/domain/factory.ts.md#interface-FactoryAgentRow) | type | ×3 | ×8 | One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded. | `src/frontend/lib/domain/factory.ts:374` |
-| [`FactoryListedTask`](lib/domain/factory.ts.md#interface-FactoryListedTask) | type | ×3 | ×15 | The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`). | `src/frontend/lib/domain/factory.ts:211-218` |
 | [`ModelDefaults`](lib/domain/types.ts.md#interface-ModelDefaults) | interface | ×3 | ×9 |  | `src/frontend/lib/domain/types.ts:186` |
 | [`ModelProvider`](lib/domain/types.ts.md#interface-ModelProvider) | interface | ×3 | ×10 |  | `src/frontend/lib/domain/types.ts:188-195` |
 | [`PATH_COLLATOR`](lib/paths.ts.md#interface-PATH_COLLATOR) | constant | ×3 | ×5 | Natural, case-insensitive order for paths and file names ("file2" before "file10"). | `src/frontend/lib/paths.ts:64` |
@@ -214,6 +214,7 @@
 | [`CanvasFrame`](lib/domain/canvasDocument.ts.md#interface-CanvasFrame) | interface | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:16-23` |
 | [`EditableRecordKind`](lib/domain/brainstorm.ts.md#interface-EditableRecordKind) | type | ×2 | ×4 | The records a card edits; plan notes are only shown. | `src/frontend/lib/domain/brainstorm.ts:21` |
 | [`FALLBACK_ASPECT`](lib/domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:6` |
+| [`FactoryListedTask`](lib/domain/factory.ts.md#interface-FactoryListedTask) | type | ×2 | ×10 | The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`). | `src/frontend/lib/domain/factory.ts:211-218` |
 | [`FactoryPlan`](lib/domain/factory.ts.md#interface-FactoryPlan) | type | ×2 | ×3 | `plans.get {plan: &lt;store>}`. | `src/frontend/lib/domain/factory.ts:404` |
 | [`FactoryRoundTrigger`](lib/domain/factory.ts.md#interface-FactoryRoundTrigger) | type | ×2 | ×2 |  | `src/frontend/lib/domain/factory.ts:260` |
 | [`FactoryTier`](lib/domain/factory.ts.md#interface-FactoryTier) | type | ×2 | ×11 |  | `src/frontend/lib/domain/factory.ts:118` |
@@ -313,6 +314,7 @@
 | [`AgentRow`](lib/factory-answers/answers.ts.md#interface-AgentRow) | interface | ×1 | ×4 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:630-646` |
 | [`ArchitectureTreeEntry`](lib/domain/architecture.ts.md#interface-ArchitectureTreeEntry) | interface | ×1 | ×3 | How a source file is listed, from what it declares: a system declares one top-level element (`backend/backend.c4`), a… | `src/frontend/lib/domain/architecture.ts:70-76` |
 | [`ArchitectureViewNode`](lib/domain/architecture.ts.md#interface-ArchitectureViewNode) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/architecture.ts:17-28` |
+| [`AskAnswerChoice`](lib/domain/decisions.ts.md#interface-AskAnswerChoice) | type | ×1 | ×2 | Exactly one: an option's index, or the owner's own non-empty text. | `src/frontend/lib/domain/decisions.ts:56` |
 | [`BRAINSTORM_DIFF_TYPE`](lib/domain/brainstorm.ts.md#interface-BRAINSTORM_DIFF_TYPE) | constant | ×1 | ×1 | The Pi custom message type of the diff the supervisor received at a turn. | `src/frontend/lib/domain/brainstorm.ts:79` |
 | [`Bounds`](lib/drawing.ts.md#interface-Bounds) | interface | ×1 | ×2 |  | `src/frontend/lib/drawing.ts:99` |
 | [`BrainstormPlan`](lib/domain/brainstorm.ts.md#interface-BrainstormPlan) | type | ×1 | ×4 |  | `src/frontend/lib/domain/brainstorm.ts:53` |
@@ -335,6 +337,7 @@
 | [`ChatSearchMatch`](lib/backend/api/chat.ts.md#interface-ChatSearchMatch) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
 | [`ContextPartKind`](lib/factory-answers/answers.ts.md#interface-ContextPartKind) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:513` |
 | [`DIFF_RECORDS`](lib/domain/brainstorm.ts.md#interface-DIFF_RECORDS) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/brainstorm.ts:84` |
+| [`DecidedEntry`](lib/domain/decisions.ts.md#interface-DecidedEntry) | interface | ×1 | ×6 | A decision taken without the owner; `id` is `recorded:&lt;uuid>` or `factory:&lt;key>`. | `src/frontend/lib/domain/decisions.ts:66-76` |
 | [`DirectoryListing`](lib/domain/files.ts.md#interface-DirectoryListing) | interface | ×1 | ×1 | Subdirectories of `path` on the backend host; `parent` is null at the filesystem root. | `src/frontend/lib/domain/files.ts:43-47` |
 | [`EDITABLE_FIELDS`](lib/domain/brainstorm.ts.md#interface-EDITABLE_FIELDS) | constant | ×1 | ×3 | The one table of what a card edits: its title field and its text fields. | `src/frontend/lib/domain/brainstorm.ts:101-114` |
 | [`EdgeAttachment`](lib/domain/edgeRouting.ts.md#interface-EdgeAttachment) | interface | ×1 | ×2 |  | `src/frontend/lib/domain/edgeRouting.ts:201-204` |
@@ -396,6 +399,7 @@
 | [`OpenedWorkbenchChat`](lib/backend/api/workbench.ts.md#interface-OpenedWorkbenchChat) | re-export | ×1 | ×3 | from src/frontend/lib/backend/api/workbench.ts | `src/frontend/lib/backend/api/index.ts:16` |
 | [`OpenedWorkbenchChat`](lib/backend/api/workbench.ts.md#interface-OpenedWorkbenchChat) | interface | ×1 | ×3 | An opened workbench chat: its live Pi `document` session, the file's link, its kind, folder and, for a PDF, its text. | `src/frontend/lib/backend/api/workbench.ts:49-55` |
 | [`OrchestrationOverhead`](lib/factory-answers/answers.ts.md#interface-OrchestrationOverhead) | type | ×1 | ×2 | Rows of roles orchestrator, architect and scout against all rows of the scope; `firstTask`: ms from a wave's start to… | `src/frontend/lib/factory-answers/answers.ts:556-559` |
+| [`Overrule`](lib/domain/decisions.ts.md#interface-Overrule) | interface | ×1 | ×2 |  | `src/frontend/lib/domain/decisions.ts:58-63` |
 | [`PI_LITELLM_ID`](lib/models.ts.md#interface-PI_LITELLM_ID) | constant | ×1 | ×1 | Stored selector prefix of Pi gateway models, kept from before Pi: `litellm_proxy/&lt;pi-provider>/&lt;id>`. | `src/frontend/lib/models.ts:4` |
 | [`ParallelismInsight`](lib/factory-answers/answers.ts.md#interface-ParallelismInsight) | type | ×1 | ×2 |  | `src/frontend/lib/factory-answers/answers.ts:563` |
 | [`PathTreeNode`](lib/pathTree.ts.md#interface-PathTreeNode) | interface | ×1 | ×3 |  | `src/frontend/lib/pathTree.ts:9-16` |
@@ -464,6 +468,8 @@
 | [`allDocumentsResource`](lib/backend/resources.ts.md#interface-allDocumentsResource) | constant | ×1 | ×1 | Every document any project references, the document picker's global list. | `src/frontend/lib/backend/resources.ts:87` |
 | [`announceFileClosed`](lib/backend/fileEvents.ts.md#interface-announceFileClosed) | function | ×1 | ×1 | Tell every `onFileClosed` listener that no tab shows the file at `path` any more. | `src/frontend/lib/backend/fileEvents.ts:74-76` |
 | [`announceFileMove`](lib/backend/fileEvents.ts.md#interface-announceFileMove) | function | ×1 | ×1 | Tell every `onFileMove` listener that this device renamed a file, before any tab follows the new path. | `src/frontend/lib/backend/fileEvents.ts:19-21` |
+| [`answerAsk`](lib/backend/api/decisions.ts.md#interface-answerAsk) | function | ×1 | ×1 | Stores the answer, then delivers it; the returned ask's `delivery` says whether it reached the asker. 409 once answered. | `src/frontend/lib/backend/api/decisions.ts:23-25` |
+| [`answerAsk`](lib/backend/api/decisions.ts.md#interface-answerAsk) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/decisions.ts | `src/frontend/lib/backend/api/index.ts:20` |
 | [`apiWsUrl`](lib/backend/urls.ts.md#interface-apiWsUrl) | function | ×1 | ×1 | WebSocket URL of the backend route at `path` (with its leading slash): the backend base URL with its scheme switched to… | `src/frontend/lib/backend/urls.ts:71-73` |
 | [`applyChatStreamEvent`](lib/backend/streaming.ts.md#interface-applyChatStreamEvent) | function | ×1 | ×2 | Mutates `msg` in place; the chat store publishes the copy. | `src/frontend/lib/backend/streaming.ts:69-87` |
 | [`applyMemoryOps`](lib/backend/api/memory.ts.md#interface-applyMemoryOps) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/memory.ts | `src/frontend/lib/backend/api/index.ts:14` |
@@ -533,7 +539,7 @@
 | [`edgeAttachments`](lib/domain/edgeRouting.ts.md#interface-edgeAttachments) | function | ×1 | ×1 | Slot points for every edge, keyed by edge id. An edge with an endpoint missing from `cards` is omitted. | `src/frontend/lib/domain/edgeRouting.ts:228-261` |
 | [`exportLearnSession`](lib/backend/api/learn.ts.md#interface-exportLearnSession) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/learn.ts | `src/frontend/lib/backend/api/index.ts:18` |
 | [`exportLearnSession`](lib/backend/api/learn.ts.md#interface-exportLearnSession) | function | ×1 | ×1 | A learn session as LearnHarness exports it: one Markdown document and the file name it suggests. | `src/frontend/lib/backend/api/learn.ts:30-32` |
-| [`fetchKernelSpecs`](lib/backend/api/jupyter.ts.md#interface-fetchKernelSpecs) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/jupyter.ts | `src/frontend/lib/backend/api/index.ts:20` |
+| [`fetchKernelSpecs`](lib/backend/api/jupyter.ts.md#interface-fetchKernelSpecs) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/jupyter.ts | `src/frontend/lib/backend/api/index.ts:21` |
 | [`fetchKernelSpecs`](lib/backend/api/jupyter.ts.md#interface-fetchKernelSpecs) | function | ×1 | ×1 | The kernel environments for the notebook at absolute `path`, and the one it opens with. | `src/frontend/lib/backend/api/jupyter.ts:7-9` |
 | [`fetchLearnSessions`](lib/backend/api/learn.ts.md#interface-fetchLearnSessions) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/learn.ts | `src/frontend/lib/backend/api/index.ts:18` |
 | [`fetchLearnSessions`](lib/backend/api/learn.ts.md#interface-fetchLearnSessions) | function | ×1 | ×1 | Every learn session with the project it is grouped under. Host-access logins only. | `src/frontend/lib/backend/api/learn.ts:7-9` |
@@ -588,8 +594,12 @@
 | [`latexPreviewUrl`](lib/backend/urls.ts.md#interface-latexPreviewUrl) | function | ×1 | ×1 | URL of the preview image of slide primitive `id` (`&lt;group>/&lt;name>`) of template set `theme`, `version` changes whenever… | `src/frontend/lib/backend/urls.ts:58-60` |
 | [`listAllChats`](lib/backend/api/chat.ts.md#interface-listAllChats) | function | ×1 | ×1 | Every chat of the login, newest first. | `src/frontend/lib/backend/api/chat.ts:92-95` |
 | [`listAllChats`](lib/backend/api/chat.ts.md#interface-listAllChats) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
+| [`listDecided`](lib/backend/api/decisions.ts.md#interface-listDecided) | function | ×1 | ×1 | Recorded entries, plus the factory's decisions of the Pi session `origin` when given; newest first. | `src/frontend/lib/backend/api/decisions.ts:28-31` |
+| [`listDecided`](lib/backend/api/decisions.ts.md#interface-listDecided) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/decisions.ts | `src/frontend/lib/backend/api/index.ts:20` |
 | [`listMemories`](lib/backend/api/memory.ts.md#interface-listMemories) | re-export | ×1 | ×3 | from src/frontend/lib/backend/api/memory.ts | `src/frontend/lib/backend/api/index.ts:14` |
 | [`listMemories`](lib/backend/api/memory.ts.md#interface-listMemories) | function | ×1 | ×3 | Top-level memory_stores of the root when `memoryStore` is empty, else one level of that memory_store. | `src/frontend/lib/backend/api/memory.ts:7-9` |
+| [`listOpenAsks`](lib/backend/api/decisions.ts.md#interface-listOpenAsks) | function | ×1 | ×1 | The open asks, oldest first. | `src/frontend/lib/backend/api/decisions.ts:13-16` |
+| [`listOpenAsks`](lib/backend/api/decisions.ts.md#interface-listOpenAsks) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/decisions.ts | `src/frontend/lib/backend/api/index.ts:20` |
 | [`listRootFiles`](lib/backend/api/fileroots.ts.md#interface-listRootFiles) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/fileroots.ts:7-9` |
 | [`listRootFiles`](lib/backend/api/fileroots.ts.md#interface-listRootFiles) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
 | [`loadCanvasSnapshot`](lib/backend/api/canvases.ts.md#interface-loadCanvasSnapshot) | function | ×1 | ×1 | Canvas snapshots carry their durable mutation revision for gapless stream resume. | `src/frontend/lib/backend/api/canvases.ts:20-22` |
@@ -632,6 +642,8 @@
 | [`opensInWorkbench`](lib/domain/workbench.ts.md#interface-opensInWorkbench) | function | ×1 | ×1 | Whether storage key or disk path `path` opens in the workbench: a `.tex .bib .sty .cls` or `.md` file, except notes… | `src/frontend/lib/domain/workbench.ts:19-21` |
 | [`orderProviders`](lib/models.ts.md#interface-orderProviders) | function | ×1 | ×1 | `providers` in the saved tab order. Unlisted providers (never dragged, or new since the order was saved) fall to the… | `src/frontend/lib/models.ts:53-62` |
 | [`orthogonalRoute`](lib/domain/edgeRouting.ts.md#interface-orthogonalRoute) | function | ×1 | ×1 | The unrouted elbow between two attach points; `axis` is the way a Z's middle lane slides, null for an L. | `src/frontend/lib/domain/edgeRouting.ts:312-332` |
+| [`overruleDecided`](lib/backend/api/decisions.ts.md#interface-overruleDecided) | function | ×1 | ×1 | Stores the overrule, then delivers it to the decider. 409 once overruled. | `src/frontend/lib/backend/api/decisions.ts:38-40` |
+| [`overruleDecided`](lib/backend/api/decisions.ts.md#interface-overruleDecided) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/decisions.ts | `src/frontend/lib/backend/api/index.ts:20` |
 | [`parseFiles`](lib/backend/api/uploads.ts.md#interface-parseFiles) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/uploads.ts | `src/frontend/lib/backend/api/index.ts:6` |
 | [`parseFiles`](lib/backend/api/uploads.ts.md#interface-parseFiles) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/uploads.ts:22-25` |
 | [`parsePatchFiles`](lib/diff.ts.md#interface-parsePatchFiles) | function | ×1 | ×1 | The files of a unified patch with numbered display lines, the one parser for every diff view (K5). | `src/frontend/lib/diff.ts:29-67` |
@@ -719,11 +731,11 @@
 | [`sharedCanvasEndpoint`](lib/backend/api/shareLinks.ts.md#interface-sharedCanvasEndpoint) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/shareLinks.ts:46-48` |
 | [`sharedContentUrl`](lib/backend/api/shareLinks.ts.md#interface-sharedContentUrl) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/shareLinks.ts | `src/frontend/lib/backend/api/index.ts:11` |
 | [`sharedContentUrl`](lib/backend/api/shareLinks.ts.md#interface-sharedContentUrl) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/shareLinks.ts:42-44` |
-| [`shutdownKernel`](lib/backend/api/jupyter.ts.md#interface-shutdownKernel) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/jupyter.ts | `src/frontend/lib/backend/api/index.ts:20` |
+| [`shutdownKernel`](lib/backend/api/jupyter.ts.md#interface-shutdownKernel) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/jupyter.ts | `src/frontend/lib/backend/api/index.ts:21` |
 | [`shutdownKernel`](lib/backend/api/jupyter.ts.md#interface-shutdownKernel) | function | ×1 | ×1 | Shut the kernel of the notebook at `path` down, whether or not one runs. | `src/frontend/lib/backend/api/jupyter.ts:17-19` |
 | [`startFactoryPreview`](lib/backend/api/factory.ts.md#interface-startFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/factory.ts:40-42` |
 | [`startFactoryPreview`](lib/backend/api/factory.ts.md#interface-startFactoryPreview) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/factory.ts | `src/frontend/lib/backend/api/index.ts:19` |
-| [`startKernel`](lib/backend/api/jupyter.ts.md#interface-startKernel) | re-export | ×1 | ×2 | from src/frontend/lib/backend/api/jupyter.ts | `src/frontend/lib/backend/api/index.ts:20` |
+| [`startKernel`](lib/backend/api/jupyter.ts.md#interface-startKernel) | re-export | ×1 | ×2 | from src/frontend/lib/backend/api/jupyter.ts | `src/frontend/lib/backend/api/index.ts:21` |
 | [`startKernel`](lib/backend/api/jupyter.ts.md#interface-startKernel) | function | ×1 | ×2 | Start (or reuse, same name) the kernel of the notebook at `path`. Another name replaces the running one. | `src/frontend/lib/backend/api/jupyter.ts:12-14` |
 | [`startRedeploy`](lib/backend/api/system.ts.md#interface-startRedeploy) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/system.ts | `src/frontend/lib/backend/api/index.ts:4` |
 | [`startRedeploy`](lib/backend/api/system.ts.md#interface-startRedeploy) | function | ×1 | ×1 | Start the production redeploy, the backend restarts shortly after. Host-access logins only. | `src/frontend/lib/backend/api/system.ts:34-36` |
@@ -780,7 +792,7 @@ Return the last segment of a slash-separated path.
 export interface Attachment
 ```
 
-**`callFactory`** · `src/frontend/lib/backend/api/factory.ts:12-19` · function · ×19 files · ×36 uses
+**`callFactory`** · `src/frontend/lib/backend/api/factory.ts:12-19` · function · ×18 files · ×33 uses
 
 ```ts
 export function callFactory<T>(
@@ -795,7 +807,7 @@ core's one-sentence message, its `code` (`invalid`, `not_found`, `busy`, `refuse
 (`{force: true}` on a removal `force` would allow). `options.origin` names the calling Pi session, sent beside the
 params: the factory reads it from the CLI's environment, never from params.
 
-**`callFactory`** · `src/frontend/lib/backend/api/index.ts:19` · re-export · ×19 files · ×36 uses
+**`callFactory`** · `src/frontend/lib/backend/api/index.ts:19` · re-export · ×18 files · ×33 uses
 
 Defined in [`src/frontend/lib/backend/api/factory.ts`](lib/backend/api/factory.ts.md#interface-callFactory)
 
@@ -906,14 +918,6 @@ Checks a factory answer against the types this frontend knows; never throws.
 export const platform: Platform
 ```
 
-**`FactoryWave`** · `src/frontend/lib/domain/factory.ts:343` · type · ×7 files · ×13 uses
-
-```ts
-export type FactoryWave
-```
-
-A wave as every client sees it: tasks on one branch, reviewed and merged as a whole.
-
 **`PiSessionInfo`** · `src/frontend/lib/backend/api/index.ts:15` · re-export · ×7 files · ×39 uses
 
 Defined in [`src/frontend/lib/backend/api/pi.ts`](lib/backend/api/pi.ts.md#interface-PiSessionInfo)
@@ -953,6 +957,14 @@ export function relativeIn(base: string, path: string): string
 ```
 
 `path` relative to the directory `base` when below it, else unchanged.
+
+**`FactoryWave`** · `src/frontend/lib/domain/factory.ts:343` · type · ×6 files · ×12 uses
+
+```ts
+export type FactoryWave
+```
+
+A wave as every client sees it: tasks on one branch, reviewed and merged as a whole.
 
 **`Message`** · `src/frontend/lib/domain/types.ts:136-143` · interface · ×6 files · ×48 uses
 
@@ -1280,6 +1292,14 @@ Defined in [`src/frontend/lib/backend/api/documents.ts`](lib/backend/api/documen
 export interface ArchitectureWorkspace
 ```
 
+**`Ask`** · `src/frontend/lib/domain/decisions.ts:27-44` · interface · ×3 files · ×8 uses
+
+```ts
+export interface Ask
+```
+
+A structured ask; `answer` and `delivery` are null while it is open.
+
 **`BrainstormDecision`** · `src/frontend/lib/domain/brainstorm.ts:52` · type · ×3 files · ×12 uses
 
 ```ts
@@ -1339,14 +1359,6 @@ export type FactoryAgentRow
 ```
 
 One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded.
-
-**`FactoryListedTask`** · `src/frontend/lib/domain/factory.ts:211-218` · type · ×3 files · ×15 uses
-
-```ts
-export type FactoryListedTask
-```
-
-The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`).
 
 **`ModelDefaults`** · `src/frontend/lib/domain/types.ts:186` · interface · ×3 files · ×9 uses
 
@@ -1720,6 +1732,14 @@ The records a card edits; plan notes are only shown.
 ```ts
 export const FALLBACK_ASPECT
 ```
+
+**`FactoryListedTask`** · `src/frontend/lib/domain/factory.ts:211-218` · type · ×2 files · ×10 uses
+
+```ts
+export type FactoryListedTask
+```
+
+The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`).
 
 **`FactoryPlan`** · `src/frontend/lib/domain/factory.ts:404` · type · ×2 files · ×3 uses
 
@@ -2437,6 +2457,14 @@ another file's (`backend/api.c4`), a view file only views.
 export interface ArchitectureViewNode
 ```
 
+**`AskAnswerChoice`** · `src/frontend/lib/domain/decisions.ts:56` · type · ×1 files · ×2 uses
+
+```ts
+export type AskAnswerChoice
+```
+
+Exactly one: an option's index, or the owner's own non-empty text.
+
 **`BRAINSTORM_DIFF_TYPE`** · `src/frontend/lib/domain/brainstorm.ts:79` · constant · ×1 files · ×1 uses
 
 ```ts
@@ -2583,6 +2611,14 @@ export type ContextPartKind
 ```ts
 export const DIFF_RECORDS
 ```
+
+**`DecidedEntry`** · `src/frontend/lib/domain/decisions.ts:66-76` · interface · ×1 files · ×6 uses
+
+```ts
+export interface DecidedEntry
+```
+
+A decision taken without the owner; `id` is `recorded:<uuid>` or `factory:<key>`.
 
 **`DirectoryListing`** · `src/frontend/lib/domain/files.ts:43-47` · interface · ×1 files · ×1 uses
 
@@ -3042,6 +3078,12 @@ export type OrchestrationOverhead
 
 Rows of roles orchestrator, architect and scout against all rows of the scope; `firstTask`: ms from a wave's start to its first task's start.
 
+**`Overrule`** · `src/frontend/lib/domain/decisions.ts:58-63` · interface · ×1 files · ×2 uses
+
+```ts
+export interface Overrule
+```
+
 **`PI_LITELLM_ID`** · `src/frontend/lib/models.ts:4` · constant · ×1 files · ×1 uses
 
 ```ts
@@ -3488,6 +3530,18 @@ export function announceFileMove(move: FileMove): void
 
 Tell every `onFileMove` listener that this device renamed a file, before any tab follows the new path.
 
+**`answerAsk`** · `src/frontend/lib/backend/api/decisions.ts:23-25` · function · ×1 files · ×1 uses
+
+```ts
+export async function answerAsk(askId: string, choice: AskAnswerChoice): Promise<Ask>
+```
+
+Stores the answer, then delivers it; the returned ask's `delivery` says whether it reached the asker. 409 once answered.
+
+**`answerAsk`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/backend/api/decisions.ts`](lib/backend/api/decisions.ts.md#interface-answerAsk)
+
 **`apiWsUrl`** · `src/frontend/lib/backend/urls.ts:71-73` · function · ×1 files · ×1 uses
 
 ```ts
@@ -3929,7 +3983,7 @@ export async function exportLearnSession(sessionId: string): Promise<{ filename:
 
 A learn session as LearnHarness exports it: one Markdown document and the file name it suggests.
 
-**`fetchKernelSpecs`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×1 uses
+**`fetchKernelSpecs`** · `src/frontend/lib/backend/api/index.ts:21` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/backend/api/jupyter.ts`](lib/backend/api/jupyter.ts.md#interface-fetchKernelSpecs)
 
@@ -4258,6 +4312,18 @@ Every chat of the login, newest first.
 
 Defined in [`src/frontend/lib/backend/api/chat.ts`](lib/backend/api/chat.ts.md#interface-listAllChats)
 
+**`listDecided`** · `src/frontend/lib/backend/api/decisions.ts:28-31` · function · ×1 files · ×1 uses
+
+```ts
+export async function listDecided(origin: string | null = null): Promise<DecidedEntry[]>
+```
+
+Recorded entries, plus the factory's decisions of the Pi session `origin` when given; newest first.
+
+**`listDecided`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/backend/api/decisions.ts`](lib/backend/api/decisions.ts.md#interface-listDecided)
+
 **`listMemories`** · `src/frontend/lib/backend/api/index.ts:14` · re-export · ×1 files · ×3 uses
 
 Defined in [`src/frontend/lib/backend/api/memory.ts`](lib/backend/api/memory.ts.md#interface-listMemories)
@@ -4269,6 +4335,18 @@ export async function listMemories(memoryStore = "", path = ""): Promise<MemoryL
 ```
 
 Top-level memory_stores of the root when `memoryStore` is empty, else one level of that memory_store.
+
+**`listOpenAsks`** · `src/frontend/lib/backend/api/decisions.ts:13-16` · function · ×1 files · ×1 uses
+
+```ts
+export async function listOpenAsks(): Promise<Ask[]>
+```
+
+The open asks, oldest first.
+
+**`listOpenAsks`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/backend/api/decisions.ts`](lib/backend/api/decisions.ts.md#interface-listOpenAsks)
 
 **`listRootFiles`** · `src/frontend/lib/backend/api/fileroots.ts:7-9` · function · ×1 files · ×1 uses
 
@@ -4542,6 +4620,18 @@ export function orthogonalRoute(from: AttachPoint, to: AttachPoint, bend: number
 ```
 
 The unrouted elbow between two attach points; `axis` is the way a Z's middle lane slides, null for an L.
+
+**`overruleDecided`** · `src/frontend/lib/backend/api/decisions.ts:38-40` · function · ×1 files · ×1 uses
+
+```ts
+export async function overruleDecided(overrule: OverruleRequest): Promise<DecidedEntry>
+```
+
+Stores the overrule, then delivers it to the decider. 409 once overruled.
+
+**`overruleDecided`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/backend/api/decisions.ts`](lib/backend/api/decisions.ts.md#interface-overruleDecided)
 
 **`parseFiles`** · `src/frontend/lib/backend/api/index.ts:6` · re-export · ×1 files · ×1 uses
 
@@ -5110,7 +5200,7 @@ Defined in [`src/frontend/lib/backend/api/shareLinks.ts`](lib/backend/api/shareL
 export function sharedContentUrl(secret: string): string
 ```
 
-**`shutdownKernel`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×1 uses
+**`shutdownKernel`** · `src/frontend/lib/backend/api/index.ts:21` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/backend/api/jupyter.ts`](lib/backend/api/jupyter.ts.md#interface-shutdownKernel)
 
@@ -5132,7 +5222,7 @@ export function startFactoryPreview(id: string): Promise<FactoryPreview>
 
 Defined in [`src/frontend/lib/backend/api/factory.ts`](lib/backend/api/factory.ts.md#interface-startFactoryPreview)
 
-**`startKernel`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×2 uses
+**`startKernel`** · `src/frontend/lib/backend/api/index.ts:21` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/backend/api/jupyter.ts`](lib/backend/api/jupyter.ts.md#interface-startKernel)
 

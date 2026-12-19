@@ -38,14 +38,14 @@ The Brainstorm tab's flat cards (contract brainstorm-overview) and the record pi
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`OverviewActions`](#interface-OverviewActions) | interface | ×2 | ×11 | What a card reaches: the brainstorm and its edits, `run` (shows a failed edit on this card, answers success), plan… | `src/frontend/features/pi/BrainstormCards.tsx:51-59` |
-| [`AnswerField`](#interface-AnswerField) | function | ×1 | ×2 | An answer field: Enter sends the draft, Esc clears it, leaving keeps it; the draft clears once `onSend` answers true.… | `src/frontend/features/pi/BrainstormCards.tsx:225-266` |
+| [`AnswerField`](#interface-AnswerField) | function | ×1 | ×1 | An answer field: Enter sends the draft, Esc clears it, leaving keeps it; the draft clears once `onSend` answers true.… | `src/frontend/features/pi/BrainstormCards.tsx:225-266` |
 | [`ApprovalControls`](#interface-ApprovalControls) | function | ×1 | ×1 | A not yet started plan's architect switch and approval button; the architect is read at the start, so approval fixes it. | `src/frontend/features/pi/BrainstormCards.tsx:360-375` |
 | [`CardFacts`](#interface-CardFacts) | function | ×1 | ×1 | A card's numbers: an idea's decided and open counts, a plan's progress, open points and cost. | `src/frontend/features/pi/BrainstormCards.tsx:348-351` |
 | [`DOT_LABEL`](#interface-DOT_LABEL) | constant | ×1 | ×2 |  | `src/frontend/features/pi/BrainstormCards.tsx:68-70` |
 | [`DocumentLink`](#interface-DocumentLink) | function | ×1 | ×2 | A link to the document `target`. | `src/frontend/features/pi/BrainstormCards.tsx:201-203` |
 | [`Dot`](#interface-Dot) | function | ×1 | ×4 |  | `src/frontend/features/pi/BrainstormCards.tsx:112-118` |
 | [`FAINT_CLASS`](#interface-FAINT_CLASS) | constant | ×1 | ×5 |  | `src/frontend/features/pi/BrainstormCards.tsx:76` |
-| [`FastLaneCardView`](#interface-FastLaneCardView) | function | ×1 | ×1 | A fast-lane task's card, like a plan card: its title with "fast lane", state and cost, a link to its question in the… | `src/frontend/features/pi/BrainstormCards.tsx:456-476` |
+| [`FastLaneCardView`](#interface-FastLaneCardView) | function | ×1 | ×1 | A fast-lane task's card, like a plan card: its title with "fast lane", state and cost, then its task as a one-agent… | `src/frontend/features/pi/BrainstormCards.tsx:456-473` |
 | [`LinesField`](#interface-LinesField) | function | ×1 | ×3 | A lines field (a specification's today, requirements, constraints) as a list; its Edit button edits it in place with a… | `src/frontend/features/pi/BrainstormCards.tsx:177-198` |
 | [`OpenQuestion`](#interface-OpenQuestion) | function | ×1 | ×2 | An open question: its title, full text and answer field, always shown, since it waits on the owner. | `src/frontend/features/pi/BrainstormCards.tsx:269-283` |
 | [`OverviewCardView`](#interface-OverviewCardView) | function | ×1 | ×1 | One idea or plan: its title row (the title opens its document; a plan's is its tree's root row), its refusal, a link to… | `src/frontend/features/pi/BrainstormCards.tsx:411-452` |
@@ -74,7 +74,7 @@ What a card reaches: the brainstorm and its edits, `run` (shows a failed edit on
 
 <a id="interface-AnswerField"></a>
 
-**`AnswerField`** · `src/frontend/features/pi/BrainstormCards.tsx:225-266` · function · ×1 files · ×2 uses
+**`AnswerField`** · `src/frontend/features/pi/BrainstormCards.tsx:225-266` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AnswerField({ onSend, choices = [] }: { onSend: (answer: string) => Promise<boolean>; choices?: readonly string[] })
@@ -139,14 +139,14 @@ export const FAINT_CLASS
 
 <a id="interface-FastLaneCardView"></a>
 
-**`FastLaneCardView`** · `src/frontend/features/pi/BrainstormCards.tsx:456-476` · function · ×1 files · ×1 uses
+**`FastLaneCardView`** · `src/frontend/features/pi/BrainstormCards.tsx:456-473` · function · ×1 files · ×1 uses
 
 ```tsx
-export function FastLaneCardView({ card, onShowDecision }: { card: FastLaneCard; onShowDecision: (decisionId: string) => void })
+export function FastLaneCardView({ card }: { card: FastLaneCard })
 ```
 
-A fast-lane task's card, like a plan card: its title with "fast lane", state and cost, a link to its question in the Decide
-inbox while it waits, then its task as a one-agent tree (the coder's row, same columns).
+A fast-lane task's card, like a plan card: its title with "fast lane", state and cost, then its task as a one-agent tree (the
+coder's row, same columns). A coder's question is the supervisor's, so the card links to no Decide row.
 
 <a id="interface-LinesField"></a>
 

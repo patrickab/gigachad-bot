@@ -17,6 +17,7 @@ Fetch core shared by every route family: base URL, device headers, status checks
 - [`src/frontend/lib/backend/api/architecture.ts`](architecture.ts.md)
 - [`src/frontend/lib/backend/api/canvases.ts`](canvases.ts.md)
 - [`src/frontend/lib/backend/api/chat.ts`](chat.ts.md)
+- [`src/frontend/lib/backend/api/decisions.ts`](decisions.ts.md)
 - [`src/frontend/lib/backend/api/documents.ts`](documents.ts.md)
 - [`src/frontend/lib/backend/api/factory.ts`](factory.ts.md)
 - [`src/frontend/lib/backend/api/fileroots.ts`](fileroots.ts.md)
@@ -38,9 +39,9 @@ Fetch core shared by every route family: base URL, device headers, status checks
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`request`](#interface-request) | function | ×18 | ×64 |  | `src/frontend/lib/backend/api/http.ts:109-112` |
+| [`request`](#interface-request) | function | ×19 | ×67 |  | `src/frontend/lib/backend/api/http.ts:109-112` |
 | [`ApiError`](#interface-ApiError) | class | ×16 | ×21 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/backend/api/http.ts:11-16` |
-| [`post`](#interface-post) | function | ×14 | ×40 | `retryOffline`: the POST is safe to repeat, so it waits out an unreachable backend like an idempotent request. | `src/frontend/lib/backend/api/http.ts:138-140` |
+| [`post`](#interface-post) | function | ×15 | ×44 | `retryOffline`: the POST is safe to repeat, so it waits out an unreachable backend like an idempotent request. | `src/frontend/lib/backend/api/http.ts:138-140` |
 | [`del`](#interface-del) | function | ×9 | ×11 |  | `src/frontend/lib/backend/api/http.ts:150-153` |
 | [`fileForm`](#interface-fileForm) | function | ×6 | ×7 |  | `src/frontend/lib/backend/api/http.ts:155-160` |
 | [`put`](#interface-put) | function | ×5 | ×9 |  | `src/frontend/lib/backend/api/http.ts:142-144` |
@@ -54,7 +55,7 @@ Fetch core shared by every route family: base URL, device headers, status checks
 
 <a id="interface-request"></a>
 
-**`request`** · `src/frontend/lib/backend/api/http.ts:109-112` · function · ×18 files · ×64 uses
+**`request`** · `src/frontend/lib/backend/api/http.ts:109-112` · function · ×19 files · ×67 uses
 
 ```ts
 export async function request<T>(path: string, options?: ApiInit): Promise<T>
@@ -73,7 +74,7 @@ Carries the HTTP status so callers can tell a stale-revision rejection from a re
 
 <a id="interface-post"></a>
 
-**`post`** · `src/frontend/lib/backend/api/http.ts:138-140` · function · ×14 files · ×40 uses
+**`post`** · `src/frontend/lib/backend/api/http.ts:138-140` · function · ×15 files · ×44 uses
 
 ```ts
 export async function post<T>(path: string, body: unknown, options: { retryOffline?: boolean } = {}): Promise<T>

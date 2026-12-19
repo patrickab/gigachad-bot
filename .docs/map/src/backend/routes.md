@@ -16,6 +16,7 @@
 | [`canvases.py`](routes/canvases.py.md)               | HTTP and SSE adapters for transactional collaborative canvas mutations. |
 | [`chat.py`](routes/chat.py.md)                       | ? |
 | [`config.py`](routes/config.py.md)                   | ? |
+| [`decisions.py`](routes/decisions.py.md)             | `/api/decisions/*`: decision asks and "Decided for you" entries for logins with host access (contract… |
 | [`deploy.py`](routes/deploy.py.md)                   | ? |
 | [`deps.py`](routes/deps.py.md)                       | ? |
 | [`dictation.py`](routes/dictation.py.md)             | Dictation: a browser recording is transcribed by the host's voxtype, which uses the host's own (GPU) transcription… |
