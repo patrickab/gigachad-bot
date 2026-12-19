@@ -232,7 +232,13 @@ class WireConnection implements Wire {
   }
 
   private receive(data: string): void {
-    const frame = JSON.parse(data) as ServerFrame;
+    let frame: ServerFrame;
+    try {
+      frame = JSON.parse(data) as ServerFrame;
+    } catch {
+      this.markClosed(new WireError("rpc_failed", "t3 server sent a frame that is not JSON"));
+      return;
+    }
     switch (frame._tag) {
       case "Chunk":
         this.handlers.get(String(frame.requestId))?.onChunk(frame.values);

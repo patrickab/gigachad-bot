@@ -25,11 +25,6 @@ export function unsupported(capability: Capability, detail = `requires capabilit
   return new EngineError("unsupported", `The t3 engine does not support this: ${detail}`, capability);
 }
 
-/** A required operation whose task has not built it yet; deliberately no `EngineError`. */
-export function notBuiltYet(operation: string): Error {
-  return new Error(`The t3 engine does not implement ${operation} yet`);
-}
-
 function toEngineError(error: WireError): EngineError {
   if (error.kind !== "rpc_failed") return new EngineError(error.kind, error.message);
   const code = ERROR_CODE_BY_SERVER_TAG[serverTagOf(error.serverError)] ?? DEFAULT_RPC_FAILURE_CODE;

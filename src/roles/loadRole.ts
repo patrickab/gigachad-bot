@@ -2,7 +2,7 @@
 // The frontmatter is YAML parsed by `Bun.YAML.parse`; the body after it is the system prompt.
 // Invariants:
 // - every problem of one file lands in one `RoleError` `invalid`, each issue starting with the field it names;
-//   only a missing file (`not_found`), a missing frontmatter and bad YAML stop the check early
+//   only a missing file (`not_found`), an unreadable file, a missing or non-mapping frontmatter and bad YAML stop the check early
 // - relative paths resolve against the role file's directory, a leading `~` against the home directory;
 //   `workspace:` context files stay relative, `runRole` resolves them per run
 // - a field left out or written empty (`tools:`) takes its default
@@ -90,7 +90,7 @@ async function readRoleFile(rolePath: string): Promise<string> {
 
 /** Split the file into its parsed frontmatter and the body without leading and trailing blank lines. */
 function splitFrontmatter(text: string, rolePath: string): { frontmatter: Record<string, unknown>; body: string } {
-  const lines = text.split("\n");
+  const lines = text.split(/\r?\n/);
   const isDelimiter = (line: string) => line.replace(/\r$/, "") === FRONTMATTER_DELIMITER;
   const closingIndex = lines.findIndex((line, index) => index > 0 && isDelimiter(line));
   const hasFrontmatter = lines.length > 0 && isDelimiter(lines[0]!) && closingIndex !== -1;

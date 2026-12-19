@@ -220,7 +220,12 @@ export class T3Engine implements Engine {
       this.wire.http("/api/orchestration/shell", { headers: ORCHESTRATION_HTTP_HEADERS }),
     );
     if (!response.ok) throw new EngineError("unavailable", `Reading the fork's projects answered ${response.status}`);
-    const shell = (await response.json()) as T3ShellSnapshot;
+    const shell = await response.json().then(
+      (body) => body as T3ShellSnapshot,
+      () => {
+        throw new EngineError("unavailable", "The fork's project list is not JSON");
+      },
+    );
     const existing = shell.projects.find((project) => project.workspaceRoot === workspace);
     if (existing) return existing;
     return translatingWireErrors(
