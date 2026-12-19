@@ -4,6 +4,10 @@
 // - Every request that carries an `id` is answered `success: true` (the fork waits up to 30 s otherwise)
 // - `get_state` must carry `sessionFile`, or the fork refuses the thread; `isStreaming` must turn false on settle,
 //   the fork probes it before it ends a run
+// - The session file is the one the fork names: `--session <path>` in argv, later `switch_session { sessionPath }`;
+//   without either a constant file in the cwd. A played turn appends its prompt (`user`) and answer (`assistant`) as
+//   Pi `message` entries before it settles, only when the file exists: the fake never creates a session file, so a
+//   workspace holds only what scenarios write into it
 // - A `prompt` is acknowledged, then played as a turn scripted by the directives in its text; a prompt without
 //   directives is answered by one assistant message `FAKE_PI_REPLY_PREFIX + <prompt text>`
 // - History the fork inlines ahead of the user's text (up to `User message:`) is context: its directives never play
@@ -20,7 +24,7 @@
 //   skill names from the frontmatter of each `--skill <dir>`'s SKILL.md, MCP server names from `<--agent-dir>/mcp.json`
 // Imported by tests for `writeFakePiLauncher`, whose launcher the rig sets as `pi-bare`'s `binaryPath`, and for the
 // directive builders. Must stay free of dependencies: the fork's server runs it as its own process.
-import { existsSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -120,6 +124,37 @@ export function revealSteer(): string {
   return directive({ kind: "revealSteer" });
 }
 
+/**
+ * Writes a native Pi session file into `directory`: the header for `cwd` and one finished exchange.
+ * Resolves its absolute path.
+ */
+export async function writeNativePiSession(directory: string, cwd: string): Promise<string> {
+  const sessionId = crypto.randomUUID();
+  const timestamp = new Date().toISOString();
+  const path = join(resolve(directory), `${timestamp.replace(/[:.]/g, "-")}_${sessionId}.jsonl`);
+  const header = { type: "session", version: 3, id: sessionId, timestamp, cwd };
+  const question = piMessageEntry("user", "What is in this workspace?", null);
+  const answer = piMessageEntry("assistant", "Nothing yet.", question.id);
+  await writeFile(path, [header, question, answer].map((entry) => `${JSON.stringify(entry)}\n`).join(""));
+  return path;
+}
+
+function piMessageEntry(role: "user" | "assistant", text: string, parentId: string | null) {
+  const id = crypto.randomUUID().slice(0, 8);
+  const message = { role, content: [{ type: "text", text }] };
+  return { type: "message", id, parentId, timestamp: new Date().toISOString(), message };
+}
+
+/** Appends one played turn to the session file at `path` when it exists, chained to its last entry. */
+function appendPlayedTurn(path: string, prompt: string, answer: string): void {
+  if (!existsSync(path)) return;
+  const lastLine = readFileSync(path, "utf8").trimEnd().split("\n").at(-1) ?? "";
+  const lastEntryId = (JSON.parse(lastLine) as { id?: string }).id ?? null;
+  const question = piMessageEntry("user", prompt, lastEntryId);
+  const reply = piMessageEntry("assistant", answer, question.id);
+  appendFileSync(path, `${JSON.stringify(question)}\n${JSON.stringify(reply)}\n`);
+}
+
 /** Joins directives (and any plain text) into one prompt. */
 export function fakePiPrompt(...parts: string[]): string {
   return parts.join("\n");
@@ -192,9 +227,12 @@ function untilAborted(signal: AbortSignal): Promise<void> {
 
 class TurnPlayer {
   private content: PiRecord[] | null = null;
+  private readonly answerTexts: string[] = [];
 
   constructor(
     private readonly emit: (record: PiRecord) => void,
+    /** Called with the turn's assistant text just before it settles. */
+    private readonly onSettling: (answer: string) => void,
     private readonly signal: AbortSignal,
     private readonly launchArguments: string[],
     private readonly promptText: string,
@@ -260,6 +298,7 @@ class TurnPlayer {
     }
     this.emitDelta({ type: "text_end", contentIndex, content: text });
     this.openMessage().push({ type: "text", text });
+    this.answerTexts.push(text);
   }
 
   private streamReasoning(text: string): void {
@@ -302,6 +341,7 @@ class TurnPlayer {
   }
 
   private settle(extra: PiRecord = {}): void {
+    this.onSettling(this.answerTexts.join("\n"));
     this.emit({ type: "agent_end", messages: [], willRetry: false });
     this.emit({ type: "agent_settled", ...extra });
   }
@@ -330,7 +370,8 @@ function runFakePi(argv: string[]): void {
     console.log(FAKE_PI_VERSION);
     return;
   }
-  const session = { sessionFile: join(process.cwd(), ".fake-pi-session.jsonl") };
+  const namedSessionFile = valuesOf(argv, "--session").at(-1);
+  const session = { sessionFile: resolve(namedSessionFile ?? join(process.cwd(), ".fake-pi-session.jsonl")) };
   let runningTurn: AbortController | null = null;
   let runningTurnSteers: SteerInbox | null = null;
   let playedTurnCount = 0;
@@ -368,6 +409,9 @@ function runFakePi(argv: string[]): void {
         const tokens = FAKE_BASE_CONTEXT_TOKENS + playedTurnCount * FAKE_CONTEXT_TOKENS_PER_TURN;
         return { ...response, data: { contextUsage: { tokens, contextWindow: FAKE_CONTEXT_WINDOW_TOKENS } } };
       }
+      case "switch_session":
+        session.sessionFile = resolve(String(request.sessionPath));
+        return { ...response, data: { cancelled: false } };
       case "prompt":
         if (runningTurn !== null && request.streamingBehavior === undefined) {
           return { ...response, success: false, error: BUSY_PROMPT_ERROR };
@@ -390,7 +434,8 @@ function runFakePi(argv: string[]): void {
       emit(record);
     };
     const promptText = String(prompt.message ?? "");
-    await new TurnPlayer(emitWhileRunning, turn.signal, argv, promptText, steers).play(stepsOf(promptText));
+    const recordTurn = (answer: string) => appendPlayedTurn(session.sessionFile, promptText, answer);
+    await new TurnPlayer(emitWhileRunning, recordTurn, turn.signal, argv, promptText, steers).play(stepsOf(promptText));
   };
 
   const input = createInterface({ input: process.stdin });

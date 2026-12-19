@@ -13,12 +13,15 @@
 //   PUT for the client-chosen thread id before the launch; `definitions` remembers it for a later `fork`
 // - A turn is a fork run; `awaitTurn` follows the run named by the `TurnId`
 // - Operation groups live in modules of their own, each called with the wire and the operation's arguments:
-//   `turnControl.ts`, `events.ts`, `transcript.ts`, `sessionListing.ts`, `checkpoints.ts`, `contextUsage.ts`
+//   `turnControl.ts`, `events.ts`, `transcript.ts`, `sessionListing.ts`, `nativeImport.ts`, `checkpoints.ts`,
+//   `contextUsage.ts`
+// - `projectFor` is the one way a session's project is found or created; `importNative` is handed it and
+//   `definitions` too, so an imported session's definition is stored as a created one's
 // - The engine's capabilities are the union of the groups' `CAPABILITIES`. `capabilitiesOfHarness` is the one
 //   per-harness declaration: a bare harness declares them all except those its conformance run has not proven
 //   (`UNPROVEN_CAPABILITIES_BY_HARNESS`), every other harness none, since no session can be created on it.
 //   `harnesses()` lists it, and an operation group handed it rejects `unsupported` on a session whose harness lacks
-//   a capability the call uses (today `turnControl.ts`'s `send`)
+//   a capability the call uses (`turnControl.ts`'s `send`, `nativeImport.ts`'s `importNative`)
 // - `usage`, `browser` and `answerSecret` reject `unsupported` here
 // Works with `wire.ts` (transport), `mapping.ts` (shapes), `threadRuns.ts` (following runs),
 // `agentDefinition.ts` (what a definition may be) and `errors.ts`.
@@ -56,6 +59,7 @@ import * as contextUsageGroup from "./contextUsage";
 import { translatingWireErrors, unsupported } from "./errors";
 import * as eventGroup from "./events";
 import { decodeTurnId, toHarness, toSessionSummary, turnResultOf } from "./mapping";
+import * as nativeImportGroup from "./nativeImport";
 import * as sessionListingGroup from "./sessionListing";
 import { subscribeThread, watchThreadRuns } from "./threadRuns";
 import * as transcriptGroup from "./transcript";
@@ -84,15 +88,23 @@ function isPreparationFailure(item: LaunchTurnItem): boolean {
 }
 const ORCHESTRATION_HTTP_HEADERS = { "x-t3-orchestration-protocol": "2" };
 
-const OPERATION_GROUPS = [turnControlGroup, eventGroup, transcriptGroup, sessionListingGroup, checkpointGroup, contextUsageGroup];
+const OPERATION_GROUPS = [
+  turnControlGroup,
+  eventGroup,
+  transcriptGroup,
+  sessionListingGroup,
+  nativeImportGroup,
+  checkpointGroup,
+  contextUsageGroup,
+];
 const ENGINE_CAPABILITIES: ReadonlySet<Capability> = new Set(
   OPERATION_GROUPS.flatMap((group) => [...group.CAPABILITIES]),
 );
 const NO_CAPABILITIES: ReadonlySet<Capability> = new Set();
 /** Engine capabilities a bare harness does not declare: no conformance run proves them for it. */
 const UNPROVEN_CAPABILITIES_BY_HARNESS: Readonly<Record<string, readonly Capability[]>> = {
-  "claude-bare": ["contextInjection"],
-  "codex-bare": ["contextInjection"],
+  "claude-bare": ["contextInjection", "importSessions"],
+  "codex-bare": ["contextInjection", "importSessions"],
 };
 
 function capabilitiesOfHarness(harness: HarnessId): ReadonlySet<Capability> {
@@ -206,8 +218,12 @@ export class T3Engine implements Engine {
     return sessionListingGroup.pin(this.wire, id, pinned);
   }
 
-  importNative(input: { harness: HarnessId; path: string }): Promise<SessionSummary> {
-    return sessionListingGroup.importNative(this.wire, input);
+  importNative(input: { harness: HarnessId; path: string; agent?: AgentDefinition }): Promise<SessionSummary> {
+    return nativeImportGroup.importNative(this.wire, input, {
+      capabilitiesOf: capabilitiesOfHarness,
+      definitions: this.definitions,
+      projectFor: (workspace) => this.projectFor(workspace),
+    });
   }
 
   checkpoints(id: SessionId): Promise<Checkpoint[]> {

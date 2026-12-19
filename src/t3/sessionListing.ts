@@ -1,4 +1,4 @@
-// Finding and organising sessions on the t3 fork: listing, search, archive and pin; native import is rejected.
+// Finding and organising sessions on the t3 fork: listing, search, archive and pin.
 // - `list` reads the fork's shell snapshots (active over HTTP; archived threads are only in the RPC's archived
 //   snapshot; an `archived` filter reads only the one it needs), then filters, orders and pages them here: the fork
 //   has no pagination. Order, page, cursor and every summary field come from that one read, so a session updated
@@ -9,21 +9,19 @@
 // - Threads without a workspace path (not made by this adapter) and deleted threads are no sessions and are skipped
 // - `search` keeps to the fork's limits: a query of 2 to 200 characters (else `invalid_input`), at most 50 matches
 // - `archive` and `pin` read the thread first: an unknown one rejects `not_found`, a flag already as asked is a no-op
-// - `importNative` rejects `unsupported`: the fork has no call that imports one session file
 // - Declares the capabilities it supports in `CAPABILITIES`; `engine.ts` assembles the engine's set from it
 // Works with `engine.ts` (delegates here), `mapping.ts` (session summaries) and `errors.ts`.
 import {
   EngineError,
   type Capability,
   type Cursor,
-  type HarnessId,
   type Page,
   type SearchMatch,
   type SessionId,
   type SessionSummary,
 } from "harness-bridge";
 
-import { translatingWireErrors, unsupported } from "./errors";
+import { translatingWireErrors } from "./errors";
 import { toSessionSummary } from "./mapping";
 import type { Wire } from "./wire";
 import type { T3Thread, T3ThreadProjection } from "./wireTypes";
@@ -103,10 +101,6 @@ export async function pin(wire: Wire, id: SessionId, pinned: boolean): Promise<v
   const session = await sessionSummary(wire, id);
   if (session.pinned === pinned) return;
   await dispatchThreadCommand(wire, id, pinned ? "thread.pin" : "thread.unpin");
-}
-
-export async function importNative(_wire: Wire, _input: { harness: HarnessId; path: string }): Promise<SessionSummary> {
-  throw unsupported("importSessions");
 }
 
 /** The summary `getSession` answers; rejects `not_found` for an unknown thread. */

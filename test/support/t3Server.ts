@@ -35,6 +35,8 @@ export interface T3Server {
   readonly token: string;
   /** PID of the spawned server, also its process group id. */
   readonly pid: number;
+  /** The server's temp `HOME`, where its harnesses keep their own files (e.g. Pi's `.pi/agent/sessions`). */
+  readonly home: string;
   /** SIGTERMs the server's process group, waits for it and removes the temp dirs. Idempotent. */
   stop(): Promise<void>;
 }
@@ -89,7 +91,7 @@ export async function startT3Server(options: T3ServerOptions = {}): Promise<T3Se
     ]);
     const token = stdout.trim();
     if (token.length === 0) throw new Error("`auth session issue` printed no token");
-    return { url, token, pid, stop };
+    return { url, token, pid, home, stop };
   } catch (error) {
     await stop();
     throw error;

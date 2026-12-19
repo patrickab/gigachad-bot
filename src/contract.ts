@@ -183,7 +183,11 @@ export interface Engine {
   search(query: string, opts?: { workspace?: string; limit?: number }): Promise<SearchMatch[]>;
   archive(id: SessionId, archived: boolean): Promise<void>;
   pin(id: SessionId, pinned: boolean): Promise<void>;
-  importNative(input: { harness: HarnessId; path: string }): Promise<SessionSummary>;
+  /**
+   * Continues the native session file at `path` as an idle session on `harness`, on a copy of the engine's own.
+   * Idempotent per resolved `path`: while its first session exists, a repeat answers it and leaves out `agent`.
+   */
+  importNative(input: { harness: HarnessId; path: string; agent?: AgentDefinition }): Promise<SessionSummary>;
   send(
     id: SessionId,
     input: {

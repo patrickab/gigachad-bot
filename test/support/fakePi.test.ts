@@ -1,10 +1,12 @@
 // The fake Pi CLI's scripted turns on the fork's real server: each directive reaches the fork's stored thread
 // as the real Pi's records would, and a prompt without directives still gets the echo reply.
+// Its session file is checked on the fake alone, spoken to over its RPC stdin and stdout without the server.
 // Sessions and turns go through `connectT3`; the stored thread, the live stream and the interrupt command through
 // the wire client. One server for the file, stopped by its last test.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -32,6 +34,7 @@ import {
   toolCall,
   writeFakePiLauncher,
   writeFileToolCall,
+  writeNativePiSession,
 } from "./fakePi";
 import { isProcessAlive, startT3Server, type T3Server } from "./t3Server";
 
@@ -282,6 +285,135 @@ async function loadedDefinitionOf(turn: TurnId): Promise<LoadedDefinition> {
   const assistantItem = (await storedItemsOf(turn)).find((item) => item.type === "assistant_message");
   return JSON.parse(assistantItem!.text!) as LoadedDefinition;
 }
+
+type PiRecord = Record<string, unknown>;
+
+/** The fake Pi run as its own process in `cwd`, spoken to over its RPC stdin and stdout. */
+class FakePiProcess {
+  private readonly process: ReturnType<typeof Bun.spawn<"pipe", "pipe", "inherit">>;
+  private readonly records: PiRecord[] = [];
+  private readonly waiters: (() => void)[] = [];
+  private requestCount = 0;
+
+  constructor(cwd: string, argv: string[]) {
+    const fakePiPath = join(import.meta.dir, "fakePi.ts");
+    this.process = Bun.spawn([process.execPath, fakePiPath, "--mode", "rpc", ...argv], {
+      cwd,
+      stdin: "pipe",
+      stdout: "pipe",
+      stderr: "inherit",
+    });
+    void this.readRecords();
+  }
+
+  async request(record: PiRecord): Promise<PiRecord> {
+    const id = `request-${++this.requestCount}`;
+    this.process.stdin.write(`${JSON.stringify({ ...record, id })}\n`);
+    return this.next((candidate) => candidate.type === "response" && candidate.id === id);
+  }
+
+  async sessionFile(): Promise<unknown> {
+    const state = await this.request({ type: "get_state" });
+    return (state.data as { sessionFile?: unknown }).sessionFile;
+  }
+
+  /** Plays `message` as a turn and resolves once it settled. */
+  async playTurn(message: string): Promise<void> {
+    await this.request({ type: "prompt", message });
+    await this.next((candidate) => candidate.type === "agent_settled");
+  }
+
+  async stop(): Promise<void> {
+    this.process.stdin.end();
+    await this.process.exited;
+  }
+
+  /** The first record so far, or still to come, that `matches`; taken out of the buffer. */
+  private async next(matches: (record: PiRecord) => boolean): Promise<PiRecord> {
+    while (true) {
+      const index = this.records.findIndex(matches);
+      if (index !== -1) return this.records.splice(index, 1)[0]!;
+      await new Promise<void>((resolveWait) => this.waiters.push(resolveWait));
+    }
+  }
+
+  private async readRecords(): Promise<void> {
+    let buffered = "";
+    for await (const chunk of this.process.stdout.pipeThrough(new TextDecoderStream())) {
+      buffered += chunk;
+      const lines = buffered.split("\n");
+      buffered = lines.pop()!;
+      this.records.push(...lines.filter((line) => line.trim() !== "").map((line) => JSON.parse(line) as PiRecord));
+      this.waiters.splice(0).forEach((wake) => wake());
+    }
+  }
+}
+
+/** The `message` entries of a Pi session file as (role, text) pairs, in order. */
+async function messagesIn(sessionFile: string): Promise<{ role: string; text: string }[]> {
+  const lines = (await readFile(sessionFile, "utf8")).trimEnd().split("\n");
+  type MessageEntry = { type: string; message?: { role: string; content: { text: string }[] } };
+  const entries = lines.map((line) => JSON.parse(line) as MessageEntry);
+  return entries.flatMap((entry) =>
+    entry.type === "message" && entry.message
+      ? [{ role: entry.message.role, text: entry.message.content.map((part) => part.text).join("") }]
+      : [],
+  );
+}
+
+test("the fake reports the session file named by --session and appends a played turn to it", async () => {
+  const cwd = await mkdtemp(join(root, "session-cwd-"));
+  const sessionFile = await writeNativePiSession(root, cwd);
+  const fakePi = new FakePiProcess(cwd, ["--session", sessionFile]);
+  try {
+    expect(await fakePi.sessionFile()).toBe(sessionFile);
+    const messagesBefore = await messagesIn(sessionFile);
+
+    await fakePi.playTurn(reply("appended answer"));
+
+    expect(await messagesIn(sessionFile)).toEqual([
+      ...messagesBefore,
+      { role: "user", text: reply("appended answer") },
+      { role: "assistant", text: "appended answer" },
+    ]);
+  } finally {
+    await fakePi.stop();
+  }
+});
+
+test("the fake reports the session file named by switch_session and appends a played turn to it", async () => {
+  const cwd = await mkdtemp(join(root, "session-cwd-"));
+  const sessionFile = await writeNativePiSession(root, cwd);
+  const fakePi = new FakePiProcess(cwd, []);
+  try {
+    const switched = await fakePi.request({ type: "switch_session", sessionPath: sessionFile });
+    expect(switched).toMatchObject({ success: true, data: { cancelled: false } });
+    expect(await fakePi.sessionFile()).toBe(sessionFile);
+
+    await fakePi.playTurn("after the switch");
+
+    expect((await messagesIn(sessionFile)).slice(-2)).toEqual([
+      { role: "user", text: "after the switch" },
+      { role: "assistant", text: `${FAKE_PI_REPLY_PREFIX}after the switch` },
+    ]);
+  } finally {
+    await fakePi.stop();
+  }
+});
+
+test("without a named session file the fake plays turns and creates no session file", async () => {
+  const cwd = await mkdtemp(join(root, "session-cwd-"));
+  const fakePi = new FakePiProcess(cwd, []);
+  try {
+    const sessionFile = await fakePi.sessionFile();
+    await fakePi.playTurn("no file");
+
+    expect(existsSync(String(sessionFile))).toBe(false);
+    expect(await readdir(cwd)).toEqual([]);
+  } finally {
+    await fakePi.stop();
+  }
+});
 
 test("after the server stops, no server or fake Pi process is left", async () => {
   wire.close();

@@ -1,18 +1,22 @@
 // The t3 adapter against the fork's real headless server: the conformance suites through the public entries,
 // connectT3's own failures, the harnesses' capabilities and that nothing is left running. Turns run offline on the
 // fake Pi CLI, which the rig sets as `pi-bare`'s binary; the fake Claude CLI is only `claudeAgent`'s binary, so that
-// non-bare harness is listed as installed. One server for the file, stopped by its last test.
+// non-bare harness is listed as installed. Native Pi session files for the import suite are written outside the
+// server's home; an imported session's copy is found in the server's Pi session store by the session's id. Import
+// anew after a deletion is tested here, through the fork's `thread.delete` on the wire: the Engine cannot delete.
+// One server for the file, stopped by its last test.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { promisify } from "node:util";
 
-import { EngineError, type HarnessId, type ModelId } from "harness-bridge";
+import { EngineError, type HarnessId, type ModelId, type SessionId } from "harness-bridge";
 import { runConformance } from "harness-bridge/conformance";
 import { connectT3 } from "harness-bridge/t3";
 
+import { openWire } from "../../src/t3/wire";
 import { writeFakeClaudeLauncher } from "../support/fakeClaude";
 import {
   busyUntilAborted,
@@ -28,6 +32,7 @@ import {
   toolCall,
   writeFakePiLauncher,
   writeFileToolCall,
+  writeNativePiSession,
 } from "../support/fakePi";
 import { isProcessAlive, startT3Server, type T3Server } from "../support/t3Server";
 
@@ -39,6 +44,7 @@ const execFileAsync = promisify(execFile);
 let root: string;
 let fakePiDirectory: string;
 let fakeClaudeDirectory: string;
+let nativeSessionDirectory: string;
 let server: T3Server;
 
 beforeAll(async () => {
@@ -47,6 +53,8 @@ beforeAll(async () => {
   await mkdir(fakePiDirectory);
   fakeClaudeDirectory = join(root, "fake-claude");
   await mkdir(fakeClaudeDirectory);
+  nativeSessionDirectory = join(root, "native-sessions");
+  await mkdir(nativeSessionDirectory);
   server = await startT3Server({
     providerConfig: {
       "pi-bare": { binaryPath: await writeFakePiLauncher(fakePiDirectory) },
@@ -90,7 +98,21 @@ runConformance({
   },
   toolNames: { read: "read", write: "write", edit: "edit", bash: "bash", grep: "grep", find: "find", ls: "ls" },
   extras: { extensions: [] },
+  nativeSession: {
+    // Outside the server's home, so the original is never in the store the import copies into.
+    write: (workspace) => writeNativePiSession(nativeSessionDirectory, workspace),
+    continuedFile: piSessionFileOf,
+  },
 });
+
+/** The Pi session file of `session` in the server's home: the import names its copy by the session's id. */
+async function piSessionFileOf(session: SessionId): Promise<string> {
+  const sessionStore = join(server.home, ".pi", "agent", "sessions");
+  const files = await readdir(sessionStore, { recursive: true });
+  const sessionFile = files.find((file) => file.endsWith(`_${session}.jsonl`));
+  if (sessionFile === undefined) throw new Error(`No Pi session file of ${session} in ${sessionStore}`);
+  return join(sessionStore, sessionFile);
+}
 
 async function engineErrorOf(operation: Promise<unknown>): Promise<EngineError> {
   const error = await operation.then(
@@ -108,6 +130,55 @@ test("a non-bare harness declares no capability and pi-bare declares the engine'
     const capabilitiesOf = (id: string) => harnesses.find((harness) => harness.id === id)?.capabilities;
     expect(capabilitiesOf("claudeAgent")).toEqual(new Set());
     expect(capabilitiesOf("pi-bare")).toEqual(engine.capabilities);
+  } finally {
+    await engine.close();
+  }
+});
+
+test("importing on harness pi rejects unsupported with importSessions", async () => {
+  const engine = await connectT3(server);
+  try {
+    const path = await writeNativePiSession(nativeSessionDirectory, await createWorkspace());
+    const error = await engineErrorOf(engine.importNative({ harness: "pi" as HarnessId, path }));
+    expect(error).toMatchObject({ code: "unsupported", capability: "importSessions" });
+  } finally {
+    await engine.close();
+  }
+});
+
+test("a path imported again keeps one copy, and after its session was deleted gets a new session", async () => {
+  const engine = await connectT3(server);
+  const wire = await openWire(server);
+  const harness = "pi-bare" as HarnessId;
+  try {
+    const path = await writeNativePiSession(nativeSessionDirectory, await createWorkspace());
+    const first = await engine.importNative({ harness, path });
+    expect((await engine.importNative({ harness, path })).id).toBe(first.id);
+    const firstCopy = await piSessionFileOf(first.id);
+    expect(await readdir(dirname(firstCopy))).toEqual([basename(firstCopy)]);
+
+    await wire.call("orchestration.dispatchCommand", {
+      type: "thread.delete",
+      commandId: crypto.randomUUID(),
+      threadId: first.id,
+    });
+    const anew = await engine.importNative({ harness, path });
+
+    expect(anew.id).not.toBe(first.id);
+    expect(await engine.getSession(anew.id)).toEqual(anew);
+    expect(await piSessionFileOf(anew.id)).not.toBe(firstCopy);
+    expect((await engine.importNative({ harness, path })).id).toBe(anew.id);
+  } finally {
+    wire.close();
+    await engine.close();
+  }
+});
+
+test("only pi-bare declares importSessions", async () => {
+  const engine = await connectT3(server);
+  try {
+    const importingHarnesses = (await engine.harnesses()).filter((harness) => harness.capabilities.has("importSessions"));
+    expect(importingHarnesses.map((harness) => harness.id)).toEqual(["pi-bare" as HarnessId]);
   } finally {
     await engine.close();
   }

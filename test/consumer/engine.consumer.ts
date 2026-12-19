@@ -120,6 +120,7 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
   await engine.archive(session.id, true);
   await engine.pin(session.id, false);
   await engine.importNative({ harness: harness.id, path: "/abs/native.jsonl" });
+  await engine.importNative({ harness: harness.id, path: "/abs/native.jsonl", agent });
 
   const turn = await engine.send(session.id, {
     message: [

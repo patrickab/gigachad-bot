@@ -2,7 +2,7 @@
 // Suites use only the `Engine` contract, never anything of an adapter.
 // A suite gates on the capabilities of the subject's harness as `harnesses()` lists it, never on the engine's whole set.
 import { afterAll, beforeAll } from "bun:test";
-import type { BuiltinTool, Capability, Engine, HarnessId, Json, ModelId } from "harness-bridge";
+import type { BuiltinTool, Capability, Engine, HarnessId, Json, ModelId, SessionId } from "harness-bridge";
 
 /** Suites start the engine themselves; allow a slow adapter to connect. */
 export const CONNECT_TIMEOUT_MS = 30_000;
@@ -53,6 +53,13 @@ export type ConformanceSubject = {
   toolNames: Partial<Record<BuiltinTool, string>>;
   /** An `extras` value the harness applies; left out when the harness takes none: then any `extras` must reject `unsupported`, field `extras`. */
   extras?: Json;
+  /** The harness's native session files; needed with `importSessions`. */
+  nativeSession?: {
+    /** Writes a native session file of the harness for `workspace`, outside the engine's own store, holding one finished exchange; resolves its absolute path. */
+    write(workspace: string): Promise<string>;
+    /** The native session file the engine continues the imported `session` on. */
+    continuedFile(session: SessionId): Promise<string>;
+  };
 };
 
 /**

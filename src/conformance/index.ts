@@ -8,6 +8,7 @@ import { registerContextUsageSuite } from "./contextUsage";
 import { registerDefinitionSuite } from "./definitions";
 import { registerEventSuite } from "./events";
 import { registerHarnessSuite } from "./harnesses";
+import { registerSessionImportSuite } from "./sessionImport";
 import { registerSessionListingSuite } from "./sessionListing";
 import { registerStructuredOutputSuite } from "./structuredOutput";
 import type { ConformanceSubject } from "./subject";
@@ -25,6 +26,7 @@ export function runConformance(subject: ConformanceSubject): void {
   registerEventSuite(subject);
   registerTranscriptSuite(subject);
   registerSessionListingSuite(subject);
+  registerSessionImportSuite(subject);
   registerCheckpointSuite(subject);
   registerContextUsageSuite(subject);
   registerDefinitionSuite(subject);

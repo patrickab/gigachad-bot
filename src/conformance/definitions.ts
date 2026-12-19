@@ -5,6 +5,7 @@
 //   `unsupported` with `field` and `harness`, before any session exists for the workspace
 // - With the harness's capability `fork`, a fork reports its source's definition
 // Skill and context files live in a temp directory of the suite's own. Uses the `Engine` contract only.
+// The marked definition and its check are exported for suites that start a session another way (session import).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -35,7 +36,7 @@ const BUILTIN_TOOLS = Object.keys({
 const UNTAKEN_EXTRAS = { conformance: true };
 
 /** A definition whose every part carries a marker the harness must report back. */
-type MarkedDefinition = { agent: AgentDefinition; markers: string[]; listedTools: string[]; unlistedTool?: string };
+export type MarkedDefinition = { agent: AgentDefinition; markers: string[]; listedTools: string[]; unlistedTool?: string };
 
 export function registerDefinitionSuite(subject: ConformanceSubject): void {
   describe(`${subject.name}: agent definitions`, () => {
@@ -69,19 +70,13 @@ export function registerDefinitionSuite(subject: ConformanceSubject): void {
       return JSON.parse(replies[0]!) as LoadedDefinition;
     };
 
-    const expectLoaded = (loaded: LoadedDefinition, definition: MarkedDefinition) => {
-      for (const marker of definition.markers) expect(loaded.instructions).toContain(marker);
-      expect(loaded.tools).toEqual(expect.arrayContaining(definition.listedTools));
-      if (definition.unlistedTool !== undefined) expect(loaded.tools).not.toContain(definition.unlistedTool);
-    };
-
     const markedDefinition = () => writeMarkedDefinition(subject, definitionFiles);
 
     test("a session's harness loads its definition", async () => {
       const definition = await markedDefinition();
       const session = await createSession(definition.agent);
 
-      expectLoaded(await loadedDefinitionOf(session.id), definition);
+      expectLoadedDefinition(await loadedDefinitionOf(session.id), definition);
     }, TURN_TIMEOUT_MS);
 
     test("each built-in tool without a name on the harness rejects unsupported, field tools", async () => {
@@ -100,11 +95,11 @@ export function registerDefinitionSuite(subject: ConformanceSubject): void {
       if (!harnessCapabilities().has("fork")) return;
       const definition = await markedDefinition();
       const source = await createSession(definition.agent);
-      expectLoaded(await loadedDefinitionOf(source.id), definition);
+      expectLoadedDefinition(await loadedDefinitionOf(source.id), definition);
 
       const forked = await engine().fork(source.id);
 
-      expectLoaded(await loadedDefinitionOf(forked.id), definition);
+      expectLoadedDefinition(await loadedDefinitionOf(forked.id), definition);
     }, TURN_TIMEOUT_MS);
 
     /** `agent` rejects naming `field` and the harness, and no session exists for its workspace afterwards. */
@@ -121,8 +116,15 @@ export function registerDefinitionSuite(subject: ConformanceSubject): void {
   });
 }
 
+/** Expects the harness to report every marker and listed tool of `definition`, and not its unlisted tool. */
+export function expectLoadedDefinition(loaded: LoadedDefinition, definition: MarkedDefinition): void {
+  for (const marker of definition.markers) expect(loaded.instructions).toContain(marker);
+  expect(loaded.tools).toEqual(expect.arrayContaining(definition.listedTools));
+  if (definition.unlistedTool !== undefined) expect(loaded.tools).not.toContain(definition.unlistedTool);
+}
+
 /** Writes a skill and a context file under `directory` and answers a definition using them, each part marked. */
-async function writeMarkedDefinition(subject: ConformanceSubject, directory: string): Promise<MarkedDefinition> {
+export async function writeMarkedDefinition(subject: ConformanceSubject, directory: string): Promise<MarkedDefinition> {
   const marker = (part: string) => `marker-${part}-${crypto.randomUUID().slice(0, 8)}`;
   const markers = {
     systemPrompt: marker("system-prompt"),
