@@ -25,6 +25,25 @@ export function openAgentTerminal(view: AgentView) {
 /** A second Esc this soon hides the window even while a program (vim, less) took the first one. */
 const DOUBLE_ESCAPE_MS = 400
 
+// navigator.clipboard exists only on https or localhost; plain http over the tailnet needs the textarea fallback
+function copyText(text: string) {
+  if (window.isSecureContext && navigator.clipboard) { void navigator.clipboard.writeText(text).catch(() => copyViaTextarea(text)); return }
+  copyViaTextarea(text)
+}
+
+function copyViaTextarea(text: string) {
+  const active = window.document.activeElement as HTMLElement | null
+  const area = window.document.createElement("textarea")
+  area.value = text
+  area.style.position = "fixed"
+  area.style.opacity = "0"
+  window.document.body.appendChild(area)
+  area.select()
+  window.document.execCommand("copy")
+  area.remove()
+  active?.focus()
+}
+
 /** A bare `t` typed outside text fields (composers, inputs, terminals) that nothing else took. */
 function isOpenTerminalKey(event: KeyboardEvent): boolean {
   const hasModifier = event.ctrlKey || event.metaKey || event.altKey
@@ -52,13 +71,21 @@ function useShellSession(tabId: string, sessionKey: number, agents: AgentView | 
     let dispose = () => {}
 
     void (async () => {
-      const [{ Terminal }, { FitAddon }, { WebglAddon }] = await Promise.all([import("@xterm/xterm"), import("@xterm/addon-fit"), import("@xterm/addon-webgl")])
+      const [{ Terminal }, { FitAddon }, { WebglAddon }, { WebLinksAddon }] = await Promise.all([import("@xterm/xterm"), import("@xterm/addon-fit"), import("@xterm/addon-webgl"), import("@xterm/addon-web-links")])
       if (disposed) return
       const host = window.document.createElement("div")
       host.className = "h-full w-full font-mono"
       const xterm = new Terminal({ fontSize: TERMINAL_FONT_SIZE, cursorBlink: true, theme: shellTheme(window.document.body) })
       const fitAddon = new FitAddon()
       xterm.loadAddon(fitAddon)
+      xterm.loadAddon(new WebLinksAddon((_event, uri) => { window.open(uri, "_blank", "noopener") }))
+      // OSC 52: programs like tmux copy a selection by sending it base64-encoded; it lands in the browser's clipboard
+      xterm.parser.registerOscHandler(52, (data) => {
+        const payload = data.slice(data.indexOf(";") + 1)
+        if (payload === "?") return true
+        try { copyText(new TextDecoder().decode(Uint8Array.from(atob(payload), (char) => char.charCodeAt(0)))) } catch { /* malformed payload */ }
+        return true
+      })
       let exited = false
 
       const socket = new WebSocket(terminalSessionUrl())
