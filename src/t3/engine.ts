@@ -168,7 +168,13 @@ export class T3Engine implements Engine {
       throw new EngineError("invalid_input", `The workspace must be an absolute path, got ${input.workspace}`);
     }
     const project = await this.projectFor(input.workspace);
-    const thinkingOptions = input.thinking === undefined ? {} : { options: [{ id: "thinking", value: input.thinking }] };
+    const thinkingOptions =
+      input.thinking === undefined
+        ? {}
+        : { options: modelSelectionGroup.thinkingOptionsFor(
+            (await modelSelectionGroup.listedModelOf(this.wire, input.harness, input.model)).wireModel,
+            input.thinking,
+          ) };
     const threadId = crypto.randomUUID();
     await this.definitions.put(threadId, definition);
     const launch = await translatingWireErrors(

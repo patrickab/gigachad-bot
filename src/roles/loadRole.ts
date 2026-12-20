@@ -54,6 +54,7 @@ const THINKING_LEVELS: Record<ThinkingLevel, true> = {
   medium: true,
   high: true,
   xhigh: true,
+  max: true,
 };
 
 const ROLE_FIELDS = [

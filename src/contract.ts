@@ -154,7 +154,7 @@ export class EngineError extends Error {
   }
 }
 
-export type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh";
+export type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 
 export type Model = { id: ModelId; label: string; contextWindow: number | null; thinkingLevels: ThinkingLevel[] };
 export type Harness = { id: HarnessId; label: string; capabilities: ReadonlySet<Capability>; models: Model[] };

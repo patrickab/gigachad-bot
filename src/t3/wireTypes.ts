@@ -72,7 +72,8 @@ export type T3Project = { id: string; workspaceRoot: string };
 /** `GET /api/orchestration/shell`, as far as the adapter reads it. */
 export type T3ShellSnapshot = { projects: T3Project[] };
 
-export type T3ModelOptionDescriptor = { id: string; type: string; options?: { id: string }[] };
+/** `role: "reasoning"` marks a reasoning control whose id is the agent's own. */
+export type T3ModelOptionDescriptor = { id: string; type: string; role?: string; options?: { id: string }[] };
 
 export type T3ProviderModel = {
   slug: string;

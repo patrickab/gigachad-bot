@@ -22,16 +22,13 @@ import {
 } from "harness-bridge";
 
 import { translatingWireErrors } from "./errors";
-import { thinkingLevelOf, toHarness, toSessionSummary } from "./mapping";
+import { isReasoningOptionId, reasoningOptionOf, thinkingLevelOf, toModel, toSessionSummary } from "./mapping";
 import { projectionOf, requireSessionCapability, type HarnessCapabilities, UnprovenCapabilitiesByHarness } from "./turnControl";
 import type { Wire } from "./wire";
-import type { T3ModelSelection, T3Provider } from "./wireTypes";
+import type { T3ModelSelection, T3Provider, T3ProviderModel } from "./wireTypes";
 
 export const CAPABILITIES: ReadonlySet<Capability> = new Set(["modelSwitch"]);
 export const UNPROVEN_CAPABILITIES_BY_HARNESS: UnprovenCapabilitiesByHarness = {};
-
-/** The model selection option holding the thinking level, as `mapping.ts` reads it. */
-const THINKING_OPTION_ID = "thinking";
 
 type ModelChange = { model?: ModelId; thinking?: ThinkingLevel };
 
@@ -47,9 +44,10 @@ export async function setModel(
     throw new EngineError("invalid_input", "setModel needs a model, a thinking level or both");
   }
 
-  const targetModel = await modelOf(wire, capabilitiesOf, harness, input.model ?? (thread.modelSelection.model as ModelId));
+  const { wireModel } = await listedModelOf(wire, harness, input.model ?? (thread.modelSelection.model as ModelId));
+  const targetModel = toModel(wireModel);
   const thinking = thinkingLevelFor(targetModel, input.thinking, thinkingLevelOf(thread.modelSelection));
-  const modelSelection = withModelAndThinking(thread.modelSelection, targetModel.id, thinking);
+  const modelSelection = withModelAndThinking(thread.modelSelection, wireModel, thinking);
   await translatingWireErrors(
     wire.call("orchestration.dispatchCommand", {
       type: "thread.model-selection.set",
@@ -61,20 +59,33 @@ export async function setModel(
   return toSessionSummary(await projectionOf(wire, id));
 }
 
-/** The harness's model `model`; rejects `invalid_input` when the harness does not list it. */
-async function modelOf(
+/** The harness's model `model` as the fork lists it; rejects `invalid_input` when the harness does not list it. */
+export async function listedModelOf(
   wire: Wire,
-  capabilitiesOf: HarnessCapabilities,
   harness: HarnessId,
   model: ModelId,
-): Promise<Model> {
+): Promise<{ wireModel: T3ProviderModel }> {
   const config = await translatingWireErrors(wire.call<{ providers: T3Provider[] }>("server.getConfig", {}));
   const provider = config.providers.find((candidate) => candidate.instanceId === harness);
-  const listedModel = provider && toHarness(provider, capabilitiesOf(harness)).models.find((candidate) => candidate.id === model);
-  if (listedModel === undefined) {
-    throw new EngineError("invalid_input", `Harness ${harness} lists no model ${model}`);
+  const wireModel = provider?.models.find((candidate) => candidate.slug === model);
+  if (wireModel === undefined) throw new EngineError("invalid_input", `Harness ${harness} lists no model ${model}`);
+  return { wireModel };
+}
+
+/**
+ * The selection options that run `model` at `thinking`, under the model's own reasoning option id. The option ids
+ * differ per agent, so any reasoning option of the previous model is dropped first.
+ */
+export function thinkingOptionsFor(
+  model: T3ProviderModel,
+  thinking: ThinkingLevel | null,
+): { id: string; value: string }[] {
+  if (thinking === null) return [];
+  const optionId = reasoningOptionOf(model)?.id;
+  if (optionId === undefined) {
+    throw new EngineError("invalid_input", `Model ${model.slug} lists no thinking level ${thinking}`);
   }
-  return listedModel;
+  return [{ id: optionId, value: thinking }];
 }
 
 /**
@@ -97,10 +108,13 @@ function thinkingLevelFor(
 
 function withModelAndThinking(
   selection: T3ModelSelection,
-  model: ModelId,
+  model: T3ProviderModel,
   thinking: ThinkingLevel | null,
 ): T3ModelSelection {
-  const otherOptions = (selection.options ?? []).filter((option) => option.id !== THINKING_OPTION_ID);
-  const thinkingOptions = thinking === null ? [] : [{ id: THINKING_OPTION_ID, value: thinking }];
-  return { instanceId: selection.instanceId, model, options: [...otherOptions, ...thinkingOptions] };
+  const otherOptions = (selection.options ?? []).filter((option) => !isReasoningOptionId(option.id));
+  return {
+    instanceId: selection.instanceId,
+    model: model.slug,
+    options: [...otherOptions, ...thinkingOptionsFor(model, thinking)],
+  };
 }
