@@ -13,6 +13,8 @@ the server the user chooses at runtime. The frontend's only Tauri-aware code is 
 | Opener built with `open_js_links_on_click(false)` | `src/main.rs` | Its own link script plus the platform's handler would open every external link twice |
 | Notification plugin, `notification:default` | `src/main.rs`, `capabilities/default.json` | Backs `window.Notification` (used unchanged by `features/pi/notifications.ts`) |
 | `csp: null` | `tauri.conf.json` | The webview may fetch, open SSE/WebSockets and load frames from any origin chosen at runtime |
+| Updater plugin, `plugins.updater` (`pubkey`, one fixed `endpoints` URL) | `src/main.rs`, `tauri.conf.json` | Self-update from the release `desktop-latest`; the plugin itself grants nothing to the webview (no `updater:*`) |
+| App commands `desktop_update_check`, `desktop_update_install` (no arguments), permissions `allow-desktop-update-*` | `src/updates.rs`, `capabilities/default.json` | The frontend's only way to updates; see [Updates](#updates) |
 
 - Any other IPC command is refused by the ACL (checked: `plugin:fs|read_file` → "not allowed by ACL")
 - A new plugin or permission goes into the `desktop-app` contract first
@@ -76,6 +78,36 @@ From the repository root:
 - Changing the server address reloads the app; the choice lives in the webview's `localStorage` in the app's data
   directory (`~/.local/share/dev.gigachad-bot.desktop/`), under the key `SERVER_ORIGIN_STORAGE_KEY` of
   `src/frontend/lib/platform/desktop.ts`
+
+## Updates
+
+Only the AppImage updates itself, from the rolling GitHub release `desktop-latest` of `patrickab/gigachad-bot`.
+
+**In the app**
+- `desktop_update_check` → `{ kind: "none" }` or `{ kind: "available", version }`; `none` also when not running from an AppImage (`.deb` and raw binary never update)
+- `desktop_update_install` checks again, downloads, verifies the signature against the built-in `pubkey`, replaces the AppImage and relaunches
+- Any failure leaves the running version and the AppImage on disk untouched and is logged on stderr (`desktop update <step> failed: <reason>`)
+- Trigger (`src/frontend/lib/platform/desktop.ts`): once per page load with a stored server origin, so at launch and after choosing or changing the address
+  - Silent: no prompt; on `available` a small "Updating…" pill (element id `desktop-updating`) shows and stays until the relaunch
+  - On failure: `console.warn`, the pill goes, the current version keeps running
+  - Never later in a session, so a running turn is never interrupted; the browser platform has no update path
+
+**Publishing** (`.github/workflows/desktop.yml`)
+- Runs on every push to `master` touching `src/frontend/**` or `src/desktop/**`, and by `workflow_dispatch`; on `ubuntu-22.04` so the AppImage runs on newer glibc
+- Only this build produces the `.sig`: it turns on `bundle.createUpdaterArtifacts` through `--config`; the committed config leaves it off, since gate and local builds have no private key and would fail
+- Version `0.1.<run_number>`, injected at build time; the committed `tauri.conf.json` version stays the local-build version
+- Replaces the assets of release `desktop-latest` (the tag moves to the built commit): the `.AppImage`, its `.sig`, and `latest.json` (uploaded last)
+- The app reads `https://github.com/patrickab/gigachad-bot/releases/download/desktop-latest/latest.json`, the only endpoint
+
+**Signing key**
+- Private key: passwordless, at `~/.config/gigachad/desktop-updater.key` on the host; never in the repository
+- CI reads it from the GitHub secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (empty) on `patrickab/gigachad-bot`
+- Public key: `plugins.updater.pubkey` in `src/desktop/tauri.conf.json`; it must match the secret, or no installed app accepts an update
+
+**Recovery**
+- An update breaks the app: download the AppImage from the `desktop-latest` release by hand (or an older build you kept), `chmod +x`, replace the installed one
+- The key is lost: generate a new pair (`cargo tauri signer generate`), set both secrets anew, commit the new `pubkey`
+  - Installed apps still hold the old key and reject every update signed with the new one: reinstall the AppImage by hand once
 
 ## Hand check after a change
 

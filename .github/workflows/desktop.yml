@@ -1,0 +1,124 @@
+# Builds the Linux desktop app (src/desktop, Tauri 2) as a signed AppImage and publishes it to the one rolling release
+# `desktop-latest`, which the installed apps read their updates from (`latest.json`).
+# - Version `0.1.<run_number>`, injected at build time: every build is newer than the last; tauri.conf.json keeps its own
+# - Signing key from the secrets TAURI_SIGNING_PRIVATE_KEY(_PASSWORD); the public key lives in tauri.conf.json
+# - `latest.json` is uploaded after the AppImage and its .sig, so it never points at an asset that is not there yet
+# - Rust and Tauri CLI versions are read from src/desktop/mise.toml, the local build's pin (.docs/desktop.md)
+
+name: desktop
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "src/frontend/**"
+      - "src/desktop/**"
+  workflow_dispatch:
+
+concurrency:
+  group: desktop-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  RELEASE_TAG: desktop-latest
+  VERSION: 0.1.${{ github.run_number }}
+
+jobs:
+  appimage:
+    # Older glibc than the hosts it runs on: an AppImage only runs where glibc is at least the build's.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read toolchain pins
+        id: pins
+        run: |
+          rust_version=$(sed -n 's/^rust = "\(.*\)"$/\1/p' src/desktop/mise.toml)
+          tauri_cli_version=$(sed -n 's/^tauri-cli = "\(.*\)"$/\1/p' src/desktop/mise.toml)
+          test -n "$rust_version" && test -n "$tauri_cli_version"
+          echo "rust=$rust_version" >> "$GITHUB_OUTPUT"
+          echo "tauri_cli=$tauri_cli_version" >> "$GITHUB_OUTPUT"
+
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential file patchelf libssl-dev libxdo-dev librsvg2-dev \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.pins.outputs.rust }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src/desktop
+
+      - name: Build the frontend's static export
+        working-directory: src/frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build the AppImage
+        working-directory: src/desktop
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          npx --yes "@tauri-apps/cli@${{ steps.pins.outputs.tauri_cli }}" build \
+            --bundles appimage \
+            --config "{\"version\":\"$VERSION\",\"bundle\":{\"createUpdaterArtifacts\":true}}"
+
+      - name: Collect the release assets
+        run: |
+          bundle_dir=src/desktop/target/release/bundle/appimage
+          built_appimage=$(ls "$bundle_dir"/*_"$VERSION"_amd64.AppImage)
+          test -s "$built_appimage.sig"
+
+          # A file name without spaces, so the asset's download URL is exactly this name.
+          appimage_name="gigachad-bot_${VERSION}_amd64.AppImage"
+          mkdir release
+          cp "$built_appimage" "release/$appimage_name"
+          cp "$built_appimage.sig" "release/$appimage_name.sig"
+
+          jq -n \
+            --arg version "$VERSION" \
+            --arg notes "Build of ${GITHUB_SHA}" \
+            --arg pub_date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg signature "$(cat "release/$appimage_name.sig")" \
+            --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/${appimage_name}" \
+            '{version: $version, notes: $notes, pub_date: $pub_date,
+              platforms: {"linux-x86_64": {signature: $signature, url: $url}}}' \
+            > release/latest.json
+          echo "APPIMAGE_NAME=$appimage_name" >> "$GITHUB_ENV"
+
+      - name: Publish to the rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag --force "$RELEASE_TAG" "$GITHUB_SHA"
+          git push --force origin "refs/tags/$RELEASE_TAG"
+
+          if ! gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --verify-tag --title "Desktop app (latest build)" \
+              --notes "Rolling build of the Linux desktop app; installed apps update from here."
+          fi
+
+          gh release upload "$RELEASE_TAG" --clobber "release/$APPIMAGE_NAME" "release/$APPIMAGE_NAME.sig"
+          gh release upload "$RELEASE_TAG" --clobber release/latest.json
+
+          # Drop the AppImages of earlier builds: latest.json no longer points at them.
+          gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' \
+            | grep -E '\.AppImage(\.sig)?$' \
+            | grep -vxF -e "$APPIMAGE_NAME" -e "$APPIMAGE_NAME.sig" \
+            | while read -r stale_asset; do gh release delete-asset "$RELEASE_TAG" "$stale_asset" --yes; done

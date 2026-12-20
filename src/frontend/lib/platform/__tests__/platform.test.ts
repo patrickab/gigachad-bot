@@ -112,3 +112,69 @@ describe("desktop platform", () => {
     expect(zooms().at(-1)).toBe(1.35)
   })
 })
+
+describe("desktop update on load", () => {
+  const ORIGIN = "https://host.example"
+  const updatingIndicator = () => document.getElementById("desktop-updating")
+  const updateCalls = () => invoke.mock.calls.filter(([command]) => command.startsWith("desktop_update_"))
+
+  /** Answer the update commands with `check` and `install`, everything else with nothing. */
+  function fakeUpdater(check: () => Promise<unknown>, install: () => Promise<unknown> = () => new Promise(() => {})) {
+    fakeTauri()
+    invoke.mockImplementation(async (command: string) => {
+      if (command === "desktop_update_check") return check() as Promise<undefined>
+      if (command === "desktop_update_install") return install() as Promise<undefined>
+      return undefined
+    })
+  }
+
+  /** Let pending promise callbacks run. */
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+  afterEach(() => {
+    invoke.mockImplementation(async () => undefined)
+    updatingIndicator()?.remove()
+  })
+
+  it("does not check without a stored origin", async () => {
+    fakeUpdater(async () => ({ kind: "available", version: "2.0.0" }))
+    await loadPlatform()
+    await settle()
+    expect(updateCalls()).toEqual([])
+  })
+
+  it("installs nothing when no update is available", async () => {
+    localStorage.setItem("server-origin", ORIGIN)
+    fakeUpdater(async () => ({ kind: "none" }))
+    await loadPlatform()
+    await settle()
+    expect(updateCalls()).toEqual([["desktop_update_check"]])
+    expect(updatingIndicator()).toBeNull()
+  })
+
+  it("shows the Updating state and installs an available update, checking once", async () => {
+    localStorage.setItem("server-origin", ORIGIN)
+    fakeUpdater(async () => ({ kind: "available", version: "2.0.0" }))
+    await loadPlatform()
+    await settle()
+    expect(updateCalls()).toEqual([
+      ["desktop_update_check"],
+      ["desktop_update_install"],
+    ])
+    expect(updatingIndicator()?.textContent).toBe("Updating…")
+  })
+
+  it.each([
+    ["check", () => Promise.reject("offline"), () => Promise.resolve()],
+    ["install", () => Promise.resolve({ kind: "available", version: "2.0.0" }), () => Promise.reject("bad signature")],
+  ])("warns and removes the Updating state when the %s fails", async (_step, check, install) => {
+    localStorage.setItem("server-origin", ORIGIN)
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    fakeUpdater(check, install)
+    await loadPlatform()
+    await settle()
+    expect(warn).toHaveBeenCalled()
+    expect(updatingIndicator()).toBeNull()
+    warn.mockRestore()
+  })
+})

@@ -1,11 +1,15 @@
-//! Opens the app's one window over the static export and registers the plugins the frontend's platform module calls.
+//! Opens the app's one window over the static export and registers the plugins and app commands the frontend's
+//! platform module calls.
 //!
-//! - No application logic here: the frontend (`src/frontend/lib/platform/`) owns all behaviour
+//! - No application logic here: the frontend (`src/frontend/lib/platform/`) owns all behaviour; the self-update
+//!   commands live in `updates.rs`
 //! - The opener's own link script stays off: the platform module installs the one external-link handler,
 //!   with both an external link would open twice
 //! - Plugins and capabilities follow the desktop-app contract; a new plugin goes into the contract first
 //! - NVIDIA on Wayland: WebKitGTK's window dies with "Error 71 (Protocol error)" under the driver's explicit sync,
 //!   so it is switched off for this process unless the user set it; other GPUs ignore the variable
+
+mod updates;
 
 fn main() {
     #[cfg(target_os = "linux")]
@@ -20,6 +24,11 @@ fn main() {
     tauri::Builder::default()
         .plugin(opener)
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .invoke_handler(tauri::generate_handler![
+            updates::desktop_update_check,
+            updates::desktop_update_install
+        ])
         .run(tauri::generate_context!())
         .expect("failed to run the GigaChad Bot desktop app");
 }

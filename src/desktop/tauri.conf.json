@@ -23,6 +23,12 @@
       "csp": null
     }
   },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/patrickab/gigachad-bot/releases/download/desktop-latest/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDdFMThFOEMyN0MxOTBFOEUKUldTT0RobDh3dWdZZmhTaG9pemRRTGtQajlEUUNQTzRxSm5pelA0Kzd6SytHdzhnK1o5alQzTUMK"
+    }
+  },
   "bundle": {
     "active": true,
     "targets": ["deb", "appimage"],
