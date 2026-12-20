@@ -135,8 +135,8 @@
 | [`InvalidStorageKey`](lib/data_store.py.md#interface-InvalidStorageKey) | class | ×4 | ×6 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/data_store.py:33-34` |
 | [`ModelProviderStore`](lib/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_provider_store.py:156-235` |
 | [`ThreadImports`](lib/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×11 | The `imported_threads` record of every user; ownership stays with `lib.thread_owners`. | `src/lib/thread_imports.py:78-129` |
-| [`ThreadNotOwned`](lib/thread_owners.py.md#interface-ThreadNotOwned) | class | ×4 | ×9 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:22-23` |
-| [`ThreadOwners`](lib/thread_owners.py.md#interface-ThreadOwners) | class | ×4 | ×15 | One user's view of thread ownership. | `src/lib/thread_owners.py:26-117` |
+| [`ThreadNotOwned`](lib/thread_owners.py.md#interface-ThreadNotOwned) | class | ×4 | ×9 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:29-30` |
+| [`ThreadOwners`](lib/thread_owners.py.md#interface-ThreadOwners) | class | ×4 | ×15 | One user's view of thread ownership. | `src/lib/thread_owners.py:33-137` |
 | [`UpstreamUnavailable`](lib/upstream.py.md#interface-UpstreamUnavailable) | class | ×4 | ×4 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
 | [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×4 | ×10 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
 | [`ArchitectureError`](lib/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/architecture_workspace.py:43-44` |
@@ -259,7 +259,7 @@
 | [`architecture_prefix`](lib/storage_namespace.py.md#interface-architecture_prefix) | function | ×1 | ×1 | One LikeC4 workspace per project: its `.c4` sources plus `.likec4/` saved layouts. | `src/lib/storage_namespace.py:91-93` |
 | [`attach_host_file`](lib/attachments.py.md#interface-attach_host_file) | function | ×1 | ×1 | A mounted *file* as a live reference: a PDF with its cached markdown, anything else with its UTF-8 text. | `src/lib/attachments.py:81-88` |
 | [`attach_library_pdf`](lib/attachments.py.md#interface-attach_library_pdf) | function | ×1 | ×1 | A library PDF key (`PDFs/&lt;name>`, what older chats stored) with its cached markdown. Raises StorageNotFoundError. | `src/lib/attachments.py:91-101` |
-| [`build_tree`](lib/file_walk.py.md#interface-build_tree) | function | ×1 | ×1 | Folder and file nodes below *directory*, folders without listed files pruned. | `src/lib/file_walk.py:113-125` |
+| [`build_tree`](lib/file_walk.py.md#interface-build_tree) | function | ×1 | ×1 | Folder and file nodes below *directory*, folders without listed files pruned. | `src/lib/file_walk.py:130-142` |
 | [`close_postgres_pool`](lib/postgres_pool.py.md#interface-close_postgres_pool) | function | ×1 | ×1 | Release database connections during backend shutdown. | `src/lib/postgres_pool.py:29-34` |
 | [`database_url`](lib/db_schema.py.md#interface-database_url) | function | ×1 | ×2 | Return an explicit URL or the required runtime configuration value. | `src/lib/db_schema.py:40-47` |
 | [`document_folder`](lib/workbench/__init__.py.md#interface-document_folder) | function | ×1 | ×3 | The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control… | `src/lib/workbench/__init__.py:46-48` |
@@ -300,7 +300,7 @@
 | [`suffix_of`](lib/workbench/__init__.py.md#interface-suffix_of) | function | ×1 | ×2 | The file suffix of a new document of *kind*. | `src/lib/workbench/__init__.py:36-38` |
 | [`task_diff`](lib/factory_task_code.py.md#interface-task_diff) | function | ×1 | ×1 | The task's code against where it branched off its target, lockfiles last. | `src/lib/factory_task_code.py:145-153` |
 | [`upgrade`](lib/db_schema.py.md#interface-upgrade) | function | ×1 | ×1 | Apply each unapplied step in a single transaction. | `src/lib/db_schema.py:85-104` |
-| [`walk_files`](lib/file_walk.py.md#interface-walk_files) | function | ×1 | ×1 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/file_walk.py:103-110` |
+| [`walk_files`](lib/file_walk.py.md#interface-walk_files) | function | ×1 | ×1 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/file_walk.py:120-127` |
 
 **`FileRoots`** · `src/lib/file_roots.py:34-260` · class · ×13 files · ×71 uses
 
@@ -390,7 +390,7 @@ class ThreadImports
 
 The `imported_threads` record of every user; ownership stays with `lib.thread_owners`.
 
-**`ThreadNotOwned`** · `src/lib/thread_owners.py:22-23` · class · ×4 files · ×9 uses
+**`ThreadNotOwned`** · `src/lib/thread_owners.py:29-30` · class · ×4 files · ×9 uses
 
 ```python
 class ThreadNotOwned(LookupError)
@@ -398,7 +398,7 @@ class ThreadNotOwned(LookupError)
 
 The user does not own the thread, or no such thread is registered.
 
-**`ThreadOwners`** · `src/lib/thread_owners.py:26-117` · class · ×4 files · ×15 uses
+**`ThreadOwners`** · `src/lib/thread_owners.py:33-137` · class · ×4 files · ×15 uses
 
 ```python
 class ThreadOwners
@@ -1360,7 +1360,7 @@ def attach_library_pdf(assets: AssetStore, path: str) -> AttachResult
 
 A library PDF key (`PDFs/<name>`, what older chats stored) with its cached markdown. Raises StorageNotFoundError.
 
-**`build_tree`** · `src/lib/file_walk.py:113-125` · function · ×1 files · ×1 uses
+**`build_tree`** · `src/lib/file_walk.py:130-142` · function · ×1 files · ×1 uses
 
 ```python
 def build_tree(directory: Path | str, inherited: _IgnoreLayers = ()) -> list[dict]
@@ -1725,7 +1725,7 @@ def upgrade(url: str) -> list[str]
 
 Apply each unapplied step in a single transaction.
 
-**`walk_files`** · `src/lib/file_walk.py:103-110` · function · ×1 files · ×1 uses
+**`walk_files`** · `src/lib/file_walk.py:120-127` · function · ×1 files · ×1 uses
 
 ```python
 def walk_files(base: Path | str, inherited: _IgnoreLayers = ()) -> Iterator[os.DirEntry]
