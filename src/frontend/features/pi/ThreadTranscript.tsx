@@ -20,7 +20,7 @@
 import "@gigachad/chat-ui/turn.css"
 import { createContext, Fragment, memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useTabActive, useTabId } from "@/contexts/TabContext"
-import { Brain, ChevronRight, Loader2 } from "lucide-react"
+import { Brain, ChevronRight } from "lucide-react"
 import { PREVIEW_HEAD_CHARS, previewHead, TurnPreview, TurnSurface } from "@gigachad/chat-ui"
 import { LaTeXMarkdown, type FileLinks } from "@/components/content/LaTeXMarkdown"
 import { Collapse } from "@/components/ui/Collapse"
@@ -400,14 +400,6 @@ const ThreadTurnBody = memo(function ThreadTurnBody({ turn, streaming, fileLinks
           {prompt.contextLabels.length > 0 && <p className="my-1 text-xs text-ink-faint">{prompt.contextLabels.join(" · ")}</p>}
           <ItemImages attachments={imageAttachments(prompt.images, "image")} />
         </TurnQuestion>
-      )}
-      {live && items.length === 0 && (
-        <TurnSurface>
-          <div role="status" className="flex items-center gap-2 text-sm text-ink-faint">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            Working…
-          </div>
-        </TurnSurface>
       )}
       {items.length > 0 && (
         <TurnSurface>
