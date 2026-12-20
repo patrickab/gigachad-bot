@@ -11,7 +11,7 @@ Gates: `bun run types` and `bun test`.
 
 ## Role files: context files and Pi extras per harness
 
-A role file (`*.role.md`, read by `loadRole`) can give each harness its own context files and link entries of the user's Pi agent dir (`~/.pi/agent`) into a Pi thread.
+A role file (`*.role.md`, read by `loadRole`) can give each harness its own context files, and link or copy entries of the user's Pi agent dir (`~/.pi/agent`) into a Pi thread.
 
 ```markdown
 ---
@@ -28,6 +28,7 @@ harness:
       - role:~/.pi/agent/AGENTS.md
     extensions: [/abs/path/ext.ts]  # remaining keys: pi-bare's extras
     agentDirEntries: [prompts, themes/dark.json]
+    agentDirCopies: [context-prune]   # copied, not linked; see below
     settingsKeys: [theme, compaction]
 ---
 You are the coder.
@@ -56,8 +57,22 @@ You are the coder.
 
 **Pi extras (`PiExtras`, exported by `harness-bridge`)**
 - `agentDirEntries`: entries of the user's Pi agent dir linked into the thread's agent dir at the same relative path; a missing one is skipped
+- `agentDirFiles`: path relative to the agent dir -> the file's full UTF-8 content
+  - The fork writes each as a regular file (parent dirs created) into the thread's own agent dir at every open, replacing whatever is there
+  - Contents are given by the caller; harness-bridge never reads the user's agent dir for them
+  - Snapshot guarantee: copies are snapshots taken at session start; a thread's writes to them never reach the user's Pi agent dir
+- Links or copies:
+  - `agentDirEntries`: large or live directories that must be shared (e.g. `factory`)
+  - `agentDirFiles`: config an extension must own as regular files; symlinked config breaks extensions that refuse symlinked paths or replace files atomically
 - `settingsKeys`: keys copied from the user's Pi `settings.json` into the thread's settings; a missing one is skipped
 - Validated in every `harness.<id>` block that holds them; files need not exist at load time
+
+**Copies in a role file (`harness.<id>.agentDirCopies`)**
+- A list of paths under the user's Pi agent dir, files or directories
+- Kept unchanged (order kept) in the harness's extras (`Role.harnessExtras[<id>].agentDirCopies`); not a `PiExtras` field, and `runRole` does not resolve it
+- The caller's job, not harness-bridge's:
+  - Read each path from the user's agent dir; a directory gives every regular file under it, keyed by its path relative to the agent dir
+  - Put the contents into `agentDirFiles` and drop `agentDirCopies` from the extras it sends
 
 **Validation** (`RoleError` `invalid`, one issue per problem, starting with the field path)
 - `harness.<id>.contextFiles[<i>]`: same rules as the global `contextFiles`
@@ -66,7 +81,15 @@ You are the coder.
   - free of `..` segments
   - not `settings.json` (nor `./settings.json`): settings go through `settingsKeys`
 - `harness.<id>.settingsKeys`: a list of non-empty strings
+- `harness.<id>.agentDirCopies`: a list of strings (else one issue starting `harness.<id>.agentDirCopies:`); each entry, issue starting `harness.<id>.agentDirCopies[<i>]:`, must be:
+  - non-empty (not only `.`), relative (no leading `/` or `~`), free of `..` segments
+  - not one of the reserved top-level names `auth.json`, `models.json`, `models-store.json`, `mcp.json`, `settings.json` (only the top level: `context-prune/settings.json` is fine)
+  - free of overlap with the block's `agentDirEntries`: not equal to an entry, under one, or containing one, by whole segments (`context-prune` vs `context-prune/settings.json` overlap; vs `context-prune-extra/a.json` not)
+  - Why: a file under a linked entry would be written through the symlink into the user's agent dir
+- `agentDirFiles` keys follow the same path and overlap rules
+- Exported validators (`harness-bridge`): `agentDirFileIssue(path)` (reason or `null`) and `overlappingAgentDirEntry(path, entries)` (the overlapping entry as given, or `null`)
 - An adapter given an invalid `agentDirEntries` entry directly rejects `EngineError` `invalid_input` naming it
+- An adapter given invalid `agentDirFiles` (not an object of strings to strings, a bad key, or an overlap with `agentDirEntries`) rejects `EngineError` `invalid_input` naming the path; no session exists afterwards
 
 A role file without these fields loads and runs as before.
 

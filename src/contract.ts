@@ -1,8 +1,9 @@
 // The engine contract: every type a consumer or adapter of harness-bridge compiles against, plus EngineError.
 // Provides: the `Engine` interface and its data types, written as plan t3-engine's engine-contract states them.
-// Also provides `PiExtras` (the `extras` a Pi harness reads) and `agentDirEntryIssue`, the one home of the rules for
-// its `agentDirEntries`, shared by the role loader and the adapters.
-// Invariants: types, EngineError and that pure validator only; nothing engine-specific (no t3 type) appears here.
+// Also provides `PiExtras` (the `extras` a Pi harness reads) and the one home of the rules for its agent dir paths,
+// shared by the role loader and the adapters: `agentDirEntryIssue` (linked `agentDirEntries`), `agentDirFileIssue`
+// (copied `agentDirFiles` keys, role `agentDirCopies`) and `overlappingAgentDirEntry` (a copy must not touch a link).
+// Invariants: types, EngineError and those pure validators only; nothing engine-specific (no t3 type) appears here.
 // Ids are branded strings: a consumer gets them from the engine, or makes one from a string only by a cast.
 
 declare const brand: unique symbol;
@@ -65,20 +66,71 @@ export type PiExtras = {
   extensions: string[];
   /** An extension command sent as `/<idleCommand>` to an idle session. */
   idleCommand?: string;
-  /** Entries of the user's Pi agent dir (`~/.pi/agent`) linked into the thread's agent dir; relative, no `..`, never `settings.json`. */
+  /**
+   * Entries of the user's Pi agent dir (`~/.pi/agent`) linked into the thread's agent dir, for large or live
+   * directories that must be shared; relative, no `..`, never `settings.json`.
+   */
   agentDirEntries?: string[];
+  /**
+   * Files written as regular files into the thread's own agent dir at every open; key: path relative to the agent dir,
+   * value: the file's full UTF-8 content. Snapshots taken at session start by the caller: a thread's writes to them
+   * never reach the user's Pi agent dir. Keys follow `agentDirFileIssue` and must not overlap `agentDirEntries`.
+   */
+  agentDirFiles?: { [relativePath: string]: string };
   /** Keys copied from the user's Pi `settings.json` into the thread's own settings. */
   settingsKeys?: string[];
 };
 
-/** Why `entry` is no valid `PiExtras.agentDirEntries` entry, or `null` when it is valid. */
-export function agentDirEntryIssue(entry: string): string | null {
-  if (entry.startsWith("/") || entry.startsWith("~")) return "must be relative to the agent dir";
-  const segments = entry.split("/").filter((segment) => segment !== "" && segment !== ".");
+/** Top-level agent dir files a thread's harness owns itself: never copied in from the caller. */
+const RESERVED_AGENT_DIR_FILES = ["auth.json", "models.json", "models-store.json", "mcp.json", "settings.json"];
+
+/** The segments of an agent dir path, with empty and `.` segments dropped. */
+function agentDirSegments(path: string): string[] {
+  return path.split("/").filter((segment) => segment !== "" && segment !== ".");
+}
+
+/** Why `path` is no path inside the agent dir, or `null` when it is one. */
+function agentDirPathIssue(path: string): string | null {
+  if (path.startsWith("/") || path.startsWith("~")) return "must be relative to the agent dir";
+  const segments = agentDirSegments(path);
   if (segments.length === 0) return "must name an entry inside the agent dir";
   if (segments.includes("..")) return 'must not contain ".."';
-  if (segments.length === 1 && segments[0] === "settings.json") return "must not be settings.json";
   return null;
+}
+
+/** The top-level name `path` refers to, or `null` when it lies in a subdirectory. */
+function topLevelName(path: string): string | null {
+  const segments = agentDirSegments(path);
+  return segments.length === 1 ? segments[0] : null;
+}
+
+/** Why `entry` is no valid `PiExtras.agentDirEntries` entry, or `null` when it is valid. */
+export function agentDirEntryIssue(entry: string): string | null {
+  const pathIssue = agentDirPathIssue(entry);
+  if (pathIssue !== null) return pathIssue;
+  if (topLevelName(entry) === "settings.json") return "must not be settings.json";
+  return null;
+}
+
+/** Why `path` is no valid `PiExtras.agentDirFiles` key (and no valid `agentDirCopies` entry), or `null` when it is valid. */
+export function agentDirFileIssue(path: string): string | null {
+  const pathIssue = agentDirPathIssue(path);
+  if (pathIssue !== null) return pathIssue;
+  const name = topLevelName(path);
+  if (name !== null && RESERVED_AGENT_DIR_FILES.includes(name)) return `must not be ${name}`;
+  return null;
+}
+
+/** The first of `entries` (an `agentDirEntries` list) that `path` equals, lies under or contains, or `null` when none does. */
+export function overlappingAgentDirEntry(path: string, entries: string[]): string | null {
+  const pathSegments = agentDirSegments(path);
+  const isSegmentPrefix = (prefix: string[], segments: string[]): boolean =>
+    prefix.length <= segments.length && prefix.every((segment, index) => segment === segments[index]);
+  const overlaps = (entry: string): boolean => {
+    const entrySegments = agentDirSegments(entry);
+    return isSegmentPrefix(entrySegments, pathSegments) || isSegmentPrefix(pathSegments, entrySegments);
+  };
+  return entries.find(overlaps) ?? null;
 }
 
 /**

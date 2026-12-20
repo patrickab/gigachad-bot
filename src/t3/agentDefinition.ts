@@ -12,6 +12,10 @@
 //   launches do; a consumer MCP server also named `browser` makes the fork refuse the definition (`invalid_input`)
 // - Pi `extras.agentDirEntries` must be a list of strings that `agentDirEntryIssue` accepts, else `invalid_input`
 //   names the entry: the fork would link whatever it is given into the thread's agent dir
+// - Pi `extras.agentDirFiles` must map paths to string contents, each path accepted by `agentDirFileIssue` and not
+//   overlapping an `agentDirEntries` entry (`overlappingAgentDirEntry`), else `invalid_input` names the path: the
+//   fork writes each file into the thread's agent dir, and through a linked entry it would reach the user's. Valid
+//   files and unknown extras keys (e.g. `agentDirCopies`) pass unchanged; nothing here touches the filesystem for them
 // - A field the harness cannot apply is refused here, before anything reaches the fork: the fork would report it
 //   only as the untyped failure text of the thread's first run
 // - The fork has no route to read a definition back and a forked thread does not inherit one, so each connection
@@ -22,7 +26,9 @@ import { isAbsolute } from "node:path";
 
 import {
   agentDirEntryIssue,
+  agentDirFileIssue,
   EngineError,
+  overlappingAgentDirEntry,
   type AgentDefinition,
   type BuiltinTool,
   type HarnessId,
@@ -178,21 +184,45 @@ function extrasFields(
   if (extras === undefined) return {};
   const extrasKey = EXTRAS_KEY_BY_DRIVER[driverKind];
   if (extrasKey === undefined) throw unappliedField(harness, "extras", "it takes no extras");
-  if (driverKind === "pi") assertValidAgentDirEntries(extras);
+  if (driverKind === "pi" && isJsonObject(extras)) {
+    const entries = validAgentDirEntries(extras.agentDirEntries);
+    assertValidAgentDirFiles(extras.agentDirFiles, entries);
+  }
   return { extras: { [extrasKey]: extras } };
 }
 
-/** Rejects Pi extras whose `agentDirEntries` is no list of valid entries; extras without the field pass. */
-function assertValidAgentDirEntries(extras: Json): void {
-  if (typeof extras !== "object" || extras === null || Array.isArray(extras)) return;
-  const entries = extras.agentDirEntries;
-  if (entries === undefined) return;
+function isJsonObject(value: Json | undefined): value is { [key: string]: Json } {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** The Pi extras' `agentDirEntries` (none when absent); rejects a value that is no list of valid entries. */
+function validAgentDirEntries(entries: Json | undefined): string[] {
+  if (entries === undefined) return [];
   if (!Array.isArray(entries) || !entries.every((entry) => typeof entry === "string")) {
     throw new EngineError("invalid_input", `extras.agentDirEntries must be a list of strings, got ${JSON.stringify(entries)}`);
   }
   for (const entry of entries as string[]) {
     const issue = agentDirEntryIssue(entry);
     if (issue !== null) throw new EngineError("invalid_input", `Invalid extras.agentDirEntries entry "${entry}": ${issue}`);
+  }
+  return entries as string[];
+}
+
+/** Rejects Pi `agentDirFiles` that are no map of valid paths to contents, or whose paths overlap `agentDirEntries`. */
+function assertValidAgentDirFiles(files: Json | undefined, agentDirEntries: string[]): void {
+  if (files === undefined) return;
+  const isPathToContentMap = isJsonObject(files) && Object.values(files).every((content) => typeof content === "string");
+  if (!isPathToContentMap) {
+    throw new EngineError("invalid_input", `extras.agentDirFiles must map paths to string contents, got ${JSON.stringify(files)}`);
+  }
+  for (const path of Object.keys(files)) {
+    const issue = agentDirFileIssue(path);
+    if (issue !== null) throw new EngineError("invalid_input", `Invalid extras.agentDirFiles path "${path}": ${issue}`);
+    const overlappingEntry = overlappingAgentDirEntry(path, agentDirEntries);
+    if (overlappingEntry !== null) {
+      const reason = `it overlaps the extras.agentDirEntries entry "${overlappingEntry}"`;
+      throw new EngineError("invalid_input", `Invalid extras.agentDirFiles path "${path}": ${reason}`);
+    }
   }
 }
 

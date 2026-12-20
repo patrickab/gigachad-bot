@@ -141,6 +141,26 @@ test("a relative path is resolved and `~` expands to the home directory", async 
   ]);
 });
 
+describe("agentDirCopies", () => {
+  test("a valid list stays unchanged and in order in the harness extras", async () => {
+    const copies = ["themes", "context-prune/settings.json", "prompts/review.md"];
+    const harnessBlocks = [
+      "harness:",
+      "  pi:",
+      "    agentDirEntries: [factory, context-prune-extra]",
+      `    agentDirCopies: [${copies.join(", ")}]`,
+      "",
+    ].join("\n");
+    const content = `---\nname: valid-copies\n${VALID_DEFAULTS}${harnessBlocks}---\nBody\n`;
+    const path = await writeRole("valid-copies.role.md", content);
+    const role = await loadRole(path);
+    expect(role.harnessExtras.pi).toEqual({
+      agentDirEntries: ["factory", "context-prune-extra"],
+      agentDirCopies: copies,
+    });
+  });
+});
+
 describe("broken role files reject RoleError", () => {
   type BrokenRole = { case: string; fileName: string; content: string };
   const frontmatter = (name: string, fields: string) => `---\nname: ${name}\n${fields}---\nBody\n`;
@@ -234,6 +254,32 @@ describe("broken role files reject RoleError", () => {
         "harness.pi-bare.contextFiles[1]",
         "harness.claude-bare.agentDirEntries",
         "harness.claude-bare.settingsKeys",
+      ].toSorted(),
+    );
+  });
+
+  test("invalid agentDirCopies are one invalid error with one issue per problem, each naming its entry", async () => {
+    const harnessBlocks = [
+      "harness:",
+      "  pi-copies:",
+      "    agentDirEntries: [context-prune]",
+      "    agentDirCopies: [../x, /abs, auth.json, context-prune/settings.json, themes]",
+      "  claude-copies:",
+      "    agentDirCopies: themes",
+      "",
+    ].join("\n");
+    const path = await writeRole("copies.role.md", frontmatter("copies", `${VALID_DEFAULTS}${harnessBlocks}`));
+    const error = await loadError(path);
+
+    expect(error.code).toBe("invalid");
+    const issueFields = error.issues.map((issue) => issue.slice(0, issue.indexOf(":")));
+    expect(issueFields.toSorted()).toEqual(
+      [
+        "harness.pi-copies.agentDirCopies[0]",
+        "harness.pi-copies.agentDirCopies[1]",
+        "harness.pi-copies.agentDirCopies[2]",
+        "harness.pi-copies.agentDirCopies[3]",
+        "harness.claude-copies.agentDirCopies",
       ].toSorted(),
     );
   });

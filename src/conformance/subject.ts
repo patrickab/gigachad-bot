@@ -82,7 +82,7 @@ export type ConformanceSubject = {
     /** The native session file the engine continues the imported `session` on. */
     continuedFile(session: SessionId): Promise<string>;
   };
-  /** Whether the `extras` of the subject's harness are `PiExtras`; the definitions suite then checks that invalid `agentDirEntries` are refused. */
+  /** Whether the `extras` of the subject's harness are `PiExtras`; the definitions suite then checks that invalid `agentDirEntries` and `agentDirFiles` keys are refused. */
   readsPiExtras?: boolean;
   /** Whether a completed turn of the harness carries token counts; when false its `usage` must be `null`. */
   reportsTurnUsage: boolean;
