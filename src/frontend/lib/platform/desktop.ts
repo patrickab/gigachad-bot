@@ -19,6 +19,9 @@ export const SERVER_ORIGIN_STORAGE_KEY = "server-origin"
 
 const WEB_PROTOCOLS = ["http:", "https:"]
 const HAS_SCHEME = /^[a-z][a-z\d+.-]*:\/\//i
+// Quotes, backticks and angle brackets a pasted address (e.g. from Markdown) often carries around it
+const WRAPPING = /^[\s`'"<]+|[\s`'">]+$/g
+const HOSTNAME = /^(\[[\da-f:.]+\]|[a-z\d.-]+)$/i
 
 /** Tauri's internals when the page runs inside the desktop app, else undefined. */
 export function tauriInternals(page: Window): TauriInternals | undefined {
@@ -27,7 +30,7 @@ export function tauriInternals(page: Window): TauriInternals | undefined {
 
 /** `input` as scheme + host [+ port]: https when no scheme is typed, any path (`/`, `/api`) dropped. */
 export function normalizeServerOrigin(input: string): string {
-  const trimmed = input.trim()
+  const trimmed = input.replace(WRAPPING, "")
   const withScheme = HAS_SCHEME.test(trimmed) ? trimmed : `https://${trimmed}`
   let url: URL
   try {
@@ -36,7 +39,21 @@ export function normalizeServerOrigin(input: string): string {
     throw new Error(`Not a server address: "${input}"; expected a host such as https://host.tailnet.ts.net`)
   }
   if (!WEB_PROTOCOLS.includes(url.protocol)) throw new Error(`A server address is http or https, got "${input}"`)
+  if (!HOSTNAME.test(url.hostname)) {
+    throw new Error(`Not a server address: "${input}"; expected a host such as https://host.tailnet.ts.net`)
+  }
   return url.origin
+}
+
+/** The stored server origin, null when none is stored or the stored one is no valid address, so the app asks again. */
+function storedServerOrigin(): string | null {
+  const stored = localStorage.getItem(SERVER_ORIGIN_STORAGE_KEY)
+  if (stored === null) return null
+  try {
+    return normalizeServerOrigin(stored)
+  } catch {
+    return null
+  }
 }
 
 /** `url` resolved against `base`, null when it is no URL. */
@@ -88,7 +105,7 @@ export function createDesktopPlatform(page: Window, internals: TauriInternals): 
   return {
     kind: "desktop",
     hasFeature: () => true,
-    serverOrigin: () => localStorage.getItem(SERVER_ORIGIN_STORAGE_KEY),
+    serverOrigin: () => storedServerOrigin(),
     setServerOrigin: (origin) => {
       localStorage.setItem(SERVER_ORIGIN_STORAGE_KEY, normalizeServerOrigin(origin))
       page.location.reload()
