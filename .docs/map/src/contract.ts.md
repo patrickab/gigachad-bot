@@ -22,52 +22,61 @@ The engine contract: every type a consumer or adapter of harness-bridge compiles
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionId`](#interface-SessionId) | type | ×6 | ×19 |  | `src/contract.ts:14` |
-| [`Json`](#interface-Json) | type | ×5 | ×9 |  | `src/contract.ts:20` |
-| [`EngineError`](#interface-EngineError) | class | ×3 | ×12 | The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation the… | `src/contract.ts:140-155` |
+| [`SessionId`](#interface-SessionId) | type | ×6 | ×27 |  | `src/contract.ts:14` |
+| [`Json`](#interface-Json) | type | ×5 | ×10 |  | `src/contract.ts:20` |
+| [`EngineError`](#interface-EngineError) | class | ×3 | ×13 | The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation the… | `src/contract.ts:146-161` |
 | [`HarnessId`](#interface-HarnessId) | type | ×3 | ×6 |  | `src/contract.ts:12` |
 | [`JsonSchema`](#interface-JsonSchema) | type | ×3 | ×5 |  | `src/contract.ts:21` |
-| [`McpServer`](#interface-McpServer) | type | ×3 | ×5 |  | `src/contract.ts:175-178` |
-| [`BuiltinTool`](#interface-BuiltinTool) | type | ×2 | ×5 | `browser`: the engine's own browser for the session's agent, watched through `Engine.browser`. | `src/contract.ts:164-174` |
-| [`Engine`](#interface-Engine) | interface | ×2 | ×5 |  | `src/contract.ts:286-350` |
+| [`McpServer`](#interface-McpServer) | type | ×3 | ×5 |  | `src/contract.ts:181-184` |
+| [`Notice`](#interface-Notice) | type | ×3 | ×5 |  | `src/contract.ts:247` |
+| [`BuiltinTool`](#interface-BuiltinTool) | type | ×2 | ×5 | `browser`: the engine's own browser for the session's agent, watched through `Engine.browser`. | `src/contract.ts:170-180` |
+| [`Engine`](#interface-Engine) | interface | ×2 | ×5 |  | `src/contract.ts:381-455` |
 | [`ModelId`](#interface-ModelId) | type | ×2 | ×3 |  | `src/contract.ts:13` |
-| [`SessionSummary`](#interface-SessionSummary) | type | ×2 | ×3 |  | `src/contract.ts:196-212` |
-| [`ThinkingLevel`](#interface-ThinkingLevel) | type | ×2 | ×4 |  | `src/contract.ts:157` |
-| [`AgentDefinition`](#interface-AgentDefinition) | type | ×1 | ×1 |  | `src/contract.ts:179-194` |
-| [`Capability`](#interface-Capability) | type | ×1 | ×1 |  | `src/contract.ts:33-54` |
-| [`ContextBlock`](#interface-ContextBlock) | type | ×1 | ×1 |  | `src/contract.ts:216` |
-| [`Harness`](#interface-Harness) | type | ×1 | ×1 |  | `src/contract.ts:160` |
-| [`TranscriptItem`](#interface-TranscriptItem) | type | ×1 | ×2 |  | `src/contract.ts:231-239` |
+| [`SessionSummary`](#interface-SessionSummary) | type | ×2 | ×3 |  | `src/contract.ts:202-218` |
+| [`ThinkingLevel`](#interface-ThinkingLevel) | type | ×2 | ×4 |  | `src/contract.ts:163` |
+| [`AgentDefinition`](#interface-AgentDefinition) | type | ×1 | ×1 |  | `src/contract.ts:185-200` |
+| [`Capability`](#interface-Capability) | type | ×1 | ×1 |  | `src/contract.ts:33-60` |
+| [`ContextBlock`](#interface-ContextBlock) | type | ×1 | ×1 |  | `src/contract.ts:222` |
+| [`Harness`](#interface-Harness) | type | ×1 | ×1 |  | `src/contract.ts:166` |
+| [`StatusLine`](#interface-StatusLine) | type | ×1 | ×1 | `text: null`: the line with this `key` (per origin) is cleared. | `src/contract.ts:240` |
+| [`TranscriptItem`](#interface-TranscriptItem) | type | ×1 | ×2 |  | `src/contract.ts:311-332` |
 | [`TurnId`](#interface-TurnId) | type | ×1 | ×3 |  | `src/contract.ts:15` |
-| [`UserContent`](#interface-UserContent) | type | ×1 | ×1 |  | `src/contract.ts:215` |
-| [`agentDirEntryIssue`](#interface-agentDirEntryIssue) | function | ×1 | ×1 | Why `entry` is no valid `PiExtras.agentDirEntries` entry, or `null` when it is valid. | `src/contract.ts:108-113` |
-| [`agentDirFileIssue`](#interface-agentDirFileIssue) | function | ×1 | ×1 | Why `path` is no valid `PiExtras.agentDirFiles` key (and no valid `agentDirCopies` entry), or `null` when it is valid. | `src/contract.ts:116-122` |
-| [`overlappingAgentDirEntry`](#interface-overlappingAgentDirEntry) | function | ×1 | ×1 | The first of `entries` (an `agentDirEntries` list) that `path` equals, lies under or contains, or `null` when none does. | `src/contract.ts:125-134` |
-| [`Checkpoint`](#interface-Checkpoint) | type | ×0 | ×0 |  | `src/contract.ts:242` |
+| [`UserContent`](#interface-UserContent) | type | ×1 | ×1 |  | `src/contract.ts:221` |
+| [`agentDirEntryIssue`](#interface-agentDirEntryIssue) | function | ×1 | ×1 | Why `entry` is no valid `PiExtras.agentDirEntries` entry, or `null` when it is valid. | `src/contract.ts:114-119` |
+| [`agentDirFileIssue`](#interface-agentDirFileIssue) | function | ×1 | ×1 | Why `path` is no valid `PiExtras.agentDirFiles` key (and no valid `agentDirCopies` entry), or `null` when it is valid. | `src/contract.ts:122-128` |
+| [`overlappingAgentDirEntry`](#interface-overlappingAgentDirEntry) | function | ×1 | ×1 | The first of `entries` (an `agentDirEntries` list) that `path` equals, lies under or contains, or `null` when none does. | `src/contract.ts:131-140` |
+| [`Checkpoint`](#interface-Checkpoint) | type | ×0 | ×0 |  | `src/contract.ts:335` |
 | [`CheckpointId`](#interface-CheckpointId) | type | ×0 | ×0 |  | `src/contract.ts:16` |
-| [`ContextUsage`](#interface-ContextUsage) | type | ×0 | ×0 |  | `src/contract.ts:241` |
+| [`ContextBreakdown`](#interface-ContextBreakdown) | type | ×0 | ×0 | Detail fields (`tools` rows, `skills`, `conversationParts`, `compactionReserveTokens`) are optional and present… | `src/contract.ts:259-290` |
+| [`ContextFold`](#interface-ContextFold) | type | ×0 | ×0 | One fold: `from` / `to` are transcript item ids, an inclusive range. | `src/contract.ts:293-308` |
+| [`ContextUsage`](#interface-ContextUsage) | type | ×0 | ×0 |  | `src/contract.ts:334` |
 | [`Cursor`](#interface-Cursor) | type | ×0 | ×0 |  | `src/contract.ts:18` |
-| [`DialogAnswer`](#interface-DialogAnswer) | type | ×0 | ×0 | `value`: one of a select's options, or an input's text; `confirmed`: a confirm's answer. | `src/contract.ts:272` |
-| [`DialogRequest`](#interface-DialogRequest) | type | ×0 | ×0 |  | `src/contract.ts:259-270` |
-| [`EngineEvent`](#interface-EngineEvent) | type | ×0 | ×0 |  | `src/contract.ts:274-284` |
+| [`DialogAnswer`](#interface-DialogAnswer) | type | ×0 | ×0 | `value`: one of a select's options, or an input's text; `confirmed`: a confirm's answer. | `src/contract.ts:365` |
+| [`DialogRequest`](#interface-DialogRequest) | type | ×0 | ×0 |  | `src/contract.ts:352-363` |
+| [`EngineEvent`](#interface-EngineEvent) | type | ×0 | ×0 |  | `src/contract.ts:367-379` |
 | [`ErrorCode`](#interface-ErrorCode) | type | ×0 | ×0 |  | `src/contract.ts:24-31` |
-| [`FileDiff`](#interface-FileDiff) | type | ×0 | ×0 |  | `src/contract.ts:243-249` |
-| [`HarnessCommand`](#interface-HarnessCommand) | type | ×0 | ×0 |  | `src/contract.ts:252-257` |
+| [`FileDiff`](#interface-FileDiff) | type | ×0 | ×0 |  | `src/contract.ts:336-342` |
+| [`HarnessCommand`](#interface-HarnessCommand) | type | ×0 | ×0 |  | `src/contract.ts:345-350` |
 | [`ImageId`](#interface-ImageId) | type | ×0 | ×0 |  | `src/contract.ts:17` |
-| [`ImageRef`](#interface-ImageRef) | type | ×0 | ×0 |  | `src/contract.ts:230` |
-| [`Model`](#interface-Model) | type | ×0 | ×0 |  | `src/contract.ts:159` |
+| [`ImageRef`](#interface-ImageRef) | type | ×0 | ×0 |  | `src/contract.ts:310` |
+| [`ItemOrigin`](#interface-ItemOrigin) | type | ×0 | ×0 | Who set a status line or raised a notice. | `src/contract.ts:237` |
+| [`Model`](#interface-Model) | type | ×0 | ×0 |  | `src/contract.ts:165` |
+| [`NamedTokenCount`](#interface-NamedTokenCount) | type | ×0 | ×0 | One named row inside a part (a tool, a skill). | `src/contract.ts:254` |
+| [`NoticeAction`](#interface-NoticeAction) | type | ×0 | ×0 |  | `src/contract.ts:242-246` |
 | [`Page`](#interface-Page) | type | ×0 | ×0 |  | `src/contract.ts:22` |
-| [`PiExtras`](#interface-PiExtras) | type | ×0 | ×0 | The `extras` value a Pi harness (`pi-bare`) reads. | `src/contract.ts:64-82` |
-| [`SearchMatch`](#interface-SearchMatch) | type | ×0 | ×0 |  | `src/contract.ts:213` |
-| [`SecretRequest`](#interface-SecretRequest) | type | ×0 | ×0 |  | `src/contract.ts:250` |
-| [`TurnResult`](#interface-TurnResult) | type | ×0 | ×0 |  | `src/contract.ts:225-228` |
-| [`TurnUsage`](#interface-TurnUsage) | type | ×0 | ×0 |  | `src/contract.ts:218-224` |
-| [`UnappliedDefinitionField`](#interface-UnappliedDefinitionField) | type | ×0 | ×0 | A top-level field of an agent definition that a harness cannot apply. | `src/contract.ts:57-61` |
-| [`UsageMeter`](#interface-UsageMeter) | type | ×0 | ×0 |  | `src/contract.ts:161` |
+| [`PendingMessage`](#interface-PendingMessage) | type | ×0 | ×0 | A message sent with delivery `steer` or `queue` that the harness has not read yet. `queue` = follow-up. | `src/contract.ts:250` |
+| [`PiExtras`](#interface-PiExtras) | type | ×0 | ×0 | The `extras` value a Pi harness (`pi-bare`) reads. | `src/contract.ts:70-88` |
+| [`SearchMatch`](#interface-SearchMatch) | type | ×0 | ×0 |  | `src/contract.ts:219` |
+| [`SecretRequest`](#interface-SecretRequest) | type | ×0 | ×0 |  | `src/contract.ts:343` |
+| [`TokenCount`](#interface-TokenCount) | type | ×0 | ×0 |  | `src/contract.ts:252` |
+| [`TurnResult`](#interface-TurnResult) | type | ×0 | ×0 |  | `src/contract.ts:231-234` |
+| [`TurnUsage`](#interface-TurnUsage) | type | ×0 | ×0 |  | `src/contract.ts:224-230` |
+| [`UnappliedDefinitionField`](#interface-UnappliedDefinitionField) | type | ×0 | ×0 | A top-level field of an agent definition that a harness cannot apply. | `src/contract.ts:63-67` |
+| [`UsageMeter`](#interface-UsageMeter) | type | ×0 | ×0 |  | `src/contract.ts:167` |
 
 <a id="interface-SessionId"></a>
 
-**`SessionId`** · `src/contract.ts:14` · type · ×6 files · ×19 uses
+**`SessionId`** · `src/contract.ts:14` · type · ×6 files · ×27 uses
 
 ```ts
 export type SessionId
@@ -75,7 +84,7 @@ export type SessionId
 
 <a id="interface-Json"></a>
 
-**`Json`** · `src/contract.ts:20` · type · ×5 files · ×9 uses
+**`Json`** · `src/contract.ts:20` · type · ×5 files · ×10 uses
 
 ```ts
 export type Json
@@ -83,7 +92,7 @@ export type Json
 
 <a id="interface-EngineError"></a>
 
-**`EngineError`** · `src/contract.ts:140-155` · class · ×3 files · ×12 uses
+**`EngineError`** · `src/contract.ts:146-161` · class · ×3 files · ×13 uses
 
 ```ts
 export class EngineError extends Error
@@ -110,15 +119,23 @@ export type JsonSchema
 
 <a id="interface-McpServer"></a>
 
-**`McpServer`** · `src/contract.ts:175-178` · type · ×3 files · ×5 uses
+**`McpServer`** · `src/contract.ts:181-184` · type · ×3 files · ×5 uses
 
 ```ts
 export type McpServer
 ```
 
+<a id="interface-Notice"></a>
+
+**`Notice`** · `src/contract.ts:247` · type · ×3 files · ×5 uses
+
+```ts
+export type Notice
+```
+
 <a id="interface-BuiltinTool"></a>
 
-**`BuiltinTool`** · `src/contract.ts:164-174` · type · ×2 files · ×5 uses
+**`BuiltinTool`** · `src/contract.ts:170-180` · type · ×2 files · ×5 uses
 
 ```ts
 export type BuiltinTool
@@ -128,7 +145,7 @@ export type BuiltinTool
 
 <a id="interface-Engine"></a>
 
-**`Engine`** · `src/contract.ts:286-350` · interface · ×2 files · ×5 uses
+**`Engine`** · `src/contract.ts:381-455` · interface · ×2 files · ×5 uses
 
 ```ts
 export interface Engine
@@ -144,7 +161,7 @@ export type ModelId
 
 <a id="interface-SessionSummary"></a>
 
-**`SessionSummary`** · `src/contract.ts:196-212` · type · ×2 files · ×3 uses
+**`SessionSummary`** · `src/contract.ts:202-218` · type · ×2 files · ×3 uses
 
 ```ts
 export type SessionSummary
@@ -152,7 +169,7 @@ export type SessionSummary
 
 <a id="interface-ThinkingLevel"></a>
 
-**`ThinkingLevel`** · `src/contract.ts:157` · type · ×2 files · ×4 uses
+**`ThinkingLevel`** · `src/contract.ts:163` · type · ×2 files · ×4 uses
 
 ```ts
 export type ThinkingLevel
@@ -160,7 +177,7 @@ export type ThinkingLevel
 
 <a id="interface-AgentDefinition"></a>
 
-**`AgentDefinition`** · `src/contract.ts:179-194` · type · ×1 files · ×1 uses
+**`AgentDefinition`** · `src/contract.ts:185-200` · type · ×1 files · ×1 uses
 
 ```ts
 export type AgentDefinition
@@ -168,7 +185,7 @@ export type AgentDefinition
 
 <a id="interface-Capability"></a>
 
-**`Capability`** · `src/contract.ts:33-54` · type · ×1 files · ×1 uses
+**`Capability`** · `src/contract.ts:33-60` · type · ×1 files · ×1 uses
 
 ```ts
 export type Capability
@@ -176,7 +193,7 @@ export type Capability
 
 <a id="interface-ContextBlock"></a>
 
-**`ContextBlock`** · `src/contract.ts:216` · type · ×1 files · ×1 uses
+**`ContextBlock`** · `src/contract.ts:222` · type · ×1 files · ×1 uses
 
 ```ts
 export type ContextBlock
@@ -184,15 +201,25 @@ export type ContextBlock
 
 <a id="interface-Harness"></a>
 
-**`Harness`** · `src/contract.ts:160` · type · ×1 files · ×1 uses
+**`Harness`** · `src/contract.ts:166` · type · ×1 files · ×1 uses
 
 ```ts
 export type Harness
 ```
 
+<a id="interface-StatusLine"></a>
+
+**`StatusLine`** · `src/contract.ts:240` · type · ×1 files · ×1 uses
+
+```ts
+export type StatusLine
+```
+
+`text: null`: the line with this `key` (per origin) is cleared.
+
 <a id="interface-TranscriptItem"></a>
 
-**`TranscriptItem`** · `src/contract.ts:231-239` · type · ×1 files · ×2 uses
+**`TranscriptItem`** · `src/contract.ts:311-332` · type · ×1 files · ×2 uses
 
 ```ts
 export type TranscriptItem
@@ -208,7 +235,7 @@ export type TurnId
 
 <a id="interface-UserContent"></a>
 
-**`UserContent`** · `src/contract.ts:215` · type · ×1 files · ×1 uses
+**`UserContent`** · `src/contract.ts:221` · type · ×1 files · ×1 uses
 
 ```ts
 export type UserContent
@@ -216,7 +243,7 @@ export type UserContent
 
 <a id="interface-agentDirEntryIssue"></a>
 
-**`agentDirEntryIssue`** · `src/contract.ts:108-113` · function · ×1 files · ×1 uses
+**`agentDirEntryIssue`** · `src/contract.ts:114-119` · function · ×1 files · ×1 uses
 
 ```ts
 export function agentDirEntryIssue(entry: string): string | null
@@ -226,7 +253,7 @@ Why `entry` is no valid `PiExtras.agentDirEntries` entry, or `null` when it is v
 
 <a id="interface-agentDirFileIssue"></a>
 
-**`agentDirFileIssue`** · `src/contract.ts:116-122` · function · ×1 files · ×1 uses
+**`agentDirFileIssue`** · `src/contract.ts:122-128` · function · ×1 files · ×1 uses
 
 ```ts
 export function agentDirFileIssue(path: string): string | null
@@ -236,7 +263,7 @@ Why `path` is no valid `PiExtras.agentDirFiles` key (and no valid `agentDirCopie
 
 <a id="interface-overlappingAgentDirEntry"></a>
 
-**`overlappingAgentDirEntry`** · `src/contract.ts:125-134` · function · ×1 files · ×1 uses
+**`overlappingAgentDirEntry`** · `src/contract.ts:131-140` · function · ×1 files · ×1 uses
 
 ```ts
 export function overlappingAgentDirEntry(path: string, entries: string[]): string | null
@@ -246,7 +273,7 @@ The first of `entries` (an `agentDirEntries` list) that `path` equals, lies unde
 
 <a id="interface-Checkpoint"></a>
 
-**`Checkpoint`** · `src/contract.ts:242` · type · ×0 files · ×0 uses
+**`Checkpoint`** · `src/contract.ts:335` · type · ×0 files · ×0 uses
 
 ```ts
 export type Checkpoint
@@ -260,9 +287,30 @@ export type Checkpoint
 export type CheckpointId
 ```
 
+<a id="interface-ContextBreakdown"></a>
+
+**`ContextBreakdown`** · `src/contract.ts:259-290` · type · ×0 files · ×0 uses
+
+```ts
+export type ContextBreakdown
+```
+
+Detail fields (`tools` rows, `skills`, `conversationParts`, `compactionReserveTokens`) are optional and present
+wherever the engine has the data, for every harness alike. Rows of a part sum to at most that part's `tokens`.
+
+<a id="interface-ContextFold"></a>
+
+**`ContextFold`** · `src/contract.ts:293-308` · type · ×0 files · ×0 uses
+
+```ts
+export type ContextFold
+```
+
+One fold: `from` / `to` are transcript item ids, an inclusive range.
+
 <a id="interface-ContextUsage"></a>
 
-**`ContextUsage`** · `src/contract.ts:241` · type · ×0 files · ×0 uses
+**`ContextUsage`** · `src/contract.ts:334` · type · ×0 files · ×0 uses
 
 ```ts
 export type ContextUsage
@@ -278,7 +326,7 @@ export type Cursor
 
 <a id="interface-DialogAnswer"></a>
 
-**`DialogAnswer`** · `src/contract.ts:272` · type · ×0 files · ×0 uses
+**`DialogAnswer`** · `src/contract.ts:365` · type · ×0 files · ×0 uses
 
 ```ts
 export type DialogAnswer
@@ -288,7 +336,7 @@ export type DialogAnswer
 
 <a id="interface-DialogRequest"></a>
 
-**`DialogRequest`** · `src/contract.ts:259-270` · type · ×0 files · ×0 uses
+**`DialogRequest`** · `src/contract.ts:352-363` · type · ×0 files · ×0 uses
 
 ```ts
 export type DialogRequest
@@ -296,7 +344,7 @@ export type DialogRequest
 
 <a id="interface-EngineEvent"></a>
 
-**`EngineEvent`** · `src/contract.ts:274-284` · type · ×0 files · ×0 uses
+**`EngineEvent`** · `src/contract.ts:367-379` · type · ×0 files · ×0 uses
 
 ```ts
 export type EngineEvent
@@ -312,7 +360,7 @@ export type ErrorCode
 
 <a id="interface-FileDiff"></a>
 
-**`FileDiff`** · `src/contract.ts:243-249` · type · ×0 files · ×0 uses
+**`FileDiff`** · `src/contract.ts:336-342` · type · ×0 files · ×0 uses
 
 ```ts
 export type FileDiff
@@ -320,7 +368,7 @@ export type FileDiff
 
 <a id="interface-HarnessCommand"></a>
 
-**`HarnessCommand`** · `src/contract.ts:252-257` · type · ×0 files · ×0 uses
+**`HarnessCommand`** · `src/contract.ts:345-350` · type · ×0 files · ×0 uses
 
 ```ts
 export type HarnessCommand
@@ -336,18 +384,46 @@ export type ImageId
 
 <a id="interface-ImageRef"></a>
 
-**`ImageRef`** · `src/contract.ts:230` · type · ×0 files · ×0 uses
+**`ImageRef`** · `src/contract.ts:310` · type · ×0 files · ×0 uses
 
 ```ts
 export type ImageRef
 ```
 
+<a id="interface-ItemOrigin"></a>
+
+**`ItemOrigin`** · `src/contract.ts:237` · type · ×0 files · ×0 uses
+
+```ts
+export type ItemOrigin
+```
+
+Who set a status line or raised a notice.
+
 <a id="interface-Model"></a>
 
-**`Model`** · `src/contract.ts:159` · type · ×0 files · ×0 uses
+**`Model`** · `src/contract.ts:165` · type · ×0 files · ×0 uses
 
 ```ts
 export type Model
+```
+
+<a id="interface-NamedTokenCount"></a>
+
+**`NamedTokenCount`** · `src/contract.ts:254` · type · ×0 files · ×0 uses
+
+```ts
+export type NamedTokenCount
+```
+
+One named row inside a part (a tool, a skill).
+
+<a id="interface-NoticeAction"></a>
+
+**`NoticeAction`** · `src/contract.ts:242-246` · type · ×0 files · ×0 uses
+
+```ts
+export type NoticeAction
 ```
 
 <a id="interface-Page"></a>
@@ -358,9 +434,19 @@ export type Model
 export type Page<T>
 ```
 
+<a id="interface-PendingMessage"></a>
+
+**`PendingMessage`** · `src/contract.ts:250` · type · ×0 files · ×0 uses
+
+```ts
+export type PendingMessage
+```
+
+A message sent with delivery `steer` or `queue` that the harness has not read yet. `queue` = follow-up.
+
 <a id="interface-PiExtras"></a>
 
-**`PiExtras`** · `src/contract.ts:64-82` · type · ×0 files · ×0 uses
+**`PiExtras`** · `src/contract.ts:70-88` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiExtras
@@ -370,7 +456,7 @@ The `extras` value a Pi harness (`pi-bare`) reads.
 
 <a id="interface-SearchMatch"></a>
 
-**`SearchMatch`** · `src/contract.ts:213` · type · ×0 files · ×0 uses
+**`SearchMatch`** · `src/contract.ts:219` · type · ×0 files · ×0 uses
 
 ```ts
 export type SearchMatch
@@ -378,15 +464,23 @@ export type SearchMatch
 
 <a id="interface-SecretRequest"></a>
 
-**`SecretRequest`** · `src/contract.ts:250` · type · ×0 files · ×0 uses
+**`SecretRequest`** · `src/contract.ts:343` · type · ×0 files · ×0 uses
 
 ```ts
 export type SecretRequest
 ```
 
+<a id="interface-TokenCount"></a>
+
+**`TokenCount`** · `src/contract.ts:252` · type · ×0 files · ×0 uses
+
+```ts
+export type TokenCount
+```
+
 <a id="interface-TurnResult"></a>
 
-**`TurnResult`** · `src/contract.ts:225-228` · type · ×0 files · ×0 uses
+**`TurnResult`** · `src/contract.ts:231-234` · type · ×0 files · ×0 uses
 
 ```ts
 export type TurnResult
@@ -394,7 +488,7 @@ export type TurnResult
 
 <a id="interface-TurnUsage"></a>
 
-**`TurnUsage`** · `src/contract.ts:218-224` · type · ×0 files · ×0 uses
+**`TurnUsage`** · `src/contract.ts:224-230` · type · ×0 files · ×0 uses
 
 ```ts
 export type TurnUsage
@@ -402,7 +496,7 @@ export type TurnUsage
 
 <a id="interface-UnappliedDefinitionField"></a>
 
-**`UnappliedDefinitionField`** · `src/contract.ts:57-61` · type · ×0 files · ×0 uses
+**`UnappliedDefinitionField`** · `src/contract.ts:63-67` · type · ×0 files · ×0 uses
 
 ```ts
 export type UnappliedDefinitionField
@@ -412,7 +506,7 @@ A top-level field of an agent definition that a harness cannot apply.
 
 <a id="interface-UsageMeter"></a>
 
-**`UsageMeter`** · `src/contract.ts:161` · type · ×0 files · ×0 uses
+**`UsageMeter`** · `src/contract.ts:167` · type · ×0 files · ×0 uses
 
 ```ts
 export type UsageMeter

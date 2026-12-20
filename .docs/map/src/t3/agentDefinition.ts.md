@@ -2,7 +2,7 @@
 
 Decides whether the fork can honour an agent definition, translates it to the fork's body and PUTs it for a thread id.
 
-Maps bare harness ids to driver kinds, translates tool names and extras, reads context files into path-labelled blocks of the system prompt, and stores the body through the fork's PUT route; remembers PUT definitions per connection (ThreadDefinitions, lines 126-158) so a fork can copy the source's.
+Maps bare harness ids to driver kinds, translates tool names and extras, reads context files into path-labelled blocks of the system prompt, and stores the body through the fork's PUT route. Remembers PUT definitions per connection (ThreadDefinitions) so a fork can copy the source's and the context breakdown can estimate the parts the body was made from.
 
 Consumes:
 - HTTP PUT /api/gigachad/threads/<encodeURIComponent(threadId)>/agent-definition: 204 on success, 400 body {error, detail} on refusal
@@ -12,8 +12,9 @@ Consumes:
 Provides:
 - isBareHarness
 - translateDefinition (async)
-- ThreadDefinitions (put, copy)
+- ThreadDefinitions (put, copy, held)
 - T3AgentDefinition
+- HeldDefinition: the consumer's system prompt, tools, skills, MCP servers and each context file's path with its labelled block
 
 Invariants:
 - Only pi-bare, claude-bare and codex-bare are bare harnesses
@@ -22,9 +23,11 @@ Invariants:
 - The body's systemPrompt is the definition's prompt then one <project_instructions path=...> block per context file, joined by a blank line; the body's contextFiles is always empty
 - A relative or unreadable context file path rejects invalid_input before anything reaches the fork
 - Pi extras.agentDirEntries that is no list of strings or holds an invalid entry fails invalid_input before anything reaches the fork
+- held() finds the parts only for the body object translateDefinition returned (WeakMap keyed by that object); a copied or rebuilt body has none
 
 State:
-- ThreadDefinitions.byThreadId (line 127): in-memory Map of the definitions this connection PUT, lost with the connection
+- ThreadDefinitions.byThreadId: in-memory Map of the definitions this connection PUT, lost with the connection
+- Module-level WeakMap from each translated body to its HeldDefinition
 
 Facts:
 - The fork has only the PUT route; there is no GET to read a definition back, so a session not created through this connection has no known definition and copy() rejects unsupported
@@ -43,6 +46,7 @@ Facts:
 ## Imported by
 
 - [`src/t3/checkpoints.ts`](checkpoints.ts.md)
+- [`src/t3/contextBreakdown.ts`](contextBreakdown.ts.md)
 - [`src/t3/engine.ts`](engine.ts.md)
 - [`src/t3/nativeImport.ts`](nativeImport.ts.md)
 
@@ -50,14 +54,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadDefinitions`](#interface-ThreadDefinitions) | class | ×3 | ×4 | The definitions this connection PUT to the fork, by thread id. | `src/t3/agentDefinition.ts:132-164` |
-| [`translateDefinition`](#interface-translateDefinition) | function | ×2 | ×2 | The fork's body for `agent` on `harness`; rejects what that harness cannot load exactly. | `src/t3/agentDefinition.ts:96-114` |
-| [`isBareHarness`](#interface-isBareHarness) | function | ×1 | ×1 | Whether the fork launches `harness` bare, so a session can be created on it. | `src/t3/agentDefinition.ts:91-93` |
-| [`T3AgentDefinition`](#interface-T3AgentDefinition) | type | ×0 | ×0 | The body of the fork's agent-definition PUT. | `src/t3/agentDefinition.ts:81-88` |
+| [`ThreadDefinitions`](#interface-ThreadDefinitions) | class | ×4 | ×5 | The definitions this connection PUT to the fork, by thread id. | `src/t3/agentDefinition.ts:151-189` |
+| [`translateDefinition`](#interface-translateDefinition) | function | ×2 | ×2 | The fork's body for `agent` on `harness`; rejects what that harness cannot load exactly. | `src/t3/agentDefinition.ts:107-133` |
+| [`HeldDefinition`](#interface-HeldDefinition) | type | ×1 | ×2 | The definition parts a body was made from, each context file as the labelled block the harness gets. | `src/t3/agentDefinition.ts:94-96` |
+| [`isBareHarness`](#interface-isBareHarness) | function | ×1 | ×1 | Whether the fork launches `harness` bare, so a session can be created on it. | `src/t3/agentDefinition.ts:102-104` |
+| [`T3AgentDefinition`](#interface-T3AgentDefinition) | type | ×0 | ×0 | The body of the fork's agent-definition PUT. | `src/t3/agentDefinition.ts:84-91` |
 
 <a id="interface-ThreadDefinitions"></a>
 
-**`ThreadDefinitions`** · `src/t3/agentDefinition.ts:132-164` · class · ×3 files · ×4 uses
+**`ThreadDefinitions`** · `src/t3/agentDefinition.ts:151-189` · class · ×4 files · ×5 uses
 
 ```ts
 export class ThreadDefinitions
@@ -67,7 +72,7 @@ The definitions this connection PUT to the fork, by thread id.
 
 <a id="interface-translateDefinition"></a>
 
-**`translateDefinition`** · `src/t3/agentDefinition.ts:96-114` · function · ×2 files · ×2 uses
+**`translateDefinition`** · `src/t3/agentDefinition.ts:107-133` · function · ×2 files · ×2 uses
 
 ```ts
 export async function translateDefinition(harness: HarnessId, agent: AgentDefinition): Promise<T3AgentDefinition>
@@ -75,9 +80,19 @@ export async function translateDefinition(harness: HarnessId, agent: AgentDefini
 
 The fork's body for `agent` on `harness`; rejects what that harness cannot load exactly.
 
+<a id="interface-HeldDefinition"></a>
+
+**`HeldDefinition`** · `src/t3/agentDefinition.ts:94-96` · type · ×1 files · ×2 uses
+
+```ts
+export type HeldDefinition
+```
+
+The definition parts a body was made from, each context file as the labelled block the harness gets.
+
 <a id="interface-isBareHarness"></a>
 
-**`isBareHarness`** · `src/t3/agentDefinition.ts:91-93` · function · ×1 files · ×1 uses
+**`isBareHarness`** · `src/t3/agentDefinition.ts:102-104` · function · ×1 files · ×1 uses
 
 ```ts
 export function isBareHarness(harness: HarnessId): boolean
@@ -87,7 +102,7 @@ Whether the fork launches `harness` bare, so a session can be created on it.
 
 <a id="interface-T3AgentDefinition"></a>
 
-**`T3AgentDefinition`** · `src/t3/agentDefinition.ts:81-88` · type · ×0 files · ×0 uses
+**`T3AgentDefinition`** · `src/t3/agentDefinition.ts:84-91` · type · ×0 files · ×0 uses
 
 ```ts
 export type T3AgentDefinition

@@ -22,11 +22,11 @@ Creates the tool server (contract `tool-server`): one loopback HTTP server that 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createToolServer`](#interface-createToolServer) | function | ×0 | ×0 |  | `src/tools/toolServer.ts:21-124` |
+| [`createToolServer`](#interface-createToolServer) | function | ×0 | ×0 |  | `src/tools/toolServer.ts:24-148` |
 
 <a id="interface-createToolServer"></a>
 
-**`createToolServer`** · `src/tools/toolServer.ts:21-124` · function · ×0 files · ×0 uses
+**`createToolServer`** · `src/tools/toolServer.ts:24-148` · function · ×0 files · ×0 uses
 
 ```ts
 export async function createToolServer(options: ToolServerOptions): Promise<ToolServer>

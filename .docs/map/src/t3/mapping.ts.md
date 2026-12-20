@@ -42,7 +42,10 @@ Facts:
 - [`src/t3/events.ts`](events.ts.md)
 - [`src/t3/modelSelection.ts`](modelSelection.ts.md)
 - [`src/t3/nativeImport.ts`](nativeImport.ts.md)
+- [`src/t3/pendingMessages.ts`](pendingMessages.ts.md)
+- [`src/t3/removeTurn.ts`](removeTurn.ts.md)
 - [`src/t3/sessionListing.ts`](sessionListing.ts.md)
+- [`src/t3/statusItems.ts`](statusItems.ts.md)
 - [`src/t3/threadRuns.ts`](threadRuns.ts.md)
 - [`src/t3/transcriptItems.ts`](transcriptItems.ts.md)
 - [`src/t3/turnControl.ts`](turnControl.ts.md)
@@ -51,43 +54,76 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`toSessionSummary`](#interface-toSessionSummary) | function | ×6 | ×8 |  | `src/t3/mapping.ts:92-111` |
-| [`encodeTurnId`](#interface-encodeTurnId) | function | ×4 | ×5 |  | `src/t3/mapping.ts:69-71` |
-| [`mergeRunUpdate`](#interface-mergeRunUpdate) | function | ×2 | ×3 | `next` as a run event reports it, keeping the output `previous` already had. | `src/t3/mapping.ts:120-123` |
-| [`toHarness`](#interface-toHarness) | function | ×2 | ×2 | A provider instance as a harness; the fork's model list carries no context window. | `src/t3/mapping.ts:210-217` |
-| [`turnResultOf`](#interface-turnResultOf) | function | ×2 | ×2 | The result of a run that has ended, or `undefined` while it is still active. Throws for a run that… | `src/t3/mapping.ts:179-194` |
-| [`T3RunWithFacts`](#interface-T3RunWithFacts) | type | ×1 | ×7 | A run with the facts its result depends on, each set where `isAssistantTextNeeded` / `isUsageNeeded` asked. | `src/t3/mapping.ts:64` |
-| [`decodeTurnId`](#interface-decodeTurnId) | function | ×1 | ×1 | Rejects `not_found` for a string no `encodeTurnId` made. | `src/t3/mapping.ts:74-80` |
-| [`isAssistantTextNeeded`](#interface-isAssistantTextNeeded) | function | ×1 | ×2 | Whether the run's result depends on `hasAssistantText` and the run does not carry it yet. | `src/t3/mapping.ts:126-129` |
-| [`isRunActive`](#interface-isRunActive) | function | ×1 | ×4 | A run that holds the session: running, or queued to run by itself. | `src/t3/mapping.ts:83-85` |
-| [`isRunEnded`](#interface-isRunEnded) | function | ×1 | ×1 | Whether the run has a result (`turnResultOf` answers one): it ended, or is held. | `src/t3/mapping.ts:171-173` |
-| [`isRunHeld`](#interface-isRunHeld) | function | ×1 | ×1 | A queued run the fork keeps from starting until someone resumes or cancels the queue. | `src/t3/mapping.ts:88-90` |
-| [`isUsageNeeded`](#interface-isUsageNeeded) | function | ×1 | ×2 | Whether the run completed and does not carry its usage yet. | `src/t3/mapping.ts:132-134` |
-| [`runTurnUsage`](#interface-runTurnUsage) | function | ×1 | ×1 | The usage of run `runId` summed over its provider turns; `null` without complete counts for each of them. | `src/t3/mapping.ts:137-146` |
-| [`thinkingLevelOf`](#interface-thinkingLevelOf) | function | ×1 | ×1 | The selection's thinking option when it holds one of the contract's levels, else `null`. | `src/t3/mapping.ts:114-117` |
-| [`withContextReferences`](#interface-withContextReferences) | function | ×1 | ×1 | The message text referencing one record per block, and those records; rejects what the fork would drop. | `src/t3/mapping.ts:250-263` |
-| [`withoutContextReferences`](#interface-withoutContextReferences) | function | ×1 | ×1 | The text as it was sent, without the references `withContextReferences` appended. | `src/t3/mapping.ts:266-268` |
-| [`RunReference`](#interface-RunReference) | type | ×0 | ×0 |  | `src/t3/mapping.ts:67` |
-
-<a id="interface-toSessionSummary"></a>
-
-**`toSessionSummary`** · `src/t3/mapping.ts:92-111` · function · ×6 files · ×8 uses
-
-```ts
-export function toSessionSummary({ thread, runs }: T3ThreadProjection): SessionSummary
-```
+| [`encodeTurnId`](#interface-encodeTurnId) | function | ×6 | ×7 |  | `src/t3/mapping.ts:83-85` |
+| [`toSessionSummary`](#interface-toSessionSummary) | function | ×6 | ×8 |  | `src/t3/mapping.ts:106-125` |
+| [`decodeTurnId`](#interface-decodeTurnId) | function | ×2 | ×2 | Rejects `not_found` for a string no `encodeTurnId` made. | `src/t3/mapping.ts:88-94` |
+| [`isRunActive`](#interface-isRunActive) | function | ×2 | ×5 | A run that holds the session: running, or queued to run by itself. | `src/t3/mapping.ts:97-99` |
+| [`isRunHeld`](#interface-isRunHeld) | function | ×2 | ×2 | A queued run the fork keeps from starting until someone resumes or cancels the queue. | `src/t3/mapping.ts:102-104` |
+| [`mergeRunUpdate`](#interface-mergeRunUpdate) | function | ×2 | ×3 | `next` as a run event reports it, keeping the output `previous` already had. | `src/t3/mapping.ts:148-151` |
+| [`turnResultOf`](#interface-turnResultOf) | function | ×2 | ×2 | The result of a run that has ended, or `undefined` while it is still active. Throws for a run that… | `src/t3/mapping.ts:207-222` |
+| [`withoutContextReferences`](#interface-withoutContextReferences) | function | ×2 | ×3 | The text as it was sent, without the references `withContextReferences` appended. | `src/t3/mapping.ts:294-296` |
+| [`T3RunWithFacts`](#interface-T3RunWithFacts) | type | ×1 | ×7 | A run with the facts its result depends on, each set where `isAssistantTextNeeded` / `isUsageNeeded` asked. | `src/t3/mapping.ts:78` |
+| [`isAssistantTextNeeded`](#interface-isAssistantTextNeeded) | function | ×1 | ×2 | Whether the run's result depends on `hasAssistantText` and the run does not carry it yet. | `src/t3/mapping.ts:154-157` |
+| [`isReasoningOptionId`](#interface-isReasoningOptionId) | function | ×1 | ×1 |  | `src/t3/mapping.ts:133-135` |
+| [`isRunEnded`](#interface-isRunEnded) | function | ×1 | ×1 | Whether the run has a result (`turnResultOf` answers one): it ended, or is held. | `src/t3/mapping.ts:199-201` |
+| [`isUsageNeeded`](#interface-isUsageNeeded) | function | ×1 | ×2 | Whether the run completed and does not carry its usage yet. | `src/t3/mapping.ts:160-162` |
+| [`reasoningOptionOf`](#interface-reasoningOptionOf) | function | ×1 | ×1 | The model's reasoning control as the fork's own UI finds it (`isReasoningSelect`): a select the agent marked… | `src/t3/mapping.ts:141-145` |
+| [`runTurnUsage`](#interface-runTurnUsage) | function | ×1 | ×1 | The usage of run `runId` summed over its provider turns; `null` without complete counts for each of them. | `src/t3/mapping.ts:165-174` |
+| [`thinkingLevelOf`](#interface-thinkingLevelOf) | function | ×1 | ×1 | The selection's reasoning option when it holds one of the contract's levels, else `null`. | `src/t3/mapping.ts:128-131` |
+| [`toHarness`](#interface-toHarness) | function | ×1 | ×1 | A provider instance as a harness; the fork's model list carries no context window. | `src/t3/mapping.ts:238-245` |
+| [`toModel`](#interface-toModel) | function | ×1 | ×1 |  | `src/t3/mapping.ts:247-249` |
+| [`withContextReferences`](#interface-withContextReferences) | function | ×1 | ×1 | The message text referencing one record per block, and those records; rejects what the fork would drop. | `src/t3/mapping.ts:278-291` |
+| [`RunReference`](#interface-RunReference) | type | ×0 | ×0 |  | `src/t3/mapping.ts:81` |
 
 <a id="interface-encodeTurnId"></a>
 
-**`encodeTurnId`** · `src/t3/mapping.ts:69-71` · function · ×4 files · ×5 uses
+**`encodeTurnId`** · `src/t3/mapping.ts:83-85` · function · ×6 files · ×7 uses
 
 ```ts
 export function encodeTurnId(run: RunReference): TurnId
 ```
 
+<a id="interface-toSessionSummary"></a>
+
+**`toSessionSummary`** · `src/t3/mapping.ts:106-125` · function · ×6 files · ×8 uses
+
+```ts
+export function toSessionSummary({ thread, runs }: T3ThreadProjection): SessionSummary
+```
+
+<a id="interface-decodeTurnId"></a>
+
+**`decodeTurnId`** · `src/t3/mapping.ts:88-94` · function · ×2 files · ×2 uses
+
+```ts
+export function decodeTurnId(turn: TurnId): RunReference
+```
+
+Rejects `not_found` for a string no `encodeTurnId` made.
+
+<a id="interface-isRunActive"></a>
+
+**`isRunActive`** · `src/t3/mapping.ts:97-99` · function · ×2 files · ×5 uses
+
+```ts
+export function isRunActive(run: T3Run): boolean
+```
+
+A run that holds the session: running, or queued to run by itself.
+
+<a id="interface-isRunHeld"></a>
+
+**`isRunHeld`** · `src/t3/mapping.ts:102-104` · function · ×2 files · ×2 uses
+
+```ts
+export function isRunHeld(run: T3Run): boolean
+```
+
+A queued run the fork keeps from starting until someone resumes or cancels the queue.
+
 <a id="interface-mergeRunUpdate"></a>
 
-**`mergeRunUpdate`** · `src/t3/mapping.ts:120-123` · function · ×2 files · ×3 uses
+**`mergeRunUpdate`** · `src/t3/mapping.ts:148-151` · function · ×2 files · ×3 uses
 
 ```ts
 export function mergeRunUpdate(previous: T3Run | undefined, next: T3RunWithFacts): T3RunWithFacts
@@ -95,19 +131,9 @@ export function mergeRunUpdate(previous: T3Run | undefined, next: T3RunWithFacts
 
 `next` as a run event reports it, keeping the output `previous` already had.
 
-<a id="interface-toHarness"></a>
-
-**`toHarness`** · `src/t3/mapping.ts:210-217` · function · ×2 files · ×2 uses
-
-```ts
-export function toHarness(provider: T3Provider, capabilities: ReadonlySet<Capability>): Harness
-```
-
-A provider instance as a harness; the fork's model list carries no context window.
-
 <a id="interface-turnResultOf"></a>
 
-**`turnResultOf`** · `src/t3/mapping.ts:179-194` · function · ×2 files · ×2 uses
+**`turnResultOf`** · `src/t3/mapping.ts:207-222` · function · ×2 files · ×2 uses
 
 ```ts
 export function turnResultOf(run: T3RunWithFacts): TurnResult | undefined
@@ -116,9 +142,19 @@ export function turnResultOf(run: T3RunWithFacts): TurnResult | undefined
 The result of a run that has ended, or `undefined` while it is still active.
 Throws for a run that `isAssistantTextNeeded` or `isUsageNeeded` and does not carry that fact.
 
+<a id="interface-withoutContextReferences"></a>
+
+**`withoutContextReferences`** · `src/t3/mapping.ts:294-296` · function · ×2 files · ×3 uses
+
+```ts
+export function withoutContextReferences(text: string): string
+```
+
+The text as it was sent, without the references `withContextReferences` appended.
+
 <a id="interface-T3RunWithFacts"></a>
 
-**`T3RunWithFacts`** · `src/t3/mapping.ts:64` · type · ×1 files · ×7 uses
+**`T3RunWithFacts`** · `src/t3/mapping.ts:78` · type · ×1 files · ×7 uses
 
 ```ts
 export type T3RunWithFacts
@@ -126,19 +162,9 @@ export type T3RunWithFacts
 
 A run with the facts its result depends on, each set where `isAssistantTextNeeded` / `isUsageNeeded` asked.
 
-<a id="interface-decodeTurnId"></a>
-
-**`decodeTurnId`** · `src/t3/mapping.ts:74-80` · function · ×1 files · ×1 uses
-
-```ts
-export function decodeTurnId(turn: TurnId): RunReference
-```
-
-Rejects `not_found` for a string no `encodeTurnId` made.
-
 <a id="interface-isAssistantTextNeeded"></a>
 
-**`isAssistantTextNeeded`** · `src/t3/mapping.ts:126-129` · function · ×1 files · ×2 uses
+**`isAssistantTextNeeded`** · `src/t3/mapping.ts:154-157` · function · ×1 files · ×2 uses
 
 ```ts
 export function isAssistantTextNeeded(run: T3RunWithFacts): boolean
@@ -146,19 +172,17 @@ export function isAssistantTextNeeded(run: T3RunWithFacts): boolean
 
 Whether the run's result depends on `hasAssistantText` and the run does not carry it yet.
 
-<a id="interface-isRunActive"></a>
+<a id="interface-isReasoningOptionId"></a>
 
-**`isRunActive`** · `src/t3/mapping.ts:83-85` · function · ×1 files · ×4 uses
+**`isReasoningOptionId`** · `src/t3/mapping.ts:133-135` · function · ×1 files · ×1 uses
 
 ```ts
-export function isRunActive(run: T3Run): boolean
+export function isReasoningOptionId(id: string): boolean
 ```
-
-A run that holds the session: running, or queued to run by itself.
 
 <a id="interface-isRunEnded"></a>
 
-**`isRunEnded`** · `src/t3/mapping.ts:171-173` · function · ×1 files · ×1 uses
+**`isRunEnded`** · `src/t3/mapping.ts:199-201` · function · ×1 files · ×1 uses
 
 ```ts
 export function isRunEnded(run: T3Run): boolean
@@ -166,19 +190,9 @@ export function isRunEnded(run: T3Run): boolean
 
 Whether the run has a result (`turnResultOf` answers one): it ended, or is held.
 
-<a id="interface-isRunHeld"></a>
-
-**`isRunHeld`** · `src/t3/mapping.ts:88-90` · function · ×1 files · ×1 uses
-
-```ts
-export function isRunHeld(run: T3Run): boolean
-```
-
-A queued run the fork keeps from starting until someone resumes or cancels the queue.
-
 <a id="interface-isUsageNeeded"></a>
 
-**`isUsageNeeded`** · `src/t3/mapping.ts:132-134` · function · ×1 files · ×2 uses
+**`isUsageNeeded`** · `src/t3/mapping.ts:160-162` · function · ×1 files · ×2 uses
 
 ```ts
 export function isUsageNeeded(run: T3RunWithFacts): boolean
@@ -186,9 +200,20 @@ export function isUsageNeeded(run: T3RunWithFacts): boolean
 
 Whether the run completed and does not carry its usage yet.
 
+<a id="interface-reasoningOptionOf"></a>
+
+**`reasoningOptionOf`** · `src/t3/mapping.ts:141-145` · function · ×1 files · ×1 uses
+
+```ts
+export function reasoningOptionOf(model: T3ProviderModel): T3ModelOptionDescriptor | undefined
+```
+
+The model's reasoning control as the fork's own UI finds it (`isReasoningSelect`): a select the agent marked
+`reasoning`, or one with a known reasoning id.
+
 <a id="interface-runTurnUsage"></a>
 
-**`runTurnUsage`** · `src/t3/mapping.ts:137-146` · function · ×1 files · ×1 uses
+**`runTurnUsage`** · `src/t3/mapping.ts:165-174` · function · ×1 files · ×1 uses
 
 ```ts
 export function runTurnUsage(records: Pick<T3UsageRecords, "providerTurns" | "attempts">, runId: string): TurnUsage | null
@@ -198,17 +223,35 @@ The usage of run `runId` summed over its provider turns; `null` without complete
 
 <a id="interface-thinkingLevelOf"></a>
 
-**`thinkingLevelOf`** · `src/t3/mapping.ts:114-117` · function · ×1 files · ×1 uses
+**`thinkingLevelOf`** · `src/t3/mapping.ts:128-131` · function · ×1 files · ×1 uses
 
 ```ts
 export function thinkingLevelOf(selection: T3ModelSelection): ThinkingLevel | null
 ```
 
-The selection's thinking option when it holds one of the contract's levels, else `null`.
+The selection's reasoning option when it holds one of the contract's levels, else `null`.
+
+<a id="interface-toHarness"></a>
+
+**`toHarness`** · `src/t3/mapping.ts:238-245` · function · ×1 files · ×1 uses
+
+```ts
+export function toHarness(provider: T3Provider, capabilities: ReadonlySet<Capability>): Harness
+```
+
+A provider instance as a harness; the fork's model list carries no context window.
+
+<a id="interface-toModel"></a>
+
+**`toModel`** · `src/t3/mapping.ts:247-249` · function · ×1 files · ×1 uses
+
+```ts
+export function toModel(model: T3ProviderModel): Model
+```
 
 <a id="interface-withContextReferences"></a>
 
-**`withContextReferences`** · `src/t3/mapping.ts:250-263` · function · ×1 files · ×1 uses
+**`withContextReferences`** · `src/t3/mapping.ts:278-291` · function · ×1 files · ×1 uses
 
 ```ts
 export function withContextReferences(
@@ -219,19 +262,9 @@ export function withContextReferences(
 
 The message text referencing one record per block, and those records; rejects what the fork would drop.
 
-<a id="interface-withoutContextReferences"></a>
-
-**`withoutContextReferences`** · `src/t3/mapping.ts:266-268` · function · ×1 files · ×1 uses
-
-```ts
-export function withoutContextReferences(text: string): string
-```
-
-The text as it was sent, without the references `withContextReferences` appended.
-
 <a id="interface-RunReference"></a>
 
-**`RunReference`** · `src/t3/mapping.ts:67` · type · ×0 files · ×0 uses
+**`RunReference`** · `src/t3/mapping.ts:81` · type · ×0 files · ×0 uses
 
 ```ts
 export type RunReference

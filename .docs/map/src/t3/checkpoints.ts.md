@@ -1,8 +1,8 @@
 # `src/t3/checkpoints.ts`
 
-Lists, rewinds to, forks from and diffs checkpoints on the t3 fork.
+Lists, rewinds to, forks from and diffs checkpoints on the t3 fork; shares its rollback with turn removal.
 
-Only checkpoints of completed runs with status ready, a run id and an appRunOrdinal are listed, so the fork's baseline record (runId null, ordinal 0) is not offered as a rewind target.
+Only checkpoints of completed runs with status ready, a run id and an appRunOrdinal are listed, so the fork's baseline record (runId null, ordinal 0) is not offered as a rewind target. removeTurn.ts reads the full captured projection (baseline included) and rolls back through the same rollback function as rewind.
 
 Consumes:
 - orchestration.getThreadProjection (runs, checkpoints)
@@ -12,12 +12,13 @@ Consumes:
 
 Provides:
 - checkpoints, rewind, fork, diff, splitUnifiedPatch
+- rollbackTo and capturedCheckpointProjection for removeTurn.ts
 - CAPABILITIES: checkpoints, fork, diffs
 
 Invariants:
-- rewind sends restoreFiles from its option, default true; false rewinds the conversation only
-- rewind subscribes before dispatching and resolves on the provider-thread.updated that follows checkpoint.rollback-requested; a rollbackFailure for its command id rejects unavailable
-- Listing waits until every completed run names its checkpoint
+- rollbackTo sends restoreFiles as given; false rewinds the conversation only (rewind defaults it to true)
+- rollbackTo subscribes before dispatching and resolves on the provider-thread.updated that follows checkpoint.rollback-requested; a rollbackFailure for its command id rejects unavailable
+- Listing and capturedCheckpointProjection wait until every completed run names its checkpoint
 - fork PUTs the source's agent definition for the new thread before dispatching, rejecting unsupported when this connection does not hold it
 - Command origin is createdBy user, creationSource server
 
@@ -37,29 +38,77 @@ Invariants:
 ## Imported by
 
 - [`src/t3/engine.ts`](engine.ts.md)
+- [`src/t3/removeTurn.ts`](removeTurn.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CAPABILITIES`](#interface-CAPABILITIES) | constant | ×0 | ×0 |  | `src/t3/checkpoints.ts:33` |
-| [`checkpoints`](#interface-checkpoints) | function | ×0 | ×0 |  | `src/t3/checkpoints.ts:59-66` |
-| [`diff`](#interface-diff) | function | ×0 | ×0 |  | `src/t3/checkpoints.ts:118-136` |
-| [`fork`](#interface-fork) | function | ×0 | ×0 |  | `src/t3/checkpoints.ts:88-116` |
-| [`rewind`](#interface-rewind) | function | ×0 | ×0 |  | `src/t3/checkpoints.ts:68-86` |
-| [`splitUnifiedPatch`](#interface-splitUnifiedPatch) | function | ×0 | ×0 | One `FileDiff` per file section of a git unified patch. | `src/t3/checkpoints.ts:199-202` |
+| [`T3Checkpoint`](#interface-T3Checkpoint) | type | ×1 | ×5 | The fork's checkpoint record, as far as the adapter reads it; the baseline has no run and ordinal 0. | `src/t3/checkpoints.ts:41-49` |
+| [`capturedCheckpointProjection`](#interface-capturedCheckpointProjection) | function | ×1 | ×1 | The session's runs and checkpoint records (the baseline too), read once every completed run has its checkpoint. | `src/t3/checkpoints.ts:151-163` |
+| [`rollbackTo`](#interface-rollbackTo) | function | ×1 | ×1 | Rolls the session back to `target` and resolves once the fork has restored transcript (and files when asked). | `src/t3/checkpoints.ts:81-98` |
+| [`CAPABILITIES`](#interface-CAPABILITIES) | constant | ×0 | ×0 |  | `src/t3/checkpoints.ts:34` |
+| [`T3CheckpointProjection`](#interface-T3CheckpointProjection) | type | ×0 | ×0 |  | `src/t3/checkpoints.ts:54` |
+| [`checkpoints`](#interface-checkpoints) | function | ×0 | ×0 |  | `src/t3/checkpoints.ts:61-68` |
+| [`diff`](#interface-diff) | function | ×0 | ×0 |  | `src/t3/checkpoints.ts:130-148` |
+| [`fork`](#interface-fork) | function | ×0 | ×0 |  | `src/t3/checkpoints.ts:100-128` |
+| [`rewind`](#interface-rewind) | function | ×0 | ×0 |  | `src/t3/checkpoints.ts:70-78` |
+| [`splitUnifiedPatch`](#interface-splitUnifiedPatch) | function | ×0 | ×0 | One `FileDiff` per file section of a git unified patch. | `src/t3/checkpoints.ts:216-219` |
+
+<a id="interface-T3Checkpoint"></a>
+
+**`T3Checkpoint`** · `src/t3/checkpoints.ts:41-49` · type · ×1 files · ×5 uses
+
+```ts
+export type T3Checkpoint
+```
+
+The fork's checkpoint record, as far as the adapter reads it; the baseline has no run and ordinal 0.
+
+<a id="interface-capturedCheckpointProjection"></a>
+
+**`capturedCheckpointProjection`** · `src/t3/checkpoints.ts:151-163` · function · ×1 files · ×1 uses
+
+```ts
+export async function capturedCheckpointProjection(wire: Wire, id: SessionId): Promise<T3CheckpointProjection>
+```
+
+The session's runs and checkpoint records (the baseline too), read once every completed run has its checkpoint.
+
+<a id="interface-rollbackTo"></a>
+
+**`rollbackTo`** · `src/t3/checkpoints.ts:81-98` · function · ×1 files · ×1 uses
+
+```ts
+export async function rollbackTo(
+  wire: Wire,
+  id: SessionId,
+  target: Pick<T3Checkpoint, "id" | "scopeId">,
+  restoreFiles: boolean,
+): Promise<void>
+```
+
+Rolls the session back to `target` and resolves once the fork has restored transcript (and files when asked).
 
 <a id="interface-CAPABILITIES"></a>
 
-**`CAPABILITIES`** · `src/t3/checkpoints.ts:33` · constant · ×0 files · ×0 uses
+**`CAPABILITIES`** · `src/t3/checkpoints.ts:34` · constant · ×0 files · ×0 uses
 
 ```ts
 export const CAPABILITIES: ReadonlySet<Capability>
 ```
 
+<a id="interface-T3CheckpointProjection"></a>
+
+**`T3CheckpointProjection`** · `src/t3/checkpoints.ts:54` · type · ×0 files · ×0 uses
+
+```ts
+export type T3CheckpointProjection
+```
+
 <a id="interface-checkpoints"></a>
 
-**`checkpoints`** · `src/t3/checkpoints.ts:59-66` · function · ×0 files · ×0 uses
+**`checkpoints`** · `src/t3/checkpoints.ts:61-68` · function · ×0 files · ×0 uses
 
 ```ts
 export async function checkpoints(wire: Wire, id: SessionId): Promise<Checkpoint[]>
@@ -67,7 +116,7 @@ export async function checkpoints(wire: Wire, id: SessionId): Promise<Checkpoint
 
 <a id="interface-diff"></a>
 
-**`diff`** · `src/t3/checkpoints.ts:118-136` · function · ×0 files · ×0 uses
+**`diff`** · `src/t3/checkpoints.ts:130-148` · function · ×0 files · ×0 uses
 
 ```ts
 export async function diff(
@@ -79,7 +128,7 @@ export async function diff(
 
 <a id="interface-fork"></a>
 
-**`fork`** · `src/t3/checkpoints.ts:88-116` · function · ×0 files · ×0 uses
+**`fork`** · `src/t3/checkpoints.ts:100-128` · function · ×0 files · ×0 uses
 
 ```ts
 export async function fork(
@@ -92,7 +141,7 @@ export async function fork(
 
 <a id="interface-rewind"></a>
 
-**`rewind`** · `src/t3/checkpoints.ts:68-86` · function · ×0 files · ×0 uses
+**`rewind`** · `src/t3/checkpoints.ts:70-78` · function · ×0 files · ×0 uses
 
 ```ts
 export async function rewind(
@@ -105,7 +154,7 @@ export async function rewind(
 
 <a id="interface-splitUnifiedPatch"></a>
 
-**`splitUnifiedPatch`** · `src/t3/checkpoints.ts:199-202` · function · ×0 files · ×0 uses
+**`splitUnifiedPatch`** · `src/t3/checkpoints.ts:216-219` · function · ×0 files · ×0 uses
 
 ```ts
 export function splitUnifiedPatch(patch: string): FileDiff[]

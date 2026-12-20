@@ -27,6 +27,7 @@ Invariants:
 - [`src/t3/browser.ts`](browser.ts.md)
 - [`src/t3/checkpoints.ts`](checkpoints.ts.md)
 - [`src/t3/commands.ts`](commands.ts.md)
+- [`src/t3/contextBreakdown.ts`](contextBreakdown.ts.md)
 - [`src/t3/contextUsage.ts`](contextUsage.ts.md)
 - [`src/t3/dialogs.ts`](dialogs.ts.md)
 - [`src/t3/engine.ts`](engine.ts.md)
@@ -34,6 +35,7 @@ Invariants:
 - [`src/t3/index.ts`](index.ts.md)
 - [`src/t3/modelSelection.ts`](modelSelection.ts.md)
 - [`src/t3/nativeImport.ts`](nativeImport.ts.md)
+- [`src/t3/pendingMessages.ts`](pendingMessages.ts.md)
 - [`src/t3/sessionDeletion.ts`](sessionDeletion.ts.md)
 - [`src/t3/sessionListing.ts`](sessionListing.ts.md)
 - [`src/t3/threadRuns.ts`](threadRuns.ts.md)
@@ -45,12 +47,12 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`translatingWireErrors`](#interface-translatingWireErrors) | function | ×17 | ×45 | Resolves as `operation` does, rejecting a `WireError` as the matching `EngineError`. | `src/t3/errors.ts:16-22` |
-| [`unsupported`](#interface-unsupported) | function | ×8 | ×9 |  | `src/t3/errors.ts:24-26` |
+| [`translatingWireErrors`](#interface-translatingWireErrors) | function | ×19 | ×50 | Resolves as `operation` does, rejecting a `WireError` as the matching `EngineError`. | `src/t3/errors.ts:16-22` |
+| [`unsupported`](#interface-unsupported) | function | ×9 | ×10 |  | `src/t3/errors.ts:24-26` |
 
 <a id="interface-translatingWireErrors"></a>
 
-**`translatingWireErrors`** · `src/t3/errors.ts:16-22` · function · ×17 files · ×45 uses
+**`translatingWireErrors`** · `src/t3/errors.ts:16-22` · function · ×19 files · ×50 uses
 
 ```ts
 export async function translatingWireErrors<Result>(operation: Promise<Result>): Promise<Result>
@@ -60,7 +62,7 @@ Resolves as `operation` does, rejecting a `WireError` as the matching `EngineErr
 
 <a id="interface-unsupported"></a>
 
-**`unsupported`** · `src/t3/errors.ts:24-26` · function · ×8 files · ×9 uses
+**`unsupported`** · `src/t3/errors.ts:24-26` · function · ×9 files · ×10 uses
 
 ```ts
 export function unsupported(capability: Capability, detail = `requires capability "${capability}"`): EngineError

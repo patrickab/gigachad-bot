@@ -14,6 +14,8 @@
 | [`capabilities.ts`](conformance/capabilities.ts.md)         | Conformance suite: a capability the subject's harness does not declare (as `harnesses()` lists it) makes every… |
 | [`checkpoints.ts`](conformance/checkpoints.ts.md)           | Conformance suite: `checkpoints`, `rewind`, `fork` and `diff` on sessions whose turns write files to the workspace. One… |
 | [`commands.ts`](conformance/commands.ts.md)                 | Conformance suite: listing and running a session's harness commands; runs only when the subject's harness declares… |
+| [`contextBreakdown.ts`](conformance/contextBreakdown.ts.md) | Conformance suite: `contextBreakdown` splits a session's used tokens into the parts of its agent definition and the… |
+| [`contextEdits.ts`](conformance/contextEdits.ts.md)         | Conformance suite: `context_pruned` and `context_folded` items of a harness declaring `contextPrune` / `contextFold`,… |
 | [`contextInjection.ts`](conformance/contextInjection.ts.md) | Conformance suite: a turn's context blocks reach the harness's prompt, at a turn's start and with a steer into a… |
 | [`contextUsage.ts`](conformance/contextUsage.ts.md)         | Conformance suite: `contextUsage` answers zero tokens before any turn and used tokens after one, the session's event… |
 | [`definitions.ts`](conformance/definitions.ts.md)           | Conformance suite: a session's harness starts with exactly the agent definition it was created from. |
@@ -22,9 +24,13 @@
 | [`harnesses.ts`](conformance/harnesses.ts.md)               | Conformance suite: the engine lists the subject's harness with the subject's model, and no listed harness declares a… |
 | [`index.ts`](conformance/index.ts.md)                       | Entry `harness-bridge/conformance`: registers the `bun:test` suites an engine adapter must pass to be compatible. Each… |
 | [`modelSwitch.ts`](conformance/modelSwitch.ts.md)           | Conformance suite: changing a session's model and thinking level with `setModel`; runs only when the subject's harness… |
+| [`notices.ts`](conformance/notices.ts.md)                   | Conformance suite: a notice a harness raises in a turn is a `notice` item, live and in the transcript, never a `native`… |
+| [`pendingMessages.ts`](conformance/pendingMessages.ts.md)   | Conformance suite: `pendingMessages` and the `pending.updated` events of a harness declaring `steer` or `queue`. |
+| [`removeTurn.ts`](conformance/removeTurn.ts.md)             | Conformance suite: `removeTurn` on a harness declaring `checkpoints`. One session runs three file-writing turns; its… |
 | [`sessionDeletion.ts`](conformance/sessionDeletion.ts.md)   | Conformance suite: `deleteSession` on a session with a running turn, a written workspace file and (with `fork`) a fork.… |
 | [`sessionImport.ts`](conformance/sessionImport.ts.md)       | Conformance suite: `importNative` turns a native session file of the subject's harness into an idle session that… |
 | [`sessionListing.ts`](conformance/sessionListing.ts.md)     | Conformance suite: `list` (order, paging, filters), `archive` and `pin` (flags in `getSession` and `list`) and `search`… |
+| [`statusItems.ts`](conformance/statusItems.ts.md)           | Conformance suite: `status` items a harness declaring `statusItems` emits, live and in the transcript. A key's first… |
 | [`structuredOutput.ts`](conformance/structuredOutput.ts.md) | Conformance suite: a turn sent with an output schema ends with the typed value, or fails `output_invalid` /… |
 | [`subagents.ts`](conformance/subagents.ts.md)               | Conformance suite: a harness's own subagent shows in the spawning session as a `subagent` item, in the stored… |
 | [`subject.ts`](conformance/subject.ts.md)                   | Describes what a conformance suite runs against and shares the per-suite engine connection. |

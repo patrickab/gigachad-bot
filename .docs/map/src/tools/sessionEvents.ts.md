@@ -1,6 +1,6 @@
 # `src/tools/sessionEvents.ts`
 
-Wake lines and UI-only parts of sessions the engine does not wake (fixed-token clients), served as server-sent events…
+Wake lines, UI-only parts, status lines and notices of sessions the engine does not wake (fixed-token clients), served…
 
 ## Directory
 
@@ -18,12 +18,12 @@ Wake lines and UI-only parts of sessions the engine does not wake (fixed-token c
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionEvents`](#interface-SessionEvents) | class | ×1 | ×1 |  | `src/tools/sessionEvents.ts:18-72` |
-| [`SessionEvent`](#interface-SessionEvent) | type | ×0 | ×0 |  | `src/tools/sessionEvents.ts:11` |
+| [`SessionEvents`](#interface-SessionEvents) | class | ×1 | ×1 |  | `src/tools/sessionEvents.ts:21-75` |
+| [`SessionEvent`](#interface-SessionEvent) | type | ×0 | ×0 |  | `src/tools/sessionEvents.ts:11-14` |
 
 <a id="interface-SessionEvents"></a>
 
-**`SessionEvents`** · `src/tools/sessionEvents.ts:18-72` · class · ×1 files · ×1 uses
+**`SessionEvents`** · `src/tools/sessionEvents.ts:21-75` · class · ×1 files · ×1 uses
 
 ```ts
 export class SessionEvents
@@ -31,7 +31,7 @@ export class SessionEvents
 
 <a id="interface-SessionEvent"></a>
 
-**`SessionEvent`** · `src/tools/sessionEvents.ts:11` · type · ×0 files · ×0 uses
+**`SessionEvent`** · `src/tools/sessionEvents.ts:11-14` · type · ×0 files · ×0 uses
 
 ```ts
 export type SessionEvent

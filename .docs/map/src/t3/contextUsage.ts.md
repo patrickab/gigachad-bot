@@ -29,6 +29,7 @@ Invariants:
 
 ## Imported by
 
+- [`src/t3/contextBreakdown.ts`](contextBreakdown.ts.md)
 - [`src/t3/engine.ts`](engine.ts.md)
 - [`src/t3/events.ts`](events.ts.md)
 - [`src/t3/mapping.ts`](mapping.ts.md)
@@ -43,9 +44,9 @@ Invariants:
 | [`T3RunAttempt`](#interface-T3RunAttempt) | type | ×1 | ×2 | The fork's run attempt, as far as this module reads it. | `src/t3/contextUsage.ts:44` |
 | [`T3TokenUsage`](#interface-T3TokenUsage) | type | ×1 | ×2 | The fork's token usage of one provider turn, as far as this module reads it. | `src/t3/contextUsage.ts:20` |
 | [`T3TurnTokenUsage`](#interface-T3TurnTokenUsage) | type | ×1 | ×2 | The fork's token counts of one provider turn, as far as `mapping.ts` reads them (fork: providerRuntime.ts).… | `src/t3/contextUsage.ts:27-33` |
+| [`contextUsage`](#interface-contextUsage) | function | ×1 | ×1 | Rejects `not_found` for an unknown session. | `src/t3/contextUsage.ts:54-62` |
 | [`sessionContextUsage`](#interface-sessionContextUsage) | function | ×1 | ×1 | The latest token usage of the provider turns no rewind rolled back. | `src/t3/contextUsage.ts:65-67` |
 | [`CAPABILITIES`](#interface-CAPABILITIES) | constant | ×0 | ×0 |  | `src/t3/contextUsage.ts:17` |
-| [`contextUsage`](#interface-contextUsage) | function | ×0 | ×0 | Rejects `not_found` for an unknown session. | `src/t3/contextUsage.ts:54-62` |
 
 <a id="interface-T3UsageRecords"></a>
 
@@ -99,6 +100,16 @@ The fork's token counts of one provider turn, as far as `mapping.ts` reads them 
 `inputTokens` includes cache reads (`cachedInputTokens`) and writes (`cacheCreationTokens`); both counts are
 present when `usageStatus` is `complete`.
 
+<a id="interface-contextUsage"></a>
+
+**`contextUsage`** · `src/t3/contextUsage.ts:54-62` · function · ×1 files · ×1 uses
+
+```ts
+export async function contextUsage(wire: Wire, id: SessionId): Promise<ContextUsage>
+```
+
+Rejects `not_found` for an unknown session.
+
 <a id="interface-sessionContextUsage"></a>
 
 **`sessionContextUsage`** · `src/t3/contextUsage.ts:65-67` · function · ×1 files · ×1 uses
@@ -116,13 +127,3 @@ The latest token usage of the provider turns no rewind rolled back.
 ```ts
 export const CAPABILITIES: ReadonlySet<Capability>
 ```
-
-<a id="interface-contextUsage"></a>
-
-**`contextUsage`** · `src/t3/contextUsage.ts:54-62` · function · ×0 files · ×0 uses
-
-```ts
-export async function contextUsage(wire: Wire, id: SessionId): Promise<ContextUsage>
-```
-
-Rejects `not_found` for an unknown session.

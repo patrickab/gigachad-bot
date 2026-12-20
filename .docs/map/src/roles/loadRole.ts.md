@@ -19,11 +19,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadRole`](#interface-loadRole) | function | ×0 | ×0 |  | `src/roles/loadRole.ts:79-113` |
+| [`loadRole`](#interface-loadRole) | function | ×0 | ×0 |  | `src/roles/loadRole.ts:80-114` |
 
 <a id="interface-loadRole"></a>
 
-**`loadRole`** · `src/roles/loadRole.ts:79-113` · function · ×0 files · ×0 uses
+**`loadRole`** · `src/roles/loadRole.ts:80-114` · function · ×0 files · ×0 uses
 
 ```ts
 export async function loadRole<H = unknown>(path: string): Promise<Role<H>>

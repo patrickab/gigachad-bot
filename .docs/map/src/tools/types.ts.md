@@ -23,18 +23,19 @@ Types of the tool server kit (`harness-bridge/tools`): one MCP server over HTTP 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolServer`](#interface-ToolServer) | interface | ×3 | ×3 |  | `src/tools/types.ts:68-79` |
-| [`ToolGrant`](#interface-ToolGrant) | type | ×2 | ×4 |  | `src/tools/types.ts:81-88` |
-| [`FixedToken`](#interface-FixedToken) | type | ×1 | ×2 |  | `src/tools/types.ts:25` |
-| [`Tool`](#interface-Tool) | type | ×1 | ×2 |  | `src/tools/types.ts:27-34` |
-| [`ToolContext`](#interface-ToolContext) | type | ×1 | ×2 |  | `src/tools/types.ts:36-44` |
-| [`ToolResult`](#interface-ToolResult) | type | ×1 | ×2 |  | `src/tools/types.ts:46-52` |
-| [`ToolServerOptions`](#interface-ToolServerOptions) | type | ×1 | ×2 |  | `src/tools/types.ts:8-23` |
-| [`UiOnlyPart`](#interface-UiOnlyPart) | type | ×1 | ×1 |  | `src/tools/types.ts:54-66` |
+| [`ToolServer`](#interface-ToolServer) | interface | ×3 | ×3 |  | `src/tools/types.ts:83-97` |
+| [`ToolGrant`](#interface-ToolGrant) | type | ×2 | ×4 |  | `src/tools/types.ts:99-106` |
+| [`FixedToken`](#interface-FixedToken) | type | ×1 | ×2 |  | `src/tools/types.ts:29` |
+| [`ThreadItemPart`](#interface-ThreadItemPart) | type | ×1 | ×2 |  | `src/tools/types.ts:62-67` |
+| [`Tool`](#interface-Tool) | type | ×1 | ×2 |  | `src/tools/types.ts:31-38` |
+| [`ToolContext`](#interface-ToolContext) | type | ×1 | ×2 |  | `src/tools/types.ts:40-52` |
+| [`ToolResult`](#interface-ToolResult) | type | ×1 | ×2 |  | `src/tools/types.ts:54-60` |
+| [`ToolServerOptions`](#interface-ToolServerOptions) | type | ×1 | ×2 |  | `src/tools/types.ts:10-27` |
+| [`UiOnlyPart`](#interface-UiOnlyPart) | type | ×1 | ×1 |  | `src/tools/types.ts:69-81` |
 
 <a id="interface-ToolServer"></a>
 
-**`ToolServer`** · `src/tools/types.ts:68-79` · interface · ×3 files · ×3 uses
+**`ToolServer`** · `src/tools/types.ts:83-97` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface ToolServer
@@ -42,7 +43,7 @@ export interface ToolServer
 
 <a id="interface-ToolGrant"></a>
 
-**`ToolGrant`** · `src/tools/types.ts:81-88` · type · ×2 files · ×4 uses
+**`ToolGrant`** · `src/tools/types.ts:99-106` · type · ×2 files · ×4 uses
 
 ```ts
 export type ToolGrant
@@ -50,15 +51,23 @@ export type ToolGrant
 
 <a id="interface-FixedToken"></a>
 
-**`FixedToken`** · `src/tools/types.ts:25` · type · ×1 files · ×2 uses
+**`FixedToken`** · `src/tools/types.ts:29` · type · ×1 files · ×2 uses
 
 ```ts
 export type FixedToken
 ```
 
+<a id="interface-ThreadItemPart"></a>
+
+**`ThreadItemPart`** · `src/tools/types.ts:62-67` · type · ×1 files · ×2 uses
+
+```ts
+export type ThreadItemPart
+```
+
 <a id="interface-Tool"></a>
 
-**`Tool`** · `src/tools/types.ts:27-34` · type · ×1 files · ×2 uses
+**`Tool`** · `src/tools/types.ts:31-38` · type · ×1 files · ×2 uses
 
 ```ts
 export type Tool
@@ -66,7 +75,7 @@ export type Tool
 
 <a id="interface-ToolContext"></a>
 
-**`ToolContext`** · `src/tools/types.ts:36-44` · type · ×1 files · ×2 uses
+**`ToolContext`** · `src/tools/types.ts:40-52` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolContext
@@ -74,7 +83,7 @@ export type ToolContext
 
 <a id="interface-ToolResult"></a>
 
-**`ToolResult`** · `src/tools/types.ts:46-52` · type · ×1 files · ×2 uses
+**`ToolResult`** · `src/tools/types.ts:54-60` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolResult
@@ -82,7 +91,7 @@ export type ToolResult
 
 <a id="interface-ToolServerOptions"></a>
 
-**`ToolServerOptions`** · `src/tools/types.ts:8-23` · type · ×1 files · ×2 uses
+**`ToolServerOptions`** · `src/tools/types.ts:10-27` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolServerOptions
@@ -90,7 +99,7 @@ export type ToolServerOptions
 
 <a id="interface-UiOnlyPart"></a>
 
-**`UiOnlyPart`** · `src/tools/types.ts:54-66` · type · ×1 files · ×1 uses
+**`UiOnlyPart`** · `src/tools/types.ts:69-81` · type · ×1 files · ×1 uses
 
 ```ts
 export type UiOnlyPart

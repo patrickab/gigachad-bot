@@ -24,7 +24,9 @@ Changing a t3 session's model and thinking level (`setModel`, capability `modelS
 | --- | --- | --- | --- | --- | --- |
 | [`CAPABILITIES`](#interface-CAPABILITIES) | constant | ×0 | ×0 |  | `src/t3/modelSelection.ts:30` |
 | [`UNPROVEN_CAPABILITIES_BY_HARNESS`](#interface-UNPROVEN_CAPABILITIES_BY_HARNESS) | constant | ×0 | ×0 |  | `src/t3/modelSelection.ts:31` |
-| [`setModel`](#interface-setModel) | function | ×0 | ×0 |  | `src/t3/modelSelection.ts:38-62` |
+| [`listedModelOf`](#interface-listedModelOf) | function | ×0 | ×0 | The harness's model `model` as the fork lists it; rejects `invalid_input` when the harness does not list it. | `src/t3/modelSelection.ts:63-73` |
+| [`setModel`](#interface-setModel) | function | ×0 | ×0 |  | `src/t3/modelSelection.ts:35-60` |
+| [`thinkingOptionsFor`](#interface-thinkingOptionsFor) | function | ×0 | ×0 | The selection options that run `model` at `thinking`, under the model's own reasoning option id. The option ids differ… | `src/t3/modelSelection.ts:79-89` |
 
 <a id="interface-CAPABILITIES"></a>
 
@@ -42,9 +44,23 @@ export const CAPABILITIES: ReadonlySet<Capability>
 export const UNPROVEN_CAPABILITIES_BY_HARNESS: UnprovenCapabilitiesByHarness
 ```
 
+<a id="interface-listedModelOf"></a>
+
+**`listedModelOf`** · `src/t3/modelSelection.ts:63-73` · function · ×0 files · ×0 uses
+
+```ts
+export async function listedModelOf(
+  wire: Wire,
+  harness: HarnessId,
+  model: ModelId,
+): Promise<{ wireModel: T3ProviderModel }>
+```
+
+The harness's model `model` as the fork lists it; rejects `invalid_input` when the harness does not list it.
+
 <a id="interface-setModel"></a>
 
-**`setModel`** · `src/t3/modelSelection.ts:38-62` · function · ×0 files · ×0 uses
+**`setModel`** · `src/t3/modelSelection.ts:35-60` · function · ×0 files · ×0 uses
 
 ```ts
 export async function setModel(
@@ -54,3 +70,17 @@ export async function setModel(
   input: ModelChange,
 ): Promise<SessionSummary>
 ```
+
+<a id="interface-thinkingOptionsFor"></a>
+
+**`thinkingOptionsFor`** · `src/t3/modelSelection.ts:79-89` · function · ×0 files · ×0 uses
+
+```ts
+export function thinkingOptionsFor(
+  model: T3ProviderModel,
+  thinking: ThinkingLevel | null,
+): { id: string; value: string }[]
+```
+
+The selection options that run `model` at `thinking`, under the model's own reasoning option id. The option ids
+differ per agent, so any reasoning option of the previous model is dropped first.
