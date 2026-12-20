@@ -112,6 +112,17 @@ describe("the agent definition", () => {
     expect(overridden).toMatchObject({ harness: CODEX, model: "codex-model", thinking: "low", title: "a title" });
   });
 
+  test("run hooks reach createSession, and none are passed when left out", async () => {
+    const engine = engineWithAllCapabilities();
+    const hooks = { onRunEnd: () => ({ action: "done" as const }) };
+    await runRole(engine, plainRole, { workspace, task: "t" });
+    await runRole(engine, plainRole, { workspace, task: "t", hooks });
+
+    const [without, withHooks] = engine.createSessionCalls;
+    expect(without).not.toHaveProperty("hooks");
+    expect(withHooks!.hooks).toBe(hooks);
+  });
+
   test("a workspace context file becomes its absolute path and is left out when missing", async () => {
     await writeFile(join(workspace, "AGENTS.md"), "rules");
     const role: Role<string> = {

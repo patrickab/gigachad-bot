@@ -11,6 +11,7 @@ import type {
   JsonSchema,
   McpServer,
   ModelId,
+  RunHooks,
   SessionId,
   SessionSummary,
   ThinkingLevel,
@@ -59,6 +60,8 @@ export type RoleRunInput = {
   title?: string;
   /** The consumer's running tool servers; each server a role's `serverTools` names must be among them. */
   toolServers?: readonly ToolServer[];
+  /** Run hooks registered with the session at `createSession` (`beforeTool` can only be given there). */
+  hooks?: RunHooks;
 };
 
 export type RoleRun<H> = { session: SessionSummary; handoff: Promise<H> };
