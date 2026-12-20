@@ -2,21 +2,24 @@
 
 Lists, rewinds to, forks from and diffs checkpoints on the t3 fork.
 
+Only checkpoints of completed runs with status ready, a run id and an appRunOrdinal are listed, so the fork's baseline record (runId null, ordinal 0) is not offered as a rewind target.
+
 Consumes:
 - orchestration.getThreadProjection (runs, checkpoints)
 - orchestration.dispatchCommand checkpoint.rollback and thread.fork
 - orchestration.getTurnDiff
+- Thread events checkpoint.rollback-requested, provider-thread.updated, thread.metadata-updated (rollbackFailure {requestId, message})
 
 Provides:
 - checkpoints, rewind, fork, diff, splitUnifiedPatch
 - CAPABILITIES: checkpoints, fork, diffs
 
 Invariants:
-- rewind sends restoreFiles from its option, default true (files restored); false rewinds the conversation only and leaves workspace files
-- rewind subscribes before dispatching and resolves on the provider-thread.updated the fork commits
+- rewind sends restoreFiles from its option, default true; false rewinds the conversation only
+- rewind subscribes before dispatching and resolves on the provider-thread.updated that follows checkpoint.rollback-requested; a rollbackFailure for its command id rejects unavailable
 - Listing waits until every completed run names its checkpoint
-- fork PUTs the source's agent definition for the new thread before dispatching
-- A forked thread shares its source's workspace: the fork refuses a file-restoring rewind there; a conversation-only one should work (read from the fork source, not run)
+- fork PUTs the source's agent definition for the new thread before dispatching, rejecting unsupported when this connection does not hold it
+- Command origin is createdBy user, creationSource server
 
 ## Directory
 

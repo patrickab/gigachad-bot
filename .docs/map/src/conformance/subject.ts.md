@@ -2,26 +2,21 @@
 
 Describes what a conformance suite runs against and shares the per-suite engine connection.
 
-Suites use only the Engine contract. The subject gives harness, model, a workspace factory, scenario texts, tool names and, per capability, the extra facts or hooks its suite needs (native session files, commands, usage meters, opening a browser).
+The subject gives harness, model, a workspace factory, scenario texts, tool names and, per capability, the extra facts or hooks its suite needs.
 
 Consumes:
 - Engine contract types
 
 Provides:
 - ConformanceSubject, ConformanceScenarios, LoadedDefinition, useEngine, useHarnessCapabilities
-- LoadedDefinition.instructions: one text holding the system prompt and each context file's labelled <project_instructions path="..."> block as the model gets them, plus skill names and MCP server names
-- Optional scenarios listServerTools and callServerTool; the tool server suite runs only when a subject has both
-- Optional scenarios askDialog (needed with dialogs) and spawnSubagent (needed with subagents)
-- Optional nativeSession (write a native file for a workspace, find the file an imported session continues on); required when the harness declares importSessions
-- readsPiExtras (optional): whether the subject's harness takes PiExtras as extras; the definitions suite then checks invalid agentDirEntries are refused
-- reportsTurnUsage: whether completed turns carry token counts; when false their usage must be null
-- Optional commands {turnStarting, turnless} (needed with commands) and usageMeters (needed with usage)
-- Optional openBrowser(session): makes a browser run for the session as its agent would; required when the harness declares browser
+- Required scenarios: slowReply, reasoning, toolCall, writeFile, fail, busy, reply, loadedDefinition
+- Optional scenarios: revealPrompt, revealSteer (needed with contextInjection), listServerTools, callServerTool (tool server suite), askDialog (dialogs), spawnSubagent (subagents)
+- Optional: extras, nativeSession, readsPiExtras, commands, usageMeters, openBrowser; required reportsTurnUsage
 
 Invariants:
 - Suites gate on the capabilities harnesses() lists for the subject's harness
 - nativeSession.write puts the file outside the engine's own store
-- readsPiExtras is declared by the subject, never inferred from harness id or extras
+- readsPiExtras is declared by the subject, never inferred
 
 ## Directory
 
