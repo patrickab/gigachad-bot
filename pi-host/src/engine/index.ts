@@ -187,7 +187,7 @@ export function createEngineBridge(
     return grantedSession(grants, async () => invoke(await engine(), "createSession", [withPinnedModel(input), ...args.slice(1)]));
   }
 
-  /** The session `start` creates, with `grants` bound to it; when `start` fails they are revoked. */
+  /** The session `start` creates, with `grants` bound to it; when `start` or a bind fails they are revoked. */
   async function grantedSession(grants: readonly ToolGrant[], start: () => Promise<unknown>): Promise<SessionSummary> {
     let session: SessionSummary;
     try {
@@ -196,7 +196,12 @@ export function createEngineBridge(
       await Promise.all(grants.map((grant) => grant.revoke()));
       throw error;
     }
-    await Promise.all(grants.map((grant) => grant.bind(session.id)));
+    try {
+      await Promise.all(grants.map((grant) => grant.bind(session.id)));
+    } catch (error) {
+      await Promise.allSettled(grants.map((grant) => grant.revoke()));
+      throw error;
+    }
     return session;
   }
 
