@@ -1,17 +1,15 @@
-// The Pi tab's turn actions on a thread (contracts thread-tab-parts, pi-tab-threads "Edit turn"): fork and edit.
+// The Pi tab's turn actions on a thread (contracts thread-tab-parts, pi-tab-threads, thread-features-seams): fork, edit, delete.
 // - Fork branches a new thread at the turn's checkpoint and opens it in the tab's place
-// - Edit rewinds to the checkpoint before the edited turn, restoring files, then sends the edited text; a prompt before
-//   the first checkpoint has nothing to rewind to, so a new thread in the same folder and on the same model gets the text
+// - Edit and delete remove the prompt's engine turn and every later one (`removeTurn`): delete keeps the workspace files,
+//   edit restores them, then sends the edited text, so even the first turn is edited in place
+// - Edit and delete are offered only when the thread's harness has `checkpoints` (`useThreadCapabilities`), never by harness name
 // - An edit re-sends the prompt's images: the thread holds them as image URLs, read here and sent again as data
 // - Each handler rejects with an Error carrying the Pi tab's turn-error wording; the thread view shows it as its error notice
-// - Reads the transcript and summary of the live thread `ThreadView` holds, at call time, so the hook never re-renders
 import { useMemo } from "react"
-import {
-  ApiError, createThread, fetchBytes, sendToThread, liveThread, type CheckpointId, type OutgoingImage, type ThreadImage,
-  type ThreadItem,
-} from "@/lib/client"
+import { ApiError, fetchBytes, type CheckpointId, type OutgoingImage, type ThreadImage } from "@/lib/client"
+import type { Capability } from "@/lib/domain/threads"
 import { blobToDataUrl } from "@/lib/utils"
-import { useThreadActions, type ThreadActions } from "@/features/threads/useThread"
+import { useThreadActions, useThreadCapabilities, type ThreadActions } from "@/features/threads/useThread"
 import type { ThreadTurnActions, UserItem } from "./ThreadTranscript"
 
 const CONFLICT_STATUS = 409
@@ -41,42 +39,36 @@ async function outgoingImage(image: ThreadImage): Promise<OutgoingImage> {
   return { mimeType: image.mimeType, data: dataUrl.slice(dataUrl.indexOf(",") + 1) }
 }
 
-/** The checkpoint of the last item before `prompt`: rewinding to it drops `prompt`'s turn and every later one. */
-export function checkpointBefore(items: ThreadItem[], prompt: UserItem): CheckpointId | null {
-  const promptIndex = items.findIndex((item) => item.itemId === prompt.itemId)
-  if (promptIndex < 0) throw new Error("The edited turn is no longer in the thread")
-  return items.slice(0, promptIndex).findLast((item) => item.checkpointId !== undefined)?.checkpointId ?? null
+/** The engine turn `prompt` opened; a prompt without one (a UI part, a legacy item) cannot be removed. */
+function turnOf(prompt: UserItem) {
+  if (prompt.turnId === undefined) throw new Error("This turn cannot be removed")
+  return prompt.turnId
 }
 
-function turnActions(threadId: string, actions: ThreadActions, openThread: (threadId: string) => void) {
-  const live = liveThread(threadId)
-
-  const restartWith = async (text: string, images: OutgoingImage[]) => {
-    const summary = live.store.get().summary
-    if (!summary) throw new Error("The thread is not loaded yet")
-    const created = await createThread({ cwd: summary.cwd, model: summary.model })
-    await sendToThread(created.threadId, text, images, "prompt")
-    openThread(created.threadId)
-  }
+function turnActions(actions: ThreadActions, openThread: (threadId: string) => void, capabilities: ReadonlySet<Capability>): ThreadTurnActions {
+  const onFork = (checkpointId: CheckpointId) => asTurnAction(async () => {
+    const forked = await actions.fork(checkpointId)
+    openThread(forked.threadId)
+  })
+  if (!capabilities.has("checkpoints")) return { onFork }
 
   return {
-    onFork: (checkpointId: CheckpointId) => asTurnAction(async () => {
-      const forked = await actions.fork(checkpointId)
-      openThread(forked.threadId)
-    }),
-    onEdit: (prompt: UserItem, text: string) => asTurnAction(async () => {
-      const checkpointId = checkpointBefore(live.store.get().thread.transcript.items, prompt)
-      // Read before the rewind: it may drop the images along with the turn
+    onFork,
+    onEdit: (prompt, text) => asTurnAction(async () => {
+      // Read before the removal: it drops the images along with the turn
       const images = await Promise.all(prompt.images.map(outgoingImage))
-      if (checkpointId === null) return restartWith(text, images)
-      await actions.rewind(checkpointId, true)
+      await actions.removeTurn(turnOf(prompt), { restoreFiles: true })
       await actions.send(text, images)
     }),
-  } satisfies ThreadTurnActions
+    onDelete: (prompt) => asTurnAction(async () => {
+      await actions.removeTurn(turnOf(prompt), { restoreFiles: false })
+    }),
+  }
 }
 
-/** Fork and edit for `threadId`'s settled turns; `openThread` opens a thread in the current tab's place. */
+/** Fork, edit and delete for `threadId`'s settled turns; `openThread` opens a thread in the current tab's place. */
 export function useThreadTurnActions(threadId: string, openThread: (threadId: string) => void): ThreadTurnActions {
   const actions = useThreadActions(threadId)
-  return useMemo(() => turnActions(threadId, actions, openThread), [threadId, actions, openThread])
+  const capabilities = useThreadCapabilities(threadId)
+  return useMemo(() => turnActions(actions, openThread, capabilities), [actions, openThread, capabilities])
 }

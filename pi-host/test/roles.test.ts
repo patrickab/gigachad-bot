@@ -35,7 +35,7 @@ async function workspaceWithGuide(): Promise<string> {
 /** A tool server named like pi-host's whose grants hold a fixed MCP entry; nothing listens. */
 function fakeToolServer(): ToolServer {
   const grant = { mcpServer: { name: "gigachad", url: "http://127.0.0.1:1/mcp" }, bind: async () => {}, revoke: async () => {} };
-  return { name: "gigachad", url: "http://127.0.0.1:1", issue: () => grant, revoke: async () => {}, wake: async () => {}, close: async () => {} };
+  return { name: "gigachad", url: "http://127.0.0.1:1", issue: () => grant, revoke: async () => {}, wake: async () => {}, status: () => {}, notice: () => {}, close: async () => {} };
 }
 
 describe("role files", () => {

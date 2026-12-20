@@ -1,8 +1,12 @@
 // A fake of the backend's agent-thread routes and the page's thread socket, for views that hold live threads (Pi tab tests).
 // Install it with `vi.stubGlobal` through `installFakeThreadBackend`; every test resets it with `resetFakeThreadBackend`.
+// - `POST /remove-turn` drops the items of the turn and every later one (by first appearance in `items`), unless a dry run
+// - Capability routes answer 409 where the thread's fields say the harness lacks them (`pending: null`, no `contextBreakdown`)
 import { act } from "@testing-library/react"
 import { vi } from "vitest"
-import type { EngineEvent, Harness, ThreadSummary, ThreadUsage, TranscriptItem } from "@/lib/domain/threads"
+import type {
+  ContextBreakdown, EngineEvent, Harness, PendingMessage, ThreadServerFrame, ThreadSummary, ThreadUsage, ToolStatusLine, TranscriptItem, TurnId,
+} from "@/lib/domain/threads"
 
 /** An engine event without the fields the fake socket fills in. */
 export type EventBody = EngineEvent extends infer Event ? (Event extends unknown ? Omit<Event, "cursor" | "session" | "at"> : never) : never
@@ -35,6 +39,11 @@ export class FakeSocket {
   emit(threadId: string, event: EventBody) {
     cursor += 1
     const frame = { type: "event", threadId, event: { ...event, cursor: `c${cursor}`, session: threadId, at: AT } }
+    this.frame(frame as ThreadServerFrame)
+  }
+
+  /** Deliver a frame as the backend sends it, e.g. `tool_status_changed` or `tool_notice`. */
+  frame(frame: ThreadServerFrame) {
     act(() => this.onmessage?.({ data: JSON.stringify(frame) }))
   }
 }
@@ -43,6 +52,12 @@ export interface FakeThread {
   summary: ThreadSummary
   items: TranscriptItem[]
   usage?: ThreadUsage
+  /** `GET /pending`; absent: none, null: 409 (the harness has neither steer nor queue). */
+  pending?: PendingMessage[] | null
+  /** `GET /tool-status` lines; absent: none. */
+  toolStatus?: ToolStatusLine[]
+  /** `GET /context-breakdown`; absent: 409 (unsupported). */
+  contextBreakdown?: ContextBreakdown
 }
 
 export interface FakeRequest {
@@ -90,9 +105,29 @@ function createDefault({ cwd, model }: { cwd: string; model: ThreadSummary["mode
   return Promise.resolve(json(summary))
 }
 
-function threadRoute(thread: FakeThread, rest: string, method: string): Response {
+const UNSUPPORTED = () => json({ detail: "unsupported" }, 409)
+
+/** The turns of `items` from `turn` on, in order of first appearance. */
+function turnsFrom(items: TranscriptItem[], turn: TurnId): TurnId[] {
+  const turns = [...new Set(items.map((item) => item.turn))]
+  const index = turns.indexOf(turn)
+  return index < 0 ? [] : turns.slice(index)
+}
+
+function removeTurn(thread: FakeThread, body: { turn: TurnId; dryRun?: boolean }): Response {
+  const droppedTurns = turnsFrom(thread.items, body.turn)
+  if (droppedTurns.length === 0) return json({ detail: `unknown turn ${body.turn}` }, 404)
+  if (!body.dryRun) thread.items = thread.items.filter((item) => !droppedTurns.includes(item.turn))
+  return json({ droppedTurns })
+}
+
+function threadRoute(thread: FakeThread, rest: string, method: string, body: unknown): Response {
+  if (method === "POST" && rest === "/remove-turn") return removeTurn(thread, body as { turn: TurnId; dryRun?: boolean })
   if (method === "POST") return NO_CONTENT()
   switch (rest) {
+    case "/pending": return thread.pending === null ? UNSUPPORTED() : json(thread.pending ?? [])
+    case "/tool-status": return json({ lines: thread.toolStatus ?? [] })
+    case "/context-breakdown": return thread.contextBreakdown ? json(thread.contextBreakdown) : UNSUPPORTED()
     case "": return json(thread.summary)
     case "/items": return json({ items: thread.items })
     case "/checkpoints": return json([])
@@ -118,7 +153,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   if (path.startsWith("/pi/files")) return json({ files: [] })
   const [, threadId, rest = ""] = path.match(/^\/threads\/([^/]+)(\/[a-z-]+)?$/) ?? []
   const thread = threadId ? backend.threads.get(decodeURIComponent(threadId)) : undefined
-  return thread ? threadRoute(thread, rest, method) : json({ detail: `unknown ${path}` }, 404)
+  return thread ? threadRoute(thread, rest, method, body) : json({ detail: `unknown ${path}` }, 404)
 }
 
 export function installFakeThreadBackend() {

@@ -1,7 +1,7 @@
 /**
  * pi-host's tool server end to end (contract gigachad-tool-server, "Threads get their tools"): the engine bridge over
  * a fake `Engine` creates a thread from a role listing server tools, the thread reaches exactly those over `/mcp` with
- * the token of its definition, and loses them on `deleteSession`. UI-only parts reach a fake backend; a secret value
+ * the token of its definition, and loses them on `deleteSession`. UI-only parts and status lines reach a fake backend; a secret value
  * pushed through `PUT /tools/secret-values/{id}` resolves by its handle.
  */
 import { afterEach, expect, test } from "bun:test";
@@ -181,6 +181,21 @@ test("a UI-only part of a thread reaches the backend with pi-host's token", asyn
   expect(request.path).toBe(`/api/internal/tools/threads/${THREAD_ID}/ui-parts`);
   expect(request.authorization).toBe(`Bearer ${BACKEND_TOKEN}`);
   expect(request.body).toMatchObject({ session: THREAD_ID, tool: "alpha", content: { lines: ["long output"] } });
+});
+
+test("a tool's status line reaches the backend's thread items route verbatim, origin included", async () => {
+  const received = Promise.withResolvers<BackendRequest>();
+  const setup = await setUp(fakeBackend(received.resolve));
+
+  setup.deps.status(THREAD_ID, "agent-proc", "1 running");
+
+  const request = await received.promise;
+  expect(request.path).toBe(`/api/internal/tools/threads/${THREAD_ID}/items`);
+  expect(request.authorization).toBe(`Bearer ${BACKEND_TOKEN}`);
+  expect(request.body).toMatchObject({
+    at: expect.any(String),
+    item: { type: "status", origin: { kind: "toolServer", server: "gigachad" }, key: "agent-proc", text: "1 running" },
+  });
 });
 
 test("a value answered through PUT /tools/secret-values resolves by its handle in its thread only", async () => {

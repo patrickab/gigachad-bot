@@ -66,6 +66,10 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
       return jsonResponse([])
     case "/ui-parts":
       return jsonResponse({ parts: [] })
+    case "/pending":
+      return jsonResponse([])
+    case "/tool-status":
+      return jsonResponse({ lines: [] })
     case "/send": {
       const { text, mode } = JSON.parse(String(init?.body))
       sent.push({ threadId, text, mode })

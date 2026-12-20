@@ -1,16 +1,31 @@
-// The context-usage breakdown of one thread (contract thread-tab-parts), for the top bar's context popover.
-// - Pi threads only: built from Pi's `widget/context_usage` items (`threadContextBreakdown` of `contextUsage.ts`); every other
-//   harness answers null and the top bar shows the total from the thread's `contextUsage`, noting it has no tool breakdown
-// - Reads the transcript's items through `useThreadSelector`, so a streamed delta does not re-parse the widget
-import { useMemo } from "react"
-import { useThreadSelector } from "@/features/threads/useThread"
-import { PI_HARNESS } from "@/lib/domain/threads"
-import { threadContextBreakdown, type ContextBreakdown } from "./contextUsage"
+// The context breakdown of one thread, for the top bar's context popover (contract thread-features-seams).
+// - Any harness whose capabilities hold `contextUsage`: read through `fetchThreadContextBreakdown`; every other harness answers null
+//   and the top bar shows the context total alone
+// - Re-read on every revision of the live thread: its load (first read, resync, rewind) and every ended turn
+// - The last read stays shown while the next one runs; a failed read answers null, so the readout falls back to the total
+import { useEffect, useState } from "react"
+import { useThreadCapabilities, useThreadSelector } from "@/features/threads/useThread"
+import { fetchThreadContextBreakdown, type LiveThreadState } from "@/lib/client"
+import type { ContextBreakdown } from "./contextUsage"
 
-/** Hold `threadId` live while mounted and answer its Pi context breakdown; null before the summary is read or for another harness. */
+const selectRevision = (state: LiveThreadState) => state.revision
+
+/** Hold `threadId` live while mounted and answer its context breakdown; null until read, or for a harness without `contextUsage`. */
 export function useThreadContextBreakdown(threadId: string): ContextBreakdown | null {
-  const harness = useThreadSelector(threadId, (state) => state.summary?.harness ?? null)
-  const items = useThreadSelector(threadId, (state) => state.thread.transcript.items)
-  const isPiThread = harness === PI_HARNESS
-  return useMemo(() => (isPiThread ? threadContextBreakdown(items) : null), [isPiThread, items])
+  const isBreakdownOffered = useThreadCapabilities(threadId).has("contextUsage")
+  const revision = useThreadSelector(threadId, selectRevision)
+  const [read, setRead] = useState<{ threadId: string; breakdown: ContextBreakdown | null } | null>(null)
+
+  useEffect(() => {
+    const isThreadLoaded = revision > 0
+    if (!isBreakdownOffered || !isThreadLoaded) return
+    const controller = new AbortController()
+    fetchThreadContextBreakdown(threadId, controller.signal).then(
+      (breakdown) => setRead({ threadId, breakdown }),
+      () => { if (!controller.signal.aborted) setRead({ threadId, breakdown: null }) },
+    )
+    return () => controller.abort()
+  }, [threadId, isBreakdownOffered, revision])
+
+  return isBreakdownOffered && read?.threadId === threadId ? read.breakdown : null
 }

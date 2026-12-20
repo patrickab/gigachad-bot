@@ -85,6 +85,11 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   saveChat: async () => {},
   writeDocument: async () => {},
 }))
+// The empty chat's harness selector reads the catalog: settled up front, so its read never lands mid-measure
+vi.mock("@/features/threads/threadLists", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/features/threads/threadLists")>(),
+  useHarnessCatalog: () => ({ harnesses: [], error: null, isSettled: true }),
+}))
 vi.mock("@/hooks/useResource", () => ({
   useResource: () => undefined,
   useResourceState: () => ({ value: undefined, error: null }),

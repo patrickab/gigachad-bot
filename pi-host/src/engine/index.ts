@@ -38,6 +38,7 @@ const CALLABLE_METHOD_NAMES: readonly (keyof Engine)[] = [
   "harnesses", "usage", "createSession", "getSession", "list", "search", "archive", "pin", "importNative", "send",
   "interrupt", "awaitTurn", "transcript", "contextUsage", "checkpoints", "rewind", "fork", "diff", "browser",
   "answerSecret", "setModel", "commands", "runCommand", "pendingDialogs", "answerDialog", "deleteSession",
+  "pendingMessages", "removeTurn", "contextBreakdown",
 ];
 const CALLABLE_METHODS: ReadonlySet<string> = new Set(CALLABLE_METHOD_NAMES);
 

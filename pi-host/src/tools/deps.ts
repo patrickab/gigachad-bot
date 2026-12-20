@@ -15,6 +15,8 @@ export type ToolDeps = {
   listSessions(): Promise<KnownSession[]>;
   /** `ToolServer.wake`: one line (1-500 chars, no line break) to the session's model. */
   wake(session: SessionId, line: string): Promise<void>;
+  /** `ToolServer.status`: sets (`text` a string) or clears (`null`) a status line of the session's thread; throws before the server started. */
+  status(session: SessionId, key: string, text: string | null): void;
   /** Long output for people outside a tool result (e.g. a process's last lines when it exits); never model context. */
   publishUiOnly(part: { session: SessionId; role: string; tool: string; content: Json }): Promise<void>;
   secrets: SecretStore;

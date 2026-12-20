@@ -11,17 +11,34 @@
 //   has `imported`, and kept in front of the items of every later reload: it never changes after the import
 // - UI-only parts (`/ui-parts`) are read beside every reload and again on `ui_parts_changed`; the last read is placed
 //   among the items of every later reload and event batch, so a part never waits for its tool call's re-read
+// - Pending messages (`/pending`, 409: none) are read with every reload, then replaced by each `pending.updated`
+// - Tool-server status lines (`/tool-status`) are read beside every reload and again on `tool_status_changed`, kept like
+//   UI-only parts and merged with the engine's status items into `thread.statusLines`
+// - `notices` are toasts: engine `notice` items that arrive as `item.added` events and `tool_notice` frames, oldest first,
+//   each dropped `NOTICE_DURATION_MS` after it arrived; never filled from a read, so a reload shows none again
 // - `connection` is the layer's connection state of the socket, `reconnecting` while the socket retries this thread alone;
 //   a subscription's `error` frame shows in `error` until the next summary or reload read answers
 // - Views hold it through `useThread`
-import { ApiError, fetchThread, fetchThreadCheckpoints, fetchThreadHistory, fetchThreadItems, fetchThreadUiParts } from "../api"
-import type { Checkpoint, EngineEvent, ThreadItem, ThreadSummary, UiPart } from "@/lib/domain/threads"
+import {
+  ApiError, fetchThread, fetchThreadCheckpoints, fetchThreadHistory, fetchThreadItems, fetchThreadPending, fetchThreadToolStatus, fetchThreadUiParts,
+} from "../api"
+import type {
+  Checkpoint, EngineEvent, NoticeAction, NoticeLevel, PendingMessage, ThreadItem, ThreadSummary, ToolNotice, ToolStatusLine, UiPart,
+} from "@/lib/domain/threads"
 import { createStore, type Store } from "@/lib/store"
 import { scheduleFrame } from "../setup"
 import type { ConnectionState } from "../streams/connection"
 import { subscribeThread } from "../streams/threadSocket"
-import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints, withUiParts } from "./transcript"
+import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints, withToolStatusLines, withUiParts } from "./transcript"
 import type { ThreadState } from "./threadTypes"
+
+/** A notice shown live, as a toast: from the harness or a tool server. */
+export interface LiveNotice {
+  id: string
+  level: NoticeLevel
+  text: string
+  action?: NoticeAction
+}
 
 export interface LiveThreadState {
   summary: ThreadSummary | null
@@ -32,6 +49,8 @@ export interface LiveThreadState {
   revision: number
   connection: ConnectionState
   error: string | null
+  /** Notices that arrived live, oldest first, each for `NOTICE_DURATION_MS`. */
+  notices: LiveNotice[]
 }
 
 export interface LiveThread {
@@ -44,6 +63,9 @@ export interface LiveThread {
 
 /** The engine's answer for a capability the thread's harness lacks (contract threads-http-api). */
 const CAPABILITY_UNSUPPORTED_STATUS = 409
+
+/** How long a live notice shows: the old Pi tab's toast time. */
+export const NOTICE_DURATION_MS = 6_000
 
 const liveThreads = new Map<string, LiveThread>()
 
@@ -58,18 +80,37 @@ export function liveThread(threadId: string): LiveThread {
 }
 
 function initialState(): LiveThreadState {
-  return { summary: null, thread: emptyThreadState(), isLoaded: false, revision: 0, connection: "connecting", error: null }
+  return { summary: null, thread: emptyThreadState(), isLoaded: false, revision: 0, connection: "connecting", error: null, notices: [] }
 }
 
-/** The thread's checkpoints; none when its harness has no checkpoint capability. */
-async function readCheckpoints(threadId: string): Promise<Checkpoint[]> {
+/** `read`'s answer, or none when the thread's harness lacks the capability (409). */
+async function readUnlessUnsupported<T>(read: () => Promise<T[]>): Promise<T[]> {
   try {
-    return await fetchThreadCheckpoints(threadId)
+    return await read()
   } catch (error) {
     const isUnsupported = error instanceof ApiError && error.status === CAPABILITY_UNSUPPORTED_STATUS
     if (isUnsupported) return []
     throw error
   }
+}
+
+/** The thread's checkpoints; none when its harness has no checkpoint capability. */
+function readCheckpoints(threadId: string): Promise<Checkpoint[]> {
+  return readUnlessUnsupported(() => fetchThreadCheckpoints(threadId))
+}
+
+/** The thread's pending messages; none when its harness has neither steer nor queue. */
+function readPending(threadId: string): Promise<PendingMessage[]> {
+  return readUnlessUnsupported(() => fetchThreadPending(threadId))
+}
+
+function liveNoticeOf({ id, level, text, action }: LiveNotice): LiveNotice {
+  return { id, level, text, ...(action && { action }) }
+}
+
+/** The notice of an engine `notice` item `event` adds; none for any other event. */
+function noticesAddedBy(event: EngineEvent): LiveNotice[] {
+  return event.type === "item.added" && event.item.type === "notice" ? [liveNoticeOf(event.item)] : []
 }
 
 function messageOf(error: unknown): string {
@@ -85,8 +126,13 @@ function createLiveThread(threadId: string): LiveThread {
   let summaryGeneration = 0
   let checkpointGeneration = 0
   let uiPartsGeneration = 0
+  let toolStatusGeneration = 0
   /** The last read UI-only parts, kept across reloads until a newer read answers. */
   let uiParts: UiPart[] = []
+  /** The last read tool-server status lines, kept across reloads until a newer read answers. */
+  let toolStatusLines: ToolStatusLine[] = []
+  /** Per shown notice its removal timer. */
+  const noticeTimers = new Map<string, ReturnType<typeof setTimeout>>()
   let pendingEvents: EngineEvent[] = []
   /** `error` holds the socket's failure of this thread's subscription, cleared once the thread reads again. */
   let hasStreamError = false
@@ -103,6 +149,19 @@ function createLiveThread(threadId: string): LiveThread {
 
   const update = (patch: Partial<LiveThreadState>) => store.set({ ...store.get(), ...patch })
 
+  const dismissNotice = (noticeId: string) => {
+    noticeTimers.delete(noticeId)
+    update({ notices: store.get().notices.filter(({ id }) => id !== noticeId) })
+  }
+
+  /** Show `notices` for `NOTICE_DURATION_MS`; a notice already shown (a re-delivered item) is not shown twice. */
+  const showNotices = (notices: LiveNotice[]) => {
+    const newNotices = notices.filter(({ id }) => !noticeTimers.has(id))
+    if (newNotices.length === 0) return
+    for (const { id } of newNotices) noticeTimers.set(id, setTimeout(() => dismissNotice(id), NOTICE_DURATION_MS))
+    update({ notices: [...store.get().notices, ...newNotices] })
+  }
+
   const flush = () => {
     cancelFlush?.()
     cancelFlush = null
@@ -115,11 +174,12 @@ function createLiveThread(threadId: string): LiveThread {
   }
 
   const readThread = async () => {
-    const [summary, items, checkpoints] = await Promise.all([
-      fetchThread(threadId), fetchThreadItems(threadId), readCheckpoints(threadId),
+    const [summary, items, checkpoints, pending] = await Promise.all([
+      fetchThread(threadId), fetchThreadItems(threadId), readCheckpoints(threadId), readPending(threadId),
     ])
     const historyItems = await historyOf(summary)
-    return { summary, thread: loadThreadState(threadId, items, summary.status, checkpoints, historyItems) }
+    const thread = loadThreadState(threadId, items, summary.status, checkpoints, historyItems)
+    return { summary, thread: { ...thread, pending } }
   }
 
   const reload = (): Promise<void> => {
@@ -130,11 +190,13 @@ function createLiveThread(threadId: string): LiveThread {
     cancelFlush = null
     update({ isLoaded: false })
     refreshUiParts()
+    refreshToolStatus()
     return readThread().then(
       ({ summary, thread }) => {
         if (generation !== reloadGeneration) return
         hasStreamError = false
-        update({ summary, thread: withUiParts(thread, threadId, uiParts), isLoaded: true, revision: store.get().revision + 1, error: null })
+        const placed = withToolStatusLines(withUiParts(thread, threadId, uiParts), threadId, toolStatusLines)
+        update({ summary, thread: placed, isLoaded: true, revision: store.get().revision + 1, error: null })
         flush()
       },
       (error: unknown) => {
@@ -181,14 +243,30 @@ function createLiveThread(threadId: string): LiveThread {
     )
   }
 
+  const refreshToolStatus = () => {
+    const generation = ++toolStatusGeneration
+    fetchThreadToolStatus(threadId).then(
+      (lines) => {
+        if (generation !== toolStatusGeneration) return
+        toolStatusLines = lines
+        update({ thread: withToolStatusLines(store.get().thread, threadId, lines) })
+      },
+      (error: unknown) => { if (generation === toolStatusGeneration) update({ error: messageOf(error) }) },
+    )
+  }
+
   const subscribe = () => subscribeThread(threadId, {
     onEvent: (event) => {
+      // Shown on arrival, not with its batch, so notices keep the order they arrived in beside `tool_notice` frames
+      showNotices(noticesAddedBy(event))
       pendingEvents.push(event)
       if (store.get().isLoaded) cancelFlush ??= scheduleFrame(flush)
     },
     onReload: reload,
     onSummaryChanged: refreshSummary,
     onUiPartsChanged: refreshUiParts,
+    onToolStatusChanged: refreshToolStatus,
+    onToolNotice: (notice: ToolNotice) => showNotices([liveNoticeOf(notice)]),
     onError: (_status, message) => {
       hasStreamError = true
       update({ error: message })
@@ -205,7 +283,11 @@ function createLiveThread(threadId: string): LiveThread {
     summaryGeneration += 1
     checkpointGeneration += 1
     uiPartsGeneration += 1
+    toolStatusGeneration += 1
     uiParts = []
+    toolStatusLines = []
+    for (const timer of noticeTimers.values()) clearTimeout(timer)
+    noticeTimers.clear()
     pendingEvents = []
     hasStreamError = false
     cancelFlush?.()

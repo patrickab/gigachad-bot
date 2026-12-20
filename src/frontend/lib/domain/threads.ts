@@ -45,6 +45,12 @@ export type Capability =
   | "images"
   | "subagents"
   | "structuredOutput"
+  /** The harness emits `status` and `notice` items itself. */
+  | "statusItems"
+  /** The harness folds ranges of its conversation into summaries, each a `context_folded` item. */
+  | "contextFold"
+  /** The harness prunes tool outputs from its context, each a `context_pruned` item. */
+  | "contextPrune"
 
 export type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh"
 
@@ -87,6 +93,31 @@ export interface ImageRef {
   mimeType: string
 }
 
+/** Who set a status line or raised a notice. */
+export type ItemOrigin = { kind: "harness" } | { kind: "toolServer"; server: string }
+
+/** `text: null`: the line with this `key` is cleared. */
+export interface StatusLine {
+  origin: ItemOrigin
+  key: string
+  text: string | null
+}
+
+export type NoticeAction = { label: string } & (
+  /** Run as a harness command. */
+  | { kind: "command"; name: string; args?: string }
+  | { kind: "url"; url: string }
+)
+
+export type NoticeLevel = "info" | "warning" | "error"
+
+export interface Notice {
+  origin: ItemOrigin
+  level: NoticeLevel
+  text: string
+  action?: NoticeAction
+}
+
 export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
   | { type: "user"; content: ({ type: "text"; text: string } | { type: "image"; image: ImageRef })[] }
   | { type: "assistant"; text: string }
@@ -95,7 +126,31 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
   | { type: "tool_result"; callId: string; output: string; isError: boolean; images?: ImageRef[] }
   | { type: "subagent"; session: ThreadId; title: string }
   | { type: "native"; harness: HarnessId; kind: string; data: Json }
+  | ({ type: "status" } & StatusLine)
+  | ({ type: "notice" } & Notice)
+  /** `from` / `to`: transcript item ids, an inclusive range. */
+  | ({ type: "context_folded"; from: string; to: string } & WireContextFold)
+  /** `callIds`: the tool calls whose outputs left the context. */
+  | { type: "context_pruned"; callIds: string[]; summary: string; freedTokens: number | null; freedTokensEstimated?: boolean }
 )
+
+/** A message sent as `steer` or `queue` (a follow-up) that the harness has not read yet. */
+export type PendingMessage = Schemas["PendingMessage"]
+
+/** Where the thread's context tokens go (`GET /threads/{id}/context-breakdown`); `estimated` parts are not measured. */
+export type ContextBreakdown = Schemas["ContextBreakdown"]
+
+/** A tool server's status line set now on a thread (`GET /threads/{id}/tool-status`); a cleared line is absent. */
+export type ToolStatusLine = Schemas["StatusLineView"]
+
+/** A tool server's notice as the `tool_notice` frame relays it; `id` is unique per notice. */
+export interface ToolNotice {
+  id: string
+  level: NoticeLevel
+  text: string
+  action?: NoticeAction
+  at: string
+}
 
 export interface ContextUsage {
   usedTokens: number
@@ -142,6 +197,8 @@ export type EngineEvent = { cursor: Cursor; session: ThreadId; at: string } & (
   | { type: "secret.requested"; request: SecretRequest }
   | { type: "dialog.requested"; request: DialogRequest }
   | { type: "dialog.ended"; requestId: string; outcome: "answered" | "cancelled" | "timed_out" }
+  /** The whole list of messages waiting for delivery, oldest first; `[]` once drained. */
+  | { type: "pending.updated"; pending: PendingMessage[] }
 )
 
 /** The model a thread runs: harness, model id and thinking level. */
@@ -166,7 +223,26 @@ interface ItemBase {
   itemId: string
   /** The checkpoint of the item's turn: rewinding to it keeps the item. Absent while the turn has none. */
   checkpointId?: string
+  /** The engine turn of the item; absent on UI-only parts and legacy-session items. */
+  turnId?: TurnId
 }
+
+/** A range of the conversation the harness folded into `summary`; `children` are the earlier folds it covers, oldest first. */
+export type ThreadContextFold = {
+  fromItemId: string
+  toItemId: string
+  summary: string
+  freedTokens: number | null
+  /** True when `freedTokens` was converted from characters, not counted by the harness. */
+  freedTokensEstimated?: boolean
+  title?: string
+  /** Decisions and user constraints kept verbatim, oldest first. */
+  ledger?: string[]
+  children?: ThreadContextFold[]
+}
+
+/** The optional detail of a `context_folded` wire item; its `children` are already in the `ThreadContextFold` shape. */
+type WireContextFold = Pick<ThreadContextFold, "summary" | "freedTokens" | "freedTokensEstimated" | "title" | "ledger" | "children">
 
 /** The engine-neutral transcript item every agent view renders (contract thread-view). */
 export type ThreadItem = ItemBase & (
@@ -178,7 +254,11 @@ export type ThreadItem = ItemBase & (
   | { kind: "toolCall"; callId: string; toolName: string; args: Json; result?: ToolResult }
   /** `status` is null until a summary of the child thread is known. */
   | { kind: "subagent"; childThreadId?: string; label: string; status: ThreadStatus | null }
-  | { kind: "notice"; level: "info" | "warning" | "error"; text: string }
+  | { kind: "notice"; level: NoticeLevel; text: string }
+  /** The harness folded the items `fromItemId` to `toItemId` (inclusive) into `summary`. */
+  | ({ kind: "contextFolded" } & ThreadContextFold)
+  /** The harness pruned the outputs of the tool calls `callIds` from its context. */
+  | { kind: "contextPruned"; callIds: string[]; summary: string; freedTokens: number | null; freedTokensEstimated?: boolean }
   /** A harness-specific item passed through, e.g. Pi's `custom/<customType>` extension messages. */
   | { kind: "harness"; harness: string; type: string; payload: Json }
   /** Output a tool published for people only (`UiPart`), shown after its tool call, else at its time. */
@@ -235,6 +315,10 @@ export type ThreadServerFrame =
   | { type: "secrets_changed"; threadId: ThreadId }
   /** The thread's UI-only parts changed: read `GET /{id}/ui-parts` again. */
   | { type: "ui_parts_changed"; threadId: ThreadId }
+  /** The thread's tool-server status lines changed: read `GET /{id}/tool-status` again. */
+  | { type: "tool_status_changed"; threadId: ThreadId }
+  /** A tool server raised a notice on the thread; shown live, never stored. */
+  | { type: "tool_notice"; threadId: ThreadId; notice: ToolNotice }
 
 /** A secret an agent asked for, open until the user answers it with a reference or declines it (gigachad's, not the engine's). */
 export type OpenSecretRequest = Schemas["SecretRequestView"]

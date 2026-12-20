@@ -5,8 +5,9 @@
 // - A `lib/domain/threads.ts` type narrower than its schema (each names why) is reached by a cast of the typed answer
 import type { components } from "../generated/openapi"
 import type {
-  Checkpoint, CheckpointId, ContextUsage, Harness, HarnessUsage, ImageRef, ImportableSession, Json, ModelRef, OpenSecretRequest, OutgoingImage, SendMode,
-  ThreadCommand, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage, TranscriptItem, UiPart,
+  Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Harness, HarnessUsage, ImageRef, ImportableSession, Json, ModelRef, OpenSecretRequest,
+  OutgoingImage, PendingMessage, SendMode, ThreadCommand, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
+  ToolStatusLine, TranscriptItem, TurnId, UiPart,
 } from "@/lib/domain/threads"
 import { getApiBase } from "../setup"
 import { toQuery } from "../urls"
@@ -181,6 +182,42 @@ export function fetchThreadCheckpoints(threadId: ThreadId, signal?: AbortSignal)
  */
 export function rewindThread(threadId: ThreadId, checkpointId: CheckpointId, restoreFiles: boolean): Promise<void> {
   return postVoid(threadPath(threadId, "/rewind"), { checkpointId, restoreFiles })
+}
+
+export interface RemoveTurnOptions {
+  /** Only answer which turns would go; changes nothing. */
+  dryRun?: boolean
+  /** Restore the workspace files to before `turn` too (default true). */
+  restoreFiles?: boolean
+}
+
+/**
+ * Remove `turn` and every later turn; answers them, oldest first. The engine emits no item removal, so after a
+ * non-dry run the caller re-reads the items. 409 while a turn runs.
+ */
+export async function removeThreadTurn(threadId: ThreadId, turn: TurnId, { dryRun = false, restoreFiles = true }: RemoveTurnOptions = {}): Promise<TurnId[]> {
+  const path = { thread_id: threadId }
+  const body = { turn, dryRun, restoreFiles }
+  const { droppedTurns } = await dataOf(apiClient.POST("/api/threads/{thread_id}/remove-turn", { params: { path }, body }))
+  return droppedTurns
+}
+
+/** The messages waiting for delivery, oldest first; 409 when the harness has neither steer nor queue. */
+export function fetchThreadPending(threadId: ThreadId, signal?: AbortSignal): Promise<PendingMessage[]> {
+  return dataOf(apiClient.GET("/api/threads/{thread_id}/pending", { params: { path: { thread_id: threadId } }, signal }))
+}
+
+/** Where the thread's context tokens go; 409 when the harness cannot tell. */
+export function fetchThreadContextBreakdown(threadId: ThreadId, signal?: AbortSignal): Promise<ContextBreakdown> {
+  return dataOf(apiClient.GET("/api/threads/{thread_id}/context-breakdown", { params: { path: { thread_id: threadId } }, signal }))
+}
+
+/** The tool-server status lines set now on the thread. */
+export async function fetchThreadToolStatus(threadId: ThreadId, signal?: AbortSignal): Promise<ToolStatusLine[]> {
+  const path = { thread_id: threadId }
+  const { lines } = await dataOf(apiClient.GET("/api/threads/{thread_id}/tool-status", { params: { path }, signal }))
+  if (!Array.isArray(lines)) throw new Error(`${threadPath(threadId, "/tool-status")} answered without a lines list`)
+  return lines
 }
 
 /** A new thread holding the transcript up to the checkpoint, registered to the current user. */

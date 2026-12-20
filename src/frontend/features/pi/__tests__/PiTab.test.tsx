@@ -26,7 +26,7 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
 vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => () => {} }))
 
 const PI: Harness = {
-  id: "pi-bare", label: "Pi", capabilities: [], available: true,
+  id: "pi-bare", label: "Pi", capabilities: ["checkpoints"], available: true,
   models: [
     { id: "anthropic/claude-haiku-4-5", label: "Claude Haiku 4.5", contextWindow: 200000, thinkingLevels: ["off", "minimal", "low", "medium", "high"] },
     { id: "openrouter/acme/model-x", label: "acme/model-x", contextWindow: 128000, thinkingLevels: [] },

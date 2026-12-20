@@ -98,6 +98,8 @@ async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
   if (path.endsWith("/items")) return jsonResponse({ items: [user("u1", 1), toolCall("c1", "call-1", 2)] })
   if (path.endsWith("/checkpoints")) return jsonResponse([])
   if (path.endsWith("/ui-parts")) return jsonResponse({ parts: storedParts })
+  if (path.endsWith("/pending")) return jsonResponse([])
+  if (path.endsWith("/tool-status")) return jsonResponse({ lines: [] })
   throw new Error(`Unexpected request ${path}`)
 }
 

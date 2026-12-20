@@ -8,9 +8,12 @@
 // - The composer: a listed `/command` runs as a harness command, `/compact` as Pi's (Alt+Enter while running: after the turn).
 //   Images go as base64 (`OutgoingImage`)
 // - Later parts plug into optional props, each absent until built: `onShell` (`!`/`!!`; absent: refused with a notice),
-//   `onSideQuestion` (/btw), `followUps` (held follow-ups), `turnActions` (fork, edit), `search`, `contextBreakdown`,
+//   `onSideQuestion` (/btw), `followUps` (held follow-ups), `turnActions` (fork, edit, delete), `search`, `contextBreakdown`,
 //   `composerRoster` (subagents), `aside` (factory and btw panels)
 // - A Pi `/files` pick arriving live opens in the tab's file panel (`openFile.tsx`)
+// - The composer shows the thread's live state on every harness: its status lines (`agent-proc` stays `PiComposer`'s inline
+//   running control), its live notices after the view's own (an action runs a harness command or opens a link), and its pending
+//   messages (steers as steering, follow-ups after those the view holds). `editorText` stays null: no harness-neutral source
 // - Data only through `features/threads`, except the command list (`fetchThreadCommands`), for which it has no hook yet
 "use client"
 
@@ -25,8 +28,8 @@ import { ConversationColumn } from "@/features/conversation/ConversationColumn"
 import { TurnQuestion } from "@/features/conversation/TurnQuestion"
 import { useOpenFile } from "@/features/editor/FilePanel"
 import {
-  type LiveThreadState, type ContextUsage, type Dialog, type Harness, type Model, type ModelRef,
-  type OutgoingImage, type ThreadCommand, type ThreadSummary, fetchThreadCommands,
+  type LiveThreadState, type LiveNotice, type ContextUsage, type Dialog, type Harness, type Model, type ModelRef,
+  type NoticeAction, type OutgoingImage, type PendingMessage, type ThreadCommand, type ThreadSummary, fetchThreadCommands,
   type PiFileScope,
 } from "@/lib/client"
 import { firstNamedModel, INHERITED_MODEL, modelRefFor, selectableHarnesses } from "@/lib/domain/threads"
@@ -38,7 +41,7 @@ import { useThreadSecrets } from "@/features/threads/useThreadSecrets"
 import { isBtwCommand } from "./btw"
 import type { ContextBreakdown } from "./contextUsage"
 import { useLiveOpenFileRequests } from "./openFile"
-import { PiComposer, type PiInsertion, type PiSubmit } from "./PiComposer"
+import { PiComposer, type Notice, type PiInsertion, type PiSubmit } from "./PiComposer"
 import type { HarnessChoice, PiModelControls, PiTopBarHeader, PiUsageStats } from "./PiTopBar"
 import { ThreadTranscript, type ThreadTranscriptSearch, type ThreadTurnActions } from "./ThreadTranscript"
 import type { ExtensionDialog, PiCommand, PiModel } from "./types"
@@ -55,9 +58,6 @@ export interface ThreadFollowUps {
   takeBack: () => string[]
 }
 
-type Notice = { id: string; text: string; tone: "info" | "warning" | "error" }
-
-const NO_STATUS_LINES = {}
 const SHELL_REFUSAL = "Shell commands (!) are not available in this chat"
 const OFFLINE_NOTICE = "Disconnected, retrying"
 
@@ -156,6 +156,24 @@ function commandCallOf(text: string, commands: PiCommand[]): { name: string; arg
   return { name: match[1], args: match[2] }
 }
 
+/** The thread's pending messages as the composer's queue: steers as steering, follow-ups after the ones the view holds. */
+function composerQueue(pending: PendingMessage[], heldFollowUps: string[]): { steering: string[]; followUp: string[] } {
+  const textsOf = (delivery: PendingMessage["delivery"]) => pending.filter((message) => message.delivery === delivery).map(({ text }) => text)
+  return { steering: textsOf("steer"), followUp: [...heldFollowUps, ...textsOf("queue")] }
+}
+
+/** A live notice as a composer notice; its action runs `runCommand` (a `command` action) or opens its link in a new tab. */
+function composerNotice(notice: LiveNotice, runCommand: (name: string, args: string) => void): Notice {
+  const { id, level, text, action } = notice
+  if (!action) return { id, text, tone: level }
+  return { id, text, tone: level, action: { label: action.label, run: () => runNoticeAction(action, runCommand) } }
+}
+
+function runNoticeAction(action: NoticeAction, runCommand: (name: string, args: string) => void) {
+  if (action.kind === "command") runCommand(action.name, action.args ?? "")
+  else window.open(action.url, "_blank", "noopener,noreferrer")
+}
+
 /** The composer's dialog for an open extension dialog; secret requests show as cards instead. */
 function composerDialog(dialog: Dialog | null): ExtensionDialog | undefined {
   if (dialog?.type !== "extension") return undefined
@@ -177,6 +195,9 @@ const selectIsLoaded = (state: LiveThreadState) => state.isLoaded
 const selectConnection = (state: LiveThreadState) => state.connection
 const selectError = (state: LiveThreadState) => state.error
 const selectTranscript = (state: LiveThreadState) => state.thread.transcript
+const selectStatusLines = (state: LiveThreadState) => state.thread.statusLines
+const selectPending = (state: LiveThreadState) => state.thread.pending
+const selectLiveNotices = (state: LiveThreadState) => state.notices
 const selectIsEmpty = ({ isLoaded, thread: { transcript } }: LiveThreadState) =>
   isLoaded && transcript.items.length === 0 && transcript.streaming === null
 const selectHasPrompt = (state: LiveThreadState) => state.thread.transcript.items.some((item) => item.kind === "user")
@@ -267,6 +288,9 @@ export function ThreadView({
   const isLoaded = useThreadSelector(threadId, selectIsLoaded)
   const connection = useThreadSelector(threadId, selectConnection)
   const error = useThreadSelector(threadId, selectError)
+  const statusLines = useThreadSelector(threadId, selectStatusLines)
+  const pending = useThreadSelector(threadId, selectPending)
+  const liveNotices = useThreadSelector(threadId, selectLiveNotices)
   const isEmpty = useThreadSelector(threadId, selectIsEmpty)
   const hasPrompt = useThreadSelector(threadId, pendingPrompt ? selectHasPrompt : selectNothing)
   const actions = useThreadActions(threadId)
@@ -314,9 +338,10 @@ export function ThreadView({
   const [, setDraft] = useComposerDraft(piDraftKey(threadId))
   const reportingTurnActions = useMemo<ThreadTurnActions | undefined>(() => {
     if (!turnActions) return undefined
-    const { onFork, onEdit } = turnActions
+    const { onFork, onEdit, onDelete } = turnActions
     return {
       onFork: onFork && ((checkpointId) => void Promise.resolve(onFork(checkpointId)).catch(showError)),
+      onDelete: onDelete && ((prompt) => void Promise.resolve(onDelete(prompt)).catch(showError)),
       onEdit: onEdit && ((prompt, text) => void Promise.resolve(onEdit(prompt, text)).catch((reason) => {
         showError(reason)
         setDraft((current) => current || text)
@@ -387,7 +412,9 @@ export function ThreadView({
 
   const connectionNotice: Notice | null = connection === "offline" ? { id: "closed", text: OFFLINE_NOTICE, tone: "error" } : null
   const readNotice: Notice | null = error ? { id: "read", text: error, tone: "error" } : null
-  const notices = [connectionNotice, readNotice, notice].filter((shown): shown is Notice => shown !== null)
+  const viewNotices = [connectionNotice, readNotice, notice].filter((shown): shown is Notice => shown !== null)
+  const runNoticeCommand = (name: string, args: string) => void actions.command(name, args).catch(showError)
+  const notices = [...viewNotices, ...liveNotices.map((live) => composerNotice(live, runNoticeCommand))]
   const secretCards = secrets.requests.map((request) => (
     <SecretRequestCard
       key={request.requestId}
@@ -414,7 +441,6 @@ export function ThreadView({
           onColumnChange={setColumn}
           turnActions={reportingTurnActions}
           search={search}
-          charsPerToken={contextBreakdown?.usedTokens ? contextBreakdown.totalChars / contextBreakdown.usedTokens : undefined}
           interactive
         />
         <ComposerDock dock={dock}>
@@ -425,9 +451,9 @@ export function ThreadView({
             disabled={!isLoaded}
             commands={commands}
             dialog={composerDialog(dialog)}
-            queue={{ steering: [], followUp: followUps?.texts ?? [] }}
+            queue={composerQueue(pending, followUps?.texts ?? [])}
             notices={notices}
-            statusLines={NO_STATUS_LINES}
+            statusLines={statusLines}
             editorText={null}
             roster={roster}
             insertion={insertion}

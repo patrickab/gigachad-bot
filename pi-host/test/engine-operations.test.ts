@@ -1,5 +1,5 @@
 /**
- * The model switch, commands, dialogs and thread deletion reach the engine through `POST /engine/call` (contract
+ * The model switch, commands, dialogs, thread deletion, pending messages, turn removal and the context breakdown reach the engine through `POST /engine/call` (contract
  * engine-host-api), over a fake `Engine` in place of `connectT3`: no capability placeholder answers them, and an engine
  * lacking one (an outdated harness-bridge install) is a server fault. The pin having them is checked by the types gate
  * through the bridge's `keyof Engine` method list.
@@ -18,6 +18,21 @@ const OPERATIONS: { method: string; args: unknown[]; answer: unknown }[] = [
   { method: "pendingDialogs", args: ["session-1"], answer: [{ requestId: "dialog-1", kind: "confirm" }] },
   { method: "answerDialog", args: ["dialog-1", { confirmed: true }], answer: null },
   { method: "deleteSession", args: ["session-1"], answer: null },
+  { method: "pendingMessages", args: ["session-1"], answer: [{ id: "m-1", delivery: "queue", text: "next", at: "2025-01-01T00:00:00Z" }] },
+  { method: "removeTurn", args: ["session-1", "turn-2", { dryRun: true, restoreFiles: false }], answer: ["turn-2", "turn-3"] },
+  {
+    method: "contextBreakdown",
+    args: ["session-1"],
+    answer: {
+      usedTokens: 1200,
+      windowTokens: 200000,
+      systemPrompt: { tokens: 300, estimated: false },
+      contextFiles: [{ path: "AGENTS.md", tokens: 100, estimated: true }],
+      builtinTools: { tokens: 400, estimated: false },
+      mcpServers: [{ name: "gigachad", tokens: 200, estimated: true }],
+      conversation: { tokens: 200, estimated: false },
+    },
+  },
 ];
 
 let server: Server<undefined> | undefined;

@@ -32,11 +32,15 @@
     `session.updated` / `session.deleted` events of every listed thread (contract client-data-layer): a subscription's
     relay announces its thread, one all-threads engine stream (`engine.open_all_events`, held while any socket is
     open) the rest; when that stream cannot resume, every listed thread of each user with a socket is announced once
-  - `secrets_changed` and `ui_parts_changed` reach every socket subscribed to the thread on every worker: while any
-    socket is open, the process holds one Postgres LISTEN each (`ThreadSecrets.changes`, `ThreadUiParts.changes`),
-    ready before the first socket handles a frame
+  - `secrets_changed`, `ui_parts_changed`, `tool_status_changed` and `tool_notice` reach every socket subscribed to
+    the thread on every worker: while any socket is open, the process holds one Postgres LISTEN each
+    (`ThreadSecrets.changes`, `ThreadUiParts.changes`, `ThreadToolStatus.changes` and `.notices`), ready before the
+    first socket handles a frame
 - `/{id}/ui-parts` lists the thread's UI-only parts (`lib.thread_ui_parts`); pi-host adds them through
   `backend.routes.tool_server`
+- `/{id}/tool-status` lists the tool-server status lines set now (`lib.thread_tool_status`); pi-host sets them
+  through `backend.routes.tool_server`
+- `/{id}/remove-turn` drops a turn and every later one; only a real removal (not `dryRun`) announces the thread
 - `/{id}/shell` (the Pi tab's `!`/`!!`, `lib.thread_shell`) runs a command in the thread's cwd and records it as a
   UI part; `/{id}/send` takes the pending `!` parts once and prepends them to the text, marking them pending again
   when the engine refuses the send
@@ -72,6 +76,7 @@ from lib.project_store import ProjectStore
 from lib.thread_imports import ImportedThread, ThreadImports
 from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound, ThreadSecrets
+from lib.thread_tool_status import NoticeLevel, StatusLine, ThreadToolStatus, ToolNotice
 from lib.thread_ui_parts import ThreadUiParts, UiPart
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
@@ -175,6 +180,31 @@ class ForkBody(ContractModel):
 class RewindBody(ContractModel):
     checkpoint_id: str
     restore_files: bool
+
+
+class RemoveTurnBody(ContractModel):
+    turn: str
+    dry_run: bool = False
+    restore_files: bool = True
+
+
+class RemoveTurnAnswer(ContractModel):
+    dropped_turns: list[str]
+
+
+class StatusLineView(ContractModel):
+    server: str
+    key: str
+    text: str
+    at: datetime
+
+    @classmethod
+    def of(cls, line: StatusLine) -> "StatusLineView":
+        return cls(**asdict(line))
+
+
+class ToolStatusAnswer(ContractModel):
+    lines: list[StatusLineView]
 
 
 class ItemsAnswer(ContractModel):
@@ -347,18 +377,21 @@ ClientFrame = TypeAdapter[SubscribeFrame | UnsubscribeFrame](SubscribeFrame | Un
 _connections_by_user: dict[UUID, set[_ThreadConnection]] = {}
 
 
-ThreadChanges = Callable[[], AbstractAsyncContextManager[AsyncIterator[str]]]
-
-
-class _ChangeRelay:
+class _ChangeRelay[Payload]:
     """The process's one LISTEN for one kind of thread change, held while any thread socket is open.
 
-    Each changed thread id becomes a `{type: <frame_type>, threadId}` frame to the sockets subscribed to it.
+    Each payload becomes a frame to the sockets subscribed to its thread, through *frame_of*: `(thread id, frame)`.
     """
 
-    def __init__(self, frame_type: str, changes: ThreadChanges) -> None:
+    def __init__(
+        self,
+        frame_type: str,
+        changes: Callable[[], AbstractAsyncContextManager[AsyncIterator[Payload]]],
+        frame_of: Callable[[Payload], tuple[str, Frame]],
+    ) -> None:
         self._frame_type = frame_type
         self._changes = changes
+        self._frame_of = frame_of
         self._task: asyncio.Task[None] | None = None
 
     async def start(self) -> None:
@@ -380,28 +413,49 @@ class _ChangeRelay:
     async def _relay_forever(self, has_tried: asyncio.Event) -> None:
         while True:
             try:
-                async with self._changes() as changed_thread_ids:
+                async with self._changes() as payloads:
                     has_tried.set()
-                    async for thread_id in changed_thread_ids:
-                        self._announce(thread_id)
+                    async for payload in payloads:
+                        self._announce(*self._frame_of(payload))
             except Exception:
                 # Like `backend.sync`'s listener: a lost LISTEN is retried, sockets keep working meanwhile.
                 log.exception("Listening for %s failed; retrying", self._frame_type)
             has_tried.set()
             await asyncio.sleep(CHANGES_LISTEN_RETRY_SECONDS)
 
-    def _announce(self, thread_id: str) -> None:
+    def _announce(self, thread_id: str, frame: Frame) -> None:
         """Tell this process's sockets subscribed to the thread."""
         for connections in _connections_by_user.values():
             for connection in connections:
                 if thread_id in connection.subscriptions:
-                    connection.post({"type": self._frame_type, "threadId": thread_id})
+                    connection.post(frame)
+
+
+def _changed_frame(frame_type: str) -> Callable[[str], tuple[str, Frame]]:
+    """A changed thread id as its `{type: <frame_type>, threadId}` frame."""
+    return lambda thread_id: (thread_id, {"type": frame_type, "threadId": thread_id})
+
+
+class NoticeView(ContractModel):
+    id: str
+    level: NoticeLevel
+    text: str
+    action: JsonValue = None
+    at: datetime
+
+
+def _tool_notice_frame(notice: ToolNotice) -> tuple[str, Frame]:
+    view = NoticeView(id=notice.notice_id, level=notice.level, text=notice.text, action=notice.action, at=notice.at)
+    notice_json = view.model_dump(mode="json", by_alias=True, exclude_none=True)
+    return notice.thread_id, {"type": "tool_notice", "threadId": notice.thread_id, "notice": notice_json}
 
 
 # Each LISTEN opens on the pool of the moment it starts (tests swap the pool).
 _change_relays = (
-    _ChangeRelay("secrets_changed", lambda: get_thread_secrets().changes()),
-    _ChangeRelay("ui_parts_changed", lambda: get_thread_ui_parts().changes()),
+    _ChangeRelay("secrets_changed", lambda: get_thread_secrets().changes(), _changed_frame("secrets_changed")),
+    _ChangeRelay("ui_parts_changed", lambda: get_thread_ui_parts().changes(), _changed_frame("ui_parts_changed")),
+    _ChangeRelay("tool_status_changed", lambda: get_thread_tool_status().changes(), _changed_frame("tool_status_changed")),
+    _ChangeRelay("tool_notice", lambda: get_thread_tool_status().notices(), _tool_notice_frame),
 )
 
 
@@ -519,6 +573,13 @@ def get_thread_ui_parts() -> ThreadUiParts:
 
 
 UiParts = Annotated[ThreadUiParts, Depends(get_thread_ui_parts)]
+
+
+def get_thread_tool_status() -> ThreadToolStatus:
+    return ThreadToolStatus(deps.get_postgres_pool())
+
+
+ToolStatus = Annotated[ThreadToolStatus, Depends(get_thread_tool_status)]
 
 
 def _matches_filter(summary: engine.ThreadSummary, archived: bool | None, cwd: str | None) -> bool:
@@ -822,6 +883,33 @@ async def post_context(thread_id: EngineThread, body: ContextBody) -> None:
 @http_router.get("/{thread_id}/context-usage")
 async def get_context_usage(thread_id: EngineThread) -> JsonValue:
     return await engine.context_usage(thread_id)
+
+
+@http_router.get("/{thread_id}/context-breakdown", response_model_exclude_unset=True)
+async def get_context_breakdown(thread_id: EngineThread) -> engine.ContextBreakdown:
+    return await engine.context_breakdown(thread_id)
+
+
+@http_router.get("/{thread_id}/pending")
+async def get_pending(thread_id: EngineThread) -> list[engine.PendingMessage]:
+    """The messages waiting for delivery, oldest first."""
+    return await engine.pending_messages(thread_id)
+
+
+@http_router.post("/{thread_id}/remove-turn")
+async def post_remove_turn(thread_id: EngineThread, body: RemoveTurnBody, announce: AnnounceChanged) -> RemoveTurnAnswer:
+    """Remove the turn and every later one; a dry run only answers which, and announces nothing."""
+    dropped_turns = await engine.remove_turn(thread_id, body.turn, body.dry_run, body.restore_files)
+    if not body.dry_run:
+        announce(thread_id)
+    return RemoveTurnAnswer(dropped_turns=dropped_turns)
+
+
+@http_router.get("/{thread_id}/tool-status")
+async def get_tool_status(thread_id: OwnedThread, tool_status: ToolStatus) -> ToolStatusAnswer:
+    """The tool-server status lines set now on the thread."""
+    lines = await asyncio.to_thread(tool_status.lines, thread_id)
+    return ToolStatusAnswer(lines=[StatusLineView.of(line) for line in lines])
 
 
 @http_router.get("/{thread_id}/secrets")

@@ -17,6 +17,26 @@ pytestmark = pytest.mark.usefixtures("clean_database")
 
 ORIGIN = "http://localhost:2999"
 SOCKET = "/api/threads/ws"
+CONTEXT_BREAKDOWN = {
+    "usedTokens": 900,
+    "windowTokens": 200000,
+    "systemPrompt": {"tokens": 300, "estimated": False},
+    "contextFiles": [{"path": "AGENTS.md", "tokens": 100, "estimated": True}],
+    "builtinTools": {"tokens": 200, "estimated": False, "tools": [{"name": "bash", "tokens": 120, "estimated": False}]},
+    "mcpServers": [
+        {"name": "gigachad", "tokens": 50, "estimated": True, "tools": [{"name": "search", "tokens": 50, "estimated": True}]}
+    ],
+    "conversation": {"tokens": 250, "estimated": False},
+    "skills": [{"name": "review", "tokens": 40, "estimated": True}],
+    "conversationParts": {
+        "user": {"tokens": 50, "estimated": False},
+        "assistant": {"tokens": 60, "estimated": False},
+        "thinking": {"tokens": 30, "estimated": False},
+        "toolCalls": {"tokens": 20, "estimated": False},
+        "toolResults": {"tokens": 90, "estimated": False},
+    },
+    "compactionReserveTokens": 16000,
+}
 
 
 def _summary(thread_id: str) -> engine.ThreadSummary:
@@ -42,6 +62,7 @@ class FakeEngine:
         self.event_frames: list[engine.Event] = []
         self.events_failure: Exception | None = None
         self.interrupt_failure: Exception | None = None
+        self.thread_feature_failure: Exception | None = None
 
     async def create_thread(self, cwd, model, role=None, title=None) -> engine.ThreadSummary:
         self.calls.append(("create_thread", (cwd, model, role, title)))
@@ -84,6 +105,24 @@ class FakeEngine:
         self.calls.append(("context_usage", (thread_id,)))
         return {"tokens": 7}
 
+    async def pending_messages(self, thread_id: str) -> list[engine.PendingMessage]:
+        self.calls.append(("pending_messages", (thread_id,)))
+        if self.thread_feature_failure is not None:
+            raise self.thread_feature_failure
+        return [engine.PendingMessage(id="p1", delivery="queue", text="later", at="2026-11-19T10:06:00Z")]
+
+    async def remove_turn(self, thread_id: str, turn: str, dry_run: bool, restore_files: bool) -> list[str]:
+        self.calls.append(("remove_turn", (thread_id, turn, dry_run, restore_files)))
+        if self.thread_feature_failure is not None:
+            raise self.thread_feature_failure
+        return [turn, "t3"]
+
+    async def context_breakdown(self, thread_id: str) -> engine.ContextBreakdown:
+        self.calls.append(("context_breakdown", (thread_id,)))
+        if self.thread_feature_failure is not None:
+            raise self.thread_feature_failure
+        return engine.ContextBreakdown.model_validate(CONTEXT_BREAKDOWN)
+
     async def image(self, image_id: str, mime_type: str) -> bytes:
         self.calls.append(("image", (image_id, mime_type)))
         return b"png-bytes"
@@ -117,6 +156,9 @@ def fake(monkeypatch) -> FakeEngine:
         "harness_usage",
         "thread_usage",
         "context_usage",
+        "pending_messages",
+        "remove_turn",
+        "context_breakdown",
         "image",
     ):
         monkeypatch.setattr(engine, name, getattr(fake, name))
@@ -155,6 +197,10 @@ def bob(pool) -> UUID:
         ("POST", "/rewind", {"checkpointId": "cp-1", "restoreFiles": True}),
         ("GET", "/usage", None),
         ("GET", "/context-usage", None),
+        ("GET", "/pending", None),
+        ("POST", "/remove-turn", {"turn": "t2"}),
+        ("GET", "/context-breakdown", None),
+        ("GET", "/tool-status", None),
         ("GET", "/images/img-1?mime=image/png", None),
     ],
 )
@@ -254,6 +300,57 @@ def test_rewind_passes_the_checkpoint_and_announces_the_thread(fake, alice):
 
     assert response.status_code == 204
     assert fake.calls == [("rewind", ("mine", "cp-1", True))]
+
+
+def test_pending_and_context_breakdown_pass_the_engine_answer_through(fake, alice):
+    client = _client(alice)
+
+    pending = client.get("/api/threads/mine/pending").json()
+    breakdown = client.get("/api/threads/mine/context-breakdown").json()
+
+    assert pending == [{"id": "p1", "delivery": "queue", "text": "later", "at": "2026-11-19T10:06:00Z"}]
+    assert breakdown == CONTEXT_BREAKDOWN
+    assert fake.calls == [("pending_messages", ("mine",)), ("context_breakdown", ("mine",))]
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [
+        ("GET", "/pending", None),
+        ("POST", "/remove-turn", {"turn": "t2"}),
+        ("GET", "/context-breakdown", None),
+    ],
+)
+def test_thread_feature_routes_pass_the_engines_409_through(fake, alice, method, path, body):
+    fake.thread_feature_failure = engine.CapabilityUnsupported(409, "unsupported", "contextBreakdown")
+
+    response = _client(alice).request(method, f"/api/threads/mine{path}", json=body)
+
+    assert response.status_code == 409
+
+
+def test_a_dry_run_removal_answers_the_dropped_turns_and_announces_nothing(fake, alice):
+    client = _client(alice)
+
+    with client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
+        response = client.post("/api/threads/mine/remove-turn", json={"turn": "t2", "dryRun": True, "restoreFiles": False})
+        # Frames are in order: an error frame first means no `threads_changed` was sent.
+        socket.send_json({"type": "subscribe", "threadId": "unknown"})
+        assert socket.receive_json()["type"] == "error"
+
+    assert response.json() == {"droppedTurns": ["t2", "t3"]}
+    assert fake.calls == [("remove_turn", ("mine", "t2", True, False))]
+
+
+def test_a_removal_restores_files_by_default_and_announces_the_thread(fake, alice):
+    client = _client(alice)
+
+    with client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
+        response = client.post("/api/threads/mine/remove-turn", json={"turn": "t2"})
+        assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["mine"]}
+
+    assert response.json() == {"droppedTurns": ["t2", "t3"]}
+    assert fake.calls == [("remove_turn", ("mine", "t2", False, True))]
 
 
 def test_the_list_holds_only_owned_threads(fake, alice, bob):

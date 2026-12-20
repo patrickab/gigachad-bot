@@ -86,6 +86,8 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
     case "/items": return jsonResponse({ items: transcript })
     case "/checkpoints": return jsonResponse([])
     case "/ui-parts": return jsonResponse({ parts: [] })
+    case "/pending": return jsonResponse([])
+    case "/tool-status": return jsonResponse({ lines: [] })
     case "/secrets": return jsonResponse({ requests: [] })
   }
   throw new Error(`Unexpected request ${path}`)

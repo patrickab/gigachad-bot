@@ -2552,6 +2552,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/context-breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Context Breakdown */
+        get: operations["get_context_breakdown_api_threads__thread_id__context_breakdown_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Pending
+         * @description The messages waiting for delivery, oldest first.
+         */
+        get: operations["get_pending_api_threads__thread_id__pending_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/remove-turn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Remove Turn
+         * @description Remove the turn and every later one; a dry run only answers which, and announces nothing.
+         */
+        post: operations["post_remove_turn_api_threads__thread_id__remove_turn_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/tool-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Tool Status
+         * @description The tool-server status lines set now on the thread.
+         */
+        get: operations["get_tool_status_api_threads__thread_id__tool_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/secrets": {
         parameters: {
             query?: never;
@@ -2750,6 +2827,26 @@ export interface paths {
          * @description Store a tool call's output for people in the thread; its subscribed sockets hear `ui_parts_changed`.
          */
         post: operations["post_ui_part_api_internal_tools_threads__thread_id__ui_parts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/threads/{thread_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Thread Item
+         * @description Set or clear a tool server's status line, or relay its notice; subscribed sockets hear of either.
+         */
+        post: operations["post_thread_item_api_internal_tools_threads__thread_id__items_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3343,6 +3440,15 @@ export interface components {
             /** Branch Message Idx */
             branch_message_idx: number;
         };
+        /** BuiltinToolsCount */
+        BuiltinToolsCount: {
+            /** Tokens */
+            tokens: number;
+            /** Estimated */
+            estimated: boolean;
+            /** Tools */
+            tools?: components["schemas"]["NamedTokenCount"][] | null;
+        };
         /**
          * C4Error
          * @description A LikeC4 parse error, *line* zero-based.
@@ -3643,6 +3749,20 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** CommandAction */
+        CommandAction: {
+            /** Label */
+            label: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "command";
+            /** Name */
+            name: string;
+            /** Args */
+            args?: string | null;
+        };
         /** CommandBody */
         CommandBody: {
             /** Name */
@@ -3657,6 +3777,46 @@ export interface components {
         ContextBody: {
             /** Text */
             text: string;
+        };
+        /**
+         * ContextBreakdown
+         * @description harness-bridge's `ContextBreakdown`: where the thread's context tokens go.
+         */
+        ContextBreakdown: {
+            /** Usedtokens */
+            usedTokens: number;
+            /** Windowtokens */
+            windowTokens: number | null;
+            systemPrompt: components["schemas"]["TokenCount"];
+            /** Contextfiles */
+            contextFiles: components["schemas"]["ContextFileCount"][];
+            builtinTools: components["schemas"]["BuiltinToolsCount"];
+            /** Mcpservers */
+            mcpServers: components["schemas"]["McpServerCount"][];
+            conversation: components["schemas"]["TokenCount"];
+            /** Skills */
+            skills?: components["schemas"]["NamedTokenCount"][] | null;
+            conversationParts?: components["schemas"]["ConversationParts"] | null;
+            /** Compactionreservetokens */
+            compactionReserveTokens?: number | null;
+        };
+        /** ContextFileCount */
+        ContextFileCount: {
+            /** Tokens */
+            tokens: number;
+            /** Estimated */
+            estimated: boolean;
+            /** Path */
+            path: string;
+        };
+        /** ConversationParts */
+        ConversationParts: {
+            user: components["schemas"]["TokenCount"];
+            assistant: components["schemas"]["TokenCount"];
+            thinking: components["schemas"]["TokenCount"];
+            toolCalls: components["schemas"]["TokenCount"];
+            toolResults: components["schemas"]["TokenCount"];
+            other?: components["schemas"]["TokenCount"] | null;
         };
         /** CreateProjectRequest */
         CreateProjectRequest: {
@@ -4173,6 +4333,17 @@ export interface components {
              */
             moved: string[];
         };
+        /** McpServerCount */
+        McpServerCount: {
+            /** Tokens */
+            tokens: number;
+            /** Estimated */
+            estimated: boolean;
+            /** Name */
+            name: string;
+            /** Tools */
+            tools?: components["schemas"]["NamedTokenCount"][] | null;
+        };
         /** MemoryApplyRequest */
         MemoryApplyRequest: {
             /** Memory Store */
@@ -4384,6 +4555,15 @@ export interface components {
             /** New Path */
             new_path: string;
         };
+        /** NamedTokenCount */
+        NamedTokenCount: {
+            /** Tokens */
+            tokens: number;
+            /** Estimated */
+            estimated: boolean;
+            /** Name */
+            name: string;
+        };
         /** NewAsk */
         NewAsk: {
             /** Question */
@@ -4439,6 +4619,24 @@ export interface components {
             role?: string | null;
             /** Title */
             title?: string | null;
+        };
+        /** NoticeItem */
+        NoticeItem: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "notice";
+            origin: components["schemas"]["ToolServerOrigin"];
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "info" | "warning" | "error";
+            /** Text */
+            text: string;
+            /** Action */
+            action?: (components["schemas"]["CommandAction"] | components["schemas"]["UrlAction"]) | null;
         };
         /** OCRRequest */
         OCRRequest: {
@@ -4553,6 +4751,23 @@ export interface components {
             state: "ready" | "pending";
             /** Path */
             path?: string | null;
+        };
+        /**
+         * PendingMessage
+         * @description harness-bridge's `PendingMessage`: a message waiting for delivery; `queue` is a follow-up.
+         */
+        PendingMessage: {
+            /** Id */
+            id: string;
+            /**
+             * Delivery
+             * @enum {string}
+             */
+            delivery: "steer" | "queue";
+            /** Text */
+            text: string;
+            /** At */
+            at: string;
         };
         /** PiCatalog */
         PiCatalog: {
@@ -4775,6 +4990,26 @@ export interface components {
         ReasoningLevels: {
             /** Levels */
             levels: string[];
+        };
+        /** RemoveTurnAnswer */
+        RemoveTurnAnswer: {
+            /** Droppedturns */
+            droppedTurns: string[];
+        };
+        /** RemoveTurnBody */
+        RemoveTurnBody: {
+            /** Turn */
+            turn: string;
+            /**
+             * Dryrun
+             * @default false
+             */
+            dryRun: boolean;
+            /**
+             * Restorefiles
+             * @default true
+             */
+            restoreFiles: boolean;
         };
         /**
          * RemovedDocuments
@@ -5078,6 +5313,33 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** StatusItem */
+        StatusItem: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "status";
+            origin: components["schemas"]["ToolServerOrigin"];
+            /** Key */
+            key: string;
+            /** Text */
+            text: string | null;
+        };
+        /** StatusLineView */
+        StatusLineView: {
+            /** Server */
+            server: string;
+            /** Key */
+            key: string;
+            /** Text */
+            text: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
         /**
          * StatusResponse
          * @description An acknowledgement, always `{"status": "ok"}`.
@@ -5249,6 +5511,19 @@ export interface components {
             root: string;
         };
         /**
+         * ThreadItemBody
+         * @description harness-bridge's `ThreadItemPart` but its `session` (the path names the thread).
+         */
+        ThreadItemBody: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Item */
+            item: components["schemas"]["StatusItem"] | components["schemas"]["NoticeItem"];
+        };
+        /**
          * ThreadNotice
          * @description The thread `thread_id` of the absolute file `path` was told where the file is now.
          */
@@ -5294,6 +5569,13 @@ export interface components {
             /** Parentthreadid */
             parentThreadId?: string | null;
             imported?: components["schemas"]["ImportedFrom"] | null;
+        };
+        /** TokenCount */
+        TokenCount: {
+            /** Tokens */
+            tokens: number;
+            /** Estimated */
+            estimated: boolean;
         };
         /**
          * TokenUsage
@@ -5371,6 +5653,21 @@ export interface components {
              */
             research_report_type: string;
         };
+        /** ToolServerOrigin */
+        ToolServerOrigin: {
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "toolServer";
+            /** Server */
+            server: string;
+        };
+        /** ToolStatusAnswer */
+        ToolStatusAnswer: {
+            /** Lines */
+            lines: components["schemas"]["StatusLineView"][];
+        };
         /**
          * UiOnlyPartBody
          * @description harness-bridge's `UiOnlyPart`; its `session` and `role` are not stored (the path names the thread).
@@ -5429,6 +5726,18 @@ export interface components {
             slug: string;
             /** Archived */
             archived: boolean;
+        };
+        /** UrlAction */
+        UrlAction: {
+            /** Label */
+            label: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "url";
+            /** Url */
+            url: string;
         };
         /**
          * UsageMeter
@@ -10792,6 +11101,150 @@ export interface operations {
             };
         };
     };
+    get_context_breakdown_api_threads__thread_id__context_breakdown_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextBreakdown"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pending_api_threads__thread_id__pending_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingMessage"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_remove_turn_api_threads__thread_id__remove_turn_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveTurnBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoveTurnAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_tool_status_api_threads__thread_id__tool_status_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolStatusAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_secrets_api_threads__thread_id__secrets_get: {
         parameters: {
             query?: never;
@@ -11167,6 +11620,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UiOnlyPartBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_thread_item_api_internal_tools_threads__thread_id__items_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThreadItemBody"];
             };
         };
         responses: {

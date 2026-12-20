@@ -103,6 +103,17 @@ describe("TurnQuestion delete", () => {
     expect(onDelete).toHaveBeenCalledTimes(1)
   })
 
+  it("names the later turns only when the delete drops them", () => {
+    const { unmount } = render(<Question onDelete={vi.fn()} laterTurns={() => 2} />)
+    fireEvent.click(screen.getByRole("button", { name: "Delete turn" }))
+    expect(screen.getByText("Its question and answer are deleted for good.")).toBeTruthy()
+    unmount()
+
+    render(<Question onDelete={vi.fn()} laterTurns={() => 2} deleteDropsLaterTurns />)
+    fireEvent.click(screen.getByRole("button", { name: "Delete turn" }))
+    expect(screen.getByText("Its question and answer are deleted for good, with the 2 later turns.")).toBeTruthy()
+  })
+
   it("deletes nothing when cancelled", () => {
     const onDelete = vi.fn()
     render(<Question onDelete={onDelete} />)
