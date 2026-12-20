@@ -2,15 +2,15 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { TabContext, type Tab } from "@/contexts/TabContext"
-import type { ChatListing, ChatSearchHit } from "@/lib/backend/api"
+import type { ChatListing, ChatSearchHit } from "@/lib/client"
 import { ChatPicker } from "../ChatPicker"
 
 const api = vi.hoisted(() => ({
   chats: [] as ChatListing[],
   search: vi.fn<(query: string, limit?: number, signal?: AbortSignal) => Promise<ChatSearchHit[]>>(),
 }))
-vi.mock("@/lib/backend/api", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/backend/api")>(),
+vi.mock("@/lib/client/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/api")>(),
   listAllChats: async () => api.chats,
   searchChats: (query: string, limit?: number, signal?: AbortSignal) => api.search(query, limit, signal),
 }))

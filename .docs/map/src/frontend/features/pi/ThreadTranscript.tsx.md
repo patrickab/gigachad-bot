@@ -33,7 +33,7 @@ The one rendering of a thread's items (contract thread-view): turn cards, tool r
 - [`src/frontend/features/pi/openFile.tsx`](openFile.tsx.md)
 - [`src/frontend/features/pi/types.ts`](types.ts.md)
 - [`src/frontend/features/threads/renderers.ts`](../threads/renderers.ts.md)
-- [`src/frontend/features/threads/types.ts`](../threads/types.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 - [`src/frontend/lib/fileLinks.ts`](../../lib/fileLinks.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -57,7 +57,7 @@ The one rendering of a thread's items (contract thread-view): turn cards, tool r
 | [`ThreadTranscript`](#interface-ThreadTranscript) | function | ×4 | ×5 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:526-582` |
 | [`ThreadTranscriptSearch`](#interface-ThreadTranscriptSearch) | type | ×2 | ×2 | Where a search points the column: the hit's turn to reveal, the scroll root its highlights paint in and its bar above… | `src/frontend/features/pi/ThreadTranscript.tsx:73` |
 | [`ThreadTurnActions`](#interface-ThreadTurnActions) | interface | ×2 | ×4 | What a settled turn offers besides reading it; an absent action shows no button. | `src/frontend/features/pi/ThreadTranscript.tsx:65-70` |
-| [`Transcript`](../threads/types.ts.md#interface-Transcript) | re-export | ×2 | ×4 | from src/frontend/features/threads/types.ts | `src/frontend/features/pi/ThreadTranscript.tsx:55` |
+| [`Transcript`](../../lib/client/state/threadTypes.ts.md#interface-Transcript) | re-export | ×2 | ×4 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/features/pi/ThreadTranscript.tsx:55` |
 | [`UserItem`](#interface-UserItem) | type | ×1 | ×2 |  | `src/frontend/features/pi/ThreadTranscript.tsx:57` |
 
 <a id="interface-ThreadTranscript"></a>
@@ -106,7 +106,7 @@ What a settled turn offers besides reading it; an absent action shows no button.
 
 **`Transcript`** · `src/frontend/features/pi/ThreadTranscript.tsx:55` · re-export · ×2 files · ×4 uses
 
-Defined in [`src/frontend/features/threads/types.ts`](../threads/types.ts.md#interface-Transcript)
+Defined in [`src/frontend/lib/client/state/threadTypes.ts`](../../lib/client/state/threadTypes.ts.md#interface-Transcript)
 
 <a id="interface-UserItem"></a>
 

@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react"
 import { expect, it } from "vitest"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
-import { fileViewerRawUrl } from "@/lib/backend/urls"
+import { fileViewerRawUrl } from "@/lib/client"
 
 const CONTENT = `<img src="images/sdf.png" alt="sdf"/> ![mesh](./mesh.png) ![remote](https://example.com/a.png)`
 

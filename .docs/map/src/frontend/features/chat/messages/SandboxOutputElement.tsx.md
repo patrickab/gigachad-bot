@@ -1,6 +1,6 @@
 # `src/frontend/features/chat/messages/SandboxOutputElement.tsx`
 
-?
+Renders one sandbox output of a chat tool run: Plotly figures, images, tables, text and asset download links.
 
 ## Directory
 
@@ -9,7 +9,7 @@
 ## Imports
 
 - [`src/frontend/components/content/PlotElement.tsx`](../../../components/content/PlotElement.tsx.md)
-- [`src/frontend/lib/backend/urls.ts`](../../../lib/backend/urls.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../../lib/domain/types.ts.md)
 
 ## Imported by
@@ -20,11 +20,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SandboxOutputElement`](#interface-SandboxOutputElement) | constant | ×1 | ×1 |  | `src/frontend/features/chat/messages/SandboxOutputElement.tsx:80` |
+| [`SandboxOutputElement`](#interface-SandboxOutputElement) | constant | ×1 | ×1 |  | `src/frontend/features/chat/messages/SandboxOutputElement.tsx:82` |
 
 <a id="interface-SandboxOutputElement"></a>
 
-**`SandboxOutputElement`** · `src/frontend/features/chat/messages/SandboxOutputElement.tsx:80` · constant · ×1 files · ×1 uses
+**`SandboxOutputElement`** · `src/frontend/features/chat/messages/SandboxOutputElement.tsx:82` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const SandboxOutputElement

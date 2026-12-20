@@ -2,7 +2,7 @@
 // its base), provides `parseTaskDiff` (the files with their diff sections, as the diff components render them)
 // and `useTaskDiff` (the files, refetched on demand).
 import { useEffect, useState } from "react"
-import { getFactoryTaskDiff } from "@/lib/backend/api"
+import { getFactoryTaskDiff } from "@/lib/client"
 import type { FactoryTaskDiff } from "@/lib/domain/factory"
 import type { FilePatch } from "@/features/editor/diff/useRootDiff"
 import type { DiffStatus } from "@/lib/domain/files"

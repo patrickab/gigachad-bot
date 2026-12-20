@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, renderHook } from "@testing-library/react"
-import type { LegacySessionItems } from "@/lib/backend/api"
+import type { LegacySessionItems } from "@/lib/client"
 
 const api = vi.hoisted(() => ({ fetchLegacySessionItems: vi.fn<(id: string) => Promise<LegacySessionItems>>() }))
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 
 import { useTaskSession } from "@/features/factory/useTaskSession"
 import { TIMELINE_POLL_MS } from "@/features/factory/useTaskTimeline"

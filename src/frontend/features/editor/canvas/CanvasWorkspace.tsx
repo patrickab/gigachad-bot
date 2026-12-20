@@ -1,3 +1,4 @@
+// The canvas mode of a tab: the scratch canvas persisted from the last session, or the selected canvas document.
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useState } from "react"
@@ -6,7 +7,7 @@ import { CanvasEditor } from "./CanvasEditor"
 import { emptyCanvasDoc, parseCanvasDoc, serializeCanvasDoc, type CanvasDocument } from "@/lib/domain/canvasDocument"
 import { DocumentEditor } from "@/features/editor/DocumentEditor"
 import { SaveAsModal } from "@/components/ui/SaveAsModal"
-import { writeDocument } from "@/lib/backend/api"
+import { writeDocument } from "@/lib/client"
 import { useTabActive } from "@/contexts/TabContext"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useModeLabel } from "@/hooks/useModeLabel"

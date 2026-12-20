@@ -1,7 +1,8 @@
+// Light/dark theme toggle, remembered under the theme storage key the layout's startup script reads.
 "use client"
 
 import { Sun, Moon } from "lucide-react"
-import { STORAGE_KEY_THEME } from "@/lib/backend/config"
+import { STORAGE_KEY_THEME } from "@/lib/storage"
 import { useThemeName } from "@/hooks/useThemeName"
 import { switchColors } from "@/lib/themeTransition"
 import { cn } from "@/lib/utils"

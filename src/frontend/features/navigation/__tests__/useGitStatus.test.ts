@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, renderHook } from "@testing-library/react"
 
 const api = vi.hoisted(() => ({ fetchRootDiffFiles: vi.fn(async () => ({ files: [{ path: "a.txt", status: "modified" }] })) }))
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 
 import { useGitStatus } from "@/features/navigation/useGitStatus"
 

@@ -2,15 +2,15 @@ import { afterEach, expect, it, vi } from "vitest"
 import { act, cleanup, render, waitFor } from "@testing-library/react"
 import { BranchProvider, useBranches } from "@/features/navigation/BranchContext"
 import { useResource } from "@/hooks/useResource"
-import { projectsResource, watchDocumentLists } from "@/lib/backend/resources"
+import { projectsResource, watchDocumentLists } from "@/lib/client"
 
 const api = vi.hoisted(() => ({
   listChatHistories: vi.fn(async () => ({ files: ["b.json", "a.json"] })),
   fetchBranchMeta: vi.fn(async () => ({ "a.json": { chat_id: "a" }, "b.json": { chat_id: "b", parent_id: "a" } })),
   listProjects: vi.fn(async () => []),
 }))
-vi.mock("@/lib/backend/api", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/backend/api")>(), ...api }))
-vi.mock("@/lib/backend/syncStream", () => ({ subscribeToChanges: () => () => {}, syncCursorReady: async () => {} }))
+vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client/api")>(), ...api }))
+vi.mock("@/lib/client/streams/changes", () => ({ subscribeToChanges: () => () => {}, syncCursorReady: async () => {} }))
 
 afterEach(() => {
   cleanup()

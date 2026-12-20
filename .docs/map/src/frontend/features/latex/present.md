@@ -15,7 +15,7 @@
 | [`PresenterView.tsx`](present/PresenterView.tsx.md)           | ? |
 | [`SlideView.tsx`](present/SlideView.tsx.md)                   | ? |
 | [`presentParams.ts`](present/presentParams.ts.md)             | ? |
-| [`slideEmbeds.ts`](present/slideEmbeds.ts.md)                 | ? |
+| [`slideEmbeds.ts`](present/slideEmbeds.ts.md)                 | Live frames and videos on presentation slides, placed from the PDF's link annotations. |
 | [`slideNotes.ts`](present/slideNotes.ts.md)                   | The fields of a pdf.js annotation that carry a note. |
 | [`useAudienceWindow.ts`](present/useAudienceWindow.ts.md)     | ? |
 | [`useSlidePosition.ts`](present/useSlidePosition.ts.md)       | ? |
@@ -26,7 +26,7 @@
 - [`src/frontend/components/ui/`](../../components/ui.md)
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
-- [`src/frontend/lib/backend/`](../../lib/backend.md)
+- [`src/frontend/lib/client/`](../../lib/client.md)
 
 ## Imported by
 

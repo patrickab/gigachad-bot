@@ -65,6 +65,26 @@ class FactoryCall(BaseModel):
     origin: str | None = None
 
 
+class FactoryActionSpec(BaseModel):
+    """One core action; the core's other keys (`help`, `repair`, ...) pass through unchanged."""
+
+    model_config = ConfigDict(extra="allow")
+
+    summary: str
+    params: dict[str, Any]
+    mutates: bool
+
+
+class FactoryActions(BaseModel):
+    actions: dict[str, FactoryActionSpec]
+
+
+class FactoryImage(BaseModel):
+    """The stored image's absolute path."""
+
+    path: str
+
+
 def _error(status: int, code: str, message: str, detail: dict[str, Any] | None = None) -> HTTPException:
     body: dict[str, Any] = {"code": code, "message": message}
     if detail is not None:
@@ -137,13 +157,13 @@ async def post_call(body: FactoryCall, identity: Annotated[RequestIdentity, Depe
     return result
 
 
-@router.get("/actions")
+@router.get("/actions", response_model=FactoryActions)
 async def get_actions() -> dict[str, Any]:
     """The core's actions: name -> `{summary, params (JSON schema), mutates}`."""
     return {"actions": await factory_result(factory_cli.factory_actions())}
 
 
-@router.post("/images")
+@router.post("/images", response_model=FactoryImage)
 async def post_image(file: Annotated[UploadFile, File()]) -> dict[str, str]:
     """Store an image attached to a task's request or message, answer its absolute path."""
     filename = file.filename or ""

@@ -11,8 +11,8 @@
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
 | [`pdf/`](content/pdf.md)                            | ? |
-| [`AssistantChat.tsx`](content/AssistantChat.tsx.md) | ? |
-| [`LaTeXMarkdown.tsx`](content/LaTeXMarkdown.tsx.md) | ? |
+| [`AssistantChat.tsx`](content/AssistantChat.tsx.md) | A stateless-backend assistant chat: the whole history and system prompt go with every turn, one reply streams at a time. |
+| [`LaTeXMarkdown.tsx`](content/LaTeXMarkdown.tsx.md) | Markdown renderer with KaTeX math, Mermaid and markmap diagrams, local file links and optional checkbox toggling. |
 | [`LazyPdfViewer.tsx`](content/LazyPdfViewer.tsx.md) | ? |
 | [`PdfViewer.tsx`](content/PdfViewer.tsx.md)         | ? |
 | [`PlotElement.tsx`](content/PlotElement.tsx.md)     | ? |
@@ -24,8 +24,7 @@
 - [`src/frontend/contexts/`](../contexts.md)
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
-- [`src/frontend/lib/backend/`](../lib/backend.md)
-- [`src/frontend/lib/backend/api/`](../lib/backend/api.md)
+- [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
 - [`src/frontend/packages/chat-ui/src/`](../packages/chat-ui/src.md)
 
@@ -50,25 +49,25 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×32 | ×44 | Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:120` |
-| [`FileLinks`](content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×10 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:67-71` |
+| [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×32 | ×44 | Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:122` |
+| [`FileLinks`](content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×10 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:69-73` |
 | [`PdfDocument`](content/pdf/pdfLayout.ts.md#interface-PdfDocument) | type | ×4 | ×7 |  | `src/frontend/components/content/pdf/pdfLayout.ts:3` |
 | [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×4 | ×5 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:58-193` |
 | [`LazyPdfViewer`](content/LazyPdfViewer.tsx.md#interface-LazyPdfViewer) | constant | ×3 | ×3 | The single lazy entry point into PdfViewer and PdfPages. It lives in its own module on purpose: a dynamic import is… | `src/frontend/components/content/LazyPdfViewer.tsx:10-13` |
-| [`AssistantChat`](content/AssistantChat.tsx.md#interface-AssistantChat) | function | ×2 | ×2 | Message list and composer of an assistant chat. `renderActions` adds controls under finished replies.… | `src/frontend/components/content/AssistantChat.tsx:164-218` |
+| [`AssistantChat`](content/AssistantChat.tsx.md#interface-AssistantChat) | function | ×2 | ×2 | Message list and composer of an assistant chat. `renderActions` adds controls under finished replies.… | `src/frontend/components/content/AssistantChat.tsx:166-220` |
 | [`PdfPageBox`](content/PdfViewer.tsx.md#interface-PdfPageBox) | type | ×2 | ×2 | Page layout set by the parent: page `width`, and the scroller's px above the first page and below the last. | `src/frontend/components/content/PdfViewer.tsx:32` |
 | [`PdfReveal`](content/PdfViewer.tsx.md#interface-PdfReveal) | type | ×2 | ×2 | A spot to bring into view: `y` PDF points down from the top of 1-based `page`, or the middle of the first text line of… | `src/frontend/components/content/PdfViewer.tsx:35` |
 | [`PdfWord`](content/pdf/pdfText.ts.md#interface-PdfWord) | type | ×2 | ×2 | The word at a double-clicked spot: its `text` (empty when none), the 0-based `offset` of the clicked character in it… | `src/frontend/components/content/pdf/pdfText.ts:13` |
-| [`SendStopButton`](content/AssistantChat.tsx.md#interface-SendStopButton) | function | ×2 | ×2 | Stop button while streaming, otherwise the send button. | `src/frontend/components/content/AssistantChat.tsx:143-161` |
-| [`useAssistantChat`](content/AssistantChat.tsx.md#interface-useAssistantChat) | function | ×2 | ×2 | Stateless-backend chat: the whole history and `systemPrompt` go with every turn. | `src/frontend/components/content/AssistantChat.tsx:96-120` |
-| [`useOneShotStream`](content/AssistantChat.tsx.md#interface-useOneShotStream) | function | ×2 | ×2 | One streamed reply to a single question. `appendErrors` shows a failed stream as an error line, otherwise `ask` rejects. | `src/frontend/components/content/AssistantChat.tsx:123-140` |
+| [`SendStopButton`](content/AssistantChat.tsx.md#interface-SendStopButton) | function | ×2 | ×2 | Stop button while streaming, otherwise the send button. | `src/frontend/components/content/AssistantChat.tsx:145-163` |
+| [`useAssistantChat`](content/AssistantChat.tsx.md#interface-useAssistantChat) | function | ×2 | ×2 | Stateless-backend chat: the whole history and `systemPrompt` go with every turn. | `src/frontend/components/content/AssistantChat.tsx:98-122` |
+| [`useOneShotStream`](content/AssistantChat.tsx.md#interface-useOneShotStream) | function | ×2 | ×2 | One streamed reply to a single question. `appendErrors` shows a failed stream as an error line, otherwise `ask` rejects. | `src/frontend/components/content/AssistantChat.tsx:125-142` |
 | [`LazyPdfPages`](content/LazyPdfViewer.tsx.md#interface-LazyPdfPages) | constant | ×1 | ×1 |  | `src/frontend/components/content/LazyPdfViewer.tsx:15-18` |
 | [`PAGE_GAP`](content/pdf/pdfLayout.ts.md#interface-PAGE_GAP) | constant | ×1 | ×1 |  | `src/frontend/components/content/pdf/pdfLayout.ts:8` |
 | [`PdfViewer`](content/PdfViewer.tsx.md#interface-PdfViewer) | function | ×1 | ×2 | PDF viewer with zoom and page tracking. | `src/frontend/components/content/PdfViewer.tsx:71-452` |
 | [`RENDER_WIDTH`](content/pdf/pdfLayout.ts.md#interface-RENDER_WIDTH) | constant | ×1 | ×1 | Max render width in px, and vertical gap between pages in px. | `src/frontend/components/content/pdf/pdfLayout.ts:7` |
 | [`readPageAspects`](content/pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×1 | ×1 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:13-22` |
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:120` · constant · ×32 files · ×44 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:122` · constant · ×32 files · ×44 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -76,7 +75,7 @@ export const LaTeXMarkdown
 
 Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`.
 
-**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:67-71` · interface · ×10 files · ×17 uses
+**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:69-73` · interface · ×10 files · ×17 uses
 
 ```tsx
 export interface FileLinks
@@ -112,7 +111,7 @@ nothing static pulls the target module in, so re-exporting this from
 PdfViewer.tsx itself would drag react-pdf and pdf.js into every importer's
 server bundle.
 
-**`AssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:164-218` · function · ×2 files · ×2 uses
+**`AssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:166-220` · function · ×2 files · ×2 uses
 
 ```tsx
 export function AssistantChat({ chat, inputLabel, placeholder = "Message", disabled = false, surfaceClassName = "bg-surface", renderActions }: {
@@ -151,7 +150,7 @@ export type PdfWord
 
 The word at a double-clicked spot: its `text` (empty when none), the 0-based `offset` of the clicked character in it and its 0-based `occurrence` among the equal words of its rendered line.
 
-**`SendStopButton`** · `src/frontend/components/content/AssistantChat.tsx:143-161` · function · ×2 files · ×2 uses
+**`SendStopButton`** · `src/frontend/components/content/AssistantChat.tsx:145-163` · function · ×2 files · ×2 uses
 
 ```tsx
 export function SendStopButton({ isStreaming, onStop, onSend, disabled, sendLabel = "Send to assistant", className, iconClassName }: {
@@ -167,7 +166,7 @@ export function SendStopButton({ isStreaming, onStop, onSend, disabled, sendLabe
 
 Stop button while streaming, otherwise the send button.
 
-**`useAssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:96-120` · function · ×2 files · ×2 uses
+**`useAssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:98-122` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useAssistantChat(model: string, systemPrompt: string): AssistantChatState
@@ -175,7 +174,7 @@ export function useAssistantChat(model: string, systemPrompt: string): Assistant
 
 Stateless-backend chat: the whole history and `systemPrompt` go with every turn.
 
-**`useOneShotStream`** · `src/frontend/components/content/AssistantChat.tsx:123-140` · function · ×2 files · ×2 uses
+**`useOneShotStream`** · `src/frontend/components/content/AssistantChat.tsx:125-142` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useOneShotStream(model: string, { appendErrors }: { appendErrors: boolean })

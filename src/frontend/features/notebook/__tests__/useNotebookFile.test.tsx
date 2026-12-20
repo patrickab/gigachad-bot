@@ -22,7 +22,7 @@ const world = vi.hoisted(() => {
     changed: null as ((path: string) => void) | null,
   }
 })
-vi.mock("@/lib/backend/api", () => ({
+vi.mock("@/lib/client/api", () => ({
   ApiError: world.ApiError,
   loadFileViewerText: async (path: string) => {
     world.reads.push(path)
@@ -38,7 +38,7 @@ vi.mock("@/lib/backend/api", () => ({
     await world.hold?.()
   },
 }))
-vi.mock("@/lib/backend/syncStream", () => ({ syncCursorReady: () => Promise.resolve(), subscribeToChanges: () => () => {} }))
+vi.mock("@/lib/client/streams/changes", () => ({ syncCursorReady: () => Promise.resolve(), subscribeToChanges: () => () => {} }))
 vi.mock("@/hooks/useFollowFiles", () => ({
   useFollowFiles: (_files: readonly string[], onChange: (path: string) => void) => {
     world.changed = onChange

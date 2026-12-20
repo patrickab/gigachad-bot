@@ -6,8 +6,8 @@ import { narrowBrainstorm, type Brainstorm, type BrainstormRef } from "@/lib/dom
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 const changes = vi.hoisted(() => ({ listeners: [] as (() => void)[] }))
 
-vi.mock("@/lib/backend/api", () => api)
-vi.mock("@/lib/backend/factoryChanges", () => ({
+vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/streams/factoryChanges", () => ({
   observeFactoryChanges: (listener: () => void) => {
     changes.listeners.push(listener)
     return () => {}

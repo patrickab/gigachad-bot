@@ -1,7 +1,12 @@
-// Best-effort `localStorage` access: reads, writes and removals never throw (server render, blocked or full storage).
+// Best-effort `localStorage` access: reads, writes and removals never throw (server render, blocked or full storage); app-wide setting keys.
 // - `readStorageOrMemory`/`writeStorageOrMemory`: a value `localStorage` refuses (over quota) stays in memory for this
 //   tab and wins over the older stored one, so state the user is editing (composer drafts and chips) never snaps back
 // - `removeStorageUnder`: drops a prefix's keys but the kept ones, to bound caches that would otherwise fill the quota
+
+/** App-wide setting keys; `app/layout.tsx` reads the theme key in its inline script too. */
+export const STORAGE_KEY_THEME = "theme"
+export const STORAGE_KEY_GLASS = "glass"
+export const STORAGE_KEY_NEOVIM = "neovim"
 
 /** `localStorage.getItem(key)`, null when storage is unavailable. */
 export function readStorage(key: string): string | null {

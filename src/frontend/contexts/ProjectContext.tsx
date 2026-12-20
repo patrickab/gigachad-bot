@@ -1,20 +1,17 @@
+// Project mutations (create, rename, archive, delete, document rename) bound to the shared project list.
+// - Which project a chat belongs to is the tab's `projectSlug`, never provider state; a rename announces moved files
 "use client"
 
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react"
 import { displayName, type ProjectListItem } from "@/lib/domain/projects"
 import { useRequiredContext } from "@/hooks/useRequiredContext"
 import { useResource } from "@/hooks/useResource"
-import { announceFileChange, announceFileMove } from "@/lib/backend/fileEvents"
-import { forgetProjectDocuments, projectsResource } from "@/lib/backend/resources"
-import { refresh } from "@/lib/resource"
 import {
-  createProject as apiCreateProject,
-  deleteProject as apiDeleteProject,
-  setProjectArchived as apiSetProjectArchived,
-  renameProject as apiRenameProject,
-  renameDocument as apiRenameDocument,
-  type RenamedDocument,
-} from "@/lib/backend/api"
+  announceFileChange, announceFileMove, forgetProjectDocuments, projectsResource, refresh,
+  createProject as apiCreateProject, deleteProject as apiDeleteProject,
+  setProjectArchived as apiSetProjectArchived, renameProject as apiRenameProject,
+  renameDocument as apiRenameDocument, type RenamedDocument,
+} from "@/lib/client"
 
 interface ProjectContextState {
   projects: ProjectListItem[]

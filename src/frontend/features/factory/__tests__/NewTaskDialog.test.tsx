@@ -26,7 +26,7 @@ const api = vi.hoisted(() => ({
 /** The factory models list as the core holds it. */
 const MODELS = ["anthropic/claude-sonnet-5-5", "anthropic/claude-opus-5-5"]
 
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 
 import { NewTaskDialog } from "@/features/factory/NewTaskDialog"
 

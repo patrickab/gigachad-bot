@@ -2,7 +2,7 @@ import { act, cleanup, render, waitFor } from "@testing-library/react"
 import { Profiler, type ComponentProps } from "react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { Harness, TranscriptItem } from "@/lib/domain/threads"
-import { liveThread } from "@/features/threads/liveThread"
+import { liveThread } from "@/lib/client"
 import { PiTab } from "../PiTab"
 import { assistantItem, backend, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
 

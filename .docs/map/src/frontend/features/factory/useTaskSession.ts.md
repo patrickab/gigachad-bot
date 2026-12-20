@@ -12,7 +12,7 @@ A factory agent's session as a read-only transcript. Consumes `GET /api/threads/
 - [`src/frontend/features/factory/useTaskTimeline.ts`](useTaskTimeline.ts.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../pi/ThreadTranscript.tsx.md)
 - [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by

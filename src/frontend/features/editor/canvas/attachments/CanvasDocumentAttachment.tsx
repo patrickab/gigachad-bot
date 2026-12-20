@@ -1,6 +1,7 @@
+// Read-only canvas view of a generated chat artifact: a Mermaid or markmap note, or a Plotly figure.
 "use client"
 
-import { loadFileViewerText } from "@/lib/backend/api"
+import { loadFileViewerText } from "@/lib/client"
 import { HostScaleContext } from "@/contexts/HostScaleContext"
 import type { PlotFigure } from "@/lib/domain/types"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"

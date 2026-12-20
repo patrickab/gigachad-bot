@@ -37,7 +37,7 @@ vi.mock("react-pdf", async () => {
 
 import { PresentationWindow } from "../PresentationWindow"
 import { parsePresentQuery } from "../presentParams"
-import { fileViewerRawUrl } from "@/lib/backend/urls"
+import { fileViewerRawUrl } from "@/lib/client"
 
 const offsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth")
 const offsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight")

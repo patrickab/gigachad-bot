@@ -9,8 +9,7 @@
  * - Nothing for the thread the frontmost tab shows while the page is visible; that thread is marked read instead
  * - Tag `<threadId>:<type>`: a repeat replaces the previous notification. Clicking one focuses the window and the thread's tab
  */
-import { markThreadRead, observeSessionThreads } from "@/features/threads/threadSessions"
-import type { ThreadStatus, ThreadSummary } from "@/features/threads/types"
+import { markThreadRead, observeSessionThreads, type ThreadStatus, type ThreadSummary } from "@/lib/client"
 
 export type ThreadRunEventType = "settled" | "waiting" | "failed"
 

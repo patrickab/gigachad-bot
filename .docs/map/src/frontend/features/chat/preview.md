@@ -10,9 +10,9 @@
 
 | Name                                                            | Description |
 | --------------------------------------------------------------- | --- |
-| [`AttachmentHoverCard.tsx`](preview/AttachmentHoverCard.tsx.md) | ? |
+| [`AttachmentHoverCard.tsx`](preview/AttachmentHoverCard.tsx.md) | Hover card previewing an attachment above its chip or history entry, sized against the composer and viewport. |
 | [`AttachmentPreview.tsx`](preview/AttachmentPreview.tsx.md)     | ? |
-| [`AttachmentView.tsx`](preview/AttachmentView.tsx.md)           | ? |
+| [`AttachmentView.tsx`](preview/AttachmentView.tsx.md)           | Attachment previews: icon, rendered (Markdown, editable task lists) and raw (images, PDFs, text) views. |
 | [`NeovimAttachment.tsx`](preview/NeovimAttachment.tsx.md)       | ? |
 
 ## Imports from
@@ -23,7 +23,7 @@
 - [`src/frontend/features/chat/`](../chat.md)
 - [`src/frontend/features/editor/`](../editor.md)
 - [`src/frontend/lib/`](../../lib.md)
-- [`src/frontend/lib/backend/`](../../lib/backend.md)
+- [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
 - [`src/frontend/packages/chat-ui/src/`](../../packages/chat-ui/src.md)
 
@@ -39,8 +39,8 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AttachmentPreview`](preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×3 | ×3 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/chat/preview/AttachmentPreview.tsx:87-95` |
-| [`useAttachmentHoverCard`](preview/AttachmentHoverCard.tsx.md#interface-useAttachmentHoverCard) | function | ×3 | ×3 | Peek at an attachment: hovering or focusing the anchor shows a scrollable preview card centered above it after a short… | `src/frontend/features/chat/preview/AttachmentHoverCard.tsx:96-142` |
-| [`AttachmentIcon`](preview/AttachmentView.tsx.md#interface-AttachmentIcon) | function | ×2 | ×2 | Icon by mime: image, PDF, else `generic`. `size` is the Tailwind height/width pair; text files are muted unless… | `src/frontend/features/chat/preview/AttachmentView.tsx:29-35` |
+| [`useAttachmentHoverCard`](preview/AttachmentHoverCard.tsx.md#interface-useAttachmentHoverCard) | function | ×3 | ×3 | Peek at an attachment: hovering or focusing the anchor shows a scrollable preview card centered above it after a short… | `src/frontend/features/chat/preview/AttachmentHoverCard.tsx:97-143` |
+| [`AttachmentIcon`](preview/AttachmentView.tsx.md#interface-AttachmentIcon) | function | ×2 | ×2 | Icon by mime: image, PDF, else `generic`. `size` is the Tailwind height/width pair; text files are muted unless… | `src/frontend/features/chat/preview/AttachmentView.tsx:30-36` |
 
 **`AttachmentPreview`** · `src/frontend/features/chat/preview/AttachmentPreview.tsx:87-95` · function · ×3 files · ×3 uses
 
@@ -58,7 +58,7 @@ Show `attachment`, nothing while it is null: an image in a floating window, anyt
 - Text attachments switch between Neovim (setting on, the default then) and rendered markdown
 - `onContentChange` stores edits of text attachments: Neovim `:w`, markdown task-list checkboxes
 
-**`useAttachmentHoverCard`** · `src/frontend/features/chat/preview/AttachmentHoverCard.tsx:96-142` · function · ×3 files · ×3 uses
+**`useAttachmentHoverCard`** · `src/frontend/features/chat/preview/AttachmentHoverCard.tsx:97-143` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useAttachmentHoverCard(attachment: Attachment, text?: string)
@@ -69,7 +69,7 @@ Peek at an attachment: hovering or focusing the anchor shows a scrollable previe
 - The card stays open while the pointer is on it, so it can be scrolled
 - Spread `anchorProps` on the element that opens the full preview, render `card` anywhere
 
-**`AttachmentIcon`** · `src/frontend/features/chat/preview/AttachmentView.tsx:29-35` · function · ×2 files · ×2 uses
+**`AttachmentIcon`** · `src/frontend/features/chat/preview/AttachmentView.tsx:30-36` · function · ×2 files · ×2 uses
 
 ```tsx
 export function AttachmentIcon({ mime, generic, size, genericMuted = true }: { mime: string; generic: LucideIcon; size: string; genericMuted?: boolean })

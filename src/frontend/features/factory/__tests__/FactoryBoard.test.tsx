@@ -24,7 +24,7 @@ const api = vi.hoisted(() => {
   }
 })
 
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 
 import { FactoryBoard, formatAge } from "@/features/factory/FactoryBoard"
 import { TopBarSlot, TopBarSlotProvider } from "@/features/navigation/TopBarSlots"

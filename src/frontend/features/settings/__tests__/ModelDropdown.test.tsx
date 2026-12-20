@@ -4,7 +4,7 @@ import { ModelDropdown } from "@/features/settings/ModelDropdown"
 import type { ModelsResponse, PiCatalog } from "@/lib/domain/types"
 
 const fetchPiCatalog = vi.hoisted(() => vi.fn())
-vi.mock("@/lib/backend/api", () => ({ fetchPiCatalog }))
+vi.mock("@/lib/client/api", () => ({ fetchPiCatalog }))
 
 const models: ModelsResponse = {
   ollama: ["ollama/gemma4:31b-cloud"],

@@ -11,9 +11,9 @@
 | Name                                                           | Description |
 | -------------------------------------------------------------- | --- |
 | [`HostScaleContext.ts`](contexts/HostScaleContext.ts.md)       | ? |
-| [`ProjectContext.tsx`](contexts/ProjectContext.tsx.md)         | ? |
+| [`ProjectContext.tsx`](contexts/ProjectContext.tsx.md)         | Project mutations (create, rename, archive, delete, document rename) bound to the shared project list. |
 | [`SettingsContext.tsx`](contexts/SettingsContext.tsx.md)       | App-wide settings: tab defaults from the backend config, the Neovim editor setting, host access and per-user toggles. |
-| [`StartupReadContext.tsx`](contexts/StartupReadContext.tsx.md) | ? |
+| [`StartupReadContext.tsx`](contexts/StartupReadContext.tsx.md) | Bounds the app's startup reads, reports failures in one banner and retries them without remounting the workspace. |
 | [`TabContext.tsx`](contexts/TabContext.tsx.md)                 | A tab of the workspace and what it shows (`WorkspaceItem`), the item builders and readers, and the React contexts that… |
 | [`UndoDeleteContext.tsx`](contexts/UndoDeleteContext.tsx.md)   | ? |
 | [`tabWorkingDirectory.ts`](contexts/tabWorkingDirectory.ts.md) | ? |
@@ -22,8 +22,7 @@
 
 - [`src/frontend/hooks/`](hooks.md)
 - [`src/frontend/lib/`](lib.md)
-- [`src/frontend/lib/backend/`](lib/backend.md)
-- [`src/frontend/lib/backend/api/`](lib/backend/api.md)
+- [`src/frontend/lib/client/`](lib/client.md)
 - [`src/frontend/lib/domain/`](lib/domain.md)
 - [`src/frontend/lib/platform/`](lib/platform.md)
 
@@ -61,44 +60,44 @@
 | [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×16 | ×16 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:141-145` |
 | [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×12 | ×12 | The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`. | `src/frontend/contexts/UndoDeleteContext.tsx:99-101` |
 | [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×11 | ×12 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:148-150` |
-| [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×9 | ×9 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:85-87` |
-| [`useNeovimSetting`](contexts/SettingsContext.tsx.md#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:80-82` |
-| [`useDisplayName`](contexts/ProjectContext.tsx.md#interface-useDisplayName) | function | ×8 | ×8 | `(slug, path)` to the display name project `slug` gives its file `path`; none outside a ProjectProvider. | `src/frontend/contexts/ProjectContext.tsx:37-40` |
+| [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×9 | ×9 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:84-86` |
+| [`useNeovimSetting`](contexts/SettingsContext.tsx.md#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:79-81` |
+| [`useDisplayName`](contexts/ProjectContext.tsx.md#interface-useDisplayName) | function | ×8 | ×8 | `(slug, path)` to the display name project `slug` gives its file `path`; none outside a ProjectProvider. | `src/frontend/contexts/ProjectContext.tsx:34-37` |
 | [`Tab`](contexts/TabContext.tsx.md#interface-Tab) | interface | ×5 | ×48 |  | `src/frontend/contexts/TabContext.tsx:65-75` |
 | [`shownItem`](contexts/TabContext.tsx.md#interface-shownItem) | function | ×5 | ×7 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:78-80` |
 | [`useTabWorkingDirectory`](contexts/tabWorkingDirectory.ts.md#interface-useTabWorkingDirectory) | function | ×5 | ×5 | Make `directory` the enclosing tab's working directory while the calling surface is mounted (the Pi session's cwd, a… | `src/frontend/contexts/tabWorkingDirectory.ts:34-44` |
-| [`TabConfig`](contexts/SettingsContext.tsx.md#interface-TabConfig) | interface | ×4 | ×6 |  | `src/frontend/contexts/SettingsContext.tsx:15-29` |
+| [`TabConfig`](contexts/SettingsContext.tsx.md#interface-TabConfig) | interface | ×4 | ×6 |  | `src/frontend/contexts/SettingsContext.tsx:14-28` |
 | [`threadItem`](contexts/TabContext.tsx.md#interface-threadItem) | function | ×4 | ×4 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:56-58` |
-| [`useProject`](contexts/ProjectContext.tsx.md#interface-useProject) | function | ×4 | ×4 |  | `src/frontend/contexts/ProjectContext.tsx:30-32` |
+| [`useProject`](contexts/ProjectContext.tsx.md#interface-useProject) | function | ×4 | ×4 |  | `src/frontend/contexts/ProjectContext.tsx:27-29` |
 | [`useTabId`](contexts/TabContext.tsx.md#interface-useTabId) | function | ×4 | ×5 | Id of the enclosing tab, for the app's chrome the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:153-155` |
 | [`fileItem`](contexts/TabContext.tsx.md#interface-fileItem) | function | ×3 | ×3 | The item that shows the file `path`: in the workbench when it is available and the file is one of its kinds, else in… | `src/frontend/contexts/TabContext.tsx:61-63` |
 | [`itemOf`](contexts/TabContext.tsx.md#interface-itemOf) | function | ×3 | ×5 | The tab's shown item when it is of `kind`, else null. | `src/frontend/contexts/TabContext.tsx:94-97` |
 | [`piThreadOf`](contexts/TabContext.tsx.md#interface-piThreadOf) | function | ×3 | ×6 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:100-102` |
 | [`scratchItem`](contexts/TabContext.tsx.md#interface-scratchItem) | function | ×3 | ×3 | A new unsaved canvas of `projectSlug`. | `src/frontend/contexts/TabContext.tsx:89-91` |
 | [`showingItem`](contexts/TabContext.tsx.md#interface-showingItem) | function | ×3 | ×5 | Tab fields that show `item` on its surface, in its project. | `src/frontend/contexts/TabContext.tsx:105-107` |
-| [`useRenameDocument`](contexts/ProjectContext.tsx.md#interface-useRenameDocument) | function | ×3 | ×3 | Rename `path` of project `slug` (a note when empty), read the projects again so every view shows the new name, and… | `src/frontend/contexts/ProjectContext.tsx:43-54` |
-| [`useSettings`](contexts/SettingsContext.tsx.md#interface-useSettings) | function | ×3 | ×3 |  | `src/frontend/contexts/SettingsContext.tsx:75-77` |
-| [`DEFAULT_TAB_CONFIG`](contexts/SettingsContext.tsx.md#interface-DEFAULT_TAB_CONFIG) | constant | ×2 | ×3 | Selected model starts blank and is seeded from the backend's default chat model by `SettingsProvider`. Never hardcode a… | `src/frontend/contexts/SettingsContext.tsx:33-47` |
+| [`useRenameDocument`](contexts/ProjectContext.tsx.md#interface-useRenameDocument) | function | ×3 | ×3 | Rename `path` of project `slug` (a note when empty), read the projects again so every view shows the new name, and… | `src/frontend/contexts/ProjectContext.tsx:40-51` |
+| [`useSettings`](contexts/SettingsContext.tsx.md#interface-useSettings) | function | ×3 | ×3 |  | `src/frontend/contexts/SettingsContext.tsx:74-76` |
+| [`DEFAULT_TAB_CONFIG`](contexts/SettingsContext.tsx.md#interface-DEFAULT_TAB_CONFIG) | constant | ×2 | ×3 | Selected model starts blank and is seeded from the backend's default chat model by `SettingsProvider`. Never hardcode a… | `src/frontend/contexts/SettingsContext.tsx:32-46` |
 | [`HostScaleContext`](contexts/HostScaleContext.ts.md#interface-HostScaleContext) | constant | ×2 | ×3 | Effective zoom of the canvas an embedded viewport sits in (1 outside a canvas). Renderers deep inside an attachment… | `src/frontend/contexts/HostScaleContext.ts:6` |
 | [`TabPeekContext`](contexts/TabContext.tsx.md#interface-TabPeekContext) | constant | ×2 | ×3 | Id of the tab the tab picker previews, null while it previews none. | `src/frontend/contexts/TabContext.tsx:158` |
 | [`newPiItem`](contexts/TabContext.tsx.md#interface-newPiItem) | function | ×2 | ×2 | A new agent thread in `directory`: any folder, its absolute path is the tab's `repo`. | `src/frontend/contexts/TabContext.tsx:50-53` |
 | [`tabSurface`](contexts/TabContext.tsx.md#interface-tabSurface) | function | ×2 | ×2 | The surface the tab shows: its shown item's, else "chat". | `src/frontend/contexts/TabContext.tsx:83-86` |
-| [`useAnimatedBackground`](contexts/SettingsContext.tsx.md#interface-useAnimatedBackground) | function | ×2 | ×2 | The user's animated background setting, null outside a `SettingsProvider` and until it loaded. | `src/frontend/contexts/SettingsContext.tsx:90-92` |
+| [`useAnimatedBackground`](contexts/SettingsContext.tsx.md#interface-useAnimatedBackground) | function | ×2 | ×2 | The user's animated background setting, null outside a `SettingsProvider` and until it loaded. | `src/frontend/contexts/SettingsContext.tsx:89-91` |
 | [`useTabValue`](contexts/TabContext.tsx.md#interface-useTabValue) | function | ×2 | ×2 | The enclosing tab, else in the app's chrome the tab in front: a tab never reads the chrome's context, so it never… | `src/frontend/contexts/TabContext.tsx:136-138` |
 | [`AppSurface`](contexts/TabContext.tsx.md#interface-AppSurface) | type | ×1 | ×1 | Top-level workspace mode of a tab. | `src/frontend/contexts/TabContext.tsx:16` |
 | [`ChromeTabContext`](contexts/TabContext.tsx.md#interface-ChromeTabContext) | constant | ×1 | ×2 | Its own context: React schedules every consumer under an outer provider of the same context, so one shared with the… | `src/frontend/contexts/TabContext.tsx:133` |
-| [`NeovimSetting`](contexts/SettingsContext.tsx.md#interface-NeovimSetting) | interface | ×1 | ×1 |  | `src/frontend/contexts/SettingsContext.tsx:49-55` |
-| [`ProjectProvider`](contexts/ProjectContext.tsx.md#interface-ProjectProvider) | function | ×1 | ×2 | Binds the project mutations to the shared project list. Which project a chat belongs to is the tab's `projectSlug`,… | `src/frontend/contexts/ProjectContext.tsx:57-91` |
-| [`SettingsProvider`](contexts/SettingsContext.tsx.md#interface-SettingsProvider) | function | ×1 | ×2 | Owns the defaults new tabs inherit, derived from the shared backend config. | `src/frontend/contexts/SettingsContext.tsx:104-136` |
-| [`StartupReadProvider`](contexts/StartupReadContext.tsx.md#interface-StartupReadProvider) | function | ×1 | ×2 | Surface failed startup reads without replacing or remounting the workspace. | `src/frontend/contexts/StartupReadContext.tsx:15-44` |
+| [`NeovimSetting`](contexts/SettingsContext.tsx.md#interface-NeovimSetting) | interface | ×1 | ×1 |  | `src/frontend/contexts/SettingsContext.tsx:48-54` |
+| [`ProjectProvider`](contexts/ProjectContext.tsx.md#interface-ProjectProvider) | function | ×1 | ×2 | Binds the project mutations to the shared project list. Which project a chat belongs to is the tab's `projectSlug`,… | `src/frontend/contexts/ProjectContext.tsx:54-88` |
+| [`SettingsProvider`](contexts/SettingsContext.tsx.md#interface-SettingsProvider) | function | ×1 | ×2 | Owns the defaults new tabs inherit, derived from the shared backend config. | `src/frontend/contexts/SettingsContext.tsx:103-135` |
+| [`StartupReadProvider`](contexts/StartupReadContext.tsx.md#interface-StartupReadProvider) | function | ×1 | ×2 | Surface failed startup reads without replacing or remounting the workspace. | `src/frontend/contexts/StartupReadContext.tsx:16-45` |
 | [`TabActions`](contexts/TabContext.tsx.md#interface-TabActions) | interface | ×1 | ×1 | Actions bound to one tab; each is stable for the tab's lifetime. | `src/frontend/contexts/TabContext.tsx:110-121` |
 | [`TabContext`](contexts/TabContext.tsx.md#interface-TabContext) | constant | ×1 | ×2 |  | `src/frontend/contexts/TabContext.tsx:129` |
 | [`TabContextValue`](contexts/TabContext.tsx.md#interface-TabContextValue) | interface | ×1 | ×2 |  | `src/frontend/contexts/TabContext.tsx:123-127` |
 | [`UndoDeleteProvider`](contexts/UndoDeleteContext.tsx.md#interface-UndoDeleteProvider) | function | ×1 | ×2 | Owns the single undoable deletion and renders its notice (Undo, progress, or the refusal). | `src/frontend/contexts/UndoDeleteContext.tsx:26-96` |
 | [`tabWorkingDirectory`](contexts/tabWorkingDirectory.ts.md#interface-tabWorkingDirectory) | function | ×1 | ×1 | The working directory of tab `tabId`: the folder of the project its surface shows, undefined when it shows none. Read… | `src/frontend/contexts/tabWorkingDirectory.ts:19-21` |
 | [`useIsPeeked`](contexts/TabContext.tsx.md#interface-useIsPeeked) | function | ×1 | ×1 | Whether the tab picker previews the enclosing tab, never the frontmost one. | `src/frontend/contexts/TabContext.tsx:161-164` |
-| [`useSetAnimatedBackground`](contexts/SettingsContext.tsx.md#interface-useSetAnimatedBackground) | function | ×1 | ×1 | Stores the animated background setting, a no-op outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:95-97` |
-| [`useStartupRead`](contexts/StartupReadContext.tsx.md#interface-useStartupRead) | function | ×1 | ×1 | Bound one startup read and retry it without resetting its consumer's state. Keep `load` stable. | `src/frontend/contexts/StartupReadContext.tsx:47-109` |
+| [`useSetAnimatedBackground`](contexts/SettingsContext.tsx.md#interface-useSetAnimatedBackground) | function | ×1 | ×1 | Stores the animated background setting, a no-op outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:94-96` |
+| [`useStartupRead`](contexts/StartupReadContext.tsx.md#interface-useStartupRead) | function | ×1 | ×1 | Bound one startup read and retry it without resetting its consumer's state. Keep `load` stable. | `src/frontend/contexts/StartupReadContext.tsx:48-110` |
 | [`useWorkingDirectory`](contexts/tabWorkingDirectory.ts.md#interface-useWorkingDirectory) | function | ×1 | ×1 | The working directory of tab `tabId` for rendering: re-renders when it changes, undefined without a tab or a claim. | `src/frontend/contexts/tabWorkingDirectory.ts:24-27` |
 
 **`WorkspaceItem`** · `src/frontend/contexts/TabContext.tsx:18-33` · interface · ×20 files · ×32 uses
@@ -131,7 +130,7 @@ export function useTabActive(): boolean
 
 Whether the enclosing tab is frontmost; true outside a tab.
 
-**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:85-87` · function · ×9 files · ×9 uses
+**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:84-86` · function · ×9 files · ×9 uses
 
 ```tsx
 export function useHostAccess(): boolean
@@ -139,7 +138,7 @@ export function useHostAccess(): boolean
 
 Whether this login has host access, false outside a `SettingsProvider`.
 
-**`useNeovimSetting`** · `src/frontend/contexts/SettingsContext.tsx:80-82` · function · ×9 files · ×9 uses
+**`useNeovimSetting`** · `src/frontend/contexts/SettingsContext.tsx:79-81` · function · ×9 files · ×9 uses
 
 ```tsx
 export function useNeovimSetting(): NeovimSetting
@@ -147,7 +146,7 @@ export function useNeovimSetting(): NeovimSetting
 
 Neovim editor setting, unavailable outside a `SettingsProvider`.
 
-**`useDisplayName`** · `src/frontend/contexts/ProjectContext.tsx:37-40` · function · ×8 files · ×8 uses
+**`useDisplayName`** · `src/frontend/contexts/ProjectContext.tsx:34-37` · function · ×8 files · ×8 uses
 
 ```tsx
 export function useDisplayName(): (slug: string | null | undefined, path: string) => string | undefined
@@ -179,7 +178,7 @@ Make `directory` the enclosing tab's working directory while the calling surface
 
 - Null or empty claims nothing. Outside a tab it does nothing
 
-**`TabConfig`** · `src/frontend/contexts/SettingsContext.tsx:15-29` · interface · ×4 files · ×6 uses
+**`TabConfig`** · `src/frontend/contexts/SettingsContext.tsx:14-28` · interface · ×4 files · ×6 uses
 
 ```tsx
 export interface TabConfig
@@ -193,7 +192,7 @@ export function threadItem(summary: ThreadSummary, projectSlug: string | null): 
 
 The Pi tab item that shows the existing thread `summary`, in its folder.
 
-**`useProject`** · `src/frontend/contexts/ProjectContext.tsx:30-32` · function · ×4 files · ×4 uses
+**`useProject`** · `src/frontend/contexts/ProjectContext.tsx:27-29` · function · ×4 files · ×4 uses
 
 ```tsx
 export function useProject(): ProjectContextState
@@ -247,7 +246,7 @@ export function showingItem(item: WorkspaceItem): Pick<Tab, "workspaceItem" | "p
 
 Tab fields that show `item` on its surface, in its project.
 
-**`useRenameDocument`** · `src/frontend/contexts/ProjectContext.tsx:43-54` · function · ×3 files · ×3 uses
+**`useRenameDocument`** · `src/frontend/contexts/ProjectContext.tsx:40-51` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useRenameDocument(): (slug: string, path: string, name: string) => Promise<RenamedDocument>
@@ -255,13 +254,13 @@ export function useRenameDocument(): (slug: string, path: string, name: string) 
 
 Rename `path` of project `slug` (a note when empty), read the projects again so every view shows the new name, and announce a moved file and the files rewritten to follow it.
 
-**`useSettings`** · `src/frontend/contexts/SettingsContext.tsx:75-77` · function · ×3 files · ×3 uses
+**`useSettings`** · `src/frontend/contexts/SettingsContext.tsx:74-76` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useSettings(): SettingsValue
 ```
 
-**`DEFAULT_TAB_CONFIG`** · `src/frontend/contexts/SettingsContext.tsx:33-47` · constant · ×2 files · ×3 uses
+**`DEFAULT_TAB_CONFIG`** · `src/frontend/contexts/SettingsContext.tsx:32-46` · constant · ×2 files · ×3 uses
 
 ```tsx
 export const DEFAULT_TAB_CONFIG: TabConfig
@@ -304,7 +303,7 @@ export function tabSurface(tab: Tab): AppSurface
 
 The surface the tab shows: its shown item's, else "chat".
 
-**`useAnimatedBackground`** · `src/frontend/contexts/SettingsContext.tsx:90-92` · function · ×2 files · ×2 uses
+**`useAnimatedBackground`** · `src/frontend/contexts/SettingsContext.tsx:89-91` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useAnimatedBackground(): boolean | null
@@ -336,13 +335,13 @@ export const ChromeTabContext
 
 Its own context: React schedules every consumer under an outer provider of the same context, so one shared with the tabs would re-render every tab on a switch
 
-**`NeovimSetting`** · `src/frontend/contexts/SettingsContext.tsx:49-55` · interface · ×1 files · ×1 uses
+**`NeovimSetting`** · `src/frontend/contexts/SettingsContext.tsx:48-54` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface NeovimSetting
 ```
 
-**`ProjectProvider`** · `src/frontend/contexts/ProjectContext.tsx:57-91` · function · ×1 files · ×2 uses
+**`ProjectProvider`** · `src/frontend/contexts/ProjectContext.tsx:54-88` · function · ×1 files · ×2 uses
 
 ```tsx
 export function ProjectProvider({ children }: { children: ReactNode })
@@ -350,7 +349,7 @@ export function ProjectProvider({ children }: { children: ReactNode })
 
 Binds the project mutations to the shared project list. Which project a chat belongs to is the tab's `projectSlug`, never provider state.
 
-**`SettingsProvider`** · `src/frontend/contexts/SettingsContext.tsx:104-136` · function · ×1 files · ×2 uses
+**`SettingsProvider`** · `src/frontend/contexts/SettingsContext.tsx:103-135` · function · ×1 files · ×2 uses
 
 ```tsx
 export function SettingsProvider({ children }: { children: ReactNode })
@@ -358,7 +357,7 @@ export function SettingsProvider({ children }: { children: ReactNode })
 
 Owns the defaults new tabs inherit, derived from the shared backend config.
 
-**`StartupReadProvider`** · `src/frontend/contexts/StartupReadContext.tsx:15-44` · function · ×1 files · ×2 uses
+**`StartupReadProvider`** · `src/frontend/contexts/StartupReadContext.tsx:16-45` · function · ×1 files · ×2 uses
 
 ```tsx
 export function StartupReadProvider({ children }: { children: ReactNode })
@@ -410,7 +409,7 @@ export function useIsPeeked(): boolean
 
 Whether the tab picker previews the enclosing tab, never the frontmost one.
 
-**`useSetAnimatedBackground`** · `src/frontend/contexts/SettingsContext.tsx:95-97` · function · ×1 files · ×1 uses
+**`useSetAnimatedBackground`** · `src/frontend/contexts/SettingsContext.tsx:94-96` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useSetAnimatedBackground(): (enabled: boolean) => void
@@ -418,7 +417,7 @@ export function useSetAnimatedBackground(): (enabled: boolean) => void
 
 Stores the animated background setting, a no-op outside a `SettingsProvider`.
 
-**`useStartupRead`** · `src/frontend/contexts/StartupReadContext.tsx:47-109` · function · ×1 files · ×1 uses
+**`useStartupRead`** · `src/frontend/contexts/StartupReadContext.tsx:48-110` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useStartupRead<T>(label: string, load: (signal: AbortSignal) => Promise<T>, apply: (value: T) => void, enabled = true)

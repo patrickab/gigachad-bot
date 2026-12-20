@@ -2,7 +2,7 @@
 # The test pipeline: one entry for local runs, the factory's gates (factory.yaml) and checks before a redeploy.
 #
 #   factory/gates.sh                      every step but desktop
-#   factory/gates.sh STEP...              some of: lint types python frontend pi-host desktop
+#   factory/gates.sh STEP...              some of: lint types python frontend pi-host openapi desktop
 #   factory/gates.sh --changed [STEP...]  only the steps (and frontend tests) the change since the target branch reaches,
 #                                         desktop included when no step is named
 #   factory/gates.sh TEST_FILE...         only these test files, paths from the repository root: `tests/*.py` (pytest, with
@@ -46,13 +46,16 @@
 #   src/desktop/, src/frontend/next.config.mjs and src/frontend/lib/platform/ reach it. Cargo's target directory is
 #   `<git common dir>/desktop-target`, shared by every worktree so a repeat build stays warm. The export rewrites the
 #   tracked src/frontend/next-env.d.ts: the step puts it back. No network, mise, its tools or the WebKitGTK headers: 75
+# - openapi regenerates the frontend's API types (src/frontend/lib/client/generated/openapi.ts) from the backend's
+#   schema, without database or network, and fails when the committed file differs. A backend change reaches it through
+#   the every-step rule; of src/frontend/ only the generated file and the packages (the generator's version) do
 # - pi-extensions/ has no packages and no tests of its own: types cover it with pi-host's node_modules
 #   (pi-extensions/tsconfig.json). The factory plugin is not here: it is a Pi user extension, tested in its own repo
 set -euo pipefail
 
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 # What a run without step names runs; desktop, slow, only when named or a --changed change reaches it.
-all_steps=(lint types python frontend pi-host)
+all_steps=(lint types python frontend pi-host openapi)
 known_steps=("${all_steps[@]}" desktop)
 INFRA=75
 
@@ -129,6 +132,8 @@ select_steps() {
             .docs/*|docs/*|README.md|CONTEXT.md|LICENSE) ;;
             src/desktop/*) wanted+=" desktop" ;;
             src/frontend/next.config.mjs|src/frontend/lib/platform/*) wanted+=" lint types frontend desktop" ;;
+            src/frontend/lib/client/generated/*|src/frontend/package.json|src/frontend/package-lock.json)
+                wanted+=" lint types frontend openapi" ;;
             src/frontend/*) wanted+=" lint types frontend" ;;
             pi-host/*|pi-extensions/*) wanted+=" types pi-host" ;;
             *) wanted+=" ${all_steps[*]}" ;;
@@ -391,6 +396,15 @@ step_pi_host() {
     return "$status"
 }
 
+# The generated API types match what the backend's schema generates now.
+step_openapi() {
+    local fix='npm --prefix src/frontend run openapi:generate'
+    need_node_modules src/frontend || return
+    (cd src/frontend && PYTHON="$python" npm run --silent openapi:generate -- --check) && return 0
+    printf 'src/frontend/lib/client/generated/openapi.ts is not what the backend generates: run `%s` and commit it\n' "$fix"
+    return 1
+}
+
 # Runs src/desktop/mise.toml's tools. The config counts as trusted for this run only, so a fresh worktree needs no
 # `mise trust`; a missing tool fails instead of being installed.
 desktop_dir="$(cd src/desktop && pwd -P)"
@@ -448,6 +462,7 @@ summary() {
         types) pattern='error TS[0-9]+' ;;
         lint) pattern='^[A-Z]+[0-9]+ |^ +--> |^/.*\.(ts|tsx|js|mjs)$|^ +[0-9]+:[0-9]+ +error ' ;;
         pi-host) pattern='^\(fail\)|^error:|^Expected|^Received|^ *[0-9]+ fail$' ;;
+        openapi) pattern='^Traceback|Error|not up-to-date|openapi\.ts is not' ;;
         desktop) pattern='^error|^ +--> |Failed to compile|Type error|Error:' ;;
     esac
     { grep -E "$pattern" "$2" || tail -n 30 "$2"; } | awk '!seen[$0]++' | head -n 50

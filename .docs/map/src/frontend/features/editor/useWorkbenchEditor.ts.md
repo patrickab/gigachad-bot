@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/useWorkbenchEditor.ts`
 
-?
+One Neovim session over a workbench's files: the shown file plus every file shown since, as hidden buffers.
 
 ## Directory
 
@@ -12,9 +12,7 @@
 - [`src/frontend/features/editor/neovimProtocol.ts`](neovimProtocol.ts.md)
 - [`src/frontend/hooks/useFollowFiles.ts`](../../hooks/useFollowFiles.ts.md)
 - [`src/frontend/hooks/useRootFileDocument.ts`](../../hooks/useRootFileDocument.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
-- [`src/frontend/lib/backend/fileEvents.ts`](../../lib/backend/fileEvents.ts.md)
-- [`src/frontend/lib/backend/syncStream.ts`](../../lib/backend/syncStream.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -27,11 +25,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:67-252` |
+| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:66-251` |
 
 <a id="interface-useWorkbenchEditor"></a>
 
-**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:67-252` · function · ×2 files · ×2 uses
+**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:66-251` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor

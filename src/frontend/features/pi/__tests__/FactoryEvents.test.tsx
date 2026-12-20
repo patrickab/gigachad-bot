@@ -6,7 +6,7 @@ vi.mock("@/components/content/LaTeXMarkdown", () => ({
 }))
 
 import { TabContext, type Tab } from "@/contexts/TabContext"
-import type { Json, ThreadItem, Transcript } from "@/features/threads/types"
+import type { Json, ThreadItem, Transcript } from "@/lib/client"
 import "../FactoryNotices"
 import "../FactoryTool"
 import { FACTORY_VIEW_STORAGE_KEY } from "../factoryView"

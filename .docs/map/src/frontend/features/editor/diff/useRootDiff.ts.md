@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/diff/useRootDiff.ts`
 
-?
+Polls the changed files of a root and fetches each file's patch whenever its stamp changes.
 
 ## Directory
 
@@ -10,7 +10,7 @@
 
 - [`src/frontend/contexts/TabContext.tsx`](../../../contexts/TabContext.tsx.md)
 - [`src/frontend/hooks/usePolling.ts`](../../../hooks/usePolling.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/diff.ts`](../../../lib/diff.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../../lib/domain/files.ts.md)
 
@@ -28,12 +28,12 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilePatch`](#interface-FilePatch) | type | ×6 | ×6 |  | `src/frontend/features/editor/diff/useRootDiff.ts:8` |
-| [`useRootDiff`](#interface-useRootDiff) | function | ×1 | ×1 | Poll the changed files of `root` and fetch each file's patch whenever its stamp changes. | `src/frontend/features/editor/diff/useRootDiff.ts:21-61` |
+| [`FilePatch`](#interface-FilePatch) | type | ×6 | ×6 |  | `src/frontend/features/editor/diff/useRootDiff.ts:9` |
+| [`useRootDiff`](#interface-useRootDiff) | function | ×1 | ×1 | Poll the changed files of `root` and fetch each file's patch whenever its stamp changes. | `src/frontend/features/editor/diff/useRootDiff.ts:22-62` |
 
 <a id="interface-FilePatch"></a>
 
-**`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:8` · type · ×6 files · ×6 uses
+**`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:9` · type · ×6 files · ×6 uses
 
 ```ts
 export type FilePatch
@@ -41,7 +41,7 @@ export type FilePatch
 
 <a id="interface-useRootDiff"></a>
 
-**`useRootDiff`** · `src/frontend/features/editor/diff/useRootDiff.ts:21-61` · function · ×1 files · ×1 uses
+**`useRootDiff`** · `src/frontend/features/editor/diff/useRootDiff.ts:22-62` · function · ×1 files · ×1 uses
 
 ```ts
 export function useRootDiff(root: string, revision: number): { changes: RootDiffFiles | null | undefined; patches: Record<string, FilePatch> }

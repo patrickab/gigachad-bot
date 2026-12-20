@@ -4,9 +4,8 @@
 "use client"
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react"
-import { saveAnimatedBackground } from "@/lib/backend/api"
-import { STORAGE_KEY_NEOVIM } from "@/lib/backend/config"
-import { backendConfigResource } from "@/lib/backend/resources"
+import { saveAnimatedBackground, backendConfigResource } from "@/lib/client"
+import { STORAGE_KEY_NEOVIM } from "@/lib/storage"
 import { useRequiredContext } from "@/hooks/useRequiredContext"
 import { useResource } from "@/hooks/useResource"
 import { platform } from "@/lib/platform"

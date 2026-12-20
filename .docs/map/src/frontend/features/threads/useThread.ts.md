@@ -1,6 +1,6 @@
 # `src/frontend/features/threads/useThread.ts`
 
-A view's hold on one agent thread: its live summary and transcript (`liveThread.ts`) plus the actions the user takes on…
+A view's hold on one agent thread: its live summary and transcript (`@/lib/client`'s `state/liveThread.ts`) plus the…
 
 ## Directory
 
@@ -8,10 +8,7 @@ A view's hold on one agent thread: its live summary and transcript (`liveThread.
 
 ## Imports
 
-- [`src/frontend/features/threads/liveThread.ts`](liveThread.ts.md)
-- [`src/frontend/features/threads/threadLists.ts`](threadLists.ts.md)
-- [`src/frontend/features/threads/types.ts`](types.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
 ## Imported by
 
@@ -29,14 +26,14 @@ A view's hold on one agent thread: its live summary and transcript (`liveThread.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSelector`](#interface-useThreadSelector) | function | ×7 | ×18 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:54-59` |
-| [`useThreadActions`](#interface-useThreadActions) | function | ×3 | ×3 | The actions on `threadId`, stable for the thread. | `src/frontend/features/threads/useThread.ts:62-65` |
-| [`ThreadActions`](#interface-ThreadActions) | interface | ×1 | ×1 |  | `src/frontend/features/threads/useThread.ts:15-29` |
-| [`useThread`](#interface-useThread) | function | ×1 | ×1 | Hold `threadId` live while mounted. `summary` is null until the first read answers. Re-renders on every change of the… | `src/frontend/features/threads/useThread.ts:70-82` |
+| [`useThreadSelector`](#interface-useThreadSelector) | function | ×7 | ×18 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:52-57` |
+| [`useThreadActions`](#interface-useThreadActions) | function | ×3 | ×3 | The actions on `threadId`, stable for the thread. | `src/frontend/features/threads/useThread.ts:60-63` |
+| [`ThreadActions`](#interface-ThreadActions) | interface | ×1 | ×1 |  | `src/frontend/features/threads/useThread.ts:13-27` |
+| [`useThread`](#interface-useThread) | function | ×1 | ×1 | Hold `threadId` live while mounted. `summary` is null until the first read answers. Re-renders on every change of the… | `src/frontend/features/threads/useThread.ts:68-80` |
 
 <a id="interface-useThreadSelector"></a>
 
-**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:54-59` · function · ×7 files · ×18 uses
+**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:52-57` · function · ×7 files · ×18 uses
 
 ```ts
 export function useThreadSelector<T>(threadId: string, select: (state: LiveThreadState) => T): T
@@ -48,7 +45,7 @@ Hold `threadId` live while mounted and read what `select` picks of its state; re
 
 <a id="interface-useThreadActions"></a>
 
-**`useThreadActions`** · `src/frontend/features/threads/useThread.ts:62-65` · function · ×3 files · ×3 uses
+**`useThreadActions`** · `src/frontend/features/threads/useThread.ts:60-63` · function · ×3 files · ×3 uses
 
 ```ts
 export function useThreadActions(threadId: string): ThreadActions
@@ -58,7 +55,7 @@ The actions on `threadId`, stable for the thread.
 
 <a id="interface-ThreadActions"></a>
 
-**`ThreadActions`** · `src/frontend/features/threads/useThread.ts:15-29` · interface · ×1 files · ×1 uses
+**`ThreadActions`** · `src/frontend/features/threads/useThread.ts:13-27` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ThreadActions
@@ -66,7 +63,7 @@ export interface ThreadActions
 
 <a id="interface-useThread"></a>
 
-**`useThread`** · `src/frontend/features/threads/useThread.ts:70-82` · function · ×1 files · ×1 uses
+**`useThread`** · `src/frontend/features/threads/useThread.ts:68-80` · function · ×1 files · ×1 uses
 
 ```ts
 export function useThread(threadId: string)

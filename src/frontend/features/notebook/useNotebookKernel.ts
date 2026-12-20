@@ -1,7 +1,8 @@
+// The kernel of a notebook: lists environments and starts the default one, or reuses the backend's running kernel.
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { fetchKernelSpecs, startKernel } from "@/lib/backend/api"
+import { fetchKernelSpecs, startKernel } from "@/lib/client"
 import type { KernelSpecInfo, KernelSpecs } from "@/lib/domain/jupyter"
 import { errorMessage } from "@/lib/utils"
 

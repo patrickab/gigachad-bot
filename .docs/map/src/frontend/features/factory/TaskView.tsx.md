@@ -29,7 +29,7 @@ One factory task's screen: header with its state, panes (session, brief, handoff
 - [`src/frontend/features/factory/useTaskSession.ts`](useTaskSession.ts.md)
 - [`src/frontend/features/factory/useTaskTimeline.ts`](useTaskTimeline.ts.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 

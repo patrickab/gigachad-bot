@@ -4,9 +4,9 @@ import { act, cleanup, render } from "@testing-library/react"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { TabStripContext, filesOfTabs, nextTab, type TabStripValue } from "@/features/navigation/tabs"
 import { showingItem, useTab, type Tab, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
-import { onFileClosed } from "@/lib/backend/fileEvents"
+import { onFileClosed } from "@/lib/client"
 
-vi.mock("@/lib/backend/syncStream", () => ({ subscribeToChanges: () => () => {} }))
+vi.mock("@/lib/client/streams/changes", () => ({ subscribeToChanges: () => () => {} }))
 vi.mock("@/contexts/ProjectContext", () => ({ useDisplayName: () => () => undefined }))
 
 const NOTEBOOK = "/work/a.ipynb"

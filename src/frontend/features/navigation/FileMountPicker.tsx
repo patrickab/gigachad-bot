@@ -1,3 +1,4 @@
+// Picker that mounts a folder or clones a git link as a file root, with path completion.
 "use client"
 
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from "react"
@@ -6,7 +7,7 @@ import { Dialog } from "@/components/ui/Dialog"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useResetOnOpen } from "@/hooks/useResetOnChange"
-import { browseDirectories } from "@/lib/backend/api"
+import { browseDirectories } from "@/lib/client"
 import { fuzzyScore, rankByScore } from "@/lib/fuzzy"
 import { cn, errorMessage } from "@/lib/utils"
 import type { DirectoryListing } from "@/lib/domain/files"

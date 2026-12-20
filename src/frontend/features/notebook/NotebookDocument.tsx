@@ -6,7 +6,7 @@ import dynamic from "next/dynamic"
 import { useEffect, useState } from "react"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import type { NotebookTextStore } from "./notebookTextStore"
-import { onFileMove, type FileMove } from "@/lib/backend/fileEvents"
+import { onFileMove, type FileMove } from "@/lib/client"
 import { platform } from "@/lib/platform"
 
 // The notebook libraries touch `document` while they load, so the editor is a client-only chunk.

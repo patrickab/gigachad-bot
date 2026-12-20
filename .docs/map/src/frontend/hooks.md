@@ -18,11 +18,11 @@
 | [`useElementSize.ts`](hooks/useElementSize.ts.md)           | ? |
 | [`useEscapeLayer.ts`](hooks/useEscapeLayer.ts.md)           | ? |
 | [`useEventListener.ts`](hooks/useEventListener.ts.md)       | ? |
-| [`useFollowFiles.ts`](hooks/useFollowFiles.ts.md)           | ? |
+| [`useFollowFiles.ts`](hooks/useFollowFiles.ts.md)           | Calls back with every changed file of a watch set: disk files through the file watch, stored keys through the change… |
 | [`useFrameAttachment.ts`](hooks/useFrameAttachment.ts.md)   | ? |
 | [`useFrameOverSlot.ts`](hooks/useFrameOverSlot.ts.md)       | ? |
 | [`useFrameThemeName.ts`](hooks/useFrameThemeName.ts.md)     | ? |
-| [`useGlassMode.ts`](hooks/useGlassMode.ts.md)               | ? |
+| [`useGlassMode.ts`](hooks/useGlassMode.ts.md)               | Glass mode: the `glass` class on `&lt;html>`, remembered under its storage key for the next visit. |
 | [`useLatestRequest.ts`](hooks/useLatestRequest.ts.md)       | ? |
 | [`useLoadWhile.ts`](hooks/useLoadWhile.ts.md)               | ? |
 | [`useLoaded.ts`](hooks/useLoaded.ts.md)                     | ? |
@@ -32,10 +32,10 @@
 | [`usePolling.ts`](hooks/usePolling.ts.md)                   | ? |
 | [`useRequiredContext.ts`](hooks/useRequiredContext.ts.md)   | ? |
 | [`useResetOnChange.ts`](hooks/useResetOnChange.ts.md)       | ? |
-| [`useResource.ts`](hooks/useResource.ts.md)                 | ? |
-| [`useRootFileDocument.ts`](hooks/useRootFileDocument.ts.md) | ? |
+| [`useResource.ts`](hooks/useResource.ts.md)                 | React bindings of the data layer's shared resources, loading them as startup reads or quietly. |
+| [`useRootFileDocument.ts`](hooks/useRootFileDocument.ts.md) | Load, edit, save and follow one file the backend serves, through a codec for its text. |
 | [`useSelectionAction.ts`](hooks/useSelectionAction.ts.md)   | ? |
-| [`useSpeechInput.ts`](hooks/useSpeechInput.ts.md)           | ? |
+| [`useSpeechInput.ts`](hooks/useSpeechInput.ts.md)           | Speech input: cuts the microphone stream at pauses and transcribes each segment once. |
 | [`useStore.ts`](hooks/useStore.ts.md)                       | ? |
 | [`useStoredJson.ts`](hooks/useStoredJson.ts.md)             | ? |
 | [`useStoredString.ts`](hooks/useStoredString.ts.md)         | ? |
@@ -48,8 +48,7 @@
 
 - [`src/frontend/contexts/`](contexts.md)
 - [`src/frontend/lib/`](lib.md)
-- [`src/frontend/lib/backend/`](lib/backend.md)
-- [`src/frontend/lib/backend/api/`](lib/backend/api.md)
+- [`src/frontend/lib/client/`](lib/client.md)
 - [`src/frontend/lib/domain/`](lib/domain.md)
 
 ## Imported by
@@ -105,32 +104,32 @@
 | [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×4 | ×5 | Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`;… | `src/frontend/hooks/useElementSize.ts:15-33` |
 | [`useOutsidePress`](hooks/useOutsidePress.ts.md#interface-useOutsidePress) | function | ×4 | ×4 | Call `onOutside` on a document press outside `ref` while `active`; no Escape handling. | `src/frontend/hooks/useOutsidePress.ts:7-15` |
 | [`useStoredString`](hooks/useStoredString.ts.md#interface-useStoredString) | function | ×4 | ×5 | The `localStorage` string under `key` (null when missing or `key` is null), kept in sync across components and tabs.… | `src/frontend/hooks/useStoredString.ts:26-32` |
-| [`FileLoadFailure`](hooks/useRootFileDocument.ts.md#interface-FileLoadFailure) | type | ×3 | ×4 |  | `src/frontend/hooks/useRootFileDocument.ts:9` |
+| [`FileLoadFailure`](hooks/useRootFileDocument.ts.md#interface-FileLoadFailure) | type | ×3 | ×4 |  | `src/frontend/hooks/useRootFileDocument.ts:10` |
 | [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×3 | ×3 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:16-34` |
 | [`useLatestRequest`](hooks/useLatestRequest.ts.md#interface-useLatestRequest) | function | ×3 | ×5 | Only the latest of a series of requests may act: `run(request, onResult, onFailure?)` drops the answer of a request a… | `src/frontend/hooks/useLatestRequest.ts:11-32` |
 | [`useResourceFamily`](hooks/useResource.ts.md#interface-useResourceFamily) | function | ×3 | ×3 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:70-76` |
-| [`useRootFileDocument`](hooks/useRootFileDocument.ts.md#interface-useRootFileDocument) | function | ×3 | ×3 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:52-159` |
+| [`useRootFileDocument`](hooks/useRootFileDocument.ts.md#interface-useRootFileDocument) | function | ×3 | ×3 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:53-160` |
 | [`useSelectionAction`](hooks/useSelectionAction.ts.md#interface-useSelectionAction) | function | ×3 | ×3 | The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`. | `src/frontend/hooks/useSelectionAction.ts:14-52` |
 | [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×3 | ×5 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
 | [`useStoredJson`](hooks/useStoredJson.ts.md#interface-useStoredJson) | function | ×3 | ×4 | JSON value under `key` in `localStorage`, kept in sync across components and tabs. | `src/frontend/hooks/useStoredJson.ts:24-31` |
 | [`useTwoFingerGesture`](hooks/useTwoFingerGesture.ts.md#interface-useTwoFingerGesture) | function | ×3 | ×3 | Two-finger pinch-zoom + pan, the one touch behaviour shared by every canvas. Pointer events, not TouchEvents: some… | `src/frontend/hooks/useTwoFingerGesture.ts:22-93` |
 | [`useViewportReframe`](hooks/useViewportReframe.ts.md#interface-useViewportReframe) | function | ×3 | ×3 | Keep the world point at the center of a top-left pinned viewport centered while its frame resizes, and magnify it with… | `src/frontend/hooks/useViewportReframe.ts:28-61` |
-| [`DocumentCodec`](hooks/useRootFileDocument.ts.md#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:12-15` |
+| [`DocumentCodec`](hooks/useRootFileDocument.ts.md#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:13-16` |
 | [`useDebouncedSearch`](hooks/useDebouncedSearch.ts.md#interface-useDebouncedSearch) | function | ×2 | ×2 | Hits of `query` (used as given), asked once typing pauses `delayMs`; a blank query asks nothing. `hits` is null until… | `src/frontend/hooks/useDebouncedSearch.ts:10-24` |
 | [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×2 | ×2 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:6-13` |
 | [`useResourceState`](hooks/useResource.ts.md#interface-useResourceState) | function | ×2 | ×2 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:36-40` |
 | [`useUndoRedoKeys`](hooks/useUndoRedoKeys.ts.md#interface-useUndoRedoKeys) | function | ×2 | ×2 | Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled`. `skipEditable` leaves presses inside text… | `src/frontend/hooks/useUndoRedoKeys.ts:7-21` |
-| [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×1 | ×1 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:18` |
-| [`loadFailureOf`](hooks/useRootFileDocument.ts.md#interface-loadFailureOf) | function | ×1 | ×1 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:35-41` |
-| [`setGlassMode`](hooks/useGlassMode.ts.md#interface-setGlassMode) | function | ×1 | ×1 | Turn glass mode on or off: the `glass` class on `&lt;html>` (globals.css, "GLASS"), remembered for the next visit. | `src/frontend/hooks/useGlassMode.ts:10-13` |
+| [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×1 | ×1 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:19` |
+| [`loadFailureOf`](hooks/useRootFileDocument.ts.md#interface-loadFailureOf) | function | ×1 | ×1 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:36-42` |
+| [`setGlassMode`](hooks/useGlassMode.ts.md#interface-setGlassMode) | function | ×1 | ×1 | Turn glass mode on or off: the `glass` class on `&lt;html>` (globals.css, "GLASS"), remembered for the next visit. | `src/frontend/hooks/useGlassMode.ts:11-14` |
 | [`useBusyCount`](hooks/useBusyCount.ts.md#interface-useBusyCount) | function | ×1 | ×1 | Count of in-flight `track`ed tasks: `busy` while at least one runs, whether it resolves or throws. | `src/frontend/hooks/useBusyCount.ts:6-17` |
 | [`useDebouncedCall`](hooks/useDebouncedSave.ts.md#interface-useDebouncedCall) | function | ×1 | ×1 | Run the latest scheduled action once `delayMs` passed without another `schedule`, for sources that change outside React… | `src/frontend/hooks/useDebouncedSave.ts:12-37` |
 | [`useDebouncedSave`](hooks/useDebouncedSave.ts.md#interface-useDebouncedSave) | function | ×1 | ×1 | Autosave `value` once it has been quiet for `delayMs`, and once more on unmount. | `src/frontend/hooks/useDebouncedSave.ts:45-62` |
 | [`useFrameAttachment`](hooks/useFrameAttachment.ts.md#interface-useFrameAttachment) | function | ×1 | ×1 | Which tab a shared frame (learn) is laid over: the tab the tab picker previews while it shows one, else the frontmost. | `src/frontend/hooks/useFrameAttachment.ts:11-19` |
 | [`useFrameOverSlot`](hooks/useFrameOverSlot.ts.md#interface-useFrameOverSlot) | function | ×1 | ×1 | Lay the fixed `frame` over `slot` and keep it there. The frame never moves in the DOM, moving an iframe reloads it. | `src/frontend/hooks/useFrameOverSlot.ts:69-81` |
 | [`useFrameThemeName`](hooks/useFrameThemeName.ts.md#interface-useFrameThemeName) | function | ×1 | ×1 | Theme to send an embedded frame: flips only once the color switch's reveal runs (`afterColorReveal`). | `src/frontend/hooks/useFrameThemeName.ts:9-14` |
-| [`useGlassMode`](hooks/useGlassMode.ts.md#interface-useGlassMode) | function | ×1 | ×1 | Whether glass mode is on, read from the `&lt;html>` class, which the layout's startup script sets before hydration. | `src/frontend/hooks/useGlassMode.ts:16-18` |
-| [`useSpeechInput`](hooks/useSpeechInput.ts.md#interface-useSpeechInput) | function | ×1 | ×1 | Dictate into `text` through the backend's voxtype. | `src/frontend/hooks/useSpeechInput.ts:132-241` |
+| [`useGlassMode`](hooks/useGlassMode.ts.md#interface-useGlassMode) | function | ×1 | ×1 | Whether glass mode is on, read from the `&lt;html>` class, which the layout's startup script sets before hydration. | `src/frontend/hooks/useGlassMode.ts:17-19` |
+| [`useSpeechInput`](hooks/useSpeechInput.ts.md#interface-useSpeechInput) | function | ×1 | ×1 | Dictate into `text` through the backend's voxtype. | `src/frontend/hooks/useSpeechInput.ts:133-242` |
 
 **`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×34 files · ×51 uses
 
@@ -284,7 +283,7 @@ export function useStoredString(key: string | null): [string | null, (next: stri
 
 The `localStorage` string under `key` (null when missing or `key` is null), kept in sync across components and tabs. Setting null removes it.
 
-**`FileLoadFailure`** · `src/frontend/hooks/useRootFileDocument.ts:9` · type · ×3 files · ×4 uses
+**`FileLoadFailure`** · `src/frontend/hooks/useRootFileDocument.ts:10` · type · ×3 files · ×4 uses
 
 ```ts
 export type FileLoadFailure
@@ -322,7 +321,7 @@ export function useResourceFamily<T>(label: string | null, family: ResourceFamil
 
 Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while `enabled` and one is unloaded.
 
-**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:52-159` · function · ×3 files · ×3 uses
+**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:53-160` · function · ×3 files · ×3 uses
 
 ```ts
 export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, readBackAfterSave = false, onSaved, onFollowed }: RootFileDocumentOptions<T>)
@@ -395,7 +394,7 @@ Keep the world point at the center of a top-left pinned viewport centered while 
 - Both re-project from the frame size the current camera was set for, which this hook records
 - Host zoom runs in a layout effect, before the `ResizeObserver` sees the frame its host already resized, so the resize is not applied twice
 
-**`DocumentCodec`** · `src/frontend/hooks/useRootFileDocument.ts:12-15` · interface · ×2 files · ×2 uses
+**`DocumentCodec`** · `src/frontend/hooks/useRootFileDocument.ts:13-16` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface DocumentCodec<T>
@@ -436,7 +435,7 @@ export function useUndoRedoKeys(undo: () => void, redo: () => void, enabled: boo
 
 Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled`. `skipEditable` leaves presses inside text fields alone.
 
-**`TEXT_CODEC`** · `src/frontend/hooks/useRootFileDocument.ts:18` · constant · ×1 files · ×1 uses
+**`TEXT_CODEC`** · `src/frontend/hooks/useRootFileDocument.ts:19` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TEXT_CODEC: DocumentCodec<string>
@@ -444,7 +443,7 @@ export const TEXT_CODEC: DocumentCodec<string>
 
 Plain text documents edit the stored text itself.
 
-**`loadFailureOf`** · `src/frontend/hooks/useRootFileDocument.ts:35-41` · function · ×1 files · ×1 uses
+**`loadFailureOf`** · `src/frontend/hooks/useRootFileDocument.ts:36-42` · function · ×1 files · ×1 uses
 
 ```ts
 export function loadFailureOf(error: unknown): FileLoadFailure
@@ -452,7 +451,7 @@ export function loadFailureOf(error: unknown): FileLoadFailure
 
 Why a failed read of a file could not load it.
 
-**`setGlassMode`** · `src/frontend/hooks/useGlassMode.ts:10-13` · function · ×1 files · ×1 uses
+**`setGlassMode`** · `src/frontend/hooks/useGlassMode.ts:11-14` · function · ×1 files · ×1 uses
 
 ```ts
 export function setGlassMode(on: boolean): void
@@ -524,7 +523,7 @@ export function useFrameThemeName(): ThemeName
 
 Theme to send an embedded frame: flips only once the color switch's reveal runs (`afterColorReveal`).
 
-**`useGlassMode`** · `src/frontend/hooks/useGlassMode.ts:16-18` · function · ×1 files · ×1 uses
+**`useGlassMode`** · `src/frontend/hooks/useGlassMode.ts:17-19` · function · ×1 files · ×1 uses
 
 ```ts
 export function useGlassMode(): boolean
@@ -532,7 +531,7 @@ export function useGlassMode(): boolean
 
 Whether glass mode is on, read from the `<html>` class, which the layout's startup script sets before hydration.
 
-**`useSpeechInput`** · `src/frontend/hooks/useSpeechInput.ts:132-241` · function · ×1 files · ×1 uses
+**`useSpeechInput`** · `src/frontend/hooks/useSpeechInput.ts:133-242` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSpeechInput(text: string, setText: (text: string) => void, onResult?: () => void)

@@ -24,13 +24,13 @@ Share links: a revocable secret granting one stored resource of its owner to who
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ShareLinks`](#interface-ShareLinks) | class | ×2 | ×5 | The owner's side: create, inspect and revoke the links of their own resources. | `src/lib/share_links.py:96-131` |
-| [`Access`](#interface-Access) | constant | ×1 | ×1 |  | `src/lib/share_links.py:34` |
+| [`Access`](#interface-Access) | constant | ×1 | ×3 |  | `src/lib/share_links.py:34` |
 | [`Kind`](#interface-Kind) | constant | ×1 | ×4 |  | `src/lib/share_links.py:33` |
 | [`ShareGrant`](#interface-ShareGrant) | class | ×1 | ×10 | What a live secret grants: its owner's resource, acted on with the owner's authority. | `src/lib/share_links.py:84-88` |
 | [`ShareTarget`](#interface-ShareTarget) | class | ×1 | ×2 | One shareable resource of a user: a document key or an asset path. | `src/lib/share_links.py:64-80` |
 | [`ShareTargetNotFound`](#interface-ShareTargetNotFound) | class | ×1 | ×1 | The owner has no such resource to share. | `src/lib/share_links.py:38-39` |
+| [`View`](#interface-View) | constant | ×1 | ×1 |  | `src/lib/share_links.py:35` |
 | [`find_grant`](#interface-find_grant) | function | ×1 | ×2 | What a live secret grants, None for an unknown, rotated or revoked one. | `src/lib/share_links.py:134-147` |
-| [`View`](#interface-View) | constant | ×0 | ×0 |  | `src/lib/share_links.py:35` |
 
 <a id="interface-ShareLinks"></a>
 
@@ -44,7 +44,7 @@ The owner's side: create, inspect and revoke the links of their own resources.
 
 <a id="interface-Access"></a>
 
-**`Access`** · `src/lib/share_links.py:34` · constant · ×1 files · ×1 uses
+**`Access`** · `src/lib/share_links.py:34` · constant · ×1 files · ×3 uses
 
 ```python
 Access
@@ -88,6 +88,14 @@ class ShareTargetNotFound(LookupError)
 
 The owner has no such resource to share.
 
+<a id="interface-View"></a>
+
+**`View`** · `src/lib/share_links.py:35` · constant · ×1 files · ×1 uses
+
+```python
+View
+```
+
 <a id="interface-find_grant"></a>
 
 **`find_grant`** · `src/lib/share_links.py:134-147` · function · ×1 files · ×2 uses
@@ -97,11 +105,3 @@ def find_grant(pool: ConnectionPool, secret: str) -> ShareGrant | None
 ```
 
 What a live secret grants, None for an unknown, rotated or revoked one.
-
-<a id="interface-View"></a>
-
-**`View`** · `src/lib/share_links.py:35` · constant · ×0 files · ×0 uses
-
-```python
-View
-```

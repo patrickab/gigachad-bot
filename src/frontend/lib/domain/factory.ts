@@ -7,13 +7,18 @@
 //   factory release's (`agent-factory/answers`, the committed copy in `lib/factory-answers`, contract factory-answer-types): the `Factory*` names here are aliases, never copies
 // - Type imports only, so the bundle carries none of the release; a runtime list of an enumeration is a record keyed by its type
 // - Hand-written: what the release does not publish (the action catalogue, error codes, tasks, settings, config, timeline,
-//   contexts, `waves.get`, `waves.message` and `release.status`), the backend's task preview, stage labels and the formatters
+//   contexts, `waves.get`, `waves.message` and `release.status`), stage labels and the formatters
+// - The backend's own routes (task diff, task preview) alias the generated schema (`generated/openapi.ts`); `FactoryActions`
+//   stays hand-written: the backend passes the core's catalogue through with untyped parameter schemas
 
 import type {
   AgentLaunch, AgentRow, AgentTable, ArchitectTurnView, ArchitectView, BrainstormAnswer, FactoryTree as FactoryTreeAnswer, ModelRole,
   OrchestratorView, PlanAnswer, PlanMap, PlanView, PointsSummary, Roles, ScoutRow, State, Tier, TreeCount, TreeHeader, TreeMark, TreeRow,
   TreeRowKind, TreeRowType, TaskRole, Usage, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer,
 } from "agent-factory/answers"
+import type { components } from "@/lib/client/generated/openapi"
+
+type Schemas = components["schemas"]
 
 /** Every action of the core, called as `callFactory(action, params)`. */
 export type FactoryActionName =
@@ -239,11 +244,7 @@ export interface FactoryTaskStart {
 export type FactoryTaskCommand = "retry" | "cancel"
 
 /** The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it branched off its target. */
-export interface FactoryTaskDiff {
-  base: string
-  diff: string
-  files: { path: string; added: number; removed: number }[]
-}
+export type FactoryTaskDiff = Schemas["TaskDiff"]
 
 /** `tasks.remove`: the removed id and, under `force`, what work it dropped. */
 export interface FactoryTaskRemoval {
@@ -251,11 +252,7 @@ export interface FactoryTaskRemoval {
   dropped: string | null
 }
 
-export interface FactoryPreview {
-  state: "starting" | "ready" | "failed" | "stopped"
-  url: string | null
-  error: string | null
-}
+export type FactoryPreview = Schemas["Preview"]
 
 export type FactoryRoundTrigger = "start" | "hooks" | "gates" | "review" | "protected" | "message" | "retry" | "conflict" | "tests"
 

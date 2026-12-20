@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import type { ChatInputHandle } from "@/features/chat/composer/ChatInput"
-import type { SSEEvent, SSEStreamResult } from "@/lib/backend/sse"
+import type { SSEEvent, SSEStreamResult } from "@/lib/client"
 import type { ChatHistory } from "@/lib/domain/histories"
 import type { Attachment, ChatRequest, Message } from "@/lib/domain/types"
 import { useTabChat } from "../useTabChat"
@@ -39,8 +39,8 @@ function stubStream(req: unknown): SSEStreamResult {
   }
 }
 
-vi.mock("@/lib/backend/api", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/backend/api")>(),
+vi.mock("@/lib/client/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/api")>(),
   loadChatHistory: async () => history.current,
   createChatStream: (req: unknown) => stubStream(req),
   saveChat,
@@ -80,7 +80,7 @@ async function renderChat(historyFile: string | null) {
     rendered.rerender()
   })
   history.current = {
-    messages, filename: "c1.json", chat_id: "c1", title: null, usage: null, parent_id: null, branch_message_idx: null, children: [],
+    messages, filename: "c1.json", chat_id: "c1", title: null, usage: null, parent_id: null, branch_message_idx: null, children: [], revision: "r1",
   } satisfies ChatHistory
   let tab: TabContextValue = {
     tab: {

@@ -45,7 +45,7 @@ const ACTIONS: FactoryActions = {
   },
 }
 
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 
 import { FactorySettingsDialog } from "@/features/factory/FactorySettingsDialog"
 

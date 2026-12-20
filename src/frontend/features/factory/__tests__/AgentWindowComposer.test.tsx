@@ -24,7 +24,7 @@ const api = vi.hoisted(() => ({
 /** The task the mocked task store answers, and how often its list was read again. */
 const store = vi.hoisted(() => ({ task: undefined as FactoryTask | undefined, refreshes: 0 }))
 
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 vi.mock("@/features/factory/useFactoryTasks", () => ({
   useFactoryTasks: () => ({ tasks: [], error: null, refresh: async () => { store.refreshes += 1 } }),
   useFactoryTask: () => store.task,

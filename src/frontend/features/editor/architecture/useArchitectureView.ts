@@ -1,8 +1,7 @@
+// A `.c4` file's view of the project's shared architecture workspace, and the ordered, server-validated writes to it.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { applyArchitectureOperations } from "@/lib/backend/api"
+import { applyArchitectureOperations, subscribeToChanges, architectureResource } from "@/lib/client"
 import type { ArchitectureOperation, ArchitectureWorkspace } from "@/lib/domain/architecture"
-import { subscribeToChanges } from "@/lib/backend/syncStream"
-import { architectureResource } from "@/lib/backend/resources"
 import { useResource } from "@/hooks/useResource"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { errorMessage } from "@/lib/utils"

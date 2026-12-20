@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { useTabActive } from "@/contexts/TabContext"
 import { usePolling } from "@/hooks/usePolling"
-import { callFactory } from "@/lib/backend/api"
+import { callFactory } from "@/lib/client"
 import type { FactoryRoundTrigger, FactoryTimeline, FactoryTimelineData, FactoryTimelineEntry, FactoryUsage } from "@/lib/domain/factory"
 import { errorMessage } from "@/lib/utils"
 

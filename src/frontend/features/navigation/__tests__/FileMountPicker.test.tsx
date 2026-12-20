@@ -20,7 +20,7 @@ const api = vi.hoisted(() => ({
     return listing
   }),
 }))
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 
 describe("FileMountPicker", () => {
   beforeEach(() => { api.browseDirectories.mockClear() })

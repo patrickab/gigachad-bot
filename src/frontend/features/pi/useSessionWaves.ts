@@ -6,9 +6,8 @@
 // - The stored answers are a cache bounded in count and size: one answer can reach megabytes, and an unbounded cache
 //   filled `localStorage` until drafts and other state could no longer be stored
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { callFactory } from "@/lib/backend/api"
+import { callFactory, observeFactoryChanges } from "@/lib/client"
 import { readStorage, removeStorageUnder, writeStorage } from "@/lib/storage"
-import { observeFactoryChanges } from "@/lib/backend/factoryChanges"
 import { type FactoryAgentRow, type FactoryTree, type FactoryWaveList } from "@/lib/domain/factory"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"

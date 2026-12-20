@@ -1,9 +1,10 @@
+// Hover card previewing an attachment above its chip or history entry, sized against the composer and viewport.
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type FocusEvent, type MouseEvent } from "react"
 import { createPortal } from "react-dom"
 import type { Attachment } from "@/lib/domain/types"
-import { rewriteImages } from "@/lib/backend/urls"
+import { rewriteImages } from "@/lib/client"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { LazyPdfPages } from "@/components/content/LazyPdfViewer"
 import { PDF_MIME, renderableMarkdown } from "./AttachmentView"

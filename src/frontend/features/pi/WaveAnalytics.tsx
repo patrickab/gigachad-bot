@@ -18,7 +18,7 @@ import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react"
 import type { AgentType, FiveNumbers, InsightOutlier, Insights, RoleInsight, RoleSum, TrendPoint, WaveTable } from "agent-factory/answers"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StyledSelect } from "@/components/ui/StyledSelect"
-import { callFactory } from "@/lib/backend/api"
+import { callFactory } from "@/lib/client"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import { useAgentWindow, type OpenAgentWindow } from "./agentWindow"
 import {

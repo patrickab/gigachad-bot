@@ -1,3 +1,5 @@
+// PDF viewer with ink and highlighter annotations shared by every copy of the PDF, and the annotated PDF download.
+// - Falls back to the plain viewer when annotations are unavailable
 "use client"
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react"
@@ -13,9 +15,8 @@ import { useCollaborativeCanvas } from "@/features/editor/canvas/useCollaborativ
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useLoaded } from "@/hooks/useLoaded"
 import { useUndoRedoKeys } from "@/hooks/useUndoRedoKeys"
-import { canvasEndpoint, openPdfAnnotations } from "@/lib/backend/api"
+import { canvasEndpoint, fetchBytes, openPdfAnnotations, fileViewerRawUrl } from "@/lib/client"
 import { saveBlob } from "@/lib/download"
-import { fileViewerRawUrl } from "@/lib/backend/urls"
 import { emptyCanvasDoc } from "@/lib/domain/canvasDocument"
 import { inkOutlinePath, strokePath, type StrokeData } from "@/lib/drawing"
 import { cn } from "@/lib/utils"
@@ -242,11 +243,10 @@ function DownloadAnnotatedPdfButton({ path, strokes }: { path: string; strokes: 
     if (!strokes || busy) return
     setBusy(true)
     try {
-      const response = await fetch(fileViewerRawUrl(path))
-      if (!response.ok) throw new Error(response.statusText)
+      const pdf = await fetchBytes(fileViewerRawUrl(path))
       // pdf-lib loads on the first download only, the viewer's bundle stays as it was.
       const { annotatedPdfBytes } = await import("./annotatedPdfExport")
-      const bytes = await annotatedPdfBytes(await response.arrayBuffer(), strokes)
+      const bytes = await annotatedPdfBytes(await pdf.arrayBuffer(), strokes)
       saveBlob(new Blob([bytes as BlobPart], { type: "application/pdf" }), annotatedFileName(path))
       setFailed(false)
     } catch {

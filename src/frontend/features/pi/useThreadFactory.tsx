@@ -9,9 +9,8 @@
 
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
-import type { LiveThreadState } from "@/features/threads/liveThread"
+import { type LiveThreadState, callFactory } from "@/lib/client"
 import { useThreadSelector } from "@/features/threads/useThread"
-import { callFactory } from "@/lib/backend/api"
 import type { FactoryAgentRow } from "@/lib/domain/factory"
 import { useAgentWindow } from "./agentWindow"
 import { FactorySidebar } from "./FactorySidebar"

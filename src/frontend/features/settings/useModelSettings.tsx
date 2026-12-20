@@ -1,7 +1,8 @@
+// State of the model admin view, kept for the dropdown's lifetime, and its save error line.
 "use client"
 
 import { useCallback, useRef, useState } from "react"
-import { fetchPiCatalog } from "@/lib/backend/api"
+import { fetchPiCatalog } from "@/lib/client"
 import type { ModelDefaults, ModelProvider, PiCatalog } from "@/lib/domain/types"
 import { errorMessage } from "@/lib/utils"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"

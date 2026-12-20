@@ -1,10 +1,11 @@
+// The chat's context readout in the top bar: the last turn's tokens against the selected model's context window.
 "use client"
 
 import { TopBarExtra, useTopBarFit } from "@/components/ui/TopBarFit"
 import type { ChatStore } from "@/features/chat/chatStore"
 import { useResource } from "@/hooks/useResource"
 import { useStore } from "@/hooks/useStore"
-import { piCatalogResource } from "@/lib/backend/resources"
+import { piCatalogResource } from "@/lib/client"
 import { gatewayModelId } from "@/lib/models"
 import { cn } from "@/lib/utils"
 

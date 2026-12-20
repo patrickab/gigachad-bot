@@ -1,13 +1,13 @@
 import { cleanup, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useFollowFiles } from "@/hooks/useFollowFiles"
-import type { ChangeEvent } from "@/lib/backend/syncStream"
+import type { ChangeEvent } from "@/lib/client"
 
-vi.mock("@/lib/backend/urls", () => ({ fileWatchUrl: () => "ws://backend/files/watch" }))
+vi.mock("@/lib/client/urls", () => ({ fileWatchUrl: () => "ws://backend/files/watch" }))
 
 // The sync feed of change events: what a stored key hears.
 const feed = vi.hoisted(() => ({ listeners: new Set<(event: ChangeEvent) => void>() }))
-vi.mock("@/lib/backend/syncStream", () => ({
+vi.mock("@/lib/client/streams/changes", () => ({
   subscribeToChanges: (listener: (event: ChangeEvent) => void) => {
     feed.listeners.add(listener)
     return () => { feed.listeners.delete(listener) }

@@ -12,7 +12,7 @@ const api = vi.hoisted(() => {
   return { callFactory: vi.fn(), ApiError }
 })
 
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 
 import { FactoryReleaseRow } from "../FactoryRelease"
 

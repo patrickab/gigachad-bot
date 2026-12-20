@@ -1,6 +1,6 @@
 # `src/frontend/features/chat/useProjectDocuments.ts`
 
-?
+The document picker of a chat: project and global document lists, selection into attachments, the Alt+X shortcut.
 
 ## Directory
 
@@ -12,10 +12,9 @@
 - [`src/frontend/features/chat/composer/ChatInput.tsx`](composer/ChatInput.tsx.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
-- [`src/frontend/lib/backend/resources.ts`](../../lib/backend/resources.ts.md)
+- [`src/frontend/lib/canvasRender.ts`](../../lib/canvasRender.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/architecturePaths.ts`](../../lib/domain/architecturePaths.ts.md)
-- [`src/frontend/lib/domain/canvasRender.ts`](../../lib/domain/canvasRender.ts.md)
 - [`src/frontend/lib/domain/projects.ts`](../../lib/domain/projects.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -28,11 +27,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useProjectDocuments`](#interface-useProjectDocuments) | function | ×1 | ×1 | Own the document picker: project and global lists, selection into chat attachments, and the Alt+X shortcut. | `src/frontend/features/chat/useProjectDocuments.ts:20-104` |
+| [`useProjectDocuments`](#interface-useProjectDocuments) | function | ×1 | ×1 | Own the document picker: project and global lists, selection into chat attachments, and the Alt+X shortcut. | `src/frontend/features/chat/useProjectDocuments.ts:22-106` |
 
 <a id="interface-useProjectDocuments"></a>
 
-**`useProjectDocuments`** · `src/frontend/features/chat/useProjectDocuments.ts:20-104` · function · ×1 files · ×1 uses
+**`useProjectDocuments`** · `src/frontend/features/chat/useProjectDocuments.ts:22-106` · function · ×1 files · ×1 uses
 
 ```ts
 export function useProjectDocuments({

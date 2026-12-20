@@ -1,3 +1,5 @@
+// One tab's chat: history, turns, attachments and shortcuts, run in every mode so the chat survives mode switches.
+// - Backend reads and writes go through `@/lib/client`; the chat itself lives in a `ChatStore` (`features/chat/chatStore.ts`)
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { FolderOpen, Library } from "lucide-react"
 import { ArchitectureIcon } from "@/components/ui/ArchitectureIcon"
@@ -11,7 +13,7 @@ import { useChatPersistence } from "@/features/chat/useChatPersistence"
 import { useChatTurns } from "@/features/chat/useChatTurns"
 import { useFilePicker } from "@/features/chat/useFilePicker"
 import { useProjectDocuments } from "@/features/chat/useProjectDocuments"
-import { loadChatHistory } from "@/lib/backend/api"
+import { loadChatHistory } from "@/lib/client"
 import { liveReferencePaths, normalizeMessageAttachments } from "@/features/chat/attachments"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { isTerminalKeyEvent } from "@/lib/utils"

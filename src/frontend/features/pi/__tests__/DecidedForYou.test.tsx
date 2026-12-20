@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import type { DecidedEntry, Overrule } from "@/lib/domain/decisions"
 
 const api = vi.hoisted(() => ({ listDecided: vi.fn(), overruleDecided: vi.fn() }))
-vi.mock("@/lib/backend/api", () => ({ ...api, ApiError: class extends Error {} }))
+vi.mock("@/lib/client/api", () => ({ ...api, ApiError: class extends Error {} }))
 
 import { DecidedForYouList, useDecidedForYou } from "../DecidedForYou"
 

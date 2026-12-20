@@ -23,7 +23,7 @@
 | [`pages.ts`](workbench/pages.ts.md)                               | The pages of the split view, the one source of their look. |
 | [`quote.ts`](workbench/quote.ts.md)                               | ? |
 | [`useDocumentChat.ts`](workbench/useDocumentChat.ts.md)           | One file's chat as an agent thread (contract workbench-chat): which thread shows, the lead its first prompt owes, PDF… |
-| [`usePreparedWorkbench.ts`](workbench/usePreparedWorkbench.ts.md) | ? |
+| [`usePreparedWorkbench.ts`](workbench/usePreparedWorkbench.ts.md) | Prepares workbench files on disk, asking the backend once per item across double effects and remounts. |
 | [`useWorkbenchNotice.ts`](workbench/useWorkbenchNotice.ts.md)     | ? |
 
 ## Imports from
@@ -38,7 +38,7 @@
 - [`src/frontend/features/pi/`](pi.md)
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
-- [`src/frontend/lib/backend/api/`](../lib/backend/api.md)
+- [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
 - [`src/frontend/packages/chat-ui/src/`](../packages/chat-ui/src.md)
 
@@ -58,7 +58,7 @@
 | [`Workbench`](workbench/Workbench.tsx.md#interface-Workbench) | function | ×1 | ×1 | One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in… | `src/frontend/features/workbench/Workbench.tsx:86-141` |
 | [`WorkbenchProps`](workbench/Workbench.tsx.md#interface-WorkbenchProps) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/Workbench.tsx:51-73` |
 | [`canvasLead`](workbench/fileLead.ts.md#interface-canvasLead) | function | ×1 | ×1 | The line that names canvas `key` to a new session: its file name. The session sees the canvas through screenshots only. | `src/frontend/features/workbench/fileLead.ts:16-18` |
-| [`usePreparedWorkbench`](workbench/usePreparedWorkbench.ts.md#interface-usePreparedWorkbench) | function | ×1 | ×1 | Get the workbench item at `path` ready before it mounts: a stored document moves to disk, its new path goes to… | `src/frontend/features/workbench/usePreparedWorkbench.ts:38-75` |
+| [`usePreparedWorkbench`](workbench/usePreparedWorkbench.ts.md#interface-usePreparedWorkbench) | function | ×1 | ×1 | Get the workbench item at `path` ready before it mounts: a stored document moves to disk, its new path goes to… | `src/frontend/features/workbench/usePreparedWorkbench.ts:39-76` |
 | [`useWorkbenchNotice`](workbench/useWorkbenchNotice.ts.md#interface-useWorkbenchNotice) | function | ×1 | ×1 | The notice channel of one workbench, shown in its top bar's status. | `src/frontend/features/workbench/useWorkbenchNotice.ts:21-27` |
 
 **`LazyFileChat`** · `src/frontend/features/workbench/LazyWorkbench.ts:16-19` · constant · ×1 files · ×2 uses
@@ -119,7 +119,7 @@ export function canvasLead(key: string): string
 
 The line that names canvas `key` to a new session: its file name. The session sees the canvas through screenshots only.
 
-**`usePreparedWorkbench`** · `src/frontend/features/workbench/usePreparedWorkbench.ts:38-75` · function · ×1 files · ×1 uses
+**`usePreparedWorkbench`** · `src/frontend/features/workbench/usePreparedWorkbench.ts:39-76` · function · ×1 files · ×1 uses
 
 ```ts
 export function usePreparedWorkbench(path: string, onMoved: (path: string) => void, sessionKey?: string)

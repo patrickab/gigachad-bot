@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { ThreadItem, ThreadStatus, ThreadSummary, Transcript } from "@/features/threads/types"
+import type { ThreadItem, ThreadStatus, ThreadSummary, Transcript } from "@/lib/client"
 import { parseSideQuestion, sideQuestionText, sideQuestionThread } from "../btw"
 
 const fork = { threadId: "fork-1", createdAt: "2026-01-01T00:00:00Z" } as ThreadSummary

@@ -25,19 +25,19 @@ Jupyter notebooks for logins with host access (`backend.identity.HOST_CAPABILITY
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StartKernelRequest`](#interface-StartKernelRequest) | class | ×0 | ×0 |  | `src/backend/routes/jupyter.py:51-53` |
-| [`get_jupyter_host`](#interface-get_jupyter_host) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:56-57` |
-| [`list_kernelspecs`](#interface-list_kernelspecs) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:76-79` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/routes/jupyter.py:42` |
-| [`proxy_http`](#interface-proxy_http) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:118-130` |
-| [`proxy_websocket`](#interface-proxy_websocket) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:134-153` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/jupyter.py:44` |
-| [`shutdown_kernel`](#interface-shutdown_kernel) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:91-95` |
-| [`start_kernel`](#interface-start_kernel) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:83-87` |
+| [`StartKernelRequest`](#interface-StartKernelRequest) | class | ×0 | ×0 |  | `src/backend/routes/jupyter.py:52-54` |
+| [`get_jupyter_host`](#interface-get_jupyter_host) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:57-58` |
+| [`list_kernelspecs`](#interface-list_kernelspecs) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:77-80` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/routes/jupyter.py:43` |
+| [`proxy_http`](#interface-proxy_http) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:122-134` |
+| [`proxy_websocket`](#interface-proxy_websocket) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:138-157` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/jupyter.py:45` |
+| [`shutdown_kernel`](#interface-shutdown_kernel) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:92-96` |
+| [`start_kernel`](#interface-start_kernel) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:84-88` |
 
 <a id="interface-StartKernelRequest"></a>
 
-**`StartKernelRequest`** · `src/backend/routes/jupyter.py:51-53` · class · ×0 files · ×0 uses
+**`StartKernelRequest`** · `src/backend/routes/jupyter.py:52-54` · class · ×0 files · ×0 uses
 
 ```python
 class StartKernelRequest(BaseModel)
@@ -45,7 +45,7 @@ class StartKernelRequest(BaseModel)
 
 <a id="interface-get_jupyter_host"></a>
 
-**`get_jupyter_host`** · `src/backend/routes/jupyter.py:56-57` · function · ×0 files · ×0 uses
+**`get_jupyter_host`** · `src/backend/routes/jupyter.py:57-58` · function · ×0 files · ×0 uses
 
 ```python
 def get_jupyter_host() -> RemoteJupyterHost
@@ -53,7 +53,7 @@ def get_jupyter_host() -> RemoteJupyterHost
 
 <a id="interface-list_kernelspecs"></a>
 
-**`list_kernelspecs`** · `src/backend/routes/jupyter.py:76-79` · function · ×0 files · ×0 uses
+**`list_kernelspecs`** · `src/backend/routes/jupyter.py:77-80` · function · ×0 files · ×0 uses
 
 ```python
 async def list_kernelspecs(
@@ -63,7 +63,7 @@ async def list_kernelspecs(
 
 <a id="interface-log"></a>
 
-**`log`** · `src/backend/routes/jupyter.py:42` · constant · ×0 files · ×0 uses
+**`log`** · `src/backend/routes/jupyter.py:43` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -71,7 +71,7 @@ log
 
 <a id="interface-proxy_http"></a>
 
-**`proxy_http`** · `src/backend/routes/jupyter.py:118-130` · function · ×0 files · ×0 uses
+**`proxy_http`** · `src/backend/routes/jupyter.py:122-134` · function · ×0 files · ×0 uses
 
 ```python
 async def proxy_http(path: str, request: Request, host: RemoteJupyterHost = Depends(get_jupyter_host)) -> Response
@@ -79,7 +79,7 @@ async def proxy_http(path: str, request: Request, host: RemoteJupyterHost = Depe
 
 <a id="interface-proxy_websocket"></a>
 
-**`proxy_websocket`** · `src/backend/routes/jupyter.py:134-153` · function · ×0 files · ×0 uses
+**`proxy_websocket`** · `src/backend/routes/jupyter.py:138-157` · function · ×0 files · ×0 uses
 
 ```python
 async def proxy_websocket(
@@ -92,7 +92,7 @@ async def proxy_websocket(
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/jupyter.py:44` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/jupyter.py:45` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -100,7 +100,7 @@ router
 
 <a id="interface-shutdown_kernel"></a>
 
-**`shutdown_kernel`** · `src/backend/routes/jupyter.py:91-95` · function · ×0 files · ×0 uses
+**`shutdown_kernel`** · `src/backend/routes/jupyter.py:92-96` · function · ×0 files · ×0 uses
 
 ```python
 async def shutdown_kernel(
@@ -110,7 +110,7 @@ async def shutdown_kernel(
 
 <a id="interface-start_kernel"></a>
 
-**`start_kernel`** · `src/backend/routes/jupyter.py:83-87` · function · ×0 files · ×0 uses
+**`start_kernel`** · `src/backend/routes/jupyter.py:84-88` · function · ×0 files · ×0 uses
 
 ```python
 async def start_kernel(

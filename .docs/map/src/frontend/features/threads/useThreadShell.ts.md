@@ -8,7 +8,7 @@ A thread's `!`/`!!` shell commands (contract pi-tab-threads, "Shell commands"): 
 
 ## Imports
 
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
 ## Imported by
 

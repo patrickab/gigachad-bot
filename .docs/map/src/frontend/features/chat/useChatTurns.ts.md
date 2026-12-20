@@ -1,6 +1,6 @@
 # `src/frontend/features/chat/useChatTurns.ts`
 
-?
+A tab's chat turns: send, edit and delete pairs, building the request fields from the tab's config.
 
 ## Directory
 
@@ -13,8 +13,7 @@
 - [`src/frontend/features/chat/EnabledToolsContext.tsx`](EnabledToolsContext.tsx.md)
 - [`src/frontend/features/chat/attachments.ts`](attachments.ts.md)
 - [`src/frontend/features/chat/chatStore.ts`](chatStore.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
-- [`src/frontend/lib/backend/references.ts`](../../lib/backend/references.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 
 ## Imported by
@@ -25,13 +24,13 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useChatTurns`](#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, tool artifacts, autosave, pair delete and edit, and undoable attachment… | `src/frontend/features/chat/useChatTurns.ts:65-255` |
-| [`DELETE_UNSAVED`](#interface-DELETE_UNSAVED) | constant | ×0 | ×0 | What the reader is told when a pair's delete or an edit's cut could not be saved: the pair stays. | `src/frontend/features/chat/useChatTurns.ts:56` |
-| [`EDIT_UNSAVED`](#interface-EDIT_UNSAVED) | constant | ×0 | ×0 |  | `src/frontend/features/chat/useChatTurns.ts:57` |
+| [`useChatTurns`](#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, tool artifacts, autosave, pair delete and edit, and undoable attachment… | `src/frontend/features/chat/useChatTurns.ts:66-256` |
+| [`DELETE_UNSAVED`](#interface-DELETE_UNSAVED) | constant | ×0 | ×0 | What the reader is told when a pair's delete or an edit's cut could not be saved: the pair stays. | `src/frontend/features/chat/useChatTurns.ts:57` |
+| [`EDIT_UNSAVED`](#interface-EDIT_UNSAVED) | constant | ×0 | ×0 |  | `src/frontend/features/chat/useChatTurns.ts:58` |
 
 <a id="interface-useChatTurns"></a>
 
-**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:65-255` · function · ×1 files · ×1 uses
+**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:66-256` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatTurns({
@@ -62,7 +61,7 @@ Send and edit chat turns: attachment intake, tool artifacts, autosave, pair dele
 
 <a id="interface-DELETE_UNSAVED"></a>
 
-**`DELETE_UNSAVED`** · `src/frontend/features/chat/useChatTurns.ts:56` · constant · ×0 files · ×0 uses
+**`DELETE_UNSAVED`** · `src/frontend/features/chat/useChatTurns.ts:57` · constant · ×0 files · ×0 uses
 
 ```ts
 export const DELETE_UNSAVED
@@ -72,7 +71,7 @@ What the reader is told when a pair's delete or an edit's cut could not be saved
 
 <a id="interface-EDIT_UNSAVED"></a>
 
-**`EDIT_UNSAVED`** · `src/frontend/features/chat/useChatTurns.ts:57` · constant · ×0 files · ×0 uses
+**`EDIT_UNSAVED`** · `src/frontend/features/chat/useChatTurns.ts:58` · constant · ×0 files · ×0 uses
 
 ```ts
 export const EDIT_UNSAVED

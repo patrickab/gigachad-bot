@@ -16,7 +16,7 @@
 - [`src/frontend/features/editor/canvas/attachments/useCanvasAttachments.ts`](../../features/editor/canvas/attachments/useCanvasAttachments.ts.md)
 - [`src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts`](../../features/editor/canvas/attachments/useCanvasInsert.ts.md)
 - [`src/frontend/features/editor/canvas/selection/useCanvasDrag.ts`](../../features/editor/canvas/selection/useCanvasDrag.ts.md)
-- [`src/frontend/lib/domain/canvasRender.ts`](canvasRender.ts.md)
+- [`src/frontend/lib/canvasRender.ts`](../canvasRender.ts.md)
 
 ## Interfaces
 

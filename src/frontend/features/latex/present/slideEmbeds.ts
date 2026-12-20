@@ -1,6 +1,7 @@
+// Live frames and videos on presentation slides, placed from the PDF's link annotations.
 import { useLoaded } from "@/hooks/useLoaded"
 import type { PdfDocument } from "@/components/content/pdf/pdfLayout"
-import { fileViewerRawUrl } from "@/lib/backend/urls"
+import { fileViewerRawUrl } from "@/lib/client"
 
 /** A box on a slide in fractions of the page, from its top left corner. */
 export type SlideBox = { left: number; top: number; width: number; height: number }

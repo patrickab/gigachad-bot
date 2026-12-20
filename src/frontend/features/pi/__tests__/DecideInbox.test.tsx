@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import type { Ask } from "@/lib/domain/decisions"
 
 const api = vi.hoisted(() => ({ answerAsk: vi.fn() }))
-vi.mock("@/lib/backend/api", () => ({ ...api, ApiError: class extends Error {} }))
+vi.mock("@/lib/client/api", () => ({ ...api, ApiError: class extends Error {} }))
 
 import { DecideInbox } from "../DecideInbox"
 import type { DecisionItem } from "../decideInbox"

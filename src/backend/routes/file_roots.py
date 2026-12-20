@@ -56,6 +56,12 @@ class CloneBody(BaseModel):
     url: str
 
 
+class OkResponse(BaseModel):
+    """An acknowledgement, always `{"ok": true}`."""
+
+    ok: bool
+
+
 class DirectoryListing(BaseModel):
     path: str
     parent: str | None
@@ -118,7 +124,7 @@ def browse_directories(path: Annotated[str, Query()] = "~") -> DirectoryListing:
     return DirectoryListing(path=str(directory), parent=parent, directories=names)
 
 
-@router.post("/file")
+@router.post("/file", response_model=OkResponse)
 def write_file(body: FileContent, files: Annotated[DiskFiles, Depends(get_disk_files)]) -> dict[str, bool]:
     """Overwrite a file-root file and record the change for the user's other devices."""
     with http_errors(((OSError, ValueError), 400, None)):

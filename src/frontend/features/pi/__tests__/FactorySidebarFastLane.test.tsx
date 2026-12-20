@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
-vi.mock("@/lib/backend/api", () => ({ ...api, ApiError: class extends Error {} }))
-vi.mock("@/lib/backend/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
+vi.mock("@/lib/client/api", () => ({ ...api, ApiError: class extends Error {} }))
+vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
 
 import { CAPTURED_TASKS_LIST } from "../../../lib/domain/__tests__/tasksListCaptured"
 import { AgentWindowContext } from "../agentWindow"

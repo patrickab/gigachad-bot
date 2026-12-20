@@ -1,6 +1,6 @@
 # `src/frontend/lib/domain/projects.ts`
 
-?
+Project wire types (aliases of the backend's schema, a few fields narrowed for the UI) and project lookups.
 
 ## Directory
 
@@ -8,6 +8,7 @@
 
 ## Imports
 
+- [`src/frontend/lib/client/generated/openapi.ts`](../client/generated/openapi.ts.md)
 - [`src/frontend/lib/domain/files.ts`](files.ts.md)
 
 ## Imported by
@@ -21,56 +22,61 @@
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](../../features/navigation/useWorkspaceDocuments.ts.md)
 - [`src/frontend/features/navigation/workspaceTree.ts`](../../features/navigation/workspaceTree.ts.md)
 - [`src/frontend/features/projects/ProjectDashboard.tsx`](../../features/projects/ProjectDashboard.tsx.md)
-- [`src/frontend/lib/backend/api/documents.ts`](../backend/api/documents.ts.md)
-- [`src/frontend/lib/backend/api/projects.ts`](../backend/api/projects.ts.md)
-- [`src/frontend/lib/backend/resources.ts`](../backend/resources.ts.md)
+- [`src/frontend/lib/client/api/documents.ts`](../client/api/documents.ts.md)
+- [`src/frontend/lib/client/api/projects.ts`](../client/api/projects.ts.md)
+- [`src/frontend/lib/client/state/resources.ts`](../client/state/resources.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectDocument`](#interface-ProjectDocument) | interface | ×7 | ×31 |  | `src/frontend/lib/domain/projects.ts:3-10` |
-| [`ProjectListItem`](#interface-ProjectListItem) | interface | ×7 | ×16 |  | `src/frontend/lib/domain/projects.ts:34-42` |
-| [`ProjectData`](#interface-ProjectData) | interface | ×2 | ×11 |  | `src/frontend/lib/domain/projects.ts:21-26` |
-| [`KanbanCard`](#interface-KanbanCard) | interface | ×1 | ×4 |  | `src/frontend/lib/domain/projects.ts:14-19` |
-| [`KanbanColumnId`](#interface-KanbanColumnId) | type | ×1 | ×11 |  | `src/frontend/lib/domain/projects.ts:12` |
-| [`displayName`](#interface-displayName) | function | ×1 | ×1 | The display name project `slug` gives its file `path`, undefined when it has none. | `src/frontend/lib/domain/projects.ts:45-47` |
+| [`ProjectDocument`](#interface-ProjectDocument) | type | ×7 | ×26 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12` |
+| [`ProjectListItem`](#interface-ProjectListItem) | type | ×7 | ×15 | A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has… | `src/frontend/lib/domain/projects.ts:21` |
+| [`ProjectData`](#interface-ProjectData) | type | ×2 | ×11 |  | `src/frontend/lib/domain/projects.ts:18` |
+| [`KanbanCard`](#interface-KanbanCard) | type | ×1 | ×4 |  | `src/frontend/lib/domain/projects.ts:16` |
+| [`KanbanColumnId`](#interface-KanbanColumnId) | type | ×1 | ×11 |  | `src/frontend/lib/domain/projects.ts:14` |
+| [`displayName`](#interface-displayName) | function | ×1 | ×1 | The display name project `slug` gives its file `path`, undefined when it has none. | `src/frontend/lib/domain/projects.ts:27-29` |
 
 <a id="interface-ProjectDocument"></a>
 
-**`ProjectDocument`** · `src/frontend/lib/domain/projects.ts:3-10` · interface · ×7 files · ×31 uses
+**`ProjectDocument`** · `src/frontend/lib/domain/projects.ts:12` · type · ×7 files · ×26 uses
 
 ```ts
-export interface ProjectDocument
+export type ProjectDocument
 ```
+
+A project file; `name` is its display name, else its file name.
+A folder entry (`mime` "inode/directory", a promoted LaTeX project) carries its file tree in `children`, null for a file.
 
 <a id="interface-ProjectListItem"></a>
 
-**`ProjectListItem`** · `src/frontend/lib/domain/projects.ts:34-42` · interface · ×7 files · ×16 uses
+**`ProjectListItem`** · `src/frontend/lib/domain/projects.ts:21` · type · ×7 files · ×15 uses
 
 ```ts
-export interface ProjectListItem
+export type ProjectListItem
 ```
+
+A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has none).
 
 <a id="interface-ProjectData"></a>
 
-**`ProjectData`** · `src/frontend/lib/domain/projects.ts:21-26` · interface · ×2 files · ×11 uses
+**`ProjectData`** · `src/frontend/lib/domain/projects.ts:18` · type · ×2 files · ×11 uses
 
 ```ts
-export interface ProjectData
+export type ProjectData
 ```
 
 <a id="interface-KanbanCard"></a>
 
-**`KanbanCard`** · `src/frontend/lib/domain/projects.ts:14-19` · interface · ×1 files · ×4 uses
+**`KanbanCard`** · `src/frontend/lib/domain/projects.ts:16` · type · ×1 files · ×4 uses
 
 ```ts
-export interface KanbanCard
+export type KanbanCard
 ```
 
 <a id="interface-KanbanColumnId"></a>
 
-**`KanbanColumnId`** · `src/frontend/lib/domain/projects.ts:12` · type · ×1 files · ×11 uses
+**`KanbanColumnId`** · `src/frontend/lib/domain/projects.ts:14` · type · ×1 files · ×11 uses
 
 ```ts
 export type KanbanColumnId
@@ -78,10 +84,10 @@ export type KanbanColumnId
 
 <a id="interface-displayName"></a>
 
-**`displayName`** · `src/frontend/lib/domain/projects.ts:45-47` · function · ×1 files · ×1 uses
+**`displayName`** · `src/frontend/lib/domain/projects.ts:27-29` · function · ×1 files · ×1 uses
 
 ```ts
-export function displayName(projects: ProjectListItem[], slug: string | null | undefined, path: string): string | undefined
+export function displayName(projects: ProjectDisplayNames[], slug: string | null | undefined, path: string): string | undefined
 ```
 
 The display name project `slug` gives its file `path`, undefined when it has none.

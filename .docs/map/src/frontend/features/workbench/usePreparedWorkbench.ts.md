@@ -1,6 +1,6 @@
 # `src/frontend/features/workbench/usePreparedWorkbench.ts`
 
-?
+Prepares workbench files on disk, asking the backend once per item across double effects and remounts.
 
 ## Directory
 
@@ -8,7 +8,7 @@
 
 ## Imports
 
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -19,11 +19,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePreparedWorkbench`](#interface-usePreparedWorkbench) | function | ×1 | ×1 | Get the workbench item at `path` ready before it mounts: a stored document moves to disk, its new path goes to… | `src/frontend/features/workbench/usePreparedWorkbench.ts:38-75` |
+| [`usePreparedWorkbench`](#interface-usePreparedWorkbench) | function | ×1 | ×1 | Get the workbench item at `path` ready before it mounts: a stored document moves to disk, its new path goes to… | `src/frontend/features/workbench/usePreparedWorkbench.ts:39-76` |
 
 <a id="interface-usePreparedWorkbench"></a>
 
-**`usePreparedWorkbench`** · `src/frontend/features/workbench/usePreparedWorkbench.ts:38-75` · function · ×1 files · ×1 uses
+**`usePreparedWorkbench`** · `src/frontend/features/workbench/usePreparedWorkbench.ts:39-76` · function · ×1 files · ×1 uses
 
 ```ts
 export function usePreparedWorkbench(path: string, onMoved: (path: string) => void, sessionKey?: string)

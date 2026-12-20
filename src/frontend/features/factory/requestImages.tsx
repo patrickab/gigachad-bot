@@ -1,8 +1,9 @@
+// Images attached to a factory request: picking and storing them, their paths appended to the text.
 "use client"
 
 import { useRef, useState, type ClipboardEvent } from "react"
 import { ImagePlus, X } from "lucide-react"
-import { uploadFactoryImage } from "@/lib/backend/api"
+import { uploadFactoryImage } from "@/lib/client"
 
 /** `text` followed by the stored images' paths, one per line: the core takes text only, the coder opens the paths. */
 export function withImages(text: string, paths: readonly string[]): string {

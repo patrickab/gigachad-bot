@@ -10,9 +10,10 @@ Where a document lives, how a move repoints its references and how a rename name
 
 from functools import partial
 from pathlib import Path, PurePosixPath
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import (
@@ -78,7 +79,19 @@ class RenameDocumentRequest(BaseModel):
 class RenamedDocument(FileMeta):
     """The renamed document and the absolute paths of the other files whose content the rename rewrote."""
 
-    changed: list[str] = []
+    changed: list[str] = Field(default_factory=list)
+
+
+class StatusResponse(BaseModel):
+    """An acknowledgement, always `{"status": "ok"}`."""
+
+    status: str
+
+
+class RemovedDocuments(StatusResponse):
+    """The keys and absolute paths a removal deleted."""
+
+    removed: list[str]
 
 
 class MoveDocumentRequest(BaseModel):
@@ -147,7 +160,7 @@ def list_documents(
     store: ProjectStore = Depends(get_project_store),
     architecture: ArchitectureStore = Depends(get_architecture_store),
     roots: FileRoots = Depends(get_file_roots),
-):
+) -> FileListResponse:
     """The project's referenced documents plus every architecture source, found
     from the workspace root downward and named by their path inside it.
 
@@ -165,7 +178,7 @@ def list_documents(
 
 
 @router.get("/all", response_model=FileListResponse)
-def list_all_documents(store: ProjectStore = Depends(get_project_store)):
+def list_all_documents(store: ProjectStore = Depends(get_project_store)) -> FileListResponse:
     """Every document referenced by any project."""
     return FileListResponse(documents=_meta_list(store.list_all_named_files()))
 
@@ -183,7 +196,7 @@ def write_document(
     store: ProjectStore = Depends(get_project_store),
     docs: DataStore = Depends(get_document_store),
     assets: AssetStore = Depends(get_asset_store),
-):
+) -> FileMeta:
     """Create or overwrite a document. Empty slug = non-project note,
     otherwise the project's documents/ directory."""
     name = _safe_filename(req.name)
@@ -193,13 +206,13 @@ def write_document(
 
 @router.post("/write-binary", response_model=FileMeta)
 def write_binary_document(
-    file: UploadFile = File(...),
+    file: Annotated[UploadFile, File()],
     slug: str = Query(...),
     store: ProjectStore = Depends(get_project_store),
     docs: DataStore = Depends(get_document_store),
     assets: AssetStore = Depends(get_asset_store),
     publish: ExtractionPublisher = Depends(get_extraction_publisher),
-):
+) -> FileMeta:
     """Write a binary file (e.g. PDF) to the project's documents/ directory.
 
     - PDFs are also synced into the shared library and queued for extraction, as on add-to-project,
@@ -217,11 +230,11 @@ def write_binary_document(
     return file_meta(key)
 
 
-@router.post("/store-drawing")
+@router.post("/store-drawing", response_model=StatusResponse)
 def store_drawing(
-    file: UploadFile = File(...),
+    file: Annotated[UploadFile, File()],
     assets: AssetStore = Depends(get_asset_store),
-):
+) -> dict[str, str]:
     """Store a rendered canvas image without creating a Nextcloud copy."""
     assets.write("drawing", f"{DRAWING}/{_upload_name(file)}", file.file.read())
     return {"status": "ok"}
@@ -234,7 +247,7 @@ def add_document(
     store: ProjectStore = Depends(get_project_store),
     docs: DataStore = Depends(get_document_store),
     assets: AssetStore = Depends(get_asset_store),
-):
+) -> FileMeta:
     """Assign an existing document (from the global pool/library) to a project."""
     key = _valid_key(req.path)
     if not (document_service.is_known(store, key) and document_service.is_stored(docs, assets, key)):
@@ -244,14 +257,14 @@ def add_document(
     return file_meta(key)
 
 
-@router.delete("")
+@router.delete("", response_model=RemovedDocuments)
 def remove_document(
     slug: str = Query(...),
     path: str = Query(...),
     store: ProjectStore = Depends(get_project_store),
     references: References = Depends(get_references),
     files: DiskFiles = Depends(get_disk_files),
-):
+) -> dict[str, str | list[str]]:
     """Unassign a document from a project, then delete it with what was derived from it (library PDF copy,
     extraction, annotations, a canvas's references) once nothing else references it. Empty slug = non-project
     note, deleted directly since there's no project to unlink from.
@@ -276,7 +289,7 @@ def move_document(
     store: ProjectStore = Depends(get_project_store),
     docs: DataStore = Depends(get_document_store),
     relocate: Relocate = Depends(get_relocate),
-):
+) -> FileMeta:
     """Move a canvas or file between projects, or to/from the unassigned root notes collection (empty slug = notes).
 
     - Chats, canvases and other projects referencing it follow it to its new key
@@ -297,7 +310,7 @@ def move_document_to_folder(
     assets: AssetStore = Depends(get_asset_store),
     roots: FileRoots = Depends(get_file_roots),
     relocate: Relocate = Depends(get_relocate),
-):
+) -> FileMeta:
     """Move a stored project file into a file-root folder, where it then behaves as if it had always been mounted.
 
     - PDFs are synced into the shared library and queued for extraction, as on add-to-project
@@ -320,7 +333,7 @@ def rename_document(
     relocate: Relocate = Depends(get_relocate),
     references: References = Depends(get_references),
     files: DiskFiles = Depends(get_disk_files),
-):
+) -> RenamedDocument:
     """Rename a stored document or a file-root file in place, repointing every reference to it.
 
     - A stored file or note takes the new key, a mounted or workbench file is renamed on disk where saving is allowed

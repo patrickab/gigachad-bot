@@ -1,8 +1,9 @@
+// File finder with fuzzy search, folder drill-down and a preview of the highlighted file (image, PDF, Markdown, text).
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { FileText, FileType, Image as ImageIcon, Folder, ChevronRight } from "lucide-react"
-import { loadFileViewerText } from "@/lib/backend/api"
+import { loadFileViewerText } from "@/lib/client"
 import { RawFileView } from "./RawFileView"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { FloatingPicker } from "@/components/ui/CommandPicker"

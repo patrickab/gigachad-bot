@@ -1,6 +1,6 @@
 # `src/frontend/features/notebook/serviceManager.ts`
 
-?
+`@jupyterlab/services` pointed at the backend's Jupyter proxy; the real token stays on the backend.
 
 ## Directory
 
@@ -8,9 +8,7 @@
 
 ## Imports
 
-- [`src/frontend/lib/backend/config.ts`](../../lib/backend/config.ts.md)
-- [`src/frontend/lib/backend/deviceId.ts`](../../lib/backend/deviceId.ts.md)
-- [`src/frontend/lib/backend/urls.ts`](../../lib/backend/urls.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
 ## Imported by
 

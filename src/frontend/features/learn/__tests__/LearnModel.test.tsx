@@ -5,7 +5,7 @@ import { LEARN_EMBED_CHANNEL, LEARN_PROTOCOL_VERSION, type LearnFrameMessage } f
 import { TabContext, type Tab } from "@/contexts/TabContext"
 import type { LearnView, ModelsResponse } from "@/lib/domain/types"
 import type * as Settings from "@/contexts/SettingsContext"
-import type * as Api from "@/lib/backend/api"
+import type * as Api from "@/lib/client"
 import { LearnProvider, useLearn } from "../LearnProvider"
 import { LearnModelSelector, LearnReasoningSelector } from "../LearnModel"
 
@@ -15,7 +15,7 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   useSettings: () => ({ hostAccess: true, learnharnessUrl: FRAME_URL }),
 }))
 vi.mock("@/hooks/useThemeName", () => ({ useThemeName: () => "light" }))
-vi.mock("@/lib/backend/api", async (importOriginal) => ({ ...await importOriginal<typeof Api>(), fetchPiCatalog: () => new Promise(() => {}) }))
+vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<typeof Api>(), fetchPiCatalog: () => new Promise(() => {}) }))
 vi.mock("../useLearnSessions", () => ({ useLearnSessions: () => ({ sessions: [], error: null, refresh: vi.fn(), claim: vi.fn() }) }))
 vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
 

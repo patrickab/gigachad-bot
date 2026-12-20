@@ -2,17 +2,16 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import type { NeovimDocument } from "@/features/editor/NeovimEditor"
 import type { NeovimCommand, NeovimEventHandlers } from "@/features/editor/neovimProtocol"
-import { announceFileMove } from "@/lib/backend/fileEvents"
-import type { ChangeEvent } from "@/lib/backend/syncStream"
+import { announceFileMove, type ChangeEvent } from "@/lib/client"
 
 const api = vi.hoisted(() => ({
   ApiError: class ApiError extends Error { status = 500 },
   loadFileViewerText: vi.fn<(path: string) => Promise<string>>(),
   writeRootFile: vi.fn<(path: string, text: string) => Promise<void>>(async () => {}),
 }))
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 const feed = vi.hoisted(() => ({ listener: null as ((event: ChangeEvent) => void) | null }))
-vi.mock("@/lib/backend/syncStream", () => ({
+vi.mock("@/lib/client/streams/changes", () => ({
   syncCursorReady: () => Promise.resolve(),
   subscribeToChanges: (listener: (event: ChangeEvent) => void) => {
     feed.listener = listener

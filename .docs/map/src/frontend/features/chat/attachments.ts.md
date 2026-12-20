@@ -1,6 +1,6 @@
 # `src/frontend/features/chat/attachments.ts`
 
-?
+Chat attachment handling: normalizing stored URLs, the model-facing hidden content, and live reference re-reads.
 
 ## Directory
 
@@ -9,9 +9,7 @@
 ## Imports
 
 - [`src/frontend/features/chat/toolCalls.ts`](toolCalls.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
-- [`src/frontend/lib/backend/references.ts`](../../lib/backend/references.ts.md)
-- [`src/frontend/lib/backend/urls.ts`](../../lib/backend/urls.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 
 ## Imported by

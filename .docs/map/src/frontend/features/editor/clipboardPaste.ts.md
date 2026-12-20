@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/clipboardPaste.ts`
 
-?
+Pasting into LaTeX and Markdown files: clipboard text, or a screenshot stored in `imgs/` beside the document.
 
 ## Directory
 
@@ -8,8 +8,7 @@
 
 ## Imports
 
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
-- [`src/frontend/lib/backend/fileEvents.ts`](../../lib/backend/fileEvents.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/latex.ts`](../../lib/domain/latex.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 

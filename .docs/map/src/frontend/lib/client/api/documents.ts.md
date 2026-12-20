@@ -1,0 +1,149 @@
+# `src/frontend/lib/client/api/documents.ts`
+
+Project document routes under /api/documents, typed by the backend's schema through `apiClient`.
+
+## Directory
+
+- [`src/frontend/lib/client/api/`](../api.md)
+
+## Imports
+
+- [`src/frontend/lib/client/generated/openapi.ts`](../generated/openapi.ts.md)
+- [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md)
+- [`src/frontend/lib/domain/projects.ts`](../../domain/projects.ts.md)
+
+## Imported by
+
+- [`src/frontend/lib/client/api/index.ts`](index.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`writeDocument`](#interface-writeDocument) | function | ×4 | ×4 |  | `src/frontend/lib/client/api/documents.ts:62-64` |
+| [`writeBinaryDocument`](#interface-writeBinaryDocument) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/documents.ts:66-69` |
+| [`removeDocument`](#interface-removeDocument) | function | ×2 | ×2 | Delete `path` from project `slug`; resolves with the keys and absolute paths that are gone (a mounted file only… | `src/frontend/lib/client/api/documents.ts:38-42` |
+| [`RenamedDocument`](#interface-RenamedDocument) | type | ×1 | ×1 | The renamed document, and the absolute paths of other files the rename rewrote to follow it (references to it). | `src/frontend/lib/client/api/documents.ts:55` |
+| [`addDocument`](#interface-addDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:33-35` |
+| [`addRootFilesToProject`](#interface-addRootFilesToProject) | function | ×1 | ×1 | Add file-root files to a project's documents: a folder holding a root `.tex` stays one folder entry, other folders… | `src/frontend/lib/client/api/documents.ts:17-19` |
+| [`listAllDocuments`](#interface-listAllDocuments) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:25-27` |
+| [`listNotes`](#interface-listNotes) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:29-31` |
+| [`listProjectDocuments`](#interface-listProjectDocuments) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:21-23` |
+| [`moveDocument`](#interface-moveDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:44-47` |
+| [`moveDocumentToFolder`](#interface-moveDocumentToFolder) | function | ×1 | ×1 | Move the stored project file `path` into the file-root `folder`, every project then references the file on disk. | `src/frontend/lib/client/api/documents.ts:50-52` |
+| [`renameDocument`](#interface-renameDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:57-60` |
+| [`storeDrawing`](#interface-storeDrawing) | function | ×1 | ×1 | Store a rendered canvas (.jpg) as a database asset. | `src/frontend/lib/client/api/documents.ts:72-75` |
+
+<a id="interface-writeDocument"></a>
+
+**`writeDocument`** · `src/frontend/lib/client/api/documents.ts:62-64` · function · ×4 files · ×4 uses
+
+```ts
+export async function writeDocument(slug: string, name: string, content: string = ""): Promise<ProjectDocument>
+```
+
+<a id="interface-writeBinaryDocument"></a>
+
+**`writeBinaryDocument`** · `src/frontend/lib/client/api/documents.ts:66-69` · function · ×3 files · ×3 uses
+
+```ts
+export async function writeBinaryDocument(slug: string, filename: string, blob: Blob): Promise<ProjectDocument>
+```
+
+<a id="interface-removeDocument"></a>
+
+**`removeDocument`** · `src/frontend/lib/client/api/documents.ts:38-42` · function · ×2 files · ×2 uses
+
+```ts
+export async function removeDocument(slug: string, path: string): Promise<string[]>
+```
+
+Delete `path` from project `slug`; resolves with the keys and absolute paths that are gone (a mounted file only unlinked stays out).
+
+<a id="interface-RenamedDocument"></a>
+
+**`RenamedDocument`** · `src/frontend/lib/client/api/documents.ts:55` · type · ×1 files · ×1 uses
+
+```ts
+export type RenamedDocument
+```
+
+The renamed document, and the absolute paths of other files the rename rewrote to follow it (references to it).
+
+<a id="interface-addDocument"></a>
+
+**`addDocument`** · `src/frontend/lib/client/api/documents.ts:33-35` · function · ×1 files · ×1 uses
+
+```ts
+export async function addDocument(slug: string, path: string): Promise<ProjectDocument>
+```
+
+<a id="interface-addRootFilesToProject"></a>
+
+**`addRootFilesToProject`** · `src/frontend/lib/client/api/documents.ts:17-19` · function · ×1 files · ×1 uses
+
+```ts
+export async function addRootFilesToProject(slug: string, paths: string[]): Promise<ProjectDocument[]>
+```
+
+Add file-root files to a project's documents: a folder holding a root `.tex` stays one folder entry, other folders expand to their valid files.
+
+<a id="interface-listAllDocuments"></a>
+
+**`listAllDocuments`** · `src/frontend/lib/client/api/documents.ts:25-27` · function · ×1 files · ×1 uses
+
+```ts
+export async function listAllDocuments(): Promise<ProjectDocument[]>
+```
+
+<a id="interface-listNotes"></a>
+
+**`listNotes`** · `src/frontend/lib/client/api/documents.ts:29-31` · function · ×1 files · ×1 uses
+
+```ts
+export async function listNotes(signal?: AbortSignal): Promise<ProjectDocument[]>
+```
+
+<a id="interface-listProjectDocuments"></a>
+
+**`listProjectDocuments`** · `src/frontend/lib/client/api/documents.ts:21-23` · function · ×1 files · ×1 uses
+
+```ts
+export async function listProjectDocuments(slug: string, signal?: AbortSignal): Promise<ProjectDocument[]>
+```
+
+<a id="interface-moveDocument"></a>
+
+**`moveDocument`** · `src/frontend/lib/client/api/documents.ts:44-47` · function · ×1 files · ×1 uses
+
+```ts
+export async function moveDocument(path: string, fromSlug: string, toSlug: string): Promise<ProjectDocument>
+```
+
+<a id="interface-moveDocumentToFolder"></a>
+
+**`moveDocumentToFolder`** · `src/frontend/lib/client/api/documents.ts:50-52` · function · ×1 files · ×1 uses
+
+```ts
+export async function moveDocumentToFolder(path: string, folder: string): Promise<ProjectDocument>
+```
+
+Move the stored project file `path` into the file-root `folder`, every project then references the file on disk.
+
+<a id="interface-renameDocument"></a>
+
+**`renameDocument`** · `src/frontend/lib/client/api/documents.ts:57-60` · function · ×1 files · ×1 uses
+
+```ts
+export async function renameDocument(slug: string, path: string, name: string): Promise<RenamedDocument>
+```
+
+<a id="interface-storeDrawing"></a>
+
+**`storeDrawing`** · `src/frontend/lib/client/api/documents.ts:72-75` · function · ×1 files · ×1 uses
+
+```ts
+export async function storeDrawing(filename: string, blob: Blob): Promise<void>
+```
+
+Store a rendered canvas (.jpg) as a database asset.

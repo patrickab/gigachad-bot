@@ -1,3 +1,4 @@
+// Text document editor of a workspace file, and the `.c4` architecture source editor built on it.
 "use client"
 
 import { useCallback, useEffect, useMemo } from "react"
@@ -6,9 +7,10 @@ import { AssistedConsoleEditor } from "./AssistedConsoleEditor"
 import { NeovimEditor, useNeovimTerminal } from "./NeovimEditor"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { PlotElement } from "@/components/content/PlotElement"
-import { readFileRootRendered, writeArchitectureSource, writeDocument, writeRootFile } from "@/lib/backend/api"
+import {
+  readFileRootRendered, writeArchitectureSource, writeDocument, writeRootFile, architectureResource,
+} from "@/lib/client"
 import { architectureSlug, architectureSource, isArchitecturePath } from "@/lib/domain/architecturePaths"
-import { architectureResource } from "@/lib/backend/resources"
 import { baseName } from "@/lib/paths"
 import { useTabActive } from "@/contexts/TabContext"
 import { useDisplayName } from "@/contexts/ProjectContext"

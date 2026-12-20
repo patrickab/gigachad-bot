@@ -11,7 +11,7 @@
  *   (so they add up to it), before that the model's learned chars per token. The bar splits `usedTokens` by character share
  */
 
-import type { ThreadItem } from "@/features/threads/types"
+import type { ThreadItem } from "@/lib/client"
 import { isRecord } from "@/lib/utils"
 
 export const CONTEXT_USAGE_WIDGET_KEY = "context_usage"

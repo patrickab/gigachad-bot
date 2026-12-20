@@ -8,10 +8,8 @@
 // - Never sent while the thread runs or waits on a dialog; a failed send puts the text back in front for the next turn end
 // - `takeBack` returns the unsent texts and forgets them (an interrupt puts them into the composer)
 import { useMemo, useSyncExternalStore } from "react"
-import { sendToThread } from "@/lib/backend/api"
+import { sendToThread, liveThread, type LiveThreadState, type OutgoingImage } from "@/lib/client"
 import { createStore, type Store } from "@/lib/store"
-import { liveThread, type LiveThreadState } from "./liveThread"
-import type { OutgoingImage } from "./types"
 
 /** The shape `ThreadView` takes as `followUps` (`features/pi` may not be imported from here). */
 export interface HeldFollowUps {

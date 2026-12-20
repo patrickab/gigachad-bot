@@ -23,6 +23,7 @@ from backend.routes.deps import (
 )
 from backend.server import widen_default_executor
 import lib.extract_queue as extract_queue
+from lib.model_provider_store import DEFAULT_MODEL_DEFAULTS
 from tests.conftest import request_identity
 
 # Long enough to notice a stalled loop, short enough that a regression fails fast.
@@ -54,7 +55,7 @@ class BlockingStore:
     ("path", "dependency", "results"),
     [
         ("/api/config", get_model_provider_store, {"load_defaults": {}}),
-        ("/api/models", get_model_provider_store, {"load": {}, "load_defaults": {}, "load_tab_order": []}),
+        ("/api/models", get_model_provider_store, {"load": {}, "load_defaults": DEFAULT_MODEL_DEFAULTS, "load_tab_order": []}),
         ("/api/projects", get_project_store, {"list_projects": []}),
         ("/api/prompts", get_prompt_store, {"prompt_map": {}}),
         ("/api/prompts/list", get_prompt_store, {"list_prompts": []}),

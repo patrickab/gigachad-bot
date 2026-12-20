@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { useTab, type Tab } from "@/contexts/TabContext"
 import { useBranches } from "@/features/navigation/BranchContext"
-import type { Resource } from "@/lib/resource"
+import type { Resource } from "@/lib/client"
 
 /** How often the chrome mounts, and which tabs a tab switch and a chat save re-render: counted on stubs of each piece. */
 
@@ -70,8 +70,8 @@ vi.mock("@/features/settings/PromptEditor", async (importOriginal) => ({
 vi.mock("@/components/ui/SaveAsModal", async (importOriginal) => ({
   SaveAsModal: counted("SaveAsModal", (await importOriginal<typeof import("@/components/ui/SaveAsModal")>()).SaveAsModal),
 }))
-vi.mock("@/lib/backend/api", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/backend/api")>(),
+vi.mock("@/lib/client/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/api")>(),
   listChatHistories: async () => ({ files: ["a.json", "b.json", "c.json"] }),
   fetchBranchMeta: async () => branchMeta.current,
   loadChatHistory: async () => ({ messages: [] }),
@@ -87,7 +87,7 @@ vi.mock("@/lib/backend/api", async (importOriginal) => ({
 // Only the chat histories load, which a save reads again.
 vi.mock("@/hooks/useResource", async (importOriginal) => {
   const { useResourceState } = await importOriginal<typeof import("@/hooks/useResource")>()
-  const { historiesResource } = await import("@/lib/backend/resources")
+  const { historiesResource } = await import("@/lib/client/state/resources")
   return {
     useResource: () => undefined,
     useResourceState: (label: string | null, resource: Resource<unknown>) => useResourceState(label, resource, resource === historiesResource),
@@ -112,8 +112,8 @@ vi.mock("@/features/memory/MemoryViewer", () => ({ MemoryViewer: () => null }))
 vi.mock("@/features/editor/ShellTerminal", () => ({ ShellTerminals: () => null }))
 vi.mock("@/features/ambient/AmbientBackdrop", () => ({ AmbientBackdrop: () => null }))
 vi.mock("@/features/notebook/useKernelShutdown", () => ({ useKernelShutdown: () => {} }))
-vi.mock("@/lib/backend/resources", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/backend/resources")>(),
+vi.mock("@/lib/client/state/resources", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/state/resources")>(),
   watchDocumentLists: () => () => {},
 }))
 

@@ -1,6 +1,6 @@
 # `src/frontend/features/learn/useLearnSessions.ts`
 
-?
+The learn sessions, read on start, on focus and every 15 s while useful.
 
 ## Directory
 
@@ -8,7 +8,7 @@
 
 ## Imports
 
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -20,12 +20,12 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LearnSessions`](#interface-LearnSessions) | interface | ×1 | ×2 |  | `src/frontend/features/learn/useLearnSessions.ts:8-26` |
-| [`useLearnSessions`](#interface-useLearnSessions) | function | ×1 | ×1 | The learn sessions, read while `enabled` (host logins with a LearnHarness): on start and on focus, and every 15 s while… | `src/frontend/features/learn/useLearnSessions.ts:33-118` |
+| [`LearnSessions`](#interface-LearnSessions) | interface | ×1 | ×2 |  | `src/frontend/features/learn/useLearnSessions.ts:9-27` |
+| [`useLearnSessions`](#interface-useLearnSessions) | function | ×1 | ×1 | The learn sessions, read while `enabled` (host logins with a LearnHarness): on start and on focus, and every 15 s while… | `src/frontend/features/learn/useLearnSessions.ts:34-119` |
 
 <a id="interface-LearnSessions"></a>
 
-**`LearnSessions`** · `src/frontend/features/learn/useLearnSessions.ts:8-26` · interface · ×1 files · ×2 uses
+**`LearnSessions`** · `src/frontend/features/learn/useLearnSessions.ts:9-27` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface LearnSessions
@@ -33,7 +33,7 @@ export interface LearnSessions
 
 <a id="interface-useLearnSessions"></a>
 
-**`useLearnSessions`** · `src/frontend/features/learn/useLearnSessions.ts:33-118` · function · ×1 files · ×1 uses
+**`useLearnSessions`** · `src/frontend/features/learn/useLearnSessions.ts:34-119` · function · ×1 files · ×1 uses
 
 ```ts
 export function useLearnSessions(enabled: boolean, watching: boolean): LearnSessions

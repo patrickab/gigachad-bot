@@ -15,8 +15,8 @@ Any `.c4` source in a project's workspace, nested folders included: `graph/<slug
 - [`src/frontend/features/editor/canvas/useCanvasView.ts`](../../features/editor/canvas/useCanvasView.ts.md)
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](../../features/navigation/useWorkspaceDocuments.ts.md)
 - [`src/frontend/features/navigation/workspaceTree.ts`](../../features/navigation/workspaceTree.ts.md)
-- [`src/frontend/lib/backend/references.ts`](../backend/references.ts.md)
-- [`src/frontend/lib/backend/resources.ts`](../backend/resources.ts.md)
+- [`src/frontend/lib/client/api/references.ts`](../client/api/references.ts.md)
+- [`src/frontend/lib/client/state/resources.ts`](../client/state/resources.ts.md)
 
 ## Interfaces
 

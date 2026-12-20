@@ -1,6 +1,6 @@
 # `src/frontend/features/latex/useTexProject.ts`
 
-?
+The LaTeX project of a file: its folder, its root, or the candidate roots when it has none.
 
 ## Directory
 
@@ -9,7 +9,7 @@
 ## Imports
 
 - [`src/frontend/hooks/useLatestRequest.ts`](../../hooks/useLatestRequest.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/latex.ts`](../../lib/domain/latex.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -21,11 +21,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTexProject`](#interface-useTexProject) | function | ×1 | ×1 | The LaTeX project of the file at `path`: its folder, its root and, without a root, the files that could be one. | `src/frontend/features/latex/useTexProject.ts:16-41` |
+| [`useTexProject`](#interface-useTexProject) | function | ×1 | ×1 | The LaTeX project of the file at `path`: its folder, its root and, without a root, the files that could be one. | `src/frontend/features/latex/useTexProject.ts:17-42` |
 
 <a id="interface-useTexProject"></a>
 
-**`useTexProject`** · `src/frontend/features/latex/useTexProject.ts:16-41` · function · ×1 files · ×1 uses
+**`useTexProject`** · `src/frontend/features/latex/useTexProject.ts:17-42` · function · ×1 files · ×1 uses
 
 ```ts
 export function useTexProject(path: string)

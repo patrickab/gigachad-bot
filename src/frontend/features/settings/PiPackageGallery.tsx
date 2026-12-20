@@ -1,3 +1,4 @@
+// Pi package gallery of npm packages, see below; registry requests go to npm directly, outside the data layer.
 "use client"
 
 // Pi package gallery: browse npm packages with the `pi-package` keyword (what pi.dev/packages lists), see which ones
@@ -10,7 +11,7 @@ import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { Skeleton } from "@/components/ui/Skeleton"
 import { StyledSelect } from "@/components/ui/StyledSelect"
-import { fetchPiPackages } from "@/lib/backend/api"
+import { fetchPiPackages } from "@/lib/client"
 import { cn } from "@/lib/utils"
 
 const REGISTRY = "https://registry.npmjs.org"

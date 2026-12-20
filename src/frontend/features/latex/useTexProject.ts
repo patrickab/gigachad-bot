@@ -1,8 +1,9 @@
+// The LaTeX project of a file: its folder, its root, or the candidate roots when it has none.
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
 import { useLatestRequest } from "@/hooks/useLatestRequest"
-import { chooseTexRoot, loadTexProject } from "@/lib/backend/api"
+import { chooseTexRoot, loadTexProject } from "@/lib/client"
 import type { TexProject } from "@/lib/domain/latex"
 import { errorMessage } from "@/lib/utils"
 

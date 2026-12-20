@@ -3,8 +3,7 @@
 // `useFactoryTask`, `useTaskRepo` (`tasks.get`), `useFactoryLaunches`, `launchTask`, `retryLaunch` and `dismissLaunch`.
 // - The whole `waves.list` answer passes `parseFactoryAnswer` (contract factory-answer-parser), though only `waves` is read
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
-import { callFactory } from "@/lib/backend/api"
-import { observeFactoryChanges } from "@/lib/backend/factoryChanges"
+import { callFactory, observeFactoryChanges } from "@/lib/client"
 import { type FactoryTask, type FactoryTaskStart, type FactoryWave } from "@/lib/domain/factory"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import { errorMessage } from "@/lib/utils"

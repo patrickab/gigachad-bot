@@ -1,9 +1,10 @@
+// The LaTeX workbench's "Add slide" picker: slide primitives by group, the highlighted one previewed.
 "use client"
 
 import { Plus } from "lucide-react"
 import { useState } from "react"
 import { CommandPicker } from "@/components/ui/CommandPicker"
-import { latexPreviewUrl } from "@/lib/backend/urls"
+import { latexPreviewUrl } from "@/lib/client"
 import type { LatexPrimitive } from "@/lib/domain/latex"
 
 /** The primitives as one headed group per primitive group, groups and primitives in the order given. */

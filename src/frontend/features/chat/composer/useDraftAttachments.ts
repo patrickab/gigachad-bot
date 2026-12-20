@@ -1,8 +1,8 @@
+// The composer's draft attachments: uploads in flight, intake of files and references, removal and preview.
 "use client"
 
 import { useCallback, useState } from "react"
-import { uploadFile } from "@/lib/backend/api"
-import { attachReference } from "@/lib/backend/references"
+import { uploadFile, attachReference } from "@/lib/client"
 import { readReferences, saveAttachmentEdit, withReferenceRead } from "@/features/chat/attachments"
 import type { Attachment } from "@/lib/domain/types"
 

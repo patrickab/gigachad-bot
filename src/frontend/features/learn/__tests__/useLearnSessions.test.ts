@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
-import { ApiError } from "@/lib/backend/api"
+import { ApiError } from "@/lib/client"
 import type { LearnSession } from "@/lib/domain/types"
 import { useLearnSessions } from "../useLearnSessions"
 
@@ -10,12 +10,14 @@ const api = vi.hoisted(() => ({
   renameLearnSession: vi.fn<(sessionId: string, title: string) => Promise<string>>(),
   deleteLearnSession: vi.fn<(sessionId: string, mode?: string) => Promise<void>>(),
 }))
-vi.mock("@/lib/backend/api", async (importOriginal) => ({
-  ApiError: (await importOriginal<typeof import("@/lib/backend/api")>()).ApiError,
+vi.mock("@/lib/client/api", async (importOriginal) => ({
+  ApiError: (await importOriginal<typeof import("@/lib/client/api")>()).ApiError,
   ...api,
 }))
 
-const session = (id: string, project_slug: string | null): LearnSession => ({ id, title: id, kind: "teach", busy: false, project_slug })
+const session = (id: string, project_slug: string | null): LearnSession => ({
+  id, title: id, kind: "teach", busy: false, compacting: false, pending_question: false, pending_problem: false, updated_at: null, project_slug,
+})
 
 afterEach(() => {
   vi.resetAllMocks()

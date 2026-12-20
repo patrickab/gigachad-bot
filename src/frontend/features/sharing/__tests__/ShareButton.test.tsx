@@ -7,7 +7,7 @@ const api = vi.hoisted(() => ({
   revokeShare: vi.fn(),
   shareLinkUrl: (secret: string) => `https://app.test/share#${secret}`,
 }))
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 
 import { ShareButton } from "@/features/sharing/ShareButton"
 

@@ -5,9 +5,8 @@
 //   so the caller hands this to the diff viewer
 // - No candidate -> undefined, the viewer keeps its clipboard copy
 import { useMemo, useState } from "react"
-import { sendToThread } from "@/lib/backend/api"
+import { sendToThread, type ThreadId, type ThreadSummary } from "@/lib/client"
 import { useThreads } from "./threadLists"
-import type { ThreadId, ThreadSummary } from "./types"
 
 export interface ReviewTargetOption {
   id: ThreadId

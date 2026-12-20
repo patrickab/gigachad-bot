@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/NeovimEditor.tsx`
 
-?
+Neovim in an xterm terminal over the backend's Neovim session socket, editing one file at a time.
 
 ## Directory
 
@@ -12,7 +12,7 @@
 - [`src/frontend/features/editor/neovimProtocol.ts`](neovimProtocol.ts.md)
 - [`src/frontend/features/editor/terminalSlot.ts`](terminalSlot.ts.md)
 - [`src/frontend/features/editor/terminalTheme.ts`](terminalTheme.ts.md)
-- [`src/frontend/lib/backend/urls.ts`](../../lib/backend/urls.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/retryImport.ts`](../../lib/retryImport.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -32,17 +32,17 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NeovimEditor`](#interface-NeovimEditor) | function | ×6 | ×6 | Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. | `src/frontend/features/editor/NeovimEditor.tsx:308-321` |
-| [`useNeovimTerminal`](#interface-useNeovimTerminal) | function | ×5 | ×5 | Run one backend Neovim session for `document`, which is its first buffer. | `src/frontend/features/editor/NeovimEditor.tsx:93-299` |
-| [`NeovimSelection`](#interface-NeovimSelection) | type | ×2 | ×2 | Lines picked in visual mode with the ask keymap, 1-based and inclusive, `text` is those full lines of the file at… | `src/frontend/features/editor/NeovimEditor.tsx:45` |
-| [`NeovimDocument`](#interface-NeovimDocument) | interface | ×1 | ×1 |  | `src/frontend/features/editor/NeovimEditor.tsx:32-42` |
-| [`NeovimStatus`](#interface-NeovimStatus) | type | ×1 | ×1 |  | `src/frontend/features/editor/NeovimEditor.tsx:28-30` |
-| [`NeovimStopped`](#interface-NeovimStopped) | function | ×1 | ×1 | Neovim's stopped page: an optional `message` over one button, filling its positioned parent. | `src/frontend/features/editor/NeovimEditor.tsx:324-333` |
-| [`NeovimTerminal`](#interface-NeovimTerminal) | type | ×1 | ×1 |  | `src/frontend/features/editor/NeovimEditor.tsx:26` |
+| [`NeovimEditor`](#interface-NeovimEditor) | function | ×6 | ×6 | Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. | `src/frontend/features/editor/NeovimEditor.tsx:310-323` |
+| [`useNeovimTerminal`](#interface-useNeovimTerminal) | function | ×5 | ×5 | Run one backend Neovim session for `document`, which is its first buffer. | `src/frontend/features/editor/NeovimEditor.tsx:95-301` |
+| [`NeovimSelection`](#interface-NeovimSelection) | type | ×2 | ×2 | Lines picked in visual mode with the ask keymap, 1-based and inclusive, `text` is those full lines of the file at… | `src/frontend/features/editor/NeovimEditor.tsx:47` |
+| [`NeovimDocument`](#interface-NeovimDocument) | interface | ×1 | ×1 |  | `src/frontend/features/editor/NeovimEditor.tsx:34-44` |
+| [`NeovimStatus`](#interface-NeovimStatus) | type | ×1 | ×1 |  | `src/frontend/features/editor/NeovimEditor.tsx:30-32` |
+| [`NeovimStopped`](#interface-NeovimStopped) | function | ×1 | ×1 | Neovim's stopped page: an optional `message` over one button, filling its positioned parent. | `src/frontend/features/editor/NeovimEditor.tsx:326-335` |
+| [`NeovimTerminal`](#interface-NeovimTerminal) | type | ×1 | ×1 |  | `src/frontend/features/editor/NeovimEditor.tsx:28` |
 
 <a id="interface-NeovimEditor"></a>
 
-**`NeovimEditor`** · `src/frontend/features/editor/NeovimEditor.tsx:308-321` · function · ×6 files · ×6 uses
+**`NeovimEditor`** · `src/frontend/features/editor/NeovimEditor.tsx:310-323` · function · ×6 files · ×6 uses
 
 ```tsx
 export function NeovimEditor({ terminal, status, onRestart, className }: {
@@ -57,7 +57,7 @@ Show `terminal` here. Keys stop at this element, so app shortcuts never steal th
 
 <a id="interface-useNeovimTerminal"></a>
 
-**`useNeovimTerminal`** · `src/frontend/features/editor/NeovimEditor.tsx:93-299` · function · ×5 files · ×5 uses
+**`useNeovimTerminal`** · `src/frontend/features/editor/NeovimEditor.tsx:95-301` · function · ×5 files · ×5 uses
 
 ```tsx
 export function useNeovimTerminal(document: NeovimDocument | null, save: (text: string, path: string) => Promise<string>, onQuit: () => void, options: NeovimOptions = {})
@@ -84,7 +84,7 @@ Run one backend Neovim session for `document`, which is its first buffer.
 
 <a id="interface-NeovimSelection"></a>
 
-**`NeovimSelection`** · `src/frontend/features/editor/NeovimEditor.tsx:45` · type · ×2 files · ×2 uses
+**`NeovimSelection`** · `src/frontend/features/editor/NeovimEditor.tsx:47` · type · ×2 files · ×2 uses
 
 ```tsx
 export type NeovimSelection
@@ -94,7 +94,7 @@ Lines picked in visual mode with the ask keymap, 1-based and inclusive, `text` i
 
 <a id="interface-NeovimDocument"></a>
 
-**`NeovimDocument`** · `src/frontend/features/editor/NeovimEditor.tsx:32-42` · interface · ×1 files · ×1 uses
+**`NeovimDocument`** · `src/frontend/features/editor/NeovimEditor.tsx:34-44` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface NeovimDocument
@@ -102,7 +102,7 @@ export interface NeovimDocument
 
 <a id="interface-NeovimStatus"></a>
 
-**`NeovimStatus`** · `src/frontend/features/editor/NeovimEditor.tsx:28-30` · type · ×1 files · ×1 uses
+**`NeovimStatus`** · `src/frontend/features/editor/NeovimEditor.tsx:30-32` · type · ×1 files · ×1 uses
 
 ```tsx
 export type NeovimStatus
@@ -110,7 +110,7 @@ export type NeovimStatus
 
 <a id="interface-NeovimStopped"></a>
 
-**`NeovimStopped`** · `src/frontend/features/editor/NeovimEditor.tsx:324-333` · function · ×1 files · ×1 uses
+**`NeovimStopped`** · `src/frontend/features/editor/NeovimEditor.tsx:326-335` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NeovimStopped({ message, action, onAction }: { message?: string; action: string; onAction: () => void })
@@ -120,7 +120,7 @@ Neovim's stopped page: an optional `message` over one button, filling its positi
 
 <a id="interface-NeovimTerminal"></a>
 
-**`NeovimTerminal`** · `src/frontend/features/editor/NeovimEditor.tsx:26` · type · ×1 files · ×1 uses
+**`NeovimTerminal`** · `src/frontend/features/editor/NeovimEditor.tsx:28` · type · ×1 files · ×1 uses
 
 ```tsx
 export type NeovimTerminal

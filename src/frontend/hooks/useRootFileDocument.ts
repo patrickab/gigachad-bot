@@ -1,9 +1,10 @@
+// Load, edit, save and follow one file the backend serves, through a codec for its text.
+// - Saves are chained; any load failure but a tolerated 404 leaves the value null, so a blank never overwrites the file
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { useFollowFiles } from "@/hooks/useFollowFiles"
-import { ApiError, loadFileViewerText } from "@/lib/backend/api"
-import { subscribeToChanges, syncCursorReady, type ChangeEvent } from "@/lib/backend/syncStream"
+import { ApiError, loadFileViewerText, subscribeToChanges, syncCursorReady, type ChangeEvent } from "@/lib/client"
 import { isDiskPath } from "@/lib/paths"
 
 export type FileLoadFailure = "failed" | "binary" | "forbidden" | "missing"

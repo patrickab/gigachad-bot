@@ -1,3 +1,5 @@
+// A tab's chat turns: send, edit and delete pairs, building the request fields from the tab's config.
+// - A delete or edit whose save fails keeps the pair and tells the reader
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -5,8 +7,7 @@ import type { TabConfig } from "@/contexts/SettingsContext"
 import { useEnabledTools } from "@/features/chat/EnabledToolsContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { withoutPairs, type ChatStore, type ChatStreamCompletion } from "@/features/chat/chatStore"
-import { deleteAttachment, parseFiles, writeDocument } from "@/lib/backend/api"
-import { attachReference } from "@/lib/backend/references"
+import { deleteAttachment, parseFiles, writeDocument, attachReference } from "@/lib/client"
 import {
   applyReferenceReads,
   buildAttachedSend,

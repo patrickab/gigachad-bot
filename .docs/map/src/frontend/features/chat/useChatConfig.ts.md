@@ -1,6 +1,6 @@
 # `src/frontend/features/chat/useChatConfig.ts`
 
-?
+The model and prompt config every tab shares, read and saved through the shared backend resources.
 
 ## Directory
 
@@ -9,8 +9,7 @@
 ## Imports
 
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
-- [`src/frontend/lib/backend/resources.ts`](../../lib/backend/resources.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 
 ## Imported by

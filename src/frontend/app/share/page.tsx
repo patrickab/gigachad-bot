@@ -1,10 +1,16 @@
+// The share link page (`/share#<secret>`): shows the one resource a link grants, full page.
+// - Installs the data layer's platform at module load; the secret rides in the fragment, never sent to the page's host
 "use client"
 
 import { useEffect, useSyncExternalStore } from "react"
 import { LazySharedCanvas } from "@/features/editor/canvas/LazyCanvas"
 import { useSharedResource } from "@/features/sharing/useSharedResource"
-import { sharedContentUrl } from "@/lib/backend/api"
+import { configureClient, sharedContentUrl } from "@/lib/client"
+import { browserClientPlatform } from "@/lib/clientSetup"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
+
+// Before any request: every backend read of this page goes through the data layer
+configureClient(browserClientPlatform)
 
 const subscribeHash = (onChange: () => void) => {
   window.addEventListener("hashchange", onChange)

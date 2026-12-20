@@ -1,3 +1,4 @@
+// The sidebar's provider usage meters and the five-minute poll that keeps them current.
 "use client"
 
 import { useState } from "react"
@@ -6,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { useStoredString } from "@/hooks/useStoredString"
 import { usePolling } from "@/hooks/usePolling"
 import { useResource } from "@/hooks/useResource"
-import { providerUsageResource, refreshProviderUsage } from "@/lib/backend/resources"
+import { providerUsageResource, refreshProviderUsage } from "@/lib/client"
 import type { ProviderUsageReport } from "@/lib/domain/types"
 import { useSidebar } from "./SidebarContext"
 

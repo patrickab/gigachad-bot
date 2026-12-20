@@ -1,9 +1,11 @@
+// Canvas screenshots: rasterizes a canvas rectangle, hands it to the capture context and copies it as PNG.
+// - Only the latest capture goes out
 "use client"
 
 import { useCallback, useContext, useRef, type RefObject } from "react"
 import { renderPageToPng, type CanvasEmbedRect } from "@/lib/canvasExport"
 import type { CanvasDocument } from "@/lib/domain/canvasDocument"
-import { imageFrameEmbeds } from "@/lib/domain/canvasRender"
+import { imageFrameEmbeds } from "@/lib/canvasRender"
 import { CanvasCaptureContext } from "../LazyCanvas"
 
 const SCREENSHOT_MIN = 4 // canvas units — smaller drags are accidents

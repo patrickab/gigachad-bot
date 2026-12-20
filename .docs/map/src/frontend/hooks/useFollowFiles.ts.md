@@ -1,6 +1,6 @@
 # `src/frontend/hooks/useFollowFiles.ts`
 
-?
+Calls back with every changed file of a watch set: disk files through the file watch, stored keys through the change…
 
 ## Directory
 
@@ -8,8 +8,7 @@
 
 ## Imports
 
-- [`src/frontend/lib/backend/fileEvents.ts`](../lib/backend/fileEvents.ts.md)
-- [`src/frontend/lib/backend/fileWatch.ts`](../lib/backend/fileWatch.ts.md)
+- [`src/frontend/lib/client/index.ts`](../lib/client/index.ts.md)
 - [`src/frontend/lib/paths.ts`](../lib/paths.ts.md)
 
 ## Imported by

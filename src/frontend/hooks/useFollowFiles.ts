@@ -1,8 +1,8 @@
+// Calls back with every changed file of a watch set: disk files through the file watch, stored keys through the change feed.
 "use client"
 
 import { useEffect, useEffectEvent } from "react"
-import { onFileChange } from "@/lib/backend/fileEvents"
-import { watchFiles } from "@/lib/backend/fileWatch"
+import { onFileChange, watchFiles } from "@/lib/client"
 import { isDiskPath, isInside } from "@/lib/paths"
 
 /**

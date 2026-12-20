@@ -1,9 +1,15 @@
+"""`/api/files`: a chat's uploads: store one, parse several for attachment, delete one with what was derived from it.
+
+- Upload storage and naming are `lib.attachments.ChatUploads`; deletion releases references through `lib.references`
+"""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import get_asset_store, get_references
+from backend.routes.documents import StatusResponse
 from lib.asset_store import AssetStore
 from lib.attachments import AttachResult, ChatUploads
 from lib.data_store import InvalidStorageKey
@@ -42,7 +48,7 @@ async def parse_attachments(
         return await ChatUploads(assets, chat_id, slug).parse(filenames)
 
 
-@router.delete("/chat/{chat_id}/att/{filename:path}")
+@router.delete("/chat/{chat_id}/att/{filename:path}", response_model=StatusResponse)
 def delete_single_file(
     chat_id: str,
     filename: str,

@@ -1,7 +1,8 @@
+// Prepares workbench files on disk, asking the backend once per item across double effects and remounts.
 "use client"
 
 import { useEffect, useEffectEvent, useState } from "react"
-import { prepareWorkbench, type PreparedWorkbench } from "@/lib/backend/api"
+import { prepareWorkbench, type PreparedWorkbench } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
 
 /**

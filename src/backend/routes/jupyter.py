@@ -6,6 +6,7 @@
 - `/api/jupyter/server/{path}` (HTTP and WebSocket): the Jupyter Server API (kernels, kernelspecs, sessions, events), the
   browser's own credentials are replaced by the server's token. Other upstream paths answer 404, and changes are limited to a
   kernel's restart, interrupt and end plus the sessions of kernels started above (kernels start only through `POST /kernel`).
+  Kept out of the OpenAPI schema, so the frontend's generated API types leave it untyped.
 
 Every HTTP route refuses requests that no page of the app sent (`backend.websocket_origin.require_trusted_request`): changes need
 a trusted `Origin`, reads may not be cross-site.
@@ -114,7 +115,10 @@ async def _replay(body: bytes) -> AsyncIterator[bytes]:
     yield body
 
 
-@router.api_route("/server/{path:path}", methods=PROXIED_METHODS, dependencies=[_host_only, _trusted])
+# Out of the OpenAPI schema: an untyped pass-through whose methods would share one operation id.
+@router.api_route(
+    "/server/{path:path}", methods=PROXIED_METHODS, dependencies=[_host_only, _trusted], include_in_schema=False
+)
 async def proxy_http(path: str, request: Request, host: RemoteJupyterHost = Depends(get_jupyter_host)) -> Response:
     if not jupyter.is_proxied_path(path):
         raise _denied(path)

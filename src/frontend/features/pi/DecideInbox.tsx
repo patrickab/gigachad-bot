@@ -16,7 +16,7 @@ import { CircleHelp, FileCheck, ListChecks, type LucideIcon } from "lucide-react
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useNowMs } from "@/hooks/useNowMs"
-import { answerAsk } from "@/lib/backend/api"
+import { answerAsk } from "@/lib/client"
 import type { Ask, AskAnswerChoice } from "@/lib/domain/decisions"
 import { cn } from "@/lib/utils"
 import { AnswerField, answerQuestion } from "./BrainstormCards"

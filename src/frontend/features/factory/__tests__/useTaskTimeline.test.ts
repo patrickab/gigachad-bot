@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({
   }),
 }))
 
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 
 import { groupTimeline, TIMELINE_POLL_MS, useTaskTimeline } from "@/features/factory/useTaskTimeline"
 

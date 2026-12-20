@@ -1,10 +1,16 @@
 // The frontend's shared domain types: chat usage and messages, model catalogs, workspace views (Pi, learn) and the shapes the
 // backend's non-thread routes answer. Agent-thread wire shapes live in `./threads.ts`, not here.
+// - A shape the backend's schema declares is an alias of the generated type (narrowed only where noted); the rest (saved
+//   messages, tool-call records, SSE payloads) has no schema and stays hand-written
 // - `PiView` is a union: a thread view (`threadId`, null before the first send) or a legacy pre-thread Pi session (`sessionId`);
 //   tabs persisted before the switch still carry the legacy form until their session is imported
+import type { components } from "@/lib/client/generated/openapi"
 import { isRecord } from "@/lib/utils"
 
-export interface Usage {
+type Schemas = components["schemas"]
+
+// `Usage` and `Message` are type aliases, not interfaces: only those fit the schema's loose dicts of a saved chat
+export type Usage = {
   prompt_tokens: number
   completion_tokens: number
   total_tokens: number
@@ -137,7 +143,7 @@ export interface SandboxToolResultRecord {
   outputs: SandboxOutputRecord[]
 }
 
-export interface Message {
+export type Message = {
   role: "user" | "assistant" | "system" | "tool"
   content: string
   attachments?: Attachment[]
@@ -146,115 +152,33 @@ export interface Message {
   tool_calls?: ToolCallRecord[]
 }
 
-export interface ChatRequest {
-  model: string
-  chat_id: string
-  user_msg: string
-  system_prompt?: string
-  reasoning_effort?: string | null
-  img_paths: string[]
-  downscale_images?: boolean
-  messages?: { role: string; content: string }[]
-  project_slug?: string | null
-  /** Tool names the model may call this turn. Empty or absent means a tool-free completion. */
-  tools?: ToolName[]
-  tool_options?: ToolOptions
-}
+type ChatRequestWire = Schemas["ChatRequest"]
+type BackendDefaultedField = "system_prompt" | "downscale_images"
 
-/** Tool settings the browser already owns as tab config, forwarded per request. */
-interface ToolOptions {
-  search_system_instructions?: string
-  search_domain?: string
-  research_fast_model?: string
-  research_smart_model?: string
-  research_strategic_model?: string
-  research_depth?: number
-  research_breadth?: number
-  research_reasoning?: string | null
-  research_report_type?: string
-}
+/**
+ * The chat stream's request (`POST /api/chat`). Narrowed from the schema: fields the backend defaults stay optional, prior
+ * messages are role and content pairs, and only `ToolName`s may be offered; empty or absent `tools` means a tool-free completion.
+ */
+export type ChatRequest = Omit<ChatRequestWire, BackendDefaultedField | "messages" | "tools" | "tool_options">
+  & Partial<Pick<ChatRequestWire, BackendDefaultedField>>
+  & { messages?: { role: string; content: string }[]; tools?: ToolName[]; tool_options?: Partial<Schemas["ToolOptions"]> }
 
-export interface ModelsResponse {
-  ollama: string[]
-  providers: ModelProvider[]
-  defaults: ModelDefaults
-  /** Persisted selector-tab display order, e.g. `["Ollama", "Pi", "OpenAI"]`. Tabs missing from it fall to the end. */
-  tab_order: string[]
-  /** Catalog selectors the Pi gateway does not list, so a send would fail: hidden from the pick list, kept under Manage models. */
-  unavailable: string[]
-}
+export type ModelsResponse = Schemas["ModelsResponse"]
 
 /** Ordered `reasoning_effort` values the model accepts, `none` = off, empty = can't reason. */
-export interface ReasoningLevels { levels: string[] }
+export type ReasoningLevels = Schemas["ReasoningLevels"]
 
-export interface ModelDefaults { default_model: string; small_model: string; vision_model: string; sandbox_model: string }
+export type ModelDefaults = Schemas["ModelDefaults"]
 
-export interface ModelProvider {
-  label: string
-  provider_id: string
-  /** Model name without the provider prefix; the selector sends `provider_id/model`. */
-  models: string[]
-  /** Where the models came from. `"pi"` rows were picked from Pi's logins through pi-host's gateway. */
-  source?: string | null
-}
+export type ModelProvider = Schemas["ModelProvider"]
 
-interface PiModel {
-  /** Gateway model id, already provider-qualified, e.g. `anthropic/claude-opus-5`. */
-  id: string
-  name: string
-  vision: boolean
-  context_window: number | null
-  /** Pi's thinking ladder for the model, empty when it cannot reason. */
-  thinking_levels: string[]
-}
+export type PiCatalog = Schemas["PiCatalog"]
 
-interface PiProvider {
-  id: string
-  label: string
-  models: PiModel[]
-}
+export type BackendConfig = Schemas["BackendConfig"]
 
-export interface PiCatalog {
-  /** pi-host has run on this machine (its gateway token exists). */
-  installed: boolean
-  /** Its gateway answered, so these models are callable right now. */
-  online: boolean
-  gateway: string
-  /** Provider id to build a selector with: `${provider_id}/${model.id}`. */
-  provider_id: string
-  providers: PiProvider[]
-  error: string | null
-}
+export type ProviderUsageReport = Schemas["ProviderUsageReport"]
 
-export interface BackendConfig {
-  small_model: string
-  vision_model: string
-  default_model: string
-  neovim_available: boolean
-  /** This user's animated app background setting. */
-  animated_background: boolean
-  /** Whether this login may use the host-only factory. */
-  host_access: boolean
-  /** LearnHarness's address, the source of the learn frame. Null for logins without host access. */
-  learnharness_url: string | null
-}
-
-interface ProviderUsageWindow {
-  id: "5h" | "7d" | "30d"
-  percent: number
-  resets_in_minutes: number | null
-}
-
-export interface ProviderUsageReport {
-  provider: string
-  account: string | null
-  no_limits: boolean
-  /** pi-host could not read this account's usage this time, e.g. a rate-limited usage API. */
-  unavailable?: boolean
-  windows: ProviderUsageWindow[]
-}
-
-export interface PromptMeta { slug: string; name: string; includes: string[] }
+export type PromptMeta = Schemas["PromptMeta"]
 
 /**
  * What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null until its
@@ -273,19 +197,4 @@ export type LearnView =
   | { kind: "session"; sessionId: string }
 
 /** A LearnHarness learn session and the project it is grouped under (`GET /api/learn/sessions`). */
-export interface LearnSession {
-  id: string
-  title: string
-  kind: string | null
-  /** A teach turn is running. */
-  busy: boolean
-  /** The sidebar row's state (`GET /api/learn/sessions` always sends it): a context compaction runs. */
-  compacting?: boolean
-  /** A question waits for the learner. */
-  pending_question?: boolean
-  /** Practice: a posed problem waits for the learner. */
-  pending_problem?: boolean
-  /** When the session last changed (ISO time), null for a fresh one. */
-  updated_at?: string | null
-  project_slug: string | null
-}
+export type LearnSession = Schemas["LearnSessionEntry"]

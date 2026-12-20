@@ -1,6 +1,7 @@
+// Opens one changed file of a root in Neovim against HEAD, from the diff view.
 import { useCallback, useRef, useState } from "react"
 import { useFollowFiles } from "@/hooks/useFollowFiles"
-import { fetchRootDiffContent, loadFileViewerText, writeRootFile } from "@/lib/backend/api"
+import { fetchRootDiffContent, loadFileViewerText, writeRootFile } from "@/lib/client"
 import { baseName } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 import { useNeovimTerminal, type NeovimDocument } from "@/features/editor/NeovimEditor"

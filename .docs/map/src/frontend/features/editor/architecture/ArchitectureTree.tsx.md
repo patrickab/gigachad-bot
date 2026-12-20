@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/architecture/ArchitectureTree.tsx`
 
-?
+The architecture window's tree of systems, modules and saved views, with create, rename and delete.
 
 ## Directory
 
@@ -12,7 +12,7 @@
 - [`src/frontend/components/ui/file-tree/useFileTree.ts`](../../../components/ui/file-tree/useFileTree.ts.md)
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../../../contexts/UndoDeleteContext.tsx.md)
 - [`src/frontend/features/editor/architecture/useArchitectureView.ts`](useArchitectureView.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/architecture.ts`](../../../lib/domain/architecture.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
@@ -24,11 +24,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureTree`](#interface-ArchitectureTree) | function | ×1 | ×1 | The project's architecture as files: systems (a folder whose own file declares one system) with their modules, saved… | `src/frontend/features/editor/architecture/ArchitectureTree.tsx:18-89` |
+| [`ArchitectureTree`](#interface-ArchitectureTree) | function | ×1 | ×1 | The project's architecture as files: systems (a folder whose own file declares one system) with their modules, saved… | `src/frontend/features/editor/architecture/ArchitectureTree.tsx:19-90` |
 
 <a id="interface-ArchitectureTree"></a>
 
-**`ArchitectureTree`** · `src/frontend/features/editor/architecture/ArchitectureTree.tsx:18-89` · function · ×1 files · ×1 uses
+**`ArchitectureTree`** · `src/frontend/features/editor/architecture/ArchitectureTree.tsx:19-90` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ArchitectureTree({ slug, workspace, current, onOpen, mutate, floating }: {

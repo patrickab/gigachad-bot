@@ -1,7 +1,8 @@
+// Streams the LaTeX OCR of an image with a model; a new image or model restarts it, unmount aborts it.
 "use client"
 
 import { useEffect, useState } from "react"
-import { createOCRStream } from "@/lib/backend/api"
+import { createOCRStream } from "@/lib/client"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 
 /**

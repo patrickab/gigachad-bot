@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import type { ChatReveal } from "@/features/chat/ChatContainer"
-import type { SSEEvent, SSEStreamResult } from "@/lib/backend/sse"
+import type { SSEEvent, SSEStreamResult } from "@/lib/client"
 import type { ChatHistory } from "@/lib/domain/histories"
 import type { Attachment, Message } from "@/lib/domain/types"
 import { SidebarProvider } from "@/features/navigation/SidebarContext"
@@ -16,7 +16,7 @@ import { composerEditor, sendText } from "@/components/ui/__tests__/composerDriv
 /**
  * A streamed frame re-renders the live turn only, wired as the app wires it: `useTabChat`'s real outputs, passed to
  * `TabChat` the way `TabContent` passes them; `ChatContainer` renders the pairs on the shared `ConversationColumn`.
- * Only the network (`@/lib/backend/api`, the shared resources) and the app-wide providers (tab, branches, undo, tools,
+ * Only the network (`@/lib/client/api`, the shared resources) and the app-wide providers (tab, branches, undo, tools,
  * settings) are stubbed, with values as stable as the real ones.
  *
  * Props covered, every one `TabContent` hands `TabChat` (add a new one here and to `ChatOfTab` below):
@@ -78,8 +78,8 @@ function controlledStream(): SSEStreamResult {
   }
 }
 
-vi.mock("@/lib/backend/api", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/backend/api")>(),
+vi.mock("@/lib/client/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/api")>(),
   loadChatHistory: async () => history.current,
   createChatStream: () => controlledStream(),
   saveChat: async () => {},
@@ -166,7 +166,7 @@ const settled: Message[] = [
   { role: "assistant", content: "Answer 2" },
 ]
 const shortHistory = {
-  messages: settled, filename: "c1.json", chat_id: "c1", title: null, usage: null, parent_id: null, branch_message_idx: 0, children: [],
+  messages: settled, filename: "c1.json", chat_id: "c1", title: null, usage: null, parent_id: null, branch_message_idx: 0, children: [], revision: "r1",
 } satisfies ChatHistory
 history.current = shortHistory
 

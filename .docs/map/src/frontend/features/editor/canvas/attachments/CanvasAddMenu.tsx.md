@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`
 
-?
+The canvas's add menu: pages, images, PDFs, documents, architectures and canvases to place on it.
 
 ## Directory
 
@@ -13,9 +13,7 @@
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../../../../contexts/UndoDeleteContext.tsx.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../../../../hooks/useResource.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../../../lib/backend/api/index.ts.md)
-- [`src/frontend/lib/backend/fileEvents.ts`](../../../../lib/backend/fileEvents.ts.md)
-- [`src/frontend/lib/backend/resources.ts`](../../../../lib/backend/resources.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/projects.ts`](../../../../lib/domain/projects.ts.md)
 
 ## Imported by
@@ -26,11 +24,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasAddMenu`](#interface-CanvasAddMenu) | function | ×1 | ×1 | The toolbar's "+" popover: pages, project images/PDFs/documents, an architecture window and canvases. It shows the… | `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:63-186` |
+| [`CanvasAddMenu`](#interface-CanvasAddMenu) | function | ×1 | ×1 | The toolbar's "+" popover: pages, project images/PDFs/documents, an architecture window and canvases. It shows the… | `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:62-185` |
 
 <a id="interface-CanvasAddMenu"></a>
 
-**`CanvasAddMenu`** · `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:63-186` · function · ×1 files · ×1 uses
+**`CanvasAddMenu`** · `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:62-185` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasAddMenu({ slug, depth, docPath, onAddPage, onAddImage, onAddPdf, onAddDocument, onAddArchitecture, onAddNewCanvas, onAddCanvasFile, onDocumentRenamed, onDocumentDeleted }: CanvasAddMenuProps)

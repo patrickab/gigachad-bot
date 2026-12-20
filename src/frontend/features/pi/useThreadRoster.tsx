@@ -6,10 +6,7 @@
 "use client"
 
 import { useCallback, useMemo, type ReactNode } from "react"
-import { fetchThreadItems } from "@/lib/backend/api"
-import { liveThread } from "@/features/threads/liveThread"
-import { loadThreadState } from "@/features/threads/transcript"
-import type { ThreadItem, ThreadStatus } from "@/features/threads/types"
+import { fetchThreadItems, liveThread, loadThreadState, type ThreadItem, type ThreadStatus } from "@/lib/client"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
 import { SubagentRoster, useRoster } from "./SubagentRoster"
 import {

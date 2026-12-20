@@ -1,47 +1,29 @@
+// Project wire types (aliases of the backend's schema, a few fields narrowed for the UI) and project lookups.
+// - Narrowed: a kanban card's `state` (a plain string on the wire) and a document's `children` (untyped on the wire)
+import type { components } from "@/lib/client/generated/openapi"
 import type { FileTreeNode } from "@/lib/domain/files"
 
-export interface ProjectDocument {
-  path: string
-  /** The name the project shows the file under: its display name, else its file name. */
-  name: string
-  mime: string
-  /** A folder entry (`mime` "inode/directory", a promoted LaTeX project): its file tree, null for a file. */
-  children?: FileTreeNode[] | null
-}
+type Schemas = components["schemas"]
+
+/**
+ * A project file; `name` is its display name, else its file name.
+ * A folder entry (`mime` "inode/directory", a promoted LaTeX project) carries its file tree in `children`, null for a file.
+ */
+export type ProjectDocument = Omit<Schemas["FileMeta"], "children"> & { children?: FileTreeNode[] | null }
 
 export type KanbanColumnId = "backlog" | "doing" | "done"
 
-export interface KanbanCard {
-  id: string
-  title: string
-  description: string
-  state: KanbanColumnId
-}
+export type KanbanCard = Schemas["KanbanCard"] & { state: KanbanColumnId }
 
-export interface ProjectData {
-  name: string
-  slug: string
-  linked_root?: string | null
-  kanban: KanbanCard[]
-}
+export type ProjectData = Omit<Schemas["ProjectData"], "kanban"> & { kanban: KanbanCard[] }
 
-interface ProjectTab {
-  filename: string
-  name: string | null
-  title: string | null
-}
+/** A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has none). */
+export type ProjectListItem = Schemas["ProjectListItem"]
 
-export interface ProjectListItem {
-  name: string
-  slug: string
-  archived?: boolean
-  linked_root?: string | null
-  tabs?: ProjectTab[]
-  /** Display names the project gives its files, by path; a file shown under its own name has none. */
-  file_names?: Record<string, string>
-}
+/** What a display-name lookup reads of a listed project. */
+type ProjectDisplayNames = { slug: string; file_names?: ProjectListItem["file_names"] }
 
 /** The display name project `slug` gives its file `path`, undefined when it has none. */
-export function displayName(projects: ProjectListItem[], slug: string | null | undefined, path: string): string | undefined {
+export function displayName(projects: ProjectDisplayNames[], slug: string | null | undefined, path: string): string | undefined {
   return slug ? projects.find((project) => project.slug === slug)?.file_names?.[path] : undefined
 }

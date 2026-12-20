@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/pdf/PdfAssistant.tsx`
 
-?
+The PDF assistant: MinerU text extraction (polled until done), selection cards and the side chat of a PDF.
 
 ## Directory
 
@@ -18,8 +18,7 @@
 - [`src/frontend/hooks/useEventListener.ts`](../../../hooks/useEventListener.ts.md)
 - [`src/frontend/hooks/usePolling.ts`](../../../hooks/usePolling.ts.md)
 - [`src/frontend/hooks/useSelectionAction.ts`](../../../hooks/useSelectionAction.ts.md)
-- [`src/frontend/lib/backend/references.ts`](../../../lib/backend/references.ts.md)
-- [`src/frontend/lib/backend/urls.ts`](../../../lib/backend/urls.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 

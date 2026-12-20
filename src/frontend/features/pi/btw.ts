@@ -5,7 +5,7 @@
  *   `SIDE_QUESTION_PREFIX` (so history the fork inherited never counts as one), each answered by the assistant text
  *   up to the next user item
  */
-import type { ThreadSummary, Transcript } from "@/features/threads/types"
+import type { ThreadSummary, Transcript } from "@/lib/client"
 
 export type BtwStatus = "streaming" | "done" | "error" | "cancelled"
 

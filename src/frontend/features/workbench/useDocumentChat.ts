@@ -5,7 +5,7 @@
 
 import { useEffect, useEffectEvent, useState } from "react"
 import { usePolling } from "@/hooks/usePolling"
-import { ApiError, markWorkbenchChatInformed, openWorkbenchChat, type OpenedWorkbenchChat } from "@/lib/backend/api"
+import { ApiError, markWorkbenchChatInformed, openWorkbenchChat, type OpenedWorkbenchChat } from "@/lib/client"
 import type { ModelRef } from "@/lib/domain/threads"
 import { relativeIn } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"

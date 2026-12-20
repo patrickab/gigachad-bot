@@ -1,3 +1,5 @@
+// Renders a canvas (strokes, highlights and embedded images) to a PNG for export.
+import { fetchBytes } from "@/lib/client"
 import { pointsBounds, strokePath, type StrokeData } from "@/lib/drawing"
 
 const HIGHLIGHT_OPACITY = 0.4
@@ -70,9 +72,7 @@ function drawTexts(ctx: CanvasRenderingContext2D, texts: TextData[], offsetX: nu
 // already loaded these URLs without CORS from another origin (API_BASE), so a crossOrigin
 // request reuses that cached entry and errors, silently dropping images from the export.
 async function loadImage(url: string): Promise<ImageBitmap> {
-  const res = await fetch(url)
-  if (!res.ok) throw new Error(`image ${res.status}: ${url}`)
-  return createImageBitmap(await res.blob())
+  return createImageBitmap(await fetchBytes(url))
 }
 
 interface LoadedEmbed {

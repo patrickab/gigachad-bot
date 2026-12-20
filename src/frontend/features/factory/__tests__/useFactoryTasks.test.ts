@@ -19,8 +19,8 @@ const api = vi.hoisted(() => ({
 }))
 const changes = vi.hoisted(() => ({ listeners: new Set<() => void>() }))
 
-vi.mock("@/lib/backend/api", () => api)
-vi.mock("@/lib/backend/factoryChanges", () => ({
+vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/streams/factoryChanges", () => ({
   observeFactoryChanges: (listener: () => void) => {
     changes.listeners.add(listener)
     return () => changes.listeners.delete(listener)

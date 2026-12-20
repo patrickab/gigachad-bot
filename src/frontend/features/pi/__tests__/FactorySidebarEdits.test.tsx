@@ -14,8 +14,8 @@ const api = vi.hoisted(() => {
   return { callFactory: vi.fn(), ApiError }
 })
 
-vi.mock("@/lib/backend/api", () => api)
-vi.mock("@/lib/backend/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
+vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
 
 import { FactoryBrainstorm } from "../FactorySidebar"
 

@@ -1,3 +1,5 @@
+// Markdown renderer with KaTeX math, Mermaid and markmap diagrams, local file links and optional checkbox toggling.
+// - Root-relative image paths the backend emits resolve against the backend (`apiRoot`), not the frontend's origin
 "use client"
 
 import { CodeBlock, MarkdownRenderer, MarkmapDiagram, MermaidDiagram, type CodeBlockProps, type CodeRenderers, type MarkdownComponents, type MarkmapViewport } from "@gigachad/chat-ui"
@@ -5,7 +7,7 @@ import { memo, useContext, useMemo, useRef, type CSSProperties, type RefObject }
 import { HostScaleContext } from "@/contexts/HostScaleContext"
 import { useThemeName } from "@/hooks/useThemeName"
 import { useViewportReframe } from "@/hooks/useViewportReframe"
-import { apiRoot, fileViewerRawUrl } from "@/lib/backend/urls"
+import { apiRoot, fileViewerRawUrl } from "@/lib/client"
 import { offsetToCamera } from "@/lib/domain/viewport"
 import { remarkInlineCodeFileLinks, resolveLocalFileHref } from "@/lib/fileLinks"
 import "katex/dist/katex.min.css"

@@ -1,13 +1,13 @@
 // The root layout of every page: fonts, metadata, and the inline head scripts that must run before hydration (UUID
 // polyfill, saved theme, the backend's theme stylesheet, touch context menu).
 // - The head scripts are strings: they cannot import modules, so the stylesheet script takes its constants from
-//   `lib/backend/config.ts` and `lib/platform/desktop.ts` at render time and must keep their rules
+//   `lib/clientSetup.ts` and `lib/platform/desktop.ts` at render time and must keep their rules
 // - The layout is prerendered into the static export, so nothing here may depend on the request or the platform
 import type { Metadata } from "next"
 import localFont from "next/font/local"
 import "./globals.css"
 import { appPath } from "@/lib/paths"
-import { LOCAL_BACKEND_API_BASE, LOOPBACK_HOSTNAMES } from "@/lib/backend/config"
+import { LOCAL_BACKEND_API_BASE, LOOPBACK_HOSTNAMES } from "@/lib/clientSetup"
 import { SERVER_ORIGIN_STORAGE_KEY } from "@/lib/platform/desktop"
 
 // Latin subsets self-hosted from Google Fonts, so builds never fetch fonts over the network.
@@ -69,7 +69,7 @@ const THEME_SCRIPT = `
 
 // The ~/.os color scheme from the backend, overriding the fallback in chat-ui scheme.css; 404 (ignored) without it.
 // - Written into the head while it is parsed, so the stylesheet blocks the first paint as a static <link> would
-// - The URL follows getApiBase() (lib/backend/config.ts), which no module can answer this early. The desktop check
+// - The URL follows the API base of `lib/clientSetup.ts`, which no module can answer this early. The desktop check
 //   mirrors lib/platform/index.ts (Tauri injects its globals before any page script); without a chosen server it writes
 //   nothing, the app shows the server-address prompt
 const THEME_STYLESHEET_SCRIPT = `

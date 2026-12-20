@@ -15,21 +15,21 @@
 | [`ink/`](canvas/ink.md)                                            | ? |
 | [`selection/`](canvas/selection.md)                                | ? |
 | [`CanvasContextMenu.tsx`](canvas/CanvasContextMenu.tsx.md)         | ? |
-| [`CanvasDocumentEditor.tsx`](canvas/CanvasDocumentEditor.tsx.md)   | ? |
-| [`CanvasEditor.tsx`](canvas/CanvasEditor.tsx.md)                   | ? |
+| [`CanvasDocumentEditor.tsx`](canvas/CanvasDocumentEditor.tsx.md)   | Editor of a database-stored canvas: the collaboration hook loads and saves it. |
+| [`CanvasEditor.tsx`](canvas/CanvasEditor.tsx.md)                   | The infinite pan/zoom canvas of ink, frames, attachments and text notes, plain or bound to a collaboration. |
 | [`CanvasResizeHandle.tsx`](canvas/CanvasResizeHandle.tsx.md)       | ? |
 | [`CanvasTextNote.tsx`](canvas/CanvasTextNote.tsx.md)               | ? |
 | [`CanvasToolbar.tsx`](canvas/CanvasToolbar.tsx.md)                 | ? |
-| [`CanvasWorkspace.tsx`](canvas/CanvasWorkspace.tsx.md)             | ? |
-| [`FileCanvasEditor.tsx`](canvas/FileCanvasEditor.tsx.md)           | ? |
+| [`CanvasWorkspace.tsx`](canvas/CanvasWorkspace.tsx.md)             | The canvas mode of a tab: the scratch canvas persisted from the last session, or the selected canvas document. |
+| [`FileCanvasEditor.tsx`](canvas/FileCanvasEditor.tsx.md)           | Full-screen editor of a file-root canvas: loads through the file viewer and autosaves to the same file. |
 | [`LazyCanvas.ts`](canvas/LazyCanvas.ts.md)                         | ? |
-| [`SharedCanvas.tsx`](canvas/SharedCanvas.tsx.md)                   | ? |
-| [`exportCanvasPdf.ts`](canvas/exportCanvasPdf.ts.md)               | ? |
+| [`SharedCanvas.tsx`](canvas/SharedCanvas.tsx.md)                   | A canvas opened through a share link: the owner's collaboration, through the link's routes. |
+| [`exportCanvasPdf.ts`](canvas/exportCanvasPdf.ts.md)               | Stores a canvas's pages as a PDF in its project; kept for re-homing, no UI calls it at present. |
 | [`useCanvasHistory.ts`](canvas/useCanvasHistory.ts.md)             | ? |
 | [`useCanvasPointer.ts`](canvas/useCanvasPointer.ts.md)             | ? |
 | [`useCanvasTextNotes.ts`](canvas/useCanvasTextNotes.ts.md)         | ? |
 | [`useCanvasView.ts`](canvas/useCanvasView.ts.md)                   | ? |
-| [`useCollaborativeCanvas.ts`](canvas/useCollaborativeCanvas.ts.md) | ? |
+| [`useCollaborativeCanvas.ts`](canvas/useCollaborativeCanvas.ts.md) | One canvas's collaboration: loads the snapshot, sends debounced per-entity mutations and applies the mutation stream. |
 
 ## Imports from
 
@@ -42,8 +42,7 @@
 - [`src/frontend/features/navigation/`](../navigation.md)
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
-- [`src/frontend/lib/backend/`](../../lib/backend.md)
-- [`src/frontend/lib/backend/api/`](../../lib/backend/api.md)
+- [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
 
 ## Imported by
@@ -79,7 +78,7 @@
 | [`pointerSample`](canvas/ink/canvasInk.ts.md#interface-pointerSample) | function | ×1 | ×1 | Stroke sample at a pointer position: its point in stroke units plus the pen pressure. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:52-55` |
 | [`strokesAfterErase`](canvas/ink/canvasInk.ts.md#interface-strokesAfterErase) | function | ×1 | ×1 | Strokes that survive an eraser of radius `threshold` centred at (ex, ey), all in canvas units. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:124-135` |
 | [`useCanvasHistory`](canvas/useCanvasHistory.ts.md#interface-useCanvasHistory) | function | ×1 | ×1 | Undo/redo for one canvas, one entry per local gesture: the doc before it and its latest write. Travelling diffs the two… | `src/frontend/features/editor/canvas/useCanvasHistory.ts:19-95` |
-| [`useCollaborativeCanvas`](canvas/useCollaborativeCanvas.ts.md#interface-useCollaborativeCanvas) | function | ×1 | ×1 | Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge the revision holding a batch; the… | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:86-231` |
+| [`useCollaborativeCanvas`](canvas/useCollaborativeCanvas.ts.md#interface-useCollaborativeCanvas) | function | ×1 | ×1 | Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge the revision holding a batch; the… | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:93-249` |
 | [`useInkSettings`](canvas/CanvasToolbar.tsx.md#interface-useInkSettings) | unknown | ×1 | ×1 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx` |
 
 **`SEPARATOR`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:14` · constant · ×3 files · ×4 uses
@@ -227,7 +226,7 @@ Travelling diffs the two and replays only that delta against the live document, 
 entities (and later remote edits) stay intact — and a drag costs nothing extra per pointermove.
 `undo` and `redo` return whether they travelled.
 
-**`useCollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:86-231` · function · ×1 files · ×1 uses
+**`useCollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:93-249` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeCanvas

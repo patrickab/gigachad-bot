@@ -1,6 +1,6 @@
 # `src/frontend/features/threads/useResource.ts`
 
-Subscribes a component to a `lib/resource` value and loads it while mounted.
+Subscribes a component to a `@/lib/client` resource and loads it while mounted.
 
 ## Directory
 
@@ -8,7 +8,7 @@ Subscribes a component to a `lib/resource` value and loads it while mounted.
 
 ## Imports
 
-- [`src/frontend/lib/resource.ts`](../../lib/resource.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
 ## Imported by
 

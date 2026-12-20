@@ -1,7 +1,8 @@
+// The template set of a LaTeX root: its theme and slide primitives when it is a presentation.
 "use client"
 
 import { useLoaded } from "@/hooks/useLoaded"
-import { loadLatexTemplates } from "@/lib/backend/api"
+import { loadLatexTemplates } from "@/lib/client"
 import type { LatexTemplates } from "@/lib/domain/latex"
 
 const NOT_A_PRESENTATION: LatexTemplates = { theme: null, primitives: [] }

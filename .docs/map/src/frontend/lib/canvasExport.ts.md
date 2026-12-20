@@ -1,6 +1,6 @@
 # `src/frontend/lib/canvasExport.ts`
 
-?
+Renders a canvas (strokes, highlights and embedded images) to a PNG for export.
 
 ## Directory
 
@@ -8,6 +8,7 @@
 
 ## Imports
 
+- [`src/frontend/lib/client/index.ts`](client/index.ts.md)
 - [`src/frontend/lib/drawing.ts`](drawing.ts.md)
 
 ## Imported by
@@ -16,7 +17,7 @@
 - [`src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx`](../features/editor/canvas/CanvasDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/useCanvasScreenshot.ts`](../features/editor/canvas/attachments/useCanvasScreenshot.ts.md)
 - [`src/frontend/features/editor/canvas/exportCanvasPdf.ts`](../features/editor/canvas/exportCanvasPdf.ts.md)
-- [`src/frontend/lib/domain/canvasRender.ts`](domain/canvasRender.ts.md)
+- [`src/frontend/lib/canvasRender.ts`](canvasRender.ts.md)
 
 ## Interfaces
 
@@ -25,7 +26,7 @@
 | [`renderCanvasToJpeg`](#interface-renderCanvasToJpeg) | function | ×2 | ×2 | Crops to the bounding box of all content plus `padding`. Rejects when there is nothing to render. | `src/frontend/lib/canvasExport.ts:209-217` |
 | [`renderPageToPng`](#interface-renderPageToPng) | function | ×2 | ×2 | Page region as PNG bytes on white. Embeds are fetched images plus already-decoded canvas images. | `src/frontend/lib/canvasExport.ts:179-193` |
 | [`CanvasEmbedRect`](#interface-CanvasEmbedRect) | interface | ×1 | ×1 | A rendered PDF page already lives in a same-origin canvas. Reuse that decoded bitmap for whiteboard screenshots instead… | `src/frontend/lib/canvasExport.ts:88-94` |
-| [`EmbedRect`](#interface-EmbedRect) | interface | ×1 | ×2 | An image to fetch and draw at canvas position (x, y), `width` wide; its height follows the source image. | `src/frontend/lib/canvasExport.ts:6-11` |
+| [`EmbedRect`](#interface-EmbedRect) | interface | ×1 | ×2 | An image to fetch and draw at canvas position (x, y), `width` wide; its height follows the source image. | `src/frontend/lib/canvasExport.ts:8-13` |
 | [`renderStrokesToJpeg`](#interface-renderStrokesToJpeg) | function | ×1 | ×1 |  | `src/frontend/lib/canvasExport.ts:219-226` |
 
 <a id="interface-renderCanvasToJpeg"></a>
@@ -70,7 +71,7 @@ bitmap for whiteboard screenshots instead of fetching and rendering its source a
 
 <a id="interface-EmbedRect"></a>
 
-**`EmbedRect`** · `src/frontend/lib/canvasExport.ts:6-11` · interface · ×1 files · ×2 uses
+**`EmbedRect`** · `src/frontend/lib/canvasExport.ts:8-13` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface EmbedRect

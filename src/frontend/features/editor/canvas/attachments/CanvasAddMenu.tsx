@@ -1,3 +1,4 @@
+// The canvas's add menu: pages, images, PDFs, documents, architectures and canvases to place on it.
 "use client"
 
 import { useRef, useState, type ReactNode } from "react"
@@ -7,9 +8,7 @@ import { useRenameDocument } from "@/contexts/ProjectContext"
 import { useMenuPopover } from "@/components/ui/MenuPopover"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useResource } from "@/hooks/useResource"
-import { removeDocument } from "@/lib/backend/api"
-import { announceFileRemoval } from "@/lib/backend/fileEvents"
-import { notesResource, projectDocumentsResource } from "@/lib/backend/resources"
+import { removeDocument, announceFileRemoval, notesResource, projectDocumentsResource } from "@/lib/client"
 import type { ProjectDocument } from "@/lib/domain/projects"
 
 /** A list while it loads. */

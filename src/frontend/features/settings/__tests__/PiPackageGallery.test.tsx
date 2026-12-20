@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 
-vi.mock("@/lib/backend/api", () => ({
+vi.mock("@/lib/client/api", () => ({
   fetchPiPackages: vi.fn(async () => [{ source: "npm:pi-lens", npm: "pi-lens" }, { source: "./local", npm: null }]),
 }))
 

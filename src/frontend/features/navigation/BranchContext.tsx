@@ -1,17 +1,14 @@
+// The chat history list and branch metadata, with stable actions in their own context.
 "use client"
 
 import { createContext, useCallback, useMemo, type ReactNode } from "react"
 import {
-  createBranch as apiCreateBranch,
-  mergeBranch as apiMergeBranch,
-  cascadeDelete as apiCascadeDelete,
-  moveHistoryItem as apiMoveHistoryItem,
-} from "@/lib/backend/api"
-import { historiesResource } from "@/lib/backend/resources"
+  createBranch as apiCreateBranch, mergeBranch as apiMergeBranch, cascadeDelete as apiCascadeDelete,
+  moveHistoryItem as apiMoveHistoryItem, historiesResource, refresh,
+} from "@/lib/client"
 import type { BranchMeta } from "@/lib/domain/histories"
 import { useRequiredContext } from "@/hooks/useRequiredContext"
 import { useResourceState } from "@/hooks/useResource"
-import { refresh } from "@/lib/resource"
 
 /** Chat id -> history filename. */
 type ChatIdMap = Map<string, string>

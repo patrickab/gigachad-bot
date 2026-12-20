@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, renderHook, waitFor } from "@testing-library/react"
-import { fileViewerRawUrl } from "@/lib/backend/urls"
+import { fileViewerRawUrl } from "@/lib/client"
 import type { LatexBuild } from "@/lib/domain/latex"
 
 const api = vi.hoisted(() => ({
   ApiError: class ApiError extends Error { status = 500 },
   buildLatex: vi.fn<(path: string) => Promise<LatexBuild>>(),
 }))
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 const follow = vi.hoisted(() => ({
   files: null as readonly string[] | null,
   folders: null as readonly string[] | null,

@@ -9,7 +9,7 @@ const api = vi.hoisted(() => ({
   readMemory: vi.fn(),
   applyMemoryOps: vi.fn(),
 }))
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 const undo = vi.hoisted(() => ({
   schedule: vi.fn((_key: string, _label: string, run: () => Promise<void>) => { void run() }),
   pending: vi.fn<(key: string) => boolean>(() => false),

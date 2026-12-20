@@ -1,3 +1,4 @@
+// The Alt+C chat picker: every chat of the login grouped by project, searchable, with a preview of the highlighted one.
 "use client"
 
 import { useEffect, useState } from "react"
@@ -6,7 +7,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { useProject } from "@/contexts/ProjectContext"
 import { useTab } from "@/contexts/TabContext"
 import { useNowMs } from "@/hooks/useNowMs"
-import type { ChatListing, ChatSearchMatch } from "@/lib/backend/api"
+import type { ChatListing, ChatSearchMatch } from "@/lib/client"
 import type { ChatRevealHit } from "./ChatContainer"
 import type { ProjectListItem } from "@/lib/domain/projects"
 import { cn, compactElapsed } from "@/lib/utils"

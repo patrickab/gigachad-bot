@@ -1,15 +1,15 @@
+// React bindings of the data layer's shared resources, loading them as startup reads or quietly.
 "use client"
 
 // Subscribe a component to shared resources and load them once for every consumer.
-// Consumes a `Resource` or `ResourceFamily` from `lib/resource`. Provides a resource's value, through `useResourceState` its
+// Consumes a `Resource` or `ResourceFamily` from `@/lib/client`. Provides a resource's value, through `useResourceState` its
 // first read's failure, and through `useResourceFamily` the values of several members of a family.
 // A first read with a label runs as a startup read, so a failure reaches the shared banner with its retry and 15 second bound.
 // A null label reads quietly: a failure leaves the value unloaded until `revalidateStale` (a tab switch) or `enabled` turning on reads it again.
 
 import { useEffect, useMemo, useSyncExternalStore } from "react"
 import { useStartupRead } from "@/contexts/StartupReadContext"
-import { syncCursorReady } from "@/lib/backend/syncStream"
-import { retryWhenStale, type Resource, type ResourceFamily } from "@/lib/resource"
+import { syncCursorReady, retryWhenStale, type Resource, type ResourceFamily } from "@/lib/client"
 
 // The read stores its result in the resource, the subscription delivers it.
 const ignore = () => {}

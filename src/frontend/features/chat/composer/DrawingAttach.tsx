@@ -1,8 +1,10 @@
+// The drawing attach dialog: a confirmed drawing becomes a chat attachment, or goes to the OCR panel as an image.
 "use client"
 
 import { useState } from "react"
 import { createPortal } from "react-dom"
 import { blobToDataUrl } from "@/lib/utils"
+import { fetchBytes } from "@/lib/client"
 import { useSettings } from "@/contexts/SettingsContext"
 import { LazyOCRPanel } from "@/features/editor/LazyOCRPanel"
 import type { Attachment } from "@/lib/domain/types"
@@ -38,8 +40,7 @@ export function DrawingAttach({ mode, chatId, slug, onClose, onAttach, onUpload 
 
             // OCR drawings go to the OCR panel instead of being attached directly
             if (mode === "ocr") {
-              fetch(att.url)
-                .then(response => response.blob())
+              fetchBytes(att.url)
                 .then(blobToDataUrl)
                 .then(setOcrImage)
                 .catch(() => {})

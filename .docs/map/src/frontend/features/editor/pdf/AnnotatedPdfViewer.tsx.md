@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`
 
-?
+PDF viewer with ink and highlighter annotations shared by every copy of the PDF, and the annotated PDF download.
 
 ## Directory
 
@@ -21,8 +21,7 @@
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useLoaded.ts`](../../../hooks/useLoaded.ts.md)
 - [`src/frontend/hooks/useUndoRedoKeys.ts`](../../../hooks/useUndoRedoKeys.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../../lib/backend/api/index.ts.md)
-- [`src/frontend/lib/backend/urls.ts`](../../../lib/backend/urls.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](../../../lib/domain/canvasDocument.ts.md)
 - [`src/frontend/lib/download.ts`](../../../lib/download.ts.md)
 - [`src/frontend/lib/drawing.ts`](../../../lib/drawing.ts.md)
@@ -36,11 +35,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AnnotatedPdfViewer`](#interface-AnnotatedPdfViewer) | function | ×0 | ×0 | PDF viewer with ink and highlighter annotations, shared by every copy of the same PDF. Falls back to the plain viewer… | `src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx:42-55` |
+| [`AnnotatedPdfViewer`](#interface-AnnotatedPdfViewer) | function | ×0 | ×0 | PDF viewer with ink and highlighter annotations, shared by every copy of the same PDF. Falls back to the plain viewer… | `src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx:43-56` |
 
 <a id="interface-AnnotatedPdfViewer"></a>
 
-**`AnnotatedPdfViewer`** · `src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx:42-55` · function · ×0 files · ×0 uses
+**`AnnotatedPdfViewer`** · `src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx:43-56` · function · ×0 files · ×0 uses
 
 ```tsx
 export function AnnotatedPdfViewer({ path, pen, clipToPages = false, ...viewerProps }: AnnotatedPdfViewerProps)

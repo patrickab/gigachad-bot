@@ -1,0 +1,126 @@
+# `src/frontend/lib/client/api/projects.ts`
+
+Project, kanban card and project tab routes under /api/projects, typed by the backend's schema through `apiClient`.
+
+## Directory
+
+- [`src/frontend/lib/client/api/`](../api.md)
+
+## Imports
+
+- [`src/frontend/lib/client/api/chat.ts`](chat.ts.md)
+- [`src/frontend/lib/client/generated/openapi.ts`](../generated/openapi.ts.md)
+- [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md)
+- [`src/frontend/lib/domain/historyFile.ts`](../../domain/historyFile.ts.md)
+- [`src/frontend/lib/domain/projects.ts`](../../domain/projects.ts.md)
+- [`src/frontend/lib/domain/types.ts`](../../domain/types.ts.md)
+
+## Imported by
+
+- [`src/frontend/lib/client/api/index.ts`](index.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`addProjectCard`](#interface-addProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:41-44` |
+| [`createProject`](#interface-createProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:24-26` |
+| [`deleteProject`](#interface-deleteProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:28-31` |
+| [`deleteProjectCard`](#interface-deleteProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:51-54` |
+| [`listProjects`](#interface-listProjects) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:12-15` |
+| [`loadProject`](#interface-loadProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:20-22` |
+| [`moveProjectCard`](#interface-moveProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:46-49` |
+| [`renameProject`](#interface-renameProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:37-39` |
+| [`saveChat`](#interface-saveChat) | function | ×1 | ×2 | Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise. | `src/frontend/lib/client/api/projects.ts:73-77` |
+| [`setProjectArchived`](#interface-setProjectArchived) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:33-35` |
+| [`saveProjectTab`](#interface-saveProjectTab) | function | ×0 | ×0 |  | `src/frontend/lib/client/api/projects.ts:63-70` |
+
+<a id="interface-addProjectCard"></a>
+
+**`addProjectCard`** · `src/frontend/lib/client/api/projects.ts:41-44` · function · ×1 files · ×1 uses
+
+```ts
+export async function addProjectCard(name: string, title: string, description: string = "", state: string = "backlog"): Promise<KanbanCard>
+```
+
+<a id="interface-createProject"></a>
+
+**`createProject`** · `src/frontend/lib/client/api/projects.ts:24-26` · function · ×1 files · ×1 uses
+
+```ts
+export async function createProject(name: string): Promise<ProjectData>
+```
+
+<a id="interface-deleteProject"></a>
+
+**`deleteProject`** · `src/frontend/lib/client/api/projects.ts:28-31` · function · ×1 files · ×1 uses
+
+```ts
+export async function deleteProject(name: string): Promise<void>
+```
+
+<a id="interface-deleteProjectCard"></a>
+
+**`deleteProjectCard`** · `src/frontend/lib/client/api/projects.ts:51-54` · function · ×1 files · ×1 uses
+
+```ts
+export async function deleteProjectCard(name: string, cardId: string): Promise<void>
+```
+
+<a id="interface-listProjects"></a>
+
+**`listProjects`** · `src/frontend/lib/client/api/projects.ts:12-15` · function · ×1 files · ×1 uses
+
+```ts
+export async function listProjects(signal?: AbortSignal): Promise<ProjectListItem[]>
+```
+
+<a id="interface-loadProject"></a>
+
+**`loadProject`** · `src/frontend/lib/client/api/projects.ts:20-22` · function · ×1 files · ×1 uses
+
+```ts
+export async function loadProject(name: string): Promise<ProjectData>
+```
+
+<a id="interface-moveProjectCard"></a>
+
+**`moveProjectCard`** · `src/frontend/lib/client/api/projects.ts:46-49` · function · ×1 files · ×1 uses
+
+```ts
+export async function moveProjectCard(name: string, cardId: string, state: string): Promise<KanbanCard>
+```
+
+<a id="interface-renameProject"></a>
+
+**`renameProject`** · `src/frontend/lib/client/api/projects.ts:37-39` · function · ×1 files · ×1 uses
+
+```ts
+export function renameProject(slug: string, name: string): Promise<{ name: string; slug: string; archived: boolean }>
+```
+
+<a id="interface-saveChat"></a>
+
+**`saveChat`** · `src/frontend/lib/client/api/projects.ts:73-77` · function · ×1 files · ×2 uses
+
+```ts
+export async function saveChat(historyFile: string, projectSlug: string | null, messages: Message[], opts: { chatId: string; title: string; usage?: Usage }): Promise<void>
+```
+
+Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise.
+
+<a id="interface-setProjectArchived"></a>
+
+**`setProjectArchived`** · `src/frontend/lib/client/api/projects.ts:33-35` · function · ×1 files · ×1 uses
+
+```ts
+export async function setProjectArchived(slug: string, archived: boolean): Promise<void>
+```
+
+<a id="interface-saveProjectTab"></a>
+
+**`saveProjectTab`** · `src/frontend/lib/client/api/projects.ts:63-70` · function · ×0 files · ×0 uses
+
+```ts
+export async function saveProjectTab(name: string, filename: string, messages: Message[], opts: SaveProjectTabOptions = {}): Promise<{ status: string }>
+```

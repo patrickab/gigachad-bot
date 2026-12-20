@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest"
 
 import { applyReferenceReads, liveReferencePaths, normalizeAttachment, readReferences, withAttachments, withParsedAttachments, type AttachReference } from "@/features/chat/attachments"
-import { ApiError } from "@/lib/backend/api"
+import { ApiError } from "@/lib/client"
 import type { Attachment, Message } from "@/lib/domain/types"
 
-vi.mock("@/lib/backend/config", async (importOriginal) => ({
+vi.mock("@/lib/client/setup", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getApiBase: () => "https://gigachad-backend.tail8cc40f.ts.net/api",
 }))

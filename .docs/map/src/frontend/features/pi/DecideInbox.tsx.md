@@ -14,7 +14,7 @@ The Factory sidebar's Decide inbox: one collapsed row per item that waits on the
 - [`src/frontend/features/pi/decideInbox.ts`](decideInbox.ts.md)
 - [`src/frontend/features/pi/useBrainstorm.ts`](useBrainstorm.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../hooks/useNowMs.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/decisions.ts`](../../lib/domain/decisions.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 

@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { onFileChange } from "@/lib/backend/fileEvents"
+import { onFileChange } from "@/lib/client"
 import { useNeovimTerminal, type NeovimDocument } from "../NeovimEditor"
 
 vi.mock("@xterm/xterm/css/xterm.css", () => ({}))
@@ -24,11 +24,11 @@ vi.mock("@xterm/xterm", () => ({
 }))
 vi.mock("@xterm/addon-fit", () => ({ FitAddon: class { fit() {}; proposeDimensions() { return undefined } } }))
 vi.mock("@xterm/addon-webgl", () => ({ WebglAddon: class { onContextLoss() {}; dispose() {} } }))
-vi.mock("@/lib/backend/urls", () => ({ neovimSessionUrl: () => "ws://backend/neovim/session" }))
+vi.mock("@/lib/client/urls", () => ({ neovimSessionUrl: () => "ws://backend/neovim/session" }))
 const api = vi.hoisted(() => ({
   storeWorkbenchImage: vi.fn<(path: string, image: Blob) => Promise<{ path: string; placeholder_path: string; reference: string; changed: string[] }>>(),
 }))
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 
 class FakeSocket {
   static readonly CONNECTING = 0

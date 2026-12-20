@@ -1,7 +1,8 @@
+// Speech input: cuts the microphone stream at pauses and transcribes each segment once.
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { transcribeDictation } from "@/lib/backend/api"
+import { transcribeDictation } from "@/lib/client"
 
 // voxtype reads 16 kHz mono WAV, so the browser records exactly that and the backend needs no converter
 const SAMPLE_RATE = 16000

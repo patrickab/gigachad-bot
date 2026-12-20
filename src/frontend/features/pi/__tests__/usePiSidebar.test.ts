@@ -3,8 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import { isInside } from "@/lib/paths"
-import { resetResources } from "@/lib/resource"
-import { sessionRows, type SessionRow } from "@/features/threads/threadSessions"
+import { resetResources, sessionRows, type SessionRow } from "@/lib/client"
 import { piSessionRepository, piSessionsInside, piSessionWorktree, unmountedPiWorkspaces, usePiSidebar } from "../usePiSidebar"
 
 vi.mock("@/contexts/TabContext", async (importOriginal) => ({
@@ -16,8 +15,8 @@ vi.mock("@/lib/paths", async (importOriginal) => {
   const paths = await importOriginal<typeof import("@/lib/paths")>()
   return { ...paths, isInside: vi.fn(paths.isInside) }
 })
-vi.mock("@/lib/backend/api", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/backend/api")>(),
+vi.mock("@/lib/client/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchThreads: async () => backend.threads,
   fetchImportableSessions: async () => [],
   fetchPiRepositories: async () => backend.repositories,

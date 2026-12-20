@@ -12,7 +12,7 @@ import { piDraftKey } from "@/features/chat/composer/useComposerDraft"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useLoaded } from "@/hooks/useLoaded"
-import { fetchPiFiles, pastePiVideo, type PiFileScope } from "@/lib/backend/api"
+import { fetchBytes, fetchPiFiles, pastePiVideo, type PiFileScope } from "@/lib/client"
 import type { Attachment } from "@/lib/domain/types"
 import { commandNames, composerAction, piCompletions, type ComposerAction } from "./composerInput"
 import type { ExtensionDialog, ImageContent, PiCommand } from "./types"
@@ -56,7 +56,7 @@ function dialogPicker(dialog: ExtensionDialog | undefined, answer: PiComposerPro
 
 /** `attachment` (an image) as a Pi image block. */
 export async function imageOf(attachment: Attachment): Promise<ImageContent> {
-  const blob = await (await fetch(attachment.url)).blob()
+  const blob = await fetchBytes(attachment.url)
   const reader = new FileReader()
   const { promise, resolve, reject } = Promise.withResolvers<string>()
   reader.onload = () => resolve(String(reader.result))

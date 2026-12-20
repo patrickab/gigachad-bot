@@ -32,7 +32,7 @@ import { ProcessDetails, ProcessSummary } from "@/features/conversation/tools/Pr
 import { ToolCallRow } from "@/features/conversation/tools/ToolCallRow"
 import { renderToolCall } from "@/features/conversation/tools/renderers"
 import { renderHarnessItem, renderUiPart, type HarnessItem, type UiPartItem } from "@/features/threads/renderers"
-import type { CheckpointId, ThreadImage, ThreadItem, Transcript } from "@/features/threads/types"
+import type { CheckpointId, ThreadImage, ThreadItem, Transcript } from "@/lib/client"
 import "./BrainstormDiffNotice"
 import { factoryRulings } from "./factoryCard"
 import "./FactoryNotices"

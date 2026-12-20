@@ -1,3 +1,5 @@
+// The infinite pan/zoom canvas of ink, frames, attachments and text notes, plain or bound to a collaboration.
+// - Camera state is local; every document edit goes through `onChange`
 "use client"
 
 import { useCallback, useMemo, useRef } from "react"
@@ -14,7 +16,7 @@ import { useCanvasInsert } from "@/features/editor/canvas/attachments/useCanvasI
 import { useCanvasScreenshot } from "@/features/editor/canvas/attachments/useCanvasScreenshot"
 import { useCanvasHistory } from "@/features/editor/canvas/useCanvasHistory"
 import { useCollaborativeCanvas } from "@/features/editor/canvas/useCollaborativeCanvas"
-import { canvasEndpoint, type CanvasEndpoint } from "@/lib/backend/api"
+import { canvasEndpoint, type CanvasEndpoint } from "@/lib/client"
 import { useTabActive } from "@/contexts/TabContext"
 import { useDisplayName } from "@/contexts/ProjectContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"

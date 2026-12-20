@@ -1,0 +1,71 @@
+// File root routes under /api/fileroots (and the file viewer's text read), typed by the backend's schema through `apiClient`.
+import { fileViewerRawUrl } from "../urls"
+import { apiClient, dataOf } from "../http/request"
+import type { components } from "../generated/openapi"
+import type { DirectoryListing, RootFile } from "@/lib/domain/files"
+import type { Attachment } from "@/lib/domain/types"
+
+type RootTree = components["schemas"]["FileTreeResponse"]
+
+export async function listRootFiles(signal?: AbortSignal): Promise<{ enabled: boolean; files: RootFile[] }> {
+  return dataOf(apiClient.GET("/api/fileroots/files", { signal }))
+}
+
+/** Whether any file root is mounted, without listing its files. */
+export async function fileRootsEnabled(signal?: AbortSignal): Promise<{ enabled: boolean }> {
+  return dataOf(apiClient.GET("/api/fileroots/enabled", { signal }))
+}
+
+/** Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead. */
+export async function fileRootTree(worktrees: string[] = [], signal?: AbortSignal): Promise<RootTree> {
+  return dataOf(apiClient.GET("/api/fileroots/tree", { params: { query: { worktree: worktrees } }, signal }))
+}
+
+export async function addFileRoot(path: string): Promise<RootTree> {
+  return dataOf(apiClient.POST("/api/fileroots/roots", { body: { path } }))
+}
+
+/** Clone an https or ssh git link into `~/git/<repository>` on the backend host and mount it. */
+export async function cloneFileRoot(url: string): Promise<RootTree> {
+  return dataOf(apiClient.POST("/api/fileroots/clone", { body: { url } }))
+}
+
+export async function removeFileRoot(path: string): Promise<RootTree> {
+  // keepalive: a deletion committed while the page unloads still reaches the backend
+  return dataOf(apiClient.DELETE("/api/fileroots/roots", { params: { query: { path } }, keepalive: true }))
+}
+
+/** List a backend directory for picking a workspace; `~` is the backend user's home. */
+export async function browseDirectories(path: string): Promise<DirectoryListing> {
+  return dataOf(apiClient.GET("/api/fileroots/browse", { params: { query: { path } } }))
+}
+
+export async function readFileRootRendered(path: string): Promise<string> {
+  const { content } = await dataOf(apiClient.GET("/api/fileroots/rendered", { params: { query: { path } } }))
+  return content
+}
+
+export async function writeRootFile(path: string, content: string): Promise<void> {
+  await dataOf(apiClient.POST("/api/fileroots/file", { body: { path, content } }))
+}
+
+/** Read a file's text content (markdown / unknown-treated-as-text). */
+export async function loadFileViewerText(path: string): Promise<string> {
+  const { content } = await dataOf(apiClient.GET("/api/fileviewer/text", { params: { query: { path } } }))
+  return content
+}
+
+/** Attach a FileRoots file as a live reference: no copy, content is read from the source. */
+export async function attachRootFile(path: string): Promise<Attachment> {
+  const attached = await dataOf(apiClient.POST("/api/fileroots/attach", { params: { query: { path } } }))
+  // The schema shares its model with uploads; a file-root attach always answers with where the file is now
+  if (!attached.path) throw new Error(`The file-root attach of ${path} answered without a path`)
+  return {
+    ...attached,
+    content: attached.content ?? undefined,
+    parsedMd: attached.parsedMd ?? undefined,
+    active: true,
+    vaultPath: attached.path,
+    url: fileViewerRawUrl(attached.path),
+  }
+}

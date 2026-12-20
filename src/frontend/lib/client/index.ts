@@ -1,0 +1,27 @@
+// The frontend's UI-free data layer (contract client-data-layer): every feature reads and writes backend data only through
+// this entry, `@/lib/client`. It re-exports whole modules, so an export added inside a module needs no edit here.
+// - Files of the layer import each other by relative path, never through this entry (no cycles through the barrel)
+// - No React, DOM-only globals, Tauri or `lib/platform`: platform needs come in through `configureClient` (`setup.ts`)
+export * from "./setup"
+export * from "./urls"
+export * from "./http/bytes"
+export * from "./http/deviceId"
+export * from "./http/sse"
+export * from "./http/streaming"
+export * from "./api"
+export * from "./api/references"
+export * from "./streams/canvas"
+export * from "./streams/changes"
+export * from "./streams/connection"
+export * from "./streams/factoryChanges"
+export * from "./streams/fileWatch"
+export * from "./streams/threadSocket"
+export * from "./state/fileEvents"
+export * from "./state/liveThread"
+export * from "./state/resource"
+export * from "./state/resources"
+export * from "./state/sessionRows"
+export * from "./state/threadLists"
+export * from "./state/threadTypes"
+export * from "./state/threadUsage"
+export * from "./state/transcript"

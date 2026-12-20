@@ -1,3 +1,4 @@
+// The tab manager: open tabs (restored from sessionStorage), the active tab and the tab switcher's previews.
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react"
@@ -8,7 +9,7 @@ import { ChromeTabContext, TabContext, TabPeekContext, showingItem, shownItem, t
 import { useDisplayName } from "@/contexts/ProjectContext"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { useEventListener } from "@/hooks/useEventListener"
-import { announceFileClosed, onFileRemoval } from "@/lib/backend/fileEvents"
+import { announceFileClosed, onFileRemoval } from "@/lib/client"
 import { TabStripContext, filesOfTabs, nextTab, opensBesideWorkbench, parseSavedTabs, relocatedTab, renamedTab, tabAfterClosing, tabLabel, tabShowingItem, tabsAfterRemoval, texBufferShown, texProjectTab, type TabPeek, type TabStripValue } from "./tabs"
 import { WORKSPACE_SWITCH_MS, useWorkspaceSwitch } from "./useWorkspaceSwitch"
 

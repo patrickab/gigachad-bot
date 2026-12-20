@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { fileViewerRawUrl } from "@/lib/backend/urls"
+import { fileViewerRawUrl } from "@/lib/client"
 import { deckFrames, frameStep, slideVideos, videoSrcOf, type DeckEmbed } from "../slideEmbeds"
 
 const embed = (page: number, url: string): DeckEmbed => ({ url, page, left: 0, top: 0, width: 1, height: 1 })

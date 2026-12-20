@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { composerEditor, draftText, sendText as sendComposerText } from "@/components/ui/__tests__/composerDriver"
 import { registerItemRenderer } from "@/features/threads/renderers"
-import type { ThreadItem, Transcript } from "@/features/threads/types"
+import type { ThreadItem, Transcript } from "@/lib/client"
 import { ThreadView } from "../ThreadView"
 
 vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
@@ -12,8 +12,8 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
 }))
 vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => () => {} }))
-vi.mock("@/lib/backend/api", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/backend/api")>(),
+vi.mock("@/lib/client/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchPiFiles: vi.fn(async () => []),
   fetchThreadCommands: vi.fn(async () => []),
 }))
@@ -27,10 +27,10 @@ vi.mock("@/features/threads/useThread", () => {
   const actions = { send: fake.send, interrupt: async () => {}, setModel: async () => {}, command: async () => {} }
   const transcript = (): Transcript => ({ items: fake.items as ThreadItem[], streaming: null, status: "idle", dialog: null })
   const state = () => ({
-    summary: null, thread: { transcript: transcript(), contextUsage: null }, isLoaded: true, revision: 0, connection: { kind: "open" }, error: null,
+    summary: null, thread: { transcript: transcript(), contextUsage: null }, isLoaded: true, revision: 0, connection: "open", error: null,
   })
   return {
-    useThread: () => ({ summary: null, transcript: transcript(), contextUsage: null, isLoaded: true, connection: { kind: "open" }, error: null, actions }),
+    useThread: () => ({ summary: null, transcript: transcript(), contextUsage: null, isLoaded: true, connection: "open", error: null, actions }),
     useThreadSelector: (_threadId: string, select: (current: ReturnType<typeof state>) => unknown) => select(state()),
     useThreadActions: () => actions,
   }

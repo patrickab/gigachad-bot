@@ -19,7 +19,7 @@
 | [`TabContent.tsx`](_components/TabContent.tsx.md)             | One tab's content: its chat, or the workspace item it shows (canvas, document, Pi thread, workbench, factory, learn)… |
 | [`WorkspaceSurface.tsx`](_components/WorkspaceSurface.tsx.md) | The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory,… |
 | [`deepLink.ts`](_components/deepLink.ts.md)                   | ? |
-| [`useTabChat.ts`](_components/useTabChat.ts.md)               | ? |
+| [`useTabChat.ts`](_components/useTabChat.ts.md)               | One tab's chat: history, turns, attachments and shortcuts, run in every mode so the chat survives mode switches. |
 
 ## Imports from
 
@@ -42,12 +42,10 @@
 - [`src/frontend/features/pi/`](../features/pi.md)
 - [`src/frontend/features/projects/`](../features/projects.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
-- [`src/frontend/features/threads/`](../features/threads.md)
 - [`src/frontend/features/workbench/`](../features/workbench.md)
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
-- [`src/frontend/lib/backend/`](../lib/backend.md)
-- [`src/frontend/lib/backend/api/`](../lib/backend/api.md)
+- [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
 - [`src/frontend/lib/platform/`](../lib/platform.md)
 - [`src/frontend/packages/chat-ui/src/`](../packages/chat-ui/src.md)

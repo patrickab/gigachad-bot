@@ -21,7 +21,7 @@ The frontend's one platform seam: the browser or the Tauri desktop app, resolved
 - [`src/frontend/features/notebook/NotebookDocument.tsx`](../../features/notebook/NotebookDocument.tsx.md)
 - [`src/frontend/features/settings/ServerAddress.tsx`](../../features/settings/ServerAddress.tsx.md)
 - [`src/frontend/features/settings/SettingsMenu.tsx`](../../features/settings/SettingsMenu.tsx.md)
-- [`src/frontend/lib/backend/config.ts`](../backend/config.ts.md)
+- [`src/frontend/lib/clientSetup.ts`](../clientSetup.ts.md)
 - [`src/frontend/lib/platform/browser.ts`](browser.ts.md)
 - [`src/frontend/lib/platform/desktop.ts`](desktop.ts.md)
 

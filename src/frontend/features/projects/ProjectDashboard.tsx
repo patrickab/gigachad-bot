@@ -1,10 +1,12 @@
+// A project's kanban board: cards drag between columns, click to advance, right-click to go back.
+// - Remounted per project, so a late response never lands on another project
 "use client"
 
 import { useCallback, useState, useRef } from "react"
 import { motion } from "framer-motion"
 import { Plus, X } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { loadProject, addProjectCard, moveProjectCard, deleteProjectCard } from "@/lib/backend/api"
+import { loadProject, addProjectCard, moveProjectCard, deleteProjectCard } from "@/lib/client"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { Dialog } from "@/components/ui/Dialog"
 import { useResetOnOpen } from "@/hooks/useResetOnChange"

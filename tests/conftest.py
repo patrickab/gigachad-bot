@@ -1,7 +1,8 @@
 """Shared pytest fixtures."""
 
+import asyncio
 from collections import Counter
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 import fcntl
@@ -29,7 +30,7 @@ from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import latex as latex_route
 from backend.routes.deps import get_file_roots, get_user_scope
 from backend.routes.upstream import UPSTREAM_ERRORS
-from lib import latex_templates, repository_index
+from lib import engine, latex_templates, repository_index
 from lib.asset_store import AssetStore
 from lib.changes import UserScope
 from lib.db_schema import upgrade
@@ -50,6 +51,20 @@ def repository_store() -> Iterator[MemoryRepositoryStore]:
     repository_index.use(store)
     yield store
     repository_index.use(None)
+
+
+@pytest.fixture(autouse=True)
+def idle_all_threads_events(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An all-threads engine stream that stays silent, so no thread socket's summary watch reaches pi-host."""
+
+    async def silent_events() -> AsyncIterator[engine.Event]:
+        await asyncio.Event().wait()
+        yield {}
+
+    async def open_silent_events(cursor: engine.Cursor | None = None) -> AsyncIterator[engine.Event]:
+        return silent_events()
+
+    monkeypatch.setattr(engine, "open_all_events", open_silent_events)
 
 
 @pytest.fixture(autouse=True)

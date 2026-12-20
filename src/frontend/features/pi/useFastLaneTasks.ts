@@ -2,8 +2,7 @@
 // - Every answer passes `parseFactoryAnswer` (contract factory-answer-parser): a rejected one is a failed read
 // - Read on mount, on the backend's factory change notices and on a reopened notice socket; a failed read keeps the last tasks
 import { useEffect, useState } from "react"
-import { callFactory } from "@/lib/backend/api"
-import { observeFactoryChanges } from "@/lib/backend/factoryChanges"
+import { callFactory, observeFactoryChanges } from "@/lib/client"
 import type { FactoryListedTask } from "@/lib/domain/factory"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 

@@ -1,3 +1,4 @@
+// SyncTeX forward and inverse search between LaTeX sources and the built PDF.
 "use client"
 
 import { useState } from "react"
@@ -5,7 +6,7 @@ import type { PdfReveal } from "@/components/content/PdfViewer"
 import type { PdfWord } from "@/components/content/pdf/pdfText"
 import type { ReportNotice } from "@/features/workbench/useWorkbenchNotice"
 import { useLatestRequest } from "@/hooks/useLatestRequest"
-import { ApiError, findSlideEnd, findSynctexSource, findSynctexView } from "@/lib/backend/api"
+import { ApiError, findSlideEnd, findSynctexSource, findSynctexView } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
 
 /** Notice sources: a lookup's success clears only the notice of its own kind. */

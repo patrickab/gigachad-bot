@@ -1,8 +1,9 @@
+// Attachment previews: icon, rendered (Markdown, editable task lists) and raw (images, PDFs, text) views.
 "use client"
 
 import { FileText, Image as ImageIcon, type LucideIcon } from "lucide-react"
 import type { Attachment } from "@/lib/domain/types"
-import { rewriteImages } from "@/lib/backend/urls"
+import { rewriteImages } from "@/lib/client"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { LazyPdfViewer } from "@/components/content/LazyPdfViewer"
 import { extOf, kindOf } from "@/lib/paths"

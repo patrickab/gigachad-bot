@@ -1,6 +1,6 @@
 # `src/frontend/features/latex/useSynctex.ts`
 
-?
+SyncTeX forward and inverse search between LaTeX sources and the built PDF.
 
 ## Directory
 
@@ -12,7 +12,7 @@
 - [`src/frontend/components/content/pdf/pdfText.ts`](../../components/content/pdf/pdfText.ts.md)
 - [`src/frontend/features/workbench/useWorkbenchNotice.ts`](../workbench/useWorkbenchNotice.ts.md)
 - [`src/frontend/hooks/useLatestRequest.ts`](../../hooks/useLatestRequest.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -23,13 +23,13 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useForwardSearch`](#interface-useForwardSearch) | function | ×1 | ×1 | SyncTeX forward search into the PDF the LaTeX `root` built: `reveal(path, line)` points `target` at the PDF spot of… | `src/frontend/features/latex/useSynctex.ts:29-46` |
-| [`useInverseSearch`](#interface-useInverseSearch) | function | ×1 | ×1 | SyncTeX inverse search over the PDF the LaTeX `root` built: `reveal(page, x, y, word, onSource)` hands the source file,… | `src/frontend/features/latex/useSynctex.ts:55-71` |
-| [`useSlideGap`](#interface-useSlideGap) | function | ×1 | ×1 | The insertion point of a presentation the LaTeX `root` builds: `choose(page, placeCursor)` hands `placeCursor` the line… | `src/frontend/features/latex/useSynctex.ts:81-108` |
+| [`useForwardSearch`](#interface-useForwardSearch) | function | ×1 | ×1 | SyncTeX forward search into the PDF the LaTeX `root` built: `reveal(path, line)` points `target` at the PDF spot of… | `src/frontend/features/latex/useSynctex.ts:30-47` |
+| [`useInverseSearch`](#interface-useInverseSearch) | function | ×1 | ×1 | SyncTeX inverse search over the PDF the LaTeX `root` built: `reveal(page, x, y, word, onSource)` hands the source file,… | `src/frontend/features/latex/useSynctex.ts:56-72` |
+| [`useSlideGap`](#interface-useSlideGap) | function | ×1 | ×1 | The insertion point of a presentation the LaTeX `root` builds: `choose(page, placeCursor)` hands `placeCursor` the line… | `src/frontend/features/latex/useSynctex.ts:82-109` |
 
 <a id="interface-useForwardSearch"></a>
 
-**`useForwardSearch`** · `src/frontend/features/latex/useSynctex.ts:29-46` · function · ×1 files · ×1 uses
+**`useForwardSearch`** · `src/frontend/features/latex/useSynctex.ts:30-47` · function · ×1 files · ×1 uses
 
 ```ts
 export function useForwardSearch(root: string | null, report: ReportNotice)
@@ -43,7 +43,7 @@ SyncTeX forward search into the PDF the LaTeX `root` built: `reveal(path, line)`
 
 <a id="interface-useInverseSearch"></a>
 
-**`useInverseSearch`** · `src/frontend/features/latex/useSynctex.ts:55-71` · function · ×1 files · ×1 uses
+**`useInverseSearch`** · `src/frontend/features/latex/useSynctex.ts:56-72` · function · ×1 files · ×1 uses
 
 ```ts
 export function useInverseSearch(root: string | null, report: ReportNotice)
@@ -57,7 +57,7 @@ SyncTeX inverse search over the PDF the LaTeX `root` built: `reveal(page, x, y, 
 
 <a id="interface-useSlideGap"></a>
 
-**`useSlideGap`** · `src/frontend/features/latex/useSynctex.ts:81-108` · function · ×1 files · ×1 uses
+**`useSlideGap`** · `src/frontend/features/latex/useSynctex.ts:82-109` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSlideGap(root: string | null, report: ReportNotice)

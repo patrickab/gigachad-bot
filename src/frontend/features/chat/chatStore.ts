@@ -1,7 +1,11 @@
-import { createChatStream, currentConnectionPool, leaveConnectionPool } from "@/lib/backend/api"
+// A tab's chat state (messages, streaming flag, usage) and the one assistant reply streaming into it at a time.
+// - Streamed tokens are paced by `tokenPacer.ts`; a dropped stream on a stuck connection switches the connection pool
+import {
+  createChatStream, currentConnectionPool, leaveConnectionPool, applyChatStreamEvent, decodeChatStreamEvent,
+  settleRunningToolCalls,
+} from "@/lib/client"
 import { deactivateSentImages } from "@/features/chat/attachments"
-import { createTokenPacer } from "@/lib/backend/tokenPacer"
-import { applyChatStreamEvent, decodeChatStreamEvent, settleRunningToolCalls } from "@/lib/backend/streaming"
+import { createTokenPacer } from "@/features/chat/tokenPacer"
 import { toolPayload } from "@/features/chat/toolCalls"
 import { createStore, type Store } from "@/lib/store"
 import type { ChatRequest, Message, Usage } from "@/lib/domain/types"

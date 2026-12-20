@@ -8,7 +8,7 @@ const store = vi.hoisted(() => ({
 }))
 
 // The thread list as the notifications see it: each read of the user's threads
-vi.mock("@/features/threads/threadSessions", () => ({
+vi.mock("@/lib/client/state/sessionRows", () => ({
   markThreadRead: store.markThreadRead,
   observeSessionThreads(listener: (threads: ThreadSummary[]) => void) {
     store.listeners.add(listener)

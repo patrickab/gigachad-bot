@@ -1,7 +1,7 @@
+// `@jupyterlab/services` pointed at the backend's Jupyter proxy; the real token stays on the backend.
+// - Outside the data layer by design (kernel sockets); the base URL and device header come from `@/lib/client`
 import { ServerConnection, ServiceManager } from "@jupyterlab/services"
-import { getApiBase } from "@/lib/backend/config"
-import { deviceHeaders } from "@/lib/backend/deviceId"
-import { apiWsUrl } from "@/lib/backend/urls"
+import { getApiBase, deviceHeaders, apiWsUrl } from "@/lib/client"
 
 /** `@jupyterlab/services` pointed at the backend's Jupyter proxy: same API as a Jupyter server, the real token stays on the backend. */
 export function createNotebookServiceManager(): ServiceManager {

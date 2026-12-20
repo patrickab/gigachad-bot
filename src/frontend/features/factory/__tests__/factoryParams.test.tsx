@@ -1,7 +1,7 @@
 // The params gigachad-bot sends to the factory, checked against the committed sample of `factory actions --json`
 // (contract factory-call-params): a factory release whose param schemas no longer take a call the UI builds fails here.
 // - The payloads come from the code that builds them (settings dialog, new-task dialog, `useBrainstorm`), with
-//   `@/lib/backend/api` faked; `tasks.start` gets the `tag` the backend adds (`src/backend/routes/factory.py`)
+//   `@/lib/client/api` faked; `tasks.start` gets the `tag` the backend adds (`src/backend/routes/factory.py`)
 // - Closed-schema rule: an object schema that declares `properties` refuses any other key unless it states
 //   `additionalProperties`; one without `properties` (brainstorm.call `data`) is checked as an object only
 // - The sample is rewritten by scripts/sync-factory-answers.sh; nothing compares it with an installed release
@@ -53,8 +53,8 @@ const api = vi.hoisted(() => ({
   uploadFactoryImage: vi.fn(),
 }))
 
-vi.mock("@/lib/backend/api", () => api)
-vi.mock("@/lib/backend/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
+vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
 
 import { FactorySettingsDialog } from "@/features/factory/FactorySettingsDialog"
 import { NewTaskDialog } from "@/features/factory/NewTaskDialog"

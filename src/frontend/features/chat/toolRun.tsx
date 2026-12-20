@@ -1,3 +1,5 @@
+// Adapts a chat tool call record to Pi's tool row (call, run and stage timeline), built once per record.
+// - Streaming replaces a changed record and keeps the others, so the derived run is cached per record object
 "use client"
 
 import type { ReactNode } from "react"
@@ -13,7 +15,7 @@ export interface ChatToolRun {
   stages: ReactNode
 }
 
-// Streaming replaces a record whose call changed and keeps the others (`lib/backend/streaming.ts`), so the record's
+// Streaming replaces a record whose call changed and keeps the others (`lib/client/http/streaming.ts`), so the record's
 // identity covers its status: a streamed frame builds no new run for a settled call.
 const adapted = new WeakMap<ToolCallRecord, ChatToolRun>()
 

@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TabContext, type Tab } from "@/contexts/TabContext"
-import { ApiError, type PiRepository } from "@/lib/backend/api"
+import { ApiError, type PiRepository, resetResources } from "@/lib/client"
 import type { ImportableSession, ThreadSearchResult, ThreadSummary } from "@/lib/domain/threads"
-import { resetResources } from "@/lib/resource"
 import { PiSessionPicker } from "../PiSessionPicker"
 
 const HOUR = 60 * 60 * 1000
@@ -31,8 +30,8 @@ vi.mock("@/lib/storage", async (importOriginal) => ({
   writeStorage: () => {},
 }))
 vi.mock("../searchFocus", () => ({ focusThreadSearchHit: (...args: unknown[]) => pi.focus(...args) }))
-vi.mock("@/lib/backend/api", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/backend/api")>(),
+vi.mock("@/lib/client/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchThreads: async () => pi.threads,
   fetchImportableSessions: async () => pi.importables,
   fetchPiRepositories: async () => pi.repositories,

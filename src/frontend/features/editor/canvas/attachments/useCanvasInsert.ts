@@ -1,10 +1,11 @@
+// Everything that puts new content on a canvas: pages, image frames, attachment windows and pasted images.
 "use client"
 
 import { useCallback } from "react"
 import { useEventListener } from "@/hooks/useEventListener"
 import { attachmentTraits } from "@/lib/domain/canvasAttachments"
 import { A4_WIDTH, FALLBACK_ASPECT, canvasEntityId, emptyCanvasDoc, type CanvasAttachment, type CanvasDocument } from "@/lib/domain/canvasDocument"
-import { writeBinaryDocument } from "@/lib/backend/api"
+import { writeBinaryDocument } from "@/lib/client"
 
 const PAGE_GAP = 40
 const DEFAULT_IMAGE_WIDTH = 400 // image-frame default width (canvas units)

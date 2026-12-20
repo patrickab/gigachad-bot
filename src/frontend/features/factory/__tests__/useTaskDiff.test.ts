@@ -7,7 +7,7 @@ const api = vi.hoisted(() => ({
   getFactoryTaskDiff: vi.fn((id: string) => core.diff(id)),
 }))
 
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 
 import { parseTaskDiff, useTaskDiff } from "@/features/factory/useTaskDiff"
 

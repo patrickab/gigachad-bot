@@ -1,3 +1,10 @@
+"""Model catalog, model settings, provider usage and prompt routes.
+
+- Every JSON route declares a response model mirroring `lib/domain/types.ts`, so the OpenAPI schema types it
+- The models never change the answer: optional keys the libs leave out stay out (`response_model_exclude_unset`)
+- Works with `lib.model_provider_store`, `lib.pi_models`, `lib.provider_usage` and `lib.prompt_store`, which own the shapes
+"""
+
 import asyncio
 from typing import Annotated
 
@@ -65,24 +72,6 @@ class OrderBody(BaseModel):
     order: list[str]
 
 
-@router.get("/models")
-async def get_models(store: Models) -> dict:
-    return await _models_payload(store)
-
-
-@router.get("/provider-usage")
-async def get_provider_usage(refresh: bool = False) -> dict:
-    """Subscription rate-limit usage of Pi's login; `refresh` bypasses pi-host's 60 s cache."""
-    with http_errors((UsageUnavailable, 502, None)):
-        return await asyncio.to_thread(provider_usage, refresh)
-
-
-@router.get("/models/reasoning-levels")
-async def get_reasoning_levels(model: str) -> dict:
-    """Ordered `reasoning_effort` levels `model` accepts per the gateway, empty when it can't reason or isn't listed."""
-    return {"levels": await asyncio.to_thread(reasoning_levels.levels, model)}
-
-
 class ProviderDefinition(BaseModel):
     provider_id: str
     models: list[str]
@@ -102,7 +91,115 @@ class ModelDefaults(BaseModel):
     sandbox_model: str
 
 
-@router.put("/models/providers")
+class ModelProvider(ProviderDefinition):
+    """A catalog provider under its display label."""
+
+    label: str
+
+
+class ModelsResponse(BaseModel):
+    ollama: list[str]
+    providers: list[ModelProvider]
+    unavailable: list[str]
+    defaults: ModelDefaults
+    tab_order: list[str]
+
+
+class ProviderUsageWindow(BaseModel):
+    id: str
+    percent: float
+    resets_in_minutes: int | None
+
+
+class ProviderUsageReport(BaseModel):
+    provider: str
+    account: str | None
+    no_limits: bool
+    unavailable: bool | None = None
+    windows: list[ProviderUsageWindow]
+
+
+class ProviderUsage(BaseModel):
+    generated_at: str | None
+    reports: list[ProviderUsageReport]
+
+
+class ReasoningLevels(BaseModel):
+    levels: list[str]
+
+
+class PiModel(BaseModel):
+    id: str
+    name: str
+    vision: bool
+    context_window: int | None
+    thinking_levels: list[str]
+
+
+class PiProvider(BaseModel):
+    id: str
+    label: str
+    models: list[PiModel]
+
+
+class PiCatalog(BaseModel):
+    installed: bool
+    online: bool
+    gateway: str
+    provider_id: str
+    providers: list[PiProvider]
+    error: str | None
+
+
+class PromptsResponse(BaseModel):
+    prompts: dict[str, str]
+
+
+class PromptMeta(BaseModel):
+    slug: str
+    name: str
+    includes: list[str]
+
+
+class PromptSource(BaseModel):
+    slug: str
+    content: str
+
+
+class PromptOrderSaved(BaseModel):
+    ok: bool
+
+
+class SavedPrompt(BaseModel):
+    slug: str
+    name: str
+
+
+class PromptDeleted(BaseModel):
+    deleted: bool
+
+
+# A hand-entered provider has no `source` key: unset fields stay out of the answer instead of turning into nulls.
+@router.get("/models", response_model=ModelsResponse, response_model_exclude_unset=True)
+async def get_models(store: Models) -> dict:
+    return await _models_payload(store)
+
+
+# The libs never set `unavailable`; it stays out of the answer like `source` above.
+@router.get("/provider-usage", response_model=ProviderUsage, response_model_exclude_unset=True)
+async def get_provider_usage(refresh: bool = False) -> dict:
+    """Subscription rate-limit usage of Pi's login; `refresh` bypasses pi-host's 60 s cache."""
+    with http_errors((UsageUnavailable, 502, None)):
+        return await asyncio.to_thread(provider_usage, refresh)
+
+
+@router.get("/models/reasoning-levels", response_model=ReasoningLevels)
+async def get_reasoning_levels(model: str) -> dict:
+    """Ordered `reasoning_effort` levels `model` accepts per the gateway, empty when it can't reason or isn't listed."""
+    return {"levels": await asyncio.to_thread(reasoning_levels.levels, model)}
+
+
+@router.put("/models/providers", response_model=ModelsResponse, response_model_exclude_unset=True)
 async def save_model_providers(
     body: ProviderCatalog, store: Models
 ) -> dict:
@@ -111,21 +208,21 @@ async def save_model_providers(
     return await _models_payload(store, providers=providers)
 
 
-@router.put("/models/defaults")
+@router.put("/models/defaults", response_model=ModelsResponse, response_model_exclude_unset=True)
 async def save_model_defaults(body: ModelDefaults, store: Models) -> dict:
     with http_errors((ValueError, 422, None)):
         defaults = await asyncio.to_thread(store.save_defaults, body.model_dump())
     return await _models_payload(store, defaults=defaults)
 
 
-@router.put("/models/tab-order")
+@router.put("/models/tab-order", response_model=ModelsResponse, response_model_exclude_unset=True)
 async def save_model_tab_order(body: OrderBody, store: Models) -> dict:
     with http_errors((ValueError, 422, None)):
         tab_order = await asyncio.to_thread(store.save_tab_order, body.order)
     return await _models_payload(store, tab_order=tab_order)
 
 
-@router.get("/models/pi")
+@router.get("/models/pi", response_model=PiCatalog)
 async def get_pi_models(refresh: bool = False) -> dict:
     """Providers pi-host's gateway serves, and their models.
 
@@ -135,12 +232,12 @@ async def get_pi_models(refresh: bool = False) -> dict:
     return await asyncio.to_thread(pi_models.catalog, refresh=refresh)
 
 
-@router.get("/prompts")
+@router.get("/prompts", response_model=PromptsResponse)
 def get_prompts(store: Prompts) -> dict[str, dict[str, str]]:
     return {"prompts": store.prompt_map()}
 
 
-@router.get("/prompts/list")
+@router.get("/prompts/list", response_model=list[PromptMeta])
 def list_prompts(store: Prompts) -> list[dict]:
     return store.list_prompts()
 
@@ -150,7 +247,7 @@ def list_blocks(store: Prompts) -> dict[str, str]:
     return store.blocks()
 
 
-@router.get("/prompts/{slug}")
+@router.get("/prompts/{slug}", response_model=PromptSource)
 def get_prompt(slug: Slug, store: Prompts) -> dict[str, str]:
     raw = store.get_raw(slug)
     if raw is None:
@@ -158,7 +255,7 @@ def get_prompt(slug: Slug, store: Prompts) -> dict[str, str]:
     return {"slug": slug, "content": raw}
 
 
-@router.put("/prompt-order")
+@router.put("/prompt-order", response_model=PromptOrderSaved)
 def set_prompt_order(body: OrderBody, store: Prompts) -> dict[str, bool]:
     store.set_order(body.order)
     return {"ok": True}
@@ -168,13 +265,13 @@ class PromptSave(BaseModel):
     content: str
 
 
-@router.put("/prompts/{slug}")
+@router.put("/prompts/{slug}", response_model=SavedPrompt)
 def save_prompt(slug: Slug, body: PromptSave, store: Prompts) -> dict[str, str]:
     name = store.save(slug, body.content)
     return {"slug": slug, "name": name}
 
 
-@router.delete("/prompts/{slug}")
+@router.delete("/prompts/{slug}", response_model=PromptDeleted)
 def delete_prompt(slug: Slug, store: Prompts) -> dict[str, bool]:
     ok = store.delete(slug)
     if not ok:

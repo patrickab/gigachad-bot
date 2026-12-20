@@ -1,7 +1,8 @@
 """The backend's one client of the agent engine: threads over pi-host's engine bridge (contract engine-client).
 
 - Speaks only pi-host's engine routes (contract engine-host-api): `POST /engine/call` runs one harness-bridge `Engine`
-  method, `WS /engine/events` streams its `EngineEvent`s; never t3's API
+  method, `WS /engine/events` streams its `EngineEvent`s (one thread's, or every thread's through `?all=1`); never
+  t3's API
 - Reuses `lib.pi_host` for pi-host's URL, bearer token and HTTP plumbing, so pi-host stays configured in one place
 - Maps harness-bridge shapes to the client's: `SessionSummary` -> `ThreadSummary` (`waiting` while a dialog is pending),
   send modes prompt/steer/followUp -> deliveries send/steer/queue; transcript items and events pass through as JSON
@@ -28,7 +29,7 @@ import uuid
 
 import httpx
 from pydantic import JsonValue, TypeAdapter, ValidationError
-from websockets.asyncio.client import connect
+from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosedError, WebSocketException
 
 from lib import pi_host
@@ -575,24 +576,45 @@ def _event(frame: str | bytes) -> Event:
     return event
 
 
-async def events(thread_id: ThreadId, cursor: Cursor | None = None) -> AsyncIterator[Event]:
-    """The thread's live `EngineEvent`s, each with its `cursor`: those after *cursor*, else from now on.
-
-    - The stream ends when the engine closes it (after `session.deleted`); `cursor_expired` raises `EngineRejected` 410
-    """
-    query = {"session": thread_id} | ({"from": cursor} if cursor is not None else {})
+async def _connect_events(scope: dict[str, str], cursor: Cursor | None) -> ClientConnection:
+    """pi-host's event socket for *scope* (`session` or `all`), from after *cursor* when given."""
+    query = scope | ({"from": cursor} if cursor is not None else {})
     url = "ws" + pi_host.base_url().removeprefix("http") + "/engine/events?" + urlencode(query)
     try:
         headers = {"Authorization": f"Bearer {pi_host.token()}"}
     except pi_host.PiHostUnavailable as exc:
         raise EngineUnavailable(str(exc)) from exc
     try:
-        socket = await connect(url, additional_headers=headers, max_size=None, compression=None, proxy=None)
+        return await connect(url, additional_headers=headers, max_size=None, compression=None, proxy=None)
     except (OSError, WebSocketException, TimeoutError) as exc:
         raise EngineUnavailable(f"{LABEL} events at {url} refused: {exc}") from exc
+
+
+async def _socket_events(socket: ClientConnection, source: str) -> AsyncIterator[Event]:
+    """The socket's frames as events until it closes; *source* names the stream in errors."""
     async with socket:
         try:
             async for frame in socket:
                 yield _event(frame)
         except ConnectionClosedError as exc:
-            raise EngineUnavailable(f"{LABEL} events of thread {thread_id} broke off: {exc}") from exc
+            raise EngineUnavailable(f"{LABEL} events of {source} broke off: {exc}") from exc
+
+
+async def events(thread_id: ThreadId, cursor: Cursor | None = None) -> AsyncIterator[Event]:
+    """The thread's live `EngineEvent`s, each with its `cursor`: those after *cursor*, else from now on.
+
+    - The stream ends when the engine closes it (after `session.deleted`); `cursor_expired` raises `EngineRejected` 410
+    """
+    socket = await _connect_events({"session": thread_id}, cursor)
+    async for event in _socket_events(socket, f"thread {thread_id}"):
+        yield event
+
+
+async def open_all_events(cursor: Cursor | None = None) -> AsyncIterator[Event]:
+    """The live `EngineEvent`s of every thread, connected before it returns: those after *cursor*, else from now on.
+
+    - A refused connection raises `EngineUnavailable` here, so a returned stream stands; iterate it at once, it owns
+      the socket. `cursor_expired` raises `EngineRejected` 410 from the stream
+    """
+    socket = await _connect_events({"all": "1"}, cursor)
+    return _socket_events(socket, "all threads")

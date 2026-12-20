@@ -16,7 +16,7 @@ const api = vi.hoisted(() => ({
   findSynctexView: vi.fn<(root: string, file: string, line: number) => Promise<SynctexView>>(),
   findSlideEnd: vi.fn<(root: string, page: number) => Promise<SynctexSource>>(),
 }))
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 const follow = vi.hoisted(() => ({ folders: [] as readonly string[], changed: null as ((path: string) => void) | null }))
 vi.mock("@/hooks/useFollowFiles", () => ({
   useFollowFiles: (_files: readonly string[], onChange: (path: string) => void, folders: readonly string[] = []) => {

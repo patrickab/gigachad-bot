@@ -11,7 +11,7 @@ Split `slug/filename` (project chat) into parts. A bare filename has no slug.
 - [`src/frontend/app/_components/useTabChat.ts`](../../app/_components/useTabChat.ts.md)
 - [`src/frontend/features/chat/useChatPersistence.ts`](../../features/chat/useChatPersistence.ts.md)
 - [`src/frontend/features/navigation/TabManager.tsx`](../../features/navigation/TabManager.tsx.md)
-- [`src/frontend/lib/backend/api/projects.ts`](../backend/api/projects.ts.md)
+- [`src/frontend/lib/client/api/projects.ts`](../client/api/projects.ts.md)
 
 ## Interfaces
 

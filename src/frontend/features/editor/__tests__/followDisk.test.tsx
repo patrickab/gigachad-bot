@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { FilePanelProvider, FilePanelSlot, useOpenFile } from "../FilePanel"
 import { ArchitectureSourceEditor, TextDocumentEditor } from "../TextDocumentEditor"
-import { architectureResource } from "@/lib/backend/resources"
+import { architectureResource } from "@/lib/client"
 
 const api = vi.hoisted(() => ({
   loadFileViewerText: vi.fn<(path: string) => Promise<string>>(),
@@ -14,11 +14,11 @@ const api = vi.hoisted(() => ({
     status = 500
   },
 }))
-vi.mock("@/lib/backend/api", () => api)
-vi.mock("@/lib/backend/syncStream", () => ({ syncCursorReady: () => Promise.resolve(), subscribeToChanges: () => () => {} }))
+vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/streams/changes", () => ({ syncCursorReady: () => Promise.resolve(), subscribeToChanges: () => () => {} }))
 
 // The follow primitive is real, from the watch socket's `changed` frame to the editor: only the WebSocket is faked.
-vi.mock("@/lib/backend/urls", () => ({ fileWatchUrl: () => "ws://backend/files/watch" }))
+vi.mock("@/lib/client/urls", () => ({ fileWatchUrl: () => "ws://backend/files/watch" }))
 
 class FakeSocket {
   static readonly CONNECTING = 0

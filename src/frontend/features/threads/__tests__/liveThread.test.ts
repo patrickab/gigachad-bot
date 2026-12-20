@@ -2,7 +2,7 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { Checkpoint, EngineEvent, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
-import { liveThread } from "../liveThread"
+import { liveThread } from "@/lib/client"
 import { useThread } from "../useThread"
 
 /** An engine event without the fields the fake socket fills in. */

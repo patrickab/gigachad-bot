@@ -11,7 +11,7 @@ The notebook editor's mount point for the notebook workbench and the file panel,
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../components/ui/DocumentLoadState.tsx.md)
 - [`src/frontend/features/notebook/NotebookEditor.tsx`](NotebookEditor.tsx.md)
 - [`src/frontend/features/notebook/notebookTextStore.ts`](notebookTextStore.ts.md)
-- [`src/frontend/lib/backend/fileEvents.ts`](../../lib/backend/fileEvents.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/platform/index.ts`](../../lib/platform/index.ts.md)
 
 ## Imported by

@@ -1,12 +1,14 @@
+// The document picker of a chat: project and global document lists, selection into attachments, the Alt+X shortcut.
 "use client"
 
 import { useCallback, useMemo, useState, type RefObject } from "react"
 import type { ChatInputHandle } from "@/features/chat/composer/ChatInput"
-import { addDocument, loadFileViewerText, uploadFile } from "@/lib/backend/api"
-import { allDocumentsResource, projectDocumentsResource } from "@/lib/backend/resources"
+import {
+  addDocument, loadFileViewerText, uploadFile, allDocumentsResource, projectDocumentsResource,
+} from "@/lib/client"
 import { attachToComposer } from "@/features/chat/attachToComposer"
 import { architectureSource, isArchitecturePath } from "@/lib/domain/architecturePaths"
-import { renderCanvasTextToJpeg } from "@/lib/domain/canvasRender"
+import { renderCanvasTextToJpeg } from "@/lib/canvasRender"
 import type { ProjectDocument } from "@/lib/domain/projects"
 import { baseName } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"

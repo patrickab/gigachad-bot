@@ -9,7 +9,7 @@ The root layout of every page: fonts, metadata, and the inline head scripts that
 ## Imports
 
 - [`src/frontend/app/globals.css`](globals.css.md)
-- [`src/frontend/lib/backend/config.ts`](../lib/backend/config.ts.md)
+- [`src/frontend/lib/clientSetup.ts`](../lib/clientSetup.ts.md)
 - [`src/frontend/lib/paths.ts`](../lib/paths.ts.md)
 - [`src/frontend/lib/platform/desktop.ts`](../lib/platform/desktop.ts.md)
 

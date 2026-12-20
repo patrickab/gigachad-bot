@@ -1,4 +1,4 @@
-import type { OpenedWorkbenchChat, WorkbenchChatKind, WorkbenchPdfText } from "@/lib/backend/api"
+import type { OpenedWorkbenchChat, WorkbenchChatKind, WorkbenchPdfText } from "@/lib/client"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import type { DocumentChat } from "../useDocumentChat"

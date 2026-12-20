@@ -1,3 +1,4 @@
+// A factory task's agent beside its diff: the timeline and a message box to the coder.
 "use client"
 
 import { useState } from "react"
@@ -5,7 +6,7 @@ import { Composer, COMPOSER_ICON_BUTTON } from "@/components/ui/Composer"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { FilePanel } from "@/features/editor/FilePanel"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
-import { callFactory } from "@/lib/backend/api"
+import { callFactory } from "@/lib/client"
 import type { FactoryTask, FactoryTimelineEntry } from "@/lib/domain/factory"
 import { AttachImageButton, ImageChips, useRequestImages } from "./requestImages"
 import { TaskTimeline } from "./TaskTimeline"

@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/architecture/ArchitectureWindow.tsx`
 
-?
+An architecture window: the tree beside the LikeC4 diagram (or text) of the `.c4` file it is on.
 
 ## Directory
 
@@ -18,7 +18,7 @@
 - [`src/frontend/features/editor/architecture/useRemoveFromViewOffer.ts`](useRemoveFromViewOffer.ts.md)
 - [`src/frontend/features/editor/canvas/CanvasToolbar.tsx`](../canvas/CanvasToolbar.tsx.md)
 - [`src/frontend/features/navigation/TopBarSlots.tsx`](../../navigation/TopBarSlots.tsx.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/architecturePaths.ts`](../../../lib/domain/architecturePaths.ts.md)
 - [`src/frontend/lib/domain/edgeRouting.ts`](../../../lib/domain/edgeRouting.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
@@ -31,11 +31,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureWindow`](#interface-ArchitectureWindow) | function | ×0 | ×0 | An architecture window owns only its canvas-local frame, connection style, and the file it is on; the model lives in… | `src/frontend/features/editor/architecture/ArchitectureWindow.tsx:27-150` |
+| [`ArchitectureWindow`](#interface-ArchitectureWindow) | function | ×0 | ×0 | An architecture window owns only its canvas-local frame, connection style, and the file it is on; the model lives in… | `src/frontend/features/editor/architecture/ArchitectureWindow.tsx:28-151` |
 
 <a id="interface-ArchitectureWindow"></a>
 
-**`ArchitectureWindow`** · `src/frontend/features/editor/architecture/ArchitectureWindow.tsx:27-150` · function · ×0 files · ×0 uses
+**`ArchitectureWindow`** · `src/frontend/features/editor/architecture/ArchitectureWindow.tsx:28-151` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "elbow", onEdgeStyleChange, onNavigate }: {
