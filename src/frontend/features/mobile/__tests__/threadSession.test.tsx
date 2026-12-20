@@ -43,7 +43,7 @@ class FakeSocket {
 }
 
 const harness: Harness = {
-  id: "pi", label: "Pi", available: true, capabilities: [],
+  id: "pi-bare", label: "Pi", available: true, capabilities: [],
   models: [
     { id: "anthropic/opus", label: "Opus", thinkingLevels: ["low", "medium", "high"], contextWindow: null },
     { id: "openai/gpt", label: "GPT", thinkingLevels: [], contextWindow: null },
@@ -52,7 +52,7 @@ const harness: Harness = {
 
 function summary(threadId: string): ThreadSummary {
   return {
-    threadId, title: "Phone thread", cwd: "/w", harness: "pi", model: { harness: "pi", model: "anthropic/opus", thinking: "high" },
+    threadId, title: "Phone thread", cwd: "/w", harness: "pi-bare", model: { harness: "pi-bare", model: "anthropic/opus", thinking: "high" },
     role: null, createdAt: at, updatedAt: at, status: "idle", archived: false, pinned: false, parentThreadId: null, imported: null,
   }
 }
@@ -185,10 +185,10 @@ describe("the phone's thread session", () => {
     const picker = screen.getByRole("combobox", { name: "Model" })
     await waitFor(() => expect(within(picker).getByRole("option", { name: "GPT" })).toBeInTheDocument())
 
-    fireEvent.change(picker, { target: { value: JSON.stringify(["pi", "openai/gpt"]) } })
+    fireEvent.change(picker, { target: { value: JSON.stringify(["pi-bare", "openai/gpt"]) } })
 
     await waitFor(() => expect(writes).toEqual([
-      { method: "PUT", route: "/model", body: { model: { harness: "pi", model: "openai/gpt", thinking: null } } },
+      { method: "PUT", route: "/model", body: { model: { harness: "pi-bare", model: "openai/gpt", thinking: null } } },
     ]))
   })
 })
