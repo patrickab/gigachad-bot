@@ -4,7 +4,8 @@
  * harness-bridge does not export that builder.
  *
  * - Consumes: harness-bridge's `loadRole` (role-file format) and `roles/<name>.role.md` under the roles folder;
- *   pi-host's tool server (`../tools/host.ts`, contract gigachad-tool-server) for a role's `serverTools`
+ *   pi-host's tool server (`../tools/host.ts`, contract gigachad-tool-server) for a role's `serverTools.gigachad`;
+ *   agent-factory's grants (`factoryGrants.ts`, contract thread-supervisor) for its `serverTools.factory`
  * - Provides: `roleSession`, used by the engine bridge (`index.ts`) for `createSession` with `role: <name>`
  *
  * Invariants:
@@ -18,9 +19,10 @@
  *   else `~/.pi/agent`) read anew at every call; a missing path is skipped, any other read failure fails `invalid_input`
  * - Context files in harness-bridge's `runRole` order: the role's global list, then the session harness's own
  *   (`harness.<id>.contextFiles`, never another harness's); the workspace's `AGENTS.md`, when present, follows once
- * - Every role problem fails `invalid_input`; so does a role naming a tool server other than the running one
- * - A role with `serverTools` gets a grant of the tool server, issued last so no earlier failure leaks it; its MCP
- *   entry follows the role's own `mcpServers`. The caller binds it to the new session or revokes it
+ * - Every role problem fails `invalid_input`; so does a role naming a tool server other than the running one or `factory`
+ * - A role gets one grant per server its `serverTools` lists, issued last so no earlier failure leaks one: the factory
+ *   grant first (the CLI call may fail), then the gigachad one; their MCP entries follow the role's own `mcpServers`,
+ *   gigachad's first. The caller binds them to the new session or revokes them. No `serverTools.factory`, no CLI call
  */
 import { access, readdir, readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -28,6 +30,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { EngineError, loadRole, RoleError, type AgentDefinition, type HarnessId, type Json, type Role } from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
+import { createFactoryGrants, FACTORY_SERVER, type FactoryGrants } from "./factoryGrants.ts";
 
 /** The repository's `roles/` folder. */
 export const ROLES_DIRECTORY = resolve(import.meta.dir, "../../../roles");
@@ -39,21 +42,22 @@ const WORKSPACE_GUIDE = "AGENTS.md";
 /** The fields a role's `defaults` replace when the caller names no harness. */
 const MODEL_FIELDS = new Set(["harness", "model", "thinking"]);
 
-/** An agent definition and the tool grant in it, undefined for a role without `serverTools`. */
-type RoleDefinition = { agent: AgentDefinition; grant?: ToolGrant };
+/** An agent definition and the tool grants in it, one per server the role's `serverTools` lists. */
+type RoleDefinition = { agent: AgentDefinition; grants: ToolGrant[] };
 
-/** `createSession`'s input and the tool grant its agent definition holds, undefined without one. */
-export type RoleSession = { input: Record<string, unknown>; grant?: ToolGrant };
+/** `createSession`'s input and the tool grants its agent definition holds. */
+export type RoleSession = { input: Record<string, unknown>; grants: ToolGrant[] };
 
 /**
  * `createSession`'s input (without `role`) for role `roleName`: `agent` added, the role's defaults without a harness,
- * its server tools from `toolServer`.
+ * its server tools from `toolServer` and `factoryGrants`.
  */
 export async function roleSession(
   roleName: unknown,
   request: Record<string, unknown>,
   rolesDirectory: string,
   toolServer?: ToolServer,
+  factoryGrants: FactoryGrants = createFactoryGrants(),
 ): Promise<RoleSession> {
   if (typeof request.workspace !== "string") throw new EngineError("invalid_input", "createSession expects a workspace string");
   const isHarnessRequested = request.harness !== undefined && request.harness !== null;
@@ -63,8 +67,8 @@ export async function roleSession(
   const role = await loadNamedRole(roleName, rolesDirectory);
   const session = isHarnessRequested ? request : withDefaults(request, role.defaults);
   const definitionTarget = { harness: session.harness as HarnessId, workspace: request.workspace };
-  const { agent, grant } = await roleDefinition(role, definitionTarget, toolServer);
-  return { input: { ...session, agent }, grant };
+  const { agent, grants } = await roleDefinition(role, definitionTarget, toolServer, factoryGrants);
+  return { input: { ...session, agent }, grants };
 }
 
 /** `request` with its harness, model and thinking replaced by the role's `defaults`. */
@@ -73,13 +77,14 @@ function withDefaults(request: Record<string, unknown>, defaults: Role["defaults
   return { ...Object.fromEntries(otherFields), ...defaults };
 }
 
-/** The definition of `role` for a session on `harness` in `workspace`, its server tools from `toolServer`. */
+/** The definition of `role` for a session on `harness` in `workspace`, its server tools from `toolServer` and `factoryGrants`. */
 async function roleDefinition(
   role: Role,
   session: { harness: HarnessId; workspace: string },
   toolServer: ToolServer | undefined,
+  factoryGrants: FactoryGrants,
 ): Promise<RoleDefinition> {
-  const serverTools = servedTools(role, toolServer);
+  const gigachadTools = servedTools(role, toolServer);
   const hasExtras = Object.hasOwn(role.harnessExtras, session.harness);
   const extras = hasExtras ? await resolvedExtras(role.harnessExtras[session.harness]!, dirname(role.path)) : undefined;
   const agent: AgentDefinition = {
@@ -90,10 +95,12 @@ async function roleDefinition(
     contextFiles: await contextFiles(role, session.harness, session.workspace),
     ...(extras !== undefined ? { extras } : {}),
   };
-  if (!serverTools) return { agent };
-  const grant = serverTools.server.issue({ role: role.name, tools: serverTools.tools });
-  agent.mcpServers.push(grant.mcpServer);
-  return { agent, grant };
+  const factoryTools = role.serverTools[FACTORY_SERVER];
+  const factoryGrant = factoryTools ? await factoryGrants.issue({ role: role.name, tools: factoryTools }) : undefined;
+  const gigachadGrant = gigachadTools?.server.issue({ role: role.name, tools: gigachadTools.tools });
+  const grants = [gigachadGrant, factoryGrant].filter((grant) => grant !== undefined);
+  agent.mcpServers.push(...grants.map((grant) => grant.mcpServer));
+  return { agent, grants };
 }
 
 const SKILL_FILE = "SKILL.md";
@@ -117,14 +124,17 @@ export async function expandedSkills(skills: readonly { name: string; path: stri
   return expanded.flat();
 }
 
-/** The tools the role lists of `toolServer`, undefined when it lists none; a role naming another server fails. */
+/**
+ * The tools the role lists of `toolServer`, undefined when it lists none; a role naming a server that is neither
+ * `toolServer` nor `factory` fails.
+ */
 function servedTools(role: Role, toolServer: ToolServer | undefined): { server: ToolServer; tools: readonly string[] } | undefined {
-  const serverNames = Object.keys(role.serverTools);
+  const serverNames = Object.keys(role.serverTools).filter((name) => name !== FACTORY_SERVER);
   if (serverNames.length === 0) return undefined;
   const unknownServer = serverNames.find((name) => name !== toolServer?.name);
   if (unknownServer !== undefined || !toolServer) {
-    const running = toolServer ? `only ${toolServer.name}` : "none";
-    throw new EngineError("invalid_input", `role ${role.name} names tool server ${unknownServer}; pi-host runs ${running}`);
+    const running = toolServer ? `${toolServer.name} and ${FACTORY_SERVER}` : `only ${FACTORY_SERVER}`;
+    throw new EngineError("invalid_input", `role ${role.name} names tool server ${unknownServer}; pi-host serves ${running}`);
   }
   return { server: toolServer, tools: role.serverTools[toolServer.name]! };
 }

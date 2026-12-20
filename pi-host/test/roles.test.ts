@@ -62,6 +62,21 @@ describe("role files", () => {
     expect(role.mcpServers).toEqual([]);
   });
 
+  test("supervisor adds the factory MCP tools to coding's and omits agent-factory's Pi extension", async () => {
+    const coding = await loadRole(join(ROLES_DIR, "coding.role.md"));
+    const supervisor = await loadRole(join(ROLES_DIR, "supervisor.role.md"));
+    const factoryExtension = "~/.pi/agent/factory/releases/current/src/pi/index.ts";
+    const extensionsOf = (role: typeof coding) => (role.harnessExtras[PI_HARNESS] as { extensions: string[] }).extensions;
+
+    expect(supervisor.name).toBe("supervisor");
+    expect(supervisor.serverTools.factory).toEqual(["factory", "brainstorm"]);
+    expect(supervisor.serverTools.gigachad).toEqual(coding.serverTools.gigachad);
+    expect(supervisor.tools).toEqual(["read", "bash", "edit", "write"]);
+    expect(supervisor.defaults).toEqual(coding.defaults);
+    expect(extensionsOf(coding)).toContain(factoryExtension);
+    expect(extensionsOf(supervisor)).not.toContain(factoryExtension);
+  });
+
   test.each(WORKBENCH_KINDS)("workbench-%s is role coding plus its kind's prompt", async (kind) => {
     const coding = await loadRole(join(ROLES_DIR, "coding.role.md"));
     const workbench = await loadRole(join(ROLES_DIR, `workbench-${kind}.role.md`));

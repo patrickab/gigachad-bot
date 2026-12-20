@@ -13,8 +13,9 @@
  * `browserStream`) and picks the handler.
  *
  * The tool server (`tools/host.ts`) runs on its own port for pi-host's lifetime, over the engine bridge's connection;
- * the bridge issues threads' tool grants on it. Pi sessions run as threads in the t3 engine, not here; the factory CLI
- * is the backend's (`src/lib/factory_cli.py`).
+ * the bridge issues threads' tool grants on it. Pi sessions run as threads in the t3 engine, not here. Factory actions
+ * run through the backend's factory CLI (`src/lib/factory_cli.py`); pi-host calls the CLI only for the grants of
+ * agent-factory's tool server (`engine/factoryGrants.ts`).
  */
 import type { Server, ServerWebSocket } from "bun";
 import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";

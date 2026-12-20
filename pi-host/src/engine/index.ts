@@ -18,21 +18,27 @@
  * it when `createSession` fails; `deleteSession` revokes the thread's token. `connection` is this bridge's lazy connection
  * as an `Engine` for the tool server and its tools: no second connection.
  *
+ * Factory grants (contract thread-supervisor, section 3): a role listing `serverTools.factory` gets agent-factory's grant
+ * through the `factory` CLI (`factoryGrants.ts`) the same way, for `createSession` and `importNative` alike: issued
+ * before the engine call (a failed issue creates no session), bound to the new session, revoked by grant when the call
+ * fails. A successful `deleteSession` revokes by session only a thread this process bound a factory grant to.
+ *
  * Preview model pin (contract preview-model-pin): while `GIGACHAD_PREVIEW_MODEL` is set (`../gateway/previewModel.ts`),
  * every `createSession`, every imported thread and every `setModel` naming a model reach the engine with the pinned
  * model, whatever the role or caller asks; harness and thinking stay as they would be.
  *
  * Thread deletion (contract session-browser): each `deleteSession` that succeeded is told to the one listener
- * `onSessionDeleted` set (`server.ts` hands it the browser sessions' `close`), after the token was revoked.
+ * `onSessionDeleted` set (`server.ts` hands it the browser sessions' `close`), after the tokens were revoked.
  */
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { readFile } from "node:fs/promises";
 import { EngineError, type AgentDefinition, type Engine, type ErrorCode, type SessionId, type SessionSummary } from "harness-bridge";
 import { connectT3 } from "harness-bridge/t3";
-import type { ToolServer } from "harness-bridge/tools";
+import type { ToolGrant, ToolServer } from "harness-bridge/tools";
 import { stateDir } from "../auth.ts";
 import { isRecord } from "../json.ts";
 import { PREVIEW_MODEL } from "../gateway/previewModel.ts";
+import { createFactoryGrants, type FactoryGrants } from "./factoryGrants.ts";
 import { ROLES_DIRECTORY, roleSession, type RoleSession } from "./roleDefinition.ts";
 
 const ENGINE_URL = process.env.GIGACHAD_T3_URL ?? "http://127.0.0.1:8310";
@@ -106,12 +112,14 @@ export async function connectEngine(): Promise<Engine> {
 
 /**
  * A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read
- * from `rolesDirectory`; `pinnedModel` replaces the model of every thread start and model change.
+ * from `rolesDirectory`; `pinnedModel` replaces the model of every thread start and model change; `factoryGrants` holds
+ * agent-factory's grants.
  */
 export function createEngineBridge(
   connect: () => Promise<Engine> = connectEngine,
   rolesDirectory = ROLES_DIRECTORY,
   pinnedModel: string | undefined = PREVIEW_MODEL,
+  factoryGrants: FactoryGrants = createFactoryGrants(),
 ): EngineBridge {
   let connection: Promise<Engine> | undefined;
   let toolServer: ToolServer | undefined;
@@ -167,22 +175,28 @@ export function createEngineBridge(
     const result = await invoke(await engine(), method, decodeArguments(method, pinnedArguments(method, args)));
     if (method === "deleteSession") {
       await toolServer?.revoke(args[0] as SessionId);
+      await factoryGrants.revokeSession(args[0] as SessionId);
       sessionDeleted?.(args[0] as SessionId);
     }
     return result;
   }
 
-  /** `createSession` with the role's definition; its tool grant is bound to the new session, revoked on failure. */
+  /** `createSession` with the role's definition; its tool grants are bound to the new session, revoked on failure. */
   async function createSession(args: unknown[]): Promise<unknown> {
-    const { input, grant } = await definedSession(args[0], rolesDirectory, toolServer);
+    const { input, grants } = await definedSession(args[0], rolesDirectory, toolServer, factoryGrants);
+    return grantedSession(grants, async () => invoke(await engine(), "createSession", [withPinnedModel(input), ...args.slice(1)]));
+  }
+
+  /** The session `start` creates, with `grants` bound to it; when `start` fails they are revoked. */
+  async function grantedSession(grants: readonly ToolGrant[], start: () => Promise<unknown>): Promise<SessionSummary> {
     let session: SessionSummary;
     try {
-      session = (await invoke(await engine(), "createSession", [withPinnedModel(input), ...args.slice(1)])) as SessionSummary;
+      session = (await start()) as SessionSummary;
     } catch (error) {
-      await grant?.revoke();
+      await Promise.all(grants.map((grant) => grant.revoke()));
       throw error;
     }
-    await grant?.bind(session.id);
+    await Promise.all(grants.map((grant) => grant.bind(session.id)));
     return session;
   }
 
@@ -196,15 +210,9 @@ export function createEngineBridge(
       return withSessionModel((await callEngine("importNative", [request])) as SessionSummary, request.path);
     }
     const workspace = await sessionWorkspace(request.path);
-    const { input: defined, grant } = await roleSession(role, { harness: request.harness, workspace }, rolesDirectory, toolServer);
-    let session: SessionSummary;
-    try {
-      session = (await invoke(await engine(), "importNative", [{ ...request, agent: defined.agent }])) as SessionSummary;
-    } catch (error) {
-      await grant?.revoke();
-      throw error;
-    }
-    await grant?.bind(session.id);
+    const target = { harness: request.harness, workspace };
+    const { input: defined, grants } = await roleSession(role, target, rolesDirectory, toolServer, factoryGrants);
+    const session = await grantedSession(grants, async () => invoke(await engine(), "importNative", [{ ...request, agent: defined.agent }]));
     return withSessionModel(session, request.path);
   }
 
@@ -365,14 +373,15 @@ async function definedSession(
   input: unknown,
   rolesDirectory: string,
   toolServer: ToolServer | undefined,
+  factoryGrants: FactoryGrants,
 ): Promise<RoleSession> {
   if (!isRecord(input)) throw new EngineError("invalid_input", "createSession expects an object");
   const { role, ...request } = input;
-  if (role !== null) return roleSession(role, request, rolesDirectory, toolServer);
+  if (role !== null) return roleSession(role, request, rolesDirectory, toolServer, factoryGrants);
   if (typeof request.harness !== "string") {
     throw new EngineError("invalid_input", "createSession with role null needs a harness: no role defaults to take it from");
   }
-  return { input: { ...request, agent: EMPTY_DEFINITION } };
+  return { input: { ...request, agent: EMPTY_DEFINITION }, grants: [] };
 }
 
 /** The model id the fork's pi-bare harness uses for "whatever Pi would pick". */
