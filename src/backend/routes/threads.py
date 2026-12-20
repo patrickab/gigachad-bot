@@ -40,6 +40,10 @@
 - `/{id}/shell` (the Pi tab's `!`/`!!`, `lib.thread_shell`) runs a command in the thread's cwd and records it as a
   UI part; `/{id}/send` takes the pending `!` parts once and prepends them to the text, marking them pending again
   when the engine refuses the send
+- `WS /{id}/browser` (contract session-browser) relays text frames, close codes and reasons unchanged between the
+  Browser panel and pi-host's `/browser/stream` of the thread; same gate as `/ws` (1008), a thread that is not the
+  login's closes with 4404 before pi-host is contacted, pi-host unreachable closes with 1011. Close codes no peer may
+  send (1005, 1006, 1015) become 1000 towards pi-host and 1011 towards the panel
 """
 
 import asyncio
@@ -59,6 +63,9 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from pydantic import Base64Bytes, JsonValue, SecretStr, TypeAdapter, ValidationError, model_validator
 from starlette import status
+from starlette.websockets import WebSocketState
+from websockets.asyncio.client import ClientConnection
+from websockets.exceptions import ConnectionClosed
 
 from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
@@ -86,6 +93,11 @@ SUMMARY_EVENT_TYPES = frozenset({"session.updated", "session.deleted"})
 IMAGE_MIME_PATTERN = r"^image/[A-Za-z0-9.+-]+$"
 SECRET_REQUEST_NOT_FOUND = "Secret request not found"
 CHANGES_LISTEN_RETRY_SECONDS = 5
+THREAD_NOT_OWNED_CLOSE_CODE = 4404
+# Codes that only report a missing or broken close frame: no peer may send them.
+UNSENDABLE_CLOSE_CODES = frozenset({1005, 1006, 1015})
+# A close frame's reason holds at most 123 bytes.
+MAX_CLOSE_REASON_LENGTH = 123
 
 Frame = dict[str, JsonValue]
 OwnedThread = Annotated[str, Depends(owned_thread)]
@@ -955,6 +967,70 @@ async def thread_socket(websocket: WebSocket, identity: Annotated[RequestIdentit
         return
     connection = _ThreadConnection(websocket, get_thread_owners(identity), get_thread_imports(), identity.user_id)
     await _serve(connection)
+
+
+def _sendable_close_code(code: int | None, fallback: int) -> int:
+    return fallback if code is None or code in UNSENDABLE_CLOSE_CODES else code
+
+
+async def _panel_to_browser_stream(websocket: WebSocket, upstream: ClientConnection) -> None:
+    """Forward the panel's text frames until it leaves, then close pi-host's socket with the panel's code."""
+    while True:
+        message = await websocket.receive()
+        if message["type"] == "websocket.disconnect":
+            code = _sendable_close_code(message.get("code"), status.WS_1000_NORMAL_CLOSURE)
+            await upstream.close(code, message.get("reason") or "")
+            return
+        if (text := message.get("text")) is not None:
+            await upstream.send(text)
+
+
+async def _browser_stream_to_panel(websocket: WebSocket, upstream: ClientConnection) -> None:
+    """Forward pi-host's text frames until it closes."""
+    async for message in upstream:
+        if isinstance(message, str):
+            await websocket.send_text(message)
+
+
+async def _relay_browser_stream(websocket: WebSocket, upstream: ClientConnection) -> None:
+    """Relay both ways until either side closes, then close the other with the same code and reason."""
+    relays = [
+        asyncio.create_task(_panel_to_browser_stream(websocket, upstream)),
+        asyncio.create_task(_browser_stream_to_panel(websocket, upstream)),
+    ]
+    try:
+        await asyncio.wait(relays, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        for relay in relays:
+            relay.cancel()
+        await asyncio.gather(*relays, return_exceptions=True)
+        await upstream.close()
+    if websocket.client_state == WebSocketState.CONNECTED:
+        code = _sendable_close_code(upstream.close_code, status.WS_1011_INTERNAL_ERROR)
+        with suppress(RuntimeError, ConnectionClosed):
+            await websocket.close(code, upstream.close_reason or "")
+
+
+@router.websocket(f"{PREFIX}/{{thread_id}}/browser")
+async def thread_browser_socket(
+    websocket: WebSocket, thread_id: str, identity: Annotated[RequestIdentity, Depends(get_request_identity)]
+) -> None:
+    # Refusals accept first, as `/ws` does: a close before the handshake reaches the browser as 1006 for every case.
+    await websocket.accept()
+    if not is_allowed_websocket(websocket, identity):
+        await websocket.close(code=POLICY_VIOLATION)
+        return
+    try:
+        await asyncio.to_thread(get_thread_owners(identity).require, thread_id)
+    except ThreadNotOwned:
+        await websocket.close(code=THREAD_NOT_OWNED_CLOSE_CODE, reason=THREAD_NOT_FOUND)
+        return
+    try:
+        upstream = await pi_host.open_browser_stream(thread_id)
+    except pi_host.PiHostUnavailable as exc:
+        await websocket.close(code=status.WS_1011_INTERNAL_ERROR, reason=str(exc)[:MAX_CLOSE_REASON_LENGTH])
+        return
+    await _relay_browser_stream(websocket, upstream)
 
 
 router.include_router(http_router, prefix=PREFIX)

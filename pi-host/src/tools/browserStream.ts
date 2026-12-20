@@ -1,0 +1,159 @@
+/**
+ * Browser stream route `WS /browser/stream?session=<SessionId>` (contract session-browser, "pi-host stream route").
+ *
+ * - Consumes: a `BrowserSessions` (contract shape; the production one is `browserSessions.ts`'s), agent-browser's
+ *   stream server at `ws://127.0.0.1:<stream port>/?pacing=ack`
+ * - Provides: `createBrowserStream`, whose `upgrade` and `websocket` `server.ts` serves behind the full token
+ *
+ * Upstream messages reach the client unchanged; the client's `ack` and `config` go upstream unchanged, its `input_*`
+ * only while this socket holds control; `gigachad.control` takes or releases control here and every control change of
+ * the session is answered with `gigachad.status`. Closing the socket releases the control it held. Client messages
+ * sent before the upstream opened wait for it. A failed start closes the client with 1011, the upstream closing
+ * later (idle shutdown, crash) with 1012.
+ */
+import type { Server, ServerWebSocket } from "bun";
+import type { SessionId } from "harness-bridge";
+import { isRecord } from "../json.ts";
+
+export const BROWSER_STREAM_PATH = "/browser/stream";
+
+/** Contract session-browser's `BrowserControl`. */
+export type BrowserControl = { holder: "agent" | "human"; isAgentActing: boolean; lastAgentActionAt: string | null };
+
+/** The part of contract session-browser's `BrowserSessions` the stream route uses. */
+export type BrowserStreamSessions = {
+  streamPort(session: SessionId): Promise<number>;
+  takeControl(session: SessionId, holderId: string): void;
+  releaseControl(session: SessionId, holderId: string): void;
+  control(session: SessionId): BrowserControl;
+  controlHolder(session: SessionId): string | undefined;
+  onControl(listener: (session: SessionId, control: BrowserControl) => void): () => void;
+};
+
+/** The data of one browser stream socket; its id is the control holder id it takes control with. */
+export type BrowserStreamSocketData = {
+  browserStream: {
+    session: SessionId;
+    socketId: string;
+    upstream?: WebSocket;
+    /** Client messages waiting for the upstream to open. */
+    pending: string[];
+    unsubscribe?: () => void;
+    isClosed: boolean;
+  };
+};
+
+type BrowserSocket = ServerWebSocket<BrowserStreamSocketData>;
+type SocketUpgrader = Pick<Server<BrowserStreamSocketData>, "upgrade">;
+
+export type BrowserStream = {
+  /** Upgrade a `/browser/stream` request; undefined once upgraded. */
+  upgrade(request: Request, url: URL, server: SocketUpgrader): Response | undefined;
+  websocket: {
+    open(ws: BrowserSocket): void;
+    message(ws: BrowserSocket, message: string | Buffer): void;
+    close(ws: BrowserSocket): void;
+  };
+};
+
+const CLOSE_START_FAILED = 1011;
+const CLOSE_UPSTREAM_GONE = 1012;
+/** A WebSocket close reason holds at most 123 bytes. */
+const MAX_CLOSE_REASON_LENGTH = 120;
+const FORWARDED_TYPES: ReadonlySet<string> = new Set(["ack", "config"]);
+const INPUT_TYPES: ReadonlySet<string> = new Set(["input_mouse", "input_keyboard", "input_touch"]);
+
+export function createBrowserStream(sessions: BrowserStreamSessions): BrowserStream {
+  function sendStatus(ws: BrowserSocket): void {
+    const { session, socketId } = ws.data.browserStream;
+    const { holder, isAgentActing, lastAgentActionAt } = sessions.control(session);
+    const isHeldByYou = sessions.controlHolder(session) === socketId;
+    ws.send(JSON.stringify({ type: "gigachad.status", holder, isHeldByYou, isAgentActing, lastAgentActionAt }));
+  }
+
+  async function connectUpstream(ws: BrowserSocket): Promise<void> {
+    const stream = ws.data.browserStream;
+    let port: number;
+    try {
+      port = await sessions.streamPort(stream.session);
+    } catch (error) {
+      closeClient(ws, CLOSE_START_FAILED, `browser did not start: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
+    if (stream.isClosed) return;
+    const upstream = new WebSocket(`ws://127.0.0.1:${port}/?pacing=ack`);
+    stream.upstream = upstream;
+    let isOpen = false;
+    upstream.onopen = () => {
+      isOpen = true;
+      for (const message of stream.pending.splice(0)) upstream.send(message);
+    };
+    upstream.onmessage = (event) => {
+      if (!stream.isClosed) ws.send(event.data as string | Buffer);
+    };
+    upstream.onclose = () => {
+      if (isOpen) closeClient(ws, CLOSE_UPSTREAM_GONE, "browser stream closed");
+      else closeClient(ws, CLOSE_START_FAILED, `browser stream on port ${port} is unreachable`);
+    };
+  }
+
+  function closeClient(ws: BrowserSocket, code: number, reason: string): void {
+    if (ws.data.browserStream.isClosed) return;
+    ws.close(code, reason.slice(0, MAX_CLOSE_REASON_LENGTH));
+  }
+
+  function forwardUpstream(stream: BrowserStreamSocketData["browserStream"], message: string): void {
+    if (stream.upstream?.readyState === WebSocket.OPEN) stream.upstream.send(message);
+    else stream.pending.push(message);
+  }
+
+  return {
+    upgrade(request, url, server) {
+      const session = url.searchParams.get("session");
+      if (!session) return new Response("expected ?session=<id>", { status: 400 });
+      const data: BrowserStreamSocketData = {
+        browserStream: { session: session as SessionId, socketId: crypto.randomUUID(), pending: [], isClosed: false },
+      };
+      return server.upgrade(request, { data }) ? undefined : new Response("upgrade failed", { status: 400 });
+    },
+
+    websocket: {
+      open(ws) {
+        const stream = ws.data.browserStream;
+        stream.unsubscribe = sessions.onControl((session) => {
+          if (session === stream.session && !stream.isClosed) sendStatus(ws);
+        });
+        sendStatus(ws);
+        void connectUpstream(ws);
+      },
+
+      message(ws, message) {
+        const stream = ws.data.browserStream;
+        const text = typeof message === "string" ? message : message.toString("utf8");
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(text);
+        } catch {
+          return;
+        }
+        if (!isRecord(parsed) || typeof parsed.type !== "string") return;
+        if (parsed.type === "gigachad.control") {
+          if (parsed.take === true) sessions.takeControl(stream.session, stream.socketId);
+          else if (parsed.take === false) sessions.releaseControl(stream.session, stream.socketId);
+          return;
+        }
+        const isHeldByThisSocket = sessions.controlHolder(stream.session) === stream.socketId;
+        const isForwarded = FORWARDED_TYPES.has(parsed.type) || (INPUT_TYPES.has(parsed.type) && isHeldByThisSocket);
+        if (isForwarded) forwardUpstream(stream, text);
+      },
+
+      close(ws) {
+        const stream = ws.data.browserStream;
+        stream.isClosed = true;
+        stream.unsubscribe?.();
+        sessions.releaseControl(stream.session, stream.socketId);
+        stream.upstream?.close();
+      },
+    },
+  };
+}

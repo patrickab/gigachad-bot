@@ -1,9 +1,10 @@
 // The registry of gigachad's tool modules (contract gigachad-tool-server): every `ToolFactory` listed here serves its
 // tools through pi-host's tool server (`host.ts`). A tool a role lists must come from a factory listed here.
+import { browserTools } from "./browser.ts";
 import type { ToolFactory } from "./deps.ts";
 import { intercomTools } from "./intercom.ts";
 import { processTools } from "./process.ts";
 import { secretTools } from "./secrets.ts";
 import { webTools } from "./web.ts";
 
-export const TOOL_FACTORIES: readonly ToolFactory[] = [processTools, webTools, intercomTools, secretTools];
+export const TOOL_FACTORIES: readonly ToolFactory[] = [processTools, webTools, intercomTools, secretTools, browserTools];

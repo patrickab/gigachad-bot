@@ -17,6 +17,9 @@
  * `createSession` with a role listing `serverTools` issues the thread's grant, binds it to the new session or revokes
  * it when `createSession` fails; `deleteSession` revokes the thread's token. `connection` is this bridge's lazy connection
  * as an `Engine` for the tool server and its tools: no second connection.
+ *
+ * Thread deletion (contract session-browser): each `deleteSession` that succeeded is told to the one listener
+ * `onSessionDeleted` set (`server.ts` hands it the browser sessions' `close`), after the token was revoked.
  */
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { readFile } from "node:fs/promises";
@@ -79,6 +82,8 @@ export type EngineBridge = {
   connection: Engine;
   /** Issue, bind and revoke threads' tool grants on `server` from now on. */
   serveTools(server: ToolServer): void;
+  /** Learn each session `deleteSession` deleted, from now on; a later listener replaces the earlier one. */
+  onSessionDeleted(listener: (session: SessionId) => void): void;
   close(): Promise<void>;
 };
 
@@ -100,6 +105,7 @@ export async function connectEngine(): Promise<Engine> {
 export function createEngineBridge(connect: () => Promise<Engine> = connectEngine, rolesDirectory = ROLES_DIRECTORY): EngineBridge {
   let connection: Promise<Engine> | undefined;
   let toolServer: ToolServer | undefined;
+  let sessionDeleted: ((session: SessionId) => void) | undefined;
 
   function engine(): Promise<Engine> {
     connection ??= connect();
@@ -137,7 +143,10 @@ export function createEngineBridge(connect: () => Promise<Engine> = connectEngin
 
   async function callEngine(method: string, args: unknown[]): Promise<unknown> {
     const result = await invoke(await engine(), method, decodeArguments(method, args));
-    if (method === "deleteSession") await toolServer?.revoke(args[0] as SessionId);
+    if (method === "deleteSession") {
+      await toolServer?.revoke(args[0] as SessionId);
+      sessionDeleted?.(args[0] as SessionId);
+    }
     return result;
   }
 
@@ -268,6 +277,10 @@ export function createEngineBridge(connect: () => Promise<Engine> = connectEngin
 
     serveTools(server) {
       toolServer = server;
+    },
+
+    onSessionDeleted(listener) {
+      sessionDeleted = listener;
     },
 
     async close() {
