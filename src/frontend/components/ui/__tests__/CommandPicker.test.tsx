@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { CommandPicker, pickerLayout } from "@/components/ui/CommandPicker"
@@ -10,7 +11,7 @@ const GROUPS = [
 /** The picker over `GROUPS`, opened by a click, with `onPick` succeeding by default and an optional preview window. */
 function renderPicker({ onPick = vi.fn(() => true), renderPreview }: {
   onPick?: (item: string) => boolean
-  renderPreview?: (item: string) => string | null
+  renderPreview?: (item: string) => ReactNode
 } = {}) {
   render(<CommandPicker<string>
     triggerLabel="Pick"
@@ -144,6 +145,22 @@ describe("CommandPicker", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(card()).toBeNull()
+  })
+
+  it("passes a wheel over the window to its scrolling content, which sees the wheel itself", () => {
+    renderPicker({ renderPreview: () => <div data-testid="scroller" style={{ overflowY: "auto" }}>Long preview</div> })
+    const scroller = screen.getByTestId("scroller")
+    Object.defineProperty(scroller, "scrollHeight", { value: 500 })
+    Object.defineProperty(scroller, "clientHeight", { value: 100 })
+    const scrollBy = vi.fn()
+    scroller.scrollBy = scrollBy
+    const seen = vi.fn()
+    scroller.addEventListener("wheel", (event) => seen(event.deltaY))
+
+    fireEvent.wheel(document.body, { deltaY: -120, clientX: window.innerWidth / 2, clientY: window.innerHeight / 2 })
+
+    expect(seen).toHaveBeenCalledWith(-120)
+    expect(scrollBy).toHaveBeenCalledWith({ top: -120, left: 0 })
   })
 
   it("shows no window for a row without a preview", () => {

@@ -155,11 +155,15 @@ function PickerPreview({ finder, aspect, onClose, children }: { finder: HTMLElem
     window.addEventListener("resize", place)
     return () => window.removeEventListener("resize", place)
   }, [aspect, finder])
-  // The window lets clicks through to the dimmed page, so a wheel over it scrolls its first scrollable content instead
+  // The window lets clicks through to the dimmed page, so a wheel over it scrolls its first scrollable content instead.
+  // The content also gets the wheel event itself: a transcript holds its view at the end until it sees the reader's wheel.
   const content = useRef<HTMLDivElement>(null)
   useEventListener("window", "wheel", (event) => {
     if (!box || finder?.contains(event.target as Node) || !isInside(box, event.clientX, event.clientY)) return
-    firstScrollable(content.current)?.scrollBy({ top: event.deltaY, left: event.deltaX })
+    const scrollable = firstScrollable(content.current)
+    if (!scrollable) return
+    scrollable.dispatchEvent(new WheelEvent("wheel", { deltaX: event.deltaX, deltaY: event.deltaY, deltaMode: event.deltaMode }))
+    scrollable.scrollBy({ top: event.deltaY, left: event.deltaX })
   }, { passive: true })
   const shown = children !== null && children !== undefined && children !== false
   // The page washes out in its own paper color and blurs, a modal's dark scrim would turn a light page grey
