@@ -355,18 +355,20 @@ export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassNam
 }
 
 /**
- * Project filter of a picker: "All", then `projects` in the order given (most recently used first), Tab / Shift+Tab cycles it.
+ * Project filter of a picker: "All", then `projects` in the order given (most recently used first), then `extras` (views that are no
+ * project, e.g. an archive), Tab / Shift+Tab cycles it.
  *
- * - `active`: the chosen project, null for All (also when the chosen one is gone from `projects`)
- * - `bar`: the row to pass as the picker's `header`, its active entry kept centered; null while there is only one project
+ * - `active`: the chosen project or extra, null for All (also when the chosen one is gone)
+ * - `bar`: the row to pass as the picker's `header`, its active entry kept centered; null while there is only one project and no extra
  * - `onKeyDown`: handles Tab / Shift+Tab, call it from the picker's `onKeyDown`
  * - `reset`: back to All
  */
-export function useProjectFilter(projects: readonly string[]) {
+export function useProjectFilter(projects: readonly string[], extras: readonly string[] = []) {
   const [selected, setSelected] = useState<string | null>(null)
-  const active = selected !== null && projects.includes(selected) ? selected : null
+  const stops = [null, ...projects, ...extras]
+  const active = selected !== null && stops.includes(selected) ? selected : null
   const barRef = useRef<HTMLSpanElement>(null)
-  const shown = projects.length > 1
+  const shown = projects.length > 1 || extras.length > 0
   useLayoutEffect(() => {
     const bar = barRef.current
     const chip = bar?.querySelector<HTMLElement>("[data-active]")
@@ -375,13 +377,12 @@ export function useProjectFilter(projects: readonly string[]) {
   const onKeyDown = (event: KeyboardEvent): boolean => {
     if (event.key !== "Tab" || event.ctrlKey || event.altKey || event.metaKey) return false
     event.preventDefault()
-    const stops = [null, ...projects]
     setSelected(stops[(stops.indexOf(active) + (event.shiftKey ? -1 : 1) + stops.length) % stops.length])
     return true
   }
   const bar = shown
     ? <span ref={barRef} className="relative flex min-w-0 gap-2 overflow-hidden whitespace-nowrap" title="Tab / Shift+Tab switches project">
-      {[null, ...projects].map((name) => <span key={name ?? "all"} data-active={name === active || undefined} className={cn(name === active && "text-ink")}>{name ?? "All"}</span>)}
+      {stops.map((name) => <span key={name ?? "all"} data-active={name === active || undefined} className={cn(name === active && "text-ink")}>{name ?? "All"}</span>)}
     </span>
     : null
   return { active, bar, onKeyDown, reset: () => setSelected(null) }

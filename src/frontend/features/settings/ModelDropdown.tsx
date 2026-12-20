@@ -7,11 +7,17 @@ import { displayName, orderProviders, PI_LITELLM_ID, PI_MODEL_SOURCE, PI_PROVIDE
 import type { ModelDefaults, ModelProvider, ModelsResponse } from "@/lib/domain/types"
 import { errorMessage } from "@/lib/utils"
 import { PopoverSelector } from "@/components/ui/PopoverSelector"
-import type { HarnessChoice } from "@/features/pi/PiTopBar"
 import { Skeleton } from "@/components/ui/Skeleton"
 import { LazyModelSettingsPanel } from "@/features/settings/LazySettings"
 import { ModelSettingsError, useModelSettings } from "@/features/settings/useModelSettings"
 import { useCompactLabel } from "@/features/settings/useCompactLabel"
+
+/** An agent thread's harness and the harnesses it may switch to. */
+export interface HarnessChoice {
+  harness: string
+  harnesses: { id: string; label: string }[]
+  onHarness: (harnessId: string) => void
+}
 
 interface ProviderTab { label: string; models: string[] }
 

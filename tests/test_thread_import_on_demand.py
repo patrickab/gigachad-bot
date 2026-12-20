@@ -102,6 +102,10 @@ def test_importable_lists_only_unrecorded_interactive_files(fake, client, roots,
     _write_session(omp / "c_omp.jsonl", "omp", title_line="OMP title")
     recorded_file = _write_session(live / "d_recorded.jsonl", "recorded")
     _write_session(tmp_path / "factory" / "e_factory.jsonl", "factory")
+    # The engine's own file of a thread (archived ones included) is that thread, never a session to import
+    _write_session(live / "f_engine.jsonl", "done")
+    _write_session(live / "g_other_user.jsonl", "foreign")
+    ThreadOwners(postgres_pool, create_user(postgres_pool)).register("foreign")
     ThreadOwners(postgres_pool, user).register("done")
     ThreadImports(postgres_pool).record(ImportedThread("done", "pi", recorded_file, True, None))
 
