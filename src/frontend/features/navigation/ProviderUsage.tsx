@@ -2,7 +2,8 @@
 "use client"
 
 import { useState } from "react"
-import { RefreshCw } from "lucide-react"
+import { BarChart3, RefreshCw } from "lucide-react"
+import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { cn } from "@/lib/utils"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { usePolling } from "@/hooks/usePolling"
@@ -10,6 +11,7 @@ import { useResource } from "@/hooks/useResource"
 import { providerUsageResource, refreshProviderUsage } from "@/lib/client"
 import type { ProviderUsageReport } from "@/lib/domain/types"
 import { useSidebar } from "./SidebarContext"
+import { UsageDashboard } from "./UsageDashboard"
 
 const REFRESH_INTERVAL_MS = 5 * 60_000
 const HIGH_USAGE_PERCENT = 100
@@ -86,6 +88,7 @@ export function ProviderUsage() {
   const failed = usage?.failed ?? false
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useDeviceSetting(DEVICE_SETTINGS.providerUsageOpen)
+  const [dashboard, setDashboard] = useState(false)
 
   const refresh = async () => {
     setLoading(true)
@@ -115,7 +118,16 @@ export function ProviderUsage() {
       >
         <RefreshCw className={cn("h-3 w-3", loading && "animate-spin motion-reduce:animate-none")} />
       </button>
+      <button
+        aria-label="Usage dashboard" onClick={() => setDashboard(true)}
+        className="absolute left-[4.25rem] top-1 rounded p-1 text-ink-faint opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted group-hover/usage:opacity-100"
+      >
+        <BarChart3 className="h-3 w-3" />
+      </button>
     </div>
+    {dashboard && <FloatingWindow label="Usage dashboard" onClose={() => setDashboard(false)} panelClassName="h-[80vh] max-h-full w-[min(72rem,90vw)] max-w-full bg-surface p-4">
+      <UsageDashboard />
+    </FloatingWindow>}
     {open && <div className="mt-1 max-h-48 space-y-1 overflow-y-auto">{(reports ?? []).map((report, index) => <AccountRow key={`${report.provider}:${report.account ?? index}`} report={report} />)}</div>}
   </section>
 }

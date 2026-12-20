@@ -56,13 +56,13 @@ from backend.routes import (
 from backend.routes.upstream import UPSTREAM_ERRORS
 from backend.sync import get_change_broker
 from config import CORS_ORIGINS, DESKTOP_APP_ORIGIN, is_cors_unsafe_for_production
-from lib import jupyter_service, ollama_models, repository_index, upstream
+from lib import jupyter_service, ollama_models, repository_index, upstream, usage_report
 from lib.architecture_workspace import ArchitectureError, ArchitectureNotFound
 from lib.c4_service import C4ServiceUnavailable
 from lib.data_store import StorageConflictError
 from lib.db_schema import database_url, upgrade
 from lib.mineru import kill_all_mineru_servers, reset_cancel
-from lib.postgres_pool import close_postgres_pool
+from lib.postgres_pool import close_postgres_pool, get_postgres_pool
 from lib.process_owner import reap_orphans, stop_owned
 
 log = logging.getLogger(__name__)
@@ -100,7 +100,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
     await extract_queue.start()
     await get_change_broker().start(database_url())
+    usage_report.start(get_postgres_pool())
     yield
+    await usage_report.stop()
     kill_all_mineru_servers()
     await jupyter_service.aclose()
     await upstream.close_clients()

@@ -2273,6 +2273,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/usage/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Usage Report
+         * @description Tokens and cost of every harness's sessions on this machine, for the usage dashboard (`lib.usage_report`).
+         *
+         *     The backend refreshes the data every few minutes; `refresh` reads changed session files first.
+         */
+        get: operations["get_usage_report_api_threads_usage_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}": {
         parameters: {
             query?: never;
@@ -10587,6 +10609,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HarnessUsage"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_usage_report_api_threads_usage_report_get: {
+        parameters: {
+            query?: {
+                range?: "today" | "7d" | "30d" | "90d" | "month" | "all";
+                granularity?: "daily" | "monthly" | "projects";
+                refresh?: boolean;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
