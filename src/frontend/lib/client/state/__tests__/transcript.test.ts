@@ -71,6 +71,15 @@ describe("mapping engine items", () => {
     expect(state.transcript.items).toEqual([{ kind: "notice", itemId: "e", turnId: "turn-1", level: "error", text: message }])
   })
 
+  it("reads the message of a provider failure the engine stores under failure", () => {
+    const message = "400: Provider returned error"
+    const state = loadThreadState(THREAD, [
+      { ...base, id: "e", type: "native", harness: "pi-bare", kind: "error", data: { title: "Provider error", failure: { class: "provider_error", message } } },
+    ], "idle")
+
+    expect(state.transcript.items).toEqual([{ kind: "notice", itemId: "e", turnId: "turn-1", level: "error", text: message }])
+  })
+
   it("strips context references from user text and keeps their labels", () => {
     const state = loadThreadState(THREAD, [{
       ...base, id: "u", type: "user",
