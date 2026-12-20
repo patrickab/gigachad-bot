@@ -138,7 +138,6 @@
 - [`src/frontend/features/pi/FactoryRelease.tsx`](../features/pi/FactoryRelease.tsx.md)
 - [`src/frontend/features/pi/FactorySidebar.tsx`](../features/pi/FactorySidebar.tsx.md)
 - [`src/frontend/features/pi/FactoryTool.tsx`](../features/pi/FactoryTool.tsx.md)
-- [`src/frontend/features/pi/FoldedContext.tsx`](../features/pi/FoldedContext.tsx.md)
 - [`src/frontend/features/pi/InsightBlockers.tsx`](../features/pi/InsightBlockers.tsx.md)
 - [`src/frontend/features/pi/InsightCharts.tsx`](../features/pi/InsightCharts.tsx.md)
 - [`src/frontend/features/pi/InsightSwimlanes.tsx`](../features/pi/InsightSwimlanes.tsx.md)
@@ -147,13 +146,11 @@
 - [`src/frontend/features/pi/PiTopBar.tsx`](../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../features/pi/PiWorkspacePicker.tsx.md)
 - [`src/frontend/features/pi/PlanTree.tsx`](../features/pi/PlanTree.tsx.md)
-- [`src/frontend/features/pi/PrunedContext.tsx`](../features/pi/PrunedContext.tsx.md)
 - [`src/frontend/features/pi/RepoWiki.tsx`](../features/pi/RepoWiki.tsx.md)
 - [`src/frontend/features/pi/ShellNotices.tsx`](../features/pi/ShellNotices.tsx.md)
 - [`src/frontend/features/pi/SubagentMessages.tsx`](../features/pi/SubagentMessages.tsx.md)
 - [`src/frontend/features/pi/SubagentRoster.tsx`](../features/pi/SubagentRoster.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../features/pi/ThreadTranscript.tsx.md)
-- [`src/frontend/features/pi/contextUsage.ts`](../features/pi/contextUsage.ts.md)
 - [`src/frontend/features/pi/factoryCard.ts`](../features/pi/factoryCard.ts.md)
 - [`src/frontend/features/pi/factoryView.tsx`](../features/pi/factoryView.tsx.md)
 - [`src/frontend/features/pi/openFile.tsx`](../features/pi/openFile.tsx.md)
@@ -193,7 +190,7 @@
 | --- | --- | --- | --- | --- | --- |
 | [`cn`](#interface-cn) | function | ×101 | ×274 |  | `src/frontend/lib/utils.ts:4-6` |
 | [`errorMessage`](#interface-errorMessage) | function | ×52 | ×76 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:14-16` |
-| [`isRecord`](#interface-isRecord) | function | ×19 | ×70 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:52-54` |
+| [`isRecord`](#interface-isRecord) | function | ×16 | ×61 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:52-54` |
 | [`isModKey`](#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:26-28` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×6 | ×6 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:19-23` |
 | [`compactElapsed`](#interface-compactElapsed) | function | ×5 | ×6 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:36-42` |
@@ -222,7 +219,7 @@ Message of `cause` when it is an `Error` with a non-empty message, else `fallbac
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `src/frontend/lib/utils.ts:52-54` · function · ×19 files · ×70 uses
+**`isRecord`** · `src/frontend/lib/utils.ts:52-54` · function · ×16 files · ×61 uses
 
 ```ts
 export function isRecord<V = unknown>(value: unknown): value is Record<string, V>

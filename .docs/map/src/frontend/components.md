@@ -66,11 +66,11 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×45 | ×138 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
-| [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×35 | ×50 | Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:122` |
+| [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×34 | ×50 | Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:122` |
 | [`LoadingPlaceholder`](components/ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×19 | ×21 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×12 | ×26 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
 | [`StatusDot`](components/ui/StatusDot.tsx.md#interface-StatusDot) | function | ×12 | ×15 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:24-26` |
-| [`FileLinks`](components/content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×10 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:69-73` |
+| [`FileLinks`](components/content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×10 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:69-73` |
 | [`LoadFailure`](components/ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×8 | ×8 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
 | [`StyledSelect`](components/ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×8 | ×15 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:23-69` |
 | [`FileTreeItem`](components/ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×7 | ×35 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
@@ -183,7 +183,7 @@ export function ErrorText({ children, className }: { children?: ReactNode; class
 
 Small alert paragraph for an error message, nothing when there is none.
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:122` · constant · ×35 files · ×50 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:122` · constant · ×34 files · ×50 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -215,7 +215,7 @@ export function StatusDot({ tone, hollow = false }: { tone: StatusTone; hollow?:
 
 Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on failure. `hollow` draws only its ring.
 
-**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:69-73` · interface · ×10 files · ×17 uses
+**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:69-73` · interface · ×10 files · ×18 uses
 
 ```tsx
 export interface FileLinks

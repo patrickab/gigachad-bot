@@ -15,18 +15,19 @@ Which user owns which agent thread: the one authoritative record, the `agent_thr
 - [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
 - [`src/lib/thread_imports.py`](thread_imports.py.md)
 - [`src/lib/thread_secrets.py`](thread_secrets.py.md)
+- [`src/lib/thread_tool_status.py`](thread_tool_status.py.md)
 - [`src/lib/thread_ui_parts.py`](thread_ui_parts.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×6 | ×10 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:22-23` |
+| [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×7 | ×12 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:22-23` |
 | [`ThreadOwners`](#interface-ThreadOwners) | class | ×5 | ×19 | One user's view of thread ownership. | `src/lib/thread_owners.py:26-117` |
 
 <a id="interface-ThreadNotOwned"></a>
 
-**`ThreadNotOwned`** · `src/lib/thread_owners.py:22-23` · class · ×6 files · ×10 uses
+**`ThreadNotOwned`** · `src/lib/thread_owners.py:22-23` · class · ×7 files · ×12 uses
 
 ```python
 class ThreadNotOwned(LookupError)

@@ -94,7 +94,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×34 | ×51 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
+| [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×35 | ×52 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
 | [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×33 | ×35 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:28-44` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×18 | ×19 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×15 | ×16 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
@@ -139,7 +139,7 @@
 | [`useFrameThemeName`](hooks/useFrameThemeName.ts.md#interface-useFrameThemeName) | function | ×1 | ×1 | Theme to send an embedded frame: flips only once the color switch's reveal runs (`afterColorReveal`). | `src/frontend/hooks/useFrameThemeName.ts:9-14` |
 | [`useSpeechInput`](hooks/useSpeechInput.ts.md#interface-useSpeechInput) | function | ×1 | ×1 | Dictate into `text` through the backend's voxtype. | `src/frontend/hooks/useSpeechInput.ts:133-242` |
 
-**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×34 files · ×51 uses
+**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×35 files · ×52 uses
 
 ```ts
 export function useEventListener<K extends keyof WindowEventMap>(target: "window", type: K, handler: (event: WindowEventMap[K]) => void, options?: ListenerOptions): void

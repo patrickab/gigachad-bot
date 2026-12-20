@@ -16,6 +16,7 @@ React bindings of the user's thread lists and the harness catalog (`@/lib/client
 - [`src/frontend/features/mobile/thread/ThreadModelPicker.tsx`](../mobile/thread/ThreadModelPicker.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../pi/ThreadView.tsx.md)
+- [`src/frontend/features/threads/useThread.ts`](useThread.ts.md)
 - [`src/frontend/features/threads/useThreadReviewTarget.ts`](useThreadReviewTarget.ts.md)
 
 ## Interfaces
@@ -23,7 +24,7 @@ React bindings of the user's thread lists and the harness catalog (`@/lib/client
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useHarnessCatalog`](#interface-useHarnessCatalog) | function | ×2 | ×3 | The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`). | `src/frontend/features/threads/threadLists.ts:22-25` |
-| [`useHarnesses`](#interface-useHarnesses) | function | ×1 | ×1 | Every harness and its models, empty until read: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/features/threads/threadLists.ts:17-19` |
+| [`useHarnesses`](#interface-useHarnesses) | function | ×2 | ×2 | Every harness and its models, empty until read: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/features/threads/threadLists.ts:17-19` |
 | [`useThreads`](#interface-useThreads) | function | ×1 | ×1 | The user's threads matching `filter`, kept live. | `src/frontend/features/threads/threadLists.ts:10-14` |
 
 <a id="interface-useHarnessCatalog"></a>
@@ -38,7 +39,7 @@ The harness catalog with its read's state: `isSettled` once it answered a value 
 
 <a id="interface-useHarnesses"></a>
 
-**`useHarnesses`** · `src/frontend/features/threads/threadLists.ts:17-19` · function · ×1 files · ×1 uses
+**`useHarnesses`** · `src/frontend/features/threads/threadLists.ts:17-19` · function · ×2 files · ×2 uses
 
 ```ts
 export function useHarnesses(): Harness[]

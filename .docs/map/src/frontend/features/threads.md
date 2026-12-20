@@ -43,20 +43,21 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×12 | ×27 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:52-57` |
-| [`useThreadActions`](threads/useThread.ts.md#interface-useThreadActions) | function | ×5 | ×5 | The actions on `threadId`, stable for the thread. | `src/frontend/features/threads/useThread.ts:60-63` |
+| [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×12 | ×29 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:63-68` |
+| [`useThreadActions`](threads/useThread.ts.md#interface-useThreadActions) | function | ×5 | ×5 | The actions on `threadId`, stable for the thread. | `src/frontend/features/threads/useThread.ts:71-74` |
 | [`useResource`](threads/useResource.ts.md#interface-useResource) | function | ×4 | ×7 | `resource`'s value while mounted, loaded on mount; `error` is the first load's failure. | `src/frontend/features/threads/useResource.ts:10-22` |
 | [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×4 | ×4 | The merged rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:19-23` |
-| [`HarnessItem`](threads/renderers.ts.md#interface-HarnessItem) | type | ×3 | ×4 |  | `src/frontend/features/threads/renderers.ts:10` |
-| [`registerItemRenderer`](threads/renderers.ts.md#interface-registerItemRenderer) | function | ×3 | ×3 | Render harness items matching `match` with `render`, ahead of every earlier registration. | `src/frontend/features/threads/renderers.ts:30-32` |
 | [`useSessionStatuses`](threads/threadSessions.ts.md#interface-useSessionStatuses) | function | ×3 | ×3 | The dot of every row in `rows`, keyed by row key. | `src/frontend/features/threads/threadSessions.ts:79-82` |
+| [`HarnessItem`](threads/renderers.ts.md#interface-HarnessItem) | type | ×2 | ×3 |  | `src/frontend/features/threads/renderers.ts:10` |
+| [`registerItemRenderer`](threads/renderers.ts.md#interface-registerItemRenderer) | function | ×2 | ×2 | Render harness items matching `match` with `render`, ahead of every earlier registration. | `src/frontend/features/threads/renderers.ts:30-32` |
 | [`sessionStatusMark`](threads/threadSessions.ts.md#interface-sessionStatusMark) | function | ×2 | ×2 | The dot of a session's state at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:48-55` |
 | [`useHarnessCatalog`](threads/threadLists.ts.md#interface-useHarnessCatalog) | function | ×2 | ×3 | The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`). | `src/frontend/features/threads/threadLists.ts:22-25` |
+| [`useThreadCapabilities`](threads/useThread.ts.md#interface-useThreadCapabilities) | function | ×2 | ×2 | The capabilities of the thread's harness; empty until both the harness catalog and the thread's summary are read. | `src/frontend/features/threads/useThread.ts:80-87` |
 | [`useThreadFollowUps`](threads/useThreadFollowUps.ts.md#interface-useThreadFollowUps) | function | ×2 | ×2 | The thread's held follow-ups for `ThreadView`, shared by every view of the thread. | `src/frontend/features/threads/useThreadFollowUps.ts:104-109` |
 | [`useThreadSecrets`](threads/useThreadSecrets.ts.md#interface-useThreadSecrets) | function | ×2 | ×2 |  | `src/frontend/features/threads/useThreadSecrets.ts:22-75` |
 | [`SecretRequestCard`](threads/SecretRequestCard.tsx.md#interface-SecretRequestCard) | function | ×1 | ×1 |  | `src/frontend/features/threads/SecretRequestCard.tsx:21-79` |
 | [`SessionStatusMark`](threads/threadSessions.ts.md#interface-SessionStatusMark) | interface | ×1 | ×1 | A session's dot: its tone, whether only its ring shows, and its accessible name. | `src/frontend/features/threads/threadSessions.ts:34-38` |
-| [`ThreadActions`](threads/useThread.ts.md#interface-ThreadActions) | interface | ×1 | ×1 |  | `src/frontend/features/threads/useThread.ts:13-27` |
+| [`ThreadActions`](threads/useThread.ts.md#interface-ThreadActions) | interface | ×1 | ×1 |  | `src/frontend/features/threads/useThread.ts:17-33` |
 | [`UiPartItem`](threads/renderers.ts.md#interface-UiPartItem) | type | ×1 | ×1 |  | `src/frontend/features/threads/renderers.ts:11` |
 | [`registerUiPartRenderer`](threads/renderers.ts.md#interface-registerUiPartRenderer) | function | ×1 | ×1 | Render UI-only parts of `tool` with `render`, in place of an earlier registration of that tool. | `src/frontend/features/threads/renderers.ts:41-43` |
 | [`renderHarnessItem`](threads/renderers.ts.md#interface-renderHarnessItem) | function | ×1 | ×1 | `item` through the last renderer matching it, which gets `fallback` as `next`; `fallback()` without one. | `src/frontend/features/threads/renderers.ts:35-38` |
@@ -64,12 +65,12 @@
 | [`sessionGroupMark`](threads/threadSessions.ts.md#interface-sessionGroupMark) | function | ×1 | ×1 | The most pressing mark of `statuses` at `now`, null when none has one. | `src/frontend/features/threads/threadSessions.ts:61-64` |
 | [`useHarnesses`](threads/threadLists.ts.md#interface-useHarnesses) | function | ×1 | ×1 | Every harness and its models, empty until read: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/features/threads/threadLists.ts:17-19` |
 | [`useNowUntil`](threads/threadSessions.ts.md#interface-useNowUntil) | function | ×1 | ×2 | The current time, moved on when the earliest of `untils` still ahead passes, so a warm cache turns cold on screen. | `src/frontend/features/threads/threadSessions.ts:67-76` |
-| [`useThread`](threads/useThread.ts.md#interface-useThread) | function | ×1 | ×1 | Hold `threadId` live while mounted. `summary` is null until the first read answers. Re-renders on every change of the… | `src/frontend/features/threads/useThread.ts:68-80` |
+| [`useThread`](threads/useThread.ts.md#interface-useThread) | function | ×1 | ×1 | Hold `threadId` live while mounted. `summary` is null until the first read answers. Re-renders on every change of the… | `src/frontend/features/threads/useThread.ts:92-104` |
 | [`useThreadSessionStatus`](threads/threadSessions.ts.md#interface-useThreadSessionStatus) | function | ×1 | ×2 | The dot of thread `threadId` from the list of every session, idle and read for null or a thread not listed. | `src/frontend/features/threads/threadSessions.ts:26-31` |
 | [`useThreadShell`](threads/useThreadShell.ts.md#interface-useThreadShell) | function | ×1 | ×1 | Run `command` in `threadId`'s folder; rejects with the route's message when the run is refused. | `src/frontend/features/threads/useThreadShell.ts:9-13` |
 | [`useThreadUsage`](threads/threadUsage.ts.md#interface-useThreadUsage) | function | ×1 | ×1 | The thread's token and cost sums, null until read (`error` says why when the read failed); holds the thread live while… | `src/frontend/features/threads/threadUsage.ts:10-24` |
 
-**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:52-57` · function · ×12 files · ×27 uses
+**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:63-68` · function · ×12 files · ×29 uses
 
 ```ts
 export function useThreadSelector<T>(threadId: string, select: (state: LiveThreadState) => T): T
@@ -79,7 +80,7 @@ Hold `threadId` live while mounted and read what `select` picks of its state; re
 
 `select` must answer the same value for an unchanged state: a field of it, or a primitive derived from it, never a new object.
 
-**`useThreadActions`** · `src/frontend/features/threads/useThread.ts:60-63` · function · ×5 files · ×5 uses
+**`useThreadActions`** · `src/frontend/features/threads/useThread.ts:71-74` · function · ×5 files · ×5 uses
 
 ```ts
 export function useThreadActions(threadId: string): ThreadActions
@@ -103,20 +104,6 @@ export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRo
 
 The merged rows of `filter`, newest first, kept live.
 
-**`HarnessItem`** · `src/frontend/features/threads/renderers.ts:10` · type · ×3 files · ×4 uses
-
-```ts
-export type HarnessItem
-```
-
-**`registerItemRenderer`** · `src/frontend/features/threads/renderers.ts:30-32` · function · ×3 files · ×3 uses
-
-```ts
-export function registerItemRenderer(match: ItemMatch, render: ItemRenderer): void
-```
-
-Render harness items matching `match` with `render`, ahead of every earlier registration.
-
 **`useSessionStatuses`** · `src/frontend/features/threads/threadSessions.ts:79-82` · function · ×3 files · ×3 uses
 
 ```ts
@@ -124,6 +111,20 @@ export function useSessionStatuses(rows: readonly SessionRow[]): ReadonlyMap<str
 ```
 
 The dot of every row in `rows`, keyed by row key.
+
+**`HarnessItem`** · `src/frontend/features/threads/renderers.ts:10` · type · ×2 files · ×3 uses
+
+```ts
+export type HarnessItem
+```
+
+**`registerItemRenderer`** · `src/frontend/features/threads/renderers.ts:30-32` · function · ×2 files · ×2 uses
+
+```ts
+export function registerItemRenderer(match: ItemMatch, render: ItemRenderer): void
+```
+
+Render harness items matching `match` with `render`, ahead of every earlier registration.
 
 **`sessionStatusMark`** · `src/frontend/features/threads/threadSessions.ts:48-55` · function · ×2 files · ×2 uses
 
@@ -143,6 +144,14 @@ export function useHarnessCatalog(): { harnesses: Harness[]; error: string | nul
 ```
 
 The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`).
+
+**`useThreadCapabilities`** · `src/frontend/features/threads/useThread.ts:80-87` · function · ×2 files · ×2 uses
+
+```ts
+export function useThreadCapabilities(threadId: string): ReadonlySet<Capability>
+```
+
+The capabilities of the thread's harness; empty until both the harness catalog and the thread's summary are read.
 
 **`useThreadFollowUps`** · `src/frontend/features/threads/useThreadFollowUps.ts:104-109` · function · ×2 files · ×2 uses
 
@@ -176,7 +185,7 @@ export interface SessionStatusMark
 
 A session's dot: its tone, whether only its ring shows, and its accessible name.
 
-**`ThreadActions`** · `src/frontend/features/threads/useThread.ts:13-27` · interface · ×1 files · ×1 uses
+**`ThreadActions`** · `src/frontend/features/threads/useThread.ts:17-33` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ThreadActions
@@ -236,7 +245,7 @@ export function useNowUntil(untils: readonly (number | undefined)[]): number
 
 The current time, moved on when the earliest of `untils` still ahead passes, so a warm cache turns cold on screen.
 
-**`useThread`** · `src/frontend/features/threads/useThread.ts:68-80` · function · ×1 files · ×1 uses
+**`useThread`** · `src/frontend/features/threads/useThread.ts:92-104` · function · ×1 files · ×1 uses
 
 ```ts
 export function useThread(threadId: string)

@@ -35,9 +35,9 @@ The Pi tab's composer: `ChatInput` wired to a Pi session (prompts, `!` commands,
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PiInsertion`](#interface-PiInsertion) | interface | ×5 | ×6 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:82-87` |
+| [`Notice`](#interface-Notice) | interface | ×2 | ×6 |  | `src/frontend/features/pi/PiComposer.tsx:20-26` |
 | [`PiComposer`](#interface-PiComposer) | function | ×2 | ×2 |  | `src/frontend/features/pi/PiComposer.tsx:149-263` |
 | [`PiSubmit`](#interface-PiSubmit) | interface | ×2 | ×10 | One composer send: what it does, its images, and how it queues while a run streams (Ctrl+Enter steers, Alt+Enter… | `src/frontend/features/pi/PiComposer.tsx:37-41` |
-| [`Notice`](#interface-Notice) | interface | ×1 | ×1 |  | `src/frontend/features/pi/PiComposer.tsx:20-26` |
 | [`imageOf`](#interface-imageOf) | function | ×1 | ×1 | `attachment` (an image) as a Pi image block. | `src/frontend/features/pi/PiComposer.tsx:58-67` |
 | [`QueueMode`](#interface-QueueMode) | type | ×0 | ×0 | How a message sent while a run streams is queued: delivered after the current tool calls, or once the run ends (F4). | `src/frontend/features/pi/PiComposer.tsx:29` |
 
@@ -53,6 +53,14 @@ Text or files put into the composer from outside (a quoted selection, a canvas s
 
 - `text` with a `label` is staged as a composer chip, without one it is appended to the draft
 - `files` are attached like pasted files, images go to Pi as image blocks, videos are mentioned like pasted ones
+
+<a id="interface-Notice"></a>
+
+**`Notice`** · `src/frontend/features/pi/PiComposer.tsx:20-26` · interface · ×2 files · ×6 uses
+
+```tsx
+export interface Notice
+```
 
 <a id="interface-PiComposer"></a>
 
@@ -71,14 +79,6 @@ export interface PiSubmit
 ```
 
 One composer send: what it does, its images, and how it queues while a run streams (Ctrl+Enter steers, Alt+Enter follows up).
-
-<a id="interface-Notice"></a>
-
-**`Notice`** · `src/frontend/features/pi/PiComposer.tsx:20-26` · interface · ×1 files · ×1 uses
-
-```tsx
-export interface Notice
-```
 
 <a id="interface-imageOf"></a>
 

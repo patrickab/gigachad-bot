@@ -12,7 +12,6 @@ The thread view's extension points for harness items (contract thread-view-docke
 
 ## Imported by
 
-- [`src/frontend/features/pi/FoldedContext.tsx`](../pi/FoldedContext.tsx.md)
 - [`src/frontend/features/pi/ShellOutput.tsx`](../pi/ShellOutput.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../pi/ThreadTranscript.tsx.md)
 - [`src/frontend/features/pi/openFile.tsx`](../pi/openFile.tsx.md)
@@ -22,8 +21,8 @@ The thread view's extension points for harness items (contract thread-view-docke
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HarnessItem`](#interface-HarnessItem) | type | ×3 | ×4 |  | `src/frontend/features/threads/renderers.ts:10` |
-| [`registerItemRenderer`](#interface-registerItemRenderer) | function | ×3 | ×3 | Render harness items matching `match` with `render`, ahead of every earlier registration. | `src/frontend/features/threads/renderers.ts:30-32` |
+| [`HarnessItem`](#interface-HarnessItem) | type | ×2 | ×3 |  | `src/frontend/features/threads/renderers.ts:10` |
+| [`registerItemRenderer`](#interface-registerItemRenderer) | function | ×2 | ×2 | Render harness items matching `match` with `render`, ahead of every earlier registration. | `src/frontend/features/threads/renderers.ts:30-32` |
 | [`UiPartItem`](#interface-UiPartItem) | type | ×1 | ×1 |  | `src/frontend/features/threads/renderers.ts:11` |
 | [`registerUiPartRenderer`](#interface-registerUiPartRenderer) | function | ×1 | ×1 | Render UI-only parts of `tool` with `render`, in place of an earlier registration of that tool. | `src/frontend/features/threads/renderers.ts:41-43` |
 | [`renderHarnessItem`](#interface-renderHarnessItem) | function | ×1 | ×1 | `item` through the last renderer matching it, which gets `fallback` as `next`; `fallback()` without one. | `src/frontend/features/threads/renderers.ts:35-38` |
@@ -34,7 +33,7 @@ The thread view's extension points for harness items (contract thread-view-docke
 
 <a id="interface-HarnessItem"></a>
 
-**`HarnessItem`** · `src/frontend/features/threads/renderers.ts:10` · type · ×3 files · ×4 uses
+**`HarnessItem`** · `src/frontend/features/threads/renderers.ts:10` · type · ×2 files · ×3 uses
 
 ```ts
 export type HarnessItem
@@ -42,7 +41,7 @@ export type HarnessItem
 
 <a id="interface-registerItemRenderer"></a>
 
-**`registerItemRenderer`** · `src/frontend/features/threads/renderers.ts:30-32` · function · ×3 files · ×3 uses
+**`registerItemRenderer`** · `src/frontend/features/threads/renderers.ts:30-32` · function · ×2 files · ×2 uses
 
 ```ts
 export function registerItemRenderer(match: ItemMatch, render: ItemRenderer): void

@@ -37,4 +37,5 @@
 | [`0024_thread_secret_values.sql`](schema/0024_thread_secret_values.sql.md)               | A secret request may be answered with a literal value: pi-host holds that value in memory, the row records only that it… |
 | [`0025_thread_ui_parts.sql`](schema/0025_thread_ui_parts.sql.md)                         | Long tool output for people, never model context: pi-host's UI-only parts of agent threads, written only by… |
 | [`0026_thread_side_questions.sql`](schema/0026_thread_side_questions.sql.md)             | The Pi tab's /btw side questions: each is a hidden fork of a thread (contract thread-tab-parts, "Side-question… |
+| [`0027_thread_tool_status.sql`](schema/0027_thread_tool_status.sql.md)                   | Status lines tool servers set on agent threads (pi-host's tool-server `status` items), written only by… |
 | [`0027_user_settings.sql`](schema/0027_user_settings.sql.md)                             | Per-user settings (`lib/user_settings.py`): only the settings the user changed, keyed by setting name; the frontend… |

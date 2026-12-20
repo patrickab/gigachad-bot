@@ -10,7 +10,7 @@
 
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
-| [`backend.ts`](tools/backend.ts.md)                 | pi-host's side of the backend's secrets and UI-only parts (contract gigachad-tool-server, "Backend internal API for… |
+| [`backend.ts`](tools/backend.ts.md)                 | pi-host's side of the backend's secrets, UI-only parts and tool-server thread items (contract gigachad-tool-server,… |
 | [`browser.ts`](tools/browser.ts.md)                 | The `browser` tool of gigachad's MCP tool server (contract session-browser): the model drives its thread's own Chrome… |
 | [`browserSessions.ts`](tools/browserSessions.ts.md) | The adapter to agent-browser (contract session-browser): one headless Chrome per agent thread, driven by the `browser`… |
 | [`browserStream.ts`](tools/browserStream.ts.md)     | Browser stream route `WS /browser/stream?session=&lt;SessionId>` (contract session-browser, "pi-host stream route"). |
@@ -39,11 +39,11 @@
 | [`BROWSER_STREAM_PATH`](tools/browserStream.ts.md#interface-BROWSER_STREAM_PATH) | constant | ×1 | ×1 |  | `pi-host/src/tools/browserStream.ts:18` |
 | [`BrowserStreamSessions`](tools/browserStream.ts.md#interface-BrowserStreamSessions) | type | ×1 | ×1 | The part of contract session-browser's `BrowserSessions` the stream route uses. | `pi-host/src/tools/browserStream.ts:24-31` |
 | [`BrowserStreamSocketData`](tools/browserStream.ts.md#interface-BrowserStreamSocketData) | type | ×1 | ×2 | The data of one browser stream socket; its id is the control holder id it takes control with. | `pi-host/src/tools/browserStream.ts:34-44` |
-| [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `pi-host/src/tools/host.ts:54-59` |
+| [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `pi-host/src/tools/host.ts:56-61` |
 | [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×2 | Production instance, lazy: starts nothing until first used. | `pi-host/src/tools/browserSessions.ts:82-85` |
 | [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 | The allowlisted environment a child gets. Pi's own update check is off. | `pi-host/src/tools/childEnv.ts:40-49` |
 | [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `pi-host/src/tools/browserStream.ts:73-169` |
-| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `pi-host/src/tools/host.ts:61-102` |
+| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `pi-host/src/tools/host.ts:63-109` |
 
 **`BROWSER_STREAM_PATH`** · `pi-host/src/tools/browserStream.ts:18` · constant · ×1 files · ×1 uses
 
@@ -67,7 +67,7 @@ export type BrowserStreamSocketData
 
 The data of one browser stream socket; its id is the control holder id it takes control with.
 
-**`ToolHost`** · `pi-host/src/tools/host.ts:54-59` · type · ×1 files · ×2 uses
+**`ToolHost`** · `pi-host/src/tools/host.ts:56-61` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolHost
@@ -95,7 +95,7 @@ The allowlisted environment a child gets. Pi's own update check is off.
 export function createBrowserStream(sessions: BrowserStreamSessions): BrowserStream
 ```
 
-**`startToolHost`** · `pi-host/src/tools/host.ts:61-102` · function · ×1 files · ×1 uses
+**`startToolHost`** · `pi-host/src/tools/host.ts:63-109` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startToolHost({

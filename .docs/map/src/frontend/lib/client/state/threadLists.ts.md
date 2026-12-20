@@ -22,7 +22,7 @@ The user's thread lists and the harness catalog as shared resources; React binds
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createThread`](#interface-createThread) | function | ×2 | ×2 | Start a thread, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:38-43` |
+| [`createThread`](#interface-createThread) | function | ×1 | ×1 | Start a thread, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:38-43` |
 | [`forkListedThread`](#interface-forkListedThread) | function | ×1 | ×1 | A new thread holding `threadId`'s transcript up to the checkpoint, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:46-51` |
 | [`harnessesResource`](#interface-harnessesResource) | constant | ×1 | ×2 | Every harness and its models: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/lib/client/state/threadLists.ts:17` |
 | [`threadListResource`](#interface-threadListResource) | function | ×1 | ×1 | The user's threads matching `filter`. | `src/frontend/lib/client/state/threadLists.ts:24-26` |
@@ -30,7 +30,7 @@ The user's thread lists and the harness catalog as shared resources; React binds
 
 <a id="interface-createThread"></a>
 
-**`createThread`** · `src/frontend/lib/client/state/threadLists.ts:38-43` · function · ×2 files · ×2 uses
+**`createThread`** · `src/frontend/lib/client/state/threadLists.ts:38-43` · function · ×1 files · ×1 uses
 
 ```ts
 export async function createThread(thread: NewThread): Promise<ThreadSummary>

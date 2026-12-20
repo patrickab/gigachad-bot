@@ -20,14 +20,14 @@ The seam of gigachad's MCP tool server (contract gigachad-tool-server, "Seam typ
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolFactory`](#interface-ToolFactory) | type | ×7 | ×7 | Every tool module exports one: `processTools`, `webTools`, `intercomTools`, `secretTools`. | `pi-host/src/tools/deps.ts:35` |
-| [`ToolDeps`](#interface-ToolDeps) | type | ×4 | ×10 | What a tool module gets; one instance per pi-host process. | `pi-host/src/tools/deps.ts:11-21` |
-| [`KnownSession`](#interface-KnownSession) | type | ×2 | ×2 |  | `pi-host/src/tools/deps.ts:23` |
-| [`SecretStore`](#interface-SecretStore) | type | ×1 | ×1 |  | `pi-host/src/tools/deps.ts:25-32` |
+| [`ToolFactory`](#interface-ToolFactory) | type | ×7 | ×7 | Every tool module exports one: `processTools`, `webTools`, `intercomTools`, `secretTools`. | `pi-host/src/tools/deps.ts:37` |
+| [`ToolDeps`](#interface-ToolDeps) | type | ×4 | ×10 | What a tool module gets; one instance per pi-host process. | `pi-host/src/tools/deps.ts:11-23` |
+| [`KnownSession`](#interface-KnownSession) | type | ×2 | ×2 |  | `pi-host/src/tools/deps.ts:25` |
+| [`SecretStore`](#interface-SecretStore) | type | ×1 | ×1 |  | `pi-host/src/tools/deps.ts:27-34` |
 
 <a id="interface-ToolFactory"></a>
 
-**`ToolFactory`** · `pi-host/src/tools/deps.ts:35` · type · ×7 files · ×7 uses
+**`ToolFactory`** · `pi-host/src/tools/deps.ts:37` · type · ×7 files · ×7 uses
 
 ```ts
 export type ToolFactory
@@ -37,7 +37,7 @@ Every tool module exports one: `processTools`, `webTools`, `intercomTools`, `sec
 
 <a id="interface-ToolDeps"></a>
 
-**`ToolDeps`** · `pi-host/src/tools/deps.ts:11-21` · type · ×4 files · ×10 uses
+**`ToolDeps`** · `pi-host/src/tools/deps.ts:11-23` · type · ×4 files · ×10 uses
 
 ```ts
 export type ToolDeps
@@ -47,7 +47,7 @@ What a tool module gets; one instance per pi-host process.
 
 <a id="interface-KnownSession"></a>
 
-**`KnownSession`** · `pi-host/src/tools/deps.ts:23` · type · ×2 files · ×2 uses
+**`KnownSession`** · `pi-host/src/tools/deps.ts:25` · type · ×2 files · ×2 uses
 
 ```ts
 export type KnownSession
@@ -55,7 +55,7 @@ export type KnownSession
 
 <a id="interface-SecretStore"></a>
 
-**`SecretStore`** · `pi-host/src/tools/deps.ts:25-32` · type · ×1 files · ×1 uses
+**`SecretStore`** · `pi-host/src/tools/deps.ts:27-34` · type · ×1 files · ×1 uses
 
 ```ts
 export type SecretStore

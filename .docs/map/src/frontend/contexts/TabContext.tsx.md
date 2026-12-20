@@ -57,6 +57,7 @@ A tab of the workspace and what it shows (`WorkspaceItem`), the item builders an
 - [`src/frontend/features/pi/LegacySessionTab.tsx`](../features/pi/LegacySessionTab.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../features/pi/ThreadTranscript.tsx.md)
+- [`src/frontend/features/pi/searchFocus.ts`](../features/pi/searchFocus.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../hooks/useEscapeLayer.ts.md)
 
@@ -66,7 +67,7 @@ A tab of the workspace and what it shows (`WorkspaceItem`), the item builders an
 | --- | --- | --- | --- | --- | --- |
 | [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×20 | ×32 |  | `src/frontend/contexts/TabContext.tsx:18-33` |
 | [`useTab`](#interface-useTab) | function | ×16 | ×16 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:141-145` |
-| [`useTabActive`](#interface-useTabActive) | function | ×11 | ×12 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:148-150` |
+| [`useTabActive`](#interface-useTabActive) | function | ×12 | ×13 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:148-150` |
 | [`Tab`](#interface-Tab) | interface | ×5 | ×48 |  | `src/frontend/contexts/TabContext.tsx:65-75` |
 | [`shownItem`](#interface-shownItem) | function | ×5 | ×7 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:78-80` |
 | [`threadItem`](#interface-threadItem) | function | ×4 | ×4 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:56-58` |
@@ -108,7 +109,7 @@ The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabMa
 
 <a id="interface-useTabActive"></a>
 
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:148-150` · function · ×11 files · ×12 uses
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:148-150` · function · ×12 files · ×13 uses
 
 ```tsx
 export function useTabActive(): boolean

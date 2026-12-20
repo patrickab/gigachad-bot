@@ -59,8 +59,8 @@
 | --- | --- | --- | --- | --- | --- |
 | [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×20 | ×32 |  | `src/frontend/contexts/TabContext.tsx:18-33` |
 | [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×16 | ×16 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:141-145` |
+| [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×12 | ×13 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:148-150` |
 | [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×12 | ×12 | The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`. | `src/frontend/contexts/UndoDeleteContext.tsx:99-101` |
-| [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×11 | ×12 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:148-150` |
 | [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×10 | ×10 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:80-82` |
 | [`useNeovimSetting`](contexts/SettingsContext.tsx.md#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:75-77` |
 | [`useDisplayName`](contexts/ProjectContext.tsx.md#interface-useDisplayName) | function | ×8 | ×8 | `(slug, path)` to the display name project `slug` gives its file `path`; none outside a ProjectProvider. | `src/frontend/contexts/ProjectContext.tsx:34-37` |
@@ -114,6 +114,14 @@ export function useTab(): TabContextValue
 
 The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`.
 
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:148-150` · function · ×12 files · ×13 uses
+
+```tsx
+export function useTabActive(): boolean
+```
+
+Whether the enclosing tab is frontmost; true outside a tab.
+
 **`useUndoDelete`** · `src/frontend/contexts/UndoDeleteContext.tsx:99-101` · function · ×12 files · ×12 uses
 
 ```tsx
@@ -121,14 +129,6 @@ export function useUndoDelete(): UndoDeleteContextValue
 ```
 
 The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`.
-
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:148-150` · function · ×11 files · ×12 uses
-
-```tsx
-export function useTabActive(): boolean
-```
-
-Whether the enclosing tab is frontmost; true outside a tab.
 
 **`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:80-82` · function · ×10 files · ×10 uses
 

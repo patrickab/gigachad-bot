@@ -43,16 +43,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TurnQuestion`](#interface-TurnQuestion) | function | ×3 | ×6 | A turn's question, the same in the chat and in Pi: its content, and its actions while the turn is settled. | `src/frontend/features/conversation/TurnQuestion.tsx:92-172` |
-| [`TurnAnswer`](#interface-TurnAnswer) | function | ×2 | ×4 | A turn's answer region with its actions while the turn is settled: copy (when there is `text`) and branch with… | `src/frontend/features/conversation/TurnQuestion.tsx:178-197` |
-| [`TurnEditsPaused`](#interface-TurnEditsPaused) | constant | ×1 | ×2 | True while a reply streams in the conversation: no turn offers edit or delete then, in the chat as in Pi. A context,… | `src/frontend/features/conversation/TurnQuestion.tsx:17` |
+| [`TurnQuestion`](#interface-TurnQuestion) | function | ×3 | ×6 | A turn's question, the same in the chat and in Pi: its content, and its actions while the turn is settled. | `src/frontend/features/conversation/TurnQuestion.tsx:97-185` |
+| [`TurnAnswer`](#interface-TurnAnswer) | function | ×2 | ×4 | A turn's answer region with its actions while the turn is settled: copy (when there is `text`) and branch with… | `src/frontend/features/conversation/TurnQuestion.tsx:191-210` |
+| [`TurnEditsPaused`](#interface-TurnEditsPaused) | constant | ×1 | ×2 | True while a reply streams in the conversation: no turn offers edit or delete then, in the chat as in Pi. A context,… | `src/frontend/features/conversation/TurnQuestion.tsx:22` |
 
 <a id="interface-TurnQuestion"></a>
 
-**`TurnQuestion`** · `src/frontend/features/conversation/TurnQuestion.tsx:92-172` · function · ×3 files · ×6 uses
+**`TurnQuestion`** · `src/frontend/features/conversation/TurnQuestion.tsx:97-185` · function · ×3 files · ×6 uses
 
 ```tsx
-export function TurnQuestion({ text, live = false, onEdit: edit, onDelete: remove, laterTurns, icon, onCollapse, children }: {
+export function TurnQuestion({ text, live = false, onEdit: edit, onDelete: remove, laterTurns, deleteDropsLaterTurns = false, icon, onCollapse, children }: {
   /** The prompt: what copy copies and the editor starts from. */
   text: string
   live?: boolean
@@ -63,6 +63,8 @@ export function TurnQuestion({ text, live = false, onEdit: edit, onDelete: remov
   /** Counts the turns after this one, removed by an edit; called when the edit is submitted. A getter: the count changes with
    *  every send and delete, a settled turn's props must not. */
   laterTurns?: () => number
+  /** The delete drops the later turns too (a thread), not only this turn's question and answer (the chat). */
+  deleteDropsLaterTurns?: boolean
   icon?: ReactNode
   onCollapse?: () => void
   children: ReactNode
@@ -75,13 +77,13 @@ A turn's question, the same in the chat and in Pi: its content, and its actions 
   passes neither and gets copy only
 - Edit turns the question into a textarea holding `text`, focused. Enter confirms, Escape cancels, Shift+Enter is a newline;
   an unchanged or empty text cancels. When `laterTurns` counts any, the edit asks first, naming how many later turns go
-- Delete asks first
+- Delete asks first; with `deleteDropsLaterTurns` it names the later turns `laterTurns` counts when Delete is clicked
 - Inside `TurnEditsPaused` neither edit nor delete is offered, and an open editor or confirmation closes
 - The editor's draft lives in this component, which the column keys by the turn's key: a deleted turn's draft goes with it
 
 <a id="interface-TurnAnswer"></a>
 
-**`TurnAnswer`** · `src/frontend/features/conversation/TurnQuestion.tsx:178-197` · function · ×2 files · ×4 uses
+**`TurnAnswer`** · `src/frontend/features/conversation/TurnQuestion.tsx:191-210` · function · ×2 files · ×4 uses
 
 ```tsx
 export function TurnAnswer({ text, live = false, onBranch, branchLabel, tail, children }: {
@@ -101,7 +103,7 @@ A live turn has none.
 
 <a id="interface-TurnEditsPaused"></a>
 
-**`TurnEditsPaused`** · `src/frontend/features/conversation/TurnQuestion.tsx:17` · constant · ×1 files · ×2 uses
+**`TurnEditsPaused`** · `src/frontend/features/conversation/TurnQuestion.tsx:22` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const TurnEditsPaused
