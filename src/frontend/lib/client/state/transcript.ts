@@ -71,6 +71,13 @@ function isJsonObject(value: Json | undefined): value is { [key: string]: Json }
 }
 
 /** `custom/<customType>`, `entry/<customType>` or `widget/<widgetKey>` for a Pi extension tool name, else null. */
+/** The message of a harness's own error item (a provider refusal such as an exhausted plan), none for other items. */
+function nativeErrorMessage(item: Extract<TranscriptItem, { type: "native" }>): string | undefined {
+  if (item.kind !== "error" || !isJsonObject(item.data)) return undefined
+  const message = item.data.message
+  return typeof message === "string" && message.trim() !== "" ? message : undefined
+}
+
 function piExtensionType(toolName: string): string | null {
   const prefix = PI_EXTENSION_TOOL_PREFIXES.find((candidate) => toolName.startsWith(candidate))
   return prefix ? toolName.slice("pi.".length) : null
@@ -178,7 +185,7 @@ class ThreadDraft {
         return this.setStatus("running")
       case "turn.ended":
         this.dialog = null
-        if (event.result.status === "failed") {
+        if (event.result.status === "failed" && !this.hasErrorNotice(event.turn)) {
           this.upsert({ kind: "notice", itemId: `turn-failed:${event.turn}`, level: "error", text: event.result.message }, event.turn, event.at)
         }
         return this.setStatus(event.result.status === "failed" ? "failed" : "idle")
@@ -266,9 +273,17 @@ class ThreadDraft {
         return { kind: item.type, itemId: item.id, text: item.text }
       case "subagent":
         return { kind: "subagent", itemId: item.id, childThreadId: item.session, label: item.title, status: null }
-      case "native":
+      case "native": {
+        const message = nativeErrorMessage(item)
+        if (message !== undefined) return { kind: "notice", itemId: item.id, level: "error", text: message }
         return { kind: "harness", itemId: item.id, harness: item.harness, type: item.kind, payload: item.data }
+      }
     }
+  }
+
+  /** Whether `turn` already shows an error of its own, so the turn's generic failure line adds nothing. */
+  private hasErrorNotice(turn: TurnId): boolean {
+    return this.items.some((item) => item.kind === "notice" && item.level === "error" && this.itemTurns.get(item.itemId) === turn)
   }
 
   private image(image: ImageRef): ThreadImage {

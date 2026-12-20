@@ -56,6 +56,21 @@ describe("mapping engine items", () => {
     expect(state.transcript.items).toEqual([{ kind: "harness", itemId: "n", harness: "claudeCode", type: "compaction", payload: { tokens: 3 } }])
   })
 
+  it("shows a harness's error item as its message, and the failed turn adds no generic line", () => {
+    const message = "Mistral API error (402): plan's monthly included API usage is used up"
+    const loaded = loadThreadState(THREAD, [
+      { ...base, id: "e", type: "native", harness: "pi-bare", kind: "error", data: { title: "Provider error", message } },
+    ], "running")
+    const failed: EngineEvent = {
+      type: "turn.ended", turn: "turn-1", result: { status: "failed", reason: "error", message: "Turn run:1 failed" },
+      cursor: "c-end", session: THREAD, at: base.at,
+    } as EngineEvent
+
+    const state = applyThreadEvents(loaded, THREAD, [failed])
+
+    expect(state.transcript.items).toEqual([{ kind: "notice", itemId: "e", level: "error", text: message }])
+  })
+
   it("strips context references from user text and keeps their labels", () => {
     const state = loadThreadState(THREAD, [{
       ...base, id: "u", type: "user",
