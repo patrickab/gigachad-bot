@@ -1,6 +1,18 @@
 # `src/t3/wireTypes.ts`
 
-The t3 fork's payload fields the adapter reads, declared by hand: only those fields, in their encoded JSON form. Source…
+Hand-declared encoded JSON shapes of the fork's payloads that the t3 adapter reads.
+
+Only the fields the adapter reads; drift is caught by tests against the real server.
+
+Consumes:
+- Fork contracts (orchestrationV2.ts, server.ts) as the source of truth
+
+Provides:
+- T3Thread (worktreePath nullable, projectId, providerInstanceId, modelSelection), T3Run, T3ThreadProjection, T3ThreadStreamItem, T3Project {id, workspaceRoot}, T3ShellSnapshot {projects}, T3Provider
+- T3ModelSelection {instanceId, model, options?: {id, value}[]}; the thinking level is the option with id thinking
+
+Invariants:
+- T3ShellSnapshot types only projects; the shell body also carries threads (sessionListing.ts types those itself)
 
 ## Directory
 
@@ -10,32 +22,41 @@ The t3 fork's payload fields the adapter reads, declared by hand: only those fie
 
 - [`src/t3/checkpoints.ts`](checkpoints.ts.md)
 - [`src/t3/contextUsage.ts`](contextUsage.ts.md)
+- [`src/t3/dialogs.ts`](dialogs.ts.md)
 - [`src/t3/engine.ts`](engine.ts.md)
 - [`src/t3/events.ts`](events.ts.md)
 - [`src/t3/mapping.ts`](mapping.ts.md)
+- [`src/t3/modelSelection.ts`](modelSelection.ts.md)
+- [`src/t3/nativeImport.ts`](nativeImport.ts.md)
 - [`src/t3/sessionListing.ts`](sessionListing.ts.md)
 - [`src/t3/threadRuns.ts`](threadRuns.ts.md)
 - [`src/t3/transcript.ts`](transcript.ts.md)
 - [`src/t3/turnControl.ts`](turnControl.ts.md)
+- [`src/t3/usage.ts`](usage.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`T3ThreadProjection`](#interface-T3ThreadProjection) | type | ×7 | ×10 | `orchestration.getThreadProjection` with `fields: ["runs"]`, and the snapshot of `subscribeThread`. | `src/t3/wireTypes.ts:40` |
-| [`T3Run`](#interface-T3Run) | type | ×6 | ×20 |  | `src/t3/wireTypes.ts:17-23` |
-| [`T3Thread`](#interface-T3Thread) | type | ×3 | ×5 |  | `src/t3/wireTypes.ts:25-37` |
-| [`T3Provider`](#interface-T3Provider) | type | ×2 | ×2 | One entry of `server.getConfig`'s `providers`: a provider instance. | `src/t3/wireTypes.ts:62-68` |
-| [`T3RunStatus`](#interface-T3RunStatus) | type | ×2 | ×5 |  | `src/t3/wireTypes.ts:5-15` |
-| [`T3ThreadStreamItem`](#interface-T3ThreadStreamItem) | type | ×2 | ×4 | One value of the `orchestration.subscribeThread` stream; kinds the adapter does not read are left open. | `src/t3/wireTypes.ts:43-46` |
-| [`T3Project`](#interface-T3Project) | type | ×1 | ×2 |  | `src/t3/wireTypes.ts:48` |
-| [`T3ProviderModel`](#interface-T3ProviderModel) | type | ×1 | ×2 |  | `src/t3/wireTypes.ts:55-59` |
-| [`T3ShellSnapshot`](#interface-T3ShellSnapshot) | type | ×1 | ×1 | `GET /api/orchestration/shell`, as far as the adapter reads it. | `src/t3/wireTypes.ts:51` |
-| [`T3ModelOptionDescriptor`](#interface-T3ModelOptionDescriptor) | type | ×0 | ×0 |  | `src/t3/wireTypes.ts:53` |
+| [`T3ThreadProjection`](#interface-T3ThreadProjection) | type | ×8 | ×12 | `orchestration.getThreadProjection` with `fields: ["runs"]`, and the snapshot of `subscribeThread`. | `src/t3/wireTypes.ts:62` |
+| [`T3Run`](#interface-T3Run) | type | ×6 | ×21 |  | `src/t3/wireTypes.ts:18-31` |
+| [`T3Thread`](#interface-T3Thread) | type | ×5 | ×7 |  | `src/t3/wireTypes.ts:47-59` |
+| [`T3Provider`](#interface-T3Provider) | type | ×4 | ×4 | One entry of `server.getConfig`'s `providers`: a provider instance. | `src/t3/wireTypes.ts:84-90` |
+| [`T3MessageContext`](#interface-T3MessageContext) | type | ×2 | ×3 | `message.dispatch`'s `context`: the records its text references. | `src/t3/wireTypes.ts:37` |
+| [`T3ModelSelection`](#interface-T3ModelSelection) | type | ×2 | ×3 |  | `src/t3/wireTypes.ts:45` |
+| [`T3Project`](#interface-T3Project) | type | ×2 | ×3 |  | `src/t3/wireTypes.ts:70` |
+| [`T3RunOutputSubmitted`](#interface-T3RunOutputSubmitted) | type | ×2 | ×2 | Payload of the fork's `run.output-submitted` event. | `src/t3/wireTypes.ts:40` |
+| [`T3RunStatus`](#interface-T3RunStatus) | type | ×2 | ×5 |  | `src/t3/wireTypes.ts:6-16` |
+| [`T3ThreadStreamItem`](#interface-T3ThreadStreamItem) | type | ×2 | ×5 | One value of the `orchestration.subscribeThread` stream; kinds the adapter does not read are left open. | `src/t3/wireTypes.ts:65-68` |
+| [`T3ContextRecord`](#interface-T3ContextRecord) | type | ×1 | ×1 | One record of `message.dispatch`'s `context`; the fork drops a record it cannot decode without an error. | `src/t3/wireTypes.ts:34` |
+| [`T3ProviderModel`](#interface-T3ProviderModel) | type | ×1 | ×2 |  | `src/t3/wireTypes.ts:77-81` |
+| [`T3ShellSnapshot`](#interface-T3ShellSnapshot) | type | ×1 | ×1 | `GET /api/orchestration/shell`, as far as the adapter reads it. | `src/t3/wireTypes.ts:73` |
+| [`T3ModelOptionDescriptor`](#interface-T3ModelOptionDescriptor) | type | ×0 | ×0 |  | `src/t3/wireTypes.ts:75` |
+| [`T3ModelSelectionOption`](#interface-T3ModelSelectionOption) | type | ×0 | ×0 | One option of a model selection; the thinking level is the option with id `thinking`. | `src/t3/wireTypes.ts:43` |
 
 <a id="interface-T3ThreadProjection"></a>
 
-**`T3ThreadProjection`** · `src/t3/wireTypes.ts:40` · type · ×7 files · ×10 uses
+**`T3ThreadProjection`** · `src/t3/wireTypes.ts:62` · type · ×8 files · ×12 uses
 
 ```ts
 export type T3ThreadProjection
@@ -45,7 +66,7 @@ export type T3ThreadProjection
 
 <a id="interface-T3Run"></a>
 
-**`T3Run`** · `src/t3/wireTypes.ts:17-23` · type · ×6 files · ×20 uses
+**`T3Run`** · `src/t3/wireTypes.ts:18-31` · type · ×6 files · ×21 uses
 
 ```ts
 export type T3Run
@@ -53,7 +74,7 @@ export type T3Run
 
 <a id="interface-T3Thread"></a>
 
-**`T3Thread`** · `src/t3/wireTypes.ts:25-37` · type · ×3 files · ×5 uses
+**`T3Thread`** · `src/t3/wireTypes.ts:47-59` · type · ×5 files · ×7 uses
 
 ```ts
 export type T3Thread
@@ -61,7 +82,7 @@ export type T3Thread
 
 <a id="interface-T3Provider"></a>
 
-**`T3Provider`** · `src/t3/wireTypes.ts:62-68` · type · ×2 files · ×2 uses
+**`T3Provider`** · `src/t3/wireTypes.ts:84-90` · type · ×4 files · ×4 uses
 
 ```ts
 export type T3Provider
@@ -69,9 +90,45 @@ export type T3Provider
 
 One entry of `server.getConfig`'s `providers`: a provider instance.
 
+<a id="interface-T3MessageContext"></a>
+
+**`T3MessageContext`** · `src/t3/wireTypes.ts:37` · type · ×2 files · ×3 uses
+
+```ts
+export type T3MessageContext
+```
+
+`message.dispatch`'s `context`: the records its text references.
+
+<a id="interface-T3ModelSelection"></a>
+
+**`T3ModelSelection`** · `src/t3/wireTypes.ts:45` · type · ×2 files · ×3 uses
+
+```ts
+export type T3ModelSelection
+```
+
+<a id="interface-T3Project"></a>
+
+**`T3Project`** · `src/t3/wireTypes.ts:70` · type · ×2 files · ×3 uses
+
+```ts
+export type T3Project
+```
+
+<a id="interface-T3RunOutputSubmitted"></a>
+
+**`T3RunOutputSubmitted`** · `src/t3/wireTypes.ts:40` · type · ×2 files · ×2 uses
+
+```ts
+export type T3RunOutputSubmitted
+```
+
+Payload of the fork's `run.output-submitted` event.
+
 <a id="interface-T3RunStatus"></a>
 
-**`T3RunStatus`** · `src/t3/wireTypes.ts:5-15` · type · ×2 files · ×5 uses
+**`T3RunStatus`** · `src/t3/wireTypes.ts:6-16` · type · ×2 files · ×5 uses
 
 ```ts
 export type T3RunStatus
@@ -79,7 +136,7 @@ export type T3RunStatus
 
 <a id="interface-T3ThreadStreamItem"></a>
 
-**`T3ThreadStreamItem`** · `src/t3/wireTypes.ts:43-46` · type · ×2 files · ×4 uses
+**`T3ThreadStreamItem`** · `src/t3/wireTypes.ts:65-68` · type · ×2 files · ×5 uses
 
 ```ts
 export type T3ThreadStreamItem
@@ -87,17 +144,19 @@ export type T3ThreadStreamItem
 
 One value of the `orchestration.subscribeThread` stream; kinds the adapter does not read are left open.
 
-<a id="interface-T3Project"></a>
+<a id="interface-T3ContextRecord"></a>
 
-**`T3Project`** · `src/t3/wireTypes.ts:48` · type · ×1 files · ×2 uses
+**`T3ContextRecord`** · `src/t3/wireTypes.ts:34` · type · ×1 files · ×1 uses
 
 ```ts
-export type T3Project
+export type T3ContextRecord
 ```
+
+One record of `message.dispatch`'s `context`; the fork drops a record it cannot decode without an error.
 
 <a id="interface-T3ProviderModel"></a>
 
-**`T3ProviderModel`** · `src/t3/wireTypes.ts:55-59` · type · ×1 files · ×2 uses
+**`T3ProviderModel`** · `src/t3/wireTypes.ts:77-81` · type · ×1 files · ×2 uses
 
 ```ts
 export type T3ProviderModel
@@ -105,7 +164,7 @@ export type T3ProviderModel
 
 <a id="interface-T3ShellSnapshot"></a>
 
-**`T3ShellSnapshot`** · `src/t3/wireTypes.ts:51` · type · ×1 files · ×1 uses
+**`T3ShellSnapshot`** · `src/t3/wireTypes.ts:73` · type · ×1 files · ×1 uses
 
 ```ts
 export type T3ShellSnapshot
@@ -115,8 +174,18 @@ export type T3ShellSnapshot
 
 <a id="interface-T3ModelOptionDescriptor"></a>
 
-**`T3ModelOptionDescriptor`** · `src/t3/wireTypes.ts:53` · type · ×0 files · ×0 uses
+**`T3ModelOptionDescriptor`** · `src/t3/wireTypes.ts:75` · type · ×0 files · ×0 uses
 
 ```ts
 export type T3ModelOptionDescriptor
 ```
+
+<a id="interface-T3ModelSelectionOption"></a>
+
+**`T3ModelSelectionOption`** · `src/t3/wireTypes.ts:43` · type · ×0 files · ×0 uses
+
+```ts
+export type T3ModelSelectionOption
+```
+
+One option of a model selection; the thinking level is the option with id `thinking`.

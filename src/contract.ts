@@ -44,7 +44,11 @@ export type Capability =
   | "diffs"
   | "images"
   | "subagents"
-  | "structuredOutput";
+  | "structuredOutput"
+  | "modelSwitch"
+  | "commands"
+  | "dialogs"
+  | "delete";
 
 /** A top-level field of an agent definition that a harness cannot apply. */
 export type UnappliedDefinitionField = {
@@ -80,7 +84,18 @@ export type Model = { id: ModelId; label: string; contextWindow: number | null; 
 export type Harness = { id: HarnessId; label: string; capabilities: ReadonlySet<Capability>; models: Model[] };
 export type UsageMeter = { label: string; usedFraction: number; resetsAt: string | null };
 
-export type BuiltinTool = "read" | "write" | "edit" | "bash" | "grep" | "find" | "ls" | "web_fetch" | "web_search";
+/** `browser`: the engine's own browser for the session's agent, watched through `Engine.browser`. */
+export type BuiltinTool =
+  | "read"
+  | "write"
+  | "edit"
+  | "bash"
+  | "grep"
+  | "find"
+  | "ls"
+  | "web_fetch"
+  | "web_search"
+  | "browser";
 export type McpServer = { name: string } & (
   | { command: string; args: string[]; env?: Record<string, string> }
   | { url: string; headers?: Record<string, string> }
@@ -101,6 +116,8 @@ export type SessionSummary = {
   id: SessionId;
   harness: HarnessId;
   model: ModelId;
+  /** The level the next turn runs with; `null` when the harness has no thinking levels. */
+  thinking: ThinkingLevel | null;
   /** The path given at creation, verbatim. */
   workspace: string;
   title: string;
@@ -151,13 +168,38 @@ export type FileDiff = {
 };
 export type SecretRequest = { requestId: string; session: SessionId; name: string; description: string };
 
+export type HarnessCommand = {
+  /** Without the leading slash. */
+  name: string;
+  description: string | null;
+  source: "builtin" | "extension" | "skill" | "prompt";
+};
+
+export type DialogRequest = {
+  requestId: string;
+  session: SessionId;
+  title: string;
+  message: string | null;
+  timeoutMs: number | null;
+} & (
+  | { kind: "select"; options: string[] }
+  | { kind: "confirm" }
+  /** Pi's editor dialog is `input` with `multiline`. */
+  | { kind: "input"; placeholder: string | null; prefill: string | null; multiline: boolean }
+);
+/** `value`: one of a select's options, or an input's text; `confirmed`: a confirm's answer. */
+export type DialogAnswer = { value: string } | { confirmed: boolean } | { cancelled: true };
+
 export type EngineEvent = { cursor: Cursor; session: SessionId; at: string } & (
   | { type: "session.updated"; summary: SessionSummary }
+  | { type: "session.deleted" }
   | { type: "item.added" | "item.updated"; item: TranscriptItem }
   | { type: "turn.started"; turn: TurnId }
   | { type: "turn.ended"; turn: TurnId; result: TurnResult }
   | { type: "context.usage"; usage: ContextUsage }
   | { type: "secret.requested"; request: SecretRequest }
+  | { type: "dialog.requested"; request: DialogRequest }
+  | { type: "dialog.ended"; requestId: string; outcome: "answered" | "cancelled" | "timed_out" }
 );
 
 export interface Engine {
@@ -204,10 +246,24 @@ export interface Engine {
   image(id: ImageId): Promise<Uint8Array>;
   contextUsage(id: SessionId): Promise<ContextUsage>;
   checkpoints(id: SessionId): Promise<Checkpoint[]>;
-  rewind(id: SessionId, checkpoint: CheckpointId): Promise<void>;
+  /** `restoreFiles` (default `true`): `false` rewinds the conversation only and leaves the workspace files as they are. */
+  rewind(id: SessionId, checkpoint: CheckpointId, opts?: { restoreFiles?: boolean }): Promise<void>;
   fork(id: SessionId, checkpoint?: CheckpointId): Promise<SessionSummary>;
   diff(id: SessionId, range?: { from?: CheckpointId; to?: CheckpointId }): Promise<FileDiff[]>;
+  /**
+   * The stream of the browser the session's agent drives; `not_found` while none runs. `streamUrl` carries its own
+   * authorisation and is valid for connecting for a short time: call again for each new connection.
+   */
   browser(id: SessionId): Promise<{ streamUrl: string }>;
   answerSecret(requestId: string, answer: { value: string } | { declined: true }): Promise<void>;
+  setModel(id: SessionId, input: { model?: ModelId; thinking?: ThinkingLevel }): Promise<SessionSummary>;
+  commands(id: SessionId): Promise<HarnessCommand[]>;
+  /** Answers the turn the command starts, `null` when it runs without one. */
+  runCommand(id: SessionId, input: { name: string; args?: string }): Promise<TurnId | null>;
+  /** The open requests, oldest first. */
+  pendingDialogs(id: SessionId): Promise<DialogRequest[]>;
+  answerDialog(requestId: string, answer: DialogAnswer): Promise<void>;
+  /** Interrupts a running turn, then removes the session; the workspace is left as it is. */
+  deleteSession(id: SessionId): Promise<void>;
   close(): Promise<void>;
 }

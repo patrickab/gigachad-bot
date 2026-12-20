@@ -8,16 +8,28 @@
 
 ## Contents
 
-| Name                                                    | Description |
-| ------------------------------------------------------- | --- |
-| [`capabilities.ts`](conformance/capabilities.ts.md)     | Conformance suite: a capability the engine does not declare makes every operation it gates reject `unsupported` with… |
-| [`checkpoints.ts`](conformance/checkpoints.ts.md)       | Conformance suite: `checkpoints`, `rewind`, `fork` and `diff` on sessions whose turns write files to the workspace. One… |
-| [`contextUsage.ts`](conformance/contextUsage.ts.md)     | Conformance suite: `contextUsage` answers zero tokens before any turn and used tokens after one, the session's event… |
-| [`events.ts`](conformance/events.ts.md)                 | Conformance suite: live, resumable `events` for both scopes. Turn events and status changes of a turn arrive live, a… |
-| [`harnesses.ts`](conformance/harnesses.ts.md)           | Conformance suite: the engine lists the subject's harness with the subject's model. |
-| [`index.ts`](conformance/index.ts.md)                   | Entry `harness-bridge/conformance`: registers the `bun:test` suites an engine adapter must pass to be compatible. Each… |
-| [`sessionListing.ts`](conformance/sessionListing.ts.md) | Conformance suite: `list` (order, paging, filters), `archive` and `pin` (flags in `getSession` and `list`) and `search`… |
-| [`subject.ts`](conformance/subject.ts.md)               | What a conformance suite is run against, and the per-suite engine connection every suite file shares. Suites use only… |
-| [`transcript.ts`](conformance/transcript.ts.md)         | Conformance suite: `transcript` reads a session's items oldest first with their turns, tool calls paired with their… |
-| [`turnControl.ts`](conformance/turnControl.ts.md)       | Conformance suite: `interrupt`, `send` while a turn runs, `steer` and `queue`. Busy turns come from… |
-| [`turns.ts`](conformance/turns.ts.md)                   | Conformance suite: one turn runs end to end on a fresh session, and the session summary reads as the contract says. |
+| Name                                                        | Description |
+| ----------------------------------------------------------- | --- |
+| [`browser.ts`](conformance/browser.ts.md)                   | Conformance suite: the stream of the browser a session's agent drives. |
+| [`capabilities.ts`](conformance/capabilities.ts.md)         | Conformance suite: a capability the subject's harness does not declare (as `harnesses()` lists it) makes every… |
+| [`checkpoints.ts`](conformance/checkpoints.ts.md)           | Conformance suite: `checkpoints`, `rewind`, `fork` and `diff` on sessions whose turns write files to the workspace. One… |
+| [`commands.ts`](conformance/commands.ts.md)                 | Conformance suite: listing and running a session's harness commands; runs only when the subject's harness declares… |
+| [`contextInjection.ts`](conformance/contextInjection.ts.md) | Conformance suite: a turn's context blocks reach the harness's prompt, at a turn's start and with a steer into a… |
+| [`contextUsage.ts`](conformance/contextUsage.ts.md)         | Conformance suite: `contextUsage` answers zero tokens before any turn and used tokens after one, the session's event… |
+| [`definitions.ts`](conformance/definitions.ts.md)           | Conformance suite: a session's harness starts with exactly the agent definition it was created from. |
+| [`dialogs.ts`](conformance/dialogs.ts.md)                   | Conformance suite: extension dialogs. A dialog the harness asks arrives as `dialog.requested`, is listed by… |
+| [`events.ts`](conformance/events.ts.md)                     | Conformance suite: live, resumable `events` for both scopes. Turn events and status changes of a turn arrive live, a… |
+| [`harnesses.ts`](conformance/harnesses.ts.md)               | Conformance suite: the engine lists the subject's harness with the subject's model, and no listed harness declares a… |
+| [`index.ts`](conformance/index.ts.md)                       | Entry `harness-bridge/conformance`: registers the `bun:test` suites an engine adapter must pass to be compatible. Each… |
+| [`modelSwitch.ts`](conformance/modelSwitch.ts.md)           | Conformance suite: changing a session's model and thinking level with `setModel`; runs only when the subject's harness… |
+| [`sessionDeletion.ts`](conformance/sessionDeletion.ts.md)   | Conformance suite: `deleteSession` on a session with a running turn, a written workspace file and (with `fork`) a fork.… |
+| [`sessionImport.ts`](conformance/sessionImport.ts.md)       | Conformance suite: `importNative` turns a native session file of the subject's harness into an idle session that… |
+| [`sessionListing.ts`](conformance/sessionListing.ts.md)     | Conformance suite: `list` (order, paging, filters), `archive` and `pin` (flags in `getSession` and `list`) and `search`… |
+| [`structuredOutput.ts`](conformance/structuredOutput.ts.md) | Conformance suite: a turn sent with an output schema ends with the typed value, or fails `output_invalid` /… |
+| [`subagents.ts`](conformance/subagents.ts.md)               | Conformance suite: a harness's own subagent shows in the spawning session as a `subagent` item, in the stored… |
+| [`subject.ts`](conformance/subject.ts.md)                   | Describes what a conformance suite runs against and shares the per-suite engine connection. |
+| [`toolServer.ts`](conformance/toolServer.ts.md)             | Conformance suite: the tool server kit end to end through an engine. A session started with `runRole` from a role whose… |
+| [`transcript.ts`](conformance/transcript.ts.md)             | Conformance suite: `transcript` reads a session's items oldest first with their turns, tool calls paired with their… |
+| [`turnControl.ts`](conformance/turnControl.ts.md)           | Conformance suite: `interrupt`, `send` while a turn runs, `steer` and `queue`. Busy turns come from… |
+| [`turns.ts`](conformance/turns.ts.md)                       | Conformance suite: one turn runs end to end on a fresh session, and the session summary reads as the contract says. A… |
+| [`usage.ts`](conformance/usage.ts.md)                       | Conformance suite: the subscription meters of a harness; runs only when the subject's harness declares `usage`. |

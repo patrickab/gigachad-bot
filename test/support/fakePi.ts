@@ -26,6 +26,15 @@
 //   the fork's `piMcpConfig`: `{ mcpServers: { <name>: { url, headers, exposure } } }`, `$` before `$` or `!` escaped);
 //   a call shows as Pi's MCP tool `mcp__<server>__<tool>`, a JSON-RPC error or `isError` result as a failed call
 // - A step that throws (no such MCP entry, the server unreachable while listing) ends the turn as failed
+// - Every assistant `message_end` carries Pi's `usage` (`FAKE_PI_MESSAGE_USAGE`) and the current model's
+//   `provider` / `model`; the fork sums the usage per turn and records the model as the provider turn's
+// - Two models, both `reasoning: true` (the fork then offers thinking levels off..high); `set_model` and
+//   `set_thinking_level` change what `get_state` reports, as Pi does
+// - `askDialog` sends one `extension_ui_request` and waits for its `extension_ui_response` (which, as in Pi, gets no
+//   `response` record), then answers with what it received: the value, `true` / `false`, or `cancelled`
+// - `get_commands` lists `FAKE_PI_COMMANDS`: a `/<turnless>` prompt is answered `disposition: "handled"` and plays
+//   no turn; any other prompt, `/<turnStarting> ...` too, plays a turn. A process that gets no prompt (the fork's
+//   short-lived command lister) exits 0 when its stdin closes
 // Imported by tests for `writeFakePiLauncher`, whose launcher the rig sets as `pi-bare`'s `binaryPath`, and for the
 // directive builders. Must stay free of dependencies: the fork's server runs it as its own process.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
@@ -38,8 +47,19 @@ import type { Json } from "../../src/contract";
 import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry, type McpToolResult } from "./mcpClient";
 
 export const FAKE_PI_REPLY_PREFIX = "fake reply to: ";
-/** The one model the fake lists; the fork names it `<provider>/<id>`. */
+/** The model the fake starts on; the fork names it `<provider>/<id>`. */
 export const FAKE_PI_MODEL = { provider: "fake", id: "echo", name: "Fake echo" };
+/** The other model the fake lists, so a model switch has a target. */
+export const FAKE_PI_SECOND_MODEL = { provider: "fake", id: "echo-2", name: "Second fake echo" };
+/** Pi's `usage` on every assistant `message_end`; distinct values so a field mix-up shows. */
+export const FAKE_PI_MESSAGE_USAGE = { input: 120, output: 45, cacheRead: 30, cacheWrite: 7, totalTokens: 202 };
+/** The commands `get_commands` lists, by name without the slash. */
+export const FAKE_PI_COMMANDS = {
+  /** A prompt template: Pi expands it and plays a turn. */
+  turnStarting: "fake-review",
+  /** An extension command: Pi handles it without a turn. */
+  turnless: "fake-status",
+};
 /** Pause between two streamed text deltas unless a directive sets its own. */
 export const DEFAULT_STREAM_PAUSE_MS = 300;
 
@@ -55,8 +75,25 @@ const DIRECTIVE_PATTERN = /<fake-pi>(.*?)<\/fake-pi>/gs;
 /** Ends the history the fork inlines ahead of the user's text (a fork whose native fork failed, a handoff). */
 const INLINE_CONTEXT_SEPARATOR = "\n\nUser message:\n";
 const FRONTMATTER_NAME_PATTERN = /^---\n[\s\S]*?^name:\s*(.+?)\s*$[\s\S]*?^---$/m;
+const FAKE_PI_MODELS = [FAKE_PI_MODEL, FAKE_PI_SECOND_MODEL].map((model) => ({
+  ...model,
+  contextWindow: FAKE_CONTEXT_WINDOW_TOKENS,
+  reasoning: true,
+}));
+const LISTED_COMMANDS = [
+  { name: FAKE_PI_COMMANDS.turnStarting, description: "Review the workspace", source: "prompt" },
+  { name: FAKE_PI_COMMANDS.turnless, description: "Show the extension's status", source: "extension" },
+];
+const CANCELLED_DIALOG_ANSWER = "cancelled";
 
 type PiRecord = Record<string, unknown>;
+type PiModel = (typeof FAKE_PI_MODELS)[number];
+
+/** A dialog as the conformance scenario names it. */
+export type FakePiDialog =
+  | { kind: "select"; title: string; options: string[] }
+  | { kind: "confirm"; title: string; message: string }
+  | { kind: "input"; title: string; multiline: boolean; prefill?: string };
 
 /** One scripted part of a turn; a prompt carries them as directives. */
 type FakePiStep =
@@ -71,7 +108,8 @@ type FakePiStep =
   | { kind: "listServerTools"; server: string }
   | { kind: "callServerTool"; server: string; tool: string; input: { [key: string]: Json } }
   | { kind: "revealPrompt" }
-  | { kind: "revealSteer" };
+  | { kind: "revealSteer" }
+  | { kind: "dialog"; request: PiRecord };
 
 function directive(step: FakePiStep): string {
   return `<fake-pi>${JSON.stringify(step)}</fake-pi>`;
@@ -143,6 +181,36 @@ export function revealSteer(): string {
 }
 
 /**
+ * One extension dialog, then one assistant message holding the answer Pi received.
+ * Pi's `input` has no prefill, only its `editor` (`multiline`) does: an input with `prefill` is refused.
+ */
+export function askDialog(dialog: FakePiDialog): string {
+  return directive({ kind: "dialog", request: extensionUiRequestOf(dialog) });
+}
+
+function extensionUiRequestOf(dialog: FakePiDialog): PiRecord {
+  switch (dialog.kind) {
+    case "select":
+      return { method: "select", title: dialog.title, options: dialog.options };
+    case "confirm":
+      return { method: "confirm", title: dialog.title, message: dialog.message };
+    case "input":
+      if (dialog.multiline) return { method: "editor", title: dialog.title, prefill: dialog.prefill ?? "" };
+      if (dialog.prefill !== undefined) {
+        throw new Error(`Pi's single-line input dialog takes no prefill, got '${dialog.prefill}'`);
+      }
+      return { method: "input", title: dialog.title };
+  }
+}
+
+/** The answer of an `extension_ui_response` as text: the value, `true` / `false`, or `cancelled`. */
+function dialogAnswerText(response: PiRecord): string {
+  if (typeof response.value === "string") return response.value;
+  if (typeof response.confirmed === "boolean") return String(response.confirmed);
+  return CANCELLED_DIALOG_ANSWER;
+}
+
+/**
  * Writes a native Pi session file into `directory`: the header for `cwd` and one finished exchange.
  * Resolves its absolute path.
  */
@@ -210,6 +278,30 @@ function pause(milliseconds: number, signal: AbortSignal): Promise<void> {
   });
 }
 
+/** The answers to the extension dialogs this process asked, by request id. */
+class DialogAnswers {
+  private readonly waiting = new Map<string, (response: PiRecord | undefined) => void>();
+
+  /** Resolves the answer to request `id`, or `undefined` when `signal` aborts first. */
+  awaitAnswer(id: string, signal: AbortSignal): Promise<PiRecord | undefined> {
+    return new Promise((resolveAnswer) => {
+      this.waiting.set(id, resolveAnswer);
+      void untilAborted(signal).then(() => {
+        this.waiting.delete(id);
+        resolveAnswer(undefined);
+      });
+    });
+  }
+
+  /** Hands an `extension_ui_response` to the step waiting for it; one for no open request is dropped, as in Pi. */
+  deliver(response: PiRecord): void {
+    const id = String(response.id);
+    const resolveAnswer = this.waiting.get(id);
+    this.waiting.delete(id);
+    resolveAnswer?.(response);
+  }
+}
+
 /** The steer texts that reach one running turn, buffered until a step takes them. */
 class SteerInbox {
   private readonly received: string[] = [];
@@ -255,6 +347,9 @@ class TurnPlayer {
     private readonly launchArguments: string[],
     private readonly promptText: string,
     private readonly steers: SteerInbox,
+    private readonly dialogs: DialogAnswers,
+    /** The model whose `provider` / `model` each assistant message reports. */
+    private readonly currentModel: () => PiModel,
   ) {}
 
   /** Plays the steps as one turn; ends it as settled, failed or aborted. */
@@ -314,6 +409,13 @@ class TurnPlayer {
         const steerText = await this.steers.next(this.signal);
         if (steerText === undefined) return;
         return this.streamText([steerText], 0);
+      }
+      case "dialog": {
+        const id = `fake-dialog-${crypto.randomUUID()}`;
+        this.emit({ type: "extension_ui_request", id, ...step.request });
+        const response = await this.dialogs.awaitAnswer(id, this.signal);
+        if (response === undefined) return;
+        return this.streamText([dialogAnswerText(response)], 0);
       }
     }
   }
@@ -388,7 +490,9 @@ class TurnPlayer {
 
   private endMessage(ending: { stopReason: string; errorMessage?: string }): void {
     if (this.content === null) return;
-    this.emit({ type: "message_end", message: { role: "assistant", content: this.content, ...ending } });
+    const { provider, id: model } = this.currentModel();
+    const message = { role: "assistant", content: this.content, provider, model, usage: FAKE_PI_MESSAGE_USAGE };
+    this.emit({ type: "message_end", message: { ...message, ...ending } });
     this.content = null;
   }
 
@@ -407,6 +511,9 @@ function runFakePi(argv: string[]): void {
   let runningTurn: AbortController | null = null;
   let runningTurnSteers: SteerInbox | null = null;
   let playedTurnCount = 0;
+  let currentModel: PiModel = FAKE_PI_MODELS[0]!;
+  let thinkingLevel = "off";
+  const dialogs = new DialogAnswers();
   const emit = (record: PiRecord) => process.stdout.write(`${JSON.stringify(record)}\n`);
 
   const respond = (request: PiRecord): PiRecord => {
@@ -418,7 +525,8 @@ function runFakePi(argv: string[]): void {
           data: {
             sessionFile: session.sessionFile,
             sessionId: "00000000-0000-4000-8000-000000000001",
-            thinkingLevel: "off",
+            model: currentModel,
+            thinkingLevel,
             isStreaming: runningTurn !== null,
             isCompacting: false,
             steeringMode: "one-at-a-time",
@@ -431,10 +539,21 @@ function runFakePi(argv: string[]): void {
       case "get_available_models":
         return {
           ...response,
-          data: { models: [{ ...FAKE_PI_MODEL, contextWindow: FAKE_CONTEXT_WINDOW_TOKENS, reasoning: false }] },
+          data: { models: FAKE_PI_MODELS },
         };
+      case "set_model": {
+        const model = FAKE_PI_MODELS.find((candidate) => isModelNamed(candidate, request));
+        if (model === undefined) {
+          return { ...response, success: false, error: `Model not found: ${request.provider}/${request.modelId}` };
+        }
+        currentModel = model;
+        return { ...response, data: model };
+      }
+      case "set_thinking_level":
+        thinkingLevel = String(request.level);
+        return response;
       case "get_commands":
-        return { ...response, data: { commands: [] } };
+        return { ...response, data: { commands: LISTED_COMMANDS } };
       case "get_entries":
         return { ...response, data: { entries: [], leafId: null } };
       case "get_session_stats": {
@@ -448,6 +567,7 @@ function runFakePi(argv: string[]): void {
         if (runningTurn !== null && request.streamingBehavior === undefined) {
           return { ...response, success: false, error: BUSY_PROMPT_ERROR };
         }
+        if (isTurnlessCommand(request)) return { ...response, data: { disposition: "handled" } };
         return response;
       default:
         return response;
@@ -467,14 +587,25 @@ function runFakePi(argv: string[]): void {
     };
     const promptText = String(prompt.message ?? "");
     const recordTurn = (answer: string) => appendPlayedTurn(session.sessionFile, promptText, answer);
-    await new TurnPlayer(emitWhileRunning, recordTurn, turn.signal, argv, promptText, steers).play(stepsOf(promptText));
+    const player = new TurnPlayer(
+      emitWhileRunning,
+      recordTurn,
+      turn.signal,
+      argv,
+      promptText,
+      steers,
+      dialogs,
+      () => currentModel,
+    );
+    await player.play(stepsOf(promptText));
   };
 
   const input = createInterface({ input: process.stdin });
   input.on("line", (line) => {
     if (line.trim().length === 0) return;
     const record = JSON.parse(line) as PiRecord;
-    const isNewTurn = record.type === "prompt" && runningTurn === null;
+    if (record.type === "extension_ui_response") return dialogs.deliver(record);
+    const isNewTurn = record.type === "prompt" && runningTurn === null && !isTurnlessCommand(record);
     const isSteer = record.type === "prompt" && runningTurn !== null && record.streamingBehavior === "steer";
     if (record.id !== undefined) emit(respond(record));
     if (record.type === "abort") runningTurn?.abort();
@@ -482,6 +613,16 @@ function runFakePi(argv: string[]): void {
     if (isNewTurn) void playTurn(record);
   });
   input.on("close", () => process.exit(0));
+}
+
+function isModelNamed(model: PiModel, request: PiRecord): boolean {
+  return model.provider === request.provider && model.id === request.modelId;
+}
+
+/** A prompt invoking the turnless command, with or without arguments. */
+function isTurnlessCommand(prompt: PiRecord): boolean {
+  const commandName = /^\/(\S+)/.exec(String(prompt.message ?? ""))?.[1];
+  return prompt.type === "prompt" && commandName === FAKE_PI_COMMANDS.turnless;
 }
 
 /** What the fork's bare launch passed this process; see the header for where each part comes from. */

@@ -22,6 +22,7 @@ const IMAGE_MESSAGE: UserContent[] = [{ type: "image", mimeType: "image/png", da
 const UNKNOWN_CHECKPOINT = "unknown-checkpoint" as CheckpointId;
 const UNKNOWN_IMAGE = "unknown-image" as ImageId;
 const UNKNOWN_SECRET_REQUEST = "unknown-secret-request";
+const UNKNOWN_COMMAND = "unknown-command";
 
 /** What a gated call runs on. */
 type GatedCallContext = { engine: Engine; session: SessionId; subject: ConformanceSubject; workspace: string };
@@ -60,6 +61,14 @@ const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
     ({ engine, session }) =>
       engine.send(session, { message: TEXT_MESSAGE, outputSchema: { type: "object", properties: {} } }),
   ],
+  modelSwitch: [({ engine, session, subject }) => engine.setModel(session, { model: subject.model })],
+  commands: [
+    ({ engine, session }) => engine.commands(session),
+    ({ engine, session }) => engine.runCommand(session, { name: UNKNOWN_COMMAND }),
+  ],
+  // `answerDialog` names no session, so an unknown request may answer `not_found` instead.
+  dialogs: [({ engine, session }) => engine.pendingDialogs(session)],
+  delete: [({ engine, session }) => engine.deleteSession(session)],
 };
 
 export function registerCapabilitySuite(subject: ConformanceSubject): void {

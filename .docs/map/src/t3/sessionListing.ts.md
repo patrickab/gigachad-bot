@@ -1,6 +1,27 @@
 # `src/t3/sessionListing.ts`
 
-Finding and organising sessions on the t3 fork: listing, search, archive and pin; native import is rejected.
+Lists, searches, archives and pins sessions on the t3 fork.
+
+Reads the fork's active shell snapshot over HTTP and the archived snapshot over RPC, then filters, sorts and pages them locally. Only top-level sessions are listed: a harness subagent's child thread is dropped before paging.
+
+Consumes:
+- GET /api/orchestration/shell
+- RPC orchestration.getArchivedShellSnapshot, orchestration.getThreadProjection (fields runs), orchestration.searchThreads, orchestration.dispatchCommand (thread.archive/unarchive/pin/unpin)
+- toSessionSummary from mapping.ts
+
+Provides:
+- list, search, archive, pin
+- CAPABILITIES: search, archive, pin
+
+Invariants:
+- A thread is a session only when worktreePath is not null and it is not deleted (isSessionThread)
+- A thread with lineage.relationshipToParent "subagent" is never in list or search, but stays readable by id through getSession/transcript elsewhere
+- Subagent threads are removed before filtering and paging, so they never shorten a page
+- The workspace filter and search workspace scope compare thread.worktreePath to the given path exactly
+
+Facts:
+- A Claude subagent's child thread copies its parent's worktreePath, so only its lineage tells it apart
+- The fork's orchestration.searchThreads already excludes subagent threads, side chats and workflow steps
 
 ## Directory
 
@@ -21,16 +42,15 @@ Finding and organising sessions on the t3 fork: listing, search, archive and pin
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CAPABILITIES`](#interface-CAPABILITIES) | constant | ×0 | ×0 |  | `src/t3/sessionListing.ts:31` |
-| [`archive`](#interface-archive) | function | ×0 | ×0 |  | `src/t3/sessionListing.ts:96-100` |
-| [`importNative`](#interface-importNative) | function | ×0 | ×0 |  | `src/t3/sessionListing.ts:108-110` |
-| [`list`](#interface-list) | function | ×0 | ×0 |  | `src/t3/sessionListing.ts:52-64` |
-| [`pin`](#interface-pin) | function | ×0 | ×0 |  | `src/t3/sessionListing.ts:102-106` |
-| [`search`](#interface-search) | function | ×0 | ×0 |  | `src/t3/sessionListing.ts:66-94` |
+| [`CAPABILITIES`](#interface-CAPABILITIES) | constant | ×0 | ×0 |  | `src/t3/sessionListing.ts:32` |
+| [`archive`](#interface-archive) | function | ×0 | ×0 |  | `src/t3/sessionListing.ts:100-104` |
+| [`list`](#interface-list) | function | ×0 | ×0 |  | `src/t3/sessionListing.ts:56-68` |
+| [`pin`](#interface-pin) | function | ×0 | ×0 |  | `src/t3/sessionListing.ts:106-110` |
+| [`search`](#interface-search) | function | ×0 | ×0 |  | `src/t3/sessionListing.ts:70-98` |
 
 <a id="interface-CAPABILITIES"></a>
 
-**`CAPABILITIES`** · `src/t3/sessionListing.ts:31` · constant · ×0 files · ×0 uses
+**`CAPABILITIES`** · `src/t3/sessionListing.ts:32` · constant · ×0 files · ×0 uses
 
 ```ts
 export const CAPABILITIES: ReadonlySet<Capability>
@@ -38,23 +58,15 @@ export const CAPABILITIES: ReadonlySet<Capability>
 
 <a id="interface-archive"></a>
 
-**`archive`** · `src/t3/sessionListing.ts:96-100` · function · ×0 files · ×0 uses
+**`archive`** · `src/t3/sessionListing.ts:100-104` · function · ×0 files · ×0 uses
 
 ```ts
 export async function archive(wire: Wire, id: SessionId, archived: boolean): Promise<void>
 ```
 
-<a id="interface-importNative"></a>
-
-**`importNative`** · `src/t3/sessionListing.ts:108-110` · function · ×0 files · ×0 uses
-
-```ts
-export async function importNative(_wire: Wire, _input: { harness: HarnessId; path: string }): Promise<SessionSummary>
-```
-
 <a id="interface-list"></a>
 
-**`list`** · `src/t3/sessionListing.ts:52-64` · function · ×0 files · ×0 uses
+**`list`** · `src/t3/sessionListing.ts:56-68` · function · ×0 files · ×0 uses
 
 ```ts
 export async function list(wire: Wire, opts: ListOptions = {}): Promise<Page<SessionSummary>>
@@ -62,7 +74,7 @@ export async function list(wire: Wire, opts: ListOptions = {}): Promise<Page<Ses
 
 <a id="interface-pin"></a>
 
-**`pin`** · `src/t3/sessionListing.ts:102-106` · function · ×0 files · ×0 uses
+**`pin`** · `src/t3/sessionListing.ts:106-110` · function · ×0 files · ×0 uses
 
 ```ts
 export async function pin(wire: Wire, id: SessionId, pinned: boolean): Promise<void>
@@ -70,7 +82,7 @@ export async function pin(wire: Wire, id: SessionId, pinned: boolean): Promise<v
 
 <a id="interface-search"></a>
 
-**`search`** · `src/t3/sessionListing.ts:66-94` · function · ×0 files · ×0 uses
+**`search`** · `src/t3/sessionListing.ts:70-98` · function · ×0 files · ×0 uses
 
 ```ts
 export async function search(

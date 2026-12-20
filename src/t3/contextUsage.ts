@@ -6,7 +6,8 @@
 // - `sessionContextUsage` is the one rule which provider turns count; `events.ts` derives its `context.usage` events
 //   with it from the same records kept from the stream, so an event equals what `contextUsage` answers
 // - Declares the capabilities it supports in `CAPABILITIES`; `engine.ts` assembles the engine's set from it
-// Works with `engine.ts` (delegates here), `events.ts` and `wire.ts`.
+// - Also declares the provider turn's per-turn counts (`turnTokenUsage`), which `mapping.ts` sums into a turn's usage
+// Works with `engine.ts` (delegates here), `events.ts`, `mapping.ts` and `wire.ts`.
 import type { Capability, ContextUsage, SessionId } from "harness-bridge";
 
 import { translatingWireErrors } from "./errors";
@@ -18,8 +19,26 @@ export const CAPABILITIES: ReadonlySet<Capability> = new Set(["contextUsage"]);
 /** The fork's token usage of one provider turn, as far as this module reads it. */
 export type T3TokenUsage = { usedTokens: number; maxTokens?: number | null; updatedAt: string };
 
-/** The fork's provider turn, as far as this module reads it. */
-export type T3ProviderTurn = { id: string; runAttemptId?: string | null; tokenUsage?: T3TokenUsage };
+/**
+ * The fork's token counts of one provider turn, as far as `mapping.ts` reads them (fork: providerRuntime.ts).
+ * `inputTokens` includes cache reads (`cachedInputTokens`) and writes (`cacheCreationTokens`); both counts are
+ * present when `usageStatus` is `complete`.
+ */
+export type T3TurnTokenUsage = {
+  usageStatus: "complete" | "partial" | "unavailable";
+  inputTokens?: number;
+  outputTokens?: number;
+  cachedInputTokens?: number;
+  cacheCreationTokens?: number;
+};
+
+/** The fork's provider turn, as far as this module and `mapping.ts` read it. */
+export type T3ProviderTurn = {
+  id: string;
+  runAttemptId?: string | null;
+  tokenUsage?: T3TokenUsage;
+  turnTokenUsage?: T3TurnTokenUsage;
+};
 
 /** The fork's run attempt, as far as this module reads it. */
 export type T3RunAttempt = { id: string; runId: string };

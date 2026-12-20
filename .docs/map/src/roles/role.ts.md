@@ -9,6 +9,7 @@ Role file types: the loaded `Role`, the per-run input, the run result and the tw
 ## Imports
 
 - [`src/contract.ts`](../contract.ts.md)
+- [`src/tools/types.ts`](../tools/types.ts.md)
 
 ## Imported by
 
@@ -20,17 +21,17 @@ Role file types: the loaded `Role`, the per-run input, the run result and the tw
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Role`](#interface-Role) | type | ×2 | ×8 |  | `src/roles/role.ts:19-41` |
-| [`RoleError`](#interface-RoleError) | class | ×1 | ×6 | A role file that is missing or invalid; `issues` lists every problem, each naming its field. | `src/roles/role.ts:59-68` |
-| [`RoleRun`](#interface-RoleRun) | type | ×1 | ×1 |  | `src/roles/role.ts:54` |
-| [`RoleRunError`](#interface-RoleRunError) | class | ×1 | ×2 | Rejects `RoleRun.handoff` when the first turn does not complete with a valid handoff. | `src/roles/role.ts:73-82` |
-| [`RoleRunInput`](#interface-RoleRunInput) | type | ×1 | ×2 |  | `src/roles/role.ts:43-52` |
-| [`RoleErrorCode`](#interface-RoleErrorCode) | type | ×0 | ×0 |  | `src/roles/role.ts:56` |
-| [`RoleRunErrorCode`](#interface-RoleRunErrorCode) | type | ×0 | ×0 |  | `src/roles/role.ts:70` |
+| [`Role`](#interface-Role) | type | ×2 | ×10 |  | `src/roles/role.ts:21-45` |
+| [`RoleError`](#interface-RoleError) | class | ×1 | ×6 | A role file that is missing or invalid; `issues` lists every problem, each naming its field. | `src/roles/role.ts:65-74` |
+| [`RoleRun`](#interface-RoleRun) | type | ×1 | ×1 |  | `src/roles/role.ts:60` |
+| [`RoleRunError`](#interface-RoleRunError) | class | ×1 | ×2 | Rejects `RoleRun.handoff` when the first turn does not complete with a valid handoff. | `src/roles/role.ts:79-88` |
+| [`RoleRunInput`](#interface-RoleRunInput) | type | ×1 | ×2 |  | `src/roles/role.ts:47-58` |
+| [`RoleErrorCode`](#interface-RoleErrorCode) | type | ×0 | ×0 |  | `src/roles/role.ts:62` |
+| [`RoleRunErrorCode`](#interface-RoleRunErrorCode) | type | ×0 | ×0 |  | `src/roles/role.ts:76` |
 
 <a id="interface-Role"></a>
 
-**`Role`** · `src/roles/role.ts:19-41` · type · ×2 files · ×8 uses
+**`Role`** · `src/roles/role.ts:21-45` · type · ×2 files · ×10 uses
 
 ```ts
 export type Role<H = unknown>
@@ -38,7 +39,7 @@ export type Role<H = unknown>
 
 <a id="interface-RoleError"></a>
 
-**`RoleError`** · `src/roles/role.ts:59-68` · class · ×1 files · ×6 uses
+**`RoleError`** · `src/roles/role.ts:65-74` · class · ×1 files · ×6 uses
 
 ```ts
 export class RoleError extends Error
@@ -48,7 +49,7 @@ A role file that is missing or invalid; `issues` lists every problem, each namin
 
 <a id="interface-RoleRun"></a>
 
-**`RoleRun`** · `src/roles/role.ts:54` · type · ×1 files · ×1 uses
+**`RoleRun`** · `src/roles/role.ts:60` · type · ×1 files · ×1 uses
 
 ```ts
 export type RoleRun<H>
@@ -56,7 +57,7 @@ export type RoleRun<H>
 
 <a id="interface-RoleRunError"></a>
 
-**`RoleRunError`** · `src/roles/role.ts:73-82` · class · ×1 files · ×2 uses
+**`RoleRunError`** · `src/roles/role.ts:79-88` · class · ×1 files · ×2 uses
 
 ```ts
 export class RoleRunError extends Error
@@ -66,7 +67,7 @@ Rejects `RoleRun.handoff` when the first turn does not complete with a valid han
 
 <a id="interface-RoleRunInput"></a>
 
-**`RoleRunInput`** · `src/roles/role.ts:43-52` · type · ×1 files · ×2 uses
+**`RoleRunInput`** · `src/roles/role.ts:47-58` · type · ×1 files · ×2 uses
 
 ```ts
 export type RoleRunInput
@@ -74,7 +75,7 @@ export type RoleRunInput
 
 <a id="interface-RoleErrorCode"></a>
 
-**`RoleErrorCode`** · `src/roles/role.ts:56` · type · ×0 files · ×0 uses
+**`RoleErrorCode`** · `src/roles/role.ts:62` · type · ×0 files · ×0 uses
 
 ```ts
 export type RoleErrorCode
@@ -82,7 +83,7 @@ export type RoleErrorCode
 
 <a id="interface-RoleRunErrorCode"></a>
 
-**`RoleRunErrorCode`** · `src/roles/role.ts:70` · type · ×0 files · ×0 uses
+**`RoleRunErrorCode`** · `src/roles/role.ts:76` · type · ×0 files · ×0 uses
 
 ```ts
 export type RoleRunErrorCode

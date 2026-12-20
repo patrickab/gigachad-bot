@@ -1,6 +1,31 @@
 # `src/t3/engine.ts`
 
-The `Engine` on the t3 fork: each operation as calls on one wire connection, failures as `EngineError`.
+The Engine implementation on the t3 fork: each operation as calls on one wire connection.
+
+Delegates operation groups to sibling modules and owns session creation (project ensure, agent definition PUT, launch, wait for workspace record) and the assembly of engine-wide and per-harness capabilities from the groups' declarations.
+
+Consumes:
+- Wire (src/t3/wire.ts) calls: server.getConfig, orchestration.launchThread, orchestration.getThreadProjection, projects.mutate
+- HTTP GET /api/orchestration/shell for the project list
+- ThreadDefinitions and translateDefinition from agentDefinition.ts
+- Each group module's CAPABILITIES and optional UNPROVEN_CAPABILITIES_BY_HARNESS
+
+Provides:
+- T3Engine class implementing Engine
+- harnesses(): provider instances that are enabled and installed, each with capabilitiesOfHarness
+- importNative delegates to nativeImport.ts, handing it capabilitiesOfHarness, this connection's ThreadDefinitions and projectFor
+- usage, setModel, commands, runCommand, pendingDialogs, answerDialog, deleteSession, browser delegate as group.operation(wire, capabilitiesOfHarness, ...args)
+- rewind passes its restoreFiles option through to checkpoints.rewind
+
+Invariants:
+- A session is a thread launched with workspaceStrategy existing_worktree, so its worktreePath is the workspace verbatim
+- Only bare harnesses (pi-bare, claude-bare, codex-bare) get capabilities; every other harness gets none
+- A bare harness declares every group capability except the union of the groups' UNPROVEN_CAPABILITIES_BY_HARNESS for it; declaring one needs no edit here
+- projectFor is the only code that finds or creates a workspace's project, for createSession and importNative alike
+
+Facts:
+- projectFor (private) finds a project by exact workspaceRoot string match in the shell snapshot, else creates it with projects.mutate type project.create
+- answerSecret rejects unsupported here
 
 ## Directory
 
@@ -9,15 +34,22 @@ The `Engine` on the t3 fork: each operation as calls on one wire connection, fai
 ## Imports
 
 - [`src/t3/agentDefinition.ts`](agentDefinition.ts.md)
+- [`src/t3/browser.ts`](browser.ts.md)
 - [`src/t3/checkpoints.ts`](checkpoints.ts.md)
+- [`src/t3/commands.ts`](commands.ts.md)
 - [`src/t3/contextUsage.ts`](contextUsage.ts.md)
+- [`src/t3/dialogs.ts`](dialogs.ts.md)
 - [`src/t3/errors.ts`](errors.ts.md)
 - [`src/t3/events.ts`](events.ts.md)
 - [`src/t3/mapping.ts`](mapping.ts.md)
+- [`src/t3/modelSelection.ts`](modelSelection.ts.md)
+- [`src/t3/nativeImport.ts`](nativeImport.ts.md)
+- [`src/t3/sessionDeletion.ts`](sessionDeletion.ts.md)
 - [`src/t3/sessionListing.ts`](sessionListing.ts.md)
 - [`src/t3/threadRuns.ts`](threadRuns.ts.md)
 - [`src/t3/transcript.ts`](transcript.ts.md)
 - [`src/t3/turnControl.ts`](turnControl.ts.md)
+- [`src/t3/usage.ts`](usage.ts.md)
 - [`src/t3/wire.ts`](wire.ts.md)
 - [`src/t3/wireTypes.ts`](wireTypes.ts.md)
 
@@ -29,11 +61,11 @@ The `Engine` on the t3 fork: each operation as calls on one wire connection, fai
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`T3Engine`](#interface-T3Engine) | class | ×1 | ×1 |  | `src/t3/engine.ts:66-241` |
+| [`T3Engine`](#interface-T3Engine) | class | ×1 | ×1 |  | `src/t3/engine.ts:139-353` |
 
 <a id="interface-T3Engine"></a>
 
-**`T3Engine`** · `src/t3/engine.ts:66-241` · class · ×1 files · ×1 uses
+**`T3Engine`** · `src/t3/engine.ts:139-353` · class · ×1 files · ×1 uses
 
 ```ts
 export class T3Engine implements Engine

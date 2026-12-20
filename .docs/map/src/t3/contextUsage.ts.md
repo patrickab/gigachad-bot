@@ -1,6 +1,21 @@
 # `src/t3/contextUsage.ts`
 
-A session's context usage on the t3 fork: the token usage the fork records on each provider turn when it finalizes.
+Derives a session's context usage from the token usage the t3 fork records on its provider turns.
+
+Consumes:
+- orchestration.getThreadProjection with fields providerTurns, attempts, runs
+- providerTurn.tokenUsage {usedTokens, maxTokens?, updatedAt} (not providerThread.contextUsage)
+
+Provides:
+- contextUsage(wire, id): latest non-rolled-back provider turn's usage; none yet answers {usedTokens 0, windowTokens null}
+- sessionContextUsage(records): the single rule events.ts reuses for context.usage events
+- CAPABILITIES: contextUsage
+- Provider turn types, including turnTokenUsage (per-turn counts) that mapping.ts sums into a turn's usage
+
+Invariants:
+- Provider turns of runs with status rolled_back (linked via run attempt) are excluded
+- Newest by tokenUsage.updatedAt wins
+- The fork's turnTokenUsage.inputTokens includes cache reads and writes
 
 ## Directory
 
@@ -16,32 +31,45 @@ A session's context usage on the t3 fork: the token usage the fork records on ea
 
 - [`src/t3/engine.ts`](engine.ts.md)
 - [`src/t3/events.ts`](events.ts.md)
+- [`src/t3/mapping.ts`](mapping.ts.md)
+- [`src/t3/threadRuns.ts`](threadRuns.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`T3ProviderTurn`](#interface-T3ProviderTurn) | type | ×1 | ×3 | The fork's provider turn, as far as this module reads it. | `src/t3/contextUsage.ts:22` |
-| [`T3RunAttempt`](#interface-T3RunAttempt) | type | ×1 | ×2 | The fork's run attempt, as far as this module reads it. | `src/t3/contextUsage.ts:25` |
-| [`T3TokenUsage`](#interface-T3TokenUsage) | type | ×1 | ×2 | The fork's token usage of one provider turn, as far as this module reads it. | `src/t3/contextUsage.ts:19` |
-| [`T3UsageRecords`](#interface-T3UsageRecords) | type | ×1 | ×2 | The thread's records a session's context usage is derived from. | `src/t3/contextUsage.ts:28-32` |
-| [`sessionContextUsage`](#interface-sessionContextUsage) | function | ×1 | ×1 | The latest token usage of the provider turns no rewind rolled back. | `src/t3/contextUsage.ts:46-48` |
-| [`CAPABILITIES`](#interface-CAPABILITIES) | constant | ×0 | ×0 |  | `src/t3/contextUsage.ts:16` |
-| [`contextUsage`](#interface-contextUsage) | function | ×0 | ×0 | Rejects `not_found` for an unknown session. | `src/t3/contextUsage.ts:35-43` |
+| [`T3UsageRecords`](#interface-T3UsageRecords) | type | ×3 | ×4 | The thread's records a session's context usage is derived from. | `src/t3/contextUsage.ts:47-51` |
+| [`T3ProviderTurn`](#interface-T3ProviderTurn) | type | ×1 | ×3 | The fork's provider turn, as far as this module and `mapping.ts` read it. | `src/t3/contextUsage.ts:36-41` |
+| [`T3RunAttempt`](#interface-T3RunAttempt) | type | ×1 | ×2 | The fork's run attempt, as far as this module reads it. | `src/t3/contextUsage.ts:44` |
+| [`T3TokenUsage`](#interface-T3TokenUsage) | type | ×1 | ×2 | The fork's token usage of one provider turn, as far as this module reads it. | `src/t3/contextUsage.ts:20` |
+| [`T3TurnTokenUsage`](#interface-T3TurnTokenUsage) | type | ×1 | ×2 | The fork's token counts of one provider turn, as far as `mapping.ts` reads them (fork: providerRuntime.ts).… | `src/t3/contextUsage.ts:27-33` |
+| [`sessionContextUsage`](#interface-sessionContextUsage) | function | ×1 | ×1 | The latest token usage of the provider turns no rewind rolled back. | `src/t3/contextUsage.ts:65-67` |
+| [`CAPABILITIES`](#interface-CAPABILITIES) | constant | ×0 | ×0 |  | `src/t3/contextUsage.ts:17` |
+| [`contextUsage`](#interface-contextUsage) | function | ×0 | ×0 | Rejects `not_found` for an unknown session. | `src/t3/contextUsage.ts:54-62` |
+
+<a id="interface-T3UsageRecords"></a>
+
+**`T3UsageRecords`** · `src/t3/contextUsage.ts:47-51` · type · ×3 files · ×4 uses
+
+```ts
+export type T3UsageRecords
+```
+
+The thread's records a session's context usage is derived from.
 
 <a id="interface-T3ProviderTurn"></a>
 
-**`T3ProviderTurn`** · `src/t3/contextUsage.ts:22` · type · ×1 files · ×3 uses
+**`T3ProviderTurn`** · `src/t3/contextUsage.ts:36-41` · type · ×1 files · ×3 uses
 
 ```ts
 export type T3ProviderTurn
 ```
 
-The fork's provider turn, as far as this module reads it.
+The fork's provider turn, as far as this module and `mapping.ts` read it.
 
 <a id="interface-T3RunAttempt"></a>
 
-**`T3RunAttempt`** · `src/t3/contextUsage.ts:25` · type · ×1 files · ×2 uses
+**`T3RunAttempt`** · `src/t3/contextUsage.ts:44` · type · ×1 files · ×2 uses
 
 ```ts
 export type T3RunAttempt
@@ -51,7 +79,7 @@ The fork's run attempt, as far as this module reads it.
 
 <a id="interface-T3TokenUsage"></a>
 
-**`T3TokenUsage`** · `src/t3/contextUsage.ts:19` · type · ×1 files · ×2 uses
+**`T3TokenUsage`** · `src/t3/contextUsage.ts:20` · type · ×1 files · ×2 uses
 
 ```ts
 export type T3TokenUsage
@@ -59,19 +87,21 @@ export type T3TokenUsage
 
 The fork's token usage of one provider turn, as far as this module reads it.
 
-<a id="interface-T3UsageRecords"></a>
+<a id="interface-T3TurnTokenUsage"></a>
 
-**`T3UsageRecords`** · `src/t3/contextUsage.ts:28-32` · type · ×1 files · ×2 uses
+**`T3TurnTokenUsage`** · `src/t3/contextUsage.ts:27-33` · type · ×1 files · ×2 uses
 
 ```ts
-export type T3UsageRecords
+export type T3TurnTokenUsage
 ```
 
-The thread's records a session's context usage is derived from.
+The fork's token counts of one provider turn, as far as `mapping.ts` reads them (fork: providerRuntime.ts).
+`inputTokens` includes cache reads (`cachedInputTokens`) and writes (`cacheCreationTokens`); both counts are
+present when `usageStatus` is `complete`.
 
 <a id="interface-sessionContextUsage"></a>
 
-**`sessionContextUsage`** · `src/t3/contextUsage.ts:46-48` · function · ×1 files · ×1 uses
+**`sessionContextUsage`** · `src/t3/contextUsage.ts:65-67` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionContextUsage(records: T3UsageRecords): ContextUsage
@@ -81,7 +111,7 @@ The latest token usage of the provider turns no rewind rolled back.
 
 <a id="interface-CAPABILITIES"></a>
 
-**`CAPABILITIES`** · `src/t3/contextUsage.ts:16` · constant · ×0 files · ×0 uses
+**`CAPABILITIES`** · `src/t3/contextUsage.ts:17` · constant · ×0 files · ×0 uses
 
 ```ts
 export const CAPABILITIES: ReadonlySet<Capability>
@@ -89,7 +119,7 @@ export const CAPABILITIES: ReadonlySet<Capability>
 
 <a id="interface-contextUsage"></a>
 
-**`contextUsage`** · `src/t3/contextUsage.ts:35-43` · function · ×0 files · ×0 uses
+**`contextUsage`** · `src/t3/contextUsage.ts:54-62` · function · ×0 files · ×0 uses
 
 ```ts
 export async function contextUsage(wire: Wire, id: SessionId): Promise<ContextUsage>

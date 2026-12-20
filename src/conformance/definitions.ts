@@ -32,7 +32,8 @@ const BUILTIN_TOOLS = Object.keys({
   ls: true,
   web_fetch: true,
   web_search: true,
-} satisfies Record<BuiltinTool, true>) as BuiltinTool[];
+  // `browser` is the engine's own tool, not the harness's: the browser suite checks it.
+} satisfies Record<Exclude<BuiltinTool, "browser">, true>) as BuiltinTool[];
 const UNTAKEN_EXTRAS = { conformance: true };
 
 /** A definition whose every part carries a marker the harness must report back. */

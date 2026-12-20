@@ -7,11 +7,14 @@
 // - `isError` is derived from the item's status: the fork stores no other failure sign
 // - Codex's MCP tool calls arrive as `dynamic_tool` named `<server>.<tool>`, their output as MCP content blocks
 //   (success) or `{ error }` (failure): both read as their text
+// - A harness subagent (fork `subagent` item with a `childThreadId`) becomes a `subagent` item naming the child thread
+//   as its session; titled by the item's title, else its prompt (which the live wire may omit). Without a child thread there is no session to name,
+//   so it stays `native`
 // - Every other kind the contract has no type for passes through unread as `native`, never dropped
 // - A `user` item shows the text as it was sent: the context references the adapter appended are stripped
 // - Declares by hand the fork fields it reads (fork: `packages/contracts/src/orchestrationV2.ts`, `turnItemSchema`)
 // Works with `mapping.ts` (encoding the `TurnId`, stripping context references).
-import type { HarnessId, Json, TranscriptItem, TurnId } from "harness-bridge";
+import type { HarnessId, Json, SessionId, TranscriptItem, TurnId } from "harness-bridge";
 
 import { encodeTurnId, withoutContextReferences } from "./mapping";
 
@@ -62,6 +65,8 @@ type T3FileChange = T3TurnItem & {
   diffStr?: string;
 };
 
+type T3Subagent = T3TurnItem & { type: "subagent"; childThreadId: string | null; prompt?: string };
+
 /** A fork tool item reduced to what the contract's tool items carry. */
 type ToolUse = { name: string; input: Json; output: string };
 
@@ -85,9 +90,21 @@ export function toTranscriptItems(item: T3TurnItem, harness: HarnessId): Transcr
       return toolItems(item, commandToolUse(item as T3CommandExecution));
     case "file_change":
       return toolItems(item, fileChangeToolUse(item as T3FileChange));
+    case "subagent":
+      return [subagentItem(item as T3Subagent, harness)];
     default:
-      return [{ ...header, type: "native", harness, kind: item.type, data: item as unknown as Json }];
+      return [nativeItem(item, harness)];
   }
+}
+
+function subagentItem(item: T3Subagent, harness: HarnessId): TranscriptItem {
+  if (item.childThreadId === null) return nativeItem(item, harness);
+  const session = item.childThreadId as SessionId;
+  return { ...headerOf(item), type: "subagent", session, title: item.title ?? item.prompt ?? "" };
+}
+
+function nativeItem(item: T3TurnItem, harness: HarnessId): TranscriptItem {
+  return { ...headerOf(item), type: "native", harness, kind: item.type, data: item as unknown as Json };
 }
 
 function headerOf(item: T3TurnItem): ItemHeader {

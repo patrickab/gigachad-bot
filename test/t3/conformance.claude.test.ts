@@ -3,6 +3,7 @@
 // stopped by its last test, which also proves no server or fake Claude process outlives it.
 // - `toolNames` are Claude Code's own tool names, stated here independently of the adapter's table, so the suites
 //   prove the adapter's mapping; `ls` has no Claude tool, and Claude takes no `extras`
+// - `usageMeters` are the meters the fork derives from the fake's `get_usage` rate limits
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
@@ -19,16 +20,18 @@ import {
   callServerTool,
   fail,
   FAKE_CLAUDE_MODEL,
+  FAKE_CLAUDE_USAGE_METERS,
   listServerTools,
   loadedDefinition,
   reasoning,
   reply,
   slowReply,
+  spawnSubagent,
   toolCall,
   writeFakeClaudeLauncher,
   writeFile,
 } from "../support/fakeClaude";
-import { isProcessAlive, startT3Server, type T3Server } from "../support/t3Server";
+import { isProcessAlive, openServerPreviewTab, startT3Server, type T3Server } from "../support/t3Server";
 
 const SERVER_START_TIMEOUT_MS = 90_000;
 const HARNESS = "claude-bare" as HarnessId;
@@ -68,7 +71,19 @@ runConformance({
   harness: HARNESS,
   model: FAKE_CLAUDE_MODEL as ModelId,
   workspace: createWorkspace,
-  scenarios: { slowReply, reasoning, toolCall, writeFile, fail, busy, reply, loadedDefinition, listServerTools, callServerTool },
+  scenarios: {
+    slowReply,
+    reasoning,
+    toolCall,
+    writeFile,
+    fail,
+    busy,
+    reply,
+    loadedDefinition,
+    listServerTools,
+    callServerTool,
+    spawnSubagent,
+  },
   toolNames: {
     read: "Read",
     write: "Write",
@@ -79,6 +94,10 @@ runConformance({
     web_fetch: "WebFetch",
     web_search: "WebSearch",
   },
+  reportsTurnUsage: true,
+  usageMeters: FAKE_CLAUDE_USAGE_METERS,
+  // The rig blocks the browser download, so the agent's own tool cannot open one: test/t3/browser.test.ts proves it.
+  openBrowser: (session) => openServerPreviewTab(server, session),
 });
 
 test("after the server stops, no server or fake Claude process is left", async () => {

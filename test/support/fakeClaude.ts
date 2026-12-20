@@ -14,6 +14,12 @@
 // - What the process was started with (for `loadedDefinition`): `--tools=` lists the built-in tools, `initialize`'s
 //   `systemPrompt` holds the system prompt with the context files appended by the fork, `--plugin-dir` points at the
 //   plugin whose `skills/*/SKILL.md` are the skills, `--mcp-config` and `mcp_set_servers` name the MCP servers
+// - `spawnSubagent` plays a foreground Agent tool call as the CLI does: the root `Agent` tool use, `task_started`, the
+//   subagent's assistant message with `parent_tool_use_id` set to that tool use, `task_notification`, the root tool
+//   result; the fork turns it into a `subagent` turn item with a child thread
+// - `get_usage` answers filled `five_hour` / `seven_day` rate limits, which the fork reports as `usageLimits`;
+//   `FAKE_CLAUDE_USAGE_METERS` are the contract's meters for them
+// - `set_model` switches the model every later record names (`init`, assistant messages)
 // - `listServerTools` / `callServerTool` act as Claude Code's MCP client on an HTTP entry the fork passes in
 //   `--mcp-config` (`{ mcpServers: { <name>: { type: "http", url, headers } } }`) or `mcp_set_servers` (`servers`);
 //   a call shows as Claude Code's tool use `mcp__<server>__<tool>`, a JSON-RPC error or an unreachable server as a
@@ -26,12 +32,25 @@ import { chmod, mkdir, readdir, readFile, writeFile as writeFileToDisk } from "n
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 
-import type { Json } from "../../src/contract";
+import type { Json, UsageMeter } from "../../src/contract";
 import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry, type McpToolResult } from "./mcpClient";
 
 export const FAKE_CLAUDE_REPLY_PREFIX = "fake reply to: ";
 /** A model of the fork's bundled Claude catalog, so `harnesses()` lists it; the fake answers on any model. */
 export const FAKE_CLAUDE_MODEL = "claude-opus-5-5";
+/** Another model of that catalog, for switching the model of a session. */
+export const FAKE_CLAUDE_OTHER_MODEL = "claude-sonnet-5-5";
+
+// `get_usage` reports utilization in percent; the fork labels `five_hour` "Session" and `seven_day` "Weekly".
+const SESSION_USED_PERCENT = 37.5;
+const WEEKLY_USED_PERCENT = 62.5;
+const SESSION_RESETS_AT = "2030-01-01T05:00:00.000Z";
+const WEEKLY_RESETS_AT = "2030-01-07T00:00:00.000Z";
+/** The meters `usage("claude-bare")` answers for the fake's `get_usage` rate limits, in the fork's order. */
+export const FAKE_CLAUDE_USAGE_METERS: UsageMeter[] = [
+  { label: "Session", usedFraction: SESSION_USED_PERCENT / 100, resetsAt: SESSION_RESETS_AT },
+  { label: "Weekly", usedFraction: WEEKLY_USED_PERCENT / 100, resetsAt: WEEKLY_RESETS_AT },
+];
 
 const FAKE_CLAUDE_VERSION = "2.1.353";
 // The fork streams assistant text at paragraph boundaries, at most every 400ms: each chunk ends a paragraph.
@@ -53,6 +72,7 @@ type FakeClaudeStep =
   | { kind: "reasoning"; text: string }
   | { kind: "tool"; name: string; input: Record<string, unknown>; output: string; isError: boolean }
   | { kind: "writeFile"; path: string; content: string }
+  | { kind: "subagent"; reply: string }
   | { kind: "loadedDefinition" }
   | { kind: "listServerTools"; server: string }
   | { kind: "callServerTool"; server: string; tool: string; input: { [key: string]: Json } }
@@ -88,6 +108,11 @@ export function toolCall(options: { fails?: boolean } = {}): string {
 /** Claude's `Write` tool: the fake really writes `content` to `path`, relative to the session's working directory. */
 export function writeFile(path: string, content: string): string {
   return directive({ kind: "writeFile", path, content }) + reply("written");
+}
+
+/** Runs one foreground subagent whose only assistant message is `reply`, then completes with a reply of its own. */
+export function spawnSubagent(subagentReply: string): string {
+  return directive({ kind: "subagent", reply: subagentReply }) + reply("subagent finished");
 }
 
 /** Ends the turn with an error result. */
@@ -262,6 +287,8 @@ class TurnPlayer {
           return { text: `File created successfully at: ${filePath}`, isError: false };
         });
       }
+      case "subagent":
+        return this.runSubagent(step.reply);
       case "loadedDefinition":
         return this.streamText([JSON.stringify(await this.startedWith.loadedDefinition())], 0);
       case "listServerTools": {
@@ -299,6 +326,37 @@ class TurnPlayer {
     this.endMessage(messageId, { type: "thinking", thinking, signature: "" });
   }
 
+  /** As the CLI runs a foreground Agent tool call: the subagent's records name the tool use as their parent. */
+  private runSubagent(subagentReply: string): void {
+    const toolUseId = this.newToolUseId();
+    const taskId = `a${randomUUID().replaceAll("-", "").slice(0, 16)}`;
+    const description = "Fake subagent";
+    const prompt = "Answer as the fake subagent.";
+    const input = { description, subagent_type: "general-purpose", prompt };
+    this.emitAssistant(this.newMessageId(), [{ type: "tool_use", id: toolUseId, name: "Agent", input }]);
+    this.emitSystem({
+      subtype: "task_started",
+      task_id: taskId,
+      tool_use_id: toolUseId,
+      description,
+      task_type: "local_agent",
+      subagent_type: "general-purpose",
+      is_backgrounded: false,
+      spawn_depth: 1,
+      prompt,
+    });
+    this.emitAssistant(this.newMessageId(), [{ type: "text", text: subagentReply }], toolUseId);
+    this.emitSystem({
+      subtype: "task_notification",
+      task_id: taskId,
+      tool_use_id: toolUseId,
+      status: "completed",
+      output_file: "",
+      summary: subagentReply,
+    });
+    this.emitToolResult(toolUseId, [{ type: "text", text: subagentReply }], false);
+  }
+
   /** One MCP tool call; any failure to reach the server is a failed call holding its message. */
   private async callServerTool(server: string, tool: string, input: { [key: string]: Json }): Promise<McpToolResult> {
     try {
@@ -316,13 +374,16 @@ class TurnPlayer {
     input: Record<string, unknown>,
     run: () => Promise<McpToolResult>,
   ): Promise<void> {
-    // Unique as Claude's are: the fork keys its tool items by this id.
-    const toolUseId = `toolu_${randomUUID().replaceAll("-", "")}`;
+    const toolUseId = this.newToolUseId();
     this.emitAssistant(this.newMessageId(), [{ type: "tool_use", id: toolUseId, name, input }]);
     const { text, isError } = await run();
+    this.emitToolResult(toolUseId, text, isError);
+  }
+
+  private emitToolResult(toolUseId: string, content: string | ClaudeRecord[], isError: boolean): void {
     this.emit({
       type: "user",
-      message: { role: "user", content: [{ type: "tool_result", tool_use_id: toolUseId, content: text, is_error: isError }] },
+      message: { role: "user", content: [{ type: "tool_result", tool_use_id: toolUseId, content, is_error: isError }] },
       parent_tool_use_id: null,
       session_id: this.sessionId,
       uuid: randomUUID(),
@@ -377,7 +438,8 @@ class TurnPlayer {
     this.emitStreamEvent({ type: "message_stop" });
   }
 
-  private emitAssistant(messageId: string, content: ClaudeRecord[]): void {
+  /** `parentToolUseId`: the Agent tool use whose subagent speaks, `null` for the main agent. */
+  private emitAssistant(messageId: string, content: ClaudeRecord[], parentToolUseId: string | null = null): void {
     this.emit({
       type: "assistant",
       message: {
@@ -390,10 +452,14 @@ class TurnPlayer {
         stop_sequence: null,
         usage: this.usage,
       },
-      parent_tool_use_id: null,
+      parent_tool_use_id: parentToolUseId,
       session_id: this.sessionId,
       uuid: randomUUID(),
     });
+  }
+
+  private emitSystem(record: ClaudeRecord): void {
+    this.emit({ type: "system", ...record, uuid: randomUUID(), session_id: this.sessionId });
   }
 
   private emitStreamEvent(event: ClaudeRecord): void {
@@ -414,6 +480,11 @@ class TurnPlayer {
       uuid: randomUUID(),
       ...ending,
     });
+  }
+
+  /** Unique as Claude's are: the fork keys its tool items by this id. */
+  private newToolUseId(): string {
+    return `toolu_${randomUUID().replaceAll("-", "")}`;
   }
 
   private newMessageId(): string {
@@ -440,7 +511,22 @@ function controlResponse(request: ClaudeRecord, startedWith: StartedWith): Claud
       return { added: Object.keys(servers), removed: [], errors: {} };
     }
     case "get_usage":
-      return { rate_limits_available: false, rate_limits: [] };
+      return {
+        session: {
+          total_cost_usd: 0,
+          total_api_duration_ms: 0,
+          total_duration_ms: 0,
+          total_lines_added: 0,
+          total_lines_removed: 0,
+          model_usage: {},
+        },
+        subscription_type: "max",
+        rate_limits_available: true,
+        rate_limits: {
+          five_hour: { utilization: SESSION_USED_PERCENT, resets_at: SESSION_RESETS_AT },
+          seven_day: { utilization: WEEKLY_USED_PERCENT, resets_at: WEEKLY_RESETS_AT },
+        },
+      };
     case "mcp_status":
       return { mcpServers: startedWith.mcpServerNames.map((name) => ({ name, status: "connected" })) };
     default:
@@ -462,7 +548,7 @@ function runFakeClaude(argv: string[]): void {
   }
   const startedWith = new StartedWith(argv);
   const sessionId = flagValues(argv, "--session-id")[0] ?? flagValues(argv, "--resume")[0] ?? randomUUID();
-  const model = flagValues(argv, "--model")[0] ?? FAKE_CLAUDE_MODEL;
+  let model = flagValues(argv, "--model")[0] ?? FAKE_CLAUDE_MODEL;
   const emit = (record: ClaudeRecord) => process.stdout.write(`${JSON.stringify(record)}\n`);
   let runningTurn: AbortController | null = null;
   let turns = Promise.resolve();
@@ -488,6 +574,7 @@ function runFakeClaude(argv: string[]): void {
       const response = { subtype: "success", request_id: record.request_id, response: controlResponse(request, startedWith) };
       emit({ type: "control_response", response });
       if (request.subtype === "interrupt") runningTurn?.abort();
+      if (request.subtype === "set_model" && typeof request.model === "string") model = request.model;
       return;
     }
     if (record.type === "user") {

@@ -8,7 +8,10 @@ Follows one thread's runs over the fork's `orchestration.subscribeThread` stream
 
 ## Imports
 
+- [`src/t3/contextUsage.ts`](contextUsage.ts.md)
 - [`src/t3/errors.ts`](errors.ts.md)
+- [`src/t3/mapping.ts`](mapping.ts.md)
+- [`src/t3/transcriptItems.ts`](transcriptItems.ts.md)
 - [`src/t3/wire.ts`](wire.ts.md)
 - [`src/t3/wireTypes.ts`](wireTypes.ts.md)
 
@@ -16,20 +19,22 @@ Follows one thread's runs over the fork's `orchestration.subscribeThread` stream
 
 - [`src/t3/checkpoints.ts`](checkpoints.ts.md)
 - [`src/t3/engine.ts`](engine.ts.md)
+- [`src/t3/events.ts`](events.ts.md)
 - [`src/t3/turnControl.ts`](turnControl.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`watchThreadRuns`](#interface-watchThreadRuns) | function | ×3 | ×4 | Resolves with the first value `answer` returns for the thread's runs as they change. `answer` sees the runs after the… | `src/t3/threadRuns.ts:21-27` |
-| [`subscribeThread`](#interface-subscribeThread) | function | ×2 | ×2 | The thread's `orchestration.subscribeThread` stream: a snapshot first, then events, text deltas and more. Fails with… | `src/t3/threadRuns.ts:48-50` |
-| [`ThreadRuns`](#interface-ThreadRuns) | type | ×0 | ×0 | Runs of one thread by run id, as they stand. | `src/t3/threadRuns.ts:15` |
-| [`applyToRuns`](#interface-applyToRuns) | function | ×0 | ×0 | Applies a stream value to `runs` (a snapshot replaces them all); answers whether it changed them. | `src/t3/threadRuns.ts:53-65` |
+| [`watchThreadRuns`](#interface-watchThreadRuns) | function | ×3 | ×4 | Resolves with the first value `answer` returns for the thread's runs as they change. `answer` sees the runs after the… | `src/t3/threadRuns.ts:30-36` |
+| [`subscribeThread`](#interface-subscribeThread) | function | ×2 | ×2 | The thread's `orchestration.subscribeThread` stream: a snapshot first, then events, text deltas and more. Fails with… | `src/t3/threadRuns.ts:58-60` |
+| [`withRunResultFacts`](#interface-withRunResultFacts) | function | ×1 | ×1 | `run` with `hasAssistantText` and `usage` read from the fork where its result needs them. | `src/t3/threadRuns.ts:86-89` |
+| [`ThreadRuns`](#interface-ThreadRuns) | type | ×0 | ×0 | Runs of one thread by run id, as they stand. | `src/t3/threadRuns.ts:24` |
+| [`applyToRuns`](#interface-applyToRuns) | function | ×0 | ×0 | Applies a stream value to `runs` (a snapshot replaces them all); answers whether it changed them. | `src/t3/threadRuns.ts:63-83` |
 
 <a id="interface-watchThreadRuns"></a>
 
-**`watchThreadRuns`** · `src/t3/threadRuns.ts:21-27` · function · ×3 files · ×4 uses
+**`watchThreadRuns`** · `src/t3/threadRuns.ts:30-36` · function · ×3 files · ×4 uses
 
 ```ts
 export function watchThreadRuns<Answer>(
@@ -44,7 +49,7 @@ Resolves with the first value `answer` returns for the thread's runs as they cha
 
 <a id="interface-subscribeThread"></a>
 
-**`subscribeThread`** · `src/t3/threadRuns.ts:48-50` · function · ×2 files · ×2 uses
+**`subscribeThread`** · `src/t3/threadRuns.ts:58-60` · function · ×2 files · ×2 uses
 
 ```ts
 export function subscribeThread(wire: Wire, threadId: string): AsyncIterable<T3ThreadStreamItem>
@@ -53,9 +58,19 @@ export function subscribeThread(wire: Wire, threadId: string): AsyncIterable<T3T
 The thread's `orchestration.subscribeThread` stream: a snapshot first, then events, text deltas and more.
 Fails with `WireError`; ending the iteration ends the subscription on the server.
 
+<a id="interface-withRunResultFacts"></a>
+
+**`withRunResultFacts`** · `src/t3/threadRuns.ts:86-89` · function · ×1 files · ×1 uses
+
+```ts
+export async function withRunResultFacts(wire: Wire, run: T3RunWithFacts): Promise<T3RunWithFacts>
+```
+
+`run` with `hasAssistantText` and `usage` read from the fork where its result needs them.
+
 <a id="interface-ThreadRuns"></a>
 
-**`ThreadRuns`** · `src/t3/threadRuns.ts:15` · type · ×0 files · ×0 uses
+**`ThreadRuns`** · `src/t3/threadRuns.ts:24` · type · ×0 files · ×0 uses
 
 ```ts
 export type ThreadRuns
@@ -65,10 +80,10 @@ Runs of one thread by run id, as they stand.
 
 <a id="interface-applyToRuns"></a>
 
-**`applyToRuns`** · `src/t3/threadRuns.ts:53-65` · function · ×0 files · ×0 uses
+**`applyToRuns`** · `src/t3/threadRuns.ts:63-83` · function · ×0 files · ×0 uses
 
 ```ts
-export function applyToRuns(runs: Map<string, T3Run>, item: T3ThreadStreamItem): boolean
+export function applyToRuns(runs: Map<string, T3RunWithFacts>, item: T3ThreadStreamItem): boolean
 ```
 
 Applies a stream value to `runs` (a snapshot replaces them all); answers whether it changed them.

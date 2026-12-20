@@ -3,6 +3,9 @@
 //   on any other harness is refused, it would load more than its definition
 // - The definition is translated to the fork's body (paths for skills and context files, each harness's own tool
 //   names, `extras` under the harness's key) and PUT for the thread id before the thread launches
+// - The built-in tool `browser` is no harness tool: it becomes the fork's reserved MCP entry (`url: "t3://browser"`,
+//   name `browser`), which a bare launch connects to the thread's browser-only T3 MCP endpoint. Only the Pi and Claude
+//   launches do; a consumer MCP server also named `browser` makes the fork refuse the definition (`invalid_input`)
 // - A field the harness cannot apply is refused here, before anything reaches the fork: the fork would report it
 //   only as the untyped failure text of the thread's first run
 // - The fork has no route to read a definition back and a forked thread does not inherit one, so each connection
@@ -47,6 +50,10 @@ const TOOL_NAMES_BY_DRIVER: Readonly<Record<DriverKind, Partial<Record<BuiltinTo
   codex: {},
 };
 
+/** The drivers whose bare launch connects the fork's reserved browser MCP entry. */
+const BROWSER_DRIVERS: ReadonlySet<DriverKind> = new Set(["pi", "claudeAgent"]);
+const BROWSER_MCP_SERVER: McpServer = { name: "browser", url: "t3://browser" };
+
 /** The drivers whose `extras` the fork reads, under this key of its `extras`. */
 const EXTRAS_KEY_BY_DRIVER: Readonly<Partial<Record<DriverKind, string>>> = { pi: "pi" };
 
@@ -75,12 +82,13 @@ export function translateDefinition(harness: HarnessId, agent: AgentDefinition):
   if (driverKind === undefined) {
     throw new EngineError("invalid_input", `Harness ${harness} is not bare: it would load more than the definition`);
   }
+  const harnessTools = agent.tools.filter((tool) => tool !== "browser");
   return {
     systemPrompt: agent.systemPrompt,
-    tools: agent.tools.map((tool) => harnessToolName(harness, driverKind, tool)),
+    tools: harnessTools.map((tool) => harnessToolName(harness, driverKind, tool)),
     skills: agent.skills.map((skill) => skill.path),
     contextFiles: agent.contextFiles.map((file) => file.path),
-    mcpServers: agent.mcpServers,
+    mcpServers: [...agent.mcpServers, ...browserServers(harness, driverKind, agent.tools)],
     ...extrasFields(harness, driverKind, agent.extras),
   };
 }
@@ -124,6 +132,13 @@ function harnessToolName(harness: HarnessId, driverKind: DriverKind, tool: Built
   const name = TOOL_NAMES_BY_DRIVER[driverKind][tool];
   if (name === undefined) throw unappliedField(harness, "tools", `it has no built-in tool "${tool}"`);
   return name;
+}
+
+/** The reserved browser entry when `tools` asks for the browser; rejects a harness whose launch cannot connect it. */
+function browserServers(harness: HarnessId, driverKind: DriverKind, tools: BuiltinTool[]): McpServer[] {
+  if (!tools.includes("browser")) return [];
+  if (!BROWSER_DRIVERS.has(driverKind)) throw unappliedField(harness, "tools", 'it has no built-in tool "browser"');
+  return [BROWSER_MCP_SERVER];
 }
 
 function extrasFields(

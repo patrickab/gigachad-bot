@@ -14,15 +14,16 @@
 // - A turn is a fork run; `awaitTurn` follows the run named by the `TurnId`
 // - Operation groups live in modules of their own, each called with the wire and the operation's arguments:
 //   `turnControl.ts`, `events.ts`, `transcript.ts`, `sessionListing.ts`, `nativeImport.ts`, `checkpoints.ts`,
-//   `contextUsage.ts`
+//   `contextUsage.ts`, `modelSelection.ts`, `commands.ts`, `dialogs.ts`, `sessionDeletion.ts`, `usage.ts`, `browser.ts`
 // - `projectFor` is the one way a session's project is found or created; `importNative` is handed it and
 //   `definitions` too, so an imported session's definition is stored as a created one's
 // - The engine's capabilities are the union of the groups' `CAPABILITIES`. `capabilitiesOfHarness` is the one
 //   per-harness declaration: a bare harness declares them all except those its conformance run has not proven
-//   (`UNPROVEN_CAPABILITIES_BY_HARNESS`), every other harness none, since no session can be created on it.
+//   (the union of the groups' `UNPROVEN_CAPABILITIES_BY_HARNESS` for it), every other harness none, since no
+//   session can be created on it. A group declares its capabilities in its own module; this file is not edited for it.
 //   `harnesses()` lists it, and an operation group handed it rejects `unsupported` on a session whose harness lacks
 //   a capability the call uses (`turnControl.ts`'s `send`, `nativeImport.ts`'s `importNative`)
-// - `usage`, `browser` and `answerSecret` reject `unsupported` here
+// - `answerSecret` rejects `unsupported` here
 // Works with `wire.ts` (transport), `mapping.ts` (shapes), `threadRuns.ts` (following runs),
 // `agentDefinition.ts` (what a definition may be) and `errors.ts`.
 import { isAbsolute } from "node:path";
@@ -35,10 +36,13 @@ import {
   type CheckpointId,
   type ContextUsage,
   type Cursor,
+  type DialogAnswer,
+  type DialogRequest,
   type Engine,
   type EngineEvent,
   type FileDiff,
   type Harness,
+  type HarnessCommand,
   type HarnessId,
   type ImageId,
   type ModelId,
@@ -54,16 +58,23 @@ import {
 } from "harness-bridge";
 
 import { isBareHarness, ThreadDefinitions, translateDefinition } from "./agentDefinition";
+import * as browserGroup from "./browser";
 import * as checkpointGroup from "./checkpoints";
+import * as commandGroup from "./commands";
 import * as contextUsageGroup from "./contextUsage";
+import * as dialogGroup from "./dialogs";
 import { translatingWireErrors, unsupported } from "./errors";
 import * as eventGroup from "./events";
 import { decodeTurnId, toHarness, toSessionSummary, turnResultOf } from "./mapping";
+import * as modelSelectionGroup from "./modelSelection";
 import * as nativeImportGroup from "./nativeImport";
+import * as sessionDeletionGroup from "./sessionDeletion";
 import * as sessionListingGroup from "./sessionListing";
 import { subscribeThread, watchThreadRuns } from "./threadRuns";
 import * as transcriptGroup from "./transcript";
 import * as turnControlGroup from "./turnControl";
+import type { UnprovenCapabilitiesByHarness } from "./turnControl";
+import * as usageGroup from "./usage";
 import type { Wire } from "./wire";
 import type { T3Project, T3Provider, T3ShellSnapshot, T3ThreadProjection, T3ThreadStreamItem } from "./wireTypes";
 
@@ -88,7 +99,13 @@ function isPreparationFailure(item: LaunchTurnItem): boolean {
 }
 const ORCHESTRATION_HTTP_HEADERS = { "x-t3-orchestration-protocol": "2" };
 
-const OPERATION_GROUPS = [
+/** What an operation group module declares of its capabilities. */
+type OperationGroup = {
+  CAPABILITIES: ReadonlySet<Capability>;
+  UNPROVEN_CAPABILITIES_BY_HARNESS?: UnprovenCapabilitiesByHarness;
+};
+
+const OPERATION_GROUPS: OperationGroup[] = [
   turnControlGroup,
   eventGroup,
   transcriptGroup,
@@ -96,20 +113,26 @@ const OPERATION_GROUPS = [
   nativeImportGroup,
   checkpointGroup,
   contextUsageGroup,
+  modelSelectionGroup,
+  commandGroup,
+  dialogGroup,
+  sessionDeletionGroup,
+  usageGroup,
+  browserGroup,
 ];
 const ENGINE_CAPABILITIES: ReadonlySet<Capability> = new Set(
   OPERATION_GROUPS.flatMap((group) => [...group.CAPABILITIES]),
 );
 const NO_CAPABILITIES: ReadonlySet<Capability> = new Set();
+
 /** Engine capabilities a bare harness does not declare: no conformance run proves them for it. */
-const UNPROVEN_CAPABILITIES_BY_HARNESS: Readonly<Record<string, readonly Capability[]>> = {
-  "claude-bare": ["contextInjection", "importSessions"],
-  "codex-bare": ["contextInjection", "importSessions"],
-};
+function unprovenCapabilitiesOf(harness: HarnessId): Set<Capability> {
+  return new Set(OPERATION_GROUPS.flatMap((group) => group.UNPROVEN_CAPABILITIES_BY_HARNESS?.[harness] ?? []));
+}
 
 function capabilitiesOfHarness(harness: HarnessId): ReadonlySet<Capability> {
   if (!isBareHarness(harness)) return NO_CAPABILITIES;
-  const unproven = new Set(UNPROVEN_CAPABILITIES_BY_HARNESS[harness] ?? []);
+  const unproven = unprovenCapabilitiesOf(harness);
   return new Set([...ENGINE_CAPABILITIES].filter((capability) => !unproven.has(capability)));
 }
 
@@ -230,8 +253,8 @@ export class T3Engine implements Engine {
     return checkpointGroup.checkpoints(this.wire, id);
   }
 
-  rewind(id: SessionId, checkpoint: CheckpointId): Promise<void> {
-    return checkpointGroup.rewind(this.wire, id, checkpoint);
+  rewind(id: SessionId, checkpoint: CheckpointId, opts?: { restoreFiles?: boolean }): Promise<void> {
+    return checkpointGroup.rewind(this.wire, id, checkpoint, opts);
   }
 
   fork(id: SessionId, checkpoint?: CheckpointId): Promise<SessionSummary> {
@@ -242,20 +265,44 @@ export class T3Engine implements Engine {
     return checkpointGroup.diff(this.wire, id, range);
   }
 
-  async usage(): Promise<UsageMeter[]> {
-    throw unsupported("usage");
+  usage(harness: HarnessId): Promise<UsageMeter[]> {
+    return usageGroup.usage(this.wire, capabilitiesOfHarness, harness);
   }
 
   contextUsage(id: SessionId): Promise<ContextUsage> {
     return contextUsageGroup.contextUsage(this.wire, id);
   }
 
-  async browser(): Promise<{ streamUrl: string }> {
-    throw unsupported("browser");
+  browser(id: SessionId): Promise<{ streamUrl: string }> {
+    return browserGroup.browser(this.wire, capabilitiesOfHarness, id);
   }
 
   async answerSecret(): Promise<void> {
     throw unsupported("secrets");
+  }
+
+  setModel(id: SessionId, input: { model?: ModelId; thinking?: ThinkingLevel }): Promise<SessionSummary> {
+    return modelSelectionGroup.setModel(this.wire, capabilitiesOfHarness, id, input);
+  }
+
+  commands(id: SessionId): Promise<HarnessCommand[]> {
+    return commandGroup.commands(this.wire, capabilitiesOfHarness, id);
+  }
+
+  runCommand(id: SessionId, input: { name: string; args?: string }): Promise<TurnId | null> {
+    return commandGroup.runCommand(this.wire, capabilitiesOfHarness, id, input);
+  }
+
+  pendingDialogs(id: SessionId): Promise<DialogRequest[]> {
+    return dialogGroup.pendingDialogs(this.wire, capabilitiesOfHarness, id);
+  }
+
+  answerDialog(requestId: string, answer: DialogAnswer): Promise<void> {
+    return dialogGroup.answerDialog(this.wire, capabilitiesOfHarness, requestId, answer);
+  }
+
+  deleteSession(id: SessionId): Promise<void> {
+    return sessionDeletionGroup.deleteSession(this.wire, capabilitiesOfHarness, id);
   }
 
   /** The session's summary once the fork has recorded the workspace of its launch; see the header. */

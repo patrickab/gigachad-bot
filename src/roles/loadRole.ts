@@ -27,6 +27,7 @@ const BUILTIN_TOOLS: Record<BuiltinTool, true> = {
   ls: true,
   web_fetch: true,
   web_search: true,
+  browser: true,
 };
 const THINKING_LEVELS: Record<ThinkingLevel, true> = {
   off: true,

@@ -92,7 +92,7 @@ test("the harness is listed with the fake's model", async () => {
 test("a message without directives completes with the echo reply", async () => {
   const { session, turn } = await startTurn("hello fake");
 
-  expect(await engine.awaitTurn(turn)).toEqual({ status: "completed", usage: null });
+  expect((await engine.awaitTurn(turn)).status).toBe("completed");
   expect(await typedItemsOf(session, turn)).toEqual([
     { type: "assistant", text: `${FAKE_CLAUDE_REPLY_PREFIX}hello fake` },
   ]);

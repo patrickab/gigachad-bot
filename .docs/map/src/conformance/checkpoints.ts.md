@@ -18,11 +18,11 @@ Conformance suite: `checkpoints`, `rewind`, `fork` and `diff` on sessions whose 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerCheckpointSuite`](#interface-registerCheckpointSuite) | function | ×1 | ×1 |  | `src/conformance/checkpoints.ts:35-149` |
+| [`registerCheckpointSuite`](#interface-registerCheckpointSuite) | function | ×1 | ×1 |  | `src/conformance/checkpoints.ts:35-170` |
 
 <a id="interface-registerCheckpointSuite"></a>
 
-**`registerCheckpointSuite`** · `src/conformance/checkpoints.ts:35-149` · function · ×1 files · ×1 uses
+**`registerCheckpointSuite`** · `src/conformance/checkpoints.ts:35-170` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerCheckpointSuite(subject: ConformanceSubject): void

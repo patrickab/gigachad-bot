@@ -1,6 +1,8 @@
 // Conformance suite: one turn runs end to end on a fresh session, and the session summary reads as the contract says.
+// A completed turn's `usage` is the same in `awaitTurn` and `turn.ended`: token counts where the subject's harness
+// reports them (`subject.reportsTurnUsage`), `null` otherwise. Uses the `Engine` contract only.
 import { describe, expect, test } from "bun:test";
-import type { AgentDefinition } from "harness-bridge";
+import type { AgentDefinition, EngineEvent, TurnId, TurnResult, TurnUsage } from "harness-bridge";
 
 import { useEngine, type ConformanceSubject } from "./subject";
 
@@ -45,5 +47,55 @@ export function registerTurnSuite(subject: ConformanceSubject): void {
       },
       TURN_TIMEOUT_MS,
     );
+
+    test(
+      "a completed turn carries the same usage in awaitTurn and turn.ended, token counts where the harness reports them",
+      async () => {
+        const session = await engine().createSession({
+          agent: EMPTY_AGENT,
+          harness: subject.harness,
+          model: subject.model,
+          workspace: await subject.workspace(),
+        });
+        const events = engine().events({ session: session.id })[Symbol.asyncIterator]();
+        try {
+          const turn = await engine().send(session.id, { message: [{ type: "text", text: "Say hello." }] });
+          const endedResult = await turnEndedResult(events, turn);
+          const awaitedResult = await engine().awaitTurn(turn);
+
+          expect(awaitedResult.status).toBe("completed");
+          expect(endedResult).toEqual(awaitedResult);
+          const usage = (awaitedResult as Extract<TurnResult, { status: "completed" }>).usage;
+          if (!subject.reportsTurnUsage) {
+            expect(usage).toBeNull();
+            return;
+          }
+          expectSaneUsage(usage);
+        } finally {
+          await events.return?.();
+        }
+      },
+      TURN_TIMEOUT_MS,
+    );
   });
+}
+
+/** The result `turn.ended` carries for `turn`. */
+async function turnEndedResult(events: AsyncIterator<EngineEvent>, turn: TurnId): Promise<TurnResult> {
+  while (true) {
+    const step = await events.next();
+    if (step.done) throw new Error(`The events ended before turn ${turn} did`);
+    const event = step.value;
+    if (event.type === "turn.ended" && event.turn === turn) return event.result;
+  }
+}
+
+function expectSaneUsage(usage: TurnUsage | null): void {
+  expect(usage).not.toBeNull();
+  const { inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens } = usage as TurnUsage;
+  for (const count of [inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens]) {
+    expect(Number.isInteger(count)).toBe(true);
+    expect(count).toBeGreaterThanOrEqual(0);
+  }
+  expect(inputTokens + outputTokens + cacheReadTokens + cacheWriteTokens).toBeGreaterThan(0);
 }

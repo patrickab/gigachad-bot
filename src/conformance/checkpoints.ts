@@ -105,6 +105,26 @@ export function registerCheckpointSuite(subject: ConformanceSubject): void {
       for (const laterTurn of turns.slice(1)) expect(turnsInTranscript).not.toContain(laterTurn);
     });
 
+    test("rewind without restoring files keeps the later turns' files and rewinds the transcript", async () => {
+      if (!hasCapability("checkpoints")) return;
+      const conversationOnly = await newSession();
+      const laterTurns = [
+        await runTurn(conversationOnly.id, subject.scenarios.writeFile(CHANGED_FILE, FIRST_CONTENT)),
+        await runTurn(conversationOnly.id, subject.scenarios.writeFile(CHANGED_FILE, SECOND_CONTENT)),
+        await runTurn(conversationOnly.id, subject.scenarios.writeFile(ADDED_FILE, FIRST_CONTENT)),
+      ];
+      const [first] = await engine().checkpoints(conversationOnly.id);
+
+      await engine().rewind(conversationOnly.id, first!.id, { restoreFiles: false });
+
+      expect(await readFile(join(conversationOnly.workspace, CHANGED_FILE), "utf8")).toBe(SECOND_CONTENT);
+      expect(existsSync(join(conversationOnly.workspace, ADDED_FILE))).toBe(true);
+      expect((await engine().checkpoints(conversationOnly.id)).map((checkpoint) => checkpoint.id)).toEqual([first!.id]);
+      const turnsInTranscript = await turnsOfTranscript(engine(), conversationOnly.id);
+      expect(turnsInTranscript).toContain(laterTurns[0]!);
+      for (const laterTurn of laterTurns.slice(1)) expect(turnsInTranscript).not.toContain(laterTurn);
+    }, TURN_TIMEOUT_MS);
+
     test("fork answers a session with its parent set, whose turns run apart from the source", async () => {
       if (!hasCapability("fork") || !hasCapability("checkpoints")) return;
       const source = await newSession();

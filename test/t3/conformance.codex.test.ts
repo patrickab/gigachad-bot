@@ -1,6 +1,7 @@
 // The t3 adapter's conformance on harness `codex-bare`, against the fork's real headless server with the fake Codex
 // executable as the instance's binary, and that nothing is left running afterwards. One server for the file,
 // stopped by its last test. Codex takes no tool list and no extras: `toolNames` is empty and `extras` left out.
+// `usageMeters` are the meters the fork derives from the fake's rate limits (a ChatGPT login on OpenAI's route).
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
@@ -17,6 +18,7 @@ import {
   callServerTool,
   fail,
   FAKE_CODEX_MODEL,
+  FAKE_CODEX_USAGE_METERS,
   listServerTools,
   loadedDefinition,
   reasoning,
@@ -79,6 +81,8 @@ runConformance({
     callServerTool,
   },
   toolNames: {},
+  reportsTurnUsage: true,
+  usageMeters: FAKE_CODEX_USAGE_METERS,
 });
 
 test("after the server stops, no server or fake Codex process is left", async () => {

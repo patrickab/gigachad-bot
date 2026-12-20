@@ -7,8 +7,12 @@
 //   fails the request, a notification of the wrong shape is dropped silently. Shapes here follow the fork's
 //   `packages/effect-codex-app-server/src/_generated/schema.gen.ts`
 // - The provider probe lists the harness as installed from `initialize` (`userAgent` carries the version),
-//   `account/read` (an API-key account, so it is ready), `model/list` (the one fake model), `skills/list`,
+//   `account/read` (a ChatGPT login, so it is ready), `model/list` (the two fake models), `skills/list`,
 //   `config/read` and `configRequirements/read`
+// - Usage limits: an empty `config/read` routes to OpenAI itself, so with the ChatGPT login the fork asks
+//   `account/rateLimits/read` and turns `FAKE_CODEX_RATE_LIMITS` into the instance's `usageLimits`;
+//   `FAKE_CODEX_USAGE_METERS` are those windows as contract meters. `models_cache.json` is stamped in `CODEX_HOME`
+//   on `model/list`, as Codex refreshes its catalog: the fork waits for that stamp on a ChatGPT login
 // - `thread/start`, `thread/resume` and `thread/fork` record what the thread was started with: the bare fork puts
 //   the definition's system prompt, context files and skill listing into `baseInstructions` and its MCP servers
 //   into `config["mcp_servers.<name>"]`; `loadedDefinition` reports both
@@ -16,7 +20,8 @@
 //   fork's `codexBare.ts`: `{ url, http_headers }`); a call shows as Codex's `mcpToolCall` item, `status` `failed`
 //   with `error.message` for a JSON-RPC error, an `isError` result or an unreachable server
 // - A step that throws (no such MCP entry, the server unreachable while listing) ends the turn as failed
-// - A `turn/start` is answered with the in-progress turn, then played as a turn scripted by the directives in its
+// - A `turn/start` switches its thread to the request's `model` when it names one (the fork sends the selection
+//   with every turn), is answered with the in-progress turn, then played as a turn scripted by the directives in its
 //   text; a text without directives is answered by one agent message `FAKE_CODEX_REPLY_PREFIX + <text>`
 // - Directives are `<fake-codex>{json step}</fake-codex>` blocks, written only by the exported builders below; they
 //   play in order within one turn. Plain text beside them (e.g. the fork's output instructions) is ignored
@@ -30,15 +35,38 @@
 // Imported by tests for `writeFakeCodexLauncher`, whose launcher the rig sets as `codex-bare`'s `binaryPath`, and for
 // the scenario builders. Must stay free of dependencies: the fork's server runs it as its own process.
 import { chmod, mkdir, writeFile as writeFileToDisk } from "node:fs/promises";
+import { writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 
-import type { Json } from "../../src/contract";
+import type { Json, UsageMeter } from "../../src/contract";
 import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry, type McpToolResult } from "./mcpClient";
 
 export const FAKE_CODEX_REPLY_PREFIX = "fake reply to: ";
-/** The one model the fake lists; the fork names it by `model`. */
+/** The fake's default model; the fork names it by `model`. */
 export const FAKE_CODEX_MODEL = { model: "fake-codex", displayName: "Fake Codex" };
+/** The other model the fake lists, for a model switch. */
+export const FAKE_CODEX_SECOND_MODEL = { model: "fake-codex-second", displayName: "Fake Codex Second" };
+
+const SESSION_WINDOW_MINUTES = 300;
+const WEEK_WINDOW_MINUTES = 7 * 24 * 60;
+/** 2100-01-01T00:00:00Z: a reset that never passes while a test runs. */
+const RATE_LIMIT_RESETS_AT_EPOCH_SECONDS = 4_102_444_800;
+/** `account/rateLimits/read` of a Pro login: a 5-hour window at 25 %, a weekly one at 60 %. */
+export const FAKE_CODEX_RATE_LIMITS = {
+  rateLimits: {
+    limitId: "codex",
+    planType: "pro",
+    primary: { usedPercent: 25, windowDurationMins: SESSION_WINDOW_MINUTES, resetsAt: RATE_LIMIT_RESETS_AT_EPOCH_SECONDS },
+    secondary: { usedPercent: 60, windowDurationMins: WEEK_WINDOW_MINUTES, resetsAt: RATE_LIMIT_RESETS_AT_EPOCH_SECONDS },
+  },
+  rateLimitsByLimitId: null,
+};
+/** The fork's windows of `FAKE_CODEX_RATE_LIMITS` (labels by window length) as contract meters, in order. */
+export const FAKE_CODEX_USAGE_METERS: UsageMeter[] = [
+  { label: "Session", usedFraction: 0.25, resetsAt: "2100-01-01T00:00:00.000Z" },
+  { label: "Weekly", usedFraction: 0.6, resetsAt: "2100-01-01T00:00:00.000Z" },
+];
 /** Pause between two streamed text deltas of `slowReply`. */
 export const SLOW_REPLY_PAUSE_MS = 400;
 
@@ -53,6 +81,8 @@ const MCP_SERVER_CONFIG_PREFIX = "mcp_servers.";
 const JSON_RPC_INVALID_PARAMS = -32602;
 const TOKENS_PER_TURN = 100;
 const MODEL_CONTEXT_WINDOW_TOKENS = 200_000;
+const CHATGPT_ACCOUNT = { type: "chatgpt", email: "fake@codex.invalid", planType: "pro" };
+const MODELS_CACHE_FILE = "models_cache.json";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -65,6 +95,7 @@ type FakeCodexStep =
   | { kind: "fail"; message: string }
   | { kind: "busy" }
   | { kind: "loadedDefinition" }
+  | { kind: "turnModel" }
   | { kind: "listServerTools"; server: string }
   | { kind: "callServerTool"; server: string; tool: string; input: { [key: string]: Json } };
 
@@ -114,6 +145,11 @@ export function reply(text: string): string {
 /** Completes with one assistant message whose text is the JSON of the thread's `LoadedDefinition`. */
 export function loadedDefinition(): string {
   return directive({ kind: "loadedDefinition" });
+}
+
+/** Completes with one assistant message whose text is the model the turn runs on. */
+export function turnModel(): string {
+  return directive({ kind: "turnModel" });
 }
 
 /** Completes with one assistant message holding the JSON array of the tool names MCP server `server` lists. */
@@ -223,6 +259,8 @@ class TurnPlayer {
         return this.streamAgentMessage(step.chunks, step.pauseMs);
       case "loadedDefinition":
         return this.streamAgentMessage([JSON.stringify(this.thread.loaded)], 0);
+      case "turnModel":
+        return this.streamAgentMessage([this.thread.model], 0);
       case "reasoning":
         return this.reason(step.text);
       case "command":
@@ -423,21 +461,31 @@ function threadResponse(thread: FakeThread): JsonRecord {
   };
 }
 
+function modelListEntry(model: { model: string; displayName: string }, isDefault: boolean): JsonRecord {
+  return {
+    id: model.model,
+    model: model.model,
+    displayName: model.displayName,
+    description: "Plays scripted turns offline",
+    hidden: false,
+    isDefault,
+    defaultReasoningEffort: "medium",
+    supportedReasoningEfforts: [{ reasoningEffort: "medium", description: "Medium" }],
+  };
+}
+
 const MODEL_LIST_RESPONSE = {
-  data: [
-    {
-      id: FAKE_CODEX_MODEL.model,
-      model: FAKE_CODEX_MODEL.model,
-      displayName: FAKE_CODEX_MODEL.displayName,
-      description: "Plays scripted turns offline",
-      hidden: false,
-      isDefault: true,
-      defaultReasoningEffort: "medium",
-      supportedReasoningEfforts: [{ reasoningEffort: "medium", description: "Medium" }],
-    },
-  ],
+  data: [modelListEntry(FAKE_CODEX_MODEL, true), modelListEntry(FAKE_CODEX_SECOND_MODEL, false)],
   nextCursor: null,
 };
+
+/** Stamps the catalog cache as just refreshed; only in a `CODEX_HOME` the fork gave, never in a working dir. */
+function stampModelsCache(): void {
+  const codexHome = process.env.CODEX_HOME;
+  if (codexHome === undefined) return;
+  const stamp = { fetched_at: new Date().toISOString(), models: [] };
+  writeFileSync(join(codexHome, MODELS_CACHE_FILE), JSON.stringify(stamp));
+}
 
 function textOfInput(input: unknown): string {
   if (!Array.isArray(input)) return "";
@@ -474,6 +522,7 @@ function runFakeCodex(argv: string[]): void {
   const startTurn = (params: JsonRecord): JsonRecord => {
     const thread = threads.get(String(params.threadId));
     if (thread === undefined) throw new Error(`thread not found: ${String(params.threadId)}`);
+    if (typeof params.model === "string") thread.model = params.model;
     const turnId = newId("turn");
     const abort = new AbortController();
     thread.runningTurn = { id: turnId, abort };
@@ -499,8 +548,11 @@ function runFakeCodex(argv: string[]): void {
           platformOs: "linux",
         };
       case "account/read":
-        return { account: { type: "apiKey" }, requiresOpenaiAuth: false };
+        return { account: CHATGPT_ACCOUNT, requiresOpenaiAuth: true };
+      case "account/rateLimits/read":
+        return FAKE_CODEX_RATE_LIMITS;
       case "model/list":
+        stampModelsCache();
         return MODEL_LIST_RESPONSE;
       case "skills/list":
         return { data: [] };

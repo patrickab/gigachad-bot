@@ -18,11 +18,11 @@ Conformance suite: `contextUsage` answers zero tokens before any turn and used t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerContextUsageSuite`](#interface-registerContextUsageSuite) | function | ×1 | ×1 |  | `src/conformance/contextUsage.ts:24-119` |
+| [`registerContextUsageSuite`](#interface-registerContextUsageSuite) | function | ×1 | ×1 |  | `src/conformance/contextUsage.ts:24-120` |
 
 <a id="interface-registerContextUsageSuite"></a>
 
-**`registerContextUsageSuite`** · `src/conformance/contextUsage.ts:24-119` · function · ×1 files · ×1 uses
+**`registerContextUsageSuite`** · `src/conformance/contextUsage.ts:24-120` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerContextUsageSuite(subject: ConformanceSubject): void

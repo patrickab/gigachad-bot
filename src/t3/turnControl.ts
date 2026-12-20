@@ -15,7 +15,8 @@
 //   the final message and records the value on the run (read by `mapping.ts`)
 // - Context blocks go out as `message.dispatch`'s `context` records, referenced from the text (see `mapping.ts`);
 //   the fork expands them at turn start and at a steer, for every driver alike
-// - Declares the capabilities it supports in `CAPABILITIES`; `engine.ts` assembles the engine's set from it
+// - Declares the capabilities it supports in `CAPABILITIES`, and per bare harness those its conformance run has not
+//   proven in `UNPROVEN_CAPABILITIES_BY_HARNESS`; `engine.ts` assembles the engine's and each harness's set from them
 // - `send` rejects `unsupported` for each capability the input uses that the session's harness does not declare,
 //   as `engine.ts` answers them per harness (`HarnessCapabilities`)
 // Works with `engine.ts` (delegates here), `threadRuns.ts` (following runs), `mapping.ts` (run states, turn ids,
@@ -33,7 +34,7 @@ import { translatingWireErrors, unsupported } from "./errors";
 import { encodeTurnId, isRunActive, isRunHeld, withContextReferences } from "./mapping";
 import { watchThreadRuns } from "./threadRuns";
 import type { Wire } from "./wire";
-import type { T3MessageContext, T3Run, T3ThreadProjection } from "./wireTypes";
+import type { T3MessageContext, T3Run, T3Thread, T3ThreadProjection } from "./wireTypes";
 
 export const CAPABILITIES: ReadonlySet<Capability> = new Set([
   "steer",
@@ -41,6 +42,14 @@ export const CAPABILITIES: ReadonlySet<Capability> = new Set([
   "structuredOutput",
   "contextInjection",
 ]);
+
+/** Per bare harness id, capabilities of a group's `CAPABILITIES` that harness does not declare. */
+export type UnprovenCapabilitiesByHarness = Readonly<Record<string, readonly Capability[]>>;
+
+export const UNPROVEN_CAPABILITIES_BY_HARNESS: UnprovenCapabilitiesByHarness = {
+  "claude-bare": ["contextInjection"],
+  "codex-bare": ["contextInjection"],
+};
 
 /** The capabilities a session of `harness` supports. */
 export type HarnessCapabilities = (harness: HarnessId) => ReadonlySet<Capability>;
@@ -155,11 +164,23 @@ function dispatchMessage(
   );
 }
 
+/** Rejects `not_found` for an unknown session and `unsupported` when its harness does not declare `capability`. */
+export async function requireSessionCapability(
+  wire: Wire,
+  capabilitiesOf: HarnessCapabilities,
+  id: SessionId,
+  capability: Capability,
+): Promise<T3Thread> {
+  const { thread } = await projectionOf(wire, id);
+  if (!capabilitiesOf(thread.providerInstanceId as HarnessId).has(capability)) throw unsupported(capability);
+  return thread;
+}
+
 async function runsOf(wire: Wire, threadId: SessionId): Promise<T3Run[]> {
   return (await projectionOf(wire, threadId)).runs;
 }
 
-function projectionOf(wire: Wire, threadId: SessionId): Promise<T3ThreadProjection> {
+export function projectionOf(wire: Wire, threadId: SessionId): Promise<T3ThreadProjection> {
   return translatingWireErrors(
     wire.call<T3ThreadProjection>("orchestration.getThreadProjection", { threadId, fields: ["runs"] }),
   );

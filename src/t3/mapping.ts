@@ -1,5 +1,6 @@
 // Pure translation of the fork's records into contract shapes: session summaries, turn results, harnesses and the
 // encoding of a `TurnId`. No I/O; the engine module fetches the records and calls these.
+// - A summary's `thinking` is the model selection's `thinking` option; a value that is no contract level reads `null`
 // - A `TurnId` holds the thread id and the fork's run id, so `awaitTurn` finds the run from the id alone, also
 //   on another connection
 // - The fork has no thread status of its own in a projection: it is derived from the thread's runs
@@ -8,7 +9,11 @@
 //   of the cancellation that `turnControl.ts` sends the fork before the session's next turn
 // - A completed run sent with an output schema answers its `output`, or fails `output_missing` / `output_invalid`
 //   by whether it produced assistant text; the fork records only the value, so that fact is read by `threadRuns.ts`
-//   and carried on the run (`T3RunWithText`) before its result is mapped
+//   and carried on the run (`T3RunWithFacts`) before its result is mapped
+// - A completed run's usage is the sum of its provider turns' counts (provider turn -> run attempt -> run), read
+//   by `threadRuns.ts` and carried on the run like the text fact; the fork's input count includes cache reads and
+//   writes, the contract's does not. `null` unless every provider turn of the run has complete counts; no cost
+//   reaches the wire, so `costUsd` is always `null`. Counts beyond the main agent (`otherUsage`) are not read
 // - Run events may carry a copy of the run from before its output was submitted: `mergeRunUpdate` keeps the output
 // - Per-turn context travels as records the message text references as `[label](t3-context://v1/<kind>/<id>)`, a
 //   block of them appended after the text; the fork expands only that exact form into the harness's prompt (fork:
@@ -28,11 +33,14 @@ import {
   type ThinkingLevel,
   type TurnId,
   type TurnResult,
+  type TurnUsage,
 } from "harness-bridge";
 
+import type { T3TurnTokenUsage, T3UsageRecords } from "./contextUsage";
 import type {
   T3ContextRecord,
   T3MessageContext,
+  T3ModelSelection,
   T3Provider,
   T3ProviderModel,
   T3Run,
@@ -52,8 +60,8 @@ const THINKING_OPTION_ID = "thinking";
 /** The fork's hold flag of a queued run, read only here. */
 type T3QueuedRun = T3Run & { queueHeld?: boolean };
 
-/** A run with whether it produced assistant text, set where `isAssistantTextNeeded` asked for it. */
-export type T3RunWithText = T3Run & { hasAssistantText?: boolean };
+/** A run with the facts its result depends on, each set where `isAssistantTextNeeded` / `isUsageNeeded` asked. */
+export type T3RunWithFacts = T3Run & { hasAssistantText?: boolean; usage?: TurnUsage | null };
 const THINKING_LEVELS: readonly ThinkingLevel[] = ["off", "minimal", "low", "medium", "high", "xhigh"];
 
 export type RunReference = { threadId: string; runId: string };
@@ -89,6 +97,7 @@ export function toSessionSummary({ thread, runs }: T3ThreadProjection): SessionS
     id: thread.id as SessionId,
     harness: thread.providerInstanceId as HarnessId,
     model: thread.modelSelection.model as ModelId,
+    thinking: thinkingLevelOf(thread.modelSelection),
     workspace: thread.worktreePath,
     title: thread.title,
     createdAt: thread.createdAt,
@@ -101,16 +110,61 @@ export function toSessionSummary({ thread, runs }: T3ThreadProjection): SessionS
   return parent === null ? summary : { ...summary, parent: parent as SessionId };
 }
 
+/** The selection's thinking option when it holds one of the contract's levels, else `null`. */
+export function thinkingLevelOf(selection: T3ModelSelection): ThinkingLevel | null {
+  const value = selection.options?.find((option) => option.id === THINKING_OPTION_ID)?.value;
+  return THINKING_LEVELS.find((level) => level === value) ?? null;
+}
+
 /** `next` as a run event reports it, keeping the output `previous` already had. */
-export function mergeRunUpdate(previous: T3Run | undefined, next: T3RunWithText): T3RunWithText {
+export function mergeRunUpdate(previous: T3Run | undefined, next: T3RunWithFacts): T3RunWithFacts {
   const output = next.output ?? previous?.output;
   return output === undefined ? next : { ...next, output };
 }
 
 /** Whether the run's result depends on `hasAssistantText` and the run does not carry it yet. */
-export function isAssistantTextNeeded(run: T3RunWithText): boolean {
+export function isAssistantTextNeeded(run: T3RunWithFacts): boolean {
   const isUnansweredSchemaRun = run.outputSchema !== undefined && run.output === undefined;
   return run.status === "completed" && isUnansweredSchemaRun && run.hasAssistantText === undefined;
+}
+
+/** Whether the run completed and does not carry its usage yet. */
+export function isUsageNeeded(run: T3RunWithFacts): boolean {
+  return run.status === "completed" && run.usage === undefined;
+}
+
+/** The usage of run `runId` summed over its provider turns; `null` without complete counts for each of them. */
+export function runTurnUsage(records: Pick<T3UsageRecords, "providerTurns" | "attempts">, runId: string): TurnUsage | null {
+  const attemptIds = new Set(records.attempts.filter((attempt) => attempt.runId === runId).map((attempt) => attempt.id));
+  const runProviderTurns = records.providerTurns.filter(
+    (turn) => turn.runAttemptId != null && attemptIds.has(turn.runAttemptId),
+  );
+  const counts = runProviderTurns.map((turn) => turn.turnTokenUsage);
+  const isEveryCountComplete = counts.length > 0 && counts.every((count) => count?.usageStatus === "complete");
+  if (!isEveryCountComplete) return null;
+  return (counts as T3TurnTokenUsage[]).map(toTurnUsage).reduce(sumTurnUsage);
+}
+
+function toTurnUsage(count: T3TurnTokenUsage): TurnUsage {
+  const cacheReadTokens = count.cachedInputTokens ?? 0;
+  const cacheWriteTokens = count.cacheCreationTokens ?? 0;
+  return {
+    inputTokens: (count.inputTokens ?? 0) - cacheReadTokens - cacheWriteTokens,
+    outputTokens: count.outputTokens ?? 0,
+    cacheReadTokens,
+    cacheWriteTokens,
+    costUsd: null,
+  };
+}
+
+function sumTurnUsage(total: TurnUsage, next: TurnUsage): TurnUsage {
+  return {
+    inputTokens: total.inputTokens + next.inputTokens,
+    outputTokens: total.outputTokens + next.outputTokens,
+    cacheReadTokens: total.cacheReadTokens + next.cacheReadTokens,
+    cacheWriteTokens: total.cacheWriteTokens + next.cacheWriteTokens,
+    costUsd: null,
+  };
 }
 
 /** Whether the run has a result (`turnResultOf` answers one): it ended, or is held. */
@@ -120,9 +174,9 @@ export function isRunEnded(run: T3Run): boolean {
 
 /**
  * The result of a run that has ended, or `undefined` while it is still active.
- * Throws for a run that `isAssistantTextNeeded` and does not carry that fact.
+ * Throws for a run that `isAssistantTextNeeded` or `isUsageNeeded` and does not carry that fact.
  */
-export function turnResultOf(run: T3RunWithText): TurnResult | undefined {
+export function turnResultOf(run: T3RunWithFacts): TurnResult | undefined {
   switch (run.status) {
     case "completed":
       return completedResultOf(run);
@@ -139,10 +193,11 @@ export function turnResultOf(run: T3RunWithText): TurnResult | undefined {
   }
 }
 
-function completedResultOf(run: T3RunWithText): TurnResult {
-  // pi-bare reports no token counts to the fork's run.
-  if (run.output !== undefined) return { status: "completed", output: run.output.value, usage: null };
-  if (run.outputSchema === undefined) return { status: "completed", usage: null };
+function completedResultOf(run: T3RunWithFacts): TurnResult {
+  const { usage } = run;
+  if (usage === undefined) throw new Error(`Run ${run.id} was mapped without reading its usage`);
+  if (run.output !== undefined) return { status: "completed", output: run.output.value, usage };
+  if (run.outputSchema === undefined) return { status: "completed", usage };
   if (run.hasAssistantText === undefined) {
     throw new Error(`Run ${run.id} was mapped without reading whether it produced assistant text`);
   }

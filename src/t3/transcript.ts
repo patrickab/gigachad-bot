@@ -5,7 +5,8 @@
 //   stays valid while the session grows
 // - The fork refuses very large threads (`thread_transcript_too_large`); that surfaces as `invalid_input`
 // - `image` rejects `unsupported`: capability `images` is not declared
-// - Declares the capabilities it supports in `CAPABILITIES`; `engine.ts` assembles the engine's set from it
+// - Declares the capabilities it supports in `CAPABILITIES` (`subagents`: the item kind `transcriptItems.ts` maps),
+//   and per bare harness the unproven ones; `engine.ts` assembles the engine's and each harness's set from them
 // Works with `engine.ts` (delegates here), `transcriptItems.ts` (item mapping) and `errors.ts`.
 import {
   EngineError,
@@ -20,10 +21,17 @@ import {
 
 import { translatingWireErrors, unsupported } from "./errors";
 import { toTranscriptItems, type T3TurnItem } from "./transcriptItems";
+import type { UnprovenCapabilitiesByHarness } from "./turnControl";
 import type { Wire } from "./wire";
 import type { T3ThreadProjection } from "./wireTypes";
 
-export const CAPABILITIES: ReadonlySet<Capability> = new Set();
+/** Subagent items are proven only on claude-bare: Pi has no harness subagents, Codex's collab agents are untested. */
+export const CAPABILITIES: ReadonlySet<Capability> = new Set(["subagents"]);
+
+export const UNPROVEN_CAPABILITIES_BY_HARNESS: UnprovenCapabilitiesByHarness = {
+  "pi-bare": ["subagents"],
+  "codex-bare": ["subagents"],
+};
 
 const ORCHESTRATION_HTTP_HEADERS = { "x-t3-orchestration-protocol": "2" };
 const HTTP_NOT_FOUND = 404;

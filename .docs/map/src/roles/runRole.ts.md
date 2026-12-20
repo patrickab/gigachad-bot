@@ -10,6 +10,7 @@
 
 - [`src/contract.ts`](../contract.ts.md)
 - [`src/roles/role.ts`](role.ts.md)
+- [`src/tools/types.ts`](../tools/types.ts.md)
 
 ## Imported by
 
@@ -19,11 +20,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runRole`](#interface-runRole) | function | ×0 | ×0 |  | `src/roles/runRole.ts:23-48` |
+| [`runRole`](#interface-runRole) | function | ×0 | ×0 |  | `src/roles/runRole.ts:28-57` |
 
 <a id="interface-runRole"></a>
 
-**`runRole`** · `src/roles/runRole.ts:23-48` · function · ×0 files · ×0 uses
+**`runRole`** · `src/roles/runRole.ts:28-57` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInput): Promise<RoleRun<H>>

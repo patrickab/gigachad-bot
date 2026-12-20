@@ -2,7 +2,16 @@
 // Suites use only the `Engine` contract, never anything of an adapter.
 // A suite gates on the capabilities of the subject's harness as `harnesses()` lists it, never on the engine's whole set.
 import { afterAll, beforeAll } from "bun:test";
-import type { BuiltinTool, Capability, Engine, HarnessId, Json, ModelId, SessionId } from "harness-bridge";
+import type {
+  BuiltinTool,
+  Capability,
+  Engine,
+  HarnessId,
+  Json,
+  ModelId,
+  SessionId,
+  UsageMeter,
+} from "harness-bridge";
 
 /** Suites start the engine themselves; allow a slow adapter to connect. */
 export const CONNECT_TIMEOUT_MS = 30_000;
@@ -33,6 +42,15 @@ export type ConformanceScenarios = {
   listServerTools?(server: string): string;
   /** Calls `tool` of MCP server `server` with `input` as one tool call (a `tool_call` and its `tool_result`, `output` the result's text), then completes; a JSON-RPC error answer is a failed call (`isError`) holding its message. */
   callServerTool?(server: string, tool: string, input: { [key: string]: Json }): string;
+  /** Asks the user through one extension dialog, then completes with one assistant message holding the answer as the harness received it: the value for select and input, `true` / `false` for confirm, `cancelled` for a cancelled or ended request; needed with `dialogs`. */
+  askDialog?(
+    dialog:
+      | { kind: "select"; title: string; options: string[] }
+      | { kind: "confirm"; title: string; message: string }
+      | { kind: "input"; title: string; multiline: boolean; prefill?: string },
+  ): string;
+  /** Runs one subagent of the harness whose only assistant message is `reply`, then completes; needed with `subagents`. */
+  spawnSubagent?(reply: string): string;
 };
 
 /** What a fake harness process reports of its own start. */
@@ -64,6 +82,19 @@ export type ConformanceSubject = {
     /** The native session file the engine continues the imported `session` on. */
     continuedFile(session: SessionId): Promise<string>;
   };
+  /** Whether a completed turn of the harness carries token counts; when false its `usage` must be `null`. */
+  reportsTurnUsage: boolean;
+  /** Two commands a fresh session of the harness lists, by name without the slash; needed with `commands`. */
+  commands?: {
+    /** Starts a turn that completes with an assistant message. */
+    turnStarting: string;
+    /** Runs without an assistant message. */
+    turnless: string;
+  };
+  /** The meters `usage(subject.harness)` must answer, in order; needed with `usage`. */
+  usageMeters?: UsageMeter[];
+  /** Makes a browser run for `session`, as its agent would through the tool `browser`; needed with `browser`. */
+  openBrowser?(session: SessionId): Promise<void>;
 };
 
 /**

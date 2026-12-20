@@ -3,10 +3,11 @@
 //   fork's checkpoint id verbatim. The baseline record (no run) and records of rolled-back runs are not listed
 // - The fork captures a run's checkpoint shortly after the run completes: listing waits until every completed
 //   run names its checkpoint, so a turn that `awaitTurn` saw complete is always listed
-// - `rewind` subscribes before it dispatches `checkpoint.rollback` (files restored too) and resolves on the
+// - `rewind` subscribes before it dispatches `checkpoint.rollback` (files restored unless `restoreFiles` is false) and resolves on the
 //   `provider-thread.updated` the fork commits once transcript and workspace are back
 // - `diff` asks the fork for one patch over a run-count range and splits it into one `FileDiff` per file
-// - A forked thread shares the workspace of its source; the fork then refuses a file-restoring rewind of either
+// - A forked thread shares the workspace of its source; the fork then refuses a file-restoring rewind of either,
+//   but a conversation-only one (`restoreFiles: false`) works there (read from the fork's CheckpointRollbackService, not run)
 // - A forked thread does not inherit its source's agent definition: `fork` PUTs the source's for the new thread id
 //   before dispatching, and rejects `unsupported` when this connection does not hold the source's definition
 // - Declares the capabilities it supports in `CAPABILITIES`; `engine.ts` assembles the engine's set from it
@@ -64,7 +65,12 @@ export async function checkpoints(wire: Wire, id: SessionId): Promise<Checkpoint
   }));
 }
 
-export async function rewind(wire: Wire, id: SessionId, checkpointId: CheckpointId): Promise<void> {
+export async function rewind(
+  wire: Wire,
+  id: SessionId,
+  checkpointId: CheckpointId,
+  { restoreFiles = true }: { restoreFiles?: boolean } = {},
+): Promise<void> {
   const target = findCheckpoint(await restorableCheckpoints(wire, id), checkpointId);
   const commandId = crypto.randomUUID();
   const rollback = () =>
@@ -74,7 +80,7 @@ export async function rewind(wire: Wire, id: SessionId, checkpointId: Checkpoint
       threadId: id,
       scopeId: target.scopeId,
       checkpointId: target.id,
-      restoreFiles: true,
+      restoreFiles,
     });
   await translatingWireErrors(awaitRollback(wire, id, commandId, target.id, rollback));
 }

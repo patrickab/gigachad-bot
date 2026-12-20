@@ -1,6 +1,7 @@
 // The fake Pi CLI's scripted turns on the fork's real server: each directive reaches the fork's stored thread
 // as the real Pi's records would, and a prompt without directives still gets the echo reply.
-// Its session file is checked on the fake alone, spoken to over its RPC stdin and stdout without the server.
+// Its session file, extension dialogs and command list are checked on the fake alone, spoken to over its RPC stdin
+// and stdout without the server. Turn usage values are not asserted here: the conformance suite owns them.
 // The MCP client steps run the fake standalone (no fork) against a stub of contract `tool-server`'s `POST /mcp`.
 // Sessions and turns go through `connectT3`; the stored thread, the live stream and the interrupt command through
 // the wire client. One server for the file, stopped by its last test.
@@ -19,14 +20,17 @@ import { connectT3 } from "harness-bridge/t3";
 import { decodeTurnId } from "../../src/t3/mapping";
 import { openWire, type Wire } from "../../src/t3/wire";
 import {
+  askDialog,
   busyUntilAborted,
   callServerTool,
   failingTurn,
   FAKE_BASE_CONTEXT_TOKENS,
   FAKE_CONTEXT_TOKENS_PER_TURN,
+  FAKE_PI_COMMANDS,
   FAKE_PI_MODEL,
   FAKE_PI_REPLY_PREFIX,
   fakePiPrompt,
+  type FakePiDialog,
   listServerTools,
   loadedDefinition,
   reasoning,
@@ -124,7 +128,7 @@ test("a prompt without directives completes with the echo reply", async () => {
   const prompt = "hello fake";
   const { turn } = await startTurn(prompt);
 
-  expect(await engine.awaitTurn(turn)).toEqual({ status: "completed", usage: null });
+  expect((await engine.awaitTurn(turn)).status).toBe("completed");
   const items = await storedItemsOf(turn);
   expect(items.map(({ type, status, text }) => ({ type, status, text }))).toEqual([
     { type: "assistant_message", status: "completed", text: `${FAKE_PI_REPLY_PREFIX}${prompt}` },
@@ -136,7 +140,7 @@ test("streamed text keeps the turn running between deltas and is stored as the w
   const { session, turn } = await startTurn(streamedText(chunks, { pauseMs: 400 }));
 
   expect((await engine.getSession(session)).status).toBe("running");
-  expect(await engine.awaitTurn(turn)).toEqual({ status: "completed", usage: null });
+  expect((await engine.awaitTurn(turn)).status).toBe("completed");
   const items = await storedItemsOf(turn);
   expect(items.map(({ type, text }) => ({ type, text }))).toEqual([
     { type: "assistant_message", text: chunks.join("") },
@@ -162,7 +166,7 @@ test("a successful and a failed tool call are stored as tool items with their st
     ),
   );
 
-  expect(await engine.awaitTurn(turn)).toEqual({ status: "completed", usage: null });
+  expect((await engine.awaitTurn(turn)).status).toBe("completed");
   const items = await storedItemsOf(turn);
   expect(items.map(({ type, status, toolName, input }) => ({ type, status, toolName, input }))).toEqual([
     { type: "dynamic_tool", status: "completed", toolName: "lookup", input: { query: "first" } },
@@ -228,8 +232,8 @@ test("reply completes with exactly its text, and with no assistant message for t
   const { turn } = await startTurn(fakePiPrompt(reply(replyText), "trailing instructions the fake ignores"));
   const { turn: emptyTurn } = await startTurn(reply(""));
 
-  expect(await engine.awaitTurn(turn)).toEqual({ status: "completed", usage: null });
-  expect(await engine.awaitTurn(emptyTurn)).toEqual({ status: "completed", usage: null });
+  expect((await engine.awaitTurn(turn)).status).toBe("completed");
+  expect((await engine.awaitTurn(emptyTurn)).status).toBe("completed");
   // The fork adds a `checkpoint` item in a git workspace; only the assistant messages matter here.
   const assistantTextsOf = async (ofTurn: TurnId) =>
     (await storedItemsOf(ofTurn)).filter((item) => item.type === "assistant_message").map((item) => item.text);
@@ -264,7 +268,7 @@ test("loadedDefinition reports the tools and instructions the fork started it wi
 test("revealPrompt completes with the prompt the fake received", async () => {
   const { turn } = await startTurn(fakePiPrompt(revealPrompt(), "prompt-marker"));
 
-  expect(await engine.awaitTurn(turn)).toEqual({ status: "completed", usage: null });
+  expect((await engine.awaitTurn(turn)).status).toBe("completed");
   expect(await assistantTextsOf(turn)).toEqual([expect.stringContaining("prompt-marker")]);
 }, TURN_TIMEOUT_MS);
 
@@ -273,7 +277,7 @@ test("revealSteer keeps running until a steer arrives, then completes with the s
 
   await engine.send(session, { message: [{ type: "text", text: "steer-marker" }], delivery: "steer" });
 
-  expect(await engine.awaitTurn(turn)).toEqual({ status: "completed", usage: null });
+  expect((await engine.awaitTurn(turn)).status).toBe("completed");
   expect(await assistantTextsOf(turn)).toEqual([expect.stringContaining("steer-marker")]);
 }, TURN_TIMEOUT_MS);
 
@@ -326,13 +330,24 @@ class FakePiProcess {
     await this.next((candidate) => candidate.type === "agent_settled");
   }
 
-  async stop(): Promise<void> {
+  /** Writes `record` as is: for records Pi answers with no `response`. */
+  send(record: PiRecord): void {
+    this.process.stdin.write(`${JSON.stringify(record)}\n`);
+  }
+
+  /** The records received and not yet taken. */
+  buffered(): PiRecord[] {
+    return [...this.records];
+  }
+
+  /** Closes stdin as the fork does when done; resolves the exit code. */
+  async stop(): Promise<number> {
     this.process.stdin.end();
-    await this.process.exited;
+    return this.process.exited;
   }
 
   /** The first record so far, or still to come, that `matches`; taken out of the buffer. */
-  private async next(matches: (record: PiRecord) => boolean): Promise<PiRecord> {
+  async next(matches: (record: PiRecord) => boolean): Promise<PiRecord> {
     while (true) {
       const index = this.records.findIndex(matches);
       if (index !== -1) return this.records.splice(index, 1)[0]!;
@@ -416,6 +431,81 @@ test("without a named session file the fake plays turns and creates no session f
   } finally {
     await fakePi.stop();
   }
+});
+
+type DialogCase = {
+  dialog: FakePiDialog;
+  /** The `extension_ui_request` fields besides `type` and `id`. */
+  expectedRequest: PiRecord;
+  /** What the fork sends back besides `type` and `id`. */
+  response: PiRecord;
+  expectedAnswer: string;
+};
+
+const DIALOG_CASES: DialogCase[] = [
+  {
+    dialog: { kind: "select", title: "Pick", options: ["main", "dev"] },
+    expectedRequest: { method: "select", title: "Pick", options: ["main", "dev"] },
+    response: { value: "dev" },
+    expectedAnswer: "dev",
+  },
+  {
+    dialog: { kind: "confirm", title: "Delete?", message: "Removes files." },
+    expectedRequest: { method: "confirm", title: "Delete?", message: "Removes files." },
+    response: { confirmed: false },
+    expectedAnswer: "false",
+  },
+  {
+    dialog: { kind: "input", title: "Branch", multiline: false },
+    expectedRequest: { method: "input", title: "Branch" },
+    response: { value: "feature/x" },
+    expectedAnswer: "feature/x",
+  },
+  {
+    dialog: { kind: "input", title: "Message", multiline: true, prefill: "Draft" },
+    expectedRequest: { method: "editor", title: "Message", prefill: "Draft" },
+    response: { cancelled: true },
+    expectedAnswer: "cancelled",
+  },
+];
+
+test.each(DIALOG_CASES)("the fake asks a $dialog.kind dialog and completes with the answer it is sent", async (dialogCase) => {
+  const fakePi = new FakePiProcess(await mkdtemp(join(root, "dialog-cwd-")), []);
+  try {
+    await fakePi.request({ type: "prompt", message: askDialog(dialogCase.dialog) });
+    const request = await fakePi.next((record) => record.type === "extension_ui_request");
+    expect(request).toEqual({ type: "extension_ui_request", id: expect.any(String), ...dialogCase.expectedRequest });
+
+    fakePi.send({ type: "extension_ui_response", id: request.id, ...dialogCase.response });
+    const answer = await fakePi.next((record) => record.type === "message_end");
+    await fakePi.next((record) => record.type === "agent_settled");
+
+    expect(answer.message).toMatchObject({ content: [{ type: "text", text: dialogCase.expectedAnswer }] });
+    expect(fakePi.buffered().filter((record) => record.type === "response")).toEqual([]);
+  } finally {
+    await fakePi.stop();
+  }
+});
+
+test("the fake lists its commands, handles the turnless one without agent records and exits 0 on stdin's end", async () => {
+  const fakePi = new FakePiProcess(await mkdtemp(join(root, "commands-cwd-")), ["--no-session"]);
+  const listed = await fakePi.request({ type: "get_commands" });
+  const handled = await fakePi.request({ type: "prompt", message: `/${FAKE_PI_COMMANDS.turnless} now` });
+  await fakePi.request({ type: "get_state" });
+  const recordsAfterCommand = fakePi.buffered();
+
+  expect(listed).toMatchObject({
+    success: true,
+    data: {
+      commands: [
+        { name: FAKE_PI_COMMANDS.turnStarting, source: "prompt" },
+        { name: FAKE_PI_COMMANDS.turnless, source: "extension" },
+      ],
+    },
+  });
+  expect(handled).toMatchObject({ success: true, data: { disposition: "handled" } });
+  expect(recordsAfterCommand).toEqual([]);
+  expect(await fakePi.stop()).toBe(0);
 });
 
 type StubMcpRequest = { authorization: string | null; method: string; params?: { name?: string; arguments?: unknown } };

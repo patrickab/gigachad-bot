@@ -18,11 +18,11 @@ Conformance suite: `list` (order, paging, filters), `archive` and `pin` (flags i
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerSessionListingSuite`](#interface-registerSessionListingSuite) | function | ×1 | ×1 |  | `src/conformance/sessionListing.ts:21-164` |
+| [`registerSessionListingSuite`](#interface-registerSessionListingSuite) | function | ×1 | ×1 |  | `src/conformance/sessionListing.ts:21-165` |
 
 <a id="interface-registerSessionListingSuite"></a>
 
-**`registerSessionListingSuite`** · `src/conformance/sessionListing.ts:21-164` · function · ×1 files · ×1 uses
+**`registerSessionListingSuite`** · `src/conformance/sessionListing.ts:21-165` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerSessionListingSuite(subject: ConformanceSubject): void

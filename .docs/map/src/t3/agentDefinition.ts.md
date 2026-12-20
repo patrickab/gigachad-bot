@@ -1,6 +1,22 @@
 # `src/t3/agentDefinition.ts`
 
-The one place that decides whether the fork can honour an agent definition, a harness's bareness or an output schema,…
+Decides whether the fork can honour an agent definition and PUTs it for a thread id.
+
+Maps bare harness ids to driver kinds, translates tool names and extras, and stores the body through the fork's HTTP route; remembers PUT definitions per connection for fork.
+
+Consumes:
+- HTTP PUT /api/gigachad/threads/<encodeURIComponent(threadId)>/agent-definition, 204 on success, 400 body {error, detail} on refusal
+
+Provides:
+- isBareHarness, translateDefinition, ThreadDefinitions (put, copy), T3AgentDefinition
+
+Invariants:
+- Only pi-bare, claude-bare and codex-bare are bare harnesses
+- The definition may be PUT before the thread exists
+- The built-in tool browser is never sent as a tool name: it becomes the MCP entry { name: "browser", url: "t3://browser" } appended to mcpServers, on pi and claudeAgent drivers only; codex-bare rejects it unsupported, field tools
+
+Facts:
+- A consumer MCP server named browser collides with the reserved entry; the fork refuses the PUT (400 -> invalid_input)
 
 ## Directory
 
@@ -9,35 +25,59 @@ The one place that decides whether the fork can honour an agent definition, a ha
 ## Imports
 
 - [`src/t3/errors.ts`](errors.ts.md)
+- [`src/t3/wire.ts`](wire.ts.md)
 
 ## Imported by
 
+- [`src/t3/checkpoints.ts`](checkpoints.ts.md)
 - [`src/t3/engine.ts`](engine.ts.md)
-- [`src/t3/turnControl.ts`](turnControl.ts.md)
+- [`src/t3/nativeImport.ts`](nativeImport.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`definitionLaunchFields`](#interface-definitionLaunchFields) | function | ×1 | ×1 | Fields of `orchestration.launchThread` that carry the definition; rejects what the fork cannot honour. | `src/t3/agentDefinition.ts:13-24` |
-| [`outputSchemaDispatchFields`](#interface-outputSchemaDispatchFields) | function | ×1 | ×1 | Fields of `message.dispatch` that carry the output schema; rejects any schema for now. | `src/t3/agentDefinition.ts:27-30` |
+| [`ThreadDefinitions`](#interface-ThreadDefinitions) | class | ×3 | ×4 | The definitions this connection PUT to the fork, by thread id. | `src/t3/agentDefinition.ts:97-129` |
+| [`translateDefinition`](#interface-translateDefinition) | function | ×2 | ×2 | The fork's body for `agent` on `harness`; rejects what that harness cannot load exactly. | `src/t3/agentDefinition.ts:80-94` |
+| [`isBareHarness`](#interface-isBareHarness) | function | ×1 | ×1 | Whether the fork launches `harness` bare, so a session can be created on it. | `src/t3/agentDefinition.ts:75-77` |
+| [`T3AgentDefinition`](#interface-T3AgentDefinition) | type | ×0 | ×0 | The body of the fork's agent-definition PUT. | `src/t3/agentDefinition.ts:65-72` |
 
-<a id="interface-definitionLaunchFields"></a>
+<a id="interface-ThreadDefinitions"></a>
 
-**`definitionLaunchFields`** · `src/t3/agentDefinition.ts:13-24` · function · ×1 files · ×1 uses
-
-```ts
-export function definitionLaunchFields(harness: string, agent: AgentDefinition): Record<string, never>
-```
-
-Fields of `orchestration.launchThread` that carry the definition; rejects what the fork cannot honour.
-
-<a id="interface-outputSchemaDispatchFields"></a>
-
-**`outputSchemaDispatchFields`** · `src/t3/agentDefinition.ts:27-30` · function · ×1 files · ×1 uses
+**`ThreadDefinitions`** · `src/t3/agentDefinition.ts:97-129` · class · ×3 files · ×4 uses
 
 ```ts
-export function outputSchemaDispatchFields(outputSchema: JsonSchema | undefined): Record<string, never>
+export class ThreadDefinitions
 ```
 
-Fields of `message.dispatch` that carry the output schema; rejects any schema for now.
+The definitions this connection PUT to the fork, by thread id.
+
+<a id="interface-translateDefinition"></a>
+
+**`translateDefinition`** · `src/t3/agentDefinition.ts:80-94` · function · ×2 files · ×2 uses
+
+```ts
+export function translateDefinition(harness: HarnessId, agent: AgentDefinition): T3AgentDefinition
+```
+
+The fork's body for `agent` on `harness`; rejects what that harness cannot load exactly.
+
+<a id="interface-isBareHarness"></a>
+
+**`isBareHarness`** · `src/t3/agentDefinition.ts:75-77` · function · ×1 files · ×1 uses
+
+```ts
+export function isBareHarness(harness: HarnessId): boolean
+```
+
+Whether the fork launches `harness` bare, so a session can be created on it.
+
+<a id="interface-T3AgentDefinition"></a>
+
+**`T3AgentDefinition`** · `src/t3/agentDefinition.ts:65-72` · type · ×0 files · ×0 uses
+
+```ts
+export type T3AgentDefinition
+```
+
+The body of the fork's agent-definition PUT.

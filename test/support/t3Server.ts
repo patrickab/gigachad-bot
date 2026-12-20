@@ -1,15 +1,21 @@
 // Test rig: runs the t3 fork's headless server from its checkout for one test (file), as the fork's
 // `docs/gigachad/engine.md` describes: setup step, serve, health poll, token, stop.
 // - Temp base dir and temp HOME, a free loopback port, PATH limited to system dirs, telemetry off
+// - Offline by default: outbound HTTPS goes to a closed port, so the fork's browser download fails and a preview
+//   stream ends `unavailable` (4500); `allowsBrowserDownload` lifts that for an opt-in real-browser test
 // - The server runs in its own process group; stop SIGTERMs that group by the PID captured at spawn,
 //   escalates to SIGKILL after a grace period, and removes the temp dirs: nothing is left behind
 // - The only place in this repository that names the fork checkout's path (env `T3_CHECKOUT`)
+// - `openServerPreviewTab` makes a browser run for a thread from the test side (works offline: the tab is listed even
+//   when its browser cannot start), for conformance subjects that cannot rely on the agent's download-needing tool
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+
+import { openWire } from "../../src/t3/wire";
 
 export const T3_CHECKOUT =
   process.env.T3_CHECKOUT ?? "/home/noob/git/worktrees/gigachad-t3code/t3-engine";
@@ -22,6 +28,15 @@ const HEALTH_PATH = "/.well-known/t3/environment";
 const TOKEN_LABEL = "harness-bridge-test";
 // Only system directories: no harness CLI the host has installed elsewhere.
 const SYSTEM_PATH = "/usr/bin:/bin";
+/**
+ * Sends the server's outbound HTTPS (e.g. the browser download) to a closed loopback port; loopback
+ * traffic stays direct. Node's fetch honours the proxy variables only with `NODE_USE_ENV_PROXY`.
+ */
+const OFFLINE_HTTPS_ENVIRONMENT = {
+  NODE_USE_ENV_PROXY: "1",
+  HTTPS_PROXY: "http://127.0.0.1:1",
+  NO_PROXY: "127.0.0.1,localhost",
+};
 const HEALTH_POLL_INTERVAL_MS = 100;
 const START_TIMEOUT_MS = 60_000;
 const STOP_GRACE_MS = 10_000;
@@ -44,6 +59,8 @@ export interface T3Server {
 export interface T3ServerOptions {
   /** Keys merged into a provider instance's `config` before the start, by instance id (`pi-bare`, `claudeAgent`). */
   providerConfig?: Record<string, Record<string, unknown>>;
+  /** Lets the fork download chrome-headless-shell for its browser on first use; default false: the download fails. */
+  allowsBrowserDownload?: boolean;
 }
 
 /** Starts the fork's server and resolves once it is ready for RPCs, with its URL and a token. */
@@ -52,7 +69,12 @@ export async function startT3Server(options: T3ServerOptions = {}): Promise<T3Se
   const baseDir = join(root, "base");
   const home = join(root, "home");
   await mkdir(home);
-  const environment = { HOME: home, PATH: SYSTEM_PATH, T3CODE_TELEMETRY_ENABLED: "false" };
+  const environment = {
+    HOME: home,
+    PATH: SYSTEM_PATH,
+    T3CODE_TELEMETRY_ENABLED: "false",
+    ...(options.allowsBrowserDownload ? {} : OFFLINE_HTTPS_ENVIRONMENT),
+  };
   const node = await resolveNodeBinary();
   const runFork = (args: string[]) =>
     execFileAsync(node, args, { cwd: T3_CHECKOUT, env: environment });
@@ -95,6 +117,16 @@ export async function startT3Server(options: T3ServerOptions = {}): Promise<T3Se
   } catch (error) {
     await stop();
     throw error;
+  }
+}
+
+/** Opens a server-runtime preview tab for thread `threadId` through the fork's `preview.open`, as the agent's tool would. */
+export async function openServerPreviewTab(server: T3Server, threadId: string): Promise<void> {
+  const wire = await openWire(server);
+  try {
+    await wire.call("preview.open", { threadId, runtime: "server" });
+  } finally {
+    wire.close();
   }
 }
 

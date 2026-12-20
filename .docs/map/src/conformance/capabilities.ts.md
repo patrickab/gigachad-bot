@@ -1,6 +1,6 @@
 # `src/conformance/capabilities.ts`
 
-Conformance suite: a capability the engine does not declare makes every operation it gates reject `unsupported` with…
+Conformance suite: a capability the subject's harness does not declare (as `harnesses()` lists it) makes every…
 
 ## Directory
 
@@ -18,11 +18,11 @@ Conformance suite: a capability the engine does not declare makes every operatio
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerCapabilitySuite`](#interface-registerCapabilitySuite) | function | ×1 | ×1 |  | `src/conformance/capabilities.ts:65-100` |
+| [`registerCapabilitySuite`](#interface-registerCapabilitySuite) | function | ×1 | ×1 |  | `src/conformance/capabilities.ts:74-102` |
 
 <a id="interface-registerCapabilitySuite"></a>
 
-**`registerCapabilitySuite`** · `src/conformance/capabilities.ts:65-100` · function · ×1 files · ×1 uses
+**`registerCapabilitySuite`** · `src/conformance/capabilities.ts:74-102` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerCapabilitySuite(subject: ConformanceSubject): void

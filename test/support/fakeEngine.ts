@@ -68,6 +68,7 @@ export class FakeEngine implements Engine {
       id,
       harness: input.harness,
       model: input.model,
+      thinking: input.thinking ?? null,
       workspace: input.workspace,
       title: input.title ?? "",
       createdAt: now,
@@ -128,6 +129,12 @@ export class FakeEngine implements Engine {
   diff = unsupported<Engine["diff"]>("diff");
   browser = unsupported<Engine["browser"]>("browser");
   answerSecret = unsupported<Engine["answerSecret"]>("answerSecret");
+  setModel = unsupported<Engine["setModel"]>("setModel");
+  commands = unsupported<Engine["commands"]>("commands");
+  runCommand = unsupported<Engine["runCommand"]>("runCommand");
+  pendingDialogs = unsupported<Engine["pendingDialogs"]>("pendingDialogs");
+  answerDialog = unsupported<Engine["answerDialog"]>("answerDialog");
+  deleteSession = unsupported<Engine["deleteSession"]>("deleteSession");
 
   events(): AsyncIterable<never> {
     throw new EngineError("unsupported", "The fake engine streams no events");

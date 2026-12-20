@@ -1,15 +1,28 @@
 // Live, resumable events on the t3 fork: scope `{ session }` follows the thread's `orchestration.subscribeThread`
-// stream, scope `{ all: true }` the shell's `orchestration.subscribeShell` stream (`session.updated` only).
+// stream, scope `{ all: true }` the shell's `orchestration.subscribeShell` stream (`session.updated`, `session.deleted`).
 // - Without `from` the fork subscription is opened at the call, so nothing between the call and the first `next()`
 //   is lost; its snapshot only seeds the state. A cursor resumes with `afterSequence`; the fork answers a resume it
 //   cannot replay with a snapshot, which rejects `cursor_expired`
 // - Session scope: the thread's record and runs are kept as state; `threadValueEvents` turns one stream value into
 //   zero or more contract events. The emitted non-item events depend only on the state before the value and the value
+// - The fork's `thread.deleted` becomes `session.deleted`, after which the session iteration ends: the fork's stream
+//   only goes quiet. A deleted session cannot be resumed (its thread reads as gone: `not_found`)
+// - All scope: the shell's `thread.removed` stands for an archive and a deletion alike, and the shell coalesces a
+//   thread's queued values (live and on resume differently), so a removal's sequence is not the deletion's. A removal
+//   of a gone thread is a deletion when the thread's replayed `thread.deleted` lies at or before it; `session.deleted`
+//   then carries that event's time and sequence (its cursor), so it replays exactly. Once per iteration and thread;
+//   a resume skips a deletion at or before its cursor. Trap: values of other threads between the deletion and its
+//   removal may come again on a resume from the deletion's cursor
 // - `session.updated` comes with every thread-record event and with every change of the derived status; its
 //   `updatedAt` is stamped as the fork's projection does, but a change of `updatedAt` alone is not announced
 // - `turn.started` when a run first reaches a started status, `turn.ended` when it first ends (`turnResultOf`)
-// - A run event keeps the output `run.output-submitted` set earlier (`mergeRunUpdate`); a completed schema run without
-//   output is read for its assistant text (`withAssistantTextFact`) before its value becomes events
+// - A run event keeps the output `run.output-submitted` set earlier (`mergeRunUpdate`); a run whose result needs
+//   them is read for its assistant text and usage (`withRunResultFacts`) before its value becomes events
+// - Dialogs (only on a harness `dialogs.ts` declares them for): `dialog.requested` with the first waiting
+//   `approval_request` / `user_input_request` item of a runtime request, `dialog.ended` with the first update that
+//   ends a request the iteration knows open (from the snapshot, a pending `runtime-request.updated` or its item).
+//   The fork sends an ended request more than once (the orchestrator's record, then the harness's), so the open and
+//   the announced requests are state, carried in the cursor; the fork never merges these values on a replay
 // - `item.added` / `item.updated` from the fork's `turn-item.updated` values, each item mapped whole by
 //   `transcriptItems.ts` (the subscription asks for no text deltas, so every value holds the whole item). The first
 //   event of an id in one iteration is `item.added`, every later one `item.updated`; a resumed iteration starts anew
@@ -53,8 +66,16 @@ import {
   type T3UsageRecords,
 } from "./contextUsage";
 import { translatingWireErrors } from "./errors";
+import {
+  dialogOutcomeOf,
+  encodeDialogRequestId,
+  isDialogHarness,
+  isOpenDialogItem,
+  toDialogRequest,
+  type T3RuntimeRequest,
+} from "./dialogs";
 import { encodeTurnId, isRunEnded, mergeRunUpdate, toSessionSummary, turnResultOf } from "./mapping";
-import { withAssistantTextFact } from "./threadRuns";
+import { withRunResultFacts } from "./threadRuns";
 import { toTranscriptItems, type T3TurnItem } from "./transcriptItems";
 import type { Wire } from "./wire";
 import type { T3Run, T3RunOutputSubmitted, T3RunStatus, T3Thread, T3ThreadProjection } from "./wireTypes";
@@ -67,6 +88,8 @@ const RUN_OUTPUT_EVENT_TYPE = "run.output-submitted";
 const RUN_ATTEMPT_EVENT_TYPES: ReadonlySet<string> = new Set(["run-attempt.created", "run-attempt.updated"]);
 const TURN_ITEM_EVENT_TYPE = "turn-item.updated";
 const PROVIDER_TURN_EVENT_TYPE = "provider-turn.updated";
+const THREAD_DELETED_EVENT_TYPE = "thread.deleted";
+const RUNTIME_REQUEST_EVENT_TYPE = "runtime-request.updated";
 /** Item kinds whose bodies the fork's wire projection (`projectTurnItemForWire`) strips or caps. */
 const WIRE_PROJECTED_ITEM_TYPES: ReadonlySet<string> = new Set([
   "dynamic_tool",
@@ -83,7 +106,6 @@ const THREAD_RECORD_EVENT_TYPES: ReadonlySet<string> = new Set([
   "thread.created",
   "thread.archived",
   "thread.unarchived",
-  "thread.deleted",
   "thread.settled",
   "thread.unsettled",
   "thread.snoozed",
@@ -120,13 +142,15 @@ type ThreadStreamValue =
   | {
       kind: "snapshot";
       snapshotSequence: number;
-      projection: T3ThreadProjection & Pick<T3UsageRecords, "providerTurns" | "attempts">;
+      projection: T3ThreadProjection &
+        Pick<T3UsageRecords, "providerTurns" | "attempts"> & { runtimeRequests: T3RuntimeRequest[] };
     }
   | { kind: "event"; sequence: number; event: { type: string; occurredAt: string; payload: unknown; cleanup?: boolean } }
   | { kind: "text-delta"; sequence: number; occurredAt: string }
   | { kind: "unknown-event"; sequence: number }
   | { kind: "synchronized" };
 type SequencedThreadValue = Exclude<ThreadStreamValue, { kind: "snapshot" | "synchronized" }>;
+type ThreadEventValue = Extract<ThreadStreamValue, { kind: "event" }>;
 
 /** The shell stream's thread record: a thread with the status of its latest run. */
 type T3ShellThread = T3Thread & { status: T3RunStatus | "idle"; latestRunId: string | null };
@@ -135,11 +159,19 @@ type T3ShellThread = T3Thread & { status: T3RunStatus | "idle"; latestRunId: str
 type ShellStreamValue =
   | { kind: "snapshot"; resolvedRepositoryIdentityRoots?: string[] }
   | { kind: "thread.updated"; sequence: number; thread: T3ShellThread }
+  | { kind: "thread.removed"; sequence: number; threadId: string }
   | { kind: string; sequence?: number };
+type ShellThreadValue = Extract<ShellStreamValue, { kind: "thread.updated" | "thread.removed" }>;
+/** An all scope event before its cursor is attached. */
+type AllScopeEventBody = EventBody<Extract<EngineEvent, { type: "session.updated" | "session.deleted" }>> & {
+  session: SessionId;
+  at: string;
+};
 
 /**
  * What the session scope's events are derived from: the thread record, its runs, run attempts and provider turns by
- * id, and the contract item ids this iteration has announced.
+ * id, the contract item ids this iteration has announced, and the fork's ids of the runtime requests known open and
+ * of those announced by `dialog.requested`.
  */
 export type ThreadState = {
   thread: T3Thread;
@@ -147,6 +179,8 @@ export type ThreadState = {
   attempts: Map<string, T3RunAttempt>;
   providerTurns: Map<string, T3ProviderTurn>;
   announcedItems: Set<string>;
+  openDialogs: Set<string>;
+  requestedDialogs: Set<string>;
 };
 
 type SessionCursor = {
@@ -156,6 +190,8 @@ type SessionCursor = {
   index: number;
   runStatuses: [runId: string, status: T3RunStatus][];
   providerTurns: T3ProviderTurn[];
+  openDialogs: string[];
+  requestedDialogs: string[];
 };
 type AllCursor = { scope: "all"; sequence: number };
 
@@ -204,7 +240,12 @@ export function threadValueEvents(state: ThreadState, value: SequencedThreadValu
       return [];
     });
   }
-  if (type === TURN_ITEM_EVENT_TYPE) return itemEvents(state, payload as T3TurnItem);
+  if (type === TURN_ITEM_EVENT_TYPE) {
+    const item = payload as T3TurnItem;
+    return [...itemEvents(state, item), ...dialogRequestedEvents(state, item)];
+  }
+  if (type === RUNTIME_REQUEST_EVENT_TYPE) return dialogEndedEvents(state, payload as T3RuntimeRequest);
+  if (type === THREAD_DELETED_EVENT_TYPE) return [{ type: "session.deleted" }];
   if (THREAD_RECORD_EVENT_TYPES.has(type)) {
     state.thread = payload as T3Thread;
     return [{ type: "session.updated", summary: summaryOf(state) }];
@@ -240,6 +281,29 @@ function itemEvents(state: ThreadState, forkItem: T3TurnItem): EventBody[] {
   });
 }
 
+/** `dialog.requested` for the first waiting item of a runtime request; none for any other item. */
+function dialogRequestedEvents(state: ThreadState, item: T3TurnItem): EventBody[] {
+  const isDialogSession = isDialogHarness(state.thread.providerInstanceId as HarnessId);
+  if (!isDialogSession || !isOpenDialogItem(item) || state.requestedDialogs.has(item.requestId)) return [];
+  state.openDialogs.add(item.requestId);
+  state.requestedDialogs.add(item.requestId);
+  return [{ type: "dialog.requested", request: toDialogRequest(item) }];
+}
+
+/** `dialog.ended` for the first update that ends a runtime request known open; a pending one is kept as open. */
+function dialogEndedEvents(state: ThreadState, request: T3RuntimeRequest): EventBody[] {
+  if (!isDialogHarness(state.thread.providerInstanceId as HarnessId)) return [];
+  const outcome = dialogOutcomeOf(request);
+  if (outcome === undefined) {
+    state.openDialogs.add(request.id);
+    return [];
+  }
+  if (!state.openDialogs.has(request.id)) return [];
+  state.openDialogs.delete(request.id);
+  state.requestedDialogs.delete(request.id);
+  return [{ type: "dialog.ended", requestId: encodeDialogRequestId(state.thread.id, request.id), outcome }];
+}
+
 /** The events `applyValue` makes, followed by `context.usage` when it changed the session's usage. */
 function withContextUsageChange(state: ThreadState, applyValue: () => EventBody[]): EventBody[] {
   const usageBefore = contextUsageOf(state);
@@ -257,15 +321,15 @@ function contextUsageOf(state: ThreadState): ContextUsage {
   });
 }
 
-/** The value with a run whose result needs it carrying `hasAssistantText`; any other value as is. */
-async function withRunResultFacts(
+/** The value with a run carrying the facts its result needs (`withRunResultFacts`); any other value as is. */
+async function valueWithRunResultFacts(
   wire: Wire,
   state: ThreadState,
   value: SequencedThreadValue,
 ): Promise<SequencedThreadValue> {
   if (value.kind !== "event" || !RUN_EVENT_TYPES.has(value.event.type)) return value;
   const reportedRun = value.event.payload as T3Run;
-  const run = await withAssistantTextFact(wire, mergeRunUpdate(state.runs.get(reportedRun.id), reportedRun));
+  const run = await withRunResultFacts(wire, mergeRunUpdate(state.runs.get(reportedRun.id), reportedRun));
   return { ...value, event: { ...value.event, payload: run } };
 }
 
@@ -308,13 +372,16 @@ async function* followSession(
       if (value.kind === "synchronized") continue;
       if (value.kind === "snapshot") {
         if (state !== undefined) throw expiredCursor();
-        const { thread, runs, attempts, providerTurns } = value.projection;
+        const { thread, runs, attempts, providerTurns, runtimeRequests } = value.projection;
+        const pendingRequests = runtimeRequests.filter((request) => request.status === "pending");
         state = {
           thread,
           runs: byId(runs),
           attempts: byId(attempts),
           providerTurns: byId(providerTurns),
           announcedItems: new Set(),
+          openDialogs: new Set(pendingRequests.map((request) => request.id)),
+          requestedDialogs: new Set(),
         };
         lastSequence = value.snapshotSequence;
         continue;
@@ -327,7 +394,7 @@ async function* followSession(
       const at = occurredAtOf(value);
       const wholeValue = await untilClosed(wire, withWholeItem(wire, value));
       if (wholeValue === undefined) return;
-      const completeValue = await untilClosed(wire, withRunResultFacts(wire, state, wholeValue));
+      const completeValue = await untilClosed(wire, valueWithRunResultFacts(wire, state, wholeValue));
       if (completeValue === undefined) return;
       const bodies = threadValueEvents(state, completeValue);
       const isResumedValue = value.sequence === resumedSequence;
@@ -336,6 +403,7 @@ async function* followSession(
         const cursor: SessionCursor = { scope: "session", session, sequence: value.sequence, index, ...cursorState };
         yield { ...body, cursor: JSON.stringify(cursor) as Cursor, session, at } as EngineEvent;
       }
+      if (bodies.some((body) => body.type === "session.deleted")) return;
     }
   } finally {
     await values.return?.();
@@ -364,17 +432,26 @@ async function resumeSession(wire: Wire, session: SessionId, from: Cursor) {
     attempts: byId(projection.attempts),
     providerTurns: byId(cursor.providerTurns),
     announcedItems: new Set(),
+    openDialogs: new Set(cursor.openDialogs),
+    requestedDialogs: new Set(cursor.requestedDialogs),
   };
   const values = openThreadStream(wire, session, cursor.sequence - 1);
   return { cursor, state, values };
 }
 
-function cursorStateOf(state: ThreadState): Pick<SessionCursor, "runStatuses" | "providerTurns"> {
+function cursorStateOf(
+  state: ThreadState,
+): Pick<SessionCursor, "runStatuses" | "providerTurns" | "openDialogs" | "requestedDialogs"> {
   const runStatuses = [...state.runs.values()].map((run): [string, T3RunStatus] => [run.id, run.status]);
   const providerTurns = [...state.providerTurns.values()].flatMap(({ id, runAttemptId, tokenUsage }) =>
     tokenUsage === undefined ? [] : [{ id, runAttemptId, tokenUsage: readTokenUsageFields(tokenUsage) }],
   );
-  return { runStatuses, providerTurns };
+  return {
+    runStatuses,
+    providerTurns,
+    openDialogs: [...state.openDialogs],
+    requestedDialogs: [...state.requestedDialogs],
+  };
 }
 
 /** Only the fields this adapter reads: the fork's record carries more, which would only grow the cursor. */
@@ -401,6 +478,7 @@ async function* followAllSessions(
   const values = liveValues ?? openShellStream(wire, resumeSequence);
   let lastSequence = resumeSequence ?? -1;
   let isFirstValue = true;
+  const deletedThreads = new Set<string>();
   try {
     while (true) {
       const step = await nextUntilClosed(wire, values);
@@ -410,19 +488,97 @@ async function* followAllSessions(
       const isAcceptedSnapshot = isFirstValue && resumeSequence === undefined;
       isFirstValue = false;
       if (isAuthoritativeSnapshot && !isAcceptedSnapshot) throw expiredCursor();
-      if (!isShellThreadUpdate(value) || value.sequence <= lastSequence) continue;
+      if (!isShellThreadValue(value) || value.sequence <= lastSequence) continue;
       lastSequence = value.sequence;
-      const summary = shellThreadSummary(value.thread);
-      const cursor: AllCursor = { scope: "all", sequence: value.sequence };
-      yield { type: "session.updated", summary, cursor: JSON.stringify(cursor) as Cursor, session: summary.id, at: summary.updatedAt };
+      const isAnnouncedDeletion = value.kind === "thread.removed" && deletedThreads.has(value.threadId);
+      if (isAnnouncedDeletion) continue;
+      const event = await untilClosed(wire, shellThreadEvent(wire, value));
+      if (event === undefined) return;
+      if (event === null) continue;
+      if (event.body.type === "session.deleted") {
+        // A deletion at or before the resumed cursor was yielded before it.
+        if (event.sequence <= (resumeSequence ?? -1)) continue;
+        deletedThreads.add(event.body.session);
+      }
+      const cursor: AllCursor = { scope: "all", sequence: event.sequence };
+      yield { ...event.body, cursor: JSON.stringify(cursor) as Cursor } as EngineEvent;
     }
   } finally {
     await values.return?.();
   }
 }
 
-function isShellThreadUpdate(value: ShellStreamValue): value is Extract<ShellStreamValue, { kind: "thread.updated" }> {
-  return value.kind === "thread.updated";
+function isShellThreadValue(value: ShellStreamValue): value is ShellThreadValue {
+  return value.kind === "thread.updated" || value.kind === "thread.removed";
+}
+
+/**
+ * The all scope's event of a shell thread value and the sequence its cursor holds; `null` for a removal that is no
+ * deletion. A deletion's sequence is that of the thread's `thread.deleted`: the shell's removal value coalesces it
+ * with later changes of the thread, differently live and on a resume.
+ */
+async function shellThreadEvent(
+  wire: Wire,
+  value: ShellThreadValue,
+): Promise<{ sequence: number; body: AllScopeEventBody } | null> {
+  if (value.kind === "thread.updated") {
+    const summary = shellThreadSummary(value.thread);
+    const body: AllScopeEventBody = { type: "session.updated", summary, session: summary.id, at: summary.updatedAt };
+    return { sequence: value.sequence, body };
+  }
+  if (!(await isThreadGone(wire, value.threadId))) return null;
+  const deletion = await deletionOf(wire, value);
+  if (deletion === null) return null;
+  const body: AllScopeEventBody = { type: "session.deleted", session: value.threadId as SessionId, at: deletion.event.occurredAt };
+  return { sequence: deletion.sequence, body };
+}
+
+async function isThreadGone(wire: Wire, threadId: string): Promise<boolean> {
+  try {
+    await translatingWireErrors(wire.call("orchestration.getThreadProjection", { threadId, fields: [] }));
+    return false;
+  } catch (error) {
+    if (error instanceof EngineError && error.code === "not_found") return true;
+    throw error;
+  }
+}
+
+/**
+ * A gone thread's `thread.deleted` when the removal covers it (at or after its sequence), else `null`.
+ * The thread's events are replayed from ever further before the removal until the deletion is among them.
+ */
+async function deletionOf(
+  wire: Wire,
+  removal: Extract<ShellThreadValue, { kind: "thread.removed" }>,
+): Promise<ThreadEventValue | null> {
+  for (let distance = 1; ; distance *= 2) {
+    const afterSequence = Math.max(removal.sequence - distance, 0);
+    const deletion = await replayedDeletionOf(wire, removal.threadId, afterSequence);
+    if (deletion !== undefined) return deletion.sequence <= removal.sequence ? deletion : null;
+    if (afterSequence === 0) {
+      throw new EngineError("unavailable", `The fork replays no deletion of the removed thread ${removal.threadId}`);
+    }
+  }
+}
+
+/** The thread's `thread.deleted` value among its events after `afterSequence`, if the fork replays it. */
+async function replayedDeletionOf(
+  wire: Wire,
+  threadId: string,
+  afterSequence: number,
+): Promise<ThreadEventValue | undefined> {
+  const values = openThreadStream(wire, threadId, afterSequence, { requestCompletionMarker: true });
+  try {
+    while (true) {
+      const step = await translatingWireErrors(values.next());
+      // The marker ends the replay; a snapshot means the fork does not replay from there.
+      if (step.done || step.value.kind === "synchronized" || step.value.kind === "snapshot") return undefined;
+      const value = step.value;
+      if (value.kind === "event" && value.event.type === THREAD_DELETED_EVENT_TYPE) return value;
+    }
+  } finally {
+    await values.return?.();
+  }
 }
 
 /** The shell's thread as `getSession` answers it: its latest run's status is the one run the status derives from. */
@@ -461,9 +617,15 @@ function expiredCursor(): EngineError {
   return new EngineError("cursor_expired", "The fork no longer replays the events after this cursor; re-read the transcript");
 }
 
-function openThreadStream(wire: Wire, threadId: string, afterSequence?: number): AsyncIterator<ThreadStreamValue> {
+function openThreadStream(
+  wire: Wire,
+  threadId: string,
+  afterSequence?: number,
+  options: { requestCompletionMarker?: boolean } = {},
+): AsyncIterator<ThreadStreamValue> {
   const resume = afterSequence === undefined ? {} : { afterSequence };
-  return wire.stream<ThreadStreamValue>("orchestration.subscribeThread", { threadId, ...resume })[Symbol.asyncIterator]();
+  const payload = { threadId, ...resume, ...options };
+  return wire.stream<ThreadStreamValue>("orchestration.subscribeThread", payload)[Symbol.asyncIterator]();
 }
 
 function openShellStream(wire: Wire, afterSequence?: number): AsyncIterator<ShellStreamValue> {

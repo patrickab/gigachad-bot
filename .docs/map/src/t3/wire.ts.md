@@ -8,29 +8,37 @@ The t3 adapter's client for the fork's wire: one authenticated WebSocket speakin
 
 ## Imported by
 
+- [`src/t3/agentDefinition.ts`](agentDefinition.ts.md)
+- [`src/t3/browser.ts`](browser.ts.md)
 - [`src/t3/checkpoints.ts`](checkpoints.ts.md)
+- [`src/t3/commands.ts`](commands.ts.md)
 - [`src/t3/contextUsage.ts`](contextUsage.ts.md)
+- [`src/t3/dialogs.ts`](dialogs.ts.md)
 - [`src/t3/engine.ts`](engine.ts.md)
 - [`src/t3/errors.ts`](errors.ts.md)
 - [`src/t3/events.ts`](events.ts.md)
 - [`src/t3/index.ts`](index.ts.md)
+- [`src/t3/modelSelection.ts`](modelSelection.ts.md)
+- [`src/t3/nativeImport.ts`](nativeImport.ts.md)
+- [`src/t3/sessionDeletion.ts`](sessionDeletion.ts.md)
 - [`src/t3/sessionListing.ts`](sessionListing.ts.md)
 - [`src/t3/threadRuns.ts`](threadRuns.ts.md)
 - [`src/t3/transcript.ts`](transcript.ts.md)
 - [`src/t3/turnControl.ts`](turnControl.ts.md)
+- [`src/t3/usage.ts`](usage.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Wire`](#interface-Wire) | interface | ×8 | ×43 |  | `src/t3/wire.ts:35-46` |
+| [`Wire`](#interface-Wire) | interface | ×16 | ×68 |  | `src/t3/wire.ts:35-46` |
 | [`WireError`](#interface-WireError) | class | ×1 | ×2 |  | `src/t3/wire.ts:22-33` |
 | [`openWire`](#interface-openWire) | function | ×1 | ×1 | Opens one authenticated connection to the t3 server at `url` (`http://host:port`). | `src/t3/wire.ts:66-71` |
 | [`WireErrorKind`](#interface-WireErrorKind) | type | ×0 | ×0 | Why a wire operation failed. | `src/t3/wire.ts:20` |
 
 <a id="interface-Wire"></a>
 
-**`Wire`** · `src/t3/wire.ts:35-46` · interface · ×8 files · ×43 uses
+**`Wire`** · `src/t3/wire.ts:35-46` · interface · ×16 files · ×68 uses
 
 ```ts
 export interface Wire

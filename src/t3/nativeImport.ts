@@ -19,6 +19,7 @@
 // - Trap: two concurrent first imports of one path both create a session; nothing serialises them
 // - The transcript holds no item for the file's earlier messages; Pi has them in its context
 // - Lines after the header that are no JSON (a session cut off mid-write) are skipped when the title is derived
+// - Declares `importSessions` for `pi-bare` alone (`UNPROVEN_CAPABILITIES_BY_HARNESS`)
 // Works with `engine.ts` (delegates here, hands in its project lookup, definitions and per-harness capabilities),
 // `agentDefinition.ts`, `mapping.ts` (session summaries) and `errors.ts`.
 import { createReadStream } from "node:fs";
@@ -37,11 +38,16 @@ import {
 import { translateDefinition, type ThreadDefinitions } from "./agentDefinition";
 import { translatingWireErrors, unsupported } from "./errors";
 import { toSessionSummary } from "./mapping";
-import type { HarnessCapabilities } from "./turnControl";
+import type { HarnessCapabilities, UnprovenCapabilitiesByHarness } from "./turnControl";
 import type { Wire } from "./wire";
 import type { T3Project, T3ThreadProjection } from "./wireTypes";
 
 export const CAPABILITIES: ReadonlySet<Capability> = new Set(["importSessions"]);
+/** Only Pi session files are imported. */
+export const UNPROVEN_CAPABILITIES_BY_HARNESS: UnprovenCapabilitiesByHarness = {
+  "claude-bare": ["importSessions"],
+  "codex-bare": ["importSessions"],
+};
 
 /** The fork's model selection for the pi driver that keeps the model Pi resumes the session with. */
 const RESUMED_MODEL = "default";

@@ -11,10 +11,15 @@ import {
   type ErrorCode,
   type Capability,
   type Cursor,
+  type DialogAnswer,
+  type DialogRequest,
+  type HarnessCommand,
   type HarnessId,
   type ImageId,
   type ModelId,
   type SessionId,
+  type SessionSummary,
+  type ThinkingLevel,
   type TranscriptItem,
   type TurnResult,
 } from "harness-bridge";
@@ -73,9 +78,52 @@ function describeEvent(event: EngineEvent): string {
       return `${prefix} ${event.usage.usedTokens}/${event.usage.windowTokens}`;
     case "secret.requested":
       return `${prefix} ${event.request.requestId} ${event.request.name}`;
+    case "session.deleted":
+      return `${prefix} deleted`;
+    case "dialog.requested":
+      return `${prefix} ${describeDialog(event.request)}`;
+    case "dialog.ended":
+      return `${prefix} ${event.requestId} ${event.outcome}`;
     default:
       return assertNever(event);
   }
+}
+
+function describeDialog(request: DialogRequest): string {
+  const prefix = `${request.requestId} ${request.session} ${request.title} ${request.message} ${request.timeoutMs}`;
+  switch (request.kind) {
+    case "select":
+      return `${prefix} ${request.options.join()}`;
+    case "confirm":
+      return prefix;
+    case "input":
+      return `${prefix} ${request.placeholder} ${request.prefill} ${request.multiline}`;
+    default:
+      return assertNever(request);
+  }
+}
+
+/** The answer a consumer gives a dialog: the first option, a confirmation, the prefill, or a cancellation. */
+function answerFor(request: DialogRequest): DialogAnswer {
+  switch (request.kind) {
+    case "select":
+      return request.options[0] === undefined ? { cancelled: true } : { value: request.options[0] };
+    case "confirm":
+      return { confirmed: true };
+    case "input":
+      return { value: request.prefill ?? "" };
+    default:
+      return assertNever(request);
+  }
+}
+
+function describeCommand(command: HarnessCommand): string {
+  const source: "builtin" | "extension" | "skill" | "prompt" = command.source;
+  return `/${command.name} ${command.description ?? ""} ${source}`;
+}
+
+function thinkingOf(summary: SessionSummary): ThinkingLevel | null {
+  return summary.thinking;
 }
 
 function describeError(
@@ -88,7 +136,7 @@ function describeError(
 export async function useEveryMethod(engine: Engine, workspace: string): Promise<void> {
   const agent: AgentDefinition = {
     systemPrompt: "You are a coder.",
-    tools: ["read", "bash"],
+    tools: ["read", "bash", "browser"],
     mcpServers: [
       { name: "local", command: "server", args: [], env: { KEY: "value" } },
       { name: "remote", url: "https://example.invalid/mcp", headers: { Authorization: "Bearer x" } },
@@ -155,6 +203,8 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
   const first = checkpoints[0];
   if (first) {
     await engine.rewind(session.id, first.id);
+    await engine.rewind(session.id, first.id, { restoreFiles: false });
+    await engine.rewind(session.id, first.id, {});
     await engine.fork(session.id, first.id);
     await engine.diff(session.id, { from: first.id, to: first.id });
   }
@@ -163,6 +213,23 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
   const { streamUrl } = await engine.browser(session.id);
   await engine.answerSecret("request", { value: "secret" });
   await engine.answerSecret("request", { declined: true });
+
+  const newCapabilities: Capability[] = ["modelSwitch", "commands", "dialogs", "delete"];
+  const supportsNewOperations = newCapabilities.every((capability) => harness.capabilities.has(capability));
+  thinkingOf(await engine.setModel(session.id, { model: model.id }));
+  thinkingOf(await engine.setModel(session.id, { thinking: "off" }));
+  thinkingOf(await engine.setModel(session.id, { model: model.id, thinking: model.thinkingLevels[0] }));
+  const commands = await engine.commands(session.id);
+  commands.forEach(describeCommand);
+  const commandTurn = await engine.runCommand(session.id, { name: "compact" });
+  if (commandTurn !== null) describeTurnResult(await engine.awaitTurn(commandTurn));
+  await engine.runCommand(session.id, { name: "btw", args: "note" });
+  for (const request of await engine.pendingDialogs(session.id)) {
+    describeDialog(request);
+    await engine.answerDialog(request.requestId, answerFor(request));
+  }
+  await engine.answerDialog("request", { cancelled: true });
+  await engine.deleteSession(session.id);
   await engine.close();
 
   try {
@@ -170,7 +237,7 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
   } catch (error) {
     describeError(error);
   }
-  void [meters, matches, streamUrl, session.parent];
+  void [meters, matches, streamUrl, session.parent, supportsNewOperations];
 }
 
 export async function connectsToT3(url: string, token: string, workspace: string): Promise<void> {

@@ -39,12 +39,17 @@ export type T3MessageContext = { version: 1; records: T3ContextRecord[] };
 /** Payload of the fork's `run.output-submitted` event. */
 export type T3RunOutputSubmitted = { runId: string; output: NonNullable<T3Run["output"]> };
 
+/** One option of a model selection; the thinking level is the option with id `thinking`. */
+export type T3ModelSelectionOption = { id: string; value: Json };
+
+export type T3ModelSelection = { instanceId: string; model: string; options?: T3ModelSelectionOption[] };
+
 export type T3Thread = {
   id: string;
   projectId: string;
   title: string;
   providerInstanceId: string;
-  modelSelection: { instanceId: string; model: string };
+  modelSelection: T3ModelSelection;
   worktreePath: string | null;
   lineage: { parentThreadId: string | null };
   createdAt: string;

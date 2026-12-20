@@ -19,8 +19,10 @@ import { connectT3 } from "harness-bridge/t3";
 import { openWire } from "../../src/t3/wire";
 import { writeFakeClaudeLauncher } from "../support/fakeClaude";
 import {
+  askDialog,
   busyUntilAborted,
   callServerTool,
+  FAKE_PI_COMMANDS,
   FAKE_PI_MODEL,
   failingTurn,
   fakePiPrompt,
@@ -36,7 +38,7 @@ import {
   writeFileToolCall,
   writeNativePiSession,
 } from "../support/fakePi";
-import { isProcessAlive, startT3Server, type T3Server } from "../support/t3Server";
+import { isProcessAlive, openServerPreviewTab, startT3Server, type T3Server } from "../support/t3Server";
 
 const SERVER_START_TIMEOUT_MS = 90_000;
 const UNREACHABLE_URL = "http://127.0.0.1:1";
@@ -99,6 +101,7 @@ runConformance({
     revealSteer,
     listServerTools,
     callServerTool,
+    askDialog,
   },
   toolNames: { read: "read", write: "write", edit: "edit", bash: "bash", grep: "grep", find: "find", ls: "ls" },
   extras: { extensions: [] },
@@ -107,6 +110,12 @@ runConformance({
     write: (workspace) => writeNativePiSession(nativeSessionDirectory, workspace),
     continuedFile: piSessionFileOf,
   },
+  reportsTurnUsage: true,
+  commands: FAKE_PI_COMMANDS,
+  // Pi instances carry no usage limits on the fork.
+  usageMeters: [],
+  // The rig blocks the browser download, so the agent's own tool cannot open one: test/t3/browser.test.ts proves it.
+  openBrowser: (session) => openServerPreviewTab(server, session),
 });
 
 /** The Pi session file of `session` in the server's home: the import names its copy by the session's id. */
@@ -127,13 +136,18 @@ async function engineErrorOf(operation: Promise<unknown>): Promise<EngineError> 
   return error as EngineError;
 }
 
-test("a non-bare harness declares no capability and pi-bare declares the engine's", async () => {
+test("a non-bare harness declares no capability and pi-bare declares the engine's but its unproven", async () => {
+  // `subagents` is proven on claude-bare only: Pi has no harness subagents.
+  const unprovenOnPiBare = new Set(["subagents"]);
   const engine = await connectT3(server);
   try {
     const harnesses = await engine.harnesses();
     const capabilitiesOf = (id: string) => harnesses.find((harness) => harness.id === id)?.capabilities;
+    const engineCapabilitiesProvenOnPiBare = new Set(
+      [...engine.capabilities].filter((capability) => !unprovenOnPiBare.has(capability)),
+    );
     expect(capabilitiesOf("claudeAgent")).toEqual(new Set());
-    expect(capabilitiesOf("pi-bare")).toEqual(engine.capabilities);
+    expect(capabilitiesOf("pi-bare")).toEqual(engineCapabilitiesProvenOnPiBare);
   } finally {
     await engine.close();
   }

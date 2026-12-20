@@ -7,6 +7,9 @@
 // - Without `limit` a page holds 50 sessions
 // - A cursor is the sort key (`updatedAt`, id) of the last session of a page; the next page starts after it
 // - Threads without a workspace path (not made by this adapter) and deleted threads are no sessions and are skipped
+// - A harness subagent's child thread (lineage `relationshipToParent: "subagent"`) is a session readable by id but
+//   never listed: it copies its parent's workspace path, so only its lineage tells it apart. It is dropped before
+//   paging, so it never shortens a page. The fork's `searchThreads` already leaves subagent threads out
 // - `search` keeps to the fork's limits: a query of 2 to 200 characters (else `invalid_input`), at most 50 matches
 // - `archive` and `pin` read the thread first: an unknown one rejects `not_found`, a flag already as asked is a no-op
 // - Declares the capabilities it supports in `CAPABILITIES`; `engine.ts` assembles the engine's set from it
@@ -36,7 +39,10 @@ const SHELL_PATH = "/api/orchestration/shell";
 const ORCHESTRATION_HTTP_HEADERS = { "x-t3-orchestration-protocol": "2" };
 
 /** One thread of the fork's shell snapshot, as far as listing reads it: the projection's thread fields and more. */
-type ShellThread = T3Thread & { deletedAt?: string | null };
+type ShellThread = T3Thread & {
+  deletedAt?: string | null;
+  lineage: { relationshipToParent?: "fork" | "subagent" | null };
+};
 /** `GET /api/orchestration/shell` (active threads) and `orchestration.getArchivedShellSnapshot`, as far as read. */
 type ShellSnapshot = { threads: ShellThread[] };
 type SearchResult = { matches: { threadId: string; snippet: string }[] };
@@ -126,7 +132,7 @@ async function dispatchThreadCommand(wire: Wire, threadId: string, type: string)
 }
 
 /**
- * The threads that are sessions, each once: active ones (the fork's shell), archived ones (its archived snapshot),
+ * The threads that are top-level sessions, each once: active ones (the fork's shell), archived ones (its archived snapshot),
  * or both when `archived` is left out.
  */
 async function sessionThreads(wire: Wire, archived?: boolean): Promise<SessionThread[]> {
@@ -137,7 +143,7 @@ async function sessionThreads(wire: Wire, archived?: boolean): Promise<SessionTh
   ]);
   const allThreads = [...activeShell.threads, ...archivedShell.threads];
   const threadsById = new Map(allThreads.map((thread) => [thread.id, thread]));
-  return [...threadsById.values()].filter(isSessionThread);
+  return [...threadsById.values()].filter(isSessionThread).filter((thread) => !isSubagentThread(thread));
 }
 
 async function activeShellSnapshot(wire: Wire): Promise<ShellSnapshot> {
@@ -158,6 +164,10 @@ async function threadsIn(wire: Wire, workspace: string): Promise<SessionThread[]
 function isSessionThread(thread: ShellThread): thread is SessionThread {
   const isDeleted = (thread.deletedAt ?? null) !== null;
   return thread.worktreePath !== null && !isDeleted;
+}
+
+function isSubagentThread(thread: ShellThread): boolean {
+  return thread.lineage.relationshipToParent === "subagent";
 }
 
 function matchesFilters(thread: SessionThread, opts: ListOptions): boolean {
