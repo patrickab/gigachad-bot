@@ -91,7 +91,9 @@ function isJsonObject(value: Json | undefined): value is { [key: string]: Json }
 /** The message of a harness's own error item (a provider refusal such as an exhausted plan), none for other items. */
 function nativeErrorMessage(item: Extract<TranscriptItem, { type: "native" }>): string | undefined {
   if (item.kind !== "error" || !isJsonObject(item.data)) return undefined
-  const message = item.data.message
+  // The fork keeps a provider failure under `failure.message`; older items carry `message` directly.
+  const failure = item.data.failure
+  const message = isJsonObject(failure) ? failure.message : item.data.message
   return typeof message === "string" && message.trim() !== "" ? message : undefined
 }
 
