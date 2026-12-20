@@ -22,7 +22,11 @@ export function useThreadContextBreakdown(threadId: string): ContextBreakdown | 
     const controller = new AbortController()
     fetchThreadContextBreakdown(threadId, controller.signal).then(
       (breakdown) => setRead({ threadId, breakdown }),
-      () => { if (!controller.signal.aborted) setRead({ threadId, breakdown: null }) },
+      (error) => {
+        if (controller.signal.aborted) return
+        console.warn(`context breakdown of thread ${threadId} could not be read`, error)
+        setRead({ threadId, breakdown: null })
+      },
     )
     return () => controller.abort()
   }, [threadId, isBreakdownOffered, revision])

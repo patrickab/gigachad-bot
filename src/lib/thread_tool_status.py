@@ -7,7 +7,8 @@
 - Production runs several backend workers: every line change is a Postgres NOTIFY on `CHANGES_CHANNEL` (payload: the
   thread id), every notice one on `NOTICES_CHANNEL` (payload: the notice as JSON); `changes()` and `notices()` listen,
   `backend.routes.threads` relays them to sockets as `tool_status_changed` and `tool_notice`
-- NOTIFY payloads are limited to 8000 bytes, so a notice's text is cut to `MAX_NOTICE_TEXT_CHARS`
+- NOTIFY payloads are limited to 8000 bytes: a notice's text is cut to `MAX_NOTICE_TEXT_CHARS`, then further until the
+  UTF-8 payload fits `MAX_NOTICE_PAYLOAD_BYTES`; a notice too large with no text at all raises `ValueError`
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ if TYPE_CHECKING:
 CHANGES_CHANNEL = "thread_tool_status"
 NOTICES_CHANNEL = "thread_tool_notices"
 MAX_NOTICE_TEXT_CHARS = 1000
+MAX_NOTICE_PAYLOAD_BYTES = 7900
 
 NoticeLevel = Literal["info", "warning", "error"]
 
@@ -89,8 +91,7 @@ class ThreadToolStatus:
 
     def announce_notice(self, notice: ToolNotice) -> None:
         """Tell every worker of the notice without storing it; `ThreadNotOwned` for no agent thread."""
-        cut_notice = ToolNotice(**{**asdict(notice), "text": notice.text[:MAX_NOTICE_TEXT_CHARS]})
-        payload = json.dumps(asdict(cut_notice), default=datetime.isoformat)
+        payload = _fitting_payload(notice)
         with self._pool.connection() as connection, connection.transaction():
             _require_thread(connection, notice.thread_id)
             connection.execute("SELECT pg_notify(%s, %s)", (NOTICES_CHANNEL, payload))
@@ -111,6 +112,18 @@ class ThreadToolStatus:
 def _require_thread(connection: psycopg.Connection, thread_id: str) -> None:
     if connection.execute("SELECT 1 FROM agent_threads WHERE thread_id = %s", (thread_id,)).fetchone() is None:
         raise ThreadNotOwned(thread_id)
+
+
+def _fitting_payload(notice: ToolNotice) -> str:
+    """The notice as JSON within `MAX_NOTICE_PAYLOAD_BYTES`, its text cut as far as needed."""
+    text = notice.text[:MAX_NOTICE_TEXT_CHARS]
+    while True:
+        payload = json.dumps({**asdict(notice), "text": text}, default=datetime.isoformat, ensure_ascii=False)
+        if len(payload.encode()) <= MAX_NOTICE_PAYLOAD_BYTES:
+            return payload
+        if not text:
+            raise ValueError(f"notice {notice.notice_id} exceeds {MAX_NOTICE_PAYLOAD_BYTES} bytes without its text")
+        text = text[: len(text) // 2]
 
 
 def _notice_of(payload: str) -> ToolNotice:

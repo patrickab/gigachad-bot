@@ -79,8 +79,10 @@ test("reports the running count only when it changes and clears it when the last
 
   await run(terminal, { op: "start", name: "server", command: "sleep 30" });
   await terminal.processTools.poll();
-  await run(terminal, { op: "start", name: "build", command: "sleep 1" });
+  await run(terminal, { op: "start", name: "build", command: "sleep 30" });
   await run(terminal, { op: "stop", name: "server" });
+  await waitForStatusCount(terminal, 3);
+  await run(terminal, { op: "stop", name: "build" });
   await waitForStatusCount(terminal, 4);
 
   expect(statusTexts(terminal)).toEqual(["1 running", "2 running", "1 running", null]);

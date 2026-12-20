@@ -80,7 +80,8 @@ export function foldIndex(items: readonly ThreadItem[], turnOfItem: ReadonlyMap<
       id, firstTurn, lastTurn, ledger,
       title: fold.title ?? "",
       summary: fold.summary,
-      children: (fold.children ?? []).flatMap(register),
+      // A child with the fold's own range has the fold's id: listing it would make the fold its own parent.
+      children: (fold.children ?? []).flatMap(register).filter((childId) => childId !== id),
       freedTokens: fold.freedTokens,
       freedTokensEstimated: fold.freedTokensEstimated === true,
       freedChars: foldedChars - keptChars,
