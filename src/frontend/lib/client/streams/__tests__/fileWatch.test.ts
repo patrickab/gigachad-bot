@@ -152,7 +152,7 @@ describe("watchFiles reconnect", () => {
     first.drop()
     expect(fileWatchConnection.state()).toBe("reconnecting")
     follow({ files: ["/c.tex"] })
-    vi.advanceTimersByTime(999)
+    vi.advanceTimersByTime(499)
     expect(FakeSocket.instances).toHaveLength(1)
     vi.advanceTimersByTime(1)
     expect(FakeSocket.instances).toHaveLength(2)

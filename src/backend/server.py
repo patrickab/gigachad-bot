@@ -56,7 +56,7 @@ from backend.routes import (
 from backend.routes.upstream import UPSTREAM_ERRORS
 from backend.sync import get_change_broker
 from config import CORS_ORIGINS, DESKTOP_APP_ORIGIN, is_cors_unsafe_for_production
-from lib import jupyter_service, ollama_models, repository_index, upstream, usage_report
+from lib import engine, jupyter_service, ollama_models, repository_index, upstream, usage_report
 from lib.architecture_workspace import ArchitectureError, ArchitectureNotFound
 from lib.c4_service import C4ServiceUnavailable
 from lib.data_store import StorageConflictError
@@ -101,7 +101,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     await extract_queue.start()
     await get_change_broker().start(database_url())
     usage_report.start(get_postgres_pool())
+    engine.start_directory()
     yield
+    await engine.stop_directory()
     await usage_report.stop()
     kill_all_mineru_servers()
     await jupyter_service.aclose()

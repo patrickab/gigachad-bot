@@ -13,7 +13,7 @@
 import { apiWsUrl } from "../urls"
 import { createReconnectingStream, type ConnectionStateSource, type StreamLink, type StreamTransport } from "./connection"
 
-const BACKOFF = { initialMs: 500, maxMs: 10_000 }
+const BACKOFF = { initialMs: 500, maxMs: 3_000 }
 const IDLE_CLOSE_MS = 2_000
 
 function isFactoryChanged(data: unknown): boolean {
