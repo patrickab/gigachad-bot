@@ -12,6 +12,9 @@
  * - ForceGraph, marked and DOMPurify are globals of the vendored classic scripts, declared below; nothing of Node or Bun
  * - Layout stays put: filter, search and the imports control only toggle visibility, and a reload re-feeds the graph data
  *   only when the topology signature changed; render nodes are kept per id, so surviving nodes keep their positions
+ * - Layout clusters by directory: contains links are short and strong, imports long and weak, and a cluster force pulls
+ *   each node towards its directory; a faint disc behind each directory shows its group. A file's size sets its radius
+ *   (nodeRadius of client-lib.ts)
  * - The parse error pill is created here, next to the live pill, and shows the document's parseErrorFileCount when not 0
  * - Sized for ~1,100 nodes and ~4,100 edges: lookups by id through maps, theme colours read once per theme, no particles,
  *   no per-frame gradients, labels only for the hovered or selected neighbourhood, the index built once per document
@@ -23,9 +26,12 @@ import {
   STATE_COLORS,
   STATE_LABELS,
   STATE_ORDER,
+  descendantFileCounts,
   escapeHtml,
   matchesFilter,
   nodeLabel,
+  nodeRadius,
+  parentIdOf,
   parseErrorNotice,
   readerHtml,
   repositoryEntryHtml,
@@ -44,11 +50,27 @@ interface GraphNode {
   state: FileState;
   label: string;
   radius: number;
+  /** The directory directly holding it; null for the root. The cluster force pulls the node towards it. */
+  parent: GraphNode | null;
   /** Passes the search and the state filter. */
   isShown: boolean;
   /** Set by force-graph once simulated. */
   x?: number;
   y?: number;
+  vx?: number;
+  vy?: number;
+}
+
+/** A custom d3 force: called every tick with the cooling alpha, handed the nodes on (re)start. */
+interface Force {
+  (alpha: number): void;
+  initialize?(nodes: GraphNode[]): void;
+}
+
+/** The parts of d3's link and many-body forces this page tunes. */
+interface TunableForce {
+  strength(value: number | ((item: never) => number)): TunableForce;
+  distance?(value: (link: GraphLink) => number): TunableForce;
 }
 
 /** A force-graph link; force-graph replaces the id endpoints by their node objects when it ingests the data. */
@@ -90,7 +112,10 @@ interface ForceGraphInstance {
   zoomToFit(durationMs: number, paddingPx: number): ForceGraphInstance;
   onEngineStop(handler: () => void): ForceGraphInstance;
   graphData(data: GraphData): ForceGraphInstance;
-  d3Force(name: string): { strength(value: number): void };
+  onRenderFramePre(paint: (context: CanvasRenderingContext2D, scale: number) => void): ForceGraphInstance;
+  d3Force(name: string): TunableForce;
+  d3Force(name: string, force: Force): ForceGraphInstance;
+  d3ReheatSimulation(): ForceGraphInstance;
 }
 
 declare const ForceGraph: () => ForceGraphInstance;
@@ -108,18 +133,24 @@ declare const DOMPurify: {
 // --- Constants and state -----------------------------------------------------
 
 const NODE_REL_SIZE = 4;
-const FILE_RADIUS = 4;
-const DIRECTORY_RADIUS = 6;
 const POINTER_AREA_PADDING = 2;
 const IMPORTS_ARROW_LENGTH = 3;
 const CONTAINS_LINE_DASH = [1.5, 2];
 const LINK_WIDTH = { contains: 0.5, imports: 0.6, highlighted: 1.6 };
-const CHARGE_STRENGTH = -140;
+/** Repulsion grows with a node's radius, so large files and directories claim room. */
+const CHARGE = { base: -40, perRadius: -14 };
+/** A contained node sits just outside its directory; imports barely pull, so they never tear a directory apart. */
+const LINK = { containsGap: 6, containsStrength: 0.7, importsDistance: 80, importsStrength: 0.006 };
+/** Extra pull of every node towards its directory, per tick, scaled by the simulation's alpha. */
+const CLUSTER_PULL = 0.25;
+/** A directory's cluster shade reaches this far past its farthest direct member. */
+const CLUSTER_PADDING = 4;
 const FIT_DURATION_MS = 600;
 const FIT_PADDING_PX = 40;
 const TOAST_DURATION_MS = 1800;
 const GRAPH_WIDTH_KEY = "repo-map-graph-width";
 const GRAPH_COLLAPSED_KEY = "repo-map-graph-collapsed";
+const THEME_KEY = "repo-map-theme";
 const MIN_RELOAD_PAUSE_MS = 1000;
 const RELOAD_PAUSE_PER_FETCH_DURATION = 10;
 
@@ -129,6 +160,8 @@ interface ThemeColors {
   label: string;
   containsEdge: string;
   importsEdge: string;
+  clusterFill: string;
+  clusterRing: string;
   highlightedEdge: string;
   selectedRing: string;
 }
@@ -169,6 +202,8 @@ function readThemeColors(): ThemeColors {
     label: cssVariable("--node-label"),
     containsEdge: cssVariable("--contains-edge"),
     importsEdge: cssVariable("--imports-edge"),
+    clusterFill: cssVariable("--cluster-fill"),
+    clusterRing: cssVariable("--cluster-ring"),
     highlightedEdge: cssVariable("--highlighted-edge"),
     selectedRing: cssVariable("--selected-ring"),
   };
@@ -251,7 +286,7 @@ function buildIndex(): void {
     const rows = nodes.map(
       (node) =>
         `<button class="nav-item" type="button" data-id="${escapeHtml(node.id)}" title="${escapeHtml(node.summary ?? "")}">` +
-        `<span class="dot ${node.kind} state-${state}"></span><span class="nm">${escapeHtml(node.id)}</span></button>`,
+        `<span class="dot ${node.kind} state-${state}"></span><span class="nm">${pathHtml(node.id)}</span></button>`,
     );
     return (
       `<div class="sb-group" data-group="${state}"><div class="sb-group-head">` +
@@ -261,6 +296,14 @@ function buildIndex(): void {
   const sidebar = $("#sidebar");
   insertHtml(sidebar, groups.join(""));
   indexRowById = new Map([...sidebar.querySelectorAll<HTMLElement>(".nav-item")].map((row) => [row.dataset.id ?? "", row]));
+}
+
+/** A path with its directory part dimmed, so the name stands out in the index. */
+function pathHtml(id: string): string {
+  if (id.length <= 1) return escapeHtml(id);
+  const nameStart = id.lastIndexOf("/", id.endsWith("/") ? id.length - 2 : id.length) + 1;
+  if (nameStart === 0) return escapeHtml(id);
+  return `<span class="nm-dir">${escapeHtml(id.slice(0, nameStart))}</span><span class="nm-name">${escapeHtml(id.slice(nameStart))}</span>`;
 }
 
 /** Show the nodes, edges and index rows that pass the search and the state filter; positions stay. */
@@ -335,6 +378,7 @@ function initGraph(): void {
     .linkLineDash((link) => (link.kind === "contains" ? CONTAINS_LINE_DASH : null))
     .linkDirectionalArrowLength((link) => (link.kind === "imports" ? IMPORTS_ARROW_LENGTH : 0))
     .linkDirectionalArrowRelPos(1)
+    .onRenderFramePre(paintClusters)
     .onNodeClick((node) => selectNode(node.id))
     .onNodeHover(hoverNode)
     // Once only: the first settled layout decides the view; later layouts never move the camera.
@@ -352,7 +396,55 @@ function initGraph(): void {
   };
   fitSize();
   new ResizeObserver(fitSize).observe(container);
-  graph.d3Force("charge").strength(CHARGE_STRENGTH);
+  graph.d3Force("charge").strength((node: GraphNode) => CHARGE.base + CHARGE.perRadius * node.radius);
+  const linkForce = graph.d3Force("link");
+  linkForce.strength((link: GraphLink) => (link.kind === "contains" ? LINK.containsStrength : LINK.importsStrength));
+  linkForce.distance?.((link) => {
+    if (link.kind === "imports") return LINK.importsDistance;
+    return (endpoint(link.source)?.radius ?? 0) + (endpoint(link.target)?.radius ?? 0) + LINK.containsGap;
+  });
+  graph.d3Force("cluster", clusterForce());
+}
+
+/** Pulls each node towards its directory, so a directory's files and subdirectories settle as one group. */
+function clusterForce(): Force {
+  let nodes: GraphNode[] = [];
+  const force: Force = (alpha) => {
+    const pull = CLUSTER_PULL * alpha;
+    for (const node of nodes) {
+      const parent = node.parent;
+      if (parent === null || node.x === undefined || node.y === undefined || parent.x === undefined || parent.y === undefined) continue;
+      node.vx = (node.vx ?? 0) + (parent.x - node.x) * pull;
+      node.vy = (node.vy ?? 0) + (parent.y - node.y) * pull;
+    }
+  };
+  force.initialize = (initialNodes) => {
+    nodes = initialNodes;
+  };
+  return force;
+}
+
+/**
+ * A faint disc behind each shown directory but the root, around its shown files: the directory's cluster.
+ * Subdirectories are left out, so a parent's disc never swallows its subdirectories' clusters.
+ */
+function paintClusters(context: CanvasRenderingContext2D, scale: number): void {
+  const reach = new Map<GraphNode, number>();
+  for (const node of renderNodeById.values()) {
+    const parent = node.parent;
+    if (node.kind !== "file" || parent === null || parent.parent === null || !node.isShown || !parent.isShown || node.x === undefined || parent.x === undefined) continue;
+    const distance = Math.hypot(node.x - parent.x, (node.y ?? 0) - (parent.y ?? 0)) + node.radius + CLUSTER_PADDING;
+    if (distance > (reach.get(parent) ?? 0)) reach.set(parent, distance);
+  }
+  context.fillStyle = themeColors.clusterFill;
+  context.strokeStyle = themeColors.clusterRing;
+  context.lineWidth = 1 / scale;
+  for (const [directory, radius] of reach) {
+    context.beginPath();
+    context.arc(directory.x ?? 0, directory.y ?? 0, radius, 0, 2 * Math.PI);
+    context.fill();
+    context.stroke();
+  }
 }
 
 /** A file is a circle, a directory a square. */
@@ -385,7 +477,7 @@ function paintNode(node: GraphNode, context: CanvasRenderingContext2D, scale: nu
 function paintLabel(node: GraphNode, context: CanvasRenderingContext2D, scale: number, isSelected: boolean): void {
   const fontSize = Math.max(10 / scale, 3.2);
   const labelY = (node.y ?? 0) + node.radius + 2.5 / scale;
-  context.font = `${isSelected ? 700 : 600} ${fontSize}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+  context.font = `${isSelected ? 500 : 400} ${fontSize}px Outfit, system-ui, -apple-system, "Segoe UI", sans-serif`;
   context.textAlign = "center";
   context.textBaseline = "top";
   context.lineWidth = 3.5 / scale;
@@ -419,7 +511,15 @@ function hoverNode(node: GraphNode | null): void {
 function feedGraphData(): void {
   for (const id of renderNodeById.keys()) if (!mapNodeById.has(id)) renderNodeById.delete(id);
   const nodes = documentGraph.nodes.map((node) => {
-    const renderNode = renderNodeById.get(node.id) ?? { id: node.id, kind: node.kind, state: node.state, label: "", radius: 0, isShown: true };
+    const renderNode = renderNodeById.get(node.id) ?? {
+      id: node.id,
+      kind: node.kind,
+      state: node.state,
+      label: "",
+      radius: 0,
+      parent: null,
+      isShown: true,
+    };
     renderNodeById.set(node.id, renderNode);
     return renderNode;
   });
@@ -438,13 +538,16 @@ function feedGraphData(): void {
 
 /** Copy what may change without a topology change (state, and derived fields) onto the kept render nodes. */
 function updateRenderNodes(): void {
+  const fileCounts = descendantFileCounts(documentGraph.nodes);
   for (const node of documentGraph.nodes) {
     const renderNode = renderNodeById.get(node.id);
     if (!renderNode) continue;
     renderNode.kind = node.kind;
     renderNode.state = node.state;
     renderNode.label = nodeLabel(node);
-    renderNode.radius = node.kind === "directory" ? DIRECTORY_RADIUS : FILE_RADIUS;
+    renderNode.radius = nodeRadius(node, fileCounts.get(node.id) ?? 0);
+    const parentId = parentIdOf(node);
+    renderNode.parent = parentId === null ? null : (renderNodeById.get(parentId) ?? null);
   }
 }
 
@@ -542,6 +645,9 @@ async function showStartPage(generation: number): Promise<void> {
     insertHtml(startElement, `<div class="empty">No repository is known yet: run repo-map in one.</div>`);
     return;
   }
+  const headElement = document.createElement("div");
+  headElement.className = "start-head";
+  insertHtml(headElement, `<h1>Repositories</h1><span>${repositories.length}</span>`);
   const listElement = document.createElement("ul");
   listElement.className = "repo-list";
   for (const repository of repositories) {
@@ -551,7 +657,7 @@ async function showStartPage(generation: number): Promise<void> {
     listElement.append(itemElement);
     if (repository.isAvailable) void fillStartEntry(repository, itemElement, generation);
   }
-  startElement.replaceChildren(listElement);
+  startElement.replaceChildren(headElement, listElement);
 }
 
 async function fillStartEntry(repository: KnownRepository, itemElement: HTMLElement, generation: number): Promise<void> {
@@ -686,9 +792,18 @@ function setLiveIndicator(text: string, isLive: boolean): void {
 
 // --- Theme and graph panel ----------------------------------------------------
 
+/** The stored theme, else the system's preference. */
+function applyInitialTheme(): void {
+  const stored = localStorage.getItem(THEME_KEY);
+  const theme = stored === "light" || stored === "dark" ? stored : matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", theme);
+}
+
 function toggleTheme(): void {
   const root = document.documentElement;
-  root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  const theme = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  root.setAttribute("data-theme", theme);
+  localStorage.setItem(THEME_KEY, theme);
   themeColors = readThemeColors();
   graphInstance?.backgroundColor(themeColors.graphBackground);
   requestRedraw();
@@ -750,6 +865,7 @@ function initGraphPanelControls(): void {
 
 function start(): void {
   defineStateColorVariables();
+  applyInitialTheme();
   themeColors = readThemeColors();
   marked.setOptions({ gfm: true, breaks: false });
   buildControls();

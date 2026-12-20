@@ -2,6 +2,9 @@
 import { expect, test } from "bun:test";
 import type { FileNote, FileState, KnownRepository, Overview } from "../index.ts";
 import {
+  descendantFileCounts,
+  nodeRadius,
+  parentIdOf,
   STATE_COLORS,
   escapeHtml,
   matchesFilter,
@@ -276,7 +279,31 @@ test("repositoryEntryHtml of a repository that is not available shows its last p
 
 test.each([
   { parseErrorFileCount: 0, notice: null },
+  { parseErrorFileCount: 1, notice: "1 file parsed with errors" },
   { parseErrorFileCount: 3, notice: "3 files parsed with errors" },
 ])("parseErrorNotice of $parseErrorFileCount is $notice", ({ parseErrorFileCount, notice }) => {
   expect(parseErrorNotice(parseErrorFileCount)).toBe(notice);
+});
+
+test("parentIdOf names the directory directly holding a node, and null for the root", () => {
+  expect(parentIdOf(fileNode("README.md"))).toBe("/");
+  expect(parentIdOf(fileNode("src/lib/b.ts"))).toBe("src/lib/");
+  expect(parentIdOf(directoryNode("src/lib"))).toBe("src/");
+  expect(parentIdOf(directoryNode(""))).toBeNull();
+});
+
+test("descendantFileCounts counts each file in every directory above it", () => {
+  const nodes = [directoryNode(""), directoryNode("src"), fileNode("README.md"), fileNode("src/a.ts"), fileNode("src/lib/b.ts")];
+  expect(Object.fromEntries(descendantFileCounts(nodes))).toEqual({ "/": 3, "src/": 2, "src/lib/": 1 });
+});
+
+test("nodeRadius grows with a file's size and a directory's file count, within bounds", () => {
+  const small = nodeRadius(fileNode("a.ts", { bytes: 200 }), 0);
+  const large = nodeRadius(fileNode("b.ts", { bytes: 40_000 }), 0);
+  expect(small).toBeLessThan(large);
+  expect(nodeRadius(fileNode("empty.ts", { bytes: 0 }), 0)).toBe(2.5);
+  expect(nodeRadius(fileNode("lock.json", { bytes: 50_000_000 }), 0)).toBe(14);
+  expect(nodeRadius(fileNode("unknown.ts"), 0)).toBe(4);
+  expect(nodeRadius(directoryNode("src"), 1)).toBeLessThan(nodeRadius(directoryNode("src"), 300));
+  expect(nodeRadius(directoryNode("src"), 1_000_000)).toBe(16);
 });

@@ -21,6 +21,8 @@ interface NodeBase {
 
 export interface FileNode extends NodeBase {
   kind: "file";
+  /** The working tree's size in bytes; absent when unknown (the file was gone at the read, or the caller passed no sizes). */
+  bytes?: number;
   /** The snapshot's view, unchanged: status with its reason, note, imports, importedBy. */
   file: FileView;
 }

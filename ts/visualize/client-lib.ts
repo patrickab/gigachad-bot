@@ -83,6 +83,45 @@ export function nodeLabel(node: MapNode): string {
   return node.kind === "directory" ? `${name}/` : name;
 }
 
+/** The id of the directory directly holding a node; null for the root directory. */
+export function parentIdOf(node: MapNode): string | null {
+  if (node.path === "") return null;
+  const lastSlash = node.path.lastIndexOf("/");
+  return lastSlash === -1 ? "/" : `${node.path.slice(0, lastSlash)}/`;
+}
+
+/** Per directory id, the number of files anywhere below it. */
+export function descendantFileCounts(nodes: readonly MapNode[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const node of nodes) {
+    if (node.kind !== "file") continue;
+    for (let path = node.path; ; ) {
+      const lastSlash = path.lastIndexOf("/");
+      const id = lastSlash === -1 ? "/" : `${path.slice(0, lastSlash)}/`;
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+      if (lastSlash === -1) break;
+      path = path.slice(0, lastSlash);
+    }
+  }
+  return counts;
+}
+
+const FILE_RADIUS = { unknown: 4, min: 2.5, max: 14, perDoubling: 1.4, unitBytes: 512 };
+const DIRECTORY_RADIUS = { min: 5, max: 16, perDoubling: 1.5 };
+
+/**
+ * A node's drawn radius: a file by its size, a directory by the files below it.
+ * Logarithmic, so a lockfile or a generated bundle does not dwarf the rest: 1 KB ≈ 4.7, 10 KB ≈ 8.7, 100 KB ≈ 13.2.
+ */
+export function nodeRadius(node: MapNode, descendantFiles: number): number {
+  if (node.kind === "directory") {
+    return Math.min(DIRECTORY_RADIUS.max, DIRECTORY_RADIUS.min + DIRECTORY_RADIUS.perDoubling * Math.log2(1 + descendantFiles));
+  }
+  if (node.bytes === undefined) return FILE_RADIUS.unknown;
+  const radius = FILE_RADIUS.min + FILE_RADIUS.perDoubling * Math.log2(1 + node.bytes / FILE_RADIUS.unitBytes);
+  return Math.min(FILE_RADIUS.max, radius);
+}
+
 /** The reader's HTML of a node; `hasNode` decides whether a path becomes a link that selects its node. */
 export function readerHtml(node: MapNode, renderMarkdown: MarkdownRenderer, hasNode: (id: string) => boolean): string {
   return node.kind === "file" ? fileReaderHtml(node, renderMarkdown, hasNode) : directoryReaderHtml(node, renderMarkdown, hasNode);
@@ -220,7 +259,8 @@ export function summarizeGraph(graph: Pick<MapGraph, "nodes">): RepositorySummar
 
 /** The page's notice of files that parsed with errors; null for none, so nothing is shown. */
 export function parseErrorNotice(parseErrorFileCount: number): string | null {
-  return parseErrorFileCount === 0 ? null : `${parseErrorFileCount} files parsed with errors`;
+  if (parseErrorFileCount === 0) return null;
+  return `${parseErrorFileCount} ${parseErrorFileCount === 1 ? "file" : "files"} parsed with errors`;
 }
 
 /** The fragment that shows a repository's graph. */
@@ -264,9 +304,14 @@ function graphLoadHtml(load: GraphLoad): string {
   const { overviewLine, fileCountByState } = load.summary;
   const line =
     overviewLine === null ? `<span class="repo-line muted">No overview.</span>` : `<span class="repo-line">${escapeHtml(overviewLine)}</span>`;
+  const total = STATE_ORDER.reduce((sum, state) => sum + fileCountByState[state], 0);
+  const segments = STATE_ORDER.filter((state) => fileCountByState[state] > 0).map(
+    (state) => `<span class="state-${state}" style="flex: ${fileCountByState[state]}"></span>`,
+  );
+  const bar = total === 0 ? "" : `<span class="repo-bar" aria-hidden="true">${segments.join("")}</span>`;
   const counts = STATE_ORDER.map(
     (state) =>
-      `<span class="repo-count state-${state}"><span class="swatch"></span>${fileCountByState[state]} ${STATE_LABELS[state].toLowerCase()}</span>`,
+      `<span class="repo-count${fileCountByState[state] === 0 ? " zero" : ""} state-${state}"><span class="swatch"></span>${fileCountByState[state]} ${STATE_LABELS[state].toLowerCase()}</span>`,
   );
-  return line + `<span class="repo-counts">${counts.join("")}</span>`;
+  return line + bar + `<span class="repo-counts">${counts.join("")}</span>`;
 }

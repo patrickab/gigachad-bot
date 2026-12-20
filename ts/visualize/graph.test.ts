@@ -67,6 +67,13 @@ test("graphOf links every node but the root to its parent and draws one imports 
   ]);
 });
 
+test("graphOf gives a file node the size it is handed, and none without one", () => {
+  const graph = graphOf(snapshot, "repo", new Map([["src/a.ts", 123]]));
+  const bytesOf = (id: string) => graph.nodes.find((node) => node.id === id && node.kind === "file");
+  expect(bytesOf("src/a.ts")).toMatchObject({ bytes: 123 });
+  expect(bytesOf("README.md")).not.toHaveProperty("bytes");
+});
+
 test("graphOf carries the number of the snapshot's parse error files", () => {
   expect(graphOf(snapshot, "repo").parseErrorFileCount).toBe(0);
   const damaged: RepositorySnapshot = { ...snapshot, diagnostics: { parseErrorFiles: ["src/a.ts", "src/lib/b.ts"] } };
@@ -96,6 +103,7 @@ test("readMapGraph names the repository by its store and holds its files", async
   expect(graph.repository).toBe("repo");
   expect(graph.nodes.map((node) => node.id)).toEqual(["/", "README.md", "src/", "src/a.ts", "src/b.ts"]);
   expect(graph.edges).toContainEqual({ kind: "imports", source: "src/a.ts", target: "src/b.ts" });
+  expect(graph.nodes.find((node) => node.id === "src/b.ts")).toMatchObject({ bytes: "export const b = 1;\n".length });
 });
 
 test("readRepositoryGraph answers the graph of the repository recorded under that name", async () => {

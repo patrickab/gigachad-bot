@@ -1,6 +1,7 @@
 /**
  * The viewer's document builder: a repository snapshot as the graph of files and directories the page draws.
  *
+ * - A file node's `bytes` is its working-tree size, stat'ed by readMapGraph next to the snapshot read
  * - graphOf is pure and deterministic: the same snapshot gives the same JSON text (the page's change detection rests on it)
  * - Sorting is by code unit, never locale, so the order is the same on every machine
  * - Relies on the snapshot holding every ancestor directory of a shown file, so every node's parent is a node
@@ -9,6 +10,8 @@
  * - Used by server.ts and export.ts; imports repo-map through ts/index.ts, except a directory's state: `directoryStateOf`
  *   of ts/views/views.ts, its one home; the shapes live in types.ts
  */
+import { stat } from "node:fs/promises";
+import { join } from "node:path";
 import { listRepositories, readRepository, repoStoreName } from "../index.ts";
 import type { DirectoryView, KnownRepository, RepositorySnapshot, StoreOptions } from "../index.ts";
 import { directoryStateOf } from "../views/views.ts";
@@ -46,11 +49,14 @@ function compareEdges(left: MapEdge, right: MapEdge): number {
   return compareByCodeUnit(left.kind, right.kind) || compareByCodeUnit(left.source, right.source) || compareByCodeUnit(left.target, right.target);
 }
 
-/** The snapshot as the viewer's document of the repository named `repository`. */
-export function graphOf(snapshot: RepositorySnapshot, repository: string): MapGraph {
-  const fileNodes = snapshot.files.map(
-    (file): FileNode => ({ id: file.path, path: file.path, state: file.status.state, summary: file.summary, kind: "file", file }),
-  );
+/** The snapshot as the viewer's document of the repository named `repository`; `bytesByPath` sizes the files it holds. */
+export function graphOf(snapshot: RepositorySnapshot, repository: string, bytesByPath: ReadonlyMap<string, number> = new Map()): MapGraph {
+  const fileNodes = snapshot.files.map((file): FileNode => {
+    const node: FileNode = { id: file.path, path: file.path, state: file.status.state, summary: file.summary, kind: "file", file };
+    const bytes = bytesByPath.get(file.path);
+    if (bytes !== undefined) node.bytes = bytes;
+    return node;
+  });
   const directoryNodes = snapshot.directories.map(directoryNode);
   const nodes: MapNode[] = [...fileNodes, ...directoryNodes].sort((left, right) => compareByCodeUnit(left.id, right.id));
 
@@ -75,7 +81,21 @@ export class RepositoryNotFoundError extends Error {
 /** The document of the working tree of the repository holding `repositoryDir`, named by its store. */
 export async function readMapGraph(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<MapGraph> {
   const [snapshot, repository] = await Promise.all([readRepository(repositoryDir, options), options.store ?? repoStoreName(repositoryDir)]);
-  return graphOf(snapshot, repository);
+  return graphOf(snapshot, repository, await fileSizesOf(repositoryDir, snapshot));
+}
+
+/** The working tree's size of each file of the snapshot; a file gone since the read is left out. */
+async function fileSizesOf(repositoryDir: string, snapshot: RepositorySnapshot): Promise<Map<string, number>> {
+  const sizes = await Promise.all(
+    snapshot.files.map(async (file): Promise<[string, number] | null> => {
+      try {
+        return [file.path, (await stat(join(repositoryDir, file.path))).size];
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return new Map(sizes.filter((entry): entry is [string, number] => entry !== null));
 }
 
 /** The entry of `repositories` named `name`; throws RepositoryNotFoundError when there is none or it is not available. */
