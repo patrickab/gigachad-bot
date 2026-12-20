@@ -350,16 +350,19 @@ async def harnesses() -> list[Harness]:
     return await _call_as(list[Harness], "harnesses")
 
 
+CODING_ROLE = "coding"
+"""The interactive coding role: tools, extensions and the gateway a Pi tab thread runs with."""
+
+
 async def create_thread(
     cwd: Path, model: ModelRef | None, role: str | None = None, title: str | None = None
 ) -> ThreadSummary:
-    """A new thread in *cwd*; *role* names a role file, None is a plain coding thread.
+    """A new thread in *cwd*; *role* names a role file, None is the interactive coding role.
 
-    *model* None starts on the role's defaults (pi-host reads them from the role file), so it needs a *role*.
+    pi-host's `role: null` is the empty definition (no tools, no extensions, no gateway), never what a user's thread
+    wants, so it is never sent. *model* None starts on the role's defaults (pi-host reads them from the role file).
     """
-    if model is None and role is None:
-        raise ValueError("create_thread needs a model or a role whose defaults choose one")
-    request: dict[str, JsonValue] = {"role": role, "workspace": str(cwd)}
+    request: dict[str, JsonValue] = {"role": role or CODING_ROLE, "workspace": str(cwd)}
     if model is not None:
         request |= {"harness": model.harness, "model": model.model}
     given: dict[str, JsonValue] = {"thinking": model.thinking if model else None, "title": title}
@@ -368,7 +371,7 @@ async def create_thread(
     return await _thread_summary(session)
 
 
-IMPORT_ROLE = "coding"
+IMPORT_ROLE = CODING_ROLE
 """The role an imported Pi session continues with: the interactive coding role, as a new Pi tab thread gets."""
 
 

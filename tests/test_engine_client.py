@@ -120,13 +120,14 @@ async def test_create_thread_without_a_model_sends_only_the_role(monkeypatch, tm
     assert fake.args_of("createSession") == [[{"role": "workbench-latex", "workspace": str(tmp_path)}]]
 
 
-async def test_create_thread_without_a_model_or_role_raises_before_any_engine_call(monkeypatch, tmp_path):
-    fake = _fake(monkeypatch, {})
+async def test_create_thread_without_a_role_starts_on_the_coding_role(monkeypatch, tmp_path):
+    fake = _fake(monkeypatch, {"createSession": SESSION, "pendingDialogs": []})
 
-    with pytest.raises(ValueError):
-        await engine.create_thread(tmp_path, None)
+    await engine.create_thread(tmp_path, engine.ModelRef(harness="pi-bare", model="mistral/mistral-5-0-nano"))
 
-    assert fake.calls == []
+    assert fake.args_of("createSession") == [
+        [{"role": "coding", "workspace": str(tmp_path), "harness": "pi-bare", "model": "mistral/mistral-5-0-nano"}]
+    ]
 
 
 async def test_list_threads_leaves_unknown_threads_out(monkeypatch):

@@ -18,7 +18,7 @@
  * - A role with `serverTools` gets a grant of the tool server, issued last so no earlier failure leaks it; its MCP
  *   entry follows the role's own `mcpServers`. The caller binds it to the new session or revokes it
  */
-import { access } from "node:fs/promises";
+import { access, readdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { EngineError, loadRole, RoleError, type AgentDefinition, type HarnessId, type Json, type Role } from "harness-bridge";
@@ -81,7 +81,7 @@ async function roleDefinition(
     systemPrompt: role.systemPrompt,
     tools: [...role.tools],
     mcpServers: [...role.mcpServers],
-    skills: role.skills.map((skill) => ({ ...skill })),
+    skills: await expandedSkills(role.skills),
     contextFiles: await contextFiles(role, session.workspace),
     ...(hasExtras ? { extras: withAbsoluteExtensions(role.harnessExtras[session.harness]!, dirname(role.path)) } : {}),
   };
@@ -89,6 +89,25 @@ async function roleDefinition(
   const grant = serverTools.server.issue({ role: role.name, tools: serverTools.tools });
   agent.mcpServers.push(grant.mcpServer);
   return { agent, grant };
+}
+
+const SKILL_FILE = "SKILL.md";
+
+/**
+ * The role's skills with every listed skills folder (a folder without its own `SKILL.md`, as `~/.pi/agent/skills`)
+ * replaced by the skills in it: Pi reads such a folder, but Claude takes only folders holding a `SKILL.md`.
+ */
+export async function expandedSkills(skills: readonly { name: string; path: string }[]): Promise<{ name: string; path: string }[]> {
+  const expanded = await Promise.all(
+    skills.map(async (skill) => {
+      if (await exists(join(skill.path, SKILL_FILE))) return [{ ...skill }];
+      const entries = await readdir(skill.path, { withFileTypes: true }).catch(() => []);
+      const folders = entries.filter((entry) => entry.isDirectory()).map((entry) => join(skill.path, entry.name));
+      const found = await Promise.all(folders.map(async (path) => ((await exists(join(path, SKILL_FILE))) ? path : undefined)));
+      return found.filter((path) => path !== undefined).map((path) => ({ name: path.split("/").at(-1)!, path }));
+    }),
+  );
+  return expanded.flat();
 }
 
 /** The tools the role lists of `toolServer`, undefined when it lists none; a role naming another server fails. */
