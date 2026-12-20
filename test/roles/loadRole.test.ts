@@ -116,6 +116,12 @@ describe("fixture role files", () => {
   });
 });
 
+test("an empty harness block yields no extras", async () => {
+  const path = await writeRole("empty.role.md", `---\nname: empty\n${VALID_DEFAULTS}harness:\n  pi: {}\n---\nBody`);
+  const role = await loadRole(path);
+  expect(role.harnessExtras).toEqual({});
+});
+
 test("an inline handoff schema object is taken as written", async () => {
   const path = await writeRole(
     "inline.role.md",
