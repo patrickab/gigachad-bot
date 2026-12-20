@@ -9,9 +9,11 @@ Consumes:
 
 Provides:
 - ConformanceSubject, ConformanceScenarios, LoadedDefinition, useEngine, useHarnessCapabilities
+- LoadedDefinition.instructions: one text holding the system prompt and each context file's labelled <project_instructions path="..."> block as the model gets them, plus skill names and MCP server names
 - Optional scenarios listServerTools and callServerTool; the tool server suite runs only when a subject has both
 - Optional scenarios askDialog (needed with dialogs) and spawnSubagent (needed with subagents)
 - Optional nativeSession (write a native file for a workspace, find the file an imported session continues on); required when the harness declares importSessions
+- readsPiExtras (optional): whether the subject's harness takes PiExtras as extras; the definitions suite then checks invalid agentDirEntries are refused
 - reportsTurnUsage: whether completed turns carry token counts; when false their usage must be null
 - Optional commands {turnStarting, turnless} (needed with commands) and usageMeters (needed with usage)
 - Optional openBrowser(session): makes a browser run for the session as its agent would; required when the harness declares browser
@@ -19,6 +21,7 @@ Provides:
 Invariants:
 - Suites gate on the capabilities harnesses() lists for the subject's harness
 - nativeSession.write puts the file outside the engine's own store
+- readsPiExtras is declared by the subject, never inferred from harness id or extras
 
 ## Directory
 
@@ -53,16 +56,16 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConformanceSubject`](#interface-ConformanceSubject) | type | ×22 | ×35 |  | `src/conformance/subject.ts:64-98` |
-| [`useEngine`](#interface-useEngine) | function | ×21 | ×22 | Connects once before the enclosing `describe`'s tests and closes after them. Call inside a `describe`; read the engine… | `src/conformance/subject.ts:104-116` |
-| [`useHarnessCapabilities`](#interface-useHarnessCapabilities) | function | ×16 | ×16 | Reads the capabilities `engine().harnesses()` lists for `subject.harness` once before the enclosing `describe`'s tests.… | `src/conformance/subject.ts:122-136` |
+| [`ConformanceSubject`](#interface-ConformanceSubject) | type | ×22 | ×35 |  | `src/conformance/subject.ts:64-100` |
+| [`useEngine`](#interface-useEngine) | function | ×21 | ×22 | Connects once before the enclosing `describe`'s tests and closes after them. Call inside a `describe`; read the engine… | `src/conformance/subject.ts:106-118` |
+| [`useHarnessCapabilities`](#interface-useHarnessCapabilities) | function | ×16 | ×16 | Reads the capabilities `engine().harnesses()` lists for `subject.harness` once before the enclosing `describe`'s tests.… | `src/conformance/subject.ts:124-138` |
 | [`ConformanceScenarios`](#interface-ConformanceScenarios) | type | ×4 | ×5 | The text of one user message per turn shape; sent as `[{ type: "text", text }]` it makes the subject's harness run that… | `src/conformance/subject.ts:20-54` |
 | [`LoadedDefinition`](#interface-LoadedDefinition) | type | ×3 | ×5 | What a fake harness process reports of its own start. | `src/conformance/subject.ts:57-62` |
 | [`CONNECT_TIMEOUT_MS`](#interface-CONNECT_TIMEOUT_MS) | constant | ×1 | ×1 | Suites start the engine themselves; allow a slow adapter to connect. | `src/conformance/subject.ts:17` |
 
 <a id="interface-ConformanceSubject"></a>
 
-**`ConformanceSubject`** · `src/conformance/subject.ts:64-98` · type · ×22 files · ×35 uses
+**`ConformanceSubject`** · `src/conformance/subject.ts:64-100` · type · ×22 files · ×35 uses
 
 ```ts
 export type ConformanceSubject
@@ -70,7 +73,7 @@ export type ConformanceSubject
 
 <a id="interface-useEngine"></a>
 
-**`useEngine`** · `src/conformance/subject.ts:104-116` · function · ×21 files · ×22 uses
+**`useEngine`** · `src/conformance/subject.ts:106-118` · function · ×21 files · ×22 uses
 
 ```ts
 export function useEngine(subject: ConformanceSubject): () => Engine
@@ -81,7 +84,7 @@ Call inside a `describe`; read the engine from the returned getter inside tests.
 
 <a id="interface-useHarnessCapabilities"></a>
 
-**`useHarnessCapabilities`** · `src/conformance/subject.ts:122-136` · function · ×16 files · ×16 uses
+**`useHarnessCapabilities`** · `src/conformance/subject.ts:124-138` · function · ×16 files · ×16 uses
 
 ```ts
 export function useHarnessCapabilities(

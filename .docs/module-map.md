@@ -44,7 +44,7 @@
 │   │   ├── role.ts              Role file types: the loaded `Role`, the per-run input, the run result and the two failure classes. Provides the shapes…
 │   │   └── runRole.ts           `runRole`: starts a session from a `Role` on any `Engine` and answers it with the role's handoff (contract…
 │   ├── t3/                      Adapter that answers the harness-bridge Engine contract on the t3 fork over its WebSocket RPC and HTTP wire.
-│   │   ├── agentDefinition.ts   Decides whether the fork can honour an agent definition and PUTs it for a thread id.
+│   │   ├── agentDefinition.ts   Decides whether the fork can honour an agent definition, translates it to the fork's body and PUTs it for a thread id.
 │   │   ├── browser.ts           The stream of a t3 session's browser (`browser`, capability `browser`): the fork's preview stream WebSocket.
 │   │   ├── checkpoints.ts       Lists, rewinds to, forks from and diffs checkpoints on the t3 fork.
 │   │   ├── commands.ts          A t3 session's harness commands: listing them and running one (`commands`, `runCommand`, capability `commands`).

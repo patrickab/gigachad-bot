@@ -22,6 +22,7 @@ Invariants:
 - Only bare harnesses (pi-bare, claude-bare, codex-bare) get capabilities; every other harness gets none
 - A bare harness declares every group capability except the union of the groups' UNPROVEN_CAPABILITIES_BY_HARNESS for it; declaring one needs no edit here
 - projectFor is the only code that finds or creates a workspace's project, for createSession and importNative alike
+- createSession translates the definition (reading its context files) before the workspace check and before anything is sent
 
 Facts:
 - projectFor (private) finds a project by exact workspaceRoot string match in the shell snapshot, else creates it with projects.mutate type project.create

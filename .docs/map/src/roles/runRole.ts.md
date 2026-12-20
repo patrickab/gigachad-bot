@@ -20,11 +20,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runRole`](#interface-runRole) | function | ×0 | ×0 |  | `src/roles/runRole.ts:28-57` |
+| [`runRole`](#interface-runRole) | function | ×0 | ×0 |  | `src/roles/runRole.ts:29-58` |
 
 <a id="interface-runRole"></a>
 
-**`runRole`** · `src/roles/runRole.ts:28-57` · function · ×0 files · ×0 uses
+**`runRole`** · `src/roles/runRole.ts:29-58` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInput): Promise<RoleRun<H>>
