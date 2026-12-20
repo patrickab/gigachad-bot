@@ -36,8 +36,8 @@ export type BrowserStreamSocketData = {
     session: SessionId;
     socketId: string;
     upstream?: WebSocket;
-    /** Client messages waiting for the upstream to open. */
-    pending: string[];
+    /** Client messages waiting for the upstream to open; input is re-checked against control when sent. */
+    pending: { message: string; isInput: boolean }[];
     unsubscribe?: () => void;
     isClosed: boolean;
   };
@@ -59,7 +59,14 @@ export type BrowserStream = {
 const CLOSE_START_FAILED = 1011;
 const CLOSE_UPSTREAM_GONE = 1012;
 /** A WebSocket close reason holds at most 123 bytes. */
-const MAX_CLOSE_REASON_LENGTH = 120;
+const MAX_CLOSE_REASON_BYTES = 123;
+
+/** Cut to at most `maxBytes` UTF-8 bytes without splitting a character. */
+function truncateUtf8(text: string, maxBytes: number): string {
+  const bytes = Buffer.from(text, "utf8");
+  if (bytes.length <= maxBytes) return text;
+  return new TextDecoder("utf-8").decode(bytes.subarray(0, maxBytes)).replace(/\uFFFD+$/, "");
+}
 const FORWARDED_TYPES: ReadonlySet<string> = new Set(["ack", "config"]);
 const INPUT_TYPES: ReadonlySet<string> = new Set(["input_mouse", "input_keyboard", "input_touch"]);
 
@@ -86,7 +93,10 @@ export function createBrowserStream(sessions: BrowserStreamSessions): BrowserStr
     let isOpen = false;
     upstream.onopen = () => {
       isOpen = true;
-      for (const message of stream.pending.splice(0)) upstream.send(message);
+      const isHeldByThisSocket = sessions.controlHolder(stream.session) === stream.socketId;
+      for (const { message, isInput } of stream.pending.splice(0)) {
+        if (!isInput || isHeldByThisSocket) upstream.send(message);
+      }
     };
     upstream.onmessage = (event) => {
       if (!stream.isClosed) ws.send(event.data as string | Buffer);
@@ -99,12 +109,12 @@ export function createBrowserStream(sessions: BrowserStreamSessions): BrowserStr
 
   function closeClient(ws: BrowserSocket, code: number, reason: string): void {
     if (ws.data.browserStream.isClosed) return;
-    ws.close(code, reason.slice(0, MAX_CLOSE_REASON_LENGTH));
+    ws.close(code, truncateUtf8(reason, MAX_CLOSE_REASON_BYTES));
   }
 
-  function forwardUpstream(stream: BrowserStreamSocketData["browserStream"], message: string): void {
+  function forwardUpstream(stream: BrowserStreamSocketData["browserStream"], message: string, isInput: boolean): void {
     if (stream.upstream?.readyState === WebSocket.OPEN) stream.upstream.send(message);
-    else stream.pending.push(message);
+    else stream.pending.push({ message, isInput });
   }
 
   return {
@@ -144,7 +154,7 @@ export function createBrowserStream(sessions: BrowserStreamSessions): BrowserStr
         }
         const isHeldByThisSocket = sessions.controlHolder(stream.session) === stream.socketId;
         const isForwarded = FORWARDED_TYPES.has(parsed.type) || (INPUT_TYPES.has(parsed.type) && isHeldByThisSocket);
-        if (isForwarded) forwardUpstream(stream, text);
+        if (isForwarded) forwardUpstream(stream, text, INPUT_TYPES.has(parsed.type));
       },
 
       close(ws) {

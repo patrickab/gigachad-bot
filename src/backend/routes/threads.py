@@ -97,7 +97,7 @@ THREAD_NOT_OWNED_CLOSE_CODE = 4404
 # Codes that only report a missing or broken close frame: no peer may send them.
 UNSENDABLE_CLOSE_CODES = frozenset({1005, 1006, 1015})
 # A close frame's reason holds at most 123 bytes.
-MAX_CLOSE_REASON_LENGTH = 123
+MAX_CLOSE_REASON_LENGTH = 123  # bytes
 
 Frame = dict[str, JsonValue]
 OwnedThread = Annotated[str, Depends(owned_thread)]
@@ -1028,7 +1028,8 @@ async def thread_browser_socket(
     try:
         upstream = await pi_host.open_browser_stream(thread_id)
     except pi_host.PiHostUnavailable as exc:
-        await websocket.close(code=status.WS_1011_INTERNAL_ERROR, reason=str(exc)[:MAX_CLOSE_REASON_LENGTH])
+        reason = str(exc).encode()[:MAX_CLOSE_REASON_LENGTH].decode(errors="ignore")
+        await websocket.close(code=status.WS_1011_INTERNAL_ERROR, reason=reason)
         return
     await _relay_browser_stream(websocket, upstream)
 
