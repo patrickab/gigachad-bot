@@ -40,6 +40,9 @@ LABEL = "engine"
 # Starting a session, a turn or a command waits on the harness, like a Pi child's RPC behind pi-host.
 HARNESS_TIMEOUT_SECONDS = pi_host.CHILD_TIMEOUT_SECONDS
 TRANSCRIPT_PAGE_SIZE = 200
+# Summaries one list asks for at once. Hundreds at once queue in the HTTP pool, whose waiters block the event loop for
+# seconds (every other request stalls) and time out; a few lists at this bound stay under the pool's 100 connections.
+LIST_CONCURRENCY = 16
 DEFAULT_CONTEXT_LABEL = "Context"
 CONTEXT_REFERENCE_PREFIX = "t3-context://v1/gigachad-context/"
 # pi-host's status per error code (contract engine-host-api); used for codes arriving on the event socket.
@@ -395,7 +398,13 @@ async def _thread_or_none(thread_id: ThreadId) -> ThreadSummary | None:
 
 async def list_threads(thread_ids: Iterable[ThreadId]) -> list[ThreadSummary]:
     """The summaries of *thread_ids* in their order, unknown ids left out."""
-    summaries = await asyncio.gather(*(_thread_or_none(thread_id) for thread_id in thread_ids))
+    slots = asyncio.Semaphore(LIST_CONCURRENCY)
+
+    async def bounded(thread_id: ThreadId) -> ThreadSummary | None:
+        async with slots:
+            return await _thread_or_none(thread_id)
+
+    summaries = await asyncio.gather(*(bounded(thread_id) for thread_id in thread_ids))
     return [summary for summary in summaries if summary is not None]
 
 
