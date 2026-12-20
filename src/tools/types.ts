@@ -55,8 +55,16 @@ export type ToolResult = {
   /** All the model gets. */
   text: string;
   isError?: boolean;
+  /** Images the model gets after `text`, as MCP image content. */
+  images?: ToolImage[];
   /** Long output for the consumer's UI only; never part of the MCP result. */
   uiOnly?: Json;
+};
+
+export type ToolImage = {
+  /** Base64 without a data: prefix. */
+  data: string;
+  mimeType: string;
 };
 
 export type ThreadItemPart = {

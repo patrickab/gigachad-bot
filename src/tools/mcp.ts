@@ -92,7 +92,8 @@ function createMcpServer(caller: McpCaller, side: McpServerSide): Server {
     const result = await runTool(tool, (request.params.arguments ?? {}) as JsonObject, context);
     const toolCallId = stringMeta(meta, TOOL_CALL_ID_META_KEY);
     side.onCallFinished({ tool: name, session, role: caller.token.role, toolCallId, result });
-    return { content: [{ type: "text", text: result.text }], isError: result.isError ?? false };
+    const images = (result.images ?? []).map((image) => ({ type: "image" as const, data: image.data, mimeType: image.mimeType }));
+    return { content: [{ type: "text" as const, text: result.text }, ...images], isError: result.isError ?? false };
   });
 
   return server;

@@ -222,6 +222,22 @@ describe("issued tokens", () => {
     expect(withoutHeader.status).toBe(401);
   });
 
+  test("a result's images follow its text as MCP image content", async () => {
+    const pixel = { data: "aGVsbG8=", mimeType: "image/jpeg" };
+    const { server } = await startServer({ tools: [recordingTool("shot", { text: "800x500", images: [pixel] })], fixedTokens: [] });
+    const client = await connectClient(server, await boundToken(server, ["shot"]));
+
+    const result = await client.callTool({ name: "shot" });
+
+    expect(result).toEqual({
+      content: [
+        { type: "text", text: "800x500" },
+        { type: "image", data: "aGVsbG8=", mimeType: "image/jpeg" },
+      ],
+      isError: false,
+    });
+  });
+
   test("a throwing tool is an isError result with its message", async () => {
     const { server } = await startServer();
     const client = await connectClient(server, await boundToken(server, ["fail"]));
