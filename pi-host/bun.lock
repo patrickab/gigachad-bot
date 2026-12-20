@@ -8,7 +8,7 @@
         "@earendil-works/pi-ai": "*",
         "@earendil-works/pi-coding-agent": "*",
         "@mozilla/readability": "^0.6.0",
-        "harness-bridge": "git+ssh://git@github.com/patrickab/harness-bridge.git#e7d4b3fd3cb43d4916420a82d0ca6e5264e98d31",
+        "harness-bridge": "git+ssh://git@github.com/patrickab/harness-bridge.git#9ac02fa5f4eb018f8fe45fad1594023b431e9542",
         "linkedom": "^0.16.0",
         "pi-usage-meters": "0.6.4",
         "turndown": "^7.2.0",
@@ -267,7 +267,7 @@
 
     "graceful-fs": ["graceful-fs@4.2.12", "", {}, "sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw=="],
 
-    "harness-bridge": ["harness-bridge@git+ssh://git@github.com/patrickab/harness-bridge.git#e7d4b3fd3cb43d4916420a82d0ca6e5264e98d31", { "dependencies": { "@modelcontextprotocol/sdk": "^1.32.3" } }, "e7d4b3fd3cb43d4916420a82d0ca6e5264e98d31"],
+    "harness-bridge": ["harness-bridge@git+ssh://git@github.com/patrickab/harness-bridge.git#9ac02fa5f4eb018f8fe45fad1594023b431e9542", { "dependencies": { "@modelcontextprotocol/sdk": "^1.32.3" } }, "9ac02fa5f4eb018f8fe45fad1594023b431e9542"],
 
     "has-symbols": ["has-symbols@1.1.0", "", {}, "sha512-1cDNdwJ2Jaohmb3sg4OmKaMBwuC48sYni5HUw2DvsC8LjGTLK9h+eb1X6RyuOHe4hT0ULCW68iomhjUoKUqlPQ=="],
 
