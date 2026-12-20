@@ -4,7 +4,7 @@ import type { ModelsResponse } from "@/lib/domain/types"
 import { PiTopBar, piModelFor, type PiCatalogProps, type PiSessionControls, type PiSessionHeader, type PiTopBarSlots } from "../PiTopBar"
 import type { PiModel } from "../types"
 
-vi.mock("@/lib/backend/api", () => ({
+vi.mock("@/lib/client/api", () => ({
   fetchPiCatalog: vi.fn(() => new Promise(() => {})),
   fetchHarnessUsage: vi.fn(() => new Promise(() => {})),
   fetchThreadUsage: vi.fn(() => new Promise(() => {})),

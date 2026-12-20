@@ -3,9 +3,8 @@
 // notices (which cover the brainstorm logs), provides `useBrainstorm`.
 // - Every `brainstorm.get` answer passes `parseFactoryAnswer` (contract factory-answer-parser): a rejected one is a failed read
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { callFactory } from "@/lib/backend/api"
+import { callFactory, observeFactoryChanges } from "@/lib/client"
 import type { BrainstormRecordName } from "agent-factory/answers"
-import { observeFactoryChanges } from "@/lib/backend/factoryChanges"
 import {
   type Brainstorm, type BrainstormFields, type BrainstormItem, type BrainstormRef,
   type EditableRecordKind,

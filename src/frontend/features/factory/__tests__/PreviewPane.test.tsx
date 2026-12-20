@@ -8,7 +8,7 @@ const api = vi.hoisted(() => ({
   stopFactoryPreview: vi.fn<(id: string) => Promise<FactoryPreview>>(),
 }))
 
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 
 import { PREVIEW_POLL_MS, PreviewPane } from "@/features/factory/PreviewPane"
 

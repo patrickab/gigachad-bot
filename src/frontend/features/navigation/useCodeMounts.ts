@@ -12,8 +12,10 @@ import { factoryItem } from "@/features/factory/items"
 import { useFactoryRepos } from "@/features/factory/useFactoryRepos"
 import { usePiRepositories, usePiSidebar } from "@/features/pi/usePiSidebar"
 import { useResource } from "@/hooks/useResource"
-import { addFileRoot, removeFileRoot } from "@/lib/backend/api"
-import { fileRootsEnabledResource, refreshRootTree, revalidateMounts, revalidateOnActivation, rootTreeResource } from "@/lib/backend/resources"
+import {
+  addFileRoot, removeFileRoot, fileRootsEnabledResource, refreshRootTree, revalidateMounts,
+  revalidateOnActivation, rootTreeResource,
+} from "@/lib/client"
 import { mountOf, type FileTreeNode } from "@/lib/domain/files"
 import { isInside, trimSlash } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"

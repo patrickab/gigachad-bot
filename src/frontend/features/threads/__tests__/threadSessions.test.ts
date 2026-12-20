@@ -3,8 +3,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { ImportableSession, ThreadSummary } from "@/lib/domain/threads"
-import { resetResources } from "@/lib/resource"
-import { markThreadRead, sessionForest, sessionRows, useSessionRows, useThreadSessionStatus, type SessionNode } from "../threadSessions"
+import { markThreadRead, resetResources, sessionForest, sessionRows, type SessionNode } from "@/lib/client"
+import { useSessionRows, useThreadSessionStatus } from "../threadSessions"
 
 /** A socket that never opens: the lists are read over HTTP only. */
 class SilentSocket {

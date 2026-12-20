@@ -1,5 +1,6 @@
+// Shows an image or PDF from its raw file URL, the way the file finder previews them.
 import { LazyPdfViewer } from "@/components/content/LazyPdfViewer"
-import { fileViewerRawUrl } from "@/lib/backend/urls"
+import { fileViewerRawUrl } from "@/lib/client"
 import { baseName } from "@/lib/paths"
 
 /** Image and PDF render from the raw file URL, the way the file finder previews them. */

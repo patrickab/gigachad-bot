@@ -1,10 +1,17 @@
-// Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-api).
-// - Engine data is a hand-kept copy of harness-bridge's `src/contract.ts` (`/home/noob/git/harness-bridge/src/contract.ts`):
-//   the frontend does not depend on that package, so a change there is copied here by hand
+// Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-api) and the thread socket's frames.
+// - Route answers and bodies the schema declares are aliases of the generated types (`generated/openapi.ts`): the backend owns them
+// - Hand-written, outside the schema: the socket frames and the engine data inside them (`EngineEvent`, `TranscriptItem`,
+//   `ContextUsage`, ...), a hand-kept copy of harness-bridge's `src/contract.ts` (`/home/noob/git/harness-bridge/src/contract.ts`);
+//   the routes answering them (items, history, context usage) declare loose JSON, so the api module casts to these
 // - Copy differences, all forced by JSON: branded ids are plain strings, `Harness.capabilities` is an array, not a Set
-// - `ThreadSummary`, `ModelRef` and the socket frames are gigachad's own shapes (contracts engine-client, threads-http-api)
-// - `ThreadItem` is thread-view's engine-neutral item (re-exported by `features/threads/types.ts`); it lives here because
+// - `ThreadItem` is thread-view's engine-neutral item (re-exported by `lib/client/state/threadTypes.ts`); it lives here because
 //   the legacy session route answers it directly (contract legacy-session-transcript)
+import type { components } from "@/lib/client/generated/openapi"
+
+type Schemas = components["schemas"]
+
+/** `Shape` with the keys `Keys` always present: the backend sends them (null when unset), the schema marks them optional for their default. */
+type WithPresent<Shape, Keys extends keyof Shape> = Omit<Shape, Keys> & { [Key in Keys]-?: Exclude<Shape[Key], undefined> }
 
 export type HarnessId = string
 export type ModelId = string
@@ -38,23 +45,10 @@ export type Capability =
 
 export type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh"
 
-export interface Model {
-  id: ModelId
-  label: string
-  contextWindow: number | null
-  thinkingLevels: ThinkingLevel[]
-}
+export type Model = Schemas["Model"]
 
-/** An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI. */
-export interface Harness {
-  id: HarnessId
-  label: string
-  capabilities: Capability[]
-  models: Model[]
-  /** gigachad's addition: false when the harness cannot start threads now, `unavailableReason` says why. */
-  available?: boolean
-  unavailableReason?: string | null
-}
+/** An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it cannot start threads now. */
+export type Harness = Schemas["Harness"]
 
 /** harness-bridge's session as it arrives in `session.updated` events; lists and headers use `ThreadSummary`. */
 export interface SessionSummary {
@@ -106,32 +100,15 @@ export interface ContextUsage {
 }
 
 /** The state captured when `turn` completed: rewinding to it keeps that turn and drops every later one. */
-export interface Checkpoint {
-  id: CheckpointId
-  turn: TurnId
-  at: string
-}
+export type Checkpoint = Schemas["Checkpoint"]
 
-/** The thread's token and cost sums (`GET /threads/{id}/usage`); `costUsd` is null when the harness reports none. */
-export interface ThreadUsage {
-  inputTokens: number
-  outputTokens: number
-  cacheReadTokens: number
-  cacheWriteTokens: number
-  costUsd: number | null
-}
+/** The thread's token and cost sums (`GET /threads/{id}/usage`); `costUsd` is null or absent when the harness reports none. */
+export type ThreadUsage = WithPresent<Schemas["TokenUsage"], "costUsd">
 
 /** One quota meter of a harness; `resetsAt` is an ISO time. */
-export interface UsageMeter {
-  label: string
-  usedFraction: number
-  resetsAt: string | null
-}
+export type UsageMeter = Schemas["UsageMeter"]
 
-export interface HarnessUsage {
-  harness: string
-  meters: UsageMeter[]
-}
+export type HarnessUsage = Schemas["HarnessUsage"]
 
 export interface SecretRequest {
   requestId: string
@@ -165,11 +142,7 @@ export type EngineEvent = { cursor: Cursor; session: ThreadId; at: string } & (
 )
 
 /** The model a thread runs: harness, model id and thinking level. */
-export interface ModelRef {
-  harness: HarnessId
-  model: ModelId
-  thinking: string | null
-}
+export type ModelRef = WithPresent<Schemas["ModelRef"], "thinking">
 
 /** `waiting`: a dialog or secret request is open. */
 export type ThreadStatus = "idle" | "running" | "failed" | "waiting"
@@ -209,75 +182,39 @@ export type ThreadItem = ItemBase & (
   | { kind: "uiPart"; tool: string; toolCallId: string | null; at: string; content: Json }
 )
 
-/** Tool output for people, never model context (contract gigachad-tool-server, "UI-only parts in a thread"). */
-export interface UiPart {
-  callId: string
-  tool: string
-  /** The harness tool call it belongs to, null for output published after its call returned. */
-  toolCallId: string | null
-  /** ISO time. */
-  at: string
-  content: Json
-}
+/**
+ * Tool output for people, never model context (contract gigachad-tool-server, "UI-only parts in a thread").
+ * `toolCallId` is null for output published after its call returned; `at` is an ISO time.
+ */
+export type UiPart = Omit<Schemas["UiPartView"], "content"> & { content: Json }
 
-export interface ThreadSummary {
-  threadId: ThreadId
-  title: string | null
-  cwd: string
-  harness: HarnessId
-  model: ModelRef
-  /** The role file the thread runs as, null for a plain coding thread. */
-  role: string | null
-  createdAt: string
-  updatedAt: string
-  status: ThreadStatus
-  archived: boolean
-  pinned: boolean
-  parentThreadId: ThreadId | null
-  /** Set for a thread made from an old Pi or OMP session (contract imported-threads); its old history comes from `/history`. */
-  imported: ImportedFrom | null
-}
+/**
+ * A thread as lists and headers show it; `role` is null or absent for a plain coding thread.
+ * `imported` is set for a thread made from an old Pi or OMP session (contract imported-threads): its old history comes from `/history`.
+ */
+export type ThreadSummary = Omit<WithPresent<Schemas["ThreadSummary"], "role" | "parentThreadId" | "imported">, "model"> & { model: ModelRef }
 
-export interface ImportedFrom {
-  source: "pi" | "omp"
-  /** The original session file, absolute. */
-  path: string
-  /** False for a read-only thread: the engine refused the session, so no engine action works on it. */
-  continuable: boolean
-}
+/** The original session file (absolute `path`); `continuable` false: the engine refused it, so no engine action works on the thread. */
+export type ImportedFrom = Schemas["ImportedFrom"]
 
-/** An interactive Pi or OMP session file not imported yet (contract pi-tab-threads); `importSession` makes it a thread. */
-export interface ImportableSession {
-  sessionId: string
-  source: "pi" | "omp"
-  cwd: string
-  /** Empty when the file names none. */
-  title: string
-  /** ISO time of the file's last change. */
-  updatedAt: string
-  archived: boolean
-}
+/**
+ * An interactive Pi or OMP session file not imported yet (contract pi-tab-threads); `importSession` makes it a thread.
+ * `title` is empty when the file names none; `updatedAt` is the ISO time of the file's last change.
+ */
+export type ImportableSession = Schemas["ImportableSession"]
 
-export interface ThreadSearchResult {
-  threadId: ThreadId
-  hits: { itemId: string; ordinal: number; snippet: string }[]
-}
+/** Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one. */
+export type ThreadSearchResult = Omit<Schemas["ThreadSearchResult"], "hits"> & { hits: (Schemas["SearchHit"] & { itemId: string })[] }
 
 /** A harness command (Pi `/compact`, extension commands). */
-export interface ThreadCommand {
-  name: string
-  description: string
-  source: string
-}
+/** Narrowed: the schema allows a null `description`, the command menu expects text. */
+export type ThreadCommand = Schemas["HarnessCommand"] & { description: string }
 
 /** `prompt` starts a turn, `steer` lands in the running one, `followUp` waits for it to end. */
-export type SendMode = "prompt" | "steer" | "followUp"
+export type SendMode = Schemas["SendBody"]["mode"]
 
 /** An image the user attaches to a message, its bytes base64-encoded. */
-export interface OutgoingImage {
-  mimeType: string
-  data: string
-}
+export type OutgoingImage = Schemas["OutgoingImage"]
 
 export type ThreadClientFrame =
   | { type: "subscribe"; threadId: ThreadId; cursor?: Cursor }
@@ -297,10 +234,4 @@ export type ThreadServerFrame =
   | { type: "ui_parts_changed"; threadId: ThreadId }
 
 /** A secret an agent asked for, open until the user answers it with a reference or declines it (gigachad's, not the engine's). */
-export interface OpenSecretRequest {
-  requestId: string
-  name: string
-  purpose: string
-  /** ISO time. */
-  createdAt: string
-}
+export type OpenSecretRequest = Schemas["SecretRequestView"]

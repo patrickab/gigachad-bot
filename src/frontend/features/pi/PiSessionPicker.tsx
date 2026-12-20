@@ -10,16 +10,15 @@ import { FloatingPicker, isRemoveRowKey, neighbourKey, useAltKeyPicker, useProje
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import { piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import {
-  archiveSessionRow, readSessionTranscript, searchSessionThreads, threadOfRow, useSessionRows, useSessionStatuses,
-  type SessionRow, type SessionStatus,
-} from "@/features/threads/threadSessions"
-import type { Transcript } from "@/features/threads/types"
+  archiveSessionRow, readSessionTranscript, searchSessionThreads, threadOfRow,
+  type PiRepository, type SessionRow, type SessionStatus, type Transcript,
+} from "@/lib/client"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
 import { useLoaded } from "@/hooks/useLoaded"
 import { useNowMs } from "@/hooks/useNowMs"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
-import type { PiRepository } from "@/lib/backend/api"
 import { abbreviatePath, shortPath } from "@/lib/paths"
 import { cn, compactElapsed, errorMessage } from "@/lib/utils"
 import { focusThreadSearchHit, type ThreadSearchHit } from "./searchFocus"

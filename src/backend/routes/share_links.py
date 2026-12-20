@@ -18,13 +18,21 @@ from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
 from backend.http_plumbing import http_errors
-from backend.routes.canvases import CanvasMutationBatchRequest, apply_mutations, canvas_snapshot, follow_canvas, stream_batches
+from backend.routes.canvases import (
+    CanvasMutationBatchRequest,
+    CanvasRevision,
+    CanvasSnapshot,
+    apply_mutations,
+    canvas_snapshot,
+    follow_canvas,
+    stream_batches,
+)
 from backend.routes.deps import get_share_links
 from lib.canvas_store import CanvasMutationStore
 from lib.changes import UserScope
 from lib.data_store import InvalidStorageKey, StorageNotFoundError, validate_key
 from lib.postgres_pool import get_postgres_pool
-from lib.share_links import Access, Kind, ShareGrant, ShareLinks, ShareTarget, ShareTargetNotFound, find_grant
+from lib.share_links import Access, Kind, ShareGrant, ShareLinks, ShareTarget, ShareTargetNotFound, View, find_grant
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
@@ -52,18 +60,34 @@ class ShareTargetRequest(BaseModel):
     key: str = Field(min_length=1)
 
 
+class ShareAccessState(BaseModel):
+    """`access` is None while the resource has no link."""
+
+    access: Access | None
+
+
+class ShareLink(BaseModel):
+    secret: str
+    access: Access
+
+
+class SharedResource(BaseModel):
+    name: str
+    view: View
+
+
 def _parse_target(kind: Kind, key: str) -> ShareTarget:
     with http_errors((InvalidStorageKey, 404, "Nothing to share")):
         return ShareTarget(kind, validate_key(key))
 
 
-@owner_router.get("")
+@owner_router.get("", response_model=ShareAccessState)
 def read_share(kind: Kind, key: str, links: ShareLinks = Depends(get_share_links)) -> dict[str, Access | None]:
     target = _parse_target(kind, key)
     return {"access": target.access if links.is_shared(target) else None}
 
 
-@owner_router.post("")
+@owner_router.post("", response_model=ShareLink)
 def create_share(request: ShareTargetRequest, links: ShareLinks = Depends(get_share_links)) -> dict[str, str]:
     """Issue the resource's link secret, replacing any previous one. The secret is never shown again."""
     target = _parse_target(request.kind, request.key)
@@ -94,7 +118,7 @@ def _owner_scope(grant: ShareGrant) -> UserScope:
     return UserScope(get_postgres_pool(), grant.owner)
 
 
-@guest_router.get("/{secret}")
+@guest_router.get("/{secret}", response_model=SharedResource)
 def describe_shared(grant: ShareGrant = Depends(get_grant)) -> dict[str, Any]:
     """What the link opens and how. The owner's full key stays private, only its name is shown."""
     target = grant.target
@@ -111,12 +135,12 @@ def read_shared_content(grant: ShareGrant = Depends(get_grant)) -> Response:
     return Response(content=content, media_type=mime, headers=headers)
 
 
-@guest_router.get("/{secret}/canvas")
+@guest_router.get("/{secret}/canvas", response_model=CanvasSnapshot, response_model_exclude_unset=True)
 async def read_shared_canvas(grant: ShareGrant = Depends(get_canvas_grant)) -> dict[str, Any]:
     return await canvas_snapshot(CanvasMutationStore(_owner_scope(grant)), grant.target.key)
 
 
-@guest_router.post("/{secret}/canvas/mutations")
+@guest_router.post("/{secret}/canvas/mutations", response_model=CanvasRevision)
 async def submit_shared_mutations(
     request: CanvasMutationBatchRequest, grant: ShareGrant = Depends(get_canvas_grant),
 ) -> dict[str, int]:

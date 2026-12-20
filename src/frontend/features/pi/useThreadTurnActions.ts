@@ -6,12 +6,12 @@
 // - Each handler rejects with an Error carrying the Pi tab's turn-error wording; the thread view shows it as its error notice
 // - Reads the transcript and summary of the live thread `ThreadView` holds, at call time, so the hook never re-renders
 import { useMemo } from "react"
-import { ApiError, sendToThread } from "@/lib/backend/api"
+import {
+  ApiError, createThread, fetchBytes, sendToThread, liveThread, type CheckpointId, type OutgoingImage, type ThreadImage,
+  type ThreadItem,
+} from "@/lib/client"
 import { blobToDataUrl } from "@/lib/utils"
-import { liveThread } from "@/features/threads/liveThread"
-import { createThread } from "@/features/threads/threadLists"
 import { useThreadActions, type ThreadActions } from "@/features/threads/useThread"
-import type { CheckpointId, OutgoingImage, ThreadImage, ThreadItem } from "@/features/threads/types"
 import type { ThreadTurnActions, UserItem } from "./ThreadTranscript"
 
 const CONFLICT_STATUS = 409
@@ -33,9 +33,11 @@ async function asTurnAction(action: () => Promise<void>): Promise<void> {
 
 /** `image` read from its URL (the one the transcript shows it from) as the data a send takes. */
 async function outgoingImage(image: ThreadImage): Promise<OutgoingImage> {
-  const response = await fetch(image.url, { credentials: "include" })
-  if (!response.ok) throw new Error(`Could not read the prompt's image (${response.status})`)
-  const dataUrl = await blobToDataUrl(await response.blob())
+  const imageBytes = await fetchBytes(image.url, { credentials: "include" }).catch((cause: unknown) => {
+    if (cause instanceof ApiError) throw new Error(`Could not read the prompt's image (${cause.status})`, { cause })
+    throw cause
+  })
+  const dataUrl = await blobToDataUrl(imageBytes)
   return { mimeType: image.mimeType, data: dataUrl.slice(dataUrl.indexOf(",") + 1) }
 }
 

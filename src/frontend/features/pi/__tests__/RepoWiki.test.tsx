@@ -9,13 +9,13 @@ const api = vi.hoisted(() => ({
   loadFileViewerText: vi.fn(),
   fetchPiRepositories: vi.fn(async () => []),
 }))
-vi.mock("@/lib/backend/api", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/backend/api")>(), ...api }))
-vi.mock("@/lib/backend/syncStream", () => ({ subscribeToChanges: () => () => {}, syncCursorReady: async () => {} }))
+vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client/api")>(), ...api }))
+vi.mock("@/lib/client/streams/changes", () => ({ subscribeToChanges: () => () => {}, syncCursorReady: async () => {} }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
-import { resetResources } from "@/lib/resource"
+import { resetResources } from "@/lib/client"
 import { PiRepoLabel } from "../PiTopBar"
 import { wikiTree, type WikiNode } from "../repoWiki"
 

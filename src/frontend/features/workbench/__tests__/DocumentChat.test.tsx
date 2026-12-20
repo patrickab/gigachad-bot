@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import type { PiCatalogProps } from "@/features/pi/PiTopBar"
 import type { ThreadHeaderProps } from "@/features/pi/ThreadView"
-import type { OpenedWorkbenchChat, WorkbenchChatLink } from "@/lib/backend/api"
+import type { OpenedWorkbenchChat, WorkbenchChatLink } from "@/lib/client"
 import type { ModelRef, ThreadSummary } from "@/lib/domain/threads"
 import { openedChat, threadSummary } from "./chatFixtures"
 
@@ -17,7 +17,7 @@ const api = vi.hoisted(() => ({
   prepareWorkbench: vi.fn<(path: string) => Promise<{ path: string }>>(),
   ApiError: class extends Error { status = 0 },
 }))
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 vi.mock("@/features/editor/FilePanel", () => ({
   FilePanel: ({ actions, children }: { actions?: ReactNode; children: ReactNode }) => <section>{actions}{children}</section>,
 }))

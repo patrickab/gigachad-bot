@@ -1,0 +1,152 @@
+// The thread socket's per-thread resume against a fake socket: cursors survive a drop, the server's `resync` reloads one
+// thread, an `error` frame resubscribes the thread from its cursor after the backoff.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import type { EngineEvent, ThreadId } from "@/lib/domain/threads"
+import type { ConnectionState } from "../connection"
+import { subscribeThread, type ThreadSubscriber } from "../threadSocket"
+
+vi.mock("../../urls", () => ({ threadsSocketUrl: () => "ws://backend/threads/ws" }))
+
+const IDLE_CLOSE_MS = 2_000
+const LONGEST_BACKOFF_MS = 10_000
+const at = "2026-01-01T00:00:00Z"
+
+class FakeSocket {
+  static instances: FakeSocket[] = []
+  sent: { type: string; threadId: string; cursor?: string }[] = []
+  onopen: (() => void) | null = null
+  onmessage: ((message: { data: string }) => void) | null = null
+  onclose: (() => void) | null = null
+
+  constructor() {
+    FakeSocket.instances.push(this)
+  }
+
+  send(data: string) {
+    this.sent.push(JSON.parse(data))
+  }
+
+  close() {}
+
+  open() { this.onopen?.() }
+
+  emit(frame: object) { this.onmessage?.({ data: JSON.stringify(frame) }) }
+
+  /** The connection breaks under the client. */
+  drop() { this.onclose?.() }
+
+  subscribes(threadId: ThreadId) {
+    return this.sent.filter((frame) => frame.type === "subscribe" && frame.threadId === threadId)
+  }
+}
+
+function eventFrame(threadId: ThreadId, cursor: string): object {
+  const event: EngineEvent = {
+    type: "item.added", item: { id: cursor, turn: "turn-1", at, type: "assistant", text: cursor }, cursor, session: threadId, at,
+  }
+  return { type: "event", threadId, event }
+}
+
+/** What one thread's subscriber heard, in order. */
+interface Heard {
+  events: string[]
+  reloads: number
+  errors: number[]
+  connection: ConnectionState[]
+}
+
+const releases: (() => void)[] = []
+
+function watch(threadId: ThreadId): Heard {
+  const heard: Heard = { events: [], reloads: 0, errors: [], connection: [] }
+  const subscriber: ThreadSubscriber = {
+    onEvent: (event) => heard.events.push(event.cursor),
+    onReload: () => { heard.reloads += 1 },
+    onSummaryChanged: () => {},
+    onUiPartsChanged: () => {},
+    onError: (status) => heard.errors.push(status),
+    onConnection: (state) => heard.connection.push(state),
+  }
+  releases.push(subscribeThread(threadId, subscriber))
+  return heard
+}
+
+function currentSocket(): FakeSocket {
+  return FakeSocket.instances.at(-1)!
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.stubGlobal("WebSocket", FakeSocket)
+  FakeSocket.instances = []
+})
+
+afterEach(() => {
+  releases.splice(0).forEach((release) => release())
+  vi.advanceTimersByTime(IDLE_CLOSE_MS)
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+describe("the thread socket", () => {
+  it("resumes each thread from its last cursor after a drop, with no event repeated or lost", () => {
+    const a = watch("a")
+    const b = watch("b")
+    const first = currentSocket()
+    first.open()
+    first.emit(eventFrame("a", "a1"))
+    first.emit(eventFrame("b", "b1"))
+    first.emit(eventFrame("a", "a2"))
+    first.drop()
+    first.emit(eventFrame("a", "late"))
+    expect(a.connection.at(-1)).toBe("reconnecting")
+
+    vi.advanceTimersByTime(LONGEST_BACKOFF_MS)
+    const second = currentSocket()
+    expect(second).not.toBe(first)
+    second.open()
+    second.emit(eventFrame("a", "a3"))
+
+    expect(second.subscribes("a")).toEqual([{ type: "subscribe", threadId: "a", cursor: "a2" }])
+    expect(second.subscribes("b")).toEqual([{ type: "subscribe", threadId: "b", cursor: "b1" }])
+    expect(a.events).toEqual(["a1", "a2", "a3"])
+    expect(b.events).toEqual(["b1"])
+    expect([a.reloads, b.reloads]).toEqual([1, 1])
+    expect(a.connection.at(-1)).toBe("open")
+  })
+
+  it("reloads only the resynced thread, once, and subscribes it without a cursor", () => {
+    const resynced = watch("r")
+    const other = watch("o")
+    const socket = currentSocket()
+    socket.open()
+    socket.emit(eventFrame("r", "r1"))
+    socket.emit(eventFrame("o", "o1"))
+
+    socket.emit({ type: "resync", threadId: "r" })
+
+    expect(socket.subscribes("r").at(-1)).toEqual({ type: "subscribe", threadId: "r" })
+    expect([resynced.reloads, other.reloads]).toEqual([2, 1])
+    expect(socket.subscribes("o")).toHaveLength(1)
+  })
+
+  it("resubscribes a thread from its cursor after an error frame, reconnecting meanwhile", () => {
+    const failed = watch("e")
+    const socket = currentSocket()
+    socket.open()
+    socket.emit(eventFrame("e", "e1"))
+
+    socket.emit({ type: "error", threadId: "e", status: 503, message: "engine down" })
+    expect(failed.errors).toEqual([503])
+    expect(failed.connection.at(-1)).toBe("reconnecting")
+    expect(socket.subscribes("e")).toHaveLength(1)
+
+    vi.advanceTimersByTime(LONGEST_BACKOFF_MS)
+    socket.emit(eventFrame("e", "e2"))
+
+    expect(socket.subscribes("e").at(-1)).toEqual({ type: "subscribe", threadId: "e", cursor: "e1" })
+    expect(failed.events).toEqual(["e1", "e2"])
+    expect(failed.reloads).toBe(1)
+    expect(failed.connection.at(-1)).toBe("open")
+  })
+})

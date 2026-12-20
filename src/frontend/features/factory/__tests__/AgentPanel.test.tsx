@@ -9,7 +9,7 @@ const api = vi.hoisted(() => ({
   uploadFactoryImage: vi.fn(async (image: File) => `/stored/${image.name}`),
 }))
 
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 vi.mock("@/features/editor/FilePanel", () => ({
   FilePanel: ({ label, children }: { label: string; children: ReactNode }) => <section aria-label={label}>{children}</section>,
 }))

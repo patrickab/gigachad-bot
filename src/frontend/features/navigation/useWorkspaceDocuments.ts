@@ -8,9 +8,11 @@ import { fileItem, type WorkspaceItem } from "@/contexts/TabContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import type { FileTreeCreateChoice } from "@/components/ui/file-tree/FileTree"
 import { useResource, useResourceFamily } from "@/hooks/useResource"
-import { addRootFilesToProject, createArchitectureSource, createWorkbenchDocument, moveDocument, moveDocumentToFolder, promoteToTexProject, removeDocument, writeBinaryDocument, writeDocument } from "@/lib/backend/api"
-import { announceFileRemoval } from "@/lib/backend/fileEvents"
-import { notesResource, projectDocumentsResource, refreshProjectDocuments, templateSetsResource } from "@/lib/backend/resources"
+import {
+  addRootFilesToProject, createArchitectureSource, createWorkbenchDocument, moveDocument, moveDocumentToFolder,
+  promoteToTexProject, removeDocument, writeBinaryDocument, writeDocument, announceFileRemoval, notesResource,
+  projectDocumentsResource, refreshProjectDocuments, templateSetsResource,
+} from "@/lib/client"
 import { isArchitecturePath } from "@/lib/domain/architecturePaths"
 import type { ProjectDocument, ProjectListItem } from "@/lib/domain/projects"
 import { platform } from "@/lib/platform"

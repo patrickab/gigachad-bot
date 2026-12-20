@@ -1,11 +1,12 @@
+// Editor of a database-stored canvas: the collaboration hook loads and saves it.
 "use client"
 
 import { useCallback, useEffect, useRef } from "react"
 import { CanvasEditor } from "./CanvasEditor"
 import type { DocumentEditorProps } from "@/features/editor/TextDocumentEditor"
 import type { CanvasDocument } from "@/lib/domain/canvasDocument"
-import { imageFrameEmbeds } from "@/lib/domain/canvasRender"
-import { canvasEndpoint, storeDrawing } from "@/lib/backend/api"
+import { imageFrameEmbeds } from "@/lib/canvasRender"
+import { canvasEndpoint, storeDrawing } from "@/lib/client"
 import { renderCanvasToJpeg } from "@/lib/canvasExport"
 import { useCollaborativeCanvas } from "@/features/editor/canvas/useCollaborativeCanvas"
 import { baseName } from "@/lib/paths"

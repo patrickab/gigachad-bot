@@ -1,16 +1,14 @@
-// A view's hold on one agent thread: its live summary and transcript (`liveThread.ts`) plus the actions the user takes on it.
-// Every action is one call of `lib/backend/api/threads.ts`; the result arrives as events on the thread, not as a return value.
+// A view's hold on one agent thread: its live summary and transcript (`@/lib/client`'s `state/liveThread.ts`) plus the actions the user takes on it.
+// Every action is one call of `@/lib/client`'s `api/threads.ts`; the result arrives as events on the thread, not as a return value.
 // Exceptions: `rewind` re-reads the thread itself (the engine emits no item removal), `fork` answers the new thread.
 // - `useThreadSelector` reads one part of the live state: a view's chrome (header, composer) that reads only its status and
 //   summary does not re-render per streamed delta, only the part that reads the transcript does
 import { useEffect, useMemo, useSyncExternalStore } from "react"
 import {
-  answerThreadDialog, archiveThread, injectThreadContext, interruptThread, pinThread, putThreadModel, rewindThread,
-  runThreadCommand, sendToThread,
-} from "@/lib/backend/api"
-import { liveThread, type LiveThread, type LiveThreadState } from "./liveThread"
-import { forkThread } from "./threadLists"
-import type { CheckpointId, Json, ModelRef, OutgoingImage, SendMode, ThreadSummary } from "./types"
+  answerThreadDialog, archiveThread, forkListedThread, injectThreadContext, interruptThread, pinThread, putThreadModel,
+  rewindThread, runThreadCommand, sendToThread, liveThread, type LiveThread, type LiveThreadState,
+  type CheckpointId, type Json, type ModelRef, type OutgoingImage, type SendMode, type ThreadSummary,
+} from "@/lib/client"
 
 export interface ThreadActions {
   send: (text: string, images?: OutgoingImage[], mode?: SendMode) => Promise<void>
@@ -42,7 +40,7 @@ function threadActions(threadId: string, live: LiveThread): ThreadActions {
       await rewindThread(threadId, checkpointId, restoreFiles)
       await live.reread()
     },
-    fork: (checkpointId) => forkThread(threadId, checkpointId),
+    fork: (checkpointId) => forkListedThread(threadId, checkpointId),
   }
 }
 

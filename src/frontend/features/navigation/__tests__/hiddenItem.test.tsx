@@ -4,9 +4,9 @@ import { act, cleanup, render } from "@testing-library/react"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { nextTab } from "@/features/navigation/tabs"
 import { tabSurface, useTab, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
-import { announceFileRemoval, onFileClosed } from "@/lib/backend/fileEvents"
+import { announceFileRemoval, onFileClosed } from "@/lib/client"
 
-vi.mock("@/lib/backend/syncStream", () => ({ subscribeToChanges: () => () => {} }))
+vi.mock("@/lib/client/streams/changes", () => ({ subscribeToChanges: () => () => {} }))
 vi.mock("@/contexts/ProjectContext", () => ({ useDisplayName: () => () => undefined }))
 
 const doc: WorkspaceItem = { kind: "document", path: "/work/a.md", projectSlug: null }

@@ -1,7 +1,7 @@
+// Chat attachment handling: normalizing stored URLs, the model-facing hidden content, and live reference re-reads.
+// - A persisted attachment URL is rebased onto the current API origin, keeping its path
 import type { Attachment, ChatRequest, Message, ToolCallRecord } from "@/lib/domain/types"
-import { apiRoot, chatFileUrl, fileViewerRawUrl } from "@/lib/backend/urls"
-import { ApiError } from "@/lib/backend/api"
-import { writeReference } from "@/lib/backend/references"
+import { apiRoot, chatFileUrl, fileViewerRawUrl, ApiError, writeReference } from "@/lib/client"
 import { toolPayload } from "./toolCalls"
 
 

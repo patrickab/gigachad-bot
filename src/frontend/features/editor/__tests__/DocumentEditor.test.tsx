@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { DocumentEditor } from "@/features/editor/DocumentEditor"
-import { fileViewerRawUrl } from "@/lib/backend/urls"
+import { fileViewerRawUrl } from "@/lib/client"
 
 const api = vi.hoisted(() => ({
   canvasEndpoint: (key: string) => key,
@@ -27,9 +27,9 @@ const sync = vi.hoisted(() => {
   }
 })
 
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 vi.mock("@/hooks/useFollowFiles", () => ({ useFollowFiles: () => {} }))
-vi.mock("@/lib/backend/syncStream", () => ({ syncCursorReady: () => Promise.resolve(), subscribeToChanges: sync.subscribeToChanges }))
+vi.mock("@/lib/client/streams/changes", () => ({ syncCursorReady: () => Promise.resolve(), subscribeToChanges: sync.subscribeToChanges }))
 const collaboration = vi.hoisted(() => ({
   useCollaborativeCanvas: vi.fn(),
   replace: vi.fn(),

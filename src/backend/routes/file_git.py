@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import get_file_roots
+from backend.routes.file_roots import OkResponse
 from backend.routes.schemas import RootFile
 from lib import git_diff, git_worktree
 from lib.file_roots import FileRoots
@@ -170,7 +171,7 @@ def default_worktree(body: DefaultWorktreeBody, roots: FileRoots = Depends(get_f
         return _checkout(git_worktree.default_worktree(repository))
 
 
-@router.delete("/worktrees")
+@router.delete("/worktrees", response_model=OkResponse)
 def remove_worktree(
     root: str = Query(...), path: str = Query(...), force: bool = Query(default=False), roots: FileRoots = Depends(get_file_roots),
 ) -> dict[str, bool]:
@@ -180,7 +181,7 @@ def remove_worktree(
     return {"ok": True}
 
 
-@router.delete("/worktrees/branch")
+@router.delete("/worktrees/branch", response_model=OkResponse)
 def delete_worktree_branch(
     root: str = Query(...), branch: str = Query(...), force: bool = Query(default=False), roots: FileRoots = Depends(get_file_roots),
 ) -> dict[str, bool]:

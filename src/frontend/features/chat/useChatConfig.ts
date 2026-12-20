@@ -1,8 +1,8 @@
+// The model and prompt config every tab shares, read and saved through the shared backend resources.
 "use client"
 
 import { useResource, useResourceState } from "@/hooks/useResource"
-import { saveModelDefaults, saveModelProviders, saveModelTabOrder } from "@/lib/backend/api"
-import { modelsResource, promptsResource } from "@/lib/backend/resources"
+import { saveModelDefaults, saveModelProviders, saveModelTabOrder, modelsResource, promptsResource } from "@/lib/client"
 import type { ModelsResponse } from "@/lib/domain/types"
 
 const NO_PROMPTS: Record<string, string> = {}

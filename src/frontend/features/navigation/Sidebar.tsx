@@ -1,3 +1,4 @@
+// The app sidebar: projects, notes, documents, file roots and their actions.
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -12,8 +13,10 @@ import { fileItem, itemOf, scratchItem, tabSurface, useTab, type WorkspaceItem }
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { useMemoryViewer } from "@/features/memory/MemoryViewerContext"
 import { LearnSection, useLearnSidebar } from "@/features/learn/LearnSidebar"
-import { addFileRoot, cloneFileRoot, createTexProjectFile } from "@/lib/backend/api"
-import { refreshDocumentLists, refreshProjectDocuments, refreshRootTree } from "@/lib/backend/resources"
+import {
+  addFileRoot, cloneFileRoot, createTexProjectFile, refreshDocumentLists, refreshProjectDocuments,
+  refreshRootTree,
+} from "@/lib/client"
 import { SidePanel, SidePanelScroll } from "@/components/ui/SidePanel"
 import { ArchiveSelector } from "./ArchiveSelector"
 import { useBranches } from "./BranchContext"

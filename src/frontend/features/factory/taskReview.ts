@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from "react"
 import type { ReviewNote } from "@/features/editor/diff/review"
 import { useReviewSession, type ReviewTarget } from "@/features/editor/diff/useReviewSession"
 import type { FilePatch } from "@/features/editor/diff/useRootDiff"
-import { callFactory } from "@/lib/backend/api"
+import { callFactory } from "@/lib/client"
 import { FINISHED_STATES, type FactoryShownState } from "./states"
 import type { TaskDiffFile } from "./useTaskDiff"
 

@@ -1,8 +1,9 @@
+// Bounds the app's startup reads, reports failures in one banner and retries them without remounting the workspace.
+// - A stuck read switches the connection pool (`leaveConnectionPool`) before it retries; keep each `load` stable
 "use client"
 
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type ReactNode } from "react"
-import { currentConnectionPool, leaveConnectionPool } from "@/lib/backend/api"
-import { syncCursorReady } from "@/lib/backend/syncStream"
+import { currentConnectionPool, leaveConnectionPool, syncCursorReady } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
 
 const STARTUP_TIMEOUT_MS = 15_000

@@ -32,8 +32,8 @@ const api = vi.hoisted(() => ({
   }),
 }))
 
-vi.mock("@/lib/backend/api", () => api)
-vi.mock("@/lib/backend/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
+vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: ({ content }: { content: string }) => <div>{content}</div> }))
 
 import { AgentWindow } from "@/features/factory/AgentWindow"

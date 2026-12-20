@@ -6,13 +6,12 @@ import { TabManager, type TabManagerHandle } from "@/features/navigation/TabMana
 import { TabPicker } from "@/features/navigation/TabPicker"
 import { nextTab } from "@/features/navigation/tabs"
 import { TabContext, useTab } from "@/contexts/TabContext"
-import { onFileChange, onFileMove, type FileMove } from "@/lib/backend/fileEvents"
-import { removeDocument } from "@/lib/backend/api"
+import {
+  onFileChange, onFileMove, type FileMove, removeDocument, type PiRepository, resetResources,
+} from "@/lib/client"
 import { BranchProvider, useBranchActions, useBranches } from "@/features/navigation/BranchContext"
 import type { BranchMeta } from "@/lib/domain/histories"
-import type { PiRepository } from "@/lib/backend/api"
 import type { ThreadSummary } from "@/lib/domain/threads"
-import { resetResources } from "@/lib/resource"
 
 const render = (element: ReactElement) => testingRender(
   <TabContext.Provider value={{ tab: nextTab(), isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
@@ -39,44 +38,44 @@ const fixtures = vi.hoisted(() => ({
 const api = vi.hoisted(() => ({
   listNotes: vi.fn(async () => [{ path: "chat_histories/_notes/loose-board.canvas", name: "loose-board.canvas", mime: "text/plain" }]),
   listProjectDocuments: vi.fn(async (slug: string) => slug === "proj" ? fixtures.documents : []),
-  listChatHistories: vi.fn<typeof import("@/lib/backend/api").listChatHistories>(async () => ({ files: [] })),
-  fetchBranchMeta: vi.fn<typeof import("@/lib/backend/api").fetchBranchMeta>(async () => ({})),
-  moveHistoryItem: vi.fn<typeof import("@/lib/backend/api").moveHistoryItem>(),
-  writeDocument: vi.fn<typeof import("@/lib/backend/api").writeDocument>(async (scope, name) => ({
+  listChatHistories: vi.fn<typeof import("@/lib/client/api").listChatHistories>(async () => ({ files: [] })),
+  fetchBranchMeta: vi.fn<typeof import("@/lib/client/api").fetchBranchMeta>(async () => ({})),
+  moveHistoryItem: vi.fn<typeof import("@/lib/client/api").moveHistoryItem>(),
+  writeDocument: vi.fn<typeof import("@/lib/client/api").writeDocument>(async (scope, name) => ({
     path: `project/${scope}/document/${name}`, name, mime: "text/plain",
   })),
-  addRootFilesToProject: vi.fn<typeof import("@/lib/backend/api").addRootFilesToProject>(async () => []),
-  createWorkbenchDocument: vi.fn<typeof import("@/lib/backend/api").createWorkbenchDocument>(async (slug, name, template) =>
+  addRootFilesToProject: vi.fn<typeof import("@/lib/client/api").addRootFilesToProject>(async () => []),
+  createWorkbenchDocument: vi.fn<typeof import("@/lib/client/api").createWorkbenchDocument>(async (slug, name, template) =>
     `/data/workbench/latex/${slug}/${name.replace(/\.tex$/, "")}/${template ? "main.tex" : name}`),
-  loadTemplateSets: vi.fn<typeof import("@/lib/backend/api").loadTemplateSets>(async () => [{ name: "deck-set", label: "Deck" }]),
-  fileRootTree: vi.fn<typeof import("@/lib/backend/api").fileRootTree>(async () => ({ enabled: true, tree: [{
+  loadTemplateSets: vi.fn<typeof import("@/lib/client/api").loadTemplateSets>(async () => [{ name: "deck-set", label: "Deck" }]),
+  fileRootTree: vi.fn<typeof import("@/lib/client/api").fileRootTree>(async () => ({ enabled: true, tree: [{
     path: "/source", name: "source", type: "root", children: [
       { path: "/source/first.md", name: "first.md", type: "file" },
       { path: "/source/second.md", name: "second.md", type: "file" },
       { path: "/source/docs", name: "docs", type: "folder", children: [{ path: "/source/docs/guide.md", name: "guide.md", type: "file" }] },
     ],
   }] })),
-  fileRootsEnabled: vi.fn<typeof import("@/lib/backend/api").fileRootsEnabled>(async () => ({ enabled: true })),
-  fetchWorktrees: vi.fn<typeof import("@/lib/backend/api").fetchWorktrees>(async () => ({ is_clone: false, default_base: null, branches: [], worktrees: [] })),
-  removeWorktree: vi.fn<typeof import("@/lib/backend/api").removeWorktree>(async () => {}),
-  deleteWorktreeBranch: vi.fn<typeof import("@/lib/backend/api").deleteWorktreeBranch>(async () => {}),
-  fetchThreads: vi.fn<typeof import("@/lib/backend/api").fetchThreads>(async () => pi.threads),
-  fetchImportableSessions: vi.fn<typeof import("@/lib/backend/api").fetchImportableSessions>(async () => []),
-  fetchPiRepositories: vi.fn<typeof import("@/lib/backend/api").fetchPiRepositories>(async () => pi.repositories),
-  deleteThread: vi.fn<typeof import("@/lib/backend/api").deleteThread>(async () => {}),
-  pinThread: vi.fn<typeof import("@/lib/backend/api").pinThread>(async () => {}),
+  fileRootsEnabled: vi.fn<typeof import("@/lib/client/api").fileRootsEnabled>(async () => ({ enabled: true })),
+  fetchWorktrees: vi.fn<typeof import("@/lib/client/api").fetchWorktrees>(async () => ({ is_clone: false, default_base: null, branches: [], worktrees: [] })),
+  removeWorktree: vi.fn<typeof import("@/lib/client/api").removeWorktree>(async () => {}),
+  deleteWorktreeBranch: vi.fn<typeof import("@/lib/client/api").deleteWorktreeBranch>(async () => {}),
+  fetchThreads: vi.fn<typeof import("@/lib/client/api").fetchThreads>(async () => pi.threads),
+  fetchImportableSessions: vi.fn<typeof import("@/lib/client/api").fetchImportableSessions>(async () => []),
+  fetchPiRepositories: vi.fn<typeof import("@/lib/client/api").fetchPiRepositories>(async () => pi.repositories),
+  deleteThread: vi.fn<typeof import("@/lib/client/api").deleteThread>(async () => {}),
+  pinThread: vi.fn<typeof import("@/lib/client/api").pinThread>(async () => {}),
   callFactory: vi.fn<(action: string, params?: Record<string, unknown>) => Promise<unknown>>(async () => ({ repos: [] })),
-  exportLearnSession: vi.fn<typeof import("@/lib/backend/api").exportLearnSession>(),
-  createTexProjectFile: vi.fn<typeof import("@/lib/backend/api").createTexProjectFile>(),
-  promoteToTexProject: vi.fn<typeof import("@/lib/backend/api").promoteToTexProject>(),
+  exportLearnSession: vi.fn<typeof import("@/lib/client/api").exportLearnSession>(),
+  createTexProjectFile: vi.fn<typeof import("@/lib/client/api").createTexProjectFile>(),
+  promoteToTexProject: vi.fn<typeof import("@/lib/client/api").promoteToTexProject>(),
 }))
 const login = vi.hoisted(() => ({ hostAccess: false }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useHostAccess: () => login.hostAccess,
 }))
-vi.mock("@/lib/backend/api", async (importOriginal) => {
-  const { ApiError, currentConnectionPool, leaveConnectionPool } = await importOriginal<typeof import("@/lib/backend/api")>()
+vi.mock("@/lib/client/api", async (importOriginal) => {
+  const { ApiError, currentConnectionPool, leaveConnectionPool } = await importOriginal<typeof import("@/lib/client/api")>()
   return {
     ...api,
     ApiError, currentConnectionPool, leaveConnectionPool,
@@ -511,7 +510,7 @@ describe("Project navigation", () => {
   })
 
   it("switches a clone mount to a worktree, then removes it and keeps the branch unless confirmed", async () => {
-    const { ApiError } = await vi.importActual<typeof import("@/lib/backend/api")>("@/lib/backend/api")
+    const { ApiError } = await vi.importActual<typeof import("@/lib/client/api")>("@/lib/client/api")
     const listWorktrees = api.fetchWorktrees.getMockImplementation()
     api.fetchWorktrees.mockImplementation(async () => ({ is_clone: true, default_base: "dev", default_branch: "dev", branches: ["dev", "feature"], worktrees: [
       { path: "/wt/feature", branch: "feature", is_main: false, changed_files: 2, ahead: 1, behind: 0 },
@@ -985,7 +984,7 @@ describe("Project navigation", () => {
   it("keeps a session whose delete fails, saying why", async () => {
     pi.repositories = piRepositories("tool")
     pi.threads = [piThread("busy", "/git/tool")]
-    const { ApiError } = await vi.importActual<typeof import("@/lib/backend/api")>("@/lib/backend/api")
+    const { ApiError } = await vi.importActual<typeof import("@/lib/client/api")>("@/lib/client/api")
     api.deleteThread.mockRejectedValueOnce(new ApiError("Engine unavailable", 503))
     try {
       const view = render(<Sidebar />)

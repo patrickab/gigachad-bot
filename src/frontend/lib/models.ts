@@ -1,4 +1,7 @@
+// Model selector helpers: Pi gateway ids, catalog offerings, display names, provider order and reasoning levels.
 import type { ModelProvider, ModelsResponse } from "@/lib/domain/types"
+
+export const REASONING_LEVELS = ["none", "low", "medium", "high"] as const
 
 /** Stored selector prefix of Pi gateway models, kept from before Pi: `litellm_proxy/<pi-provider>/<id>`. */
 export const PI_LITELLM_ID = "litellm_proxy"

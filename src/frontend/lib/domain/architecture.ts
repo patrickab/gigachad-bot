@@ -2,6 +2,11 @@
 // and the operations it accepts. The `.c4` sources are the truth; the surface
 // only proposes changes, which `diffGraph` turns into these operations (model
 // and view edits, plus `layout` operations for positions, saved as LikeC4 manual layouts).
+// - The workspace and its parse errors alias the generated schema (`generated/openapi.ts`); the backend passes the rest of
+//   the C4 service's model through untyped, so elements, views and the tree stay hand-written, mirroring the C4 service
+import type { components } from "@/lib/client/generated/openapi"
+
+type Schemas = components["schemas"]
 
 export interface ArchitectureElement {
   id: string
@@ -53,14 +58,15 @@ export interface ArchitectureView {
   edges: ArchitectureViewEdge[]
 }
 
-interface ArchitectureModel {
-  /** Parse diagnostics; `line` is zero-based, as LikeC4 reports it. */
-  errors: Array<{ message: string, file: string, line: number }>
+/** Parse diagnostics in `errors`: `line` is zero-based, as LikeC4 reports it. */
+type ArchitectureModel = Schemas["C4Model"] & {
   kinds: string[]
   elements: ArchitectureElement[]
   views: ArchitectureView[]
   tree: ArchitectureTreeEntry[]
 }
+
+type Workspace = Schemas["WorkspaceResponse"]
 
 /**
  * How a source file is listed, from what it declares: a system declares one
@@ -82,9 +88,10 @@ export interface NodePin {
   height?: number
 }
 
-export interface ArchitectureWorkspace {
+/** `created`: per operation, the element id or new file path it created; the backend always sends it. */
+export type ArchitectureWorkspace = Omit<Workspace, "model" | "created"> & {
   model: ArchitectureModel
-  created: Array<string | null>
+  created: NonNullable<Workspace["created"]>
 }
 
 export type ArchitectureOperation =

@@ -1,3 +1,4 @@
+// The Pi tab's factory view switch and the factory event cards and notices of a transcript.
 "use client"
 
 // How a factory event (a `factory-notice`, a `factory` tool result) shows in a Pi tab: its card (contract `cards`),
@@ -9,7 +10,7 @@ import { CornerUpLeft, Factory, FileText, LayoutList, Reply } from "lucide-react
 import { Disclosure } from "@/components/ui/Disclosure"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
-import { callFactory } from "@/lib/backend/api"
+import { callFactory } from "@/lib/client"
 import type { FactoryWaveMessage } from "@/lib/domain/factory"
 import { useEventListener } from "@/hooks/useEventListener"
 import { isAltOnly, isTerminalKeyEvent } from "@/lib/utils"

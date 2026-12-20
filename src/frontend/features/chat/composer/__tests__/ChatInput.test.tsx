@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { File as FileIcon } from "lucide-react"
 import type { Attachment } from "@/lib/domain/types"
-import { uploadFile } from "@/lib/backend/api"
+import { uploadFile } from "@/lib/client"
 import { composerEditor, draftCaret, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import { ChatInput, type ChatContext } from "../ChatInput"
 
@@ -14,8 +14,8 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   useSettings: () => ({ ocrModel: "" }),
   useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
 }))
-vi.mock("@/lib/backend/api", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/backend/api")>(),
+vi.mock("@/lib/client/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/api")>(),
   uploadFile: vi.fn(async () => ({ name: "drawing.jpg", mime: "image/jpeg", url: "/drawing.jpg" })),
 }))
 vi.mock("@/lib/canvasExport", () => ({ renderStrokesToJpeg: async () => new Blob(["jpg"], { type: "image/jpeg" }) }))

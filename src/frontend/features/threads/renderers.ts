@@ -5,7 +5,7 @@
 // - A renderer passes an item on by returning `next()`, the caller's default rendering
 // - Registrations are side effects of importing the registering module (e.g. `features/pi` registers Pi's cards)
 import type { ReactNode } from "react"
-import type { ThreadItem } from "./types"
+import type { ThreadItem } from "@/lib/client"
 
 export type HarnessItem = Extract<ThreadItem, { kind: "harness" }>
 export type UiPartItem = Extract<ThreadItem, { kind: "uiPart" }>

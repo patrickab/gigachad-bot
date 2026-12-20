@@ -1,6 +1,6 @@
-import { storeWorkbenchImage } from "@/lib/backend/api"
+// Pasting into LaTeX and Markdown files: clipboard text, or a screenshot stored in `imgs/` beside the document.
+import { storeWorkbenchImage, announceFileChange } from "@/lib/client"
 import type { StoredImage } from "@/lib/domain/latex"
-import { announceFileChange } from "@/lib/backend/fileEvents"
 import { errorMessage } from "@/lib/utils"
 
 /** Whether a screenshot can be pasted into the file at *path*: an absolute LaTeX or Markdown file. */

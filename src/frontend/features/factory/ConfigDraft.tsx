@@ -1,9 +1,10 @@
+// Editable generated `factory.yaml` of a repository without one, saved uncommitted into the checkout.
 "use client"
 
 import { useState } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
-import { callFactory } from "@/lib/backend/api"
+import { callFactory } from "@/lib/client"
 import { FIELD_CLASS, PRIMARY_BUTTON_CLASS } from "./styles"
 
 /** The generated `factory.yaml` of a repo that has none, editable. Save writes it uncommitted into the checkout (`config.write`). */

@@ -1,7 +1,8 @@
+// Git marks of changed files and their folders under the mounted roots, read when the sidebar opens and on focus.
 "use client"
 
 import { useEffect, useState } from "react"
-import { fetchRootDiffFiles } from "@/lib/backend/api"
+import { fetchRootDiffFiles } from "@/lib/client"
 import type { DiffStatus } from "@/lib/domain/files"
 
 export type GitMark = DiffStatus | "dirty"

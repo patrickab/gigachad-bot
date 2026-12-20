@@ -1,7 +1,14 @@
-from typing import Any
+"""Chat history routes: list, search, load, save, move, branch, merge and delete chats of the login.
+
+- Every JSON route declares a response model mirroring `lib/domain/histories.ts`, so the OpenAPI schema types it
+- The models never change the answer: stored dicts keep unknown keys (`extra="allow"`), and nothing is added
+- Works with `lib.chat_store.ChatStore` (the shapes) and `lib.chat_cleanup.ChatCleanup` (deletions)
+"""
+
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import get_chat_cleanup, get_chat_store
@@ -26,27 +33,117 @@ class MergeRequest(BaseModel):
     child_file: str
 
 
+class OkStatus(BaseModel):
+    status: str
+
+
+class ChatHistoriesResponse(BaseModel):
+    files: list[str]
+
+
+class BranchChild(BaseModel):
+    """A branch as its parent chat stores it."""
+
+    model_config = ConfigDict(extra="allow")
+
+    chat_id: str
+    branch_message_idx: int
+
+
+class BranchMeta(BaseModel):
+    chat_id: str | None
+    parent_id: str | None
+    branch_message_idx: int | None
+    children: list[BranchChild]
+    # None when the chat's messages are malformed.
+    qa_count: int | None
+
+
+class UnreadableChatMeta(BaseModel):
+    """The empty branch meta of a chat whose body cannot be read."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class ChatListing(BaseModel):
+    historyFile: str
+    projectSlug: str | None
+    title: str
+    updatedAt: str
+
+
+class ChatListingsResponse(BaseModel):
+    chats: list[ChatListing]
+
+
+class ChatSearchMatch(BaseModel):
+    qaIndex: int
+    role: Literal["user", "assistant"]
+    ordinal: int
+    snippet: str
+
+
+class ChatSearchHit(ChatListing):
+    matches: list[ChatSearchMatch]
+
+
+class ChatSearchResponse(BaseModel):
+    hits: list[ChatSearchHit]
+
+
+class ChatHistory(BaseModel):
+    """A stored chat with the revision it was read at."""
+
+    messages: list[dict[str, Any]]
+    chat_id: str | None
+    title: str | None
+    usage: dict[str, Any] | None
+    parent_id: str | None
+    branch_message_idx: int | None
+    children: list[BranchChild]
+    revision: str
+    filename: str
+
+
+class SavedChat(OkStatus):
+    filename: str
+    revision: str
+
+
+class CascadeDeleted(OkStatus):
+    deleted: list[str]
+
+
+class MovedChat(OkStatus):
+    new_path: str
+
+
+class CreatedBranch(OkStatus):
+    child_file: str
+    chat_id: str
+
+
 # Sync handlers: FastAPI runs them in its threadpool, so blocking store I/O for one request
 # (e.g. the branch-meta scan) cannot stall a concurrent chat load on the event loop.
-@router.get("")
+@router.get("", response_model=ChatHistoriesResponse)
 def list_chat_histories(store: ChatStore = Depends(get_chat_store)) -> dict[str, list[str]]:
     return store.list_histories()
 
 
-@router.get("/branch-meta")
+@router.get("/branch-meta", response_model=dict[str, BranchMeta | UnreadableChatMeta])
 # Registered before `/{filename:path}` so the literal path is not captured as a filename
 def get_branch_meta(store: ChatStore = Depends(get_chat_store)) -> dict[str, dict[str, Any]]:
     return store.get_branch_meta()
 
 
-@router.get("/all")
+@router.get("/all", response_model=ChatListingsResponse)
 # Registered before `/{filename:path}`, like `/branch-meta`
 def list_all_chats(store: ChatStore = Depends(get_chat_store)) -> dict[str, list[dict[str, Any]]]:
     """Every chat of the login, project chats included, newest first."""
     return {"chats": store.list_all()}
 
 
-@router.get("/search")
+@router.get("/search", response_model=ChatSearchResponse)
 # Registered before `/{filename:path}`, like `/branch-meta`
 def search_chats(
     q: str = Query("", max_length=200), limit: int = Query(20, ge=1, le=100), store: ChatStore = Depends(get_chat_store)
@@ -57,7 +154,7 @@ def search_chats(
     return {"hits": store.search(q, limit)}
 
 
-@router.get("/{filename:path}")
+@router.get("/{filename:path}", response_model=ChatHistory)
 def load_chat_history(filename: str, store: ChatStore = Depends(get_chat_store)) -> dict[str, Any]:
     data = store.load(filename)
     if data is None:
@@ -65,7 +162,7 @@ def load_chat_history(filename: str, store: ChatStore = Depends(get_chat_store))
     return {**data, "filename": filename}
 
 
-@router.put("/{filename:path}")
+@router.put("/{filename:path}", response_model=SavedChat)
 def save_chat_history(
     filename: str,
     data: ChatSnapshot | None = None,
@@ -76,7 +173,7 @@ def save_chat_history(
         return store.save(filename, data.model_dump() if data else None)
 
 
-@router.delete("/cascade/{filename:path}")
+@router.delete("/cascade/{filename:path}", response_model=CascadeDeleted)
 async def cascade_delete(
     filename: str,
     store: ChatStore = Depends(get_chat_store),
@@ -87,7 +184,7 @@ async def cascade_delete(
         return await cleanup.after(lambda released: store.cascade_delete(filename, released=released))
 
 
-@router.delete("/{filename:path}")
+@router.delete("/{filename:path}", response_model=OkStatus)
 async def delete_chat_history(
     filename: str,
     store: ChatStore = Depends(get_chat_store),
@@ -97,19 +194,19 @@ async def delete_chat_history(
         return await cleanup.after(lambda released: store.delete(filename, released=released))
 
 
-@router.post("/move")
+@router.post("/move", response_model=MovedChat)
 def move_history(req: MoveRequest, store: ChatStore = Depends(get_chat_store)) -> dict[str, str]:
     with http_errors((FileNotFoundError, 404, "Source not found"), (ValueError, 400, None)):
         return store.move(req.filename, req.target_dir)
 
 
-@router.post("/branch")
+@router.post("/branch", response_model=CreatedBranch)
 def create_branch(req: BranchRequest, store: ChatStore = Depends(get_chat_store)) -> dict[str, Any]:
     with http_errors((FileNotFoundError, 404, "Parent chat history not found"), (ValueError, 400, None)):
         return store.branch(req.parent_file, req.branch_message_idx)
 
 
-@router.post("/merge")
+@router.post("/merge", response_model=OkStatus)
 async def merge_branch(
     req: MergeRequest,
     store: ChatStore = Depends(get_chat_store),

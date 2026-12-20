@@ -1,10 +1,11 @@
+// Loads, saves and follows one notebook file, with debounced saves of the editor's shared model.
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useDebouncedCall } from "@/hooks/useDebouncedSave"
 import { useRootFileDocument, type DocumentCodec, type FileLoadFailure } from "@/hooks/useRootFileDocument"
-import { writeRootFile } from "@/lib/backend/api"
+import { writeRootFile } from "@/lib/client"
 import {
   applyIncomingNotebook,
   normalizeNotebook,

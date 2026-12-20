@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { createChatStore, type ChatStore } from "@/features/chat/chatStore"
 import type { ChatRequest, Message } from "@/lib/domain/types"
-import type { SSEEvent, SSEStreamResult } from "@/lib/backend/sse"
+import type { SSEEvent, SSEStreamResult } from "@/lib/client"
 
 const { createChatStream } = vi.hoisted(() => ({ createChatStream: vi.fn() }))
 
-vi.mock("@/lib/backend/api", () => ({ createChatStream, currentConnectionPool: () => 0, leaveConnectionPool: vi.fn() }))
+vi.mock("@/lib/client/api", () => ({ createChatStream, currentConnectionPool: () => 0, leaveConnectionPool: vi.fn() }))
 // Every token lands at once
-vi.mock("@/lib/backend/tokenPacer", () => ({
+vi.mock("@/features/chat/tokenPacer", () => ({
   createTokenPacer: (emit: (text: string) => void) => ({ push: emit, flush: () => {}, finish: async () => {} }),
 }))
 

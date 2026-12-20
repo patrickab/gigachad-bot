@@ -1,6 +1,6 @@
-// Subscribes a component to a `lib/resource` value and loads it while mounted.
+// Subscribes a component to a `@/lib/client` resource and loads it while mounted.
 import { useEffect, useState, useSyncExternalStore } from "react"
-import type { Resource } from "@/lib/resource"
+import type { Resource } from "@/lib/client"
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)

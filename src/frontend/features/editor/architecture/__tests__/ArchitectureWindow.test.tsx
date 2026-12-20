@@ -2,7 +2,7 @@ import { useState } from "react"
 import { act, fireEvent, render, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { ArchitectureWorkspace } from "@/lib/domain/architecture"
-import type { ChangeEvent } from "@/lib/backend/syncStream"
+import { type ChangeEvent, resetResources, watchDocumentLists } from "@/lib/client"
 
 // The surface and the text editor have their own tests; here they only report what the window hands them.
 vi.mock("@/features/editor/architecture/ArchitectureDiagramSurface", () => ({
@@ -19,7 +19,7 @@ vi.mock("@/features/editor/TextDocumentEditor", () => ({
 }))
 
 const feed = vi.hoisted(() => new Set<(event: ChangeEvent) => void>())
-vi.mock("@/lib/backend/syncStream", () => ({
+vi.mock("@/lib/client/streams/changes", () => ({
   syncCursorReady: () => Promise.resolve(),
   subscribeToChanges: (listener: (event: ChangeEvent) => void) => {
     feed.add(listener)
@@ -67,12 +67,10 @@ const api = vi.hoisted(() => ({
   deleteArchitectureSources: vi.fn(),
   writeArchitectureSource: vi.fn(),
 }))
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 
 import { ArchitectureWindow } from "@/features/editor/architecture/ArchitectureWindow"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
-import { resetResources } from "@/lib/resource"
-import { watchDocumentLists } from "@/lib/backend/resources"
 
 function Harness() {
   const [path, setPath] = useState("graph/proj/")

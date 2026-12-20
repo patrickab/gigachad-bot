@@ -7,8 +7,7 @@ import { TabManager, type TabManagerHandle } from "@/features/navigation/TabMana
 import { nextTab } from "@/features/navigation/tabs"
 import { showingItem, type WorkspaceItem } from "@/contexts/TabContext"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
-import { watchDocumentLists } from "@/lib/backend/resources"
-import type { ChangeEvent } from "@/lib/backend/syncStream"
+import { watchDocumentLists, type ChangeEvent } from "@/lib/client"
 
 const FOLDER = "/data/workbench/latex/proj/paper"
 const TREE = [
@@ -28,8 +27,8 @@ const api = vi.hoisted(() => ({
   callFactory: vi.fn(async () => ({ repos: [] })),
   fetchProviderUsage: vi.fn(async () => ({ reports: [] })),
 }))
-vi.mock("@/lib/backend/api", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/backend/api")>(), ...api }))
-vi.mock("@/lib/backend/syncStream", () => ({
+vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client/api")>(), ...api }))
+vi.mock("@/lib/client/streams/changes", () => ({
   subscribeToChanges: (listener: (event: ChangeEvent) => void) => {
     fixtures.listeners.add(listener)
     return () => { fixtures.listeners.delete(listener) }

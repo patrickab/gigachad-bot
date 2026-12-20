@@ -4,7 +4,7 @@ import { ProviderUsage, ProviderUsagePoll } from "@/features/navigation/Provider
 import type { ProviderUsageReport } from "@/lib/domain/types"
 
 const api = vi.hoisted(() => ({ fetchProviderUsage: vi.fn<(refresh?: boolean) => Promise<{ reports: ProviderUsageReport[] }>>() }))
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 const sidebarFrame = vi.hoisted(() => ({ collapsed: false, toggleCollapsed: () => {} }))
 vi.mock("@/features/navigation/SidebarContext", () => ({ useSidebar: () => sidebarFrame }))
 

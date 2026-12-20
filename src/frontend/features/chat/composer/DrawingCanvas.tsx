@@ -1,3 +1,4 @@
+// Full-screen drawing pad of the composer: pen and eraser strokes, confirmed as an uploaded image attachment.
 "use client"
 
 import { useCallback, useRef, useState } from "react"
@@ -7,7 +8,7 @@ import { X, Check, Maximize2, Minimize2, Undo2, Trash2, Pencil } from "lucide-re
 import { cn, isModKey } from "@/lib/utils"
 import { type StrokeData, STROKE_OPTIONS as BASE_STROKE_OPTIONS, penPressure, strokeOutlinePath } from "@/lib/drawing"
 import { renderStrokesToJpeg } from "@/lib/canvasExport"
-import { uploadFile as apiUploadFile } from "@/lib/backend/api"
+import { uploadFile as apiUploadFile } from "@/lib/client"
 import { ModalBackdrop } from "@/components/ui/ModalBackdrop"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"

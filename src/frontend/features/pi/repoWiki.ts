@@ -4,7 +4,7 @@
 // - A page `X.md` beside a folder `X/` (the rendered map's directory pages) becomes that folder's own page
 // - Folders without any page below them are dropped
 
-import type { PiRepository } from "@/lib/backend/api"
+import type { PiRepository } from "@/lib/client"
 import { mountOf, type FileTreeNode } from "@/lib/domain/files"
 
 const DOCS_FOLDER_NAME = ".docs"

@@ -5,10 +5,10 @@
 // - Holds the thread on the socket through `liveThread`, shared with the thread view, so its frames arrive
 // - The answer is a `bw://` / `op://` reference or a literal value; it is only passed on, never stored or shown
 import { useCallback, useEffect, useRef, useState } from "react"
-import { answerThreadSecret, declineThreadSecret, fetchThreadSecrets } from "@/lib/backend/api"
+import {
+  answerThreadSecret, declineThreadSecret, fetchThreadSecrets, liveThread, observeThreadSocket,
+} from "@/lib/client"
 import type { OpenSecretRequest, ThreadId } from "@/lib/domain/threads"
-import { liveThread } from "./liveThread"
-import { observeThreadSocket } from "./threadSocket"
 
 export interface ThreadSecrets {
   requests: OpenSecretRequest[]

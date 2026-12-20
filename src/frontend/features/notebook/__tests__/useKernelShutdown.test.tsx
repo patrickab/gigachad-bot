@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, renderHook } from "@testing-library/react"
-import { announceFileClosed } from "@/lib/backend/fileEvents"
+import { announceFileClosed } from "@/lib/client"
 import { useKernelShutdown } from "../useKernelShutdown"
 
 const api = vi.hoisted(() => ({ shutdownKernel: vi.fn<(path: string) => Promise<void>>() }))
-vi.mock("@/lib/backend/api", () => api)
-vi.mock("@/lib/backend/syncStream", () => ({ subscribeToChanges: () => () => {} }))
+vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/streams/changes", () => ({ subscribeToChanges: () => () => {} }))
 
 afterEach(() => {
   cleanup()

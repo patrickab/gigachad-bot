@@ -1,8 +1,9 @@
+// Browsing the memory store and editing the open memory, with ordered writes and undoable retires.
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
-import { applyMemoryOps, listMemories, readMemory } from "@/lib/backend/api"
+import { applyMemoryOps, listMemories, readMemory } from "@/lib/client"
 import type { Fact, MemoryListing, MemoryOp, MemoryOpResult, MemoryRead } from "@/lib/domain/memory"
 import { errorMessage } from "@/lib/utils"
 import { newestFirst, ROOT_LOCATION, type MemoryLocation } from "@/features/memory/memoryUtils"

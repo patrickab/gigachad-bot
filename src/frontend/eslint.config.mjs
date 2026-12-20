@@ -1,4 +1,5 @@
-// Next's recommended React, hooks, a11y and TypeScript rules, plus folder boundaries: features own their domain, shared layers never reach into features or app.
+// Next's recommended React, hooks, a11y and TypeScript rules, plus folder boundaries: features own their domain, shared layers never reach into features or app,
+// and the data layer `lib/client` is reached only through `@/lib/client` and stays UI-free.
 import { defineConfig, globalIgnores } from "eslint/config"
 import nextVitals from "eslint-config-next/core-web-vitals"
 import nextTypescript from "eslint-config-next/typescript"
@@ -10,6 +11,16 @@ const publicEntry = ["*", "*/*"]
 // Package files any module may import: all but the learn embed protocol, which only `features/learn` may (`packages/chat-ui/src/learn-protocol.ts`).
 const PACKAGE_FILES_BESIDES_PROTOCOL = "src/!(learn-protocol).*"
 
+const TAURI_IMPORTS = { group: ["@tauri-apps/*"], message: "Only lib/platform may reach Tauri." }
+const TAURI_GLOBALS = [
+  { name: "__TAURI__", message: "Only lib/platform may reach Tauri." },
+  { name: "__TAURI_INTERNALS__", message: "Only lib/platform may reach Tauri." },
+]
+
+// The data layer's boundary (contract client-data-layer): code outside `lib/client` reaches it only through `@/lib/client`
+const CLIENT_INTERNALS = { group: ["@/lib/client/*"], message: "Import the data layer through @/lib/client only." }
+const LAYER_ONLY = "The data layer stays UI-free: platform needs come in through configureClient."
+
 const crossFeature = (from, to) => ({
   from: { element: { type: "feature", captured: { feature: from } } },
   allow: { to: { element: { type: "feature", captured: { feature: to }, fileInternalPath: publicEntry } } },
@@ -19,7 +30,8 @@ const crossFeature = (from, to) => ({
 export default defineConfig([
   ...nextVitals,
   ...nextTypescript,
-  globalIgnores([".next/**", "out/**", "build/**", "public/**", "next-env.d.ts", "lib/factory-answers/**"]),
+  // `lib/client/generated/` is written by `npm run openapi:generate`, never by hand.
+  globalIgnores([".next/**", "out/**", "build/**", "public/**", "next-env.d.ts", "lib/factory-answers/**", "lib/client/generated/**"]),
   {
     files: ["{app,components,contexts,features,hooks,lib}/**/*.{ts,tsx}"],
     plugins: { boundaries },
@@ -96,14 +108,48 @@ export default defineConfig([
     files: ["**/*.{ts,tsx,mjs}"],
     ignores: ["lib/platform/**"],
     rules: {
-      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [{ group: ["@tauri-apps/*"], message: "Only lib/platform may reach Tauri." }] }],
+      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [TAURI_IMPORTS] }],
       "no-restricted-properties": ["error",
         { property: "__TAURI__", message: "Only lib/platform may reach Tauri." },
         { property: "__TAURI_INTERNALS__", message: "Only lib/platform may reach Tauri." },
       ],
+      "no-restricted-globals": ["error", ...TAURI_GLOBALS],
+    },
+  },
+  {
+    // Outside the data layer: only its entry. Repeats the Tauri rule, whose options this block replaces.
+    files: ["{app,components,contexts,features,hooks,lib}/**/*.{ts,tsx}"],
+    ignores: ["lib/client/**", "lib/platform/**", "lib/domain/**"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [TAURI_IMPORTS, CLIENT_INTERNALS] }],
+    },
+  },
+  {
+    // `lib/domain` names wire shapes after the generated schema: type-only imports of it, nothing else of the layer.
+    files: ["lib/domain/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [
+        TAURI_IMPORTS,
+        { regex: "^@/lib/client(?!/generated/openapi$)", message: "lib/domain may import only the generated schema types of the data layer." },
+        { group: ["@/lib/client/generated/openapi"], allowTypeImports: true, message: "lib/domain imports the generated schema with `import type` only." },
+      ] }],
+    },
+  },
+  {
+    // Inside the data layer: relative imports of its own files, external packages and the UI-free shared modules only;
+    // no React, Tauri, platform or DOM-only globals. Its tests may render hooks over it.
+    files: ["lib/client/**/*.{ts,tsx}"],
+    ignores: ["lib/client/**/__tests__/**"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [
+        TAURI_IMPORTS,
+        { group: ["react", "react/*", "react-dom", "react-dom/*"], message: LAYER_ONLY },
+        { regex: "^@/(?!lib/(domain/|store$|paths$))", message: `${LAYER_ONLY} Its own files import each other by relative path; of the app only lib/domain, lib/store and lib/paths.` },
+      ] }],
       "no-restricted-globals": ["error",
-        { name: "__TAURI__", message: "Only lib/platform may reach Tauri." },
-        { name: "__TAURI_INTERNALS__", message: "Only lib/platform may reach Tauri." },
+        ...TAURI_GLOBALS,
+        ...["window", "document", "localStorage", "sessionStorage", "navigator", "requestAnimationFrame", "cancelAnimationFrame"]
+          .map((name) => ({ name, message: LAYER_ONLY })),
       ],
     },
   },

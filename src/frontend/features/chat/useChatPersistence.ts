@@ -1,9 +1,11 @@
+// Saving a tab's chat: explicit save-as, quick save and chained autosaves once it has a history file.
+// - Saves are chained, so an older write never lands after a newer one
 "use client"
 
 import { useCallback, useRef } from "react"
 import type { Tab } from "@/contexts/TabContext"
 import type { ChatStore } from "@/features/chat/chatStore"
-import { saveChat } from "@/lib/backend/api"
+import { saveChat } from "@/lib/client"
 import { buildHistoryFile, parseHistoryFile } from "@/lib/domain/historyFile"
 import type { Message, Usage } from "@/lib/domain/types"
 

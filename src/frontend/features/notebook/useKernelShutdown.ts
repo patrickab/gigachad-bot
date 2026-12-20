@@ -1,8 +1,8 @@
+// Shuts a notebook's kernel down when its last tab lets go of it; mounted once for the app.
 "use client"
 
 import { useEffect } from "react"
-import { shutdownKernel } from "@/lib/backend/api"
-import { onFileClosed } from "@/lib/backend/fileEvents"
+import { shutdownKernel, onFileClosed } from "@/lib/client"
 
 /**
  * Shut the kernel of a notebook down when its last tab lets go of it: the tab closed, the file was deleted or the tab opened another file.

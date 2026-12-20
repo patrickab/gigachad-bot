@@ -1,8 +1,15 @@
+// The presentation window page (`/present?pdf=…&role=…&channel=…`) the LaTeX workbench's Present button opens.
+// - Installs the data layer's platform at module load; the viewer loads client-only (react-pdf, pdf.js)
 "use client"
 
 import dynamic from "next/dynamic"
 import { useEffect, useSyncExternalStore } from "react"
 import { parsePresentQuery } from "@/features/latex/present/presentParams"
+import { configureClient } from "@/lib/client"
+import { browserClientPlatform } from "@/lib/clientSetup"
+
+// Before any request: every backend read of this page goes through the data layer
+configureClient(browserClientPlatform)
 
 // Client only: react-pdf and pdf.js cannot render on the server
 const PresentationWindow = dynamic(

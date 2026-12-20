@@ -2,8 +2,8 @@ import { render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { SettingsProvider, useHostAccess, useSettings } from "../SettingsContext"
 
-vi.mock("@/lib/backend/api", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/backend/api")>(),
+vi.mock("@/lib/client/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchBackendConfig: vi.fn(async () => ({
     default_model: "backend-default",
     vision_model: "vision",

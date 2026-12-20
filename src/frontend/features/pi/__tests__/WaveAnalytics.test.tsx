@@ -7,7 +7,7 @@ import type { Insights } from "agent-factory/answers"
 import { CAPTURED_INSIGHTS_ALL, CAPTURED_INSIGHTS_WAVE } from "@/lib/domain/__tests__/insightsCaptured"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn<(action: string, params: Record<string, unknown>) => Promise<unknown>>() }))
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 
 import { AgentWindowContext } from "../agentWindow"
 import { WaveAnalytics } from "../WaveAnalytics"

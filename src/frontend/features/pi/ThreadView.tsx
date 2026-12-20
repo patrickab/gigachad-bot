@@ -24,13 +24,15 @@ import { piDraftKey, useComposerDraft } from "@/features/chat/composer/useCompos
 import { ConversationColumn } from "@/features/conversation/ConversationColumn"
 import { TurnQuestion } from "@/features/conversation/TurnQuestion"
 import { useOpenFile } from "@/features/editor/FilePanel"
-import type { LiveThreadState } from "@/features/threads/liveThread"
+import {
+  type LiveThreadState, type ContextUsage, type Dialog, type Harness, type Model, type ModelRef,
+  type OutgoingImage, type SendMode, type ThreadCommand, type ThreadSummary, fetchThreadCommands,
+  type PiFileScope,
+} from "@/lib/client"
 import { SecretRequestCard } from "@/features/threads/SecretRequestCard"
 import { useHarnesses } from "@/features/threads/threadLists"
-import type { ContextUsage, Dialog, Harness, Model, ModelRef, OutgoingImage, SendMode, ThreadCommand, ThreadSummary } from "@/features/threads/types"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
 import { useThreadSecrets } from "@/features/threads/useThreadSecrets"
-import { fetchThreadCommands, type PiFileScope } from "@/lib/backend/api"
 import { isBtwCommand } from "./btw"
 import type { ContextBreakdown } from "./contextUsage"
 import { useLiveOpenFileRequests } from "./openFile"
@@ -56,6 +58,7 @@ type Notice = { id: string; text: string; tone: "info" | "warning" | "error" }
 const NO_STATUS_LINES = {}
 const DEFAULT_THINKING = "medium"
 const SHELL_REFUSAL = "Shell commands (!) are not available in this chat"
+const OFFLINE_NOTICE = "Disconnected, retrying"
 
 function messageOf(reason: unknown): string {
   return reason instanceof Error ? reason.message : String(reason)
@@ -302,7 +305,7 @@ export function ThreadView({
   const { controls, harnessChoice } = threadModelControls(harnesses, summary?.model ?? null, setModel)
   const header: ThreadHeaderProps = {
     summary,
-    tone: toneOf(summary, connection.kind === "open"),
+    tone: toneOf(summary, connection === "open"),
     controls: { ...controls, stats: usageStatsOf(contextUsage), context: contextBreakdown },
     harnessChoice,
     column,
@@ -403,7 +406,7 @@ export function ThreadView({
     return followUps?.takeBack() ?? []
   }
 
-  const connectionNotice: Notice | null = connection.kind === "closed" ? { id: "closed", text: connection.reason, tone: "error" } : null
+  const connectionNotice: Notice | null = connection === "offline" ? { id: "closed", text: OFFLINE_NOTICE, tone: "error" } : null
   const readNotice: Notice | null = error ? { id: "read", text: error, tone: "error" } : null
   const notices = [connectionNotice, readNotice, notice].filter((shown): shown is Notice => shown !== null)
   const secretCards = secrets.requests.map((request) => (

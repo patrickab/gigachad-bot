@@ -12,7 +12,7 @@
  */
 import { formatKnown, type MaybeKnown } from "@/lib/domain/factory"
 import { isRecord } from "@/lib/utils"
-import type { Json as ThreadJson, ThreadItem, Transcript } from "@/features/threads/types"
+import type { Json as ThreadJson, ThreadItem, Transcript } from "@/lib/client"
 
 const ASYNC_PREFIX = "PI_SUBAGENT_ASYNC_JSON:"
 const INSPECT_PREFIX = "PI_SUBAGENT_INSPECT_JSON:"

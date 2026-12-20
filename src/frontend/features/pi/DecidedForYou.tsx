@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useNowMs } from "@/hooks/useNowMs"
-import { listDecided, overruleDecided } from "@/lib/backend/api"
+import { listDecided, overruleDecided } from "@/lib/client"
 import type { DecidedEntry, Overrule } from "@/lib/domain/decisions"
 import { ageLabel } from "./decideInbox"
 

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { TranscriptItem } from "@/lib/domain/threads"
-import { liveThread } from "@/features/threads/liveThread"
+import { liveThread } from "@/lib/client"
 import { ThreadView } from "../ThreadView"
 import { backend, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
 

@@ -8,6 +8,7 @@ import tempfile
 from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
+from pydantic import BaseModel
 
 router = APIRouter(prefix="/api", tags=["dictation"])
 
@@ -18,6 +19,10 @@ DICTATION_TIMEOUT_S = 120
 _WHISPER_MARKER = re.compile(r"\[[A-Z_ ]+\]|\([a-z ]+\)|\*[^*\n]+\*")
 
 
+class DictationResponse(BaseModel):
+    text: str
+
+
 def dictation_text(stdout: str) -> str:
     """The transcript from `voxtype transcribe` output: progress lines, a blank line, then the text. Empty for silence."""
     _, separator, text = stdout.partition("\n\n")
@@ -26,7 +31,7 @@ def dictation_text(stdout: str) -> str:
     return text if any(char.isalnum() for char in text) else ""
 
 
-@router.post("/dictation")
+@router.post("/dictation", response_model=DictationResponse)
 async def dictation(file: Annotated[UploadFile, File()]) -> dict[str, str]:
     """Transcribe a WAV recording with the host's voxtype, which runs on its GPU transcription setup."""
     voxtype = shutil.which("voxtype")

@@ -1,8 +1,10 @@
+// Renders one sandbox output of a chat tool run: Plotly figures, images, tables, text and asset download links.
+// - Malformed figure JSON falls back to the other renderings instead of failing
 "use client"
 
 import { memo, type ReactNode } from "react"
 import { Download, FileText } from "lucide-react"
-import { sandboxAssetUrl } from "@/lib/backend/urls"
+import { sandboxAssetUrl } from "@/lib/client"
 import type { PlotFigure, SandboxOutputRecord } from "@/lib/domain/types"
 import { PlotElement } from "@/components/content/PlotElement"
 

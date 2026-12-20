@@ -16,6 +16,7 @@ from backend.routes import models as models_route
 from backend.routes.deps import get_model_provider_store
 from config import OLLAMA_BASE_URL
 from lib import ollama_models
+from lib.model_provider_store import DEFAULT_MODEL_DEFAULTS
 from tests.conftest import request_identity
 
 QWEN = {
@@ -160,13 +161,13 @@ def test_an_invalid_file_is_never_overwritten(serve, scratch_pi_agent_dir: Path)
 
 
 class StaticStore:
-    """The model provider store reads `/api/models` makes, empty."""
+    """The model provider store reads `/api/models` makes, empty but for the seeded defaults."""
 
     def load(self) -> dict:
         return {}
 
     def load_defaults(self) -> dict:
-        return {}
+        return dict(DEFAULT_MODEL_DEFAULTS)
 
     def load_tab_order(self) -> list[str]:
         return []

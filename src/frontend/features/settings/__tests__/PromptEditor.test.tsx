@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { PromptEditor } from "@/features/settings/PromptEditor"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
-import { promptsResource } from "@/lib/backend/resources"
+import { promptsResource } from "@/lib/client"
 
 const api = vi.hoisted(() => ({
   fetchPromptList: vi.fn(async () => [{ slug: "coder", name: "Coder", includes: [] }]),
@@ -11,7 +11,7 @@ const api = vi.hoisted(() => ({
   savePrompt: vi.fn(async () => {}),
   fetchPrompts: vi.fn(async () => ({ coder: "new" })),
 }))
-vi.mock("@/lib/backend/api", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/backend/api")>(), ...api }))
+vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client/api")>(), ...api }))
 
 describe("PromptEditor", () => {
   it("shares the resolved prompts with every tab once a prompt is saved", async () => {

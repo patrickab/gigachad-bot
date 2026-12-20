@@ -1,30 +1,16 @@
+// Saved-chat wire shapes of `/api/chat-histories`: aliases of the backend's generated schema.
+// - `ChatHistory` narrows the schema's loose `messages` and `usage` dicts to the frontend's `Message` and `Usage`
+import type { components } from "@/lib/client/generated/openapi"
 import type { Message, Usage } from "./types"
 
-export interface ChatHistoriesResponse {
-  files: string[]
-}
+type Schemas = components["schemas"]
 
-export interface BranchMeta {
-  chat_id: string | null
-  parent_id: string | null
-  branch_message_idx: number | null
-  children: BranchChild[]
-  qa_count: number
-}
+export type ChatHistoriesResponse = Schemas["ChatHistoriesResponse"]
 
-export interface BranchChild {
-  chat_id: string
-  branch_message_idx: number
-}
+/** `qa_count` is null when the chat's messages are malformed. */
+export type BranchMeta = Schemas["BranchMeta"]
 
-/** A saved chat as `GET /chat-histories/<file>` returns it. */
-export interface ChatHistory {
-  messages: Message[]
-  filename: string
-  chat_id: string | null
-  title: string | null
-  usage: Usage | null
-  parent_id: string | null
-  branch_message_idx: number | null
-  children: BranchChild[]
-}
+export type BranchChild = Schemas["BranchChild"]
+
+/** A saved chat as `GET /chat-histories/<file>` returns it, with the revision it was read at. */
+export type ChatHistory = Omit<Schemas["ChatHistory"], "messages" | "usage"> & { messages: Message[]; usage: Usage | null }

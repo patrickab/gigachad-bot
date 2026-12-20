@@ -33,7 +33,7 @@ const store = vi.hoisted(() => ({
   refreshes: 0,
 }))
 
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 vi.mock("@/features/factory/useFactoryTasks", () => ({
   useFactoryTasks: (repo: string) => {
     store.listedRepos.push(repo)

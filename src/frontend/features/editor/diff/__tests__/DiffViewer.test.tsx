@@ -4,13 +4,13 @@ import { DiffViewer } from "@/features/editor/diff/DiffViewer"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 
 const api = vi.hoisted(() => ({
-  fetchRootDiffFiles: vi.fn<typeof import("@/lib/backend/api").fetchRootDiffFiles>(),
-  fetchRootFileDiff: vi.fn<typeof import("@/lib/backend/api").fetchRootFileDiff>(),
-  fetchRootDiffContent: vi.fn<typeof import("@/lib/backend/api").fetchRootDiffContent>(),
+  fetchRootDiffFiles: vi.fn<typeof import("@/lib/client/api").fetchRootDiffFiles>(),
+  fetchRootFileDiff: vi.fn<typeof import("@/lib/client/api").fetchRootFileDiff>(),
+  fetchRootDiffContent: vi.fn<typeof import("@/lib/client/api").fetchRootDiffContent>(),
   writeRootFile: vi.fn(),
-  loadFileViewerText: vi.fn<typeof import("@/lib/backend/api").loadFileViewerText>(),
+  loadFileViewerText: vi.fn<typeof import("@/lib/client/api").loadFileViewerText>(),
 }))
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 const neovim = vi.hoisted(() => ({ enabled: false, setContent: vi.fn() }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => neovim }))
 vi.mock("@/features/editor/NeovimEditor", () => ({

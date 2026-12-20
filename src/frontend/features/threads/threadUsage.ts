@@ -1,23 +1,10 @@
-// Usage readouts (contract thread-view "Usage"): a thread's token sums and every harness's quota meters.
-// - Thread usage is a shared resource per thread, re-read whenever the live thread loads (first read, resync, rewind) or a turn ends
-// - Harness usage is one value per page, like the harness catalog in `threadLists.ts`
+// React bindings of the usage readouts (`@/lib/client`'s `state/threadUsage.ts`): a thread's token sums, every harness's quotas.
+// - Thread usage is re-read whenever the live thread loads (first read, resync, rewind) or a turn ends
 import { useEffect, useSyncExternalStore } from "react"
-import { fetchHarnessUsage, fetchThreadUsage } from "@/lib/backend/api"
-import { createResource, resourceFamily } from "@/lib/resource"
-import { liveThread } from "./liveThread"
+import { cacheHitRateOf, harnessUsageResource, liveThread, threadUsageResource, type HarnessUsage, type ThreadUsage } from "@/lib/client"
 import { useResource } from "./useResource"
-import type { HarnessUsage, ThreadUsage } from "./types"
 
 const NO_HARNESS_USAGE: HarnessUsage[] = []
-
-const threadUsages = resourceFamily<ThreadUsage>((threadId, signal) => fetchThreadUsage(threadId, signal))
-const harnessUsages = createResource<HarnessUsage[]>(fetchHarnessUsage)
-
-/** Share of the prompt tokens served from cache, null while there are none. */
-function cacheHitRateOf(usage: ThreadUsage): number | null {
-  const promptTokens = usage.inputTokens + usage.cacheReadTokens + usage.cacheWriteTokens
-  return promptTokens === 0 ? null : usage.cacheReadTokens / promptTokens
-}
 
 /** The thread's token and cost sums, null until read (`error` says why when the read failed); holds the thread live while mounted. */
 export function useThreadUsage(
@@ -26,7 +13,7 @@ export function useThreadUsage(
   const live = liveThread(threadId)
   useEffect(() => live.attach(), [live])
   const { revision } = useSyncExternalStore(live.store.subscribe, live.store.get, live.store.get)
-  const resource = threadUsages(threadId)
+  const resource = threadUsageResource(threadId)
   const { value, error } = useResource(resource)
   const usage = value ?? null
 
@@ -38,5 +25,5 @@ export function useThreadUsage(
 
 /** Quota meters per harness that declares usage, empty until read. */
 export function useHarnessUsage(): HarnessUsage[] {
-  return useResource(harnessUsages).value ?? NO_HARNESS_USAGE
+  return useResource(harnessUsageResource).value ?? NO_HARNESS_USAGE
 }

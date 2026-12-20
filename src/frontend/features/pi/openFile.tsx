@@ -9,9 +9,8 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef } from "react"
 import { FileText } from "lucide-react"
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
-import { liveThread } from "@/features/threads/liveThread"
+import { liveThread, type ThreadItem } from "@/lib/client"
 import { registerItemRenderer } from "@/features/threads/renderers"
-import type { ThreadItem } from "@/features/threads/types"
 import { isRecord } from "@/lib/utils"
 
 const OPEN_FILE_ITEM = { harness: "pi", type: "custom/open-file" }

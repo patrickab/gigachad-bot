@@ -1,7 +1,8 @@
+// The reasoning effort selector and the levels each model accepts.
 "use client"
 
 import { useResource } from "@/hooks/useResource"
-import { reasoningLevelsResource } from "@/lib/backend/resources"
+import { reasoningLevelsResource } from "@/lib/client"
 import { PopoverSelector } from "@/components/ui/PopoverSelector"
 
 interface ReasoningSelectorProps {

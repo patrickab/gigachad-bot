@@ -29,7 +29,9 @@
 - `WS /ws`: one socket per page; each subscribe checks ownership itself and answers a refusal as an `error` frame
   - A subscription relays `engine.events` as `event` frames; an expired cursor becomes a `resync` frame
   - `threads_changed` reaches only the owner's sockets of this process: sent after a route changed a summary and for
-    `session.updated` / `session.deleted` events of subscribed threads (an unsubscribed thread's status change sends none)
+    `session.updated` / `session.deleted` events of every listed thread (contract client-data-layer): a subscription's
+    relay announces its thread, one all-threads engine stream (`engine.open_all_events`, held while any socket is
+    open) the rest; when that stream cannot resume, every listed thread of each user with a socket is announced once
   - `secrets_changed` and `ui_parts_changed` reach every socket subscribed to the thread on every worker: while any
     socket is open, the process holds one Postgres LISTEN each (`ThreadSecrets.changes`, `ThreadUiParts.changes`),
     ready before the first socket handles a frame
@@ -401,6 +403,86 @@ _change_relays = (
     _ChangeRelay("secrets_changed", lambda: get_thread_secrets().changes()),
     _ChangeRelay("ui_parts_changed", lambda: get_thread_ui_parts().changes()),
 )
+
+
+def _users_with_sockets() -> list[UUID]:
+    return [user_id for user_id, connections in _connections_by_user.items() if connections]
+
+
+def _listed_threads(user_id: UUID) -> list[str]:
+    return ThreadOwners(deps.get_postgres_pool(), user_id).listed()
+
+
+def _is_subscribed_by(user_id: UUID, thread_id: str) -> bool:
+    """Whether a socket of the user relays the thread, whose own relay then announces its summary changes."""
+    return any(thread_id in connection.subscriptions for connection in _connections_by_user.get(user_id, ()))
+
+
+class _SummaryWatch:
+    """The process's one engine event stream over all threads, held while any thread socket is open.
+
+    - A summary-changing event of a listed thread whose owner has a socket here becomes their `threads_changed`;
+      a thread one of the owner's sockets subscribes to is left to that subscription's relay
+    - After a drop it resumes from its last cursor; where it cannot (`cursor_expired`, or it had no cursor yet), it
+      announces every listed thread of each user with a socket once the stream stands again
+    """
+
+    def __init__(self) -> None:
+        self._task: asyncio.Task[None] | None = None
+
+    def start(self) -> None:
+        if self._task is None:
+            self._task = asyncio.create_task(self._watch_forever())
+
+    async def stop(self) -> None:
+        task, self._task = self._task, None
+        if task is None:
+            return
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+
+    async def _watch_forever(self) -> None:
+        cursor: engine.Cursor | None = None
+        has_missed_events = False
+        while True:
+            try:
+                stream = await engine.open_all_events(cursor)
+                if has_missed_events:
+                    await self._announce_all_listed()
+                    has_missed_events = False
+                async for event in stream:
+                    cursor = str(event["cursor"])
+                    if event.get("type") in SUMMARY_EVENT_TYPES:
+                        await self._announce_to_owner(str(event.get("session")))
+            except engine.EngineRejected as exc:
+                if exc.code == CURSOR_EXPIRED:
+                    cursor = None
+                    has_missed_events = True
+                    continue
+                log.warning("Watching all threads' events was refused; retrying: %s", exc)
+            except Exception:
+                # Like `_ChangeRelay`: a lost stream is retried, sockets keep working meanwhile.
+                log.exception("Watching all threads' events failed; retrying")
+            # Without a cursor nothing replays what happens until the stream stands again.
+            has_missed_events = has_missed_events or cursor is None
+            await asyncio.sleep(CHANGES_LISTEN_RETRY_SECONDS)
+
+    async def _announce_to_owner(self, thread_id: str) -> None:
+        for user_id in _users_with_sockets():
+            if _is_subscribed_by(user_id, thread_id):
+                continue
+            if thread_id in await asyncio.to_thread(_listed_threads, user_id):
+                _announce_changed(user_id, thread_id)
+
+    async def _announce_all_listed(self) -> None:
+        for user_id in _users_with_sockets():
+            listed = await asyncio.to_thread(_listed_threads, user_id)
+            if listed:
+                _announce_changed(user_id, *listed)
+
+
+_summary_watch = _SummaryWatch()
 
 
 def _error_frame(thread_id: str, error_status: int, message: str) -> Frame:
@@ -830,6 +912,7 @@ async def _serve(connection: _ThreadConnection) -> None:
     try:
         for relay in _change_relays:
             await relay.start()
+        _summary_watch.start()
         async for text in connection.websocket.iter_text():
             try:
                 frame = ClientFrame.validate_json(text)
@@ -847,6 +930,7 @@ async def _serve(connection: _ThreadConnection) -> None:
         if not any(_connections_by_user.values()):
             for relay in _change_relays:
                 await relay.stop()
+            await _summary_watch.stop()
 
 
 @router.websocket(f"{PREFIX}/ws")

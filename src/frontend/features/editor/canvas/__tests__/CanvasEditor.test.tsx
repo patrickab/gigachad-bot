@@ -17,7 +17,7 @@ import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
 import type { CanvasAttachment, CanvasDocument } from "@/lib/domain/canvasDocument"
-import type { ChangeEvent } from "@/lib/backend/syncStream"
+import { type ChangeEvent, watchDocumentLists, onFileChange, onFileMove, type FileMove } from "@/lib/client"
 
 const noop = () => {}
 
@@ -67,9 +67,9 @@ const api = vi.hoisted(() => ({
   listProjectDocuments: vi.fn(async () => [{ path: "project/proj/document/notes.canvas", name: "notes.canvas", mime: "application/json" }]),
   loadFileViewerText: vi.fn(async () => ""),
   listNotes: vi.fn(async () => [] as { path: string; name: string; mime: string }[]),
-  writeDocument: vi.fn<typeof import("@/lib/backend/api").writeDocument>(async () => ({ path: "project/proj/document/notes.canvas", name: "notes.canvas", mime: "application/json" })),
+  writeDocument: vi.fn<typeof import("@/lib/client/api").writeDocument>(async () => ({ path: "project/proj/document/notes.canvas", name: "notes.canvas", mime: "application/json" })),
   renameDocument: vi.fn(async (_slug: string, path: string, name: string) => ({ path, name: `${name}.md`, mime: "text/markdown", changed: [] as string[] })),
-  removeDocument: vi.fn<typeof import("@/lib/backend/api").removeDocument>(async () => []),
+  removeDocument: vi.fn<typeof import("@/lib/client/api").removeDocument>(async () => []),
   ApiError: class ApiError extends Error {
     status: number
     constructor(message: string, status: number) {
@@ -78,7 +78,7 @@ const api = vi.hoisted(() => ({
     }
   },
 }))
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 
 const collaboration = vi.hoisted(() => {
   const replace = vi.fn()
@@ -101,7 +101,7 @@ const collaboration = vi.hoisted(() => {
 })
 vi.mock("@/features/editor/canvas/useCollaborativeCanvas", () => collaboration)
 const changes = vi.hoisted(() => ({ listeners: new Set<(event: ChangeEvent) => void>() }))
-vi.mock("@/lib/backend/syncStream", () => ({
+vi.mock("@/lib/client/streams/changes", () => ({
   syncCursorReady: () => Promise.resolve(),
   subscribeToChanges: (listener: (event: ChangeEvent) => void) => {
     changes.listeners.add(listener)
@@ -112,8 +112,6 @@ vi.mock("@/lib/backend/syncStream", () => ({
 import { CanvasEditor } from "@/features/editor/canvas/CanvasEditor"
 import { FileCanvasEditor } from "@/features/editor/canvas/FileCanvasEditor"
 import { emptyCanvasDoc, parseCanvasDoc, serializeCanvasDoc } from "@/lib/domain/canvasDocument"
-import { watchDocumentLists } from "@/lib/backend/resources"
-import { onFileChange, onFileMove, type FileMove } from "@/lib/backend/fileEvents"
 
 class RO {
   observe() {}

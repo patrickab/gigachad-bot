@@ -1,3 +1,4 @@
+// The factory board: a repository's tasks as cards in state columns, with a resizable column gap.
 "use client"
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -13,7 +14,7 @@ import { StatusDot } from "@/components/ui/StatusDot"
 import { InTopBar } from "@/features/navigation/TopBarSlots"
 import { useStoredJson } from "@/hooks/useStoredJson"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
-import { ApiError, callFactory } from "@/lib/backend/api"
+import { ApiError, callFactory } from "@/lib/client"
 import type { FactoryConfig, FactoryTask, FactoryTaskRemoval, FactoryWave } from "@/lib/domain/factory"
 import { baseName } from "@/lib/paths"
 import { cn, errorMessage } from "@/lib/utils"

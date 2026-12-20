@@ -1,10 +1,22 @@
-// Setup every vitest file runs first: jest-dom matchers, motion settled at once, per-test reset of session storage and
-// shared resources, and the jsdom gaps the app needs (`Range.getClientRects` for CodeMirror, `Promise.withResolvers`).
+// Setup every vitest file runs first: jest-dom matchers, motion settled at once, the data layer set up with the browser's
+// platform, per-test reset of session storage and shared resources, and the jsdom gaps the app needs
+// (`Range.getClientRects` for CodeMirror, `Promise.withResolvers`).
+// - Imports the layer's own files, not `@/lib/client`: loading the barrel here would bind it before a test's `vi.mock`
 // Polyfills only fill what is missing; a test that stubs one of them restores it itself.
 import "@testing-library/jest-dom/vitest"
-import { afterEach, vi } from "vitest"
+import { afterEach, beforeAll, vi } from "vitest"
 import { MotionGlobalConfig } from "framer-motion"
-import { resetResources } from "@/lib/resource"
+import { configureClient } from "@/lib/client/setup"
+import { resetResources } from "@/lib/client/state/resource"
+import { browserClientPlatform } from "@/lib/clientSetup"
+
+// Set up before the test file loads: some build backend URLs while collecting
+configureClient(browserClientPlatform)
+// Storage again once the test file is collected: this import resolves to the test's `vi.mock` of `@/lib/storage`
+beforeAll(async () => {
+  const { readStorage, writeStorage, removeStorage } = await import("@/lib/storage")
+  configureClient({ ...browserClientPlatform, storage: { get: readStorage, set: writeStorage, remove: removeStorage } })
+})
 
 // jsdom has no layout or frame clock: motion runs as under reduced motion, so entering and leaving elements settle at once
 MotionGlobalConfig.skipAnimations = true

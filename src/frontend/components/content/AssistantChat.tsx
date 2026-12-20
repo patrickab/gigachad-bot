@@ -1,8 +1,10 @@
+// A stateless-backend assistant chat: the whole history and system prompt go with every turn, one reply streams at a time.
+// - The reply streams through `@/lib/client`; it is aborted when the owner unmounts, an abort is not an error
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ArrowUp, Square } from "lucide-react"
-import { createChatStream } from "@/lib/backend/api"
+import { createChatStream } from "@/lib/client"
 import type { ChatRequest } from "@/lib/domain/types"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { Composer } from "@/components/ui/Composer"

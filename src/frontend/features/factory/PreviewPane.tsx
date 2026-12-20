@@ -1,10 +1,11 @@
+// A factory task's preview: started on demand, polled until ready and shown in a frame.
 "use client"
 
 import { useEffect, useState } from "react"
 import { ExternalLink, Square } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
-import { getFactoryPreview, startFactoryPreview, stopFactoryPreview } from "@/lib/backend/api"
+import { getFactoryPreview, startFactoryPreview, stopFactoryPreview } from "@/lib/client"
 import type { FactoryPreview } from "@/lib/domain/factory"
 import { errorMessage } from "@/lib/utils"
 import { ICON_BUTTON_CLASS, PRIMARY_BUTTON_CLASS } from "./styles"

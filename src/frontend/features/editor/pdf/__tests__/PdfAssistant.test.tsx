@@ -4,7 +4,7 @@ import { PdfAssistant } from "../PdfAssistant"
 import { TopBarSlotProvider, TopBarSlot } from "@/features/navigation/TopBarSlots"
 
 const attach = vi.hoisted(() => vi.fn())
-vi.mock("@/lib/backend/references", () => ({ attachReference: attach }))
+vi.mock("@/lib/client/api/references", () => ({ attachReference: attach }))
 vi.mock("@/components/content/AssistantChat", () => ({
   AssistantChat: () => null,
   SendStopButton: () => null,

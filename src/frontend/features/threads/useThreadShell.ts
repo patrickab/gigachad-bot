@@ -3,7 +3,7 @@
 //   answers nothing of its own
 // - `context` (`!`): the backend sends the output with the thread's next message; `!!` only shows it
 import { useCallback } from "react"
-import { runThreadShell } from "@/lib/backend/api"
+import { runThreadShell } from "@/lib/client"
 
 /** Run `command` in `threadId`'s folder; rejects with the route's message when the run is refused. */
 export function useThreadShell(threadId: string): (command: string, context: boolean) => Promise<void> {

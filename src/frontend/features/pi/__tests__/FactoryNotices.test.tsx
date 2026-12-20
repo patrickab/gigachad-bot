@@ -5,8 +5,8 @@ import { renderCustomMessage } from "../renderers"
 import type { CustomMessage } from "../types"
 
 const callFactory = vi.hoisted(() => vi.fn())
-vi.mock("@/lib/backend/api", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/backend/api")>(),
+vi.mock("@/lib/client/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/api")>(),
   callFactory,
 }))
 

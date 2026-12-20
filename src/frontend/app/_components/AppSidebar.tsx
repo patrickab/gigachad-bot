@@ -13,7 +13,7 @@ import { useEnabledTools } from "@/features/chat/EnabledToolsContext"
 import { useHostAccess, useNeovimSetting } from "@/contexts/SettingsContext"
 import { useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useResource } from "@/hooks/useResource"
-import { modelsResource, promptsResource } from "@/lib/backend/resources"
+import { modelsResource, promptsResource } from "@/lib/client"
 
 const NO_PROMPTS: Record<string, string> = {}
 

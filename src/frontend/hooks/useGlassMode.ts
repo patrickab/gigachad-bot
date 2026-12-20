@@ -1,7 +1,8 @@
+// Glass mode: the `glass` class on `<html>`, remembered under its storage key for the next visit.
 "use client"
 
 import { useSyncExternalStore } from "react"
-import { STORAGE_KEY_GLASS } from "@/lib/backend/config"
+import { STORAGE_KEY_GLASS } from "@/lib/storage"
 import { subscribeRootClass } from "@/hooks/useThemeName"
 
 const isGlass = () => document.documentElement.classList.contains("glass")

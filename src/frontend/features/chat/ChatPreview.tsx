@@ -1,9 +1,10 @@
+// Read-only preview of a chat in the picker: its last turns read from its history file, cached per file version.
 "use client"
 
 import { useMemo } from "react"
 import { ConversationColumn, type ConversationTurn } from "@/features/conversation/ConversationColumn"
 import { useLoaded } from "@/hooks/useLoaded"
-import { loadChatHistory, type ChatListing } from "@/lib/backend/api"
+import { loadChatHistory, type ChatListing } from "@/lib/client"
 import { pairMessages, type Pair } from "@/lib/domain/pairs"
 import { ChatPairBody, pairLabel } from "./ChatPair"
 

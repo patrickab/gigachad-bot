@@ -6,7 +6,7 @@ import type { NeovimCommand, NeovimEventHandlers } from "@/features/editor/neovi
 import { FakeNotebook } from "@/features/notebook/__tests__/fakeNotebook"
 import type { NotebookTextStore } from "@/features/notebook/notebookTextStore"
 import { NOTEBOOK_TEXT_DELAY_MS } from "@/features/notebook/notebookTextStore"
-import type { OpenedWorkbenchChat } from "@/lib/backend/api"
+import type { OpenedWorkbenchChat } from "@/lib/client"
 import { openedChat } from "./chatFixtures"
 
 const api = vi.hoisted(() => ({
@@ -24,7 +24,7 @@ const neovim = vi.hoisted(() => ({
   send: vi.fn<(command: NeovimCommand) => boolean>(() => true),
 }))
 const notebook = vi.hoisted(() => ({ model: null as FakeNotebook | null, persist: vi.fn(async () => true), run: vi.fn() }))
-vi.mock("@/lib/backend/api", () => api)
+vi.mock("@/lib/client/api", () => api)
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ enabled: neovim.enabled }) }))
 // Neovim notes the sessions it is asked for, the notebook binds `notebook.model` into the store once mounted
 vi.mock("@/features/editor/NeovimEditor", () => ({

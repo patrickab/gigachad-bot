@@ -1,9 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import type { PiRepository } from "@/lib/backend/api"
+import { resetResources, sessionRows, type PiRepository, type SessionRow } from "@/lib/client"
 import type { ImportableSession, ThreadSummary } from "@/lib/domain/threads"
-import { resetResources } from "@/lib/resource"
-import { sessionRows, type SessionRow } from "@/features/threads/threadSessions"
 import { piStartDirectories, PiWorkspacePicker } from "../PiWorkspacePicker"
 
 const pi = vi.hoisted(() => ({
@@ -14,8 +12,8 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useHostAccess: () => pi.hostAccess,
 }))
-vi.mock("@/lib/backend/api", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/backend/api")>(),
+vi.mock("@/lib/client/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/api")>(),
   fileRootTree: async () => ({ enabled: true, tree: [] }),
   fetchPiRepositories: async () => pi.repositories,
   fetchThreads: async () => [],

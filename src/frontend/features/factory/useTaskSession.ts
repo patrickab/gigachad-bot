@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react"
 import { useTabActive } from "@/contexts/TabContext"
 import { usePolling } from "@/hooks/usePolling"
-import { fetchLegacySessionItems, type LegacySessionItems } from "@/lib/backend/api"
+import { fetchLegacySessionItems, type LegacySessionItems } from "@/lib/client"
 import type { Transcript } from "@/features/pi/ThreadTranscript"
 import { errorMessage } from "@/lib/utils"
 import { TIMELINE_POLL_MS } from "./useTaskTimeline"

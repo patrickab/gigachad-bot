@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import type { Json, ThreadItem, Transcript } from "@/features/threads/types"
+import type { Json, ThreadItem, Transcript } from "@/lib/client"
 import { ThreadTranscript } from "../ThreadTranscript"
 import { CARD_FIXTURES } from "./factoryCardFixtures"
 

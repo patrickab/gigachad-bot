@@ -1,8 +1,14 @@
+// One canvas's collaboration: loads the snapshot, sends debounced per-entity mutations and applies the mutation stream.
+// - A new endpoint gets a new session; failed sends retry with backoff, only the latest pending mutation per entity is kept
+// - The stream (`@/lib/client`) dedupes replayed batches and reconnects itself; its connection state drives the sync
+//   status: a drop reads `error` (`offline` without network), the reopen publishes, and a reopen after `offline` resends
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { ApiError, loadCanvasSnapshot, submitCanvasMutations, type CanvasEndpoint } from "@/lib/backend/api"
-import { subscribeToCanvasMutationBatches } from "@/lib/backend/canvasStream"
+import {
+  ApiError, loadCanvasSnapshot, submitCanvasMutations, type CanvasEndpoint, type ConnectionState,
+  subscribeToCanvasMutationBatches,
+} from "@/lib/client"
 import { CANVAS_COLLECTIONS, COLLECTION_KIND, KIND_COLLECTION, diffEntities, type CanvasAcceptedBatch, type CanvasCollection, type CanvasDocument, type CanvasMutation } from "@/lib/domain/canvasDocument"
 
 type CanvasCollaborationStatus = "loading" | "synced" | "saving" | "offline" | "error"
@@ -37,6 +43,7 @@ type Session = {
   attempts: number
   timer?: NodeJS.Timeout | number
   closeStream?: () => void
+  connection: ConnectionState
 }
 
 /** Diff two documents into per-entity upserts and deletes, comparing changed collections by id and JSON equality. */
@@ -143,8 +150,24 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
     })
   }, [fail, publish])
 
+  const resend = useCallback((session: Session) => {
+    session.attempts = 0
+    clearTimeout(session.timer)
+    send(session)
+    publish(session)
+  }, [publish, send])
+
+  const receiveConnectionState = useCallback((session: Session, state: ConnectionState) => {
+    const wasOffline = session.connection === "offline"
+    session.connection = state
+    if (sessionRef.current !== session || state === "connecting") return
+    if (state !== "open") return patch(session.endpoint, { status: failureStatus() })
+    if (wasOffline) resend(session)
+    else publish(session)
+  }, [patch, publish, resend])
+
   const receiveBatch = useCallback((session: Session, batch: CanvasAcceptedBatch) => {
-    if (!session.server || batch.revision <= session.revision) return
+    if (!session.server) return
     session.server = applyMutations(session.server, batch.mutations)
     session.revision = batch.revision
     const ack = session.inFlight?.ackRevision
@@ -164,20 +187,21 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
       session.viewport ??= snapshot.viewport
       session.closeStream = subscribeToCanvasMutationBatches(
         session.endpoint,
-        () => session.revision,
+        revision,
         (batch) => receiveBatch(session, batch),
-        () => patch(session.endpoint, { status: failureStatus() }),
-        () => publish(session),
+        (state) => receiveConnectionState(session, state),
       )
       publish(session)
       send(session)
     }).catch((error: unknown) => {
       if (sessionRef.current === session) fail(session, error, () => loadSession(session))
     })
-  }, [fail, patch, publish, receiveBatch, send])
+  }, [fail, publish, receiveBatch, receiveConnectionState, send])
 
   useEffect(() => {
-    const session: Session = { endpoint, server: null, revision: 0, viewport: undefined, pending: [], inFlight: null, attempts: 0 }
+    const session: Session = {
+      endpoint, server: null, revision: 0, viewport: undefined, pending: [], inFlight: null, attempts: 0, connection: "connecting",
+    }
     sessionRef.current = session
     documentRef.current = null
     load(session)
@@ -192,26 +216,12 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
   const retry = useCallback(() => {
     const session = sessionRef.current
     if (!session) return
+    if (session.server) return resend(session)
     session.attempts = 0
     clearTimeout(session.timer)
-    if (!session.server) {
-      patch(session.endpoint, { status: "loading" })
-      load(session)
-    } else {
-      send(session)
-      publish(session)
-    }
-  }, [load, patch, publish, send])
-
-  useEffect(() => {
-    const offline = () => patch(endpoint, { status: "offline" })
-    window.addEventListener("offline", offline)
-    window.addEventListener("online", retry)
-    return () => {
-      window.removeEventListener("offline", offline)
-      window.removeEventListener("online", retry)
-    }
-  }, [endpoint, patch, retry])
+    patch(session.endpoint, { status: "loading" })
+    load(session)
+  }, [load, patch, resend])
 
   const replace = useCallback((nextDocument: CanvasDocument) => {
     const session = sessionRef.current

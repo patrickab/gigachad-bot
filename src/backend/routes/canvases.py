@@ -1,11 +1,15 @@
-"""HTTP and SSE adapters for transactional collaborative canvas mutations."""
+"""HTTP and SSE adapters for transactional collaborative canvas mutations.
+
+- Snapshot routes (here and in `share_links`) answer with `response_model_exclude_unset`: a document's `viewport`
+  appears only when the stored canvas has one
+"""
 
 from __future__ import annotations
 
 import asyncio
 from contextlib import aclosing
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -45,6 +49,26 @@ class CanvasMutationRequest(BaseModel):
 
 class CanvasMutationBatchRequest(BaseModel):
     mutations: list[CanvasMutationRequest]
+
+
+class CanvasRevision(BaseModel):
+    revision: int
+
+
+class CanvasDocument(BaseModel):
+    """The canonical v1 canvas (`lib.canvas_store.canonical_snapshot`); its entities stay as the client stored them."""
+
+    version: Literal[1]
+    viewport: dict[str, Any] | None = None
+    frames: list[dict[str, Any]]
+    strokes: list[dict[str, Any]]
+    attachments: list[dict[str, Any]]
+    texts: list[dict[str, Any]]
+
+
+class CanvasSnapshot(BaseModel):
+    revision: int
+    document: CanvasDocument
 
 
 async def _call[T](function: Callable[..., T], *args: object) -> T:
@@ -104,7 +128,7 @@ def stream_batches(updates: AsyncGenerator[list[CanvasBatch]]) -> EventSourceRes
     return live_stream(events())
 
 
-@router.post("/{canvas_key:path}/mutations")
+@router.post("/{canvas_key:path}/mutations", response_model=CanvasRevision)
 async def submit_mutations(
     canvas_key: str,
     request: CanvasMutationBatchRequest,
@@ -122,7 +146,7 @@ async def stream_canvas(
     return stream_batches(await follow_canvas(scope, canvas_key, sinceRevision))
 
 
-@router.get("/{canvas_key:path}")
+@router.get("/{canvas_key:path}", response_model=CanvasSnapshot, response_model_exclude_unset=True)
 async def read_canvas_snapshot(
     canvas_key: str,
     store: CanvasMutationStore = Depends(get_canvas_store),

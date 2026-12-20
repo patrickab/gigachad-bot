@@ -1,5 +1,6 @@
+// The learn sessions, read on start, on focus and every 15 s while useful.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { ApiError, assignLearnSession, deleteLearnSession, fetchLearnSessions, renameLearnSession, type LearnDeleteMode } from "@/lib/backend/api"
+import { ApiError, assignLearnSession, deleteLearnSession, fetchLearnSessions, renameLearnSession, type LearnDeleteMode } from "@/lib/client"
 import type { LearnSession } from "@/lib/domain/types"
 import { errorMessage } from "@/lib/utils"
 

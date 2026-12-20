@@ -1,3 +1,4 @@
+// One Neovim session over a workbench's files: the shown file plus every file shown since, as hidden buffers.
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react"
@@ -5,9 +6,7 @@ import { useNeovimTerminal, type NeovimSelection, type NeovimStatus, type Neovim
 import type { NeovimCommand } from "./neovimProtocol"
 import { useFollowFiles } from "@/hooks/useFollowFiles"
 import { loadFailureOf, type FileLoadFailure } from "@/hooks/useRootFileDocument"
-import { loadFileViewerText, writeRootFile } from "@/lib/backend/api"
-import { onFileMove } from "@/lib/backend/fileEvents"
-import { syncCursorReady } from "@/lib/backend/syncStream"
+import { loadFileViewerText, writeRootFile, onFileMove, syncCursorReady } from "@/lib/client"
 import { baseName } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 

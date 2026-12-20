@@ -1,3 +1,4 @@
+// The tree of factory waves and their tasks, with plan descriptions read from the memory store.
 "use client"
 
 import { useCallback, useState, type ReactNode } from "react"
@@ -5,7 +6,7 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { Disclosure } from "@/components/ui/Disclosure"
 import { CardMeta, Container } from "@/components/ui/ContainerCard"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
-import { readMemory } from "@/lib/backend/api"
+import { readMemory } from "@/lib/client"
 import { waveStageLabel, type FactoryTask, type FactoryUsage, type FactoryWave } from "@/lib/domain/factory"
 import { formatFlow } from "./usage"
 import { SessionButton, WaveOutcome } from "./WaveOutcome"

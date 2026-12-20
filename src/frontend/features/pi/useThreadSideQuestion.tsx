@@ -10,10 +10,11 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
 import { useOpenFile } from "@/features/editor/FilePanel"
-import { liveThread } from "@/features/threads/liveThread"
-import type { ThreadSummary, Transcript } from "@/features/threads/types"
+import {
+  liveThread, type ThreadSummary, type Transcript, deleteThread, fetchSideQuestions, interruptThread,
+  postSideQuestion, sendToThread,
+} from "@/lib/client"
 import { useThreadSelector } from "@/features/threads/useThread"
-import { deleteThread, fetchSideQuestions, interruptThread, postSideQuestion, sendToThread } from "@/lib/backend/api"
 import { BtwTab, type BtwActions } from "./BtwPanel"
 import { parseSideQuestion, sideQuestionText, sideQuestionThread, type BtwThread } from "./btw"
 

@@ -1,18 +1,14 @@
+// File-root wire types (aliases of the backend's schema) and the tree helpers that read them.
+// - Narrowed: a changed file's line counts, optional in the schema, always sent (null without a text diff)
+import type { components } from "@/lib/client/generated/openapi"
 import { isInside, relativeIn } from "@/lib/paths"
 
-export interface RootFile {
-  path: string
-  name: string
-}
+type Schemas = components["schemas"]
 
-export interface FileTreeNode {
-  name: string
-  path: string
-  type: "root" | "folder" | "file"
-  /** Root nodes: the registered mount, `path` differs when one of its worktrees is shown. */
-  mount?: string
-  children?: FileTreeNode[]
-}
+export type RootFile = Schemas["RootFile"]
+
+/** A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. */
+export type FileTreeNode = Schemas["FileTreeNode"]
 
 /** Registered path of a file-root node: its mount when set, else its own path. */
 export const mountOf = (node: FileTreeNode): string => node.mount ?? node.path
@@ -40,33 +36,16 @@ export function isNewFileIn(folders: ListedFolder[], path: string): boolean {
 }
 
 /** Subdirectories of `path` on the backend host; `parent` is null at the filesystem root. */
-export interface DirectoryListing {
-  path: string
-  parent: string | null
-  directories: string[]
-}
+export type DirectoryListing = Schemas["DirectoryListing"]
 
-export interface Worktree {
-  path: string
-  branch: string | null
-  is_main: boolean
-  changed_files: number
-  ahead: number
-  behind: number
-}
+export type Worktree = Schemas["WorktreeEntry"]
 
-export interface WorktreeList {
-  /** The mount holds a `.git` folder, only clones have worktrees. */
-  is_clone: boolean
-  default_base: string | null
-  default_branch?: string | null
-  branches: string[]
-  worktrees: Worktree[]
-}
+/** A mount's worktrees; `is_clone`: the mount holds a `.git` folder, only clones have worktrees. */
+export type WorktreeList = Schemas["WorktreeListResponse"]
 
-export type DiffStatus = "modified" | "added" | "deleted" | "renamed" | "untracked" | "conflict"
+export type DiffStatus = Schemas["DiffFile"]["status"]
 
-export interface RootDiffFiles {
-  is_git_repository: boolean
-  files: { path: string; status: DiffStatus; stamp: string; added: number | null; removed: number | null }[]
-}
+/** A changed file; its counts are null without a text diff (the backend always sends them, the schema marks them optional). */
+type ChangedFile = Schemas["DiffFile"] & { added: number | null; removed: number | null }
+
+export type RootDiffFiles = Omit<Schemas["DiffStatusResponse"], "files"> & { files: ChangedFile[] }

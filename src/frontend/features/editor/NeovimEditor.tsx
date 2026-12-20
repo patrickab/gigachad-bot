@@ -1,10 +1,12 @@
+// Neovim in an xterm terminal over the backend's Neovim session socket, editing one file at a time.
+// - The socket is opened directly (interactive PTY, outside the data layer); resizes are debounced to avoid redraw flicker
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import "@xterm/xterm/css/xterm.css"
 import { cn, errorMessage } from "@/lib/utils"
 import { retryImport } from "@/lib/retryImport"
-import { neovimSessionUrl } from "@/lib/backend/urls"
+import { neovimSessionUrl } from "@/lib/client"
 import { readClipboardForPaste, storeClipboardImage } from "./clipboardPaste"
 import { TERMINAL_FONT_SIZE, terminalTheme } from "./terminalTheme"
 import { POLICY_VIOLATION, openWhenVisible, useTerminalSlot, type TerminalHandle } from "./terminalSlot"

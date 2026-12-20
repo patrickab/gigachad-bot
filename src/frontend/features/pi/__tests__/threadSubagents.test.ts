@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { ThreadItem, ThreadStatus, Transcript } from "@/features/threads/types"
+import type { ThreadItem, ThreadStatus, Transcript } from "@/lib/client"
 import { rowsFromAsyncWidget, rowsFromThreadItems, rowsFromToolDetails } from "../subagents"
 
 const transcript = (items: ThreadItem[], status: ThreadStatus = "idle"): Transcript => ({ items, streaming: null, status, dialog: null })

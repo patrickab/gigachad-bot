@@ -1,3 +1,4 @@
+// Git worktrees of the mounted roots: listing, switching, creating and removing them, with their questions.
 "use client"
 
 import { useState } from "react"
@@ -6,10 +7,11 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { WorktreesIcon } from "@/components/ui/WorktreesIcon"
 import { useResourceFamily } from "@/hooks/useResource"
 import { useStoredJson } from "@/hooks/useStoredJson"
-import { ApiError, createWorktree, deleteWorktreeBranch, openDefaultWorktree, removeWorktree } from "@/lib/backend/api"
-import { worktreesResource } from "@/lib/backend/resources"
+import {
+  ApiError, createWorktree, deleteWorktreeBranch, openDefaultWorktree, removeWorktree, worktreesResource,
+  refresh,
+} from "@/lib/client"
 import type { Worktree } from "@/lib/domain/files"
-import { refresh } from "@/lib/resource"
 import { baseName } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 

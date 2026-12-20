@@ -11,14 +11,13 @@ import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { itemOf, newPiItem, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { forgetComposerDraft, piDraftKey } from "@/features/chat/composer/useComposerDraft"
-import {
-  deleteSessionRow, pinSessionRow, sessionForest, threadOfRow, useSessionRows, useSessionStatuses, useThreadSessionStatus,
-  type SessionNode, type SessionRow, type SessionStatus,
-} from "@/features/threads/threadSessions"
+import { useSessionRows, useSessionStatuses, useThreadSessionStatus } from "@/features/threads/threadSessions"
 import { useResource } from "@/features/threads/useResource"
-import { fetchPiRepositories, type PiRepository } from "@/lib/backend/api"
+import {
+  createResource, deleteSessionRow, fetchPiRepositories, pinSessionRow, sessionForest, threadOfRow,
+  type PiRepository, type SessionNode, type SessionRow, type SessionStatus,
+} from "@/lib/client"
 import { PATH_COLLATOR, baseName, dirName, isInside, relativeIn, trimSlash } from "@/lib/paths"
-import { createResource } from "@/lib/resource"
 import { errorMessage } from "@/lib/utils"
 
 /** Session rows a Sessions folder shows before "Show more". */

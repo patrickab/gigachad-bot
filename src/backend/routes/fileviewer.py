@@ -24,6 +24,7 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
 from backend.http_plumbing import REVALIDATE, http_errors, not_modified
 from backend.routes.deps import get_asset_store, get_document_store, get_file_roots, resolve_allowed
@@ -39,6 +40,12 @@ from lib.references import annotation_canvas
 router = APIRouter(prefix="/api/fileviewer", tags=["fileviewer"])
 
 _SINGLE_RANGE = re.compile(r"bytes=(\d*)-(\d*)")
+
+
+class AnnotationCanvas(BaseModel):
+    """The canvas key holding a PDF's annotations."""
+
+    key: str
 
 
 def _stored(path: str, docs: DataStore) -> str | None:
@@ -228,7 +235,7 @@ def read_raw(
     return _raw_source(path, roots, docs, assets).response(request)
 
 
-@router.post("/annotations")
+@router.post("/annotations", response_model=AnnotationCanvas)
 def open_pdf_annotations(
     path: str = Query(...),
     roots: FileRoots = Depends(get_file_roots),

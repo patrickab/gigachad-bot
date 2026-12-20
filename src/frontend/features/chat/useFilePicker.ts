@@ -1,3 +1,4 @@
+// The mounted-file picker of a chat: listing the roots, opening a file standalone in an empty chat, else staging it.
 "use client"
 
 import { useCallback, useState, type RefObject } from "react"
@@ -5,8 +6,7 @@ import { useResource } from "@/hooks/useResource"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import type { ChatInputHandle } from "@/features/chat/composer/ChatInput"
 import { attachToComposer } from "@/features/chat/attachToComposer"
-import { listRootFiles } from "@/lib/backend/api"
-import { fileRootsEnabledResource } from "@/lib/backend/resources"
+import { listRootFiles, fileRootsEnabledResource } from "@/lib/client"
 import type { RootFile } from "@/lib/domain/files"
 import type { WorkspaceItem } from "@/contexts/TabContext"
 import { isNotebookPath } from "@/lib/paths"

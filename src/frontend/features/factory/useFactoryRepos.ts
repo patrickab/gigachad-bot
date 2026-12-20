@@ -1,6 +1,7 @@
+// The repositories registered with the factory, read once while enabled; empty while the backend is down.
 import { useState } from "react"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
-import { callFactory } from "@/lib/backend/api"
+import { callFactory } from "@/lib/client"
 import type { FactoryRepoAdd } from "@/lib/domain/factory"
 
 function trimSlash(path: string): string {

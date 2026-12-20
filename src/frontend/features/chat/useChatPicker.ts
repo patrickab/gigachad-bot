@@ -1,8 +1,9 @@
+// Data of the chat picker: every chat of the login, and debounced full-text search over them.
 "use client"
 
 import { useEffect, useState } from "react"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
-import { listAllChats, searchChats, type ChatListing, type ChatSearchHit } from "@/lib/backend/api"
+import { listAllChats, searchChats, type ChatListing, type ChatSearchHit } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
 
 /** Longest query the backend searches for. */

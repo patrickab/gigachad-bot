@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import { renderHarnessItem, type HarnessItem } from "@/features/threads/renderers"
-import type { Json } from "@/features/threads/types"
+import type { Json } from "@/lib/client"
 import "../BrainstormDiffNotice"
 import "../FactoryNotices"
 import "../PrunedContext"

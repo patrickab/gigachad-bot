@@ -1,3 +1,4 @@
+// The PDF assistant: MinerU text extraction (polled until done), selection cards and the side chat of a PDF.
 "use client"
 
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
@@ -12,8 +13,7 @@ import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
 import { usePolling } from "@/hooks/usePolling"
 import { useSelectionAction } from "@/hooks/useSelectionAction"
-import { attachReference } from "@/lib/backend/references"
-import { rewriteImages } from "@/lib/backend/urls"
+import { attachReference, rewriteImages } from "@/lib/client"
 import { baseName } from "@/lib/paths"
 import { cn, errorMessage, isModKey } from "@/lib/utils"
 

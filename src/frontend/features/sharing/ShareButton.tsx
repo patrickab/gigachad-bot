@@ -1,3 +1,5 @@
+// The share panel of one resource: create, copy, replace or revoke its link.
+// - A link's URL is known only right after creating it: the backend keeps just a hash of the secret
 "use client"
 
 import { useCallback, useState } from "react"
@@ -6,7 +8,7 @@ import { IconButton } from "@/components/ui/IconButton"
 import { MenuPopover } from "@/components/ui/MenuPopover"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { createShare, readShareAccess, revokeShare, shareLinkUrl, type ShareAccess, type ShareTarget } from "@/lib/backend/api"
+import { createShare, readShareAccess, revokeShare, shareLinkUrl, type ShareAccess, type ShareTarget } from "@/lib/client"
 import { cn } from "@/lib/utils"
 
 /** A live link. Its URL is known only right after creating it: the backend keeps just a hash of the secret. */

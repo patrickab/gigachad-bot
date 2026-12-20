@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { CanvasAcceptedBatch, CanvasDocument, CanvasMutation } from "@/lib/domain/canvasDocument"
-import type { CanvasEndpoint } from "@/lib/backend/api"
+import type { CanvasEndpoint, ConnectionState } from "@/lib/client"
 
 const api = vi.hoisted(() => {
   class MockApiError extends Error {
@@ -13,8 +13,8 @@ const api = vi.hoisted(() => {
 })
 const stream = vi.hoisted(() => ({ subscribeToCanvasMutationBatches: vi.fn() }))
 
-vi.mock("@/lib/backend/api", () => api)
-vi.mock("@/lib/backend/canvasStream", () => stream)
+vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/streams/canvas", () => stream)
 
 import { useCollaborativeCanvas, type CollaborativeCanvas } from "@/features/editor/canvas/useCollaborativeCanvas"
 
@@ -33,8 +33,7 @@ async function flush() {
 
 describe("useCollaborativeCanvas", () => {
   let deliver: (batch: CanvasAcceptedBatch) => void
-  let streamError: () => void
-  let streamOpen: () => void
+  let streamState: (state: ConnectionState) => void
 
   const sent = (call: number) => api.submitCanvasMutations.mock.calls[call]![1] as CanvasMutation[]
   const batch = (revision: number, mutations: CanvasMutation[]) => act(() => deliver({ canvasKey: KEY, revision, mutations }))
@@ -51,10 +50,9 @@ describe("useCollaborativeCanvas", () => {
     api.loadCanvasSnapshot.mockReset().mockResolvedValue({ revision: 0, document: EMPTY })
     api.submitCanvasMutations.mockReset().mockReturnValue(Promise.withResolvers().promise)
     stream.subscribeToCanvasMutationBatches.mockReset().mockImplementation(
-      (_source: CanvasEndpoint, _since: () => number, onBatch: typeof deliver, onError: () => void, onOpen: () => void) => {
+      (_source: CanvasEndpoint, _since: number, onBatch: typeof deliver, onState: typeof streamState) => {
         deliver = onBatch
-        streamError = onError
-        streamOpen = onOpen
+        streamState = onState
         return vi.fn()
       },
     )
@@ -137,9 +135,9 @@ describe("useCollaborativeCanvas", () => {
     await flush()
     expect(result.current.document).toEqual(EMPTY)
 
-    act(() => streamError())
+    act(() => streamState("reconnecting"))
     expect(result.current.status).toBe("error")
-    act(() => streamOpen())
+    act(() => streamState("open"))
     expect(result.current.status).toBe("synced")
   })
 })

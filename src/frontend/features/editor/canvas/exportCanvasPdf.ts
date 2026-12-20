@@ -1,6 +1,7 @@
+// Stores a canvas's pages as a PDF in its project; kept for re-homing, no UI calls it at present.
 import { A4_ASPECT, type CanvasDocument } from "@/lib/domain/canvasDocument"
-import { imageFrameEmbeds } from "@/lib/domain/canvasRender"
-import { writeBinaryDocument } from "@/lib/backend/api"
+import { imageFrameEmbeds } from "@/lib/canvasRender"
+import { writeBinaryDocument } from "@/lib/client"
 import { renderPageToPng } from "@/lib/canvasExport"
 
 /** Store a canvas's pages as `<name>.pdf` in its project. No UI calls it at present: the user wants it kept for re-homing. */

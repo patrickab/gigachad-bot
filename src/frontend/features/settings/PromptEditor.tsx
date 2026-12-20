@@ -1,3 +1,4 @@
+// Floating editor of prompt files: edit, reorder, create and delete, with `{{block}}` insertion.
 "use client"
 
 import { useState, useEffect, useCallback, useRef } from "react"
@@ -6,8 +7,10 @@ import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { cn, isModKey } from "@/lib/utils"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
-import { fetchPromptList, fetchPromptBlocks, fetchPromptRaw, savePrompt, deletePrompt, savePromptOrder, fetchPrompts } from "@/lib/backend/api"
-import { promptsResource } from "@/lib/backend/resources"
+import {
+  fetchPromptList, fetchPromptBlocks, fetchPromptRaw, savePrompt, deletePrompt, savePromptOrder, fetchPrompts,
+  promptsResource,
+} from "@/lib/client"
 import type { PromptMeta } from "@/lib/domain/types"
 
 interface PromptEditorProps {

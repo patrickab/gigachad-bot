@@ -1,3 +1,4 @@
+// The sidebar's learn section: LearnHarness sessions filtered, searched and labelled by state.
 "use client"
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react"
@@ -12,7 +13,7 @@ import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useStoredString } from "@/hooks/useStoredString"
-import { exportLearnSession } from "@/lib/backend/api"
+import { exportLearnSession } from "@/lib/client"
 import type { LearnSession, LearnView } from "@/lib/domain/types"
 import { saveBlob } from "@/lib/download"
 import { compactElapsed, errorMessage } from "@/lib/utils"

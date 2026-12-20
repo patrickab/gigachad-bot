@@ -1,6 +1,7 @@
+// A page or image frame on the canvas: pointer-transparent content with drag band, resize corner and delete button.
 "use client"
 
-import { fileViewerRawUrl } from "@/lib/backend/urls"
+import { fileViewerRawUrl } from "@/lib/client"
 import type { CanvasFrame } from "@/lib/domain/canvasDocument"
 
 interface CanvasFrameViewProps {

@@ -1,7 +1,8 @@
+// The architecture window's tree of systems, modules and saved views, with create, rename and delete.
 "use client"
 
 import { useLayoutEffect, useRef } from "react"
-import { applyArchitectureOperations, deleteArchitectureSources } from "@/lib/backend/api"
+import { applyArchitectureOperations, deleteArchitectureSources } from "@/lib/client"
 import type { ArchitectureOperation, ArchitectureTreeEntry, ArchitectureWorkspace } from "@/lib/domain/architecture"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { cn } from "@/lib/utils"

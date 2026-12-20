@@ -1,5 +1,6 @@
+// Polls the changed files of a root and fetches each file's patch whenever its stamp changes.
 import { useContext, useEffect, useRef, useState } from "react"
-import { fetchRootDiffFiles, fetchRootFileDiff } from "@/lib/backend/api"
+import { fetchRootDiffFiles, fetchRootFileDiff } from "@/lib/client"
 import type { RootDiffFiles } from "@/lib/domain/files"
 import { parsePatch, type PatchLine } from "@/lib/diff"
 import { usePolling } from "@/hooks/usePolling"

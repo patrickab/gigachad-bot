@@ -1,9 +1,10 @@
+// An architecture window: the tree beside the LikeC4 diagram (or text) of the `.c4` file it is on.
 "use client"
 
 import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { LayoutGrid, ListTree } from "lucide-react"
-import { writeArchitectureSource } from "@/lib/backend/api"
+import { writeArchitectureSource } from "@/lib/client"
 import { architectureSlug, architectureSource } from "@/lib/domain/architecturePaths"
 import type { EdgeStyle } from "@/lib/domain/edgeRouting"
 import { cn } from "@/lib/utils"

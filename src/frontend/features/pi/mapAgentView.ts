@@ -5,7 +5,7 @@
 // - A directory missing from the answer but named by a deeper part still gets its node, so no part is ever dropped
 
 import type { MapAgentView, MapViewPart, MapViewRole } from "agent-factory/answers"
-import { callFactory } from "@/lib/backend/api"
+import { callFactory } from "@/lib/client"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 
 /** One directory of the map: its own parts, its subdirectories, and `tokens`, the sum of every part at or below it. */

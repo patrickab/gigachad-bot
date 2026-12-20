@@ -1,9 +1,9 @@
+// Builds a LaTeX project's root on demand and whenever a file in its folder changes; builds never overlap.
 "use client"
 
 import { useCallback, useMemo, useState } from "react"
 import { useFollowFiles } from "@/hooks/useFollowFiles"
-import { ApiError, buildLatex } from "@/lib/backend/api"
-import { fileViewerRawUrl } from "@/lib/backend/urls"
+import { ApiError, buildLatex, fileViewerRawUrl } from "@/lib/client"
 import type { LatexBuild } from "@/lib/domain/latex"
 import { errorMessage } from "@/lib/utils"
 import { createBuildQueue } from "./latexBuild"

@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
-import type { ThreadItem } from "@/features/threads/types"
+import type { ThreadItem } from "@/lib/client"
 import { clearThreadSearchHit, focusThreadSearchHit, locateThreadHit, stepThreadSearchHit, useThreadSearchFocus, type ThreadSearchHit } from "../searchFocus"
 
 const user = (itemId: string, text: string): ThreadItem => ({ kind: "user", itemId, text, images: [], contextLabels: [] })
