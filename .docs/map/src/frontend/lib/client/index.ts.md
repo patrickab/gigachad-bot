@@ -221,12 +221,12 @@ The frontend's UI-free data layer (contract client-data-layer): every feature re
 | [`loadFileViewerText`](api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×9 | ×14 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ThreadSummary`](../domain/threads.ts.md#interface-ThreadSummary) | re-export | ×8 | ×14 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:25` |
 | [`liveThread`](state/liveThread.ts.md#interface-liveThread) | re-export | ×8 | ×9 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:20` |
-| [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | re-export | ×6 | ×31 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:23` |
-| [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | re-export | ×6 | ×11 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/lib/client/index.ts:25` |
+| [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | re-export | ×6 | ×34 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:23` |
+| [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | re-export | ×6 | ×12 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/lib/client/index.ts:25` |
 | [`fetchBytes`](http/bytes.ts.md#interface-fetchBytes) | re-export | ×6 | ×6 | from src/frontend/lib/client/http/bytes.ts | `src/frontend/lib/client/index.ts:7` |
 | [`ChatListing`](api/chat.ts.md#interface-ChatListing) | re-export | ×5 | ×16 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`Json`](../domain/threads.ts.md#interface-Json) | re-export | ×5 | ×8 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:25` |
-| [`ModelRef`](../domain/threads.ts.md#interface-ModelRef) | re-export | ×5 | ×11 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:25` |
+| [`ModelRef`](../domain/threads.ts.md#interface-ModelRef) | re-export | ×5 | ×14 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:25` |
 | [`projectDocumentsResource`](state/resources.ts.md#interface-projectDocumentsResource) | re-export | ×5 | ×5 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:22` |
 | [`sendToThread`](api/threads.ts.md#interface-sendToThread) | re-export | ×5 | ×5 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`writeRootFile`](api/fileroots.ts.md#interface-writeRootFile) | re-export | ×5 | ×5 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
@@ -538,13 +538,13 @@ Defined in [`src/frontend/lib/client/state/liveThread.ts`](state/liveThread.ts.m
 
 <a id="interface-SessionRow"></a>
 
-**`SessionRow`** · `src/frontend/lib/client/index.ts:23` · re-export · ×6 files · ×31 uses
+**`SessionRow`** · `src/frontend/lib/client/index.ts:23` · re-export · ×6 files · ×34 uses
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](state/sessionRows.ts.md#interface-SessionRow)
 
 <a id="interface-Transcript"></a>
 
-**`Transcript`** · `src/frontend/lib/client/index.ts:25` · re-export · ×6 files · ×11 uses
+**`Transcript`** · `src/frontend/lib/client/index.ts:25` · re-export · ×6 files · ×12 uses
 
 Defined in [`src/frontend/lib/client/state/threadTypes.ts`](state/threadTypes.ts.md#interface-Transcript)
 
@@ -568,7 +568,7 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interf
 
 <a id="interface-ModelRef"></a>
 
-**`ModelRef`** · `src/frontend/lib/client/index.ts:25` · re-export · ×5 files · ×11 uses
+**`ModelRef`** · `src/frontend/lib/client/index.ts:25` · re-export · ×5 files · ×14 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-ModelRef)
 

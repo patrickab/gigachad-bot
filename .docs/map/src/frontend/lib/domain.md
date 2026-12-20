@@ -93,7 +93,7 @@
 | [`Message`](domain/types.ts.md#interface-Message) | type | ×12 | ×61 |  | `src/frontend/lib/domain/types.ts:166-173` |
 | [`FactoryTask`](domain/factory.ts.md#interface-FactoryTask) | interface | ×9 | ×29 | A task as every client sees it (the core's `TaskView`). | `src/frontend/lib/domain/factory.ts:176-213` |
 | [`LearnView`](domain/types.ts.md#interface-LearnView) | type | ×9 | ×24 | What a learn tab shows in LearnHarness's shared frame. | `src/frontend/lib/domain/types.ts:213-217` |
-| [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | type | ×9 | ×15 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:148` |
+| [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | type | ×9 | ×18 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:148` |
 | [`ModelsResponse`](domain/types.ts.md#interface-ModelsResponse) | type | ×9 | ×20 |  | `src/frontend/lib/domain/types.ts:186` |
 | [`ProjectDocument`](domain/projects.ts.md#interface-ProjectDocument) | type | ×9 | ×28 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12` |
 | [`ProjectListItem`](domain/projects.ts.md#interface-ProjectListItem) | type | ×9 | ×17 | A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has… | `src/frontend/lib/domain/projects.ts:21` |
@@ -159,6 +159,7 @@
 | [`FALLBACK_ASPECT`](domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×3 | ×4 |  | `src/frontend/lib/domain/canvasDocument.ts:9` |
 | [`Fact`](domain/memory.ts.md#interface-Fact) | type | ×3 | ×5 | An active fact of a memory; `updated` narrowed to non-null, as the memory views sort by it (the schema allows null). | `src/frontend/lib/domain/memory.ts:20` |
 | [`KernelSpecs`](domain/jupyter.ts.md#interface-KernelSpecs) | type | ×3 | ×7 | `default`: the spec a notebook opens with when it names none. | `src/frontend/lib/domain/jupyter.ts:11` |
+| [`PI_HARNESS`](domain/threads.ts.md#interface-PI_HARNESS) | constant | ×3 | ×5 | The engine's id of Pi as gigachad runs it: bare, loading only what the thread's role lists. | `src/frontend/lib/domain/threads.ts:259` |
 | [`PiCatalog`](domain/types.ts.md#interface-PiCatalog) | type | ×3 | ×4 |  | `src/frontend/lib/domain/types.ts:195` |
 | [`ProviderUsageReport`](domain/types.ts.md#interface-ProviderUsageReport) | type | ×3 | ×3 |  | `src/frontend/lib/domain/types.ts:199` |
 | [`Rect`](domain/edgeRouting.ts.md#interface-Rect) | interface | ×3 | ×6 |  | `src/frontend/lib/domain/edgeRouting.ts:16-19` |
@@ -166,8 +167,8 @@
 | [`RouteCard`](domain/edgeRouting.ts.md#interface-RouteCard) | interface | ×3 | ×5 |  | `src/frontend/lib/domain/edgeRouting.ts:21-26` |
 | [`ThreadCommand`](domain/threads.ts.md#interface-ThreadCommand) | type | ×3 | ×2 | Narrowed: the schema allows a null `description`, the command menu expects text. | `src/frontend/lib/domain/threads.ts:214` |
 | [`ThreadSearchResult`](domain/threads.ts.md#interface-ThreadSearchResult) | type | ×3 | ×3 | Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one. | `src/frontend/lib/domain/threads.ts:210` |
-| [`modelRefFor`](domain/threads.ts.md#interface-modelRefFor) | function | ×3 | ×5 | `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without… | `src/frontend/lib/domain/threads.ts:253-256` |
-| [`selectableHarnesses`](domain/threads.ts.md#interface-selectableHarnesses) | function | ×3 | ×3 | Harnesses a thread may start on or switch to: available, with models. | `src/frontend/lib/domain/threads.ts:259-261` |
+| [`modelRefFor`](domain/threads.ts.md#interface-modelRefFor) | function | ×3 | ×6 | `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without… | `src/frontend/lib/domain/threads.ts:253-256` |
+| [`selectableHarnesses`](domain/threads.ts.md#interface-selectableHarnesses) | function | ×3 | ×4 | Harnesses a thread may start on or switch to: bare, available, with models. | `src/frontend/lib/domain/threads.ts:273-275` |
 | [`A4_WIDTH`](domain/canvasDocument.ts.md#interface-A4_WIDTH) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:7` |
 | [`ArchitectureElement`](domain/architecture.ts.md#interface-ArchitectureElement) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/architecture.ts:11-20` |
 | [`AskAnswerChoice`](domain/decisions.ts.md#interface-AskAnswerChoice) | type | ×2 | ×3 | Exactly one: an option's index, or the owner's own non-empty text (the backend refuses anything else). | `src/frontend/lib/domain/decisions.ts:25` |
@@ -213,23 +214,24 @@
 | [`PiView`](domain/types.ts.md#interface-PiView) | type | ×2 | ×3 | What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null… | `src/frontend/lib/domain/types.ts:208-210` |
 | [`ProjectData`](domain/projects.ts.md#interface-ProjectData) | type | ×2 | ×11 |  | `src/frontend/lib/domain/projects.ts:18` |
 | [`PromptMeta`](domain/types.ts.md#interface-PromptMeta) | type | ×2 | ×5 |  | `src/frontend/lib/domain/types.ts:201` |
-| [`SHELL_UI_PART_TOOL`](domain/threads.ts.md#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the UI-only part a thread's `!`/`!!` run records. | `src/frontend/lib/domain/threads.ts:266` |
+| [`SHELL_UI_PART_TOOL`](domain/threads.ts.md#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the UI-only part a thread's `!`/`!!` run records. | `src/frontend/lib/domain/threads.ts:280` |
 | [`StoredImage`](domain/latex.ts.md#interface-StoredImage) | type | ×2 | ×2 | A pasted image stored on disk: its absolute `path`, its `placeholder_path` (image folder and file name) relative to the… | `src/frontend/lib/domain/latex.ts:36` |
 | [`ToolName`](domain/types.ts.md#interface-ToolName) | type | ×2 | ×11 | The tools this build can actually offer the model. | `src/frontend/lib/domain/types.ts:37` |
-| [`TranscriptItem`](domain/threads.ts.md#interface-TranscriptItem) | type | ×2 | ×5 |  | `src/frontend/lib/domain/threads.ts:90-98` |
-| [`TurnId`](domain/threads.ts.md#interface-TurnId) | type | ×2 | ×6 |  | `src/frontend/lib/domain/threads.ts:22` |
+| [`TranscriptItem`](domain/threads.ts.md#interface-TranscriptItem) | type | ×2 | ×6 |  | `src/frontend/lib/domain/threads.ts:90-98` |
+| [`TurnId`](domain/threads.ts.md#interface-TurnId) | type | ×2 | ×7 |  | `src/frontend/lib/domain/threads.ts:22` |
 | [`applyCanvasMutations`](domain/canvasDocument.ts.md#interface-applyCanvasMutations) | function | ×2 | ×4 | Apply upserts and deletes in order to a copy of `document`, touching only affected collections. | `src/frontend/lib/domain/canvasDocument.ts:131-147` |
 | [`attachmentName`](domain/canvasAttachments.ts.md#interface-attachmentName) | function | ×2 | ×2 | Title shown on an attachment window; `shownName` is the display name its project gives the file, if any. | `src/frontend/lib/domain/canvasAttachments.ts:29-32` |
 | [`bendPoint`](domain/edgeRouting.ts.md#interface-bendPoint) | constant | ×2 | ×2 | Where a connection with this bend passes: off the midpoint between the card centres, along the normal of the line… | `src/frontend/lib/domain/edgeRouting.ts:187` |
 | [`centre`](domain/edgeRouting.ts.md#interface-centre) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/edgeRouting.ts:172` |
 | [`defaultArchitectureEntry`](domain/architecturePaths.ts.md#interface-defaultArchitectureEntry) | constant | ×2 | ×2 | The entry a window opens without a file: the first system, else the first entry that has a view. | `src/frontend/lib/domain/architecturePaths.ts:12-13` |
+| [`firstNamedModel`](domain/threads.ts.md#interface-firstNamedModel) | function | ×2 | ×4 | A harness's first model that names a model, else its first. | `src/frontend/lib/domain/threads.ts:265-267` |
 | [`formatKnown`](domain/factory.ts.md#interface-formatKnown) | function | ×2 | ×4 | `format(value)`, or `UNKNOWN_MARK` for an unknown value. | `src/frontend/lib/domain/factory.ts:461-463` |
 | [`offsetToCamera`](domain/viewport.ts.md#interface-offsetToCamera) | function | ×2 | ×4 | Inverse of `cameraToOffset` at a given scale. | `src/frontend/lib/domain/viewport.ts:25-31` |
 | [`opensInWorkbench`](domain/workbench.ts.md#interface-opensInWorkbench) | function | ×2 | ×3 | Whether storage key or disk path `path` opens in the workbench: a `.tex .bib .sty .cls` or `.md` file, except notes… | `src/frontend/lib/domain/workbench.ts:19-21` |
 | [`pairMessages`](domain/pairs.ts.md#interface-pairMessages) | function | ×2 | ×2 | Pair user/assistant messages, padding a missing assistant reply with an empty one. | `src/frontend/lib/domain/pairs.ts:14-21` |
-| [`piCustomText`](domain/threads.ts.md#interface-piCustomText) | function | ×2 | ×2 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:293-297` |
+| [`piCustomText`](domain/threads.ts.md#interface-piCustomText) | function | ×2 | ×2 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:307-311` |
 | [`serializeCanvasDoc`](domain/canvasDocument.ts.md#interface-serializeCanvasDoc) | function | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:224-226` |
-| [`shellRunOf`](domain/threads.ts.md#interface-shellRunOf) | function | ×2 | ×2 | The run a `shell` part's content holds; null for content without a command. | `src/frontend/lib/domain/threads.ts:280-290` |
+| [`shellRunOf`](domain/threads.ts.md#interface-shellRunOf) | function | ×2 | ×2 | The run a `shell` part's content holds; null for content without a command. | `src/frontend/lib/domain/threads.ts:294-304` |
 | [`waveStageLabel`](domain/factory.ts.md#interface-waveStageLabel) | function | ×2 | ×2 | A wave's stage as the board and a Pi tab show it: interrupted over the stage, a blocked wave's reason after it. | `src/frontend/lib/domain/factory.ts:425-428` |
 | [`ArchitectureTreeEntry`](domain/architecture.ts.md#interface-ArchitectureTreeEntry) | interface | ×1 | ×3 | How a source file is listed, from what it declares: a system declares one top-level element (`backend/backend.c4`), a… | `src/frontend/lib/domain/architecture.ts:76-82` |
 | [`AttachmentKind`](domain/canvasDocument.ts.md#interface-AttachmentKind) | type | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:61` |
@@ -275,6 +277,7 @@
 | [`FactoryTree`](domain/factory.ts.md#interface-FactoryTree) | type | ×1 | ×1 | The factory tree, grouped by the factory. | `src/frontend/lib/domain/factory.ts:362` |
 | [`FactoryWaveMessage`](domain/factory.ts.md#interface-FactoryWaveMessage) | interface | ×1 | ×1 | `waves.message {id: &lt;wave id>, text}`: `question` is the orchestrator's open question it answers, null when none was… | `src/frontend/lib/domain/factory.ts:408-411` |
 | [`FactoryWaveStage`](domain/factory.ts.md#interface-FactoryWaveStage) | type | ×1 | ×1 | Where a wave is: a rejected wave is `blocked` with reason `rejected`. | `src/frontend/lib/domain/factory.ts:330` |
+| [`INHERITED_MODEL`](domain/threads.ts.md#interface-INHERITED_MODEL) | constant | ×1 | ×1 | The model id a harness lists for "its own pick" (Pi's default): names no model, so it is never offered or chosen by… | `src/frontend/lib/domain/threads.ts:262` |
 | [`ImportedFrom`](domain/threads.ts.md#interface-ImportedFrom) | type | ×1 | ×0 | The original session file (absolute `path`); `continuable` false: the engine refused it, so no engine action works on… | `src/frontend/lib/domain/threads.ts:201` |
 | [`KanbanCard`](domain/projects.ts.md#interface-KanbanCard) | type | ×1 | ×4 |  | `src/frontend/lib/domain/projects.ts:16` |
 | [`KanbanColumnId`](domain/projects.ts.md#interface-KanbanColumnId) | type | ×1 | ×11 |  | `src/frontend/lib/domain/projects.ts:14` |
@@ -290,7 +293,7 @@
 | [`SandboxOutputRecord`](domain/types.ts.md#interface-SandboxOutputRecord) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:152-157` |
 | [`SandboxToolResultRecord`](domain/types.ts.md#interface-SandboxToolResultRecord) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:159-164` |
 | [`SecretRequest`](domain/threads.ts.md#interface-SecretRequest) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:116-121` |
-| [`ShellRun`](domain/threads.ts.md#interface-ShellRun) | interface | ×1 | ×2 | A `!`/`!!` run as its `shell` UI-only part records it (contract pi-tab-threads, "Shell commands"). | `src/frontend/lib/domain/threads.ts:269-277` |
+| [`ShellRun`](domain/threads.ts.md#interface-ShellRun) | interface | ×1 | ×2 | A `!`/`!!` run as its `shell` UI-only part records it (contract pi-tab-threads, "Shell commands"). | `src/frontend/lib/domain/threads.ts:283-291` |
 | [`SynctexClickedSource`](domain/latex.ts.md#interface-SynctexClickedSource) | type | ×1 | ×1 | The source spot SyncTeX finds for a double-clicked spot in the PDF, with the 0-based UTF-8 byte `column` of the clicked… | `src/frontend/lib/domain/latex.ts:30` |
 | [`SynctexSource`](domain/latex.ts.md#interface-SynctexSource) | type | ×1 | ×1 | The source spot SyncTeX finds for a spot in the PDF: the absolute `path` of the source file and its 1-based `line`. | `src/frontend/lib/domain/latex.ts:27` |
 | [`SynctexView`](domain/latex.ts.md#interface-SynctexView) | type | ×1 | ×1 | The PDF spot SyncTeX finds for a source line: 1-based `page`, `x`, `y` in PDF points from its top-left corner and the… | `src/frontend/lib/domain/latex.ts:33` |
@@ -393,7 +396,7 @@ export type LearnView
 
 What a learn tab shows in LearnHarness's shared frame.
 
-**`ModelRef`** · `src/frontend/lib/domain/threads.ts:148` · type · ×9 files · ×15 uses
+**`ModelRef`** · `src/frontend/lib/domain/threads.ts:148` · type · ×9 files · ×18 uses
 
 ```ts
 export type ModelRef
@@ -887,6 +890,14 @@ export type KernelSpecs
 
 `default`: the spec a notebook opens with when it names none.
 
+**`PI_HARNESS`** · `src/frontend/lib/domain/threads.ts:259` · constant · ×3 files · ×5 uses
+
+```ts
+export const PI_HARNESS
+```
+
+The engine's id of Pi as gigachad runs it: bare, loading only what the thread's role lists.
+
 **`PiCatalog`** · `src/frontend/lib/domain/types.ts:195` · type · ×3 files · ×4 uses
 
 ```ts
@@ -933,7 +944,7 @@ export type ThreadSearchResult
 
 Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one.
 
-**`modelRefFor`** · `src/frontend/lib/domain/threads.ts:253-256` · function · ×3 files · ×5 uses
+**`modelRefFor`** · `src/frontend/lib/domain/threads.ts:253-256` · function · ×3 files · ×6 uses
 
 ```ts
 export function modelRefFor(harness: Harness, model: Model, thinking: string | null): ModelRef
@@ -941,13 +952,13 @@ export function modelRefFor(harness: Harness, model: Model, thinking: string | n
 
 `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without reasoning.
 
-**`selectableHarnesses`** · `src/frontend/lib/domain/threads.ts:259-261` · function · ×3 files · ×3 uses
+**`selectableHarnesses`** · `src/frontend/lib/domain/threads.ts:273-275` · function · ×3 files · ×4 uses
 
 ```ts
 export function selectableHarnesses(harnesses: Harness[]): Harness[]
 ```
 
-Harnesses a thread may start on or switch to: available, with models.
+Harnesses a thread may start on or switch to: bare, available, with models.
 
 **`A4_WIDTH`** · `src/frontend/lib/domain/canvasDocument.ts:7` · constant · ×2 files · ×2 uses
 
@@ -1289,7 +1300,7 @@ export type ProjectData
 export type PromptMeta
 ```
 
-**`SHELL_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:266` · constant · ×2 files · ×2 uses
+**`SHELL_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:280` · constant · ×2 files · ×2 uses
 
 ```ts
 export const SHELL_UI_PART_TOOL
@@ -1313,13 +1324,13 @@ export type ToolName
 
 The tools this build can actually offer the model.
 
-**`TranscriptItem`** · `src/frontend/lib/domain/threads.ts:90-98` · type · ×2 files · ×5 uses
+**`TranscriptItem`** · `src/frontend/lib/domain/threads.ts:90-98` · type · ×2 files · ×6 uses
 
 ```ts
 export type TranscriptItem
 ```
 
-**`TurnId`** · `src/frontend/lib/domain/threads.ts:22` · type · ×2 files · ×6 uses
+**`TurnId`** · `src/frontend/lib/domain/threads.ts:22` · type · ×2 files · ×7 uses
 
 ```ts
 export type TurnId
@@ -1363,6 +1374,14 @@ export const defaultArchitectureEntry
 
 The entry a window opens without a file: the first system, else the first entry that has a view.
 
+**`firstNamedModel`** · `src/frontend/lib/domain/threads.ts:265-267` · function · ×2 files · ×4 uses
+
+```ts
+export function firstNamedModel(harness: Harness): Model | undefined
+```
+
+A harness's first model that names a model, else its first.
+
 **`formatKnown`** · `src/frontend/lib/domain/factory.ts:461-463` · function · ×2 files · ×4 uses
 
 ```ts
@@ -1395,7 +1414,7 @@ export function pairMessages(messages: Message[]): Pair[]
 
 Pair user/assistant messages, padding a missing assistant reply with an empty one.
 
-**`piCustomText`** · `src/frontend/lib/domain/threads.ts:293-297` · function · ×2 files · ×2 uses
+**`piCustomText`** · `src/frontend/lib/domain/threads.ts:307-311` · function · ×2 files · ×2 uses
 
 ```ts
 export function piCustomText(content: unknown): string
@@ -1409,7 +1428,7 @@ The text of a Pi custom message's `content`: a string, or the text blocks of a b
 export function serializeCanvasDoc(doc: CanvasDocument): string
 ```
 
-**`shellRunOf`** · `src/frontend/lib/domain/threads.ts:280-290` · function · ×2 files · ×2 uses
+**`shellRunOf`** · `src/frontend/lib/domain/threads.ts:294-304` · function · ×2 files · ×2 uses
 
 ```ts
 export function shellRunOf(content: unknown): ShellRun | null
@@ -1759,6 +1778,14 @@ export type FactoryWaveStage
 
 Where a wave is: a rejected wave is `blocked` with reason `rejected`.
 
+**`INHERITED_MODEL`** · `src/frontend/lib/domain/threads.ts:262` · constant · ×1 files · ×1 uses
+
+```ts
+export const INHERITED_MODEL
+```
+
+The model id a harness lists for "its own pick" (Pi's default): names no model, so it is never offered or chosen by itself.
+
 **`ImportedFrom`** · `src/frontend/lib/domain/threads.ts:201` · type · ×1 files · ×0 uses
 
 ```ts
@@ -1863,7 +1890,7 @@ export interface SandboxToolResultRecord
 export interface SecretRequest
 ```
 
-**`ShellRun`** · `src/frontend/lib/domain/threads.ts:269-277` · interface · ×1 files · ×2 uses
+**`ShellRun`** · `src/frontend/lib/domain/threads.ts:283-291` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface ShellRun

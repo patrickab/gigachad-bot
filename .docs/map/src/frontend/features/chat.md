@@ -70,8 +70,8 @@
 | [`useComposerDock`](chat/ComposerDock.tsx.md#interface-useComposerDock) | function | ×2 | ×2 | The layout of a conversation column's floating composer, shared by chats and Pi sessions. | `src/frontend/features/chat/ComposerDock.tsx:37-63` |
 | [`AttachMenuItem`](chat/composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:70-74` |
 | [`AttachmentPreview`](chat/preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×1 | ×1 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/chat/preview/AttachmentPreview.tsx:87-95` |
-| [`ChatContainer`](chat/ChatContainer.tsx.md#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:122-310` |
-| [`ChatContainerProps`](chat/ChatContainer.tsx.md#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:55-87` |
+| [`ChatContainer`](chat/ChatContainer.tsx.md#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:123-312` |
+| [`ChatContainerProps`](chat/ChatContainer.tsx.md#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:55-88` |
 | [`ChatContextUsage`](chat/ContextUsage.tsx.md#interface-ChatContextUsage) | function | ×1 | ×1 | A chat's readout, `12.3k \| 1%`: the last turn's tokens against the selected model's context window, tokens only when it… | `src/frontend/features/chat/ContextUsage.tsx:23-42` |
 | [`ChatInput`](chat/composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:85-321` |
 | [`ChatPicker`](chat/ChatPicker.tsx.md#interface-ChatPicker) | function | ×1 | ×1 | Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's… | `src/frontend/features/chat/ChatPicker.tsx:72-75` |
@@ -190,7 +190,7 @@ Show `attachment`, nothing while it is null: an image in a floating window, anyt
 - Text attachments switch between Neovim (setting on, the default then) and rendered markdown
 - `onContentChange` stores edits of text attachments: Neovim `:w`, markdown task-list checkboxes
 
-**`ChatContainer`** · `src/frontend/features/chat/ChatContainer.tsx:122-310` · function · ×1 files · ×1 uses
+**`ChatContainer`** · `src/frontend/features/chat/ChatContainer.tsx:123-312` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatContainer({
@@ -218,7 +218,7 @@ export function ChatContainer({
 }: ChatContainerProps)
 ```
 
-**`ChatContainerProps`** · `src/frontend/features/chat/ChatContainer.tsx:55-87` · interface · ×1 files · ×1 uses
+**`ChatContainerProps`** · `src/frontend/features/chat/ChatContainer.tsx:55-88` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ChatContainerProps

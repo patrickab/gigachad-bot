@@ -70,12 +70,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiLaunch`](#interface-PiLaunch) | interface | ×2 | ×2 | First message of a Pi tab started from a chat, sent once the tab's thread exists. | `src/frontend/features/pi/PiTab.tsx:40-46` |
-| [`PiTab`](#interface-PiTab) | function | ×1 | ×1 | A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a… | `src/frontend/features/pi/PiTab.tsx:79-118` |
+| [`PiLaunch`](#interface-PiLaunch) | interface | ×2 | ×2 | First message of a Pi tab started from a chat, sent once the tab's thread exists. | `src/frontend/features/pi/PiTab.tsx:40-48` |
+| [`LaunchHarness`](#interface-LaunchHarness) | interface | ×1 | ×1 | The harness an empty chat's first message starts its session on, picked in the chat's bar. | `src/frontend/features/pi/PiTab.tsx:51-58` |
+| [`PiTab`](#interface-PiTab) | function | ×1 | ×1 | A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a… | `src/frontend/features/pi/PiTab.tsx:110-149` |
+| [`useLaunchHarness`](#interface-useLaunchHarness) | function | ×1 | ×1 | The empty chat's harness choice: Pi by default, on the chat's own model; another harness brings its own model list. | `src/frontend/features/pi/PiTab.tsx:61-77` |
 
 <a id="interface-PiLaunch"></a>
 
-**`PiLaunch`** · `src/frontend/features/pi/PiTab.tsx:40-46` · interface · ×2 files · ×2 uses
+**`PiLaunch`** · `src/frontend/features/pi/PiTab.tsx:40-48` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface PiLaunch
@@ -83,9 +85,19 @@ export interface PiLaunch
 
 First message of a Pi tab started from a chat, sent once the tab's thread exists.
 
+<a id="interface-LaunchHarness"></a>
+
+**`LaunchHarness`** · `src/frontend/features/pi/PiTab.tsx:51-58` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface LaunchHarness
+```
+
+The harness an empty chat's first message starts its session on, picked in the chat's bar.
+
 <a id="interface-PiTab"></a>
 
-**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:79-118` · function · ×1 files · ×1 uses
+**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:110-149` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch = null, onLaunched }: {
@@ -104,3 +116,13 @@ A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its contro
 - A tab without either is the new-thread launcher (`NewThreadTab`); its first send creates the thread, reports it through
   `onViewChange` and is sent once the thread is read
 - `launch` (a chat's first message) starts a thread like a send; its card shows until the thread holds the prompt, then `onLaunched`
+
+<a id="interface-useLaunchHarness"></a>
+
+**`useLaunchHarness`** · `src/frontend/features/pi/PiTab.tsx:61-77` · function · ×1 files · ×1 uses
+
+```tsx
+export function useLaunchHarness(): LaunchHarness
+```
+
+The empty chat's harness choice: Pi by default, on the chat's own model; another harness brings its own model list.

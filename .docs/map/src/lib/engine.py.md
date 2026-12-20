@@ -22,6 +22,7 @@ The backend's one client of the agent engine: threads over pi-host's engine brid
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`CODING_ROLE`](#interface-CODING_ROLE) | constant | ×0 | ×0 |  | `src/lib/engine.py:353` |
 | [`CONTEXT_REFERENCE_PREFIX`](#interface-CONTEXT_REFERENCE_PREFIX) | constant | ×0 | ×0 |  | `src/lib/engine.py:44` |
 | [`CapabilityUnsupported`](#interface-CapabilityUnsupported) | class | ×0 | ×0 | The thread's harness lacks `capability`. | `src/lib/engine.py:83-88` |
 | [`Checkpoint`](#interface-Checkpoint) | class | ×0 | ×0 | harness-bridge's `Checkpoint`: the thread's state once *turn* completed, captured *at* (ISO). | `src/lib/engine.py:160-165` |
@@ -38,6 +39,7 @@ The backend's one client of the agent engine: threads over pi-host's engine brid
 | [`HarnessCommand`](#interface-HarnessCommand) | class | ×0 | ×0 |  | `src/lib/engine.py:154-157` |
 | [`HarnessId`](#interface-HarnessId) | constant | ×0 | ×0 |  | `src/lib/engine.py:58` |
 | [`HarnessUsage`](#interface-HarnessUsage) | class | ×0 | ×0 |  | `src/lib/engine.py:176-178` |
+| [`IMPORT_ROLE`](#interface-IMPORT_ROLE) | constant | ×0 | ×0 |  | `src/lib/engine.py:374` |
 | [`ImageRef`](#interface-ImageRef) | class | ×0 | ×0 | An image the user attaches to a message: its bytes and MIME type. | `src/lib/engine.py:202-206` |
 | [`ImportedFrom`](#interface-ImportedFrom) | class | ×0 | ×0 |  | `src/lib/engine.py:119-122` |
 | [`Item`](#interface-Item) | constant | ×0 | ×0 |  | `src/lib/engine.py:60` |
@@ -55,32 +57,40 @@ The backend's one client of the agent engine: threads over pi-host's engine brid
 | [`TokenUsage`](#interface-TokenUsage) | class | ×0 | ×0 | harness-bridge's `TurnUsage` of one turn, or the sums over a thread's turns; `cost_usd` None: no cost reported. | `src/lib/engine.py:181-198` |
 | [`UNKNOWN_ERROR_STATUS`](#interface-UNKNOWN_ERROR_STATUS) | constant | ×0 | ×0 |  | `src/lib/engine.py:55` |
 | [`UsageMeter`](#interface-UsageMeter) | class | ×0 | ×0 | harness-bridge's `UsageMeter`: how much of a subscription window is used, and when it resets (ISO). | `src/lib/engine.py:168-173` |
-| [`answer_dialog`](#interface-answer_dialog) | function | ×0 | ×0 | Answer an extension dialog of *thread_id*; a dialog not pending on it is refused 404, also when another thread's. | `src/lib/engine.py:470-475` |
-| [`checkpoints`](#interface-checkpoints) | function | ×0 | ×0 | The checkpoints the thread can return to, oldest first. | `src/lib/engine.py:512-514` |
-| [`command`](#interface-command) | function | ×0 | ×0 | Run harness command *name* (without its slash); its effects arrive as events. | `src/lib/engine.py:461-463` |
-| [`commands`](#interface-commands) | function | ×0 | ×0 |  | `src/lib/engine.py:466-467` |
-| [`context_usage`](#interface-context_usage) | function | ×0 | ×0 | The thread's context fill as harness-bridge's `ContextUsage` JSON. | `src/lib/engine.py:507-509` |
-| [`create_thread`](#interface-create_thread) | function | ×0 | ×0 | A new thread in *cwd*; *role* names a role file, None is a plain coding thread. | `src/lib/engine.py:353-368` |
-| [`delete_thread`](#interface-delete_thread) | function | ×0 | ×0 |  | `src/lib/engine.py:417-418` |
-| [`events`](#interface-events) | function | ×0 | ×0 | The thread's live `EngineEvent`s, each with its `cursor`: those after *cursor*, else from now on. | `src/lib/engine.py:603-610` |
-| [`fork`](#interface-fork) | function | ×0 | ×0 | A new thread continuing *thread_id* from *checkpoint_id*; the caller registers it to its user. | `src/lib/engine.py:517-520` |
-| [`get_thread`](#interface-get_thread) | function | ×0 | ×0 |  | `src/lib/engine.py:378-379` |
-| [`harness_usage`](#interface-harness_usage) | function | ×0 | ×0 | The subscription meters of every harness that declares `usage`; the others are left out. | `src/lib/engine.py:531-536` |
+| [`answer_dialog`](#interface-answer_dialog) | function | ×0 | ×0 | Answer an extension dialog of *thread_id*; a dialog not pending on it is refused 404, also when another thread's. | `src/lib/engine.py:477-482` |
+| [`checkpoints`](#interface-checkpoints) | function | ×0 | ×0 | The checkpoints the thread can return to, oldest first. | `src/lib/engine.py:519-521` |
+| [`command`](#interface-command) | function | ×0 | ×0 | Run harness command *name* (without its slash); its effects arrive as events. | `src/lib/engine.py:468-470` |
+| [`commands`](#interface-commands) | function | ×0 | ×0 |  | `src/lib/engine.py:473-474` |
+| [`context_usage`](#interface-context_usage) | function | ×0 | ×0 | The thread's context fill as harness-bridge's `ContextUsage` JSON. | `src/lib/engine.py:514-516` |
+| [`create_thread`](#interface-create_thread) | function | ×0 | ×0 | A new thread in *cwd*; *role* names a role file, None is the interactive coding role. | `src/lib/engine.py:357-371` |
+| [`delete_thread`](#interface-delete_thread) | function | ×0 | ×0 |  | `src/lib/engine.py:424-425` |
+| [`events`](#interface-events) | function | ×0 | ×0 | The thread's live `EngineEvent`s, each with its `cursor`: those after *cursor*, else from now on. | `src/lib/engine.py:610-617` |
+| [`fork`](#interface-fork) | function | ×0 | ×0 | A new thread continuing *thread_id* from *checkpoint_id*; the caller registers it to its user. | `src/lib/engine.py:524-527` |
+| [`get_thread`](#interface-get_thread) | function | ×0 | ×0 |  | `src/lib/engine.py:385-386` |
+| [`harness_usage`](#interface-harness_usage) | function | ×0 | ×0 | The subscription meters of every harness that declares `usage`; the others are left out. | `src/lib/engine.py:538-543` |
 | [`harnesses`](#interface-harnesses) | function | ×0 | ×0 |  | `src/lib/engine.py:349-350` |
-| [`image`](#interface-image) | function | ×0 | ×0 | The bytes of a transcript image; *mime_type* is its `ImageRef`'s, an unknown image raises `ThreadNotFound`. | `src/lib/engine.py:557-560` |
-| [`import_session`](#interface-import_session) | function | ×0 | ×0 | A continuable thread from the Pi-format session *file* (left untouched). | `src/lib/engine.py:371-375` |
-| [`inject_context`](#interface-inject_context) | function | ×0 | ×0 | Context the thread's next turn sees beside its message, not as user text. | `src/lib/engine.py:478-489` |
-| [`interrupt`](#interface-interrupt) | function | ×0 | ×0 |  | `src/lib/engine.py:445-446` |
-| [`items`](#interface-items) | function | ×0 | ×0 | The whole persisted transcript, oldest first, as harness-bridge's `TranscriptItem` JSON. | `src/lib/engine.py:492-504` |
-| [`list_threads`](#interface-list_threads) | function | ×0 | ×0 | The summaries of *thread_ids* in their order, unknown ids left out. | `src/lib/engine.py:389-392` |
-| [`open_all_events`](#interface-open_all_events) | function | ×0 | ×0 | The live `EngineEvent`s of every thread, connected before it returns: those after *cursor*, else from now on. | `src/lib/engine.py:613-620` |
-| [`rewind`](#interface-rewind) | function | ×0 | ×0 | Drop every turn after *checkpoint_id*; with *restore_files* the workspace returns to it too. | `src/lib/engine.py:523-528` |
-| [`search_threads`](#interface-search_threads) | function | ×0 | ×0 | The hits of *query* among *thread_ids*, threads in the engine's order. | `src/lib/engine.py:395-406` |
-| [`send`](#interface-send) | function | ×0 | ×0 | Send a user message; context injected since the last turn travels with it and is referenced in its text. | `src/lib/engine.py:425-442` |
-| [`set_archived`](#interface-set_archived) | function | ×0 | ×0 |  | `src/lib/engine.py:409-410` |
-| [`set_model`](#interface-set_model) | function | ×0 | ×0 | Switch the thread's model and thinking level from its next turn; the harness cannot change. | `src/lib/engine.py:449-458` |
-| [`set_pinned`](#interface-set_pinned) | function | ×0 | ×0 |  | `src/lib/engine.py:413-414` |
-| [`thread_usage`](#interface-thread_usage) | function | ×0 | ×0 | The token and cost sums over the thread's ended turns. | `src/lib/engine.py:547-554` |
+| [`image`](#interface-image) | function | ×0 | ×0 | The bytes of a transcript image; *mime_type* is its `ImageRef`'s, an unknown image raises `ThreadNotFound`. | `src/lib/engine.py:564-567` |
+| [`import_session`](#interface-import_session) | function | ×0 | ×0 | A continuable thread from the Pi-format session *file* (left untouched). | `src/lib/engine.py:378-382` |
+| [`inject_context`](#interface-inject_context) | function | ×0 | ×0 | Context the thread's next turn sees beside its message, not as user text. | `src/lib/engine.py:485-496` |
+| [`interrupt`](#interface-interrupt) | function | ×0 | ×0 |  | `src/lib/engine.py:452-453` |
+| [`items`](#interface-items) | function | ×0 | ×0 | The whole persisted transcript, oldest first, as harness-bridge's `TranscriptItem` JSON. | `src/lib/engine.py:499-511` |
+| [`list_threads`](#interface-list_threads) | function | ×0 | ×0 | The summaries of *thread_ids* in their order, unknown ids left out. | `src/lib/engine.py:396-399` |
+| [`open_all_events`](#interface-open_all_events) | function | ×0 | ×0 | The live `EngineEvent`s of every thread, connected before it returns: those after *cursor*, else from now on. | `src/lib/engine.py:620-627` |
+| [`rewind`](#interface-rewind) | function | ×0 | ×0 | Drop every turn after *checkpoint_id*; with *restore_files* the workspace returns to it too. | `src/lib/engine.py:530-535` |
+| [`search_threads`](#interface-search_threads) | function | ×0 | ×0 | The hits of *query* among *thread_ids*, threads in the engine's order. | `src/lib/engine.py:402-413` |
+| [`send`](#interface-send) | function | ×0 | ×0 | Send a user message; context injected since the last turn travels with it and is referenced in its text. | `src/lib/engine.py:432-449` |
+| [`set_archived`](#interface-set_archived) | function | ×0 | ×0 |  | `src/lib/engine.py:416-417` |
+| [`set_model`](#interface-set_model) | function | ×0 | ×0 | Switch the thread's model and thinking level from its next turn; the harness cannot change. | `src/lib/engine.py:456-465` |
+| [`set_pinned`](#interface-set_pinned) | function | ×0 | ×0 |  | `src/lib/engine.py:420-421` |
+| [`thread_usage`](#interface-thread_usage) | function | ×0 | ×0 | The token and cost sums over the thread's ended turns. | `src/lib/engine.py:554-561` |
+
+<a id="interface-CODING_ROLE"></a>
+
+**`CODING_ROLE`** · `src/lib/engine.py:353` · constant · ×0 files · ×0 uses
+
+```python
+CODING_ROLE
+```
 
 <a id="interface-CONTEXT_REFERENCE_PREFIX"></a>
 
@@ -220,6 +230,14 @@ HarnessId
 
 ```python
 class HarnessUsage(ContractModel)
+```
+
+<a id="interface-IMPORT_ROLE"></a>
+
+**`IMPORT_ROLE`** · `src/lib/engine.py:374` · constant · ×0 files · ×0 uses
+
+```python
+IMPORT_ROLE
 ```
 
 <a id="interface-ImageRef"></a>
@@ -370,7 +388,7 @@ harness-bridge's `UsageMeter`: how much of a subscription window is used, and wh
 
 <a id="interface-answer_dialog"></a>
 
-**`answer_dialog`** · `src/lib/engine.py:470-475` · function · ×0 files · ×0 uses
+**`answer_dialog`** · `src/lib/engine.py:477-482` · function · ×0 files · ×0 uses
 
 ```python
 async def answer_dialog(thread_id: ThreadId, dialog_id: str, answer: JsonValue) -> None
@@ -380,7 +398,7 @@ Answer an extension dialog of *thread_id*; a dialog not pending on it is refused
 
 <a id="interface-checkpoints"></a>
 
-**`checkpoints`** · `src/lib/engine.py:512-514` · function · ×0 files · ×0 uses
+**`checkpoints`** · `src/lib/engine.py:519-521` · function · ×0 files · ×0 uses
 
 ```python
 async def checkpoints(thread_id: ThreadId) -> list[Checkpoint]
@@ -390,7 +408,7 @@ The checkpoints the thread can return to, oldest first.
 
 <a id="interface-command"></a>
 
-**`command`** · `src/lib/engine.py:461-463` · function · ×0 files · ×0 uses
+**`command`** · `src/lib/engine.py:468-470` · function · ×0 files · ×0 uses
 
 ```python
 async def command(thread_id: ThreadId, name: str, args: str) -> None
@@ -400,7 +418,7 @@ Run harness command *name* (without its slash); its effects arrive as events.
 
 <a id="interface-commands"></a>
 
-**`commands`** · `src/lib/engine.py:466-467` · function · ×0 files · ×0 uses
+**`commands`** · `src/lib/engine.py:473-474` · function · ×0 files · ×0 uses
 
 ```python
 async def commands(thread_id: ThreadId) -> list[HarnessCommand]
@@ -408,7 +426,7 @@ async def commands(thread_id: ThreadId) -> list[HarnessCommand]
 
 <a id="interface-context_usage"></a>
 
-**`context_usage`** · `src/lib/engine.py:507-509` · function · ×0 files · ×0 uses
+**`context_usage`** · `src/lib/engine.py:514-516` · function · ×0 files · ×0 uses
 
 ```python
 async def context_usage(thread_id: ThreadId) -> JsonValue
@@ -418,7 +436,7 @@ The thread's context fill as harness-bridge's `ContextUsage` JSON.
 
 <a id="interface-create_thread"></a>
 
-**`create_thread`** · `src/lib/engine.py:353-368` · function · ×0 files · ×0 uses
+**`create_thread`** · `src/lib/engine.py:357-371` · function · ×0 files · ×0 uses
 
 ```python
 async def create_thread(
@@ -426,13 +444,14 @@ async def create_thread(
 ) -> ThreadSummary
 ```
 
-A new thread in *cwd*; *role* names a role file, None is a plain coding thread.
+A new thread in *cwd*; *role* names a role file, None is the interactive coding role.
 
-*model* None starts on the role's defaults (pi-host reads them from the role file), so it needs a *role*.
+pi-host's `role: null` is the empty definition (no tools, no extensions, no gateway), never what a user's thread
+wants, so it is never sent. *model* None starts on the role's defaults (pi-host reads them from the role file).
 
 <a id="interface-delete_thread"></a>
 
-**`delete_thread`** · `src/lib/engine.py:417-418` · function · ×0 files · ×0 uses
+**`delete_thread`** · `src/lib/engine.py:424-425` · function · ×0 files · ×0 uses
 
 ```python
 async def delete_thread(thread_id: ThreadId) -> None
@@ -440,7 +459,7 @@ async def delete_thread(thread_id: ThreadId) -> None
 
 <a id="interface-events"></a>
 
-**`events`** · `src/lib/engine.py:603-610` · function · ×0 files · ×0 uses
+**`events`** · `src/lib/engine.py:610-617` · function · ×0 files · ×0 uses
 
 ```python
 async def events(thread_id: ThreadId, cursor: Cursor | None = None) -> AsyncIterator[Event]
@@ -452,7 +471,7 @@ The thread's live `EngineEvent`s, each with its `cursor`: those after *cursor*, 
 
 <a id="interface-fork"></a>
 
-**`fork`** · `src/lib/engine.py:517-520` · function · ×0 files · ×0 uses
+**`fork`** · `src/lib/engine.py:524-527` · function · ×0 files · ×0 uses
 
 ```python
 async def fork(thread_id: ThreadId, checkpoint_id: str) -> ThreadSummary
@@ -462,7 +481,7 @@ A new thread continuing *thread_id* from *checkpoint_id*; the caller registers i
 
 <a id="interface-get_thread"></a>
 
-**`get_thread`** · `src/lib/engine.py:378-379` · function · ×0 files · ×0 uses
+**`get_thread`** · `src/lib/engine.py:385-386` · function · ×0 files · ×0 uses
 
 ```python
 async def get_thread(thread_id: ThreadId) -> ThreadSummary
@@ -470,7 +489,7 @@ async def get_thread(thread_id: ThreadId) -> ThreadSummary
 
 <a id="interface-harness_usage"></a>
 
-**`harness_usage`** · `src/lib/engine.py:531-536` · function · ×0 files · ×0 uses
+**`harness_usage`** · `src/lib/engine.py:538-543` · function · ×0 files · ×0 uses
 
 ```python
 async def harness_usage() -> list[HarnessUsage]
@@ -488,7 +507,7 @@ async def harnesses() -> list[Harness]
 
 <a id="interface-image"></a>
 
-**`image`** · `src/lib/engine.py:557-560` · function · ×0 files · ×0 uses
+**`image`** · `src/lib/engine.py:564-567` · function · ×0 files · ×0 uses
 
 ```python
 async def image(image_id: str, mime_type: str) -> bytes
@@ -498,7 +517,7 @@ The bytes of a transcript image; *mime_type* is its `ImageRef`'s, an unknown ima
 
 <a id="interface-import_session"></a>
 
-**`import_session`** · `src/lib/engine.py:371-375` · function · ×0 files · ×0 uses
+**`import_session`** · `src/lib/engine.py:378-382` · function · ×0 files · ×0 uses
 
 ```python
 async def import_session(file: Path) -> ThreadSummary
@@ -508,7 +527,7 @@ A continuable thread from the Pi-format session *file* (left untouched).
 
 <a id="interface-inject_context"></a>
 
-**`inject_context`** · `src/lib/engine.py:478-489` · function · ×0 files · ×0 uses
+**`inject_context`** · `src/lib/engine.py:485-496` · function · ×0 files · ×0 uses
 
 ```python
 async def inject_context(thread_id: ThreadId, text: str, label: str = DEFAULT_CONTEXT_LABEL) -> None
@@ -520,7 +539,7 @@ Context the thread's next turn sees beside its message, not as user text.
 
 <a id="interface-interrupt"></a>
 
-**`interrupt`** · `src/lib/engine.py:445-446` · function · ×0 files · ×0 uses
+**`interrupt`** · `src/lib/engine.py:452-453` · function · ×0 files · ×0 uses
 
 ```python
 async def interrupt(thread_id: ThreadId) -> None
@@ -528,7 +547,7 @@ async def interrupt(thread_id: ThreadId) -> None
 
 <a id="interface-items"></a>
 
-**`items`** · `src/lib/engine.py:492-504` · function · ×0 files · ×0 uses
+**`items`** · `src/lib/engine.py:499-511` · function · ×0 files · ×0 uses
 
 ```python
 async def items(thread_id: ThreadId) -> list[Item]
@@ -538,7 +557,7 @@ The whole persisted transcript, oldest first, as harness-bridge's `TranscriptIte
 
 <a id="interface-list_threads"></a>
 
-**`list_threads`** · `src/lib/engine.py:389-392` · function · ×0 files · ×0 uses
+**`list_threads`** · `src/lib/engine.py:396-399` · function · ×0 files · ×0 uses
 
 ```python
 async def list_threads(thread_ids: Iterable[ThreadId]) -> list[ThreadSummary]
@@ -548,7 +567,7 @@ The summaries of *thread_ids* in their order, unknown ids left out.
 
 <a id="interface-open_all_events"></a>
 
-**`open_all_events`** · `src/lib/engine.py:613-620` · function · ×0 files · ×0 uses
+**`open_all_events`** · `src/lib/engine.py:620-627` · function · ×0 files · ×0 uses
 
 ```python
 async def open_all_events(cursor: Cursor | None = None) -> AsyncIterator[Event]
@@ -561,7 +580,7 @@ The live `EngineEvent`s of every thread, connected before it returns: those afte
 
 <a id="interface-rewind"></a>
 
-**`rewind`** · `src/lib/engine.py:523-528` · function · ×0 files · ×0 uses
+**`rewind`** · `src/lib/engine.py:530-535` · function · ×0 files · ×0 uses
 
 ```python
 async def rewind(thread_id: ThreadId, checkpoint_id: str, restore_files: bool) -> None
@@ -571,7 +590,7 @@ Drop every turn after *checkpoint_id*; with *restore_files* the workspace return
 
 <a id="interface-search_threads"></a>
 
-**`search_threads`** · `src/lib/engine.py:395-406` · function · ×0 files · ×0 uses
+**`search_threads`** · `src/lib/engine.py:402-413` · function · ×0 files · ×0 uses
 
 ```python
 async def search_threads(thread_ids: Iterable[ThreadId], query: str) -> list[ThreadSearchResult]
@@ -581,7 +600,7 @@ The hits of *query* among *thread_ids*, threads in the engine's order.
 
 <a id="interface-send"></a>
 
-**`send`** · `src/lib/engine.py:425-442` · function · ×0 files · ×0 uses
+**`send`** · `src/lib/engine.py:432-449` · function · ×0 files · ×0 uses
 
 ```python
 async def send(thread_id: ThreadId, text: str, images: Iterable[ImageRef] = (), mode: SendMode = "prompt") -> None
@@ -591,7 +610,7 @@ Send a user message; context injected since the last turn travels with it and is
 
 <a id="interface-set_archived"></a>
 
-**`set_archived`** · `src/lib/engine.py:409-410` · function · ×0 files · ×0 uses
+**`set_archived`** · `src/lib/engine.py:416-417` · function · ×0 files · ×0 uses
 
 ```python
 async def set_archived(thread_id: ThreadId, archived: bool) -> None
@@ -599,7 +618,7 @@ async def set_archived(thread_id: ThreadId, archived: bool) -> None
 
 <a id="interface-set_model"></a>
 
-**`set_model`** · `src/lib/engine.py:449-458` · function · ×0 files · ×0 uses
+**`set_model`** · `src/lib/engine.py:456-465` · function · ×0 files · ×0 uses
 
 ```python
 async def set_model(thread_id: ThreadId, model: ModelRef) -> None
@@ -609,7 +628,7 @@ Switch the thread's model and thinking level from its next turn; the harness can
 
 <a id="interface-set_pinned"></a>
 
-**`set_pinned`** · `src/lib/engine.py:413-414` · function · ×0 files · ×0 uses
+**`set_pinned`** · `src/lib/engine.py:420-421` · function · ×0 files · ×0 uses
 
 ```python
 async def set_pinned(thread_id: ThreadId, pinned: bool) -> None
@@ -617,7 +636,7 @@ async def set_pinned(thread_id: ThreadId, pinned: bool) -> None
 
 <a id="interface-thread_usage"></a>
 
-**`thread_usage`** · `src/lib/engine.py:547-554` · function · ×0 files · ×0 uses
+**`thread_usage`** · `src/lib/engine.py:554-561` · function · ×0 files · ×0 uses
 
 ```python
 async def thread_usage(thread_id: ThreadId) -> TokenUsage

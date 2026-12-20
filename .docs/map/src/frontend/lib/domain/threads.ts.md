@@ -18,9 +18,11 @@ Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-ap
 - [`src/frontend/features/mobile/thread/ThreadRequests.tsx`](../../features/mobile/thread/ThreadRequests.tsx.md)
 - [`src/frontend/features/mobile/thread/transcriptParts.tsx`](../../features/mobile/thread/transcriptParts.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
+- [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/ShellOutput.tsx`](../../features/pi/ShellOutput.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../../features/pi/ThreadTranscript.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../../features/pi/ThreadView.tsx.md)
+- [`src/frontend/features/pi/useThreadContextBreakdown.ts`](../../features/pi/useThreadContextBreakdown.ts.md)
 - [`src/frontend/features/threads/SecretRequestCard.tsx`](../../features/threads/SecretRequestCard.tsx.md)
 - [`src/frontend/features/threads/useThreadSecrets.ts`](../../features/threads/useThreadSecrets.ts.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../../features/workbench/DocumentChat.tsx.md)
@@ -40,7 +42,7 @@ Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-ap
 | --- | --- | --- | --- | --- | --- |
 | [`ThreadSummary`](#interface-ThreadSummary) | type | ×16 | ×54 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `imported` is set for a… | `src/frontend/lib/domain/threads.ts:198` |
 | [`ThreadItem`](#interface-ThreadItem) | type | ×14 | ×70 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:172-186` |
-| [`ModelRef`](#interface-ModelRef) | type | ×9 | ×15 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:148` |
+| [`ModelRef`](#interface-ModelRef) | type | ×9 | ×18 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:148` |
 | [`Json`](#interface-Json) | type | ×8 | ×16 |  | `src/frontend/lib/domain/threads.ts:28` |
 | [`CheckpointId`](#interface-CheckpointId) | type | ×6 | ×9 |  | `src/frontend/lib/domain/threads.ts:23` |
 | [`Harness`](#interface-Harness) | type | ×6 | ×9 | An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it… | `src/frontend/lib/domain/threads.ts:54` |
@@ -56,24 +58,27 @@ Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-ap
 | [`UiPart`](#interface-UiPart) | type | ×4 | ×9 | Tool output for people, never model context (contract gigachad-tool-server, "UI-only parts in a thread"). `toolCallId`… | `src/frontend/lib/domain/threads.ts:192` |
 | [`ContextUsage`](#interface-ContextUsage) | interface | ×3 | ×4 |  | `src/frontend/lib/domain/threads.ts:100-103` |
 | [`EngineEvent`](#interface-EngineEvent) | type | ×3 | ×4 |  | `src/frontend/lib/domain/threads.ts:136-145` |
+| [`PI_HARNESS`](#interface-PI_HARNESS) | constant | ×3 | ×5 | The engine's id of Pi as gigachad runs it: bare, loading only what the thread's role lists. | `src/frontend/lib/domain/threads.ts:259` |
 | [`ThreadCommand`](#interface-ThreadCommand) | type | ×3 | ×2 | Narrowed: the schema allows a null `description`, the command menu expects text. | `src/frontend/lib/domain/threads.ts:214` |
 | [`ThreadSearchResult`](#interface-ThreadSearchResult) | type | ×3 | ×3 | Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one. | `src/frontend/lib/domain/threads.ts:210` |
-| [`modelRefFor`](#interface-modelRefFor) | function | ×3 | ×5 | `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without… | `src/frontend/lib/domain/threads.ts:253-256` |
-| [`selectableHarnesses`](#interface-selectableHarnesses) | function | ×3 | ×3 | Harnesses a thread may start on or switch to: available, with models. | `src/frontend/lib/domain/threads.ts:259-261` |
+| [`modelRefFor`](#interface-modelRefFor) | function | ×3 | ×6 | `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without… | `src/frontend/lib/domain/threads.ts:253-256` |
+| [`selectableHarnesses`](#interface-selectableHarnesses) | function | ×3 | ×4 | Harnesses a thread may start on or switch to: bare, available, with models. | `src/frontend/lib/domain/threads.ts:273-275` |
 | [`Cursor`](#interface-Cursor) | type | ×2 | ×1 | Opaque resume point of an event stream: subscribing with it replays every event after it. | `src/frontend/lib/domain/threads.ts:26` |
 | [`DialogRequest`](#interface-DialogRequest) | type | ×2 | ×2 | `kind` input covers Pi's editor dialog too (`multiline`). | `src/frontend/lib/domain/threads.ts:124-134` |
 | [`ImageRef`](#interface-ImageRef) | interface | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:85-88` |
 | [`ImportableSession`](#interface-ImportableSession) | type | ×2 | ×4 | An interactive Pi or OMP session file not imported yet (contract pi-tab-threads); `importSession` makes it a thread.… | `src/frontend/lib/domain/threads.ts:207` |
 | [`Model`](#interface-Model) | type | ×2 | ×1 |  | `src/frontend/lib/domain/threads.ts:51` |
-| [`SHELL_UI_PART_TOOL`](#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the UI-only part a thread's `!`/`!!` run records. | `src/frontend/lib/domain/threads.ts:266` |
-| [`TranscriptItem`](#interface-TranscriptItem) | type | ×2 | ×5 |  | `src/frontend/lib/domain/threads.ts:90-98` |
-| [`TurnId`](#interface-TurnId) | type | ×2 | ×6 |  | `src/frontend/lib/domain/threads.ts:22` |
-| [`piCustomText`](#interface-piCustomText) | function | ×2 | ×2 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:293-297` |
-| [`shellRunOf`](#interface-shellRunOf) | function | ×2 | ×2 | The run a `shell` part's content holds; null for content without a command. | `src/frontend/lib/domain/threads.ts:280-290` |
+| [`SHELL_UI_PART_TOOL`](#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the UI-only part a thread's `!`/`!!` run records. | `src/frontend/lib/domain/threads.ts:280` |
+| [`TranscriptItem`](#interface-TranscriptItem) | type | ×2 | ×6 |  | `src/frontend/lib/domain/threads.ts:90-98` |
+| [`TurnId`](#interface-TurnId) | type | ×2 | ×7 |  | `src/frontend/lib/domain/threads.ts:22` |
+| [`firstNamedModel`](#interface-firstNamedModel) | function | ×2 | ×4 | A harness's first model that names a model, else its first. | `src/frontend/lib/domain/threads.ts:265-267` |
+| [`piCustomText`](#interface-piCustomText) | function | ×2 | ×2 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:307-311` |
+| [`shellRunOf`](#interface-shellRunOf) | function | ×2 | ×2 | The run a `shell` part's content holds; null for content without a command. | `src/frontend/lib/domain/threads.ts:294-304` |
 | [`Capability`](#interface-Capability) | type | ×1 | ×0 |  | `src/frontend/lib/domain/threads.ts:30-47` |
+| [`INHERITED_MODEL`](#interface-INHERITED_MODEL) | constant | ×1 | ×1 | The model id a harness lists for "its own pick" (Pi's default): names no model, so it is never offered or chosen by… | `src/frontend/lib/domain/threads.ts:262` |
 | [`ImportedFrom`](#interface-ImportedFrom) | type | ×1 | ×0 | The original session file (absolute `path`); `continuable` false: the engine refused it, so no engine action works on… | `src/frontend/lib/domain/threads.ts:201` |
 | [`SecretRequest`](#interface-SecretRequest) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:116-121` |
-| [`ShellRun`](#interface-ShellRun) | interface | ×1 | ×2 | A `!`/`!!` run as its `shell` UI-only part records it (contract pi-tab-threads, "Shell commands"). | `src/frontend/lib/domain/threads.ts:269-277` |
+| [`ShellRun`](#interface-ShellRun) | interface | ×1 | ×2 | A `!`/`!!` run as its `shell` UI-only part records it (contract pi-tab-threads, "Shell commands"). | `src/frontend/lib/domain/threads.ts:283-291` |
 | [`ThinkingLevel`](#interface-ThinkingLevel) | type | ×1 | ×0 |  | `src/frontend/lib/domain/threads.ts:49` |
 | [`ThreadClientFrame`](#interface-ThreadClientFrame) | type | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:222-224` |
 | [`ThreadServerFrame`](#interface-ThreadServerFrame) | type | ×1 | ×5 |  | `src/frontend/lib/domain/threads.ts:226-237` |
@@ -110,7 +115,7 @@ The engine-neutral transcript item every agent view renders (contract thread-vie
 
 <a id="interface-ModelRef"></a>
 
-**`ModelRef`** · `src/frontend/lib/domain/threads.ts:148` · type · ×9 files · ×15 uses
+**`ModelRef`** · `src/frontend/lib/domain/threads.ts:148` · type · ×9 files · ×18 uses
 
 ```ts
 export type ModelRef
@@ -257,6 +262,16 @@ export interface ContextUsage
 export type EngineEvent
 ```
 
+<a id="interface-PI_HARNESS"></a>
+
+**`PI_HARNESS`** · `src/frontend/lib/domain/threads.ts:259` · constant · ×3 files · ×5 uses
+
+```ts
+export const PI_HARNESS
+```
+
+The engine's id of Pi as gigachad runs it: bare, loading only what the thread's role lists.
+
 <a id="interface-ThreadCommand"></a>
 
 **`ThreadCommand`** · `src/frontend/lib/domain/threads.ts:214` · type · ×3 files · ×2 uses
@@ -279,7 +294,7 @@ Narrowed: the schema allows a hit without an `itemId` (the engine names no item)
 
 <a id="interface-modelRefFor"></a>
 
-**`modelRefFor`** · `src/frontend/lib/domain/threads.ts:253-256` · function · ×3 files · ×5 uses
+**`modelRefFor`** · `src/frontend/lib/domain/threads.ts:253-256` · function · ×3 files · ×6 uses
 
 ```ts
 export function modelRefFor(harness: Harness, model: Model, thinking: string | null): ModelRef
@@ -289,13 +304,13 @@ export function modelRefFor(harness: Harness, model: Model, thinking: string | n
 
 <a id="interface-selectableHarnesses"></a>
 
-**`selectableHarnesses`** · `src/frontend/lib/domain/threads.ts:259-261` · function · ×3 files · ×3 uses
+**`selectableHarnesses`** · `src/frontend/lib/domain/threads.ts:273-275` · function · ×3 files · ×4 uses
 
 ```ts
 export function selectableHarnesses(harnesses: Harness[]): Harness[]
 ```
 
-Harnesses a thread may start on or switch to: available, with models.
+Harnesses a thread may start on or switch to: bare, available, with models.
 
 <a id="interface-Cursor"></a>
 
@@ -346,7 +361,7 @@ export type Model
 
 <a id="interface-SHELL_UI_PART_TOOL"></a>
 
-**`SHELL_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:266` · constant · ×2 files · ×2 uses
+**`SHELL_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:280` · constant · ×2 files · ×2 uses
 
 ```ts
 export const SHELL_UI_PART_TOOL
@@ -356,7 +371,7 @@ The tool name of the UI-only part a thread's `!`/`!!` run records.
 
 <a id="interface-TranscriptItem"></a>
 
-**`TranscriptItem`** · `src/frontend/lib/domain/threads.ts:90-98` · type · ×2 files · ×5 uses
+**`TranscriptItem`** · `src/frontend/lib/domain/threads.ts:90-98` · type · ×2 files · ×6 uses
 
 ```ts
 export type TranscriptItem
@@ -364,15 +379,25 @@ export type TranscriptItem
 
 <a id="interface-TurnId"></a>
 
-**`TurnId`** · `src/frontend/lib/domain/threads.ts:22` · type · ×2 files · ×6 uses
+**`TurnId`** · `src/frontend/lib/domain/threads.ts:22` · type · ×2 files · ×7 uses
 
 ```ts
 export type TurnId
 ```
 
+<a id="interface-firstNamedModel"></a>
+
+**`firstNamedModel`** · `src/frontend/lib/domain/threads.ts:265-267` · function · ×2 files · ×4 uses
+
+```ts
+export function firstNamedModel(harness: Harness): Model | undefined
+```
+
+A harness's first model that names a model, else its first.
+
 <a id="interface-piCustomText"></a>
 
-**`piCustomText`** · `src/frontend/lib/domain/threads.ts:293-297` · function · ×2 files · ×2 uses
+**`piCustomText`** · `src/frontend/lib/domain/threads.ts:307-311` · function · ×2 files · ×2 uses
 
 ```ts
 export function piCustomText(content: unknown): string
@@ -382,7 +407,7 @@ The text of a Pi custom message's `content`: a string, or the text blocks of a b
 
 <a id="interface-shellRunOf"></a>
 
-**`shellRunOf`** · `src/frontend/lib/domain/threads.ts:280-290` · function · ×2 files · ×2 uses
+**`shellRunOf`** · `src/frontend/lib/domain/threads.ts:294-304` · function · ×2 files · ×2 uses
 
 ```ts
 export function shellRunOf(content: unknown): ShellRun | null
@@ -397,6 +422,16 @@ The run a `shell` part's content holds; null for content without a command.
 ```ts
 export type Capability
 ```
+
+<a id="interface-INHERITED_MODEL"></a>
+
+**`INHERITED_MODEL`** · `src/frontend/lib/domain/threads.ts:262` · constant · ×1 files · ×1 uses
+
+```ts
+export const INHERITED_MODEL
+```
+
+The model id a harness lists for "its own pick" (Pi's default): names no model, so it is never offered or chosen by itself.
 
 <a id="interface-ImportedFrom"></a>
 
@@ -418,7 +453,7 @@ export interface SecretRequest
 
 <a id="interface-ShellRun"></a>
 
-**`ShellRun`** · `src/frontend/lib/domain/threads.ts:269-277` · interface · ×1 files · ×2 uses
+**`ShellRun`** · `src/frontend/lib/domain/threads.ts:283-291` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface ShellRun

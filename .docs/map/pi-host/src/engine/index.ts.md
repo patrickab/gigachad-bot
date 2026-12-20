@@ -23,8 +23,9 @@ Engine bridge: serves harness-bridge's `Engine` (the t3 engine) to the backend o
 | [`EVENTS_PATH`](#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `pi-host/src/engine/index.ts:59` |
 | [`EngineBridge`](#interface-EngineBridge) | type | ×1 | ×1 |  | `pi-host/src/engine/index.ts:69-83` |
 | [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×2 | The data of one `/engine/events` socket; `stop` ends its engine iteration. | `pi-host/src/engine/index.ts:65` |
-| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 | A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read… | `pi-host/src/engine/index.ts:100-236` |
+| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 | A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read… | `pi-host/src/engine/index.ts:100-281` |
 | [`connectEngine`](#interface-connectEngine) | function | ×0 | ×0 | Connect to the t3 engine of the contract, reading the token file on each connect so a re-issued token is used. | `pi-host/src/engine/index.ts:86-94` |
+| [`lastSessionModel`](#interface-lastSessionModel) | function | ×0 | ×0 | The last `provider/model` and thinking level a Pi session file switched to. | `pi-host/src/engine/index.ts:342-360` |
 
 <a id="interface-EVENTS_PATH"></a>
 
@@ -54,7 +55,7 @@ The data of one `/engine/events` socket; `stop` ends its engine iteration.
 
 <a id="interface-createEngineBridge"></a>
 
-**`createEngineBridge`** · `pi-host/src/engine/index.ts:100-236` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `pi-host/src/engine/index.ts:100-281` · function · ×1 files · ×2 uses
 
 ```ts
 export function createEngineBridge(connect: () => Promise<Engine> = connectEngine, rolesDirectory = ROLES_DIRECTORY): EngineBridge
@@ -72,3 +73,13 @@ export async function connectEngine(): Promise<Engine>
 ```
 
 Connect to the t3 engine of the contract, reading the token file on each connect so a re-issued token is used.
+
+<a id="interface-lastSessionModel"></a>
+
+**`lastSessionModel`** · `pi-host/src/engine/index.ts:342-360` · function · ×0 files · ×0 uses
+
+```ts
+export async function lastSessionModel(path: string): Promise<{ model?: string; thinking?: string }>
+```
+
+The last `provider/model` and thinking level a Pi session file switched to.

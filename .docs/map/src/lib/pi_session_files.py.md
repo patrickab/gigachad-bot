@@ -16,30 +16,32 @@ Read-only transcripts of Pi and OMP session files that are not threads (contract
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionHeader`](#interface-SessionHeader) | class | ×1 | ×1 | A session file's header line; `title` only where OMP stores one. | `src/lib/pi_session_files.py:57-64` |
-| [`SessionSource`](#interface-SessionSource) | constant | ×1 | ×2 |  | `src/lib/pi_session_files.py:53` |
-| [`SessionTranscript`](#interface-SessionTranscript) | class | ×1 | ×2 |  | `src/lib/pi_session_files.py:101-103` |
+| [`SessionHeader`](#interface-SessionHeader) | class | ×1 | ×1 | A session file's header line; `title` only where OMP stores one. | `src/lib/pi_session_files.py:59-66` |
+| [`SessionSource`](#interface-SessionSource) | constant | ×1 | ×2 |  | `src/lib/pi_session_files.py:55` |
+| [`SessionTranscript`](#interface-SessionTranscript) | class | ×1 | ×2 |  | `src/lib/pi_session_files.py:107-109` |
 | [`ARCHIVE_DIRECTORY_NAME`](#interface-ARCHIVE_DIRECTORY_NAME) | constant | ×0 | ×0 |  | `src/lib/pi_session_files.py:43` |
+| [`FIRST_PROMPT_CHARS`](#interface-FIRST_PROMPT_CHARS) | constant | ×0 | ×0 |  | `src/lib/pi_session_files.py:172` |
 | [`INTERACTIVE_SESSION_ROOTS`](#interface-INTERACTIVE_SESSION_ROOTS) | constant | ×0 | ×0 |  | `src/lib/pi_session_files.py:42` |
 | [`SESSION_ROOTS`](#interface-SESSION_ROOTS) | constant | ×0 | ×0 |  | `src/lib/pi_session_files.py:34-40` |
 | [`SESSION_SUFFIX`](#interface-SESSION_SUFFIX) | constant | ×0 | ×0 |  | `src/lib/pi_session_files.py:46` |
-| [`SessionFacts`](#interface-SessionFacts) | class | ×0 | ×0 | What a session file's entries say about the session as a whole; None where no entry says it. | `src/lib/pi_session_files.py:68-78` |
-| [`SessionListing`](#interface-SessionListing) | class | ×0 | ×0 | One session file as the import picker shows it; `name` is Pi's last `session_info` name. | `src/lib/pi_session_files.py:82-97` |
-| [`StoredImage`](#interface-StoredImage) | class | ×0 | ×0 |  | `src/lib/pi_session_files.py:107-109` |
-| [`ThreadItem`](#interface-ThreadItem) | constant | ×0 | ×0 |  | `src/lib/pi_session_files.py:52` |
-| [`find_session_file`](#interface-find_session_file) | function | ×0 | ×0 | The session file whose header carries *session_id*, searched recursively under *roots* in order. | `src/lib/pi_session_files.py:130-141` |
-| [`is_archived_session_file`](#interface-is_archived_session_file) | function | ×0 | ×0 |  | `src/lib/pi_session_files.py:144-145` |
-| [`legacy_image_url`](#interface-legacy_image_url) | function | ×0 | ×0 |  | `src/lib/pi_session_files.py:523-524` |
-| [`list_sessions`](#interface-list_sessions) | function | ×0 | ×0 | Every session file under *roots*, newest change first; files with no session header are left out. | `src/lib/pi_session_files.py:148-151` |
-| [`read_image`](#interface-read_image) | function | ×0 | ×0 | The *image_index*-th image part of the entry *entry_id* (any branch), None when absent. | `src/lib/pi_session_files.py:301-315` |
-| [`read_session_facts`](#interface-read_session_facts) | function | ×0 | ×0 | The file's last name, model, thinking level and entry time, over every entry in file order. | `src/lib/pi_session_files.py:274-289` |
-| [`read_session_header`](#interface-read_session_header) | function | ×0 | ×0 | The header of a Pi or OMP session file, None when the file is no session file. | `src/lib/pi_session_files.py:112-127` |
-| [`read_transcript`](#interface-read_transcript) | function | ×0 | ×0 | The items of the file's active branch, oldest first; *session_id* builds the image URLs. | `src/lib/pi_session_files.py:267-271` |
-| [`to_pi_format`](#interface-to_pi_format) | function | ×0 | ×0 | The OMP session *path* as Pi JSONL; raises ValueError when it has no session header. | `src/lib/pi_session_files.py:215-246` |
+| [`SessionFacts`](#interface-SessionFacts) | class | ×0 | ×0 | What a session file's entries say about the session as a whole; None where no entry says it. | `src/lib/pi_session_files.py:70-80` |
+| [`SessionListing`](#interface-SessionListing) | class | ×0 | ×0 | One session file as the import picker shows it. | `src/lib/pi_session_files.py:84-103` |
+| [`StoredImage`](#interface-StoredImage) | class | ×0 | ×0 |  | `src/lib/pi_session_files.py:113-115` |
+| [`TOP_LEVEL_SESSION_DEPTH`](#interface-TOP_LEVEL_SESSION_DEPTH) | constant | ×0 | ×0 |  | `src/lib/pi_session_files.py:48` |
+| [`ThreadItem`](#interface-ThreadItem) | constant | ×0 | ×0 |  | `src/lib/pi_session_files.py:54` |
+| [`find_session_file`](#interface-find_session_file) | function | ×0 | ×0 | The session file whose header carries *session_id*, searched recursively under *roots* in order. | `src/lib/pi_session_files.py:136-147` |
+| [`is_archived_session_file`](#interface-is_archived_session_file) | function | ×0 | ×0 |  | `src/lib/pi_session_files.py:150-151` |
+| [`legacy_image_url`](#interface-legacy_image_url) | function | ×0 | ×0 |  | `src/lib/pi_session_files.py:573-574` |
+| [`list_sessions`](#interface-list_sessions) | function | ×0 | ×0 | Every top-level session file under *roots*, newest change first; files with no session header are left out. | `src/lib/pi_session_files.py:154-163` |
+| [`read_image`](#interface-read_image) | function | ×0 | ×0 | The *image_index*-th image part of the entry *entry_id* (any branch), None when absent. | `src/lib/pi_session_files.py:346-360` |
+| [`read_session_facts`](#interface-read_session_facts) | function | ×0 | ×0 | The file's last name, model, thinking level and entry time, over every entry in file order. | `src/lib/pi_session_files.py:319-334` |
+| [`read_session_header`](#interface-read_session_header) | function | ×0 | ×0 | The header of a Pi or OMP session file, None when the file is no session file. | `src/lib/pi_session_files.py:118-133` |
+| [`read_transcript`](#interface-read_transcript) | function | ×0 | ×0 | The items of the file's active branch, oldest first; *session_id* builds the image URLs. | `src/lib/pi_session_files.py:312-316` |
+| [`to_pi_format`](#interface-to_pi_format) | function | ×0 | ×0 | The OMP session *path* as Pi JSONL; raises ValueError when it has no session header. | `src/lib/pi_session_files.py:260-291` |
 
 <a id="interface-SessionHeader"></a>
 
-**`SessionHeader`** · `src/lib/pi_session_files.py:57-64` · class · ×1 files · ×1 uses
+**`SessionHeader`** · `src/lib/pi_session_files.py:59-66` · class · ×1 files · ×1 uses
 
 ```python
 class SessionHeader
@@ -49,7 +51,7 @@ A session file's header line; `title` only where OMP stores one.
 
 <a id="interface-SessionSource"></a>
 
-**`SessionSource`** · `src/lib/pi_session_files.py:53` · constant · ×1 files · ×2 uses
+**`SessionSource`** · `src/lib/pi_session_files.py:55` · constant · ×1 files · ×2 uses
 
 ```python
 SessionSource
@@ -57,7 +59,7 @@ SessionSource
 
 <a id="interface-SessionTranscript"></a>
 
-**`SessionTranscript`** · `src/lib/pi_session_files.py:101-103` · class · ×1 files · ×2 uses
+**`SessionTranscript`** · `src/lib/pi_session_files.py:107-109` · class · ×1 files · ×2 uses
 
 ```python
 class SessionTranscript
@@ -69,6 +71,14 @@ class SessionTranscript
 
 ```python
 ARCHIVE_DIRECTORY_NAME
+```
+
+<a id="interface-FIRST_PROMPT_CHARS"></a>
+
+**`FIRST_PROMPT_CHARS`** · `src/lib/pi_session_files.py:172` · constant · ×0 files · ×0 uses
+
+```python
+FIRST_PROMPT_CHARS
 ```
 
 <a id="interface-INTERACTIVE_SESSION_ROOTS"></a>
@@ -97,7 +107,7 @@ SESSION_SUFFIX
 
 <a id="interface-SessionFacts"></a>
 
-**`SessionFacts`** · `src/lib/pi_session_files.py:68-78` · class · ×0 files · ×0 uses
+**`SessionFacts`** · `src/lib/pi_session_files.py:70-80` · class · ×0 files · ×0 uses
 
 ```python
 class SessionFacts
@@ -110,25 +120,35 @@ thinking level and `updated_at` the last entry's timestamp.
 
 <a id="interface-SessionListing"></a>
 
-**`SessionListing`** · `src/lib/pi_session_files.py:82-97` · class · ×0 files · ×0 uses
+**`SessionListing`** · `src/lib/pi_session_files.py:84-103` · class · ×0 files · ×0 uses
 
 ```python
 class SessionListing
 ```
 
-One session file as the import picker shows it; `name` is Pi's last `session_info` name.
+One session file as the import picker shows it.
+
+`name` is Pi's last `session_info` name, `first_prompt` the start of its first user message.
 
 <a id="interface-StoredImage"></a>
 
-**`StoredImage`** · `src/lib/pi_session_files.py:107-109` · class · ×0 files · ×0 uses
+**`StoredImage`** · `src/lib/pi_session_files.py:113-115` · class · ×0 files · ×0 uses
 
 ```python
 class StoredImage
 ```
 
+<a id="interface-TOP_LEVEL_SESSION_DEPTH"></a>
+
+**`TOP_LEVEL_SESSION_DEPTH`** · `src/lib/pi_session_files.py:48` · constant · ×0 files · ×0 uses
+
+```python
+TOP_LEVEL_SESSION_DEPTH
+```
+
 <a id="interface-ThreadItem"></a>
 
-**`ThreadItem`** · `src/lib/pi_session_files.py:52` · constant · ×0 files · ×0 uses
+**`ThreadItem`** · `src/lib/pi_session_files.py:54` · constant · ×0 files · ×0 uses
 
 ```python
 ThreadItem
@@ -136,7 +156,7 @@ ThreadItem
 
 <a id="interface-find_session_file"></a>
 
-**`find_session_file`** · `src/lib/pi_session_files.py:130-141` · function · ×0 files · ×0 uses
+**`find_session_file`** · `src/lib/pi_session_files.py:136-147` · function · ×0 files · ×0 uses
 
 ```python
 def find_session_file(session_id: str, roots: Iterable[Path] = SESSION_ROOTS) -> Path | None
@@ -148,7 +168,7 @@ The file name usually ends in the id, so those files are checked first; every ot
 
 <a id="interface-is_archived_session_file"></a>
 
-**`is_archived_session_file`** · `src/lib/pi_session_files.py:144-145` · function · ×0 files · ×0 uses
+**`is_archived_session_file`** · `src/lib/pi_session_files.py:150-151` · function · ×0 files · ×0 uses
 
 ```python
 def is_archived_session_file(path: Path) -> bool
@@ -156,7 +176,7 @@ def is_archived_session_file(path: Path) -> bool
 
 <a id="interface-legacy_image_url"></a>
 
-**`legacy_image_url`** · `src/lib/pi_session_files.py:523-524` · function · ×0 files · ×0 uses
+**`legacy_image_url`** · `src/lib/pi_session_files.py:573-574` · function · ×0 files · ×0 uses
 
 ```python
 def legacy_image_url(session_id: str, entry_id: str, image_index: int) -> str
@@ -164,17 +184,21 @@ def legacy_image_url(session_id: str, entry_id: str, image_index: int) -> str
 
 <a id="interface-list_sessions"></a>
 
-**`list_sessions`** · `src/lib/pi_session_files.py:148-151` · function · ×0 files · ×0 uses
+**`list_sessions`** · `src/lib/pi_session_files.py:154-163` · function · ×0 files · ×0 uses
 
 ```python
 def list_sessions(roots: Iterable[Path]) -> list[SessionListing]
 ```
 
-Every session file under *roots*, newest change first; files with no session header are left out.
+Every top-level session file under *roots*, newest change first; files with no session header are left out.
+
+Pi and OMP keep a session at `<root>/<cwd-dir>/<file>`; deeper files are subagent runs of a session
+(OMP `<session-dir>/<Agent>.jsonl`, pi-subagents `.../run-0/session.jsonl`), and several share one
+session id, so they are no sessions of their own.
 
 <a id="interface-read_image"></a>
 
-**`read_image`** · `src/lib/pi_session_files.py:301-315` · function · ×0 files · ×0 uses
+**`read_image`** · `src/lib/pi_session_files.py:346-360` · function · ×0 files · ×0 uses
 
 ```python
 def read_image(path: Path, entry_id: str, image_index: int) -> StoredImage | None
@@ -184,7 +208,7 @@ The *image_index*-th image part of the entry *entry_id* (any branch), None when 
 
 <a id="interface-read_session_facts"></a>
 
-**`read_session_facts`** · `src/lib/pi_session_files.py:274-289` · function · ×0 files · ×0 uses
+**`read_session_facts`** · `src/lib/pi_session_files.py:319-334` · function · ×0 files · ×0 uses
 
 ```python
 def read_session_facts(path: Path) -> SessionFacts
@@ -194,7 +218,7 @@ The file's last name, model, thinking level and entry time, over every entry in 
 
 <a id="interface-read_session_header"></a>
 
-**`read_session_header`** · `src/lib/pi_session_files.py:112-127` · function · ×0 files · ×0 uses
+**`read_session_header`** · `src/lib/pi_session_files.py:118-133` · function · ×0 files · ×0 uses
 
 ```python
 def read_session_header(path: Path) -> SessionHeader | None
@@ -204,7 +228,7 @@ The header of a Pi or OMP session file, None when the file is no session file.
 
 <a id="interface-read_transcript"></a>
 
-**`read_transcript`** · `src/lib/pi_session_files.py:267-271` · function · ×0 files · ×0 uses
+**`read_transcript`** · `src/lib/pi_session_files.py:312-316` · function · ×0 files · ×0 uses
 
 ```python
 def read_transcript(path: Path, session_id: str) -> SessionTranscript
@@ -214,7 +238,7 @@ The items of the file's active branch, oldest first; *session_id* builds the ima
 
 <a id="interface-to_pi_format"></a>
 
-**`to_pi_format`** · `src/lib/pi_session_files.py:215-246` · function · ×0 files · ×0 uses
+**`to_pi_format`** · `src/lib/pi_session_files.py:260-291` · function · ×0 files · ×0 uses
 
 ```python
 def to_pi_format(path: Path) -> str

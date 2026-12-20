@@ -19,6 +19,7 @@ App-wide settings: tab defaults from the backend config, the Neovim editor setti
 - [`src/frontend/app/_components/App.tsx`](../app/_components/App.tsx.md)
 - [`src/frontend/app/_components/AppShell.tsx`](../app/_components/AppShell.tsx.md)
 - [`src/frontend/app/_components/AppSidebar.tsx`](../app/_components/AppSidebar.tsx.md)
+- [`src/frontend/app/_components/TabContent.tsx`](../app/_components/TabContent.tsx.md)
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](TabContext.tsx.md)
 - [`src/frontend/features/ambient/AmbientBackdrop.tsx`](../features/ambient/AmbientBackdrop.tsx.md)
@@ -46,7 +47,7 @@ App-wide settings: tab defaults from the backend config, the Neovim editor setti
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useHostAccess`](#interface-useHostAccess) | function | ×9 | ×9 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:84-86` |
+| [`useHostAccess`](#interface-useHostAccess) | function | ×10 | ×10 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:84-86` |
 | [`useNeovimSetting`](#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:79-81` |
 | [`TabConfig`](#interface-TabConfig) | interface | ×5 | ×8 |  | `src/frontend/contexts/SettingsContext.tsx:14-28` |
 | [`useSettings`](#interface-useSettings) | function | ×3 | ×3 |  | `src/frontend/contexts/SettingsContext.tsx:74-76` |
@@ -58,7 +59,7 @@ App-wide settings: tab defaults from the backend config, the Neovim editor setti
 
 <a id="interface-useHostAccess"></a>
 
-**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:84-86` · function · ×9 files · ×9 uses
+**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:84-86` · function · ×10 files · ×10 uses
 
 ```tsx
 export function useHostAccess(): boolean
