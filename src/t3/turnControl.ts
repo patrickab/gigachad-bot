@@ -15,6 +15,8 @@
 //   the final message and records the value on the run (read by `mapping.ts`)
 // - Context blocks go out as `message.dispatch`'s `context` records, referenced from the text (see `mapping.ts`);
 //   the fork expands them at turn start and at a steer, for every driver alike
+// - Every message carries its text as `titleSeed`: the fork uses it only for a thread without messages whose title
+//   is still its placeholder, titles the thread with it and has the title generated (see `DEFAULT_SESSION_TITLE`)
 // - Declares the capabilities it supports in `CAPABILITIES`, and per bare harness those its conformance run has not
 //   proven in `UNPROVEN_CAPABILITIES_BY_HARNESS`; `engine.ts` assembles the engine's and each harness's set from them
 // - `send` rejects `unsupported` for each capability the input uses that the session's harness does not declare,
@@ -152,16 +154,28 @@ function dispatchMessage(
   },
 ): Promise<unknown> {
   const isQueued = message.dispatchMode.type === "queue_after_active";
+  const titleSeed = titleSeedOf(message.text);
   return translatingWireErrors(
     wire.call("orchestration.dispatchCommand", {
       ...COMMAND_ORIGIN,
       ...message,
+      ...(titleSeed === "" ? {} : { titleSeed }),
       type: "message.dispatch",
       commandId: crypto.randomUUID(),
       attachments: [],
       ...(isQueued ? { explicitQueue: true } : {}),
     }),
   );
+}
+
+const TITLE_SEED_CHARS = 80;
+/** A context reference `[label](t3-context://…)` (see `mapping.ts`); the seed keeps its label. */
+const CONTEXT_REFERENCE = /\[([^\]]*)\]\(t3-context:\/\/[^)]*\)/gu;
+
+/** The message text as a provisional title: references as their labels, on one line, cut to `TITLE_SEED_CHARS`. */
+export function titleSeedOf(text: string): string {
+  const line = text.replace(CONTEXT_REFERENCE, "$1").replace(/\s+/gu, " ").trim();
+  return line.length <= TITLE_SEED_CHARS ? line : `${line.slice(0, TITLE_SEED_CHARS - 1).trimEnd()}…`;
 }
 
 /** Rejects `not_found` for an unknown session and `unsupported` when its harness does not declare `capability`. */

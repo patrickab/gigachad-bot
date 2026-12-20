@@ -78,7 +78,8 @@ import * as usageGroup from "./usage";
 import type { Wire } from "./wire";
 import type { T3Project, T3Provider, T3ShellSnapshot, T3ThreadProjection, T3ThreadStreamItem } from "./wireTypes";
 
-const DEFAULT_SESSION_TITLE = "New session";
+/** The fork's placeholder of an untitled thread: the first message's `titleSeed` replaces it and starts title generation. */
+const DEFAULT_SESSION_TITLE = "New thread";
 /** The fork's event for the launch's workspace update (and any later metadata update) of a thread. */
 const WORKSPACE_RECORDED_EVENT = "thread.metadata-updated";
 const TURN_ITEM_EVENT = "turn-item.updated";
