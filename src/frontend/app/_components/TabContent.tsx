@@ -21,7 +21,8 @@ import { TopBarSlotProvider } from "@/features/navigation/TopBarSlots"
 import { RawFileView } from "@/features/editor/RawFileView"
 import { newPiItem, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import type { Attachment } from "@/lib/domain/types"
-import type { PiLaunch } from "@/features/pi/PiTab"
+import { useLaunchHarness, type PiLaunch } from "@/features/pi/PiTab"
+import { useHostAccess } from "@/contexts/SettingsContext"
 import { PiWorkspacePicker } from "@/features/pi/PiWorkspacePicker"
 import { useCanvasView } from "@/features/editor/canvas/useCanvasView"
 import { useStore } from "@/hooks/useStore"
@@ -112,15 +113,24 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
   const pickFolder = (picked: string | null) => setFolder(picked === null ? null : picked.replace(/\/+$/, "") || "/")
   const [launch, setLaunch] = useState<PiLaunch | null>(null)
   const isEmptyChat = !hasMessages && !historyLoading && !isStreaming
-  const handleSend = (text: string, attachments: Attachment[]) => {
+  // The harness the session starts on, Pi by default; a harness other than Pi needs a folder, the plain chat runs on the gateway
+  const launchHarness = useLaunchHarness()
+  const hostAccess = useHostAccess()
+  const [harnessNotice, setHarnessNotice] = useState<string | null>(null)
+  const handleSend = (text: string, attachments: Attachment[]): boolean => {
+    if (isEmptyChat && folder === null && launchHarness.modelRef) {
+      setHarnessNotice("Pick a folder to start the session in")
+      return false
+    }
     if (folder === null || !isEmptyChat) {
       turns.handleSend(text, attachments)
-      return
+      return true
     }
-    // The Pi tab starts the session on the chat's selected model (when Pi offers it) and thinking level
-    setLaunch({ text, attachments, model: config.selectedModel || null, thinking: reasoningEffort })
+    // The Pi tab starts the session on the harness and model picked here, else on the chat's model (when Pi offers it) and thinking level
+    setLaunch({ text, attachments, model: config.selectedModel || null, thinking: reasoningEffort, modelRef: launchHarness.modelRef })
     pickFolder(null)
     onOpenItem(newPiItem(folder, projectSlug))
+    return true
   }
 
   const chatBody = (
@@ -142,8 +152,8 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
       slug={projectSlug}
       attachmentActions={attachmentActions}
       attachMenuItems={attachMenuItems}
-      composerLeading={isEmptyChat ? <PiWorkspacePicker folder={folder} onChange={pickFolder} onOpenThread={(thread) => onOpenItem(threadItem(thread, projectSlug))} /> : undefined}
-      composerNotice={turns.turnError || docs.architectureError || undefined}
+      composerLeading={isEmptyChat ? <PiWorkspacePicker folder={folder} onChange={(picked) => { setHarnessNotice(null); pickFolder(picked) }} onOpenThread={(thread) => onOpenItem(threadItem(thread, projectSlug))} /> : undefined}
+      composerNotice={(isEmptyChat && launchHarness.modelRef ? harnessNotice : null) || turns.turnError || docs.architectureError || undefined}
     />
   )
 
@@ -162,6 +172,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
           chatBody={chatBody}
           launch={launch}
           onLaunched={() => setLaunch(null)}
+          launchHarness={isEmptyChat && hostAccess ? launchHarness : null}
         />
         {isActive && standaloneFile && (
           // File-picker overlays sit below the bar, over whatever surface is open.
