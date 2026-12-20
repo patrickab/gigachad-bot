@@ -32,6 +32,9 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The ambient backdrop package (src/frontend/packages/deepfocus-ambient) is a submodule.
+          submodules: true
 
       - name: Read toolchain pins
         id: pins
