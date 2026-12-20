@@ -518,24 +518,102 @@ isRenderedPath(".docs/map/ts.md");                                  // true
 
 ## Viewer
 
-`repo-map` without a repository argument opens a start page listing every known repository (see Checkout record); `repo-map <name>` or `repo-map <path>` opens one repository's graph. One server serves all repositories. The contract `repo-map-viewer` (memory-store `run/contract/repo-map-viewer.md`) owns the documents, routes, page and command rules.
+`repo-map` without a repository argument opens a start page listing every known repository (see Checkout record); `repo-map <name>` or `repo-map <path>` opens one repository in the explorer. One server serves all repositories. Contracts (memory-store): `repo-map-viewer` owns the command, the graph document and the base routes; `explorer-api` the node page and search index; `explorer-client` the page's modules and keys; `explorer-page-embedding` what a shell loading the page (e.g. a Tauri app) may rely on.
 
 - Start page: one entry per listed repository, in the listing's order
   - Available: its name, the first line of its root overview when it has one, and its number of files per state (unexplored, stale, check, current), linking to its graph
     - Line and counts are derived in the page from the repository's graph; each entry fills as soon as its own graph arrived, a failed load shows its message in that entry
   - Not available: its name, that it is not available and its last path; no link, never left out
   - The list and the graphs are loaded again each time the start page is shown
-- The URL's fragment selects the view, without a page load (the browser's back button works)
-  - `#/<encodeURIComponent(name)>`: that repository's graph; `#/`: the start page
-  - No fragment: the start page, or the repository of a single-repository static copy
-- Graph of one repository: one node per file and per directory of its module map
-  - Coloured by state: a file by its note's state, a directory `unexplored` without overview, `stale` with stale reasons, else `current`
+- Graph document of one repository (`/api/graph`): one node per file and per directory of its module map
+  - Node id: a file's path, a directory's path plus `/`, the root `/`
+  - State: a file's note state, a directory `unexplored` without overview, `stale` with stale reasons, else `current`
   - Edges: containment (directory to what is directly inside it) and imports (file to file it imports)
-  - Nodes, selection, positions and camera start anew when the repository changes; a name the data source does not know shows the failure and the way back
-- Reader: a node's note or overview, markdown rendered and sanitised (marked, DOMPurify)
-- Search, a filter by state, a switch hiding import edges, and a way back to the start page
-- Header shows the repository's name as listed
-- A repository's page shows `<n> files parsed with errors` when its graph's `parseErrorFileCount` is not 0
+
+### Layout
+
+| Region | Holds |
+| --- | --- |
+| Top bar | sidebar toggle, back/forward, all repositories, the repository's name with its file and directory counts, `<n> files parsed with errors` when `parseErrorFileCount` is not 0, live pill (`Live`, `Not live`, `Static`), page panel toggle, theme (dark/light) |
+| Sidebar (left) | repository switcher (every listed repository plus `All repositories`), search trigger, file tree |
+| Canvas (centre) | the repository as nested circles; legend, imports switch, fit, focus control |
+| Wiki panel (right) | the selection's page; drag handle to resize (double-click closes), close button |
+
+- Theme, sidebar collapsed, page panel width and closed state persist in localStorage; the page panel opens again on every selection, not on a repository change
+- A failed first load of a repository's graph (e.g. a name the listing does not know) is shown in the page with the way back; the panels stay empty
+- File tree
+  - Directories before files, each by name in code units; only rows of open directories exist, so thousands of files stay fluid
+  - A selection from anywhere opens its ancestors, marks its row and scrolls it into view; a reload keeps open directories and scroll position
+  - Keys while the tree has focus: Up/Down/Home/End move, Right/Left open/close, Enter selects; keys with a modifier are left alone
+- Canvas: own Canvas2D renderer (`ts/visualize/client/canvas.ts`, pure logic in `canvas-lib.ts`)
+  - Stable layout: nested circle packing, a file sized by its bytes, a directory enclosing its children; positions depend only on the set of nodes and their sizes, never on input order or time
+  - A reload with the same nodes and edges keeps layout and camera and takes the new states; a file whose size alone changed keeps its old radius until the topology changes
+  - Semantic zoom: a directory opens into its children once its circle is drawn at least 170 px in radius; a folded directory is a labelled cluster standing for everything below it
+  - Imports fold coarser than nodes: a directory's imports resolve to its content once its children lie 50 px apart on screen; one weighted edge per pair of drawn nodes, at most 1,500 a frame, heaviest first
+  - Labels at a fixed screen size, never overlapping
+  - Drag pans, wheel zooms around the pointer, the fit control or F fits the view; a selection from outside the canvas moves the camera to the node, one on the canvas keeps it
+  - Legend doubles as the state filter (a directory stays while any file below it is shown); the imports switch hides import edges
+  - Highlight: the selection (else the hovered node) shows what it imports (filled arrowheads, ring on the circle) and what imports it (open arrowheads, ring just outside), in two colours named in the legend; a selection dims everything else to 16% opacity
+    - A directory stands for the files below it; a neighbour inside a folded cluster lights up the cluster
+    - At most 300 highlighted edges per direction, nearest hops first
+  - Focus mode: only the selection's neighbourhood up to N hops (1 to 6, default 1, imports outward only or importers inward only) and the directories around it are drawn and clickable; the view fits it. The layout never changes, so leaving focus mode shows the whole map as before; focus mode stays on for the next selection
+- Wiki panel: the store's page of the selection (`/api/page`)
+  - At once what the graph node holds (path, state, summary), replaced by the page when it arrives; a failed load shows its message there
+  - File: place, state with its reason (changed imports for `check`), note with entry line and lists, Imports, Imported by, Interfaces
+  - Directory: place, state with stale reasons, overview, contents, entry points, Imports from, Imported by, Interfaces
+  - Every path naming a node, and inline code naming one, is a link that selects it
+  - Markdown through marked, then DOMPurify; every other string escaped
+  - Pages are kept until the next graph change or repository change
+
+### Fragment, history and title
+
+- The URL's fragment is the only source of the repository and the selection, without a page load; clicks, back/forward, reload and a pasted link take the same path
+  - `#/<encodeURIComponent(name)>`: that repository without selection; `#/`: the start page
+  - A selection follows after one more `/`: the node id with each `/`-separated segment through encodeURIComponent, e.g. `#/repo-map/ts/views/views.ts` (file), `#/repo-map/ts/views/` (directory), `#/repo-map//` (root)
+  - No fragment: the start page, or the repository of a single-repository static copy
+- History is the browser's session history: every selection the user makes is one entry; back/forward of the browser, the top bar's buttons, Alt+Left/Right and mouse buttons 3/4 step through selections, one step per press
+- A graph reload keeps a selection that still names a node
+- `document.title`: `<selection> · <repository> · repo-map`, `<repository> · repo-map` or `repo-map`; `<selection>` is the path as shown (a directory with `/`)
+
+### Keys
+
+| Input | Effect |
+| --- | --- |
+| Ctrl+K | opens the search palette, also from a text field |
+| Esc | closes the palette or the open repository switcher; otherwise clears the selection |
+| F | fits the canvas; not in a text field, not with a modifier |
+| Alt+Left / Alt+Right, mouse buttons 3 / 4 | one step back / forward in the session history |
+| wheel over the canvas | zoom |
+
+- Never handled nor `preventDefault`ed: Ctrl+= / Ctrl++ / Ctrl+- / Ctrl+0 and wheel with Ctrl held; page zoom stays the browser's or the shell's
+- The page calls no shell API and works the same in a browser; every asset and API URL is relative (`./client.js`, `./api/...`), so it works behind a reverse proxy that strips a path prefix, as long as the page URL ends with `/`
+- Once loaded, a failing API request is shown inside the page; the page never navigates away
+
+### Search
+
+- The palette (Ctrl+K or the sidebar's trigger, while a repository is shown) ranks the repository's nodes per keystroke over path, summary and page text (`/api/search-index`); at most 50 results; Up/Down move, Enter selects, Esc or a click outside closes
+- The search index loads at the first opening per repository and again at the first opening after a graph change; until it arrived, or when it failed, paths and summaries alone are ranked and the status line says so
+- Index entry per node: id, summary, and the page's text beyond path and summary: a file's note description, entry line, list lines and interface names and descriptions; a directory's overview text
+- Ranking (`ts/visualize/client/palette-lib.ts`):
+  - The query splits at whitespace, case-folded; every word must match somewhere
+  - A word's class is its best match: node name, rest of the path, summary, page text, in this order
+  - Path matching skips `/ . _ -`, so `visualizeclient` finds `visualize/client`
+  - Order: sum of the words' classes, then fewer skipped separators, then earlier positions, then id by code units
+
+### Frame times
+
+Measured on an i7-12700 in headless Chrome 158 (agent-browser), software rasterisation (SwiftShader, no GPU), no CPU throttling, window 2400x1600, canvas 1188x1528 at pixel ratio 1. Not measured on an Intel Iris Xe laptop: the 60 fps target there is unconfirmed.
+
+| Repository | Run | Median | p95 | Worst |
+| --- | --- | --- | --- | --- |
+| gigachad-bot (1,133 nodes) | 4 s wheel zoom in, 4 s drag pan, 4 s zoom out | 16.7 ms | 16.7 ms | 16.8 ms |
+| gigachad-t3code (6,295 nodes, 18,527 imports) | same | 16.7 ms | 33.2 ms | 50 ms (zoom) |
+| gigachad-t3code | 180 frames of wheel zoom, hub file selected (dimmed) | 16.7 ms | 33.4 ms | 33.4 ms |
+| gigachad-t3code | same, focus mode 2 hops | 16.7 ms | 33.4 ms | 50.1 ms |
+| gigachad-bot | same, focus mode 2 hops | 16.7 ms | 16.8 ms | 16.8 ms |
+
+- Graph arrival to drawn layout: about 60 ms on gigachad-bot, about 300 ms on gigachad-t3code (JSON parse, layout)
+- Rasterising long or wide translucent lines dominates frame time in software; dashed lines took a hub's frames to 50–116 ms, so the canvas draws none
 
 ### Flags
 
@@ -550,7 +628,9 @@ isRenderedPath(".docs/map/ts.md");                                  // true
   - keep the default bind and forward the port: `ssh -N -L 4321:127.0.0.1:4321 <machine>`, then open `http://127.0.0.1:4321/` locally
 - `--export <dir>`: writes a static copy to `<dir>`, prints the path of its `index.html` and exits; no server, no browser
   - Files: `index.html`, `client.js`, `styles.css`, `vendor/<name>` (libraries and licences), `graph.js`; no file name comes from a repository's name
-  - `graph.js` sets `window.REPO_MAP_STATIC` to the data of the moment of the export: the listing, a graph per exported repository, and the repository to open on
+  - `graph.js` sets `window.REPO_MAP_STATIC` to the data of the moment of the export: the listing, and per exported repository its graph, the page of every node and its search index, and the repository to open on
+    - The page answers pages and search from it; the copy has the whole explorer
+    - Size, measured on an i7-12700: gigachad-bot (1,133 nodes) 6.8 MB, gigachad-t3code (6,295 nodes) 31.9 MB; the graph alone is 1.2 MB and 7.3 MB of that
     - Without a repository argument: the start page, the whole listing and the graph of every available repository
     - With one: that repository only, opened without a fragment; a repository that is not available fails
   - Everything is read before anything is written: a failing read leaves `<dir>` as it was
@@ -561,10 +641,13 @@ isRenderedPath(".docs/map/ts.md");                                  // true
 
 ### Reload
 
-- The server keeps no state of a repository: no loop, no timer, no event stream; each request lists or reads at its moment, so an idle server reads nothing and a new or changed repository needs no restart
+- No loop, no timer, no event stream on the server: each request lists or reads at its moment, so an idle server reads nothing and a new or changed repository needs no restart
+  - `/api/repositories` and `/api/graph` always read fresh
+  - `/api/page` and `/api/search-index` may answer from the last snapshot of the repository, kept per repository, when a check at the request shows it unchanged: the git index and `.repomapignore`, every tree file (inode, size, mtime, ctime) and every store file but the parse cache; else a fresh read. The answer equals a fresh read's
+  - Trap: a write within the file system's timestamp granularity that keeps the size, during a read, goes unseen
 - While a repository's graph is shown, the page fetches it again in a loop, one fetch at a time
   - Pause after each fetch: at least 1 second and at least ten times that fetch's duration, so reading costs a bounded share of one core
-  - An answer with the same text changes nothing; a different one is shown with layout and camera kept when the nodes and edges are the same, the selection kept, and a toast that the map was updated
+  - An answer with the same text changes nothing; a different one is shown with layout and camera kept when the nodes and edges are the same, the selection kept, and a toast that the map was updated; kept pages and the search index are dropped
   - A failed fetch keeps the shown graph and marks the live indicator as not live; the loop goes on
   - The loop ends when the view leaves that repository
 - The static copy never reloads
@@ -582,13 +665,18 @@ isRenderedPath(".docs/map/ts.md");                                  // true
 | --- | --- |
 | `/`, `/index.html`, `/client.js`, `/styles.css`, `/vendor/<name>` | the page and its assets |
 | `/api/repositories` | the listing (`KnownRepository[]`) as JSON |
-| `/api/graph?repository=<name>` | that repository's graph as JSON; 404 `text/plain` for a missing parameter, an unknown name or a repository that is not available (naming its last path), 500 when the read fails |
+| `/api/graph?repository=<name>` | that repository's graph as JSON |
+| `/api/page?repository=<name>&node=<id>` | the node's page: its view of Views of the map at detail full (`FileMapView` or `DirectoryMapView`) as JSON; a directory's id ends with `/` (`node=src` names a file) |
+| `/api/search-index?repository=<name>` | `{ repository, entries }`, one entry `{ id, summary, text }` per graph node, sorted by id |
 
-- A repository name selects an entry of the listing by equality and is never joined into a path; every string of a repository reaches the page escaped or as text
-- No request to another machine: a Content-Security-Policy names no remote origin, and the libraries are vendored under `ts/visualize/vendor/` with their licences
-  - force-graph 1.49.5, marked 12.0.2, DOMPurify 3.4.12, byte-identical to the packages' files
+- The three `/api/` routes with a parameter answer 404 `text/plain` for a missing parameter, an unknown name, a repository that is not available (naming its last path) or, for `/api/page`, a node id that is no directory (resp. file) of the map; 500 when the read fails
+- A repository name selects an entry of the listing by equality and is never joined into a path; a node id only selects a view of the read map; every string of a repository reaches the page escaped or as text
+- No request to another machine: a Content-Security-Policy names no remote origin, and the libraries are vendored under `ts/visualize/vendor/` with their licences; the page loads every `.js` of that directory
+  - marked 12.0.2, DOMPurify 3.4.12, byte-identical to the packages' files
+  - The canvas's sibling packing is adapted from d3-hierarchy (ISC), licence in `ts/visualize/vendor/LICENSE.d3-hierarchy.txt`
   - Parts adapted from OpenWiki (MIT), licence in `ts/visualize/vendor/LICENSE.openwiki.txt`
-- The page stores only its own layout preferences (localStorage)
+  - Fonts (Outfit, JetBrains Mono, OFL 1.1) are inlined into `styles.css` as data URLs
+- The page stores only its theme and layout preferences (localStorage)
 - The API (`ts/index.ts`) exports nothing of the viewer and never loads it
 
 ## Directory pages

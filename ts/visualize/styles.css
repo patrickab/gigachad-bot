@@ -2,9 +2,11 @@
    floating cards with a symmetric shadow and no outline, Outfit for text and JetBrains Mono for paths.
    The values copy gigachad-bot's src/frontend/packages/chat-ui/src/palette.css; change them together.
    The fonts' @font-face rules are prepended by assets.ts from ts/visualize/fonts/.
-   Variables the graph canvas reads (--graph-*, --node-label, --*-edge, --cluster-*, --selected-ring) are plain
+   Variables the graph canvas reads (--graph-bg, --node-label, --imports-edge, --cluster-fill, --selected-ring) are plain
    oklch() literals: the canvas cannot resolve var() or color-mix().
-   The state colours come from client-lib.ts STATE_COLORS through --state-<state>-color (set by client.ts). */
+   The state colours come from client-lib.ts STATE_COLORS through --state-<state>-color (set by client.ts).
+   This file holds the tokens and the regions' frame; what a panel draws inside its region lives in client/<panel>.css,
+   which assets.ts appends after this file in file-name order. */
 
 :root {
   --font-sans: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -53,11 +55,8 @@
 
   --graph-bg: oklch(9% 0.006 70);
   --node-label: oklch(75% 0.013 70);
-  --contains-edge: oklch(75% 0.013 70 / 0.2);
   --cluster-fill: oklch(94% 0.01 75 / 0.035);
-  --cluster-ring: oklch(94% 0.01 75 / 0.08);
   --imports-edge: oklch(75% 0.013 70 / 0.22);
-  --highlighted-edge: oklch(94% 0.01 75 / 0.9);
   --selected-ring: oklch(94% 0.01 75);
 
   --parse-error-bg: color-mix(in oklab, oklch(68% 0.2 25) 12%, transparent);
@@ -87,11 +86,8 @@
 
   --graph-bg: oklch(96.5% 0.007 85);
   --node-label: oklch(46% 0.012 85);
-  --contains-edge: oklch(46% 0.012 85 / 0.22);
   --cluster-fill: oklch(30% 0.012 85 / 0.035);
-  --cluster-ring: oklch(30% 0.012 85 / 0.09);
   --imports-edge: oklch(46% 0.012 85 / 0.22);
-  --highlighted-edge: oklch(30% 0.012 85 / 0.9);
   --selected-ring: oklch(30% 0.012 85);
 
   --parse-error-bg: color-mix(in oklab, oklch(52% 0.22 25) 10%, transparent);
@@ -140,9 +136,7 @@ svg {
 }
 
 /* Scrollbars: thin and quiet everywhere */
-.sidebar,
 .detail,
-.legend,
 .start {
   scrollbar-width: thin;
   scrollbar-color: var(--edge-strong) transparent;
@@ -163,11 +157,23 @@ svg {
 .topbar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 60px;
+  gap: 6px;
+  height: 56px;
   padding: 0 var(--gap);
   flex: 0 0 auto;
   z-index: 10;
+}
+/* Controls keep their size; only the brand's repository line gives way on a narrow window */
+.topbar > * {
+  flex-shrink: 0;
+}
+.topbar > .brand,
+.topbar > .spacer {
+  flex-shrink: 1;
+}
+.history-buttons {
+  display: flex;
+  gap: 2px;
 }
 .brand {
   display: flex;
@@ -180,6 +186,7 @@ svg {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   width: var(--control-h);
   height: var(--control-h);
   border-radius: 999px;
@@ -196,6 +203,7 @@ svg {
   font-size: 15px;
   color: var(--heading);
   white-space: nowrap;
+  overflow: hidden;
 }
 .brand .title small {
   overflow: hidden;
@@ -211,113 +219,35 @@ svg {
 }
 .spacer {
   flex: 1;
-}
-.divider {
-  width: 4px;
+  min-width: 0;
 }
 
-/* Controls share one height, radius and hover */
-.search-box,
-.toggle,
-.back,
+/* Quiet chrome: icon buttons are bare glyphs until hovered */
 .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h);
   height: var(--control-h);
-  border-radius: 999px;
+  padding: 0;
   border: none;
-  background: var(--panel);
-  box-shadow: var(--shadow), var(--inner-highlight);
-  color: var(--text);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
   transition:
     background 0.12s var(--ease),
-    border-color 0.12s var(--ease),
-    color 0.12s var(--ease),
-    opacity 0.12s var(--ease);
+    color 0.12s var(--ease);
 }
-.toggle:hover,
-.back:hover,
 .icon-btn:hover {
-  background: color-mix(in oklab, var(--panel), var(--ink) 6%);
+  background: var(--hover);
   color: var(--heading);
 }
-.search-box {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  width: 260px;
-  padding: 0 14px;
-  color: var(--muted);
-  cursor: text;
+.icon-btn:active {
+  background: var(--active);
 }
-.search-box:focus-within {
-  box-shadow: var(--shadow), var(--inner-highlight), 0 0 0 1px var(--edge-strong);
-  color: var(--text);
-}
-.search-box svg {
-  width: 14px;
-  height: 14px;
-}
-input.search {
-  flex: 1;
-  min-width: 0;
-  font: inherit;
-  font-size: 14px;
-  color: var(--heading);
-  background: none;
-  border: none;
-  outline: none;
-  padding: 0;
-}
-input.search::placeholder {
+.icon-btn[aria-expanded="false"] {
   color: var(--faint);
-}
-input.search::-webkit-search-cancel-button {
-  filter: grayscale(1);
-  opacity: 0.6;
-}
-.icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--control-h);
-  padding: 0;
-  cursor: pointer;
-  color: var(--muted);
-}
-.icon-btn.active {
-  background: color-mix(in oklab, var(--panel), var(--ink) 10%);
-  color: var(--heading);
-}
-.back {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--control-h);
-  padding: 0;
-  cursor: pointer;
-  color: var(--muted);
-}
-
-.toggles {
-  display: flex;
-  gap: 6px;
-}
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 400;
-  padding: 0 13px;
-  cursor: pointer;
-}
-.toggle[aria-pressed="false"] {
-  color: var(--faint);
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--edge);
-}
-.toggle[aria-pressed="false"] .swatch {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--state-color);
 }
 
 .live-pill {
@@ -379,133 +309,84 @@ input.search::-webkit-search-cancel-button {
 
 /* --- Main split ------------------------------------------------------------------ */
 
+/* A row of the sidebar card, the canvas and the page panel's frame (client/shell.ts sets the classes and
+   --wiki-width). The canvas takes what is left; the frame's width is limited here only, so the canvas keeps
+   --min-canvas-width at every window size and a drag reads the width back from the layout. */
 .main {
+  --sidebar-width: 264px;
+  --sidebar-space: calc(var(--sidebar-width) + var(--gap));
+  --min-canvas-width: 320px;
+  --min-wiki-width: 320px;
+  --panel-ease: 0.2s var(--ease);
   flex: 1;
   display: flex;
   min-height: 0;
   padding: 0 var(--gap) var(--gap);
 }
+.main.sidebar-collapsed {
+  --sidebar-space: 0px;
+}
 .sidebar {
-  width: 264px;
+  width: var(--sidebar-width);
   flex: 0 0 auto;
   margin-right: var(--gap);
   border-radius: var(--radius-card);
   background: var(--panel);
   box-shadow: var(--shadow-panel);
-  overflow-y: auto;
-  padding: 10px 8px 24px;
-}
-.sb-group {
-  margin-top: 14px;
-}
-.sb-group:first-child {
-  margin-top: 4px;
-}
-.sb-group.hidden {
-  display: none;
-}
-.sb-group-head {
-  position: sticky;
-  top: -10px;
-  z-index: 1;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 8px 6px;
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--muted);
-  background: var(--panel);
-}
-.sb-group-head .swatch {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-}
-.sb-count {
-  margin-left: auto;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--faint);
-}
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  height: 30px;
-  text-align: left;
-  font-size: 14px;
-  color: var(--text);
-  background: none;
-  border: none;
-  border-radius: var(--radius);
-  padding: 0 10px;
-  cursor: pointer;
-}
-.nav-item:hover {
-  background: var(--hover);
-  color: var(--heading);
-}
-.nav-item.active {
-  background: var(--active);
-  color: var(--heading);
-}
-.nav-item.hidden {
-  display: none;
-}
-.nav-item .dot {
-  width: 6px;
-  height: 6px;
-  flex: 0 0 auto;
-}
-.nav-item .dot.file {
-  border-radius: 50%;
-}
-.nav-item .dot.directory {
-  border-radius: 1.5px;
-}
-/* A long path gives up its directory part first: the name stays readable */
-.nav-item .nm {
-  display: flex;
-  min-width: 0;
+  flex-direction: column;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding: 10px 8px 0;
+  transition:
+    width var(--panel-ease),
+    margin var(--panel-ease),
+    padding var(--panel-ease),
+    opacity var(--panel-ease);
 }
-.nav-item .nm-dir {
-  flex: 0 100 auto;
-  min-width: 1.5em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--faint);
+.main.sidebar-collapsed .sidebar {
+  width: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
+  opacity: 0;
 }
-.nav-item .nm-name {
-  flex: 0 0 auto;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#graph {
-  flex: 0 0 auto;
-  width: 50%;
+#canvas {
+  flex: 1 1 0;
   min-width: 0;
   position: relative;
   overflow: hidden;
   border-radius: var(--radius-card);
   background-color: var(--graph-bg);
 }
-#graph-canvas {
-  position: absolute;
-  inset: 0;
+.wiki-frame {
+  flex: 0 0 auto;
+  width: max(var(--min-wiki-width), min(var(--wiki-width), 100% - var(--sidebar-space) - var(--gap) - var(--min-canvas-width)));
+  margin-left: var(--gap);
+  position: relative;
+  display: flex;
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--shadow-panel);
+  transition:
+    width var(--panel-ease),
+    margin var(--panel-ease),
+    opacity var(--panel-ease);
 }
-/* The splitter is the one-pixel divider; its ::after widens the drag target over both neighbours. */
+.main.wiki-closed .wiki-frame {
+  width: 0;
+  margin-left: 0;
+  opacity: 0;
+  overflow: hidden;
+}
+/* The drag handle covers the gap left of the frame; its ::after is the divider that shows on hover. */
 .splitter {
-  flex: 0 0 var(--gap);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(-1 * var(--gap));
   width: var(--gap);
   cursor: col-resize;
-  position: relative;
+  touch-action: none;
   z-index: 6;
 }
 .splitter::after {
@@ -520,332 +401,42 @@ input.search::-webkit-search-cancel-button {
   transition: background 0.12s var(--ease);
 }
 .splitter:hover::after,
-.splitter.dragging::after {
+.main.dragging .splitter::after {
   background: var(--edge-strong);
-}
-.splitter.hidden {
-  display: none;
 }
 .main.dragging {
   cursor: col-resize;
   user-select: none;
 }
-/* While dragging, the canvas must never see the pointer, not even the release. */
-.main.dragging #graph {
+/* A drag follows the pointer without easing, and the canvas never sees the pointer, not even the release. */
+.main.dragging .wiki-frame {
+  transition: none;
+}
+.main.dragging #canvas {
   pointer-events: none;
+}
+.close-wiki {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  z-index: 3;
+  background: var(--panel);
+}
+.close-wiki svg {
+  width: 14px;
+  height: 14px;
 }
 .detail {
   flex: 1 1 0;
   min-width: 0;
-  border-radius: var(--radius-card);
-  background: var(--panel);
-  box-shadow: var(--shadow-panel);
+  border-radius: inherit;
   overflow-y: auto;
   padding: 36px 44px 56px;
-  /* The reader masks graph overlays that reach past a narrow graph panel; the splitter stays above both */
-  position: relative;
-  z-index: 2;
 }
 .detail > * {
   max-width: 760px;
-}
-
-/* The graph's overlay: legend and hint, anchored inside #graph so they only ever cover the canvas */
-.graph-overlay {
-  position: absolute;
-  left: 14px;
-  bottom: 14px;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  max-width: calc(100% - 28px);
-  max-height: calc(100% - 28px);
-  min-height: 0;
-  pointer-events: none;
-}
-.legend {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  padding: 10px 12px;
-  border-radius: var(--radius-lg);
-  background: color-mix(in oklab, var(--panel) 88%, transparent);
-  box-shadow: var(--shadow), var(--inner-highlight);
-  backdrop-filter: blur(10px);
-  max-width: 100%;
-  min-height: 0;
-  overflow-y: auto;
-  pointer-events: auto;
-}
-.legend-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-}
-.legend .item {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12.5px;
-  color: var(--text);
-}
-.legend .swatch {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-.legend .shape {
-  width: 8px;
-  height: 8px;
-  border-radius: 1.5px;
-  background: var(--muted);
-}
-.legend .shape.file {
-  border-radius: 50%;
-}
-.legend .edge-line {
-  position: relative;
-  width: 20px;
-  height: 0;
-}
-.legend .edge-line.contains {
-  border-top: 1px dashed var(--muted);
-}
-.legend .edge-line.imports {
-  border-top: 1px solid var(--ink-subtle);
-}
-.legend .edge-line.imports::after {
-  content: "";
-  position: absolute;
-  right: -1px;
-  top: -4px;
-  border-left: 6px solid var(--ink-subtle);
-  border-top: 3.5px solid transparent;
-  border-bottom: 3.5px solid transparent;
-}
-.graph-hint {
-  padding: 0 2px;
-  font-size: 11px;
-  color: var(--faint);
-}
-
-/* --- Reader ---------------------------------------------------------------------- */
-
-.eyebrow {
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--muted);
-}
-.detail h1.doc-title {
-  font-family: var(--font-mono);
-  font-size: 19px;
-  font-weight: 500;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
-  color: var(--heading);
-  margin: 8px 0 14px;
-  overflow-wrap: anywhere;
-}
-.state-line {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--muted);
-  margin: 0 0 16px;
-}
-.state-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 22px;
-  padding: 0 9px;
-  font-size: 12.5px;
-  font-weight: 500;
-  border-radius: 999px;
-  flex: 0 0 auto;
-  /* Tinted, not solid: the state colour carries the dot and the text */
-  background: color-mix(in srgb, var(--state-color) 14%, transparent);
-  color: color-mix(in srgb, var(--state-color) 78%, var(--heading));
-}
-.state-badge::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--state-color);
-}
-.detail .desc {
-  font-size: 15px;
-  color: var(--text);
-  line-height: 1.6;
-  margin: 0 0 4px;
-}
-hr.rule {
-  border: none;
-  border-top: 1px solid var(--edge);
-  margin: 24px 0;
-}
-.section-head {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--heading);
-  margin: 28px 0 10px;
-}
-.note-list {
-  margin: 0 0 8px;
-  padding-left: 1.1em;
-  line-height: 1.65;
-  font-size: 14px;
-}
-.note-list li {
-  margin: 3px 0;
-}
-.note-list li::marker {
-  color: var(--faint);
-}
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0 14px;
-}
-.chip {
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text);
-  background: var(--tag-bg);
-  border: none;
-  border-radius: var(--radius);
-  padding: 0 10px;
-  transition:
-    background 0.12s var(--ease),
-    border-color 0.12s var(--ease),
-    color 0.12s var(--ease);
-}
-.chip:hover {
-  background: var(--active);
-  color: var(--heading);
-}
-.chip.missing {
-  cursor: default;
-  color: var(--faint);
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--edge);
-}
-.meta {
-  margin-top: 28px;
-  padding-top: 14px;
-  border-top: 1px solid var(--edge);
-  font-size: 12px;
-  color: var(--faint);
-}
-.no-note {
-  color: var(--muted);
-}
-
-/* Rendered markdown */
-.md {
-  font-size: 15px;
-  line-height: 1.7;
-  color: var(--text);
-}
-.md > :first-child {
-  margin-top: 0;
-}
-.md h1,
-.md h2,
-.md h3,
-.md h4 {
-  color: var(--heading);
-  line-height: 1.3;
-  margin: 1.8em 0 0.5em;
-  letter-spacing: -0.01em;
-  font-weight: 500;
-}
-.md h1 {
-  font-size: 20px;
-}
-.md h2 {
-  font-size: 17px;
-}
-.md h3 {
-  font-size: 15px;
-}
-.md h4 {
-  font-size: 14px;
-}
-.md p {
-  margin: 0.75em 0;
-}
-.md ul,
-.md ol {
-  padding-left: 1.2em;
-  margin: 0.75em 0;
-}
-.md li {
-  margin: 0.3em 0;
-}
-.md li::marker {
-  color: var(--faint);
-}
-.md strong {
-  color: var(--heading);
-  font-weight: 500;
-}
-.md code {
-  font-family: var(--font-mono);
-  font-size: 0.86em;
-  background: var(--code-bg);
-  padding: 1px 5px;
-  border-radius: 4px;
-  color: var(--heading);
-}
-.md pre {
-  background: var(--code-bg);
-  border-radius: var(--radius);
-  padding: 14px 16px;
-  overflow-x: auto;
-  margin: 1em 0;
-  line-height: 1.55;
-}
-.md pre code {
-  background: none;
-  border: none;
-  padding: 0;
-  font-size: 12.5px;
-  color: var(--text);
-}
-.md blockquote {
-  border-left: 2px solid var(--edge-strong);
-  margin: 1em 0;
-  padding: 0.1em 0 0.1em 14px;
-  color: var(--muted);
-}
-.md table {
-  border-collapse: collapse;
-  width: 100%;
-  margin: 1em 0;
-  font-size: 13px;
-}
-.md th,
-.md td {
-  border-bottom: 1px solid var(--edge);
-  padding: 8px 10px;
-  text-align: left;
-  vertical-align: top;
-}
-.md th {
-  color: var(--muted);
-  font-weight: 500;
-  font-size: 12px;
 }
 
 /* Empty and error states */
@@ -858,6 +449,24 @@ hr.rule {
 }
 .empty.error {
   color: var(--state-stale-color);
+}
+/* A repository's failed first load (client.ts), centred over the regions below the top bar */
+.load-error {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(720px, calc(100% - 48px));
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--elevated);
+  box-shadow: var(--shadow);
+  color: var(--state-stale-color);
+  font-size: 13px;
+  z-index: 40;
+}
+.load-error[hidden] {
+  display: none;
 }
 
 /* Toast */
@@ -902,11 +511,6 @@ hr.rule {
 .swatch,
 .dot {
   background: var(--state-color);
-}
-.toggle .swatch {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
 }
 
 /* --- Views: client.ts sets body[data-view] to "start" or "graph" ----------------- */

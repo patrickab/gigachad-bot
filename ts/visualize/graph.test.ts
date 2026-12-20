@@ -1,9 +1,12 @@
-/** Tests of the viewer's document builder: ids, states, summaries, edges, sort order, the read of a real repository and the read by name. */
+/**
+ * Tests of the viewer's document builder: ids, states, summaries, edges, sort order, the read of a real repository and
+ * the read by name; the search index of a snapshot and the node id to view request rule.
+ */
 import { afterEach, expect, test } from "bun:test";
 import { rmSync } from "node:fs";
-import { resolveStore, type FileView, type Overview, type RepositorySnapshot } from "../index.ts";
+import { resolveStore, type FileInterface, type FileNote, type FileView, type Overview, type RepositorySnapshot } from "../index.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
-import { graphOf, readMapGraph, readRepositoryGraph, RepositoryNotFoundError } from "./graph.ts";
+import { graphOf, readMapGraph, readRepositoryGraph, RepositoryNotFoundError, searchIndexOf, viewRequestOf } from "./graph.ts";
 
 afterEach(cleanUpTestWorld);
 
@@ -84,6 +87,57 @@ test("graphOf gives the same JSON text for the same snapshot, whatever the input
   const reordered: RepositorySnapshot = { files: [...snapshot.files].reverse(), directories: [...snapshot.directories].reverse(), interfaces: [], diagnostics: { parseErrorFiles: [] } };
 
   expect(JSON.stringify(graphOf(reordered, "repo"))).toBe(JSON.stringify(graphOf(snapshot, "repo")));
+});
+
+const NOTE: FileNote = {
+  summary: "The b constants.",
+  description: "Holds b.",
+  consumes: ["nothing"],
+  provides: ["the constant b"],
+  invariants: ["b stays 1"],
+  state: ["none kept"],
+  facts: ["a fact"],
+  entry: "Library entry",
+  version: "v1",
+  author: { role: "coder", id: "c-1" },
+  time: "2024-01-01T00:00:00.000Z",
+};
+
+function interfaceRow(path: string, name: string, description: string): FileInterface {
+  const row = { path, name, kind: "constant", line: 1, endLine: 1, description, documentation: description, signature: "" } as const;
+  return { ...row, importedBy: [], useCount: 0, useCountByImporter: {} };
+}
+
+test("searchIndexOf gives one entry per graph node with the note, list lines and interfaces of a file and the overview of a directory", () => {
+  const notedSnapshot: RepositorySnapshot = {
+    ...snapshot,
+    files: snapshot.files.map((file) => (file.path === "src/lib/b.ts" ? { ...file, summary: NOTE.summary, note: NOTE } : file)),
+    interfaces: [interfaceRow("src/lib/b.ts", "b", "The b value."), interfaceRow("src/lib/c.ts", "c", "")],
+  };
+
+  const index = searchIndexOf(notedSnapshot, "repo");
+
+  expect(index.repository).toBe("repo");
+  expect(index.entries).toEqual([
+    { id: "/", summary: null, text: "" },
+    { id: "README.md", summary: "Readme.", text: "" },
+    { id: "src/", summary: "About src.", text: "More lines." },
+    { id: "src/a.ts", summary: null, text: "" },
+    { id: "src/lib/", summary: "About lib.", text: "" },
+    {
+      id: "src/lib/b.ts",
+      summary: "The b constants.",
+      text: ["Holds b.", "Library entry", "nothing", "the constant b", "b stays 1", "none kept", "a fact", "b", "The b value."].join("\n"),
+    },
+    { id: "src/lib/c.ts", summary: null, text: "c" },
+  ]);
+  expect(index.entries.map((entry) => entry.id)).toEqual(graphOf(notedSnapshot, "repo").nodes.map((node) => node.id));
+});
+
+test("viewRequestOf asks for the full view of a file, a directory and the root by node id", () => {
+  expect(viewRequestOf("src/a.ts")).toEqual({ files: ["src/a.ts"], detail: "full" });
+  expect(viewRequestOf("src/lib/")).toEqual({ directories: ["src/lib"], detail: "full" });
+  expect(viewRequestOf("/")).toEqual({ directories: [""], detail: "full" });
 });
 
 function createCommittedRepository(): string {

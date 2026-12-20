@@ -7,11 +7,15 @@
  *   nothing. No authentication: a non-loopback bind serves every machine that reaches it
  * - Routes are an exact match of the request's path (the URL before "?") in a table built once from the assets;
  *   anything else is 404. No file path is derived from a URL and no asset file is read while serving
- * - /api/repositories lists and /api/graph?repository=<name> reads at the moment of the request: no state of a
- *   repository between requests, no loop, no timer, so an idle server reads nothing and a new or changed repository
- *   needs no restart. The page detects changes by fetching again (graphOf's JSON is deterministic)
- * - /api/graph: a missing parameter, an unknown or unavailable name is 404 (RepositoryNotFoundError of graph.ts),
- *   any other read failure 500; each with a text/plain message. Requests are independent of each other
+ * - /api/repositories lists and /api/graph?repository=<name> reads at the moment of the request: no loop, no timer,
+ *   so an idle server reads nothing and a new or changed repository needs no restart. The page detects changes by
+ *   fetching again (graphOf's JSON is deterministic)
+ * - /api/page?repository=<name>&node=<id> and /api/search-index?repository=<name> (contract explorer-api) answer from
+ *   the viewer's one RepositoryReader of graph.ts: the last snapshot of the repository while a check at the request
+ *   shows it unchanged, else a fresh read; the node id only selects a view of the read map, never joined into a path
+ * - /api/graph, /api/page, /api/search-index: a missing parameter, an unknown or unavailable name and an unknown node
+ *   are 404 (RepositoryNotFoundError, NodeNotFoundError of graph.ts), any other read failure 500; each with a
+ *   text/plain message
  * - Takes the assets as a value and the documents from graph.ts; never imports the page, the client or the loader
  * - The fixed-route handler and the listen with port retry are adapted from OpenWiki (src/visualize/server.ts), MIT,
  *   licence text in ts/visualize/vendor/LICENSE.openwiki.txt
@@ -19,7 +23,7 @@
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { isIP, type AddressInfo } from "node:net";
 import { listRepositories } from "../index.ts";
-import { readRepositoryGraph, RepositoryNotFoundError } from "./graph.ts";
+import { createRepositoryReader, NodeNotFoundError, RepositoryNotFoundError, type RepositoryReader } from "./graph.ts";
 import type { ViewerAssets } from "./types.ts";
 
 const DEFAULT_HOST = "127.0.0.1";
@@ -32,6 +36,7 @@ const HOST_HEADER_PATTERN = /^[A-Za-z0-9.:[\]-]+$/;
 /** Ports tried after the preferred one when it is taken. */
 const FOLLOWING_PORT_ATTEMPTS = 20;
 const REPOSITORY_PARAMETER = "repository";
+const NODE_PARAMETER = "node";
 
 export interface ViewerOptions {
   /** Preferred port; when it is taken, the next free one of the 20 following. */
@@ -71,21 +76,47 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** GET /api/graph?repository=<name>: the repository's document, read now. */
-function graphRoute(root: string | undefined): RouteHandler {
+function isNotFound(error: unknown): boolean {
+  return error instanceof RepositoryNotFoundError || error instanceof NodeNotFoundError;
+}
+
+/**
+ * A route answering the JSON document `read` gives for the query's `parameters`, read now.
+ *
+ * - A missing parameter and a not-found read are 404, any other failure 500
+ */
+function documentRoute<Name extends string>(
+  parameters: readonly Name[],
+  read: (values: Record<Name, string>) => Promise<unknown>,
+): RouteHandler {
   return async (query, response) => {
-    const name = query.get(REPOSITORY_PARAMETER);
-    if (name === null) {
-      answer(response, 404, "text/plain", `missing the parameter "${REPOSITORY_PARAMETER}"`);
+    const missingParameter = parameters.find((parameter) => query.get(parameter) === null);
+    if (missingParameter !== undefined) {
+      answer(response, 404, "text/plain", `missing the parameter "${missingParameter}"`);
       return;
     }
+    const values = Object.fromEntries(parameters.map((parameter) => [parameter, query.get(parameter)!])) as Record<Name, string>;
     try {
-      answer(response, 200, "application/json", JSON.stringify(await readRepositoryGraph(name, root)));
+      answer(response, 200, "application/json", JSON.stringify(await read(values)));
     } catch (error) {
-      const status = error instanceof RepositoryNotFoundError ? 404 : 500;
-      answer(response, status, "text/plain", errorMessage(error));
+      answer(response, isNotFound(error) ? 404 : 500, "text/plain", errorMessage(error));
     }
   };
+}
+
+/** GET /api/graph?repository=<name>: the repository's document. */
+function graphRoute(reader: RepositoryReader): RouteHandler {
+  return documentRoute([REPOSITORY_PARAMETER], (values) => reader.graph(values.repository));
+}
+
+/** GET /api/page?repository=<name>&node=<id>: the page of one node. */
+function nodePageRoute(reader: RepositoryReader): RouteHandler {
+  return documentRoute([REPOSITORY_PARAMETER, NODE_PARAMETER], (values) => reader.page(values.repository, values.node));
+}
+
+/** GET /api/search-index?repository=<name>: the repository's search index. */
+function searchIndexRoute(reader: RepositoryReader): RouteHandler {
+  return documentRoute([REPOSITORY_PARAMETER], (values) => reader.searchIndex(values.repository));
 }
 
 /** GET /api/repositories: the listing, read now. */
@@ -102,13 +133,16 @@ function repositoriesRoute(root: string | undefined): RouteHandler {
 /** The route table: every path the server answers, built once. */
 function routeTable(assets: ViewerAssets, root: string | undefined): Map<string, RouteHandler> {
   const pageRoute = textRoute("text/html", assets.page);
+  const reader = createRepositoryReader(root);
   const routes = new Map<string, RouteHandler>([
     ["/", pageRoute],
     ["/index.html", pageRoute],
     ["/client.js", textRoute("text/javascript", assets.clientJs)],
     ["/styles.css", textRoute("text/css", assets.stylesCss)],
     ["/api/repositories", repositoriesRoute(root)],
-    ["/api/graph", graphRoute(root)],
+    ["/api/graph", graphRoute(reader)],
+    ["/api/page", nodePageRoute(reader)],
+    ["/api/search-index", searchIndexRoute(reader)],
   ]);
   for (const [name, text] of Object.entries(assets.vendor)) {
     routes.set(`/vendor/${name}`, textRoute(vendorContentType(name), text));

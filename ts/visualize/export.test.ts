@@ -1,12 +1,15 @@
-/** Tests of the viewer's static copy: its fixed layout, graph.js as the StaticDocument, refusals and a second export into the same directory. */
+/**
+ * Tests of the viewer's static copy: its fixed layout, graph.js as the StaticDocument with graphs, pages and search
+ * indexes, refusals and a second export into the same directory.
+ */
 import { afterEach, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { resolveStore } from "../index.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
 import { exportViewer } from "./export.ts";
-import { readMapGraph } from "./graph.ts";
-import type { StaticDocument, ViewerAssets } from "./types.ts";
+import { readMapGraph, readNodePage, readRepositorySearchIndex } from "./graph.ts";
+import type { NodePage, StaticDocument, ViewerAssets } from "./types.ts";
 
 afterEach(cleanUpTestWorld);
 
@@ -37,6 +40,13 @@ function runStaticScript(script: string): StaticDocument {
 
 function readStaticDocument(outputDir: string): StaticDocument {
   return runStaticScript(readFileSync(join(outputDir, "graph.js"), "utf8"));
+}
+
+/** The page of every node of the repository's graph, each read on its own as the server reads it. */
+async function pagesOf(repositoryDir: string, name: string, root: string): Promise<Record<string, NodePage>> {
+  const graph = await readMapGraph(repositoryDir, { store: name, root });
+  const pages = await Promise.all(graph.nodes.map(async (node) => [node.id, await readNodePage(repositoryDir, node.id, { store: name, root })]));
+  return Object.fromEntries(pages);
 }
 
 /** Every file below `directory` with its content, by relative path. */
@@ -88,7 +98,10 @@ test("without a repository the copy lists every known repository with a graph pe
       beta: await readMapGraph(betaDir, { store: "beta", root }),
     },
     openRepository: null,
+    pages: { alpha: await pagesOf(alphaDir, "alpha", root), beta: await pagesOf(betaDir, "beta", root) },
+    searchIndexes: { alpha: await readRepositorySearchIndex("alpha", root), beta: await readRepositorySearchIndex("beta", root) },
   });
+  expect(Object.keys(readStaticDocument(outputDir).pages.alpha!)).toEqual(["/", "src/", "src/a.ts", "src/b.ts"]);
 });
 
 test("with a name the copy holds that entry and its graph and opens on it", async () => {
@@ -103,6 +116,8 @@ test("with a name the copy holds that entry and its graph and opens on it", asyn
     repositories: [{ name: "alpha", checkoutDir: alphaDir, isAvailable: true }],
     graphs: { alpha: await readMapGraph(alphaDir, { store: "alpha", root }) },
     openRepository: "alpha",
+    pages: { alpha: await pagesOf(alphaDir, "alpha", root) },
+    searchIndexes: { alpha: await readRepositorySearchIndex("alpha", root) },
   });
 });
 

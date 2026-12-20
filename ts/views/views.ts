@@ -2,7 +2,8 @@
  * The views on the computed map: the repository index and the views of directories and files by detail level.
  *
  * - Provides `readRepositoryIndex` and `readMapViews` of the contract repo-map-map-views, and the pure projections
- *   `repositoryIndexOf`, `directoryMapViewOf` and `directoryStateOf` over one RepositorySnapshot (ts/notes/snapshot.ts)
+ *   `repositoryIndexOf`, `directoryMapViewOf` and `directoryStateOf` over one RepositorySnapshot (ts/notes/snapshot.ts),
+ *   and `fullFileMapViewOf`, a file's full view from its whole read and the interface rows (the viewer's kept snapshot)
  * - Everything a view computes (a directory's state, summary, subdirectories, files, entry points, importsFrom and
  *   importedBy) is computed here only: the file render and the viewer's graph (ts/visualize/graph.ts) call these projections
  * - A snapshot lists exactly the directories and files of the map, so a path it does not list is answered unknown;
@@ -16,7 +17,7 @@
 import { paragraphLine } from "../module-map/module-lines.ts";
 import { readEntries, readNotesWithInterfaces } from "../notes/read.ts";
 import { readRepository } from "../notes/snapshot.ts";
-import type { FileEntry, FileInterface, FileView, NotesReadOptions, RepositorySnapshot } from "../notes/types.ts";
+import type { FileEntry, FileInterface, FileView, NoteRead, NotesReadOptions, RepositorySnapshot } from "../notes/types.ts";
 import type { DirectoryPath, Overview } from "../types.ts";
 import type {
   DirectoryFull,
@@ -58,9 +59,13 @@ async function readFullFileViews(repositoryDir: string, paths: string[], options
   const { notes, interfaces } = await readNotesWithInterfaces(repositoryDir, paths, options);
   return paths.map((path) => {
     const noteRead = notes.get(path);
-    if (noteRead === undefined) return unknownPath(path);
-    return { ...fileMapViewOf(noteRead, "description"), full: noteRead, interfaces: interfacesOfFile(interfaces, path) };
+    return noteRead === undefined ? unknownPath(path) : fullFileMapViewOf(noteRead, interfaces);
   });
+}
+
+/** The full view of the file `noteRead` reads, with its rows among `interfaces`. */
+export function fullFileMapViewOf(noteRead: NoteRead, interfaces: readonly FileInterface[]): FileMapView {
+  return { ...fileMapViewOf(noteRead, "description"), full: noteRead, interfaces: interfacesOfFile(interfaces, noteRead.path) };
 }
 
 async function readFileViews(

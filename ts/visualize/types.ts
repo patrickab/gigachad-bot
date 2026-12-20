@@ -4,8 +4,9 @@
  * - Types only, and repo-map types imported only as types from ts/index.ts: the browser bundle imports this file
  * - The list of repositories is `KnownRepository[]` exactly as `listRepositories` answers it; no own shape
  * - Built by graph.ts and export.ts; read by client.ts, server.ts, export.ts and assets.ts
+ * - A node's page is the map view of ts/views at detail full, unchanged: the page holds no rendering of its own
  */
-import type { DirectoryView, FileState, FileView, KnownRepository } from "../index.ts";
+import type { DirectoryMapView, DirectoryView, FileMapView, FileState, FileView, KnownRepository } from "../index.ts";
 
 /** What every node carries, whatever its kind. */
 interface NodeBase {
@@ -53,6 +54,24 @@ export interface MapGraph {
   parseErrorFileCount: number;
 }
 
+/** The page of one node: its map view at detail "full" (`full` and `interfaces` present), exactly as ts/views builds it. */
+export type NodePage = FileMapView | DirectoryMapView;
+
+export interface SearchEntry {
+  /** MapNode.id of the graph document: a file's path, a directory's path plus "/", "/" for the root. */
+  id: string;
+  /** The node's summary as in the graph document; null without. */
+  summary: string | null;
+  /** What the node's page says beyond path and summary, as plain text, parts joined by "\n"; "" when nothing. */
+  text: string;
+}
+
+export interface SearchIndex {
+  repository: string;
+  /** One entry per node of the graph document, sorted by id (code units). */
+  entries: SearchEntry[];
+}
+
 /** What a static copy holds in place of the server's answers. */
 export interface StaticDocument {
   /** As GET /api/repositories answered at the export. */
@@ -61,6 +80,10 @@ export interface StaticDocument {
   graphs: Record<string, MapGraph>;
   /** The repository the page opens on when its URL has no fragment: the one of a single-repository export, else null. */
   openRepository: string | null;
+  /** Per exported available repository (by name): the page of every node of its graph by node id. */
+  pages: Record<string, Record<string, NodePage>>;
+  /** Per exported available repository (by name): its search index. */
+  searchIndexes: Record<string, SearchIndex>;
 }
 
 /** Everything the server serves and the static copy holds, besides the document; plain text, read once. */

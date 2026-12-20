@@ -1,12 +1,17 @@
-/** Tests of loadViewerAssets: the client is one classic script, vendor/ is complete, and the pages name only local files. */
+/**
+ * Tests of loadViewerAssets: the client is one classic script, vendor/ is complete, the pages load every vendor script
+ * and name only local files, and the stylesheet holds styles.css and every client/*.css.
+ */
 import { describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { loadViewerAssets } from "./assets.ts";
 import { CONTENT_SECURITY_POLICY } from "./page.ts";
 
 const assets = await loadViewerAssets();
 
-const LIBRARIES = ["force-graph.min.js", "marked.min.js", "purify.min.js"];
-const LICENCE_PREFIXES = ["LICENSE.force-graph", "LICENSE.marked", "LICENSE.dompurify", "LICENSE.openwiki"];
+const LIBRARIES = ["marked.min.js", "purify.min.js"];
+const LICENCE_PREFIXES = ["LICENSE.marked", "LICENSE.dompurify", "LICENSE.openwiki"];
 const REMOTE_URL = /https?:|(["'(=\s])\/\//i;
 
 /** Every src and href value of `page`. */
@@ -47,6 +52,27 @@ describe.each([
   test("holds no http(s) or protocol-relative URL", () => {
     expect(page).not.toMatch(REMOTE_URL);
   });
+
+  test("loads every .js of vendor/ before the client", () => {
+    const scriptUrls = [...page.matchAll(/<script src="([^"]*)"/g)].map((match) => match[1]!);
+    const vendorScriptUrls = readdirSync(join(import.meta.dir, "vendor"))
+      .filter((name) => name.endsWith(".js"))
+      .map((name) => `./vendor/${name}`);
+    for (const url of vendorScriptUrls) expect(scriptUrls.indexOf(url)).toBeLessThan(scriptUrls.indexOf("./client.js"));
+    expect(scriptUrls.filter((url) => url.startsWith("./vendor/")).sort()).toEqual(vendorScriptUrls.sort());
+  });
+});
+
+test("the stylesheet holds styles.css followed by every client/*.css in file-name order", () => {
+  const clientDirectory = join(import.meta.dir, "client");
+  const panelPaths = readdirSync(clientDirectory)
+    .filter((name) => name.endsWith(".css"))
+    .sort()
+    .map((name) => join(clientDirectory, name));
+  const positions = [join(import.meta.dir, "styles.css"), ...panelPaths].map((path) => assets.stylesCss.indexOf(readFileSync(path, "utf8")));
+  expect(panelPaths.length).toBeGreaterThan(0);
+  for (const position of positions) expect(position).toBeGreaterThanOrEqual(0);
+  expect(positions).toEqual([...positions].sort((left, right) => left - right));
 });
 
 test("the stylesheet holds no http(s) or protocol-relative URL", () => {

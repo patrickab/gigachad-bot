@@ -3,18 +3,23 @@
  *
  * - The client is bundled from client.ts by Bun's own bundler (target browser, format iife) in memory: one classic
  *   script that also loads from file://; nothing is written to disk, no build step
- * - styles.css and every file of vendor/ are read from beside this module, so it works wherever the package is installed
+ * - styles.css, client/*.css and every file of vendor/ are read from beside this module, so it works wherever the
+ *   package is installed
+ * - The served stylesheet is the fonts, then styles.css, then every client/*.css in file-name order: each panel's own
+ *   stylesheet without a hand-kept list
+ * - Both pages load every `.js` file of vendor/ in file-name order (page.ts)
  * - The fonts of fonts/ are inlined into the stylesheet as data: URLs (the policy's font-src), so the served page and
  *   the static copy need no font files of their own
  * - Read once per call; server.ts and export.ts take the result as a value
  */
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { PAGE, STATIC_PAGE } from "./page.ts";
+import { renderPage } from "./page.ts";
 import type { ViewerAssets } from "./types.ts";
 
 const CLIENT_ENTRY = join(import.meta.dir, "client.ts");
 const STYLES_PATH = join(import.meta.dir, "styles.css");
+const CLIENT_DIRECTORY = join(import.meta.dir, "client");
 const VENDOR_DIRECTORY = join(import.meta.dir, "vendor");
 const FONTS_DIRECTORY = join(import.meta.dir, "fonts");
 
@@ -42,6 +47,14 @@ async function readVendorFiles(): Promise<Record<string, string>> {
   return Object.fromEntries(fileNames.map((fileName, index) => [fileName, contents[index]!]));
 }
 
+/** styles.css followed by every client/*.css in file-name order. */
+async function readStylesheets(): Promise<string> {
+  const panelFileNames = (await readdir(CLIENT_DIRECTORY)).filter((fileName) => fileName.endsWith(".css")).sort();
+  const panelPaths = panelFileNames.map((fileName) => join(CLIENT_DIRECTORY, fileName));
+  const texts = await Promise.all([STYLES_PATH, ...panelPaths].map((path) => readFile(path, "utf8")));
+  return texts.join("\n");
+}
+
 /** One @font-face rule per font, its file inlined. */
 async function fontFaces(): Promise<string> {
   const rules = await Promise.all(
@@ -56,9 +69,16 @@ async function fontFaces(): Promise<string> {
 export async function loadViewerAssets(): Promise<ViewerAssets> {
   const [clientJs, styles, fonts, vendor] = await Promise.all([
     bundleClient(),
-    readFile(STYLES_PATH, "utf8"),
+    readStylesheets(),
     fontFaces(),
     readVendorFiles(),
   ]);
-  return { page: PAGE, staticPage: STATIC_PAGE, clientJs, stylesCss: fonts + styles, vendor };
+  const vendorScriptNames = Object.keys(vendor).filter((fileName) => fileName.endsWith(".js")).sort();
+  return {
+    page: renderPage(vendorScriptNames, false),
+    staticPage: renderPage(vendorScriptNames, true),
+    clientJs,
+    stylesCss: fonts + styles,
+    vendor,
+  };
 }

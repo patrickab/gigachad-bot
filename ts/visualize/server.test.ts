@@ -1,13 +1,14 @@
-/** Tests of the viewer's server: its route table, the repositories by name, reads at request time, the port retry and stop(). */
-import { afterEach, expect, test } from "bun:test";
+/** Tests of the viewer's server: its route table, the repositories by name, reads at request time, kept snapshots, the port retry and stop(). */
+import { afterEach, expect, spyOn, test } from "bun:test";
 import { rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { connect, type AddressInfo } from "node:net";
-import { readNote, resolveStore, writeNote, type KnownRepository } from "../index.ts";
+import { readMapViews, readNote, resolveStore, writeNote, type KnownRepository } from "../index.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import * as snapshotModule from "../notes/snapshot.ts";
 import { readMapGraph } from "./graph.ts";
 import { startViewer, type Viewer } from "./server.ts";
-import type { FileNode, MapGraph, ViewerAssets } from "./types.ts";
+import type { FileNode, MapGraph, NodePage, SearchIndex, ViewerAssets } from "./types.ts";
 
 const ASSETS: ViewerAssets = {
   page: "<p>served</p>",
@@ -230,6 +231,153 @@ test("a note written and a repository recorded after the start show in the next 
   await createRecordedRepository(root, "beta");
   expect((await fetchRepositories(viewer)).map((repository) => repository.name)).toEqual(["alpha", "beta"]);
   expect((await fetchGraph(viewer, "beta")).repository).toBe("beta");
+});
+
+async function fetchPage(viewer: Viewer, name: string, nodeId: string): Promise<NodePage> {
+  const response = await fetch(new URL(`api/page?repository=${encodeURIComponent(name)}&node=${encodeURIComponent(nodeId)}`, viewer.url));
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-type")).toStartWith("application/json");
+  return response.json() as Promise<NodePage>;
+}
+
+async function writeNoteOfB(repositoryDir: string, root: string, summary: string): Promise<void> {
+  const { contentHash } = await readNote(repositoryDir, "src/b.ts", { store: "alpha", root });
+  await writeNote({
+    repositoryDir,
+    store: "alpha",
+    root,
+    path: "src/b.ts",
+    contentHash: contentHash!,
+    author: { role: "coder", id: "c-1" },
+    summary,
+    description: "Holds b.",
+    consumes: [],
+    provides: [],
+  });
+}
+
+test("/api/page answers the full view of a file, a directory and the root", async () => {
+  const root = createTemporaryDirectory();
+  const alphaDir = await createRecordedRepository(root, "alpha");
+  const viewer = await startTestViewer(root);
+  const options = { store: "alpha", root };
+
+  const [fileView] = await readMapViews(alphaDir, { files: ["src/b.ts"], detail: "full" }, options);
+  const [directoryView, rootView] = await readMapViews(alphaDir, { directories: ["src", ""], detail: "full" }, options);
+
+  const filePage = await fetchPage(viewer, "alpha", "src/b.ts");
+  expect(filePage).toEqual(fileView as NodePage);
+  expect(filePage).toHaveProperty("full");
+  expect(await fetchPage(viewer, "alpha", "src/")).toEqual(directoryView as NodePage);
+  expect(await fetchPage(viewer, "alpha", "/")).toEqual(rootView as NodePage);
+});
+
+test("/api/page and /api/search-index refuse a missing parameter, an unknown repository and an unknown node with 404", async () => {
+  const root = createTemporaryDirectory();
+  await createRecordedRepository(root, "alpha");
+  const viewer = await startTestViewer(root);
+
+  const refusedTargets = [
+    "/api/page",
+    "/api/page?repository=alpha",
+    "/api/page?node=src%2Fb.ts",
+    "/api/page?repository=missing&node=src%2Fb.ts",
+    "/api/page?repository=alpha&node=src%2Fmissing.ts",
+    "/api/page?repository=alpha&node=missing%2F",
+    "/api/page?repository=alpha&node=src",
+    "/api/page?repository=alpha&node=..%2F..%2Fetc%2Fpasswd",
+    "/api/search-index",
+    "/api/search-index?repository=missing",
+  ];
+  for (const target of refusedTargets) {
+    expect({ target, status: await rawStatus(portOf(viewer), target) }).toEqual({ target, status: 404 });
+  }
+});
+
+test("a refused Host is 403 on the new routes and reads nothing, where the read would fail with 500", async () => {
+  const root = createTemporaryDirectory();
+  const brokenDir = await createRecordedRepository(root, "broken");
+  const { directory } = await resolveStore(brokenDir, { store: "broken", root });
+  writeRepositoryFile(directory, "overviews.jsonl", "not json\n");
+  const viewer = await startTestViewer(root);
+  const port = portOf(viewer);
+
+  for (const target of ["/api/page?repository=broken&node=%2F", "/api/search-index?repository=broken"]) {
+    expect({ target, status: await rawStatus(port, target) }).toEqual({ target, status: 500 });
+    expect({ target, status: await rawStatus(port, target, `evil.example:${port}`) }).toEqual({ target, status: 403 });
+  }
+});
+
+test("/api/search-index answers one entry per graph node, sorted by id", async () => {
+  const root = createTemporaryDirectory();
+  await createRecordedRepository(root, "alpha");
+  const viewer = await startTestViewer(root);
+
+  const response = await fetch(new URL("api/search-index?repository=alpha", viewer.url));
+  const index = (await response.json()) as SearchIndex;
+
+  expect(response.status).toBe(200);
+  expect(index.repository).toBe("alpha");
+  const graph = await fetchGraph(viewer, "alpha");
+  expect(index.entries.map(({ id, summary }) => ({ id, summary }))).toEqual(graph.nodes.map(({ id, summary }) => ({ id, summary })));
+  expect(index.entries.map((entry) => entry.id)).toEqual(["/", "src/", "src/a.ts", "src/b.ts"]);
+});
+
+test("a note written after the start shows in the next page and search index", async () => {
+  const root = createTemporaryDirectory();
+  const alphaDir = await createRecordedRepository(root, "alpha");
+  const viewer = await startTestViewer(root);
+  expect((await fetchPage(viewer, "alpha", "src/b.ts")).summary).toBeNull();
+
+  await writeNoteOfB(alphaDir, root, "The constant b.");
+
+  expect((await fetchPage(viewer, "alpha", "src/b.ts")).summary).toBe("The constant b.");
+  const index = (await (await fetch(new URL("api/search-index?repository=alpha", viewer.url))).json()) as SearchIndex;
+  expect(index.entries.find((entry) => entry.id === "src/b.ts")).toMatchObject({ summary: "The constant b.", text: expect.stringContaining("Holds b.") });
+});
+
+test("a page asked again of an unchanged repository is answered without a read; a note or file change shows in the next", async () => {
+  const root = createTemporaryDirectory();
+  const alphaDir = await createRecordedRepository(root, "alpha");
+  const viewer = await startTestViewer(root);
+  const repositoryReads = spyOn(snapshotModule, "readRepository");
+  const expectedPage = async (): Promise<NodePage> => {
+    const [fileView] = await readMapViews(alphaDir, { files: ["src/b.ts"], detail: "full" }, { store: "alpha", root });
+    return fileView as NodePage;
+  };
+
+  try {
+    const firstPage = await fetchPage(viewer, "alpha", "src/b.ts");
+    const secondPage = await fetchPage(viewer, "alpha", "src/b.ts");
+    await fetchPage(viewer, "alpha", "src/");
+    expect(repositoryReads).toHaveBeenCalledTimes(1);
+    expect(secondPage).toEqual(firstPage);
+    expect(secondPage).toEqual(await expectedPage());
+
+    await writeNoteOfB(alphaDir, root, "The constant b.");
+    expect((await fetchPage(viewer, "alpha", "src/b.ts")).summary).toBe("The constant b.");
+
+    writeRepositoryFile(alphaDir, "src/b.ts", "export const b = 2;\n");
+    const changedPage = await fetchPage(viewer, "alpha", "src/b.ts");
+    expect(changedPage).toEqual(await expectedPage());
+    expect(changedPage).toMatchObject({ status: { state: "stale" } });
+  } finally {
+    repositoryReads.mockRestore();
+  }
+});
+
+test("concurrent page requests of one repository share one read", async () => {
+  const root = createTemporaryDirectory();
+  await createRecordedRepository(root, "alpha");
+  const viewer = await startTestViewer(root);
+  const repositoryReads = spyOn(snapshotModule, "readRepository");
+
+  try {
+    await Promise.all(["/", "src/", "src/a.ts", "src/b.ts"].map((nodeId) => fetchPage(viewer, "alpha", nodeId)));
+    expect(repositoryReads).toHaveBeenCalledTimes(1);
+  } finally {
+    repositoryReads.mockRestore();
+  }
 });
 
 test("a taken preferred port gives a viewer on a later port", async () => {
