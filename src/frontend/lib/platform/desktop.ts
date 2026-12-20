@@ -5,6 +5,8 @@
 //   another origin open in the system browser; the opener plugin's own link handler must stay off in Rust, or a
 //   link opens twice
 // - The server origin lives in the webview's `localStorage`, so reading it needs no startup await
+// - Creating it applies the stored page zoom (`core:webview:allow-set-webview-zoom`) and installs Ctrl+= / Ctrl+- /
+//   Ctrl+0 to change it; the zoom lives in `localStorage` too
 import { notifyThroughWebApi, pickFilesThroughInput } from "./browser"
 import type { Platform } from "./index"
 
@@ -16,6 +18,11 @@ export interface TauriInternals {
 type TauriWindow = Window & { __TAURI_INTERNALS__?: TauriInternals }
 
 export const SERVER_ORIGIN_STORAGE_KEY = "server-origin"
+export const ZOOM_STORAGE_KEY = "page-zoom"
+// WebKitGTK renders at the desktop's scale only; the app's own default is a step larger so text stays readable
+export const DEFAULT_ZOOM = 1.25
+const ZOOM_STEP = 0.1
+const ZOOM_RANGE = [0.5, 3] as const
 
 const WEB_PROTOCOLS = ["http:", "https:"]
 const HAS_SCHEME = /^[a-z][a-z\d+.-]*:\/\//i
@@ -93,6 +100,44 @@ function installExternalLinkHandler(page: Window, openExternal: (url: string) =>
   }
 }
 
+/** The stored page zoom, the default when none or no valid one is stored. */
+export function storedZoom(): number {
+  const stored = Number(localStorage.getItem(ZOOM_STORAGE_KEY))
+  return stored >= ZOOM_RANGE[0] && stored <= ZOOM_RANGE[1] ? stored : DEFAULT_ZOOM
+}
+
+/** The zoom a key press asks for, null when the key is no zoom key. */
+export function zoomForKey(event: Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "altKey" | "key">, current: number): number | null {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return null
+  const next =
+    event.key === "=" || event.key === "+" ? current + ZOOM_STEP
+    : event.key === "-" || event.key === "_" ? current - ZOOM_STEP
+    : event.key === "0" ? DEFAULT_ZOOM
+    : null
+  if (next === null) return null
+  return Math.round(Math.min(ZOOM_RANGE[1], Math.max(ZOOM_RANGE[0], next)) * 100) / 100
+}
+
+/** Apply the stored zoom and let Ctrl+= / Ctrl+- / Ctrl+0 change it. */
+function installZoom(page: Window, internals: TauriInternals): void {
+  const apply = (value: number) => internals.invoke("plugin:webview|set_webview_zoom", { value }).catch(() => undefined)
+  let zoom = storedZoom()
+  void apply(zoom)
+  const onKey = (event: KeyboardEvent) => {
+    const next = zoomForKey(event, zoom)
+    if (next === null) return
+    event.preventDefault()
+    zoom = next
+    localStorage.setItem(ZOOM_STORAGE_KEY, String(zoom))
+    void apply(zoom)
+  }
+  // One handler per page: a second creation (e.g. a module reload) replaces the first
+  const holder = page as Window & { __zoomKeys?: (event: KeyboardEvent) => void }
+  if (holder.__zoomKeys) page.removeEventListener("keydown", holder.__zoomKeys)
+  holder.__zoomKeys = onKey
+  page.addEventListener("keydown", onKey)
+}
+
 export function createDesktopPlatform(page: Window, internals: TauriInternals): Platform {
   const openExternal = async (url: string) => {
     const protocol = parseUrl(url)?.protocol
@@ -102,6 +147,7 @@ export function createDesktopPlatform(page: Window, internals: TauriInternals): 
     await internals.invoke("plugin:opener|open_url", { url })
   }
   installExternalLinkHandler(page, openExternal)
+  installZoom(page, internals)
   return {
     kind: "desktop",
     hasFeature: () => true,

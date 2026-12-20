@@ -65,10 +65,14 @@ From the repository root:
 
 - Binary straight from the build: `src/desktop/target/release/gigachad-bot`
 - Or install the `.deb`, or run the AppImage (`chmod +x` first)
+- Another Linux machine (checked on Arch with Hyprland): copy the binary, and install the system libraries
+  `webkit2gtk-4.1 glib-networking gst-plugins-base gst-plugins-good gst-plugin-pipewire`
+  - Without the GStreamer audio plugins (`autoaudiosink not found` on stderr) the WebKitWebProcess crashes
 - Against the dev backend: enter `http://127.0.0.1:8001` as server address
   - The backend trusts the app's origin `tauri://localhost` without configuration (contract `desktop-app`)
 - Against the host's server over Tailscale: with Tailscale up on this machine, enter `https://<host>.<tailnet>.ts.net`
   - Tailscale Serve routes `/api` on that origin to the backend
+- Zoom: Ctrl+= / Ctrl+- in 10% steps, Ctrl+0 back to the default 125%; the level is kept in the webview's storage (`page-zoom`)
 - Changing the server address reloads the app; the choice lives in the webview's `localStorage` in the app's data
   directory (`~/.local/share/dev.gigachad-bot.desktop/`), under the key `SERVER_ORIGIN_STORAGE_KEY` of
   `src/frontend/lib/platform/desktop.ts`
@@ -102,6 +106,7 @@ Observed when launching the build under Xvfb (no GPU):
 |---|---|---|
 | `MESA-EGL: warning: DRI3 error: Could not get DRI3 device` on stderr | No DRI3 on the X server (Xvfb) | Software rendering; harmless, not seen on a desktop session with a GPU |
 | `Notification.permission` reads `default` right at page load, while `plugin:notification\|is_permission_granted` returns `true` | The plugin's shim sets `permission` once its own `is_permission_granted` call resolves | Code reading `permission` during startup sees `default` |
+| `GStreamer element autoaudiosink not found`, then the WebKitWebProcess crashes | GStreamer audio plugins missing (Arch: `gst-plugins-good`, `gst-plugin-pipewire`) | The page crashes; install the plugins |
 | `/present` and `/share` fail when opened directly with no stored address | `getApiBase()` throws until an address is chosen | Expected: both pages are reached from inside the app |
 
 Not observed yet (hand check): downloads, the GTK file chooser, the external-link handler, notifications on a real

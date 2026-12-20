@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What the frontend's platform module calls: open http(s) URLs in the system browser, show notifications.",
+  "description": "What the frontend's platform module calls: open http(s) URLs in the system browser, show notifications, set the page zoom.",
   "windows": ["main"],
-  "permissions": ["opener:default", "notification:default"]
+  "permissions": ["opener:default", "notification:default", "core:webview:allow-set-webview-zoom"]
 }
