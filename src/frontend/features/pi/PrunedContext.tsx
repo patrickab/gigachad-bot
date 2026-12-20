@@ -4,8 +4,8 @@
 //   wrapped in pi-context-prune's tag and range header, which `cleanSummary` strips
 // - Provides `ThreadTranscript`'s view of the agent's context: pruned calls are hidden in their answers, the summary is one row
 //   where the prune ran (`PrunedSummaryRow`). Opening it shows its text and brings its calls back in place, boxed as pruned context
-// - Token counts: the item's `freedTokens` (marked `~` when `freedTokensEstimated`), else 4 characters per token of the calls'
-//   arguments and results minus what the model still gets (`freedTokensLabel`, shared with folded context)
+// - Token counts as `before → after`: after is what the model still gets (summary and stubs), before adds the item's
+//   `freedTokens`, else 4 characters per token of the calls' arguments and results (`contextTokensLabel`, shared with folded context)
 // - Which summaries are open lives in one store (`PrunedStore`): an answer re-renders only when one of its own calls changes
 "use client"
 
@@ -43,6 +43,8 @@ export interface PrunedSummaryInfo {
   freedTokensEstimated: boolean
   /** Characters the prune took out of the context: its calls' arguments and results minus the summary and the stubs left. */
   freedChars: number
+  /** Characters the model still gets in their place: the summary and the stubs. */
+  keptChars: number
 }
 
 export interface PrunedIndex {
@@ -60,11 +62,15 @@ export function cleanSummary(text: string): string {
   return text.replace(/<\/?context-prune-summary>/g, "").trim().replace(HEADER, "").replace(FOOTER, "").trim()
 }
 
-/** `−1.2k tok`: freed tokens as reported, `~` when estimated; else `freedChars` at 4 characters per token; "" when nothing is known. */
-export function freedTokensLabel(freedTokens: number | null, isEstimated: boolean, freedChars: number): string {
-  if (freedTokens !== null) return `−${isEstimated ? "~" : ""}${formatCount(freedTokens)} tok`
-  if (freedChars <= 0) return ""
-  return `−~${formatCount(Math.round(freedChars / CHARS_PER_TOKEN))} tok`
+/**
+ * `~12k → 800 tok`: the context before and after, both estimated. After is `keptChars` at 4 characters per token; before adds
+ * the freed tokens as reported, else `freedChars` at that rate. "" when nothing is known.
+ */
+export function contextTokensLabel(freedTokens: number | null, freedChars: number, keptChars: number): string {
+  const freed = freedTokens ?? (freedChars > 0 ? Math.round(freedChars / CHARS_PER_TOKEN) : null)
+  if (freed === null) return ""
+  const kept = Math.round(keptChars / CHARS_PER_TOKEN)
+  return `~${formatCount(kept + freed)} → ${formatCount(kept)} tok`
 }
 
 /** Characters a tool call sent the model: its arguments and its result. */
@@ -113,6 +119,7 @@ export function prunedIndex(turns: readonly { items: readonly ThreadItem[] }[]):
       freedTokens: summary.freedTokens,
       freedTokensEstimated: summary.freedTokensEstimated === true,
       freedChars: sentChars - keptChars,
+      keptChars,
     })
   }
   return { calls, summaries: infos }
@@ -231,8 +238,9 @@ export function PrunedSummaryRow({ item }: { item: PrunedItem }) {
   const shown: PrunedSummaryInfo = indexed ?? {
     text: cleanSummary(item.summary), callCount: item.callIds.length, answerCount: 0,
     freedTokens: item.freedTokens, freedTokensEstimated: item.freedTokensEstimated === true, freedChars: 0,
+    keptChars: item.summary.length + item.callIds.length * STUB_CHARS,
   }
-  const tokens = freedTokensLabel(shown.freedTokens, shown.freedTokensEstimated, shown.freedChars)
+  const tokens = contextTokensLabel(shown.freedTokens, shown.freedChars, shown.keptChars)
   const label = ["Pruned context", `${shown.callCount} tool call${shown.callCount === 1 ? "" : "s"}`, tokens].filter(Boolean).join(" · ")
   return (
     <div className="my-2 border-y border-dashed border-divider py-1 text-xs text-ink-muted" data-pruned-summary={key}>
