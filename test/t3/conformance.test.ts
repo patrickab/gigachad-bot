@@ -105,6 +105,7 @@ runConformance({
   },
   toolNames: { read: "read", write: "write", edit: "edit", bash: "bash", grep: "grep", find: "find", ls: "ls" },
   extras: { extensions: [] },
+  readsPiExtras: true,
   nativeSession: {
     // Outside the server's home, so the original is never in the store the import copies into.
     write: (workspace) => writeNativePiSession(nativeSessionDirectory, workspace),

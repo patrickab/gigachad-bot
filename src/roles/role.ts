@@ -2,6 +2,7 @@
 // Provides the shapes `loadRole` produces and `runRole` consumes (contract `role-files`); holds no behaviour but the
 // error classes. `H`, the consumer's handoff type, is carried by a type-only member so `runRole` can infer it.
 // `serverTools` and `toolServers` amend the shapes per contract `tool-server`; a tool server is known only by its type.
+// `harnessExtras` and `harnessContextFiles` split the `harness.<id>` blocks per contract `role-files-per-harness`.
 import type {
   BuiltinTool,
   ContextBlock,
@@ -39,7 +40,10 @@ export type Role<H = unknown> = {
     | { root: "workspace"; path: string }
   )[];
   readonly handoffSchema: JsonSchema | null;
+  /** Extras per harness, a block's `contextFiles` taken out; a harness whose block holds nothing else has no entry. */
   readonly harnessExtras: { readonly [harnessId: string]: Json };
+  /** Each harness's own context files, in the order of the file, read after the global ones; absent means none. */
+  readonly harnessContextFiles?: { readonly [harnessId: string]: Role["contextFiles"] };
   /** Tool names per tool server name, in the order of the file; `{}` when left out. */
   readonly serverTools: { readonly [serverName: string]: readonly string[] };
 };

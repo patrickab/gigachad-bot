@@ -1,5 +1,5 @@
-// `loadRole` against the two fixture role files (one per consumer kind) and a table of broken role files
-// written to a temp dir; each broken file must reject `RoleError` with the contract's code and the file's path.
+// `loadRole` against the fixture role files (one per consumer kind, one with per-harness blocks) and a table of broken
+// role files written to a temp dir; each broken file must reject `RoleError` with the contract's code and the file's path.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -11,6 +11,7 @@ import { RoleError, type Role } from "../../src/roles/role";
 const FIXTURES = join(import.meta.dir, "fixtures");
 const FACTORY_ROLE = join(FIXTURES, "factory", "coder.role.md");
 const GIGACHAD_ROLE = join(FIXTURES, "gigachad", "workbench.role.md");
+const PER_HARNESS_ROLE = join(FIXTURES, "gigachad", "coding.role.md");
 const VALID_DEFAULTS = "defaults:\n  harness: pi\n  model: claude-opus\n";
 
 let directory: string;
@@ -58,6 +59,7 @@ describe("fixture role files", () => {
       ],
       handoffSchema: await Bun.file(join(factoryDirectory, "coder.handoff.json")).json(),
       harnessExtras: {},
+      harnessContextFiles: {},
       serverTools: { factory: ["await_review", "report_progress"], memory: ["recall"] },
     };
     expect(role).toEqual(expected);
@@ -80,9 +82,37 @@ describe("fixture role files", () => {
       contextFiles: [],
       handoffSchema: null,
       harnessExtras: { pi: { extensions: ["workbench-tools"], idleCommand: "/compact" } },
+      harnessContextFiles: {},
       serverTools: {},
     };
     expect(role).toEqual(expected);
+  });
+
+  test("a role with per-harness context files keeps them out of the harness's extras", async () => {
+    const role = await loadRole(PER_HARNESS_ROLE);
+    const contextDirectory = join(FIXTURES, "gigachad", "context");
+
+    expect(role.contextFiles).toEqual([
+      { root: "role", path: join(contextDirectory, "shared.md") },
+      { root: "workspace", path: "AGENTS.md" },
+    ]);
+    expect(role.harnessContextFiles).toEqual({
+      "pi-bare": [
+        { root: "role", path: join(contextDirectory, "pi.md") },
+        { root: "workspace", path: "PI.md" },
+      ],
+      "claude-bare": [
+        { root: "role", path: join(contextDirectory, "claude.md") },
+        { root: "workspace", path: "CLAUDE.md" },
+      ],
+    });
+    expect(role.harnessExtras).toEqual({
+      "pi-bare": {
+        extensions: ["/opt/pi/extensions/workbench.ts"],
+        agentDirEntries: ["prompts", "themes/dark.json"],
+        settingsKeys: ["theme", "compaction"],
+      },
+    });
   });
 });
 
@@ -169,6 +199,37 @@ describe("broken role files reject RoleError", () => {
     expect(error.code).toBe("invalid");
     expect(error.issues).toHaveLength(1);
     expect(error.issues[0]).toStartWith("serverTools:");
+  });
+
+  test("invalid per-harness fields are one invalid error with one issue per problem, each naming its field", async () => {
+    const harnessBlocks = [
+      "harness:",
+      "  pi-bare:",
+      '    agentDirEntries: [../x, /abs, settings.json, prompts]',
+      '    settingsKeys: [theme, ""]',
+      "    contextFiles: [notes.md, \"role:missing.md\"]",
+      "  claude-bare:",
+      "    agentDirEntries: prompts",
+      "    settingsKeys: theme",
+      "",
+    ].join("\n");
+    const path = await writeRole("harness.role.md", frontmatter("harness", `${VALID_DEFAULTS}${harnessBlocks}`));
+    const error = await loadError(path);
+
+    expect(error.code).toBe("invalid");
+    const issueFields = error.issues.map((issue) => issue.slice(0, issue.indexOf(":")));
+    expect(issueFields.toSorted()).toEqual(
+      [
+        "harness.pi-bare.agentDirEntries[0]",
+        "harness.pi-bare.agentDirEntries[1]",
+        "harness.pi-bare.agentDirEntries[2]",
+        "harness.pi-bare.settingsKeys",
+        "harness.pi-bare.contextFiles[0]",
+        "harness.pi-bare.contextFiles[1]",
+        "harness.claude-bare.agentDirEntries",
+        "harness.claude-bare.settingsKeys",
+      ].toSorted(),
+    );
   });
 
   test("a file with two problems reports two issues", async () => {

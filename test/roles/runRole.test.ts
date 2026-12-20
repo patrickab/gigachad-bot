@@ -1,5 +1,6 @@
 // Tests `runRole` (contracts `role-files`, `tool-server`) against the in-memory fake engine, with `Role` values written
-// as literals and tool servers faked as object literals of the `ToolServer` type.
+// as literals (or loaded from a fixture for per-harness blocks) and tool servers faked as object literals of the
+// `ToolServer` type.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -14,6 +15,7 @@ import {
   type SessionId,
   type TurnResult,
 } from "../../src/index";
+import { loadRole } from "../../src/roles/loadRole";
 import type { ToolGrant, ToolServer } from "../../src/tools/types";
 import { FakeEngine, fakeHarness } from "../support/fakeEngine";
 
@@ -134,6 +136,58 @@ describe("the agent definition", () => {
     await runRole(engine, plainRole, { workspace, task: "t", harness: CODEX });
 
     expect(engine.createSessionCalls[0]!.agent).not.toHaveProperty("extras");
+  });
+
+  describe("per-harness blocks of the fixture role", () => {
+    const fixtureContext = join(import.meta.dir, "fixtures", "gigachad", "context");
+    const PI_BARE = "pi-bare" as HarnessId;
+    const CLAUDE_BARE = "claude-bare" as HarnessId;
+
+    async function definitionFor(harness: HarnessId) {
+      await writeFile(join(workspace, "AGENTS.md"), "rules");
+      await writeFile(join(workspace, "PI.md"), "pi rules");
+      const role = await loadRole(join(import.meta.dir, "fixtures", "gigachad", "coding.role.md"));
+      const engine = new FakeEngine([fakeHarness(PI_BARE), fakeHarness(CLAUDE_BARE), fakeHarness(CODEX)]);
+      await runRole(engine, role, { workspace, task: "t", harness });
+      return engine.createSessionCalls[0]!.agent;
+    }
+
+    test("pi-bare gets the global files, then its own, and its extras without contextFiles", async () => {
+      const agent = await definitionFor(PI_BARE);
+
+      expect(agent.contextFiles).toEqual([
+        { path: join(fixtureContext, "shared.md") },
+        { path: join(workspace, "AGENTS.md") },
+        { path: join(fixtureContext, "pi.md") },
+        { path: join(workspace, "PI.md") },
+      ]);
+      expect(agent.extras).toEqual({
+        extensions: ["/opt/pi/extensions/workbench.ts"],
+        agentDirEntries: ["prompts", "themes/dark.json"],
+        settingsKeys: ["theme", "compaction"],
+      });
+    });
+
+    test("claude-bare gets the global files, then its own present ones, and no extras", async () => {
+      const agent = await definitionFor(CLAUDE_BARE);
+
+      expect(agent.contextFiles).toEqual([
+        { path: join(fixtureContext, "shared.md") },
+        { path: join(workspace, "AGENTS.md") },
+        { path: join(fixtureContext, "claude.md") },
+      ]);
+      expect(agent).not.toHaveProperty("extras");
+    });
+
+    test("a harness without a block gets the global files only", async () => {
+      const agent = await definitionFor(CODEX);
+
+      expect(agent.contextFiles).toEqual([
+        { path: join(fixtureContext, "shared.md") },
+        { path: join(workspace, "AGENTS.md") },
+      ]);
+      expect(agent).not.toHaveProperty("extras");
+    });
   });
 
   test("a role with a handoff sends its schema as the turn's output schema", async () => {

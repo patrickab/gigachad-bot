@@ -2,7 +2,8 @@
 // - Harness and capabilities are checked through `engine.harnesses()` before `createSession`, so a refused run leaves
 //   no session behind
 // - The `AgentDefinition` is built from the role alone (prefix stays cacheable); task, briefing and context travel only
-//   in the first turn's `send`
+//   in the first turn's `send`; its context files are the global ones followed by the run harness's own, and only the
+//   run harness's extras reach it (contract `role-files-per-harness`)
 // - Tool servers (contract `tool-server`): one grant per server the role's `serverTools` names, issued before
 //   `createSession` (its MCP entry joins the definition after the role's own), bound to the session before the first
 //   `send`, revoked when `createSession` rejects; a server is used only through its `ToolServer` type
@@ -114,15 +115,20 @@ async function buildAgentDefinition(
     tools: [...role.tools],
     mcpServers: [...role.mcpServers, ...grants.map((grant) => grant.mcpServer)],
     skills: role.skills.map((skill) => ({ ...skill })),
-    contextFiles: await resolveContextFiles(role, workspace),
+    contextFiles: await resolveContextFiles(role, harness, workspace),
     ...(hasExtras ? { extras: role.harnessExtras[harness] } : {}),
   };
 }
 
-/** The role's context files in order; a `workspace:` file absent from the run's workspace is left out. */
-async function resolveContextFiles(role: Role<unknown>, workspace: string): Promise<{ path: string }[]> {
+/** The global context files, then the harness's own; a `workspace:` file absent from the run's workspace is left out. */
+async function resolveContextFiles(
+  role: Role<unknown>,
+  harness: HarnessId,
+  workspace: string,
+): Promise<{ path: string }[]> {
+  const harnessContextFiles = role.harnessContextFiles?.[harness] ?? [];
   const contextFiles: { path: string }[] = [];
-  for (const contextFile of role.contextFiles) {
+  for (const contextFile of [...role.contextFiles, ...harnessContextFiles]) {
     if (contextFile.root === "role") {
       contextFiles.push({ path: contextFile.path });
       continue;

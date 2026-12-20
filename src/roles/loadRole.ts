@@ -6,11 +6,25 @@
 // - relative paths resolve against the role file's directory, a leading `~` against the home directory;
 //   `workspace:` context files stay relative, `runRole` resolves them per run
 // - a field left out or written empty (`tools:`) takes its default
-// Works with `role.ts` (the `Role` shape and `RoleError`) and `../contract` (the tool and thinking-level types).
+// - a `harness.<id>` mapping (contract `role-files-per-harness`): its `contextFiles` is that harness's own list, read
+//   like the global one and never part of its extras; the remaining keys are its extras, none left means no extras;
+//   `agentDirEntries` and `settingsKeys` are validated wherever they appear, entries through `agentDirEntryIssue`
+//   alone; a non-mapping value stays opaque extras
+// Works with `role.ts` (the `Role` shape and `RoleError`) and `../contract` (the tool and thinking-level types, the
+// agent-dir entry rules).
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import type { BuiltinTool, HarnessId, Json, JsonSchema, McpServer, ModelId, ThinkingLevel } from "../contract";
+import {
+  agentDirEntryIssue,
+  type BuiltinTool,
+  type HarnessId,
+  type Json,
+  type JsonSchema,
+  type McpServer,
+  type ModelId,
+  type ThinkingLevel,
+} from "../contract";
 import { RoleError, type Role } from "./role";
 
 const ROLE_FILE_SUFFIX = ".role.md";
@@ -52,9 +66,11 @@ const ROLE_FIELDS = [
 const DEFAULTS_FIELDS = ["harness", "model", "thinking"];
 const COMMAND_SERVER_FIELDS = ["name", "command", "args", "env"];
 const URL_SERVER_FIELDS = ["name", "url", "headers"];
+const HARNESS_CONTEXT_FILES_FIELD = "contextFiles";
 
 type ContextFile = Role["contextFiles"][number];
 type Defaults = Role["defaults"];
+type HarnessBlocks = Pick<Role, "harnessExtras" | "harnessContextFiles">;
 
 export async function loadRole<H = unknown>(path: string): Promise<Role<H>> {
   const rolePath = resolve(expandHome(path));
@@ -69,10 +85,10 @@ export async function loadRole<H = unknown>(path: string): Promise<Role<H>> {
   const mcpServers = readMcpServers(frontmatter.mcpServers ?? [], issues);
   const serverTools = readServerTools(frontmatter.serverTools ?? {}, issues);
   const skills = readSkills(frontmatter.skills ?? [], directory, issues);
-  const contextFiles = await readContextFiles(frontmatter.contextFiles ?? [], directory, issues);
+  const contextFiles = await readContextFiles(frontmatter.contextFiles ?? [], "contextFiles", directory, issues);
   const defaults = readDefaults(frontmatter.defaults, issues);
   const handoffSchema = await readHandoffSchema(frontmatter.handoff, directory, issues);
-  const harnessExtras = readHarnessExtras(frontmatter.harness ?? {}, issues);
+  const { harnessExtras, harnessContextFiles } = await readHarnessBlocks(frontmatter.harness ?? {}, directory, issues);
 
   if (issues.length > 0 || defaults === null) throw new RoleError("invalid", rolePath, issues);
   return {
@@ -87,6 +103,7 @@ export async function loadRole<H = unknown>(path: string): Promise<Role<H>> {
     contextFiles,
     handoffSchema,
     harnessExtras,
+    harnessContextFiles,
     serverTools,
   };
 }
@@ -212,14 +229,19 @@ function readSkills(value: unknown, directory: string, issues: string[]): Role["
   });
 }
 
-async function readContextFiles(value: unknown, directory: string, issues: string[]): Promise<ContextFile[]> {
+async function readContextFiles(
+  value: unknown,
+  listField: string,
+  directory: string,
+  issues: string[],
+): Promise<ContextFile[]> {
   if (!isStringArray(value)) {
-    issues.push("contextFiles: must be a list of `role:<path>` or `workspace:<path>` entries");
+    issues.push(`${listField}: must be a list of \`role:<path>\` or \`workspace:<path>\` entries`);
     return [];
   }
   const contextFiles: ContextFile[] = [];
   for (const [index, entry] of value.entries()) {
-    const field = `contextFiles[${index}]`;
+    const field = `${listField}[${index}]`;
     if (entry.startsWith("workspace:")) {
       contextFiles.push({ root: "workspace", path: entry.slice("workspace:".length) });
       continue;
@@ -280,13 +302,47 @@ async function readHandoffSchema(value: unknown, directory: string, issues: stri
   return schema as JsonSchema;
 }
 
-function readHarnessExtras(value: unknown, issues: string[]): Role["harnessExtras"] {
+async function readHarnessBlocks(value: unknown, directory: string, issues: string[]): Promise<HarnessBlocks> {
   if (!isRecord(value)) {
     issues.push("harness: must map harness ids to their extras");
-    return {};
+    return { harnessExtras: {}, harnessContextFiles: {} };
   }
-  // YAML yields JSON-compatible values only (dates stay strings).
-  return value as Record<string, Json>;
+  const harnessExtras: Record<string, Json> = {};
+  const harnessContextFiles: Record<string, ContextFile[]> = {};
+  for (const [harnessId, block] of Object.entries(value)) {
+    const field = `harness.${harnessId}`;
+    // YAML yields JSON-compatible values only (dates stay strings).
+    if (!isRecord(block)) {
+      harnessExtras[harnessId] = block as Json;
+      continue;
+    }
+    const { [HARNESS_CONTEXT_FILES_FIELD]: contextFiles, ...extras } = block;
+    if (contextFiles !== undefined) {
+      const listField = `${field}.${HARNESS_CONTEXT_FILES_FIELD}`;
+      harnessContextFiles[harnessId] = await readContextFiles(contextFiles, listField, directory, issues);
+    }
+    if (extras.agentDirEntries !== undefined) checkAgentDirEntries(extras.agentDirEntries, field, issues);
+    if (extras.settingsKeys !== undefined) checkSettingsKeys(extras.settingsKeys, field, issues);
+    if (Object.keys(extras).length > 0) harnessExtras[harnessId] = extras as Record<string, Json>;
+  }
+  return { harnessExtras, harnessContextFiles };
+}
+
+function checkAgentDirEntries(value: unknown, harnessField: string, issues: string[]): void {
+  const field = `${harnessField}.agentDirEntries`;
+  if (!isStringArray(value)) {
+    issues.push(`${field}: must be a list of paths relative to the Pi agent dir`);
+    return;
+  }
+  value.forEach((entry, index) => {
+    const issue = agentDirEntryIssue(entry);
+    if (issue !== null) issues.push(`${field}[${index}]: "${entry}" ${issue}`);
+  });
+}
+
+function checkSettingsKeys(value: unknown, harnessField: string, issues: string[]): void {
+  const isSettingsKeyList = isStringArray(value) && value.every((key) => key !== "");
+  if (!isSettingsKeyList) issues.push(`${harnessField}.settingsKeys: must be a list of non-empty strings`);
 }
 
 function reportUnknownFields(value: Record<string, unknown>, knownFields: string[], prefix: string, issues: string[]) {

@@ -1,6 +1,8 @@
 // The engine contract: every type a consumer or adapter of harness-bridge compiles against, plus EngineError.
 // Provides: the `Engine` interface and its data types, written as plan t3-engine's engine-contract states them.
-// Invariants: types and EngineError only; nothing engine-specific (no t3 type) ever appears here.
+// Also provides `PiExtras` (the `extras` a Pi harness reads) and `agentDirEntryIssue`, the one home of the rules for
+// its `agentDirEntries`, shared by the role loader and the adapters.
+// Invariants: types, EngineError and that pure validator only; nothing engine-specific (no t3 type) appears here.
 // Ids are branded strings: a consumer gets them from the engine, or makes one from a string only by a cast.
 
 declare const brand: unique symbol;
@@ -57,6 +59,28 @@ export type UnappliedDefinitionField = {
   harness: HarnessId;
 };
 
+/** The `extras` value a Pi harness (`pi-bare`) reads. */
+export type PiExtras = {
+  /** Absolute paths of Pi extensions, in load order. */
+  extensions: string[];
+  /** An extension command sent as `/<idleCommand>` to an idle session. */
+  idleCommand?: string;
+  /** Entries of the user's Pi agent dir (`~/.pi/agent`) linked into the thread's agent dir; relative, no `..`, never `settings.json`. */
+  agentDirEntries?: string[];
+  /** Keys copied from the user's Pi `settings.json` into the thread's own settings. */
+  settingsKeys?: string[];
+};
+
+/** Why `entry` is no valid `PiExtras.agentDirEntries` entry, or `null` when it is valid. */
+export function agentDirEntryIssue(entry: string): string | null {
+  if (entry.startsWith("/") || entry.startsWith("~")) return "must be relative to the agent dir";
+  const segments = entry.split("/").filter((segment) => segment !== "" && segment !== ".");
+  if (segments.length === 0) return "must name an entry inside the agent dir";
+  if (segments.includes("..")) return 'must not contain ".."';
+  if (segments.length === 1 && segments[0] === "settings.json") return "must not be settings.json";
+  return null;
+}
+
 /**
  * The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation
  * the engine or harness lacks) or `field` and `harness` (a definition field that harness cannot apply).
@@ -106,9 +130,14 @@ export type AgentDefinition = {
   mcpServers: McpServer[];
   /** `path`: absolute directory holding SKILL.md */
   skills: { name: string; path: string }[];
-  /** Absolute paths, loaded as context. */
+  /**
+   * Absolute paths, loaded as context. Every adapter puts one block per file, in order, after the system prompt
+   * (blank line between blocks), the path XML-escaped (`&` `"` `<`) and the content verbatim:
+   * `<project_instructions path="<path>">\n<content>\n</project_instructions>`.
+   * A file that cannot be read fails the session start.
+   */
   contextFiles: { path: string }[];
-  /** Passed through to the harness unread by the bridge. */
+  /** Harness-specific extras: a Pi harness (`pi-bare`) reads `PiExtras`; other harnesses take none. */
   extras?: Json;
 };
 

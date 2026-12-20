@@ -162,7 +162,7 @@ export class T3Engine implements Engine {
     workspace: string;
     title?: string;
   }): Promise<SessionSummary> {
-    const definition = translateDefinition(input.harness, input.agent);
+    const definition = await translateDefinition(input.harness, input.agent);
     if (!isAbsolute(input.workspace)) {
       throw new EngineError("invalid_input", `The workspace must be an absolute path, got ${input.workspace}`);
     }

@@ -2,12 +2,73 @@
 
 The only seam between gigachad-bot / agent-factory and an agent engine (today the private t3code fork).
 
-- `harness-bridge`: the engine contract (`Engine`, its types, `EngineError`) and the role API (`loadRole`, `runRole`)
+- `harness-bridge`: the engine contract (`Engine`, its types, `EngineError`) and the role API (`loadRole`, `runRole`), whose role files are documented under "Role files" below
 - `harness-bridge/t3`: the adapter answering that contract on the t3 fork (`connectT3`)
 - `harness-bridge/tools`: the tool server kit, documented below
 - Consumers never import engine types: everything they need is in this package's contract
 
 Gates: `bun run types` and `bun test`.
+
+## Role files: context files and Pi extras per harness
+
+A role file (`*.role.md`, read by `loadRole`) can give each harness its own context files and link entries of the user's Pi agent dir (`~/.pi/agent`) into a Pi thread.
+
+```markdown
+---
+name: coder
+defaults: { harness: pi-bare, model: some-model }
+contextFiles:                     # every harness
+  - workspace:AGENTS.md
+harness:
+  claude-bare:
+    contextFiles:                 # claude-bare only; no extras left, so none are sent
+      - role:~/.claude/CLAUDE.md
+  pi-bare:
+    contextFiles:                 # pi-bare only
+      - role:~/.pi/agent/AGENTS.md
+    extensions: [/abs/path/ext.ts]  # remaining keys: pi-bare's extras
+    agentDirEntries: [prompts, themes/dark.json]
+    settingsKeys: [theme, compaction]
+---
+You are the coder.
+```
+
+**Context files**
+- Entry syntax, same in the global and per-harness lists:
+  - `role:<path>`: relative to the role file's directory, a leading `~` to the home directory
+  - `workspace:<path>`: relative to the run's workspace; left out when absent from it
+- A run on harness `h` gets the global list, then `harness.h.contextFiles`, in file order; other harnesses' lists never reach it
+- Every file reaches the model labelled, in definition order, after the system prompt, blocks separated by one blank line:
+
+  ```
+  <project_instructions path="<absolute path>">
+  <file content, verbatim>
+  </project_instructions>
+  ```
+
+  - In the path `&`, `"`, `<` become `&amp;`, `&quot;`, `&lt;`
+  - A listed file that cannot be read fails the session's start
+
+**Harness blocks**
+- `harness.<id>.contextFiles` is reserved: never part of the harness's extras
+- A block that is a mapping: its remaining keys are that harness's extras, passed on unchanged; none remaining: no `extras` at all
+- A block that is not a mapping stays opaque extras
+
+**Pi extras (`PiExtras`, exported by `harness-bridge`)**
+- `agentDirEntries`: entries of the user's Pi agent dir linked into the thread's agent dir at the same relative path; a missing one is skipped
+- `settingsKeys`: keys copied from the user's Pi `settings.json` into the thread's settings; a missing one is skipped
+- Validated in every `harness.<id>` block that holds them; files need not exist at load time
+
+**Validation** (`RoleError` `invalid`, one issue per problem, starting with the field path)
+- `harness.<id>.contextFiles[<i>]`: same rules as the global `contextFiles`
+- `harness.<id>.agentDirEntries`: a list of strings; each entry must be:
+  - non-empty, relative (no leading `/` or `~`)
+  - free of `..` segments
+  - not `settings.json` (nor `./settings.json`): settings go through `settingsKeys`
+- `harness.<id>.settingsKeys`: a list of non-empty strings
+- An adapter given an invalid `agentDirEntries` entry directly rejects `EngineError` `invalid_input` naming it
+
+A role file without these fields loads and runs as before.
 
 ## Tool server kit (`harness-bridge/tools`)
 

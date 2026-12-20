@@ -1,17 +1,27 @@
 // The one place that decides whether the fork can honour an agent definition, and that hands it to the fork.
 // - Only the bare instances (`pi-bare`, `claude-bare`, `codex-bare`) load exactly a thread's definition; a session
 //   on any other harness is refused, it would load more than its definition
-// - The definition is translated to the fork's body (paths for skills and context files, each harness's own tool
-//   names, `extras` under the harness's key) and PUT for the thread id before the thread launches
+// - The definition is translated to the fork's body (paths for skills, each harness's own tool names, `extras` under
+//   the harness's key) and PUT for the thread id before the thread launches
+// - Context files are read here, not by the fork: each becomes a `<project_instructions path="...">` block (path
+//   escaped, content verbatim) appended in definition order to the system prompt, parts joined by a blank line. The
+//   body's `contextFiles` stays empty, since the fork would add each file a second time, unlabelled. Same for every
+//   harness; a relative or unreadable path rejects `invalid_input`. Read once: a later edit reaches new sessions only
 // - The built-in tool `browser` is no harness tool: it becomes the fork's reserved MCP entry (`url: "t3://browser"`,
 //   name `browser`), which a bare launch connects to the thread's browser-only T3 MCP endpoint. Only the Pi and Claude
 //   launches do; a consumer MCP server also named `browser` makes the fork refuse the definition (`invalid_input`)
+// - Pi `extras.agentDirEntries` must be a list of strings that `agentDirEntryIssue` accepts, else `invalid_input`
+//   names the entry: the fork would link whatever it is given into the thread's agent dir
 // - A field the harness cannot apply is refused here, before anything reaches the fork: the fork would report it
 //   only as the untyped failure text of the thread's first run
 // - The fork has no route to read a definition back and a forked thread does not inherit one, so each connection
 //   remembers the definitions it PUT and copies the source's to a fork (`ThreadDefinitions`)
-// Used by `engine.ts` (createSession, each harness's capabilities) and `checkpoints.ts` (fork).
+// Used by `engine.ts` (createSession, each harness's capabilities), `nativeImport.ts` and `checkpoints.ts` (fork).
+import { readFile } from "node:fs/promises";
+import { isAbsolute } from "node:path";
+
 import {
+  agentDirEntryIssue,
   EngineError,
   type AgentDefinition,
   type BuiltinTool,
@@ -77,20 +87,39 @@ export function isBareHarness(harness: HarnessId): boolean {
 }
 
 /** The fork's body for `agent` on `harness`; rejects what that harness cannot load exactly. */
-export function translateDefinition(harness: HarnessId, agent: AgentDefinition): T3AgentDefinition {
+export async function translateDefinition(harness: HarnessId, agent: AgentDefinition): Promise<T3AgentDefinition> {
   const driverKind = DRIVER_KIND_BY_BARE_HARNESS[harness];
   if (driverKind === undefined) {
     throw new EngineError("invalid_input", `Harness ${harness} is not bare: it would load more than the definition`);
   }
   const harnessTools = agent.tools.filter((tool) => tool !== "browser");
+  const tools = harnessTools.map((tool) => harnessToolName(harness, driverKind, tool));
+  const mcpServers = [...agent.mcpServers, ...browserServers(harness, driverKind, agent.tools)];
+  const extras = extrasFields(harness, driverKind, agent.extras);
+  const contextBlocks = await Promise.all(agent.contextFiles.map((file) => labelledContextBlock(file.path)));
   return {
-    systemPrompt: agent.systemPrompt,
-    tools: harnessTools.map((tool) => harnessToolName(harness, driverKind, tool)),
+    systemPrompt: [agent.systemPrompt, ...contextBlocks].filter((part) => part !== "").join("\n\n"),
+    tools,
     skills: agent.skills.map((skill) => skill.path),
-    contextFiles: agent.contextFiles.map((file) => file.path),
-    mcpServers: [...agent.mcpServers, ...browserServers(harness, driverKind, agent.tools)],
-    ...extrasFields(harness, driverKind, agent.extras),
+    contextFiles: [],
+    mcpServers,
+    ...extras,
   };
+}
+
+/** The context file at `path` as the contract's `<project_instructions>` block, its content verbatim. */
+async function labelledContextBlock(path: string): Promise<string> {
+  if (!isAbsolute(path)) {
+    throw new EngineError("invalid_input", `A context file path must be absolute, got ${path}`);
+  }
+  const content = await readFile(path, "utf8").catch((error: unknown) => {
+    throw new EngineError("invalid_input", `The context file ${path} cannot be read: ${String(error)}`);
+  });
+  return `<project_instructions path="${escapedPathAttribute(path)}">\n${content}\n</project_instructions>`;
+}
+
+function escapedPathAttribute(path: string): string {
+  return path.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 }
 
 /** The definitions this connection PUT to the fork, by thread id. */
@@ -149,7 +178,22 @@ function extrasFields(
   if (extras === undefined) return {};
   const extrasKey = EXTRAS_KEY_BY_DRIVER[driverKind];
   if (extrasKey === undefined) throw unappliedField(harness, "extras", "it takes no extras");
+  if (driverKind === "pi") assertValidAgentDirEntries(extras);
   return { extras: { [extrasKey]: extras } };
+}
+
+/** Rejects Pi extras whose `agentDirEntries` is no list of valid entries; extras without the field pass. */
+function assertValidAgentDirEntries(extras: Json): void {
+  if (typeof extras !== "object" || extras === null || Array.isArray(extras)) return;
+  const entries = extras.agentDirEntries;
+  if (entries === undefined) return;
+  if (!Array.isArray(entries) || !entries.every((entry) => typeof entry === "string")) {
+    throw new EngineError("invalid_input", `extras.agentDirEntries must be a list of strings, got ${JSON.stringify(entries)}`);
+  }
+  for (const entry of entries as string[]) {
+    const issue = agentDirEntryIssue(entry);
+    if (issue !== null) throw new EngineError("invalid_input", `Invalid extras.agentDirEntries entry "${entry}": ${issue}`);
+  }
 }
 
 function unappliedField(harness: HarnessId, field: keyof AgentDefinition, reason: string): EngineError {

@@ -57,7 +57,7 @@ export type ConformanceScenarios = {
 export type LoadedDefinition = {
   /** The built-in tools it was told to enable, by the harness's own names; may hold more than the definition lists where the harness adds its own (Claude's `Skill`). */
   tools: string[];
-  /** One text holding what else it was started with, however it got it (arguments, files it was pointed to, requests): the system prompt, each context file's content, the `name` of each skill's SKILL.md frontmatter, each MCP server's name. */
+  /** One text holding what else it was started with, however it got it (arguments, files it was pointed to, requests): the system prompt and each context file's labelled `<project_instructions path="...">` block as the model gets them, the `name` of each skill's SKILL.md frontmatter, each MCP server's name. */
   instructions: string;
 };
 
@@ -82,6 +82,8 @@ export type ConformanceSubject = {
     /** The native session file the engine continues the imported `session` on. */
     continuedFile(session: SessionId): Promise<string>;
   };
+  /** Whether the `extras` of the subject's harness are `PiExtras`; the definitions suite then checks that invalid `agentDirEntries` are refused. */
+  readsPiExtras?: boolean;
   /** Whether a completed turn of the harness carries token counts; when false its `usage` must be `null`. */
   reportsTurnUsage: boolean;
   /** Two commands a fresh session of the harness lists, by name without the slash; needed with `commands`. */

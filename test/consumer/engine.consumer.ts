@@ -17,6 +17,7 @@ import {
   type HarnessId,
   type ImageId,
   type ModelId,
+  type PiExtras,
   type SessionId,
   type SessionSummary,
   type ThinkingLevel,
@@ -134,6 +135,14 @@ function describeError(
 }
 
 export async function useEveryMethod(engine: Engine, workspace: string): Promise<void> {
+  const piExtras: PiExtras = {
+    extensions: ["/abs/ext.ts"],
+    idleCommand: "idle",
+    agentDirEntries: ["prompts"],
+    settingsKeys: ["theme"],
+  };
+  const piAgent: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [], extras: piExtras };
+  void piAgent;
   const agent: AgentDefinition = {
     systemPrompt: "You are a coder.",
     tools: ["read", "bash", "browser"],

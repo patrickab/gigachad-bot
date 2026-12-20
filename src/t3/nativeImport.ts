@@ -74,7 +74,7 @@ export type ImportContext = {
 
 export async function importNative(wire: Wire, input: ImportInput, context: ImportContext): Promise<SessionSummary> {
   if (!context.capabilitiesOf(input.harness).has("importSessions")) throw unsupported("importSessions");
-  const definition = input.agent === undefined ? undefined : translateDefinition(input.harness, input.agent);
+  const definition = input.agent === undefined ? undefined : await translateDefinition(input.harness, input.agent);
   const original = await readPiSession(input.path);
   const sessionsDirectory = await piSessionsDirectory(wire, original.header.cwd);
   const earlierImport = await existingImportOf(wire, sessionsDirectory, original.path);
