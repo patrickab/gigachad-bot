@@ -76,9 +76,10 @@ from backend.identity import RequestIdentity, get_request_identity, host_access_
 from backend.routes import deps
 from backend.routes.deps import get_file_roots, get_project_store, get_thread_imports, get_thread_owners, owned_thread
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
-from lib import engine, pi_host, pi_session_files, repository_index, thread_imports, thread_shell
+from lib import engine, pi_host, pi_session_files, repository_index, thread_imports, thread_shell, usage_report
 from lib.file_roots import FileRoots
 from lib.pi_host import ContractModel
+from lib.postgres_pool import get_postgres_pool
 from lib.project_store import ProjectStore
 from lib.thread_imports import ImportedThread, ThreadImports
 from lib.thread_owners import ThreadNotOwned, ThreadOwners
@@ -783,6 +784,21 @@ async def post_import(
 async def get_harness_usage() -> list[engine.HarnessUsage]:
     """The subscription meters of every harness that reports them."""
     return await engine.harness_usage()
+
+
+@http_router.get("/usage/report")
+async def get_usage_report(
+    time_range: Annotated[usage_report.TimeRange, Query(alias="range")] = "30d",
+    granularity: usage_report.Granularity = "daily",
+    refresh: bool = False,
+) -> dict[str, Any]:
+    """Tokens and cost of every harness's sessions on this machine, for the usage dashboard (`lib.usage_report`).
+
+    The backend refreshes the data every few minutes; `refresh` reads changed session files first.
+    """
+    if refresh:
+        await asyncio.to_thread(usage_report.refresh, get_postgres_pool())
+    return await asyncio.to_thread(usage_report.usage_report, get_postgres_pool(), time_range, granularity)
 
 
 @http_router.get("/{thread_id}")

@@ -9,6 +9,7 @@ import type {
   OutgoingImage, PendingMessage, SendMode, ThreadCommand, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
   ToolStatusLine, TranscriptItem, TurnId, UiPart,
 } from "@/lib/domain/threads"
+import type { UsageGranularity, UsageReport, UsageTimeRange } from "@/lib/domain/usageReport"
 import { getApiBase } from "../setup"
 import { toQuery } from "../urls"
 import { apiClient, dataOf, jsonInit, requestVoid } from "../http/request"
@@ -236,6 +237,17 @@ export function postSideQuestion(threadId: ThreadId): Promise<ThreadSummary> {
 export function fetchSideQuestions(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadSummary[]> {
   const path = { thread_id: threadId }
   return dataOf(apiClient.GET("/api/threads/{thread_id}/side-questions", { params: { path }, signal })) as Promise<ThreadSummary[]>
+}
+
+/** Tokens and cost of every harness's sessions on this machine, for the usage dashboard. */
+/** The usage dashboard's report; `refresh` makes the backend read changed session files first instead of serving its last refresh. */
+export async function fetchUsageReport(
+  range: UsageTimeRange,
+  granularity: UsageGranularity,
+  { refresh = false, signal }: { refresh?: boolean, signal?: AbortSignal } = {},
+): Promise<UsageReport> {
+  const query = { range, granularity, refresh }
+  return await dataOf(apiClient.GET("/api/threads/usage/report", { params: { query }, signal })) as unknown as UsageReport
 }
 
 export async function fetchThreadContextUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ContextUsage> {
