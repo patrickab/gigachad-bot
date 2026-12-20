@@ -44,6 +44,8 @@ ARCHIVE_DIRECTORY_NAME = "sessions-archive"
 # Directories that never hold session files but may be large (worktrees sit under the factory root).
 _SKIPPED_DIRECTORIES = frozenset({".git", "node_modules", ".venv"})
 SESSION_SUFFIX = ".jsonl"
+# `<root>/<cwd-dir>/<file>`: where Pi and OMP keep a session; deeper files are its subagent runs.
+TOP_LEVEL_SESSION_DEPTH = 2
 # A longer first line is no session header: bounds the header read of a foreign JSONL file.
 _MAX_HEADER_LINE_BYTES = 64 * 1024
 # OMP puts its `title` line before the header.
@@ -146,8 +148,14 @@ def is_archived_session_file(path: Path) -> bool:
 
 
 def list_sessions(roots: Iterable[Path]) -> list[SessionListing]:
-    """Every session file under *roots*, newest change first; files with no session header are left out."""
-    listings = [listing for path in _session_files(roots) if (listing := _listing(path)) is not None]
+    """Every top-level session file under *roots*, newest change first; files with no session header are left out.
+
+    Pi and OMP keep a session at `<root>/<cwd-dir>/<file>`; deeper files are subagent runs of a session
+    (OMP `<session-dir>/<Agent>.jsonl`, pi-subagents `.../run-0/session.jsonl`), and several share one
+    session id, so they are no sessions of their own.
+    """
+    paths = _session_files(roots, max_depth=TOP_LEVEL_SESSION_DEPTH)
+    listings = [listing for path in paths if (listing := _listing(path)) is not None]
     return sorted(listings, key=lambda listing: listing.updated_at, reverse=True)
 
 
@@ -315,10 +323,15 @@ def read_image(path: Path, entry_id: str, image_index: int) -> StoredImage | Non
     return StoredImage(data=data, mime_type=str(image.get("mimeType", "")))
 
 
-def _session_files(roots: Iterable[Path]) -> Iterator[Path]:
+def _session_files(roots: Iterable[Path], max_depth: int | None = None) -> Iterator[Path]:
+    """Session files under *roots*; with *max_depth*, only files at most that many path parts below a root."""
     for root in roots:
         for directory, subdirectories, file_names in os.walk(root):
-            subdirectories[:] = [name for name in subdirectories if name not in _SKIPPED_DIRECTORIES]
+            depth = len(Path(directory).relative_to(root).parts) + 1
+            is_last_level = max_depth is not None and depth >= max_depth
+            subdirectories[:] = [] if is_last_level else [
+                name for name in subdirectories if name not in _SKIPPED_DIRECTORIES
+            ]
             for file_name in file_names:
                 if file_name.endswith(SESSION_SUFFIX):
                     yield Path(directory, file_name)

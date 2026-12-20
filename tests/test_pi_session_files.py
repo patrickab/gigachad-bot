@@ -179,6 +179,19 @@ def test_find_by_file_name_or_by_header(tmp_path):
     assert pi_session_files.find_session_file("unknown", roots) is None
 
 
+def test_listing_leaves_out_the_subagent_runs_inside_a_session_folder(tmp_path):
+    root = tmp_path / "sessions"
+    session = _write(root / "-repo" / f"2026-11-01T10-00-00-000Z_{SESSION_ID}.jsonl", OMP_ENTRIES)
+    child_id = "01a00000-0000-7000-8000-000000000003"
+    child = {**OMP_ENTRIES[1], "id": child_id}
+    _write(root / "-repo" / f"2026-11-01T10-00-00-000Z_{SESSION_ID}" / "Scout.jsonl", [child])
+    _write(root / "-repo" / "2026-11-02T10-00-00-000Z_other" / "Scout.jsonl", [child])
+
+    listings = pi_session_files.list_sessions([root])
+
+    assert [listing.path for listing in listings] == [session]
+
+
 def test_read_image_answers_the_stored_bytes_and_type(tmp_path):
     path = _write(tmp_path / "pi.jsonl", PI_ENTRIES)
 
