@@ -93,4 +93,6 @@ export PI_GATEWAY_TOKEN="$gateway_token"
 
 printf 'Starting the t3 engine on %s\n' "$bind"
 export T3CODE_TELEMETRY_ENABLED=false
+# The fork's live mode streams text as the harness writes it, instead of upstream's finished paragraphs every 400 ms.
+export T3_RESPONSE_STREAMING=live
 exec "$node_bin" apps/server/src/bin.ts serve --host "${bind%%:*}" --port "${bind##*:}" --base-dir "$base_dir"
