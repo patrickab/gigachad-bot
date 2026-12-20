@@ -21,8 +21,8 @@ The Brainstorm panel's documents (contract brainstorm-document): one idea's or p
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`OVERVIEW_TAB`](#interface-OVERVIEW_TAB) | constant | ×3 | ×5 |  | `src/frontend/features/pi/brainstormDocument.ts:10` |
 | [`DocumentTarget`](#interface-DocumentTarget) | interface | ×2 | ×9 | What the panel shows instead of the list: the document of card `documentId` on tab `tab`. | `src/frontend/features/pi/brainstormDocument.ts:14` |
-| [`OVERVIEW_TAB`](#interface-OVERVIEW_TAB) | constant | ×2 | ×4 |  | `src/frontend/features/pi/brainstormDocument.ts:10` |
 | [`BrainstormDocument`](#interface-BrainstormDocument) | type | ×1 | ×1 |  | `src/frontend/features/pi/brainstormDocument.ts:30` |
 | [`BuiltOnLine`](#interface-BuiltOnLine) | interface | ×1 | ×1 | A specification of another plan in this plan's chain; planId: the card id of the plan with its plan_name, null when… | `src/frontend/features/pi/brainstormDocument.ts:17` |
 | [`DocumentSectionKey`](#interface-DocumentSectionKey) | type | ×1 | ×3 |  | `src/frontend/features/pi/brainstormDocument.ts:32-34` |
@@ -34,6 +34,14 @@ The Brainstorm panel's documents (contract brainstorm-document): one idea's or p
 | [`resolvedTab`](#interface-resolvedTab) | function | ×1 | ×1 | `tab` when the document has it (a plan's OVERVIEW_TAB or one of its specification ids), else OVERVIEW_TAB. An idea has… | `src/frontend/features/pi/brainstormDocument.ts:77-81` |
 | [`DocumentHeading`](#interface-DocumentHeading) | interface | ×0 | ×0 | One heading of a tab, in page order: `key` names the section and the outline's jump target, `title` its text. | `src/frontend/features/pi/brainstormDocument.ts:36` |
 
+<a id="interface-OVERVIEW_TAB"></a>
+
+**`OVERVIEW_TAB`** · `src/frontend/features/pi/brainstormDocument.ts:10` · constant · ×3 files · ×5 uses
+
+```ts
+export const OVERVIEW_TAB
+```
+
 <a id="interface-DocumentTarget"></a>
 
 **`DocumentTarget`** · `src/frontend/features/pi/brainstormDocument.ts:14` · interface · ×2 files · ×9 uses
@@ -43,14 +51,6 @@ export interface DocumentTarget
 ```
 
 What the panel shows instead of the list: the document of card `documentId` on tab `tab`.
-
-<a id="interface-OVERVIEW_TAB"></a>
-
-**`OVERVIEW_TAB`** · `src/frontend/features/pi/brainstormDocument.ts:10` · constant · ×2 files · ×4 uses
-
-```ts
-export const OVERVIEW_TAB
-```
 
 <a id="interface-BrainstormDocument"></a>
 

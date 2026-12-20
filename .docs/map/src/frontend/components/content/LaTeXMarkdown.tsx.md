@@ -43,6 +43,7 @@
 - [`src/frontend/features/notebook/markdownRenderer.tsx`](../../features/notebook/markdownRenderer.tsx.md)
 - [`src/frontend/features/pi/BtwPanel.tsx`](../../features/pi/BtwPanel.tsx.md)
 - [`src/frontend/features/pi/ContextUsagePopover.tsx`](../../features/pi/ContextUsagePopover.tsx.md)
+- [`src/frontend/features/pi/DecideInbox.tsx`](../../features/pi/DecideInbox.tsx.md)
 - [`src/frontend/features/pi/FactoryCard.tsx`](../../features/pi/FactoryCard.tsx.md)
 - [`src/frontend/features/pi/FactoryDocs.tsx`](../../features/pi/FactoryDocs.tsx.md)
 - [`src/frontend/features/pi/FoldedContext.tsx`](../../features/pi/FoldedContext.tsx.md)
@@ -60,12 +61,12 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×32 | ×41 | Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:120` |
+| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×33 | ×45 | Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:120` |
 | [`FileLinks`](#interface-FileLinks) | interface | ×7 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:67-71` |
 
 <a id="interface-LaTeXMarkdown"></a>
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:120` · constant · ×32 files · ×41 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:120` · constant · ×33 files · ×45 uses
 
 ```tsx
 export const LaTeXMarkdown

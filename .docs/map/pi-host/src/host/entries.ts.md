@@ -1,6 +1,20 @@
 # `pi-host/src/host/entries.ts`
 
-Session file entries: the entry shape, user prompts and the branch walk by `parentId`.
+Pi session-file entry shape, user-prompt test and the parentId branch walk used by pi-host.
+
+Consumes:
+- Parsed Pi session entries (no I/O)
+
+Provides:
+- Entry type: type, id, parentId plus free fields
+- isPrompt: type message with role user
+- pathToRoot: root-to-leaf by parentId
+
+Invariants:
+- Walk stops on a missing parent or a repeated id
+
+Facts:
+- Only message/role are inspected here; other entry types (model_change, session_info, custom, compaction) pass through untyped
 
 ## Directory
 

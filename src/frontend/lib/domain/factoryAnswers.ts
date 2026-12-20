@@ -584,7 +584,7 @@ const RELEASE_STATUS: Spec<FactoryReleaseStatus> = {
 const LISTED_TASK: Spec<FactoryTaskList["tasks"][number]> = {
   fields: {
     id: "string", title: "string", plan: { nullable: "string" }, wave: { nullable: "string" }, question: { nullable: "string" },
-    createdAt: "string", state: { nullable: "string" }, at: { nullable: "string" }, running: "boolean", interrupted: "boolean",
+    createdAt: "string", state: { nullable: "string" }, reason: { nullable: "string" }, at: { nullable: "string" }, running: "boolean", interrupted: "boolean",
     usage: { nullable: USAGE }, merged: { nullable: "string" }, role: "string", contextHandles: { fields: { coder: "string" } },
     agents: { nullable: { fields: { coder: AGENT_LAUNCH } } },
   },

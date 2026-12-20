@@ -191,6 +191,8 @@
 | [`allDocumentsResource`](backend/resources.ts.md#interface-allDocumentsResource) | constant | ×1 | ×1 | Every document any project references, the document picker's global list. | `src/frontend/lib/backend/resources.ts:87` |
 | [`announceFileClosed`](backend/fileEvents.ts.md#interface-announceFileClosed) | function | ×1 | ×1 | Tell every `onFileClosed` listener that no tab shows the file at `path` any more. | `src/frontend/lib/backend/fileEvents.ts:74-76` |
 | [`announceFileMove`](backend/fileEvents.ts.md#interface-announceFileMove) | function | ×1 | ×1 | Tell every `onFileMove` listener that this device renamed a file, before any tab follows the new path. | `src/frontend/lib/backend/fileEvents.ts:19-21` |
+| [`answerAsk`](backend/api/decisions.ts.md#interface-answerAsk) | function | ×1 | ×1 | Stores the answer, then delivers it; the returned ask's `delivery` says whether it reached the asker. 409 once answered. | `src/frontend/lib/backend/api/decisions.ts:23-25` |
+| [`answerAsk`](backend/api/decisions.ts.md#interface-answerAsk) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/decisions.ts | `src/frontend/lib/backend/api/index.ts:20` |
 | [`apiWsUrl`](backend/urls.ts.md#interface-apiWsUrl) | function | ×1 | ×1 | WebSocket URL of the backend route at `path` (with its leading slash): the backend base URL with its scheme switched to… | `src/frontend/lib/backend/urls.ts:71-73` |
 | [`applyChatStreamEvent`](backend/streaming.ts.md#interface-applyChatStreamEvent) | function | ×1 | ×2 | Mutates `msg` in place; the chat store publishes the copy. | `src/frontend/lib/backend/streaming.ts:69-87` |
 | [`applyMemoryOps`](backend/api/memory.ts.md#interface-applyMemoryOps) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/memory.ts | `src/frontend/lib/backend/api/index.ts:14` |
@@ -248,7 +250,7 @@
 | [`deviceHeaders`](backend/deviceId.ts.md#interface-deviceHeaders) | function | ×1 | ×1 |  | `src/frontend/lib/backend/deviceId.ts:17-20` |
 | [`exportLearnSession`](backend/api/learn.ts.md#interface-exportLearnSession) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/learn.ts | `src/frontend/lib/backend/api/index.ts:18` |
 | [`exportLearnSession`](backend/api/learn.ts.md#interface-exportLearnSession) | function | ×1 | ×1 | A learn session as LearnHarness exports it: one Markdown document and the file name it suggests. | `src/frontend/lib/backend/api/learn.ts:30-32` |
-| [`fetchKernelSpecs`](backend/api/jupyter.ts.md#interface-fetchKernelSpecs) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/jupyter.ts | `src/frontend/lib/backend/api/index.ts:20` |
+| [`fetchKernelSpecs`](backend/api/jupyter.ts.md#interface-fetchKernelSpecs) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/jupyter.ts | `src/frontend/lib/backend/api/index.ts:21` |
 | [`fetchKernelSpecs`](backend/api/jupyter.ts.md#interface-fetchKernelSpecs) | function | ×1 | ×1 | The kernel environments for the notebook at absolute `path`, and the one it opens with. | `src/frontend/lib/backend/api/jupyter.ts:7-9` |
 | [`fetchLearnSessions`](backend/api/learn.ts.md#interface-fetchLearnSessions) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/learn.ts | `src/frontend/lib/backend/api/index.ts:18` |
 | [`fetchLearnSessions`](backend/api/learn.ts.md#interface-fetchLearnSessions) | function | ×1 | ×1 | Every learn session with the project it is grouped under. Host-access logins only. | `src/frontend/lib/backend/api/learn.ts:7-9` |
@@ -298,8 +300,12 @@
 | [`latexPreviewUrl`](backend/urls.ts.md#interface-latexPreviewUrl) | function | ×1 | ×1 | URL of the preview image of slide primitive `id` (`&lt;group>/&lt;name>`) of template set `theme`, `version` changes whenever… | `src/frontend/lib/backend/urls.ts:58-60` |
 | [`listAllChats`](backend/api/chat.ts.md#interface-listAllChats) | function | ×1 | ×1 | Every chat of the login, newest first. | `src/frontend/lib/backend/api/chat.ts:92-95` |
 | [`listAllChats`](backend/api/chat.ts.md#interface-listAllChats) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/chat.ts | `src/frontend/lib/backend/api/index.ts:5` |
+| [`listDecided`](backend/api/decisions.ts.md#interface-listDecided) | function | ×1 | ×1 | Recorded entries, plus the factory's decisions of the Pi session `origin` when given; newest first. | `src/frontend/lib/backend/api/decisions.ts:28-31` |
+| [`listDecided`](backend/api/decisions.ts.md#interface-listDecided) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/decisions.ts | `src/frontend/lib/backend/api/index.ts:20` |
 | [`listMemories`](backend/api/memory.ts.md#interface-listMemories) | re-export | ×1 | ×3 | from src/frontend/lib/backend/api/memory.ts | `src/frontend/lib/backend/api/index.ts:14` |
 | [`listMemories`](backend/api/memory.ts.md#interface-listMemories) | function | ×1 | ×3 | Top-level memory_stores of the root when `memoryStore` is empty, else one level of that memory_store. | `src/frontend/lib/backend/api/memory.ts:7-9` |
+| [`listOpenAsks`](backend/api/decisions.ts.md#interface-listOpenAsks) | function | ×1 | ×1 | The open asks, oldest first. | `src/frontend/lib/backend/api/decisions.ts:13-16` |
+| [`listOpenAsks`](backend/api/decisions.ts.md#interface-listOpenAsks) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/decisions.ts | `src/frontend/lib/backend/api/index.ts:20` |
 | [`listRootFiles`](backend/api/fileroots.ts.md#interface-listRootFiles) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/fileroots.ts:7-9` |
 | [`listRootFiles`](backend/api/fileroots.ts.md#interface-listRootFiles) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/fileroots.ts | `src/frontend/lib/backend/api/index.ts:7` |
 | [`loadCanvasSnapshot`](backend/api/canvases.ts.md#interface-loadCanvasSnapshot) | function | ×1 | ×1 | Canvas snapshots carry their durable mutation revision for gapless stream resume. | `src/frontend/lib/backend/api/canvases.ts:20-22` |
@@ -334,6 +340,8 @@
 | [`openPiSession`](backend/api/pi.ts.md#interface-openPiSession) | function | ×1 | ×5 | Spawn a session in `repo`, or get the already-live one. A 409 rejects with an ApiError whose `code` and `message` are… | `src/frontend/lib/backend/api/pi.ts:128-137` |
 | [`openWorkbenchChat`](backend/api/workbench.ts.md#interface-openWorkbenchChat) | re-export | ×1 | ×4 | from src/frontend/lib/backend/api/workbench.ts | `src/frontend/lib/backend/api/index.ts:16` |
 | [`openWorkbenchChat`](backend/api/workbench.ts.md#interface-openWorkbenchChat) | function | ×1 | ×4 | Open the Pi chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the… | `src/frontend/lib/backend/api/workbench.ts:73-81` |
+| [`overruleDecided`](backend/api/decisions.ts.md#interface-overruleDecided) | function | ×1 | ×1 | Stores the overrule, then delivers it to the decider. 409 once overruled. | `src/frontend/lib/backend/api/decisions.ts:38-40` |
+| [`overruleDecided`](backend/api/decisions.ts.md#interface-overruleDecided) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/decisions.ts | `src/frontend/lib/backend/api/index.ts:20` |
 | [`parseFiles`](backend/api/uploads.ts.md#interface-parseFiles) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/uploads.ts | `src/frontend/lib/backend/api/index.ts:6` |
 | [`parseFiles`](backend/api/uploads.ts.md#interface-parseFiles) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/uploads.ts:22-25` |
 | [`pastePiVideo`](backend/api/pi.ts.md#interface-pastePiVideo) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/pi.ts | `src/frontend/lib/backend/api/index.ts:15` |
@@ -402,11 +410,11 @@
 | [`sharedCanvasEndpoint`](backend/api/shareLinks.ts.md#interface-sharedCanvasEndpoint) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/shareLinks.ts:46-48` |
 | [`sharedContentUrl`](backend/api/shareLinks.ts.md#interface-sharedContentUrl) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/shareLinks.ts | `src/frontend/lib/backend/api/index.ts:11` |
 | [`sharedContentUrl`](backend/api/shareLinks.ts.md#interface-sharedContentUrl) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/shareLinks.ts:42-44` |
-| [`shutdownKernel`](backend/api/jupyter.ts.md#interface-shutdownKernel) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/jupyter.ts | `src/frontend/lib/backend/api/index.ts:20` |
+| [`shutdownKernel`](backend/api/jupyter.ts.md#interface-shutdownKernel) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/jupyter.ts | `src/frontend/lib/backend/api/index.ts:21` |
 | [`shutdownKernel`](backend/api/jupyter.ts.md#interface-shutdownKernel) | function | ×1 | ×1 | Shut the kernel of the notebook at `path` down, whether or not one runs. | `src/frontend/lib/backend/api/jupyter.ts:17-19` |
 | [`startFactoryPreview`](backend/api/factory.ts.md#interface-startFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/factory.ts:40-42` |
 | [`startFactoryPreview`](backend/api/factory.ts.md#interface-startFactoryPreview) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/factory.ts | `src/frontend/lib/backend/api/index.ts:19` |
-| [`startKernel`](backend/api/jupyter.ts.md#interface-startKernel) | re-export | ×1 | ×2 | from src/frontend/lib/backend/api/jupyter.ts | `src/frontend/lib/backend/api/index.ts:20` |
+| [`startKernel`](backend/api/jupyter.ts.md#interface-startKernel) | re-export | ×1 | ×2 | from src/frontend/lib/backend/api/jupyter.ts | `src/frontend/lib/backend/api/index.ts:21` |
 | [`startKernel`](backend/api/jupyter.ts.md#interface-startKernel) | function | ×1 | ×2 | Start (or reuse, same name) the kernel of the notebook at `path`. Another name replaces the running one. | `src/frontend/lib/backend/api/jupyter.ts:12-14` |
 | [`startRedeploy`](backend/api/system.ts.md#interface-startRedeploy) | re-export | ×1 | ×1 | from src/frontend/lib/backend/api/system.ts | `src/frontend/lib/backend/api/index.ts:4` |
 | [`startRedeploy`](backend/api/system.ts.md#interface-startRedeploy) | function | ×1 | ×1 | Start the production redeploy, the backend restarts shortly after. Host-access logins only. | `src/frontend/lib/backend/api/system.ts:34-36` |
@@ -1212,6 +1220,18 @@ export function announceFileMove(move: FileMove): void
 
 Tell every `onFileMove` listener that this device renamed a file, before any tab follows the new path.
 
+**`answerAsk`** · `src/frontend/lib/backend/api/decisions.ts:23-25` · function · ×1 files · ×1 uses
+
+```ts
+export async function answerAsk(askId: string, choice: AskAnswerChoice): Promise<Ask>
+```
+
+Stores the answer, then delivers it; the returned ask's `delivery` says whether it reached the asker. 409 once answered.
+
+**`answerAsk`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/backend/api/decisions.ts`](backend/api/decisions.ts.md#interface-answerAsk)
+
 **`apiWsUrl`** · `src/frontend/lib/backend/urls.ts:71-73` · function · ×1 files · ×1 uses
 
 ```ts
@@ -1553,7 +1573,7 @@ export async function exportLearnSession(sessionId: string): Promise<{ filename:
 
 A learn session as LearnHarness exports it: one Markdown document and the file name it suggests.
 
-**`fetchKernelSpecs`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×1 uses
+**`fetchKernelSpecs`** · `src/frontend/lib/backend/api/index.ts:21` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/backend/api/jupyter.ts`](backend/api/jupyter.ts.md#interface-fetchKernelSpecs)
 
@@ -1843,6 +1863,18 @@ Every chat of the login, newest first.
 
 Defined in [`src/frontend/lib/backend/api/chat.ts`](backend/api/chat.ts.md#interface-listAllChats)
 
+**`listDecided`** · `src/frontend/lib/backend/api/decisions.ts:28-31` · function · ×1 files · ×1 uses
+
+```ts
+export async function listDecided(origin: string | null = null): Promise<DecidedEntry[]>
+```
+
+Recorded entries, plus the factory's decisions of the Pi session `origin` when given; newest first.
+
+**`listDecided`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/backend/api/decisions.ts`](backend/api/decisions.ts.md#interface-listDecided)
+
 **`listMemories`** · `src/frontend/lib/backend/api/index.ts:14` · re-export · ×1 files · ×3 uses
 
 Defined in [`src/frontend/lib/backend/api/memory.ts`](backend/api/memory.ts.md#interface-listMemories)
@@ -1854,6 +1886,18 @@ export async function listMemories(memoryStore = "", path = ""): Promise<MemoryL
 ```
 
 Top-level memory_stores of the root when `memoryStore` is empty, else one level of that memory_store.
+
+**`listOpenAsks`** · `src/frontend/lib/backend/api/decisions.ts:13-16` · function · ×1 files · ×1 uses
+
+```ts
+export async function listOpenAsks(): Promise<Ask[]>
+```
+
+The open asks, oldest first.
+
+**`listOpenAsks`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/backend/api/decisions.ts`](backend/api/decisions.ts.md#interface-listOpenAsks)
 
 **`listRootFiles`** · `src/frontend/lib/backend/api/fileroots.ts:7-9` · function · ×1 files · ×1 uses
 
@@ -2061,6 +2105,18 @@ Open the Pi chat of *path* (an absolute file, LaTeX project folder or notebook, 
 
 - *sessionId* resumes that session, *new* starts one, otherwise the active session resumes (a new one without)
 - *model* and *thinking* apply to a new session only, a resumed one keeps its own
+
+**`overruleDecided`** · `src/frontend/lib/backend/api/decisions.ts:38-40` · function · ×1 files · ×1 uses
+
+```ts
+export async function overruleDecided(overrule: OverruleRequest): Promise<DecidedEntry>
+```
+
+Stores the overrule, then delivers it to the decider. 409 once overruled.
+
+**`overruleDecided`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/backend/api/decisions.ts`](backend/api/decisions.ts.md#interface-overruleDecided)
 
 **`parseFiles`** · `src/frontend/lib/backend/api/index.ts:6` · re-export · ×1 files · ×1 uses
 
@@ -2463,7 +2519,7 @@ Defined in [`src/frontend/lib/backend/api/shareLinks.ts`](backend/api/shareLinks
 export function sharedContentUrl(secret: string): string
 ```
 
-**`shutdownKernel`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×1 uses
+**`shutdownKernel`** · `src/frontend/lib/backend/api/index.ts:21` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/backend/api/jupyter.ts`](backend/api/jupyter.ts.md#interface-shutdownKernel)
 
@@ -2485,7 +2541,7 @@ export function startFactoryPreview(id: string): Promise<FactoryPreview>
 
 Defined in [`src/frontend/lib/backend/api/factory.ts`](backend/api/factory.ts.md#interface-startFactoryPreview)
 
-**`startKernel`** · `src/frontend/lib/backend/api/index.ts:20` · re-export · ×1 files · ×2 uses
+**`startKernel`** · `src/frontend/lib/backend/api/index.ts:21` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/backend/api/jupyter.ts`](backend/api/jupyter.ts.md#interface-startKernel)
 

@@ -1,6 +1,17 @@
 # `pi-host/src/catalog/entries.ts`
 
-`GET /sessions/:id/entries`: a session file's entries for a transcript shown without attaching (the picker preview).
+Serves a Pi session file's entries for previews and factory timelines, cached per file version.
+
+Consumes:
+- Host.readEntries and Host.sessionMeta
+- pathToRoot and isPrompt from host/entries.ts
+
+Provides:
+- sessionEntries with cuts: turns tail, or customType+since timeline
+- assistantAnswer: text, model, stopReason, usage of an assistant message
+
+Facts:
+- Reads Pi JSONL as Pi writes it: message entries with role user/assistant/toolResult, custom entries with customType; no OMP-specific handling
 
 ## Directory
 

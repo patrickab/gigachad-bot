@@ -33,6 +33,18 @@ running() {
     state=$(ps -o stat= -p "$1" 2>/dev/null) && [[ "$state" != Z* ]]
 }
 
+# Waits up to 2 seconds until none of `pids` runs: SIGKILL takes effect asynchronously. The bound keeps a
+# process stuck in uninterruptible sleep from hanging the caller.
+wait_until_not_running() {
+    local pid tick
+    for ((tick = 0; tick < 40; tick++)); do
+        for pid in "$@"; do
+            if running "$pid"; then sleep 0.05; continue 2; fi
+        done
+        return 0
+    done
+}
+
 # Stops `pids`: TERM, up to `grace` seconds to exit, then KILL for the rest.
 stop_processes() {
     local grace=$1 pid alive tick
@@ -46,6 +58,7 @@ stop_processes() {
         sleep 0.25
     done
     kill -KILL "$@" 2>/dev/null || true
+    wait_until_not_running "$@"
 }
 
 # Stops `pid` and its descendants: TERM to `pid`, up to `grace` seconds for the whole tree, then KILL for the rest.
@@ -63,6 +76,7 @@ stop_tree() {
     done
     printf 'warning: %s did not stop within %ss, killing it\n' "${alive[*]}" "$grace" >&2
     kill -KILL "${alive[@]}" 2>/dev/null || true
+    wait_until_not_running "${alive[@]}"
 }
 
 # Kills what listens on `port` when it was started from `dir` and no `run*.sh` launcher owns it any more:

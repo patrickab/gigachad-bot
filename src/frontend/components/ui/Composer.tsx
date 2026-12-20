@@ -16,7 +16,7 @@ const SEND_READY = "border-divider bg-hover-strong text-ink hover:border-divider
 const SEND_IDLE = "border-divider/50 text-ink-faint"
 
 /** The composer's card around its draft and action row. It shares the cards' fill and floats over the turns like the running-agents popover: a hairline edge, a top highlight and a strong soft shadow; focus strengthens both. */
-export const COMPOSER_CARD_CLASS = "relative z-20 rounded-2xl border border-transparent px-4 pb-2.5 pt-3.5 transition-shadow bg-surface-elevated shadow-[var(--shadow-composer)] focus-within:shadow-[var(--shadow-composer)]"
+export const COMPOSER_CARD_CLASS = "relative z-20 rounded-2xl border border-transparent px-4 pb-2.5 pt-3.5 transition-shadow bg-surface shadow-[var(--shadow-composer)] focus-within:shadow-[var(--shadow-composer)]"
 
 /** Class of the composer's send/stop circle, raised when `ready`. */
 function composerSendButton(ready: boolean): string {

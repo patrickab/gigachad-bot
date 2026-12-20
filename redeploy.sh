@@ -19,6 +19,8 @@
 #   It waits until no Pi session runs a turn and no factory runner lives (a restart ends them), then restarts
 #   gigachad-bot-pi-host.service. The full deploy also requests it when the installed pi differs from the served one
 #   or pi-host is down. Whatever pi version is installed runs: Pi updates itself (mise).
+# - t3 engine (gigachad-bot-t3-engine.service): never restarted, it holds running threads; every full run and landed
+#   master run starts it when it does not answer.
 # - The factory is not deployed here: its release moves only by its own promotion (agent-factory `bun run promote`).
 #
 # Production never installs gigachad dependencies: it takes them from the main checkout's snapshot, as agent-worktree
@@ -55,6 +57,8 @@ learn_gate_unit=gigachad-bot-learnharness-gate.service
 
 preview_gate_unit=gigachad-bot-preview-gate.service
 preview_gate_url=http://127.0.0.1:30185
+
+t3_engine_unit=gigachad-bot-t3-engine.service
 
 if [[ -z ${GIGACHAD_REDEPLOY_FRESH:-} ]]; then
     exec env -i \
@@ -112,6 +116,10 @@ learn_gate_up() {
 
 preview_gate_up() {
     systemctl --user is-active --quiet "$preview_gate_unit" && [[ $(curl -s -o /dev/null -w '%{http_code}' "$preview_gate_url/") == 403 ]]
+}
+
+t3_engine_up() {
+    curl -sf -o /dev/null "$t3_engine_url/.well-known/t3/environment"
 }
 
 busy_learn_sessions() {
@@ -378,6 +386,27 @@ deploy_learn_mode() {
     report ran "learn gate" "$learn_gate_unit is up on $learn_gate_url, backup timer started"
 }
 
+# Starts the t3 engine when it does not answer; a running one is never restarted (that would end its threads).
+start_t3_engine() {
+    t3_engine_url="http://127.0.0.1:$(prod_setting GIGACHAD_T3_PORT 8310)"
+    if t3_engine_up; then
+        report skipped "t3 engine" "running on $t3_engine_url, never restarted"
+        return
+    fi
+    if ! systemctl --user cat "$t3_engine_unit" >/dev/null 2>&1; then
+        report failed "t3 engine" "$t3_engine_unit is not installed: run $prod/deploy/install-systemd-service.sh"
+        return
+    fi
+    systemctl --user start "$t3_engine_unit"
+    # The first start installs the engine's dependencies (pnpm install).
+    if ! wait_until 300 1 t3_engine_up; then
+        journalctl --user -u "$t3_engine_unit" -n 30 --no-pager -o cat >&2 || true
+        report failed "t3 engine" "$t3_engine_unit did not come up within 5 min"
+        return
+    fi
+    report ran "t3 engine" "started, up on $t3_engine_url"
+}
+
 # Succeeds when the full deploy must restart pi-host besides a pi-host/ change: another pi or pi-host down.
 is_pi_host_stale() {
     local pi_installed pi_served
@@ -481,6 +510,7 @@ deploy_full() {
         areas+=$'\npi-host'
     fi
     deploy_gigachad "$old" "$new"
+    start_t3_engine
 }
 
 # Pushes exactly <commit> to <branch> on the repo's origin, refusing a commit not on that branch.
@@ -511,6 +541,7 @@ deploy_landed() {
     new="$(git -C "$prod" rev-parse origin/master)"
     areas="$(git -C "$prod" diff --name-only "$old" "$new" | deploy_areas gigachad)"
     deploy_gigachad "$old" "$new"
+    start_t3_engine
 }
 
 mode=full

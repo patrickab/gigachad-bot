@@ -20,8 +20,6 @@ export interface FastLaneCard {
   dot: OverviewDot
   /** The task's state as shown: "interrupted" when no runner lives, "starting" before its first state. */
   stateLabel: string
-  /** The coder's open question while the task waits for an answer. */
-  question: string | null
   cost: number | null
   /** The task's coder, whose handle opens its agent window. */
   agent: AgentEntry
@@ -91,7 +89,6 @@ function cardOf(task: FactoryListedTask): FastLaneCard {
     title: task.title,
     dot,
     stateLabel: stateLabelOf(task),
-    question: task.state === "waiting_answer" ? task.question : null,
     cost: usage?.cost ?? null,
     agent,
     changedAt,

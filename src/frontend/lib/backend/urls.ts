@@ -1,3 +1,7 @@
+// URL builders for the backend: query strings, asset and media URLs, SSE streams and WebSocket endpoints.
+// - Every URL starts from `getApiBase()`, read at call time (the desktop app picks its server late); WebSockets switch its scheme to ws(s)
+// - Asset URLs use database-native namespaces, never the local filesystem layout
+// - `toQuery` omits null, undefined and false: a false flag is never sent
 import type { CanvasEndpoint } from "./api/canvases"
 import { getApiBase } from "./config"
 
@@ -85,6 +89,11 @@ export function terminalSessionUrl(): string {
 /** The page's one WebSocket to pi-host, every open Pi session multiplexed by `sessionId`, see `backend/routes/pi.py`. */
 export function piSocketUrl(): string {
   return apiWsUrl("/pi/ws")
+}
+
+/** The page's one WebSocket for agent threads, every watched thread multiplexed by `threadId`, see `backend/routes/threads.py`. */
+export function threadsSocketUrl(): string {
+  return apiWsUrl("/threads/ws")
 }
 
 /** WebSocket that pushes the changes of watched disk files, see `backend/routes/file_watch.py`. */

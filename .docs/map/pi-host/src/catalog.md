@@ -11,7 +11,7 @@
 | Name                                    | Description |
 | --------------------------------------- | --- |
 | [`cache.ts`](catalog/cache.ts.md)       | How long a provider likely keeps a session's prompt cached. Providers report no cache lifetime, and Pi sends a long… |
-| [`entries.ts`](catalog/entries.ts.md)   | `GET /sessions/:id/entries`: a session file's entries for a transcript shown without attaching (the picker preview). |
+| [`entries.ts`](catalog/entries.ts.md)   | Serves a Pi session file's entries for previews and factory timelines, cached per file version. |
 | [`index.ts`](catalog/index.ts.md)       | Catalog HTTP routes: session listing, search, archive/restore, pin, persisted entries, search hits of one session, and… |
 | [`sessions.ts`](catalog/sessions.ts.md) | Contract `SessionInfo` (C5): a Host's session metadata plus pin, profile (G5) and live status. |
 

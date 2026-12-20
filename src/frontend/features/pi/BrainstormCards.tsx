@@ -1,14 +1,16 @@
 // The Brainstorm tab's flat cards (contract brainstorm-overview) and the record pieces its documents (BrainstormDocument.tsx) reuse.
-// - A card is its title row, its refusal, the open questions that wait on the owner and, for a plan, its PlanTree
-//   (the plan's title row is the tree's root row, its dot in a 12 px box the tree's guide starts from; refusal and questions sit below it);
+// - A card is its title row, its refusal, a one-line link to its open questions in the Decide inbox (./DecideInbox.tsx, the
+//   questions' only full showing in the list) and, for a plan, its PlanTree
+//   (the plan's title row is the tree's root row, its dot in a 12 px box the tree's guide starts from; refusal and link sit below it);
 //   deeper content (texts, decisions, points, feedback, the chain) lives in the document only (contract brainstorm-document)
 // - A card's title opens its document, a specification branch's title in the tree its plan's document on that specification's tab, an idea's plan
 //   reference the plan's document (`onOpenDocument`); nothing opens in place
 // - Every record row edits in place: texts with a reason (InlineText), rename (a plan's specifications follow), delete with an
 //   inline confirm; the accent dot is only the model's `needsYou`
-// - Every open question line, wherever drawn, has its Answer field (contract brainstorm-owner-actions): Enter records the answer
-//   as one `add` of a decision from the question and its `ideaIds`; Shift+Enter a newline, Esc clears, blur keeps the draft.
-//   Not InlineText, which saves on blur and would record a decision when focus merely leaves
+// - Every open question line, wherever drawn (a document, the Decide inbox), has its Answer field (contract brainstorm-owner-actions):
+//   Enter records the answer as one `add` of a decision from the question and its `ideaIds`; Shift+Enter a newline, Esc clears,
+//   blur keeps the draft. Not InlineText, which saves on blur and would record a decision when focus merely leaves.
+//   `AnswerField` itself only sends
 // - A plan not yet started shows its approval controls on the title row, never behind hover (contract brainstorm-owner-actions):
 //   the architect switch (fixed once approved) and Approve / Withdraw approval
 // - `actions.run` is bound to the card by the caller, so every action of a card or its document reports a refusal to that card id;
@@ -36,6 +38,7 @@ import { cn } from "@/lib/utils"
 import { OVERVIEW_TAB, type DocumentTarget } from "./brainstormDocument"
 import { AgentLine } from "./AgentLine"
 import { useAgentWindow } from "./agentWindow"
+import { questionDecisionId } from "./decideInbox"
 import type { FastLaneCard } from "./fastLaneCards"
 import type {
   AgentEntry, IdeaCard, OverviewCard, OverviewDot, PlanCard, QuestionLine, SpecificationLine, TaskLine,
@@ -51,6 +54,8 @@ export interface OverviewActions {
   onOpenPlanDetail: (store: string) => void
   /** Shows the document `target` in place of the list. */
   onOpenDocument: (target: DocumentTarget) => void
+  /** Expands the Decide inbox's item `decisionId` and scrolls it into view. */
+  onShowDecision: (decisionId: string) => void
 }
 
 /** A record a card, document or line edits. */
@@ -205,19 +210,30 @@ function answerDecision(answer: string): { title: string; text: string } | null 
   return { title: lines[titleIndex].trim(), text: lines.slice(titleIndex + 1).join("\n").trim() }
 }
 
-/** An open question's answer field: Enter records the draft as a decision, Esc clears it, leaving keeps it. */
-function AnswerField({ line, actions }: { line: QuestionLine; actions: OverviewActions }) {
+/** Records `answer` to the open question as one decision from the question and its ideas; false for a blank or refused answer. */
+export function answerQuestion(line: QuestionLine, actions: Pick<OverviewActions, "brainstorm" | "run">, answer: string): Promise<boolean> {
+  const decision = answerDecision(answer)
+  if (decision === null) return Promise.resolve(false)
+  const from = [line.question.id, ...line.ideaIds]
+  return actions.run(() => actions.brainstorm.add("decision", { ...decision, from }))
+}
+
+/**
+ * An answer field: Enter sends the draft, Esc clears it, leaving keeps it; the draft clears once `onSend` answers true.
+ * `choices`: option letters drawn as one-click buttons sending `(<letter>)`, followed by the draft when there is one.
+ */
+export function AnswerField({ onSend, choices = [] }: { onSend: (answer: string) => Promise<boolean>; choices?: readonly string[] }) {
   const [draft, setDraft] = useState("")
   const [isSending, setIsSending] = useState(false)
-  const send = async () => {
-    const decision = answerDecision(draft)
-    if (decision === null || isSending) return
+  const sendText = async (answer: string) => {
+    if (answer.trim() === "" || isSending) return
     setIsSending(true)
-    const from = [line.question.id, ...line.ideaIds]
-    const isRecorded = await actions.run(() => actions.brainstorm.add("decision", { ...decision, from }))
+    const isSent = await onSend(answer)
     setIsSending(false)
-    if (isRecorded) setDraft("")
+    if (isSent) setDraft("")
   }
+  const send = () => sendText(draft)
+  const choose = (letter: string) => sendText(draft.trim() === "" ? `(${letter})` : `(${letter}) ${draft.trim()}`)
   const handleKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Escape") {
       event.preventDefault()
@@ -230,10 +246,22 @@ function AnswerField({ line, actions }: { line: QuestionLine; actions: OverviewA
     event.preventDefault()
     void send()
   }
-  return (
+  const field = (
     <textarea aria-label="Answer" placeholder="Answer" value={draft} readOnly={isSending} aria-busy={isSending}
       rows={Math.max(draft.split("\n").length, 1)} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleKey}
       className="w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-ink-muted/40 placeholder:text-ink-faint focus:ring-ink-muted/70 aria-busy:opacity-60" />
+  )
+  if (choices.length === 0) return field
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-1">
+        {choices.map((letter) => (
+          <button key={letter} type="button" disabled={isSending} onClick={() => void choose(letter)}
+            className={cn(TEXT_BUTTON_CLASS, "ring-1 ring-ink-muted/40")}>({letter})</button>
+        ))}
+      </div>
+      {field}
+    </div>
   )
 }
 
@@ -248,7 +276,7 @@ export function OpenQuestion({ line, isWaitingOnOwner, actions }: { line: Questi
       </RecordRow>
       <div className="flex min-w-0 flex-col gap-1 pl-3">
         <RecordTexts entry={entry} actions={actions} />
-        <AnswerField line={line} actions={actions} />
+        <AnswerField onSend={(answer) => answerQuestion(line, actions, answer)} />
       </div>
     </div>
   )
@@ -369,7 +397,17 @@ function TitleRowFacts({ card, actions }: { card: OverviewCard; actions: Overvie
   )
 }
 
-/** One idea or plan: its title row (the title opens its document; a plan's is its tree's root row), its refusal, open questions waiting on the owner (below a plan's root row), a plan's tree, an idea's agents. */
+/** A one-line link to an item of the Decide inbox, in place of the full question on a card. */
+function DecideLink({ label, onShow }: { label: string; onShow: () => void }) {
+  return (
+    <div className={ROW_CLASS}>
+      <Dot dot="needsYou" className="w-3 justify-center" />
+      <button type="button" className={LINK_CLASS} onClick={onShow}>{label}</button>
+    </div>
+  )
+}
+
+/** One idea or plan: its title row (the title opens its document; a plan's is its tree's root row), its refusal, a link to its open questions in the Decide inbox (below a plan's root row), a plan's tree, an idea's agents. */
 export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
   card: OverviewCard
   /** The core's message for the card's last failed action; null when none or dismissed. */
@@ -379,7 +417,7 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
 }) {
   const openDocument = () => actions.onOpenDocument({ documentId: card.id, tab: OVERVIEW_TAB })
   const openSpecification = (specification: BrainstormSpecification) => actions.onOpenDocument({ documentId: card.id, tab: specification.id })
-  const isWaitingOnOwner = card.dot === "needsYou"
+  const hasOpenQuestions = card.dot === "needsYou" && card.openQuestions.length > 0
   const titleRow = (
     <RecordRow entry={recordOf(card)} actions={actions} className="items-baseline"
       extraButtons={card.kind === "idea" && <ParkToggle idea={card.idea} actions={actions} />}>
@@ -395,12 +433,13 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
   const belowTitle = (
     <>
       {refusal !== null && <RefusalNotice refusal={refusal} onDismiss={onDismissRefusal} />}
-      {isWaitingOnOwner && card.openQuestions.map((line) => (
-        <OpenQuestion key={line.question.id} line={line} isWaitingOnOwner actions={actions} />
-      ))}
+      {hasOpenQuestions && (
+        <DecideLink label={`${plural(card.openQuestions.length, "open question")} · Decide`}
+          onShow={() => actions.onShowDecision(questionDecisionId(card.openQuestions[0].question.id))} />
+      )}
     </>
   )
-  const hasBelowTitle = refusal !== null || (isWaitingOnOwner && card.openQuestions.length > 0)
+  const hasBelowTitle = refusal !== null || hasOpenQuestions
   return (
     <ElevatedContainer role="group" aria-label={card.title}
       className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-divider/40 px-3 py-2 text-[11px] text-ink-muted shadow-[var(--shadow-md)]">
@@ -412,8 +451,8 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
   )
 }
 
-/** A fast-lane task's card, like a plan card: its title with "fast lane", state and cost, its question while it waits,
- * then its task as a one-agent tree (the coder's row, same columns). */
+/** A fast-lane task's card, like a plan card: its title with "fast lane", state and cost, then its task as a one-agent tree (the
+ * coder's row, same columns). A coder's question is the supervisor's, so the card links to no Decide row. */
 export function FastLaneCardView({ card }: { card: FastLaneCard }) {
   const header = (
     <div className={cn(ROW_CLASS, "items-center")}>
@@ -425,11 +464,10 @@ export function FastLaneCardView({ card }: { card: FastLaneCard }) {
       </span>
     </div>
   )
-  const question = card.question !== null ? <p className="min-w-0 break-words pl-3 text-ink">{card.question}</p> : undefined
   return (
     <ElevatedContainer role="group" aria-label={card.title}
       className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-divider/40 px-3 py-2 text-[11px] text-ink-muted shadow-[var(--shadow-md)]">
-      <PlanTree tree={card.tree} planTitle={card.title} planHeader={header} belowPlanRow={question} />
+      <PlanTree tree={card.tree} planTitle={card.title} planHeader={header} />
     </ElevatedContainer>
   )
 }

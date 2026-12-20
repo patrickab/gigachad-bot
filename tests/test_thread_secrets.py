@@ -1,0 +1,214 @@
+"""Secret requests of agent threads over stubbed `bw` / `op` CLIs: store, resolution, routes and the `secrets_changed` frame."""
+
+import asyncio
+from collections.abc import AsyncIterator
+import os
+from pathlib import Path
+import sys
+from uuid import UUID
+
+import pytest
+
+from backend.identity import RequestIdentity, get_request_identity
+from backend.routes import threads
+from lib import engine
+from lib.thread_owners import ThreadOwners
+from lib.thread_secrets import SecretRequestNotFound, ThreadSecrets
+from tests.conftest import create_user, route_client
+
+pytestmark = pytest.mark.usefixtures("clean_database")
+
+ORIGIN = "http://localhost:2999"
+SOCKET = "/api/threads/ws"
+SECRET_VALUE = "s3cr3t-value-never-stored"
+
+FAKE_BITWARDEN = f"""#!{sys.executable}
+import json, sys
+name = sys.argv[3]
+if name == "github":
+    print(json.dumps({{"login": {{"username": "me", "password": "{SECRET_VALUE}"}}, "notes": None,
+                      "fields": [{{"name": "token", "value": "{SECRET_VALUE}"}}]}}))
+elif name == "locked":
+    sys.exit("Vault is locked.")
+else:
+    sys.exit("Not found.")
+"""
+
+FAKE_ONE_PASSWORD = f"""#!{sys.executable}
+import sys
+if sys.argv[-1] == "op://Private/aws/key":
+    print("{SECRET_VALUE}", end="")
+else:
+    sys.exit("[ERROR] could not read secret")
+"""
+
+
+def _install(directory: Path, name: str, script: str) -> None:
+    executable = directory / name
+    executable.write_text(script)
+    executable.chmod(0o755)
+
+
+@pytest.fixture(autouse=True)
+def stubbed_clis(tmp_path, monkeypatch) -> None:
+    _install(tmp_path, "bw", FAKE_BITWARDEN)
+    _install(tmp_path, "op", FAKE_ONE_PASSWORD)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ.get('PATH', '')}")
+
+
+@pytest.fixture
+def pool(postgres_pool, monkeypatch):
+    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
+    return postgres_pool
+
+
+@pytest.fixture
+def secrets(pool) -> ThreadSecrets:
+    return ThreadSecrets(pool)
+
+
+@pytest.fixture
+def alice(pool) -> UUID:
+    user_id = create_user(pool)
+    ThreadOwners(pool, user_id).register("mine")
+    ThreadOwners(pool, user_id).register("other")
+    return user_id
+
+
+@pytest.fixture
+def bob(pool) -> UUID:
+    user_id = create_user(pool)
+    ThreadOwners(pool, user_id).register("theirs")
+    return user_id
+
+
+def _client(user_id: UUID):
+    identity = RequestIdentity(user_id, "someone@example.test", None, has_host_access=True)
+    return route_client(threads.router, overrides={get_request_identity: identity})
+
+
+def _open_request_ids(client, thread_id: str) -> list[str]:
+    response = client.get(f"/api/threads/{thread_id}/secrets")
+    assert response.status_code == 200
+    return [request["requestId"] for request in response.json()["requests"]]
+
+
+def test_an_opened_request_is_listed_open_for_its_thread_only(secrets, alice):
+    first = secrets.open("mine", "GITHUB_TOKEN", "push the branch")
+    second = secrets.open("mine", "NPM_TOKEN", "publish")
+    secrets.open("other", "AWS_KEY", "deploy")
+    client = _client(alice)
+
+    requests = client.get("/api/threads/mine/secrets").json()["requests"]
+
+    assert [request["requestId"] for request in requests] == [first, second]
+    assert set(requests[0]) == {"requestId", "name", "purpose", "createdAt"}
+    assert (requests[0]["name"], requests[0]["purpose"]) == ("GITHUB_TOKEN", "push the branch")
+
+
+@pytest.mark.parametrize("reference", ["bw://github/password", "bw://github/token", "op://Private/aws/key"])
+def test_answering_settles_and_resolve_fetches_the_value_which_is_never_stored(secrets, pool, alice, reference):
+    request_id = secrets.open("mine", "TOKEN", "use it")
+
+    response = _client(alice).post(f"/api/threads/mine/secrets/{request_id}", json={"reference": reference})
+
+    assert response.status_code == 204
+    assert _open_request_ids(_client(alice), "mine") == []
+    assert secrets.resolve("mine", request_id) == SECRET_VALUE
+    with pool.connection() as connection:
+        stored_rows = connection.execute("SELECT row_to_json(r)::text FROM thread_secret_requests r").fetchall()
+    assert stored_rows
+    assert all(SECRET_VALUE not in row[0] for row in stored_rows)
+
+
+@pytest.mark.parametrize(
+    "reference",
+    [
+        "github/password",
+        "bw://github",
+        "op://Private/aws",
+        "vault://github/password",
+        "bw://locked/password",
+        "bw://unknown/password",
+        "bw://github/missing",
+        "op://Private/aws/missing",
+    ],
+)
+def test_a_malformed_foreign_or_unresolvable_reference_is_refused_and_the_request_stays_open(secrets, alice, reference):
+    request_id = secrets.open("mine", "TOKEN", "use it")
+
+    response = _client(alice).post(f"/api/threads/mine/secrets/{request_id}", json={"reference": reference})
+
+    assert response.status_code == 422
+    assert SECRET_VALUE not in response.text
+    assert _open_request_ids(_client(alice), "mine") == [request_id]
+
+
+def test_decline_settles_the_request_and_it_never_resolves(secrets, alice):
+    request_id = secrets.open("mine", "TOKEN", "use it")
+
+    response = _client(alice).post(f"/api/threads/mine/secrets/{request_id}", json={"decline": True})
+
+    assert response.status_code == 204
+    assert _open_request_ids(_client(alice), "mine") == []
+    with pytest.raises(SecretRequestNotFound):
+        secrets.resolve("mine", request_id)
+
+
+def test_a_request_of_another_thread_or_a_settled_one_is_404(secrets, alice):
+    other_threads_request = secrets.open("other", "TOKEN", "use it")
+    settled_request = secrets.open("mine", "TOKEN", "use it")
+    secrets.decline("mine", settled_request)
+    client = _client(alice)
+
+    for request_id in (other_threads_request, settled_request, "unknown"):
+        for body in ({"decline": True}, {"reference": "bw://github/password"}):
+            response = client.post(f"/api/threads/mine/secrets/{request_id}", json=body)
+            assert response.status_code == 404
+    with pytest.raises(SecretRequestNotFound):
+        secrets.resolve("mine", other_threads_request)
+
+
+@pytest.mark.parametrize("thread_id", ["theirs", "unknown"])
+def test_a_foreign_or_unknown_threads_secrets_route_is_404(secrets, alice, bob, thread_id):
+    request_id = secrets.open("theirs", "TOKEN", "use it")
+    client = _client(alice)
+
+    assert client.get(f"/api/threads/{thread_id}/secrets").status_code == 404
+    response = client.post(f"/api/threads/{thread_id}/secrets/{request_id}", json={"decline": True})
+    assert response.status_code == 404
+    assert [request.request_id for request in secrets.open_requests("theirs")] == [request_id]
+
+
+def test_wait_returns_the_outcome_and_times_out_while_open(secrets, alice):
+    declined = secrets.open("mine", "TOKEN", "use it")
+    still_open = secrets.open("mine", "OTHER", "use it")
+
+    async def wait_while_declining() -> str:
+        waiting = asyncio.create_task(secrets.wait(declined, timeout_seconds=10))
+        await asyncio.to_thread(secrets.decline, "mine", declined)
+        return await waiting
+
+    assert asyncio.run(wait_while_declining()) == "declined"
+    with pytest.raises(TimeoutError):
+        asyncio.run(secrets.wait(still_open, timeout_seconds=0.2))
+
+
+async def _endless_events(thread_id: str, cursor: str | None) -> AsyncIterator[engine.Event]:
+    await asyncio.Event().wait()
+    yield {}
+
+
+def test_a_change_reaches_the_sockets_subscribed_to_the_thread_as_secrets_changed(secrets, alice, bob, monkeypatch):
+    monkeypatch.setattr(engine, "events", _endless_events)
+
+    with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
+        socket.send_json({"type": "subscribe", "threadId": "mine"})
+        # Frames are handled in order: the refusal proves "mine" is subscribed and the relay listens.
+        socket.send_json({"type": "subscribe", "threadId": "theirs"})
+        assert socket.receive_json()["type"] == "error"
+
+        secrets.open("other", "TOKEN", "unsubscribed thread")
+        secrets.open("mine", "TOKEN", "use it")
+
+        assert socket.receive_json() == {"type": "secrets_changed", "threadId": "mine"}

@@ -17,6 +17,8 @@
 | [`BrainstormDocument.tsx`](pi/BrainstormDocument.tsx.md)       | One idea's or plan's document in the Brainstorm panel (contract brainstorm-document): a written page in place of the… |
 | [`BtwPanel.tsx`](pi/BtwPanel.tsx.md)                           | ? |
 | [`ContextUsagePopover.tsx`](pi/ContextUsagePopover.tsx.md)     | ? |
+| [`DecideInbox.tsx`](pi/DecideInbox.tsx.md)                     | The Factory sidebar's Decide inbox: one collapsed row per item that waits on the owner (model ./decideInbox), expanding… |
+| [`DecidedForYou.tsx`](pi/DecidedForYou.tsx.md)                 | The factory sidebar's "Decided for you" list: decisions taken on the owner's behalf (contract decision-asks-api, `GET… |
 | [`FactoryCard.tsx`](pi/FactoryCard.tsx.md)                     | ? |
 | [`FactoryDocs.tsx`](pi/FactoryDocs.tsx.md)                     | The Factory sidebar's Docs tab (./FactorySidebar.tsx): what an agent of the chosen role loads of the session repo's map… |
 | [`FactoryNotices.tsx`](pi/FactoryNotices.tsx.md)               | ? |
@@ -57,6 +59,7 @@
 | [`coalescer.ts`](pi/coalescer.ts.md)                           | Ported from omp-web `lib/message-update-coalescer.ts` (https://github.com/ompweb-dev/ompweb, MIT, Copyright (c) 2026… |
 | [`composerInput.ts`](pi/composerInput.ts.md)                   | What a Pi composer send means (prompt, `!` command, `/compact`) and the composer's `/` and `@` suggestions, plus the… |
 | [`contextUsage.ts`](pi/contextUsage.ts.md)                     | What a Pi session's context is made of, from the user's Pi extension `context-usage`… |
+| [`decideInbox.ts`](pi/decideInbox.ts.md)                       | The Factory sidebar's Decide inbox model: every item that needs the owner, each once. Pure, no React; DecideInbox.tsx… |
 | [`factoryCard.ts`](pi/factoryCard.ts.md)                       | The factory's card (contract `cards`, version 1): the readable form of a factory notice or `factory` tool result,… |
 | [`factoryDetail.ts`](pi/factoryDetail.ts.md)                   | Pure markdown builders for the factory's agent windows (features/factory AgentWindow): an orchestrator's contracts,… |
 | [`factoryView.tsx`](pi/factoryView.tsx.md)                     | ? |

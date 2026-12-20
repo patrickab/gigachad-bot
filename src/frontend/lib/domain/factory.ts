@@ -209,7 +209,7 @@ export interface FactoryTask {
 
 /** The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`). */
 export type FactoryListedTask = Pick<
-  FactoryTask, "id" | "title" | "plan" | "wave" | "question" | "createdAt" | "state" | "at" | "running" | "interrupted" | "usage" | "merged"
+  FactoryTask, "id" | "title" | "plan" | "wave" | "question" | "createdAt" | "state" | "reason" | "at" | "running" | "interrupted" | "usage" | "merged"
 > & {
   role: TaskRole
   contextHandles: Pick<FactoryTask["contextHandles"], "coder">

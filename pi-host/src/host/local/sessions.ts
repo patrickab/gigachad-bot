@@ -275,9 +275,19 @@ async function cwdSessionFiles(dir: string): Promise<string[]> {
 async function matchingFiles(dir: string, suffix: string): Promise<{ files: string[]; subdirs: string[] }> {
   try {
     const entries = await readdir(dir, { withFileTypes: true });
+    // A plan wave's entry under the waves root is a symlink to its run directory in the memory store
+    const linkedDirs = await Promise.all(
+      entries.filter((entry) => entry.isSymbolicLink()).map(async (entry) => {
+        const path = join(dir, entry.name);
+        return (await stat(path).catch(() => null))?.isDirectory() ? path : null;
+      }),
+    );
     return {
       files: entries.filter((entry) => entry.isFile() && entry.name.endsWith(suffix)).map((entry) => join(dir, entry.name)),
-      subdirs: entries.filter((entry) => entry.isDirectory()).map((entry) => join(dir, entry.name)),
+      subdirs: [
+        ...entries.filter((entry) => entry.isDirectory()).map((entry) => join(dir, entry.name)),
+        ...linkedDirs.filter((path): path is string => path !== null),
+      ],
     };
   } catch {
     return { files: [], subdirs: [] };

@@ -36,7 +36,9 @@
 #   development PostgreSQL, else the production one, whichever is up with its password in ~/.secrets. Without either
 #   they skip and the run says so. POSTGRES_TEST_DATABASE_URL, when set, is used as is
 # - A worktree uses its main checkout's .venv (factory worktrees have none). Missing node_modules (a worktree whose
-#   copy is still running) are waited for, an empty submodule is copied from the main checkout
+#   copy is still running) are waited for, an empty submodule is copied from the main checkout. A worktree whose
+#   lockfile (pi-host/bun.lock, src/frontend/package-lock.json) differs from the one its node_modules came from installs
+#   its own (frozen, the lockfile untouched; HOME holds bun's cache and the ssh key of git packages); a failed install is 75
 # - lint checks Python files changed against the merge base with origin/master (the tree predates ruff's rules) and
 #   the frontend with eslint
 # - desktop builds the app as .docs/desktop.md does: the static export (`npm run build`, needs the network for the
@@ -178,7 +180,8 @@ infra() {
     return "$INFRA"
 }
 
-# Waits up to 5 minutes for a node_modules a worktree is still copying (`agent-worktree create --background`).
+# Waits up to 5 minutes for a node_modules a worktree is still copying (`agent-worktree create --background`), then
+# brings it in line with the worktree's lockfile.
 need_node_modules() {
     local dir="$1" tries=0
     [[ $dry_run -eq 1 ]] && return 0
@@ -186,6 +189,42 @@ need_node_modules() {
         ((tries++ < 60)) || { infra "$dir/node_modules is missing, install the packages in the main checkout"; return; }
         sleep 5
     done
+    sync_node_modules "$dir"
+}
+
+declare -A lockfiles=([pi-host]=bun.lock [src/frontend]=package-lock.json)
+# Installs that follow the lockfile and never write it.
+declare -A install_commands=(
+    [pi-host]="bun install --frozen-lockfile"
+    [src/frontend]="npm ci --ignore-scripts --no-audit --no-fund"
+)
+# In node_modules: the hash of the lockfile a sync installed them from.
+installed_stamp=.gates-installed-lockfile
+
+# A worktree's node_modules are a copy of the main checkout's, installed from its lockfile: a change that adds a
+# package would never find it. When the worktree's lockfile differs from the one its node_modules came from (the
+# stamp of an earlier sync, else the main checkout's lockfile), install its own. The main checkout installs after a
+# merge (factory.yaml), never here. Parallel steps share one install through a lock in the worktree's git dir, outside
+# node_modules, which `npm ci` deletes.
+sync_node_modules() {
+    local dir="$1" lockfile wanted lock
+    [[ $root != "$primary" ]] || return 0
+    lockfile="$dir/${lockfiles[$dir]}"
+    wanted="$(sha256sum <"$lockfile")"
+    lock="$(git rev-parse --git-dir)/gates-install-${dir//\//-}.lock"
+    (
+        flock 9
+        installed="$(cat "$dir/node_modules/$installed_stamp" 2>/dev/null || sha256sum <"$primary/$lockfile" 2>/dev/null || true)"
+        [[ $installed == "$wanted" ]] && exit 0
+        # A linked node_modules is the main checkout's own: installing into it would change the main checkout.
+        [[ -L $dir/node_modules ]] && { infra "$dir/node_modules links to the main checkout's, which does not match $lockfile"; exit; }
+        printf 'installing %s packages: %s differs from the lockfile they came from\n' "$dir" "$lockfile"
+        if (cd "$dir" && ${install_commands[$dir]}); then
+            printf '%s\n' "$wanted" >"$dir/node_modules/$installed_stamp"
+        else
+            infra "installing $dir's packages failed, run \`cd $root/$dir && ${install_commands[$dir]}\`"
+        fi
+    ) 9>"$lock"
 }
 
 # An empty submodule in a worktree gets the files of the main checkout's copy, as `agent-worktree create` does.

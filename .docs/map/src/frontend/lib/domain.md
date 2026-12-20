@@ -16,6 +16,7 @@
 | [`canvasAttachments.ts`](domain/canvasAttachments.ts.md) | ? |
 | [`canvasDocument.ts`](domain/canvasDocument.ts.md)       | ? |
 | [`canvasRender.ts`](domain/canvasRender.ts.md)           | ? |
+| [`decisions.ts`](domain/decisions.ts.md)                 | Wire shapes of the decision asks and "Decided for you" API (`/api/decisions`, contract decision-asks-api): JSON keys… |
 | [`edgeRouting.ts`](domain/edgeRouting.ts.md)             | Connection routing with libavoid (WebAssembly, served from /libavoid.wasm): right-angled routes that keep clear of… |
 | [`factory.ts`](domain/factory.ts.md)                     | The factory core's JSON answers as `POST /api/factory/call` gives them, the backend's task preview, and the one cost… |
 | [`factoryAnswers.ts`](domain/factoryAnswers.ts.md)       | The one parser of the factory answers `waves.list`, `brainstorm.get`, `plans.get`, `insights`, `release.status`,… |
@@ -103,6 +104,7 @@
 | [`architectureSlug`](domain/architecturePaths.ts.md#interface-architectureSlug) | constant | ×5 | ×5 | `graph/&lt;slug>/backend/api.c4` -> `&lt;slug>`. | `src/frontend/lib/domain/architecturePaths.ts:4` |
 | [`emptyCanvasDoc`](domain/canvasDocument.ts.md#interface-emptyCanvasDoc) | function | ×5 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:127-129` |
 | [`ArchitectureWorkspace`](domain/architecture.ts.md#interface-ArchitectureWorkspace) | interface | ×4 | ×15 |  | `src/frontend/lib/domain/architecture.ts:85-88` |
+| [`Ask`](domain/decisions.ts.md#interface-Ask) | interface | ×4 | ×16 | A structured ask; `answer` and `delivery` are null while it is open. | `src/frontend/lib/domain/decisions.ts:27-44` |
 | [`BrainstormItem`](domain/brainstorm.ts.md#interface-BrainstormItem) | type | ×4 | ×7 | An item of record `R`: meta always, record fields only when the factory wrote them (an old item lacks newer ones). | `src/frontend/lib/domain/brainstorm.ts:49` |
 | [`BranchMeta`](domain/histories.ts.md#interface-BranchMeta) | interface | ×4 | ×9 |  | `src/frontend/lib/domain/histories.ts:7-13` |
 | [`FactoryUsage`](domain/factory.ts.md#interface-FactoryUsage) | type | ×4 | ×8 | Tokens and dollars (rounded to cents) of model calls; `input` is uncached input tokens. | `src/frontend/lib/domain/factory.ts:165` |
@@ -131,6 +133,7 @@
 | [`A4_WIDTH`](domain/canvasDocument.ts.md#interface-A4_WIDTH) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:4` |
 | [`ArchitectureElement`](domain/architecture.ts.md#interface-ArchitectureElement) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/architecture.ts:6-15` |
 | [`ArchitectureView`](domain/architecture.ts.md#interface-ArchitectureView) | interface | ×2 | ×2 |  | `src/frontend/lib/domain/architecture.ts:41-54` |
+| [`AskAnswerChoice`](domain/decisions.ts.md#interface-AskAnswerChoice) | type | ×2 | ×3 | Exactly one: an option's index, or the owner's own non-empty text. | `src/frontend/lib/domain/decisions.ts:56` |
 | [`AttachmentPatch`](domain/canvasDocument.ts.md#interface-AttachmentPatch) | type | ×2 | ×3 | Fields a placed attachment window may change. | `src/frontend/lib/domain/canvasDocument.ts:61` |
 | [`Brainstorm`](domain/brainstorm.ts.md#interface-Brainstorm) | type | ×2 | ×6 | The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields and its graph's tokens… | `src/frontend/lib/domain/brainstorm.ts:68-71` |
 | [`BrainstormFields`](domain/brainstorm.ts.md#interface-BrainstormFields) | interface | ×2 | ×3 | The fields per record, the factory's items narrowed to what the frontend reads. Refs are item ids; `from` (parent ids)… | `src/frontend/lib/domain/brainstorm.ts:31-47` |
@@ -140,6 +143,7 @@
 | [`CanvasAcceptedBatch`](domain/canvasDocument.ts.md#interface-CanvasAcceptedBatch) | interface | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:115-119` |
 | [`CanvasFrame`](domain/canvasDocument.ts.md#interface-CanvasFrame) | interface | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:16-23` |
 | [`CanvasMutation`](domain/canvasDocument.ts.md#interface-CanvasMutation) | interface | ×2 | ×8 | One canvas change: upsert sets `value` on entity `id`, delete omits it. | `src/frontend/lib/domain/canvasDocument.ts:107-113` |
+| [`DecidedEntry`](domain/decisions.ts.md#interface-DecidedEntry) | interface | ×2 | ×12 | A decision taken without the owner; `id` is `recorded:&lt;uuid>` or `factory:&lt;key>`. | `src/frontend/lib/domain/decisions.ts:66-76` |
 | [`DirectoryListing`](domain/files.ts.md#interface-DirectoryListing) | interface | ×2 | ×2 | Subdirectories of `path` on the backend host; `parent` is null at the filesystem root. | `src/frontend/lib/domain/files.ts:43-47` |
 | [`EditableRecordKind`](domain/brainstorm.ts.md#interface-EditableRecordKind) | type | ×2 | ×4 | The records a card edits; plan notes are only shown. | `src/frontend/lib/domain/brainstorm.ts:21` |
 | [`FALLBACK_ASPECT`](domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:6` |
@@ -230,6 +234,10 @@
 | [`LatexPrimitive`](domain/latex.ts.md#interface-LatexPrimitive) | interface | ×1 | ×4 | One slide primitive of a template set: `id` is `&lt;group>/&lt;name>`, `group_label` the group's heading, `summary` a… | `src/frontend/lib/domain/latex.ts:67-76` |
 | [`MEMORY_MCP_PREFIX`](domain/memoryTool.ts.md#interface-MEMORY_MCP_PREFIX) | constant | ×1 | ×1 | How Pi names the memory MCP server's tools: `mcp__&lt;server>__&lt;tool>`. | `src/frontend/lib/domain/memoryTool.ts:10` |
 | [`MemoryOpLine`](domain/memoryTool.ts.md#interface-MemoryOpLine) | interface | ×1 | ×1 | One op of an `apply_memory_ops` call: `marker` (`+`, `~`, `−`, `write_doc`, `describe`), `ref` the id or path it names. | `src/frontend/lib/domain/memoryTool.ts:15-19` |
+| [`NewAsk`](domain/decisions.ts.md#interface-NewAsk) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/decisions.ts:46-53` |
+| [`NewDecidedEntry`](domain/decisions.ts.md#interface-NewDecidedEntry) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/decisions.ts:78-83` |
+| [`Overrule`](domain/decisions.ts.md#interface-Overrule) | interface | ×1 | ×2 |  | `src/frontend/lib/domain/decisions.ts:58-63` |
+| [`OverruleRequest`](domain/decisions.ts.md#interface-OverruleRequest) | interface | ×1 | ×1 | `decider` as the entry shows it: the store needs it for `factory:` ids it does not hold yet. | `src/frontend/lib/domain/decisions.ts:86-90` |
 | [`ReasoningLevels`](domain/types.ts.md#interface-ReasoningLevels) | interface | ×1 | ×2 | Ordered `reasoning_effort` values the model accepts, `none` = off, empty = can't reason. | `src/frontend/lib/domain/types.ts:184` |
 | [`RunningKernel`](domain/jupyter.ts.md#interface-RunningKernel) | interface | ×1 | ×2 | The kernel the backend runs for one notebook path. | `src/frontend/lib/domain/jupyter.ts:17-20` |
 | [`SandboxOutputRecord`](domain/types.ts.md#interface-SandboxOutputRecord) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:122-127` |
@@ -473,6 +481,14 @@ export function emptyCanvasDoc(): CanvasDocument
 export interface ArchitectureWorkspace
 ```
 
+**`Ask`** · `src/frontend/lib/domain/decisions.ts:27-44` · interface · ×4 files · ×16 uses
+
+```ts
+export interface Ask
+```
+
+A structured ask; `answer` and `delivery` are null while it is open.
+
 **`BrainstormItem`** · `src/frontend/lib/domain/brainstorm.ts:49` · type · ×4 files · ×7 uses
 
 ```ts
@@ -672,6 +688,14 @@ export interface ArchitectureElement
 export interface ArchitectureView
 ```
 
+**`AskAnswerChoice`** · `src/frontend/lib/domain/decisions.ts:56` · type · ×2 files · ×3 uses
+
+```ts
+export type AskAnswerChoice
+```
+
+Exactly one: an option's index, or the owner's own non-empty text.
+
 **`AttachmentPatch`** · `src/frontend/lib/domain/canvasDocument.ts:61` · type · ×2 files · ×3 uses
 
 ```ts
@@ -740,6 +764,14 @@ export interface CanvasMutation
 ```
 
 One canvas change: upsert sets `value` on entity `id`, delete omits it.
+
+**`DecidedEntry`** · `src/frontend/lib/domain/decisions.ts:66-76` · interface · ×2 files · ×12 uses
+
+```ts
+export interface DecidedEntry
+```
+
+A decision taken without the owner; `id` is `recorded:<uuid>` or `factory:<key>`.
 
 **`DirectoryListing`** · `src/frontend/lib/domain/files.ts:43-47` · interface · ×2 files · ×2 uses
 
@@ -1410,6 +1442,32 @@ export interface MemoryOpLine
 ```
 
 One op of an `apply_memory_ops` call: `marker` (`+`, `~`, `−`, `write_doc`, `describe`), `ref` the id or path it names.
+
+**`NewAsk`** · `src/frontend/lib/domain/decisions.ts:46-53` · interface · ×1 files · ×1 uses
+
+```ts
+export interface NewAsk
+```
+
+**`NewDecidedEntry`** · `src/frontend/lib/domain/decisions.ts:78-83` · interface · ×1 files · ×1 uses
+
+```ts
+export interface NewDecidedEntry
+```
+
+**`Overrule`** · `src/frontend/lib/domain/decisions.ts:58-63` · interface · ×1 files · ×2 uses
+
+```ts
+export interface Overrule
+```
+
+**`OverruleRequest`** · `src/frontend/lib/domain/decisions.ts:86-90` · interface · ×1 files · ×1 uses
+
+```ts
+export interface OverruleRequest
+```
+
+`decider` as the entry shows it: the store needs it for `factory:` ids it does not hold yet.
 
 **`ReasoningLevels`** · `src/frontend/lib/domain/types.ts:184` · interface · ×1 files · ×2 uses
 

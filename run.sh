@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# Starts the development stack: pi-host, the t3 engine, the preview gate, backend, frontend and LearnHarness.
+#
+# - Optional services opt out with GIGACHAD_<SERVICE>=0 and reuse an instance already on their port
+# - Only the backend or the frontend ending ends the run; cleanup then stops this run's own cgroup, so factory
+#   runners (own systemd scopes) and the t3 engine's systemd unit survive a restart of the stack
+# - Frees ports an earlier killed run left behind, syncs Python and frontend deps once before any service starts
+# - Works with deploy/lib.sh (helpers) and the run-*.sh launchers
 set -euo pipefail
 
 root_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -73,6 +80,19 @@ export GIGACHAD_FRONTEND_DEPS_INSTALLED=1
 if [[ "${GIGACHAD_PI_HOST:-1}" != "0" ]]; then
     "$root_dir/run-pi-host.sh" &
     service_pids+=($!)
+fi
+
+# Opt out with GIGACHAD_T3=0. The t3 engine pi-host's engine bridge drives. It holds running threads, so the systemd
+# unit owns it when installed: started there (a running one is left alone) and never stopped by this run's cleanup.
+# Without the unit, this run starts and owns it, reusing an instance already on its port.
+if [[ "${GIGACHAD_T3:-1}" != "0" ]]; then
+    if systemctl --user cat gigachad-bot-t3-engine.service >/dev/null 2>&1; then
+        systemctl --user start gigachad-bot-t3-engine.service \
+            || printf 'gigachad-bot-t3-engine.service did not start: journalctl --user -u gigachad-bot-t3-engine.service\n' >&2
+    else
+        "$root_dir/run-t3-engine.sh" &
+        service_pids+=($!)
+    fi
 fi
 
 # Opt out with GIGACHAD_FACTORY=0. Serves the gate the Factory task view frames its previews through, reusing an

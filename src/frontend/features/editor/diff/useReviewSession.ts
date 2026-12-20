@@ -1,11 +1,17 @@
+// A diff's review session: persisted line notes, the open draft, and delivery of the formatted review to a target or the clipboard.
+// - The target is the caller's: the factory task view sends `tasks.message`, an agent thread target posts it to the thread
+// - A sent review clears the notes it sent; a clipboard copy keeps them
 import { useMemo, useState } from "react"
 import type { RootDiffFiles } from "@/lib/domain/files"
 import { errorMessage } from "@/lib/utils"
 import { formatReview, useReviewNotes, type NoteAnchor, type ReviewNote } from "./review"
 import type { FilePatch } from "./useRootDiff"
 
+/** Receivers the user picks among, `send` delivers to `chosen`. */
+export type ReviewTargetChoice = { options: { id: string; label: string }[]; chosen: string; choose: (id: string) => void }
+
 /** Review delivery callback and receiver availability, `format` replaces `formatReview` as the sent text. */
-export type ReviewTarget = { send: (text: string) => Promise<void>; canSend: boolean; format?: (notes: ReviewNote[]) => string }
+export type ReviewTarget = { send: (text: string) => Promise<void>; canSend: boolean; format?: (notes: ReviewNote[]) => string; choice?: ReviewTargetChoice }
 
 /** New note when noteId is null, otherwise an existing note. */
 export type Draft = { anchor: NoteAnchor; noteId: string | null; comment: string }

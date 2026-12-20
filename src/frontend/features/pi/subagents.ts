@@ -5,11 +5,14 @@
  *   `ui.widgets` and live `setWidget` records. Agent, state, current tool and times, no tokens or cost
  * - Foreground children: the `subagent` tool call's `details` (`progress[]` while running, `results[]` once done), with tokens and cost
  * - On demand: the `/subagents-inspect-rpc` reply (`PI_SUBAGENT_INSPECT_JSON:` on the transient `subagent-inspect` widget) for a background child's task, transcript and output
+ * - Threads (contract thread-view, "Subagents"): the same widget and tool parsing over a thread's items, plus one row per harness
+ *   `subagent` item; `useThreadSubagents.ts` feeds it the live transcript
  * - Every field is optional and read leniently, unknown ones are ignored
  * - The formatters render an unknown number as `UNKNOWN_MARK` (`formatKnown` of `@/lib/domain/factory`)
  */
 import { formatKnown, type MaybeKnown } from "@/lib/domain/factory"
 import { isRecord } from "@/lib/utils"
+import type { Json as ThreadJson, ThreadItem, Transcript } from "@/features/threads/types"
 import type { ToolRun } from "./types"
 
 export const ASYNC_WIDGET_KEY = "subagent-async"
@@ -158,6 +161,54 @@ export function rowsFromToolRuns(runs: Record<string, ToolRun>): SubagentRow[] {
 /** The roster's rows for the current sources: background first, then foreground. */
 export function currentRows(runs: Record<string, ToolRun>, widgets: Record<string, string[]>): SubagentRow[] {
   return [...rowsFromAsyncWidget(widgets[ASYNC_WIDGET_KEY]), ...rowsFromToolRuns(runs)]
+}
+
+const SUBAGENT_TOOL = "subagent"
+const ASYNC_WIDGET_TYPE = `widget/${ASYNC_WIDGET_KEY}`
+
+/** The `details` of a tool result's output, sent as Pi's result JSON `{content, details}`. */
+function toolResultDetails(output: string): unknown {
+  try {
+    const parsed: unknown = JSON.parse(output)
+    return isRecord(parsed) ? parsed.details : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function widgetLines(payload: ThreadJson): string[] | undefined {
+  if (!isRecord(payload) || !Array.isArray(payload.lines)) return undefined
+  return payload.lines.filter((line): line is string => typeof line === "string")
+}
+
+/** The items of the turn that runs now: those after its user message, none while the thread is idle or failed. */
+function runningTurnItems(transcript: Transcript): ReadonlySet<ThreadItem> {
+  const isTurnRunning = transcript.status === "running" || transcript.status === "waiting"
+  if (!isTurnRunning) return new Set()
+  const turnStart = transcript.items.findLastIndex((item) => item.kind === "user")
+  return new Set(transcript.items.slice(turnStart + 1))
+}
+
+/**
+ * The roster's rows for a thread's transcript: background children of the latest `widget/subagent-async` item, foreground
+ * children of `subagent` tool calls (running until their result arrives), then one row per harness `subagent` item.
+ */
+export function rowsFromThreadItems(transcript: Transcript): SubagentRow[] {
+  const { items } = transcript
+  const asyncWidget = items.findLast((item) => item.kind === "harness" && item.harness === "pi" && item.type === ASYNC_WIDGET_TYPE)
+  const background = asyncWidget?.kind === "harness" ? rowsFromAsyncWidget(widgetLines(asyncWidget.payload)) : []
+  const foreground = items.flatMap((item) => {
+    if (item.kind !== "toolCall" || item.toolName !== SUBAGENT_TOOL) return []
+    const details = item.result ? toolResultDetails(item.result.content) : undefined
+    return rowsFromToolDetails(item.callId, details, item.result === undefined)
+  })
+  const inRunningTurn = runningTurnItems(transcript)
+  const harnessChildren = items.flatMap((item): SubagentRow[] => {
+    if (item.kind !== "subagent") return []
+    const status = inRunningTurn.has(item) ? "running" : "done"
+    return [{ id: item.childThreadId ?? item.itemId, agent: item.label, status }]
+  })
+  return [...background, ...foreground, ...harnessChildren]
 }
 
 /** Rows shown and the ids the user dismissed (or the next run cleared), which stay out. */

@@ -9,7 +9,7 @@ async function loadPlatform() {
 }
 
 // One `invoke` for every load: each load installs its link handler on the same document, the first one takes the click
-const invoke = vi.fn(async () => undefined)
+const invoke = vi.fn(async (_command: string, _args?: Record<string, unknown>) => undefined)
 // jsdom cannot navigate: `location.reload` is replaced, the rest of `location` is copied
 const reload = vi.fn()
 
@@ -84,9 +84,31 @@ describe("desktop platform", () => {
     document.addEventListener("click", keepPage)
     external.click()
     internal.click()
-    expect(invoke.mock.calls).toEqual([["plugin:opener|open_url", { url: "https://example.com/doc" }]])
+    const openerCalls = invoke.mock.calls.filter(([command]) => command === "plugin:opener|open_url")
+    expect(openerCalls).toEqual([["plugin:opener|open_url", { url: "https://example.com/doc" }]])
     document.removeEventListener("click", keepPage)
     external.remove()
     internal.remove()
+  })
+
+  it("applies the default zoom, and Ctrl+= / Ctrl+- / Ctrl+0 change and store it", async () => {
+    const invoke = fakeTauri()
+    await loadPlatform()
+    const zooms = () => invoke.mock.calls.filter(([command]) => command === "plugin:webview|set_webview_zoom").map(([, args]) => args?.value as number)
+    expect(zooms()).toEqual([1.25])
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "=", ctrlKey: true }))
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "-", ctrlKey: true }))
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "-", ctrlKey: true }))
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "=" }))
+    expect(zooms()).toEqual([1.25, 1.35, 1.25, 1.15])
+    expect(localStorage.getItem("page-zoom")).toBe("1.15")
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "0", ctrlKey: true }))
+    expect(zooms().at(-1)).toBe(1.25)
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Dead", code: "Equal", ctrlKey: true }))
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Unidentified", code: "NumpadSubtract", ctrlKey: true }))
+    expect(zooms().slice(-2)).toEqual([1.35, 1.25])
+    window.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, ctrlKey: true }))
+    window.dispatchEvent(new WheelEvent("wheel", { deltaY: -100 }))
+    expect(zooms().at(-1)).toBe(1.35)
   })
 })

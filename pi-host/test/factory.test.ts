@@ -1,6 +1,6 @@
 /** Factory routes against stand-in `factory` CLIs named through `AGENT_FACTORY_CLI` (never the installed package). */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { handleFactory } from "../src/factory.ts";
@@ -157,6 +157,25 @@ describe("findSession", () => {
     process.env.PI_CODING_AGENT_DIR = agentDir;
     try {
       expect(await findSession(sessionId)).toBe(sessionPath);
+    } finally {
+      if (savedAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+      else process.env.PI_CODING_AGENT_DIR = savedAgentDir;
+    }
+  });
+
+  test("finds a plan wave agent's session through the wave's symlink into the memory store", async () => {
+    const savedAgentDir = process.env.PI_CODING_AGENT_DIR;
+    const sessionId = "4b16f373-0560-4c65-862e-f3d8efcd7727";
+    const agentDir = join(scratch, "agent-linked");
+    const runDir = join(scratch, "memory_store", "repo", "plan", "run", "waves", "plan", "specification-1", "cef2a62f");
+    await mkdir(join(runDir, "sessions"), { recursive: true });
+    await mkdir(join(agentDir, "factory", "waves"), { recursive: true });
+    await symlink(runDir, join(agentDir, "factory", "waves", "cef2a62f-eac1-426a-af49-e8c861ec5746"));
+    const linkedPath = join(agentDir, "factory", "waves", "cef2a62f-eac1-426a-af49-e8c861ec5746", "sessions", `2026-12-19T21-49-24-837Z_${sessionId}.jsonl`);
+    await writeFile(linkedPath, `${JSON.stringify({ type: "session", version: 3, id: sessionId, timestamp: "2026-12-19T21:49:24.837Z", cwd: "/tmp" })}\n`);
+    process.env.PI_CODING_AGENT_DIR = agentDir;
+    try {
+      expect(await findSession(sessionId)).toBe(linkedPath);
     } finally {
       if (savedAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
       else process.env.PI_CODING_AGENT_DIR = savedAgentDir;

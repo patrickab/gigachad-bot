@@ -11,7 +11,7 @@
 | Name                               | Description |
 | ---------------------------------- | --- |
 | [`local/`](host/local.md)          | ? |
-| [`entries.ts`](host/entries.ts.md) | Session file entries: the entry shape, user prompts and the branch walk by `parentId`. |
+| [`entries.ts`](host/entries.ts.md) | Pi session-file entry shape, user-prompt test and the parentId branch walk used by pi-host. |
 | [`index.ts`](host/index.ts.md)     | The machine seam (M23): every machine-local action of pi-host goes through one `Host`. |
 
 ## Imports from

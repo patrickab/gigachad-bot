@@ -1,6 +1,6 @@
 // Tests of the Brainstorm tab's edits through the list and the document, each asserted through the `brainstorm.call` it sends:
 // rename, texts with a reason, delete, park, the plan approval controls (architect switch, Approve / Withdraw approval),
-// answering an open question, and a refusal shown on its own card or document.
+// answering an open question in the Decide inbox, and a refusal shown on its own card, document or Decide row.
 import { useRef, type ComponentProps } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
@@ -80,6 +80,7 @@ afterEach(() => {
 
 const sentCalls = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.call").map(([, params]) => params)
 const card = (title: string) => within(screen.getByRole("group", { name: title }))
+const decide = () => within(screen.getByRole("region", { name: "Decide" }))
 const documentPage = (title: string) => within(screen.getByRole("article", { name: title }))
 const backToList = () => fireEvent.click(screen.getByRole("button", { name: "Back to the list" }))
 const typeAndEnter = (label: string, text: string) => {
@@ -251,8 +252,8 @@ describe("FactoryBrainstorm edits", () => {
         return {}
       })
       render(<ScrolledBrainstorm brainstormRef={REF} />)
-      await screen.findByText("Which?")
-      return card("Old").getByRole("textbox", { name: "Answer" }) as HTMLTextAreaElement
+      fireEvent.click(await screen.findByRole("button", { name: /Which\?/ }))
+      return decide().getByRole("textbox", { name: "Answer" }) as HTMLTextAreaElement
     }
     const addCalls = () => sentCalls().filter((params) => params.op === "add")
 
@@ -279,12 +280,12 @@ describe("FactoryBrainstorm edits", () => {
       expect(addCalls()).toEqual([])
     })
 
-    it("a refused answer keeps the draft and shows the message on its card", async () => {
+    it("a refused answer keeps the draft and shows the message in its Decide row", async () => {
       const answer = await renderQuestion("no such question")
       fireEvent.change(answer, { target: { value: "Yes" } })
       fireEvent.keyDown(answer, { key: "Enter" })
-      expect((await card("Old").findByRole("alert")).textContent).toBe("no such question")
-      expect(card("p1").queryByRole("alert")).toBeNull()
+      expect((await decide().findByRole("alert")).textContent).toBe("no such question")
+      expect(card("Old").queryByRole("alert")).toBeNull()
       expect(answer.value).toBe("Yes")
     })
   })

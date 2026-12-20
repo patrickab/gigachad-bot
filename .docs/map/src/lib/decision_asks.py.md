@@ -1,0 +1,307 @@
+# `src/lib/decision_asks.py`
+
+Decision asks and "Decided for you" entries: their store, validation and delivery (contract decision-asks-api).
+
+## Directory
+
+- [`src/lib/`](../lib.md)
+
+## Imports
+
+- [`src/lib/pi_host.py`](pi_host.py.md)
+- [`src/lib/postgres_pool.py`](postgres_pool.py.md)
+- [`src/lib/upstream.py`](upstream.py.md)
+
+## Imported by
+
+- [`src/backend/routes/decisions.py`](../backend/routes/decisions.py.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`AnswerRequest`](#interface-AnswerRequest) | class | ×1 | ×1 | Exactly one of `option` (an index into the ask's options) or `text` (the owner's own answer). | `src/lib/decision_asks.py:125-137` |
+| [`Ask`](#interface-Ask) | class | ×1 | ×7 |  | `src/lib/decision_asks.py:146-157` |
+| [`DecidedEntry`](#interface-DecidedEntry) | class | ×1 | ×5 |  | `src/lib/decision_asks.py:191-198` |
+| [`NewAsk`](#interface-NewAsk) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:98-122` |
+| [`NewDecided`](#interface-NewDecided) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:160-170` |
+| [`OverruleRequest`](#interface-OverruleRequest) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:173-181` |
+| [`ASK_COLUMNS`](#interface-ASK_COLUMNS) | constant | ×0 | ×0 |  | `src/lib/decision_asks.py:207-210` |
+| [`AskAnswer`](#interface-AskAnswer) | class | ×0 | ×0 |  | `src/lib/decision_asks.py:140-143` |
+| [`AskOption`](#interface-AskOption) | class | ×0 | ×0 |  | `src/lib/decision_asks.py:92-95` |
+| [`Asker`](#interface-Asker) | class | ×0 | ×0 | The session, wave or task that asks or decides; at least one is set. | `src/lib/decision_asks.py:78-89` |
+| [`DECIDED_SELECT`](#interface-DECIDED_SELECT) | constant | ×0 | ×0 |  | `src/lib/decision_asks.py:212-215` |
+| [`DELIVERY_FAILURES`](#interface-DELIVERY_FAILURES) | constant | ×0 | ×0 |  | `src/lib/decision_asks.py:36-42` |
+| [`DecisionAlreadySettled`](#interface-DecisionAlreadySettled) | class | ×0 | ×0 | The ask is answered or the entry overruled already: each happens at most once. | `src/lib/decision_asks.py:49-50` |
+| [`DecisionNotFound`](#interface-DecisionNotFound) | class | ×0 | ×0 | No ask or entry has this id. | `src/lib/decision_asks.py:45-46` |
+| [`Delivery`](#interface-Delivery) | constant | ×0 | ×0 |  | `src/lib/decision_asks.py:30` |
+| [`DeliveryOutcome`](#interface-DeliveryOutcome) | class | ×0 | ×0 |  | `src/lib/decision_asks.py:202-204` |
+| [`FACTORY_DECIDED_BY`](#interface-FACTORY_DECIDED_BY) | constant | ×0 | ×0 |  | `src/lib/decision_asks.py:34` |
+| [`FACTORY_PREFIX`](#interface-FACTORY_PREFIX) | constant | ×0 | ×0 |  | `src/lib/decision_asks.py:33` |
+| [`InvalidAnswer`](#interface-InvalidAnswer) | class | ×0 | ×0 | The answer does not fit the ask: an option index out of range. | `src/lib/decision_asks.py:53-54` |
+| [`OVERRULE_COLUMNS`](#interface-OVERRULE_COLUMNS) | constant | ×0 | ×0 |  | `src/lib/decision_asks.py:211` |
+| [`Overrule`](#interface-Overrule) | class | ×0 | ×0 |  | `src/lib/decision_asks.py:184-188` |
+| [`RECORDED_PREFIX`](#interface-RECORDED_PREFIX) | constant | ×0 | ×0 |  | `src/lib/decision_asks.py:32` |
+| [`answer_ask`](#interface-answer_ask) | function | ×0 | ×0 | Store the owner's answer, then deliver it to the asker. | `src/lib/decision_asks.py:363-368` |
+| [`create_ask`](#interface-create_ask) | function | ×0 | ×0 | Store a new open ask. | `src/lib/decision_asks.py:286-311` |
+| [`decided_entries`](#interface-decided_entries) | function | ×0 | ×0 | Every recorded entry, plus the factory's decisions of session *origin* when given; newest first. | `src/lib/decision_asks.py:458-463` |
+| [`get_ask`](#interface-get_ask) | function | ×0 | ×0 | The ask, open or answered. | `src/lib/decision_asks.py:323-329` |
+| [`open_asks`](#interface-open_asks) | function | ×0 | ×0 | The unanswered asks, oldest first. | `src/lib/decision_asks.py:314-320` |
+| [`overrule`](#interface-overrule) | function | ×0 | ×0 | Store the owner's correction of an entry, then deliver it to the decider. | `src/lib/decision_asks.py:505-513` |
+| [`record_decision`](#interface-record_decision) | function | ×0 | ×0 | Store a decision an agent took for the owner. | `src/lib/decision_asks.py:374-388` |
+
+<a id="interface-AnswerRequest"></a>
+
+**`AnswerRequest`** · `src/lib/decision_asks.py:125-137` · class · ×1 files · ×1 uses
+
+```python
+class AnswerRequest(_Request)
+```
+
+Exactly one of `option` (an index into the ask's options) or `text` (the owner's own answer).
+
+<a id="interface-Ask"></a>
+
+**`Ask`** · `src/lib/decision_asks.py:146-157` · class · ×1 files · ×7 uses
+
+```python
+class Ask(_Model)
+```
+
+<a id="interface-DecidedEntry"></a>
+
+**`DecidedEntry`** · `src/lib/decision_asks.py:191-198` · class · ×1 files · ×5 uses
+
+```python
+class DecidedEntry(_Model)
+```
+
+<a id="interface-NewAsk"></a>
+
+**`NewAsk`** · `src/lib/decision_asks.py:98-122` · class · ×1 files · ×1 uses
+
+```python
+class NewAsk(_Request)
+```
+
+<a id="interface-NewDecided"></a>
+
+**`NewDecided`** · `src/lib/decision_asks.py:160-170` · class · ×1 files · ×1 uses
+
+```python
+class NewDecided(_Request)
+```
+
+<a id="interface-OverruleRequest"></a>
+
+**`OverruleRequest`** · `src/lib/decision_asks.py:173-181` · class · ×1 files · ×1 uses
+
+```python
+class OverruleRequest(_Request)
+```
+
+<a id="interface-ASK_COLUMNS"></a>
+
+**`ASK_COLUMNS`** · `src/lib/decision_asks.py:207-210` · constant · ×0 files · ×0 uses
+
+```python
+ASK_COLUMNS
+```
+
+<a id="interface-AskAnswer"></a>
+
+**`AskAnswer`** · `src/lib/decision_asks.py:140-143` · class · ×0 files · ×0 uses
+
+```python
+class AskAnswer(_Model)
+```
+
+<a id="interface-AskOption"></a>
+
+**`AskOption`** · `src/lib/decision_asks.py:92-95` · class · ×0 files · ×0 uses
+
+```python
+class AskOption(_Model)
+```
+
+<a id="interface-Asker"></a>
+
+**`Asker`** · `src/lib/decision_asks.py:78-89` · class · ×0 files · ×0 uses
+
+```python
+class Asker(_Model)
+```
+
+The session, wave or task that asks or decides; at least one is set.
+
+<a id="interface-DECIDED_SELECT"></a>
+
+**`DECIDED_SELECT`** · `src/lib/decision_asks.py:212-215` · constant · ×0 files · ×0 uses
+
+```python
+DECIDED_SELECT
+```
+
+<a id="interface-DELIVERY_FAILURES"></a>
+
+**`DELIVERY_FAILURES`** · `src/lib/decision_asks.py:36-42` · constant · ×0 files · ×0 uses
+
+```python
+DELIVERY_FAILURES
+```
+
+<a id="interface-DecisionAlreadySettled"></a>
+
+**`DecisionAlreadySettled`** · `src/lib/decision_asks.py:49-50` · class · ×0 files · ×0 uses
+
+```python
+class DecisionAlreadySettled(RuntimeError)
+```
+
+The ask is answered or the entry overruled already: each happens at most once.
+
+<a id="interface-DecisionNotFound"></a>
+
+**`DecisionNotFound`** · `src/lib/decision_asks.py:45-46` · class · ×0 files · ×0 uses
+
+```python
+class DecisionNotFound(LookupError)
+```
+
+No ask or entry has this id.
+
+<a id="interface-Delivery"></a>
+
+**`Delivery`** · `src/lib/decision_asks.py:30` · constant · ×0 files · ×0 uses
+
+```python
+Delivery
+```
+
+<a id="interface-DeliveryOutcome"></a>
+
+**`DeliveryOutcome`** · `src/lib/decision_asks.py:202-204` · class · ×0 files · ×0 uses
+
+```python
+class DeliveryOutcome
+```
+
+<a id="interface-FACTORY_DECIDED_BY"></a>
+
+**`FACTORY_DECIDED_BY`** · `src/lib/decision_asks.py:34` · constant · ×0 files · ×0 uses
+
+```python
+FACTORY_DECIDED_BY
+```
+
+<a id="interface-FACTORY_PREFIX"></a>
+
+**`FACTORY_PREFIX`** · `src/lib/decision_asks.py:33` · constant · ×0 files · ×0 uses
+
+```python
+FACTORY_PREFIX
+```
+
+<a id="interface-InvalidAnswer"></a>
+
+**`InvalidAnswer`** · `src/lib/decision_asks.py:53-54` · class · ×0 files · ×0 uses
+
+```python
+class InvalidAnswer(ValueError)
+```
+
+The answer does not fit the ask: an option index out of range.
+
+<a id="interface-OVERRULE_COLUMNS"></a>
+
+**`OVERRULE_COLUMNS`** · `src/lib/decision_asks.py:211` · constant · ×0 files · ×0 uses
+
+```python
+OVERRULE_COLUMNS
+```
+
+<a id="interface-Overrule"></a>
+
+**`Overrule`** · `src/lib/decision_asks.py:184-188` · class · ×0 files · ×0 uses
+
+```python
+class Overrule(_Model)
+```
+
+<a id="interface-RECORDED_PREFIX"></a>
+
+**`RECORDED_PREFIX`** · `src/lib/decision_asks.py:32` · constant · ×0 files · ×0 uses
+
+```python
+RECORDED_PREFIX
+```
+
+<a id="interface-answer_ask"></a>
+
+**`answer_ask`** · `src/lib/decision_asks.py:363-368` · function · ×0 files · ×0 uses
+
+```python
+async def answer_ask(ask_id: str, answer: AnswerRequest) -> Ask
+```
+
+Store the owner's answer, then deliver it to the asker.
+
+<a id="interface-create_ask"></a>
+
+**`create_ask`** · `src/lib/decision_asks.py:286-311` · function · ×0 files · ×0 uses
+
+```python
+def create_ask(request: NewAsk) -> Ask
+```
+
+Store a new open ask.
+
+<a id="interface-decided_entries"></a>
+
+**`decided_entries`** · `src/lib/decision_asks.py:458-463` · function · ×0 files · ×0 uses
+
+```python
+async def decided_entries(origin: str | None = None) -> list[DecidedEntry]
+```
+
+Every recorded entry, plus the factory's decisions of session *origin* when given; newest first.
+
+<a id="interface-get_ask"></a>
+
+**`get_ask`** · `src/lib/decision_asks.py:323-329` · function · ×0 files · ×0 uses
+
+```python
+def get_ask(ask_id: str) -> Ask
+```
+
+The ask, open or answered.
+
+<a id="interface-open_asks"></a>
+
+**`open_asks`** · `src/lib/decision_asks.py:314-320` · function · ×0 files · ×0 uses
+
+```python
+def open_asks() -> list[Ask]
+```
+
+The unanswered asks, oldest first.
+
+<a id="interface-overrule"></a>
+
+**`overrule`** · `src/lib/decision_asks.py:505-513` · function · ×0 files · ×0 uses
+
+```python
+async def overrule(request: OverruleRequest) -> DecidedEntry
+```
+
+Store the owner's correction of an entry, then deliver it to the decider.
+
+<a id="interface-record_decision"></a>
+
+**`record_decision`** · `src/lib/decision_asks.py:374-388` · function · ×0 files · ×0 uses
+
+```python
+def record_decision(request: NewDecided) -> DecidedEntry
+```
+
+Store a decision an agent took for the owner.

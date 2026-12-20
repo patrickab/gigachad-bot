@@ -15,6 +15,7 @@ Shared HTTP plumbing of the server-to-server adapters (LearnHarness, the factory
 - [`src/backend/routes/upstream.py`](../backend/routes/upstream.py.md)
 - [`src/backend/server.py`](../backend/server.py.md)
 - [`src/lib/c4_service.py`](c4_service.py.md)
+- [`src/lib/decision_asks.py`](decision_asks.py.md)
 - [`src/lib/factory_preview.py`](factory_preview.py.md)
 - [`src/lib/jupyter.py`](jupyter.py.md)
 - [`src/lib/jupyter_service.py`](jupyter_service.py.md)
@@ -30,9 +31,9 @@ Shared HTTP plumbing of the server-to-server adapters (LearnHarness, the factory
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UpstreamUnavailable`](#interface-UpstreamUnavailable) | class | ×8 | ×17 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
-| [`UpstreamRequestFailed`](#interface-UpstreamRequestFailed) | class | ×7 | ×20 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
-| [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×6 | ×10 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
+| [`UpstreamUnavailable`](#interface-UpstreamUnavailable) | class | ×9 | ×18 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
+| [`UpstreamRequestFailed`](#interface-UpstreamRequestFailed) | class | ×8 | ×21 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
+| [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×7 | ×11 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
 | [`tls_context`](#interface-tls_context) | function | ×4 | ×4 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/upstream.py:42-44` |
 | [`UpstreamClient`](#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/upstream.py:93-156` |
 | [`forwardable_headers`](#interface-forwardable_headers) | function | ×3 | ×4 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/upstream.py:63-66` |
@@ -46,7 +47,7 @@ Shared HTTP plumbing of the server-to-server adapters (LearnHarness, the factory
 
 <a id="interface-UpstreamUnavailable"></a>
 
-**`UpstreamUnavailable`** · `src/lib/upstream.py:25-26` · class · ×8 files · ×17 uses
+**`UpstreamUnavailable`** · `src/lib/upstream.py:25-26` · class · ×9 files · ×18 uses
 
 ```python
 class UpstreamUnavailable(Exception)
@@ -56,7 +57,7 @@ The upstream service does not answer.
 
 <a id="interface-UpstreamRequestFailed"></a>
 
-**`UpstreamRequestFailed`** · `src/lib/upstream.py:33-38` · class · ×7 files · ×20 uses
+**`UpstreamRequestFailed`** · `src/lib/upstream.py:33-38` · class · ×8 files · ×21 uses
 
 ```python
 class UpstreamRequestFailed(Exception)
@@ -66,7 +67,7 @@ The upstream service refused the request, `status` and `message` are its own.
 
 <a id="interface-UpstreamContractError"></a>
 
-**`UpstreamContractError`** · `src/lib/upstream.py:29-30` · class · ×6 files · ×10 uses
+**`UpstreamContractError`** · `src/lib/upstream.py:29-30` · class · ×7 files · ×11 uses
 
 ```python
 class UpstreamContractError(Exception)

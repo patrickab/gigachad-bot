@@ -12,7 +12,7 @@ const api = vi.hoisted(() => {
   class ApiError extends Error {
     constructor(message: string, readonly status: number, readonly code?: string) { super(message) }
   }
-  return { callFactory: vi.fn(), loadFileViewerText: vi.fn(), writeRootFile: vi.fn(), ApiError }
+  return { callFactory: vi.fn(), loadFileViewerText: vi.fn(), writeRootFile: vi.fn(), listDecided: vi.fn(async () => []), ApiError }
 })
 
 vi.mock("@/lib/backend/api", () => api)
@@ -153,7 +153,7 @@ describe("FactoryBrainstorm overview", () => {
     await renderBrainstorm()
 
     const sectionTitles = screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"))
-    expect(sectionTitles).toEqual(["Planning", "Needs you", "Parked", "Building", "Landed"])
+    expect(sectionTitles).toEqual(["Decide", "Planning", "Needs you", "Parked", "Building", "Landed"])
     expect(sectionToggle("Planning")).toHaveTextContent("Planning3")
     expect(sectionToggle("Needs you")).toHaveTextContent("Needs you2")
     expect(sectionToggle("Landed")).toHaveAttribute("aria-expanded", "false")
@@ -164,12 +164,15 @@ describe("FactoryBrainstorm overview", () => {
     expect(screen.queryByRole("button", { name: "Docs" })).toBeNull()
   })
 
-  it("keeps what waits on the owner readable on the cards, with the accent only there", async () => {
+  it("links what waits on the owner from the cards to its Decide row, with the accent only there", async () => {
     await renderBrainstorm()
 
     const mapIdea = card("Map idea")
-    expect(within(mapIdea).getByText("Filed at the lowest common directory")).toBeInTheDocument()
+    expect(within(mapIdea).queryByText("Filed at the lowest common directory")).toBeNull()
     expect(within(mapIdea).getAllByRole("img", { name: "needs you" })).toHaveLength(2)
+    fireEvent.click(within(mapIdea).getByRole("button", { name: "1 open question · Decide" }))
+    expect(within(section("Decide")).getByText("Filed at the lowest common directory")).toBeInTheDocument()
+    expect(scrolledCards.map((element) => element.getAttribute("data-decision-id"))).toEqual(["question:qA"])
     const overview = card("overview")
     expect(within(overview).getByText("flat overview")).toBeInTheDocument()
     expect(within(overview).getByText("1 specification")).toBeInTheDocument()

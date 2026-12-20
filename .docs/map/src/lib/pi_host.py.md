@@ -26,6 +26,7 @@ Provides:
 - [`src/backend/routes/pi.py`](../backend/routes/pi.py.md)
 - [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
 - [`src/lib/completions.py`](completions.py.md)
+- [`src/lib/decision_asks.py`](decision_asks.py.md)
 - [`src/lib/learnharness_config.py`](learnharness_config.py.md)
 - [`src/lib/pi_models.py`](pi_models.py.md)
 - [`src/lib/provider_usage.py`](provider_usage.py.md)
