@@ -74,6 +74,11 @@ export function piModelOf(harness: Harness, model: Model): PiModel {
   return { provider: model.id.slice(0, slash), id: model.id.slice(slash + 1), name: model.label }
 }
 
+/** A started thread's harness, shown but not offered for a switch: the engine refuses to move a thread to another harness. */
+export function fixedHarness(choice: HarnessChoice): HarnessChoice {
+  return { ...choice, harnesses: choice.harnesses.filter(({ id }) => id === choice.harness) }
+}
+
 /** Pi's "use whatever Pi would pick" model: offered by the fork, never listed, since it names no model. */
 const INHERITED_MODEL = "default"
 
@@ -284,7 +289,7 @@ export function ThreadView({
     summary,
     tone: toneOf(summary, connection === "open"),
     controls: { ...controls, stats: usageStatsOf(contextUsage), context: contextBreakdown },
-    harnessChoice,
+    harnessChoice: harnessChoice && fixedHarness(harnessChoice),
     column,
   }
 
