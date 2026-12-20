@@ -29,7 +29,7 @@ import {
   type OutgoingImage, type ThreadCommand, type ThreadSummary, fetchThreadCommands,
   type PiFileScope,
 } from "@/lib/client"
-import { modelRefFor, selectableHarnesses } from "@/lib/domain/threads"
+import { firstNamedModel, INHERITED_MODEL, modelRefFor, selectableHarnesses } from "@/lib/domain/threads"
 import { sendModeOf, withLead } from "@/lib/workbenchLead"
 import { SecretRequestCard } from "@/features/threads/SecretRequestCard"
 import { useHarnesses } from "@/features/threads/threadLists"
@@ -79,9 +79,6 @@ export function fixedHarness(choice: HarnessChoice): HarnessChoice {
   return { ...choice, harnesses: choice.harnesses.filter(({ id }) => id === choice.harness) }
 }
 
-/** Pi's "use whatever Pi would pick" model: offered by the fork, never listed, since it names no model. */
-const INHERITED_MODEL = "default"
-
 /**
  * Model, thinking and harness controls over `harnesses`, showing `current` (none: nothing picked yet); a pick reaches `onChange`.
  *
@@ -116,7 +113,7 @@ export function threadModelControls(
     harnesses: selectable.map(({ id, label }) => ({ id, label })),
     onHarness: (harnessId) => {
       const picked = selectable.find((candidate) => candidate.id === harnessId)
-      const model = picked?.models.find(({ id }) => id !== INHERITED_MODEL) ?? picked?.models[0]
+      const model = picked ? firstNamedModel(picked) : undefined
       if (picked && model && picked.id !== current.harness) onChange(modelRefFor(picked, model, thinking))
     },
   }

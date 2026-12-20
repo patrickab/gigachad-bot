@@ -255,9 +255,23 @@ export function modelRefFor(harness: Harness, model: Model, thinking: string | n
   return { harness: harness.id, model: model.id, thinking: levels.length === 0 ? null : clampThinking(thinking ?? DEFAULT_THINKING, levels) }
 }
 
-/** Harnesses a thread may start on or switch to: available, with models. */
+/** The engine's id of Pi as gigachad runs it: bare, loading only what the thread's role lists. */
+export const PI_HARNESS = "pi-bare"
+
+/** The model id a harness lists for "its own pick" (Pi's default): names no model, so it is never offered or chosen by itself. */
+export const INHERITED_MODEL = "default"
+
+/** A harness's first model that names a model, else its first. */
+export function firstNamedModel(harness: Harness): Model | undefined {
+  return harness.models.find(({ id }) => id !== INHERITED_MODEL) ?? harness.models[0]
+}
+
+/** Engine harness ids gigachad starts threads on end in this: the bare ones (no t3 system prompt or tools). */
+const BARE_HARNESS_SUFFIX = "-bare"
+
+/** Harnesses a thread may start on or switch to: bare, available, with models. */
 export function selectableHarnesses(harnesses: Harness[]): Harness[] {
-  return harnesses.filter((harness) => harness.available !== false && harness.models.length > 0)
+  return harnesses.filter((harness) => harness.id.endsWith(BARE_HARNESS_SUFFIX) && harness.available !== false && harness.models.length > 0)
 }
 
 // ---- Readers of loose JSON inside items, shared by the desktop and the phone transcript

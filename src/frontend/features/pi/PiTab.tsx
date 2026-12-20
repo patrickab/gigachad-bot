@@ -16,7 +16,7 @@ import type { FileLinks } from "@/components/content/LaTeXMarkdown"
 import { useOpenFile } from "@/features/editor/FilePanel"
 import { createThread, type LiveThreadState, type Harness, type ModelRef } from "@/lib/client"
 import { useHarnessCatalog } from "@/features/threads/threadLists"
-import { modelRefFor, selectableHarnesses } from "@/lib/domain/threads"
+import { firstNamedModel, modelRefFor, PI_HARNESS, selectableHarnesses } from "@/lib/domain/threads"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import { useThreadShell } from "@/features/threads/useThreadShell"
@@ -194,14 +194,13 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
   )
 }
 
-/** The harness a new thread starts on: Pi when it can, else the first that can. */
-const PREFERRED_HARNESS = "pi"
 
-/** What a new thread starts on before the user picks: the preferred harness's first model at thinking medium; null without a harness. */
+/** What a new thread starts on before the user picks: Pi when it can, else the first selectable harness; that harness's first named model at thinking medium; null without a harness. */
 function defaultModelRef(harnesses: Harness[]): ModelRef | null {
   const selectable = selectableHarnesses(harnesses)
-  const harness = selectable.find((candidate) => candidate.id === PREFERRED_HARNESS) ?? selectable[0]
-  return harness ? modelRefFor(harness, harness.models[0], null) : null
+  const harness = selectable.find((candidate) => candidate.id === PI_HARNESS) ?? selectable[0]
+  const model = harness ? firstNamedModel(harness) : undefined
+  return harness && model ? modelRefFor(harness, model, null) : null
 }
 
 /** The model a chat's launch starts on: the chat's model where the default harness offers it, else that harness's default; its thinking. */
@@ -211,7 +210,8 @@ function launchModelRef(harnesses: Harness[], launch: PiLaunch): ModelRef | null
   if (!fallback || !harness) return null
   const controlModels = harness.models.map((model) => piModelOf(harness, model))
   const picked = launch.model ? piModelFor(controlModels, launch.model) : null
-  const model = picked ? harness.models[controlModels.indexOf(picked)] : harness.models[0]
+  const model = picked ? harness.models[controlModels.indexOf(picked)] : firstNamedModel(harness)
+  if (!model) return null
   return modelRefFor(harness, model, launch.thinking || fallback.thinking)
 }
 

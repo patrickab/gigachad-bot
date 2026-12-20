@@ -82,7 +82,7 @@ vi.stubGlobal("localStorage", {
 const noop = () => {}
 
 const PI: Harness = {
-  id: "pi", label: "Pi", capabilities: [], available: true,
+  id: "pi-bare", label: "Pi", capabilities: [], available: true,
   models: [{ id: "anthropic/claude", label: "Claude", contextWindow: 200000, thinkingLevels: ["off", "medium", "high"] }],
 }
 

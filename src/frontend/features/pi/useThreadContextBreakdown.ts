@@ -4,9 +4,8 @@
 // - Reads the transcript's items through `useThreadSelector`, so a streamed delta does not re-parse the widget
 import { useMemo } from "react"
 import { useThreadSelector } from "@/features/threads/useThread"
+import { PI_HARNESS } from "@/lib/domain/threads"
 import { threadContextBreakdown, type ContextBreakdown } from "./contextUsage"
-
-const PI_HARNESS = "pi"
 
 /** Hold `threadId` live while mounted and answer its Pi context breakdown; null before the summary is read or for another harness. */
 export function useThreadContextBreakdown(threadId: string): ContextBreakdown | null {

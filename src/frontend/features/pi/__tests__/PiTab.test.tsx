@@ -26,13 +26,13 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
 vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => () => {} }))
 
 const PI: Harness = {
-  id: "pi", label: "Pi", capabilities: [], available: true,
+  id: "pi-bare", label: "Pi", capabilities: [], available: true,
   models: [
     { id: "anthropic/claude-haiku-4-5", label: "Claude Haiku 4.5", contextWindow: 200000, thinkingLevels: ["off", "minimal", "low", "medium", "high"] },
     { id: "openrouter/acme/model-x", label: "acme/model-x", contextWindow: 128000, thinkingLevels: [] },
   ],
 }
-const CODEX: Harness = { id: "codex", label: "Codex", capabilities: [], available: true, models: [{ id: "gpt-5", label: "GPT-5", contextWindow: null, thinkingLevels: ["low", "medium", "high"] }] }
+const CODEX: Harness = { id: "codex-bare", label: "Codex", capabilities: [], available: true, models: [{ id: "gpt-5", label: "GPT-5", contextWindow: null, thinkingLevels: ["low", "medium", "high"] }] }
 
 // The user's catalog: a Pi row pick, a model typed under OpenRouter, and one the gateway does not serve
 const MODELS: ModelsResponse = {
@@ -107,7 +107,7 @@ describe("PiTab", () => {
     sendText("hello")
 
     await waitFor(() => expect(onViewChange).toHaveBeenCalledWith({ repo: "/w/repo", threadId: "t-new" }))
-    expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "pi", model: "anthropic/claude-haiku-4-5", thinking: "medium" } }])
+    expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "pi-bare", model: "anthropic/claude-haiku-4-5", thinking: "medium" } }])
     rerender(<PiTab view={{ repo: "/w/repo", threadId: "t-new" }} onViewChange={onViewChange} modelProps={MODEL_PROPS} />)
     socket()
     await waitFor(() => expect(bodiesOf("POST", "/threads/t-new/send")).toEqual([{ text: "hello", images: [], mode: "prompt" }]))
@@ -120,7 +120,7 @@ describe("PiTab", () => {
     fireEvent.click(screen.getByRole("menuitemradio", { name: "high" }))
     sendText("hello")
 
-    await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "pi", model: "anthropic/claude-haiku-4-5", thinking: "high" } }]))
+    await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "pi-bare", model: "anthropic/claude-haiku-4-5", thinking: "high" } }]))
   })
 
   it("offers only the catalog models the harness serves and starts on a typed OpenRouter model", async () => {
@@ -132,7 +132,7 @@ describe("PiTab", () => {
     fireEvent.click(screen.getByRole("menuitemradio", { name: "acme/model-x" }))
     sendText("hello")
 
-    await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "pi", model: "openrouter/acme/model-x", thinking: null } }]))
+    await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "pi-bare", model: "openrouter/acme/model-x", thinking: null } }]))
   })
 
   it("starts on another harness picked in the top bar, on its first model", async () => {
@@ -142,7 +142,7 @@ describe("PiTab", () => {
     fireEvent.click(screen.getByText("Codex"))
     sendText("hello")
 
-    await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "codex", model: "gpt-5", thinking: "medium" } }]))
+    await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "codex-bare", model: "gpt-5", thinking: "medium" } }]))
   })
 
   it("keeps an empty tab's draft per repo", () => {
@@ -160,7 +160,7 @@ describe("PiTab", () => {
       launch={{ text: "hi there", attachments: [], model: "openrouter/acme/model-x", thinking: "high" }}
     />)
     expect(await screen.findByText("hi there")).toBeInTheDocument()
-    await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "pi", model: "openrouter/acme/model-x", thinking: null } }]))
+    await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "pi-bare", model: "openrouter/acme/model-x", thinking: null } }]))
   })
 
   it("ends a chat's launch with the reason when the harness catalog cannot be read", async () => {
