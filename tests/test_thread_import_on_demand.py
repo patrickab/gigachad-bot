@@ -20,6 +20,8 @@ from tests.conftest import create_user, route_client
 pytestmark = pytest.mark.usefixtures("clean_database")
 
 ENGINE_THREAD = "engine-thread"
+# Terminal Pi and OMP keep a session under its cwd directory; the engine's Pi instance writes its threads flat into a root
+CWD_DIR = "--repo--"
 
 
 def _write_session(
@@ -105,16 +107,17 @@ def client(user, roots):
 
 def test_importable_lists_only_unrecorded_interactive_files(fake, client, roots, postgres_pool, user, tmp_path):
     live, archive, omp = roots
-    _write_session(live / "a_live.jsonl", "live")
-    _write_session(archive / "b_archived.jsonl", "archived")
-    _write_session(omp / "c_omp.jsonl", "omp", title_line="OMP title")
-    recorded_file = _write_session(live / "d_recorded.jsonl", "recorded")
+    _write_session(live / CWD_DIR / "a_live.jsonl", "live")
+    _write_session(archive / CWD_DIR / "b_archived.jsonl", "archived")
+    _write_session(omp / CWD_DIR / "c_omp.jsonl", "omp", title_line="OMP title")
+    recorded_file = _write_session(live / CWD_DIR / "d_recorded.jsonl", "recorded")
     _write_session(tmp_path / "factory" / "e_factory.jsonl", "factory")
     # The engine's own file of a thread (archived ones included) is that thread, never a session to import
-    _write_session(live / "f_engine.jsonl", "done")
-    _write_session(live / "g_other_user.jsonl", "foreign")
+    _write_session(live / CWD_DIR / "f_engine.jsonl", "done")
+    _write_session(live / CWD_DIR / "g_other_user.jsonl", "foreign")
     # The engine's copy of an imported session outlives its thread and may be another backend's: never listed
-    _write_session(live / "h_engine_copy.jsonl", "copy", imported_from=str(live / "a_live.jsonl"))
+    _write_session(live / CWD_DIR / "h_engine_copy.jsonl", "copy", imported_from=str(live / CWD_DIR / "a_live.jsonl"))
+    _write_session(live / "i_engine_thread.jsonl", "flat")
     ThreadOwners(postgres_pool, create_user(postgres_pool)).register("foreign")
     ThreadOwners(postgres_pool, user).register("done")
     ThreadImports(postgres_pool).record(ImportedThread("done", "pi", recorded_file, True, None))
@@ -131,7 +134,7 @@ def test_importable_lists_only_unrecorded_interactive_files(fake, client, roots,
 
 
 def test_import_returns_the_existing_thread_for_an_imported_path(fake, client, roots, postgres_pool):
-    _write_session(roots[0] / "live.jsonl", "live")
+    _write_session(roots[0] / CWD_DIR / "live.jsonl", "live")
 
     first = client.post("/api/threads/import", json={"sessionId": "live"})
     second = client.post("/api/threads/import", json={"sessionId": "live"})
@@ -145,7 +148,7 @@ def test_import_returns_the_existing_thread_for_an_imported_path(fake, client, r
 
 def test_an_omp_file_is_imported_through_its_pi_translation(fake, client, roots, postgres_pool):
     omp_file = _write_session(
-        roots[2] / "omp.jsonl",
+        roots[2] / CWD_DIR / "omp.jsonl",
         "omp",
         {"type": "model_change", "id": "m1", "parentId": None, "model": "anthropic/opus"},
         {"type": "credential_pin", "id": "c1", "parentId": "m1"},

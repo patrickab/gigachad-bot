@@ -156,6 +156,15 @@ def is_archived_session_file(path: Path) -> bool:
     return ARCHIVE_DIRECTORY_NAME in path.parts
 
 
+def is_engine_file(listing: SessionListing, roots: Iterable[Path]) -> bool:
+    """Whether the file is a t3 engine thread's own, not a session the user ran in a terminal.
+
+    The engine's Pi instance writes its threads flat into a root (its `--session-dir`), while terminal Pi and OMP
+    always nest a session under its cwd directory; an imported session's copy names its original in `importedFrom`.
+    """
+    return listing.header.imported_from is not None or listing.path.parent in set(roots)
+
+
 def list_sessions(roots: Iterable[Path]) -> list[SessionListing]:
     """Every top-level session file under *roots*, newest change first; files with no session header are left out.
 

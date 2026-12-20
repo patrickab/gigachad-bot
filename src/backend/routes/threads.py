@@ -672,9 +672,9 @@ def _importable(
 ) -> list[pi_session_files.SessionListing]:
     """The user's own session files that are no thread yet: a session shows either as its file or as its thread.
 
-    Left out: files an import records (their thread shows), files whose id is a thread's, and the engine's copies of
-    imported sessions (`imported_from` set). A copy outlives its thread and may belong to another backend's user, so
-    neither the import record nor the owner list catches every copy; listing one would import a thread's copy.
+    Left out: files an import records (their thread shows), files whose id is a thread's, and the engine's own files
+    (`pi_session_files.is_engine_file`). An engine file outlives its thread and may belong to another backend's user,
+    so neither the import record nor the owner list catches every one; listing one would import a thread's copy.
     """
     recorded_paths = imports.recorded_paths()
     thread_ids = owners.registered()
@@ -683,7 +683,7 @@ def _importable(
         for listing in pi_session_files.list_sessions(roots)
         if listing.path not in recorded_paths
         and listing.header.session_id not in thread_ids
-        and listing.header.imported_from is None
+        and not pi_session_files.is_engine_file(listing, roots)
     ]
 
 
