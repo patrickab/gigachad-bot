@@ -17,11 +17,11 @@ The sidebar's settings popover: system prompt, Deep Research tuning, display swi
 - [`src/frontend/features/settings/ParamSlider.tsx`](ParamSlider.tsx.md)
 - [`src/frontend/features/settings/ServerAddress.tsx`](ServerAddress.tsx.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
-- [`src/frontend/hooks/useGlassMode.ts`](../../hooks/useGlassMode.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 - [`src/frontend/lib/models.ts`](../../lib/models.ts.md)
 - [`src/frontend/lib/platform/index.ts`](../../lib/platform/index.ts.md)
+- [`src/frontend/lib/settings/userSettings.ts`](../../lib/settings/userSettings.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by

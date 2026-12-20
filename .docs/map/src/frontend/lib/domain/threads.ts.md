@@ -40,9 +40,9 @@ Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-ap
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadSummary`](#interface-ThreadSummary) | type | ×16 | ×54 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `imported` is set for a… | `src/frontend/lib/domain/threads.ts:198` |
+| [`ThreadSummary`](#interface-ThreadSummary) | type | ×16 | ×55 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `imported` is set for a… | `src/frontend/lib/domain/threads.ts:198` |
 | [`ThreadItem`](#interface-ThreadItem) | type | ×14 | ×70 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:172-186` |
-| [`ModelRef`](#interface-ModelRef) | type | ×9 | ×18 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:148` |
+| [`ModelRef`](#interface-ModelRef) | type | ×9 | ×19 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:148` |
 | [`Json`](#interface-Json) | type | ×8 | ×16 |  | `src/frontend/lib/domain/threads.ts:28` |
 | [`CheckpointId`](#interface-CheckpointId) | type | ×6 | ×9 |  | `src/frontend/lib/domain/threads.ts:23` |
 | [`Harness`](#interface-Harness) | type | ×6 | ×9 | An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it… | `src/frontend/lib/domain/threads.ts:54` |
@@ -94,7 +94,7 @@ Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-ap
 
 <a id="interface-ThreadSummary"></a>
 
-**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:198` · type · ×16 files · ×54 uses
+**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:198` · type · ×16 files · ×55 uses
 
 ```ts
 export type ThreadSummary
@@ -115,7 +115,7 @@ The engine-neutral transcript item every agent view renders (contract thread-vie
 
 <a id="interface-ModelRef"></a>
 
-**`ModelRef`** · `src/frontend/lib/domain/threads.ts:148` · type · ×9 files · ×18 uses
+**`ModelRef`** · `src/frontend/lib/domain/threads.ts:148` · type · ×9 files · ×19 uses
 
 ```ts
 export type ModelRef

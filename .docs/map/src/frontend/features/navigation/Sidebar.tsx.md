@@ -32,6 +32,7 @@ The app sidebar: projects, notes, documents, file roots and their actions.
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](useWorkspaceDocuments.ts.md)
 - [`src/frontend/features/navigation/workspaceTree.ts`](workspaceTree.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/settings/deviceSettings.ts`](../../lib/settings/deviceSettings.ts.md)
 
 ## Imported by
 
@@ -41,11 +42,11 @@ The app sidebar: projects, notes, documents, file roots and their actions.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Sidebar`](#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:50-184` |
+| [`Sidebar`](#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:51-185` |
 
 <a id="interface-Sidebar"></a>
 
-**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:50-184` · function · ×1 files · ×1 uses
+**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:51-185` · function · ×1 files · ×1 uses
 
 ```tsx
 export function Sidebar(props: SidebarProps)

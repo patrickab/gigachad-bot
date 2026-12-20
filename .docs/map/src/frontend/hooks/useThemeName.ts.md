@@ -21,14 +21,13 @@
 - [`src/frontend/features/notebook/NotebookEditor.tsx`](../features/notebook/NotebookEditor.tsx.md)
 - [`src/frontend/features/settings/ThemeToggle.tsx`](../features/settings/ThemeToggle.tsx.md)
 - [`src/frontend/hooks/useFrameThemeName.ts`](useFrameThemeName.ts.md)
-- [`src/frontend/hooks/useGlassMode.ts`](useGlassMode.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useThemeName`](#interface-useThemeName) | function | ×9 | ×12 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
-| [`subscribeRootClass`](#interface-subscribeRootClass) | function | ×1 | ×1 | Re-run `onChange` whenever the `&lt;html>` class list changes. | `src/frontend/hooks/useThemeName.ts:7-11` |
+| [`subscribeRootClass`](#interface-subscribeRootClass) | function | ×0 | ×0 | Re-run `onChange` whenever the `&lt;html>` class list changes. | `src/frontend/hooks/useThemeName.ts:7-11` |
 
 <a id="interface-useThemeName"></a>
 
@@ -42,7 +41,7 @@ Active theme from the `<html>` class, re-rendering only when it flips.
 
 <a id="interface-subscribeRootClass"></a>
 
-**`subscribeRootClass`** · `src/frontend/hooks/useThemeName.ts:7-11` · function · ×1 files · ×1 uses
+**`subscribeRootClass`** · `src/frontend/hooks/useThemeName.ts:7-11` · function · ×0 files · ×0 uses
 
 ```ts
 export function subscribeRootClass(onChange: () => void): () => void

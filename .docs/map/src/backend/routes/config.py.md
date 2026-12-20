@@ -1,6 +1,6 @@
 # `src/backend/routes/config.py`
 
-`/api/config`: the login's model defaults, preferences and host-only capabilities, plus the animated-background toggle.
+`/api/config`: the login's model defaults and host-only capabilities. `/api/settings`: the user's settings.
 
 ## Directory
 
@@ -13,7 +13,7 @@
 - [`src/lib/learnharness.py`](../../lib/learnharness.py.md)
 - [`src/lib/model_provider_store.py`](../../lib/model_provider_store.py.md)
 - [`src/lib/neovim_session.py`](../../lib/neovim_session.py.md)
-- [`src/lib/user_preferences.py`](../../lib/user_preferences.py.md)
+- [`src/lib/user_settings.py`](../../lib/user_settings.py.md)
 
 ## Imported by
 
@@ -23,23 +23,15 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AnimatedBackgroundRequest`](#interface-AnimatedBackgroundRequest) | class | ×0 | ×0 |  | `src/backend/routes/config.py:55-56` |
-| [`BackendConfig`](#interface-BackendConfig) | class | ×0 | ×0 | The stored model defaults and what this login may use. | `src/backend/routes/config.py:20-36` |
-| [`get_config`](#interface-get_config) | function | ×0 | ×0 |  | `src/backend/routes/config.py:41-52` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/config.py:17` |
-| [`set_animated_background`](#interface-set_animated_background) | function | ×0 | ×0 |  | `src/backend/routes/config.py:60-61` |
-
-<a id="interface-AnimatedBackgroundRequest"></a>
-
-**`AnimatedBackgroundRequest`** · `src/backend/routes/config.py:55-56` · class · ×0 files · ×0 uses
-
-```python
-class AnimatedBackgroundRequest(BaseModel)
-```
+| [`BackendConfig`](#interface-BackendConfig) | class | ×0 | ×0 | The stored model defaults and what this login may use. | `src/backend/routes/config.py:21-36` |
+| [`get_config`](#interface-get_config) | function | ×0 | ×0 |  | `src/backend/routes/config.py:41-50` |
+| [`get_settings`](#interface-get_settings) | function | ×0 | ×0 |  | `src/backend/routes/config.py:54-55` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/config.py:18` |
+| [`update_settings`](#interface-update_settings) | function | ×0 | ×0 |  | `src/backend/routes/config.py:59-60` |
 
 <a id="interface-BackendConfig"></a>
 
-**`BackendConfig`** · `src/backend/routes/config.py:20-36` · class · ×0 files · ×0 uses
+**`BackendConfig`** · `src/backend/routes/config.py:21-36` · class · ×0 files · ×0 uses
 
 ```python
 class BackendConfig(BaseModel)
@@ -52,28 +44,35 @@ so the schema still lists the model defaults as required.
 
 <a id="interface-get_config"></a>
 
-**`get_config`** · `src/backend/routes/config.py:41-52` · function · ×0 files · ×0 uses
+**`get_config`** · `src/backend/routes/config.py:41-50` · function · ×0 files · ×0 uses
 
 ```python
 def get_config(
     store: ModelProviderStore = Depends(get_model_provider_store),
     identity: RequestIdentity = Depends(get_request_identity),
-    preferences: UserPreferences = Depends(get_user_preferences),
 ) -> dict
+```
+
+<a id="interface-get_settings"></a>
+
+**`get_settings`** · `src/backend/routes/config.py:54-55` · function · ×0 files · ×0 uses
+
+```python
+def get_settings(store: UserSettingsStore = Depends(get_user_settings)) -> UserSettings
 ```
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/config.py:17` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/config.py:18` · constant · ×0 files · ×0 uses
 
 ```python
 router
 ```
 
-<a id="interface-set_animated_background"></a>
+<a id="interface-update_settings"></a>
 
-**`set_animated_background`** · `src/backend/routes/config.py:60-61` · function · ×0 files · ×0 uses
+**`update_settings`** · `src/backend/routes/config.py:59-60` · function · ×0 files · ×0 uses
 
 ```python
-def set_animated_background(body: AnimatedBackgroundRequest, preferences: UserPreferences = Depends(get_user_preferences)) -> None
+def update_settings(changes: UserSettings, store: UserSettingsStore = Depends(get_user_settings)) -> UserSettings
 ```

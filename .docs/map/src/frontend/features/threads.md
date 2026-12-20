@@ -43,7 +43,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×11 | ×26 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:52-57` |
+| [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×12 | ×27 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:52-57` |
 | [`useThreadActions`](threads/useThread.ts.md#interface-useThreadActions) | function | ×5 | ×5 | The actions on `threadId`, stable for the thread. | `src/frontend/features/threads/useThread.ts:60-63` |
 | [`useResource`](threads/useResource.ts.md#interface-useResource) | function | ×4 | ×7 | `resource`'s value while mounted, loaded on mount; `error` is the first load's failure. | `src/frontend/features/threads/useResource.ts:10-22` |
 | [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×4 | ×4 | The merged rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:19-23` |
@@ -69,7 +69,7 @@
 | [`useThreadShell`](threads/useThreadShell.ts.md#interface-useThreadShell) | function | ×1 | ×1 | Run `command` in `threadId`'s folder; rejects with the route's message when the run is refused. | `src/frontend/features/threads/useThreadShell.ts:9-13` |
 | [`useThreadUsage`](threads/threadUsage.ts.md#interface-useThreadUsage) | function | ×1 | ×1 | The thread's token and cost sums, null until read (`error` says why when the read failed); holds the thread live while… | `src/frontend/features/threads/threadUsage.ts:10-24` |
 
-**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:52-57` · function · ×11 files · ×26 uses
+**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:52-57` · function · ×12 files · ×27 uses
 
 ```ts
 export function useThreadSelector<T>(threadId: string, select: (state: LiveThreadState) => T): T

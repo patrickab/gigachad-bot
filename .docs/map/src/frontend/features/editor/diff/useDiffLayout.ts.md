@@ -8,7 +8,7 @@
 
 ## Imports
 
-- [`src/frontend/lib/storage.ts`](../../../lib/storage.ts.md)
+- [`src/frontend/lib/settings/userSettings.ts`](../../../lib/settings/userSettings.ts.md)
 
 ## Imported by
 
@@ -20,7 +20,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LAYOUTS`](#interface-LAYOUTS) | constant | ×2 | ×2 |  | `src/frontend/features/editor/diff/useDiffLayout.ts:4` |
-| [`useDiffLayout`](#interface-useDiffLayout) | function | ×2 | ×2 | Persist layout choice and resolve auto from pane width. | `src/frontend/features/editor/diff/useDiffLayout.ts:15-30` |
+| [`useDiffLayout`](#interface-useDiffLayout) | function | ×2 | ×2 | The per-user `diff_layout` setting, with auto resolved from the pane's width. | `src/frontend/features/editor/diff/useDiffLayout.ts:9-20` |
 
 <a id="interface-LAYOUTS"></a>
 
@@ -32,10 +32,10 @@ export const LAYOUTS
 
 <a id="interface-useDiffLayout"></a>
 
-**`useDiffLayout`** · `src/frontend/features/editor/diff/useDiffLayout.ts:15-30` · function · ×2 files · ×2 uses
+**`useDiffLayout`** · `src/frontend/features/editor/diff/useDiffLayout.ts:9-20` · function · ×2 files · ×2 uses
 
 ```ts
 export function useDiffLayout(container: RefObject<HTMLElement | null>)
 ```
 
-Persist layout choice and resolve auto from pane width.
+The per-user `diff_layout` setting, with auto resolved from the pane's width.

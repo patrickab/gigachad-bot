@@ -17,12 +17,12 @@ The root layout of every page: fonts, metadata, and the inline head scripts that
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/layout.tsx:118-133` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/layout.tsx:120-135` |
 | [`metadata`](#interface-metadata) | constant | ×0 | ×0 |  | `src/frontend/app/layout.tsx:45-54` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/app/layout.tsx:118-133` · function · ×0 files · ×0 uses
+**`default`** · `src/frontend/app/layout.tsx:120-135` · function · ×0 files · ×0 uses
 
 ```tsx
 export default function RootLayout({ children }: { children: React.ReactNode })

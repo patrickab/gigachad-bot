@@ -87,14 +87,14 @@
 | --- | --- | --- | --- | --- | --- |
 | [`Attachment`](domain/types.ts.md#interface-Attachment) | interface | ×23 | ×74 |  | `src/frontend/lib/domain/types.ts:19-34` |
 | [`CanvasDocument`](domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×18 | ×47 |  | `src/frontend/lib/domain/canvasDocument.ts:77-84` |
-| [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×16 | ×54 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `imported` is set for a… | `src/frontend/lib/domain/threads.ts:198` |
+| [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×16 | ×55 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `imported` is set for a… | `src/frontend/lib/domain/threads.ts:198` |
 | [`Point`](domain/edgeRouting.ts.md#interface-Point) | interface | ×14 | ×35 |  | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×14 | ×70 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:172-186` |
 | [`Message`](domain/types.ts.md#interface-Message) | type | ×12 | ×61 |  | `src/frontend/lib/domain/types.ts:166-173` |
+| [`ModelsResponse`](domain/types.ts.md#interface-ModelsResponse) | type | ×10 | ×24 |  | `src/frontend/lib/domain/types.ts:186` |
 | [`FactoryTask`](domain/factory.ts.md#interface-FactoryTask) | interface | ×9 | ×29 | A task as every client sees it (the core's `TaskView`). | `src/frontend/lib/domain/factory.ts:176-213` |
 | [`LearnView`](domain/types.ts.md#interface-LearnView) | type | ×9 | ×24 | What a learn tab shows in LearnHarness's shared frame. | `src/frontend/lib/domain/types.ts:213-217` |
-| [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | type | ×9 | ×18 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:148` |
-| [`ModelsResponse`](domain/types.ts.md#interface-ModelsResponse) | type | ×9 | ×20 |  | `src/frontend/lib/domain/types.ts:186` |
+| [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | type | ×9 | ×19 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:148` |
 | [`ProjectDocument`](domain/projects.ts.md#interface-ProjectDocument) | type | ×9 | ×28 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12` |
 | [`ProjectListItem`](domain/projects.ts.md#interface-ProjectListItem) | type | ×9 | ×17 | A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has… | `src/frontend/lib/domain/projects.ts:21` |
 | [`Json`](domain/threads.ts.md#interface-Json) | type | ×8 | ×16 |  | `src/frontend/lib/domain/threads.ts:28` |
@@ -216,7 +216,7 @@
 | [`PromptMeta`](domain/types.ts.md#interface-PromptMeta) | type | ×2 | ×5 |  | `src/frontend/lib/domain/types.ts:201` |
 | [`SHELL_UI_PART_TOOL`](domain/threads.ts.md#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the UI-only part a thread's `!`/`!!` run records. | `src/frontend/lib/domain/threads.ts:280` |
 | [`StoredImage`](domain/latex.ts.md#interface-StoredImage) | type | ×2 | ×2 | A pasted image stored on disk: its absolute `path`, its `placeholder_path` (image folder and file name) relative to the… | `src/frontend/lib/domain/latex.ts:36` |
-| [`ToolName`](domain/types.ts.md#interface-ToolName) | type | ×2 | ×11 | The tools this build can actually offer the model. | `src/frontend/lib/domain/types.ts:37` |
+| [`ToolName`](domain/types.ts.md#interface-ToolName) | type | ×2 | ×9 | The tools this build can actually offer the model. | `src/frontend/lib/domain/types.ts:37` |
 | [`TranscriptItem`](domain/threads.ts.md#interface-TranscriptItem) | type | ×2 | ×6 |  | `src/frontend/lib/domain/threads.ts:90-98` |
 | [`TurnId`](domain/threads.ts.md#interface-TurnId) | type | ×2 | ×7 |  | `src/frontend/lib/domain/threads.ts:22` |
 | [`applyCanvasMutations`](domain/canvasDocument.ts.md#interface-applyCanvasMutations) | function | ×2 | ×4 | Apply upserts and deletes in order to a copy of `document`, touching only affected collections. | `src/frontend/lib/domain/canvasDocument.ts:131-147` |
@@ -351,7 +351,7 @@ export interface Attachment
 export interface CanvasDocument
 ```
 
-**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:198` · type · ×16 files · ×54 uses
+**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:198` · type · ×16 files · ×55 uses
 
 ```ts
 export type ThreadSummary
@@ -380,6 +380,12 @@ The engine-neutral transcript item every agent view renders (contract thread-vie
 export type Message
 ```
 
+**`ModelsResponse`** · `src/frontend/lib/domain/types.ts:186` · type · ×10 files · ×24 uses
+
+```ts
+export type ModelsResponse
+```
+
 **`FactoryTask`** · `src/frontend/lib/domain/factory.ts:176-213` · interface · ×9 files · ×29 uses
 
 ```ts
@@ -396,19 +402,13 @@ export type LearnView
 
 What a learn tab shows in LearnHarness's shared frame.
 
-**`ModelRef`** · `src/frontend/lib/domain/threads.ts:148` · type · ×9 files · ×18 uses
+**`ModelRef`** · `src/frontend/lib/domain/threads.ts:148` · type · ×9 files · ×19 uses
 
 ```ts
 export type ModelRef
 ```
 
 The model a thread runs: harness, model id and thinking level.
-
-**`ModelsResponse`** · `src/frontend/lib/domain/types.ts:186` · type · ×9 files · ×20 uses
-
-```ts
-export type ModelsResponse
-```
 
 **`ProjectDocument`** · `src/frontend/lib/domain/projects.ts:12` · type · ×9 files · ×28 uses
 
@@ -1316,7 +1316,7 @@ export type StoredImage
 
 A pasted image stored on disk: its absolute `path`, its `placeholder_path` (image folder and file name) relative to the folder it is stored under, the `reference` line to insert into the open file and the `changed` absolute paths of other files the paste rewrote (the root when `graphicx` was added).
 
-**`ToolName`** · `src/frontend/lib/domain/types.ts:37` · type · ×2 files · ×11 uses
+**`ToolName`** · `src/frontend/lib/domain/types.ts:37` · type · ×2 files · ×9 uses
 
 ```ts
 export type ToolName

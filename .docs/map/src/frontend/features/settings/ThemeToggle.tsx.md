@@ -1,6 +1,6 @@
 # `src/frontend/features/settings/ThemeToggle.tsx`
 
-Light/dark theme toggle, remembered under the theme storage key the layout's startup script reads.
+Light/dark theme toggle: the per-user `theme` setting.
 
 ## Directory
 
@@ -9,7 +9,7 @@ Light/dark theme toggle, remembered under the theme storage key the layout's sta
 ## Imports
 
 - [`src/frontend/hooks/useThemeName.ts`](../../hooks/useThemeName.ts.md)
-- [`src/frontend/lib/storage.ts`](../../lib/storage.ts.md)
+- [`src/frontend/lib/settings/userSettings.ts`](../../lib/settings/userSettings.ts.md)
 - [`src/frontend/lib/themeTransition.ts`](../../lib/themeTransition.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -21,11 +21,11 @@ Light/dark theme toggle, remembered under the theme storage key the layout's sta
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThemeToggle`](#interface-ThemeToggle) | function | ×1 | ×5 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-37` |
+| [`ThemeToggle`](#interface-ThemeToggle) | function | ×1 | ×5 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-32` |
 
 <a id="interface-ThemeToggle"></a>
 
-**`ThemeToggle`** · `src/frontend/features/settings/ThemeToggle.tsx:10-37` · function · ×1 files · ×5 uses
+**`ThemeToggle`** · `src/frontend/features/settings/ThemeToggle.tsx:10-32` · function · ×1 files · ×5 uses
 
 ```tsx
 export function ThemeToggle()

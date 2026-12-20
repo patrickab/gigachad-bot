@@ -2,23 +2,25 @@
 
 A conversation turn's question card and answer region with the shared copy, edit, delete and branch actions.
 
-Shared by the chat and the Pi thread transcript. Actions show on settled turns only; edit and delete confirm in a dialog, and an edit names how many later turns it removes when the caller supplies a count.
+Shared by the chat and the Pi thread transcript. Actions show on settled turns only; edit and delete confirm in a dialog, an edit names how many later turns it removes when the caller supplies a count, and a delete names them only when the caller says its delete drops them.
 
 Consumes:
 - @gigachad/chat-ui turn primitives (CopyAction, ForkAction, TurnAction, TurnRegion)
 - Dialog and useEscapeLayer for the confirm dialogs
 
 Provides:
-- TurnQuestion: copy, edit (onEdit), delete (onDelete), optional laterTurns count for the edit confirmation
+- TurnQuestion: copy, edit (onEdit), delete (onDelete), laterTurns getter for the confirmations, deleteDropsLaterTurns opt-in for the delete's count
 - TurnAnswer: copy and branch (onBranch) with a tail marker that places the actions
 - TurnEditsPaused context: while true no turn offers edit or delete
 
 Invariants:
 - No actions while a turn is live
 - Inside TurnEditsPaused neither edit nor delete shows and an open editor or confirmation closes
+- laterTurns is read when the edit is submitted or Delete is clicked, never at render
+- Without deleteDropsLaterTurns the delete dialog never names later turns: a chat delete removes only its own question-and-answer pair
 
 Facts:
-- ThreadTranscript passes onEdit only (no onDelete, no laterTurns) and does not provide TurnEditsPaused; ChatContainer provides it
+- ThreadTranscript passes onEdit, onDelete, laterTurns and deleteDropsLaterTurns and does not provide TurnEditsPaused; ChatContainer provides it and passes laterTurns without deleteDropsLaterTurns
 
 ## Directory
 

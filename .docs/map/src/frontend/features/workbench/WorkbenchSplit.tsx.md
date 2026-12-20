@@ -12,7 +12,7 @@
 - [`src/frontend/components/content/pdf/pdfLayout.ts`](../../components/content/pdf/pdfLayout.ts.md)
 - [`src/frontend/components/ui/PillTabs.tsx`](../../components/ui/PillTabs.tsx.md)
 - [`src/frontend/hooks/useElementSize.ts`](../../hooks/useElementSize.ts.md)
-- [`src/frontend/lib/storage.ts`](../../lib/storage.ts.md)
+- [`src/frontend/lib/settings/deviceSettings.ts`](../../lib/settings/deviceSettings.ts.md)
 
 ## Imported by
 
@@ -25,13 +25,13 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PaneLayout`](#interface-PaneLayout) | type | ×2 | ×3 | Where the editor and the rendered file sit in their panes: same width, same top edge, `height` is the editor's. | `src/frontend/features/workbench/WorkbenchSplit.tsx:15` |
-| [`useWorkbenchView`](#interface-useWorkbenchView) | function | ×2 | ×2 | The view, remembered on this device for every workbench tab, and `show(side)`, which brings `side` back when the view… | `src/frontend/features/workbench/WorkbenchSplit.tsx:23-32` |
-| [`PageResizeHandles`](#interface-PageResizeHandles) | function | ×1 | ×1 | Strips on both edges of a single-pane page, styled like the sidebars' resize edge,: dragging either resizes the… | `src/frontend/features/workbench/WorkbenchSplit.tsx:81-117` |
+| [`useWorkbenchView`](#interface-useWorkbenchView) | function | ×2 | ×2 | The view, remembered on this device for every workbench tab, and `show(side)`, which brings `side` back when the view… | `src/frontend/features/workbench/WorkbenchSplit.tsx:21-29` |
+| [`PageResizeHandles`](#interface-PageResizeHandles) | function | ×1 | ×1 | Strips on both edges of a single-pane page, styled like the sidebars' resize edge,: dragging either resizes the… | `src/frontend/features/workbench/WorkbenchSplit.tsx:70-106` |
 | [`WorkbenchView`](#interface-WorkbenchView) | type | ×1 | ×2 | What the editor and rendered file split shows: one pane or both side by side. | `src/frontend/features/workbench/WorkbenchSplit.tsx:12` |
-| [`WorkbenchViewSwitch`](#interface-WorkbenchViewSwitch) | function | ×1 | ×1 | Top-bar switch between editor only, both side by side, and the rendered file only. | `src/frontend/features/workbench/WorkbenchSplit.tsx:126-128` |
-| [`usePaneLayout`](#interface-usePaneLayout) | function | ×1 | ×1 | Where Neovim and the rendered file sit in a pane of the split in `areaRef`: same width, same top edge. | `src/frontend/features/workbench/WorkbenchSplit.tsx:59-78` |
-| [`PageResize`](#interface-PageResize) | interface | ×0 | ×0 | What the page-edge handles of a single-pane view do. | `src/frontend/features/workbench/WorkbenchSplit.tsx:44-50` |
-| [`WorkbenchSide`](#interface-WorkbenchSide) | type | ×0 | ×0 | One of the split's two panes: Neovim's page or the rendered file. | `src/frontend/features/workbench/WorkbenchSplit.tsx:20` |
+| [`WorkbenchViewSwitch`](#interface-WorkbenchViewSwitch) | function | ×1 | ×1 | Top-bar switch between editor only, both side by side, and the rendered file only. | `src/frontend/features/workbench/WorkbenchSplit.tsx:115-117` |
+| [`usePaneLayout`](#interface-usePaneLayout) | function | ×1 | ×1 | Where Neovim and the rendered file sit in a pane of the split in `areaRef`: same width, same top edge. | `src/frontend/features/workbench/WorkbenchSplit.tsx:55-67` |
+| [`PageResize`](#interface-PageResize) | interface | ×0 | ×0 | What the page-edge handles of a single-pane view do. | `src/frontend/features/workbench/WorkbenchSplit.tsx:40-46` |
+| [`WorkbenchSide`](#interface-WorkbenchSide) | type | ×0 | ×0 | One of the split's two panes: Neovim's page or the rendered file. | `src/frontend/features/workbench/WorkbenchSplit.tsx:18` |
 
 <a id="interface-PaneLayout"></a>
 
@@ -45,7 +45,7 @@ Where the editor and the rendered file sit in their panes: same width, same top 
 
 <a id="interface-useWorkbenchView"></a>
 
-**`useWorkbenchView`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:23-32` · function · ×2 files · ×2 uses
+**`useWorkbenchView`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:21-29` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useWorkbenchView(): [WorkbenchView, (view: WorkbenchView) => void, (side: WorkbenchSide) => void]
@@ -55,7 +55,7 @@ The view, remembered on this device for every workbench tab, and `show(side)`, w
 
 <a id="interface-PageResizeHandles"></a>
 
-**`PageResizeHandles`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:81-117` · function · ×1 files · ×1 uses
+**`PageResizeHandles`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:70-106` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PageResizeHandles({ layout, resize }: { layout: PaneLayout; resize: PageResize })
@@ -75,7 +75,7 @@ What the editor and rendered file split shows: one pane or both side by side.
 
 <a id="interface-WorkbenchViewSwitch"></a>
 
-**`WorkbenchViewSwitch`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:126-128` · function · ×1 files · ×1 uses
+**`WorkbenchViewSwitch`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:115-117` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WorkbenchViewSwitch({ view, onChange }: { view: WorkbenchView; onChange: (view: WorkbenchView) => void })
@@ -85,7 +85,7 @@ Top-bar switch between editor only, both side by side, and the rendered file onl
 
 <a id="interface-usePaneLayout"></a>
 
-**`usePaneLayout`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:59-78` · function · ×1 files · ×1 uses
+**`usePaneLayout`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:55-67` · function · ×1 files · ×1 uses
 
 ```tsx
 export function usePaneLayout(areaRef: RefObject<HTMLElement | null>, view: WorkbenchView): { layout: PaneLayout; resize: PageResize | null }
@@ -99,7 +99,7 @@ Where Neovim and the rendered file sit in a pane of the split in `areaRef`: same
 
 <a id="interface-PageResize"></a>
 
-**`PageResize`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:44-50` · interface · ×0 files · ×0 uses
+**`PageResize`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:40-46` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PageResize
@@ -109,7 +109,7 @@ What the page-edge handles of a single-pane view do.
 
 <a id="interface-WorkbenchSide"></a>
 
-**`WorkbenchSide`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:20` · type · ×0 files · ×0 uses
+**`WorkbenchSide`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:18` · type · ×0 files · ×0 uses
 
 ```tsx
 export type WorkbenchSide

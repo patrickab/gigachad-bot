@@ -33,6 +33,7 @@
 - [`src/frontend/lib/`](../../lib.md)
 - [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
+- [`src/frontend/lib/settings/`](../../lib/settings.md)
 
 ## Imported by
 
@@ -56,7 +57,7 @@
 | [`ReviewActions`](diff/useReviewSession.ts.md#interface-ReviewActions) | type | ×1 | ×1 |  | `src/frontend/features/editor/diff/useReviewSession.ts:19-24` |
 | [`ReviewTarget`](diff/useReviewSession.ts.md#interface-ReviewTarget) | type | ×1 | ×1 | Review delivery callback and receiver availability, `format` replaces `formatReview` as the sent text. | `src/frontend/features/editor/diff/useReviewSession.ts:14` |
 | [`selectedComment`](diff/diffSelection.ts.md#interface-selectedComment) | function | ×1 | ×1 | Capture code only, excluding gutters and comments, within one file and split-view side. | `src/frontend/features/editor/diff/diffSelection.ts:7-42` |
-| [`useDiffLayout`](diff/useDiffLayout.ts.md#interface-useDiffLayout) | function | ×1 | ×1 | Persist layout choice and resolve auto from pane width. | `src/frontend/features/editor/diff/useDiffLayout.ts:15-30` |
+| [`useDiffLayout`](diff/useDiffLayout.ts.md#interface-useDiffLayout) | function | ×1 | ×1 | The per-user `diff_layout` setting, with auto resolved from the pane's width. | `src/frontend/features/editor/diff/useDiffLayout.ts:9-20` |
 | [`useDiffScroll`](diff/useDiffScroll.ts.md#interface-useDiffScroll) | function | ×1 | ×1 | Scroll-tracked file selection over the per-file sections inside `container`; `blocked` pauses tracking. | `src/frontend/features/editor/diff/useDiffScroll.ts:21-56` |
 | [`useReviewSession`](diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×1 | ×1 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:29-81` |
 
@@ -156,13 +157,13 @@ export function selectedComment(container: HTMLElement, patches: Record<string, 
 
 Capture code only, excluding gutters and comments, within one file and split-view side.
 
-**`useDiffLayout`** · `src/frontend/features/editor/diff/useDiffLayout.ts:15-30` · function · ×1 files · ×1 uses
+**`useDiffLayout`** · `src/frontend/features/editor/diff/useDiffLayout.ts:9-20` · function · ×1 files · ×1 uses
 
 ```ts
 export function useDiffLayout(container: RefObject<HTMLElement | null>)
 ```
 
-Persist layout choice and resolve auto from pane width.
+The per-user `diff_layout` setting, with auto resolved from the pane's width.
 
 **`useDiffScroll`** · `src/frontend/features/editor/diff/useDiffScroll.ts:21-56` · function · ×1 files · ×1 uses
 

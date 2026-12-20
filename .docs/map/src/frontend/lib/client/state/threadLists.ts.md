@@ -9,6 +9,7 @@ The user's thread lists and the harness catalog as shared resources; React binds
 ## Imports
 
 - [`src/frontend/lib/client/api/index.ts`](../api/index.ts.md)
+- [`src/frontend/lib/client/state/liveThread.ts`](liveThread.ts.md)
 - [`src/frontend/lib/client/state/resource.ts`](resource.ts.md)
 - [`src/frontend/lib/client/state/threadTypes.ts`](threadTypes.ts.md)
 - [`src/frontend/lib/client/streams/threadSocket.ts`](../streams/threadSocket.ts.md)
@@ -21,15 +22,15 @@ The user's thread lists and the harness catalog as shared resources; React binds
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createThread`](#interface-createThread) | function | ×2 | ×2 | Start a thread, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:36-40` |
-| [`forkListedThread`](#interface-forkListedThread) | function | ×1 | ×1 | A new thread holding `threadId`'s transcript up to the checkpoint, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:43-47` |
-| [`harnessesResource`](#interface-harnessesResource) | constant | ×1 | ×2 | Every harness and its models: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/lib/client/state/threadLists.ts:15` |
-| [`threadListResource`](#interface-threadListResource) | function | ×1 | ×1 | The user's threads matching `filter`. | `src/frontend/lib/client/state/threadLists.ts:22-24` |
-| [`watchThreadLists`](#interface-watchThreadLists) | function | ×1 | ×1 | Keep every thread list live; returns the stop. | `src/frontend/lib/client/state/threadLists.ts:31-33` |
+| [`createThread`](#interface-createThread) | function | ×2 | ×2 | Start a thread, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:38-43` |
+| [`forkListedThread`](#interface-forkListedThread) | function | ×1 | ×1 | A new thread holding `threadId`'s transcript up to the checkpoint, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:46-51` |
+| [`harnessesResource`](#interface-harnessesResource) | constant | ×1 | ×2 | Every harness and its models: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/lib/client/state/threadLists.ts:17` |
+| [`threadListResource`](#interface-threadListResource) | function | ×1 | ×1 | The user's threads matching `filter`. | `src/frontend/lib/client/state/threadLists.ts:24-26` |
+| [`watchThreadLists`](#interface-watchThreadLists) | function | ×1 | ×1 | Keep every thread list live; returns the stop. | `src/frontend/lib/client/state/threadLists.ts:33-35` |
 
 <a id="interface-createThread"></a>
 
-**`createThread`** · `src/frontend/lib/client/state/threadLists.ts:36-40` · function · ×2 files · ×2 uses
+**`createThread`** · `src/frontend/lib/client/state/threadLists.ts:38-43` · function · ×2 files · ×2 uses
 
 ```ts
 export async function createThread(thread: NewThread): Promise<ThreadSummary>
@@ -39,7 +40,7 @@ Start a thread, registered to the current user.
 
 <a id="interface-forkListedThread"></a>
 
-**`forkListedThread`** · `src/frontend/lib/client/state/threadLists.ts:43-47` · function · ×1 files · ×1 uses
+**`forkListedThread`** · `src/frontend/lib/client/state/threadLists.ts:46-51` · function · ×1 files · ×1 uses
 
 ```ts
 export async function forkListedThread(threadId: string, checkpointId: CheckpointId): Promise<ThreadSummary>
@@ -49,7 +50,7 @@ A new thread holding `threadId`'s transcript up to the checkpoint, registered to
 
 <a id="interface-harnessesResource"></a>
 
-**`harnessesResource`** · `src/frontend/lib/client/state/threadLists.ts:15` · constant · ×1 files · ×2 uses
+**`harnessesResource`** · `src/frontend/lib/client/state/threadLists.ts:17` · constant · ×1 files · ×2 uses
 
 ```ts
 export const harnessesResource
@@ -59,7 +60,7 @@ Every harness and its models: feeds the model picker, `capabilities` gate option
 
 <a id="interface-threadListResource"></a>
 
-**`threadListResource`** · `src/frontend/lib/client/state/threadLists.ts:22-24` · function · ×1 files · ×1 uses
+**`threadListResource`** · `src/frontend/lib/client/state/threadLists.ts:24-26` · function · ×1 files · ×1 uses
 
 ```ts
 export function threadListResource(filter: ThreadListFilter = {}): Resource<ThreadSummary[]>
@@ -69,7 +70,7 @@ The user's threads matching `filter`.
 
 <a id="interface-watchThreadLists"></a>
 
-**`watchThreadLists`** · `src/frontend/lib/client/state/threadLists.ts:31-33` · function · ×1 files · ×1 uses
+**`watchThreadLists`** · `src/frontend/lib/client/state/threadLists.ts:33-35` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchThreadLists(): () => void
