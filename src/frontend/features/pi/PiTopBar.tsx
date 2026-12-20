@@ -13,7 +13,7 @@
 //   readout's tooltip notes
 "use client"
 
-import { Factory, LoaderCircle } from "lucide-react"
+import { ArrowLeft, Check, Factory, LoaderCircle, Plus } from "lucide-react"
 import { useState, type ComponentProps, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
@@ -25,7 +25,10 @@ import { catalogOffering, gatewayModelId, selectorIdOf } from "@/lib/models"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
 import { formatKnown, type FactoryAgentRow, type MaybeKnown } from "@/lib/domain/factory"
 import { baseName } from "@/lib/paths"
+import { readStorage, writeStorage } from "@/lib/storage"
+import { cn } from "@/lib/utils"
 import { PI_HARNESS } from "@/lib/domain/threads"
+import type { ModelsResponse } from "@/lib/domain/types"
 import type { PiModel } from "./types"
 import type { ContextBreakdown } from "./contextUsage"
 import { ContextUsagePopover } from "./ContextUsagePopover"
@@ -84,47 +87,129 @@ export function piModelFor(models: PiModel[], selector: string): PiModel | null 
   return matches.find((model) => model.provider !== "gateway") ?? matches[0] ?? null
 }
 
-/** What a session view's header shows. */
-export interface PiSessionHeader {
+/** What a side panel's bar shows: a Pi session's header or an agent thread's, which adds its harness choice. */
+export interface PiPanelHeader {
   tone: StatusTone
-  sessionName: string | undefined
-  controls: PiSessionControls
-  /** The transcript's turn column, which the model dropdown's name makes way for like a chat's. */
-  column: HTMLElement | null
-  /** The factory agents of the session running now, as `waves.list` marks them `active`; `stats.subActive` counts them. */
+  sessionName?: string
+  controls: PiModelControls & { stats: PiUsageStats | null; context?: ContextBreakdown | null }
   activeAgents?: readonly FactoryAgentRow[]
-  /** Opens the right panel on the Factory tab; absent where the session has no factory panel. */
-  onOpenFactory?: () => void
+  harnessChoice?: HarnessChoice
 }
 
-/** The session's thinking level: the chats' reasoning selector over the model's ladder. Nothing for a model without reasoning (`["off"]`). */
+/**
+ * The session's thinking level: the model's ladder as a labelled pill, `◐ high`, so it reads like the harness and model pills beside it.
+ * Nothing for a model without reasoning (`["off"]`).
+ */
 export function PiThinkingSelector({ controls }: { controls: PiModelControls }) {
   const levels = controls.thinkingLevel && controls.thinkingLevels.length > 1 ? controls.thinkingLevels : []
   return <ReasoningSelector levels={levels} reasoningEffort={controls.thinkingLevel ?? ""} onReasoningChange={controls.onThinking} placement="below" />
 }
 
 /**
+ * The pick list for a session's harness, as one tab.
+ *
+ * Pi is the special harness: it bundles many providers behind one catalog, so its sessions offer the catalog's Pi picks, per provider. Every
+ * other harness (Claude, Codex) is a proprietary one provider, its models the whole list whatever the catalog holds: `label` names it.
+ */
+/** Pi bundles many providers under its id; any other harness (Claude, Codex) names only its own models. */
+function bundlesProviders(harness: string, controls: PiModelControls): boolean {
+  return controls.models.some((model) => model.provider !== harness)
+}
+
+/** Browser key of the models the user keeps for a proprietary harness: a JSON list of model ids. */
+const harnessPicksKey = (harness: string) => `harness-models:${harness}`
+
+function readHarnessPicks(harness: string): string[] | null {
+  try {
+    const parsed: unknown = JSON.parse(readStorage(harnessPicksKey(harness)) ?? "null")
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * What the pick list offers: Pi's catalog picks per provider, or a proprietary harness's kept models as one tab named after it.
+ *
+ * Nothing kept yet (`picks` null) offers every model the harness has, so a fresh harness never opens empty.
+ */
+function offeringCatalog(catalog: ModelsResponse, harness: string, label: string, controls: PiModelControls, picks: string[] | null): ModelsResponse {
+  const offered = catalogOffering(catalog, new Set(controls.models.map(piGatewayId)))
+  if (bundlesProviders(harness, controls)) return offered
+  const all = controls.models.map((model) => model.id)
+  return { ...offered, providers: [{ provider_id: harness, label, models: picks ? all.filter((id) => picks.includes(id)) : all }] }
+}
+
+/** Manage models for a proprietary harness: every model it has, each kept in or left out of the pick list. */
+function HarnessModelSettings({ label, models, picks, onPicks, back }: { label: string; models: string[]; picks: string[] | null; onPicks: (picks: string[]) => void; back: () => void }) {
+  const kept = picks ?? models
+  const toggle = (id: string) => onPicks(kept.includes(id) ? kept.filter((item) => item !== id) : [...kept, id])
+  return <>
+    <div className="flex items-center gap-2 border-b border-divider p-1.5">
+      <button aria-label="Back to model selector" onClick={back} className="rounded-md px-2 py-1.5 text-ink-subtle hover:bg-surface-elevated hover:text-ink"><ArrowLeft className="h-3.5 w-3.5" /></button>
+      <span className="text-xs text-ink">{label}</span>
+      <span className="text-[10px] text-ink-subtle">{kept.length} of {models.length} added</span>
+    </div>
+    <div className="max-h-80 space-y-0.5 overflow-y-auto p-1.5">
+      {models.map((id) => {
+        const added = kept.includes(id)
+        return <button key={id} onClick={() => toggle(id)} className={cn("flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs hover:bg-surface-elevated", added ? "text-ink" : "text-ink-muted")}>
+          <span className="min-w-0 truncate">{id}</span>
+          {added ? <Check className="h-3.5 w-3.5 shrink-0" /> : <Plus className="h-3.5 w-3.5 shrink-0 text-ink-subtle" />}
+        </button>
+      })}
+    </div>
+  </>
+}
+
+/**
  * The session's model: the app's dropdown over the user's catalog (`modelProps`), as a chat's.
  *
- * It offers the catalog models Pi offers the session, shows the session's model by its catalog selector, and opens Manage models and default
- * models like a chat's. Its name collapses where it would cover `chatColumn`. Nothing until Pi names its models.
+ * Pi sessions offer the catalog's Pi picks and open Manage models like a chat's. A proprietary harness offers the models kept for it in the
+ * browser, and its Manage models lists every model the harness has to keep or drop. Its name collapses where it would cover `chatColumn`.
+ * Nothing until the harness names its models.
  */
-export function PiModelDropdown({ controls, modelProps, chatColumn }: { controls: PiModelControls; modelProps: PiCatalogProps; chatColumn?: HTMLElement | null }) {
-  if (controls.models.length === 0) return null
-  const current = controls.model ? piGatewayId(controls.model) : ""
-  const select = (selector: string) => {
-    const model = piModelFor(controls.models, selector)
-    if (model) controls.onModel(model)
+export function PiModelDropdown({ controls, modelProps, chatColumn, harnessChoice }: {
+  controls: PiModelControls
+  modelProps: PiCatalogProps
+  chatColumn?: HTMLElement | null
+  /** The session's harness, switchable in Manage models: Pi's bundles providers, any other's models are its own. */
+  harnessChoice?: HarnessChoice
+}) {
+  const picking = useHarnessModelPicking(controls, harnessChoice, modelProps.models)
+  if (!picking) return null
+  return <ModelDropdown {...modelProps} {...picking} chatColumn={chatColumn} harnessChoice={harnessChoice} />
+}
+
+/**
+ * What a model dropdown picks from and selects for a harness session (`controls`): its pick list, selection and, for a proprietary
+ * harness, its own Manage models. Null without controls, and without models unless the harness can still be switched away.
+ *
+ * A hook, not a component, so a bar that swaps between a chat's model and a harness's keeps one dropdown, open across the switch.
+ */
+export function useHarnessModelPicking(controls: PiModelControls | null | undefined, harnessChoice: HarnessChoice | undefined, catalog: ModelsResponse | null) {
+  const harnessId = harnessChoice?.harness ?? controls?.models[0]?.provider ?? ""
+  const label = harnessChoice?.harnesses.find(({ id }) => id === harnessId)?.label ?? harnessId
+  const [picks, setPicks] = useState<{ harness: string; ids: string[] | null }>(() => ({ harness: harnessId, ids: readHarnessPicks(harnessId) }))
+  if (!controls || (controls.models.length === 0 && !harnessChoice)) return null
+  const ids = picks.harness === harnessId ? picks.ids : readHarnessPicks(harnessId)
+  const proprietary = !bundlesProviders(harnessId, controls)
+  const savePicks = (next: string[]) => {
+    writeStorage(harnessPicksKey(harnessId), JSON.stringify(next))
+    setPicks({ harness: harnessId, ids: next })
   }
-  return (
-    <ModelDropdown
-      {...modelProps}
-      pickModels={(catalog) => catalogOffering(catalog, new Set(controls.models.map(piGatewayId)))}
-      selectedModel={current && modelProps.models ? selectorIdOf(modelProps.models, current) : current}
-      onSelect={select}
-      chatColumn={chatColumn}
-    />
-  )
+  const current = controls.model ? piGatewayId(controls.model) : ""
+  return {
+    pickModels: (models: ModelsResponse) => offeringCatalog(models, harnessId, label, controls, ids),
+    selectedModel: current && catalog ? selectorIdOf(catalog, current) : current,
+    onSelect: (selector: string) => {
+      const model = piModelFor(controls.models, selector)
+      if (model) controls.onModel(model)
+    },
+    settingsView: proprietary
+      ? (back: () => void) => <HarnessModelSettings label={label} models={controls.models.map((model) => model.id)} picks={ids} onPicks={savePicks} back={back} />
+      : undefined,
+  }
 }
 
 const WHOLE_DOLLAR_FROM = 10
@@ -262,8 +347,12 @@ export function ThreadComposerUsage({ threadId, subCost = null }: { threadId: st
   )
 }
 
-/** The tab top bar's places a Pi tab fills, where a chat's bar has its reasoning selector, model dropdown and context readout. */
+/**
+ * The tab top bar's places a Pi tab fills: one pill each for the harness, the thinking level and the model, then where a chat's bar has
+ * its reasoning selector, model dropdown and context readout.
+ */
 export interface PiTopBarSlots {
+  /** The thread's harness; the harness selector renders only where it has one. */
   thinking: HTMLElement | null
   model: HTMLElement | null
   usage: HTMLElement | null
@@ -281,7 +370,7 @@ function FactoryButton({ onClick }: { onClick: () => void }) {
 }
 
 /**
- * A Pi tab's controls in the tab's top bar, placed like a chat's: thinking, then the model, the context readout at the right.
+ * A Pi tab's controls in the tab's top bar, one pill per control: harness, thinking, model, then the context readout at the right.
  *
  * They show the running session's or thread's (`header`), or before it runs `controls` and `harnessChoice`, what a new one starts on.
  */
@@ -295,12 +384,9 @@ export function PiTopBar({ slots, header, controls, harnessChoice, modelProps }:
   const shown = header?.controls ?? controls
   const shownHarnessChoice = header ? header.harnessChoice : harnessChoice
   return <>
-    {slots.thinking && shown && createPortal(<>
-      {shownHarnessChoice && <HarnessSelector choice={shownHarnessChoice} />}
-      <PiThinkingSelector controls={shown} />
-    </>, slots.thinking)}
+    {slots.thinking && shown && createPortal(<PiThinkingSelector controls={shown} />, slots.thinking)}
     {slots.model && createPortal(<>
-      {shown && <PiModelDropdown controls={shown} modelProps={modelProps} chatColumn={header?.column} />}
+      {shown && <PiModelDropdown controls={shown} modelProps={modelProps} chatColumn={header?.column} harnessChoice={shownHarnessChoice} />}
     </>, slots.model)}
     {slots.usage && header && createPortal(<PiUsage stats={header.controls.stats} context={header.controls.context} activeAgents={header.activeAgents} harness={header.harnessChoice?.harness} />, slots.usage)}
     {slots.brainstorm && header?.onOpenFactory && createPortal(<FactoryButton onClick={header.onOpenFactory} />, slots.brainstorm)}
@@ -341,7 +427,7 @@ export interface HarnessChoice {
   onHarness: (harnessId: string) => void
 }
 
-/** What a side panel's bar shows: a Pi session's header (`PiSessionHeader`) or an agent thread's, which adds its harness choice. */
+/** What a side panel's bar shows: a Pi session's header or an agent thread's, which adds its harness choice. */
 export interface PiPanelHeader {
   tone: StatusTone
   controls: PiModelControls & { stats: PiUsageStats | null; context?: ContextBreakdown | null }
@@ -356,38 +442,17 @@ export type PiTopBarHeader = PiPanelHeader & {
   /** Opens the right panel on the Factory tab; absent where there is no factory panel. */
   onOpenFactory?: () => void
 }
-
-/** The thread's harness as a pill; a started thread's lists only its own harness, which it cannot leave. */
-export function HarnessSelector({ choice }: { choice: HarnessChoice }) {
-  if (choice.harnesses.length === 0) return null
-  const current = choice.harnesses.find((harness) => harness.id === choice.harness)
-  const label = current?.label ?? choice.harness
-  return <PopoverSelector
-    triggerLabel={`Harness: ${label}`}
-    triggerContent={<span className="text-xs">{label}</span>}
-    label="Harness"
-    categories={[{ key: "harnesses", label: "Harness", items: choice.harnesses }]}
-    itemKey={(harness) => harness.id}
-    isSelected={(harness) => harness.id === choice.harness}
-    renderItem={(harness) => <span className="flex-1 truncate">{harness.label}</span>}
-    onSelect={(harness) => choice.onHarness(harness.id)}
-    placement="below"
-    panelClassName="w-44"
-  />
-}
-
 /**
- * The header of a session or thread in a side panel (a workbench chat), ordered like a chat's top bar: live dot, harness (a thread's,
- * when it has a choice), thinking, model, then the context readout and `actions`.
+ * The header of a session or thread in a side panel (a workbench chat), one pill per control like a Pi tab's top bar: live dot, harness
+ * (a thread's, when it has a choice), thinking, model, then the context readout and `actions`.
  */
 export function PiPanelBar({ header, modelProps, actions }: { header: PiPanelHeader | null; modelProps: PiCatalogProps; actions?: ReactNode }) {
   const shown = header?.controls
   return (
     <div className="flex min-w-0 flex-1 items-center gap-1">
       {header && <span className="flex shrink-0 px-1"><StatusDot tone={header.tone} /></span>}
-      {header?.harnessChoice && <HarnessSelector choice={header.harnessChoice} />}
       {shown && <PiThinkingSelector controls={shown} />}
-      {shown && <PiModelDropdown controls={shown} modelProps={modelProps} />}
+      {shown && <PiModelDropdown controls={shown} modelProps={modelProps} harnessChoice={header?.harnessChoice} />}
       <div className="ml-auto flex shrink-0 items-center">
         <PiUsage stats={header?.controls.stats ?? null} context={header?.controls.context} activeAgents={header?.activeAgents} harness={header?.harnessChoice?.harness} />
         {actions}

@@ -2,10 +2,12 @@
 
 import { useTopBarFit } from "@/components/ui/TopBarFit"
 import { Cpu, Settings2 } from "lucide-react"
+import type { ReactNode } from "react"
 import { displayName, orderProviders, PI_LITELLM_ID, PI_MODEL_SOURCE, PI_PROVIDER_LABEL, qualifiedModelIds } from "@/lib/models"
 import type { ModelDefaults, ModelProvider, ModelsResponse } from "@/lib/domain/types"
 import { errorMessage } from "@/lib/utils"
 import { PopoverSelector } from "@/components/ui/PopoverSelector"
+import type { HarnessChoice } from "@/features/pi/PiTopBar"
 import { Skeleton } from "@/components/ui/Skeleton"
 import { LazyModelSettingsPanel } from "@/features/settings/LazySettings"
 import { ModelSettingsError, useModelSettings } from "@/features/settings/useModelSettings"
@@ -28,6 +30,10 @@ interface ModelDropdownProps {
   placement?: "above" | "below"
   /** Collapse the name when the expanded pill would cover this column. */
   chatColumn?: HTMLElement | null
+  /** Replaces Manage models' provider admin (a proprietary harness's own model list); `back` returns to the pick list. */
+  settingsView?: (back: () => void) => ReactNode
+  /** The harness whose models the list shows, switchable at the top of Manage models where more than one is offered. */
+  harnessChoice?: HarnessChoice
 }
 
 /** Bare model name for the compact trigger: `litellm_proxy/anthropic/claude-sonnet-5` -> `claude-sonnet-5`. */
@@ -64,7 +70,7 @@ function providerTabs(models: ModelsResponse): ProviderTab[] {
   ].map((tab) => ({ label: tab.label, models: tab.models.filter((model) => !unavailable.has(model)).sort(byDisplayName) }))
 }
 
-export function ModelDropdown({ models, pickModels, loadError, selectedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, placement = "above", chatColumn }: ModelDropdownProps) {
+export function ModelDropdown({ models, pickModels, loadError, selectedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, placement = "above", chatColumn, settingsView, harnessChoice }: ModelDropdownProps) {
   const own = useCompactLabel(chatColumn, models === null)
   const { rootRef, labelRef, contentRef } = own
   // Inside a conversation bar the bar decides (it knows the right side too), elsewhere the label measures itself
@@ -100,9 +106,10 @@ export function ModelDropdown({ models, pickModels, loadError, selectedModel, on
     renderItem={(model) => <span className="flex-1 truncate">{rowName(model)}</span>}
     onSelect={onSelect}
     onReorderCategories={reorderProviders}
+    switcher={harnessChoice && harnessChoice.harnesses.length > 1 ? { label: "Harness", options: harnessChoice.harnesses, value: harnessChoice.harness, onChange: harnessChoice.onHarness } : undefined}
     headerAction={{ icon: Settings2, label: "Manage models", onClick: () => settings.setConfiguring(true) }}
     footer={settings.error && <ModelSettingsError error={settings.error} />}
-    view={settings.configuring ? <LazyModelSettingsPanel settings={settings} models={models} choices={choices} /> : undefined}
+    view={settings.configuring ? settingsView ? settingsView(() => settings.setConfiguring(false)) : <LazyModelSettingsPanel settings={settings} models={models} choices={choices} /> : undefined}
     emptyText="No models added yet"
     placement={placement}
     panelClassName={settings.configuring ? "w-max min-w-72" : undefined}

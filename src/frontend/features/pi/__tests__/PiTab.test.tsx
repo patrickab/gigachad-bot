@@ -135,11 +135,12 @@ describe("PiTab", () => {
     await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "pi-bare", model: "openrouter/acme/model-x", thinking: null } }]))
   })
 
-  it("starts on another harness picked in the top bar, on its first model", async () => {
+  it("starts on another harness picked in the model dropdown, on its first model", async () => {
     render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} modelProps={MODEL_PROPS} slots={topBarSlots()} />)
 
-    fireEvent.click(await screen.findByRole("button", { name: "Harness: Pi" }))
-    fireEvent.click(screen.getByText("Codex"))
+    fireEvent.click(await screen.findByRole("button", { name: /^Model: / }))
+    fireEvent.click(screen.getByRole("button", { name: "Manage models" }))
+    fireEvent.click(screen.getByRole("radio", { name: "Codex" }))
     sendText("hello")
 
     await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "codex-bare", model: "gpt-5", thinking: "medium" } }]))
@@ -186,6 +187,17 @@ describe("PiTab", () => {
 
     act(() => result.current.choice!.onHarness("pi-bare"))
     expect(result.current.modelRef).toBeNull()
+  })
+
+  it("keeps the picked harness app-wide: a launcher opened later starts on it", async () => {
+    const first = renderHook(() => useLaunchHarness())
+    await waitFor(() => expect(first.result.current.choice).not.toBeNull())
+    act(() => first.result.current.choice!.onHarness("codex-bare"))
+    first.unmount()
+
+    const { result } = renderHook(() => useLaunchHarness())
+    await waitFor(() => expect(result.current.choice?.harness).toBe("codex-bare"))
+    expect(result.current.modelRef).toEqual({ harness: "codex-bare", model: "gpt-5", thinking: "medium" })
   })
 
   it("ends a chat's launch with the reason when the harness catalog cannot be read", async () => {

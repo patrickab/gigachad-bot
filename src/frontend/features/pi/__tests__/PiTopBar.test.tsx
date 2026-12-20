@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { ModelsResponse } from "@/lib/domain/types"
-import { PiTopBar, piModelFor, type PiCatalogProps, type PiSessionControls, type PiSessionHeader, type PiTopBarSlots } from "../PiTopBar"
+import { PiTopBar, piModelFor, type PiCatalogProps, type PiSessionControls, type PiTopBarHeader, type PiTopBarSlots } from "../PiTopBar"
 import type { PiModel } from "../types"
 
 vi.mock("@/lib/client/api", () => ({
@@ -39,11 +39,11 @@ function controls(overrides: Partial<PiSessionControls> = {}): PiSessionControls
   }
 }
 
-function header(overrides: Partial<PiSessionHeader> = {}): PiSessionHeader {
+function header(overrides: Partial<PiTopBarHeader> = {}): PiTopBarHeader {
   return { tone: "ready", sessionName: undefined, controls: controls(), column: null, ...overrides }
 }
 
-/** The tab top bar's three places, in the chat's order. */
+/** The tab top bar's places, in the chat's order: thinking, model, usage. */
 function topBarSlots(): PiTopBarSlots & { bar: HTMLElement } {
   const bar = document.createElement("div")
   const [thinking, model, usage] = [0, 1, 2].map(() => bar.appendChild(document.createElement("div")))
@@ -54,7 +54,23 @@ function topBarSlots(): PiTopBarSlots & { bar: HTMLElement } {
 describe("PiTopBar", () => {
   afterEach(() => {
     cleanup()
+    vi.unstubAllGlobals()
     document.body.innerHTML = ""
+  })
+
+  it("switches the harness in the model dropdown's Manage models, not in a pill of its own", () => {
+    const slots = topBarSlots()
+    const choice = { harness: "pi-bare", harnesses: [{ id: "pi-bare", label: "Pi" }, { id: "codex-bare", label: "Codex" }], onHarness: vi.fn() }
+    render(<PiTopBar slots={slots} header={header({ harnessChoice: choice })} modelProps={MODEL_PROPS} />)
+    expect(slots.thinking).toContainElement(screen.getByRole("button", { name: "Reasoning: medium" }))
+    expect(screen.queryByRole("button", { name: /^Harness/ })).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: /^Model: / }))
+    expect(screen.queryByRole("radio", { name: "Pi" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Manage models" }))
+    expect(screen.getByRole("radio", { name: "Pi" })).toHaveAttribute("aria-checked", "true")
+    fireEvent.click(screen.getByRole("radio", { name: "Codex" }))
+    expect(choice.onHarness).toHaveBeenCalledWith("codex-bare")
   })
 
   it("shows the session's model by its catalog entry and offers only the catalog models Pi offers and the gateway serves", () => {
@@ -70,6 +86,45 @@ describe("PiTopBar", () => {
     expect(screen.queryByRole("menuitemradio", { name: "acme/gone" })).toBeNull()
     fireEvent.click(screen.getByRole("menuitemradio", { name: "acme/model-x" }))
     expect(props.onModel).toHaveBeenCalledWith({ provider: "openrouter", id: "acme/model-x" })
+  })
+
+  it("offers a proprietary harness every model it has, as one tab named after it", () => {
+    // Claude Code names its models bare (`claude-opus-5-5`), so `piGatewayId` makes `claudeAgent/claude-opus-5-5`, which the catalog has no entry for
+    const opus55: PiModel = { provider: "claudeAgent", id: "claude-opus-5-5", reasoning: true }
+    const sonnet55: PiModel = { provider: "claudeAgent", id: "claude-sonnet-5-5", reasoning: true }
+    const props = controls({ model: opus55, models: [opus55, sonnet55] })
+    const choice = { harness: "claudeAgent", harnesses: [{ id: "claudeAgent", label: "Claude" }], onHarness: vi.fn() }
+    render(<PiTopBar slots={topBarSlots()} header={header({ controls: props, harnessChoice: choice })} modelProps={MODEL_PROPS} />)
+    fireEvent.click(screen.getByRole("button", { name: "Model: claude-opus-5-5" }))
+    expect(screen.queryByText("No models added yet")).toBeNull()
+    // The catalog's own providers (Pi, OpenRouter) are not this harness's: it lists its models only, under its own name
+    expect(screen.queryByRole("button", { name: "Pi" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "OpenRouter" })).toBeNull()
+    expect(screen.queryByRole("menuitemradio", { name: "acme/model-x" })).toBeNull()
+    expect(screen.getByRole("menuitemradio", { name: "claude-opus-5-5" })).toHaveAttribute("aria-checked", "true")
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "claude-sonnet-5-5" }))
+    expect(props.onModel).toHaveBeenCalledWith(sonnet55)
+  })
+
+  it("lets Manage models keep a proprietary harness's models, and offers only those", () => {
+    const stored = new Map<string, string>()
+    vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value) } })
+    const opus55: PiModel = { provider: "claudeAgent", id: "claude-opus-5-5", reasoning: true }
+    const sonnet55: PiModel = { provider: "claudeAgent", id: "claude-sonnet-5-5", reasoning: true }
+    const props = controls({ model: opus55, models: [opus55, sonnet55] })
+    const choice = { harness: "claudeAgent", harnesses: [{ id: "claudeAgent", label: "Claude" }], onHarness: vi.fn() }
+    render(<PiTopBar slots={topBarSlots()} header={header({ controls: props, harnessChoice: choice })} modelProps={MODEL_PROPS} />)
+    fireEvent.click(screen.getByRole("button", { name: "Model: claude-opus-5-5" }))
+    fireEvent.click(screen.getByRole("button", { name: "Manage models" }))
+    // Every model of the harness, none of the catalog's providers
+    expect(screen.getByText("2 of 2 added")).toBeInTheDocument()
+    expect(screen.queryByText("From Pi")).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "claude-sonnet-5-5" }))
+    expect(screen.getByText("1 of 2 added")).toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem("harness-models:claudeAgent") ?? "null")).toEqual(["claude-opus-5-5"])
+    fireEvent.click(screen.getByRole("button", { name: "Back to model selector" }))
+    expect(screen.getByRole("menuitemradio", { name: "claude-opus-5-5" })).toBeInTheDocument()
+    expect(screen.queryByRole("menuitemradio", { name: "claude-sonnet-5-5" })).toBeNull()
   })
 })
 

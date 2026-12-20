@@ -26,6 +26,7 @@ import { LegacySessionTab } from "./LegacySessionTab"
 import { imageOf, PiComposer, type Notice, type PiSubmit } from "./PiComposer"
 import { piModelFor, PiRepoLabel, PiTopBar, ThreadComposerUsage, type HarnessChoice, type PiCatalogProps, type PiModelControls, type PiTopBarSlots } from "./PiTopBar"
 import { useThreadSearch } from "./searchFocus"
+import { useStoredJson } from "@/hooks/useStoredJson"
 import type { SubagentRow } from "./subagents"
 import { PendingPrompt, piModelOf, threadModelControls, ThreadView, type ThreadHeaderProps, type ThreadViewProps } from "./ThreadView"
 import { useThreadContextBreakdown } from "./useThreadContextBreakdown"
@@ -58,11 +59,29 @@ export interface LaunchHarness {
 }
 
 /** The empty chat's harness choice: Pi by default, on the chat's own model; another harness brings its own model list. */
+/** Where the app-wide launch harness is kept: the last harness and model picked for a new thread, absent for Pi. */
+const LAUNCH_HARNESS_KEY = "launch-harness"
+
+function parseLaunchRef(raw: unknown): ModelRef | null {
+  if (typeof raw !== "object" || raw === null) return null
+  const { harness, model, thinking } = raw as Record<string, unknown>
+  if (typeof harness !== "string" || typeof model !== "string") return null
+  return { harness, model, thinking: typeof thinking === "string" ? thinking : null }
+}
+
+/**
+ * The harness and model a new thread starts on, picked in the model dropdown's Manage models.
+ *
+ * The pick is app-wide and kept in the browser: every launcher shares it, and it stays until another harness is picked. Pi is the default.
+ * A kept harness the engine no longer offers falls back to Pi.
+ */
 export function useLaunchHarness(): LaunchHarness {
   const { harnesses } = useHarnessCatalog()
-  const [picked, setPicked] = useState<ModelRef | null>(null)
+  const [stored, store] = useStoredJson(LAUNCH_HARNESS_KEY, parseLaunchRef)
+  const setPicked = useCallback((next: ModelRef | null) => store(() => next), [store])
   const selectable = selectableHarnesses(harnesses)
   if (selectable.length === 0) return { choice: null, controls: null, modelRef: null }
+  const picked = stored && selectable.some(({ id }) => id === stored.harness) ? stored : null
   const choice: HarnessChoice = {
     harness: picked?.harness ?? PI_HARNESS,
     harnesses: selectable.map(({ id, label }) => ({ id, label })),

@@ -30,7 +30,7 @@ import { LazyFileChat, LazyMarkdownWorkbench, LazyNotebookWorkbench } from "@/fe
 import { usePreparedWorkbench } from "@/features/workbench/usePreparedWorkbench"
 import { canvasLead } from "@/lib/workbenchLead"
 import { PiTab, type LaunchHarness, type PiLaunch } from "@/features/pi/PiTab"
-import { HarnessSelector, PiModelDropdown, PiThinkingSelector } from "@/features/pi/PiTopBar"
+import { PiThinkingSelector, useHarnessModelPicking } from "@/features/pi/PiTopBar"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import { ChatContextUsage } from "@/features/chat/ContextUsage"
 import { BARRIER_PAD, BARRIER_TOP, NO_TOP_BAR_FIT, TopBarFitContext, type TopBarFit } from "@/components/ui/TopBarFit"
@@ -148,6 +148,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
   const hostAccess = useHostAccess()
   const [workbenchDrawerOpen, setWorkbenchDrawerOpen] = useState(true)
   const { config, projectSlug } = tab
+  const launchPicking = useHarnessModelPicking(launchHarness?.controls, launchHarness?.choice ?? undefined, modelProps.models)
   const piSlots = { thinking: useTopBarSlot("reasoning"), model: useTopBarSlot("model"), usage: useTopBarSlot("usage"), brainstorm: useTopBarSlot("brainstorm") }
   const filePanelToggle = <TopBarTransparent><FilePanelToggle /></TopBarTransparent>
   const closeFile = <TopBarTransparent>
@@ -157,7 +158,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
     </button>
   </TopBarTransparent>
   const openChat = (open: () => void) => <TopBarTransparent><PanelToggleButton open={false} onClick={open} openLabel="Open chat" closeLabel="Close chat" /></TopBarTransparent>
-  // A conversation's bar, a chat's and a Pi tab's: reasoning, model and wide mode at the left, the context readout and theme toggle at the right
+  // A conversation's bar, a chat's and a Pi tab's: reasoning, model (whose list switches the harness) and wide mode at the left, the context readout and theme toggle at the right
   const conversationBar = ({ reasoning, model, usage, brainstorm }: { reasoning: ReactNode; model: ReactNode; usage: ReactNode; brainstorm?: ReactNode }) => ({
     left: <>
       {reasoning}
@@ -198,20 +199,18 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
   const shown = itemForPlatform(shownItem(tab))
   const surfaceFor = (): Surface => {
     switch (shown?.kind) {
-      // An empty chat picks the harness its first message starts a session on: Pi keeps the chat's own thinking and model, another
-      // harness brings its own, as the Pi tab's bar shows them once the session runs
+      // An empty chat picks the harness its first message starts a session on, in the model dropdown: Pi keeps the chat's own thinking
+      // and model, another harness brings its own, as the Pi tab's bar shows them once the session runs.
       case undefined: return {
         ...conversationBar({
           reasoning: <TopBarPill>
-            {launchHarness?.choice && <HarnessSelector choice={launchHarness.choice} />}
             {launchHarness?.controls
               ? <PiThinkingSelector controls={launchHarness.controls} />
               : <ReasoningSelector levels={reasoningLevels} reasoningEffort={reasoningEffort} onReasoningChange={(v) => updateConfig({ reasoningEffort: v })} placement="below" />}
           </TopBarPill>,
           model: <TopBarPill>
-            {launchHarness?.controls
-              ? <PiModelDropdown controls={launchHarness.controls} modelProps={modelProps} chatColumn={chatColumn} />
-              : <ModelDropdown selectedModel={config.selectedModel} onSelect={(m) => updateConfig({ selectedModel: m })} {...modelProps} chatColumn={chatColumn} />}
+            {/* One dropdown for both, so switching the harness inside it keeps it open */}
+            <ModelDropdown {...modelProps} {...(launchPicking ?? { selectedModel: config.selectedModel, onSelect: (m: string) => updateConfig({ selectedModel: m }) })} chatColumn={chatColumn} harnessChoice={launchHarness?.choice ?? undefined} />
           </TopBarPill>,
           usage: <ChatContextUsage chat={chat} model={config.selectedModel} />,
         }),
@@ -313,7 +312,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
         }
       }
       case "pi": return {
-        // The Pi tab renders its thinking, model and usage into the places a chat's bar has its own
+        // The Pi tab renders its thinking, model (with its harness) and usage into the places a chat's bar has its own
         ...conversationBar({
           reasoning: <TopBarSlot name="reasoning">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
           model: <TopBarSlot name="model">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
