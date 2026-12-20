@@ -2,6 +2,7 @@
 
     .venv/bin/python scripts/import_all_sessions.py --login <login> dedupe [--apply]
     .venv/bin/python scripts/import_all_sessions.py --login <login> import [--apply]
+    .venv/bin/python scripts/import_all_sessions.py --login <login> factory [--limit N] [--apply]
     systemctl --user stop gigachad-bot-t3-engine.service
     .venv/bin/python scripts/import_all_sessions.py --login <login> set-times [--apply]
     systemctl --user start gigachad-bot-t3-engine.service
@@ -13,6 +14,9 @@ every step only prints what it would do. Every step is safe to rerun. Delete thi
   thread still lives and the import was never continued. The original thread holds the same history and more.
 - `import` (engine running): imports every interactive session file (`lib.pi_session_files.INTERACTIVE_SESSION_ROOTS`)
   that has no import record and is no engine thread's own file, oldest first; one under `sessions-archive` is archived.
+- `factory` (engine running): imports every factory agent session in the factory's registry
+  (`~/.pi/agent/factory/agents/*.jsonl`) not imported yet, oldest first, and hides it from thread lists
+  (`thread_factory_sessions`). `--limit N` imports only the oldest N.
 - `set-times` (engine stopped): the engine stamps an import with the time of import. Sets each never-continued
   import's created and updated time to its original file's header time and modification time, in the engine's
   projection (`orchestration_v2_projection_threads`, the source of truth once the event log is compacted). Copies
@@ -23,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from contextlib import contextmanager
 from datetime import UTC, datetime
 import json
 import os
@@ -43,9 +48,11 @@ from lib.thread_imports import ThreadImports, import_session_file  # noqa: E402
 from lib.thread_owners import ThreadOwners  # noqa: E402
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from uuid import UUID
 
 ENGINE_DB = Path.home() / ".local/state/gigachad-bot/t3/userdata/statev2.sqlite"
+FACTORY_REGISTRY = Path.home() / ".pi/agent/factory/agents"
 ENGINE_PORT = int(os.environ.get("GIGACHAD_T3_PORT", "8310"))
 
 
@@ -125,6 +132,67 @@ async def import_all(pool: ConnectionPool[Any], owners: ThreadOwners, user_id: U
     print(f"{len(todo)} files, {failed} failed{'' if apply else ' (dry run)'}")
 
 
+def factory_sessions(registry: Path) -> dict[Path, dict[str, Any]]:
+    """Each existing factory session file with its latest registry record (role, caller)."""
+    latest: dict[tuple[str, str], dict[str, Any]] = {}
+    for registry_file in sorted(registry.glob("*.jsonl")):
+        for line in registry_file.read_text(errors="replace").splitlines():
+            try:
+                record = json.loads(line)
+                key = (record["session"]["dir"], record["session"]["id"])
+            except (ValueError, KeyError, TypeError):
+                continue
+            if key not in latest or record.get("at", "") >= latest[key].get("at", ""):
+                latest[key] = record
+    found = {}
+    for (directory, session_id), record in latest.items():
+        matches = sorted(Path(directory).glob(f"*_{session_id}.jsonl"))
+        if matches:
+            found[matches[-1]] = record
+    return found
+
+
+async def import_factory(owners: ThreadOwners, imports: ThreadImports, *, limit: int | None, apply: bool) -> None:
+    done = owners.factory_session_files()
+    todo = sorted(
+        ((path, record) for path, record in factory_sessions(FACTORY_REGISTRY).items() if str(path) not in done),
+        key=lambda item: item[0].stat().st_mtime,
+    )[:limit]
+    failed = 0
+    for path, record in todo:
+        caller = record.get("caller") or {}
+        print(f"import {record.get('role')} {path}")
+        if not apply:
+            continue
+        try:
+            with _existing_cwd(path):
+                imported = await import_session_file(path, owners, imports, is_read_only_when_refused=True)
+            owners.mark_factory_session(
+                imported.thread_id, str(path), record.get("role") or "", caller.get("kind") or "", caller.get("id") or ""
+            )
+        except Exception as exc:  # noqa: BLE001 - one bad file must not stop the migration
+            failed += 1
+            print(f"  ! {type(exc).__name__}: {exc}")
+    print(f"{len(todo)} files, {failed} failed{'' if apply else ' (dry run)'}")
+
+
+@contextmanager
+def _existing_cwd(session_file: Path) -> Iterator[None]:
+    """The engine refuses a session whose working directory is gone, as with every deleted factory worktree."""
+    header = pi_session_files.read_session_header(session_file)
+    # Factory wave sessions run in a `<id>.cwd` symlink to their worktree, so a dead link means a missing target.
+    cwd = Path(header.cwd).resolve() if header and header.cwd else None
+    if cwd is None or cwd.exists():
+        yield
+        return
+    first_created = next(p for p in [cwd, *cwd.parents] if p.parent.exists())
+    cwd.mkdir(parents=True)
+    try:
+        yield
+    finally:
+        shutil.rmtree(first_created, ignore_errors=True)
+
+
 def _engine_time(value: datetime) -> str:
     return value.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
@@ -166,7 +234,8 @@ def set_times(pool: ConnectionPool[Any], user_id: UUID, db: Path, *, apply: bool
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=["dedupe", "import", "set-times"])
+    parser.add_argument("step", choices=["dedupe", "import", "factory", "set-times"])
+    parser.add_argument("--limit", type=int, help="factory: import only the oldest N sessions")
     parser.add_argument("--login", required=True, help="the login (users.tailscale_login) that owns the threads")
     parser.add_argument("--apply", action="store_true", help="change things; without it only print the plan")
     parser.add_argument("--engine-db", type=Path, default=ENGINE_DB)
@@ -183,6 +252,8 @@ def main() -> None:
             asyncio.run(dedupe(pool, owners, user_id, args.engine_db, apply=args.apply))
         elif args.step == "import":
             asyncio.run(import_all(pool, owners, user_id, args.engine_db, apply=args.apply))
+        elif args.step == "factory":
+            asyncio.run(import_factory(owners, ThreadImports(pool), limit=args.limit, apply=args.apply))
         else:
             set_times(pool, user_id, args.engine_db, apply=args.apply)
 
