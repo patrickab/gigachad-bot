@@ -2,7 +2,8 @@
 // - Every request authenticates with its bearer token (./tokenStore.ts) before anything else; a missing, unbound or
 //   revoked one is 401
 // - `/mcp` is answered by the SDK in ./mcp.ts (GET and DELETE are 405: the server is stateless and pushes nothing);
-//   `GET /sessions/<id>/events` streams a fixed-token client's wake lines and UI-only parts (./sessionEvents.ts)
+//   `GET /sessions/<id>/events` streams a fixed-token client's wake lines, UI-only parts, status
+//   lines and notices (./sessionEvents.ts)
 // - `wake` steers a session with a bound issued token through the engine; any other session's line goes to its stream
 // - A result's `uiOnly` goes to `onUiOnly`, and to the event stream of a session without a bound issued token
 // - A status line or notice (from a tool's context or the server) goes to `onThreadItem` with this server as origin,

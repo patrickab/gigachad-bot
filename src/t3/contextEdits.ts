@@ -22,7 +22,7 @@
 //     with their own detail; one whose own item did not resolve (or is unknown) is left out. The covering record's
 //     superseded entries are left out of the children's ledgers too
 //   - Earlier items are never changed: each item is mapped once from the records before it
-// - Freed tokens counted from characters are `ceil(characters / 4)` (the rule of `contextBreakdown.ts`) and marked
+// - Freed tokens counted from characters are `ceil(characters / 4)` (`CHARACTERS_PER_TOKEN`, also used by `contextBreakdown.ts`) and marked
 //   `freedTokensEstimated`
 // Works with `transcriptItems.ts` (calls `contextEditItems`), `transcript.ts` and `events.ts` (gather the earlier
 // items and fold records), and `engine.ts`, which assembles the engine's and each harness's capabilities from
@@ -30,7 +30,9 @@
 import type { Capability, ContextFold, Json, TranscriptItem, TurnId } from "harness-bridge";
 
 import type { UnprovenCapabilitiesByHarness } from "./turnControl";
-import { CHARACTERS_PER_TOKEN } from "./contextBreakdown";
+
+/** Rule of thumb converting characters to estimated tokens; here, not in `contextBreakdown.ts`, to keep the modules acyclic. */
+export const CHARACTERS_PER_TOKEN = 4;
 
 export const CAPABILITIES: ReadonlySet<Capability> = new Set(["contextFold", "contextPrune"]);
 
@@ -100,7 +102,7 @@ export function isFoldRecord(toolName: string | null): boolean {
 export function contextEditItems(
   record: ContextEditRecord,
   precedingItems: readonly TranscriptItem[],
-  earlierFoldRecords: readonly ContextEditRecord[] = [],
+  earlierFoldRecords: readonly ContextEditRecord[],
 ): TranscriptItem[] | undefined {
   const summary = contentText(record.content);
   if (summary === undefined || !isJsonRecord(record.details)) return undefined;

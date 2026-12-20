@@ -303,6 +303,10 @@ data: {"line":"review landed: call await_review again"}
 id: <cursor>
 event: ui-only
 data: {"session":"...","role":"terminal","tool":"await_review","callId":"call-1","at":"...","content":{...}}
+
+id: <cursor>
+event: thread-item
+data: <a status line or notice from a tool's context or the server>
 ```
 
 - Without a cursor the stream starts at the moment of the request
@@ -318,7 +322,7 @@ Every request authenticates with `Authorization: Bearer <token>` before anything
 | Route | Answer |
 | --- | --- |
 | `POST /mcp` | MCP over Streamable HTTP (the SDK's transport), stateless; `GET`/`DELETE` answer 405 |
-| `GET /sessions/<sessionId>/events` | The session's wake lines and UI-only parts, fixed tokens only |
+| `GET /sessions/<sessionId>/events` | The session's wake lines, UI-only parts, status lines and notices, fixed tokens only |
 
 On `/mcp`:
 

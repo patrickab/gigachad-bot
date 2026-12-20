@@ -39,6 +39,7 @@ import type {
 } from "harness-bridge";
 
 import type { HeldDefinition, ThreadDefinitions } from "./agentDefinition";
+import { CHARACTERS_PER_TOKEN } from "./contextEdits";
 import { contextUsage } from "./contextUsage";
 import { translatingWireErrors, unsupported } from "./errors";
 import { mapStoredItems, storedTranscript } from "./transcript";
@@ -48,7 +49,6 @@ import type { T3Run } from "./wireTypes";
 
 export const CAPABILITIES: ReadonlySet<Capability> = new Set();
 
-export const CHARACTERS_PER_TOKEN = 4;
 const CONTEXT_USAGE_TOOL_NAME = "pi.widget/context_usage";
 const CONTEXT_USAGE_EVENT_TYPE = "context_usage";
 const CONTEXT_USAGE_EVENT_VERSION = 1;

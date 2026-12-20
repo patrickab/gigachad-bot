@@ -26,6 +26,7 @@ describe("user message images", () => {
       ]),
       "pi-bare" as HarnessId,
       [],
+      [],
     );
     expect(item?.type === "user" ? (item.content as unknown[]) : null).toEqual([
       { type: "text", text: "look at this" },

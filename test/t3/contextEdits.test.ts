@@ -74,14 +74,14 @@ const RESOLUTION_CASES: { name: string; details: Json; ranges: { from: string; t
 ];
 
 test.each(RESOLUTION_CASES)("fold range: $name", ({ details, ranges }) => {
-  const items = contextEditItems(foldRecord(details), SESSION_ITEMS);
+  const items = contextEditItems(foldRecord(details), SESSION_ITEMS, []);
 
   const resolvedRanges = items?.map((item) => (item.type === "context_folded" ? { from: item.from, to: item.to } : item));
   expect(resolvedRanges).toEqual(ranges);
 });
 
 test("an old-shape fold record maps without detail fields", () => {
-  const items = contextEditItems(foldRecord({ folds: [timedFold(1, 2)] }), SESSION_ITEMS);
+  const items = contextEditItems(foldRecord({ folds: [timedFold(1, 2)] }), SESSION_ITEMS, []);
 
   expect(items).toEqual([
     { id: RECORD_ID, turn: TURN, at: itemAt(3), type: "context_folded", from: "user-1", to: "call-2#result", summary: "1-2", freedTokens: null },
@@ -128,7 +128,7 @@ const FOLDED_DETAIL_CASES: { name: string; fold: { [key: string]: Json }; detail
 ];
 
 test.each(FOLDED_DETAIL_CASES)("fold detail: $name", ({ fold, detail }) => {
-  const [item] = contextEditItems(foldRecord({ folds: [fold] }), SESSION_ITEMS) ?? [];
+  const [item] = contextEditItems(foldRecord({ folds: [fold] }), SESSION_ITEMS, []) ?? [];
 
   const { id, turn, at, type, from, to, summary, ...readDetail } = item as Extract<TranscriptItem, { type: "context_folded" }>;
   expect({ type, from, to }).toEqual({ type: "context_folded", from: "user-1", to: "reply-1" });
@@ -154,7 +154,7 @@ test("an epoch nests its children from earlier records and its own, leaving out 
     ledger: [{ id: "f1-L1", text: "stays" }, { id: "f1-L2", text: "superseded by the epoch" }],
   };
   const earlierRecord = foldRecord({ folds: [firstFold] }, "earlier");
-  const earlierItems = contextEditItems(earlierRecord, SESSION_ITEMS) ?? [];
+  const earlierItems = contextEditItems(earlierRecord, SESSION_ITEMS, []) ?? [];
   const secondFold = { ...timedFold(2, 2), id: "f2", beforeChars: 8, afterChars: 0 };
   const epoch = {
     ...timedFold(1, 3),
@@ -212,7 +212,7 @@ const PRUNE_CASES: { name: string; callIds: string[]; summary: string; freed: Fr
 ];
 
 test.each(PRUNE_CASES)("prune freed tokens: $name", ({ callIds, summary, freed }) => {
-  const [item] = contextEditItems(pruneRecord(callIds, summary), PRUNED_OUTPUT_ITEMS) ?? [];
+  const [item] = contextEditItems(pruneRecord(callIds, summary), PRUNED_OUTPUT_ITEMS, []) ?? [];
 
   const { id, turn, at, ...pruned } = item as TranscriptItem;
   expect(pruned).toEqual({ type: "context_pruned", callIds, summary, ...freed });

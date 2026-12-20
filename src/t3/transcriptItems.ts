@@ -102,7 +102,7 @@ export function toTranscriptItems(
   item: T3TurnItem,
   harness: HarnessId,
   precedingItems: readonly TranscriptItem[],
-  earlierFoldRecords: readonly ContextEditRecord[] = [],
+  earlierFoldRecords: readonly ContextEditRecord[],
 ): TranscriptItem[] {
   const header = headerOf(item);
   switch (item.type) {
