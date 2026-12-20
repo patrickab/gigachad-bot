@@ -387,7 +387,8 @@ async def _has_pending_dialog(thread_id: ThreadId) -> bool:
 
 
 async def _thread_summary(session: _Session) -> ThreadSummary:
-    is_waiting = await _has_pending_dialog(session.id)
+    # A dialog only waits inside a running turn: asking an idle thread would double a list's engine calls.
+    is_waiting = session.status == "running" and await _has_pending_dialog(session.id)
     return ThreadSummary(
         thread_id=session.id,
         title=session.title,
