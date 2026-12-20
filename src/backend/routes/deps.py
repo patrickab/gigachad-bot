@@ -41,7 +41,7 @@ from lib.sandbox_service import SandboxRuntimeState, SandboxService
 from lib.share_links import ShareLinks
 from lib.thread_imports import ThreadImports
 from lib.thread_owners import ThreadNotOwned, ThreadOwners
-from lib.user_preferences import UserPreferences
+from lib.user_settings import UserSettingsStore
 
 ExtractionPublisher = Callable[[str, str, str], None]
 
@@ -69,8 +69,8 @@ def owned_thread(
     return thread_id
 
 
-def get_user_preferences(identity: RequestIdentity = Depends(get_request_identity)) -> UserPreferences:
-    return UserPreferences(get_postgres_pool(), identity.user_id)
+def get_user_settings(identity: RequestIdentity = Depends(get_request_identity)) -> UserSettingsStore:
+    return UserSettingsStore(get_postgres_pool(), identity.user_id)
 
 
 def get_document_store(scope: UserScope = Depends(get_user_scope)) -> DataStore:

@@ -8,6 +8,7 @@ vi.mock("@/lib/client/api", () => ({
   fetchPiCatalog: vi.fn(() => new Promise(() => {})),
   fetchHarnessUsage: vi.fn(() => new Promise(() => {})),
   fetchThreadUsage: vi.fn(() => new Promise(() => {})),
+  updateUserSettings: vi.fn(async () => ({})),
 }))
 
 const MODELS: ModelsResponse = {
@@ -121,7 +122,7 @@ describe("PiTopBar", () => {
     expect(screen.queryByText("From Pi")).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "claude-sonnet-5-5" }))
     expect(screen.getByText("1 of 2 added")).toBeInTheDocument()
-    expect(JSON.parse(localStorage.getItem("harness-models:claudeAgent") ?? "null")).toEqual(["claude-opus-5-5"])
+    expect(JSON.parse(localStorage.getItem("user-settings") ?? "{}").harness_models).toEqual({ claudeAgent: ["claude-opus-5-5"] })
     fireEvent.click(screen.getByRole("button", { name: "Back to model selector" }))
     expect(screen.getByRole("menuitemradio", { name: "claude-opus-5-5" })).toBeInTheDocument()
     expect(screen.queryByRole("menuitemradio", { name: "claude-sonnet-5-5" })).toBeNull()

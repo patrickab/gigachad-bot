@@ -6,7 +6,7 @@ import pytest
 
 from backend.identity import get_request_identity
 from backend.routes.config import router
-from backend.routes.deps import get_model_provider_store, get_user_preferences
+from backend.routes.deps import get_model_provider_store
 from tests.conftest import request_identity, route_client
 
 FRAME_URL = "https://gigachad-backend.tail.ts.net:8444"
@@ -19,7 +19,6 @@ def test_learnharness_url_is_the_frame_url_for_host_logins_only(monkeypatch, has
     overrides = {
         get_model_provider_store: store,
         get_request_identity: request_identity(has_host_access),
-        get_user_preferences: SimpleNamespace(animated_background=lambda: True),
     }
     client = route_client(router, overrides=overrides)
 

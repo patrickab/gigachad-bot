@@ -3,6 +3,7 @@
  *
  * - An agent's null `time` or `usage` is unknown: its cell shows the unknown mark, never 0 or blank
  */
+import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { type FactoryAgentRow, formatDuration } from "@/lib/domain/factory"
 import { sortedByValue } from "./sortedByValue"
 import { formatCost } from "./subagents"
@@ -32,7 +33,7 @@ export interface AgentsTableView {
   order: AgentColumn[]
 }
 
-export const AGENTS_TABLE_STORAGE_KEY = "gigachad:agents-table"
+export const AGENTS_TABLE_STORAGE_KEY = DEVICE_SETTINGS.agentsTable.key
 
 function isColumn(value: unknown): value is AgentColumn {
   return typeof value === "string" && (AGENT_COLUMNS as readonly string[]).includes(value)

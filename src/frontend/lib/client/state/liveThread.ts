@@ -57,6 +57,17 @@ export function liveThread(threadId: string): LiveThread {
   return live
 }
 
+/**
+ * Show `summary` for its thread until the first read answers, when none is read yet.
+ *
+ * A thread just created or forked answers with its summary: seeding it lets the thread's first view show its model and thinking at
+ * once instead of an empty top bar that fills only once the subscription read the thread.
+ */
+export function seedThreadSummary(summary: ThreadSummary): void {
+  const { store } = liveThread(summary.threadId)
+  if (store.get().summary === null) store.set({ ...store.get(), summary })
+}
+
 function initialState(): LiveThreadState {
   return { summary: null, thread: emptyThreadState(), isLoaded: false, revision: 0, connection: "connecting", error: null }
 }

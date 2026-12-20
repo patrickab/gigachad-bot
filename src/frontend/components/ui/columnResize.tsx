@@ -2,6 +2,7 @@
 
 import { useCallback, type PointerEvent as ReactPointerEvent } from "react"
 import { useStoredString } from "@/hooks/useStoredString"
+import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 
 /** Default chat column width, also the narrowest a dragged column gets. */
 export const CHAT_COLUMN_MAX_PX = 960
@@ -54,7 +55,7 @@ export function useResizableWidth(box: ResizableWidth): { width: number; startRe
 }
 
 const CHAT_COLUMN: ResizableWidth = {
-  storageKey: "chat-column-width",
+  storageKey: DEVICE_SETTINGS.chatColumnWidth.key,
   boxSelector: "[data-chat-column]",
   defaultPx: CHAT_COLUMN_MAX_PX,
   minPx: CHAT_COLUMN_MAX_PX,

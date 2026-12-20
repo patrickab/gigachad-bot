@@ -5,12 +5,12 @@
 "use client"
 
 import Link from "next/link"
-import { useState, useSyncExternalStore } from "react"
+import { useSyncExternalStore } from "react"
+import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { Smartphone, X } from "lucide-react"
 import { SESSIONS_HREF } from "./routes"
 
 const PHONE_QUERY = "(max-width: 767px) and (pointer: coarse)"
-const DISMISSED_STORAGE_KEY = "phone-offer-dismissed"
 
 function subscribePhoneQuery(onChange: () => void): () => void {
   const query = window.matchMedia(PHONE_QUERY)
@@ -22,18 +22,13 @@ function isPhoneScreen(): boolean {
   return window.matchMedia(PHONE_QUERY).matches
 }
 
-function wasDismissed(): boolean {
-  return typeof window !== "undefined" && localStorage.getItem(DISMISSED_STORAGE_KEY) === "1"
-}
-
 /** Banner offering the phone UI on phone-sized screens, until dismissed. */
 export function PhoneOffer() {
   const isPhone = useSyncExternalStore(subscribePhoneQuery, isPhoneScreen, () => false)
-  const [isDismissed, setIsDismissed] = useState(wasDismissed)
+  const [isDismissed, setIsDismissed] = useDeviceSetting(DEVICE_SETTINGS.phoneOfferDismissed)
   if (!isPhone || isDismissed) return null
 
   function dismiss() {
-    localStorage.setItem(DISMISSED_STORAGE_KEY, "1")
     setIsDismissed(true)
   }
 
