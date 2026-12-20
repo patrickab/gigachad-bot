@@ -2,13 +2,13 @@
 // readouts, the thread parts it plugs into `ThreadView`, and a tab still naming a pre-thread Pi session. The backend's thread routes
 // and socket are faked (`fakeThreadBackend`), factory calls per test through `answerRoutes`; `ThreadView` is the real one, spied.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { composerEditor, sendText as sendComposerText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import type { Harness } from "@/lib/domain/threads"
 import type { ModelsResponse } from "@/lib/domain/types"
 import { resetResources } from "@/lib/client"
-import { PiTab } from "../PiTab"
+import { PiTab, useLaunchHarness } from "../PiTab"
 import { ThreadView, type ThreadViewProps } from "../ThreadView"
 import { backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
 
@@ -161,6 +161,31 @@ describe("PiTab", () => {
     />)
     expect(await screen.findByText("hi there")).toBeInTheDocument()
     await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "pi-bare", model: "openrouter/acme/model-x", thinking: null } }]))
+  })
+
+  it("starts a chat's launch on the harness and model picked in the chat", async () => {
+    render(<PiTab
+      view={NEW_VIEW}
+      onViewChange={vi.fn()}
+      modelProps={MODEL_PROPS}
+      launch={{ text: "hi there", attachments: [], model: "openrouter/acme/model-x", modelRef: { harness: "codex-bare", model: "gpt-5", thinking: "high" } }}
+    />)
+    await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "codex-bare", model: "gpt-5", thinking: "high" } }]))
+  })
+
+  it("offers an empty chat Pi on the chat's own model, and another harness with its own models", async () => {
+    const { result } = renderHook(() => useLaunchHarness())
+    await waitFor(() => expect(result.current.choice?.harnesses.map((harness) => harness.id)).toEqual(["pi-bare", "codex-bare"]))
+    expect(result.current.choice?.harness).toBe("pi-bare")
+    expect(result.current.modelRef).toBeNull()
+    expect(result.current.controls).toBeNull()
+
+    act(() => result.current.choice!.onHarness("codex-bare"))
+    expect(result.current.modelRef).toEqual({ harness: "codex-bare", model: "gpt-5", thinking: "medium" })
+    expect(result.current.controls?.models.map((model) => model.id)).toEqual(["gpt-5"])
+
+    act(() => result.current.choice!.onHarness("pi-bare"))
+    expect(result.current.modelRef).toBeNull()
   })
 
   it("ends a chat's launch with the reason when the harness catalog cannot be read", async () => {

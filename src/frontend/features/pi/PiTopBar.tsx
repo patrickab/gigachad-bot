@@ -346,7 +346,7 @@ export type PiTopBarHeader = PiPanelHeader & {
 }
 
 /** The thread's harness as a pill; a started thread's lists only its own harness, which it cannot leave. */
-function HarnessSelector({ choice }: { choice: HarnessChoice }) {
+export function HarnessSelector({ choice }: { choice: HarnessChoice }) {
   if (choice.harnesses.length === 0) return null
   const current = choice.harnesses.find((harness) => harness.id === choice.harness)
   const label = current?.label ?? choice.harness
