@@ -435,6 +435,55 @@ test("a viewer bound to ::1 prints a bracketed URL that answers", async () => {
   expect((await fetch(viewer.url)).status).toBe(200);
 });
 
+const PROXY_HOST = "backend.tail8cc40f.ts.net";
+
+test("with allowedHosts an allowed name is answered with any port or none and in any letter case", async () => {
+  const root = createTemporaryDirectory();
+  const viewer = await startViewer({ port: await freePort(), assets: ASSETS, root, allowedHosts: [PROXY_HOST, "other.example"] });
+  runningViewers.push(viewer);
+  const port = portOf(viewer);
+
+  const expectedStatuses = [
+    { hostHeader: PROXY_HOST, status: 200 },
+    { hostHeader: `${PROXY_HOST}:443`, status: 200 },
+    { hostHeader: `${PROXY_HOST}:${port}`, status: 200 },
+    { hostHeader: PROXY_HOST.toUpperCase(), status: 200 },
+    { hostHeader: "OTHER.example:8443", status: 200 },
+    { hostHeader: `127.0.0.1:${port}`, status: 200 },
+    { hostHeader: `localhost:${port}`, status: 200 },
+    { hostHeader: `[::1]:${port}`, status: 200 },
+    { hostHeader: "evil.example", status: 403 },
+    { hostHeader: `sub.${PROXY_HOST}`, status: 403 },
+    { hostHeader: `user@${PROXY_HOST}`, status: 403 },
+    { hostHeader: "127.0.0.1", status: 403 },
+  ];
+  for (const requestTarget of ["/", "/api/repositories"]) {
+    for (const { hostHeader, status } of expectedStatuses) {
+      const actualStatus = await rawStatus(port, requestTarget, hostHeader);
+      expect({ requestTarget, hostHeader, status: actualStatus }).toEqual({ requestTarget, hostHeader, status });
+    }
+  }
+  expect((await rawResponse(port, "GET / HTTP/1.0\r\n\r\n")).status).toBe(403);
+});
+
+test("without allowedHosts a proxy's name is 403", async () => {
+  const viewer = await startTestViewer(createTemporaryDirectory());
+
+  expect(await rawStatus(portOf(viewer), "/", PROXY_HOST)).toBe(403);
+  expect(await rawStatus(portOf(viewer), "/", `${PROXY_HOST}:${portOf(viewer)}`)).toBe(403);
+});
+
+test.each(["", `${PROXY_HOST}:443`, `https://${PROXY_HOST}`, `${PROXY_HOST}/`, `user@${PROXY_HOST}`, `*.ts.net`, "[::1]", `${PROXY_HOST}.`, ` ${PROXY_HOST}`, "a..b"])(
+  "allowed host %p rejects before binding",
+  async (entry) => {
+    const port = await freePort();
+    const start = startViewer({ port, assets: ASSETS, root: createTemporaryDirectory(), allowedHosts: [PROXY_HOST, entry] });
+
+    await expect(start).rejects.toThrow(`"${entry}"`);
+    await occupyPort(port);
+  },
+);
+
 /** An address of TEST-NET-1 (RFC 5737), assigned to no machine. */
 const UNBINDABLE_ADDRESS = "192.0.2.1";
 

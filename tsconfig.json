@@ -9,6 +9,6 @@
     "types": ["bun"],
     "allowImportingTsExtensions": true
   },
-  "include": ["ts/**/*.ts", "scripts/**/*.ts"],
+  "include": ["ts/**/*.ts", "scripts/**/*.ts", "app/page/**/*.ts"],
   "exclude": ["ts/analysis/languages/fixtures/**", "ts/analysis/fixtures/**"]
 }

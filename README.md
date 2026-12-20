@@ -623,6 +623,9 @@ Measured on an i7-12700 in headless Chrome 158 (agent-browser), software rasteri
   - Anything else, or an address this machine cannot bind, fails before serving with the reason
   - A non-loopback address first prints that the map is readable by every machine that can reach it, and opens no browser
   - Example, a Tailscale address of this machine: `repo-map --host 100.101.102.103`, then open the printed URL on the laptop
+- `--allow-host <name>`: repeatable; a DNS host name the server answers besides its own, e.g. the tailnet name a local reverse proxy forwards (see Explorer service on the tailnet)
+  - One or more labels of ASCII letters, digits and hyphens joined by dots; anything else (a port, a scheme, a path, a wildcard, a trailing dot) is a usage error
+  - Changes neither the bind nor the printed URL; ignored with `--export`
 - Over SSH (`SSH_CONNECTION` or `SSH_TTY` set) no browser is opened; the URL is the last line printed. To browse from the local machine, either:
   - `repo-map --host <address of this machine>` and open the printed URL, or
   - keep the default bind and forward the port: `ssh -N -L 4321:127.0.0.1:4321 <machine>`, then open `http://127.0.0.1:4321/` locally
@@ -658,6 +661,7 @@ Measured on an i7-12700 in headless Chrome 158 (agent-browser), software rasteri
 - Listens on 127.0.0.1 unless `--host` names another address
 - Host check against DNS rebinding, always on: a request whose `Host` header names no address of the viewer with its port is 403 and reads nothing; a missing `Host` is refused
   - Allowed: the bound address; for a loopback bind also `localhost`, `127.0.0.1` and `[::1]`; for `0.0.0.0` or `::` every address literal and `localhost`
+  - Each `--allow-host` name is allowed too, case-insensitively, with any port or none (a proxy forwards its own port); it only adds names, every other `Host` stays 403
 - No authentication and no TLS: a non-loopback bind exposes every listed repository's notes to each machine of that network that reaches the address
 - Fixed GET routes, an exact match of the URL's path; any other URL is 404, no file path is derived from a URL:
 
@@ -678,6 +682,102 @@ Measured on an i7-12700 in headless Chrome 158 (agent-browser), software rasteri
   - Fonts (Outfit, JetBrains Mono, OFL 1.1) are inlined into `styles.css` as data URLs
 - The page stores only its theme and layout preferences (localStorage)
 - The API (`ts/index.ts`) exports nothing of the viewer and never loads it
+
+### Explorer service on the tailnet
+
+`deploy/repo-map-explorer.service` is a systemd user unit that serves the explorer of the checkout `~/git/repo-map` on `127.0.0.1:4350` and restarts it on failure and after a reboot. Tailscale Serve publishes it over HTTPS to the tailnet only; the server never binds a non-loopback address.
+
+- The unit runs `bun ts/cli.ts --no-open --host 127.0.0.1 --port 4350 --allow-host <tailnet name>` directly: an installed `repo-map` wrapper may add a `--host` of its own
+- Port 4350 lies outside 4321–4341, the range an ad hoc `repo-map` takes; the Serve target's port must be the unit's port
+  - When 4350 is taken the server binds one of the next 20 ports and Serve reaches nothing: free the port, or change `--port` in the unit and the Serve target together
+- Never Funnel, no authentication: every machine of the tailnet reads every listed repository's notes
+
+Install on the backend machine, once:
+
+```sh
+mkdir -p ~/.config/systemd/user
+ln -s ~/git/repo-map/deploy/repo-map-explorer.service ~/.config/systemd/user/
+# the machine's tailnet name, as `tailscale status --self --json | jq -r .Self.DNSName` prints it without the trailing dot
+echo 'REPO_MAP_ALLOW_HOST=<machine>.<tailnet>.ts.net' > ~/.config/repo-map-explorer.env
+systemctl --user daemon-reload
+systemctl --user enable --now repo-map-explorer
+loginctl enable-linger "$USER"   # start at boot, without a login
+```
+
+- Status and log: `systemctl --user status repo-map-explorer`, `journalctl --user -u repo-map-explorer -f`
+- Update after `git pull` in `~/git/repo-map`: `systemctl --user restart repo-map-explorer` (after `systemctl --user daemon-reload` when the unit file changed)
+- A changed tailnet name: edit `~/.config/repo-map-explorer.env`, then restart
+
+Tailscale Serve, on an HTTPS port of its own that no other Serve entry uses (`tailscale serve status` lists them), here 8448:
+
+```sh
+tailscale serve --bg --https=8448 http://127.0.0.1:4350
+tailscale serve status   # https://<machine>.<tailnet>.ts.net:8448 (tailnet only)
+```
+
+The Serve configuration persists across reboots. The laptop opens `https://<machine>.<tailnet>.ts.net:8448/`, in a browser or as the desktop app's server address. A 403 there means the env file's name differs from the name in that URL.
+
+### Desktop app
+
+`app/` is a Tauri 2 app for Linux, `repo-map-explorer`: one native window that loads the explorer page of a running `repo-map` server by its URL. It holds no explorer code, runs no server and listens on nothing.
+
+**Build and install** (on the build machine, in `app/`):
+
+```sh
+mise trust && mise install   # once per checkout: rust 1.100.1 and tauri-cli 2.13.1, pinned in app/mise.toml
+mise run install             # builds and installs; running it again is the update
+```
+
+- Needs `bun` on `PATH` (it bundles `app/page/` into `app/dist/`) and WebKitGTK 4.1, GTK 3 and libsoup 3 as system libraries
+- Last line: `installed /home/<user>/.local/bin/repo-map-explorer /home/<user>/.local/bin/repo-map-explorer.AppImage`
+- Outputs: the binary (about 9 MB) and the AppImage (about 106 MB), also under `app/target/release/`
+- Duration on the build machine: cold about 2 min with crates and AppImage tools cached (about 4 min when they are downloaded first), warm about 45 s, mostly the AppImage
+
+**Install on another Linux machine**
+
+- Copy `~/.local/bin/repo-map-explorer` (or the `.AppImage`, made executable) to the same place
+- The binary needs the system packages, on Arch: `webkit2gtk-4.1 glib-networking gst-plugins-base gst-plugins-good gst-plugin-pipewire`
+  - Without the GStreamer audio plugins WebKit's web process crashes (`GStreamer element autoaudiosink not found` on stderr)
+- `xdg-open` (package `xdg-utils`) opens links to other sites in the system browser
+
+**Run**
+
+- First start asks for the server address: the Serve URL of the backend, `https://gigachad-backend.tail8cc40f.ts.net:8448/`, valid once the steps of Explorer service on the tailnet are done there
+  - A pasted address may carry quotes, backticks or angle brackets; a missing scheme means `https://`, a path is kept
+  - From then on the app opens it at start; no request goes to any server before an address is chosen
+- Change it with the menu Server › Change server address… or Ctrl+Shift+L, on any page, also when the server is unreachable or answers 403
+- An unreachable server shows the prompt with the failed address and the reason; a 403 shows the server's text (see Explorer service on the tailnet)
+- Keys the app owns:
+
+  | Keys | Effect |
+  | --- | --- |
+  | Ctrl+= / Ctrl++, Ctrl+wheel up | zoom in by 10%, at most 300% |
+  | Ctrl+-, Ctrl+wheel down | zoom out by 10%, at least 50% |
+  | Ctrl+0 | back to the default 125% (WebKitGTK renders at the desktop's scale only, so the default is a step larger) |
+  | Ctrl+Shift+L | change the server address |
+
+- The window title is the explorer's title (`<selection> · <repository> · repo-map`); the mouse back/forward buttons step one view per press, like Alt+Left/Right
+- A link to another site opens in the system browser; the window stays on the explorer
+- Settings live in `~/.local/share/dev.repo-map.explorer/` as plain text files (`server-address`, `page-zoom`, `window-size`, `window-position`) and survive restarts, updates and an address change
+
+**Update**: `git pull`, then `mise run install` in `app/` again; copy the files anew to another machine.
+
+**Known limitations**
+
+- The reachability check is a TCP connect only: a TLS or HTTP failure lands on WebKit's error page, which does not show the address (the menu still works there)
+- Plain `http://` beyond loopback was not tried; WebKit may treat it differently
+- Back after changing to a server of another origin reaches a page of the old server, which then opens in the system browser instead of the window
+- Wayland compositors (Hyprland) place windows themselves: the stored position may be ignored, only the size is restored
+
+**Hand checks** on the laptop (not possible on the build machine: Xvfb has no Wayland, no real input devices and no tailnet HTTPS here):
+
+- [ ] Ctrl+= / Ctrl+- / Ctrl+0 and Ctrl+wheel zoom under Hyprland; the level is kept after a restart
+- [ ] The mouse back/forward buttons step one view per press, also back from the address prompt to the explorer
+- [ ] Window size (and position, if Hyprland honours it) is kept after a restart
+- [ ] Opening the Server menu with the mouse; pasting an address from the clipboard
+- [ ] The tailnet address `https://gigachad-backend.tail8cc40f.ts.net:8448/` loads the explorer
+- [ ] A link in a note to another site opens in the system browser, exactly once, from the binary and from the AppImage
+- [ ] The AppImage itself starts and shows the explorer
 
 ## Directory pages
 
@@ -779,7 +879,7 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 ## Command line
 
 ```
-repo-map [<name>|<path>] [--no-open] [--port <n>] [--host <address>] [--export <dir>]
+repo-map [<name>|<path>] [--no-open] [--port <n>] [--host <address>] [--allow-host <name>]... [--export <dir>]
 repo-map guidance [<repo-path>]
 repo-map render <name or path> [--out <dir>]
 repo-map affected-tests <name or path> [--base <commit>] [--format <text|json>] [<changed path>...]
@@ -812,7 +912,7 @@ repo-map affected-tests <name or path> [--base <commit>] [--format <text|json>] 
   - `render`: an unknown repository argument, a repository that is not available, `store_malformed`, a file-system failure
   - `affected-tests`: an unknown repository argument, no git repository, an unknown `--base` commit
 - 2: usage error, the usage line on stderr, nothing read or changed
-  - Viewer: an unknown flag, a flag without its value (a value never starts with `-`), a port outside 1024–65535, more than one repository argument
+  - Viewer: an unknown flag, a flag without its value (a value never starts with `-`), a port outside 1024–65535, an invalid `--allow-host` name, more than one repository argument
   - `guidance`: any flag, more than one argument
   - `render`: no argument, more than one, an unknown flag, `--out` without value
   - `affected-tests`: no repository argument, neither `--base` nor a changed path, an unknown flag, a flag without its value, a `--format` other than `text` or `json`

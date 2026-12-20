@@ -5,6 +5,9 @@
  *   machine cannot bind, rejects before serving
  * - Every request first passes the Host check (`isAllowedHost`, against DNS rebinding): a refused one is 403 and reads
  *   nothing. No authentication: a non-loopback bind serves every machine that reaches it
+ * - `allowedHosts` (contract explorer-host-allowlist) adds DNS names a local reverse proxy forwards: each matches the
+ *   Host header's name case-insensitively with any port or none; it never removes a name nor disables the check. An
+ *   invalid entry rejects before binding; `isValidAllowedHost` is the one rule, shared with ts/cli/visualize.ts
  * - Routes are an exact match of the request's path (the URL before "?") in a table built once from the assets;
  *   anything else is 404. No file path is derived from a URL and no asset file is read while serving
  * - /api/repositories lists and /api/graph?repository=<name> reads at the moment of the request: no loop, no timer,
@@ -33,6 +36,8 @@ const LOOPBACK_HOST_NAMES = [LOCALHOST, "127.0.0.1", "[::1]"];
 const UNSPECIFIED_ADDRESSES = new Set(["0.0.0.0", "::"]);
 /** A host name or address literal with an optional port; refuses userinfo and paths `URL` would read past. */
 const HOST_HEADER_PATTERN = /^[A-Za-z0-9.:[\]-]+$/;
+/** A DNS host name: labels of ASCII letters, digits and hyphens joined by single dots. */
+const ALLOWED_HOST_PATTERN = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*$/;
 /** Ports tried after the preferred one when it is taken. */
 const FOLLOWING_PORT_ATTEMPTS = 20;
 const REPOSITORY_PARAMETER = "repository";
@@ -46,6 +51,8 @@ export interface ViewerOptions {
   assets: ViewerAssets;
   /** The memory-store root whose repositories are served; default memory-store's. */
   root?: string;
+  /** DNS host names answered besides the bound address and the loopback names, with any port or none. */
+  allowedHosts?: readonly string[];
 }
 
 export interface Viewer {
@@ -214,10 +221,24 @@ function parseHostHeader(hostHeader: string | undefined): { hostname: string; po
   return url === null ? null : { hostname: url.hostname, port: url.port };
 }
 
-/** Whether a request with `hostHeader` names the bound address and port, as a page loaded from it would. */
-function isAllowedHost(hostHeader: string | undefined, bound: Pick<AddressInfo, "address" | "port">): boolean {
+/** Whether `entry` is a valid entry of `ViewerOptions.allowedHosts`. */
+export function isValidAllowedHost(entry: string): boolean {
+  return ALLOWED_HOST_PATTERN.test(entry);
+}
+
+/**
+ * Whether a request with `hostHeader` names the bound address and port, as a page loaded from it would, or one of
+ * `allowedHostNames` (lower case) with any port.
+ */
+function isAllowedHost(
+  hostHeader: string | undefined,
+  bound: Pick<AddressInfo, "address" | "port">,
+  allowedHostNames: ReadonlySet<string>,
+): boolean {
   const requested = parseHostHeader(hostHeader);
-  if (requested === null || requested.port !== String(bound.port)) return false;
+  if (requested === null) return false;
+  if (allowedHostNames.has(requested.hostname)) return true;
+  if (requested.port !== String(bound.port)) return false;
   if (UNSPECIFIED_ADDRESSES.has(bound.address)) {
     const isAddressLiteral = isIP(unbracketed(requested.hostname)) !== 0;
     return requested.hostname === LOCALHOST || isAddressLiteral;
@@ -234,13 +255,23 @@ function closeServer(server: Server): Promise<void> {
   });
 }
 
-/** Serve the viewer until stop(); rejects for an invalid host, an address that cannot be bound or no free port. */
+/**
+ * Serve the viewer until stop(); rejects for an invalid host or allowed host, an address that cannot be bound or no
+ * free port.
+ */
 export async function startViewer(options: ViewerOptions): Promise<Viewer> {
   const host = options.host ?? DEFAULT_HOST;
   if (!isValidHost(host)) throw new Error(`host "${host}" is no IP address and not localhost`);
+  const allowedHosts = options.allowedHosts ?? [];
+  const invalidAllowedHost = allowedHosts.find((entry) => !isValidAllowedHost(entry));
+  if (invalidAllowedHost !== undefined) {
+    throw new Error(`allowed host "${invalidAllowedHost}" is no DNS host name (letters, digits, hyphens and dots)`);
+  }
+  // URL.hostname, which parseHostHeader answers, is lower case
+  const allowedHostNames = new Set(allowedHosts.map((entry) => entry.toLowerCase()));
   const routes = routeTable(options.assets, options.root);
   const server = createServer((request, response) => {
-    if (!isAllowedHost(request.headers.host, server.address() as AddressInfo)) {
+    if (!isAllowedHost(request.headers.host, server.address() as AddressInfo, allowedHostNames)) {
       answer(response, 403, "text/plain", "Forbidden: the Host header names no address of this viewer");
       return;
     }

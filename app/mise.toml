@@ -1,0 +1,17 @@
+# Build toolchain and the build-and-install command of the repo-map explorer app.
+# Once per checkout: `mise trust && mise install`. Then, in app/: `mise run install` builds the binary and the
+# AppImage and installs both to ~/.local/bin; running it again is the update. Needs bun on PATH for the page bundle.
+[tools]
+rust = "1.100.1"
+tauri-cli = "2.13.1"
+
+[tasks.install]
+description = "Build repo-map-explorer and its AppImage, install both to ~/.local/bin"
+run = [
+  "rm -rf dist && bun build page/main.ts --outdir dist --target browser && cp page/index.html dist/",
+  "bun build page/shell.ts --outfile dist/shell.js --target browser --format iife",
+  "cargo tauri build --bundles appimage",
+  "install -D target/release/repo-map-explorer ~/.local/bin/repo-map-explorer",
+  "install -D target/release/bundle/appimage/repo-map-explorer_*.AppImage ~/.local/bin/repo-map-explorer.AppImage",
+  "echo installed ~/.local/bin/repo-map-explorer ~/.local/bin/repo-map-explorer.AppImage",
+]

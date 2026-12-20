@@ -1,6 +1,7 @@
 /** Tests of the viewer command `repo-map [<name>|<path>]` run as a process with its own store root. */
 import { afterEach, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { connect } from "node:net";
 import { basename, join } from "node:path";
 import { listRepositories, resolveStore, type KnownRepository } from "../index.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
@@ -219,6 +220,10 @@ test.each([
   { name: "--port without a value", args: ["--port"] },
   { name: "--export without a value", args: ["--export"] },
   { name: "--host without a value", args: ["--host"] },
+  { name: "--allow-host without a value", args: ["--allow-host"] },
+  { name: "--allow-host followed by a flag", args: ["--allow-host", "--port", "4321"] },
+  { name: "--allow-host with a port", args: ["--allow-host", "proxy.example:443"] },
+  { name: "--allow-host with a scheme", args: ["--allow-host", "https://proxy.example"] },
   { name: "a port below 1024", args: ["--port", "1023"] },
   { name: "a port above 65535", args: ["--port", "65536"] },
   { name: "a port that is no integer", args: ["--port", "4321.5"] },
@@ -238,6 +243,44 @@ test("--host with a value that is no IP address exits 1 with the reason, before 
   expect(result.stdout).toBe("");
   expect(result.stderr).toStartWith("repo-map: ");
   expect(result.stderr).toContain("example.com");
+});
+
+/** The status of GET / sent to the server at `url` with `hostHeader` as its Host header. */
+function statusForHost(url: string, hostHeader: string): Promise<number> {
+  const { hostname, port } = new URL(url);
+  return new Promise((resolve, reject) => {
+    const socket = connect(Number(port), hostname, () =>
+      socket.write(`GET / HTTP/1.1\r\nHost: ${hostHeader}\r\nConnection: close\r\n\r\n`),
+    );
+    let response = "";
+    socket.on("data", (chunk) => (response += chunk.toString()));
+    socket.on("end", () => resolve(Number(response.split(" ")[1])));
+    socket.on("error", reject);
+  });
+}
+
+test("--allow-host given twice serves both names, refuses others and keeps printing the bound URL", async () => {
+  const root = createTemporaryDirectory();
+  const args = ["--allow-host", "first.example", "--allow-host", "second.tail.ts.net"];
+
+  await withServer(args, createTemporaryDirectory(), root, async (url) => {
+    expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
+    expect(await statusForHost(url, "first.example")).toBe(200);
+    expect(await statusForHost(url, "second.tail.ts.net:443")).toBe(200);
+    expect(await statusForHost(url, "third.example")).toBe(403);
+  });
+});
+
+test("--allow-host is ignored with --export", async () => {
+  const root = createTemporaryDirectory();
+  const { name } = await createKnownRepository(root);
+  const outputDir = join(createTemporaryDirectory(), "copy");
+
+  const result = runCommand([name, "--allow-host", "proxy.example", "--export", outputDir], createTemporaryDirectory(), root);
+
+  expect(result.exitCode).toBe(EXIT_SUCCESS);
+  expect(result.stdout).toBe(`${join(outputDir, "index.html")}\n`);
+  expect(readStaticDocument(outputDir).openRepository).toBe(name);
 });
 
 /** A directory with fake browser launchers that record the URL they get in `marker`; put first on PATH. */
