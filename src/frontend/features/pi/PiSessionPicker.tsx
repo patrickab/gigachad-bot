@@ -63,10 +63,24 @@ function prefetchPreviews(rows: readonly SessionRow[]): () => void {
   return () => cancelIdleCallback(handle)
 }
 
+/** The first row object seen per key and version: a list refresh builds new row objects, which must not count as a new row. */
+const stableRows = new Map<string, SessionRow>()
+
+function stableRow(row: SessionRow): SessionRow {
+  const held = stableRows.get(row.key)
+  if (held?.updatedAt === row.updatedAt) return held
+  stableRows.set(row.key, row)
+  return row
+}
+
 /** A picker preview of a row that need not be open: its transcript, shown like its tab; nothing attaches or streams. */
 function SessionPreview({ row }: { row: SessionRow }) {
-  // Empty while it is read or when the read failed
-  const transcript = useLoaded(row, loadPreview).value
+  const loaded = useLoaded(stableRow(row), loadPreview).value
+  // A newer version of the same row keeps the last transcript on screen while it is read, so the reader's scroll stays
+  const [held, setHeld] = useState<{ key: string; transcript: Transcript } | null>(null)
+  if (loaded && held?.transcript !== loaded) setHeld({ key: row.key, transcript: loaded })
+  // Empty while a row's first read runs or when it failed
+  const transcript = loaded ?? (held?.key === row.key ? held.transcript : undefined)
   return <div className="flex h-full w-full flex-col overflow-hidden">
     {transcript && <ThreadTranscript transcript={transcript} fileLinks={NO_FILE_LINKS} />}
   </div>
