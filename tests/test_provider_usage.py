@@ -1,4 +1,5 @@
-"""pi-host's `/usage` becomes one row per login with its worst limit per window, the last good one outliving failures."""
+"""pi-host's `/usage` becomes one row per configured login with its worst limit per window, the last good one per
+provider outliving failures."""
 
 from datetime import UTC, datetime
 import ssl
@@ -16,29 +17,64 @@ def _iso(seconds_from_now: float) -> str:
     return datetime.fromtimestamp(NOW + seconds_from_now, UTC).isoformat().replace("+00:00", "Z")
 
 
-def _payload(*limits: dict) -> dict:
-    return {"provider": "anthropic", "limits": list(limits), "fetchedAt": _iso(0)}
+def _provider(provider: str, *limits: dict) -> dict:
+    return {"provider": provider, "limits": list(limits)}
 
 
-def test_the_login_keeps_its_worst_limit_per_window_and_the_reset_in_minutes():
-    payload = _payload(
-        {"window": "5h", "usedPercent": 22, "resetsAt": _iso(600)},
-        {"window": "7d", "usedPercent": 10, "resetsAt": _iso(600)},
-        {"window": "7d", "label": "Opus", "usedPercent": 24, "resetsAt": _iso(3600)},
+def _payload(*reports: dict) -> dict:
+    return {"fetchedAt": _iso(0), "reports": list(reports)}
+
+
+def test_each_login_keeps_its_worst_limit_per_window_and_the_reset_in_minutes():
+    parsed = parse_usage(
+        _payload(
+            _provider(
+                "anthropic",
+                {"window": "5h", "usedPercent": 22, "resetsAt": _iso(600)},
+                {"window": "7d", "usedPercent": 10, "resetsAt": _iso(600)},
+                {"window": "7d", "label": "Opus", "usedPercent": 24, "resetsAt": _iso(3600)},
+            ),
+            _provider(
+                "mistral",
+                {"window": "month", "usedPercent": 5.04, "resetsAt": _iso(600)},
+                {"window": "api", "usedPercent": 100, "resetsAt": _iso(600)},
+                {"window": "week", "usedPercent": 30, "resetsAt": _iso(600)},
+            ),
+        ),
+        NOW,
     )
 
-    parsed = parse_usage(payload, NOW)
-
     assert parsed["generated_at"] == _iso(0)
-    [report] = parsed["reports"]
-    assert (report["provider"], report["account"], report["no_limits"]) == ("anthropic", None, False)
-    assert [(w["id"], round(w["percent"]), w["resets_in_minutes"]) for w in report["windows"]] == [("5h", 22, 10), ("7d", 24, 60)]
+    [anthropic, mistral] = parsed["reports"]
+    assert (anthropic["provider"], anthropic["account"], anthropic["no_limits"]) == ("anthropic", None, False)
+    assert [(w["id"], round(w["percent"]), w["resets_in_minutes"]) for w in anthropic["windows"]] == [
+        ("5h", 22, 10),
+        ("7d", 24, 60),
+    ]
+    assert [(w["id"], round(w["percent"]), w["resets_in_minutes"]) for w in mistral["windows"]] == [
+        ("week", 30, 10),
+        ("month", 5, 10),
+        ("api", 100, 10),
+    ]
 
 
 def test_a_login_without_limits_is_listed_as_unlimited_and_an_unknown_reset_stays_unknown():
-    assert parse_usage(_payload(), NOW)["reports"][0]["no_limits"] is True
-    [window] = parse_usage(_payload({"window": "5h", "usedPercent": 5, "resetsAt": None}), NOW)["reports"][0]["windows"]
+    assert parse_usage(_payload(_provider("anthropic")), NOW)["reports"][0]["no_limits"] is True
+    [window] = parse_usage(
+        _payload(_provider("anthropic", {"window": "5h", "usedPercent": 5, "resetsAt": None})), NOW
+    )["reports"][0]["windows"]
     assert window["resets_in_minutes"] is None
+
+
+def test_a_login_whose_quota_endpoint_refused_is_unavailable():
+    [report] = parse_usage(_payload({"provider": "mistral", "error": {"message": "HTTP 429", "status": 429}}), NOW)[
+        "reports"
+    ]
+    assert (report["provider"], report["unavailable"], report["windows"]) == ("mistral", True, [])
+
+
+def test_entries_without_a_provider_are_skipped():
+    assert parse_usage({"fetchedAt": _iso(0), "reports": [{"limits": []}, "x"]}, NOW)["reports"] == []
 
 
 def test_an_unreadable_answer_is_unavailable_not_empty():
@@ -52,7 +88,7 @@ def pi_host_usage(monkeypatch, tmp_path):
     (tmp_path / "pi-host.token").write_text("host-token\n", encoding="utf-8")
     monkeypatch.setenv("PI_HOST_TOKEN_FILE", str(tmp_path / "pi-host.token"))
     monkeypatch.setenv("GIGACHAD_PI_HOST_URL", "http://127.0.0.1:8399")
-    monkeypatch.setattr(usage, "_last_good", None)
+    monkeypatch.setattr(usage, "_last_good", {})
     monkeypatch.setattr(usage.time, "time", lambda: NOW)
     answers: list[httpx.Response] = []
     requests: list[httpx.Request] = []
@@ -71,7 +107,7 @@ def pi_host_usage(monkeypatch, tmp_path):
 
 def test_refresh_bypasses_pi_hosts_cache_with_the_bearer(pi_host_usage):
     answers, requests = pi_host_usage
-    answers.append(httpx.Response(200, json=_payload()))
+    answers.append(httpx.Response(200, json=_payload(_provider("anthropic"))))
 
     usage.provider_usage(refresh=True)
 
@@ -79,10 +115,43 @@ def test_refresh_bypasses_pi_hosts_cache_with_the_bearer(pi_host_usage):
     assert requests[0].headers["Authorization"] == "Bearer host-token"
 
 
-def test_a_failed_fetch_serves_the_last_report_aged(pi_host_usage, monkeypatch):
+def test_a_failed_provider_serves_its_own_last_report_aged_then_becomes_unavailable(pi_host_usage, monkeypatch):
     answers, _ = pi_host_usage
     answers += [
-        httpx.Response(200, json=_payload({"window": "5h", "usedPercent": 40, "resetsAt": _iso(120 * 60)})),
+        httpx.Response(200, json=_payload(_provider("mistral", {"window": "month", "usedPercent": 10, "resetsAt": _iso(120 * 60)}))),
+        httpx.Response(200, json=_payload({"provider": "mistral", "error": {"message": "quota endpoint 429", "status": 429}})),
+        httpx.Response(200, json=_payload({"provider": "mistral", "error": {"message": "quota endpoint 429", "status": 429}})),
+    ]
+    clock = iter([0.0, 30 * 60.0, 2 * 3600.0])
+    monkeypatch.setattr(usage.time, "monotonic", lambda: next(clock))
+
+    usage.provider_usage()
+    [aged] = usage.provider_usage()["reports"]
+
+    assert aged["windows"] == [{"id": "month", "percent": 10.0, "resets_in_minutes": 90}]
+    [unavailable] = usage.provider_usage()["reports"]
+    assert unavailable["unavailable"] is True
+
+
+def test_a_provider_pi_host_no_longer_reports_loses_its_cached_report(pi_host_usage, monkeypatch):
+    answers, _ = pi_host_usage
+    answers += [
+        httpx.Response(200, json=_payload(_provider("mistral", {"window": "month", "usedPercent": 10, "resetsAt": _iso(60)}))),
+        httpx.Response(200, json=_payload(_provider("anthropic", {"window": "5h", "usedPercent": 20, "resetsAt": _iso(60)}))),
+    ]
+    clock = iter([0.0, 60.0])
+    monkeypatch.setattr(usage.time, "monotonic", lambda: next(clock))
+
+    usage.provider_usage()
+    assert usage._last_good.keys() == {"mistral"}
+    usage.provider_usage()
+    assert usage._last_good.keys() == {"anthropic"}
+
+
+def test_pi_host_down_serves_the_last_reports_aged_then_fails(pi_host_usage, monkeypatch):
+    answers, _ = pi_host_usage
+    answers += [
+        httpx.Response(200, json=_payload(_provider("anthropic", {"window": "5h", "usedPercent": 40, "resetsAt": _iso(120 * 60)}))),
         httpx.Response(429, json={"error": {"message": "rate limited", "status": 429}}),
         httpx.Response(429, json={"error": {"message": "rate limited", "status": 429}}),
     ]
