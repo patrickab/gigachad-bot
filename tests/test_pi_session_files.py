@@ -192,6 +192,31 @@ def test_listing_leaves_out_the_subagent_runs_inside_a_session_folder(tmp_path):
     assert [listing.path for listing in listings] == [session]
 
 
+def test_an_unnamed_session_is_titled_by_its_first_prompt(tmp_path):
+    root = tmp_path / "sessions"
+    header = {"type": "session", "version": 3, "id": SESSION_ID, "timestamp": "2026-11-01T10:00:00Z", "cwd": "/repo"}
+    prompt = "fix   the\nlogin " + "x" * 300
+    _write(root / "-repo" / f"2026-11-01T10-00-00-000Z_{SESSION_ID}.jsonl", [
+        header,
+        _message("a0", None, role="assistant", content=[{"type": "text", "text": "the user asked"}]),
+        _message("u1", "a0", role="user", content=[{"type": "text", "text": prompt}]),
+    ])
+
+    [listing] = pi_session_files.list_sessions([root])
+
+    assert listing.title == ("fix the login " + "x" * 300)[: pi_session_files.FIRST_PROMPT_CHARS]
+
+
+def test_a_session_name_wins_over_the_first_prompt(tmp_path):
+    root = tmp_path / "sessions"
+    entries = [*PI_ENTRIES, {"type": "session_info", "id": "s1", "parentId": None, "name": "Named"}]
+    _write(root / "-repo" / f"2026-11-01T10-00-00-000Z_{SESSION_ID}.jsonl", entries)
+
+    [listing] = pi_session_files.list_sessions([root])
+
+    assert listing.title == "Named"
+
+
 def test_read_image_answers_the_stored_bytes_and_type(tmp_path):
     path = _write(tmp_path / "pi.jsonl", PI_ENTRIES)
 
