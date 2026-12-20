@@ -34,13 +34,29 @@ afterEach(() => {
 })
 
 describe("startup read recovery", () => {
+  it("retries a first failure once by itself without showing the banner", async () => {
+    vi.useFakeTimers()
+    const load = vi.fn<(signal: AbortSignal) => Promise<string>>()
+      .mockRejectedValueOnce(new Error("Backend restarting"))
+      .mockResolvedValueOnce("Recovered models")
+    render(<StartupReadProvider><Resource label="Models" load={load} /></StartupReadProvider>)
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    expect(screen.queryByLabelText("Startup connection problems")).not.toBeInTheDocument()
+    expect(screen.getByText("Loading")).toBeVisible()
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_000) })
+    expect(screen.getByText("Recovered models")).toBeVisible()
+    expect(screen.queryByLabelText("Startup connection problems")).not.toBeInTheDocument()
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+
   it("retries only failed data and preserves the draft and successful content", async () => {
     const load = vi.fn<(signal: AbortSignal) => Promise<string>>()
+      .mockRejectedValueOnce(new Error("Network unavailable"))
       .mockRejectedValueOnce(new Error("Network unavailable"))
       .mockResolvedValueOnce("Recovered models")
     const healthy = vi.fn(async () => "Existing projects")
     render(<Workspace load={load} healthy={healthy} />)
-    await screen.findByText("Network unavailable")
+    await screen.findByText("Network unavailable", undefined, { timeout: 4_000 })
     fireEvent.change(screen.getByLabelText("Draft"), { target: { value: "Keep my unsent message" } })
     fireEvent.click(screen.getByRole("button", { name: "Retry" }))
     await screen.findByText("Recovered models")
@@ -48,7 +64,7 @@ describe("startup read recovery", () => {
     expect(screen.getByLabelText("Draft")).toHaveValue("Keep my unsent message")
     expect(screen.getByText("Existing projects")).toBeVisible()
     expect(healthy).toHaveBeenCalledTimes(1)
-    expect(load).toHaveBeenCalledTimes(2)
+    expect(load).toHaveBeenCalledTimes(3)
   })
 
   it("times out a stalled read and rejects its late response after recovery", async () => {
@@ -57,9 +73,10 @@ describe("startup read recovery", () => {
     let signal!: AbortSignal
     const load = vi.fn<(signal: AbortSignal) => Promise<string>>()
       .mockImplementationOnce((nextSignal) => { signal = nextSignal; return late.promise })
+      .mockImplementationOnce(() => deferred<string>().promise)
       .mockResolvedValueOnce("Recovered")
     render(<StartupReadProvider><Resource label="Models" load={load} /></StartupReadProvider>)
-    await act(async () => { await vi.advanceTimersByTimeAsync(15_000) })
+    await act(async () => { await vi.advanceTimersByTimeAsync(15_000 + 2_000 + 15_000) })
     expect(signal.aborted).toBe(true)
     expect(screen.getByText("Unavailable")).toBeVisible()
     expect(screen.getByText(/did not respond within/)).toBeVisible()
@@ -96,7 +113,7 @@ describe("startup read recovery", () => {
     expect(screen.queryByText("Old project")).not.toBeInTheDocument()
     const failing = async () => { throw new Error("Unavailable project") }
     view.rerender(<StartupReadProvider><Resource label="Projects" load={failing} /></StartupReadProvider>)
-    await screen.findByText("Unavailable project")
+    await screen.findByText("Unavailable project", undefined, { timeout: 4_000 })
     view.rerender(<StartupReadProvider><div>Closed workspace</div></StartupReadProvider>)
     await waitFor(() => expect(screen.queryByLabelText("Startup connection problems")).not.toBeInTheDocument())
   })

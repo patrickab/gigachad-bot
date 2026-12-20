@@ -1,5 +1,6 @@
 // Bounds the app's startup reads, reports failures in one banner and retries them without remounting the workspace.
 // - A stuck read switches the connection pool (`leaveConnectionPool`) before it retries; keep each `load` stable
+// - A read that never succeeded retries once by itself after AUTO_RETRY_DELAY_MS (e.g. a backend restart); only its second failure shows the banner
 "use client"
 
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type ReactNode } from "react"
@@ -7,6 +8,7 @@ import { currentConnectionPool, leaveConnectionPool, syncCursorReady } from "@/l
 import { errorMessage } from "@/lib/utils"
 
 const STARTUP_TIMEOUT_MS = 15_000
+const AUTO_RETRY_DELAY_MS = 2_000
 
 type ReadFailure = { label: string; error: string; loading: boolean; retry: () => void }
 type ReportFailure = (id: string, failure: ReadFailure | null) => void
@@ -58,7 +60,9 @@ export function useStartupRead<T>(label: string, load: (signal: AbortSignal) => 
     let disposed = false
     let controller: AbortController | null = null
     let failed = false
+    let autoRetried = false
     let timer: ReturnType<typeof setTimeout> | undefined
+    let autoRetryTimer: ReturnType<typeof setTimeout> | undefined
 
     const run = async () => {
       if (controller) return
@@ -79,12 +83,18 @@ export function useStartupRead<T>(label: string, load: (signal: AbortSignal) => 
         const value = await Promise.race([syncCursorReady().then(() => load(attempt.signal)), timeout])
         if (disposed) return
         applyValue(value)
+        autoRetried = true
         failed = false
         setState({ loading: false, error: null })
         report(id, null)
       } catch (cause) {
         if (disposed) return
         attempt.abort()
+        if (!autoRetried) {
+          autoRetried = true
+          autoRetryTimer = setTimeout(() => { void run() }, AUTO_RETRY_DELAY_MS)
+          return
+        }
         failed = true
         const error = errorMessage(cause, "The backend request failed.")
         setState({ loading: false, error })
@@ -100,6 +110,7 @@ export function useStartupRead<T>(label: string, load: (signal: AbortSignal) => 
     return () => {
       disposed = true
       clearTimeout(timer)
+      clearTimeout(autoRetryTimer)
       controller?.abort()
       retryRef.current = () => {}
       report(id, null)
