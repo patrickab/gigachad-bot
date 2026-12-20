@@ -9,16 +9,17 @@ Pi's model runtime for the gateway and /usage: Pi's registry, `auth.json` and to
 ## Imported by
 
 - [`pi-host/src/gateway/index.ts`](index.ts.md)
+- [`pi-host/src/gateway/previewModel.ts`](previewModel.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`reloadingPiRuntime`](#interface-reloadingPiRuntime) | function | ×1 | ×1 | Pi's runtime, created on first use (a failed start retries), reloading `models.json` when it changed since the last… | `pi-host/src/gateway/runtime.ts:57-83` |
+| [`reloadingPiRuntime`](#interface-reloadingPiRuntime) | function | ×2 | ×2 | Pi's runtime, created on first use (a failed start retries), reloading `models.json` when it changed since the last… | `pi-host/src/gateway/runtime.ts:57-83` |
 
 <a id="interface-reloadingPiRuntime"></a>
 
-**`reloadingPiRuntime`** · `pi-host/src/gateway/runtime.ts:57-83` · function · ×1 files · ×1 uses
+**`reloadingPiRuntime`** · `pi-host/src/gateway/runtime.ts:57-83` · function · ×2 files · ×2 uses
 
 ```ts
 export function reloadingPiRuntime(): () => Promise<Models>

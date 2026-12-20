@@ -21,6 +21,7 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 import psycopg
+from psycopg.conninfo import conninfo_to_dict
 import pytest
 import yaml
 
@@ -57,13 +58,18 @@ def previews(tmp_path, monkeypatch) -> Path:
             stop_preview(directory.name)
 
 
-def _task(tmp_path: Path, preview: dict[str, Any] | None, task_id: str = "task0001") -> FactoryTaskRef:
+def _task(
+    tmp_path: Path, preview: dict[str, Any] | None, task_id: str = "task0001", review_preview: dict[str, Any] | None = None,
+) -> FactoryTaskRef:
     """A task whose branch has a committed `factory.yaml` with *preview*; its recorded worktree is the checkout on `main`."""
     checkout = (tmp_path / f"repo-{task_id}").resolve()
     git(tmp_path, "init", "-q", "-b", "main", str(checkout))
     git(checkout, "commit", "-q", "--allow-empty", "-m", "base")
     git(checkout, "switch", "-q", "-c", "task")
-    (checkout / "factory.yaml").write_text(yaml.safe_dump({"preview": preview} if preview else {"gates": []}))
+    document = {"preview": preview} if preview else {"gates": []}
+    if review_preview:
+        document["review_preview"] = review_preview
+    (checkout / "factory.yaml").write_text(yaml.safe_dump(document))
     git(checkout, "add", "factory.yaml")
     git(checkout, "commit", "-q", "-m", "task")
     git(checkout, "switch", "-q", "main")
@@ -377,3 +383,99 @@ def test_a_failing_setup_command_raises_with_its_output_and_leaves_nothing(tmp_p
 
     assert str(raised.value).endswith("setup went wrong")
     assert not (previews / task.id).exists()
+
+
+@pytest.mark.parametrize(
+    ("server_url", "password"),
+    [("postgresql://dev@db:5432/app", "from-environment"), ("postgresql://dev:own@db:5432/app", "own")],
+)
+def test_a_preview_database_url_carries_the_backends_password(monkeypatch, server_url, password):
+    monkeypatch.setenv("GIGACHAD_DATABASE_URL", server_url)
+    monkeypatch.setenv("PGPASSWORD", "from-environment")
+
+    connection = conninfo_to_dict(factory_preview._preview_database_url("gigachad_preview_x"))
+
+    assert connection == {"user": "dev", "password": password, "host": "db", "port": "5432", "dbname": "gigachad_preview_x"}
+
+
+REVIEW_TASK_ID = "4b5c6d7e-8f90-4a1b-9c2d-3e4f5a6b7c8d"
+GATE_SERVER = [sys.executable, "-m", "http.server", "{port.gate}", "--bind", "127.0.0.1"]
+GATE = {"name": "gate", "argv": GATE_SERVER, "ready_url": "http://127.0.0.1:{port.gate}/"}
+
+
+def _reviewed_task(
+    tmp_path: Path, preview: dict[str, Any], review_preview: dict[str, Any] | None = None, task_id: str = REVIEW_TASK_ID,
+) -> FactoryTaskRef:
+    """A task whose *preview* has a review gate, its branch checked out as the factory runs a review preview."""
+    task = _task(tmp_path, {**preview, "review_gate": GATE}, task_id, review_preview)
+    git(task.worktree, "switch", "-q", "task")
+    return task
+
+
+def _review(command: str, task: FactoryTaskRef, monkeypatch, capsys) -> tuple[int, str, str]:
+    """Exit code, stdout and stderr of `python -m lib.factory_preview <command>` run as factory/preview.sh runs it."""
+    monkeypatch.chdir(task.worktree)
+    monkeypatch.setenv("FACTORY_TASK_ID", task.id)
+    exit_code = factory_preview._main([command])
+    output = capsys.readouterr()
+    return exit_code, output.out, output.err
+
+
+def test_a_review_start_blocks_until_every_process_answers_and_prints_the_url_on_its_own_gate_last(tmp_path, monkeypatch, capsys):
+    slow_web = {**WEB, "argv": ["sh", "-c", f"sleep 1; exec {' '.join(SERVER)}"]}
+    task = _reviewed_task(tmp_path, {**SERVED, "processes": [slow_web]})
+
+    exit_code, stdout, _ = _review("review-start", task, monkeypatch, capsys)
+
+    state = _state(f"review-{task.id}")
+    assert exit_code == 0
+    assert stdout.splitlines()[-1] == f"http://127.0.0.1:{state.ports['gate']}/app?x=1"
+    assert [process.name for process in state.processes] == ["web", "gate"]
+    assert all(factory_preview._responds(process.ready_url) for process in state.processes)
+
+
+@pytest.mark.parametrize(
+    ("line", "review_preview", "error"),
+    [
+        ("echo broken >&2; exit 3", None, "The preview process web is not running:\nbroken"),
+        # The factory's 16 s leave the start 1 s before it keeps `REVIEW_TEARDOWN_SECONDS` for its teardown.
+        ("echo compiling; exec sleep 30", {"ready_timeout_s": 16}, "The preview was not ready after 1 s: web"),
+    ],
+)
+def test_a_failed_or_timed_out_review_start_leaves_nothing(tmp_path, previews, monkeypatch, capsys, line, review_preview, error):
+    pid_file = tmp_path / "pids"
+    task = _reviewed_task(tmp_path, _shell(f"echo $$ >> {pid_file}; {line}"), review_preview)
+
+    exit_code, stdout, stderr = _review("review-start", task, monkeypatch, capsys)
+
+    assert (exit_code, stdout) == (1, "")
+    assert stderr.startswith(error)
+    assert [entry.name for entry in previews.iterdir()] == ["lock"]
+    assert still_running([int(pid) for pid in pid_file.read_text().split()], 5) == []
+
+
+def test_a_failed_review_start_drops_its_database(tmp_path, monkeypatch, capsys, database_url):
+    monkeypatch.setenv("GIGACHAD_DATABASE_URL", database_url)
+    # Preview databases are server-wide: a suite running beside this one must not get the same name.
+    task = _reviewed_task(tmp_path, _shell("exit 3", database=True), task_id=str(uuid4()))
+
+    assert _review("review-start", task, monkeypatch, capsys)[0] == 1
+
+    with psycopg.connect(database_url) as connection:
+        query = "SELECT 1 FROM pg_database WHERE datname = %s"
+        assert connection.execute(query, (f"gigachad_preview_review-{task.id}",)).fetchone() is None
+
+
+def test_a_review_stop_frees_what_its_start_took_spares_the_ui_preview_and_may_run_again(tmp_path, previews, monkeypatch, capsys):
+    task = _reviewed_task(tmp_path, SERVED)
+    start_preview(task)
+    assert _review("review-start", task, monkeypatch, capsys)[0] == 0
+    review = _state(f"review-{task.id}")
+
+    assert _review("review-stop", task, monkeypatch, capsys) == (0, "", "")
+    assert _review("review-stop", task, monkeypatch, capsys) == (0, "", "")
+
+    assert not (previews / f"review-{task.id}").exists()
+    assert still_running([process.pid for process in review.processes], 5) == []
+    assert all(factory_preview._is_bindable(port) for port in review.ports.values())
+    assert _wait_for(task.id, "ready").state == "ready"

@@ -76,7 +76,8 @@
 │   └── tailscale-serve.sh                        Configures Tailnet-only HTTPS ingress; it never makes the backend public.
 ├── factory.yaml                                  What the agent factory needs to know about this repo: hooks, gates, protected paths and the preview. Per-repo settings…
 ├── factory/                                      ?
-│   └── gates.sh                                  The test pipeline: one entry for local runs, the factory's gates (factory.yaml) and checks before a redeploy.
+│   ├── gates.sh                                  The test pipeline: one entry for local runs, the factory's gates (factory.yaml) and checks before a redeploy.
+│   └── preview.sh                                The factory's review preview of a task (factory.yaml `review_preview`, contract review-preview).
 ├── learnharness-overlay/                         ?
 │   ├── embed/                                    ?
 │   │   ├── bridge.tsx                            ?
@@ -134,6 +135,7 @@
 │   │   │   ├── omp.ts                            OMP gateway: Anthropic chat completions through `omp auth-gateway`, the path that worked before the Pi migration.
 │   │   │   ├── openai.ts                         OpenAI chat-completions wire types the gateway accepts and the HTTP error it maps to a status.
 │   │   │   ├── pi-usage-meters.d.ts              Types for the two `pi-usage-meters` core helpers pi-host uses (the package ships plain JS).
+│   │   │   ├── previewModel.ts                   The preview model pin (contract preview-model-pin): `GIGACHAD_PREVIEW_MODEL` names the one model every model call of…
 │   │   │   ├── request.ts                        OpenAI request -> pi-ai context and stream options.
 │   │   │   ├── response.ts                       pi-ai results -> OpenAI chat-completion bodies and SSE chunks.
 │   │   │   ├── runtime.ts                        Pi's model runtime for the gateway and /usage: Pi's registry, `auth.json` and token refresh.
