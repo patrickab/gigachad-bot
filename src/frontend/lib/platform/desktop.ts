@@ -7,6 +7,9 @@
 // - The server origin lives in the webview's `localStorage`, so reading it needs no startup await
 // - Creating it applies the stored page zoom (`core:webview:allow-set-webview-zoom`) and installs Ctrl+= / Ctrl+- /
 //   Ctrl+0 to change it; the zoom lives in `localStorage` too
+// - Creating it with a stored server origin runs the one update check of this page load (`desktop_update_check`, no arguments), and
+//   on `available` shows an app-wide "Updating…" pill and calls `desktop_update_install`, which relaunches the app on
+//   success; failures only `console.warn` and remove the pill. Never later in a session: a running turn stays untouched
 import { notifyThroughWebApi, pickFilesThroughInput } from "./browser"
 import type { Platform } from "./index"
 
@@ -29,6 +32,10 @@ const HAS_SCHEME = /^[a-z][a-z\d+.-]*:\/\//i
 // Quotes, backticks and angle brackets a pasted address (e.g. from Markdown) often carries around it
 const WRAPPING = /^[\s`'"<]+|[\s`'">]+$/g
 const HOSTNAME = /^(\[[\da-f:.]+\]|[a-z\d.-]+)$/i
+
+export const UPDATING_INDICATOR_ID = "desktop-updating"
+
+type UpdateCheck = { kind: "none" } | { kind: "available"; version: string }
 
 /** Tauri's internals when the page runs inside the desktop app, else undefined. */
 export function tauriInternals(page: Window): TauriInternals | undefined {
@@ -161,6 +168,45 @@ function installZoom(page: Window, internals: TauriInternals): void {
   page.addEventListener("wheel", onWheel, { capture: true, passive: false })
 }
 
+/** Show a small fixed "Updating…" pill in the app's look; returns its removal. */
+function showUpdatingIndicator(page: Window): () => void {
+  const indicator = page.document.createElement("div")
+  indicator.id = UPDATING_INDICATOR_ID
+  indicator.setAttribute("role", "status")
+  indicator.textContent = "Updating…"
+  Object.assign(indicator.style, {
+    position: "fixed",
+    bottom: "12px",
+    right: "12px",
+    zIndex: "2147483647",
+    padding: "4px 10px",
+    borderRadius: "9999px",
+    fontSize: "12px",
+    background: "var(--surface-elevated)",
+    color: "var(--ink-muted)",
+    border: "1px solid var(--divider)",
+    pointerEvents: "none",
+  })
+  // The module may load before `<body>` exists
+  ;(page.document.body ?? page.document.documentElement).append(indicator)
+  return () => indicator.remove()
+}
+
+/** Check once for a newer app build and install it; the app relaunches on success. */
+async function updateApp(page: Window, internals: TauriInternals): Promise<void> {
+  let removeIndicator: (() => void) | undefined
+  try {
+    const check = (await internals.invoke("desktop_update_check")) as UpdateCheck
+    if (check.kind !== "available") return
+    removeIndicator = showUpdatingIndicator(page)
+    await internals.invoke("desktop_update_install")
+  } catch (error) {
+    console.warn("desktop update failed", error)
+  } finally {
+    removeIndicator?.()
+  }
+}
+
 export function createDesktopPlatform(page: Window, internals: TauriInternals): Platform {
   const openExternal = async (url: string) => {
     const protocol = parseUrl(url)?.protocol
@@ -171,6 +217,7 @@ export function createDesktopPlatform(page: Window, internals: TauriInternals): 
   }
   installExternalLinkHandler(page, openExternal)
   installZoom(page, internals)
+  if (storedServerOrigin()) void updateApp(page, internals)
   return {
     kind: "desktop",
     hasFeature: () => true,

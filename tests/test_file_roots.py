@@ -35,6 +35,21 @@ def test_tree_lists_every_non_ignored_file_by_full_name(tmp_path):
     assert [child["name"] for child in root["children"]] == [".gitignore", "App.tsx", "main.py", "paper.pdf", "Untitled.md"]
 
 
+def test_a_linked_worktree_below_a_mount_is_not_listed_but_a_submodule_is(tmp_path):
+    for name in ("main.py", "slot-1/main.py", "vendored/lib.py"):
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_text("")
+    (tmp_path / "slot-1/.git").write_text("gitdir: /repo/.git/worktrees/slot-1\n")
+    (tmp_path / "vendored/.git").write_text("gitdir: ../.git/modules/vendored\n")
+    roots = mounted_roots(tmp_path)
+
+    [root] = roots.tree()
+    assert [child["name"] for child in root["children"]] == ["vendored", "main.py"]
+    assert [file["name"] for file in roots.list_files()] == ["main.py", "lib.py"]
+    [worktree] = mounted_roots(tmp_path / "slot-1").tree()
+    assert [child["name"] for child in worktree["children"]] == ["main.py"]
+
+
 def test_listing_follows_an_edited_gitignore(tmp_path):
     for name in ("notes.md", "debug.log"):
         (tmp_path / name).write_text("")

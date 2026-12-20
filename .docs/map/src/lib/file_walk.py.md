@@ -20,12 +20,12 @@ Ignore-aware listing of a directory, as the file tree and the flat file lists sh
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`build_tree`](#interface-build_tree) | function | ×2 | ×2 | Folder and file nodes below *directory*, folders without listed files pruned. | `src/lib/file_walk.py:113-125` |
-| [`walk_files`](#interface-walk_files) | function | ×2 | ×4 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/file_walk.py:103-110` |
+| [`build_tree`](#interface-build_tree) | function | ×2 | ×2 | Folder and file nodes below *directory*, folders without listed files pruned. | `src/lib/file_walk.py:130-142` |
+| [`walk_files`](#interface-walk_files) | function | ×2 | ×4 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/file_walk.py:120-127` |
 
 <a id="interface-build_tree"></a>
 
-**`build_tree`** · `src/lib/file_walk.py:113-125` · function · ×2 files · ×2 uses
+**`build_tree`** · `src/lib/file_walk.py:130-142` · function · ×2 files · ×2 uses
 
 ```python
 def build_tree(directory: Path | str, inherited: _IgnoreLayers = ()) -> list[dict]
@@ -35,7 +35,7 @@ Folder and file nodes below *directory*, folders without listed files pruned.
 
 <a id="interface-walk_files"></a>
 
-**`walk_files`** · `src/lib/file_walk.py:103-110` · function · ×2 files · ×4 uses
+**`walk_files`** · `src/lib/file_walk.py:120-127` · function · ×2 files · ×4 uses
 
 ```python
 def walk_files(base: Path | str, inherited: _IgnoreLayers = ()) -> Iterator[os.DirEntry]

@@ -76,10 +76,27 @@ def _is_build_output(entry: os.DirEntry, siblings: dict[str, os.DirEntry]) -> bo
     return source is not None and source.is_file()
 
 
+def _is_linked_worktree(directory: str) -> bool:
+    """Whether *directory* is a git linked worktree: its `.git` is a file pointing into a clone's `.git/worktrees/`.
+
+    Submodules also have a `.git` file, but it points into `.git/modules/`, so they stay listed.
+    """
+    try:
+        with open(os.path.join(directory, ".git"), encoding="utf-8") as marker:
+            pointer = marker.readline(4096)
+    except (OSError, UnicodeDecodeError):
+        return False
+    return pointer.startswith("gitdir:") and "/worktrees/" in pointer.replace(os.sep, "/")
+
+
 def _visible_entries(directory: Path | str, inherited: _IgnoreLayers) -> tuple[list[tuple[os.DirEntry, bool]], _IgnoreLayers]:
-    """Entries of *directory* as ``(entry, is_dir)`` minus skipped, git-ignored and LaTeX build output ones, plus the layers for its children.
+    """Entries of *directory* as ``(entry, is_dir)`` minus skipped, git-ignored and LaTeX build output ones.
+
+    Also returns the ignore layers for its children.
 
     An ignored folder is dropped whole, as in git, so nothing inside it can be re-included.
+    A linked worktree below *directory* is dropped whole too: it repeats its clone's files. *directory* itself is
+    listed even when it is one, so a worktree shown as a mount's root still has its files.
     """
     layers = _with_gitignore(directory, inherited)
     if BUILD_DIRECTORY in Path(directory).parts:
@@ -94,7 +111,7 @@ def _visible_entries(directory: Path | str, inherited: _IgnoreLayers) -> tuple[l
         # A linked worktree's `.git` is a file pointing at the clone, skipped like the folder.
         if (is_dir and entry.name in _SKIP_DIRS) or entry.name == ".git" or _is_ignored(entry.path, is_dir, layers):
             continue
-        if _is_build_output(entry, siblings):
+        if _is_build_output(entry, siblings) or (is_dir and _is_linked_worktree(entry.path)):
             continue
         visible.append((entry, is_dir))
     return visible, layers
