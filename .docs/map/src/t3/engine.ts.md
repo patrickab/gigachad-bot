@@ -25,7 +25,7 @@ Invariants:
 - Only bare harnesses (pi-bare, claude-bare, codex-bare) get capabilities; every other harness gets none
 - A bare harness declares every group capability except the union of the groups' UNPROVEN_CAPABILITIES_BY_HARNESS for it; declaring one needs no edit here
 - projectFor is the only code that finds or creates a workspace's project, for createSession and importNative alike
-- createSession checks hook support (beforeTool needs toolHooks) first, then adds the harness's tool gate to the agent (gatedAgent) and translates the definition (reading its context files) before the workspace check and before anything is sent
+- createSession checks hook support (beforeTool needs toolHooks; on Claude also gateable alsoTools) first, then adds the harness's tool gate to the agent (gatedAgent, by harness; Claude's agent stays unchanged) and translates the definition (reading its context files) before the workspace check and before anything is sent
 - The launch's runtimeMode comes from runtimeModeFor: approval-required with beforeTool, full-access otherwise
 - createSession registers hooks only after the workspace is recorded; the registration resolves once the session's thread snapshot is applied
 - One RunHookRegistry per T3Engine: deleteSession unregisters the session's hooks before deleting, close unregisters all before closing the wire
@@ -55,6 +55,7 @@ Facts:
 - [`src/t3/nativeImport.ts`](nativeImport.ts.md)
 - [`src/t3/pendingMessages.ts`](pendingMessages.ts.md)
 - [`src/t3/removeTurn.ts`](removeTurn.ts.md)
+- [`src/t3/runHooks.ts`](runHooks.ts.md)
 - [`src/t3/sessionDeletion.ts`](sessionDeletion.ts.md)
 - [`src/t3/sessionListing.ts`](sessionListing.ts.md)
 - [`src/t3/statusItems.ts`](statusItems.ts.md)
@@ -73,11 +74,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`T3Engine`](#interface-T3Engine) | class | ×1 | ×1 |  | `src/t3/engine.ts:153-385` |
+| [`T3Engine`](#interface-T3Engine) | class | ×1 | ×1 |  | `src/t3/engine.ts:159-415` |
 
 <a id="interface-T3Engine"></a>
 
-**`T3Engine`** · `src/t3/engine.ts:153-385` · class · ×1 files · ×1 uses
+**`T3Engine`** · `src/t3/engine.ts:159-415` · class · ×1 files · ×1 uses
 
 ```ts
 export class T3Engine implements Engine

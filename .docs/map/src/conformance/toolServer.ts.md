@@ -18,11 +18,11 @@ Conformance suite: the tool server kit end to end through an engine. A session s
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerToolServerSuite`](#interface-registerToolServerSuite) | function | ×1 | ×1 |  | `src/conformance/toolServer.ts:41-155` |
+| [`registerToolServerSuite`](#interface-registerToolServerSuite) | function | ×1 | ×1 |  | `src/conformance/toolServer.ts:41-156` |
 
 <a id="interface-registerToolServerSuite"></a>
 
-**`registerToolServerSuite`** · `src/conformance/toolServer.ts:41-155` · function · ×1 files · ×1 uses
+**`registerToolServerSuite`** · `src/conformance/toolServer.ts:41-156` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerToolServerSuite(subject: ConformanceSubject): void

@@ -54,6 +54,7 @@ Facts:
 - [`src/t3/errors.ts`](errors.ts.md)
 - [`src/t3/mapping.ts`](mapping.ts.md)
 - [`src/t3/pendingMessages.ts`](pendingMessages.ts.md)
+- [`src/t3/piToolHooks.ts`](piToolHooks.ts.md)
 - [`src/t3/statusItems.ts`](statusItems.ts.md)
 - [`src/t3/threadRuns.ts`](threadRuns.ts.md)
 - [`src/t3/transcript.ts`](transcript.ts.md)
@@ -69,15 +70,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CAPABILITIES`](#interface-CAPABILITIES) | constant | ×0 | ×0 |  | `src/t3/events.ts:117` |
-| [`EventBody`](#interface-EventBody) | type | ×0 | ×0 | A contract event before the cursor, session and time of its stream value are attached. | `src/t3/events.ts:176` |
-| [`ThreadState`](#interface-ThreadState) | type | ×0 | ×0 | What the session scope's events are derived from: the thread record, its runs, run attempts and provider turns by id,… | `src/t3/events.ts:220-231` |
-| [`events`](#interface-events) | function | ×0 | ×0 |  | `src/t3/events.ts:248-259` |
-| [`threadValueEvents`](#interface-threadValueEvents) | function | ×0 | ×0 | The contract events one thread stream value makes, in order; updates `state` to after the value. The one place a thread… | `src/t3/events.ts:266-271` |
+| [`CAPABILITIES`](#interface-CAPABILITIES) | constant | ×0 | ×0 |  | `src/t3/events.ts:120` |
+| [`EventBody`](#interface-EventBody) | type | ×0 | ×0 | A contract event before the cursor, session and time of its stream value are attached. | `src/t3/events.ts:179` |
+| [`ThreadState`](#interface-ThreadState) | type | ×0 | ×0 | What the session scope's events are derived from: the thread record, its runs, run attempts and provider turns by id,… | `src/t3/events.ts:223-235` |
+| [`events`](#interface-events) | function | ×0 | ×0 |  | `src/t3/events.ts:253-264` |
+| [`threadValueEvents`](#interface-threadValueEvents) | function | ×0 | ×0 | The contract events one thread stream value makes, in order; updates `state` to after the value. The one place a thread… | `src/t3/events.ts:271-276` |
 
 <a id="interface-CAPABILITIES"></a>
 
-**`CAPABILITIES`** · `src/t3/events.ts:117` · constant · ×0 files · ×0 uses
+**`CAPABILITIES`** · `src/t3/events.ts:120` · constant · ×0 files · ×0 uses
 
 ```ts
 export const CAPABILITIES: ReadonlySet<Capability>
@@ -85,7 +86,7 @@ export const CAPABILITIES: ReadonlySet<Capability>
 
 <a id="interface-EventBody"></a>
 
-**`EventBody`** · `src/t3/events.ts:176` · type · ×0 files · ×0 uses
+**`EventBody`** · `src/t3/events.ts:179` · type · ×0 files · ×0 uses
 
 ```ts
 export type EventBody<Event = EngineEvent>
@@ -95,7 +96,7 @@ A contract event before the cursor, session and time of its stream value are att
 
 <a id="interface-ThreadState"></a>
 
-**`ThreadState`** · `src/t3/events.ts:220-231` · type · ×0 files · ×0 uses
+**`ThreadState`** · `src/t3/events.ts:223-235` · type · ×0 files · ×0 uses
 
 ```ts
 export type ThreadState
@@ -108,7 +109,7 @@ id and the unread steer items by item id.
 
 <a id="interface-events"></a>
 
-**`events`** · `src/t3/events.ts:248-259` · function · ×0 files · ×0 uses
+**`events`** · `src/t3/events.ts:253-264` · function · ×0 files · ×0 uses
 
 ```ts
 export function events(
@@ -120,7 +121,7 @@ export function events(
 
 <a id="interface-threadValueEvents"></a>
 
-**`threadValueEvents`** · `src/t3/events.ts:266-271` · function · ×0 files · ×0 uses
+**`threadValueEvents`** · `src/t3/events.ts:271-276` · function · ×0 files · ×0 uses
 
 ```ts
 export function threadValueEvents(state: ThreadState, value: SequencedThreadValue, history: MappedHistory): EventBody[]

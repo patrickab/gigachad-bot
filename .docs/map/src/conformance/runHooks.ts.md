@@ -1,0 +1,29 @@
+# `src/conformance/runHooks.ts`
+
+Conformance suite: run hooks (`createSession`'s `hooks`, `attachHooks`) on every subject. `onRunEnd` is checked against…
+
+## Directory
+
+- [`src/conformance/`](../conformance.md)
+
+## Imports
+
+- [`src/conformance/subject.ts`](subject.ts.md)
+
+## Imported by
+
+- [`src/conformance/index.ts`](index.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`registerRunHookSuite`](#interface-registerRunHookSuite) | function | ×1 | ×1 |  | `src/conformance/runHooks.ts:125-535` |
+
+<a id="interface-registerRunHookSuite"></a>
+
+**`registerRunHookSuite`** · `src/conformance/runHooks.ts:125-535` · function · ×1 files · ×1 uses
+
+```ts
+export function registerRunHookSuite(subject: ConformanceSubject): void
+```

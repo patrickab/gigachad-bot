@@ -27,6 +27,7 @@
 | [`notices.ts`](conformance/notices.ts.md)                   | Conformance suite: a notice a harness raises in a turn is a `notice` item, live and in the transcript, never a `native`… |
 | [`pendingMessages.ts`](conformance/pendingMessages.ts.md)   | Conformance suite: `pendingMessages` and the `pending.updated` events of a harness declaring `steer` or `queue`. |
 | [`removeTurn.ts`](conformance/removeTurn.ts.md)             | Conformance suite: `removeTurn` on a harness declaring `checkpoints`. One session runs three file-writing turns; its… |
+| [`runHooks.ts`](conformance/runHooks.ts.md)                 | Conformance suite: run hooks (`createSession`'s `hooks`, `attachHooks`) on every subject. `onRunEnd` is checked against… |
 | [`sessionDeletion.ts`](conformance/sessionDeletion.ts.md)   | Conformance suite: `deleteSession` on a session with a running turn, a written workspace file and (with `fork`) a fork.… |
 | [`sessionImport.ts`](conformance/sessionImport.ts.md)       | Conformance suite: `importNative` turns a native session file of the subject's harness into an idle session that… |
 | [`sessionListing.ts`](conformance/sessionListing.ts.md)     | Conformance suite: `list` (order, paging, filters), `archive` and `pin` (flags in `getSession` and `list`) and `search`… |

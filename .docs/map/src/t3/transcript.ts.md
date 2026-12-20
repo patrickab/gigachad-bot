@@ -21,12 +21,13 @@ A session's transcript on the t3 fork and the images it references.
 - [`src/t3/contextBreakdown.ts`](contextBreakdown.ts.md)
 - [`src/t3/engine.ts`](engine.ts.md)
 - [`src/t3/events.ts`](events.ts.md)
+- [`src/t3/runHooks.ts`](runHooks.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`storedTranscript`](#interface-storedTranscript) | function | ×2 | ×2 | The thread's stored fork items, oldest first. | `src/t3/transcript.ts:111-121` |
+| [`storedTranscript`](#interface-storedTranscript) | function | ×3 | ×3 | The thread's stored fork items, oldest first. | `src/t3/transcript.ts:111-121` |
 | [`MappedHistory`](#interface-MappedHistory) | type | ×1 | ×5 | A session's mapped items and its completed fold records, both oldest first: what a fold or prune record reads. | `src/t3/transcript.ts:97` |
 | [`mapStoredHistory`](#interface-mapStoredHistory) | function | ×1 | ×1 |  | `src/t3/transcript.ts:99-108` |
 | [`mapStoredItems`](#interface-mapStoredItems) | function | ×1 | ×1 | The contract's items of stored fork items, oldest first, each mapped with the items before it. | `src/t3/transcript.ts:92-94` |
@@ -37,7 +38,7 @@ A session's transcript on the t3 fork and the images it references.
 
 <a id="interface-storedTranscript"></a>
 
-**`storedTranscript`** · `src/t3/transcript.ts:111-121` · function · ×2 files · ×2 uses
+**`storedTranscript`** · `src/t3/transcript.ts:111-121` · function · ×3 files · ×3 uses
 
 ```ts
 export async function storedTranscript(wire: Wire, id: SessionId): Promise<T3TurnItem[]>
