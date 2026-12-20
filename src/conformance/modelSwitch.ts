@@ -18,7 +18,7 @@ import { useEngine, useHarnessCapabilities, type ConformanceSubject } from "./su
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
-const ALL_THINKING_LEVELS: ThinkingLevel[] = ["off", "minimal", "low", "medium", "high", "xhigh"];
+const ALL_THINKING_LEVELS: ThinkingLevel[] = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 
 export function registerModelSwitchSuite(subject: ConformanceSubject): void {
   describe(`${subject.name}: model switch`, () => {

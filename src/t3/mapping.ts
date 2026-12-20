@@ -40,6 +40,7 @@ import type { T3TurnTokenUsage, T3UsageRecords } from "./contextUsage";
 import type {
   T3ContextRecord,
   T3MessageContext,
+  T3ModelOptionDescriptor,
   T3ModelSelection,
   T3Provider,
   T3ProviderModel,
@@ -55,14 +56,27 @@ const ACTIVE_RUN_STATUSES: ReadonlySet<T3RunStatus> = new Set([
   "running",
   "waiting",
 ]);
-const THINKING_OPTION_ID = "thinking";
+/**
+ * Option ids the fork uses for a model's reasoning level, one per agent (Pi `thinking`, Claude `effort`, Codex
+ * `reasoningEffort`, ...). Mirrors the fork's `REASONING_EFFORT_OPTION_IDS` (client-runtime `threadExecution.ts`).
+ */
+const REASONING_OPTION_IDS: ReadonlySet<string> = new Set([
+  "reasoningEffort",
+  "effort",
+  "reasoning",
+  "variant",
+  "reasoning_effort",
+  "thinking_level",
+  "thought_level",
+  "thinking",
+]);
 
 /** The fork's hold flag of a queued run, read only here. */
 type T3QueuedRun = T3Run & { queueHeld?: boolean };
 
 /** A run with the facts its result depends on, each set where `isAssistantTextNeeded` / `isUsageNeeded` asked. */
 export type T3RunWithFacts = T3Run & { hasAssistantText?: boolean; usage?: TurnUsage | null };
-const THINKING_LEVELS: readonly ThinkingLevel[] = ["off", "minimal", "low", "medium", "high", "xhigh"];
+const THINKING_LEVELS: readonly ThinkingLevel[] = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 
 export type RunReference = { threadId: string; runId: string };
 
@@ -110,10 +124,24 @@ export function toSessionSummary({ thread, runs }: T3ThreadProjection): SessionS
   return parent === null ? summary : { ...summary, parent: parent as SessionId };
 }
 
-/** The selection's thinking option when it holds one of the contract's levels, else `null`. */
+/** The selection's reasoning option when it holds one of the contract's levels, else `null`. */
 export function thinkingLevelOf(selection: T3ModelSelection): ThinkingLevel | null {
-  const value = selection.options?.find((option) => option.id === THINKING_OPTION_ID)?.value;
+  const value = selection.options?.find((option) => isReasoningOptionId(option.id))?.value;
   return THINKING_LEVELS.find((level) => level === value) ?? null;
+}
+
+export function isReasoningOptionId(id: string): boolean {
+  return REASONING_OPTION_IDS.has(id);
+}
+
+/**
+ * The model's reasoning control as the fork's own UI finds it (`isReasoningSelect`): a select the agent marked
+ * `reasoning`, or one with a known reasoning id.
+ */
+export function reasoningOptionOf(model: T3ProviderModel): T3ModelOptionDescriptor | undefined {
+  return model.capabilities?.optionDescriptors.find(
+    (option) => option.type === "select" && (option.role === "reasoning" || isReasoningOptionId(option.id)),
+  );
 }
 
 /** `next` as a run event reports it, keeping the output `previous` already had. */
@@ -216,13 +244,13 @@ export function toHarness(provider: T3Provider, capabilities: ReadonlySet<Capabi
   };
 }
 
-function toModel(model: T3ProviderModel): Model {
+export function toModel(model: T3ProviderModel): Model {
   return { id: model.slug as ModelId, label: model.name, contextWindow: null, thinkingLevels: thinkingLevelsOf(model) };
 }
 
+/** The reasoning control's choices that are contract levels; others, such as Claude's `default`, are dropped. */
 function thinkingLevelsOf(model: T3ProviderModel): ThinkingLevel[] {
-  const thinkingOption = model.capabilities?.optionDescriptors.find((option) => option.id === THINKING_OPTION_ID);
-  const offeredIds = new Set((thinkingOption?.options ?? []).map((option) => option.id));
+  const offeredIds = new Set((reasoningOptionOf(model)?.options ?? []).map((option) => option.id));
   return THINKING_LEVELS.filter((level) => offeredIds.has(level));
 }
 
