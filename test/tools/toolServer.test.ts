@@ -20,6 +20,7 @@ import {
   type ToolContext,
   type ToolResult,
   type ToolServer,
+  type ThreadItemPart,
   type ToolServerOptions,
   type UiOnlyPart,
 } from "../../src/tools";
@@ -337,6 +338,82 @@ describe("UI-only output", () => {
 
     await client.callTool({ name: "alpha" });
     expect(parts).toEqual([]);
+  });
+});
+
+describe("status lines and notices", () => {
+  const ORIGIN = { kind: "toolServer", server: "consumer" } as const;
+  const expectedItems = (session: SessionId): ThreadItemPart[] => [
+    { session, at: expect.any(String), item: { type: "status", origin: ORIGIN, key: "runs", text: "2 running" } },
+    { session, at: expect.any(String), item: { type: "status", origin: ORIGIN, key: "runs", text: null } },
+    { session, at: expect.any(String), item: { type: "notice", origin: ORIGIN, level: "warning", text: "slow" } },
+  ];
+
+  function reportingTool(): Tool {
+    return {
+      name: "runner",
+      description: "Reports progress",
+      inputSchema: { type: "object" },
+      async call(_input, context) {
+        context.status("runs", "2 running");
+        context.status("runs", null);
+        context.notice({ level: "warning", text: "slow" });
+        return { text: "started" };
+      },
+    };
+  }
+
+  async function startReportingServer() {
+    const items: ThreadItemPart[] = [];
+    const { server } = await startServer({
+      tools: [reportingTool()],
+      fixedTokens: [{ token: FIXED_TOKEN, role: "terminal", tools: ["runner"] }],
+      onThreadItem: (part) => items.push(part),
+    });
+    return { server, items };
+  }
+
+  function expectValidTimes(items: ThreadItemPart[]): void {
+    for (const { at } of items) expect(Number.isNaN(Date.parse(at))).toBe(false);
+  }
+
+  test("set, cleared and raised inside a tool call reach onThreadItem with the server's origin", async () => {
+    const { server, items } = await startReportingServer();
+    const client = await connectClient(server, await boundToken(server, ["runner"]));
+
+    await client.callTool({ name: "runner" });
+    expect(items).toEqual(expectedItems(SESSION));
+    expectValidTimes(items);
+  });
+
+  test("set, cleared and raised by the server after the call returned reach onThreadItem", async () => {
+    const { server, items } = await startReportingServer();
+    const client = await connectClient(server, await boundToken(server, ["runner"]));
+    await client.callTool({ name: "runner" });
+    items.length = 0;
+
+    server.status(SESSION, "runs", "2 running");
+    server.status(SESSION, "runs", null);
+    server.notice(SESSION, { level: "warning", text: "slow" });
+    expect(items).toEqual(expectedItems(SESSION));
+    expectValidTimes(items);
+  });
+
+  test("a fixed-token client's items reach onThreadItem and its event stream", async () => {
+    const { server, items } = await startReportingServer();
+    const events = eventReader(await openEventStream(server, "pi-a"));
+    const client = await connectClient(server, FIXED_TOKEN, { "Harness-Bridge-Session": "pi-a" });
+
+    await client.callTool({ name: "runner" });
+    expect(items).toEqual(expectedItems("pi-a" as SessionId));
+    for (const item of items) expect(await events.next()).toMatchObject({ event: "thread-item", data: item });
+    await events.cancel();
+  });
+
+  test("an empty status key rejects without an item", async () => {
+    const { server, items } = await startReportingServer();
+    expect(() => server.status(SESSION, "", "x")).toThrow(EngineError);
+    expect(items).toEqual([]);
   });
 });
 

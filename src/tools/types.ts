@@ -3,7 +3,9 @@
 // Built on the engine contract (`src/contract.ts`) alone: nothing of the t3 adapter is imported here or by the kit.
 // `createToolServer` (src/tools/toolServer.ts) produces a `ToolServer`; `runRole` (src/roles/runRole.ts) issues and
 // binds its grants for a role's `serverTools`.
-import type { Engine, Json, JsonSchema, McpServer, SessionId } from "../contract";
+// Status lines and notices of a tool (contract `thread-features`) never reach an engine transcript: the kit hands them
+// to the consumer as the same neutral items, with origin `{ kind: "toolServer", server: <name> }`.
+import type { Engine, Json, JsonSchema, McpServer, Notice, SessionId, StatusLine } from "../contract";
 
 export type ToolServerOptions = {
   /** Name of the MCP entry in a thread's definition, and the server name a role file's `serverTools` uses. */
@@ -20,6 +22,8 @@ export type ToolServerOptions = {
   statePath?: string;
   /** Gets every UI-only part a tool returns, of every session. */
   onUiOnly?(part: UiOnlyPart): void;
+  /** Gets every status line and notice a tool sets or raises, of every session. */
+  onThreadItem?(part: ThreadItemPart): void;
 };
 
 export type FixedToken = { token: string; role: string; tools: readonly string[] };
@@ -41,6 +45,10 @@ export type ToolContext = {
   signal: AbortSignal;
   /** `server.wake(session, line)`; stays usable after `call` returned (a tool that waits for something in the background). */
   wake(line: string): Promise<void>;
+  /** `server.status(session, key, text)`; `text: null` clears the line. */
+  status(key: string, text: string | null): void;
+  /** `server.notice(session, notice)`. */
+  notice(notice: Omit<Notice, "origin">): void;
 };
 
 export type ToolResult = {
@@ -49,6 +57,13 @@ export type ToolResult = {
   isError?: boolean;
   /** Long output for the consumer's UI only; never part of the MCP result. */
   uiOnly?: Json;
+};
+
+export type ThreadItemPart = {
+  session: SessionId;
+  /** When the tool set or raised it, ISO 8601. */
+  at: string;
+  item: ({ type: "status" } & StatusLine) | ({ type: "notice" } & Notice);
 };
 
 export type UiOnlyPart = {
@@ -74,6 +89,9 @@ export interface ToolServer {
   /** Drops every token bound to `session`; a session without one: no-op. */
   revoke(session: SessionId): Promise<void>;
   wake(session: SessionId, line: string): Promise<void>;
+  /** Sets (`text` a string) or clears (`null`) a status line of `session`, e.g. for background work after a call. */
+  status(session: SessionId, key: string, text: string | null): void;
+  notice(session: SessionId, notice: Omit<Notice, "origin">): void;
   /** Stops listening, ends open event streams and running calls (their `signal` aborts); idempotent. Bound tokens stay in `statePath`. */
   close(): Promise<void>;
 }

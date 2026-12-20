@@ -21,6 +21,7 @@ import {
   fail,
   FAKE_CLAUDE_MODEL,
   FAKE_CLAUDE_USAGE_METERS,
+  holdSteer,
   listServerTools,
   loadedDefinition,
   reasoning,
@@ -83,6 +84,7 @@ runConformance({
     listServerTools,
     callServerTool,
     spawnSubagent,
+    holdSteer,
   },
   toolNames: {
     read: "Read",

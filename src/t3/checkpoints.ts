@@ -11,6 +11,7 @@
 // - A forked thread does not inherit its source's agent definition: `fork` PUTs the source's for the new thread id
 //   before dispatching, and rejects `unsupported` when this connection does not hold the source's definition
 // - Declares the capabilities it supports in `CAPABILITIES`; `engine.ts` assembles the engine's set from it
+// - The captured projection and the rollback are shared with `removeTurn.ts`, which rolls back by turn
 // Works with `engine.ts` (delegates here), `threadRuns.ts` (following the thread), `mapping.ts` (shapes),
 // `agentDefinition.ts` (the definitions a fork copies).
 import {
@@ -36,12 +37,13 @@ export const CAPABILITIES: ReadonlySet<Capability> = new Set(["checkpoints", "fo
 const COMMAND_ORIGIN = { createdBy: "user", creationSource: "server" } as const;
 const BASELINE_RUN_COUNT = 0;
 
-/** The fork's checkpoint record, as far as this module reads it. */
-type T3Checkpoint = {
+/** The fork's checkpoint record, as far as the adapter reads it; the baseline has no run and ordinal 0. */
+export type T3Checkpoint = {
   id: string;
   scopeId: string;
   runId: string | null;
   appRunOrdinal: number | null;
+  ordinalWithinScope: number;
   status: "ready" | "missing" | "error" | "stale";
   capturedAt: string;
 };
@@ -49,7 +51,7 @@ type T3Checkpoint = {
 /** A run with the checkpoint the fork captured for it, `null` until captured. */
 type T3RunWithCheckpoint = T3Run & { checkpointId: string | null };
 
-type T3CheckpointProjection = { thread: T3Thread; runs: T3Run[]; checkpoints: T3Checkpoint[] };
+export type T3CheckpointProjection = { thread: T3Thread; runs: T3Run[]; checkpoints: T3Checkpoint[] };
 
 type T3RollbackThread = { rollbackFailure?: { requestId: string; message: string } | null };
 
@@ -72,6 +74,16 @@ export async function rewind(
   { restoreFiles = true }: { restoreFiles?: boolean } = {},
 ): Promise<void> {
   const target = findCheckpoint(await restorableCheckpoints(wire, id), checkpointId);
+  await rollbackTo(wire, id, target, restoreFiles);
+}
+
+/** Rolls the session back to `target` and resolves once the fork has restored transcript (and files when asked). */
+export async function rollbackTo(
+  wire: Wire,
+  id: SessionId,
+  target: Pick<T3Checkpoint, "id" | "scopeId">,
+  restoreFiles: boolean,
+): Promise<void> {
   const commandId = crypto.randomUUID();
   const rollback = () =>
     wire.call("orchestration.dispatchCommand", {
@@ -135,19 +147,24 @@ export async function diff(
   return splitUnifiedPatch(turnDiff.diff);
 }
 
-/** The session's checkpoints a rewind can return to, oldest first, once every completed run has one. */
-async function restorableCheckpoints(wire: Wire, id: SessionId): Promise<RestorableCheckpoint[]> {
+/** The session's runs and checkpoint records (the baseline too), read once every completed run has its checkpoint. */
+export async function capturedCheckpointProjection(wire: Wire, id: SessionId): Promise<T3CheckpointProjection> {
   await watchThreadRuns(wire, id, (runs) => {
     const completedRuns = [...runs.values()].filter((run) => run.status === "completed");
     const isEveryCheckpointCaptured = completedRuns.every((run) => (run as T3RunWithCheckpoint).checkpointId !== null);
     return isEveryCheckpointCaptured ? true : undefined;
   });
-  const projection = await translatingWireErrors(
+  return translatingWireErrors(
     wire.call<T3CheckpointProjection>("orchestration.getThreadProjection", {
       threadId: id,
       fields: ["runs", "checkpoints"],
     }),
   );
+}
+
+/** The session's checkpoints a rewind can return to, oldest first, once every completed run has one. */
+async function restorableCheckpoints(wire: Wire, id: SessionId): Promise<RestorableCheckpoint[]> {
+  const projection = await capturedCheckpointProjection(wire, id);
   const completedRunIds = new Set(projection.runs.filter((run) => run.status === "completed").map((run) => run.id));
   const isRestorable = (checkpoint: T3Checkpoint): checkpoint is RestorableCheckpoint =>
     checkpoint.status === "ready" &&

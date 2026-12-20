@@ -10,12 +10,17 @@
 // - A harness subagent (fork `subagent` item with a `childThreadId`) becomes a `subagent` item naming the child thread
 //   as its session; titled by the item's title, else its prompt (which the live wire may omit). Without a child thread there is no session to name,
 //   so it stays `native`
+// - A fork `system_notice` (every harness) becomes a `notice` item with harness origin and no action
+// - Pi's fold and prune records (`dynamic_tool`) become `context_folded` / `context_pruned` items by
+//   `contextEdits.ts`, which needs the session's items before the record; while running they map to nothing (their
+//   details come at the end), and a record that does not resolve stays a tool_call + tool_result
 // - Every other kind the contract has no type for passes through unread as `native`, never dropped
 // - A `user` item shows the text as it was sent: the context references the adapter appended are stripped
 // - Declares by hand the fork fields it reads (fork: `packages/contracts/src/orchestrationV2.ts`, `turnItemSchema`)
-// Works with `mapping.ts` (encoding the `TurnId`, stripping context references).
+// Works with `mapping.ts` (encoding the `TurnId`, stripping context references) and `contextEdits.ts`.
 import type { HarnessId, Json, SessionId, TranscriptItem, TurnId } from "harness-bridge";
 
+import { contextEditItems, isContextEditRecord } from "./contextEdits";
 import { encodeTurnId, withoutContextReferences } from "./mapping";
 
 export const TOOL_RESULT_ID_SUFFIX = "#result";
@@ -65,6 +70,9 @@ type T3FileChange = T3TurnItem & {
   diffStr?: string;
 };
 
+/** `level` is `"warning"` / `"error"`; anything else or absent reads as info. */
+type T3SystemNotice = T3TurnItem & { type: "system_notice"; message: string; level?: string };
+
 type T3Subagent = T3TurnItem & { type: "subagent"; childThreadId: string | null; prompt?: string };
 
 /** A fork tool item reduced to what the contract's tool items carry. */
@@ -72,8 +80,15 @@ type ToolUse = { name: string; input: Json; output: string };
 
 type ItemHeader = { id: string; turn: TurnId; at: string };
 
-/** The contract's items for one fork turn item, in transcript order; `harness` is the session's. */
-export function toTranscriptItems(item: T3TurnItem, harness: HarnessId): TranscriptItem[] {
+/**
+ * The contract's items for one fork turn item, in transcript order; `harness` is the session's.
+ * `precedingItems`: the session's transcript items before this one, oldest first (read only by fold records).
+ */
+export function toTranscriptItems(
+  item: T3TurnItem,
+  harness: HarnessId,
+  precedingItems: readonly TranscriptItem[],
+): TranscriptItem[] {
   const header = headerOf(item);
   switch (item.type) {
     case "user_message": {
@@ -85,16 +100,38 @@ export function toTranscriptItems(item: T3TurnItem, harness: HarnessId): Transcr
     case "reasoning":
       return [{ ...header, type: "reasoning", text: (item as T3TextItem).text }];
     case "dynamic_tool":
-      return toolItems(item, dynamicToolUse(item as T3DynamicTool));
+      return dynamicToolItems(item as T3DynamicTool, precedingItems);
     case "command_execution":
       return toolItems(item, commandToolUse(item as T3CommandExecution));
     case "file_change":
       return toolItems(item, fileChangeToolUse(item as T3FileChange));
     case "subagent":
       return [subagentItem(item as T3Subagent, harness)];
+    case "system_notice":
+      return [noticeItem(item as T3SystemNotice)];
     default:
       return [nativeItem(item, harness)];
   }
+}
+
+function dynamicToolItems(item: T3DynamicTool, precedingItems: readonly TranscriptItem[]): TranscriptItem[] {
+  if (!isContextEditRecord(item.toolName)) return toolItems(item, dynamicToolUse(item));
+  if (!ENDED_ITEM_STATUSES.has(item.status)) return [];
+  const output = item.output !== undefined && isRecord(item.output) ? item.output : undefined;
+  const record = {
+    header: headerOf(item),
+    toolName: item.toolName!,
+    content: isRecord(item.input) ? item.input.content : undefined,
+    details: output?.details,
+  };
+  const isCompleted = item.status === "completed";
+  const editItems = isCompleted ? contextEditItems(record, precedingItems) : undefined;
+  return editItems ?? toolItems(item, dynamicToolUse(item));
+}
+
+function noticeItem(item: T3SystemNotice): TranscriptItem {
+  const level = item.level === "warning" || item.level === "error" ? item.level : "info";
+  return { ...headerOf(item), type: "notice", origin: { kind: "harness" }, level, text: item.message };
 }
 
 function subagentItem(item: T3Subagent, harness: HarnessId): TranscriptItem {

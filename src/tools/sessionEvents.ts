@@ -1,4 +1,4 @@
-// Wake lines and UI-only parts of sessions the engine does not wake (fixed-token clients), served as server-sent
+// Wake lines, UI-only parts, status lines and notices of sessions the engine does not wake (fixed-token clients), served as server-sent
 // events (contract `tool-server`, "GET /sessions/<sessionId>/events").
 // - Keeps the last `KEPT_ENTRIES_PER_SESSION` entries per session in memory; each gets a cursor `<runId>-<sequence>`
 // - A cursor resumes only when it is still among the session's kept entries: one of another run, another session or
@@ -8,7 +8,10 @@ import type { Json } from "../contract";
 
 const KEPT_ENTRIES_PER_SESSION = 1000;
 
-export type SessionEvent = { event: "wake"; data: { line: string } } | { event: "ui-only"; data: Json };
+export type SessionEvent =
+  | { event: "wake"; data: { line: string } }
+  | { event: "ui-only"; data: Json }
+  | { event: "thread-item"; data: Json };
 
 type Entry = SessionEvent & { cursor: string };
 type SessionStream = { entries: Entry[]; readers: Set<ReadableStreamDefaultController<Uint8Array>> };

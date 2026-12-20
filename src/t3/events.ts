@@ -29,14 +29,26 @@
 // - Trap: the fork's wire projection strips the bodies of some item kinds (tool output, file change texts,
 //   checkpoint files). An ended item of those kinds is read whole with `orchestration.getTurnItem` before mapping,
 //   so it equals the transcript's; a running one stays as streamed (a tool call's `input` may be summarized)
+// - An ended Pi fold record resolves its range from the session's items before it (`contextEdits.ts`): they are read
+//   from the stored transcript and mapped as `transcript.ts` maps them, so the live item equals the stored one. Trap:
+//   on a resume the transcript is read as it is now, so a fold whose turns were rolled back since may map otherwise
 // - `context.usage` whenever a run, run attempt or provider turn value changes the session's usage, derived from the
 //   kept records by `contextUsage.ts`'s one rule (a rewind's rolled back runs no longer count), so an event equals
 //   what `contextUsage` answers at that point. A provider turn value is merged over the kept one, as the fork does:
 //   a field it leaves out (Codex's turn end has no `tokenUsage`) keeps its earlier value
+// - `status` items from the provider session values (`provider-session.*`), mapped by `statusItems.ts`: unlike the
+//   other items, which keys were seen and their lines are state carried in the cursor (the fork keeps no history),
+//   so they replay exactly and a key seen before the resume point is updated, not added again
+// - `pending.updated` after every value that changes the session's pending list, derived by `pendingMessages.ts`'s one
+//   rule from the runs, the texts of the queued runs' messages (`message.updated`) and the unread steer items; the
+//   texts and steer items are state carried in the cursor. Trap: on resume a queued run's `queueHeld` is read as the
+//   fork holds it now, not as it was at the cursor
 // - The fork merges repeated streaming updates of one item, live and more so on replay: a resume may leave out item
-//   updates a later one supersedes, so only non-item events replay exactly
+//   updates a later one supersedes, so only non-item events replay exactly; `pending.updated` of steers derives from
+//   items and may lose a superseded step the same way
 // - A session cursor holds the value's sequence, the event's index within that value and the state the events need
-//   before the value: every run's status and the provider turns' token usage (a rewind later rolls back ended runs
+//   before the value: every run's status, the provider turns' token usage, the dialogs, the status lines and the
+//   pending messages' sources (a rewind later rolls back ended runs
 //   and a provider turn's usage may change, so neither is derivable from the fork afterwards). On resume the thread
 //   record, the run records and the run attempts (fixed once created) are read from the fork as they are now, so a
 //   replayed `session.updated` may show later thread fields (title, pin) than the original did; the sequence of
@@ -46,7 +58,8 @@
 //   Trap: an iterable without `from` that is never iterated holds its subscription until `close()`
 // - Declares the capabilities it supports in `CAPABILITIES` (none: events are required)
 // Works with `engine.ts` (delegates here), `mapping.ts` (summaries, turn results, turn ids), `transcriptItems.ts`
-// (item mapping), `contextUsage.ts` (usage records) and `wire.ts`.
+// (item mapping), `transcript.ts` (the items before a fold record), `contextUsage.ts` (usage records),
+// `statusItems.ts`, `pendingMessages.ts` and `wire.ts`.
 import {
   EngineError,
   type Capability,
@@ -54,8 +67,10 @@ import {
   type Cursor,
   type EngineEvent,
   type HarnessId,
+  type PendingMessage,
   type SessionId,
   type SessionSummary,
+  type TranscriptItem,
 } from "harness-bridge";
 
 import {
@@ -65,6 +80,7 @@ import {
   type T3TokenUsage,
   type T3UsageRecords,
 } from "./contextUsage";
+import { isFoldRecord } from "./contextEdits";
 import { translatingWireErrors } from "./errors";
 import {
   dialogOutcomeOf,
@@ -75,7 +91,24 @@ import {
   type T3RuntimeRequest,
 } from "./dialogs";
 import { encodeTurnId, isRunEnded, mergeRunUpdate, toSessionSummary, turnResultOf } from "./mapping";
+import {
+  forgetDequeuedMessage,
+  isSamePendingList,
+  pendingMessagesOf,
+  queuedMessageTexts,
+  trackQueuedMessage,
+  trackSteerItem,
+  type T3ConversationMessage,
+} from "./pendingMessages";
+import {
+  applyProviderSessionStatuses,
+  currentStatusLines,
+  type StatusLineEntry,
+  type StatusLines,
+  type T3ProviderSession,
+} from "./statusItems";
 import { withRunResultFacts } from "./threadRuns";
+import { mapStoredItems, storedTranscript } from "./transcript";
 import { toTranscriptItems, type T3TurnItem } from "./transcriptItems";
 import type { Wire } from "./wire";
 import type { T3Run, T3RunOutputSubmitted, T3RunStatus, T3Thread, T3ThreadProjection } from "./wireTypes";
@@ -89,7 +122,11 @@ const RUN_ATTEMPT_EVENT_TYPES: ReadonlySet<string> = new Set(["run-attempt.creat
 const TURN_ITEM_EVENT_TYPE = "turn-item.updated";
 const PROVIDER_TURN_EVENT_TYPE = "provider-turn.updated";
 const THREAD_DELETED_EVENT_TYPE = "thread.deleted";
+const MESSAGE_EVENT_TYPE = "message.updated";
 const RUNTIME_REQUEST_EVENT_TYPE = "runtime-request.updated";
+/** Provider session events whose payload is the whole provider session. */
+const PROVIDER_SESSION_EVENT_TYPES: ReadonlySet<string> = new Set(["provider-session.attached", "provider-session.updated"]);
+const PROVIDER_SESSION_DETACHED_EVENT_TYPE = "provider-session.detached";
 /** Item kinds whose bodies the fork's wire projection (`projectTurnItemForWire`) strips or caps. */
 const WIRE_PROJECTED_ITEM_TYPES: ReadonlySet<string> = new Set([
   "dynamic_tool",
@@ -143,7 +180,12 @@ type ThreadStreamValue =
       kind: "snapshot";
       snapshotSequence: number;
       projection: T3ThreadProjection &
-        Pick<T3UsageRecords, "providerTurns" | "attempts"> & { runtimeRequests: T3RuntimeRequest[] };
+        Pick<T3UsageRecords, "providerTurns" | "attempts"> & {
+          runtimeRequests: T3RuntimeRequest[];
+          providerSessions: T3ProviderSession[];
+          messages: T3ConversationMessage[];
+          turnItems: T3TurnItem[];
+        };
     }
   | { kind: "event"; sequence: number; event: { type: string; occurredAt: string; payload: unknown; cleanup?: boolean } }
   | { kind: "text-delta"; sequence: number; occurredAt: string }
@@ -170,8 +212,9 @@ type AllScopeEventBody = EventBody<Extract<EngineEvent, { type: "session.updated
 
 /**
  * What the session scope's events are derived from: the thread record, its runs, run attempts and provider turns by
- * id, the contract item ids this iteration has announced, and the fork's ids of the runtime requests known open and
- * of those announced by `dialog.requested`.
+ * id, the contract item ids this iteration has announced, the fork's ids of the runtime requests known open and
+ * of those announced by `dialog.requested`, the status lines seen, the texts of the queued runs' messages by message
+ * id and the unread steer items by item id.
  */
 export type ThreadState = {
   thread: T3Thread;
@@ -181,6 +224,9 @@ export type ThreadState = {
   announcedItems: Set<string>;
   openDialogs: Set<string>;
   requestedDialogs: Set<string>;
+  statusLines: StatusLines;
+  queuedMessageTexts: Map<string, string>;
+  unreadSteers: Map<string, T3TurnItem>;
 };
 
 type SessionCursor = {
@@ -192,6 +238,9 @@ type SessionCursor = {
   providerTurns: T3ProviderTurn[];
   openDialogs: string[];
   requestedDialogs: string[];
+  statusLines: [key: string, line: StatusLineEntry][];
+  queuedMessageTexts: [messageId: string, text: string][];
+  unreadSteers: T3TurnItem[];
 };
 type AllCursor = { scope: "all"; sequence: number };
 
@@ -210,9 +259,25 @@ export function events(
 
 /**
  * The contract events one thread stream value makes, in order; updates `state` to after the value.
- * The one place a thread stream value becomes events.
+ * The one place a thread stream value becomes events. `precedingItems`: the session's items before the value's
+ * turn item, needed only by a fold record (`itemsBeforeFoldRecord`).
  */
-export function threadValueEvents(state: ThreadState, value: SequencedThreadValue): EventBody[] {
+export function threadValueEvents(
+  state: ThreadState,
+  value: SequencedThreadValue,
+  precedingItems: readonly TranscriptItem[],
+): EventBody[] {
+  const pendingBefore = pendingMessagesIn(state);
+  const bodies = valueEvents(state, value, precedingItems);
+  const pending = pendingMessagesIn(state);
+  return isSamePendingList(pendingBefore, pending) ? bodies : [...bodies, { type: "pending.updated", pending }];
+}
+
+function valueEvents(
+  state: ThreadState,
+  value: SequencedThreadValue,
+  precedingItems: readonly TranscriptItem[],
+): EventBody[] {
   if (value.kind !== "event") return [];
   const { type, payload, occurredAt } = value.event;
   const isUpdatedAtStamped = value.event.cleanup !== true && !EVENT_TYPES_KEEPING_UPDATED_AT.has(type);
@@ -240,11 +305,21 @@ export function threadValueEvents(state: ThreadState, value: SequencedThreadValu
       return [];
     });
   }
+  if (type === MESSAGE_EVENT_TYPE) {
+    trackQueuedMessage(state.queuedMessageTexts, state.runs.values(), payload as T3ConversationMessage);
+    return [];
+  }
   if (type === TURN_ITEM_EVENT_TYPE) {
     const item = payload as T3TurnItem;
-    return [...itemEvents(state, item), ...dialogRequestedEvents(state, item)];
+    trackSteerItem(state.unreadSteers, item);
+    return [...itemEvents(state, item, precedingItems), ...dialogRequestedEvents(state, item)];
   }
   if (type === RUNTIME_REQUEST_EVENT_TYPE) return dialogEndedEvents(state, payload as T3RuntimeRequest);
+  if (PROVIDER_SESSION_EVENT_TYPES.has(type)) return statusEvents(state, payload as T3ProviderSession, occurredAt);
+  if (type === PROVIDER_SESSION_DETACHED_EVENT_TYPE) {
+    const { providerSessionId } = payload as { providerSessionId: string };
+    return statusEvents(state, { id: providerSessionId, extensionStatuses: [] }, occurredAt);
+  }
   if (type === THREAD_DELETED_EVENT_TYPE) return [{ type: "session.deleted" }];
   if (THREAD_RECORD_EVENT_TYPES.has(type)) {
     state.thread = payload as T3Thread;
@@ -258,6 +333,7 @@ function runEvents(state: ThreadState, reportedRun: T3Run): EventBody[] {
   const run = mergeRunUpdate(previous, reportedRun);
   const statusBefore = summaryOf(state).status;
   state.runs.set(run.id, run);
+  forgetDequeuedMessage(state.queuedMessageTexts, run);
   const turn = encodeTurnId({ threadId: run.threadId, runId: run.id });
   const bodies: EventBody[] = [];
 
@@ -272,13 +348,23 @@ function runEvents(state: ThreadState, reportedRun: T3Run): EventBody[] {
   return bodies;
 }
 
-function itemEvents(state: ThreadState, forkItem: T3TurnItem): EventBody[] {
+function itemEvents(state: ThreadState, forkItem: T3TurnItem, precedingItems: readonly TranscriptItem[]): EventBody[] {
   const harness = state.thread.providerInstanceId as HarnessId;
-  return toTranscriptItems(forkItem, harness).map((item): EventBody => {
+  return toTranscriptItems(forkItem, harness, precedingItems).map((item): EventBody => {
     const isAnnounced = state.announcedItems.has(item.id);
     state.announcedItems.add(item.id);
     return { type: isAnnounced ? "item.updated" : "item.added", item };
   });
+}
+
+function statusEvents(
+  state: ThreadState,
+  providerSession: Pick<T3ProviderSession, "id" | "extensionStatuses">,
+  at: string,
+): EventBody[] {
+  const seen = { threadId: state.thread.id, runs: state.runs.values(), at };
+  const changes = applyProviderSessionStatuses(state.statusLines, providerSession, seen);
+  return changes.map(({ item, isFirstSeen }): EventBody => ({ type: isFirstSeen ? "item.added" : "item.updated", item }));
 }
 
 /** `dialog.requested` for the first waiting item of a runtime request; none for any other item. */
@@ -311,6 +397,14 @@ function withContextUsageChange(state: ThreadState, applyValue: () => EventBody[
   const usage = contextUsageOf(state);
   const isChanged = usage.usedTokens !== usageBefore.usedTokens || usage.windowTokens !== usageBefore.windowTokens;
   return isChanged ? [...bodies, { type: "context.usage", usage }] : bodies;
+}
+
+function pendingMessagesIn(state: ThreadState): PendingMessage[] {
+  return pendingMessagesOf({
+    runs: state.runs.values(),
+    messageTexts: state.queuedMessageTexts,
+    turnItems: state.unreadSteers.values(),
+  });
 }
 
 function contextUsageOf(state: ThreadState): ContextUsage {
@@ -348,6 +442,22 @@ async function withWholeItem(wire: Wire, value: SequencedThreadValue): Promise<S
   return item === null ? value : { ...value, event: { ...value.event, payload: item } };
 }
 
+/** For an ended fold record: the session's items before it, mapped as the transcript maps them; else none. */
+async function itemsBeforeFoldRecord(
+  wire: Wire,
+  state: ThreadState,
+  value: SequencedThreadValue,
+): Promise<TranscriptItem[]> {
+  if (value.kind !== "event" || value.event.type !== TURN_ITEM_EVENT_TYPE) return [];
+  const record = value.event.payload as T3TurnItem & { toolName?: string | null };
+  const isEndedFoldRecord = isFoldRecord(record.toolName ?? null) && ENDED_ITEM_STATUSES.has(record.status);
+  if (!isEndedFoldRecord) return [];
+  const storedItems = await storedTranscript(wire, state.thread.id as SessionId);
+  const recordIndex = storedItems.findIndex((item) => item.id === record.id);
+  const storedItemsBefore = recordIndex === -1 ? storedItems : storedItems.slice(0, recordIndex);
+  return mapStoredItems(storedItemsBefore, state.thread.providerInstanceId as HarnessId);
+}
+
 function summaryOf(state: ThreadState): SessionSummary {
   return toSessionSummary({ thread: state.thread, runs: [...state.runs.values()] });
 }
@@ -372,7 +482,10 @@ async function* followSession(
       if (value.kind === "synchronized") continue;
       if (value.kind === "snapshot") {
         if (state !== undefined) throw expiredCursor();
-        const { thread, runs, attempts, providerTurns, runtimeRequests } = value.projection;
+        const { thread, runs, attempts, providerTurns, runtimeRequests, providerSessions, messages, turnItems } =
+          value.projection;
+        const unreadSteers = new Map<string, T3TurnItem>();
+        for (const item of turnItems) trackSteerItem(unreadSteers, item);
         const pendingRequests = runtimeRequests.filter((request) => request.status === "pending");
         state = {
           thread,
@@ -382,6 +495,9 @@ async function* followSession(
           announcedItems: new Set(),
           openDialogs: new Set(pendingRequests.map((request) => request.id)),
           requestedDialogs: new Set(),
+          statusLines: currentStatusLines(thread.id, providerSessions, runs),
+          queuedMessageTexts: queuedMessageTexts(runs, messages),
+          unreadSteers,
         };
         lastSequence = value.snapshotSequence;
         continue;
@@ -396,7 +512,9 @@ async function* followSession(
       if (wholeValue === undefined) return;
       const completeValue = await untilClosed(wire, valueWithRunResultFacts(wire, state, wholeValue));
       if (completeValue === undefined) return;
-      const bodies = threadValueEvents(state, completeValue);
+      const precedingItems = await untilClosed(wire, itemsBeforeFoldRecord(wire, state, completeValue));
+      if (precedingItems === undefined) return;
+      const bodies = threadValueEvents(state, completeValue, precedingItems);
       const isResumedValue = value.sequence === resumedSequence;
       for (const [index, body] of bodies.entries()) {
         if (isResumedValue && index <= resumedIndex) continue;
@@ -434,6 +552,9 @@ async function resumeSession(wire: Wire, session: SessionId, from: Cursor) {
     announcedItems: new Set(),
     openDialogs: new Set(cursor.openDialogs),
     requestedDialogs: new Set(cursor.requestedDialogs),
+    statusLines: new Map(cursor.statusLines),
+    queuedMessageTexts: new Map(cursor.queuedMessageTexts),
+    unreadSteers: new Map(cursor.unreadSteers.map((item) => [item.id, item])),
   };
   const values = openThreadStream(wire, session, cursor.sequence - 1);
   return { cursor, state, values };
@@ -441,7 +562,7 @@ async function resumeSession(wire: Wire, session: SessionId, from: Cursor) {
 
 function cursorStateOf(
   state: ThreadState,
-): Pick<SessionCursor, "runStatuses" | "providerTurns" | "openDialogs" | "requestedDialogs"> {
+): Omit<SessionCursor, "scope" | "session" | "sequence" | "index"> {
   const runStatuses = [...state.runs.values()].map((run): [string, T3RunStatus] => [run.id, run.status]);
   const providerTurns = [...state.providerTurns.values()].flatMap(({ id, runAttemptId, tokenUsage }) =>
     tokenUsage === undefined ? [] : [{ id, runAttemptId, tokenUsage: readTokenUsageFields(tokenUsage) }],
@@ -451,6 +572,9 @@ function cursorStateOf(
     providerTurns,
     openDialogs: [...state.openDialogs],
     requestedDialogs: [...state.requestedDialogs],
+    statusLines: [...state.statusLines],
+    queuedMessageTexts: [...state.queuedMessageTexts],
+    unreadSteers: [...state.unreadSteers.values()],
   };
 }
 

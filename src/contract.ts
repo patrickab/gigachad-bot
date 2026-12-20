@@ -50,7 +50,13 @@ export type Capability =
   | "modelSwitch"
   | "commands"
   | "dialogs"
-  | "delete";
+  | "delete"
+  /** The harness emits `status` and `notice` items itself. */
+  | "statusItems"
+  /** The harness folds ranges of its conversation into summaries, each reported as a `context_folded` item. */
+  | "contextFold"
+  /** The harness prunes tool outputs from its context, each reported as a `context_pruned` item. */
+  | "contextPrune";
 
 /** A top-level field of an agent definition that a harness cannot apply. */
 export type UnappliedDefinitionField = {
@@ -175,6 +181,37 @@ export type TurnResult =
   | { status: "interrupted" }
   | { status: "failed"; reason: "error" | "output_invalid" | "output_missing"; message: string };
 
+/** Who set a status line or raised a notice. */
+export type ItemOrigin = { kind: "harness" } | { kind: "toolServer"; server: string };
+
+/** `text: null`: the line with this `key` (per origin) is cleared. */
+export type StatusLine = { origin: ItemOrigin; key: string; text: string | null };
+
+export type NoticeAction = { label: string } & (
+  /** Run with `Engine.runCommand`. */
+  | { kind: "command"; name: string; args?: string }
+  | { kind: "url"; url: string }
+);
+export type Notice = { origin: ItemOrigin; level: "info" | "warning" | "error"; text: string; action?: NoticeAction };
+
+/** A message sent with delivery `steer` or `queue` that the harness has not read yet. `queue` = follow-up. */
+export type PendingMessage = { id: string; delivery: "steer" | "queue"; text: string; at: string };
+
+export type TokenCount = { tokens: number; estimated: boolean };
+export type ContextBreakdown = {
+  /** `ContextUsage.usedTokens` at the time of the call. */
+  usedTokens: number;
+  windowTokens: number | null;
+  systemPrompt: TokenCount;
+  /** In `AgentDefinition.contextFiles` order. */
+  contextFiles: ({ path: string } & TokenCount)[];
+  builtinTools: TokenCount;
+  /** One per server of the definition, its tools grouped under it. */
+  mcpServers: ({ name: string } & TokenCount)[];
+  /** `usedTokens` minus all other parts, floored at 0. */
+  conversation: TokenCount;
+};
+
 export type ImageRef = { id: ImageId; mimeType: string };
 export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
   | { type: "user"; content: ({ type: "text"; text: string } | { type: "image"; image: ImageRef })[] }
@@ -184,6 +221,12 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
   | { type: "tool_result"; callId: string; output: string; isError: boolean; images?: ImageRef[] }
   | { type: "subagent"; session: SessionId; title: string }
   | { type: "native"; harness: HarnessId; kind: string; data: Json }
+  | ({ type: "status" } & StatusLine)
+  | ({ type: "notice" } & Notice)
+  /** `from` / `to`: transcript item ids, an inclusive range. */
+  | { type: "context_folded"; from: string; to: string; summary: string; freedTokens: number | null }
+  /** `callIds`: the `tool_call` callIds whose outputs left the context. */
+  | { type: "context_pruned"; callIds: string[]; summary: string; freedTokens: number | null }
 );
 
 export type ContextUsage = { usedTokens: number; windowTokens: number | null };
@@ -229,6 +272,8 @@ export type EngineEvent = { cursor: Cursor; session: SessionId; at: string } & (
   | { type: "secret.requested"; request: SecretRequest }
   | { type: "dialog.requested"; request: DialogRequest }
   | { type: "dialog.ended"; requestId: string; outcome: "answered" | "cancelled" | "timed_out" }
+  /** The whole list after every change, oldest first; `[]` when drained. */
+  | { type: "pending.updated"; pending: PendingMessage[] }
 );
 
 export interface Engine {
@@ -294,5 +339,15 @@ export interface Engine {
   answerDialog(requestId: string, answer: DialogAnswer): Promise<void>;
   /** Interrupts a running turn, then removes the session; the workspace is left as it is. */
   deleteSession(id: SessionId): Promise<void>;
+  /** Unread steer and follow-up messages, oldest first. Capability `steer` or `queue`. */
+  pendingMessages(id: SessionId): Promise<PendingMessage[]>;
+  /**
+   * Rewinds to the checkpoint before `turn` (for the first turn: the session's start) and answers the turns it drops:
+   * `turn` and every later one, oldest first. `dryRun: true` answers the same list and changes nothing.
+   * `restoreFiles` as in `rewind` (default true). Capability `checkpoints`.
+   */
+  removeTurn(id: SessionId, turn: TurnId, opts?: { dryRun?: boolean; restoreFiles?: boolean }): Promise<TurnId[]>;
+  /** Capability `contextUsage`. Works before any turn too (`usedTokens` 0, `conversation` 0). */
+  contextBreakdown(id: SessionId): Promise<ContextBreakdown>;
   close(): Promise<void>;
 }

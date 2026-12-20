@@ -5,13 +5,15 @@
 //   `GET /sessions/<id>/events` streams a fixed-token client's wake lines and UI-only parts (./sessionEvents.ts)
 // - `wake` steers a session with a bound issued token through the engine; any other session's line goes to its stream
 // - A result's `uiOnly` goes to `onUiOnly`, and to the event stream of a session without a bound issued token
+// - A status line or notice (from a tool's context or the server) goes to `onThreadItem` with this server as origin,
+//   for any session; for a session without a bound issued token also to its event stream as `thread-item`
 // - No idle or request timeout: a tool call may block as long as its tool waits
 // - `close` aborts the `signal` of running calls and ends open streams; bound tokens stay in `statePath`
-import { EngineError, type SessionId } from "../contract";
+import { EngineError, type Notice, type SessionId } from "../contract";
 import { handleMcpRequest, type FinishedCall, type McpServerSide } from "./mcp";
 import { SessionEvents } from "./sessionEvents";
 import { TokenStore, type ResolvedToken } from "./tokenStore";
-import type { ToolGrant, ToolServer, ToolServerOptions, UiOnlyPart } from "./types";
+import type { ThreadItemPart, ToolGrant, ToolServer, ToolServerOptions, UiOnlyPart } from "./types";
 
 const LOOPBACK_HOST = "127.0.0.1";
 const MAX_WAKE_LINE_LENGTH = 500;
@@ -51,10 +53,29 @@ export async function createToolServer(options: ToolServerOptions): Promise<Tool
     if (!tokens.hasBoundToken(session)) sessionEvents.append(session, { event: "ui-only", data: part });
   }
 
+  const origin = { kind: "toolServer", server: options.name } as const;
+
+  function handOverThreadItem(session: SessionId, item: ThreadItemPart["item"]): void {
+    const part: ThreadItemPart = { session, at: new Date().toISOString(), item };
+    options.onThreadItem?.(part);
+    if (!tokens.hasBoundToken(session)) sessionEvents.append(session, { event: "thread-item", data: part });
+  }
+
+  function status(session: SessionId, key: string, text: string | null): void {
+    if (key === "") throw new EngineError("invalid_input", "A status line needs a non-empty key");
+    handOverThreadItem(session, { type: "status", origin, key, text });
+  }
+
+  function notice(session: SessionId, notice: Omit<Notice, "origin">): void {
+    handOverThreadItem(session, { type: "notice", ...notice, origin });
+  }
+
   const mcpServerSide: McpServerSide = {
     name: options.name,
     tools: options.tools,
     wake,
+    status,
+    notice,
     onCallFinished: handOverUiOnly,
   };
 
@@ -111,6 +132,8 @@ export async function createToolServer(options: ToolServerOptions): Promise<Tool
     },
     revoke: (session) => tokens.revokeSession(session),
     wake,
+    status,
+    notice,
     close() {
       closed ??= (async () => {
         closing.abort();

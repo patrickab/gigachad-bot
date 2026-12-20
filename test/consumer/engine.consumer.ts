@@ -10,18 +10,26 @@ import {
   type EngineEvent,
   type ErrorCode,
   type Capability,
+  type ContextBreakdown,
   type Cursor,
   type DialogAnswer,
   type DialogRequest,
   type HarnessCommand,
   type HarnessId,
   type ImageId,
+  type ItemOrigin,
   type ModelId,
+  type Notice,
+  type NoticeAction,
+  type PendingMessage,
   type PiExtras,
   type SessionId,
   type SessionSummary,
+  type StatusLine,
   type ThinkingLevel,
+  type TokenCount,
   type TranscriptItem,
+  type TurnId,
   type TurnResult,
 } from "harness-bridge";
 import { connectT3 } from "harness-bridge/t3";
@@ -58,6 +66,14 @@ function describeItem(item: TranscriptItem): string {
       return `${item.session} ${item.title}`;
     case "native":
       return `${item.harness} ${item.kind} ${JSON.stringify(item.data)}`;
+    case "status":
+      return describeStatusLine(item);
+    case "notice":
+      return describeNotice(item);
+    case "context_folded":
+      return `${item.from}..${item.to} ${item.summary} ${item.freedTokens ?? "unknown"}`;
+    case "context_pruned":
+      return `${item.callIds.join()} ${item.summary} ${item.freedTokens ?? "unknown"}`;
     default:
       return assertNever(item);
   }
@@ -85,9 +101,65 @@ function describeEvent(event: EngineEvent): string {
       return `${prefix} ${describeDialog(event.request)}`;
     case "dialog.ended":
       return `${prefix} ${event.requestId} ${event.outcome}`;
+    case "pending.updated":
+      return `${prefix} ${event.pending.map(describePendingMessage).join()}`;
     default:
       return assertNever(event);
   }
+}
+
+function describeOrigin(origin: ItemOrigin): string {
+  switch (origin.kind) {
+    case "harness":
+      return "harness";
+    case "toolServer":
+      return origin.server;
+    default:
+      return assertNever(origin);
+  }
+}
+
+function describeStatusLine(line: StatusLine): string {
+  return `${describeOrigin(line.origin)} ${line.key} ${line.text ?? "cleared"}`;
+}
+
+function describeNoticeAction(action: NoticeAction): string {
+  switch (action.kind) {
+    case "command":
+      return `${action.label} /${action.name} ${action.args ?? ""}`;
+    case "url":
+      return `${action.label} ${action.url}`;
+    default:
+      return assertNever(action);
+  }
+}
+
+function describeNotice(notice: Notice): string {
+  const level: "info" | "warning" | "error" = notice.level;
+  const action = notice.action === undefined ? "" : describeNoticeAction(notice.action);
+  return `${describeOrigin(notice.origin)} ${level} ${notice.text} ${action}`;
+}
+
+function describePendingMessage(message: PendingMessage): string {
+  const delivery: "steer" | "queue" = message.delivery;
+  return `${message.id} ${delivery} ${message.text} ${message.at}`;
+}
+
+function describeTokenCount(count: TokenCount): string {
+  return `${count.tokens}${count.estimated ? "~" : ""}`;
+}
+
+function describeBreakdown(breakdown: ContextBreakdown): string {
+  const contextFiles = breakdown.contextFiles.map((file) => `${file.path} ${describeTokenCount(file)}`);
+  const mcpServers = breakdown.mcpServers.map((server) => `${server.name} ${describeTokenCount(server)}`);
+  return [
+    `${breakdown.usedTokens}/${breakdown.windowTokens}`,
+    describeTokenCount(breakdown.systemPrompt),
+    ...contextFiles,
+    describeTokenCount(breakdown.builtinTools),
+    ...mcpServers,
+    describeTokenCount(breakdown.conversation),
+  ].join(" ");
 }
 
 function describeDialog(request: DialogRequest): string {
@@ -238,6 +310,12 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
     await engine.answerDialog(request.requestId, answerFor(request));
   }
   await engine.answerDialog("request", { cancelled: true });
+
+  (await engine.pendingMessages(session.id)).forEach(describePendingMessage);
+  const droppedTurns: TurnId[] = await engine.removeTurn(session.id, turn, { dryRun: true });
+  await engine.removeTurn(session.id, turn);
+  await engine.removeTurn(session.id, turn, { restoreFiles: false });
+  describeBreakdown(await engine.contextBreakdown(session.id));
   await engine.deleteSession(session.id);
   await engine.close();
 
@@ -246,7 +324,7 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
   } catch (error) {
     describeError(error);
   }
-  void [meters, matches, streamUrl, session.parent, supportsNewOperations];
+  void [meters, matches, streamUrl, session.parent, supportsNewOperations, droppedTurns];
 }
 
 export async function connectsToT3(url: string, token: string, workspace: string): Promise<void> {

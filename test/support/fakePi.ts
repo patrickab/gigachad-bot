@@ -15,9 +15,12 @@
 //   in prompt order within one turn, in the records the real Pi emits (shapes from the fork's `provider-pi`)
 // - `abort` ends a running turn at once as Pi does: assistant `stopReason: "aborted"`, `agent_settled` with `aborted`
 // - `get_session_stats` reports context usage that grows by a fixed amount with every turn played
-// - A `prompt` while a turn runs without `streamingBehavior` is refused with Pi's error; steer/queue are not played,
-//   a steer only reaches a `revealSteer` step of the running turn
-// - `revealPrompt` and `revealSteer` answer the prompt or steer text as the fork sent it, after its context expansion
+// - A `prompt` while a turn runs without `streamingBehavior` is refused with Pi's error; steer/queue are not played
+// - A steer into a running turn is answered `data.disposition: "queued"` (the fork then marks it pending) and held
+//   unread: Pi reads it, as the user message's `message_start` / `message_end`, at a `revealSteer` step or else just
+//   before the turn settles. `clear_queue` answers the held steers' texts and drops them (the fork sends it on Stop)
+// - `revealPrompt` and `revealSteer` answer the prompt or steer text as the fork sent it, after its context expansion;
+//   `revealSteer` may leave its steer unread for a while first
 // - The `loadedDefinition` directive answers what the process was started with, read from the argv the fork's bare
 //   launch passes: tools from `--tools +a,+b` (none under `--no-tools`), the system prompt and each context file from
 //   `--system-prompt` / `--append-system-prompt` (a file's content when the value names an existing file, as Pi does),
@@ -35,6 +38,15 @@
 // - `get_commands` lists `FAKE_PI_COMMANDS`: a `/<turnless>` prompt is answered `disposition: "handled"` and plays
 //   no turn; any other prompt, `/<turnStarting> ...` too, plays a turn. A process that gets no prompt (the fork's
 //   short-lived command lister) exits 0 when its stdin closes
+// - Extension output plays as Pi's RPC mode sends it (shapes from Pi's rpc-mode and the fork's fakePi.testkit):
+//   `setStatus` / `notify` / `setWidget` as fire-and-forget `extension_ui_request`s (a cleared status or widget omits
+//   its text or lines), `sendMessage` as `message_start` + `message_end` of a `role: "custom"` message, after the open
+//   assistant message ends (Pi delivers it between messages)
+// - `reportContextUsage` is the context-usage extension's widget `context_usage` (one line, the event's JSON); parts
+//   get 4 chars per token, so each item's share of its category's tokens by chars is exact
+// - `foldContext` and `pruneToolCalls` are pi-context-prune's `context-fold` / `context-prune-summary` messages; a
+//   fold names turns by their position among the turns this process played (their prompt times are its timestamps),
+//   a prune names every tool call played earlier in its turn
 // Imported by tests for `writeFakePiLauncher`, whose launcher the rig sets as `pi-bare`'s `binaryPath`, and for the
 // directive builders. Must stay free of dependencies: the fork's server runs it as its own process.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
@@ -42,7 +54,7 @@ import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 
-import type { LoadedDefinition } from "../../src/conformance/subject";
+import type { ConformanceScenarios, LoadedDefinition, ReportedContextUsage } from "../../src/conformance/subject";
 import type { Json } from "../../src/contract";
 import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry, type McpToolResult } from "./mcpClient";
 
@@ -85,6 +97,20 @@ const LISTED_COMMANDS = [
   { name: FAKE_PI_COMMANDS.turnless, description: "Show the extension's status", source: "extension" },
 ];
 const CANCELLED_DIALOG_ANSWER = "cancelled";
+/** The context-usage extension's widget key and event fields. */
+const CONTEXT_USAGE_WIDGET_KEY = "context_usage";
+const CONTEXT_USAGE_EVENT_VERSION = 1;
+const CHARS_PER_TOKEN = 4;
+/** The context-usage extension's categories in its order, by group. */
+const PROMPT_CATEGORY_IDS = ["system", "contextFiles", "skills", "tools"] as const;
+const CONVERSATION_CATEGORY_IDS = ["user", "assistant", "thinking", "toolCalls", "toolResults", "summaries", "other"];
+const FAKE_BUILTIN_TOOL_ITEM = "read";
+const FAKE_SKILL_ITEM = "fake-skill";
+const FAKE_SYSTEM_ITEM = "(untagged)";
+const FAKE_MCP_TOOL = "tool";
+/** pi-context-prune's custom message types. */
+const CONTEXT_FOLD_TYPE = "context-fold";
+const CONTEXT_PRUNE_SUMMARY_TYPE = "context-prune-summary";
 
 type PiRecord = Record<string, unknown>;
 type PiModel = (typeof FAKE_PI_MODELS)[number];
@@ -108,8 +134,12 @@ type FakePiStep =
   | { kind: "listServerTools"; server: string }
   | { kind: "callServerTool"; server: string; tool: string; input: { [key: string]: Json } }
   | { kind: "revealPrompt" }
-  | { kind: "revealSteer" }
-  | { kind: "dialog"; request: PiRecord };
+  | { kind: "revealSteer"; unreadMs: number }
+  | { kind: "dialog"; request: PiRecord }
+  | { kind: "extensionUi"; request: PiRecord }
+  | { kind: "customMessage"; customType: string; content: string; display: boolean; details?: Json }
+  | { kind: "fold"; summary: string; fromTurn: number; toTurn: number }
+  | { kind: "prune"; summary: string };
 
 function directive(step: FakePiStep): string {
   return `<fake-pi>${JSON.stringify(step)}</fake-pi>`;
@@ -175,9 +205,23 @@ export function revealPrompt(): string {
   return directive({ kind: "revealPrompt" });
 }
 
-/** Keeps the turn running until a steer arrives, then one assistant message holding the steer's text. */
-export function revealSteer(): string {
-  return directive({ kind: "revealSteer" });
+/**
+ * Keeps the turn running until a steer arrives, leaves it unread for `unreadMs`, then reads it and answers one
+ * assistant message holding the steer's text.
+ */
+export function revealSteer(options: { unreadMs?: number } = {}): string {
+  return directive({ kind: "revealSteer", unreadMs: options.unreadMs ?? 0 });
+}
+
+/** How long `holdSteer` leaves its steer unread: long enough for a test to see it pending. */
+export const STEER_UNREAD_MS = 3_000;
+
+/** Its first assistant message: once it shows, the turn runs at the harness and a steer reaches it. */
+const HOLD_STEER_READY_TEXT = "waiting for a steer";
+
+/** The conformance scenario `holdSteer`: after its first message a steer stays pending for `STEER_UNREAD_MS`. */
+export function holdSteer(): string {
+  return fakePiPrompt(reply(HOLD_STEER_READY_TEXT), revealSteer({ unreadMs: STEER_UNREAD_MS }));
 }
 
 /**
@@ -186,6 +230,113 @@ export function revealSteer(): string {
  */
 export function askDialog(dialog: FakePiDialog): string {
   return directive({ kind: "dialog", request: extensionUiRequestOf(dialog) });
+}
+
+/** Extension `setStatus`: sets line `key` to `text`, or clears it with `null`. */
+export function setStatusLine(key: string, text: string | null): string {
+  const statusText = text ?? undefined;
+  return directive({ kind: "extensionUi", request: { method: "setStatus", statusKey: key, statusText } });
+}
+
+/** Extension `notify` with Pi's `notifyType`. */
+export function notify(level: "info" | "warning" | "error", message: string): string {
+  return directive({ kind: "extensionUi", request: { method: "notify", message, notifyType: level } });
+}
+
+/** Extension `setWidget`: shows `lines` under `key`, or clears the widget with `null`. */
+export function setWidget(key: string, lines: string[] | null, placement?: string): string {
+  const widgetLines = lines ?? undefined;
+  return directive({
+    kind: "extensionUi",
+    request: { method: "setWidget", widgetKey: key, widgetLines, widgetPlacement: placement },
+  });
+}
+
+/** Extension `sendMessage`: one custom message. */
+export function sendCustomMessage(
+  customType: string,
+  content: string,
+  options: { display: boolean; details?: Json },
+): string {
+  return directive({ kind: "customMessage", customType, content, ...options });
+}
+
+/** The context-usage extension's widget, reporting `report` as its breakdown. */
+export function reportContextUsage(report: ReportedContextUsage): string {
+  const event = { type: CONTEXT_USAGE_WIDGET_KEY, version: CONTEXT_USAGE_EVENT_VERSION, breakdown: piBreakdownOf(report) };
+  return setWidget(CONTEXT_USAGE_WIDGET_KEY, [JSON.stringify(event)]);
+}
+
+/** pi-context-prune's fold of this process's turns `fromTurn`..`toTurn` (1-based, the running one included). */
+export function foldContext(fold: { summary: string; fromTurn: number; toTurn: number }): string {
+  return directive({ kind: "fold", ...fold });
+}
+
+/** pi-context-prune's summary pruning every tool call played earlier in the turn. */
+export function pruneToolCalls(summary: string): string {
+  return directive({ kind: "prune", summary });
+}
+
+const EXTENSION_OUTPUT_REPLY = "done";
+
+/** The Pi subject's conformance scenarios of extension output: status lines, notices, context usage, fold, prune. */
+export const FAKE_PI_EXTENSION_SCENARIOS = {
+  setStatus: (key, text) => fakePiPrompt(setStatusLine(key, text), reply(EXTENSION_OUTPUT_REPLY)),
+  notify: ({ level, text }) => fakePiPrompt(notify(level, text), reply(EXTENSION_OUTPUT_REPLY)),
+  reportContextUsage: (report) => fakePiPrompt(reportContextUsage(report), reply(EXTENSION_OUTPUT_REPLY)),
+  foldContext,
+  pruneContext: (summary) =>
+    fakePiPrompt(
+      toolCall({ name: "lookup", input: { query: "first" }, output: "found" }),
+      toolCall({ name: "lookup", input: { query: "second" }, output: "found" }),
+      pruneToolCalls(summary),
+    ),
+} satisfies Pick<
+  Required<ConformanceScenarios>,
+  "setStatus" | "notify" | "reportContextUsage" | "foldContext" | "pruneContext"
+>;
+
+type PiContextItem = { name: string; chars: number };
+
+/** The context-usage extension's `ContextBreakdown` holding `report`'s tokens, at 4 chars per token. */
+function piBreakdownOf(report: ReportedContextUsage): PiRecord {
+  const item = (name: string, tokens: number): PiContextItem => ({ name, chars: tokens * CHARS_PER_TOKEN });
+  const systemTokens = Math.ceil(report.systemPrompt / 2);
+  const itemsByCategory: Record<(typeof PROMPT_CATEGORY_IDS)[number], PiContextItem[]> = {
+    system: [item(FAKE_SYSTEM_ITEM, systemTokens)],
+    skills: [item(FAKE_SKILL_ITEM, report.systemPrompt - systemTokens)],
+    contextFiles: report.contextFiles.map((file) => item(file.path, file.tokens)),
+    tools: [
+      item(FAKE_BUILTIN_TOOL_ITEM, report.builtinTools),
+      ...report.mcpServers.map((server) => item(`mcp__${server.name}__${FAKE_MCP_TOOL}`, server.tokens)),
+    ],
+  };
+  const promptCategories = PROMPT_CATEGORY_IDS.map((id) => {
+    const items = itemsByCategory[id].filter((part) => part.chars > 0);
+    const chars = items.reduce((sum, part) => sum + part.chars, 0);
+    return { id, label: id, group: "prompt", chars, tokens: chars / CHARS_PER_TOKEN, images: 0, items };
+  });
+  const conversationCategories = CONVERSATION_CATEGORY_IDS.map((id) => ({
+    id,
+    label: id,
+    group: "conversation",
+    chars: 0,
+    tokens: 0,
+    images: 0,
+  }));
+  const totalChars = promptCategories.reduce((sum, category) => sum + category.chars, 0);
+  const tokens = totalChars / CHARS_PER_TOKEN;
+  return {
+    model: `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}`,
+    contextWindow: FAKE_CONTEXT_WINDOW_TOKENS,
+    usedTokens: tokens,
+    tokens,
+    estimated: false,
+    charsPerToken: { value: CHARS_PER_TOKEN, source: "session", samples: 0 },
+    compaction: { enabled: true, reserveTokens: 0 },
+    totalChars,
+    categories: [...promptCategories, ...conversationCategories],
+  };
 }
 
 function extensionUiRequestOf(dialog: FakePiDialog): PiRecord {
@@ -302,29 +453,38 @@ class DialogAnswers {
   }
 }
 
-/** The steer texts that reach one running turn, buffered until a step takes them. */
+/** The steer texts that reach one running turn, held unread until the turn reads them or `clear_queue` drops them. */
 class SteerInbox {
-  private readonly received: string[] = [];
-  private takeNext: ((text: string) => void) | null = null;
+  private readonly held: string[] = [];
+  private onArrival: (() => void) | null = null;
 
   deliver(text: string): void {
-    const takeNext = this.takeNext;
-    this.takeNext = null;
-    if (takeNext === null) this.received.push(text);
-    else takeNext(text);
+    this.held.push(text);
+    const onArrival = this.onArrival;
+    this.onArrival = null;
+    onArrival?.();
   }
 
-  /** The next steer's text, or `undefined` when `signal` aborts first. */
-  next(signal: AbortSignal): Promise<string | undefined> {
-    const buffered = this.received.shift();
-    if (buffered !== undefined) return Promise.resolve(buffered);
-    return new Promise((resolveNext) => {
-      this.takeNext = resolveNext;
+  /** Resolves once a steer is held (`true`), or `false` when `signal` aborts first. */
+  arrival(signal: AbortSignal): Promise<boolean> {
+    if (this.held.length > 0) return Promise.resolve(true);
+    return new Promise((resolveArrival) => {
+      this.onArrival = () => resolveArrival(true);
       void untilAborted(signal).then(() => {
-        this.takeNext = null;
-        resolveNext(undefined);
+        this.onArrival = null;
+        resolveArrival(false);
       });
     });
+  }
+
+  /** Takes the oldest held steer, if any. */
+  takeOldest(): string | undefined {
+    return this.held.shift();
+  }
+
+  /** Takes every held steer, oldest first. */
+  takeAll(): string[] {
+    return this.held.splice(0);
   }
 }
 
@@ -338,6 +498,7 @@ function untilAborted(signal: AbortSignal): Promise<void> {
 class TurnPlayer {
   private content: PiRecord[] | null = null;
   private readonly answerTexts: string[] = [];
+  private readonly toolCallIds: string[] = [];
 
   constructor(
     private readonly emit: (record: PiRecord) => void,
@@ -350,6 +511,8 @@ class TurnPlayer {
     private readonly dialogs: DialogAnswers,
     /** The model whose `provider` / `model` each assistant message reports. */
     private readonly currentModel: () => PiModel,
+    /** When each turn this process played got its prompt, in ms, this one last. */
+    private readonly turnStartTimes: readonly number[],
   ) {}
 
   /** Plays the steps as one turn; ends it as settled, failed or aborted. */
@@ -366,6 +529,8 @@ class TurnPlayer {
     }
     if (this.signal.aborted) return this.endAborted();
     this.endMessage({ stopReason: "stop" });
+    // Pi reads every queued steer before it settles.
+    for (const steerText of this.steers.takeAll()) this.readSteer(steerText);
     this.settle();
   }
 
@@ -406,8 +571,11 @@ class TurnPlayer {
       case "revealPrompt":
         return this.streamText([this.promptText], 0);
       case "revealSteer": {
-        const steerText = await this.steers.next(this.signal);
-        if (steerText === undefined) return;
+        if (!(await this.steers.arrival(this.signal))) return;
+        if (step.unreadMs > 0) await pause(step.unreadMs, this.signal);
+        const steerText = this.steers.takeOldest();
+        if (this.signal.aborted || steerText === undefined) return;
+        this.readSteer(steerText);
         return this.streamText([steerText], 0);
       }
       case "dialog": {
@@ -417,7 +585,58 @@ class TurnPlayer {
         if (response === undefined) return;
         return this.streamText([dialogAnswerText(response)], 0);
       }
+      case "extensionUi":
+        this.emit({ type: "extension_ui_request", id: crypto.randomUUID(), ...step.request });
+        return;
+      case "customMessage":
+        return this.sendCustomMessage(step.customType, step.content, step.display, step.details);
+      case "fold":
+        return this.sendFold(step.summary, step.fromTurn, step.toTurn);
+      case "prune": {
+        const toolCallRefs = this.toolCallIds.map((toolCallId, index) => ({ shortId: `t${index + 1}`, toolCallId }));
+        const details = { toolCallRefs, turnIndex: this.turnStartTimes.length, timestamp: Date.now() };
+        return this.sendCustomMessage(CONTEXT_PRUNE_SUMMARY_TYPE, step.summary, false, details);
+      }
     }
+  }
+
+  /** As Pi reads a queued steer: between messages, as a user message of its own. */
+  private readSteer(text: string): void {
+    this.endMessage({ stopReason: "stop" });
+    const message = { role: "user", content: [{ type: "text", text }], timestamp: Date.now() };
+    this.emit({ type: "message_start", message });
+    this.emit({ type: "message_end", message });
+  }
+
+  /** As Pi's `sendMessage`: delivered between messages, so an open assistant message ends first. */
+  private sendCustomMessage(customType: string, content: string, display: boolean, details?: unknown): void {
+    this.endMessage({ stopReason: "stop" });
+    const message = { role: "custom", customType, content, display, details, timestamp: Date.now() };
+    this.emit({ type: "message_start", message });
+    this.emit({ type: "message_end", message });
+  }
+
+  private sendFold(summary: string, fromTurn: number, toTurn: number): void {
+    const fromTs = this.turnStartTimes[fromTurn - 1];
+    const toTs = this.turnStartTimes[toTurn - 1];
+    if (fromTs === undefined || toTs === undefined || fromTurn > toTurn) {
+      throw new Error(`No turns ${fromTurn}..${toTurn} to fold: this process played ${this.turnStartTimes.length}`);
+    }
+    const id = `fold-${crypto.randomUUID().slice(0, 8)}`;
+    const fold = {
+      id,
+      kind: "qa",
+      title: summary,
+      summary,
+      ledger: [],
+      supersedes: [],
+      fromTs,
+      toTs,
+      fromTurn,
+      toTurn,
+      children: [],
+    };
+    this.sendCustomMessage(CONTEXT_FOLD_TYPE, `[folded ${id}]`, false, { folds: [fold] });
   }
 
   private async streamText(chunks: string[], pauseMs: number): Promise<void> {
@@ -451,6 +670,7 @@ class TurnPlayer {
   ): Promise<void> {
     // Unique as Pi's are: the fork keys its tool items by this id across all threads.
     const toolCallId = `fake-tool-call-${crypto.randomUUID()}`;
+    this.toolCallIds.push(toolCallId);
     this.openMessage().push({ type: "toolCall", id: toolCallId, name: toolName, arguments: args });
     this.endMessage({ stopReason: "toolUse" });
     this.emit({ type: "tool_execution_start", toolCallId, toolName, args });
@@ -511,6 +731,7 @@ function runFakePi(argv: string[]): void {
   let runningTurn: AbortController | null = null;
   let runningTurnSteers: SteerInbox | null = null;
   let playedTurnCount = 0;
+  const turnStartTimes: number[] = [];
   let currentModel: PiModel = FAKE_PI_MODELS[0]!;
   let thinkingLevel = "off";
   const dialogs = new DialogAnswers();
@@ -563,9 +784,14 @@ function runFakePi(argv: string[]): void {
       case "switch_session":
         session.sessionFile = resolve(String(request.sessionPath));
         return { ...response, data: { cancelled: false } };
+      case "clear_queue":
+        return { ...response, data: { steering: runningTurnSteers?.takeAll() ?? [], followUp: [] } };
       case "prompt":
         if (runningTurn !== null && request.streamingBehavior === undefined) {
           return { ...response, success: false, error: BUSY_PROMPT_ERROR };
+        }
+        if (runningTurn !== null && request.streamingBehavior === "steer") {
+          return { ...response, data: { disposition: "queued" } };
         }
         if (isTurnlessCommand(request)) return { ...response, data: { disposition: "handled" } };
         return response;
@@ -580,6 +806,7 @@ function runFakePi(argv: string[]): void {
     runningTurn = turn;
     runningTurnSteers = steers;
     playedTurnCount += 1;
+    turnStartTimes.push(Date.now());
     const emitWhileRunning = (record: PiRecord) => {
       // Pi reports idle from the moment it settles.
       if (record.type === "agent_settled") runningTurn = null;
@@ -596,6 +823,7 @@ function runFakePi(argv: string[]): void {
       steers,
       dialogs,
       () => currentModel,
+      turnStartTimes,
     );
     await player.play(stepsOf(promptText));
   };

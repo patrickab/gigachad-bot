@@ -1,13 +1,17 @@
 // A session's transcript on the t3 fork and the images it references.
 // - Reads the thread's whole stored transcript over HTTP (`GET /api/orchestration/threads/:id/transcript`, oldest
-//   first) and maps each fork item through `transcriptItems.ts`; pages are cut here from the mapped list
+//   first) and maps each fork item through `transcriptItems.ts`, then appends the session's current status lines
+//   (`statusItems.ts`; the fork keeps no history of them); pages are cut here from the mapped list
+// - Items are mapped in order, each with the items mapped before it (a fold record resolves its range from them);
+//   `events.ts` maps the items before a live fold record the same way, so both answer the same items
 // - A `Cursor` is the decimal offset of the page's first item in that list: the fork only appends, so an offset
-//   stays valid while the session grows
+//   stays valid while the session grows. Trap: the status lines sit after the stored items, so a cursor into them
+//   shifts when stored items are added
 // - The fork refuses very large threads (`thread_transcript_too_large`); that surfaces as `invalid_input`
 // - `image` rejects `unsupported`: capability `images` is not declared
 // - Declares the capabilities it supports in `CAPABILITIES` (`subagents`: the item kind `transcriptItems.ts` maps),
 //   and per bare harness the unproven ones; `engine.ts` assembles the engine's and each harness's set from them
-// Works with `engine.ts` (delegates here), `transcriptItems.ts` (item mapping) and `errors.ts`.
+// Works with `engine.ts` (delegates here), `transcriptItems.ts` (item mapping), `statusItems.ts` and `errors.ts`.
 import {
   EngineError,
   type Capability,
@@ -20,6 +24,7 @@ import {
 } from "harness-bridge";
 
 import { translatingWireErrors, unsupported } from "./errors";
+import { currentStatusItems, type T3ProviderSession } from "./statusItems";
 import { toTranscriptItems, type T3TurnItem } from "./transcriptItems";
 import type { UnprovenCapabilitiesByHarness } from "./turnControl";
 import type { Wire } from "./wire";
@@ -39,6 +44,7 @@ const HTTP_BAD_REQUEST = 400;
 
 /** `GET /api/orchestration/threads/:id/transcript`, as far as the adapter reads it. */
 type T3ThreadTranscript = { items: { item: T3TurnItem }[] };
+type ThreadWithProviderSessions = T3ThreadProjection & { providerSessions: T3ProviderSession[] };
 
 export async function transcript(
   wire: Wire,
@@ -47,9 +53,13 @@ export async function transcript(
 ): Promise<Page<TranscriptItem>> {
   const start = offsetOf(opts.cursor);
   const limit = validLimit(opts.limit);
-  const harness = await harnessOf(wire, id);
+  const { thread, runs, providerSessions } = await threadProjectionOf(wire, id);
+  const harness = thread.providerInstanceId as HarnessId;
   const storedItems = await storedTranscript(wire, id);
-  const items = storedItems.flatMap((item) => toTranscriptItems(item, harness));
+  const items = [
+    ...mapStoredItems(storedItems, harness),
+    ...currentStatusItems(thread.id, providerSessions, runs),
+  ];
 
   const end = limit === undefined ? items.length : start + limit;
   const nextCursor = end < items.length ? (String(end) as Cursor) : null;
@@ -60,15 +70,23 @@ export async function image(_wire: Wire, _id: ImageId): Promise<Uint8Array> {
   throw unsupported("images");
 }
 
-/** The thread's provider instance; rejects `not_found` for an unknown session. */
-async function harnessOf(wire: Wire, id: SessionId): Promise<HarnessId> {
-  const { thread } = await translatingWireErrors(
-    wire.call<T3ThreadProjection>("orchestration.getThreadProjection", { threadId: id, fields: ["runs"] }),
+/** Rejects `not_found` for an unknown session. */
+function threadProjectionOf(wire: Wire, id: SessionId): Promise<ThreadWithProviderSessions> {
+  const fields = ["runs", "providerSessions"];
+  return translatingWireErrors(
+    wire.call<ThreadWithProviderSessions>("orchestration.getThreadProjection", { threadId: id, fields }),
   );
-  return thread.providerInstanceId as HarnessId;
 }
 
-async function storedTranscript(wire: Wire, id: SessionId): Promise<T3TurnItem[]> {
+/** The contract's items of stored fork items, oldest first, each mapped with the items before it. */
+export function mapStoredItems(storedItems: readonly T3TurnItem[], harness: HarnessId): TranscriptItem[] {
+  const items: TranscriptItem[] = [];
+  for (const storedItem of storedItems) items.push(...toTranscriptItems(storedItem, harness, items));
+  return items;
+}
+
+/** The thread's stored fork items, oldest first. */
+export async function storedTranscript(wire: Wire, id: SessionId): Promise<T3TurnItem[]> {
   const path = `/api/orchestration/threads/${encodeURIComponent(id)}/transcript`;
   const response = await translatingWireErrors(wire.http(path, { headers: ORCHESTRATION_HTTP_HEADERS }));
   if (response.status === HTTP_NOT_FOUND) throw new EngineError("not_found", `Unknown session ${id}`);

@@ -9,6 +9,10 @@
 //   they play in message order within one turn, as the records the real CLI emits with partial messages on
 // - History the fork inlines ahead of the user's text (up to `User message:`, after a fork) is context: its
 //   directives never play
+// - A `user` message while a turn runs is a steer (the fork offers it with the prompt's `uuid` and marks it pending):
+//   held unread until a `holdSteer` step reads it, as the CLI does with a `command_lifecycle` record of state
+//   `started` naming that uuid. Steers still unread when the turn completes start right after it, each with such a
+//   record; an interrupt drops them unread, as the CLI's Stop does
 // - The fork reads a turn's end only from its `result` record: `subtype: "success"` completes it, an error subtype
 //   fails it, and `terminal_reason: "aborted_streaming"` (sent after an `interrupt` control request) interrupts it
 // - What the process was started with (for `loadedDefinition`): `--tools=` lists the built-in tools, `initialize`'s
@@ -77,7 +81,14 @@ type FakeClaudeStep =
   | { kind: "listServerTools"; server: string }
   | { kind: "callServerTool"; server: string; tool: string; input: { [key: string]: Json } }
   | { kind: "fail"; message: string }
-  | { kind: "busy" };
+  | { kind: "busy" }
+  | { kind: "holdSteer"; unreadMs: number };
+
+/** A steer as the CLI receives it: the user message's text and `uuid`. */
+type FakeClaudeSteer = { uuid: string; text: string };
+
+/** How long `holdSteer` leaves its steer unread: long enough for a test to see it pending. */
+export const STEER_UNREAD_MS = 3_000;
 
 function directive(step: FakeClaudeStep): string {
   return `<fake-claude>${JSON.stringify(step)}</fake-claude>`;
@@ -123,6 +134,14 @@ export function fail(): string {
 /** Keeps the turn running until an `interrupt` control request arrives. */
 export function busy(): string {
   return directive({ kind: "busy" });
+}
+
+/**
+ * Answers one assistant message, then runs until a steer arrives, leaves it unread for `STEER_UNREAD_MS`, then reads
+ * it and completes with its text.
+ */
+export function holdSteer(): string {
+  return reply("waiting for a steer") + directive({ kind: "holdSteer", unreadMs: STEER_UNREAD_MS });
 }
 
 /** Completes with one assistant message whose text is the JSON of a `LoadedDefinition` of this process's start. */
@@ -186,6 +205,39 @@ function untilAborted(signal: AbortSignal): Promise<void> {
     if (signal.aborted) return resolveWait();
     signal.addEventListener("abort", () => resolveWait(), { once: true });
   });
+}
+
+/** The steers that reach one running turn, held unread until the turn reads them. */
+class SteerInbox {
+  private readonly held: FakeClaudeSteer[] = [];
+  private onArrival: (() => void) | null = null;
+
+  deliver(steer: FakeClaudeSteer): void {
+    this.held.push(steer);
+    const onArrival = this.onArrival;
+    this.onArrival = null;
+    onArrival?.();
+  }
+
+  /** Resolves once a steer is held (`true`), or `false` when `signal` aborts first. */
+  arrival(signal: AbortSignal): Promise<boolean> {
+    if (this.held.length > 0) return Promise.resolve(true);
+    return new Promise((resolveArrival) => {
+      this.onArrival = () => resolveArrival(true);
+      void untilAborted(signal).then(() => {
+        this.onArrival = null;
+        resolveArrival(false);
+      });
+    });
+  }
+
+  takeOldest(): FakeClaudeSteer | undefined {
+    return this.held.shift();
+  }
+
+  takeAll(): FakeClaudeSteer[] {
+    return this.held.splice(0);
+  }
 }
 
 /** What this process was started with, as `LoadedDefinition` reports it. */
@@ -255,6 +307,7 @@ class TurnPlayer {
     private readonly model: string,
     private readonly usage: typeof USAGE,
     turn: AbortController,
+    private readonly steers: SteerInbox,
   ) {
     this.signal = turn.signal;
   }
@@ -303,6 +356,14 @@ class TurnPlayer {
         );
       case "busy":
         return untilAborted(this.signal);
+      case "holdSteer": {
+        if (!(await this.steers.arrival(this.signal))) return;
+        await pause(step.unreadMs, this.signal);
+        const steer = this.steers.takeOldest();
+        if (this.signal.aborted || steer === undefined) return;
+        emitSteerStarted(this.emit, this.sessionId, steer.uuid);
+        return this.streamText([steer.text], 0);
+      }
     }
   }
 
@@ -534,6 +595,11 @@ function controlResponse(request: ClaudeRecord, startedWith: StartedWith): Claud
   }
 }
 
+/** The CLI's record that it started a queued prompt: the fork then counts the steer as read. */
+function emitSteerStarted(emit: (record: ClaudeRecord) => void, sessionId: string, steerUuid: string): void {
+  emit({ type: "command_lifecycle", command_uuid: steerUuid, state: "started", uuid: randomUUID(), session_id: sessionId });
+}
+
 function messageText(record: ClaudeRecord): string {
   const content = (record.message as { content?: unknown } | undefined)?.content;
   if (typeof content === "string") return content;
@@ -551,18 +617,26 @@ function runFakeClaude(argv: string[]): void {
   let model = flagValues(argv, "--model")[0] ?? FAKE_CLAUDE_MODEL;
   const emit = (record: ClaudeRecord) => process.stdout.write(`${JSON.stringify(record)}\n`);
   let runningTurn: AbortController | null = null;
+  let runningTurnSteers: SteerInbox | null = null;
   let turns = Promise.resolve();
   // One input token per character of every message this process played, so each turn reports a larger usage; a
   // process the fork restarts (after a rewind) counts anew from its own first message.
   let contextTokens = 0;
 
-  const playTurn = async (text: string) => {
+  /** Plays `text` as a turn; a steer started after its turn first says so. */
+  const playTurn = async (text: string, steerUuid?: string) => {
     const turn = new AbortController();
+    const steers = new SteerInbox();
     runningTurn = turn;
+    runningTurnSteers = steers;
+    if (steerUuid !== undefined) emitSteerStarted(emit, sessionId, steerUuid);
     contextTokens += text.length;
     const usage = { ...USAGE, input_tokens: contextTokens };
-    await new TurnPlayer(emit, startedWith, sessionId, model, usage, turn).play(stepsOf(text));
+    await new TurnPlayer(emit, startedWith, sessionId, model, usage, turn, steers).play(stepsOf(text));
     runningTurn = null;
+    runningTurnSteers = null;
+    if (turn.signal.aborted) return;
+    for (const steer of steers.takeAll()) turns = turns.then(() => playTurn(steer.text, steer.uuid));
   };
 
   const input = createInterface({ input: process.stdin, crlfDelay: Number.POSITIVE_INFINITY });
@@ -579,7 +653,8 @@ function runFakeClaude(argv: string[]): void {
     }
     if (record.type === "user") {
       const text = messageText(record);
-      turns = turns.then(() => playTurn(text));
+      if (runningTurnSteers !== null) runningTurnSteers.deliver({ uuid: String(record.uuid ?? randomUUID()), text });
+      else turns = turns.then(() => playTurn(text));
     }
   });
   input.on("close", () => void turns.then(() => process.exit(0)));

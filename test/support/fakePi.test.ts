@@ -1,6 +1,7 @@
 // The fake Pi CLI's scripted turns on the fork's real server: each directive reaches the fork's stored thread
 // as the real Pi's records would, and a prompt without directives still gets the echo reply.
-// Its session file, extension dialogs and command list are checked on the fake alone, spoken to over its RPC stdin
+// Its session file, extension dialogs and output (status, notice, widget, custom messages) and command list are
+// checked on the fake alone, spoken to over its RPC stdin
 // and stdout without the server. Turn usage values are not asserted here: the conformance suite owns them.
 // The MCP client steps run the fake standalone (no fork) against a stub of contract `tool-server`'s `POST /mcp`.
 // Sessions and turns go through `connectT3`; the stored thread, the live stream and the interrupt command through
@@ -31,12 +32,19 @@ import {
   FAKE_PI_REPLY_PREFIX,
   fakePiPrompt,
   type FakePiDialog,
+  foldContext,
   listServerTools,
   loadedDefinition,
+  notify,
+  pruneToolCalls,
   reasoning,
   reply,
+  reportContextUsage,
   revealPrompt,
   revealSteer,
+  sendCustomMessage,
+  setStatusLine,
+  setWidget,
   streamedText,
   toolCall,
   writeFakePiLauncher,
@@ -281,6 +289,33 @@ test("revealSteer keeps running until a steer arrives, then completes with the s
   expect(await assistantTextsOf(turn)).toEqual([expect.stringContaining("steer-marker")]);
 }, TURN_TIMEOUT_MS);
 
+test("a steer into a busy turn is answered as queued, read as a user message at the marker and dropped by clear_queue", async () => {
+  const fakePi = new FakePiProcess(await mkdtemp(join(root, "steer-cwd-")), []);
+  const isUserMessageStart = (record: PiRecord) =>
+    record.type === "message_start" && (record.message as { role?: string }).role === "user";
+  try {
+    await fakePi.request({ type: "prompt", message: revealSteer({ unreadMs: 300 }) });
+    const answered = await fakePi.request({ type: "prompt", message: "read me", streamingBehavior: "steer" });
+    expect(answered).toMatchObject({ success: true, data: { disposition: "queued" } });
+    expect(fakePi.buffered().filter(isUserMessageStart)).toEqual([]);
+
+    const read = await fakePi.next(isUserMessageStart);
+    expect(read.message).toMatchObject({ role: "user", content: [{ type: "text", text: "read me" }] });
+    await fakePi.next((record) => record.type === "agent_settled");
+    fakePi.takeBuffered();
+
+    await fakePi.request({ type: "prompt", message: busyUntilAborted() });
+    await fakePi.request({ type: "prompt", message: "drop me", streamingBehavior: "steer" });
+    const cleared = await fakePi.request({ type: "clear_queue" });
+    expect(cleared).toMatchObject({ success: true, data: { steering: ["drop me"], followUp: [] } });
+    await fakePi.request({ type: "abort" });
+    await fakePi.next((record) => record.type === "agent_settled");
+    expect(fakePi.buffered().filter(isUserMessageStart)).toEqual([]);
+  } finally {
+    await fakePi.stop();
+  }
+});
+
 /** The texts of the turn's stored assistant messages, in order. */
 async function assistantTextsOf(turn: TurnId): Promise<(string | undefined)[]> {
   const items = await storedItemsOf(turn);
@@ -338,6 +373,11 @@ class FakePiProcess {
   /** The records received and not yet taken. */
   buffered(): PiRecord[] {
     return [...this.records];
+  }
+
+  /** Takes every record received so far. */
+  takeBuffered(): PiRecord[] {
+    return this.records.splice(0);
   }
 
   /** Closes stdin as the fork does when done; resolves the exit code. */
@@ -506,6 +546,142 @@ test("the fake lists its commands, handles the turnless one without agent record
   expect(handled).toMatchObject({ success: true, data: { disposition: "handled" } });
   expect(recordsAfterCommand).toEqual([]);
   expect(await fakePi.stop()).toBe(0);
+});
+
+type ExtensionOutputCase = {
+  name: string;
+  directive: string;
+  /** The fake's records of the step, without the turn's own (`agent_*`, assistant messages). */
+  expectedRecords: PiRecord[];
+};
+
+const EXTENSION_OUTPUT_CASES: ExtensionOutputCase[] = [
+  {
+    name: "a status set",
+    directive: setStatusLine("build", "3 running"),
+    expectedRecords: [
+      { type: "extension_ui_request", id: expect.any(String), method: "setStatus", statusKey: "build", statusText: "3 running" },
+    ],
+  },
+  {
+    name: "a status cleared",
+    directive: setStatusLine("build", null),
+    expectedRecords: [{ type: "extension_ui_request", id: expect.any(String), method: "setStatus", statusKey: "build" }],
+  },
+  {
+    name: "a notice",
+    directive: notify("warning", "disk almost full"),
+    expectedRecords: [
+      { type: "extension_ui_request", id: expect.any(String), method: "notify", message: "disk almost full", notifyType: "warning" },
+    ],
+  },
+  {
+    name: "a widget",
+    directive: setWidget("progress", ["step 1", "step 2"], "belowEditor"),
+    expectedRecords: [
+      {
+        type: "extension_ui_request",
+        id: expect.any(String),
+        method: "setWidget",
+        widgetKey: "progress",
+        widgetLines: ["step 1", "step 2"],
+        widgetPlacement: "belowEditor",
+      },
+    ],
+  },
+  {
+    name: "a custom message",
+    directive: sendCustomMessage("memo", "remember this", { display: true, details: { tag: 7 } }),
+    expectedRecords: ["message_start", "message_end"].map((type) => ({
+      type,
+      message: { role: "custom", customType: "memo", content: "remember this", display: true, details: { tag: 7 }, timestamp: expect.any(Number) },
+    })),
+  },
+];
+
+/** The records of `fakePi`'s next turn up to its settle, without the turn's own records. */
+async function extensionOutputOfTurn(fakePi: FakePiProcess, prompt: string): Promise<PiRecord[]> {
+  await fakePi.playTurn(prompt);
+  const isTurnOwnRecord = (record: PiRecord) =>
+    String(record.type).startsWith("agent_") ||
+    record.type === "response" ||
+    (record.message as { role?: string } | undefined)?.role === "assistant" ||
+    record.type === "message_update";
+  return fakePi.takeBuffered().filter((record) => !isTurnOwnRecord(record));
+}
+
+test.each(EXTENSION_OUTPUT_CASES)("the fake plays $name as the Pi RPC records a real Pi sends", async (outputCase) => {
+  const fakePi = new FakePiProcess(await mkdtemp(join(root, "extension-cwd-")), []);
+  try {
+    expect(await extensionOutputOfTurn(fakePi, outputCase.directive)).toEqual(outputCase.expectedRecords);
+  } finally {
+    await fakePi.stop();
+  }
+});
+
+test("the fake reports a context usage as the context-usage extension's widget line, parts at 4 chars per token", async () => {
+  const fakePi = new FakePiProcess(await mkdtemp(join(root, "extension-cwd-")), []);
+  try {
+    const report = {
+      systemPrompt: 31,
+      contextFiles: [{ path: "/w/AGENTS.md", tokens: 12 }],
+      builtinTools: 20,
+      mcpServers: [{ name: "kit", tokens: 9 }],
+    };
+    const [widget] = await extensionOutputOfTurn(fakePi, reportContextUsage(report));
+
+    expect(widget).toMatchObject({ method: "setWidget", widgetKey: "context_usage" });
+    const event = JSON.parse((widget!.widgetLines as string[])[0]!);
+    expect(event).toMatchObject({ type: "context_usage", version: 1, breakdown: { tokens: 72, estimated: false } });
+    type Category = { id: string; tokens: number; items?: { name: string; chars: number }[] };
+    const promptCategories = (event.breakdown.categories as Category[]).filter((category) => category.items);
+    expect(promptCategories.map(({ id, tokens, items }) => ({ id, tokens, items }))).toEqual([
+      { id: "system", tokens: 16, items: [{ name: "(untagged)", chars: 64 }] },
+      { id: "contextFiles", tokens: 12, items: [{ name: "/w/AGENTS.md", chars: 48 }] },
+      { id: "skills", tokens: 15, items: [{ name: "fake-skill", chars: 60 }] },
+      { id: "tools", tokens: 29, items: [{ name: "read", chars: 80 }, { name: "mcp__kit__tool", chars: 36 }] },
+    ]);
+  } finally {
+    await fakePi.stop();
+  }
+});
+
+test("the fake folds the turns it played and prunes the tool calls of its turn as pi-context-prune's messages", async () => {
+  const fakePi = new FakePiProcess(await mkdtemp(join(root, "extension-cwd-")), []);
+  try {
+    await extensionOutputOfTurn(fakePi, "first");
+
+    const fold = await extensionOutputOfTurn(fakePi, foldContext({ summary: "both turns", fromTurn: 1, toTurn: 2 }));
+    expect(fold.at(-1)).toMatchObject({
+      type: "message_end",
+      message: {
+        role: "custom",
+        customType: "context-fold",
+        display: false,
+        details: { folds: [{ summary: "both turns", fromTurn: 1, toTurn: 2, fromTs: expect.any(Number), toTs: expect.any(Number) }] },
+      },
+    });
+
+    const prompt = fakePiPrompt(
+      toolCall({ name: "lookup", input: {}, output: "a" }),
+      toolCall({ name: "lookup", input: {}, output: "b" }),
+      pruneToolCalls("two lookups"),
+    );
+    const pruned = await extensionOutputOfTurn(fakePi, prompt);
+    const toolCallIds = pruned.filter((record) => record.type === "tool_execution_start").map((record) => record.toolCallId);
+    expect(toolCallIds).toHaveLength(2);
+    expect(pruned.at(-1)).toMatchObject({
+      type: "message_end",
+      message: {
+        role: "custom",
+        customType: "context-prune-summary",
+        content: "two lookups",
+        details: { toolCallRefs: toolCallIds.map((toolCallId) => ({ toolCallId, shortId: expect.any(String) })) },
+      },
+    });
+  } finally {
+    await fakePi.stop();
+  }
 });
 
 type StubMcpRequest = { authorization: string | null; method: string; params?: { name?: string; arguments?: unknown } };

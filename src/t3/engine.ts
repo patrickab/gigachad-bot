@@ -14,7 +14,8 @@
 // - A turn is a fork run; `awaitTurn` follows the run named by the `TurnId`
 // - Operation groups live in modules of their own, each called with the wire and the operation's arguments:
 //   `turnControl.ts`, `events.ts`, `transcript.ts`, `sessionListing.ts`, `nativeImport.ts`, `checkpoints.ts`,
-//   `contextUsage.ts`, `modelSelection.ts`, `commands.ts`, `dialogs.ts`, `sessionDeletion.ts`, `usage.ts`, `browser.ts`
+//   `contextUsage.ts`, `modelSelection.ts`, `commands.ts`, `dialogs.ts`, `sessionDeletion.ts`, `usage.ts`, `browser.ts`,
+//   `statusItems.ts`, `contextEdits.ts`, `pendingMessages.ts`, `removeTurn.ts`, `contextBreakdown.ts`
 // - `projectFor` is the one way a session's project is found or created; `importNative` is handed it and
 //   `definitions` too, so an imported session's definition is stored as a created one's
 // - The engine's capabilities are the union of the groups' `CAPABILITIES`. `capabilitiesOfHarness` is the one
@@ -34,6 +35,7 @@ import {
   type Capability,
   type Checkpoint,
   type CheckpointId,
+  type ContextBreakdown,
   type ContextUsage,
   type Cursor,
   type DialogAnswer,
@@ -47,6 +49,7 @@ import {
   type ImageId,
   type ModelId,
   type Page,
+  type PendingMessage,
   type SearchMatch,
   type SessionId,
   type SessionSummary,
@@ -61,6 +64,8 @@ import { isBareHarness, ThreadDefinitions, translateDefinition } from "./agentDe
 import * as browserGroup from "./browser";
 import * as checkpointGroup from "./checkpoints";
 import * as commandGroup from "./commands";
+import * as contextBreakdownGroup from "./contextBreakdown";
+import * as contextEditGroup from "./contextEdits";
 import * as contextUsageGroup from "./contextUsage";
 import * as dialogGroup from "./dialogs";
 import { translatingWireErrors, unsupported } from "./errors";
@@ -68,8 +73,11 @@ import * as eventGroup from "./events";
 import { decodeTurnId, toHarness, toSessionSummary, turnResultOf } from "./mapping";
 import * as modelSelectionGroup from "./modelSelection";
 import * as nativeImportGroup from "./nativeImport";
+import * as pendingMessageGroup from "./pendingMessages";
+import * as removeTurnGroup from "./removeTurn";
 import * as sessionDeletionGroup from "./sessionDeletion";
 import * as sessionListingGroup from "./sessionListing";
+import * as statusItemGroup from "./statusItems";
 import { subscribeThread, watchThreadRuns } from "./threadRuns";
 import * as transcriptGroup from "./transcript";
 import * as turnControlGroup from "./turnControl";
@@ -119,6 +127,11 @@ const OPERATION_GROUPS: OperationGroup[] = [
   sessionDeletionGroup,
   usageGroup,
   browserGroup,
+  statusItemGroup,
+  contextEditGroup,
+  pendingMessageGroup,
+  removeTurnGroup,
+  contextBreakdownGroup,
 ];
 const ENGINE_CAPABILITIES: ReadonlySet<Capability> = new Set(
   OPERATION_GROUPS.flatMap((group) => [...group.CAPABILITIES]),
@@ -303,6 +316,18 @@ export class T3Engine implements Engine {
 
   deleteSession(id: SessionId): Promise<void> {
     return sessionDeletionGroup.deleteSession(this.wire, capabilitiesOfHarness, id);
+  }
+
+  pendingMessages(id: SessionId): Promise<PendingMessage[]> {
+    return pendingMessageGroup.pendingMessages(this.wire, capabilitiesOfHarness, id);
+  }
+
+  removeTurn(id: SessionId, turn: TurnId, opts?: { dryRun?: boolean; restoreFiles?: boolean }): Promise<TurnId[]> {
+    return removeTurnGroup.removeTurn(this.wire, capabilitiesOfHarness, id, turn, opts);
+  }
+
+  contextBreakdown(id: SessionId): Promise<ContextBreakdown> {
+    return contextBreakdownGroup.contextBreakdown(this.wire, capabilitiesOfHarness, this.definitions, id);
   }
 
   /** The session's summary once the fork has recorded the workspace of its launch; see the header. */

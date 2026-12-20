@@ -34,6 +34,12 @@ export type ConformanceScenarios = {
   reply(text: string): string;
   /** Completes with one assistant message whose text is the JSON of a `LoadedDefinition`. */
   loadedDefinition(): string;
+  /**
+   * Answers one assistant message, then runs until a steer arrives, leaves it unread for a few seconds (the harness
+   * holds it pending), then reads it and completes with one more assistant message; an interrupt drops the unread
+   * steer. Needed for the steer tests of the pending messages suite.
+   */
+  holdSteer?(): string;
   /** Completes with one assistant message holding the whole prompt the harness received; needed with `contextInjection`. */
   revealPrompt?(): string;
   /** Runs until a steer arrives, then completes with one assistant message holding the steer as the harness received it; needed with `contextInjection`. */
@@ -51,6 +57,24 @@ export type ConformanceScenarios = {
   ): string;
   /** Runs one subagent of the harness whose only assistant message is `reply`, then completes; needed with `subagents`. */
   spawnSubagent?(reply: string): string;
+  /** Sets the harness's own status line `key` to `text`, or clears it with `null`, then completes with one assistant message; needed with `statusItems`. */
+  setStatus?(key: string, text: string | null): string;
+  /** Raises one notice of the harness, then completes with one assistant message; needed with `statusItems`. */
+  notify?(notice: { level: "info" | "warning" | "error"; text: string }): string;
+  /** Reports the harness's own token counts of its context parts, then completes with one assistant message; needed with `contextUsage` where the harness reports numbers. */
+  reportContextUsage?(report: ReportedContextUsage): string;
+  /** Folds the session's turns `fromTurn`..`toTurn` (1-based, in the session's turn order, the running turn included) into `summary`, then completes; needed with `contextFold`. */
+  foldContext?(fold: { summary: string; fromTurn: number; toTurn: number }): string;
+  /** Calls two tools, then prunes both calls' outputs from its context into `summary`, then completes; needed with `contextPrune`. */
+  pruneContext?(summary: string): string;
+};
+
+/** Token counts a harness reports for the parts of its context that a `ContextBreakdown` names. */
+export type ReportedContextUsage = {
+  systemPrompt: number;
+  contextFiles: { path: string; tokens: number }[];
+  builtinTools: number;
+  mcpServers: { name: string; tokens: number }[];
 };
 
 /** What a fake harness process reports of its own start. */

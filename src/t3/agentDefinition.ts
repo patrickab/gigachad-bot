@@ -16,7 +16,10 @@
 //   only as the untyped failure text of the thread's first run
 // - The fork has no route to read a definition back and a forked thread does not inherit one, so each connection
 //   remembers the definitions it PUT and copies the source's to a fork (`ThreadDefinitions`)
-// Used by `engine.ts` (createSession, each harness's capabilities), `nativeImport.ts` and `checkpoints.ts` (fork).
+// - Beside each body it keeps the parts it was made from (`HeldDefinition`: the body alone has lost the context file
+//   paths and skill names); a held body object must stay the one `translateDefinition` returned
+// Used by `engine.ts` (createSession, each harness's capabilities), `nativeImport.ts`, `checkpoints.ts` (fork) and
+// `contextBreakdown.ts` (the held parts it estimates).
 import { readFile } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 
@@ -81,6 +84,14 @@ export type T3AgentDefinition = {
   extras?: { [harnessKey: string]: Json };
 };
 
+/** The definition parts a body was made from, each context file as the labelled block the harness gets. */
+export type HeldDefinition = Pick<AgentDefinition, "systemPrompt" | "tools" | "skills" | "mcpServers"> & {
+  contextFiles: { path: string; block: string }[];
+};
+
+/** Kept beside the body rather than in it: the body goes to the fork as it is. */
+const heldDefinitionByBody = new WeakMap<T3AgentDefinition, HeldDefinition>();
+
 /** Whether the fork launches `harness` bare, so a session can be created on it. */
 export function isBareHarness(harness: HarnessId): boolean {
   return Object.hasOwn(DRIVER_KIND_BY_BARE_HARNESS, harness);
@@ -97,7 +108,7 @@ export async function translateDefinition(harness: HarnessId, agent: AgentDefini
   const mcpServers = [...agent.mcpServers, ...browserServers(harness, driverKind, agent.tools)];
   const extras = extrasFields(harness, driverKind, agent.extras);
   const contextBlocks = await Promise.all(agent.contextFiles.map((file) => labelledContextBlock(file.path)));
-  return {
+  const body: T3AgentDefinition = {
     systemPrompt: [agent.systemPrompt, ...contextBlocks].filter((part) => part !== "").join("\n\n"),
     tools,
     skills: agent.skills.map((skill) => skill.path),
@@ -105,6 +116,14 @@ export async function translateDefinition(harness: HarnessId, agent: AgentDefini
     mcpServers,
     ...extras,
   };
+  heldDefinitionByBody.set(body, {
+    systemPrompt: agent.systemPrompt,
+    tools: agent.tools,
+    skills: agent.skills,
+    mcpServers: agent.mcpServers,
+    contextFiles: agent.contextFiles.map((file, index) => ({ path: file.path, block: contextBlocks[index]! })),
+  });
+  return body;
 }
 
 /** The context file at `path` as the contract's `<project_instructions>` block, its content verbatim. */
@@ -145,6 +164,12 @@ export class ThreadDefinitions {
       throw new EngineError("unavailable", `Storing the agent definition answered ${response.status}`);
     }
     this.byThreadId.set(threadId, definition);
+  }
+
+  /** The parts of the definition this connection PUT for `threadId`; `undefined` when it holds none. */
+  held(threadId: string): HeldDefinition | undefined {
+    const body = this.byThreadId.get(threadId);
+    return body === undefined ? undefined : heldDefinitionByBody.get(body);
   }
 
   /** Gives `targetThreadId` the definition of `sourceThreadId`; rejects when this connection does not hold it. */

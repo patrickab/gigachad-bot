@@ -11,6 +11,7 @@ import {
   type Engine,
   type ImageId,
   type SessionId,
+  type TurnId,
   type UserContent,
 } from "harness-bridge";
 
@@ -21,6 +22,7 @@ const TEXT_MESSAGE: UserContent[] = [{ type: "text", text: "Capability check." }
 const IMAGE_MESSAGE: UserContent[] = [{ type: "image", mimeType: "image/png", data: new Uint8Array([0]) }];
 const UNKNOWN_CHECKPOINT = "unknown-checkpoint" as CheckpointId;
 const UNKNOWN_IMAGE = "unknown-image" as ImageId;
+const UNKNOWN_TURN = "unknown-turn" as TurnId;
 const UNKNOWN_SECRET_REQUEST = "unknown-secret-request";
 const UNKNOWN_COMMAND = "unknown-command";
 
@@ -28,7 +30,10 @@ const UNKNOWN_COMMAND = "unknown-command";
 type GatedCallContext = { engine: Engine; session: SessionId; subject: ConformanceSubject; workspace: string };
 type GatedCall = (context: GatedCallContext) => Promise<unknown>;
 
-/** Every operation a capability gates; `subagents` gates a transcript item kind, no operation. */
+/**
+ * Every operation a capability gates; `subagents`, `statusItems`, `contextFold` and `contextPrune` gate transcript
+ * item kinds, no operation. `pendingMessages` is gated by `steer` and `queue` together, so it is in no list.
+ */
 const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
   steer: [({ engine, session }) => engine.send(session, { message: TEXT_MESSAGE, delivery: "steer" })],
   queue: [({ engine, session }) => engine.send(session, { message: TEXT_MESSAGE, delivery: "queue" })],
@@ -41,13 +46,17 @@ const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
   checkpoints: [
     ({ engine, session }) => engine.checkpoints(session),
     ({ engine, session }) => engine.rewind(session, UNKNOWN_CHECKPOINT),
+    ({ engine, session }) => engine.removeTurn(session, UNKNOWN_TURN, { dryRun: true }),
   ],
   fork: [({ engine, session }) => engine.fork(session)],
   contextInjection: [
     ({ engine, session }) =>
       engine.send(session, { message: TEXT_MESSAGE, context: [{ label: "check", text: "Injected context." }] }),
   ],
-  contextUsage: [({ engine, session }) => engine.contextUsage(session)],
+  contextUsage: [
+    ({ engine, session }) => engine.contextUsage(session),
+    ({ engine, session }) => engine.contextBreakdown(session),
+  ],
   usage: [({ engine, subject }) => engine.usage(subject.harness)],
   browser: [({ engine, session }) => engine.browser(session)],
   secrets: [({ engine }) => engine.answerSecret(UNKNOWN_SECRET_REQUEST, { declined: true })],
@@ -69,6 +78,9 @@ const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
   // `answerDialog` names no session, so an unknown request may answer `not_found` instead.
   dialogs: [({ engine, session }) => engine.pendingDialogs(session)],
   delete: [({ engine, session }) => engine.deleteSession(session)],
+  statusItems: [],
+  contextFold: [],
+  contextPrune: [],
 };
 
 export function registerCapabilitySuite(subject: ConformanceSubject): void {

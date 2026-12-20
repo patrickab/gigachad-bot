@@ -5,6 +5,7 @@
 // - A tool runs only when the caller's token names it and the server has it; otherwise -32602 and nothing runs
 // - A fixed token's session comes from the call's `_meta`, else the connection's `Harness-Bridge-Session` header
 // - A result's `uiOnly` never reaches the MCP result: it goes to `onUiOnly` (see ./toolServer.ts)
+// - A tool's context reaches the server's `wake`, `status` and `notice` for the call's session, also after it returned
 // Only modules under src/tools/ may import the SDK, so the other entries never load it.
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -15,7 +16,7 @@ import {
   McpError,
   type CallToolResult,
 } from "@modelcontextprotocol/sdk/types.js";
-import type { Json, SessionId } from "../contract";
+import type { Json, Notice, SessionId } from "../contract";
 import type { ResolvedToken } from "./tokenStore";
 import type { Tool, ToolContext, ToolResult } from "./types";
 
@@ -43,6 +44,8 @@ export type McpServerSide = {
   name: string;
   tools: readonly Tool[];
   wake(session: SessionId, line: string): Promise<void>;
+  status(session: SessionId, key: string, text: string | null): void;
+  notice(session: SessionId, notice: Omit<Notice, "origin">): void;
   /** Called once per tool that returned a result, before the result is answered. */
   onCallFinished(call: FinishedCall): void;
 };
@@ -83,6 +86,8 @@ function createMcpServer(caller: McpCaller, side: McpServerSide): Server {
       role: caller.token.role,
       signal: AbortSignal.any([caller.signal, extra.signal]),
       wake: (line) => side.wake(session, line),
+      status: (key, text) => side.status(session, key, text),
+      notice: (notice) => side.notice(session, notice),
     };
     const result = await runTool(tool, (request.params.arguments ?? {}) as JsonObject, context);
     const toolCallId = stringMeta(meta, TOOL_CALL_ID_META_KEY);

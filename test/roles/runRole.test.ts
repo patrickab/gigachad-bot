@@ -300,6 +300,8 @@ function fakeToolServer(name: string, sendCount: () => number, issueError?: Erro
     },
     revoke: async () => {},
     wake: async () => {},
+    status: () => {},
+    notice: () => {},
     close: async () => {},
   };
 }
