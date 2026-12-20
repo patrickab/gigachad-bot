@@ -65,7 +65,8 @@ You are the coder.
   - `agentDirEntries`: large or live directories that must be shared (e.g. `factory`)
   - `agentDirFiles`: config an extension must own as regular files; symlinked config breaks extensions that refuse symlinked paths or replace files atomically
 - `settingsKeys`: keys copied from the user's Pi `settings.json` into the thread's settings; a missing one is skipped
-- Validated in every `harness.<id>` block that holds them; files need not exist at load time
+- `agentDirEntries` and `settingsKeys` are validated in every `harness.<id>` block that holds them; files need not exist at load time
+- `agentDirFiles` is not validated by `loadRole`; the adapter validates it at `createSession`
 
 **Copies in a role file (`harness.<id>.agentDirCopies`)**
 - A list of paths under the user's Pi agent dir, files or directories
