@@ -74,6 +74,9 @@ export function piModelOf(harness: Harness, model: Model): PiModel {
   return { provider: model.id.slice(0, slash), id: model.id.slice(slash + 1), name: model.label }
 }
 
+/** Pi's "use whatever Pi would pick" model: offered by the fork, never listed, since it names no model. */
+const INHERITED_MODEL = "default"
+
 /**
  * Model, thinking and harness controls over `harnesses`, showing `current` (none: nothing picked yet); a pick reaches `onChange`.
  *
@@ -83,7 +86,8 @@ export function threadModelControls(
   harnesses: Harness[], current: ModelRef | null, onChange: (model: ModelRef) => void,
 ): { controls: PiModelControls; harnessChoice?: HarnessChoice } {
   const harness = harnesses.find((candidate) => candidate.id === current?.harness)
-  const choices = (harness?.models ?? []).map((model) => ({ control: piModelOf(harness!, model), model }))
+  const listed = (harness?.models ?? []).filter((model) => model.id !== INHERITED_MODEL || model.id === current?.model)
+  const choices = listed.map((model) => ({ control: piModelOf(harness!, model), model }))
   const currentChoice = choices.find(({ model }) => model.id === current?.model)
   const thinking = current?.thinking ?? null
   const selectable = selectableHarnesses(harnesses)
@@ -107,7 +111,8 @@ export function threadModelControls(
     harnesses: selectable.map(({ id, label }) => ({ id, label })),
     onHarness: (harnessId) => {
       const picked = selectable.find((candidate) => candidate.id === harnessId)
-      if (picked && picked.id !== current.harness) onChange(modelRefFor(picked, picked.models[0], thinking))
+      const model = picked?.models.find(({ id }) => id !== INHERITED_MODEL) ?? picked?.models[0]
+      if (picked && model && picked.id !== current.harness) onChange(modelRefFor(picked, model, thinking))
     },
   }
   return { controls, harnessChoice }

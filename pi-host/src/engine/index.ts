@@ -160,8 +160,10 @@ export function createEngineBridge(connect: () => Promise<Engine> = connectEngin
     const input = args[0];
     if (!isRecord(input)) throw new EngineError("invalid_input", "importNative expects an object");
     const { role, ...request } = input;
-    if (role === undefined || role === null) return callEngine("importNative", [request]);
     if (typeof request.path !== "string") throw new EngineError("invalid_input", "importNative expects a path string");
+    if (role === undefined || role === null) {
+      return withSessionModel((await callEngine("importNative", [request])) as SessionSummary, request.path);
+    }
     const workspace = await sessionWorkspace(request.path);
     const { input: defined, grant } = await roleSession(role, { harness: request.harness, workspace }, rolesDirectory, toolServer);
     let session: SessionSummary;
@@ -172,6 +174,24 @@ export function createEngineBridge(connect: () => Promise<Engine> = connectEngin
       throw error;
     }
     await grant?.bind(session.id);
+    return withSessionModel(session, request.path);
+  }
+
+  /**
+   * An imported session left on Pi's inherited "default" model shows no model name. Set the
+   * model and thinking level the session file last used, so the thread names the real model.
+   */
+  async function withSessionModel(session: SessionSummary, path: string): Promise<SessionSummary> {
+    if (session.model !== PI_INHERITED_MODEL) return session;
+    const last = await lastSessionModel(path);
+    if (last.model === undefined) return session;
+    for (const input of [last, { model: last.model }]) {
+      try {
+        return (await invoke(await engine(), "setModel", [session.id, input])) as SessionSummary;
+      } catch (error) {
+        console.warn(`imported ${session.id}: setModel ${JSON.stringify(input)} failed`, error);
+      }
+    }
     return session;
   }
 
@@ -313,6 +333,30 @@ async function definedSession(
     throw new EngineError("invalid_input", "createSession with role null needs a harness: no role defaults to take it from");
   }
   return { input: { ...request, agent: EMPTY_DEFINITION } };
+}
+
+/** The model id the fork's pi-bare harness uses for "whatever Pi would pick". */
+const PI_INHERITED_MODEL = "default";
+
+/** The last `provider/model` and thinking level a Pi session file switched to. */
+export async function lastSessionModel(path: string): Promise<{ model?: string; thinking?: string }> {
+  const last: { model?: string; thinking?: string } = {};
+  for (const line of (await Bun.file(path).text()).split("\n")) {
+    if (!line.includes("_change")) continue;
+    let entry: unknown;
+    try {
+      entry = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (!isRecord(entry)) continue;
+    if (entry.type === "model_change" && typeof entry.provider === "string" && typeof entry.modelId === "string") {
+      last.model = `${entry.provider}/${entry.modelId}`;
+    } else if (entry.type === "thinking_level_change" && typeof entry.thinkingLevel === "string") {
+      last.thinking = entry.thinkingLevel;
+    }
+  }
+  return last;
 }
 
 /** The `cwd` of the Pi session file at `path`, read from its header line. */
