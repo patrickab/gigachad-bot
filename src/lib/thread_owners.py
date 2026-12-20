@@ -4,8 +4,9 @@
 - Unknown and foreign threads raise the same `ThreadNotOwned` (HTTP 404), so a thread's existence never leaks
 - The engine (`lib.engine`) knows nothing of users; only this module writes `agent_threads`
 - Routes reach it through the `owned_thread` dependency in `backend.routes.deps`
-- Side questions (/btw forks, table `thread_side_questions`) are owned like any thread but left out of `listed()`,
-  which feeds every thread list; `owned()` still holds them, so ownership checks and reads by id work
+- Side questions (/btw forks, table `thread_side_questions`) and imported factory agent sessions (table
+  `thread_factory_sessions`) are owned like any thread but left out of `listed()`, which feeds every thread list;
+  `owned()` still holds them, so ownership checks and reads by id work
 """
 
 from __future__ import annotations
@@ -17,6 +18,12 @@ if TYPE_CHECKING:
 
     from psycopg import Connection
     from psycopg_pool import ConnectionPool
+
+
+_HIDDEN = (
+    " AND thread_id NOT IN (SELECT thread_id FROM thread_side_questions)"
+    " AND thread_id NOT IN (SELECT thread_id FROM thread_factory_sessions)"
+)
 
 
 class ThreadNotOwned(LookupError):
@@ -62,22 +69,19 @@ class ThreadOwners:
         return [row[0] for row in rows]
 
     def listed(self) -> list[str]:
-        """The user's threads that lists show, newest first: every owned thread but side questions."""
+        """The user's threads that lists show, newest first: every owned thread but side questions and factory sessions."""
         with self._pool.connection() as connection:
             rows = connection.execute(
-                "SELECT thread_id FROM agent_threads WHERE user_id = %s"
-                " AND thread_id NOT IN (SELECT thread_id FROM thread_side_questions)"
-                " ORDER BY created_at DESC",
+                f"SELECT thread_id FROM agent_threads WHERE user_id = %s{_HIDDEN} ORDER BY created_at DESC",
                 (self._user_id,),
             ).fetchall()
         return [row[0] for row in rows]
 
     def is_listed(self, thread_id: str) -> bool:
-        """Whether the user owns the thread and lists show it (not a side question)."""
+        """Whether the user owns the thread and lists show it (no side question or factory session)."""
         with self._pool.connection() as connection:
             row = connection.execute(
-                "SELECT 1 FROM agent_threads WHERE thread_id = %s AND user_id = %s"
-                " AND thread_id NOT IN (SELECT thread_id FROM thread_side_questions)",
+                f"SELECT 1 FROM agent_threads WHERE thread_id = %s AND user_id = %s{_HIDDEN}",
                 (thread_id, self._user_id),
             ).fetchone()
         return row is not None
@@ -102,6 +106,22 @@ class ThreadOwners:
                 (parent_thread_id, self._user_id),
             ).fetchall()
         return [row[0] for row in rows]
+
+    def mark_factory_session(self, thread_id: str, session_file: str, role: str, caller_kind: str, caller_id: str) -> None:
+        """Hide the user's *thread_id* from lists as the import of factory agent session *session_file*."""
+        with self._pool.connection() as connection, connection.transaction():
+            self._register(connection, thread_id)
+            connection.execute(
+                "INSERT INTO thread_factory_sessions (thread_id, session_file, role, caller_kind, caller_id)"
+                " VALUES (%s, %s, %s, %s, %s) ON CONFLICT (thread_id) DO NOTHING",
+                (thread_id, session_file, role, caller_kind, caller_id),
+            )
+
+    def factory_session_files(self) -> set[str]:
+        """Every factory session file already imported, of every user."""
+        with self._pool.connection() as connection:
+            rows = connection.execute("SELECT session_file FROM thread_factory_sessions").fetchall()
+        return {row[0] for row in rows}
 
     def registered(self) -> set[str]:
         """Every registered thread id, of every user: an engine thread's own session file carries its id."""
