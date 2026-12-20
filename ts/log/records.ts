@@ -2,7 +2,8 @@
  * Records: the owner's log primitive. A Log is an append-only `.jsonl` file of actions on items of one record; the
  * state is replayed from it and every view and tool is rendered from that state through a Schema. A Role holds the logs
  * one actor sees and generates its one tool over all of them (`tool(name)`, e.g. the supervisor's and the planner's
- * `brainstorm`). A Log given a `Fold` keeps the folded state of its actions in `<base>.fold`, written under the append's
+ * `brainstorm`); its list answers a compact index (id, seq and one-line fields), one item in full by id, or the index
+ * narrowed by field values, and add and edit answer one line `<op> <id> seq <n>`. A Log given a `Fold` keeps the folded state of its actions in `<base>.fold`, written under the append's
  * lock; it is only a cache of the log, and `folded()` rebuilds it whenever it is missing, stale or of another version.
  * Reading is strict: every line ending in a newline must be a JSON object, else the read throws `corrupt` naming the
  * file and line. Only the unterminated last line is ignored: an append writes its lines, each ending in "\n", in one
@@ -156,10 +157,21 @@ type SchemaOptions = {
   ops?: SchemaOp[];
 };
 
+/** A schema as a Log holds it: bound to its record, and answering the compact index a tool's list gives. */
+type BoundSchema = Schema & {
+  bind(owner: AnyRecord): void;
+  /** One line per item matching every filter (field name to value), ordered as `render` orders; `no items` for none. */
+  index(items: Item[], filters: Record<string, unknown>): string;
+};
+
+/** Kinds whose value is one short line, shown in the index and usable as a list filter. */
+const INDEX_KINDS: readonly FieldKind[] = ["line", "number", "choice", "boolean"];
+
 /** What one audience sees and may edit. The owning record is known once a Log binds the schema. */
-export function schema(options: SchemaOptions): Schema & { bind(owner: AnyRecord): void } {
+export function schema(options: SchemaOptions): BoundSchema {
   let owner: AnyRecord | undefined;
   const visible = options.fields;
+  const indexFields = visible.filter((shown) => INDEX_KINDS.includes(shown.kind));
   const show = (shown: Field, value: unknown): string => {
     if (shown.kind === "json") return JSON.stringify(value);
     return Array.isArray(value) ? value.join(", ") : String(value);
@@ -174,6 +186,17 @@ export function schema(options: SchemaOptions): Schema & { bind(owner: AnyRecord
     const priorityField = visible.find((shown) => shown.kind === "priority");
     // Array sort is stable, so equal priorities keep add order.
     return priorityField ? items.toSorted((a, b) => (b[priorityField.name] as number) - (a[priorityField.name] as number)) : items;
+  };
+  const indexLine = (item: Item): string => {
+    const hasValue = (shown: Field): boolean => item[shown.name] !== null && item[shown.name] !== undefined && item[shown.name] !== "";
+    const values = indexFields.filter(hasValue).map((shown) => `${shown.name}: ${show(shown, item[shown.name])}`);
+    return [`${item.id} seq ${item.seq}`, ...values].join(" | ");
+  };
+  const filterField = (fieldName: string): Field => {
+    const found = indexFields.find((shown) => shown.name === fieldName);
+    if (found) return found;
+    const filterable = indexFields.map((shown) => shown.name).join(", ") || "none";
+    throw new MemoryStoreError("invalid", `field ${fieldName} cannot filter list; filterable: ${filterable}`);
   };
   const describeAction = (action: Action): string | undefined => {
     const shownField = (fieldName: string): Field | undefined => visible.find((shown) => shown.name === fieldName && shown.kind !== "priority");
@@ -196,6 +219,12 @@ export function schema(options: SchemaOptions): Schema & { bind(owner: AnyRecord
     },
     render(items) {
       return orderedForRender(items).map(renderItem).join("\n\n");
+    },
+    index(items, filters) {
+      const checked = Object.entries(filters).map(([fieldName, value]) => [fieldName, filterField(fieldName).check(value)] as const);
+      const matching = items.filter((item) => checked.every(([fieldName, value]) => item[fieldName] === value));
+      if (matching.length === 0) return "no items";
+      return orderedForRender(matching).map(indexLine).join("\n");
     },
     diff(actions) {
       return actions.map(describeAction).filter((entry) => entry !== undefined).join("\n");
@@ -228,7 +257,7 @@ const OP_NEEDS: Record<SchemaOp, string> = {
   edit: "edit: id, based_on_seq (the item's seq you last saw) and data with the fields to change",
   remove: "remove: id",
   purge: "purge: id",
-  list: "list: nothing",
+  list: "list: nothing for the index of all items (id, seq and short fields); id for that item in full; data with field values (line, number, choice or boolean fields) to narrow the index to the items matching all of them",
 };
 
 const isRefusedWhenMissing = (defined: Field): boolean => !defined.nullable && (defined.required || defined.initial === undefined);
@@ -240,7 +269,7 @@ const idNumber = (id: string | undefined): number => Number(id?.slice(id.lastInd
 export class Log<F extends Fields = Fields, S = unknown> {
   readonly record: RecordType<F>;
   readonly file: string;
-  private readonly schemas: Record<string, Schema>;
+  private readonly schemas: Record<string, BoundSchema>;
   private readonly lockPath: string;
   private readonly fold: Fold<S> | undefined;
   private readonly foldPath: string;
@@ -398,15 +427,34 @@ export class Log<F extends Fields = Fields, S = unknown> {
     }
   }
 
-  /** Runs one op as a tool call: the rendered list or item, `removed <id>` / `purged <id>`, or the error's message. */
+  /**
+   * Runs one op as a tool call. Answers list as `list` does; add and edit as `<op> <id> seq <n>`, the seq after the
+   * write; remove and purge as `removed <id>` / `purged <id>`; an error as its message.
+   */
   async answer(schemaName: string, op: SchemaOp, params: Record<string, unknown>, by: string): Promise<ToolAnswer> {
     try {
-      if (op === "list") return textAnswer(await this.render(schemaName));
+      if (op === "list") return textAnswer(await this.list(schemaName, params));
       const item = await this.perform(schemaName, op, params, by);
-      return textAnswer(item ? this.schema(schemaName).render([item]) : `${op === "remove" ? "removed" : "purged"} ${params.id}`);
+      return textAnswer(item ? `${op} ${item.id} seq ${item.seq}` : `${op === "remove" ? "removed" : "purged"} ${params.id}`);
     } catch (error) {
       return errorAnswer((error as Error).message);
     }
+  }
+
+  /**
+   * The list a tool call answers: the index of the live items, narrowed by the field values in `params`, or with `id`
+   * that item rendered in full. `id` together with field values is refused: an item is not filtered.
+   */
+  private async list(schemaName: string, params: Record<string, unknown>): Promise<string> {
+    const shown = this.boundSchema(schemaName);
+    const { id, based_on_seq, reason, ...fieldValues } = params;
+    const filters = Object.fromEntries(Object.entries(fieldValues).filter(([, value]) => value !== undefined));
+    const items = await this.state();
+    if (id === undefined) return shown.index(items, filters);
+    if (Object.keys(filters).length > 0) throw new MemoryStoreError("invalid", `list takes either id or field values to filter by, not both`);
+    const item = items.find((live) => live.id === id);
+    if (!item) throw new MemoryStoreError("not_found", `no item ${id} in ${this.file}`);
+    return shown.render([item]);
   }
 
   /**
@@ -424,6 +472,10 @@ export class Log<F extends Fields = Fields, S = unknown> {
   }
 
   schema(schemaName: string): Schema {
+    return this.boundSchema(schemaName);
+  }
+
+  private boundSchema(schemaName: string): BoundSchema {
     const found = this.schemas[schemaName];
     if (!found) throw new MemoryStoreError("invalid", `log ${this.file} has no schema ${schemaName}`);
     return found;
@@ -620,10 +672,10 @@ export class Role {
         properties: {
           record: { type: "string", enum: [...byRecord.keys()] },
           op: { type: "string", enum: ops },
-          id: { type: "string" },
+          id: { type: "string", description: "the item edit, remove and purge act on; with list, the one item to show in full" },
           based_on_seq: { type: "number" },
           reason: { type: "string" },
-          data: { type: "object", description: "field values" },
+          data: { type: "object", description: "field values: add and edit write them; list narrows its index to the items matching all of them" },
         },
         required: ["record", "op"],
       },

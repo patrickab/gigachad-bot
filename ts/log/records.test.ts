@@ -1,3 +1,7 @@
+/**
+ * Tests of the log primitive (`records.ts`) through its public surface: Log writes, reads and folds, schemas, and the
+ * Role's generated tool with its answers per op. Each test owns a temp dir; nothing reaches real state.
+ */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile, appendFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -187,7 +191,7 @@ test("Role.tool bundles the role's records into one tool that checks each call",
   expect(added.content[0].text).toContain(item.id);
   expect(item.by).toBe("supervisor");
   const edited = await call({ record: "idea", op: "edit", id: item.id, based_on_seq: item.seq, data: { body: "new" } });
-  expect(edited.content[0].text).toContain("new");
+  expect(edited.content[0].text).toBe(`edit ${item.id} seq ${item.seq + 1}`);
   expect((await ideas.get(item.id))).toMatchObject({ body: "new", by: "supervisor" });
   expect((await call({ record: "note", op: "list" })).content[0].text).toContain("seen");
 
@@ -472,3 +476,110 @@ test("concurrent appendWith calls through separate Logs that add a key only when
   await Promise.all(Array.from({ length: 30 }, () => newLog().appendWith(addKeyIfMissing, "user")));
   expect((await newLog().state()).map((item) => item.title)).toEqual(["key"]);
 }, 30_000);
+
+const task = record("task", {
+  describe: "A task with a field of every kind.",
+  fields: {
+    title: line(),
+    owner: line({ nullable: true }),
+    body: text(),
+    state: choice(["open", "done"], { nullable: true }),
+    size: number({ nullable: true }),
+    tags: linesField(),
+    urgent: boolean(),
+    meta: json({ initial: {} }),
+    rank: priority(),
+  },
+});
+const taskLog = (): Log<typeof task.fields> => new Log(task, file, { user: schema({ fields: Object.values(task.fields), ops: ["add", "edit", "remove", "purge", "list"] }) });
+const taskTool = () => {
+  const tool = new Role("user", [[taskLog(), "user"]]).tool("tasks");
+  return async (params: Record<string, unknown>) => (await tool.execute("call", { record: "task", ...params })) as { content: { text: string }[]; isError?: true };
+};
+
+test("list without id answers one index line per live item with its one-line fields, ordered by priority", async () => {
+  const call = taskTool();
+  expect((await call({ op: "list" })).content[0].text).toBe("no items");
+  const log = taskLog();
+  await log.add({ title: "a", owner: "me", body: "long text", state: "open", size: 3, tags: ["x"], urgent: true, meta: { k: 1 }, rank: 1 }, "user");
+  await log.add({ title: "b", owner: null, state: "done", rank: 5 }, "user");
+  const removed = await log.add({ title: "c", owner: "" }, "user");
+  await log.add({ title: "", owner: "" }, "user");
+  await log.remove(removed.id, "user");
+  const index = [
+    "task-2 seq 2 | title: b | state: done | urgent: false",
+    "task-1 seq 1 | title: a | owner: me | state: open | size: 3 | urgent: true",
+    "task-4 seq 4 | urgent: false",
+  ];
+  expect((await call({ op: "list" })).content[0].text).toBe(index.join("\n"));
+});
+
+test("list with id answers that item as Schema.render gives it; a missing or removed id is not_found and writes nothing", async () => {
+  const log = taskLog();
+  const item = await log.add({ title: "a", body: "long\ntext", tags: ["x", "y"] }, "user");
+  const removed = await log.add({ title: "b" }, "user");
+  await log.remove(removed.id, "user");
+  const call = taskTool();
+  expect((await call({ op: "list", id: item.id })).content[0].text).toBe(log.schema("user").render([item]));
+  const before = await readFile(file, "utf8");
+  for (const id of ["task-9", removed.id]) {
+    const answer = await call({ op: "list", id });
+    expect(answer.isError).toBe(true);
+    expect(answer.content[0].text).toBe(`no item ${id} in ${file}`);
+  }
+  expect(await readFile(file, "utf8")).toBe(before);
+});
+
+test("list filters the index by the field values in data and refuses what cannot filter it", async () => {
+  const log = taskLog();
+  await log.add({ title: "a", state: "open", size: 1 }, "user");
+  await log.add({ title: "b", state: "open", size: 2, urgent: true }, "user");
+  await log.add({ title: "c", state: "done", size: 2 }, "user");
+  const call = taskTool();
+  const cases: [Record<string, unknown>, string[] | "error"][] = [
+    [{ state: "open" }, ["task-1", "task-2"]],
+    [{ state: "open", size: 2 }, ["task-2"]],
+    [{ urgent: true }, ["task-2"]],
+    [{ state: "done", urgent: true }, []],
+    [{ colour: "red" }, "error"],
+    [{ body: "" }, "error"],
+    [{ rank: 0 }, "error"],
+    [{ tags: [] }, "error"],
+    [{ state: "closed" }, "error"],
+    [{ size: "2" }, "error"],
+  ];
+  for (const [data, expected] of cases) {
+    const answer = await call({ op: "list", data });
+    if (expected === "error") {
+      expect(answer.isError).toBe(true);
+      expect(answer.content[0].text).toContain(Object.keys(data)[0]);
+      continue;
+    }
+    expect(answer.isError).toBeUndefined();
+    const listed = answer.content[0].text === "no items" ? [] : answer.content[0].text.split("\n").map((entry) => entry.split(" ")[0]);
+    expect(listed).toEqual(expected);
+  }
+  const both = await call({ op: "list", id: "task-1", data: { state: "open" } });
+  expect(both.isError).toBe(true);
+});
+
+test("add and edit through the tool answer one line with the seq after the write; remove, purge and perform answer as before", async () => {
+  const call = taskTool();
+  expect((await call({ op: "add", data: { title: "a" } })).content[0].text).toBe("add task-1 seq 1");
+  expect((await call({ op: "add", data: { title: "b" } })).content[0].text).toBe("add task-2 seq 2");
+  expect((await call({ op: "edit", id: "task-1", based_on_seq: 1, data: { body: "x" } })).content[0].text).toBe("edit task-1 seq 3");
+  expect((await call({ op: "remove", id: "task-1" })).content[0].text).toBe("removed task-1");
+  expect((await call({ op: "purge", id: "task-2" })).content[0].text).toBe("purged task-2");
+  const log = taskLog();
+  expect(await log.perform("user", "add", { title: "c" }, "user")).toMatchObject({ id: "task-3", title: "c", seq: 6 });
+  expect(await log.perform("user", "edit", { id: "task-3", based_on_seq: 6, body: "y" }, "user")).toMatchObject({ id: "task-3", body: "y", seq: 7 });
+});
+
+test("the generated tool describes list's id and filter forms and its id and data parameters", () => {
+  const tool = new Role("user", [[taskLog(), "user"]]).tool("tasks");
+  const listLine = tool.description.split("\n").find((entry) => entry.startsWith("- list:")) ?? "";
+  expect(listLine).toContain("index");
+  expect(listLine).toContain("id");
+  expect(listLine).toContain("data");
+  for (const parameter of ["id", "data"]) expect((tool.parameters.properties[parameter] as { description?: string }).description).toContain("list");
+});
