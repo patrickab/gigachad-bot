@@ -41,6 +41,9 @@
 - [`src/frontend/features/latex/`](../features/latex.md)
 - [`src/frontend/features/latex/present/`](../features/latex/present.md)
 - [`src/frontend/features/memory/`](../features/memory.md)
+- [`src/frontend/features/mobile/canvas/`](../features/mobile/canvas.md)
+- [`src/frontend/features/mobile/files/`](../features/mobile/files.md)
+- [`src/frontend/features/mobile/thread/`](../features/mobile/thread.md)
 - [`src/frontend/features/notebook/`](../features/notebook.md)
 - [`src/frontend/features/pi/`](../features/pi.md)
 - [`src/frontend/features/workbench/`](../features/workbench.md)
@@ -49,25 +52,26 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×32 | ×44 | Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:122` |
+| [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×35 | ×50 | Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:122` |
 | [`FileLinks`](content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×10 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:69-73` |
+| [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×5 | ×6 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:58-193` |
+| [`LazyPdfViewer`](content/LazyPdfViewer.tsx.md#interface-LazyPdfViewer) | constant | ×4 | ×4 | The single lazy entry point into PdfViewer and PdfPages. It lives in its own module on purpose: a dynamic import is… | `src/frontend/components/content/LazyPdfViewer.tsx:10-13` |
 | [`PdfDocument`](content/pdf/pdfLayout.ts.md#interface-PdfDocument) | type | ×4 | ×7 |  | `src/frontend/components/content/pdf/pdfLayout.ts:3` |
-| [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×4 | ×5 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:58-193` |
-| [`LazyPdfViewer`](content/LazyPdfViewer.tsx.md#interface-LazyPdfViewer) | constant | ×3 | ×3 | The single lazy entry point into PdfViewer and PdfPages. It lives in its own module on purpose: a dynamic import is… | `src/frontend/components/content/LazyPdfViewer.tsx:10-13` |
 | [`AssistantChat`](content/AssistantChat.tsx.md#interface-AssistantChat) | function | ×2 | ×2 | Message list and composer of an assistant chat. `renderActions` adds controls under finished replies.… | `src/frontend/components/content/AssistantChat.tsx:166-220` |
 | [`PdfPageBox`](content/PdfViewer.tsx.md#interface-PdfPageBox) | type | ×2 | ×2 | Page layout set by the parent: page `width`, and the scroller's px above the first page and below the last. | `src/frontend/components/content/PdfViewer.tsx:32` |
 | [`PdfReveal`](content/PdfViewer.tsx.md#interface-PdfReveal) | type | ×2 | ×2 | A spot to bring into view: `y` PDF points down from the top of 1-based `page`, or the middle of the first text line of… | `src/frontend/components/content/PdfViewer.tsx:35` |
 | [`PdfWord`](content/pdf/pdfText.ts.md#interface-PdfWord) | type | ×2 | ×2 | The word at a double-clicked spot: its `text` (empty when none), the 0-based `offset` of the clicked character in it… | `src/frontend/components/content/pdf/pdfText.ts:13` |
+| [`RENDER_WIDTH`](content/pdf/pdfLayout.ts.md#interface-RENDER_WIDTH) | constant | ×2 | ×2 | Max render width in px, and vertical gap between pages in px. | `src/frontend/components/content/pdf/pdfLayout.ts:7` |
 | [`SendStopButton`](content/AssistantChat.tsx.md#interface-SendStopButton) | function | ×2 | ×2 | Stop button while streaming, otherwise the send button. | `src/frontend/components/content/AssistantChat.tsx:145-163` |
 | [`useAssistantChat`](content/AssistantChat.tsx.md#interface-useAssistantChat) | function | ×2 | ×2 | Stateless-backend chat: the whole history and `systemPrompt` go with every turn. | `src/frontend/components/content/AssistantChat.tsx:98-122` |
 | [`useOneShotStream`](content/AssistantChat.tsx.md#interface-useOneShotStream) | function | ×2 | ×2 | One streamed reply to a single question. `appendErrors` shows a failed stream as an error line, otherwise `ask` rejects. | `src/frontend/components/content/AssistantChat.tsx:125-142` |
 | [`LazyPdfPages`](content/LazyPdfViewer.tsx.md#interface-LazyPdfPages) | constant | ×1 | ×1 |  | `src/frontend/components/content/LazyPdfViewer.tsx:15-18` |
 | [`PAGE_GAP`](content/pdf/pdfLayout.ts.md#interface-PAGE_GAP) | constant | ×1 | ×1 |  | `src/frontend/components/content/pdf/pdfLayout.ts:8` |
+| [`PAGE_SIDE_GAP`](content/pdf/pdfLayout.ts.md#interface-PAGE_SIDE_GAP) | constant | ×1 | ×1 | Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays… | `src/frontend/components/content/pdf/pdfLayout.ts:10` |
 | [`PdfViewer`](content/PdfViewer.tsx.md#interface-PdfViewer) | function | ×1 | ×2 | PDF viewer with zoom and page tracking. | `src/frontend/components/content/PdfViewer.tsx:71-452` |
-| [`RENDER_WIDTH`](content/pdf/pdfLayout.ts.md#interface-RENDER_WIDTH) | constant | ×1 | ×1 | Max render width in px, and vertical gap between pages in px. | `src/frontend/components/content/pdf/pdfLayout.ts:7` |
 | [`readPageAspects`](content/pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×1 | ×1 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:13-22` |
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:122` · constant · ×32 files · ×44 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:122` · constant · ×35 files · ×50 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -83,13 +87,7 @@ export interface FileLinks
 
 Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path.
 
-**`PdfDocument`** · `src/frontend/components/content/pdf/pdfLayout.ts:3` · type · ×4 files · ×7 uses
-
-```ts
-export type PdfDocument
-```
-
-**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:58-193` · constant · ×4 files · ×5 uses
+**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:58-193` · constant · ×5 files · ×6 uses
 
 ```tsx
 export const PlotElement
@@ -99,7 +97,7 @@ Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults 
  override; dimensions and hover behavior are controlled by the chat host. Memoized: canvas
  pan/zoom re-renders its host every frame while the figure stays the same object.
 
-**`LazyPdfViewer`** · `src/frontend/components/content/LazyPdfViewer.tsx:10-13` · constant · ×3 files · ×3 uses
+**`LazyPdfViewer`** · `src/frontend/components/content/LazyPdfViewer.tsx:10-13` · constant · ×4 files · ×4 uses
 
 ```tsx
 export const LazyPdfViewer
@@ -110,6 +108,12 @@ module on purpose: a dynamic import is only code-split and client-only while
 nothing static pulls the target module in, so re-exporting this from
 PdfViewer.tsx itself would drag react-pdf and pdf.js into every importer's
 server bundle.
+
+**`PdfDocument`** · `src/frontend/components/content/pdf/pdfLayout.ts:3` · type · ×4 files · ×7 uses
+
+```ts
+export type PdfDocument
+```
 
 **`AssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:166-220` · function · ×2 files · ×2 uses
 
@@ -149,6 +153,14 @@ export type PdfWord
 ```
 
 The word at a double-clicked spot: its `text` (empty when none), the 0-based `offset` of the clicked character in it and its 0-based `occurrence` among the equal words of its rendered line.
+
+**`RENDER_WIDTH`** · `src/frontend/components/content/pdf/pdfLayout.ts:7` · constant · ×2 files · ×2 uses
+
+```ts
+export const RENDER_WIDTH
+```
+
+Max render width in px, and vertical gap between pages in px.
 
 **`SendStopButton`** · `src/frontend/components/content/AssistantChat.tsx:145-163` · function · ×2 files · ×2 uses
 
@@ -194,6 +206,14 @@ export const LazyPdfPages
 export const PAGE_GAP
 ```
 
+**`PAGE_SIDE_GAP`** · `src/frontend/components/content/pdf/pdfLayout.ts:10` · constant · ×1 files · ×1 uses
+
+```ts
+export const PAGE_SIDE_GAP
+```
+
+Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays centered
+
 **`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:71-452` · function · ×1 files · ×2 uses
 
 ```tsx
@@ -238,14 +258,6 @@ PDF viewer with zoom and page tracking.
 - `onPageDoubleClick` gets the double-clicked page, the spot on it in PDF points from its top-left corner at any zoom, and the word the double-click selected there, else the page's word nearest the spot (empty when none is near), with the clicked character's offset in it and its occurrence on its rendered line
 - `reveal` scrolls its spot to a third of the scroller's height once the document has laid out and marks it briefly, a new `key` repeats it
 - Only pages near the viewport hold a canvas, the rest are sized placeholders
-
-**`RENDER_WIDTH`** · `src/frontend/components/content/pdf/pdfLayout.ts:7` · constant · ×1 files · ×1 uses
-
-```ts
-export const RENDER_WIDTH
-```
-
-Max render width in px, and vertical gap between pages in px.
 
 **`readPageAspects`** · `src/frontend/components/content/pdf/pdfLayout.ts:13-22` · function · ×1 files · ×1 uses
 

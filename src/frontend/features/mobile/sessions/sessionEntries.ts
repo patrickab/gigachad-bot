@@ -1,0 +1,58 @@
+// The rows of the phone's sessions list: agent sessions (`SessionRow`, importable session files included) and chat sessions
+// (`ChatListing`) as one list, newest first, and the subset a server search found.
+// - Thread search finds threads only: an importable file not imported yet never matches a search
+// - A chat a search found shows even when the chat listing has not caught up with it
+import { searchChats, searchThreads, type ChatListing, type SessionRow } from "@/lib/client"
+import { abbreviatePath, dirName, shortPath } from "@/lib/paths"
+
+/** Most chats one search asks for: the backend's ceiling, so the list filters as wide as it can. */
+const CHAT_SEARCH_LIMIT = 100
+const UNTITLED_CHAT = "Untitled chat"
+
+interface EntryFields {
+  key: string
+  title: string
+  /** The folder or project the session belongs to, "" when it names none. */
+  place: string
+  updatedAt: string
+}
+
+export type SessionEntry =
+  | (EntryFields & { kind: "agent"; row: SessionRow })
+  | (EntryFields & { kind: "chat"; chat: ChatListing })
+
+/** What a search found: a thread by its id, a chat with its listing. */
+export type SessionMatch = { kind: "thread"; threadId: string } | { kind: "chat"; chat: ChatListing }
+
+function agentEntry(row: SessionRow): SessionEntry {
+  return { kind: "agent", key: row.key, title: row.title, place: abbreviatePath(shortPath(row.cwd)), updatedAt: row.updatedAt, row }
+}
+
+function chatEntry(chat: ChatListing): SessionEntry {
+  const place = chat.projectSlug ?? dirName(chat.historyFile)
+  return { kind: "chat", key: `chat:${chat.historyFile}`, title: chat.title.trim() || UNTITLED_CHAT, place, updatedAt: chat.updatedAt, chat }
+}
+
+const byNewest = (left: SessionEntry, right: SessionEntry) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt)
+
+/** Agent sessions and chats as one list, newest first. */
+export function sessionEntries(rows: readonly SessionRow[], chats: readonly ChatListing[]): SessionEntry[] {
+  return [...rows.map(agentEntry), ...chats.map(chatEntry)].sort(byNewest)
+}
+
+/** The listed agent sessions a search found, with the chats it found, newest first. */
+export function matchedEntries(rows: readonly SessionRow[], matches: readonly SessionMatch[]): SessionEntry[] {
+  const matchedThreadIds = new Set(matches.flatMap((match) => (match.kind === "thread" ? [match.threadId] : [])))
+  const matchedRows = rows.filter((row) => row.kind === "thread" && matchedThreadIds.has(row.thread.threadId))
+  const matchedChats = matches.flatMap((match) => (match.kind === "chat" ? [match.chat] : []))
+  return sessionEntries(matchedRows, matchedChats)
+}
+
+/** Threads and chats whose content holds `query`, asked of both server searches at once. */
+export async function searchSessions(query: string, signal: AbortSignal): Promise<SessionMatch[]> {
+  const [threadResults, chatHits] = await Promise.all([searchThreads(query, signal), searchChats(query, CHAT_SEARCH_LIMIT, signal)])
+  return [
+    ...threadResults.map((result): SessionMatch => ({ kind: "thread", threadId: result.threadId })),
+    ...chatHits.map(({ historyFile, projectSlug, title, updatedAt }): SessionMatch => ({ kind: "chat", chat: { historyFile, projectSlug, title, updatedAt } })),
+  ]
+}

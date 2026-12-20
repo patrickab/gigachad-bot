@@ -1,0 +1,33 @@
+// The layout of the phone UI under `/m` (contract mobile-ui): a phone viewport drawn edge to edge (`viewport-fit=cover`),
+// so `MobileScreen` pads with the safe-area insets itself, plus what installs `/m` to the home screen.
+// - The data layer is configured by `features/mobile/MobileScreen`, which every `/m` page renders
+// - Install: `public/manifest.webmanifest` (its URLs are relative, so they resolve under any base path), the iOS
+//   home-screen meta and the touch icon. No service worker on purpose: the export changes with every deploy and a cache
+//   would serve stale code
+// - `icons` here replaces the root layout's, so it repeats the favicon
+// - Theme colour is the dark `--paper` (`packages/chat-ui/src/palette.css`) as hex; keep it equal to the manifest's
+import type { Metadata, Viewport } from "next"
+import type { ReactNode } from "react"
+import { appPath } from "@/lib/paths"
+
+const PAPER_DARK_HEX = "#030201"
+
+export const metadata: Metadata = {
+  manifest: appPath("/manifest.webmanifest"),
+  appleWebApp: { capable: true, title: "GigaChad", statusBarStyle: "black-translucent" },
+  icons: {
+    icon: appPath("/assets/icon.png"),
+    apple: appPath("/icons/apple-touch-icon.png"),
+  },
+}
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: PAPER_DARK_HEX,
+}
+
+export default function MobileLayout({ children }: { children: ReactNode }) {
+  return children
+}

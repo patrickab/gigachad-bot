@@ -17,17 +17,18 @@
 - [`src/frontend/features/chat/preview/AttachmentView.tsx`](../../features/chat/preview/AttachmentView.tsx.md)
 - [`src/frontend/features/editor/RawFileView.tsx`](../../features/editor/RawFileView.tsx.md)
 - [`src/frontend/features/latex/LatexPdfPane.tsx`](../../features/latex/LatexPdfPane.tsx.md)
+- [`src/frontend/features/mobile/files/PdfFileView.tsx`](../../features/mobile/files/PdfFileView.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyPdfViewer`](#interface-LazyPdfViewer) | constant | ×3 | ×3 | The single lazy entry point into PdfViewer and PdfPages. It lives in its own module on purpose: a dynamic import is… | `src/frontend/components/content/LazyPdfViewer.tsx:10-13` |
+| [`LazyPdfViewer`](#interface-LazyPdfViewer) | constant | ×4 | ×4 | The single lazy entry point into PdfViewer and PdfPages. It lives in its own module on purpose: a dynamic import is… | `src/frontend/components/content/LazyPdfViewer.tsx:10-13` |
 | [`LazyPdfPages`](#interface-LazyPdfPages) | constant | ×1 | ×1 |  | `src/frontend/components/content/LazyPdfViewer.tsx:15-18` |
 
 <a id="interface-LazyPdfViewer"></a>
 
-**`LazyPdfViewer`** · `src/frontend/components/content/LazyPdfViewer.tsx:10-13` · constant · ×3 files · ×3 uses
+**`LazyPdfViewer`** · `src/frontend/components/content/LazyPdfViewer.tsx:10-13` · constant · ×4 files · ×4 uses
 
 ```tsx
 export const LazyPdfViewer

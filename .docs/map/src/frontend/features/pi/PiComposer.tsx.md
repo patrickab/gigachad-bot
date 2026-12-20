@@ -36,7 +36,7 @@ The Pi tab's composer: `ChatInput` wired to a Pi session (prompts, `!` commands,
 | --- | --- | --- | --- | --- | --- |
 | [`PiInsertion`](#interface-PiInsertion) | interface | ×5 | ×6 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:82-87` |
 | [`PiComposer`](#interface-PiComposer) | function | ×2 | ×2 |  | `src/frontend/features/pi/PiComposer.tsx:149-263` |
-| [`PiSubmit`](#interface-PiSubmit) | interface | ×2 | ×11 | One composer send: what it does, its images, and how it queues while a run streams (Ctrl+Enter steers, Alt+Enter… | `src/frontend/features/pi/PiComposer.tsx:37-41` |
+| [`PiSubmit`](#interface-PiSubmit) | interface | ×2 | ×10 | One composer send: what it does, its images, and how it queues while a run streams (Ctrl+Enter steers, Alt+Enter… | `src/frontend/features/pi/PiComposer.tsx:37-41` |
 | [`Notice`](#interface-Notice) | interface | ×1 | ×1 |  | `src/frontend/features/pi/PiComposer.tsx:20-26` |
 | [`imageOf`](#interface-imageOf) | function | ×1 | ×1 | `attachment` (an image) as a Pi image block. | `src/frontend/features/pi/PiComposer.tsx:58-67` |
 | [`QueueMode`](#interface-QueueMode) | type | ×0 | ×0 | How a message sent while a run streams is queued: delivered after the current tool calls, or once the run ends (F4). | `src/frontend/features/pi/PiComposer.tsx:29` |
@@ -64,7 +64,7 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
 
 <a id="interface-PiSubmit"></a>
 
-**`PiSubmit`** · `src/frontend/features/pi/PiComposer.tsx:37-41` · interface · ×2 files · ×11 uses
+**`PiSubmit`** · `src/frontend/features/pi/PiComposer.tsx:37-41` · interface · ×2 files · ×10 uses
 
 ```tsx
 export interface PiSubmit

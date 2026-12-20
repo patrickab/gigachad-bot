@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { createBuildQueue } from "../latexBuild"
+import { createBuildQueue } from "@/lib/latexBuildQueue"
 
 describe("createBuildQueue", () => {
   it("runs one follow-up for any number of triggers during a build", async () => {

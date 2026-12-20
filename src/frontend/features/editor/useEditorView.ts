@@ -1,31 +1,13 @@
+// How a text document opens in the editor: edit or rendered preview, which documents are tool artifacts (plots, mind maps,
+// diagrams) shown rendered first, and how links in a rendered preview open files.
+// - Plot documents are recognised by `plotFigureOf` of `lib/domain/types`, shared with the phone's document view
 "use client"
 
 import { useState, type MouseEvent } from "react"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
-import { isPlotFigure, type PlotFigure } from "@/lib/domain/types"
-import { isRecord } from "@/lib/utils"
+import { plotFigureOf } from "@/lib/domain/types"
 
 export type EditorView = "edit" | "preview"
-
-/**
- * The figure a `.json` document holds, null when it holds none.
- *
- * - `.plot.json` (the plot tool's documents): any JSON object, Plotly validates the interior
- * - Any other `.json`: only what `fig.to_json()` writes, a `data` array of traces beside a `layout` object
- */
-export function plotFigureOf(path: string, content: string): PlotFigure | null {
-  const isPlotTool = path.endsWith(".plot.json")
-  // Cheap guards first: a large unrelated JSON file is edited per keystroke and must not be parsed each time.
-  if (!isPlotTool && (!path.endsWith(".json") || !content.includes('"data"') || !content.includes('"layout"'))) return null
-  try {
-    const parsed: unknown = JSON.parse(content)
-    if (!isPlotFigure(parsed)) return null
-    if (isPlotTool) return parsed
-    return Array.isArray(parsed.data) && parsed.data.every(isRecord) && isRecord(parsed.layout) ? parsed : null
-  } catch {
-    return null
-  }
-}
 
 /** A Markdown document the diagram or mind map tool wrote: a markmap fence, or the diagram tool's header plus a mermaid fence.
  *  A note that merely contains a mermaid block is ordinary Markdown: it opens in edit and previews inline. */

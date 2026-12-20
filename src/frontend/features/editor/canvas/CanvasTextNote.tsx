@@ -1,10 +1,12 @@
+// A text note on the desktop canvas: rendered Markdown, a source textarea while edited, with move and resize handles.
+// - Positioned HTML over the canvas SVG, so it takes the canvas's zoom and pan as props
 "use client"
 
 import { useMemo, useRef, useState } from "react"
 import type { CanvasText } from "@/lib/domain/canvasDocument"
 import type { Point } from "@/lib/domain/edgeRouting"
 import { CanvasResizeHandle } from "@/features/editor/canvas/CanvasResizeHandle"
-import { inkColor } from "@/features/editor/canvas/ink/canvasInk"
+import { inkColor } from "@/lib/drawing"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { isModKey } from "@/lib/utils"

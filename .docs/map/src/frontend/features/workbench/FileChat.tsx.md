@@ -13,11 +13,11 @@ The chat of a file its owner only views (a PDF, a canvas): the file is prepared,
 - [`src/frontend/features/pi/PiComposer.tsx`](../pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../pi/PiTopBar.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](DocumentChat.tsx.md)
-- [`src/frontend/features/workbench/fileLead.ts`](fileLead.ts.md)
-- [`src/frontend/features/workbench/useDocumentChat.ts`](useDocumentChat.ts.md)
+- [`src/frontend/hooks/useDocumentChat.ts`](../../hooks/useDocumentChat.ts.md)
 - [`src/frontend/hooks/useLoaded.ts`](../../hooks/useLoaded.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
+- [`src/frontend/lib/workbenchLead.ts`](../../lib/workbenchLead.ts.md)
 
 ## Imported by
 

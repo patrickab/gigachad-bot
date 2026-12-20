@@ -11,7 +11,7 @@ A workbench's chat drawer: its thread (`useDocumentChat`, opened only while the 
 - [`src/frontend/features/pi/PiComposer.tsx`](../pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../pi/PiTopBar.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](DocumentChat.tsx.md)
-- [`src/frontend/features/workbench/useDocumentChat.ts`](useDocumentChat.ts.md)
+- [`src/frontend/hooks/useDocumentChat.ts`](../../hooks/useDocumentChat.ts.md)
 
 ## Imported by
 

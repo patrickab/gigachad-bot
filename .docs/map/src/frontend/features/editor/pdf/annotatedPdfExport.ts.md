@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/pdf/annotatedPdfExport.ts`
 
-?
+Bakes PDF annotation ink into the PDF's pages as vector paths, for the annotated PDF download.
 
 ## Directory
 
@@ -8,7 +8,6 @@
 
 ## Imports
 
-- [`src/frontend/features/editor/canvas/ink/canvasInk.ts`](../canvas/ink/canvasInk.ts.md)
 - [`src/frontend/features/editor/pdf/pdfInk.ts`](pdfInk.ts.md)
 - [`src/frontend/lib/drawing.ts`](../../../lib/drawing.ts.md)
 

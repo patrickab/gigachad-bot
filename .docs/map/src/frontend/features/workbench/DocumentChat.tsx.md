@@ -14,11 +14,11 @@ The chat panel of a workbench file or viewed file: the docked `ThreadView` of th
 - [`src/frontend/features/pi/PiComposer.tsx`](../pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../pi/ThreadView.tsx.md)
-- [`src/frontend/features/workbench/fileLead.ts`](fileLead.ts.md)
-- [`src/frontend/features/workbench/useDocumentChat.ts`](useDocumentChat.ts.md)
+- [`src/frontend/hooks/useDocumentChat.ts`](../../hooks/useDocumentChat.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
+- [`src/frontend/lib/workbenchLead.ts`](../../lib/workbenchLead.ts.md)
 
 ## Imported by
 

@@ -23,6 +23,7 @@ Project, kanban card and project tab routes under /api/projects, typed by the ba
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`saveChat`](#interface-saveChat) | function | ×2 | ×3 | Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise. | `src/frontend/lib/client/api/projects.ts:73-77` |
 | [`addProjectCard`](#interface-addProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:41-44` |
 | [`createProject`](#interface-createProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:24-26` |
 | [`deleteProject`](#interface-deleteProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:28-31` |
@@ -31,9 +32,18 @@ Project, kanban card and project tab routes under /api/projects, typed by the ba
 | [`loadProject`](#interface-loadProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:20-22` |
 | [`moveProjectCard`](#interface-moveProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:46-49` |
 | [`renameProject`](#interface-renameProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:37-39` |
-| [`saveChat`](#interface-saveChat) | function | ×1 | ×2 | Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise. | `src/frontend/lib/client/api/projects.ts:73-77` |
 | [`setProjectArchived`](#interface-setProjectArchived) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:33-35` |
 | [`saveProjectTab`](#interface-saveProjectTab) | function | ×0 | ×0 |  | `src/frontend/lib/client/api/projects.ts:63-70` |
+
+<a id="interface-saveChat"></a>
+
+**`saveChat`** · `src/frontend/lib/client/api/projects.ts:73-77` · function · ×2 files · ×3 uses
+
+```ts
+export async function saveChat(historyFile: string, projectSlug: string | null, messages: Message[], opts: { chatId: string; title: string; usage?: Usage }): Promise<void>
+```
+
+Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise.
 
 <a id="interface-addProjectCard"></a>
 
@@ -98,16 +108,6 @@ export async function moveProjectCard(name: string, cardId: string, state: strin
 ```ts
 export function renameProject(slug: string, name: string): Promise<{ name: string; slug: string; archived: boolean }>
 ```
-
-<a id="interface-saveChat"></a>
-
-**`saveChat`** · `src/frontend/lib/client/api/projects.ts:73-77` · function · ×1 files · ×2 uses
-
-```ts
-export async function saveChat(historyFile: string, projectSlug: string | null, messages: Message[], opts: { chatId: string; title: string; usage?: Usage }): Promise<void>
-```
-
-Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise.
 
 <a id="interface-setProjectArchived"></a>
 

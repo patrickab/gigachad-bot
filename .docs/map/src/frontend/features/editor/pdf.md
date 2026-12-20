@@ -14,7 +14,7 @@
 | [`LazyAnnotatedPdfViewer.ts`](pdf/LazyAnnotatedPdfViewer.ts.md) | ? |
 | [`LazyPdfAssistant.ts`](pdf/LazyPdfAssistant.ts.md)             | ? |
 | [`PdfAssistant.tsx`](pdf/PdfAssistant.tsx.md)                   | The PDF assistant: MinerU text extraction (polled until done), selection cards and the side chat of a PDF. |
-| [`annotatedPdfExport.ts`](pdf/annotatedPdfExport.ts.md)         | ? |
+| [`annotatedPdfExport.ts`](pdf/annotatedPdfExport.ts.md)         | Bakes PDF annotation ink into the PDF's pages as vector paths, for the annotated PDF download. |
 | [`pdfInk.ts`](pdf/pdfInk.ts.md)                                 | ? |
 
 ## Imports from

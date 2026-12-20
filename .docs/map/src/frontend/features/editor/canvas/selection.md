@@ -10,7 +10,7 @@
 
 | Name                                                                    | Description |
 | ----------------------------------------------------------------------- | --- |
-| [`CanvasSelectionOverlay.tsx`](selection/CanvasSelectionOverlay.tsx.md) | ? |
+| [`CanvasSelectionOverlay.tsx`](selection/CanvasSelectionOverlay.tsx.md) | Selection overlays of the desktop canvas: the lasso outline with its drag preview, the duplicate/delete buttons, the… |
 | [`canvasSelection.ts`](selection/canvasSelection.ts.md)                 | ? |
 | [`useCanvasDrag.ts`](selection/useCanvasDrag.ts.md)                     | ? |
 | [`useCanvasSelection.ts`](selection/useCanvasSelection.ts.md)           | ? |
@@ -20,7 +20,6 @@
 
 - [`src/frontend/features/editor/canvas/`](../canvas.md)
 - [`src/frontend/features/editor/canvas/attachments/`](attachments.md)
-- [`src/frontend/features/editor/canvas/ink/`](ink.md)
 - [`src/frontend/hooks/`](../../../hooks.md)
 - [`src/frontend/lib/`](../../../lib.md)
 - [`src/frontend/lib/domain/`](../../../lib/domain.md)
@@ -36,10 +35,10 @@
 | --- | --- | --- | --- | --- | --- |
 | [`Band`](selection/useRubberBand.ts.md#interface-Band) | type | ×2 | ×2 | A rubber-band drag in canvas units: the lasso traces every point, the screenshot rectangle uses its first and last. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:11` |
 | [`RubberBand`](selection/useRubberBand.ts.md#interface-RubberBand) | interface | ×2 | ×2 | The pointer tool and its band, as the editor and the ink surface use it. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:19-34` |
-| [`CanvasLassoTrace`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasLassoTrace) | function | ×1 | ×1 | In-progress lasso — the pen-button or toolbar drag traces the selection outline freehand (canvas space). | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:98-108` |
-| [`CanvasScreenshotBox`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasScreenshotBox) | function | ×1 | ×1 | Screenshot drag rectangle between two canvas points, above live attachments so it stays visible over a PDF (screen… | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:111-124` |
-| [`CanvasSelectionActions`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasSelectionActions) | function | ×1 | ×1 | Duplicate / delete buttons, anchored just above the lasso's bounds (in screen space). | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:67-95` |
-| [`CanvasSelectionOutline`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasSelectionOutline) | function | ×1 | ×1 | Stroke selection in canvas space — highlighted outlines plus the freehand lasso fill, which is what you drag to move… | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:25-64` |
+| [`CanvasLassoTrace`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasLassoTrace) | function | ×1 | ×1 | In-progress lasso — the pen-button or toolbar drag traces the selection outline freehand (canvas space). | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:99-109` |
+| [`CanvasScreenshotBox`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasScreenshotBox) | function | ×1 | ×1 | Screenshot drag rectangle between two canvas points, above live attachments so it stays visible over a PDF (screen… | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:112-125` |
+| [`CanvasSelectionActions`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasSelectionActions) | function | ×1 | ×1 | Duplicate / delete buttons, anchored just above the lasso's bounds (in screen space). | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:68-96` |
+| [`CanvasSelectionOutline`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasSelectionOutline) | function | ×1 | ×1 | Stroke selection in canvas space — highlighted outlines plus the freehand lasso fill, which is what you drag to move… | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:26-65` |
 | [`isToolButton`](selection/useRubberBand.ts.md#interface-isToolButton) | function | ×1 | ×2 | The middle mouse button or a pen's side button: both drive the hold and double-click tool gestures. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:14-16` |
 | [`useCanvasDrag`](selection/useCanvasDrag.ts.md#interface-useCanvasDrag) | function | ×1 | ×1 | Window-level pointer drags: one session at a time follows the pointer until release, which also closes the history… | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:44-87` |
 | [`useCanvasSelection`](selection/useCanvasSelection.ts.md#interface-useCanvasSelection) | function | ×1 | ×1 | Select, move, scale, duplicate and hand over strokes. A freehand lasso picks strokes by id; once released it becomes… | `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:26-139` |
@@ -61,7 +60,7 @@ export interface RubberBand
 
 The pointer tool and its band, as the editor and the ink surface use it.
 
-**`CanvasLassoTrace`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:98-108` · function · ×1 files · ×1 uses
+**`CanvasLassoTrace`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:99-109` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasLassoTrace({ points, scale }: { points: Poly; scale: number })
@@ -69,7 +68,7 @@ export function CanvasLassoTrace({ points, scale }: { points: Poly; scale: numbe
 
 In-progress lasso — the pen-button or toolbar drag traces the selection outline freehand (canvas space).
 
-**`CanvasScreenshotBox`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:111-124` · function · ×1 files · ×1 uses
+**`CanvasScreenshotBox`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:112-125` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasScreenshotBox({ from, to, scale, offset }: { from: [number, number]; to: [number, number]; scale: number; offset: Point })
@@ -77,7 +76,7 @@ export function CanvasScreenshotBox({ from, to, scale, offset }: { from: [number
 
 Screenshot drag rectangle between two canvas points, above live attachments so it stays visible over a PDF (screen space).
 
-**`CanvasSelectionActions`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:67-95` · function · ×1 files · ×1 uses
+**`CanvasSelectionActions`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:68-96` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasSelectionActions({ bounds, scale, offset, onCopy, onDelete }: {
@@ -91,7 +90,7 @@ export function CanvasSelectionActions({ bounds, scale, offset, onCopy, onDelete
 
 Duplicate / delete buttons, anchored just above the lasso's bounds (in screen space).
 
-**`CanvasSelectionOutline`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:25-64` · function · ×1 files · ×1 uses
+**`CanvasSelectionOutline`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:26-65` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasSelectionOutline({ lasso, bounds: b, strokes, selectedIds, preview, scale, onDragStart }: CanvasSelectionOutlineProps)

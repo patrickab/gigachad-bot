@@ -32,6 +32,7 @@
 - [`src/frontend/components/content/`](../content.md)
 - [`src/frontend/features/latex/`](../../features/latex.md)
 - [`src/frontend/features/latex/present/`](../../features/latex/present.md)
+- [`src/frontend/features/mobile/files/`](../../features/mobile/files.md)
 - [`src/frontend/features/workbench/`](../../features/workbench.md)
 
 ## Interfaces
@@ -40,10 +41,10 @@
 | --- | --- | --- | --- | --- | --- |
 | [`PdfDocument`](pdf/pdfLayout.ts.md#interface-PdfDocument) | type | ×5 | ×11 |  | `src/frontend/components/content/pdf/pdfLayout.ts:3` |
 | [`PdfWord`](pdf/pdfText.ts.md#interface-PdfWord) | type | ×3 | ×3 | The word at a double-clicked spot: its `text` (empty when none), the 0-based `offset` of the clicked character in it… | `src/frontend/components/content/pdf/pdfText.ts:13` |
+| [`RENDER_WIDTH`](pdf/pdfLayout.ts.md#interface-RENDER_WIDTH) | constant | ×3 | ×4 | Max render width in px, and vertical gap between pages in px. | `src/frontend/components/content/pdf/pdfLayout.ts:7` |
 | [`PAGE_GAP`](pdf/pdfLayout.ts.md#interface-PAGE_GAP) | constant | ×2 | ×2 |  | `src/frontend/components/content/pdf/pdfLayout.ts:8` |
-| [`RENDER_WIDTH`](pdf/pdfLayout.ts.md#interface-RENDER_WIDTH) | constant | ×2 | ×3 | Max render width in px, and vertical gap between pages in px. | `src/frontend/components/content/pdf/pdfLayout.ts:7` |
+| [`PAGE_SIDE_GAP`](pdf/pdfLayout.ts.md#interface-PAGE_SIDE_GAP) | constant | ×2 | ×2 | Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays… | `src/frontend/components/content/pdf/pdfLayout.ts:10` |
 | [`readPageAspects`](pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×2 | ×2 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:13-22` |
-| [`PAGE_SIDE_GAP`](pdf/pdfLayout.ts.md#interface-PAGE_SIDE_GAP) | constant | ×1 | ×1 | Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays… | `src/frontend/components/content/pdf/pdfLayout.ts:10` |
 | [`PdfPageSlot`](pdf/PdfPageSlot.tsx.md#interface-PdfPageSlot) | constant | ×1 | ×1 | One page's box at its final size, its live canvas exists only while `mounted`. | `src/frontend/components/content/pdf/PdfPageSlot.tsx:28-200` |
 | [`PdfZoomControls`](pdf/PdfZoomControls.tsx.md#interface-PdfZoomControls) | function | ×1 | ×1 | Zoom out / preset menu / zoom in, plus the light-paper toggle, CONTROLS_PADDING px inside the page's top-right corner. | `src/frontend/components/content/pdf/PdfZoomControls.tsx:21-107` |
 | [`clickedWord`](pdf/pdfText.ts.md#interface-clickedWord) | function | ×1 | ×1 | The word at the spot `x`, `y` (PDF points from the top-left corner of *pdfPage*), `selected` or else the page's word… | `src/frontend/components/content/pdf/pdfText.ts:114-143` |
@@ -69,19 +70,27 @@ export type PdfWord
 
 The word at a double-clicked spot: its `text` (empty when none), the 0-based `offset` of the clicked character in it and its 0-based `occurrence` among the equal words of its rendered line.
 
-**`PAGE_GAP`** · `src/frontend/components/content/pdf/pdfLayout.ts:8` · constant · ×2 files · ×2 uses
-
-```ts
-export const PAGE_GAP
-```
-
-**`RENDER_WIDTH`** · `src/frontend/components/content/pdf/pdfLayout.ts:7` · constant · ×2 files · ×3 uses
+**`RENDER_WIDTH`** · `src/frontend/components/content/pdf/pdfLayout.ts:7` · constant · ×3 files · ×4 uses
 
 ```ts
 export const RENDER_WIDTH
 ```
 
 Max render width in px, and vertical gap between pages in px.
+
+**`PAGE_GAP`** · `src/frontend/components/content/pdf/pdfLayout.ts:8` · constant · ×2 files · ×2 uses
+
+```ts
+export const PAGE_GAP
+```
+
+**`PAGE_SIDE_GAP`** · `src/frontend/components/content/pdf/pdfLayout.ts:10` · constant · ×2 files · ×2 uses
+
+```ts
+export const PAGE_SIDE_GAP
+```
+
+Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays centered
 
 **`readPageAspects`** · `src/frontend/components/content/pdf/pdfLayout.ts:13-22` · function · ×2 files · ×2 uses
 
@@ -90,14 +99,6 @@ export async function readPageAspects(pdf: PdfDocument, fallback: number): Promi
 ```
 
 Every page's height / width, `fallback` for pages that fail to load.
-
-**`PAGE_SIDE_GAP`** · `src/frontend/components/content/pdf/pdfLayout.ts:10` · constant · ×1 files · ×1 uses
-
-```ts
-export const PAGE_SIDE_GAP
-```
-
-Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays centered
 
 **`PdfPageSlot`** · `src/frontend/components/content/pdf/PdfPageSlot.tsx:28-200` · constant · ×1 files · ×1 uses
 

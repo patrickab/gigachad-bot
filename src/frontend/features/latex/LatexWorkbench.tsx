@@ -1,3 +1,7 @@
+// The desktop LaTeX workbench: Neovim over a project's files, its built PDF (`hooks/useLatexBuild`) with SyncTeX both ways,
+// slide insertion for presentations and the Pi chat drawer, all inside the shared `features/workbench` frame.
+// - The project (folder, root) is read from the shown file; without a root the PDF pane offers the candidates instead
+// - A build runs on open and on every change in the project folder, a failed one keeps the last good PDF
 "use client"
 
 import { useEffect, useEffectEvent } from "react"
@@ -11,7 +15,7 @@ import { LatexBuildStatus } from "./LatexBuildStatus"
 import { LatexPdfPane } from "./LatexPdfPane"
 import { LatexRootPicker } from "./LatexRootPicker"
 import { PresentButton } from "./present/PresentButton"
-import { useLatexBuild } from "./useLatexBuild"
+import { useLatexBuild } from "@/hooks/useLatexBuild"
 import { useLatexTemplates } from "./useLatexTemplates"
 import { useForwardSearch, useInverseSearch, useSlideGap } from "./useSynctex"
 import { useTexProject } from "./useTexProject"

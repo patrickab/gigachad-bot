@@ -5,7 +5,7 @@
 import { useCallback, useMemo, useRef } from "react"
 import { emptyCanvasDoc, type CanvasDocument, type NestedCanvasAttachment } from "@/lib/domain/canvasDocument"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
-import { inkColor } from "@/features/editor/canvas/ink/canvasInk"
+import { inkColor } from "@/lib/drawing"
 import { useInkSurface } from "@/features/editor/canvas/ink/useInkSurface"
 import { useCanvasCamera } from "@/features/editor/canvas/camera/useCanvasCamera"
 import { useCanvasDrag } from "@/features/editor/canvas/selection/useCanvasDrag"

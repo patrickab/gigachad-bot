@@ -1,3 +1,6 @@
+// The desktop workbench frame for one file or LaTeX project: Neovim, the rendered pane the owner draws and the Pi chat drawer.
+// - Every open file follows its file on disk; the backend merges outside changes into unsaved edits
+// - The chat is keyed by the project folder, else the file; its lead (`lib/workbenchLead`) names the project or the file
 "use client"
 
 import type { ReactNode } from "react"
@@ -8,7 +11,7 @@ import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { NeovimEditor } from "@/features/editor/NeovimEditor"
 import { LOAD_MESSAGES } from "@/features/editor/FilePanel"
 import type { NeovimCommand } from "@/features/editor/neovimProtocol"
-import { fileLead, projectLead } from "./fileLead"
+import { fileLead, projectLead } from "@/lib/workbenchLead"
 import { EDITOR_PAGE } from "./pages"
 import { quoteSelection } from "./quote"
 import { WorkbenchChat, useWorkbenchChat, type WorkbenchChatProps } from "./WorkbenchChat"

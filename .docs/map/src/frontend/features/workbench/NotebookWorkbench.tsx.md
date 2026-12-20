@@ -1,6 +1,6 @@
 # `src/frontend/features/workbench/NotebookWorkbench.tsx`
 
-?
+A notebook (`.ipynb`) in the workbench: the notebook view, optionally a Neovim buffer of its percent text, and the Pi…
 
 ## Directory
 
@@ -16,11 +16,11 @@
 - [`src/frontend/features/workbench/WorkbenchChat.tsx`](WorkbenchChat.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchFrame.tsx`](WorkbenchFrame.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchSplit.tsx`](WorkbenchSplit.tsx.md)
-- [`src/frontend/features/workbench/fileLead.ts`](fileLead.ts.md)
 - [`src/frontend/features/workbench/pages.ts`](pages.ts.md)
 - [`src/frontend/features/workbench/quote.ts`](quote.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
+- [`src/frontend/lib/workbenchLead.ts`](../../lib/workbenchLead.ts.md)
 
 ## Imported by
 
@@ -30,11 +30,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NotebookWorkbench`](#interface-NotebookWorkbench) | function | ×0 | ×0 | A notebook (`.ipynb`) shown by the tab `tabId`, with the workbench's Pi chat drawer. | `src/frontend/features/workbench/NotebookWorkbench.tsx:34-94` |
+| [`NotebookWorkbench`](#interface-NotebookWorkbench) | function | ×0 | ×0 | A notebook (`.ipynb`) shown by the tab `tabId`, with the workbench's Pi chat drawer. | `src/frontend/features/workbench/NotebookWorkbench.tsx:37-97` |
 
 <a id="interface-NotebookWorkbench"></a>
 
-**`NotebookWorkbench`** · `src/frontend/features/workbench/NotebookWorkbench.tsx:34-94` · function · ×0 files · ×0 uses
+**`NotebookWorkbench`** · `src/frontend/features/workbench/NotebookWorkbench.tsx:37-97` · function · ×0 files · ×0 uses
 
 ```tsx
 export function NotebookWorkbench({ path, tabId, ...chatProps }: NotebookWorkbenchProps)

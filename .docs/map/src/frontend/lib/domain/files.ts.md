@@ -20,6 +20,7 @@ File-root wire types (aliases of the backend's schema) and the tree helpers that
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](../../features/editor/diff/useReviewSession.ts.md)
 - [`src/frontend/features/editor/diff/useRootDiff.ts`](../../features/editor/diff/useRootDiff.ts.md)
 - [`src/frontend/features/factory/useTaskDiff.ts`](../../features/factory/useTaskDiff.ts.md)
+- [`src/frontend/features/mobile/workbench/WorkbenchList.tsx`](../../features/mobile/workbench/WorkbenchList.tsx.md)
 - [`src/frontend/features/navigation/FileMountPicker.tsx`](../../features/navigation/FileMountPicker.tsx.md)
 - [`src/frontend/features/navigation/useCodeMounts.ts`](../../features/navigation/useCodeMounts.ts.md)
 - [`src/frontend/features/navigation/useGitStatus.ts`](../../features/navigation/useGitStatus.ts.md)
@@ -37,7 +38,7 @@ File-root wire types (aliases of the backend's schema) and the tree helpers that
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileTreeNode`](#interface-FileTreeNode) | type | ×5 | ×12 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:11` |
+| [`FileTreeNode`](#interface-FileTreeNode) | type | ×6 | ×13 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:11` |
 | [`RootDiffFiles`](#interface-RootDiffFiles) | type | ×5 | ×7 |  | `src/frontend/lib/domain/files.ts:51` |
 | [`DiffStatus`](#interface-DiffStatus) | type | ×4 | ×5 |  | `src/frontend/lib/domain/files.ts:46` |
 | [`mountOf`](#interface-mountOf) | constant | ×4 | ×8 | Registered path of a file-root node: its mount when set, else its own path. | `src/frontend/lib/domain/files.ts:14` |
@@ -49,7 +50,7 @@ File-root wire types (aliases of the backend's schema) and the tree helpers that
 
 <a id="interface-FileTreeNode"></a>
 
-**`FileTreeNode`** · `src/frontend/lib/domain/files.ts:11` · type · ×5 files · ×12 uses
+**`FileTreeNode`** · `src/frontend/lib/domain/files.ts:11` · type · ×6 files · ×13 uses
 
 ```ts
 export type FileTreeNode

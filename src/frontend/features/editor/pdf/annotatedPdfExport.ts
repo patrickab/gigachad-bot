@@ -1,7 +1,7 @@
+// Bakes PDF annotation ink into the PDF's pages as vector paths, for the annotated PDF download.
 import { BlendMode, PDFDocument, concatTransformationMatrix, popGraphicsState, pushGraphicsState, rgb, type PDFPage } from "pdf-lib"
-import { strokePath, type StrokeData } from "@/lib/drawing"
+import { splitHighlights, strokePath, type StrokeData } from "@/lib/drawing"
 import { PAGE_UNITS, strokesByPage } from "./pdfInk"
-import { splitHighlights } from "@/features/editor/canvas/ink/canvasInk"
 
 /** Highlighter look on paper, as `.ink-highlight` in globals.css. */
 const HIGHLIGHT_OPACITY = 0.4

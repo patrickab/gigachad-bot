@@ -1,15 +1,11 @@
 // A tab's chat state (messages, streaming flag, usage) and the one assistant reply streaming into it at a time.
-// - Streamed tokens are paced by `tokenPacer.ts`; a dropped stream on a stuck connection switches the connection pool
-import {
-  createChatStream, currentConnectionPool, leaveConnectionPool, applyChatStreamEvent, decodeChatStreamEvent,
-  settleRunningToolCalls,
-} from "@/lib/client"
+// - History building and the stream fold live in `lib/chatTurn.ts`, shared with the phone; streamed tokens are paced here
+//   by `tokenPacer.ts`
 import { deactivateSentImages } from "@/features/chat/attachments"
 import { createTokenPacer } from "@/features/chat/tokenPacer"
-import { toolPayload } from "@/features/chat/toolCalls"
+import { buildHistory, streamChatReply } from "@/lib/chatTurn"
 import { createStore, type Store } from "@/lib/store"
 import type { ChatRequest, Message, Usage } from "@/lib/domain/types"
-import { errorMessage } from "@/lib/utils"
 
 export interface ChatState { messages: Message[]; isStreaming: boolean; usage: Usage }
 export interface ChatStreamCompletion { messages: Message[]; usage: Usage }
@@ -25,21 +21,6 @@ export interface ChatStore extends Pick<Store<ChatState>, "get" | "subscribe"> {
    */
   send: (req: ChatRequest, placeholder: Message) => Promise<ChatStreamCompletion | null>
   cancel: () => void
-}
-
-/** Build the API history, prepending hidden attachment text to user turns and appending mindmap output to assistant turns. */
-function buildHistory(msgs: Message[]): { role: string; content: string }[] {
-  return msgs
-    .filter(m => m.role === "user" || m.role === "assistant")
-    .map(m => {
-      let content = m.content
-      if (m.role === "user" && m.hiddenContent) {
-        content = m.hiddenContent + "\n\n" + content
-      }
-      const mindmap = m.tool_calls?.map(toolPayload).find((payload) => payload.family === "mindmap")
-      if (mindmap?.family === "mindmap" && mindmap.content) content = [content, mindmap.content].filter(Boolean).join("\n\n")
-      return { role: m.role, content }
-    })
 }
 
 /** `messages` without the pair whose question is `user` (`"pair"`), or without it and every later one (`"end"`); null when `user` is not there. */
@@ -80,70 +61,22 @@ export function createChatStore(): ChatStore {
       shown = { ...answer }
       update((current) => [...current.slice(0, -1), shown])
     }
-    // Answer text is paced, everything else lands as it arrives.
-    const pacer = createTokenPacer((text) => {
-      answer.content += text
-      publish()
-    })
-    // Every exit from the loop below settles the tool cards still marked running.
-    let unresolvedReason = "Stream ended before the tool returned"
     let completed = false
     let usage = store.get().usage
     let finalMessages: Message[] | null = null
 
     try {
-      for (let attempt = 0; ; attempt++) {
-        let received = false
-        const pool = currentConnectionPool()
-        try {
-          const stream = createChatStream({ ...req, messages: history })
-          abort = stream.abort
-          for await (const event of stream) {
-            received = true
-            const decoded = decodeChatStreamEvent(event)
-            if (!decoded) continue
-            if (decoded.kind === "usage") {
-              usage = decoded.usage
-              setUsage(usage)
-              continue
-            }
-            if (decoded.kind === "done") {
-              completed = true
-              await pacer.finish()
-              break
-            }
-            if (decoded.kind === "token") {
-              pacer.push(decoded.text)
-              continue
-            }
-            if (decoded.kind === "error") pacer.flush()
-            applyChatStreamEvent(answer, decoded)
-            publish()
-            // An error event is the turn's last content: append it, then stop reading.
-            if (decoded.kind === "error") {
-              unresolvedReason = decoded.message
-              break
-            }
-          }
-          break
-        } catch (e) {
-          // A stream that died before any event is sent again, over a fresh connection
-          if (received || attempt >= 2 || !(e instanceof TypeError)) throw e
-          leaveConnectionPool(pool)
-        }
-      }
-    } catch (e) {
-      // An abort keeps what streamed. A transport failure also says so in the reply, or it would show an empty bubble.
-      const aborted = e instanceof Error && e.name === "AbortError"
-      unresolvedReason = aborted ? "Cancelled" : errorMessage(e, "Stream failed")
-      if (!aborted) {
-        pacer.flush()
-        applyChatStreamEvent(answer, { kind: "error", message: unresolvedReason })
-      }
+      completed = await streamChatReply({ ...req, messages: history }, answer, {
+        onAnswer: publish,
+        onUsage: (streamedUsage) => {
+          usage = streamedUsage
+          setUsage(usage)
+        },
+        onAbortable: (streamAbort) => { abort = streamAbort },
+        // Answer text is paced, everything else lands as it arrives.
+        createTextSink: createTokenPacer,
+      })
     } finally {
-      pacer.flush()
-      settleRunningToolCalls(answer, unresolvedReason)
-      publish()
       if (store.get().messages.at(-1) === shown) {
         finalMessages = update((current) => deactivateSentImages([...current.slice(0, -1), { ...answer }], req.img_paths))
       }

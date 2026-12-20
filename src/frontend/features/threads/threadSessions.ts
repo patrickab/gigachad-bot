@@ -1,6 +1,8 @@
 // React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`): the merged rows of a filter, kept live
-// while mounted, and each row's dot with its unread mark.
-import { useEffect, useSyncExternalStore } from "react"
+// while mounted, and each row's dot with its unread mark, shared by the desktop's Pi lists and the phone's sessions list.
+// - A mark's `label` doubles as its rank in a group (`MARK_RANK`): renaming one changes which mark a group shows
+import { useEffect, useState, useSyncExternalStore } from "react"
+import type { StatusTone } from "@/components/ui/StatusDot"
 import {
   currentReadMarks, IDLE_SESSION_STATUS, sessionRowList, sessionStatus, subscribeReadMarks, watchSessionRows,
   type SessionRow, type SessionStatus, type ThreadListFilter,
@@ -26,6 +28,51 @@ export function useThreadSessionStatus(threadId: string | null): SessionStatus {
   const marks = useReadMarks()
   const row = threadId === null ? undefined : rows.find((candidate) => candidate.key === threadId)
   return row ? sessionStatus(row, marks[row.key]) : IDLE_SESSION_STATUS
+}
+
+/** A session's dot: its tone, whether only its ring shows, and its accessible name. */
+export interface SessionStatusMark {
+  tone: StatusTone
+  hollow: boolean
+  label: string
+}
+
+type MarkedStatus = Pick<SessionStatus, "running" | "waiting" | "unread"> & Partial<Pick<SessionStatus, "failed" | "cachedUntil">>
+
+/**
+ * The dot of a session's state at `now`, null while idle, read and cold.
+ *
+ * - Waiting, running (pulsing) and failed win
+ * - Otherwise filled means unread, hollow read; green means ready: the prompt cache is warm, so going on is cheap
+ */
+export function sessionStatusMark(status: MarkedStatus, now = Date.now()): SessionStatusMark | null {
+  if (status.waiting) return { tone: "attention", hollow: false, label: "Waiting" }
+  if (status.running) return { tone: "active", hollow: false, label: "Running" }
+  if (status.failed) return { tone: "error", hollow: false, label: "Failed" }
+  const ready = status.cachedUntil !== undefined && status.cachedUntil > now
+  if (status.unread) return ready ? { tone: "done", hollow: false, label: "Unread, ready" } : { tone: "ready", hollow: false, label: "Unread" }
+  return ready ? { tone: "done", hollow: true, label: "Ready" } : null
+}
+
+/** Rank of a mark for the one a group of sessions shows: what needs the user first. */
+const MARK_RANK = ["Waiting", "Running", "Failed", "Unread, ready", "Unread", "Ready"]
+
+/** The most pressing mark of `statuses` at `now`, null when none has one. */
+export function sessionGroupMark(statuses: readonly MarkedStatus[], now = Date.now()): SessionStatusMark | null {
+  const marks = statuses.map((status) => sessionStatusMark(status, now)).filter((mark) => mark !== null)
+  return marks.sort((left, right) => MARK_RANK.indexOf(left.label) - MARK_RANK.indexOf(right.label))[0] ?? null
+}
+
+/** The current time, moved on when the earliest of `untils` still ahead passes, so a warm cache turns cold on screen. */
+export function useNowUntil(untils: readonly (number | undefined)[]): number {
+  const [now, setNow] = useState(Date.now)
+  const next = Math.min(...untils.filter((until): until is number => until !== undefined && until > now))
+  useEffect(() => {
+    if (!Number.isFinite(next)) return
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(next - Date.now() + 50, 2 ** 31 - 1))
+    return () => window.clearTimeout(timer)
+  }, [next])
+  return now
 }
 
 /** The dot of every row in `rows`, keyed by row key. */

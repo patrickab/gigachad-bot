@@ -1,3 +1,6 @@
+// A notebook (`.ipynb`) in the workbench: the notebook view, optionally a Neovim buffer of its percent text, and the Pi chat drawer.
+// - The notebook stays the source of truth: the percent-text buffer is never on disk, `:w` applies it to the notebook
+// - The chat's first prompt names the notebook (`fileLead` of `lib/workbenchLead`)
 "use client"
 
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react"
@@ -8,7 +11,7 @@ import { NotebookDocument, useEditorPath } from "@/features/notebook/NotebookDoc
 import { createNotebookTextStore } from "@/features/notebook/notebookTextStore"
 import { baseName, dirName, extOf } from "@/lib/paths"
 import { cn } from "@/lib/utils"
-import { fileLead } from "./fileLead"
+import { fileLead } from "@/lib/workbenchLead"
 import { EDITOR_PAGE, NOTEBOOK_PAGE } from "./pages"
 import { quoteSelection } from "./quote"
 import { WorkbenchChat, useWorkbenchChat, type WorkbenchChatProps } from "./WorkbenchChat"

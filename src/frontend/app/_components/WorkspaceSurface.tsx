@@ -28,7 +28,7 @@ import { LazyLearnModelSelector, LazyLearnPlanButton, LazyLearnReasoningSelector
 import { LazyLatexWorkbench } from "@/features/latex/LazyLatexWorkbench"
 import { LazyFileChat, LazyMarkdownWorkbench, LazyNotebookWorkbench } from "@/features/workbench/LazyWorkbench"
 import { usePreparedWorkbench } from "@/features/workbench/usePreparedWorkbench"
-import { canvasLead } from "@/features/workbench/fileLead"
+import { canvasLead } from "@/lib/workbenchLead"
 import { PiTab, type PiLaunch } from "@/features/pi/PiTab"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import { ChatContextUsage } from "@/features/chat/ContextUsage"

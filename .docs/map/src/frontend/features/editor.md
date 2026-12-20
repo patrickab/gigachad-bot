@@ -35,7 +35,7 @@
 | [`neovimProtocol.ts`](editor/neovimProtocol.ts.md)                 | The JSON frames between the browser and a backend Neovim session, as `src/backend/routes/neovim.py` documents them. |
 | [`terminalSlot.ts`](editor/terminalSlot.ts.md)                     | ? |
 | [`terminalTheme.ts`](editor/terminalTheme.ts.md)                   | ? |
-| [`useEditorView.ts`](editor/useEditorView.ts.md)                   | ? |
+| [`useEditorView.ts`](editor/useEditorView.ts.md)                   | How a text document opens in the editor: edit or rendered preview, which documents are tool artifacts (plots, mind… |
 | [`useOcrStream.ts`](editor/useOcrStream.ts.md)                     | Streams the LaTeX OCR of an image with a model; a new image or model restarts it, unmount aborts it. |
 | [`useWorkbenchEditor.ts`](editor/useWorkbenchEditor.ts.md)         | One Neovim session over a workbench's files: the shown file plus every file shown since, as hidden buffers. |
 
@@ -77,7 +77,7 @@
 | [`ReviewNote`](editor/diff/review.ts.md#interface-ReviewNote) | interface | ×2 | ×2 |  | `src/frontend/features/editor/diff/review.ts:20-23` |
 | [`useCanvasView`](editor/canvas/useCanvasView.ts.md#interface-useCanvasView) | function | ×2 | ×2 | Own which canvas or architecture a tab's canvas mode shows; selecting one clears the other. | `src/frontend/features/editor/canvas/useCanvasView.ts:24-49` |
 | [`useNeovimTerminal`](editor/NeovimEditor.tsx.md#interface-useNeovimTerminal) | function | ×2 | ×2 | Run one backend Neovim session for `document`, which is its first buffer. | `src/frontend/features/editor/NeovimEditor.tsx:95-301` |
-| [`ARTIFACT_FILL`](editor/useEditorView.ts.md#interface-ARTIFACT_FILL) | constant | ×1 | ×1 | Classes that let a tool artifact's figure take its container: `cqh` is the container's height, which the map and… | `src/frontend/features/editor/useEditorView.ts:42` |
+| [`ARTIFACT_FILL`](editor/useEditorView.ts.md#interface-ARTIFACT_FILL) | constant | ×1 | ×1 | Classes that let a tool artifact's figure take its container: `cqh` is the container's height, which the map and… | `src/frontend/features/editor/useEditorView.ts:24` |
 | [`AgentView`](editor/ShellTerminal.tsx.md#interface-AgentView) | type | ×1 | ×1 | The running processes (their tmux session) or a picker over the logs of finished ones. | `src/frontend/features/editor/ShellTerminal.tsx:22` |
 | [`Annotations`](editor/diff/ReviewAnnotations.tsx.md#interface-Annotations) | function | ×1 | ×1 | Notes after one line, an open editor replaces the note it edits. | `src/frontend/features/editor/diff/ReviewAnnotations.tsx:64-74` |
 | [`CanvasCaptureContext`](editor/canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not… | `src/frontend/features/editor/canvas/LazyCanvas.ts:7` |
@@ -107,8 +107,8 @@
 | [`ReviewActions`](editor/diff/useReviewSession.ts.md#interface-ReviewActions) | type | ×1 | ×1 |  | `src/frontend/features/editor/diff/useReviewSession.ts:19-24` |
 | [`ReviewTarget`](editor/diff/useReviewSession.ts.md#interface-ReviewTarget) | type | ×1 | ×1 | Review delivery callback and receiver availability, `format` replaces `formatReview` as the sent text. | `src/frontend/features/editor/diff/useReviewSession.ts:14` |
 | [`ShellTerminals`](editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:206-248` |
-| [`followFileLink`](editor/useEditorView.ts.md#interface-followFileLink) | function | ×1 | ×1 | A click on a rendered `#file:&lt;path>` link hands `&lt;path>` to `onNavigate` instead of changing the URL hash. | `src/frontend/features/editor/useEditorView.ts:45-50` |
-| [`isToolArtifact`](editor/useEditorView.ts.md#interface-isToolArtifact) | function | ×1 | ×1 | Plots, mind maps and diagrams open rendered, their text is the secondary view. | `src/frontend/features/editor/useEditorView.ts:37-39` |
+| [`followFileLink`](editor/useEditorView.ts.md#interface-followFileLink) | function | ×1 | ×1 | A click on a rendered `#file:&lt;path>` link hands `&lt;path>` to `onNavigate` instead of changing the URL hash. | `src/frontend/features/editor/useEditorView.ts:27-32` |
+| [`isToolArtifact`](editor/useEditorView.ts.md#interface-isToolArtifact) | function | ×1 | ×1 | Plots, mind maps and diagrams open rendered, their text is the secondary view. | `src/frontend/features/editor/useEditorView.ts:19-21` |
 | [`openAgentTerminal`](editor/ShellTerminal.tsx.md#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on its repo's agent processes. | `src/frontend/features/editor/ShellTerminal.tsx:25-27` |
 | [`selectedComment`](editor/diff/diffSelection.ts.md#interface-selectedComment) | function | ×1 | ×1 | Capture code only, excluding gutters and comments, within one file and split-view side. | `src/frontend/features/editor/diff/diffSelection.ts:7-42` |
 | [`useDiffLayout`](editor/diff/useDiffLayout.ts.md#interface-useDiffLayout) | function | ×1 | ×1 | Persist layout choice and resolve auto from pane width. | `src/frontend/features/editor/diff/useDiffLayout.ts:15-30` |
@@ -228,7 +228,7 @@ Run one backend Neovim session for `document`, which is its first buffer.
 - A `notebook` document's buffer is virtual (never read from or written to disk), `:w` still calls `save`. Shift+Enter and Ctrl+Enter are sent as `<S-CR>` and `<C-CR>`, the cell they ran arrives as `run_cell`
 - App events (`NeovimEvent`) go to their handler in `options.on`
 
-**`ARTIFACT_FILL`** · `src/frontend/features/editor/useEditorView.ts:42` · constant · ×1 files · ×1 uses
+**`ARTIFACT_FILL`** · `src/frontend/features/editor/useEditorView.ts:24` · constant · ×1 files · ×1 uses
 
 ```ts
 export const ARTIFACT_FILL
@@ -493,7 +493,7 @@ Floating login shells on the backend host, one per tab, for logins with host acc
 - `exit` ends the shell and closes the window, closing its tab hangs it up
 - `openAgentTerminal(view)` replaces it with a view of the repo's agent processes (running: tmux, finished: log picker), `t` then shows that view again
 
-**`followFileLink`** · `src/frontend/features/editor/useEditorView.ts:45-50` · function · ×1 files · ×1 uses
+**`followFileLink`** · `src/frontend/features/editor/useEditorView.ts:27-32` · function · ×1 files · ×1 uses
 
 ```ts
 export function followFileLink(event: MouseEvent, onNavigate: ((path: string) => void) | undefined): void
@@ -501,7 +501,7 @@ export function followFileLink(event: MouseEvent, onNavigate: ((path: string) =>
 
 A click on a rendered `#file:<path>` link hands `<path>` to `onNavigate` instead of changing the URL hash.
 
-**`isToolArtifact`** · `src/frontend/features/editor/useEditorView.ts:37-39` · function · ×1 files · ×1 uses
+**`isToolArtifact`** · `src/frontend/features/editor/useEditorView.ts:19-21` · function · ×1 files · ×1 uses
 
 ```ts
 export function isToolArtifact(path: string, content: string): boolean

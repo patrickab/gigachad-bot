@@ -39,25 +39,27 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | interface | ×10 | ×24 |  | `src/frontend/lib/client/state/liveThread.ts:26-35` |
 | [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | interface | ×8 | ×15 |  | `src/frontend/lib/client/state/threadTypes.ts:14-21` |
 | [`liveThread`](state/liveThread.ts.md#interface-liveThread) | function | ×8 | ×9 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:51-58` |
-| [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | interface | ×6 | ×16 |  | `src/frontend/lib/client/state/liveThread.ts:26-35` |
-| [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | type | ×4 | ×26 | One row of a session list: a thread, or an interactive session file that opens by importing it. | `src/frontend/lib/client/state/sessionRows.ts:41-43` |
-| [`SessionStatus`](state/sessionRows.ts.md#interface-SessionStatus) | interface | ×3 | ×8 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:51-58` |
+| [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | type | ×6 | ×31 | One row of a session list: a thread, or an interactive session file that opens by importing it. | `src/frontend/lib/client/state/sessionRows.ts:41-43` |
+| [`projectDocumentsResource`](state/resources.ts.md#interface-projectDocumentsResource) | constant | ×5 | ×5 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:76-84` |
+| [`SessionStatus`](state/sessionRows.ts.md#interface-SessionStatus) | interface | ×4 | ×10 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:51-58` |
+| [`threadOfRow`](state/sessionRows.ts.md#interface-threadOfRow) | function | ×4 | ×4 | The thread of `row`: a thread row's own, an importable file imported now (registered to the user). | `src/frontend/lib/client/state/sessionRows.ts:272-277` |
 | [`announceFileChange`](state/fileEvents.ts.md#interface-announceFileChange) | function | ×3 | ×4 | Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk,… | `src/frontend/lib/client/state/fileEvents.ts:36-38` |
+| [`modelsResource`](state/resources.ts.md#interface-modelsResource) | constant | ×3 | ×4 |  | `src/frontend/lib/client/state/resources.ts:28` |
+| [`notesResource`](state/resources.ts.md#interface-notesResource) | constant | ×3 | ×3 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:73` |
 | [`onFileMove`](state/fileEvents.ts.md#interface-onFileMove) | function | ×3 | ×3 | Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event).… | `src/frontend/lib/client/state/fileEvents.ts:24-33` |
-| [`projectDocumentsResource`](state/resources.ts.md#interface-projectDocumentsResource) | constant | ×3 | ×3 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:76-84` |
+| [`projectsResource`](state/resources.ts.md#interface-projectsResource) | constant | ×3 | ×4 | The projects, kept current by `watchDocumentLists`. | `src/frontend/lib/client/state/resources.ts:70` |
 | [`promptsResource`](state/resources.ts.md#interface-promptsResource) | constant | ×3 | ×3 | Resolved system prompt per prompt slug. | `src/frontend/lib/client/state/resources.ts:34` |
 | [`refresh`](state/resource.ts.md#interface-refresh) | function | ×3 | ×3 | `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value. | `src/frontend/lib/client/state/resource.ts:202-206` |
-| [`threadOfRow`](state/sessionRows.ts.md#interface-threadOfRow) | function | ×3 | ×3 | The thread of `row`: a thread row's own, an importable file imported now (registered to the user). | `src/frontend/lib/client/state/sessionRows.ts:272-277` |
+| [`watchDocumentLists`](state/resources.ts.md#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:174-234` |
 | [`Resource`](state/resource.ts.md#interface-Resource) | interface | ×2 | ×3 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:7-20` |
 | [`announceFileRemoval`](state/fileEvents.ts.md#interface-announceFileRemoval) | function | ×2 | ×2 | Tell every `onFileRemoval` listener that this device deleted `path` (a file or a folder). Its own change events never… | `src/frontend/lib/client/state/fileEvents.ts:57-59` |
 | [`architectureResource`](state/resources.ts.md#interface-architectureResource) | constant | ×2 | ×6 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:99` |
 | [`createThread`](state/threadLists.ts.md#interface-createThread) | function | ×2 | ×2 | Start a thread, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:36-40` |
 | [`fileRootsEnabledResource`](state/resources.ts.md#interface-fileRootsEnabledResource) | constant | ×2 | ×3 | Whether any file root is mounted. | `src/frontend/lib/client/state/resources.ts:40` |
 | [`markThreadRead`](state/sessionRows.ts.md#interface-markThreadRead) | function | ×2 | ×2 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/lib/client/state/sessionRows.ts:171-176` |
-| [`modelsResource`](state/resources.ts.md#interface-modelsResource) | constant | ×2 | ×3 |  | `src/frontend/lib/client/state/resources.ts:28` |
-| [`notesResource`](state/resources.ts.md#interface-notesResource) | constant | ×2 | ×2 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:73` |
 | [`refreshProjectDocuments`](state/resources.ts.md#interface-refreshProjectDocuments) | function | ×2 | ×11 | Read project `scope`'s documents again (the loose notes for ""), with all documents, after a file was added to it. | `src/frontend/lib/client/state/resources.ts:108-110` |
 | [`refreshRootTree`](state/resources.ts.md#interface-refreshRootTree) | function | ×2 | ×3 | Read the file mount tree again, after this device mounted, unmounted or changed files on disk. | `src/frontend/lib/client/state/resources.ts:127-129` |
 | [`rootTreeResource`](state/resources.ts.md#interface-rootTreeResource) | constant | ×2 | ×2 | The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. | `src/frontend/lib/client/state/resources.ts:90` |
@@ -88,7 +90,6 @@
 | [`onFileRemoval`](state/fileEvents.ts.md#interface-onFileRemoval) | function | ×1 | ×1 | Call `listener` with the path (a file or a folder) of everything deleted by this device (`announceFileRemoval`) or by… | `src/frontend/lib/client/state/fileEvents.ts:62-71` |
 | [`piCatalogResource`](state/resources.ts.md#interface-piCatalogResource) | constant | ×1 | ×1 | Models the Pi gateway serves, with each one's context window and thinking ladder. | `src/frontend/lib/client/state/resources.ts:31` |
 | [`pinSessionRow`](state/sessionRows.ts.md#interface-pinSessionRow) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/sessionRows.ts:298-302` |
-| [`projectsResource`](state/resources.ts.md#interface-projectsResource) | constant | ×1 | ×2 | The projects, kept current by `watchDocumentLists`. | `src/frontend/lib/client/state/resources.ts:70` |
 | [`providerUsageResource`](state/resources.ts.md#interface-providerUsageResource) | constant | ×1 | ×2 |  | `src/frontend/lib/client/state/resources.ts:57` |
 | [`readSessionTranscript`](state/sessionRows.ts.md#interface-readSessionTranscript) | function | ×1 | ×1 | The whole transcript of `row`: a thread's (an imported one's history before it), or a file's read-only. | `src/frontend/lib/client/state/sessionRows.ts:320-331` |
 | [`reasoningLevelsResource`](state/resources.ts.md#interface-reasoningLevelsResource) | constant | ×1 | ×1 | Reasoning levels a model accepts, `[]` when it cannot reason. | `src/frontend/lib/client/state/resources.ts:37` |
@@ -107,10 +108,15 @@
 | [`threadListResource`](state/threadLists.ts.md#interface-threadListResource) | function | ×1 | ×1 | The user's threads matching `filter`. | `src/frontend/lib/client/state/threadLists.ts:22-24` |
 | [`threadOfSession`](state/sessionRows.ts.md#interface-threadOfSession) | function | ×1 | ×2 | The thread of Pi session `sessionId`: a listed thread with that id or imported from that file, else the interactive… | `src/frontend/lib/client/state/sessionRows.ts:283-296` |
 | [`threadUsageResource`](state/threadUsage.ts.md#interface-threadUsageResource) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/threadUsage.ts:12-14` |
-| [`watchDocumentLists`](state/resources.ts.md#interface-watchDocumentLists) | function | ×1 | ×1 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:174-234` |
 | [`watchSessionRows`](state/sessionRows.ts.md#interface-watchSessionRows) | function | ×1 | ×1 | Keep every session row list live while anything watches; returns the stop. | `src/frontend/lib/client/state/sessionRows.ts:242-251` |
 | [`watchThreadLists`](state/threadLists.ts.md#interface-watchThreadLists) | function | ×1 | ×1 | Keep every thread list live; returns the stop. | `src/frontend/lib/client/state/threadLists.ts:31-33` |
 | [`worktreesResource`](state/resources.ts.md#interface-worktreesResource) | constant | ×1 | ×2 | Worktrees of each mount, by mount path. | `src/frontend/lib/client/state/resources.ts:93` |
+
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:26-35` · interface · ×10 files · ×24 uses
+
+```ts
+export interface LiveThreadState
+```
 
 **`Transcript`** · `src/frontend/lib/client/state/threadTypes.ts:14-21` · interface · ×8 files · ×15 uses
 
@@ -126,13 +132,7 @@ export function liveThread(threadId: string): LiveThread
 
 The thread's live state, shared by every view of it.
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:26-35` · interface · ×6 files · ×16 uses
-
-```ts
-export interface LiveThreadState
-```
-
-**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:41-43` · type · ×4 files · ×26 uses
+**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:41-43` · type · ×6 files · ×31 uses
 
 ```ts
 export type SessionRow
@@ -140,13 +140,29 @@ export type SessionRow
 
 One row of a session list: a thread, or an interactive session file that opens by importing it.
 
-**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:51-58` · interface · ×3 files · ×8 uses
+**`projectDocumentsResource`** · `src/frontend/lib/client/state/resources.ts:76-84` · constant · ×5 files · ×5 uses
+
+```ts
+export const projectDocumentsResource
+```
+
+The files each project lists, by project slug, none for a project that no longer exists.
+
+**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:51-58` · interface · ×4 files · ×10 uses
 
 ```ts
 export interface SessionStatus
 ```
 
 What a row's dot shows.
+
+**`threadOfRow`** · `src/frontend/lib/client/state/sessionRows.ts:272-277` · function · ×4 files · ×4 uses
+
+```ts
+export async function threadOfRow(row: SessionRow): Promise<ThreadSummary>
+```
+
+The thread of `row`: a thread row's own, an importable file imported now (registered to the user).
 
 **`announceFileChange`** · `src/frontend/lib/client/state/fileEvents.ts:36-38` · function · ×3 files · ×4 uses
 
@@ -156,6 +172,20 @@ export function announceFileChange(path: string): void
 
 Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk, and this device announces its own changes through the backend (their change events never come back).
 
+**`modelsResource`** · `src/frontend/lib/client/state/resources.ts:28` · constant · ×3 files · ×4 uses
+
+```ts
+export const modelsResource
+```
+
+**`notesResource`** · `src/frontend/lib/client/state/resources.ts:73` · constant · ×3 files · ×3 uses
+
+```ts
+export const notesResource
+```
+
+Canvases and notes outside any project.
+
 **`onFileMove`** · `src/frontend/lib/client/state/fileEvents.ts:24-33` · function · ×3 files · ×3 uses
 
 ```ts
@@ -164,13 +194,13 @@ export function onFileMove(listener: FileMoveListener): () => void
 
 Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event). Returns the unsubscribe.
 
-**`projectDocumentsResource`** · `src/frontend/lib/client/state/resources.ts:76-84` · constant · ×3 files · ×3 uses
+**`projectsResource`** · `src/frontend/lib/client/state/resources.ts:70` · constant · ×3 files · ×4 uses
 
 ```ts
-export const projectDocumentsResource
+export const projectsResource
 ```
 
-The files each project lists, by project slug, none for a project that no longer exists.
+The projects, kept current by `watchDocumentLists`.
 
 **`promptsResource`** · `src/frontend/lib/client/state/resources.ts:34` · constant · ×3 files · ×3 uses
 
@@ -188,13 +218,24 @@ export async function refresh<T>(resource: Resource<T>): Promise<void>
 
 `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value.
 
-**`threadOfRow`** · `src/frontend/lib/client/state/sessionRows.ts:272-277` · function · ×3 files · ×3 uses
+**`watchDocumentLists`** · `src/frontend/lib/client/state/resources.ts:174-234` · function · ×3 files · ×3 uses
 
 ```ts
-export async function threadOfRow(row: SessionRow): Promise<ThreadSummary>
+export function watchDocumentLists(): () => void
 ```
 
-The thread of `row`: a thread row's own, an importable file imported now (registered to the user).
+Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe.
+
+- A mount added or removed, on any device or by listing Pi sessions (which mounts their repositories), reads the mounts again
+- A change to the project catalog, on any device, reads the projects again
+- A change to a project's file list, on any device, reads that project's documents and all documents again
+- A deleted project lists nothing, all documents read again
+- A note created or moved on any device reads the notes again
+- An architecture source created or moved on any device reads its project's list again, a deleted one leaves it
+- A change to a project's architecture on another device reads its workspace again (this device's writes set their answer), or forgets it while no window shows it
+- A file deleted here or elsewhere leaves every list at once, a list reads again when the file lay in one of its folder entries
+- A file created inside a folder entry or a mount, or a mounted file renamed, reads the lists that show it again
+- New chat histories read the projects again, whose entries show the chats' labels; not the first histories read, which the projects' own startup read already reflects
 
 **`Resource`** · `src/frontend/lib/client/state/resource.ts:7-20` · interface · ×2 files · ×3 uses
 
@@ -243,20 +284,6 @@ export function markThreadRead(threadId: string): void
 ```
 
 Clear the unread mark of `threadId`, e.g. while it is in view.
-
-**`modelsResource`** · `src/frontend/lib/client/state/resources.ts:28` · constant · ×2 files · ×3 uses
-
-```ts
-export const modelsResource
-```
-
-**`notesResource`** · `src/frontend/lib/client/state/resources.ts:73` · constant · ×2 files · ×2 uses
-
-```ts
-export const notesResource
-```
-
-Canvases and notes outside any project.
 
 **`refreshProjectDocuments`** · `src/frontend/lib/client/state/resources.ts:108-110` · function · ×2 files · ×11 uses
 
@@ -491,14 +518,6 @@ Models the Pi gateway serves, with each one's context window and thinking ladder
 export async function pinSessionRow(row: SessionRow, pinned: boolean): Promise<void>
 ```
 
-**`projectsResource`** · `src/frontend/lib/client/state/resources.ts:70` · constant · ×1 files · ×2 uses
-
-```ts
-export const projectsResource
-```
-
-The projects, kept current by `watchDocumentLists`.
-
 **`providerUsageResource`** · `src/frontend/lib/client/state/resources.ts:57` · constant · ×1 files · ×2 uses
 
 ```ts
@@ -642,25 +661,6 @@ imported now. Null when no interactive file has the id (a factory agent's sessio
 ```ts
 export function threadUsageResource(threadId: string): Resource<ThreadUsage>
 ```
-
-**`watchDocumentLists`** · `src/frontend/lib/client/state/resources.ts:174-234` · function · ×1 files · ×1 uses
-
-```ts
-export function watchDocumentLists(): () => void
-```
-
-Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe.
-
-- A mount added or removed, on any device or by listing Pi sessions (which mounts their repositories), reads the mounts again
-- A change to the project catalog, on any device, reads the projects again
-- A change to a project's file list, on any device, reads that project's documents and all documents again
-- A deleted project lists nothing, all documents read again
-- A note created or moved on any device reads the notes again
-- An architecture source created or moved on any device reads its project's list again, a deleted one leaves it
-- A change to a project's architecture on another device reads its workspace again (this device's writes set their answer), or forgets it while no window shows it
-- A file deleted here or elsewhere leaves every list at once, a list reads again when the file lay in one of its folder entries
-- A file created inside a folder entry or a mount, or a mounted file renamed, reads the lists that show it again
-- New chat histories read the projects again, whose entries show the chats' labels; not the first histories read, which the projects' own startup read already reflects
 
 **`watchSessionRows`** · `src/frontend/lib/client/state/sessionRows.ts:242-251` · function · ×1 files · ×1 uses
 

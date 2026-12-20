@@ -23,16 +23,26 @@ What the data layer needs from the platform it runs on (contract client-data-lay
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`configureClient`](#interface-configureClient) | function | ×5 | ×6 | Install the platform every request and stream of the layer uses; call once, before the first request. | `src/frontend/lib/client/setup.ts:39-41` |
 | [`getApiBase`](#interface-getApiBase) | function | ×5 | ×13 |  | `src/frontend/lib/client/setup.ts:50-52` |
-| [`configureClient`](#interface-configureClient) | function | ×4 | ×5 | Install the platform every request and stream of the layer uses; call once, before the first request. | `src/frontend/lib/client/setup.ts:39-41` |
 | [`clientPlatform`](#interface-clientPlatform) | function | ×3 | ×4 | The installed platform; throws before `configureClient`. | `src/frontend/lib/client/setup.ts:44-48` |
+| [`onForeground`](#interface-onForeground) | function | ×2 | ×2 | `listener` on every return to the foreground; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:75-77` |
 | [`onOnline`](#interface-onOnline) | function | ×2 | ×2 | `listener` on every network return; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:65-67` |
 | [`ClientPlatform`](#interface-ClientPlatform) | interface | ×1 | ×1 |  | `src/frontend/lib/client/setup.ts:14-30` |
-| [`onForeground`](#interface-onForeground) | function | ×1 | ×1 | `listener` on every return to the foreground; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:75-77` |
 | [`onOffline`](#interface-onOffline) | function | ×1 | ×1 | `listener` on every network loss; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:70-72` |
 | [`onStorageChange`](#interface-onStorageChange) | function | ×1 | ×1 | `listener` on every write to `storage` by another app instance; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:80-82` |
 | [`scheduleFrame`](#interface-scheduleFrame) | function | ×1 | ×1 | Run `callback` at the next display frame, or after a short timer when the platform has none. Returns the cancel. | `src/frontend/lib/client/setup.ts:55-60` |
 | [`ClientStorage`](#interface-ClientStorage) | interface | ×0 | ×0 | Persistent key-value storage (device id, read marks); best effort, never throws. | `src/frontend/lib/client/setup.ts:8-12` |
+
+<a id="interface-configureClient"></a>
+
+**`configureClient`** · `src/frontend/lib/client/setup.ts:39-41` · function · ×5 files · ×6 uses
+
+```ts
+export function configureClient(platform: ClientPlatform): void
+```
+
+Install the platform every request and stream of the layer uses; call once, before the first request.
 
 <a id="interface-getApiBase"></a>
 
@@ -41,16 +51,6 @@ What the data layer needs from the platform it runs on (contract client-data-lay
 ```ts
 export function getApiBase(): string
 ```
-
-<a id="interface-configureClient"></a>
-
-**`configureClient`** · `src/frontend/lib/client/setup.ts:39-41` · function · ×4 files · ×5 uses
-
-```ts
-export function configureClient(platform: ClientPlatform): void
-```
-
-Install the platform every request and stream of the layer uses; call once, before the first request.
 
 <a id="interface-clientPlatform"></a>
 
@@ -61,6 +61,16 @@ export function clientPlatform(): ClientPlatform
 ```
 
 The installed platform; throws before `configureClient`.
+
+<a id="interface-onForeground"></a>
+
+**`onForeground`** · `src/frontend/lib/client/setup.ts:75-77` · function · ×2 files · ×2 uses
+
+```ts
+export function onForeground(listener: () => void): () => void
+```
+
+`listener` on every return to the foreground; a no-op stop when the platform reports none.
 
 <a id="interface-onOnline"></a>
 
@@ -79,16 +89,6 @@ export function onOnline(listener: () => void): () => void
 ```ts
 export interface ClientPlatform
 ```
-
-<a id="interface-onForeground"></a>
-
-**`onForeground`** · `src/frontend/lib/client/setup.ts:75-77` · function · ×1 files · ×1 uses
-
-```ts
-export function onForeground(listener: () => void): () => void
-```
-
-`listener` on every return to the foreground; a no-op stop when the platform reports none.
 
 <a id="interface-onOffline"></a>
 

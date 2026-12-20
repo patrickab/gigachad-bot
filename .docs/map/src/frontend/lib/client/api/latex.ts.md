@@ -19,6 +19,7 @@ LaTeX build, SyncTeX and template routes, typed by the backend's schema through 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`loadTexProject`](#interface-loadTexProject) | function | ×2 | ×2 | The LaTeX project of the file at absolute *path*: its folder, root `.tex` and, when no root was found, the candidates. | `src/frontend/lib/client/api/latex.ts:14-16` |
 | [`buildLatex`](#interface-buildLatex) | function | ×1 | ×1 | Compile the `.tex` file at *path*. A TeX error resolves with `ok: false`, a missing TeX install rejects with ApiError… | `src/frontend/lib/client/api/latex.ts:9-11` |
 | [`chooseTexRoot`](#interface-chooseTexRoot) | function | ×1 | ×1 | Make *root* the root of the `.tex` at *path* by writing its `% !TEX root` line. Resolves to the project. | `src/frontend/lib/client/api/latex.ts:35-37` |
 | [`createTexProjectFile`](#interface-createTexProjectFile) | function | ×1 | ×1 | Create file *name* in LaTeX project *folder*, a `.tex` starts with its `% !TEX root` line. Resolves to its path. | `src/frontend/lib/client/api/latex.ts:40-43` |
@@ -27,8 +28,17 @@ LaTeX build, SyncTeX and template routes, typed by the backend's schema through 
 | [`findSynctexView`](#interface-findSynctexView) | function | ×1 | ×1 | The PDF spot SyncTeX finds for 1-based *line* of the source *file* (absolute) in the PDF the root at absolute *root*… | `src/frontend/lib/client/api/latex.ts:25-27` |
 | [`loadLatexTemplates`](#interface-loadLatexTemplates) | function | ×1 | ×1 | The template set of the LaTeX root at absolute *root*, `theme` null when it is not a presentation. | `src/frontend/lib/client/api/latex.ts:52-54` |
 | [`loadTemplateSets`](#interface-loadTemplateSets) | function | ×1 | ×1 | The template sets a new presentation can start from. | `src/frontend/lib/client/api/latex.ts:57-59` |
-| [`loadTexProject`](#interface-loadTexProject) | function | ×1 | ×1 | The LaTeX project of the file at absolute *path*: its folder, root `.tex` and, when no root was found, the candidates. | `src/frontend/lib/client/api/latex.ts:14-16` |
 | [`promoteToTexProject`](#interface-promoteToTexProject) | function | ×1 | ×1 | Turn project *slug*'s workbench `.tex` at *path* into its LaTeX project folder entry. Resolves to the folder. | `src/frontend/lib/client/api/latex.ts:46-49` |
+
+<a id="interface-loadTexProject"></a>
+
+**`loadTexProject`** · `src/frontend/lib/client/api/latex.ts:14-16` · function · ×2 files · ×2 uses
+
+```ts
+export function loadTexProject(path: string): Promise<TexProject>
+```
+
+The LaTeX project of the file at absolute *path*: its folder, root `.tex` and, when no root was found, the candidates.
 
 <a id="interface-buildLatex"></a>
 
@@ -109,16 +119,6 @@ export function loadTemplateSets(): Promise<TemplateSetInfo[]>
 ```
 
 The template sets a new presentation can start from.
-
-<a id="interface-loadTexProject"></a>
-
-**`loadTexProject`** · `src/frontend/lib/client/api/latex.ts:14-16` · function · ×1 files · ×1 uses
-
-```ts
-export function loadTexProject(path: string): Promise<TexProject>
-```
-
-The LaTeX project of the file at absolute *path*: its folder, root `.tex` and, when no root was found, the candidates.
 
 <a id="interface-promoteToTexProject"></a>
 

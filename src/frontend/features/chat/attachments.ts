@@ -2,7 +2,7 @@
 // - A persisted attachment URL is rebased onto the current API origin, keeping its path
 import type { Attachment, ChatRequest, Message, ToolCallRecord } from "@/lib/domain/types"
 import { apiRoot, chatFileUrl, fileViewerRawUrl, ApiError, writeReference } from "@/lib/client"
-import { toolPayload } from "./toolCalls"
+import { toolPayload } from "@/lib/toolCalls"
 
 
 interface ToolArtifactDocument {

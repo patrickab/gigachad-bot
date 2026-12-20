@@ -9,7 +9,7 @@ A thread's `!`/`!!` run in the transcript (contract pi-tab-threads, "Shell comma
 ## Imports
 
 - [`src/frontend/features/threads/renderers.ts`](../threads/renderers.ts.md)
-- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
+- [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 
 ## Imported by
 

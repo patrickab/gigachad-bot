@@ -9,7 +9,7 @@ import {
   ApiError, loadCanvasSnapshot, onOnline, submitCanvasMutations, type CanvasEndpoint, type ConnectionState,
   subscribeToCanvasMutationBatches,
 } from "@/lib/client"
-import { CANVAS_COLLECTIONS, COLLECTION_KIND, KIND_COLLECTION, diffEntities, type CanvasAcceptedBatch, type CanvasCollection, type CanvasDocument, type CanvasMutation } from "@/lib/domain/canvasDocument"
+import { CANVAS_COLLECTIONS, COLLECTION_KIND, applyCanvasMutations, diffEntities, type CanvasAcceptedBatch, type CanvasDocument, type CanvasMutation } from "@/lib/domain/canvasDocument"
 
 type CanvasCollaborationStatus = "loading" | "synced" | "saving" | "offline" | "error"
 
@@ -63,25 +63,6 @@ function compact(mutations: CanvasMutation[]): CanvasMutation[] {
   return mutations.filter((change) => latest.get(`${change.entity}:${change.id}`) === change)
 }
 
-/** Apply upserts and deletes in order to a copy of `document`, touching only affected collections. */
-function applyMutations(document: CanvasDocument, mutations: CanvasMutation[]): CanvasDocument {
-  const next = { ...document }
-  for (const change of mutations) {
-    const collection = KIND_COLLECTION[change.entity]
-    const values = [...(next[collection] as Entity[])]
-    const index = values.findIndex((value) => value.id === change.id)
-    if (change.kind === "delete") {
-      if (index !== -1) values.splice(index, 1)
-    } else if (index === -1) {
-      values.push({ ...change.value, id: change.id })
-    } else {
-      values[index] = { ...change.value, id: change.id }
-    }
-    ;(next as Record<CanvasCollection, unknown>)[collection] = values
-  }
-  return next
-}
-
 function failureStatus(): CanvasCollaborationStatus {
   return typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : "error"
 }
@@ -104,8 +85,8 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
 
   const publish = useCallback((session: Session) => {
     if (sessionRef.current !== session || !session.server) return
-    const base = applyMutations(session.server, session.inFlight?.mutations ?? [])
-    documentRef.current = { ...applyMutations(base, session.pending), viewport: session.viewport }
+    const base = applyCanvasMutations(session.server, session.inFlight?.mutations ?? [])
+    documentRef.current = { ...applyCanvasMutations(base, session.pending), viewport: session.viewport }
     patch(session.endpoint, { document: documentRef.current, status: session.inFlight || session.pending.length > 0 ? "saving" : "synced" })
   }, [patch])
 
@@ -168,7 +149,7 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
 
   const receiveBatch = useCallback((session: Session, batch: CanvasAcceptedBatch) => {
     if (!session.server) return
-    session.server = applyMutations(session.server, batch.mutations)
+    session.server = applyCanvasMutations(session.server, batch.mutations)
     session.revision = batch.revision
     const ack = session.inFlight?.ackRevision
     if (ack !== undefined && ack <= batch.revision) {

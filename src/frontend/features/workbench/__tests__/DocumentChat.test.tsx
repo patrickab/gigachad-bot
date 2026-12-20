@@ -51,7 +51,7 @@ vi.mock("@/features/pi/ThreadView", () => ({
 
 import { useWorkbenchChat, WorkbenchChat } from "../WorkbenchChat"
 import { FileChat } from "../FileChat"
-import { fileLead, projectLead } from "../fileLead"
+import { fileLead, projectLead } from "@/lib/workbenchLead"
 
 const MARKDOWN = "/work/markdown/notes.md"
 const MARKDOWN_CWD = "/work/markdown"

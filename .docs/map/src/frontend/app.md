@@ -12,6 +12,7 @@
 | ------------------------------------ | --- |
 | [`_components/`](app/_components.md) | ? |
 | [`fonts/`](app/fonts.md)             | ? |
+| [`m/`](app/m.md)                     | ? |
 | [`present/`](app/present.md)         | ? |
 | [`share/`](app/share.md)             | ? |
 | [`globals.css`](app/globals.css.md)  | The app's global stylesheet: theme tokens (dark default, `.light`), the Tailwind token mapping, glass mode and app-wide… |
@@ -35,12 +36,20 @@
 - [`src/frontend/features/latex/present/`](features/latex/present.md)
 - [`src/frontend/features/learn/`](features/learn.md)
 - [`src/frontend/features/memory/`](features/memory.md)
+- [`src/frontend/features/mobile/`](features/mobile.md)
+- [`src/frontend/features/mobile/canvas/`](features/mobile/canvas.md)
+- [`src/frontend/features/mobile/chat/`](features/mobile/chat.md)
+- [`src/frontend/features/mobile/files/`](features/mobile/files.md)
+- [`src/frontend/features/mobile/sessions/`](features/mobile/sessions.md)
+- [`src/frontend/features/mobile/thread/`](features/mobile/thread.md)
+- [`src/frontend/features/mobile/workbench/`](features/mobile/workbench.md)
 - [`src/frontend/features/navigation/`](features/navigation.md)
 - [`src/frontend/features/notebook/`](features/notebook.md)
 - [`src/frontend/features/pi/`](features/pi.md)
 - [`src/frontend/features/projects/`](features/projects.md)
 - [`src/frontend/features/settings/`](features/settings.md)
 - [`src/frontend/features/sharing/`](features/sharing.md)
+- [`src/frontend/features/threads/`](features/threads.md)
 - [`src/frontend/features/workbench/`](features/workbench.md)
 - [`src/frontend/hooks/`](hooks.md)
 - [`src/frontend/lib/`](lib.md)

@@ -9,8 +9,8 @@ import { useLoaded } from "@/hooks/useLoaded"
 import { prepareWorkbench } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
 import { DocumentChat } from "./DocumentChat"
-import { fileLead } from "./fileLead"
-import { useDocumentChat } from "./useDocumentChat"
+import { fileLead } from "@/lib/workbenchLead"
+import { useDocumentChat } from "@/hooks/useDocumentChat"
 
 interface FileChatProps {
   width: number

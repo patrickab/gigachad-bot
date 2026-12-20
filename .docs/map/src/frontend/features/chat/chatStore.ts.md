@@ -10,11 +10,9 @@ A tab's chat state (messages, streaming flag, usage) and the one assistant reply
 
 - [`src/frontend/features/chat/attachments.ts`](attachments.ts.md)
 - [`src/frontend/features/chat/tokenPacer.ts`](tokenPacer.ts.md)
-- [`src/frontend/features/chat/toolCalls.ts`](toolCalls.ts.md)
-- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/chatTurn.ts`](../../lib/chatTurn.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 - [`src/frontend/lib/store.ts`](../../lib/store.ts.md)
-- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -29,15 +27,15 @@ A tab's chat state (messages, streaming flag, usage) and the one assistant reply
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatStore`](#interface-ChatStore) | interface | ×5 | ×5 |  | `src/frontend/features/chat/chatStore.ts:17-28` |
-| [`ChatStreamCompletion`](#interface-ChatStreamCompletion) | interface | ×1 | ×1 |  | `src/frontend/features/chat/chatStore.ts:15` |
-| [`createChatStore`](#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:57-168` |
-| [`withoutPairs`](#interface-withoutPairs) | function | ×1 | ×2 | `messages` without the pair whose question is `user` (`"pair"`), or without it and every later one (`"end"`); null when… | `src/frontend/features/chat/chatStore.ts:46-52` |
-| [`ChatState`](#interface-ChatState) | interface | ×0 | ×0 |  | `src/frontend/features/chat/chatStore.ts:14` |
+| [`ChatStore`](#interface-ChatStore) | interface | ×5 | ×5 |  | `src/frontend/features/chat/chatStore.ts:13-24` |
+| [`ChatStreamCompletion`](#interface-ChatStreamCompletion) | interface | ×1 | ×1 |  | `src/frontend/features/chat/chatStore.ts:11` |
+| [`createChatStore`](#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:38-101` |
+| [`withoutPairs`](#interface-withoutPairs) | function | ×1 | ×2 | `messages` without the pair whose question is `user` (`"pair"`), or without it and every later one (`"end"`); null when… | `src/frontend/features/chat/chatStore.ts:27-33` |
+| [`ChatState`](#interface-ChatState) | interface | ×0 | ×0 |  | `src/frontend/features/chat/chatStore.ts:10` |
 
 <a id="interface-ChatStore"></a>
 
-**`ChatStore`** · `src/frontend/features/chat/chatStore.ts:17-28` · interface · ×5 files · ×5 uses
+**`ChatStore`** · `src/frontend/features/chat/chatStore.ts:13-24` · interface · ×5 files · ×5 uses
 
 ```ts
 export interface ChatStore extends Pick<Store<ChatState>, "get" | "subscribe">
@@ -45,7 +43,7 @@ export interface ChatStore extends Pick<Store<ChatState>, "get" | "subscribe">
 
 <a id="interface-ChatStreamCompletion"></a>
 
-**`ChatStreamCompletion`** · `src/frontend/features/chat/chatStore.ts:15` · interface · ×1 files · ×1 uses
+**`ChatStreamCompletion`** · `src/frontend/features/chat/chatStore.ts:11` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ChatStreamCompletion
@@ -53,7 +51,7 @@ export interface ChatStreamCompletion
 
 <a id="interface-createChatStore"></a>
 
-**`createChatStore`** · `src/frontend/features/chat/chatStore.ts:57-168` · function · ×1 files · ×1 uses
+**`createChatStore`** · `src/frontend/features/chat/chatStore.ts:38-101` · function · ×1 files · ×1 uses
 
 ```ts
 export function createChatStore(): ChatStore
@@ -63,7 +61,7 @@ A chat's messages and usage, and the one assistant reply streaming into them at 
 
 <a id="interface-withoutPairs"></a>
 
-**`withoutPairs`** · `src/frontend/features/chat/chatStore.ts:46-52` · function · ×1 files · ×2 uses
+**`withoutPairs`** · `src/frontend/features/chat/chatStore.ts:27-33` · function · ×1 files · ×2 uses
 
 ```ts
 export function withoutPairs(messages: Message[], user: Message, through: "pair" | "end"): Message[] | null
@@ -73,7 +71,7 @@ export function withoutPairs(messages: Message[], user: Message, through: "pair"
 
 <a id="interface-ChatState"></a>
 
-**`ChatState`** · `src/frontend/features/chat/chatStore.ts:14` · interface · ×0 files · ×0 uses
+**`ChatState`** · `src/frontend/features/chat/chatStore.ts:10` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ChatState

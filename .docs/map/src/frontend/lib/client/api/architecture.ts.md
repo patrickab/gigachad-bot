@@ -21,10 +21,10 @@ Architecture model routes under /api/architecture, typed by the backend's schema
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`applyArchitectureOperations`](#interface-applyArchitectureOperations) | function | ×2 | ×3 | `file` is the editing window's source, where top-level elements drawn there are written; null for ops that name their… | `src/frontend/lib/client/api/architecture.ts:24-26` |
+| [`readArchitecture`](#interface-readArchitecture) | function | ×2 | ×2 | The whole model: every view, with saved positions applied; empty for a project without an architecture. | `src/frontend/lib/client/api/architecture.ts:19-21` |
 | [`writeArchitectureSource`](#interface-writeArchitectureSource) | function | ×2 | ×2 | Replaces `path` with `content`; rejected unless the model then parses without errors. | `src/frontend/lib/client/api/architecture.ts:29-31` |
 | [`createArchitectureSource`](#interface-createArchitectureSource) | function | ×1 | ×1 | Adds a source file exactly as named, empty: for writing `.c4` by hand. | `src/frontend/lib/client/api/architecture.ts:34-37` |
 | [`deleteArchitectureSources`](#interface-deleteArchitectureSources) | function | ×1 | ×1 | Deletes the files together, rejected while the remaining files still use what they declare. | `src/frontend/lib/client/api/architecture.ts:40-44` |
-| [`readArchitecture`](#interface-readArchitecture) | function | ×1 | ×1 | The whole model: every view, with saved positions applied; empty for a project without an architecture. | `src/frontend/lib/client/api/architecture.ts:19-21` |
 
 <a id="interface-applyArchitectureOperations"></a>
 
@@ -35,6 +35,16 @@ export function applyArchitectureOperations(slug: string, ops: ArchitectureOpera
 ```
 
 `file` is the editing window's source, where top-level elements drawn there are written; null for ops that name their own file, e.g. creating a system.
+
+<a id="interface-readArchitecture"></a>
+
+**`readArchitecture`** · `src/frontend/lib/client/api/architecture.ts:19-21` · function · ×2 files · ×2 uses
+
+```ts
+export function readArchitecture(slug: string): Promise<ArchitectureWorkspace>
+```
+
+The whole model: every view, with saved positions applied; empty for a project without an architecture.
 
 <a id="interface-writeArchitectureSource"></a>
 
@@ -65,13 +75,3 @@ export function deleteArchitectureSources(slug: string, paths: string[]): Promis
 ```
 
 Deletes the files together, rejected while the remaining files still use what they declare.
-
-<a id="interface-readArchitecture"></a>
-
-**`readArchitecture`** · `src/frontend/lib/client/api/architecture.ts:19-21` · function · ×1 files · ×1 uses
-
-```ts
-export function readArchitecture(slug: string): Promise<ArchitectureWorkspace>
-```
-
-The whole model: every view, with saved positions applied; empty for a project without an architecture.

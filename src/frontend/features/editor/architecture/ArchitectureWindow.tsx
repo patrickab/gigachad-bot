@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { LayoutGrid, ListTree } from "lucide-react"
 import { writeArchitectureSource } from "@/lib/client"
-import { architectureSlug, architectureSource } from "@/lib/domain/architecturePaths"
+import { architectureSlug, architectureSource, defaultArchitectureEntry } from "@/lib/domain/architecturePaths"
 import type { EdgeStyle } from "@/lib/domain/edgeRouting"
 import { cn } from "@/lib/utils"
 import { SEPARATOR, ToolButton, toolButton } from "@/features/editor/canvas/CanvasToolbar"
@@ -48,7 +48,7 @@ export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "el
   // A new window, or one whose file was just deleted, opens the first system.
   useEffect(() => {
     if (file || !workspace) return
-    const first = workspace.model.tree.find((candidate) => candidate.role === "system") ?? workspace.model.tree.find((candidate) => candidate.view)
+    const first = defaultArchitectureEntry(workspace.model.tree)
     if (first) open(first.path)
   }, [file, workspace, open])
   const { removeFromView, offeredElements, answer } = useRemoveFromViewOffer({ run, view, workspace })

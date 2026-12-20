@@ -1,10 +1,12 @@
+// The LaTeX workbench's build status in the top bar: a dot and a few words, a failure opening the parsed TeX errors and log tail.
+// - Reads the state of `hooks/useLatexBuild`; an error in another file than the shown one names that file relative to the project folder
 "use client"
 
 import { MenuPopover } from "@/components/ui/MenuPopover"
 import { StatusDot } from "@/components/ui/StatusDot"
 import type { LatexIssue } from "@/lib/domain/latex"
 import { relativeIn } from "@/lib/paths"
-import type { LatexBuildState } from "./useLatexBuild"
+import type { LatexBuildState } from "@/hooks/useLatexBuild"
 
 /** What the top bar says about the build, null before the first build ran. `problem` when the text opens the details. */
 function statusOf({ building, result, failure }: LatexBuildState): { text: string; problem: boolean } | null {

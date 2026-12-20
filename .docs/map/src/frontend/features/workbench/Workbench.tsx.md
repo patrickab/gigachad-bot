@@ -1,6 +1,6 @@
 # `src/frontend/features/workbench/Workbench.tsx`
 
-?
+The desktop workbench frame for one file or LaTeX project: Neovim, the rendered pane the owner draws and the Pi chat…
 
 ## Directory
 
@@ -17,11 +17,11 @@
 - [`src/frontend/features/workbench/WorkbenchChat.tsx`](WorkbenchChat.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchFrame.tsx`](WorkbenchFrame.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchSplit.tsx`](WorkbenchSplit.tsx.md)
-- [`src/frontend/features/workbench/fileLead.ts`](fileLead.ts.md)
 - [`src/frontend/features/workbench/pages.ts`](pages.ts.md)
 - [`src/frontend/features/workbench/quote.ts`](quote.ts.md)
 - [`src/frontend/features/workbench/useWorkbenchNotice.ts`](useWorkbenchNotice.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
+- [`src/frontend/lib/workbenchLead.ts`](../../lib/workbenchLead.ts.md)
 
 ## Imported by
 
@@ -32,14 +32,14 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Workbench`](#interface-Workbench) | function | ×2 | ×2 | One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in… | `src/frontend/features/workbench/Workbench.tsx:86-141` |
-| [`WorkbenchProps`](#interface-WorkbenchProps) | interface | ×2 | ×2 |  | `src/frontend/features/workbench/Workbench.tsx:51-73` |
-| [`WorkbenchPane`](#interface-WorkbenchPane) | interface | ×1 | ×1 | What the rendered pane draws from: where it sits, the synced text, why it could not load, and what it may do to Neovim. | `src/frontend/features/workbench/Workbench.tsx:33-41` |
-| [`WorkbenchEditorActions`](#interface-WorkbenchEditorActions) | interface | ×0 | ×0 | What the rendered pane and the `center` controls may do to Neovim. Refusals show in the workbench's notice. | `src/frontend/features/workbench/Workbench.tsx:24-30` |
+| [`Workbench`](#interface-Workbench) | function | ×2 | ×2 | One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in… | `src/frontend/features/workbench/Workbench.tsx:89-144` |
+| [`WorkbenchProps`](#interface-WorkbenchProps) | interface | ×2 | ×2 |  | `src/frontend/features/workbench/Workbench.tsx:54-76` |
+| [`WorkbenchPane`](#interface-WorkbenchPane) | interface | ×1 | ×1 | What the rendered pane draws from: where it sits, the synced text, why it could not load, and what it may do to Neovim. | `src/frontend/features/workbench/Workbench.tsx:36-44` |
+| [`WorkbenchEditorActions`](#interface-WorkbenchEditorActions) | interface | ×0 | ×0 | What the rendered pane and the `center` controls may do to Neovim. Refusals show in the workbench's notice. | `src/frontend/features/workbench/Workbench.tsx:27-33` |
 
 <a id="interface-Workbench"></a>
 
-**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:86-141` · function · ×2 files · ×2 uses
+**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:89-144` · function · ×2 files · ×2 uses
 
 ```tsx
 export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, ...chatProps }: WorkbenchProps)
@@ -57,7 +57,7 @@ One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neov
 
 <a id="interface-WorkbenchProps"></a>
 
-**`WorkbenchProps`** · `src/frontend/features/workbench/Workbench.tsx:51-73` · interface · ×2 files · ×2 uses
+**`WorkbenchProps`** · `src/frontend/features/workbench/Workbench.tsx:54-76` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface WorkbenchProps extends WorkbenchChatProps
@@ -65,7 +65,7 @@ export interface WorkbenchProps extends WorkbenchChatProps
 
 <a id="interface-WorkbenchPane"></a>
 
-**`WorkbenchPane`** · `src/frontend/features/workbench/Workbench.tsx:33-41` · interface · ×1 files · ×1 uses
+**`WorkbenchPane`** · `src/frontend/features/workbench/Workbench.tsx:36-44` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface WorkbenchPane
@@ -75,7 +75,7 @@ What the rendered pane draws from: where it sits, the synced text, why it could 
 
 <a id="interface-WorkbenchEditorActions"></a>
 
-**`WorkbenchEditorActions`** · `src/frontend/features/workbench/Workbench.tsx:24-30` · interface · ×0 files · ×0 uses
+**`WorkbenchEditorActions`** · `src/frontend/features/workbench/Workbench.tsx:27-33` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface WorkbenchEditorActions

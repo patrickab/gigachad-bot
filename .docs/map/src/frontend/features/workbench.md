@@ -14,15 +14,13 @@
 | [`FileChat.tsx`](workbench/FileChat.tsx.md)                       | The chat of a file its owner only views (a PDF, a canvas): the file is prepared, then its thread shows in… |
 | [`LazyWorkbench.ts`](workbench/LazyWorkbench.ts.md)               | ? |
 | [`MarkdownWorkbench.tsx`](workbench/MarkdownWorkbench.tsx.md)     | ? |
-| [`NotebookWorkbench.tsx`](workbench/NotebookWorkbench.tsx.md)     | ? |
-| [`Workbench.tsx`](workbench/Workbench.tsx.md)                     | ? |
+| [`NotebookWorkbench.tsx`](workbench/NotebookWorkbench.tsx.md)     | A notebook (`.ipynb`) in the workbench: the notebook view, optionally a Neovim buffer of its percent text, and the Pi… |
+| [`Workbench.tsx`](workbench/Workbench.tsx.md)                     | The desktop workbench frame for one file or LaTeX project: Neovim, the rendered pane the owner draws and the Pi chat… |
 | [`WorkbenchChat.tsx`](workbench/WorkbenchChat.tsx.md)             | A workbench's chat drawer: its thread (`useDocumentChat`, opened only while the drawer is open) and quotes into the… |
 | [`WorkbenchFrame.tsx`](workbench/WorkbenchFrame.tsx.md)           | ? |
 | [`WorkbenchSplit.tsx`](workbench/WorkbenchSplit.tsx.md)           | ? |
-| [`fileLead.ts`](workbench/fileLead.ts.md)                         | The lead lines that name a workbench chat's file to its thread, and their removal from chat titles (`useDocumentChat`,… |
 | [`pages.ts`](workbench/pages.ts.md)                               | The pages of the split view, the one source of their look. |
 | [`quote.ts`](workbench/quote.ts.md)                               | ? |
-| [`useDocumentChat.ts`](workbench/useDocumentChat.ts.md)           | One file's chat as an agent thread (contract workbench-chat): which thread shows, the lead its first prompt owes, PDF… |
 | [`usePreparedWorkbench.ts`](workbench/usePreparedWorkbench.ts.md) | Prepares workbench files on disk, asking the backend once per item across double effects and remounts. |
 | [`useWorkbenchNotice.ts`](workbench/useWorkbenchNotice.ts.md)     | ? |
 
@@ -55,9 +53,8 @@
 | [`LazyMarkdownWorkbench`](workbench/LazyWorkbench.ts.md#interface-LazyMarkdownWorkbench) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the workbench kinds and the file chat in the start… | `src/frontend/features/workbench/LazyWorkbench.ts:6-9` |
 | [`LazyNotebookWorkbench`](workbench/LazyWorkbench.ts.md#interface-LazyNotebookWorkbench) | constant | ×1 | ×1 |  | `src/frontend/features/workbench/LazyWorkbench.ts:11-14` |
 | [`ReportNotice`](workbench/useWorkbenchNotice.ts.md#interface-ReportNotice) | type | ×1 | ×3 | Report what went wrong in `source`, null once its next attempt worked. | `src/frontend/features/workbench/useWorkbenchNotice.ts:6` |
-| [`Workbench`](workbench/Workbench.tsx.md#interface-Workbench) | function | ×1 | ×1 | One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in… | `src/frontend/features/workbench/Workbench.tsx:86-141` |
-| [`WorkbenchProps`](workbench/Workbench.tsx.md#interface-WorkbenchProps) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/Workbench.tsx:51-73` |
-| [`canvasLead`](workbench/fileLead.ts.md#interface-canvasLead) | function | ×1 | ×1 | The line that names canvas `key` to a new session: its file name. The session sees the canvas through screenshots only. | `src/frontend/features/workbench/fileLead.ts:16-18` |
+| [`Workbench`](workbench/Workbench.tsx.md#interface-Workbench) | function | ×1 | ×1 | One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in… | `src/frontend/features/workbench/Workbench.tsx:89-144` |
+| [`WorkbenchProps`](workbench/Workbench.tsx.md#interface-WorkbenchProps) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/Workbench.tsx:54-76` |
 | [`usePreparedWorkbench`](workbench/usePreparedWorkbench.ts.md#interface-usePreparedWorkbench) | function | ×1 | ×1 | Get the workbench item at `path` ready before it mounts: a stored document moves to disk, its new path goes to… | `src/frontend/features/workbench/usePreparedWorkbench.ts:39-76` |
 | [`useWorkbenchNotice`](workbench/useWorkbenchNotice.ts.md#interface-useWorkbenchNotice) | function | ×1 | ×1 | The notice channel of one workbench, shown in its top bar's status. | `src/frontend/features/workbench/useWorkbenchNotice.ts:21-27` |
 
@@ -89,7 +86,7 @@ export type ReportNotice
 
 Report what went wrong in `source`, null once its next attempt worked.
 
-**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:86-141` · function · ×1 files · ×1 uses
+**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:89-144` · function · ×1 files · ×1 uses
 
 ```tsx
 export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, ...chatProps }: WorkbenchProps)
@@ -105,19 +102,11 @@ One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neov
 - The top bar's status renders into its `workbenchStatus` slot, `center` into its `center` slot while Neovim is enabled
 - One notice in the status says why the latest thing beside the editor did not work, the owner's and the editor's alike
 
-**`WorkbenchProps`** · `src/frontend/features/workbench/Workbench.tsx:51-73` · interface · ×1 files · ×1 uses
+**`WorkbenchProps`** · `src/frontend/features/workbench/Workbench.tsx:54-76` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface WorkbenchProps extends WorkbenchChatProps
 ```
-
-**`canvasLead`** · `src/frontend/features/workbench/fileLead.ts:16-18` · function · ×1 files · ×1 uses
-
-```ts
-export function canvasLead(key: string): string
-```
-
-The line that names canvas `key` to a new session: its file name. The session sees the canvas through screenshots only.
 
 **`usePreparedWorkbench`** · `src/frontend/features/workbench/usePreparedWorkbench.ts:39-76` · function · ×1 files · ×1 uses
 

@@ -6,7 +6,10 @@
 // - Copy differences, all forced by JSON: branded ids are plain strings, `Harness.capabilities` is an array, not a Set
 // - `ThreadItem` is thread-view's engine-neutral item (re-exported by `lib/client/state/threadTypes.ts`); it lives here because
 //   the legacy session route answers it directly (contract legacy-session-transcript)
+// - Also pure rules every thread view shares: the catalog's model choice (thinking clamp) and the readers of loose JSON
+//   inside items (`shell` part content, Pi custom message text)
 import type { components } from "@/lib/client/generated/openapi"
+import { isRecord } from "@/lib/utils"
 
 type Schemas = components["schemas"]
 
@@ -235,3 +238,60 @@ export type ThreadServerFrame =
 
 /** A secret an agent asked for, open until the user answers it with a reference or declines it (gigachad's, not the engine's). */
 export type OpenSecretRequest = Schemas["SecretRequestView"]
+
+// ---- The harness catalog's model rules, shared by every model picker (desktop thread view, Pi tab, phone)
+
+const DEFAULT_THINKING = "medium"
+
+/** `level` if `levels` offers it, else medium, else the highest offered. Any level for a model without reasoning (Pi turns thinking off). */
+export function clampThinking(level: string, levels: string[]): string {
+  if (levels.length === 0 || levels.includes(level)) return level
+  return levels.includes(DEFAULT_THINKING) ? DEFAULT_THINKING : levels[levels.length - 1]
+}
+
+/** `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without reasoning. */
+export function modelRefFor(harness: Harness, model: Model, thinking: string | null): ModelRef {
+  const levels = model.thinkingLevels
+  return { harness: harness.id, model: model.id, thinking: levels.length === 0 ? null : clampThinking(thinking ?? DEFAULT_THINKING, levels) }
+}
+
+/** Harnesses a thread may start on or switch to: available, with models. */
+export function selectableHarnesses(harnesses: Harness[]): Harness[] {
+  return harnesses.filter((harness) => harness.available !== false && harness.models.length > 0)
+}
+
+// ---- Readers of loose JSON inside items, shared by the desktop and the phone transcript
+
+/** The tool name of the UI-only part a thread's `!`/`!!` run records. */
+export const SHELL_UI_PART_TOOL = "shell"
+
+/** A `!`/`!!` run as its `shell` UI-only part records it (contract pi-tab-threads, "Shell commands"). */
+export interface ShellRun {
+  command: string
+  output: string
+  /** Null when the run was killed for its timeout. */
+  exitCode: number | null
+  truncated: boolean
+  context: boolean
+  contextPending: boolean
+}
+
+/** The run a `shell` part's content holds; null for content without a command. */
+export function shellRunOf(content: unknown): ShellRun | null {
+  if (!isRecord(content) || typeof content.command !== "string") return null
+  return {
+    command: content.command,
+    output: typeof content.output === "string" ? content.output : "",
+    exitCode: typeof content.exitCode === "number" ? content.exitCode : null,
+    truncated: content.truncated === true,
+    context: content.context === true,
+    contextPending: content.contextPending === true,
+  }
+}
+
+/** The text of a Pi custom message's `content`: a string, or the text blocks of a block list. */
+export function piCustomText(content: unknown): string {
+  if (typeof content === "string") return content
+  if (!Array.isArray(content)) return ""
+  return content.flatMap((block) => (isRecord(block) && block.type === "text" && typeof block.text === "string" ? [block.text] : [])).join("\n")
+}
