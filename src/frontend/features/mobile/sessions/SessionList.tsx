@@ -2,12 +2,10 @@
 // searches of both while a query is entered (`sessionEntries.ts`).
 // - Agent rows stay live through the data layer's pushed thread list (`useSessionRows`); chats have no push, so they are
 //   re-read whenever the app returns to the foreground
-// - An importable session file opens by importing it first (`threadOfRow`), then its thread route
 // - Every row is a 44 px touch target (`min-h-11`)
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { Search } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
@@ -15,7 +13,7 @@ import { StatusDot } from "@/components/ui/StatusDot"
 import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
 import { useNowMs } from "@/hooks/useNowMs"
-import { listAllChats, onForeground, threadOfRow, type ChatListing, type SessionRow, type SessionStatus } from "@/lib/client"
+import { listAllChats, onForeground, type ChatListing, type SessionStatus } from "@/lib/client"
 import { compactElapsed, errorMessage } from "@/lib/utils"
 import { chatHref, threadHref } from "../routes"
 import { matchedEntries, searchSessions, sessionEntries, type SessionEntry } from "./sessionEntries"
@@ -61,25 +59,11 @@ function EntryText({ entry, status, nowMs }: { entry: SessionEntry; status?: Ses
   </>
 }
 
-/** A session file not imported yet: a button that imports it, then opens its thread. */
-function ImportableRow({ entry, row, nowMs, onError }: { entry: SessionEntry; row: SessionRow; nowMs: number; onError: (message: string) => void }) {
-  const router = useRouter()
-  const open = () => {
-    threadOfRow(row).then(
-      (thread) => router.push(threadHref(thread.threadId)),
-      (cause: unknown) => onError(errorMessage(cause, "Could not open this session")),
-    )
-  }
-  return <button type="button" onClick={open} className={ROW_CLASS}><EntryText entry={entry} nowMs={nowMs} /></button>
-}
-
-function EntryRow({ entry, status, nowMs, onError }: { entry: SessionEntry; status?: SessionStatus; nowMs: number; onError: (message: string) => void }) {
+function EntryRow({ entry, status, nowMs }: { entry: SessionEntry; status?: SessionStatus; nowMs: number }) {
   if (entry.kind === "chat") {
     return <Link href={chatHref(entry.chat.historyFile)} className={ROW_CLASS}><EntryText entry={entry} nowMs={nowMs} /></Link>
   }
-  const { row } = entry
-  if (row.kind === "importable") return <ImportableRow entry={entry} row={row} nowMs={nowMs} onError={onError} />
-  return <Link href={threadHref(row.thread.threadId)} className={ROW_CLASS}><EntryText entry={entry} status={status} nowMs={nowMs} /></Link>
+  return <Link href={threadHref(entry.row.thread.threadId)} className={ROW_CLASS}><EntryText entry={entry} status={status} nowMs={nowMs} /></Link>
 }
 
 function SearchField({ query, onChange }: { query: string; onChange: (query: string) => void }) {
@@ -98,20 +82,19 @@ export function SessionList() {
   const { chats, error: chatsError } = useAllChats()
   const nowMs = useNowMs()
   const [query, setQuery] = useState("")
-  const [openError, setOpenError] = useState("")
   const search = useDebouncedSearch(query.trim(), searchSessions)
 
   const isSearching = query.trim() !== ""
   const entries = isSearching ? matchedEntries(rows, search.hits ?? []) : sessionEntries(rows, chats ?? [])
   const isPending = isSearching ? search.hits === null : loading || chats === null
-  const error = openError || search.error || rowsError || chatsError
+  const error = search.error || rowsError || chatsError
 
   return <div className="flex flex-col">
     <SearchField query={query} onChange={setQuery} />
     <ErrorText className="px-4 py-2">{error}</ErrorText>
     <ul className="divide-y divide-divider">
       {entries.map((entry) => (
-        <li key={entry.key}><EntryRow entry={entry} status={statuses.get(entry.key)} nowMs={nowMs} onError={setOpenError} /></li>
+        <li key={entry.key}><EntryRow entry={entry} status={statuses.get(entry.key)} nowMs={nowMs} /></li>
       ))}
     </ul>
     {isPending && <p className="px-4 py-3 text-sm text-ink-faint">{isSearching ? "Searching…" : "Loading…"}</p>}

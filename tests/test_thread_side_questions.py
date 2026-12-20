@@ -1,7 +1,5 @@
 """/btw side questions (contract thread-tab-parts): hidden forks owned by the user, left out of every thread list."""
 
-import json
-from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -78,14 +76,9 @@ def user(postgres_pool, monkeypatch) -> UUID:
 
 
 @pytest.fixture
-def client(user, tmp_path: Path):
-    session_file = tmp_path / "sessions" / "--repo--" / "old.jsonl"
-    session_file.parent.mkdir(parents=True)
-    header = {"type": "session", "version": 3, "id": "old-session", "timestamp": "2026-01-01T10:00:00Z", "cwd": "/repo"}
-    session_file.write_text(json.dumps(header) + "\n")
+def client(user):
     identity = RequestIdentity(user, "someone@example.test", None, has_host_access=True)
-    overrides = {get_request_identity: identity, threads.interactive_session_roots: (session_file.parent.parent,)}
-    return route_client(threads.router, overrides=overrides)
+    return route_client(threads.router, overrides={get_request_identity: identity})
 
 
 def test_a_side_question_is_owned_readable_by_id_and_absent_from_every_list(fake, client, postgres_pool, user):
@@ -93,7 +86,6 @@ def test_a_side_question_is_owned_readable_by_id_and_absent_from_every_list(fake
 
     listed_ids = [thread["threadId"] for thread in client.get("/api/threads").json()]
     searched_ids = [result["threadId"] for result in client.get("/api/threads/search", params={"q": "x"}).json()]
-    importable_ids = [session["sessionId"] for session in client.get("/api/threads/importable").json()]
     side_question_ids = [thread["threadId"] for thread in client.get(f"/api/threads/{PARENT}/side-questions").json()]
 
     assert (created["threadId"], created["parentThreadId"]) == (SIDE_QUESTION, PARENT)
@@ -102,7 +94,6 @@ def test_a_side_question_is_owned_readable_by_id_and_absent_from_every_list(fake
     assert client.get(f"/api/threads/{SIDE_QUESTION}").json()["threadId"] == SIDE_QUESTION
     assert listed_ids == [PARENT]
     assert searched_ids == [PARENT]
-    assert importable_ids == ["old-session"]
     assert side_question_ids == [SIDE_QUESTION]
 
 

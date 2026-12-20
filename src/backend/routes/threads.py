@@ -24,8 +24,6 @@
   import has no engine thread, so its summary comes from its original file, engine actions answer 409
   (`engine_thread`), `items` is empty and a subscribe yields no events; `/{id}/history` answers the pre-import items
   of every import, and a continuable import's `items` leave out the engine's projected copy of them
-- `/importable` and `/import` (contract pi-tab-threads): interactive Pi/OMP files that are no thread's, imported on demand
-  through `thread_imports.import_session_file`; their roots are the `interactive_session_roots` dependency
 - `WS /ws`: one socket per page; each subscribe checks ownership itself and answers a refusal as an `error` frame
   - A subscription relays `engine.events` as `event` frames; an expired cursor becomes a `resync` frame
   - `threads_changed` reaches only the owner's sockets of this process: sent after a route changed a summary and for
@@ -227,30 +225,6 @@ class ItemsAnswer(ContractModel):
 class LegacyItemsAnswer(ContractModel):
     items: list[pi_session_files.ThreadItem]
     complete: bool
-
-
-class ImportableSession(ContractModel):
-    session_id: str
-    source: pi_session_files.SessionSource
-    cwd: str
-    title: str
-    updated_at: datetime
-    archived: bool
-
-    @classmethod
-    def of(cls, listing: pi_session_files.SessionListing) -> "ImportableSession":
-        return cls(
-            session_id=listing.header.session_id,
-            source=listing.header.source,
-            cwd=listing.header.cwd,
-            title=listing.title,
-            updated_at=listing.updated_at,
-            archived=listing.is_archived,
-        )
-
-
-class ImportBody(ContractModel):
-    session_id: str
 
 
 class SecretAnswerBody(ContractModel):
@@ -713,70 +687,6 @@ async def get_legacy_image(session_id: str, entry_id: str, image_index: int, roo
     if image is None or not re.fullmatch(IMAGE_MIME_PATTERN, image.mime_type):
         raise HTTPException(status_code=404, detail="Image not found")
     return Response(content=image.data, media_type=image.mime_type, headers={"X-Content-Type-Options": "nosniff"})
-
-
-def interactive_session_roots() -> tuple[Path, ...]:
-    """Where importable session files are searched; factory sessions are never among them."""
-    return pi_session_files.INTERACTIVE_SESSION_ROOTS
-
-
-InteractiveRoots = Annotated[tuple[Path, ...], Depends(interactive_session_roots)]
-
-
-def _is_session_match(session: ImportableSession, archived: bool | None, cwd: str | None) -> bool:
-    is_archive_match = archived is None or session.archived == archived
-    is_cwd_match = cwd is None or session.cwd == cwd
-    return is_archive_match and is_cwd_match
-
-
-def _importable(
-    roots: tuple[Path, ...], imports: ThreadImports, owners: ThreadOwners
-) -> list[pi_session_files.SessionListing]:
-    """The user's own session files that are no thread yet: a session shows either as its file or as its thread.
-
-    Left out: files an import records (their thread shows), files whose id is a thread's, and the engine's own files
-    (`pi_session_files.is_engine_file`). An engine file outlives its thread and may belong to another backend's user,
-    so neither the import record nor the owner list catches every one; listing one would import a thread's copy.
-    """
-    recorded_paths = imports.recorded_paths()
-    thread_ids = owners.registered()
-    return [
-        listing
-        for listing in pi_session_files.list_sessions(roots)
-        if listing.path not in recorded_paths
-        and listing.header.session_id not in thread_ids
-        and not pi_session_files.is_engine_file(listing, roots)
-    ]
-
-
-# Declared before the `/{thread_id}` routes, which would otherwise take `importable` for a thread id.
-@http_router.get("/importable")
-async def get_importable(
-    roots: InteractiveRoots, imports: Imports, owners: Owners, archived: bool | None = None, cwd: str | None = None
-) -> list[ImportableSession]:
-    """Interactive session files that are no thread's, newest first; a filter left out does not filter."""
-    listings = await asyncio.to_thread(_importable, roots, imports, owners)
-    importable = [ImportableSession.of(listing) for listing in listings]
-    return [session for session in importable if _is_session_match(session, archived, cwd)]
-
-
-@http_router.post("/import")
-async def post_import(
-    body: ImportBody, roots: InteractiveRoots, owners: Owners, imports: Imports, announce: AnnounceChanged
-) -> engine.ThreadSummary:
-    """The interactive session file's thread, imported now when it has no record; 404 when no such file is the user's."""
-    session_file = await asyncio.to_thread(pi_session_files.find_session_file, body.session_id, roots)
-    if session_file is None:
-        raise HTTPException(status_code=404, detail=SESSION_NOT_FOUND)
-    with http_errors((ThreadNotOwned, 404, SESSION_NOT_FOUND)):
-        imported = await thread_imports.import_session_file(session_file, owners, imports, is_read_only_when_refused=True)
-    announce(imported.thread_id)
-    if imported.continuable:
-        return thread_imports.with_imported(await engine.get_thread(imported.thread_id), imported)
-    summary = await asyncio.to_thread(thread_imports.read_only_summary, imported)
-    if summary is None:
-        raise HTTPException(status_code=404, detail=SESSION_NOT_FOUND)
-    return summary
 
 
 # Declared before the `/{thread_id}` routes, which would otherwise take `usage` for a thread id.
