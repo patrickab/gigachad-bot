@@ -140,6 +140,19 @@ export interface SecretRequest {
   description: string
 }
 
+/** `kind` input covers Pi's editor dialog too (`multiline`). */
+export type DialogRequest = {
+  requestId: string
+  session: ThreadId
+  title: string
+  message: string | null
+  timeoutMs: number | null
+} & (
+  | { kind: "select"; options: string[] }
+  | { kind: "confirm" }
+  | { kind: "input"; placeholder: string | null; prefill: string | null; multiline: boolean }
+)
+
 export type EngineEvent = { cursor: Cursor; session: ThreadId; at: string } & (
   | { type: "session.updated"; summary: SessionSummary }
   | { type: "item.added" | "item.updated"; item: TranscriptItem }
@@ -147,6 +160,8 @@ export type EngineEvent = { cursor: Cursor; session: ThreadId; at: string } & (
   | { type: "turn.ended"; turn: TurnId; result: TurnResult }
   | { type: "context.usage"; usage: ContextUsage }
   | { type: "secret.requested"; request: SecretRequest }
+  | { type: "dialog.requested"; request: DialogRequest }
+  | { type: "dialog.ended"; requestId: string; outcome: "answered" | "cancelled" | "timed_out" }
 )
 
 /** The model a thread runs: harness, model id and thinking level. */

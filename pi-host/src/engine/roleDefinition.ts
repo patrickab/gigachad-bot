@@ -1,13 +1,16 @@
 /**
- * Builds `createSession`'s agent definition from a named role file (contract role-files), the way harness-bridge's
- * `runRole` builds it: harness-bridge does not export that builder.
+ * Builds `createSession`'s input from a named role file (contract role-files): its agent definition and, without a
+ * requested harness, the role's default harness, model and thinking, the way harness-bridge's `runRole` builds them:
+ * harness-bridge does not export that builder.
  *
  * - Consumes: harness-bridge's `loadRole` (role-file format) and `roles/<name>.role.md` under the roles folder;
  *   pi-host's tool server (`../tools/host.ts`, contract gigachad-tool-server) for a role's `serverTools`
- * - Provides: `roleDefinition`, used by the engine bridge (`index.ts`) for `createSession` with `role: <name>`
+ * - Provides: `roleSession`, used by the engine bridge (`index.ts`) for `createSession` with `role: <name>`
  *
  * Invariants:
  * - The role file is re-read on every call: a role edit applies to the next thread without restart
+ * - A requested harness (not absent or null) keeps the caller's harness, model and thinking as they are; without one
+ *   all three come from the role's `defaults` (`loadRole` refuses a role without `defaults.harness` and `.model`)
  * - `extras` only from the role's `harness.<id>` entry of the session's harness; its `extensions` paths are made
  *   absolute (`~` to home, relative to the role file's folder), since the fork accepts only absolute paths
  * - The workspace's `AGENTS.md`, when present, is appended to the context files once
@@ -29,17 +32,49 @@ const ROLE_NAME = /^[a-z][a-z0-9-]*$/;
 const ROLE_FILE_SUFFIX = ".role.md";
 const WORKSPACE_GUIDE = "AGENTS.md";
 
-/** An agent definition and the tool grant in it, undefined for a role without `serverTools`. */
-export type RoleDefinition = { agent: AgentDefinition; grant?: ToolGrant };
+/** The fields a role's `defaults` replace when the caller names no harness. */
+const MODEL_FIELDS = new Set(["harness", "model", "thinking"]);
 
-/** The definition of role `roleName` for a session on `harness` in `workspace`, its server tools from `toolServer`. */
-export async function roleDefinition(
+/** An agent definition and the tool grant in it, undefined for a role without `serverTools`. */
+type RoleDefinition = { agent: AgentDefinition; grant?: ToolGrant };
+
+/** `createSession`'s input and the tool grant its agent definition holds, undefined without one. */
+export type RoleSession = { input: Record<string, unknown>; grant?: ToolGrant };
+
+/**
+ * `createSession`'s input (without `role`) for role `roleName`: `agent` added, the role's defaults without a harness,
+ * its server tools from `toolServer`.
+ */
+export async function roleSession(
   roleName: unknown,
-  session: { harness: HarnessId; workspace: string },
+  request: Record<string, unknown>,
   rolesDirectory: string,
   toolServer?: ToolServer,
-): Promise<RoleDefinition> {
+): Promise<RoleSession> {
+  if (typeof request.workspace !== "string") throw new EngineError("invalid_input", "createSession expects a workspace string");
+  const isHarnessRequested = request.harness !== undefined && request.harness !== null;
+  if (isHarnessRequested && typeof request.harness !== "string") {
+    throw new EngineError("invalid_input", "createSession expects harness to be a string or absent");
+  }
   const role = await loadNamedRole(roleName, rolesDirectory);
+  const session = isHarnessRequested ? request : withDefaults(request, role.defaults);
+  const definitionTarget = { harness: session.harness as HarnessId, workspace: request.workspace };
+  const { agent, grant } = await roleDefinition(role, definitionTarget, toolServer);
+  return { input: { ...session, agent }, grant };
+}
+
+/** `request` with its harness, model and thinking replaced by the role's `defaults`. */
+function withDefaults(request: Record<string, unknown>, defaults: Role["defaults"]): Record<string, unknown> {
+  const otherFields = Object.entries(request).filter(([field]) => !MODEL_FIELDS.has(field));
+  return { ...Object.fromEntries(otherFields), ...defaults };
+}
+
+/** The definition of `role` for a session on `harness` in `workspace`, its server tools from `toolServer`. */
+async function roleDefinition(
+  role: Role,
+  session: { harness: HarnessId; workspace: string },
+  toolServer: ToolServer | undefined,
+): Promise<RoleDefinition> {
   const serverTools = servedTools(role, toolServer);
   const hasExtras = Object.hasOwn(role.harnessExtras, session.harness);
   const agent: AgentDefinition = {

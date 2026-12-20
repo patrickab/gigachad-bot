@@ -1,7 +1,13 @@
 """Workbench files on disk (`lib.workbench`) and the chat sessions of each, for logins with host access.
 
-- `/chat*`: the Pi `document` sessions of a file (`workbench/chats.json`, G4), opened through `lib.pi_host` with the
-  prompt of `lib.workbench.prompts` (G2). A PDF chat gets the path of the PDF's extracted text (G3)
+- `/chat*`: the agent threads of a file (`workbench/chats.json`, G4), threads of role `workbench-<kind>` (the role
+  carries the kind's prompt) opened through `lib.engine` (contract workbench-chat). A PDF chat gets the path of the
+  PDF's extracted text (G3), a LaTeX chat the folder of the template sets
+- Ownership: a new thread is registered to the user (`lib.thread_owners`) before it is linked or answered; a linked
+  id the user does not own is treated like a thread the engine lost
+- Pi session ids linked before chats were threads are carried over: each becomes the thread imported from its session
+  file (`lib.thread_imports`, found through pi-host's session list), imported on demand when none was yet
+- Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down); no link changes before the engine answered
 """
 
 import asyncio
@@ -22,10 +28,12 @@ from backend.routes.deps import (
     get_file_roots,
     get_project_store,
     get_relocate,
+    get_thread_imports,
+    get_thread_owners,
     resolve_allowed,
 )
 import config
-from lib import document_service, latex, latex_templates, pi_host
+from lib import document_service, engine, latex, latex_templates, pi_host
 from lib.asset_store import AssetStore
 from lib.async_utils import KeyedLocks
 from lib.attachments import sync_pdf
@@ -35,9 +43,11 @@ from lib.document_service import DocumentNameConflict, DocumentNotFound, Relocat
 from lib.file_roots import FileRoots
 from lib.project_store import ProjectStore
 from lib.storage_namespace import MINERU, NOTE, PDFS, library_markdown, library_pdf, pdf_stem
+from lib.thread_imports import DuplicateImport, ImportedThread, ThreadImports
+from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.workbench import Kind, document_folder, kind_directory, kind_of, new_folder, suffix_of
 from lib.workbench.links import Link, SessionLinks
-from lib.workbench.prompts import ChatKind, render
+from lib.workbench.prompts import ChatKind
 
 router = APIRouter(prefix="/api/workbench", tags=["workbench"], dependencies=[host_access_only("Workbench")])
 
@@ -45,7 +55,7 @@ _CONTENT: dict[Kind, str] = {"latex": latex.NEW_DOCUMENT, "markdown": ""}
 _IMAGE_DIRECTORY = latex_templates.IMAGE_DIRECTORY
 _MAX_IMAGE_BYTES = 20 * 1024 * 1024
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
-# The chat of each file key being opened in this process, so concurrent first opens share the session the first one starts.
+# The chat of each file key being opened in this process, so concurrent first opens share the thread the first one starts.
 _opening: KeyedLocks[str] = KeyedLocks()
 
 
@@ -92,18 +102,18 @@ class StoredImage(BaseModel):
 
 
 class LinkedSession(BaseModel):
-    """The active session (None: a new one), every session the file had (first linked first) and those owed its new path."""
+    """The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path."""
 
     session_id: str | None
     session_ids: list[str]
     moved: list[str] = []
 
 
-class SessionNotice(BaseModel):
-    """The session `session_id` of the absolute file `path` was told where the file is now."""
+class ThreadNotice(BaseModel):
+    """The thread `thread_id` of the absolute file `path` was told where the file is now."""
 
     path: str
-    session_id: str
+    thread_id: str
 
 
 def _linked_session(link: Link) -> LinkedSession:
@@ -304,17 +314,16 @@ def _image_reference(kind: Kind, theme: latex_templates.TemplateSet | None, imag
 
 
 class ChatTarget(BaseModel):
-    """Open the Pi chat of `path` (an absolute file, LaTeX project folder or notebook, or a stored canvas key).
+    """Open the chat of `path` (an absolute file, LaTeX project folder or notebook, or a stored canvas key).
 
-    `session_id` resumes that session, `new` starts one, otherwise the active session resumes (a new one without).
-    `model` and `thinking` apply to a new session only, a resumed one keeps its own
+    `thread_id` resumes that thread, `new` starts one, otherwise the active thread resumes (a new one without).
+    `model` applies to a new thread only (None: the role's defaults), a resumed one keeps its own
     """
 
     path: str
-    session_id: str | None = None
+    thread_id: str | None = None
     new: bool = False
-    model: pi_host.ModelChoice | None = None
-    thinking: str | None = None
+    model: engine.ModelRef | None = None
 
 
 class PdfText(BaseModel):
@@ -325,20 +334,22 @@ class PdfText(BaseModel):
 
 
 class OpenedChat(BaseModel):
-    """The Pi session (Pi's camelCase shape), the file's link, the chat's kind and folder and, for a PDF, its text."""
+    """The thread (camelCase), the file's link, the chat's kind and folder, for a PDF its text and for LaTeX the
+    absolute folder of the template sets."""
 
-    session: pi_host.SessionInfo
+    thread: engine.ThreadSummary
     link: LinkedSession
     kind: ChatKind
     cwd: str
     pdf_text: PdfText | None = None
+    templates: str | None = None
 
 
 class ChatList(BaseModel):
-    """The file's link and the linked Pi sessions pi-host still has, in link order."""
+    """The file's link and its linked threads the user owns and the engine still has, unarchived, in link order."""
 
     link: LinkedSession
-    sessions: list[pi_host.SessionInfo]
+    threads: list[engine.ThreadSummary]
 
 
 class Chat(BaseModel):
@@ -396,13 +407,81 @@ def _pdf_text(pdf: Path, assets: AssetStore) -> PdfText:
     return PdfText(state="ready", path=str(text))
 
 
-def _prepare_chat(path: str, docs: DataStore, roots: FileRoots, assets: AssetStore) -> tuple[Chat, str, PdfText | None]:
-    """The chat of *path* with its folder made, its system prompt and, for a PDF, its text."""
+def _prepare_chat(path: str, docs: DataStore, roots: FileRoots, assets: AssetStore) -> tuple[Chat, PdfText | None]:
+    """The chat of *path* with its folder made and, for a PDF, its text."""
     chat = _chat(path, docs, roots)
     if chat.cwd.parent == config.WORKBENCH:
         chat.cwd.mkdir(parents=True, exist_ok=True)
     pdf_text = _pdf_text(Path(chat.file), assets) if chat.kind == "pdf" else None
-    return chat, render(chat.kind), pdf_text
+    return chat, pdf_text
+
+
+async def _carried_over(key: str, link: Link, links: SessionLinks, owners: ThreadOwners, imports: ThreadImports) -> Link:
+    """*link* with every Pi session id stored before chats were threads replaced by the thread imported from that
+    session's file, stored so. An id that is no Pi session pi-host knows, or whose import fails, stays as it is."""
+    owned = set(await asyncio.to_thread(owners.owned))
+    unowned = [linked_id for linked_id in link.sessions if linked_id not in owned]
+    if not unowned:
+        return link
+    session_files = await _pi_session_files()
+    renamed: dict[str, str] = {}
+    for session_id in unowned:
+        if session_id not in session_files:
+            continue
+        thread_id = await _imported_thread(session_files[session_id], owners, imports)
+        if thread_id is not None:
+            renamed[session_id] = thread_id
+    if not renamed:
+        return link
+    return await asyncio.to_thread(links.rename, key, renamed)
+
+
+async def _pi_session_files() -> dict[str, Path]:
+    """The file of every Pi session pi-host lists, archived ones included, by session id."""
+    listed = await asyncio.gather(pi_host.list_sessions(None, archived=False), pi_host.list_sessions(None, archived=True))
+    return {session.session_id: Path(session.session_path) for sessions in listed for session in sessions}
+
+
+async def _imported_thread(session_file: Path, owners: ThreadOwners, imports: ThreadImports) -> str | None:
+    """The user's thread imported from the Pi *session_file*, imported now when it was not yet (contract
+    imported-threads); None when the engine refuses the import or the thread is another user's."""
+    recorded = await asyncio.to_thread(imports.by_path, session_file)
+    try:
+        if recorded is None:
+            return await _import(session_file, owners, imports)
+        await asyncio.to_thread(owners.require, recorded.thread_id)
+    except (engine.EngineRejected, ThreadNotOwned):
+        return None
+    return recorded.thread_id
+
+
+async def _import(session_file: Path, owners: ThreadOwners, imports: ThreadImports) -> str:
+    """Import the Pi *session_file* as a continuable thread, registered to the user, then recorded with the end of the
+    engine's projection of its history."""
+    thread = await engine.import_session(session_file)
+    await asyncio.to_thread(owners.register, thread.thread_id)
+    projected_history = await engine.items(thread.thread_id)
+    history_end_item_id = projected_history[-1].get("id") if projected_history else None
+    imported = ImportedThread(
+        thread_id=thread.thread_id,
+        source="pi",
+        path=session_file,
+        continuable=True,
+        history_end_item_id=history_end_item_id if isinstance(history_end_item_id, str) else None,
+    )
+    # The engine imports a file once, so a concurrent open recording the same import first recorded this thread.
+    with suppress(DuplicateImport):
+        await asyncio.to_thread(imports.record, imported)
+    return thread.thread_id
+
+
+async def _resumable(thread_id: str, owners: ThreadOwners) -> engine.ThreadSummary | None:
+    """The thread *thread_id* when the user owns it and the engine still has it, else None. Engine down raises."""
+    try:
+        await asyncio.to_thread(owners.require, thread_id)
+        return await engine.get_thread(thread_id)
+    except (ThreadNotOwned, engine.ThreadNotFound):
+        return None
 
 
 @router.post("/chat")
@@ -411,52 +490,41 @@ async def post_chat(
     docs: Annotated[DataStore, Depends(get_document_store)],
     roots: Annotated[FileRoots, Depends(get_file_roots)],
     assets: Annotated[AssetStore, Depends(get_asset_store)],
+    owners: Annotated[ThreadOwners, Depends(get_thread_owners)],
+    imports: Annotated[ThreadImports, Depends(get_thread_imports)],
 ) -> OpenedChat:
-    """Open the Pi `document` chat of `path` and make it the file's active one (`ChatTarget`, `_chat`).
+    """Open the chat of `path` and make its thread the file's active one (`ChatTarget`, `_chat`).
 
-    - The system prompt is rendered and sent on every open (G2), a new session runs in the chat's folder. pi-host
-      resumes a session in the folder stored with it
-    - The active session is replaced by a new one when pi-host no longer knows it (404, it is unlinked) or cannot
-      start it (502 `spawn_failed`, e.g. its stored folder moved away; it stays listed). A named one passes the error on
+    - Linked Pi session ids become their imported threads first (`_carried_over`), so no file loses its chats
+    - A new thread runs role `workbench-<kind>` in the chat's folder and is registered to the user before it is linked
+    - The active thread is unlinked and replaced by a new one when the user does not own it or the engine lost it;
+      a named one answers 404 instead
+    - Engine down answers 503 before any link changes
     - A PDF answers where its extracted text is, or that the extraction is pending (G3)
-    - Opens of one file in this process take turns (`_opening`): two tabs opening it at once share one new session
+    - Opens of one file in this process take turns (`_opening`): two tabs opening it at once share one new thread
     """
-    chat, prompt, pdf_text = await asyncio.to_thread(_prepare_chat, body.path, docs, roots, assets)
+    chat, pdf_text = await asyncio.to_thread(_prepare_chat, body.path, docs, roots, assets)
     key = chat.file
     links = SessionLinks(docs)
 
-    async def open_chat(session_id: str | None) -> pi_host.SessionInfo:
-        if session_id is None:
-            return await pi_host.open_session(
-                str(chat.cwd),
-                None,
-                model=body.model,
-                thinking=body.thinking,
-                profile="document",
-                system_prompt=prompt,
-            )
-        resume = pi_host.ResumeById(session_id=session_id)
-        return await pi_host.open_session(str(chat.cwd), resume, profile="document", system_prompt=prompt)
-
     async with _opening(key):
         link = await asyncio.to_thread(links.of, key, roots)
-        wanted = None if body.new else body.session_id or link.active
-        try:
-            session = await open_chat(wanted)
-        except pi_host.PiHostRejected as exc:
-            lost = exc.status == 404
-            if not (lost or _spawn_failed(exc)) or wanted is None or body.session_id is not None:
-                raise
-            if lost:
+        link = await _carried_over(key, link, links, owners, imports)
+        wanted = None if body.new else body.thread_id or link.active
+        thread = None if wanted is None else await _resumable(wanted, owners)
+        if thread is None:
+            is_named = wanted is not None and wanted == body.thread_id
+            if is_named:
+                raise HTTPException(status_code=404, detail="Thread not found")
+            thread = await engine.create_thread(chat.cwd, body.model, role=f"workbench-{chat.kind}")
+            await asyncio.to_thread(owners.register, thread.thread_id)
+            if wanted is not None:
                 await asyncio.to_thread(links.discard, key, wanted)
-            session = await open_chat(None)
-        link = await asyncio.to_thread(links.activate, key, session.session_id)
-    return OpenedChat(session=session, link=_linked_session(link), kind=chat.kind, cwd=str(chat.cwd), pdf_text=pdf_text)
-
-
-def _spawn_failed(exc: pi_host.PiHostRejected) -> bool:
-    """Whether pi-host could not start the child (`spawn_failed`), as for a session whose stored folder is gone."""
-    return isinstance(exc.body, dict) and exc.body.get("error") == "spawn_failed"
+        link = await asyncio.to_thread(links.activate, key, thread.thread_id)
+    templates = str(latex_templates.TEMPLATE_SETS) if chat.kind == "latex" else None
+    return OpenedChat(
+        thread=thread, link=_linked_session(link), kind=chat.kind, cwd=str(chat.cwd), pdf_text=pdf_text, templates=templates
+    )
 
 
 @router.get("/chats")
@@ -464,14 +532,21 @@ async def get_chats(
     path: str,
     docs: Annotated[DataStore, Depends(get_document_store)],
     roots: Annotated[FileRoots, Depends(get_file_roots)],
+    owners: Annotated[ThreadOwners, Depends(get_thread_owners)],
+    imports: Annotated[ThreadImports, Depends(get_thread_imports)],
 ) -> ChatList:
-    """The Pi sessions linked to the absolute file, LaTeX project folder or canvas key `path` (`SessionLinks.of`)."""
-    link = await asyncio.to_thread(SessionLinks(docs).of, _link_key(path), roots)
-    known = {session.session_id: session for session in await pi_host.list_sessions(None, archived=False)}
-    return ChatList(link=_linked_session(link), sessions=[known[id_] for id_ in link.sessions if id_ in known])
+    """The threads linked to the absolute file, LaTeX project folder or canvas key `path` (`SessionLinks.of`) that the
+    user owns and the engine still has, linked Pi sessions as their imported threads; archived ones are left out."""
+    key = _link_key(path)
+    links = SessionLinks(docs)
+    link = await asyncio.to_thread(links.of, key, roots)
+    link = await _carried_over(key, link, links, owners, imports)
+    owned = set(await asyncio.to_thread(owners.owned))
+    linked = await engine.list_threads(thread_id for thread_id in link.sessions if thread_id in owned)
+    return ChatList(link=_linked_session(link), threads=[thread for thread in linked if not thread.archived])
 
 
 @router.post("/chat/informed")
-def post_chat_informed(body: SessionNotice, docs: Annotated[DataStore, Depends(get_document_store)]) -> LinkedSession:
-    """The Pi session `session_id` knows where the file `path` is now, so its messages stop naming it."""
-    return _linked_session(SessionLinks(docs).inform(_link_key(body.path), body.session_id))
+def post_chat_informed(body: ThreadNotice, docs: Annotated[DataStore, Depends(get_document_store)]) -> LinkedSession:
+    """The thread `thread_id` knows where the file `path` is now, so its messages stop naming it."""
+    return _linked_session(SessionLinks(docs).inform(_link_key(body.path), body.thread_id))

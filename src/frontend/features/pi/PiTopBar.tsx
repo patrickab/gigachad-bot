@@ -5,6 +5,7 @@
 //   `subCost` shows the unknown mark of `@/lib/domain/factory`, never 0
 // - Active agents: the count is `stats.subActive`, the factory's active agent rows (`header.activeAgents`) the view counted; with an agent
 //   window host (`useAgentWindow`) the count opens one `AgentLine` per row, each opening that agent's window
+// - The side panel's bar (`PiPanelBar`) shows a Pi session's header or an agent thread's (./ThreadView), the latter with its harness choice
 "use client"
 
 import { Factory, LoaderCircle } from "lucide-react"
@@ -26,6 +27,7 @@ import { ContextUsagePopover } from "./ContextUsagePopover"
 import { AgentLine } from "./AgentLine"
 import { useAgentWindow, type OpenAgentWindow } from "./agentWindow"
 import { RepoWikiPanel, useRepoDocsFolder } from "./RepoWiki"
+import { PopoverSelector } from "@/components/ui/PopoverSelector"
 
 /** The session's model and thinking level as a header shows and changes them, with every model Pi offers it (`get_available_models`). */
 export interface PiModelControls {
@@ -172,7 +174,7 @@ function ActiveAgentsPopover({ agents, count, openAgentWindow }: { agents: reado
  * With `context` the context part opens its breakdown (`ContextUsagePopover`); with `activeAgents` and an agent window host the count
  * opens the agents' rows.
  */
-export function PiUsage({ stats, context, activeAgents }: { stats: PiSessionStats | null; context?: ContextBreakdown | null; activeAgents?: readonly FactoryAgentRow[] }) {
+export function PiUsage({ stats, context, activeAgents }: { stats: PiUsageStats | null; context?: ContextBreakdown | null; activeAgents?: readonly FactoryAgentRow[] }) {
   const compact = useTopBarFit()?.right ?? false
   const openAgentWindow = useAgentWindow()
   if (!stats) return null
@@ -272,15 +274,53 @@ export function PiRepoLabel({ repo, tone, mark }: { repo: string; tone?: StatusT
   )
 }
 
+/** What the top bar's readout reads of a session's stats: an agent thread has its context use only. */
+export type PiUsageStats = Pick<PiSessionStats, "contextUsage" | "subActive">
+
+/** An agent thread's harness and the harnesses it may switch to. */
+export interface HarnessChoice {
+  harness: string
+  harnesses: { id: string; label: string }[]
+  onHarness: (harnessId: string) => void
+}
+
+/** What a side panel's bar shows: a Pi session's header (`PiSessionHeader`) or an agent thread's, which adds its harness choice. */
+export interface PiPanelHeader {
+  tone: StatusTone
+  controls: PiModelControls & { stats: PiUsageStats | null; context?: ContextBreakdown | null }
+  activeAgents?: readonly FactoryAgentRow[]
+  harnessChoice?: HarnessChoice
+}
+
+/** The thread's harness as a pill; nothing while it has no other harness to switch to. */
+function HarnessSelector({ choice }: { choice: HarnessChoice }) {
+  if (choice.harnesses.length < 2) return null
+  const current = choice.harnesses.find((harness) => harness.id === choice.harness)
+  const label = current?.label ?? choice.harness
+  return <PopoverSelector
+    triggerLabel={`Harness: ${label}`}
+    triggerContent={<span className="text-xs">{label}</span>}
+    label="Harness"
+    categories={[{ key: "harnesses", label: "Harness", items: choice.harnesses }]}
+    itemKey={(harness) => harness.id}
+    isSelected={(harness) => harness.id === choice.harness}
+    renderItem={(harness) => <span className="flex-1 truncate">{harness.label}</span>}
+    onSelect={(harness) => choice.onHarness(harness.id)}
+    placement="below"
+    panelClassName="w-44"
+  />
+}
+
 /**
- * The header of a session in a side panel (a workbench chat), ordered like a chat's top bar: live dot, thinking, model, then
- * the context readout and `actions`.
+ * The header of a session or thread in a side panel (a workbench chat), ordered like a chat's top bar: live dot, harness (a thread's,
+ * when it has a choice), thinking, model, then the context readout and `actions`.
  */
-export function PiPanelBar({ header, modelProps, actions }: { header: PiSessionHeader | null; modelProps: PiCatalogProps; actions?: ReactNode }) {
+export function PiPanelBar({ header, modelProps, actions }: { header: PiPanelHeader | null; modelProps: PiCatalogProps; actions?: ReactNode }) {
   const shown = header?.controls
   return (
     <div className="flex min-w-0 flex-1 items-center gap-1">
       {header && <span className="flex shrink-0 px-1"><StatusDot tone={header.tone} /></span>}
+      {header?.harnessChoice && <HarnessSelector choice={header.harnessChoice} />}
       {shown && <PiThinkingSelector controls={shown} />}
       {shown && <PiModelDropdown controls={shown} modelProps={modelProps} />}
       <div className="ml-auto flex shrink-0 items-center">

@@ -2,16 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useState, type ReactNode } from "react"
 import type { PiInsertion } from "@/features/pi/PiComposer"
-import type { PiCatalogProps, PiSessionHeader } from "@/features/pi/PiTopBar"
-import type { OpenedWorkbenchChat, PiSessionInfo, WorkbenchChatLink } from "@/lib/backend/api"
-import { openedChat } from "./chatFixtures"
+import type { PiCatalogProps } from "@/features/pi/PiTopBar"
+import type { ThreadHeaderProps } from "@/features/pi/ThreadView"
+import type { OpenedWorkbenchChat, WorkbenchChatLink } from "@/lib/backend/api"
+import type { ModelRef, ThreadSummary } from "@/lib/domain/threads"
+import { openedChat, threadSummary } from "./chatFixtures"
 
-type OpenRequest = { path: string; sessionId?: string; new?: boolean; model?: { provider: string; id: string }; thinking?: string }
+type OpenRequest = { path: string; threadId?: string; new?: boolean; model?: ModelRef | null }
 const api = vi.hoisted(() => ({
   openWorkbenchChat: vi.fn<(request: OpenRequest) => Promise<OpenedWorkbenchChat>>(),
-  fetchWorkbenchChats: vi.fn<(path: string) => Promise<{ link: WorkbenchChatLink; sessions: PiSessionInfo[] }>>(),
-  markWorkbenchChatInformed: vi.fn<(path: string, sessionId: string) => Promise<WorkbenchChatLink>>(),
-  archivePiSession: vi.fn(),
+  fetchWorkbenchChats: vi.fn<(path: string) => Promise<{ link: WorkbenchChatLink; threads: ThreadSummary[] }>>(),
+  markWorkbenchChatInformed: vi.fn<(path: string, threadId: string) => Promise<WorkbenchChatLink>>(),
+  archiveThread: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(),
   prepareWorkbench: vi.fn<(path: string) => Promise<{ path: string }>>(),
   ApiError: class extends Error { status = 0 },
 }))
@@ -24,34 +26,23 @@ vi.mock("@/features/pi/PiTopBar", () => ({ PiPanelBar: ({ actions }: { actions?:
 /** The chats' catalog: the mocked panel bar never reads it. */
 const MODEL_PROPS = {} as PiCatalogProps
 
-/** The header a running session reports: Haiku at thinking `low`. */
-const HEADER: PiSessionHeader = {
-  tone: "ready",
-  sessionName: undefined,
-  controls: {
-    model: { provider: "anthropic", id: "claude-haiku-4-5", name: "Haiku", reasoning: true },
-    models: [],
-    thinkingLevel: "low",
-    thinkingLevels: [],
-    stats: null,
-    onModel: () => {},
-    onThinking: () => {},
-  },
-  column: null,
-}
+/** The model the shown thread runs: Pi's Haiku at thinking `low`. */
+const SHOWN_MODEL: ModelRef = { harness: "pi", model: "anthropic/claude-haiku-4-5", thinking: "low" }
 
-vi.mock("@/features/pi/PiTab", () => ({
-  PiSessionView: ({ sessionId, cwd, files, lead, onLeadSent, insertion, renderHeader }: {
-    sessionId: string
+/** The header a running thread reports, read by the drawer for its summary's model only. */
+const HEADER = { tone: "ready", controls: {}, summary: { model: SHOWN_MODEL } } as unknown as ThreadHeaderProps
+
+vi.mock("@/features/pi/ThreadView", () => ({
+  ThreadView: ({ threadId, cwd, lead, onLeadSent, insertion, renderHeader }: {
+    threadId: string
     cwd: string
-    files: { cwd: string }
     lead?: string
     onLeadSent?: () => void
     insertion?: PiInsertion | null
-    renderHeader: (header: PiSessionHeader) => ReactNode
+    renderHeader: (header: ThreadHeaderProps) => ReactNode
   }) => <div>
     {renderHeader(HEADER)}
-    <p>session {sessionId} in {cwd} files {files.cwd}</p>
+    <p>thread {threadId} in {cwd}</p>
     <pre data-testid="lead">{lead ?? "none"}</pre>
     {insertion && <p>insert {insertion.text || "-"} files {insertion.files?.length ?? 0}</p>}
     <button type="button" onClick={() => onLeadSent?.()}>send</button>
@@ -60,27 +51,27 @@ vi.mock("@/features/pi/PiTab", () => ({
 
 import { useWorkbenchChat, WorkbenchChat } from "../WorkbenchChat"
 import { FileChat } from "../FileChat"
-import { fileLead } from "../fileLead"
+import { fileLead, projectLead } from "../fileLead"
 
 const MARKDOWN = "/work/markdown/notes.md"
 const MARKDOWN_CWD = "/work/markdown"
 
-/** A workbench's chat as its owner wires it: the item holds the shown session (starting at `sessionId`), the drawer starts `open`, a button quotes `quoted` into the draft. */
-function Harness({ chatKey, lead, sessionId, onSessionChange = () => {}, quoted = "", open = true }: {
+/** A workbench's chat as its owner wires it: the item holds the shown thread (starting at `threadId`), the drawer starts `open`, a button quotes `quoted` into the draft. */
+function Harness({ chatKey, lead, threadId, onThreadChange = () => {}, quoted = "", open = true }: {
   chatKey: string
   lead: (cwd: string) => string
-  sessionId?: string
-  onSessionChange?: (sessionId: string) => void
+  threadId?: string
+  onThreadChange?: (threadId: string) => void
   quoted?: string
   open?: boolean
 }) {
-  const [itemSession, setItemSession] = useState(sessionId)
+  const [itemThread, setItemThread] = useState(threadId)
   const [drawerOpen, setDrawerOpen] = useState(open)
   const onChatSessionChange = (next: string) => {
-    setItemSession(next)
-    onSessionChange(next)
+    setItemThread(next)
+    onThreadChange(next)
   }
-  const props = { chatSessionId: itemSession, onChatSessionChange, drawerOpen, onDrawerOpenChange: setDrawerOpen, modelProps: MODEL_PROPS }
+  const props = { chatSessionId: itemThread, onChatSessionChange, drawerOpen, onDrawerOpenChange: setDrawerOpen, modelProps: MODEL_PROPS }
   const state = useWorkbenchChat(chatKey, lead, props)
   return <>
     <button type="button" onClick={() => state.quote(quoted)}>quote</button>
@@ -89,23 +80,11 @@ function Harness({ chatKey, lead, sessionId, onSessionChange = () => {}, quoted 
 }
 
 const leadShown = () => screen.getByTestId("lead").textContent
+const markdownLead = (cwd: string) => fileLead(MARKDOWN, cwd)
 
 beforeEach(() => {
-  api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "s1", cwd: MARKDOWN_CWD }))
+  api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "t1", cwd: MARKDOWN_CWD }))
   api.prepareWorkbench.mockImplementation(async (path) => ({ path }))
-})
-
-describe("Workbench chat drawer", () => {
-  it("starts no Pi session while the drawer is closed, a quote opens the drawer and then the chat", async () => {
-    render(<Harness chatKey={MARKDOWN} lead={(cwd) => fileLead(MARKDOWN, cwd)} quoted="picked" open={false} />)
-    await act(async () => {})
-    expect(api.openWorkbenchChat).not.toHaveBeenCalled()
-
-    fireEvent.click(screen.getByRole("button", { name: "quote" }))
-    expect(await screen.findByText(/session s1/)).toBeTruthy()
-    expect(api.openWorkbenchChat).toHaveBeenCalledExactlyOnceWith({ path: MARKDOWN, sessionId: undefined })
-    expect(screen.getByText("insert picked files 0")).toBeTruthy()
-  })
 })
 
 afterEach(() => {
@@ -114,13 +93,26 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+describe("Workbench chat drawer", () => {
+  it("opens no thread while the drawer is closed, a quote opens the drawer and then the chat", async () => {
+    render(<Harness chatKey={MARKDOWN} lead={markdownLead} quoted="picked" open={false} />)
+    await act(async () => {})
+    expect(api.openWorkbenchChat).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole("button", { name: "quote" }))
+    expect(await screen.findByText(/thread t1/)).toBeTruthy()
+    expect(api.openWorkbenchChat).toHaveBeenCalledExactlyOnceWith({ path: MARKDOWN, threadId: undefined })
+    expect(screen.getByText("insert picked files 0")).toBeTruthy()
+  })
+})
+
 describe("Markdown workbench chat", () => {
-  it("opens the file's chat, the item learns its session, and names the file to the new session once", async () => {
-    const onSessionChange = vi.fn()
-    render(<Harness chatKey={MARKDOWN} lead={(cwd) => fileLead(MARKDOWN, cwd)} onSessionChange={onSessionChange} />)
-    expect(await screen.findByText(`session s1 in ${MARKDOWN_CWD} files ${MARKDOWN_CWD}`)).toBeTruthy()
-    expect(api.openWorkbenchChat).toHaveBeenCalledWith({ path: MARKDOWN, sessionId: undefined })
-    expect(onSessionChange).toHaveBeenCalledWith("s1")
+  it("opens the file's linked thread, the item learns it, and names the file to the empty thread once", async () => {
+    const onThreadChange = vi.fn()
+    render(<Harness chatKey={MARKDOWN} lead={markdownLead} onThreadChange={onThreadChange} />)
+    expect(await screen.findByText(`thread t1 in ${MARKDOWN_CWD}`)).toBeTruthy()
+    expect(api.openWorkbenchChat).toHaveBeenCalledWith({ path: MARKDOWN, threadId: undefined })
+    expect(onThreadChange).toHaveBeenCalledWith("t1")
     expect(leadShown()).toBe("File: notes.md")
 
     fireEvent.click(screen.getByRole("button", { name: "send" }))
@@ -128,49 +120,84 @@ describe("Markdown workbench chat", () => {
     expect(api.markWorkbenchChatInformed).not.toHaveBeenCalled()
   })
 
-  it("tells a session the file moved to its new path once, then clears the notice", async () => {
-    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "s1", cwd: MARKDOWN_CWD, messageCount: 4, moved: ["s1"] }))
-    api.markWorkbenchChatInformed.mockResolvedValue({ active: "s1", sessionIds: ["s1"], moved: [] })
-    render(<Harness chatKey={MARKDOWN} lead={(cwd) => fileLead(MARKDOWN, cwd)} sessionId="s1" />)
-    await screen.findByText(/session s1/)
+  it("owes no lead to a thread that already holds a user message", async () => {
+    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "t1", cwd: MARKDOWN_CWD, hasUserMessage: true }))
+    render(<Harness chatKey={MARKDOWN} lead={markdownLead} threadId="t1" />)
+    await screen.findByText(/thread t1/)
+    expect(leadShown()).toBe("none")
+  })
+
+  it("tells a thread the file moved to its new path once, then clears the notice", async () => {
+    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "t1", cwd: MARKDOWN_CWD, hasUserMessage: true, moved: ["t1"] }))
+    api.markWorkbenchChatInformed.mockResolvedValue({ active: "t1", sessionIds: ["t1"], moved: [] })
+    render(<Harness chatKey={MARKDOWN} lead={markdownLead} threadId="t1" />)
+    await screen.findByText(/thread t1/)
+    expect(api.openWorkbenchChat).toHaveBeenCalledWith({ path: MARKDOWN, threadId: "t1" })
     expect(leadShown()).toBe("File: notes.md")
 
     fireEvent.click(screen.getByRole("button", { name: "send" }))
     expect(leadShown()).toBe("none")
-    await vi.waitFor(() => expect(api.markWorkbenchChatInformed).toHaveBeenCalledWith(MARKDOWN, "s1"))
+    await vi.waitFor(() => expect(api.markWorkbenchChatInformed).toHaveBeenCalledWith(MARKDOWN, "t1"))
   })
 
-  it("lists the file's sessions and switches to one through the item", async () => {
-    const onSessionChange = vi.fn()
+  it("lists the file's threads newest first in the session menu and switches to one through the item", async () => {
+    const onThreadChange = vi.fn()
     api.fetchWorkbenchChats.mockResolvedValue({
-      link: { active: "s1", sessionIds: ["s1", "s2"], moved: [] },
-      sessions: [
-        openedChat({ id: "s1", cwd: MARKDOWN_CWD, firstMessage: "File: notes.md\n\nFix the intro" }).session,
-        { ...openedChat({ id: "s2", cwd: MARKDOWN_CWD, firstMessage: "File: notes.md\n\nAdd a summary" }).session, modifiedAt: "2026-02-01T00:00:00Z" },
+      link: { active: "t1", sessionIds: ["t1", "t2"], moved: [] },
+      threads: [
+        threadSummary({ id: "t1", cwd: MARKDOWN_CWD, title: "Fix the intro" }),
+        threadSummary({ id: "t2", cwd: MARKDOWN_CWD, title: "File: notes.md\n\nAdd a summary", updatedAt: "2026-02-01T00:00:00Z" }),
       ],
     })
-    render(<Harness chatKey={MARKDOWN} lead={(cwd) => fileLead(MARKDOWN, cwd)} sessionId="s1" onSessionChange={onSessionChange} />)
-    await screen.findByText(/session s1/)
+    render(<Harness chatKey={MARKDOWN} lead={markdownLead} threadId="t1" onThreadChange={onThreadChange} />)
+    await screen.findByText(/thread t1/)
 
     fireEvent.click(screen.getByRole("button", { name: "Sessions of this file" }))
     const titles = await screen.findAllByRole("button", { name: /^(Fix the intro|Add a summary)$/ })
     expect(titles.map((title) => title.textContent)).toEqual(["Add a summary", "Fix the intro"])
     expect(api.fetchWorkbenchChats).toHaveBeenCalledWith(MARKDOWN)
-    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "s2", cwd: MARKDOWN_CWD, messageCount: 2 }))
+    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "t2", cwd: MARKDOWN_CWD, hasUserMessage: true }))
     fireEvent.click(titles[0])
-    expect(onSessionChange).toHaveBeenCalledWith("s2")
-    expect(await screen.findByText(/session s2/)).toBeTruthy()
-    expect(api.openWorkbenchChat).toHaveBeenLastCalledWith({ path: MARKDOWN, sessionId: "s2" })
+    expect(onThreadChange).toHaveBeenCalledWith("t2")
+    expect(await screen.findByText(/thread t2/)).toBeTruthy()
+    expect(api.openWorkbenchChat).toHaveBeenLastCalledWith({ path: MARKDOWN, threadId: "t2" })
   })
 
-  it("starts a new session on the shown session's model and thinking level", async () => {
-    const onSessionChange = vi.fn()
-    render(<Harness chatKey={MARKDOWN} lead={(cwd) => fileLead(MARKDOWN, cwd)} sessionId="s1" onSessionChange={onSessionChange} />)
-    await screen.findByText(/session s1/)
-    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "s9", cwd: MARKDOWN_CWD }))
+  it("starts a new thread on the shown thread's model", async () => {
+    const onThreadChange = vi.fn()
+    render(<Harness chatKey={MARKDOWN} lead={markdownLead} threadId="t1" onThreadChange={onThreadChange} />)
+    await screen.findByText(/thread t1/)
+    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "t9", cwd: MARKDOWN_CWD }))
     fireEvent.click(screen.getByRole("button", { name: "New session" }))
-    await vi.waitFor(() => expect(onSessionChange).toHaveBeenCalledWith("s9"))
-    expect(api.openWorkbenchChat).toHaveBeenLastCalledWith({ path: MARKDOWN, new: true, model: { provider: "anthropic", id: "claude-haiku-4-5" }, thinking: "low" })
+    await vi.waitFor(() => expect(onThreadChange).toHaveBeenCalledWith("t9"))
+    expect(api.openWorkbenchChat).toHaveBeenLastCalledWith({ path: MARKDOWN, new: true, model: SHOWN_MODEL })
+  })
+
+  it("archives the shown thread and starts a new one", async () => {
+    api.fetchWorkbenchChats.mockResolvedValue({
+      link: { active: "t1", sessionIds: ["t1"], moved: [] },
+      threads: [threadSummary({ id: "t1", cwd: MARKDOWN_CWD, title: "Fix the intro" })],
+    })
+    api.archiveThread.mockResolvedValue()
+    render(<Harness chatKey={MARKDOWN} lead={markdownLead} threadId="t1" />)
+    await screen.findByText(/thread t1/)
+    fireEvent.click(screen.getByRole("button", { name: "Sessions of this file" }))
+    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "t2", cwd: MARKDOWN_CWD }))
+    fireEvent.click(await screen.findByRole("button", { name: "Archive Fix the intro" }))
+
+    expect(await screen.findByText(/thread t2/)).toBeTruthy()
+    expect(api.archiveThread).toHaveBeenCalledWith("t1", true)
+    expect(api.openWorkbenchChat).toHaveBeenLastCalledWith({ path: MARKDOWN, new: true, model: SHOWN_MODEL })
+  })
+})
+
+describe("LaTeX workbench chat", () => {
+  it("names the project and the template sets to the empty thread", async () => {
+    const folder = "/home/me/talk"
+    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "l1", cwd: folder, kind: "latex", templates: "/app/templates/latex" }))
+    render(<Harness chatKey={folder} lead={(cwd) => projectLead(folder, `${folder}/main.tex`, cwd)} />)
+    await screen.findByText(/thread l1/)
+    expect(leadShown()).toBe(`${projectLead(folder, `${folder}/main.tex`, folder)}\nTemplates: /app/templates/latex`)
   })
 })
 
@@ -178,26 +205,26 @@ describe("PDF chat", () => {
   const PDF = "/home/me/papers/attention.pdf"
   const PDF_CWD = "/work/pdf"
 
-  it("waits for the extracted text, then names the PDF and its text to the new session", async () => {
+  it("waits for the extracted text, then names the PDF and its text to the empty thread", async () => {
     const { promise, resolve: ready } = Promise.withResolvers<OpenedWorkbenchChat>()
     api.openWorkbenchChat
       .mockResolvedValueOnce(openedChat({ id: "p1", cwd: PDF_CWD, kind: "pdf", pdfText: { state: "pending" } }))
       .mockReturnValueOnce(promise)
     render(<FileChat path={PDF} width={320} onClose={() => {}} modelProps={MODEL_PROPS} />)
     expect(await screen.findByText("Extracting the PDF text…")).toBeTruthy()
-    expect(screen.queryByText(/^session/)).toBeNull()
+    expect(screen.queryByText(/^thread/)).toBeNull()
     expect(api.prepareWorkbench).toHaveBeenCalledWith(PDF)
-    await vi.waitFor(() => expect(api.openWorkbenchChat).toHaveBeenLastCalledWith({ path: PDF, sessionId: "p1" }))
+    await vi.waitFor(() => expect(api.openWorkbenchChat).toHaveBeenLastCalledWith({ path: PDF, threadId: "p1" }))
 
     await act(async () => ready(openedChat({ id: "p1", cwd: PDF_CWD, kind: "pdf", pdfText: { state: "ready", path: "/docs/Mineru/attention.md" } })))
-    expect(await screen.findByText(/session p1/)).toBeTruthy()
+    expect(await screen.findByText(/thread p1/)).toBeTruthy()
     expect(leadShown()).toBe(`File: ${PDF}\nText: /docs/Mineru/attention.md`)
   })
 
-  it("shows a session that already knows the PDF even while its text is extracted again", async () => {
-    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "p2", cwd: PDF_CWD, kind: "pdf", messageCount: 3, pdfText: { state: "pending" } }))
+  it("shows a thread that already knows the PDF even while its text is extracted again", async () => {
+    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "p2", cwd: PDF_CWD, kind: "pdf", hasUserMessage: true, pdfText: { state: "pending" } }))
     render(<FileChat path={PDF} width={320} onClose={() => {}} modelProps={MODEL_PROPS} />)
-    expect(await screen.findByText(/session p2/)).toBeTruthy()
+    expect(await screen.findByText(/thread p2/)).toBeTruthy()
     expect(leadShown()).toBe("none")
   })
 })

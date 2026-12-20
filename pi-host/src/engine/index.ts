@@ -10,8 +10,9 @@
  * forms: base64 image data in, `ReadonlySet` out as an array, `undefined` out as `null`. The engine connects on first
  * use and again after it failed `unavailable`. Methods of the contract that the pinned harness-bridge lacks fail
  * `unsupported` with their capability, as an engine without that capability would; they pass through once it has them.
- * `createSession`'s `role` becomes the agent definition (`roleDefinition.ts`, contract role-files); `role: null` the
- * empty one. An error body carries `capability`, `field` and `harness` when the `EngineError` has them.
+ * `createSession`'s `role` becomes the agent definition, and without a harness the role's defaults choose harness,
+ * model and thinking (`roleDefinition.ts`, contract role-files); `role: null` the empty one and needs a harness. An
+ * error body carries `capability`, `field` and `harness` when the `EngineError` has them.
  *
  * Tool server (contract gigachad-tool-server, "Threads get their tools"): once `serveTools` named pi-host's tool server,
  * `createSession` with a role listing `serverTools` issues the thread's grant, binds it to the new session or revokes
@@ -20,12 +21,12 @@
  */
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { readFile } from "node:fs/promises";
-import { EngineError, type AgentDefinition, type Capability, type Engine, type ErrorCode, type HarnessId, type SessionId, type SessionSummary } from "harness-bridge";
+import { EngineError, type AgentDefinition, type Capability, type Engine, type ErrorCode, type SessionId, type SessionSummary } from "harness-bridge";
 import { connectT3 } from "harness-bridge/t3";
 import type { ToolServer } from "harness-bridge/tools";
 import { stateDir } from "../auth.ts";
 import { isRecord } from "../json.ts";
-import { roleDefinition, ROLES_DIRECTORY, type RoleDefinition } from "./roleDefinition.ts";
+import { ROLES_DIRECTORY, roleSession, type RoleSession } from "./roleDefinition.ts";
 
 const ENGINE_URL = process.env.GIGACHAD_T3_URL ?? "http://127.0.0.1:8310";
 const ENGINE_TOKEN_PATH = process.env.GIGACHAD_T3_TOKEN_FILE ?? `${stateDir}/t3-engine.token`;
@@ -294,16 +295,14 @@ async function definedSession(
   input: unknown,
   rolesDirectory: string,
   toolServer: ToolServer | undefined,
-): Promise<{ input: unknown; grant: RoleDefinition["grant"] }> {
+): Promise<RoleSession> {
   if (!isRecord(input)) throw new EngineError("invalid_input", "createSession expects an object");
-  const { role, ...rest } = input;
-  if (role === null) return { input: { ...rest, agent: EMPTY_DEFINITION }, grant: undefined };
-  if (typeof rest.harness !== "string" || typeof rest.workspace !== "string") {
-    throw new EngineError("invalid_input", "createSession expects harness and workspace strings");
+  const { role, ...request } = input;
+  if (role !== null) return roleSession(role, request, rolesDirectory, toolServer);
+  if (typeof request.harness !== "string") {
+    throw new EngineError("invalid_input", "createSession with role null needs a harness: no role defaults to take it from");
   }
-  const session = { harness: rest.harness as HarnessId, workspace: rest.workspace };
-  const { agent, grant } = await roleDefinition(role, session, rolesDirectory, toolServer);
-  return { input: { ...rest, agent }, grant };
+  return { input: { ...request, agent: EMPTY_DEFINITION } };
 }
 
 function withImageBytes(input: unknown): unknown {
