@@ -107,35 +107,58 @@ export function storedZoom(): number {
 }
 
 /** The zoom a key press asks for, null when the key is no zoom key. */
-export function zoomForKey(event: Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "altKey" | "key">, current: number): number | null {
+// Physical keys (`code`) too, in case WebKitGTK reports a different `key` (Shift held, numpad)
+const ZOOM_IN_CODES = ["Equal", "NumpadAdd"]
+const ZOOM_OUT_CODES = ["Minus", "NumpadSubtract"]
+const ZOOM_RESET_CODES = ["Digit0", "Numpad0"]
+export function zoomForKey(
+  event: Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "altKey" | "key"> & { code?: string },
+  current: number,
+): number | null {
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return null
+  const code = event.code ?? ""
   const next =
-    event.key === "=" || event.key === "+" ? current + ZOOM_STEP
-    : event.key === "-" || event.key === "_" ? current - ZOOM_STEP
-    : event.key === "0" ? DEFAULT_ZOOM
+    event.key === "=" || event.key === "+" || ZOOM_IN_CODES.includes(code) ? current + ZOOM_STEP
+    : event.key === "-" || event.key === "_" || ZOOM_OUT_CODES.includes(code) ? current - ZOOM_STEP
+    : event.key === "0" || ZOOM_RESET_CODES.includes(code) ? DEFAULT_ZOOM
     : null
   if (next === null) return null
   return Math.round(Math.min(ZOOM_RANGE[1], Math.max(ZOOM_RANGE[0], next)) * 100) / 100
 }
 
-/** Apply the stored zoom and let Ctrl+= / Ctrl+- / Ctrl+0 change it. */
+/** Apply the stored zoom and let Ctrl+= / Ctrl+- / Ctrl+0 and Ctrl+wheel change it. */
 function installZoom(page: Window, internals: TauriInternals): void {
-  const apply = (value: number) => internals.invoke("plugin:webview|set_webview_zoom", { value }).catch(() => undefined)
+  const apply = (value: number) =>
+    internals.invoke("plugin:webview|set_webview_zoom", { value }).catch((error) => console.warn("page zoom failed", error))
   let zoom = storedZoom()
+  const set = (next: number) => {
+    zoom = next
+    localStorage.setItem(ZOOM_STORAGE_KEY, String(zoom))
+    void apply(zoom)
+  }
   void apply(zoom)
   const onKey = (event: KeyboardEvent) => {
     const next = zoomForKey(event, zoom)
     if (next === null) return
     event.preventDefault()
-    zoom = next
-    localStorage.setItem(ZOOM_STORAGE_KEY, String(zoom))
-    void apply(zoom)
+    event.stopPropagation()
+    set(next)
   }
-  // One handler per page: a second creation (e.g. a module reload) replaces the first
-  const holder = page as Window & { __zoomKeys?: (event: KeyboardEvent) => void }
-  if (holder.__zoomKeys) page.removeEventListener("keydown", holder.__zoomKeys)
+  const onWheel = (event: WheelEvent) => {
+    if (!event.ctrlKey || event.deltaY === 0) return
+    event.preventDefault()
+    const next = zoom + (event.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP)
+    set(Math.round(Math.min(ZOOM_RANGE[1], Math.max(ZOOM_RANGE[0], next)) * 100) / 100)
+  }
+  // One handler pair per page: a second creation (e.g. a module reload) replaces the first. Capture phase, so an
+  // editor or shortcut handler that stops the event cannot swallow the zoom keys
+  const holder = page as Window & { __zoomKeys?: (event: KeyboardEvent) => void; __zoomWheel?: (event: WheelEvent) => void }
+  if (holder.__zoomKeys) page.removeEventListener("keydown", holder.__zoomKeys, true)
+  if (holder.__zoomWheel) page.removeEventListener("wheel", holder.__zoomWheel, true)
   holder.__zoomKeys = onKey
-  page.addEventListener("keydown", onKey)
+  holder.__zoomWheel = onWheel
+  page.addEventListener("keydown", onKey, true)
+  page.addEventListener("wheel", onWheel, { capture: true, passive: false })
 }
 
 export function createDesktopPlatform(page: Window, internals: TauriInternals): Platform {
