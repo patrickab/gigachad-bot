@@ -19,14 +19,14 @@ Builds `createSession`'s input from a named role file (contract role-files): its
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ROLES_DIRECTORY`](#interface-ROLES_DIRECTORY) | constant | ×2 | ×2 | The repository's `roles/` folder. | `pi-host/src/engine/roleDefinition.ts:31` |
-| [`RoleSession`](#interface-RoleSession) | type | ×1 | ×1 | `createSession`'s input and the tool grant its agent definition holds, undefined without one. | `pi-host/src/engine/roleDefinition.ts:44` |
-| [`roleSession`](#interface-roleSession) | function | ×1 | ×2 | `createSession`'s input (without `role`) for role `roleName`: `agent` added, the role's defaults without a harness, its… | `pi-host/src/engine/roleDefinition.ts:50-66` |
-| [`expandedSkills`](#interface-expandedSkills) | function | ×0 | ×0 | The role's skills with every listed skills folder (a folder without its own `SKILL.md`, as `~/.pi/agent/skills`)… | `pi-host/src/engine/roleDefinition.ts:102-115` |
+| [`ROLES_DIRECTORY`](#interface-ROLES_DIRECTORY) | constant | ×2 | ×2 | The repository's `roles/` folder. | `pi-host/src/engine/roleDefinition.ts:33` |
+| [`RoleSession`](#interface-RoleSession) | type | ×1 | ×1 | `createSession`'s input and the tool grant its agent definition holds, undefined without one. | `pi-host/src/engine/roleDefinition.ts:46` |
+| [`roleSession`](#interface-roleSession) | function | ×1 | ×2 | `createSession`'s input (without `role`) for role `roleName`: `agent` added, the role's defaults without a harness, its… | `pi-host/src/engine/roleDefinition.ts:52-68` |
+| [`expandedSkills`](#interface-expandedSkills) | function | ×0 | ×0 | The role's skills with every listed skills folder (a folder without its own `SKILL.md`, as `~/.pi/agent/skills`)… | `pi-host/src/engine/roleDefinition.ts:105-118` |
 
 <a id="interface-ROLES_DIRECTORY"></a>
 
-**`ROLES_DIRECTORY`** · `pi-host/src/engine/roleDefinition.ts:31` · constant · ×2 files · ×2 uses
+**`ROLES_DIRECTORY`** · `pi-host/src/engine/roleDefinition.ts:33` · constant · ×2 files · ×2 uses
 
 ```ts
 export const ROLES_DIRECTORY
@@ -36,7 +36,7 @@ The repository's `roles/` folder.
 
 <a id="interface-RoleSession"></a>
 
-**`RoleSession`** · `pi-host/src/engine/roleDefinition.ts:44` · type · ×1 files · ×1 uses
+**`RoleSession`** · `pi-host/src/engine/roleDefinition.ts:46` · type · ×1 files · ×1 uses
 
 ```ts
 export type RoleSession
@@ -46,7 +46,7 @@ export type RoleSession
 
 <a id="interface-roleSession"></a>
 
-**`roleSession`** · `pi-host/src/engine/roleDefinition.ts:50-66` · function · ×1 files · ×2 uses
+**`roleSession`** · `pi-host/src/engine/roleDefinition.ts:52-68` · function · ×1 files · ×2 uses
 
 ```ts
 export async function roleSession(
@@ -62,7 +62,7 @@ its server tools from `toolServer`.
 
 <a id="interface-expandedSkills"></a>
 
-**`expandedSkills`** · `pi-host/src/engine/roleDefinition.ts:102-115` · function · ×0 files · ×0 uses
+**`expandedSkills`** · `pi-host/src/engine/roleDefinition.ts:105-118` · function · ×0 files · ×0 uses
 
 ```ts
 export async function expandedSkills(skills: readonly { name: string; path: string }[]): Promise<{ name: string; path: string }[]>

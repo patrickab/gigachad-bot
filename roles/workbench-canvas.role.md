@@ -45,12 +45,15 @@ harness:
       - ~/.pi/agent/git/github.com/patrickab/pi-context-prune/index.ts
       - ~/.pi/agent/factory/releases/current/src/pi/index.ts
       - ~/.pi/agent/npm/node_modules/pi-vibe-attribution/extensions/vibe-attribution.ts
-    # What the extensions above read from the agent dir (the thread has its own): pi-context-prune its settings,
-    # context-usage its learned chars-per-token store, pi-rtk-optimizer its config, the factory extension its home.
-    agentDirEntries:
+    # What the extensions above read from the agent dir (the thread has its own). Copied at each thread start, since
+    # pi-context-prune refuses symlinked settings: pi-context-prune its settings, context-usage its learned
+    # chars-per-token store, pi-rtk-optimizer its config. The thread's writes to the copies stay in the thread.
+    agentDirCopies:
       - context-prune
       - context-usage-ratios.json
       - extensions/pi-rtk-optimizer
+    # Linked: the factory extension's home, shared with the user's Pi.
+    agentDirEntries:
       - factory
     # session-titles names the session with the tiny model.
     settingsKeys: [tinyModel]

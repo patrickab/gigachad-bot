@@ -92,9 +92,19 @@ describe("role files", () => {
 
   test("coding's Pi extras carry its agent-dir entries and settings keys, with absolute extensions", async () => {
     const workspace = await workspaceWithGuide();
-    const { input } = await roleSession("coding", { workspace, harness: PI_HARNESS }, ROLES_DIR, fakeToolServer());
+    const savedAgentDir = process.env.PI_CODING_AGENT_DIR;
+    // An empty agent dir: the copies must not read the user's real ~/.pi/agent
+    const agentDir = await mkdtemp(join(tmpdir(), "role-agent-dir-"));
+    workspaces.push(agentDir);
+    process.env.PI_CODING_AGENT_DIR = agentDir;
+    const { input } = await roleSession("coding", { workspace, harness: PI_HARNESS }, ROLES_DIR, fakeToolServer()).finally(() => {
+      if (savedAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+      else process.env.PI_CODING_AGENT_DIR = savedAgentDir;
+    });
     const { extras } = input.agent as { extras: { extensions: string[]; agentDirEntries: string[]; settingsKeys: string[] } };
-    expect(extras.agentDirEntries).toEqual(expect.arrayContaining(["context-prune", "context-usage-ratios.json", "extensions/pi-rtk-optimizer"]));
+    expect(extras.agentDirEntries).toEqual(["factory"]);
+    expect(extras).toHaveProperty("agentDirFiles", expect.any(Object));
+    expect(extras).not.toHaveProperty("agentDirCopies");
     expect(extras.settingsKeys).toEqual(["tinyModel"]);
     expect(extras.extensions).toContain(GATEWAY_EXTENSION);
     expect(extras.extensions.every((path) => path.startsWith("/"))).toBe(true);

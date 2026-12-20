@@ -13,16 +13,18 @@
  *   all three come from the role's `defaults` (`loadRole` refuses a role without `defaults.harness` and `.model`)
  * - `extras` only from the role's `harness.<id>` entry of the session's harness; its `extensions` paths are made
  *   absolute (`~` to home, relative to the role file's folder), since the fork accepts only absolute paths; every
- *   other key (Pi's `agentDirEntries`, `settingsKeys`) passes unchanged
+ *   other key (Pi's `agentDirEntries`, `settingsKeys`) passes unchanged, except `agentDirCopies` (contract
+ *   pi-agent-dir-copies): replaced by `agentDirFiles`, the listed files of the user's Pi agent dir (`PI_CODING_AGENT_DIR`,
+ *   else `~/.pi/agent`) read anew at every call; a missing path is skipped, any other read failure fails `invalid_input`
  * - Context files in harness-bridge's `runRole` order: the role's global list, then the session harness's own
  *   (`harness.<id>.contextFiles`, never another harness's); the workspace's `AGENTS.md`, when present, follows once
  * - Every role problem fails `invalid_input`; so does a role naming a tool server other than the running one
  * - A role with `serverTools` gets a grant of the tool server, issued last so no earlier failure leaks it; its MCP
  *   entry follows the role's own `mcpServers`. The caller binds it to the new session or revokes it
  */
-import { access, readdir } from "node:fs/promises";
+import { access, readdir, readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { EngineError, loadRole, RoleError, type AgentDefinition, type HarnessId, type Json, type Role } from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
@@ -79,13 +81,14 @@ async function roleDefinition(
 ): Promise<RoleDefinition> {
   const serverTools = servedTools(role, toolServer);
   const hasExtras = Object.hasOwn(role.harnessExtras, session.harness);
+  const extras = hasExtras ? await resolvedExtras(role.harnessExtras[session.harness]!, dirname(role.path)) : undefined;
   const agent: AgentDefinition = {
     systemPrompt: role.systemPrompt,
     tools: [...role.tools],
     mcpServers: [...role.mcpServers],
     skills: await expandedSkills(role.skills),
     contextFiles: await contextFiles(role, session.harness, session.workspace),
-    ...(hasExtras ? { extras: withAbsoluteExtensions(role.harnessExtras[session.harness]!, dirname(role.path)) } : {}),
+    ...(extras !== undefined ? { extras } : {}),
   };
   if (!serverTools) return { agent };
   const grant = serverTools.server.issue({ role: role.name, tools: serverTools.tools });
@@ -153,6 +156,65 @@ async function contextFiles(role: Role, harness: HarnessId, workspace: string): 
   const workspaceGuide = resolve(workspace, WORKSPACE_GUIDE);
   if (!paths.includes(workspaceGuide) && (await exists(workspaceGuide))) paths.push(workspaceGuide);
   return paths.map((path) => ({ path }));
+}
+
+/** `extras` as the harness receives them: `extensions` absolute, `agentDirCopies` replaced by `agentDirFiles`. */
+async function resolvedExtras(extras: Json, roleDirectory: string): Promise<Json> {
+  const absoluteExtras = withAbsoluteExtensions(extras, roleDirectory);
+  if (!isRecord(absoluteExtras) || !Array.isArray(absoluteExtras.agentDirCopies)) return absoluteExtras;
+  const { agentDirCopies, ...otherExtras } = absoluteExtras;
+  // loadRole has checked that every entry is a relative path inside the agent dir
+  return { ...otherExtras, agentDirFiles: await agentDirFiles(agentDirCopies as string[]) };
+}
+
+/** The user's Pi agent dir: `PI_CODING_AGENT_DIR`, else `~/.pi/agent`. */
+function userAgentDirectory(): string {
+  const configured = process.env.PI_CODING_AGENT_DIR;
+  return configured ? resolve(expandHome(configured)) : join(homedir(), ".pi", "agent");
+}
+
+/** The content of every file `copies` lists in the user's agent dir, keyed by its path relative to it. */
+async function agentDirFiles(copies: readonly string[]): Promise<Record<string, string>> {
+  const agentDirectory = userAgentDirectory();
+  const files: Record<string, string> = {};
+  for (const copy of copies) {
+    const listedPath = join(agentDirectory, copy);
+    try {
+      for (const filePath of await listedFiles(listedPath)) {
+        const key = relative(agentDirectory, filePath).split(sep).join("/");
+        files[key] = await readFile(filePath, "utf8");
+      }
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new EngineError("invalid_input", `agentDirCopies entry ${copy} cannot be copied from ${agentDirectory}: ${reason}`);
+    }
+  }
+  return files;
+}
+
+/** The files at `path`: itself when a file (a symlink there followed), every regular file below it when a directory. */
+async function listedFiles(path: string): Promise<string[]> {
+  const status = await stat(path).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return undefined;
+    throw error;
+  });
+  if (status === undefined) return [];
+  if (status.isFile()) return [path];
+  if (status.isDirectory()) return regularFilesBelow(path);
+  throw new Error(`${path} is neither a file nor a directory`);
+}
+
+/** Every regular file below `directory`, recursively; symlinks inside it are not followed. */
+async function regularFilesBelow(directory: string): Promise<string[]> {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const nested = await Promise.all(
+    entries.map(async (entry) => {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) return regularFilesBelow(path);
+      return entry.isFile() ? [path] : [];
+    }),
+  );
+  return nested.flat();
 }
 
 /** `extras` with each path of its `extensions` list absolute. */
