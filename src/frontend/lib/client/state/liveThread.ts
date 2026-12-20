@@ -20,7 +20,8 @@
 //   a subscription's `error` frame shows in `error` until the next summary or reload read answers
 // - Views hold it through `useThread`
 import {
-  ApiError, fetchThread, fetchThreadCheckpoints, fetchThreadHistory, fetchThreadItems, fetchThreadPending, fetchThreadToolStatus, fetchThreadUiParts,
+  ApiError, fetchThread, fetchThreadCheckpoints, fetchThreadContextUsage, fetchThreadHistory, fetchThreadItems, fetchThreadPending,
+  fetchThreadToolStatus, fetchThreadUiParts,
 } from "../api"
 import type {
   Checkpoint, EngineEvent, NoticeAction, NoticeLevel, PendingMessage, ThreadItem, ThreadSummary, ToolNotice, ToolStatusLine, UiPart,
@@ -185,12 +186,15 @@ function createLiveThread(threadId: string): LiveThread {
   }
 
   const readThread = async () => {
-    const [summary, items, checkpoints, pending] = await Promise.all([
+    // Context usage otherwise only arrives with the next turn's event: read it so a reload shows it at once.
+    // A harness without the capability (or a failed read) shows none, as before a first turn.
+    const [summary, items, checkpoints, pending, contextUsage] = await Promise.all([
       fetchThread(threadId), fetchThreadItems(threadId), readCheckpoints(threadId), readPending(threadId),
+      fetchThreadContextUsage(threadId).catch(() => null),
     ])
     const historyItems = await historyOf(summary)
     const thread = loadThreadState(threadId, items, summary.status, checkpoints, historyItems)
-    return { summary, thread: { ...thread, pending } }
+    return { summary, thread: { ...thread, pending, contextUsage } }
   }
 
   const reload = (): Promise<void> => {

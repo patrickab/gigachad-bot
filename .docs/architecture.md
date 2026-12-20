@@ -523,8 +523,9 @@ templates/latex/
 
 ## Provider usage
 
-- `GET /api/provider-usage` reads pi-host `GET /usage` via `lib/provider_usage.py`: Anthropic subscription quota of Pi's login (`pi-host/src/gateway/usage.ts`), cached 60 s by pi-host, `?refresh=true` bypasses.
-- Returns the worst limit per window (`5h`, `7d`). On failure the last good report stands in for up to an hour (reset times aged), else 502. Weekly values never replace missing five-hour limits.
+- `GET /api/provider-usage` reads pi-host `GET /usage` via `lib/provider_usage.py`: the subscription quota of each provider Pi is logged in to (`pi-host/src/gateway/usage.ts`: Anthropic's OAuth subscription, Mistral's Vibe Code and API budgets), cached 60 s by pi-host, `?refresh=true` bypasses.
+- Returns per provider the worst limit per window (`5h`, `7d`, `week`, `month`, `api`). A provider whose endpoint fails keeps its last good report for up to an hour (reset times aged), then shows `unavailable`; 502 only when pi-host fails and no report is recent.
+- Weekly values never replace missing five-hour limits: a row leads with its `5h` window, else its first non-weekly one (Mistral's `month`).
 
 ## Production redeploy
 
