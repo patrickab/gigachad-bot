@@ -70,7 +70,7 @@
 | [`CANVASES_HREF`](features/mobile/routes.ts.md#interface-CANVASES_HREF) | constant | ×2 | ×3 |  | `src/frontend/features/mobile/routes.ts:9` |
 | [`ChatStore`](features/chat/chatStore.ts.md#interface-ChatStore) | interface | ×2 | ×2 |  | `src/frontend/features/chat/chatStore.ts:13-24` |
 | [`LazyDocumentEditor`](features/editor/LazyDocumentEditor.ts.md#interface-LazyDocumentEditor) | constant | ×2 | ×2 | Own module, like LazyAnnotatedPdfViewer: a static import would put every document viewer and editor in the start page's… | `src/frontend/features/editor/LazyDocumentEditor.ts:6-9` |
-| [`PiLaunch`](features/pi/PiTab.tsx.md#interface-PiLaunch) | interface | ×2 | ×2 | First message of a Pi tab started from a chat, sent once the tab's thread exists. | `src/frontend/features/pi/PiTab.tsx:40-46` |
+| [`PiLaunch`](features/pi/PiTab.tsx.md#interface-PiLaunch) | interface | ×2 | ×2 | First message of a Pi tab started from a chat, sent once the tab's thread exists. | `src/frontend/features/pi/PiTab.tsx:40-48` |
 | [`newChatDraftKey`](features/chat/composer/useComposerDraft.ts.md#interface-newChatDraftKey) | function | ×2 | ×2 | The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like… | `src/frontend/features/chat/composer/useComposerDraft.ts:35-37` |
 | [`useCanvasView`](features/editor/canvas/useCanvasView.ts.md#interface-useCanvasView) | function | ×2 | ×2 | Own which canvas or architecture a tab's canvas mode shows; selecting one clears the other. | `src/frontend/features/editor/canvas/useCanvasView.ts:24-49` |
 | [`AgentWindowContext`](features/pi/agentWindow.ts.md#interface-AgentWindowContext) | constant | ×1 | ×2 |  | `src/frontend/features/pi/agentWindow.ts:10` |
@@ -82,8 +82,8 @@
 | [`CanvasCaptureContext`](features/editor/canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not… | `src/frontend/features/editor/canvas/LazyCanvas.ts:7` |
 | [`CanvasList`](features/mobile/canvas/CanvasList.tsx.md#interface-CanvasList) | function | ×1 | ×1 | Every global and project canvas, grouped by project. | `src/frontend/features/mobile/canvas/CanvasList.tsx:30-41` |
 | [`CanvasViewer`](features/mobile/canvas/CanvasViewer.tsx.md#interface-CanvasViewer) | function | ×1 | ×1 | One canvas, read-only, fitted to the screen on first show. | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:47-125` |
-| [`ChatContainer`](features/chat/ChatContainer.tsx.md#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:122-310` |
-| [`ChatContainerProps`](features/chat/ChatContainer.tsx.md#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:55-87` |
+| [`ChatContainer`](features/chat/ChatContainer.tsx.md#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:123-312` |
+| [`ChatContainerProps`](features/chat/ChatContainer.tsx.md#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:55-88` |
 | [`ChatContextUsage`](features/chat/ContextUsage.tsx.md#interface-ChatContextUsage) | function | ×1 | ×1 | A chat's readout, `12.3k \| 1%`: the last turn's tokens against the selected model's context window, tokens only when it… | `src/frontend/features/chat/ContextUsage.tsx:23-42` |
 | [`ChatConversation`](features/mobile/chat/ChatConversation.tsx.md#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:81-111` |
 | [`ChatInputHandle`](features/chat/composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:76-83` |
@@ -95,6 +95,8 @@
 | [`FilePanelSlot`](features/editor/FilePanel.tsx.md#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself, placed right after the tab's main surface: the right `SidePanel`. | `src/frontend/features/editor/FilePanel.tsx:174-212` |
 | [`FilePanelToggle`](features/editor/FilePanel.tsx.md#interface-FilePanelToggle) | function | ×1 | ×1 | Top bar toggle reopening the collapsed file panel. Expanded, the panel's own corner holds the toggle. | `src/frontend/features/editor/FilePanel.tsx:215-219` |
 | [`FileViewer`](features/editor/FileViewer.tsx.md#interface-FileViewer) | function | ×1 | ×1 | File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in… | `src/frontend/features/editor/FileViewer.tsx:87-173` |
+| [`HarnessSelector`](features/pi/PiTopBar.tsx.md#interface-HarnessSelector) | function | ×1 | ×1 | The thread's harness as a pill; a started thread's lists only its own harness, which it cannot leave. | `src/frontend/features/pi/PiTopBar.tsx:361-377` |
+| [`LaunchHarness`](features/pi/PiTab.tsx.md#interface-LaunchHarness) | interface | ×1 | ×1 | The harness an empty chat's first message starts its session on, picked in the chat's bar. | `src/frontend/features/pi/PiTab.tsx:51-58` |
 | [`LazyAgentWindow`](features/factory/LazyFactory.ts.md#interface-LazyAgentWindow) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:14-17` |
 | [`LazyAnnotatedPdfViewer`](features/editor/pdf/LazyAnnotatedPdfViewer.ts.md#interface-LazyAnnotatedPdfViewer) | constant | ×1 | ×1 | Own module, like LazyPdfViewer: a static import would pull react-pdf and pdf.js into every importer's bundle. | `src/frontend/features/editor/pdf/LazyAnnotatedPdfViewer.ts:6-9` |
 | [`LazyArchitectureWindow`](features/editor/architecture/LazyArchitectureWindow.ts.md#interface-LazyArchitectureWindow) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would pull React Flow, libavoid and the diagram surface into… | `src/frontend/features/editor/architecture/LazyArchitectureWindow.ts:6-9` |
@@ -125,8 +127,10 @@
 | [`PdfFileView`](features/mobile/files/PdfFileView.tsx.md#interface-PdfFileView) | re-export | ×1 | ×1 | from src/frontend/features/mobile/files/PdfFileView.tsx | `src/frontend/features/mobile/files/index.ts:4` |
 | [`PhoneOffer`](features/mobile/PhoneOffer.tsx.md#interface-PhoneOffer) | function | ×1 | ×1 | Banner offering the phone UI on phone-sized screens, until dismissed. | `src/frontend/features/mobile/PhoneOffer.tsx:30-56` |
 | [`PiInsertion`](features/pi/PiComposer.tsx.md#interface-PiInsertion) | interface | ×1 | ×1 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:82-87` |
-| [`PiSessionPicker`](features/pi/PiSessionPicker.tsx.md#interface-PiSessionPicker) | function | ×1 | ×1 | Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first,… | `src/frontend/features/pi/PiSessionPicker.tsx:129-230` |
-| [`PiTab`](features/pi/PiTab.tsx.md#interface-PiTab) | function | ×1 | ×1 | A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a… | `src/frontend/features/pi/PiTab.tsx:79-118` |
+| [`PiModelDropdown`](features/pi/PiTopBar.tsx.md#interface-PiModelDropdown) | function | ×1 | ×1 | The session's model: the app's dropdown over the user's catalog (`modelProps`), as a chat's. | `src/frontend/features/pi/PiTopBar.tsx:112-128` |
+| [`PiSessionPicker`](features/pi/PiSessionPicker.tsx.md#interface-PiSessionPicker) | function | ×1 | ×1 | Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first,… | `src/frontend/features/pi/PiSessionPicker.tsx:143-244` |
+| [`PiTab`](features/pi/PiTab.tsx.md#interface-PiTab) | function | ×1 | ×1 | A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a… | `src/frontend/features/pi/PiTab.tsx:110-149` |
+| [`PiThinkingSelector`](features/pi/PiTopBar.tsx.md#interface-PiThinkingSelector) | function | ×1 | ×1 | The session's thinking level: the chats' reasoning selector over the model's ladder. Nothing for a model without… | `src/frontend/features/pi/PiTopBar.tsx:101-104` |
 | [`PiWorkspacePicker`](features/pi/PiWorkspacePicker.tsx.md#interface-PiWorkspacePicker) | function | ×1 | ×1 | Dropdown that picks the directory a chat's first message starts a Pi session in, `None` keeps a plain chat. | `src/frontend/features/pi/PiWorkspacePicker.tsx:71-209` |
 | [`ProviderUsagePoll`](features/navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:67-71` |
 | [`RawFileView`](features/editor/RawFileView.tsx.md#interface-RawFileView) | function | ×1 | ×1 | Image and PDF render from the raw file URL, the way the file finder previews them. | `src/frontend/features/editor/RawFileView.tsx:7-15` |
@@ -168,6 +172,7 @@
 | [`useEnabledTools`](features/chat/EnabledToolsContext.tsx.md#interface-useEnabledTools) | function | ×1 | ×1 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's: a toggle stays in its chat. | `src/frontend/features/chat/EnabledToolsContext.tsx:34-41` |
 | [`useFilePicker`](features/chat/useFilePicker.ts.md#interface-useFilePicker) | function | ×1 | ×1 | Own the mounted-file picker: the root file listing, standalone opening in an empty chat, and staging on the composer… | `src/frontend/features/chat/useFilePicker.ts:21-71` |
 | [`useKernelShutdown`](features/notebook/useKernelShutdown.ts.md#interface-useKernelShutdown) | function | ×1 | ×1 | Shut the kernel of a notebook down when its last tab lets go of it: the tab closed, the file was deleted or the tab… | `src/frontend/features/notebook/useKernelShutdown.ts:14-18` |
+| [`useLaunchHarness`](features/pi/PiTab.tsx.md#interface-useLaunchHarness) | function | ×1 | ×1 | The empty chat's harness choice: Pi by default, on the chat's own model; another harness brings its own model list. | `src/frontend/features/pi/PiTab.tsx:61-77` |
 | [`usePreparedWorkbench`](features/workbench/usePreparedWorkbench.ts.md#interface-usePreparedWorkbench) | function | ×1 | ×1 | Get the workbench item at `path` ready before it mounts: a stored document moves to disk, its new path goes to… | `src/frontend/features/workbench/usePreparedWorkbench.ts:39-76` |
 | [`useProjectDocuments`](features/chat/useProjectDocuments.ts.md#interface-useProjectDocuments) | function | ×1 | ×1 | Own the document picker: project and global lists, selection into chat attachments, and the Alt+X shortcut. | `src/frontend/features/chat/useProjectDocuments.ts:22-106` |
 | [`useReasoningLevels`](features/settings/ReasoningSelector.tsx.md#interface-useReasoningLevels) | function | ×1 | ×1 | Reasoning levels `model` accepts, `[]` when it can't reason, undefined while loading. | `src/frontend/features/settings/ReasoningSelector.tsx:28-30` |
@@ -227,7 +232,7 @@ export const LazyDocumentEditor
 
 Own module, like LazyAnnotatedPdfViewer: a static import would put every document viewer and editor in the start page's bundle.
 
-**`PiLaunch`** · `src/frontend/features/pi/PiTab.tsx:40-46` · interface · ×2 files · ×2 uses
+**`PiLaunch`** · `src/frontend/features/pi/PiTab.tsx:40-48` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface PiLaunch
@@ -326,7 +331,7 @@ export function CanvasViewer({ document }: { document: CanvasDocument })
 
 One canvas, read-only, fitted to the screen on first show.
 
-**`ChatContainer`** · `src/frontend/features/chat/ChatContainer.tsx:122-310` · function · ×1 files · ×1 uses
+**`ChatContainer`** · `src/frontend/features/chat/ChatContainer.tsx:123-312` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatContainer({
@@ -354,7 +359,7 @@ export function ChatContainer({
 }: ChatContainerProps)
 ```
 
-**`ChatContainerProps`** · `src/frontend/features/chat/ChatContainer.tsx:55-87` · interface · ×1 files · ×1 uses
+**`ChatContainerProps`** · `src/frontend/features/chat/ChatContainer.tsx:55-88` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ChatContainerProps
@@ -472,6 +477,22 @@ export function FileViewer({
 ```
 
 File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in the picker's window.
+
+**`HarnessSelector`** · `src/frontend/features/pi/PiTopBar.tsx:361-377` · function · ×1 files · ×1 uses
+
+```tsx
+export function HarnessSelector({ choice }: { choice: HarnessChoice })
+```
+
+The thread's harness as a pill; a started thread's lists only its own harness, which it cannot leave.
+
+**`LaunchHarness`** · `src/frontend/features/pi/PiTab.tsx:51-58` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface LaunchHarness
+```
+
+The harness an empty chat's first message starts its session on, picked in the chat's bar.
 
 **`LazyAgentWindow`** · `src/frontend/features/factory/LazyFactory.ts:14-17` · constant · ×1 files · ×1 uses
 
@@ -691,7 +712,18 @@ Text or files put into the composer from outside (a quoted selection, a canvas s
 - `text` with a `label` is staged as a composer chip, without one it is appended to the draft
 - `files` are attached like pasted files, images go to Pi as image blocks, videos are mentioned like pasted ones
 
-**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:129-230` · function · ×1 files · ×1 uses
+**`PiModelDropdown`** · `src/frontend/features/pi/PiTopBar.tsx:112-128` · function · ×1 files · ×1 uses
+
+```tsx
+export function PiModelDropdown({ controls, modelProps, chatColumn }: { controls: PiModelControls; modelProps: PiCatalogProps; chatColumn?: HTMLElement | null })
+```
+
+The session's model: the app's dropdown over the user's catalog (`modelProps`), as a chat's.
+
+It offers the catalog models Pi offers the session, shows the session's model by its catalog selector, and opens Manage models and default
+models like a chat's. Its name collapses where it would cover `chatColumn`. Nothing until Pi names its models.
+
+**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:143-244` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void })
@@ -704,7 +736,7 @@ Panel over every Pi coding session, opened by Alt+A (G5) and docked under the to
 - A content match lists the thread's hits, picking one opens the thread at that hit (`focusThreadSearchHit`)
 - Picking a session opens it, or switches to the tab already showing it; Delete at the search's end archives the highlighted one, the front tab showing it falls back to the start page, the picker stays open
 
-**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:79-118` · function · ×1 files · ×1 uses
+**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:110-149` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch = null, onLaunched }: {
@@ -723,6 +755,14 @@ A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its contro
 - A tab without either is the new-thread launcher (`NewThreadTab`); its first send creates the thread, reports it through
   `onViewChange` and is sent once the thread is read
 - `launch` (a chat's first message) starts a thread like a send; its card shows until the thread holds the prompt, then `onLaunched`
+
+**`PiThinkingSelector`** · `src/frontend/features/pi/PiTopBar.tsx:101-104` · function · ×1 files · ×1 uses
+
+```tsx
+export function PiThinkingSelector({ controls }: { controls: PiModelControls })
+```
+
+The session's thinking level: the chats' reasoning selector over the model's ladder. Nothing for a model without reasoning (`["off"]`).
 
 **`PiWorkspacePicker`** · `src/frontend/features/pi/PiWorkspacePicker.tsx:71-209` · function · ×1 files · ×1 uses
 
@@ -1134,6 +1174,14 @@ Shut the kernel of a notebook down when its last tab lets go of it: the tab clos
 - Mounted once for the app, so it also hears the closing of a notebook whose editor was already unmounted (its tab stayed, showing the chat)
 - A rename moves the kernel on the backend first, so the old path then has none to shut down
 - An editor that goes away with its tab still open (switching tabs, reloading the page) leaves the kernel to the backend's idle cull
+
+**`useLaunchHarness`** · `src/frontend/features/pi/PiTab.tsx:61-77` · function · ×1 files · ×1 uses
+
+```tsx
+export function useLaunchHarness(): LaunchHarness
+```
+
+The empty chat's harness choice: Pi by default, on the chat's own model; another harness brings its own model list.
 
 **`usePreparedWorkbench`** · `src/frontend/features/workbench/usePreparedWorkbench.ts:39-76` · function · ×1 files · ×1 uses
 

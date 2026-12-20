@@ -12,7 +12,7 @@
 | ------------------------------------------------------------------ | --- |
 | [`tools/`](conversation/tools.md)                                  | ? |
 | [`ConversationColumn.tsx`](conversation/ConversationColumn.tsx.md) | The scrolling column of a conversation's turn cards, shared by the chat and Pi (windowing, follow-the-end, keyboard… |
-| [`TurnQuestion.tsx`](conversation/TurnQuestion.tsx.md)             | ? |
+| [`TurnQuestion.tsx`](conversation/TurnQuestion.tsx.md)             | A conversation turn's question card and answer region with the shared copy, edit, delete and branch actions. |
 | [`WideModeToggle.tsx`](conversation/WideModeToggle.tsx.md)         | ? |
 | [`useTextHighlights.ts`](conversation/useTextHighlights.ts.md)     | ? |
 

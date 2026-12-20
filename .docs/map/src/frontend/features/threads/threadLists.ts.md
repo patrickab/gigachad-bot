@@ -22,13 +22,13 @@ React bindings of the user's thread lists and the harness catalog (`@/lib/client
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useHarnessCatalog`](#interface-useHarnessCatalog) | function | ×2 | ×2 | The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`). | `src/frontend/features/threads/threadLists.ts:22-25` |
+| [`useHarnessCatalog`](#interface-useHarnessCatalog) | function | ×2 | ×3 | The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`). | `src/frontend/features/threads/threadLists.ts:22-25` |
 | [`useHarnesses`](#interface-useHarnesses) | function | ×1 | ×1 | Every harness and its models, empty until read: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/features/threads/threadLists.ts:17-19` |
 | [`useThreads`](#interface-useThreads) | function | ×1 | ×1 | The user's threads matching `filter`, kept live. | `src/frontend/features/threads/threadLists.ts:10-14` |
 
 <a id="interface-useHarnessCatalog"></a>
 
-**`useHarnessCatalog`** · `src/frontend/features/threads/threadLists.ts:22-25` · function · ×2 files · ×2 uses
+**`useHarnessCatalog`** · `src/frontend/features/threads/threadLists.ts:22-25` · function · ×2 files · ×3 uses
 
 ```ts
 export function useHarnessCatalog(): { harnesses: Harness[]; error: string | null; isSettled: boolean }

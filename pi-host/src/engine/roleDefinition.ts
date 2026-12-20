@@ -12,8 +12,10 @@
  * - A requested harness (not absent or null) keeps the caller's harness, model and thinking as they are; without one
  *   all three come from the role's `defaults` (`loadRole` refuses a role without `defaults.harness` and `.model`)
  * - `extras` only from the role's `harness.<id>` entry of the session's harness; its `extensions` paths are made
- *   absolute (`~` to home, relative to the role file's folder), since the fork accepts only absolute paths
- * - The workspace's `AGENTS.md`, when present, is appended to the context files once
+ *   absolute (`~` to home, relative to the role file's folder), since the fork accepts only absolute paths; every
+ *   other key (Pi's `agentDirEntries`, `settingsKeys`) passes unchanged
+ * - Context files in harness-bridge's `runRole` order: the role's global list, then the session harness's own
+ *   (`harness.<id>.contextFiles`, never another harness's); the workspace's `AGENTS.md`, when present, follows once
  * - Every role problem fails `invalid_input`; so does a role naming a tool server other than the running one
  * - A role with `serverTools` gets a grant of the tool server, issued last so no earlier failure leaks it; its MCP
  *   entry follows the role's own `mcpServers`. The caller binds it to the new session or revokes it
@@ -82,7 +84,7 @@ async function roleDefinition(
     tools: [...role.tools],
     mcpServers: [...role.mcpServers],
     skills: await expandedSkills(role.skills),
-    contextFiles: await contextFiles(role, session.workspace),
+    contextFiles: await contextFiles(role, session.harness, session.workspace),
     ...(hasExtras ? { extras: withAbsoluteExtensions(role.harnessExtras[session.harness]!, dirname(role.path)) } : {}),
   };
   if (!serverTools) return { agent };
@@ -137,10 +139,14 @@ async function loadNamedRole(roleName: unknown, rolesDirectory: string): Promise
   }
 }
 
-/** The role's context files in order (a `workspace:` one only when present), then the workspace's AGENTS.md. */
-async function contextFiles(role: Role, workspace: string): Promise<{ path: string }[]> {
+/**
+ * The role's global context files, then `harness`'s own (a `workspace:` one only when present), then the workspace's
+ * AGENTS.md.
+ */
+async function contextFiles(role: Role, harness: HarnessId, workspace: string): Promise<{ path: string }[]> {
+  const harnessContextFiles = role.harnessContextFiles?.[harness] ?? [];
   const paths: string[] = [];
-  for (const contextFile of role.contextFiles) {
+  for (const contextFile of [...role.contextFiles, ...harnessContextFiles]) {
     if (contextFile.root === "role") paths.push(contextFile.path);
     else if (await exists(resolve(workspace, contextFile.path))) paths.push(resolve(workspace, contextFile.path));
   }

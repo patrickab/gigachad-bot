@@ -29,8 +29,8 @@
 | [`EVENTS_PATH`](engine/index.ts.md#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `pi-host/src/engine/index.ts:59` |
 | [`EngineBridge`](engine/index.ts.md#interface-EngineBridge) | type | ×1 | ×1 |  | `pi-host/src/engine/index.ts:69-83` |
 | [`EngineSocketData`](engine/index.ts.md#interface-EngineSocketData) | type | ×1 | ×2 | The data of one `/engine/events` socket; `stop` ends its engine iteration. | `pi-host/src/engine/index.ts:65` |
-| [`ROLES_DIRECTORY`](engine/roleDefinition.ts.md#interface-ROLES_DIRECTORY) | constant | ×1 | ×1 | The repository's `roles/` folder. | `pi-host/src/engine/roleDefinition.ts:29` |
-| [`createEngineBridge`](engine/index.ts.md#interface-createEngineBridge) | function | ×1 | ×2 | A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read… | `pi-host/src/engine/index.ts:100-236` |
+| [`ROLES_DIRECTORY`](engine/roleDefinition.ts.md#interface-ROLES_DIRECTORY) | constant | ×1 | ×1 | The repository's `roles/` folder. | `pi-host/src/engine/roleDefinition.ts:31` |
+| [`createEngineBridge`](engine/index.ts.md#interface-createEngineBridge) | function | ×1 | ×2 | A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read… | `pi-host/src/engine/index.ts:100-281` |
 
 **`EVENTS_PATH`** · `pi-host/src/engine/index.ts:59` · constant · ×1 files · ×1 uses
 
@@ -52,7 +52,7 @@ export type EngineSocketData
 
 The data of one `/engine/events` socket; `stop` ends its engine iteration.
 
-**`ROLES_DIRECTORY`** · `pi-host/src/engine/roleDefinition.ts:29` · constant · ×1 files · ×1 uses
+**`ROLES_DIRECTORY`** · `pi-host/src/engine/roleDefinition.ts:31` · constant · ×1 files · ×1 uses
 
 ```ts
 export const ROLES_DIRECTORY
@@ -60,7 +60,7 @@ export const ROLES_DIRECTORY
 
 The repository's `roles/` folder.
 
-**`createEngineBridge`** · `pi-host/src/engine/index.ts:100-236` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `pi-host/src/engine/index.ts:100-281` · function · ×1 files · ×2 uses
 
 ```ts
 export function createEngineBridge(connect: () => Promise<Engine> = connectEngine, rolesDirectory = ROLES_DIRECTORY): EngineBridge

@@ -51,7 +51,7 @@
 | [`registerItemRenderer`](threads/renderers.ts.md#interface-registerItemRenderer) | function | ×3 | ×3 | Render harness items matching `match` with `render`, ahead of every earlier registration. | `src/frontend/features/threads/renderers.ts:30-32` |
 | [`useSessionStatuses`](threads/threadSessions.ts.md#interface-useSessionStatuses) | function | ×3 | ×3 | The dot of every row in `rows`, keyed by row key. | `src/frontend/features/threads/threadSessions.ts:79-82` |
 | [`sessionStatusMark`](threads/threadSessions.ts.md#interface-sessionStatusMark) | function | ×2 | ×2 | The dot of a session's state at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:48-55` |
-| [`useHarnessCatalog`](threads/threadLists.ts.md#interface-useHarnessCatalog) | function | ×2 | ×2 | The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`). | `src/frontend/features/threads/threadLists.ts:22-25` |
+| [`useHarnessCatalog`](threads/threadLists.ts.md#interface-useHarnessCatalog) | function | ×2 | ×3 | The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`). | `src/frontend/features/threads/threadLists.ts:22-25` |
 | [`useThreadFollowUps`](threads/useThreadFollowUps.ts.md#interface-useThreadFollowUps) | function | ×2 | ×2 | The thread's held follow-ups for `ThreadView`, shared by every view of the thread. | `src/frontend/features/threads/useThreadFollowUps.ts:104-109` |
 | [`useThreadSecrets`](threads/useThreadSecrets.ts.md#interface-useThreadSecrets) | function | ×2 | ×2 |  | `src/frontend/features/threads/useThreadSecrets.ts:22-75` |
 | [`SecretRequestCard`](threads/SecretRequestCard.tsx.md#interface-SecretRequestCard) | function | ×1 | ×1 |  | `src/frontend/features/threads/SecretRequestCard.tsx:21-79` |
@@ -136,7 +136,7 @@ The dot of a session's state at `now`, null while idle, read and cold.
 - Waiting, running (pulsing) and failed win
 - Otherwise filled means unread, hollow read; green means ready: the prompt cache is warm, so going on is cheap
 
-**`useHarnessCatalog`** · `src/frontend/features/threads/threadLists.ts:22-25` · function · ×2 files · ×2 uses
+**`useHarnessCatalog`** · `src/frontend/features/threads/threadLists.ts:22-25` · function · ×2 files · ×3 uses
 
 ```ts
 export function useHarnessCatalog(): { harnesses: Harness[]; error: string | null; isSettled: boolean }

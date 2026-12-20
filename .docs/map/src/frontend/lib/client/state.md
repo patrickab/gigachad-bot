@@ -40,9 +40,9 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | interface | ×10 | ×24 |  | `src/frontend/lib/client/state/liveThread.ts:26-35` |
-| [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | interface | ×8 | ×15 |  | `src/frontend/lib/client/state/threadTypes.ts:14-21` |
+| [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | interface | ×8 | ×16 |  | `src/frontend/lib/client/state/threadTypes.ts:14-21` |
 | [`liveThread`](state/liveThread.ts.md#interface-liveThread) | function | ×8 | ×9 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:51-58` |
-| [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | type | ×6 | ×31 | One row of a session list: a thread, or an interactive session file that opens by importing it. | `src/frontend/lib/client/state/sessionRows.ts:41-43` |
+| [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | type | ×6 | ×34 | One row of a session list: a thread, or an interactive session file that opens by importing it. | `src/frontend/lib/client/state/sessionRows.ts:41-43` |
 | [`projectDocumentsResource`](state/resources.ts.md#interface-projectDocumentsResource) | constant | ×5 | ×5 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:76-84` |
 | [`SessionStatus`](state/sessionRows.ts.md#interface-SessionStatus) | interface | ×4 | ×10 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:51-58` |
 | [`threadOfRow`](state/sessionRows.ts.md#interface-threadOfRow) | function | ×4 | ×4 | The thread of `row`: a thread row's own, an importable file imported now (registered to the user). | `src/frontend/lib/client/state/sessionRows.ts:272-277` |
@@ -118,7 +118,7 @@
 export interface LiveThreadState
 ```
 
-**`Transcript`** · `src/frontend/lib/client/state/threadTypes.ts:14-21` · interface · ×8 files · ×15 uses
+**`Transcript`** · `src/frontend/lib/client/state/threadTypes.ts:14-21` · interface · ×8 files · ×16 uses
 
 ```ts
 export interface Transcript
@@ -132,7 +132,7 @@ export function liveThread(threadId: string): LiveThread
 
 The thread's live state, shared by every view of it.
 
-**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:41-43` · type · ×6 files · ×31 uses
+**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:41-43` · type · ×6 files · ×34 uses
 
 ```ts
 export type SessionRow

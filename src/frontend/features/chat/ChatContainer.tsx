@@ -62,7 +62,8 @@ export interface ChatContainerProps {
   /** The chat's saved history is still loading: its empty `messages` must not show the empty state. */
   historyLoading?: boolean
   isStreaming: boolean
-  onSend: (text: string, attachments: Attachment[]) => void
+  /** False refuses the message: the composer keeps it. */
+  onSend: (text: string, attachments: Attachment[]) => void | boolean
   onCancel: () => void
   /** Delete the pair whose question is at message `index`, confirmed by the user. */
   onDeletePair: (index: number) => void
@@ -207,9 +208,10 @@ export function ChatContainer({
 
   // Sending re-pins to bottom so the new answer streams into view
   const handleSend = useCallback((text: string, attachments: Attachment[]) => {
+    if (onSend(text, attachments) === false) return false
     setFollowSeq((seq) => seq + 1)
     if (messages.length === 0) setLaunchedChatId(chatId)
-    onSend(text, attachments)
+    return true
   }, [onSend, messages.length, chatId])
 
   // An open preview of a removed message, or of one whose index moves, closes with it

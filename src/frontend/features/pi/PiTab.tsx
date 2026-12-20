@@ -24,7 +24,7 @@ import type { Attachment, PiView } from "@/lib/domain/types"
 import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
 import { LegacySessionTab } from "./LegacySessionTab"
 import { imageOf, PiComposer, type Notice, type PiSubmit } from "./PiComposer"
-import { piModelFor, PiRepoLabel, PiTopBar, ThreadComposerUsage, type PiCatalogProps, type PiTopBarSlots } from "./PiTopBar"
+import { piModelFor, PiRepoLabel, PiTopBar, ThreadComposerUsage, type HarnessChoice, type PiCatalogProps, type PiModelControls, type PiTopBarSlots } from "./PiTopBar"
 import { useThreadSearch } from "./searchFocus"
 import type { SubagentRow } from "./subagents"
 import { PendingPrompt, piModelOf, threadModelControls, ThreadView, type ThreadHeaderProps, type ThreadViewProps } from "./ThreadView"
@@ -43,6 +43,37 @@ export interface PiLaunch {
   /** The chat's selected model, as its catalog names it; the thread starts on the model of the default harness it maps to, else that harness's default. */
   model?: string | null
   thinking?: string
+  /** The harness and model picked in the chat for a harness other than Pi; it replaces `model` and `thinking`. */
+  modelRef?: ModelRef | null
+}
+
+/** The harness an empty chat's first message starts its session on, picked in the chat's bar. */
+export interface LaunchHarness {
+  /** Null until the catalog lists a harness to start. */
+  choice: HarnessChoice | null
+  /** The picked harness's thinking and model controls; null on Pi, which starts on the chat's own model and thinking. */
+  controls: PiModelControls | null
+  /** The picked harness's model; null on Pi. */
+  modelRef: ModelRef | null
+}
+
+/** The empty chat's harness choice: Pi by default, on the chat's own model; another harness brings its own model list. */
+export function useLaunchHarness(): LaunchHarness {
+  const { harnesses } = useHarnessCatalog()
+  const [picked, setPicked] = useState<ModelRef | null>(null)
+  const selectable = selectableHarnesses(harnesses)
+  if (selectable.length === 0) return { choice: null, controls: null, modelRef: null }
+  const choice: HarnessChoice = {
+    harness: picked?.harness ?? PI_HARNESS,
+    harnesses: selectable.map(({ id, label }) => ({ id, label })),
+    onHarness: (harnessId) => {
+      const harness = selectable.find((candidate) => candidate.id === harnessId)
+      const model = harness && harness.id !== PI_HARNESS ? firstNamedModel(harness) : undefined
+      setPicked(harness && model ? modelRefFor(harness, model, null) : null)
+    },
+  }
+  if (!picked) return { choice, controls: null, modelRef: null }
+  return { choice, controls: threadModelControls(harnesses, picked, setPicked).controls, modelRef: picked }
 }
 
 const NO_STATUS_LINES = {}
@@ -203,8 +234,9 @@ function defaultModelRef(harnesses: Harness[]): ModelRef | null {
   return harness && model ? modelRefFor(harness, model, null) : null
 }
 
-/** The model a chat's launch starts on: the chat's model where the default harness offers it, else that harness's default; its thinking. */
+/** The model a chat's launch starts on: the harness and model picked in the chat, else the chat's model where the default harness offers it, else that harness's default; its thinking. */
 function launchModelRef(harnesses: Harness[], launch: PiLaunch): ModelRef | null {
+  if (launch.modelRef) return launch.modelRef
   const fallback = defaultModelRef(harnesses)
   const harness = harnesses.find((candidate) => candidate.id === fallback?.harness)
   if (!fallback || !harness) return null

@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/ContextUsagePopover.tsx`
 
-?
+The top bar's context readout as a trigger, opening what a Pi session's context is made of (the breakdown of…
 
 ## Directory
 
@@ -21,13 +21,13 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ContextUsagePopover`](#interface-ContextUsagePopover) | function | ×1 | ×1 | `triggerContent` (the readout) as a button opening the breakdown below it, lined up with its right edge. | `src/frontend/features/pi/ContextUsagePopover.tsx:280-302` |
-| [`ContextBreakdownView`](#interface-ContextBreakdownView) | function | ×0 | ×0 |  | `src/frontend/features/pi/ContextUsagePopover.tsx:227-277` |
+| [`ContextUsagePopover`](#interface-ContextUsagePopover) | function | ×1 | ×1 | `triggerContent` (the readout) as a button opening the breakdown below it, lined up with its right edge. | `src/frontend/features/pi/ContextUsagePopover.tsx:298-320` |
+| [`ContextBreakdownView`](#interface-ContextBreakdownView) | function | ×0 | ×0 |  | `src/frontend/features/pi/ContextUsagePopover.tsx:245-295` |
 | [`categoryColor`](#interface-categoryColor) | function | ×0 | ×0 |  | `src/frontend/features/pi/ContextUsagePopover.tsx:22-25` |
 
 <a id="interface-ContextUsagePopover"></a>
 
-**`ContextUsagePopover`** · `src/frontend/features/pi/ContextUsagePopover.tsx:280-302` · function · ×1 files · ×1 uses
+**`ContextUsagePopover`** · `src/frontend/features/pi/ContextUsagePopover.tsx:298-320` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ContextUsagePopover({ breakdown, triggerContent, triggerLabel, triggerClassName }: {
@@ -42,7 +42,7 @@ export function ContextUsagePopover({ breakdown, triggerContent, triggerLabel, t
 
 <a id="interface-ContextBreakdownView"></a>
 
-**`ContextBreakdownView`** · `src/frontend/features/pi/ContextUsagePopover.tsx:227-277` · function · ×0 files · ×0 uses
+**`ContextBreakdownView`** · `src/frontend/features/pi/ContextUsagePopover.tsx:245-295` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ContextBreakdownView({ breakdown }: { breakdown: ContextBreakdown })

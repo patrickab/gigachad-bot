@@ -29,7 +29,8 @@ import { LazyLatexWorkbench } from "@/features/latex/LazyLatexWorkbench"
 import { LazyFileChat, LazyMarkdownWorkbench, LazyNotebookWorkbench } from "@/features/workbench/LazyWorkbench"
 import { usePreparedWorkbench } from "@/features/workbench/usePreparedWorkbench"
 import { canvasLead } from "@/lib/workbenchLead"
-import { PiTab, type PiLaunch } from "@/features/pi/PiTab"
+import { PiTab, type LaunchHarness, type PiLaunch } from "@/features/pi/PiTab"
+import { HarnessSelector, PiModelDropdown, PiThinkingSelector } from "@/features/pi/PiTopBar"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import { ChatContextUsage } from "@/features/chat/ContextUsage"
 import { BARRIER_PAD, BARRIER_TOP, NO_TOP_BAR_FIT, TopBarFitContext, type TopBarFit } from "@/components/ui/TopBarFit"
@@ -62,6 +63,8 @@ interface WorkspaceSurfaceProps {
   /** First message of a Pi session started from the chat, sent by the Pi tab once its session is ready. */
   launch: PiLaunch | null
   onLaunched: () => void
+  /** The harness the empty chat's first message starts a session on; null once the chat has messages. */
+  launchHarness: LaunchHarness | null
 }
 
 /** What one mode puts in the top bar beside the sidebar toggle, and the surface below it. */
@@ -134,7 +137,7 @@ function itemForPlatform(item: WorkspaceItem | null): WorkspaceItem | null {
 }
 
 /** The top bar and the surface of the tab's current mode. */
-export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasoningEffort, chat, chatColumn, chatBody, launch, onLaunched }: WorkspaceSurfaceProps) {
+export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasoningEffort, chat, chatColumn, chatBody, launch, onLaunched, launchHarness }: WorkspaceSurfaceProps) {
   const { tab, setModeLabel, updateConfig, hideItem, setWorkspaceItem } = useTab()
   const [pdfChatOpen, setPdfChatOpen] = useState(false)
   /** How the conversation bar fits against the chat column (collapsed names, or a card), see `TopBarFit`. */
@@ -195,13 +198,20 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
   const shown = itemForPlatform(shownItem(tab))
   const surfaceFor = (): Surface => {
     switch (shown?.kind) {
+      // An empty chat picks the harness its first message starts a session on: Pi keeps the chat's own thinking and model, another
+      // harness brings its own, as the Pi tab's bar shows them once the session runs
       case undefined: return {
         ...conversationBar({
           reasoning: <TopBarPill>
-            <ReasoningSelector levels={reasoningLevels} reasoningEffort={reasoningEffort} onReasoningChange={(v) => updateConfig({ reasoningEffort: v })} placement="below" />
+            {launchHarness?.choice && <HarnessSelector choice={launchHarness.choice} />}
+            {launchHarness?.controls
+              ? <PiThinkingSelector controls={launchHarness.controls} />
+              : <ReasoningSelector levels={reasoningLevels} reasoningEffort={reasoningEffort} onReasoningChange={(v) => updateConfig({ reasoningEffort: v })} placement="below" />}
           </TopBarPill>,
           model: <TopBarPill>
-            <ModelDropdown selectedModel={config.selectedModel} onSelect={(m) => updateConfig({ selectedModel: m })} {...modelProps} chatColumn={chatColumn} />
+            {launchHarness?.controls
+              ? <PiModelDropdown controls={launchHarness.controls} modelProps={modelProps} chatColumn={chatColumn} />
+              : <ModelDropdown selectedModel={config.selectedModel} onSelect={(m) => updateConfig({ selectedModel: m })} {...modelProps} chatColumn={chatColumn} />}
           </TopBarPill>,
           usage: <ChatContextUsage chat={chat} model={config.selectedModel} />,
         }),
