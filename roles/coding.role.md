@@ -9,6 +9,12 @@ defaults:
   thinking: medium
 # Pi's default tools; a bare launch with extensions keeps only the built-ins listed here.
 tools: [read, bash, edit, write]
+# gigachad's tool server (pi-host `src/tools/`) and the thread's own server browser (reserved entry of the fork).
+serverTools:
+  gigachad: [terminal, web_search, web_fetch, intercom, request_secret, list_secrets]
+mcpServers:
+  - name: browser
+    url: t3://browser
 skills:
   - ~/.pi/agent/skills
 contextFiles:
@@ -28,11 +34,6 @@ harness:
       - ~/.pi/agent/extensions/session-titles.ts
       - ~/.pi/agent/extensions/sessions-picker.ts
       - ~/.pi/agent/extensions/markdown-copy.ts
-      - ~/.pi/agent/extensions/intercom-gate.ts
-      - ~/.pi/agent/extensions/agent-proc.ts
-      - ~/.pi/agent/npm/node_modules/pi-intercom/index.ts
-      - ~/.pi/agent/npm/node_modules/pi-agent-browser-native/dist/extensions/agent-browser/index.js
-      - ~/.pi/agent/npm/node_modules/pi-web-access/dist/index.js
       - ~/.pi/agent/npm/node_modules/pi-rtk-optimizer/index.ts
       # fold and prune
       - ~/.pi/agent/git/github.com/patrickab/pi-context-prune/index.ts

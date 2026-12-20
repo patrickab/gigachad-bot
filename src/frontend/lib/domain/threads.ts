@@ -190,7 +190,20 @@ export type ThreadItem = ItemBase & (
   | { kind: "notice"; level: "info" | "warning" | "error"; text: string }
   /** A harness-specific item passed through, e.g. Pi's `custom/<customType>` extension messages. */
   | { kind: "harness"; harness: string; type: string; payload: Json }
+  /** Output a tool published for people only (`UiPart`), shown after its tool call, else at its time. */
+  | { kind: "uiPart"; tool: string; toolCallId: string | null; at: string; content: Json }
 )
+
+/** Tool output for people, never model context (contract gigachad-tool-server, "UI-only parts in a thread"). */
+export interface UiPart {
+  callId: string
+  tool: string
+  /** The harness tool call it belongs to, null for output published after its call returned. */
+  toolCallId: string | null
+  /** ISO time. */
+  at: string
+  content: Json
+}
 
 export interface ThreadSummary {
   threadId: ThreadId
@@ -253,6 +266,8 @@ export type ThreadServerFrame =
   | { type: "threads_changed"; threadIds: ThreadId[] }
   /** The thread's open secret requests changed: read `GET /{id}/secrets` again. */
   | { type: "secrets_changed"; threadId: ThreadId }
+  /** The thread's UI-only parts changed: read `GET /{id}/ui-parts` again. */
+  | { type: "ui_parts_changed"; threadId: ThreadId }
 
 /** A secret an agent asked for, open until the user answers it with a reference or declines it (gigachad's, not the engine's). */
 export interface OpenSecretRequest {

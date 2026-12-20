@@ -3,7 +3,7 @@
 // - Re-read on the socket's `secrets_changed` for this thread, on every subscribe of it without cursor (frames may have
 //   been missed) and after an answer or decline; an outdated read's answer is dropped
 // - Holds the thread on the socket through `liveThread`, shared with the thread view, so its frames arrive
-// - Only references (`bw://`, `op://`) pass through here, never a secret value
+// - The answer is a `bw://` / `op://` reference or a literal value; it is only passed on, never stored or shown
 import { useCallback, useEffect, useRef, useState } from "react"
 import { answerThreadSecret, declineThreadSecret, fetchThreadSecrets } from "@/lib/backend/api"
 import type { OpenSecretRequest, ThreadId } from "@/lib/domain/threads"
@@ -14,8 +14,8 @@ export interface ThreadSecrets {
   requests: OpenSecretRequest[]
   /** The last read failed; `requests` keeps the list read before. */
   error: string | null
-  /** Rejects with the route's message when the reference is refused (malformed, other scheme, not resolvable). */
-  answer: (requestId: string, reference: string) => Promise<void>
+  /** Rejects with the route's message when the answer is refused (malformed or unresolvable reference). */
+  answer: (requestId: string, answer: string) => Promise<void>
   decline: (requestId: string) => Promise<void>
 }
 
@@ -55,8 +55,8 @@ export function useThreadSecrets(threadId: ThreadId): ThreadSecrets {
     }
   }, [threadId, reread])
 
-  const answer = useCallback(async (requestId: string, reference: string) => {
-    await answerThreadSecret(threadId, requestId, reference)
+  const answer = useCallback(async (requestId: string, secretAnswer: string) => {
+    await answerThreadSecret(threadId, requestId, secretAnswer)
     reread()
   }, [threadId, reread])
 

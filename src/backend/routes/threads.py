@@ -6,8 +6,9 @@
   `engine.ThreadNotFound` answers 404 here. Operations harness-bridge lacks fail there as unsupported, never emulated
 - Engine JSON (items, events, context usage) passes through unchanged; summaries are `lib.engine`'s camelCase models
 - `GET /{id}/images/{imageId}?mime=` serves `image/*` types only, so an agent's bytes never run as a page of this origin
-- `/{id}/secrets` lists and settles the thread's secret requests (`lib.thread_secrets`); bodies carry references only,
-  a refused reference answers 422 with the CLI's reason
+- `/{id}/secrets` lists and settles the thread's secret requests (`lib.thread_secrets`); a refused reference answers
+  422 with the CLI's reason. A `value` answer goes only to pi-host (`pi_host.put_secret_value`) before the request
+  settles; pi-host down answers 503 and the request stays open
 - `/legacy/{sessionId}/...` reads Pi/OMP session files that are not threads (`lib.pi_session_files`, contract
   legacy-session-transcript): host access only, no ownership check, no engine; the session roots are the
   `session_roots` dependency so tests point it at a temp dir
@@ -19,13 +20,16 @@
   - A subscription relays `engine.events` as `event` frames; an expired cursor becomes a `resync` frame
   - `threads_changed` reaches only the owner's sockets of this process: sent after a route changed a summary and for
     `session.updated` / `session.deleted` events of subscribed threads (an unsubscribed thread's status change sends none)
-  - `secrets_changed` reaches every socket subscribed to the thread on every worker: while any socket is open, the
-    process holds one Postgres LISTEN (`ThreadSecrets.changes`), ready before the first socket handles a frame
+  - `secrets_changed` and `ui_parts_changed` reach every socket subscribed to the thread on every worker: while any
+    socket is open, the process holds one Postgres LISTEN each (`ThreadSecrets.changes`, `ThreadUiParts.changes`),
+    ready before the first socket handles a frame
+- `/{id}/ui-parts` lists the thread's UI-only parts (`lib.thread_ui_parts`); pi-host adds them through
+  `backend.routes.tool_server`
 """
 
 import asyncio
-from collections.abc import Callable, Coroutine
-from contextlib import suppress
+from collections.abc import AsyncIterator, Callable, Coroutine
+from contextlib import AbstractAsyncContextManager, suppress
 from dataclasses import asdict
 from datetime import datetime
 import logging
@@ -37,7 +41,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, WebSocket
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
-from pydantic import Base64Bytes, JsonValue, TypeAdapter, ValidationError, model_validator
+from pydantic import Base64Bytes, JsonValue, SecretStr, TypeAdapter, ValidationError, model_validator
 from starlette import status
 
 from backend.http_plumbing import http_errors
@@ -45,11 +49,12 @@ from backend.identity import RequestIdentity, get_request_identity, host_access_
 from backend.routes import deps
 from backend.routes.deps import get_thread_imports, get_thread_owners, owned_thread
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
-from lib import engine, pi_session_files, thread_imports
+from lib import engine, pi_host, pi_session_files, thread_imports
 from lib.pi_host import ContractModel
 from lib.thread_imports import ImportedThread, ThreadImports
 from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound, ThreadSecrets
+from lib.thread_ui_parts import ThreadUiParts, UiPart
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
 log = logging.getLogger(__name__)
@@ -62,7 +67,7 @@ CURSOR_EXPIRED = "cursor_expired"
 SUMMARY_EVENT_TYPES = frozenset({"session.updated", "session.deleted"})
 IMAGE_MIME_PATTERN = r"^image/[A-Za-z0-9.+-]+$"
 SECRET_REQUEST_NOT_FOUND = "Secret request not found"
-SECRETS_LISTEN_RETRY_SECONDS = 5
+CHANGES_LISTEN_RETRY_SECONDS = 5
 
 Frame = dict[str, JsonValue]
 OwnedThread = Annotated[str, Depends(owned_thread)]
@@ -164,15 +169,17 @@ class LegacyItemsAnswer(ContractModel):
 
 
 class SecretAnswerBody(ContractModel):
-    """Either a reference to answer with, or `decline: true`."""
+    """Exactly one of a reference, a value or `decline: true`."""
 
     reference: str | None = None
+    value: SecretStr | None = None
     decline: Literal[True] | None = None
 
     @model_validator(mode="after")
     def _is_one_answer(self) -> "SecretAnswerBody":
-        if (self.reference is None) == (self.decline is None):
-            raise ValueError("Send either a reference or decline: true")
+        given_answers = [answer for answer in (self.reference, self.value, self.decline) if answer is not None]
+        if len(given_answers) != 1:
+            raise ValueError("Send exactly one of a reference, a value or decline: true")
         return self
 
 
@@ -189,6 +196,22 @@ class SecretRequestView(ContractModel):
 
 class SecretRequestsAnswer(ContractModel):
     requests: list[SecretRequestView]
+
+
+class UiPartView(ContractModel):
+    call_id: str
+    tool: str
+    tool_call_id: str | None
+    at: datetime
+    content: JsonValue
+
+    @classmethod
+    def of(cls, part: UiPart) -> "UiPartView":
+        return cls(**asdict(part))
+
+
+class UiPartsAnswer(ContractModel):
+    parts: list[UiPartView]
 
 
 class _ThreadConnection:
@@ -271,18 +294,26 @@ ClientFrame = TypeAdapter[SubscribeFrame | UnsubscribeFrame](SubscribeFrame | Un
 _connections_by_user: dict[UUID, set[_ThreadConnection]] = {}
 
 
-class _SecretChangeRelay:
-    """The process's one LISTEN for secret request changes, held while any thread socket is open."""
+ThreadChanges = Callable[[], AbstractAsyncContextManager[AsyncIterator[str]]]
 
-    def __init__(self) -> None:
+
+class _ChangeRelay:
+    """The process's one LISTEN for one kind of thread change, held while any thread socket is open.
+
+    Each changed thread id becomes a `{type: <frame_type>, threadId}` frame to the sockets subscribed to it.
+    """
+
+    def __init__(self, frame_type: str, changes: ThreadChanges) -> None:
+        self._frame_type = frame_type
+        self._changes = changes
         self._task: asyncio.Task[None] | None = None
 
-    async def start(self, secrets: ThreadSecrets) -> None:
+    async def start(self) -> None:
         """Listen unless already listening; returns once the LISTEN stands or its first attempt failed."""
         if self._task is not None:
             return
         has_tried = asyncio.Event()
-        self._task = asyncio.create_task(self._relay_forever(secrets, has_tried))
+        self._task = asyncio.create_task(self._relay_forever(has_tried))
         await has_tried.wait()
 
     async def stop(self) -> None:
@@ -293,29 +324,32 @@ class _SecretChangeRelay:
         with suppress(asyncio.CancelledError):
             await task
 
-    async def _relay_forever(self, secrets: ThreadSecrets, has_tried: asyncio.Event) -> None:
+    async def _relay_forever(self, has_tried: asyncio.Event) -> None:
         while True:
             try:
-                async with secrets.changes() as changed_thread_ids:
+                async with self._changes() as changed_thread_ids:
                     has_tried.set()
                     async for thread_id in changed_thread_ids:
-                        _announce_secrets_changed(thread_id)
+                        self._announce(thread_id)
             except Exception:
                 # Like `backend.sync`'s listener: a lost LISTEN is retried, sockets keep working meanwhile.
-                log.exception("Listening for secret request changes failed; retrying")
+                log.exception("Listening for %s failed; retrying", self._frame_type)
             has_tried.set()
-            await asyncio.sleep(SECRETS_LISTEN_RETRY_SECONDS)
+            await asyncio.sleep(CHANGES_LISTEN_RETRY_SECONDS)
+
+    def _announce(self, thread_id: str) -> None:
+        """Tell this process's sockets subscribed to the thread."""
+        for connections in _connections_by_user.values():
+            for connection in connections:
+                if thread_id in connection.subscriptions:
+                    connection.post({"type": self._frame_type, "threadId": thread_id})
 
 
-_secret_change_relay = _SecretChangeRelay()
-
-
-def _announce_secrets_changed(thread_id: str) -> None:
-    """Tell this process's sockets subscribed to the thread that its open secret requests changed."""
-    for connections in _connections_by_user.values():
-        for connection in connections:
-            if thread_id in connection.subscriptions:
-                connection.post({"type": "secrets_changed", "threadId": thread_id})
+# Each LISTEN opens on the pool of the moment it starts (tests swap the pool).
+_change_relays = (
+    _ChangeRelay("secrets_changed", lambda: get_thread_secrets().changes()),
+    _ChangeRelay("ui_parts_changed", lambda: get_thread_ui_parts().changes()),
+)
 
 
 def _error_frame(thread_id: str, error_status: int, message: str) -> Frame:
@@ -341,6 +375,13 @@ def get_thread_secrets() -> ThreadSecrets:
 
 
 Secrets = Annotated[ThreadSecrets, Depends(get_thread_secrets)]
+
+
+def get_thread_ui_parts() -> ThreadUiParts:
+    return ThreadUiParts(deps.get_postgres_pool())
+
+
+UiParts = Annotated[ThreadUiParts, Depends(get_thread_ui_parts)]
 
 
 def _matches_filter(summary: engine.ThreadSummary, archived: bool | None, cwd: str | None) -> bool:
@@ -563,12 +604,23 @@ async def get_secrets(thread_id: OwnedThread, secrets: Secrets) -> SecretRequest
 
 @http_router.post("/{thread_id}/secrets/{request_id}", status_code=204)
 async def post_secret_answer(thread_id: OwnedThread, request_id: str, body: SecretAnswerBody, secrets: Secrets) -> None:
-    """Answer an open request with a reference that resolves now, or decline it."""
+    """Answer an open request with a reference that resolves now or with a value pi-host takes, or decline it."""
     with http_errors((SecretRequestNotFound, 404, SECRET_REQUEST_NOT_FOUND), (SecretReferenceRefused, 422, None)):
-        if body.reference is None:
-            await asyncio.to_thread(secrets.decline, thread_id, request_id)
-        else:
+        if body.reference is not None:
             await asyncio.to_thread(secrets.answer, thread_id, request_id, body.reference)
+        elif body.value is not None:
+            await asyncio.to_thread(secrets.require_open, thread_id, request_id)
+            await pi_host.put_secret_value(request_id, thread_id, body.value.get_secret_value())
+            await asyncio.to_thread(secrets.answer_by_value, thread_id, request_id)
+        else:
+            await asyncio.to_thread(secrets.decline, thread_id, request_id)
+
+
+@http_router.get("/{thread_id}/ui-parts")
+async def get_ui_parts(thread_id: OwnedThread, ui_parts: UiParts) -> UiPartsAnswer:
+    """The thread's UI-only parts, oldest first."""
+    parts = await asyncio.to_thread(ui_parts.parts, thread_id)
+    return UiPartsAnswer(parts=[UiPartView.of(part) for part in parts])
 
 
 @http_router.get("/{thread_id}/checkpoints")
@@ -599,12 +651,13 @@ async def post_rewind(thread_id: OwnedThread, body: RewindBody, announce: Announ
     announce(thread_id)
 
 
-async def _serve(connection: _ThreadConnection, secrets: ThreadSecrets) -> None:
+async def _serve(connection: _ThreadConnection) -> None:
     """Handle client frames until the browser leaves; a frame of no known shape closes the socket."""
     writer = asyncio.create_task(connection.write())
     _connections_by_user.setdefault(connection.user_id, set()).add(connection)
     try:
-        await _secret_change_relay.start(secrets)
+        for relay in _change_relays:
+            await relay.start()
         async for text in connection.websocket.iter_text():
             try:
                 frame = ClientFrame.validate_json(text)
@@ -620,7 +673,8 @@ async def _serve(connection: _ThreadConnection, secrets: ThreadSecrets) -> None:
         connection.close()
         writer.cancel()
         if not any(_connections_by_user.values()):
-            await _secret_change_relay.stop()
+            for relay in _change_relays:
+                await relay.stop()
 
 
 @router.websocket(f"{PREFIX}/ws")
@@ -631,7 +685,7 @@ async def thread_socket(websocket: WebSocket, identity: Annotated[RequestIdentit
         await websocket.close(code=POLICY_VIOLATION)
         return
     connection = _ThreadConnection(websocket, get_thread_owners(identity), get_thread_imports(), identity.user_id)
-    await _serve(connection, get_thread_secrets())
+    await _serve(connection)
 
 
 router.include_router(http_router, prefix=PREFIX)

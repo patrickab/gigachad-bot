@@ -9,12 +9,14 @@
 // - Streamed events are applied in one batch per display frame (a burst of deltas renders once)
 // - An imported thread's history (`/history`, contract imported-threads) is read once, on the first reload whose summary
 //   has `imported`, and kept in front of the items of every later reload: it never changes after the import
+// - UI-only parts (`/ui-parts`) are read beside every reload and again on `ui_parts_changed`; the last read is placed
+//   among the items of every later reload and event batch, so a part never waits for its tool call's re-read
 // - Views hold it through `useThread`
-import { ApiError, fetchThread, fetchThreadCheckpoints, fetchThreadHistory, fetchThreadItems } from "@/lib/backend/api"
-import type { Checkpoint, EngineEvent, ThreadItem, ThreadSummary } from "@/lib/domain/threads"
+import { ApiError, fetchThread, fetchThreadCheckpoints, fetchThreadHistory, fetchThreadItems, fetchThreadUiParts } from "@/lib/backend/api"
+import type { Checkpoint, EngineEvent, ThreadItem, ThreadSummary, UiPart } from "@/lib/domain/threads"
 import { createStore, type Store } from "@/lib/store"
 import { subscribeThread, type SocketStatus } from "./threadSocket"
-import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints } from "./transcript"
+import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints, withUiParts } from "./transcript"
 import type { ThreadState } from "./types"
 
 export interface LiveThreadState {
@@ -90,6 +92,9 @@ function createLiveThread(threadId: string): LiveThread {
   let reloadGeneration = 0
   let summaryGeneration = 0
   let checkpointGeneration = 0
+  let uiPartsGeneration = 0
+  /** The last read UI-only parts, kept across reloads until a newer read answers. */
+  let uiParts: UiPart[] = []
   let pendingEvents: EngineEvent[] = []
   let cancelFlush: (() => void) | null = null
   /** The imported history once read; a failed read is forgotten, so the next reload retries it. */
@@ -130,10 +135,11 @@ function createLiveThread(threadId: string): LiveThread {
     cancelFlush?.()
     cancelFlush = null
     update({ isLoaded: false })
+    refreshUiParts()
     return readThread().then(
       ({ summary, thread }) => {
         if (generation !== reloadGeneration) return
-        update({ summary, thread, isLoaded: true, revision: store.get().revision + 1, error: null })
+        update({ summary, thread: withUiParts(thread, threadId, uiParts), isLoaded: true, revision: store.get().revision + 1, error: null })
         flush()
       },
       (error: unknown) => {
@@ -162,6 +168,18 @@ function createLiveThread(threadId: string): LiveThread {
     )
   }
 
+  const refreshUiParts = () => {
+    const generation = ++uiPartsGeneration
+    fetchThreadUiParts(threadId).then(
+      (parts) => {
+        if (generation !== uiPartsGeneration) return
+        uiParts = parts
+        update({ thread: withUiParts(store.get().thread, threadId, parts) })
+      },
+      (error: unknown) => { if (generation === uiPartsGeneration) update({ error: messageOf(error) }) },
+    )
+  }
+
   const subscribe = () => subscribeThread(threadId, {
     onEvent: (event) => {
       pendingEvents.push(event)
@@ -169,6 +187,7 @@ function createLiveThread(threadId: string): LiveThread {
     },
     onReload: reload,
     onSummaryChanged: refreshSummary,
+    onUiPartsChanged: refreshUiParts,
     onError: (_status, message) => update({ error: message }),
     onStatus: (connection) => update({ connection }),
   })
@@ -181,6 +200,8 @@ function createLiveThread(threadId: string): LiveThread {
     reloadGeneration += 1
     summaryGeneration += 1
     checkpointGeneration += 1
+    uiPartsGeneration += 1
+    uiParts = []
     pendingEvents = []
     cancelFlush?.()
     cancelFlush = null

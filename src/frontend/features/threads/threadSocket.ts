@@ -3,7 +3,7 @@
 // - A subscribe without a cursor (the first, after a `resync`, or a reconnect before any event) asks the subscriber to
 //   `onReload`: it reads `items` after the subscribe is sent, so no event falls between the two
 // - Reconnects with backoff while anything is subscribed or held; closes shortly after the last leaves, so a remount keeps it
-// - `liveThread.ts` is the one per-thread subscriber; lists observe `threads_changed` and `useThreadSecrets.ts` observes
+// - `liveThread.ts` is the one per-thread subscriber (events, summary and `ui_parts_changed`); lists observe `threads_changed` and `useThreadSecrets.ts` observes
 //   `secrets_changed` and cursorless subscribes through `observeThreadSocket`
 import { threadsSocketUrl } from "@/lib/backend/urls"
 import type { Cursor, EngineEvent, ThreadClientFrame, ThreadId, ThreadServerFrame } from "@/lib/domain/threads"
@@ -16,6 +16,8 @@ export interface ThreadSubscriber {
   onReload: () => void
   /** The thread's summary may have changed (`threads_changed`, or frames lost while the socket was down). */
   onSummaryChanged: () => void
+  /** The thread's UI-only parts changed (`ui_parts_changed`). */
+  onUiPartsChanged: () => void
   /** The subscribe was refused: 404 not owned or unknown, 503 engine down. */
   onError: (status: number, message: string) => void
   onStatus: (status: SocketStatus) => void
@@ -89,6 +91,8 @@ function receive(frame: ThreadServerFrame) {
     case "event":
       cursors.set(frame.threadId, frame.event.cursor)
       return subscriber.onEvent(frame.event)
+    case "ui_parts_changed":
+      return subscriber.onUiPartsChanged()
     case "resync":
       cursors.delete(frame.threadId)
       return sendSubscribe(frame.threadId, subscriber)

@@ -1,0 +1,140 @@
+// web_search and web_fetch through the MCP endpoint, with every request off loopback answered by a stub (no network)
+// and the configuration in a temporary PI_CODING_AGENT_DIR.
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { webTools } from "../../src/tools/web";
+import { fakeToolDeps, startToolServer, type TestToolServer } from "../support/toolServer";
+
+type Stub = (request: Request) => Response | Promise<Response>;
+
+const KEY_VARIABLES = ["OPENAI_API_KEY", "EXA_API_KEY", "BRAVE_API_KEY", "PI_CODING_AGENT_DIR"] as const;
+const realFetch = globalThis.fetch;
+const savedEnvironment = Object.fromEntries(KEY_VARIABLES.map((name) => [name, process.env[name]]));
+
+let configDir: string;
+let toolServer: TestToolServer | undefined;
+let externalRequests: Request[];
+
+beforeEach(async () => {
+  configDir = await mkdtemp(join(tmpdir(), "web-tools-"));
+  for (const name of KEY_VARIABLES) delete process.env[name];
+  process.env.PI_CODING_AGENT_DIR = configDir;
+  externalRequests = [];
+});
+
+afterEach(async () => {
+  await toolServer?.close();
+  toolServer = undefined;
+  globalThis.fetch = realFetch;
+  for (const name of KEY_VARIABLES) {
+    if (savedEnvironment[name] === undefined) delete process.env[name];
+    else process.env[name] = savedEnvironment[name];
+  }
+  await rm(configDir, { recursive: true, force: true });
+});
+
+async function writeConfig(config: object): Promise<void> {
+  await writeFile(join(configDir, "web-search.json"), JSON.stringify(config));
+}
+
+/** Answers every request that does not go to loopback (the test's own MCP client) with `stub`. */
+function stubNetwork(stub: Stub): void {
+  globalThis.fetch = Object.assign(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+    if (new URL(request.url).hostname === "127.0.0.1") return realFetch(request);
+    externalRequests.push(request);
+    return stub(request);
+  }, { preconnect: realFetch.preconnect });
+}
+
+async function startWebTools(): Promise<TestToolServer> {
+  toolServer = await startToolServer({ tools: webTools(fakeToolDeps()) });
+  return toolServer;
+}
+
+test("lists web_search and web_fetch", async () => {
+  const server = await startWebTools();
+  expect((await server.listTools()).map((tool) => tool.name).sort()).toEqual(["web_fetch", "web_search"]);
+});
+
+test("a search returns the provider's results as text", async () => {
+  await writeConfig({ exaApiKey: "exa-secret-key", searchRouting: { providers: ["exa"], fallbackOn: ["transient"] } });
+  stubNetwork(() => Response.json({
+    results: [{ title: "Bun docs", url: "https://bun.sh/docs", highlights: ["Bun is a fast JavaScript runtime."] }],
+  }));
+  const server = await startWebTools();
+
+  const result = await server.callTool("web_search", { query: "what is bun" });
+
+  expect(result.isError).toBe(false);
+  expect(result.text).toContain("**Provider:** exa");
+  expect(result.text).toContain("Bun is a fast JavaScript runtime.");
+  expect(result.text).toContain("1. Bun docs\n   https://bun.sh/docs");
+  expect(externalRequests[0].headers.get("x-api-key")).toBe("exa-secret-key");
+});
+
+test("a failure kind the routing lists moves on to the next provider", async () => {
+  process.env.OPENAI_API_KEY = "openai-secret-key";
+  process.env.BRAVE_API_KEY = "brave-secret-key";
+  await writeConfig({ searchRouting: { providers: ["openai", "brave"], fallbackOn: ["transient"] } });
+  stubNetwork((request) => request.url.startsWith("https://api.openai.com")
+    ? new Response("upstream down", { status: 503 })
+    : Response.json({ web: { results: [{ title: "<strong>Bun</strong> &amp; Node", url: "https://bun.sh", description: "Runtime" }] } }));
+  const server = await startWebTools();
+
+  const result = await server.callTool("web_search", { query: "bun" });
+
+  expect(result.isError).toBe(false);
+  expect(result.text).toContain("**Provider:** brave");
+  expect(result.text).toContain("Runtime\nSource: Bun & Node (https://bun.sh)");
+});
+
+test("a provider error is a tool error that never shows the key", async () => {
+  await writeConfig({ braveApiKey: "brave-secret-key", searchRouting: { providers: ["brave"], fallbackOn: ["quota"] } });
+  stubNetwork(() => new Response("invalid token brave-secret-key", { status: 401 }));
+  const server = await startWebTools();
+
+  const result = await server.callTool("web_search", { query: "bun" });
+
+  expect(result.isError).toBe(true);
+  expect(result.text).toContain("brave search failed (auth): Brave Search API error 401");
+  expect(result.text).not.toContain("brave-secret-key");
+});
+
+test("a fetch returns the page as readable text", async () => {
+  const article = "<p>Bun ships a bundler, a test runner and a package manager in one binary.</p>".repeat(5);
+  const html = `<html><head><title>Bun</title><script>trackVisitor()</script></head>
+    <body><nav><a href="/">Home</a></nav><article><h1>About Bun</h1>${article}</article></body></html>`;
+  stubNetwork(() => new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } }));
+  const server = await startWebTools();
+
+  const result = await server.callTool("web_fetch", { url: "https://bun.sh/about" });
+
+  expect(result.isError).toBe(false);
+  expect(result.text).toContain("Bun ships a bundler, a test runner and a package manager in one binary.");
+  expect(result.text).not.toContain("trackVisitor");
+  expect(result.text).not.toContain("<p>");
+});
+
+test("a long page comes in slices that offset continues", async () => {
+  await writeConfig({ maxInlineContentChars: 10 });
+  stubNetwork(() => new Response("0123456789abcdefghij", { headers: { "content-type": "text/plain" } }));
+  const server = await startWebTools();
+
+  const first = await server.callTool("web_fetch", { url: "https://example.com/notes.txt" });
+  const second = await server.callTool("web_fetch", { url: "https://example.com/notes.txt", offset: 10 });
+
+  expect(first.text).toStartWith("0123456789\n\n---\nShowing chars 0-10 of 20. Call web_fetch with offset: 10");
+  expect(second.text).toBe("abcdefghij");
+});
+
+test("a failed page fetch is a tool error", async () => {
+  stubNetwork(() => new Response("gone", { status: 404, statusText: "Not Found" }));
+  const server = await startWebTools();
+
+  const result = await server.callTool("web_fetch", { url: "https://example.com/missing" });
+
+  expect(result).toEqual({ text: "Error: HTTP 404: Not Found", isError: true });
+});

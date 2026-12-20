@@ -5,6 +5,12 @@
 # Idempotent: a pi-host already listening on its port is reused rather than restarted, so a second gigachad
 # instance does not collide. Only a pi-host this script started is stopped on exit; its Pi children get SIGTERM
 # and persist their sessions.
+#
+# pi-host also serves the gigachad tool server (MCP, pi-host/src/tools/) on 127.0.0.1:$GIGACHAD_TOOLS_PORT and calls
+# its backend's internal tool routes at $GIGACHAD_BACKEND_URL; both default to development's (8320, backend :8001),
+# production's unit sets its own, and its own GIGACHAD_TOOLS_STATE_DIR (tool-server.json, terminal/; unset: pi-host's
+# state dir). GIGACHAD_TOOLS_TOKEN (terminal Pi's fixed token) is only passed through from the
+# caller's environment (run.sh and deploy/run-production-pi-host.sh source ~/.secrets): never write it to a file here.
 set -euo pipefail
 
 root_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -14,6 +20,12 @@ bind="${PI_HOST_BIND_HOST:-127.0.0.1}:${PI_HOST_PORT:-8300}"
 pi_host_dir="$root_dir/pi-host"
 # Sandboxed sessions run through the agent-sandbox CLI of this checkout's venv (the pinned Agents-in-a-box)
 export PI_HOST_AGENT_SANDBOX_BIN="${PI_HOST_AGENT_SANDBOX_BIN:-$root_dir/.venv/bin/agent-sandbox}"
+export GIGACHAD_TOOLS_PORT="${GIGACHAD_TOOLS_PORT:-8320}"
+export GIGACHAD_BACKEND_URL="${GIGACHAD_BACKEND_URL:-http://127.0.0.1:8001}"
+# The tool server writes tool-server.json into it without creating it
+if [[ -n "${GIGACHAD_TOOLS_STATE_DIR:-}" ]]; then
+    mkdir -p -m 0700 "$GIGACHAD_TOOLS_STATE_DIR"
+fi
 owned_pid=''
 
 if ! command -v bun >/dev/null 2>&1; then

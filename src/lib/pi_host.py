@@ -8,6 +8,8 @@
   package's `core.ts`, a refusal is `FactoryCallError` with the core's code, a missing package `FactoryPluginMissing`;
   `origin`, the calling Pi session, travels beside the params
 - Provides `media`: the content-addressed tool-result images pi-host stores (`pi-host/src/media.ts`)
+- Provides `put_secret_value`: a thread's secret answered by value goes to pi-host's tool server, which holds it in
+  memory (contract gigachad-tool-server); the value travels only in the request body, which nothing here logs
 - `SessionInfo.factory`: a session that is a factory task carries its state, so the session picker can hide it
 - Answers are validated against the contract models below, a changed shape fails loudly with the field name
 - Failures are `PiHostUnavailable` (503), `PiHostBadResponse` (502) or `PiHostRejected` (pi-host's own status and body)
@@ -392,6 +394,11 @@ async def media(media_hash: str) -> tuple[bytes, str]:
     """The tool image stored under *media_hash* (sha256 of its bytes) and its content type. `PiHostRejected` 404 if unknown."""
     response = await _send("GET", f"/media/{media_hash}")
     return response.content, response.headers.get("content-type", "application/octet-stream")
+
+
+async def put_secret_value(request_id: str, thread_id: str, value: str) -> None:
+    """Hand pi-host the value answering the thread's secret request *request_id*."""
+    await _send("PUT", f"/tools/secret-values/{request_id}", json={"threadId": thread_id, "value": value})
 
 
 async def health() -> Health:
