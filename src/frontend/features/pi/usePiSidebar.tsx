@@ -16,7 +16,7 @@ import {
 } from "@/features/threads/threadSessions"
 import { useResource } from "@/features/threads/useResource"
 import {
-  createResource, deleteSessionRow, fetchPiRepositories, pinSessionRow, sessionForest, threadOfRow,
+  createResource, deleteSessionRow, fetchPiRepositories, pinSessionRow, sessionForest,
   type PiRepository, type SessionNode, type SessionRow, type SessionStatus,
 } from "@/lib/client"
 import { PATH_COLLATOR, baseName, dirName, isInside, relativeIn, trimSlash } from "@/lib/paths"
@@ -168,13 +168,9 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
     }
   }
 
-  const open = async (row: SessionRow, projectSlug: string | null) => {
+  const open = (row: SessionRow, projectSlug: string | null) => {
     setError("")
-    try {
-      onOpen?.(threadItem(await threadOfRow(row), projectSlug))
-    } catch (cause) {
-      setError(errorMessage(cause, "Could not open this session"))
-    }
+    onOpen?.(threadItem(row.thread, projectSlug))
   }
 
   const sessionItem = (node: SessionNode, projectSlug: string | null): FileTreeItem<string> => {

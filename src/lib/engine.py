@@ -12,8 +12,8 @@
 - `create_thread` without a model sends no harness, model or thinking: pi-host starts the thread on the role's defaults
 - Context given by `inject_context` waits in this process until the thread's next `send`; a restart loses it
 - `image` reads pi-host's `GET /engine/images/{id}`, which serves any image id: callers check the thread is the user's
-- `list_threads` answers from an in-memory directory of every thread once the backend started it (`start_directory`),
-  kept current by the all-threads event stream; without it (tests, scripts) it asks `getSession` per thread
+- `list_threads` answers from an in-memory directory once the backend started it (`start_directory`): each asked thread
+  is fetched once and kept current by the all-threads event stream; without it (tests, scripts) it asks per thread
 - `thread_usage` keeps each ended turn's usage in this process, so it asks the engine (`awaitTurn`) once per turn; the
   last turn of a running thread is still open and is left out, since `awaitTurn` would wait for its end
 """
@@ -50,7 +50,6 @@ TRANSCRIPT_PAGE_SIZE = 200
 # seconds (every other request stalls) and time out; a few lists at this bound stay under the pool's 100 connections.
 LIST_CONCURRENCY = 16
 # The thread directory's fill reads `list` in pages; the engine asks its runs per listed thread, so a page stays bounded.
-DIRECTORY_PAGE_SIZE = 500
 DIRECTORY_RETRY_SECONDS = 2.0
 DEFAULT_CONTEXT_LABEL = "Context"
 CONTEXT_REFERENCE_PREFIX = "t3-context://v1/gigachad-context/"
@@ -469,24 +468,24 @@ async def _thread_or_none(thread_id: ThreadId) -> ThreadSummary | None:
         return None
 
 
-class _SessionPage(ContractModel):
-    items: list[_Session]
-    next_cursor: Cursor | None
-
-
 class _Directory:
-    """Every engine thread's summary in memory: one paged `list` fills it, the all-threads event stream keeps it current.
+    """The summaries of the threads lists asked for, in memory: each fetched once, the all-threads event stream keeps them current.
 
-    - A thread list then costs no engine call. Asking `getSession` per thread instead made each list hundreds of calls,
-      and the reloads after a backend restart queued them in pi-host until other calls timed out
-    - The stream is opened before the fill, so no change between the two is lost
-    - A broken stream reconnects and refills; until then lists answer from the last state
-    - Threads `list` leaves out (subagents) are fetched once on first ask, then follow the stream like the rest
+    - A repeated thread list then costs no engine call. Asking `getSession` per thread on every list made each list hundreds
+      of calls, and the reloads after a backend restart queued them in pi-host until other calls timed out
+    - Lazy on purpose: the engine's paged `list` asks a run projection per listed thread, so filling every thread (hidden
+      factory threads included) made thousands of engine calls per backend worker after each restart
+    - The stream is opened before any fetch, so no change between the two is lost; an event outranks a fetch still in flight
+    - A broken stream reconnects and forgets everything, since changes in between are lost; until then lists answer from
+      the last state
     """
 
     def __init__(self) -> None:
         self.sessions: dict[ThreadId, _Session] = {}
         self.waiting: set[ThreadId] = set()
+        self.absent: set[ThreadId] = set()
+        self.fetching: dict[ThreadId, asyncio.Future[None]] = {}
+        self.slots = asyncio.Semaphore(LIST_CONCURRENCY)
         self.ready = asyncio.Event()
         self.task: asyncio.Task[None] | None = None
 
@@ -494,29 +493,49 @@ class _Directory:
         if self.task is None:
             return
         self.sessions[session.id] = session
+        self.absent.discard(session.id)
         if is_waiting:
             self.waiting.add(session.id)
         else:
             self.waiting.discard(session.id)
 
+    def forget(self) -> None:
+        self.sessions.clear()
+        self.waiting.clear()
+        self.absent.clear()
+
     def summary(self, thread_id: ThreadId) -> ThreadSummary | None:
         session = self.sessions.get(thread_id)
         return None if session is None else _summary_of(session, thread_id in self.waiting)
 
-    async def _fill(self) -> None:
-        sessions: list[_Session] = []
-        cursor: Cursor | None = None
-        while True:
-            query: dict[str, JsonValue] = {"limit": DIRECTORY_PAGE_SIZE} | ({"cursor": cursor} if cursor else {})
-            page = await _call_as(_SessionPage, "list", query, timeout=HARNESS_TIMEOUT_SECONDS)
-            sessions += page.items
-            if page.next_cursor is None:
-                break
-            cursor = page.next_cursor
-        running = [session for session in sessions if session.status == "running"]
-        waiting = await asyncio.gather(*(_is_waiting(session) for session in running))
-        self.sessions = {session.id: session for session in sessions}
-        self.waiting = {session.id for session, is_waiting in zip(running, waiting, strict=True) if is_waiting}
+    async def ensure(self, thread_ids: list[ThreadId]) -> None:
+        """Fetches the ids not known yet; a fetch another list started is awaited, not repeated."""
+        unknown = [thread_id for thread_id in thread_ids if thread_id not in self.sessions and thread_id not in self.absent]
+        await asyncio.gather(*(self._fetch_once(thread_id) for thread_id in dict.fromkeys(unknown)))
+
+    async def _fetch_once(self, thread_id: ThreadId) -> None:
+        if thread_id in self.sessions or thread_id in self.absent:  # fetched since `ensure` looked
+            return None
+        if (pending := self.fetching.get(thread_id)) is not None:
+            return await asyncio.shield(pending)
+        done: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+        self.fetching[thread_id] = done
+        try:
+            async with self.slots:
+                session = await _call_as(_Session, "getSession", thread_id)
+                is_waiting = await _is_waiting(session)
+            if thread_id not in self.sessions:  # an event that arrived meanwhile is newer
+                self.put(session, is_waiting)
+            done.set_result(None)
+        except ThreadNotFound:
+            self.absent.add(thread_id)
+            done.set_result(None)
+        except BaseException as exc:
+            done.set_exception(exc)
+            done.exception()  # retrieved: a waiting list re-raises it, an unobserved one must not warn
+            raise
+        finally:
+            self.fetching.pop(thread_id, None)
 
     def _apply(self, event: Event) -> None:
         thread_id = event.get("session")
@@ -529,6 +548,7 @@ class _Directory:
             case "session.deleted":
                 self.sessions.pop(thread_id, None)
                 self.waiting.discard(thread_id)
+                self.absent.add(thread_id)
             case "dialog.requested":
                 self.waiting.add(thread_id)
             case "dialog.ended" | "turn.ended":
@@ -539,7 +559,7 @@ class _Directory:
             try:
                 stream = await open_all_events()
                 try:
-                    await self._fill()
+                    self.forget()
                     self.ready.set()
                     async for event in stream:
                         self._apply(event)
@@ -548,23 +568,24 @@ class _Directory:
             except asyncio.CancelledError:
                 raise
             except (EngineUnavailable, EngineRejected, EngineBadResponse, ValidationError) as exc:
-                log.warning("Thread directory lost the engine, refilling in %.0f s: %s", DIRECTORY_RETRY_SECONDS, exc)
+                log.warning("Thread directory lost the engine, reconnecting in %.0f s: %s", DIRECTORY_RETRY_SECONDS, exc)
             await asyncio.sleep(DIRECTORY_RETRY_SECONDS)
 
     async def wait_ready(self) -> None:
         try:
             await asyncio.wait_for(self.ready.wait(), TIMEOUT_SECONDS)
         except TimeoutError as exc:
-            raise EngineUnavailable(f"{LABEL} thread list is not filled after {TIMEOUT_SECONDS:.0f} s") from exc
+            raise EngineUnavailable(f"{LABEL} thread events are not connected after {TIMEOUT_SECONDS:.0f} s") from exc
 
 
 _directory = _Directory()
 
 
 def start_directory() -> None:
-    """Fills and follows the thread directory in the background (backend lifespan); lists ask the engine per thread before."""
+    """Follows the thread directory's event stream in the background (backend lifespan); lists ask per thread before."""
     if _directory.task is None:
         _directory.ready = asyncio.Event()  # bound to the running loop on first use
+        _directory.slots = asyncio.Semaphore(LIST_CONCURRENCY)
         _directory.task = asyncio.create_task(_directory._run(), name="engine-thread-directory")
 
 
@@ -574,8 +595,7 @@ async def stop_directory() -> None:
         task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await task
-    _directory.sessions.clear()
-    _directory.waiting.clear()
+    _directory.forget()
 
 
 async def list_threads(thread_ids: Iterable[ThreadId]) -> list[ThreadSummary]:
@@ -584,9 +604,7 @@ async def list_threads(thread_ids: Iterable[ThreadId]) -> list[ThreadSummary]:
     if _directory.task is None:
         return await _list_each(ids)
     await _directory.wait_ready()
-    missing = [thread_id for thread_id in ids if thread_id not in _directory.sessions]
-    if missing:
-        await _list_each(missing)  # each found one lands in the directory through `_thread_summary`
+    await _directory.ensure(ids)
     summaries = (_directory.summary(thread_id) for thread_id in ids)
     return [summary for summary in summaries if summary is not None]
 

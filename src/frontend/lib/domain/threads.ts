@@ -280,12 +280,6 @@ export type ThreadSummary = Omit<WithPresent<Schemas["ThreadSummary"], "role" | 
 /** The original session file (absolute `path`); `continuable` false: the engine refused it, so no engine action works on the thread. */
 export type ImportedFrom = Schemas["ImportedFrom"]
 
-/**
- * An interactive Pi or OMP session file not imported yet (contract pi-tab-threads); `importSession` makes it a thread.
- * `title` is empty when the file names none; `updatedAt` is the ISO time of the file's last change.
- */
-export type ImportableSession = Schemas["ImportableSession"]
-
 /** Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one. */
 export type ThreadSearchResult = Omit<Schemas["ThreadSearchResult"], "hits"> & { hits: (Schemas["SearchHit"] & { itemId: string })[] }
 

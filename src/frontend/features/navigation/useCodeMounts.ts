@@ -1,5 +1,5 @@
 // The Code section's data: the file mounts' tree, worktrees, git status and archive state, and each workspace's Pi sessions
-// (threads and importable session files, `usePiSidebar`), plus the checkouts holding sessions outside every mount.
+// (threads, `usePiSidebar`), plus the checkouts holding sessions outside every mount.
 // - Works with Sidebar (the section's rows), useWorktrees and the shared mount tree resource
 "use client"
 

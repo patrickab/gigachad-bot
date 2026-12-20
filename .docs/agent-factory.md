@@ -258,9 +258,8 @@ stateDiagram-v2
   diagnostics about lines you did not change.
 - **Tags**: every task has a `tag`, a login or, in a wave, the wave's tag (`plugin/m1/w1`), and may name its plan's
   memory_store (`plan`).
-- **Sessions** live in `<agent dir>/factory/sessions/<repo dir name>/`, apart from the user's Pi sessions. The Pi
-  tab's importable sessions come only from `~/.pi/agent/sessions` (and its archive) and `~/.omp/agent/sessions`, so
-  the picker and sidebar never show a task.
+- **Sessions** live in `<agent dir>/factory/sessions/<repo dir name>/`, apart from the user's Pi sessions. gigachad
+  imports each as a thread hidden from the picker and sidebar (`src/lib/factory_sessions.py`), for usage and history.
 
 ## Branches
 
