@@ -177,6 +177,25 @@ Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not 
 - Development and production pi-hosts share the token file `~/.local/state/gigachad-bot/pi-host.token` (`PI_HOST_TOKEN_FILE` overrides) and `~/.pi/agent` (logins, sessions), like `$ENV` and `~/.secrets`. `src/lib/host_access.py` and the LearnHarness sandbox hide that path.
 - The session-file lock (M1) allows one writer per session across both: a session live in one answers `409 locked` in the other.
 
+Tool server (MCP server `gigachad` inside pi-host, `pi-host/src/tools/`: the tools role files list as `serverTools`):
+
+- Each pi-host runs its own, loopback only: development `127.0.0.1:8320` (`run-pi-host.sh` default), production `127.0.0.1:8321` (`GIGACHAD_TOOLS_PORT` in the unit).
+- Each calls its own backend's `/api/internal/tools/*` with pi-host's token: `GIGACHAD_BACKEND_URL`, development `http://127.0.0.1:8001`, production `http://127.0.0.1:8002` (unit). Unit values win over `$ENV`: never set either there.
+- Terminal token: `GIGACHAD_TOOLS_TOKEN` (role `supervisor`, every tool), as `export GIGACHAD_TOOLS_TOKEN=<random>` in `~/.secrets` (e.g. `openssl rand -hex 32`, or a command substitution reading the secret store). Both pi-hosts load it at start; unset or empty means no fixed token. Restart pi-host after a change.
+- Terminal Pi needs the same value in its own environment; its `~/.pi/agent/mcp.json` entry and the `tool-server-wake.ts` user extension target development's pi-host (`:8320`): see `pi-extensions/README.md`.
+- `terminal` needs `tmux`, `mkfifo`, `bash` and `cat` on pi-host's `PATH` (the unit's for production).
+- `web_search` reads `$PI_CODING_AGENT_DIR/web-search.json`, else `~/.pi/agent/web-search.json`: `searchRouting` required, `!command` and `$VAR` key sources refused. Providers' API keys must be in pi-host's environment (`~/.secrets` or `$ENV`), else every provider is unavailable.
+- `web_fetch` refuses only non-http(s) URLs: no SSRF guard (pi-host's own routes still need their tokens).
+- Each keeps its own tool state in `GIGACHAD_TOOLS_STATE_DIR` (`tool-server.json`: bound thread tokens; `terminal/`: runs, tmux socket): development `~/.local/state/gigachad-bot/` (unset), production `~/.local/state/gigachad-bot/prod-tools/` (unit). A shared one would make each instance overwrite the other's tokens.
+
+Secret allow list (names agents may use through `terminal` `start` `secrets` and `list_secrets`):
+
+- File `~/.config/gigachad/secrets.env` (`GIGACHAD_SECRETS_FILE` overrides), owner-maintained, outside every repository; missing means an empty list; re-read on every use.
+- Mode `600`: a file readable or writable by group or others is refused whole, like one with a malformed line.
+- Lines `NAME=<value>`, `NAME` matching `^[A-Z_][A-Z0-9_]*$`; blank lines and `#` comments skipped. A value starting `bw://` or `op://` is resolved by the backend's CLI at use ("Provision thread secret requests"), anything else is literal.
+- Role restriction: a sidecar `roles/<role>.secrets` lists the names that role may use, one per line; no sidecar means every allow-listed name. Terminal Pi (role `supervisor`) is never restricted.
+- Masking: `terminal` replaces every injected value in its logs, results, wake lines and UI-only parts. It guards against accidental leakage only, not an agent that encodes a value on purpose or reads the allow-list file with its own shell.
+
 `gigachad-bot-t3-engine.service` (the t3 engine: the gigachad t3 fork's headless server, running the threads pi-host's engine bridge drives):
 
 - Runner: `run-t3-engine.sh` at the repo root, from the fork checkout `GIGACHAD_T3_DIR` (default `~/git/gigachad-t3code`) with the Node and pnpm its `package.json` names (via mise); commands per that checkout's `docs/gigachad/engine.md`.
@@ -219,6 +238,7 @@ Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not 
 | LikeC4 | `127.0.0.1:8011` | `127.0.0.1:8012` |
 | PostgreSQL | `gigachad-dev` container/volume | `gigachad-prod` container/volume |
 | pi-host (Pi sessions, completion gateway, usage) | `127.0.0.1:8300` (`run.sh`) | `127.0.0.1:8301`, same token file and `~/.pi/agent` |
+| pi-host's tool server (MCP) | `127.0.0.1:8320` | `127.0.0.1:8321` |
 | t3 engine | `127.0.0.1:8310`, one instance for both (the unit when installed) | Same |
 | LearnHarness / gate | `127.0.0.1:30181` / - | Same defaults, one instance per machine, gate `127.0.0.1:30182` (Serve `:8444`) |
 | Factory preview gate | `127.0.0.1:30185` | Same default, one instance per machine, behind Serve `:8445` |
@@ -432,7 +452,7 @@ From a permitted Tailnet device:
    Require `access-control-allow-origin: <vercel-production-origin>`. Local `:2999` origins are intentional; preview origins only while authorized.
 3. Send a disposable chat; verify `/api/chat` SSE streams and completes (health checks do not prove streaming).
 4. Refresh and reopen that chat (persistence), then delete it.
-5. Confirm `sudo ss -ltnp '( sport = :8002 or sport = :8301 )'` shows loopback only and `tailscale serve status` shows private ingress. **Never test with Funnel.**
+5. Confirm `sudo ss -ltnp '( sport = :8002 or sport = :8301 or sport = :8321 )'` shows loopback only and `tailscale serve status` shows private ingress. **Never test with Funnel.**
 6. Check pi-host with its token (no `Origin` header: it refuses one); it answers the installed Pi version:
 
    ```bash

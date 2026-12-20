@@ -1,6 +1,7 @@
 // One open secret request of an agent thread, answered with a reference (contract thread-view, "Secret requests").
-// - The user types a `bw://item/field` or `op://vault/item/field` reference, never the value; the backend resolves it
-// - A refused reference (the route's 422) shows its message in the card; the request stays open
+// - One masked input: a `bw://` / `op://` reference (resolved by the backend) or a literal value
+// - The value is never shown back and the input is cleared once the answer is sent
+// - A refused answer (the route's 422) shows its message in the card; the request stays open
 // - Fed by `useThreadSecrets`; shown beside the thread view's composer
 "use client"
 
@@ -19,19 +20,20 @@ function messageOf(error: unknown): string {
 
 export function SecretRequestCard({ request, onAnswer, onDecline }: {
   request: OpenSecretRequest
-  onAnswer: (reference: string) => Promise<void>
+  onAnswer: (answer: string) => Promise<void>
   onDecline: () => Promise<void>
 }) {
-  const [reference, setReference] = useState("")
+  const [answer, setAnswer] = useState("")
   const [isBusy, setIsBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const trimmedReference = reference.trim()
+  const trimmedAnswer = answer.trim()
 
   const settle = async (action: () => Promise<void>) => {
     setIsBusy(true)
     setError(null)
     try {
       await action()
+      setAnswer("")
     } catch (failure) {
       setError(messageOf(failure))
     } finally {
@@ -45,7 +47,7 @@ export function SecretRequestCard({ request, onAnswer, onDecline }: {
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          if (trimmedReference && !isBusy) void settle(() => onAnswer(trimmedReference))
+          if (trimmedAnswer && !isBusy) void settle(() => onAnswer(trimmedAnswer))
         }}
         className="flex flex-col gap-2"
       >
@@ -54,11 +56,11 @@ export function SecretRequestCard({ request, onAnswer, onDecline }: {
           {request.purpose && <p className="break-words text-xs text-ink-subtle">{request.purpose}</p>}
         </div>
         <input
-          type="text"
-          aria-label="Reference"
-          placeholder="bw://item/field or op://vault/item/field"
-          value={reference}
-          onChange={(event) => setReference(event.target.value)}
+          type="password"
+          aria-label="Secret value or reference"
+          placeholder="Value, or bw://item/field / op://vault/item/field"
+          value={answer}
+          onChange={(event) => setAnswer(event.target.value)}
           disabled={isBusy}
           className={FIELD_CLASS}
           autoComplete="off"
@@ -69,7 +71,7 @@ export function SecretRequestCard({ request, onAnswer, onDecline }: {
           <button type="button" disabled={isBusy} onClick={() => void settle(onDecline)} className={QUIET_BUTTON_CLASS}>
             Decline
           </button>
-          <button type="submit" disabled={isBusy || !trimmedReference} className={PRIMARY_BUTTON_CLASS}>Answer</button>
+          <button type="submit" disabled={isBusy || !trimmedAnswer} className={PRIMARY_BUTTON_CLASS}>Answer</button>
         </div>
       </form>
     </ElevatedContainer>

@@ -1,9 +1,13 @@
 """Secrets an agent thread asks the user for: the request store and the resolution of the user's answer.
 
-- The user answers a request with a reference (`bw://<item>/<field>`, `op://<vault>/<item>/<field>`), never a value;
-  `resolve` fetches the value from the Bitwarden (`bw`) or 1Password (`op`) CLI at the moment of use
+- The user answers a request with a reference (`bw://<item>/<field>`, `op://<vault>/<item>/<field>`): `resolve`
+  fetches the value from the Bitwarden (`bw`) or 1Password (`op`) CLI at the moment of use
+- Or with a literal value: the route hands it to pi-host, which holds it in memory; the row only records
+  `answered_by_value`, and `resolve` of such a handle is `SecretHandleUnusable` (only pi-host can answer it)
 - A value is never stored, logged or returned anywhere but to `resolve`'s caller; answering fetches it once and
   discards it, so a reference that does not resolve is refused at once
+- `request` opens a request and waits for it (pi-host's `request_secret` tool, `backend.routes.tool_server`); one
+  still open at its timeout is declined, so its card disappears
 - The CLIs run with this process's environment: `bw` needs `BW_SESSION` (an unlocked vault), `op` a signed-in session
   (`OP_SERVICE_ACCOUNT_TOKEN` or `OP_SESSION_<account>`). They never prompt and are killed after a timeout, so a
   locked or signed-out CLI is a `SecretUnresolvable`, never a hang
@@ -15,7 +19,7 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import aclosing, asynccontextmanager
 from dataclasses import dataclass
 import json
 import re
@@ -42,10 +46,15 @@ BITWARDEN_LOGIN_FIELDS = ("username", "password")
 
 RequestState = Literal["open", "answered", "declined"]
 SettledState = Literal["answered", "declined"]
+OutcomeState = Literal["answered", "declined", "timedOut"]
 
 
 class SecretRequestNotFound(LookupError):
     """No such request for the thread, or it is not in the state the operation needs."""
+
+
+class SecretHandleUnusable(SecretRequestNotFound):
+    """The thread's request holds no reference to fetch: still open, declined, or answered with a value."""
 
 
 class SecretReferenceRefused(ValueError):
@@ -62,6 +71,14 @@ class SecretRequest:
     name: str
     purpose: str
     created_at: datetime
+
+
+@dataclass(frozen=True)
+class SecretRequestOutcome:
+    """How a request opened by `ThreadSecrets.request` ended; `request_id` is the handle once answered."""
+
+    request_id: str
+    state: OutcomeState
 
 
 class ThreadSecrets:
@@ -96,24 +113,50 @@ class ThreadSecrets:
 
     def answer(self, thread_id: str, request_id: str, reference: str) -> None:
         """Settle an open request with a reference that resolves now; a refused reference leaves it open."""
-        self._require_open(thread_id, request_id)
+        self.require_open(thread_id, request_id)
         fetch_reference(reference)
         self._settle(thread_id, request_id, "answered", reference)
+
+    def answer_by_value(self, thread_id: str, request_id: str) -> None:
+        """Settle an open request as answered with a value pi-host already holds; the value never comes here."""
+        self._settle(thread_id, request_id, "answered", None, is_by_value=True)
 
     def decline(self, thread_id: str, request_id: str) -> None:
         self._settle(thread_id, request_id, "declined", None)
 
+    async def request(self, thread_id: str, name: str, purpose: str, timeout_seconds: float) -> SecretRequestOutcome:
+        """Open a request and wait until it settles; one still open after *timeout_seconds* is declined."""
+        request_id = await asyncio.to_thread(self.open, thread_id, name, purpose)
+        try:
+            state: OutcomeState = await self.wait(request_id, timeout_seconds)
+        except TimeoutError:
+            try:
+                await asyncio.to_thread(self.decline, thread_id, request_id)
+                state = "timedOut"
+            except SecretRequestNotFound:  # settled between the timeout and the decline
+                _, settled_state = await asyncio.to_thread(self._state, request_id)
+                state = "answered" if settled_state == "answered" else "declined"
+        return SecretRequestOutcome(request_id, state)
+
     def resolve(self, thread_id: str, handle: str) -> str:
-        """The value behind the thread's answered request *handle*, fetched now."""
+        """The value behind the thread's request *handle* answered with a reference, fetched now.
+
+        - `SecretRequestNotFound`: no such request of this thread
+        - `SecretHandleUnusable`: open, declined, or answered with a value (held by pi-host only)
+        - `SecretUnresolvable`: the CLI cannot fetch the reference now
+        """
         with self._pool.connection() as connection:
             row = connection.execute(
-                "SELECT reference FROM thread_secret_requests"
-                " WHERE request_id = %s AND thread_id = %s AND state = 'answered'",
+                "SELECT state, reference FROM thread_secret_requests WHERE request_id = %s AND thread_id = %s",
                 (handle, thread_id),
             ).fetchone()
         if row is None:
-            raise SecretRequestNotFound(f"No answered secret request {handle} for thread {thread_id}")
-        return fetch_reference(row[0])
+            raise SecretRequestNotFound(f"No secret request {handle} for thread {thread_id}")
+        state, reference = row
+        if reference is None:
+            reason = "answered with a value" if state == "answered" else state
+            raise SecretHandleUnusable(f"Secret request {handle} holds no reference to resolve: {reason}")
+        return fetch_reference(reference)
 
     async def wait(self, request_id: str, timeout_seconds: float) -> SettledState:
         """Wait until the request is answered or declined; raise `TimeoutError` when it is still open by then."""
@@ -135,7 +178,10 @@ class ThreadSecrets:
         """Listen on one dedicated connection; yields the ids of threads whose open requests change, on any worker."""
         async with await psycopg.AsyncConnection.connect(self._pool.conninfo, autocommit=True) as connection:
             await connection.execute(f"LISTEN {CHANNEL}")
-            yield (notification.payload async for notification in connection.notifies())
+            # Closed before the connection: a suspended `notifies()` holds the connection's lock, so closing the
+            # connection first (a caller returning mid-iteration, like `wait`) would hang until cancelled.
+            async with aclosing(connection.notifies()) as notifications:
+                yield (notification.payload async for notification in notifications)
 
     def _state(self, request_id: str) -> tuple[str, RequestState]:
         with self._pool.connection() as connection:
@@ -146,7 +192,8 @@ class ThreadSecrets:
             raise SecretRequestNotFound(f"No secret request {request_id}")
         return row[0], row[1]
 
-    def _require_open(self, thread_id: str, request_id: str) -> None:
+    def require_open(self, thread_id: str, request_id: str) -> None:
+        """`SecretRequestNotFound` unless the request is the thread's and still open."""
         with self._pool.connection() as connection:
             row = connection.execute(
                 "SELECT 1 FROM thread_secret_requests WHERE request_id = %s AND thread_id = %s AND state = 'open'",
@@ -155,12 +202,15 @@ class ThreadSecrets:
         if row is None:
             raise SecretRequestNotFound(f"No open secret request {request_id} for thread {thread_id}")
 
-    def _settle(self, thread_id: str, request_id: str, state: SettledState, reference: str | None) -> None:
+    def _settle(
+        self, thread_id: str, request_id: str, state: SettledState, reference: str | None, *, is_by_value: bool = False
+    ) -> None:
         with self._pool.connection() as connection, connection.transaction():
             row = connection.execute(
-                "UPDATE thread_secret_requests SET state = %s, reference = %s, settled_at = clock_timestamp()"
+                "UPDATE thread_secret_requests"
+                " SET state = %s, reference = %s, answered_by_value = %s, settled_at = clock_timestamp()"
                 " WHERE request_id = %s AND thread_id = %s AND state = 'open' RETURNING 1",
-                (state, reference, request_id, thread_id),
+                (state, reference, is_by_value, request_id, thread_id),
             ).fetchone()
             if row is None:
                 raise SecretRequestNotFound(f"No open secret request {request_id} for thread {thread_id}")

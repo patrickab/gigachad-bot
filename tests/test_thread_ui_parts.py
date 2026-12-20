@@ -1,0 +1,136 @@
+"""UI-only parts of agent threads: posted by pi-host, read by the owner, gone with the thread, announced to sockets."""
+
+import asyncio
+from collections.abc import AsyncIterator
+from uuid import UUID
+
+import pytest
+
+from backend.identity import RequestIdentity, get_request_identity
+from backend.routes import threads, tool_server
+from lib import engine
+from lib.thread_owners import ThreadOwners
+from tests.conftest import create_user, route_client
+
+pytestmark = pytest.mark.usefixtures("clean_database")
+
+PI_HOST_TOKEN = "pi-host-full-token"
+AUTHORIZED = {"Authorization": f"Bearer {PI_HOST_TOKEN}"}
+ORIGIN = "http://localhost:2999"
+SOCKET = "/api/threads/ws"
+OLDER_PART = {
+    "session": "mine",
+    "role": "coding",
+    "tool": "terminal",
+    "callId": "call-1",
+    "toolCallId": "toolu_1",
+    "at": "2025-01-01T10:00:00Z",
+    "content": {"lines": ["building", "done"]},
+}
+NEWER_PART = {**OLDER_PART, "callId": "call-2", "at": "2025-01-01T10:05:00Z", "content": "exit 0"}
+NEWER_PART.pop("toolCallId")
+
+
+@pytest.fixture(autouse=True)
+def pi_host_token(tmp_path, monkeypatch) -> None:
+    path = tmp_path / "pi-host.token"
+    path.write_text(PI_HOST_TOKEN)
+    monkeypatch.setenv("PI_HOST_TOKEN_FILE", str(path))
+
+
+@pytest.fixture
+def pool(postgres_pool, monkeypatch):
+    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
+    return postgres_pool
+
+
+@pytest.fixture
+def alice(pool) -> UUID:
+    user_id = create_user(pool)
+    ThreadOwners(pool, user_id).register("mine")
+    ThreadOwners(pool, user_id).register("other")
+    return user_id
+
+
+@pytest.fixture
+def bob(pool) -> UUID:
+    user_id = create_user(pool)
+    ThreadOwners(pool, user_id).register("theirs")
+    return user_id
+
+
+def _client(user_id: UUID):
+    identity = RequestIdentity(user_id, "someone@example.test", None, has_host_access=True)
+    return route_client(threads.router, overrides={get_request_identity: identity})
+
+
+def _post_part(thread_id: str, part: dict, headers: dict[str, str] = AUTHORIZED) -> int:
+    client = route_client(tool_server.router)
+    return client.post(f"/api/internal/tools/threads/{thread_id}/ui-parts", json=part, headers=headers).status_code
+
+
+def test_parts_posted_with_pi_hosts_token_are_listed_for_the_owner_oldest_first(alice):
+    assert _post_part("mine", NEWER_PART) == 204
+    assert _post_part("mine", OLDER_PART) == 204
+    assert _post_part("other", OLDER_PART) == 204
+
+    parts = _client(alice).get("/api/threads/mine/ui-parts").json()["parts"]
+
+    assert parts == [
+        {
+            "callId": "call-1",
+            "tool": "terminal",
+            "toolCallId": "toolu_1",
+            "at": "2025-01-01T10:00:00Z",
+            "content": {"lines": ["building", "done"]},
+        },
+        {"callId": "call-2", "tool": "terminal", "toolCallId": None, "at": "2025-01-01T10:05:00Z", "content": "exit 0"},
+    ]
+
+
+def test_a_part_is_refused_without_pi_hosts_token_or_for_an_unknown_thread(alice):
+    assert _post_part("mine", OLDER_PART, headers={"Authorization": "Bearer wrong"}) == 401
+    assert _post_part("unknown", OLDER_PART) == 404
+    assert _client(alice).get("/api/threads/mine/ui-parts").json() == {"parts": []}
+
+
+def test_another_users_parts_are_not_found(alice, bob):
+    _post_part("theirs", OLDER_PART)
+
+    response = _client(alice).get("/api/threads/theirs/ui-parts")
+
+    assert response.status_code == 404
+
+
+def test_parts_are_gone_with_the_thread(pool, alice, monkeypatch):
+    async def deleted(thread_id: str) -> None:
+        return None
+
+    monkeypatch.setattr(engine, "delete_thread", deleted)
+    _post_part("mine", OLDER_PART)
+    client = _client(alice)
+
+    assert client.delete("/api/threads/mine").status_code == 204
+
+    with pool.connection() as connection:
+        assert connection.execute("SELECT count(*) FROM thread_ui_parts").fetchone() == (0,)
+
+
+async def _endless_events(thread_id: str, cursor: str | None) -> AsyncIterator[engine.Event]:
+    await asyncio.Event().wait()
+    yield {}
+
+
+def test_a_posted_part_reaches_the_sockets_subscribed_to_the_thread_as_ui_parts_changed(alice, bob, monkeypatch):
+    monkeypatch.setattr(engine, "events", _endless_events)
+
+    with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
+        socket.send_json({"type": "subscribe", "threadId": "mine"})
+        # Frames are handled in order: the refusal proves "mine" is subscribed and the relays listen.
+        socket.send_json({"type": "subscribe", "threadId": "theirs"})
+        assert socket.receive_json()["type"] == "error"
+
+        _post_part("other", OLDER_PART)
+        _post_part("mine", OLDER_PART)
+
+        assert socket.receive_json() == {"type": "ui_parts_changed", "threadId": "mine"}

@@ -2,7 +2,8 @@
  * Builds `createSession`'s agent definition from a named role file (contract role-files), the way harness-bridge's
  * `runRole` builds it: harness-bridge does not export that builder.
  *
- * - Consumes: harness-bridge's `loadRole` (role-file format) and `roles/<name>.role.md` under the roles folder
+ * - Consumes: harness-bridge's `loadRole` (role-file format) and `roles/<name>.role.md` under the roles folder;
+ *   pi-host's tool server (`../tools/host.ts`, contract gigachad-tool-server) for a role's `serverTools`
  * - Provides: `roleDefinition`, used by the engine bridge (`index.ts`) for `createSession` with `role: <name>`
  *
  * Invariants:
@@ -10,12 +11,15 @@
  * - `extras` only from the role's `harness.<id>` entry of the session's harness; its `extensions` paths are made
  *   absolute (`~` to home, relative to the role file's folder), since the fork accepts only absolute paths
  * - The workspace's `AGENTS.md`, when present, is appended to the context files once
- * - Every role problem fails `invalid_input`; a role naming tool servers too, as pi-host runs none
+ * - Every role problem fails `invalid_input`; so does a role naming a tool server other than the running one
+ * - A role with `serverTools` gets a grant of the tool server, issued last so no earlier failure leaks it; its MCP
+ *   entry follows the role's own `mcpServers`. The caller binds it to the new session or revokes it
  */
 import { access } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { EngineError, loadRole, RoleError, type AgentDefinition, type HarnessId, type Json, type Role } from "harness-bridge";
+import type { ToolGrant, ToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
 
 /** The repository's `roles/` folder. */
@@ -25,18 +29,20 @@ const ROLE_NAME = /^[a-z][a-z0-9-]*$/;
 const ROLE_FILE_SUFFIX = ".role.md";
 const WORKSPACE_GUIDE = "AGENTS.md";
 
-/** The definition of role `roleName` for a session on `harness` in `workspace`. */
+/** An agent definition and the tool grant in it, undefined for a role without `serverTools`. */
+export type RoleDefinition = { agent: AgentDefinition; grant?: ToolGrant };
+
+/** The definition of role `roleName` for a session on `harness` in `workspace`, its server tools from `toolServer`. */
 export async function roleDefinition(
   roleName: unknown,
   session: { harness: HarnessId; workspace: string },
   rolesDirectory: string,
-): Promise<AgentDefinition> {
+  toolServer?: ToolServer,
+): Promise<RoleDefinition> {
   const role = await loadNamedRole(roleName, rolesDirectory);
-  if (Object.keys(role.serverTools).length > 0) {
-    throw new EngineError("invalid_input", `role ${role.name} names tool servers, which pi-host does not run`);
-  }
+  const serverTools = servedTools(role, toolServer);
   const hasExtras = Object.hasOwn(role.harnessExtras, session.harness);
-  return {
+  const agent: AgentDefinition = {
     systemPrompt: role.systemPrompt,
     tools: [...role.tools],
     mcpServers: [...role.mcpServers],
@@ -44,6 +50,22 @@ export async function roleDefinition(
     contextFiles: await contextFiles(role, session.workspace),
     ...(hasExtras ? { extras: withAbsoluteExtensions(role.harnessExtras[session.harness]!, dirname(role.path)) } : {}),
   };
+  if (!serverTools) return { agent };
+  const grant = serverTools.server.issue({ role: role.name, tools: serverTools.tools });
+  agent.mcpServers.push(grant.mcpServer);
+  return { agent, grant };
+}
+
+/** The tools the role lists of `toolServer`, undefined when it lists none; a role naming another server fails. */
+function servedTools(role: Role, toolServer: ToolServer | undefined): { server: ToolServer; tools: readonly string[] } | undefined {
+  const serverNames = Object.keys(role.serverTools);
+  if (serverNames.length === 0) return undefined;
+  const unknownServer = serverNames.find((name) => name !== toolServer?.name);
+  if (unknownServer !== undefined || !toolServer) {
+    const running = toolServer ? `only ${toolServer.name}` : "none";
+    throw new EngineError("invalid_input", `role ${role.name} names tool server ${unknownServer}; pi-host runs ${running}`);
+  }
+  return { server: toolServer, tools: role.serverTools[toolServer.name]! };
 }
 
 async function loadNamedRole(roleName: unknown, rolesDirectory: string): Promise<Role> {

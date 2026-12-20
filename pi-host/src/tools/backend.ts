@@ -1,0 +1,105 @@
+/**
+ * pi-host's side of the backend's secrets and UI-only parts (contract gigachad-tool-server, "Backend internal API for
+ * pi-host" and "Secret answers by value").
+ *
+ * - Consumes: the backend's `/api/internal/tools/*` routes at `GIGACHAD_BACKEND_URL` (default `http://127.0.0.1:8001`),
+ *   authenticated with pi-host's full token
+ * - Provides: `createBackendClient` for the tool host (`host.ts`); `SecretValues`, the in-memory store of secrets
+ *   answered by value, and its route `PUT /tools/secret-values/{requestId}` that `server.ts` mounts behind the full token
+ *
+ * Invariants:
+ * - No secret value is logged or put into an error message; errors carry the backend's message and status only
+ * - Values live in memory for pi-host's lifetime: after a restart a handle answered by value no longer resolves here
+ */
+import { isRecord } from "../json.ts";
+
+export const BACKEND_URL = process.env.GIGACHAD_BACKEND_URL || "http://127.0.0.1:8001";
+
+const INTERNAL_PREFIX = "/api/internal/tools";
+const SECRET_VALUES_PATH = /^\/tools\/secret-values\/([^/]+)$/;
+
+/** A backend answer other than success; `status` tells the cases of the contract apart. */
+export class BackendError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export type SecretRequestOutcome = { state: "answered"; handle: string } | { state: "declined" } | { state: "timedOut" };
+
+/** A UI-only part of a thread as the backend stores it (the kit's `UiOnlyPart`). */
+export type ThreadUiPart = { session: string; role: string; tool: string; callId: string; toolCallId?: string; at: string; content: unknown };
+
+export type BackendClient = {
+  /** Open a secret request in the thread and wait until it settles. */
+  requestSecret(threadId: string, name: string, purpose: string, signal: AbortSignal): Promise<SecretRequestOutcome>;
+  /** The allow list's names, sorted. */
+  secretNames(): Promise<string[]>;
+  /** The value of an allow-listed name, or of a request handle of the thread. */
+  resolveSecret(secret: { name: string } | { threadId: string; handle: string }): Promise<string>;
+  publishUiPart(threadId: string, part: ThreadUiPart): Promise<void>;
+};
+
+export function createBackendClient(token: string, baseUrl: string = BACKEND_URL): BackendClient {
+  async function send(method: "GET" | "POST", path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
+    const response = await fetch(`${baseUrl}${INTERNAL_PREFIX}${path}`, {
+      method,
+      headers: { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "content-type": "application/json" }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
+    });
+    if (!response.ok) throw new BackendError(response.status, `backend ${method} ${path}: ${await errorMessage(response)}`);
+    return response;
+  }
+
+  return {
+    async requestSecret(threadId, name, purpose, signal) {
+      const path = `/threads/${encodeURIComponent(threadId)}/secret-requests`;
+      return (await (await send("POST", path, { name, purpose }, signal)).json()) as SecretRequestOutcome;
+    },
+    async secretNames() {
+      const { names } = (await (await send("GET", "/secrets/names")).json()) as { names: string[] };
+      return names;
+    },
+    async resolveSecret(secret) {
+      const { value } = (await (await send("POST", "/secrets/resolve", secret)).json()) as { value: string };
+      return value;
+    },
+    async publishUiPart(threadId, part) {
+      await send("POST", `/threads/${encodeURIComponent(threadId)}/ui-parts`, part);
+    },
+  };
+}
+
+/** The backend's error message: FastAPI's `detail` when it is text, else the status text. */
+async function errorMessage(response: Response): Promise<string> {
+  const body: unknown = await response.json().catch(() => undefined);
+  const detail = isRecord(body) ? body.detail : undefined;
+  return typeof detail === "string" ? detail : `${response.status} ${response.statusText}`;
+}
+
+/** Secrets answered by value, pushed by the backend, held in memory by request id. */
+export class SecretValues {
+  private readonly values = new Map<string, { threadId: string; value: string }>();
+
+  /** The value answered to request `handle` of `threadId`, undefined when not held. */
+  value(threadId: string, handle: string): string | undefined {
+    const held = this.values.get(handle);
+    return held?.threadId === threadId ? held.value : undefined;
+  }
+
+  /** Answer `PUT /tools/secret-values/{requestId}` `{threadId, value}` with 204; undefined for any other path. */
+  async handle(request: Request, url: URL): Promise<Response | undefined> {
+    const match = SECRET_VALUES_PATH.exec(url.pathname);
+    if (!match) return undefined;
+    if (request.method !== "PUT") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+    const body: unknown = await request.json().catch(() => undefined);
+    const isValidBody = isRecord(body) && typeof body.threadId === "string" && typeof body.value === "string";
+    if (!isValidBody) return Response.json({ error: "expected {threadId: string, value: string}" }, { status: 400 });
+    this.values.set(decodeURIComponent(match[1]!), { threadId: body.threadId as string, value: body.value as string });
+    return new Response(null, { status: 204 });
+  }
+}

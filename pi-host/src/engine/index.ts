@@ -12,14 +12,20 @@
  * `unsupported` with their capability, as an engine without that capability would; they pass through once it has them.
  * `createSession`'s `role` becomes the agent definition (`roleDefinition.ts`, contract role-files); `role: null` the
  * empty one. An error body carries `capability`, `field` and `harness` when the `EngineError` has them.
+ *
+ * Tool server (contract gigachad-tool-server, "Threads get their tools"): once `serveTools` named pi-host's tool server,
+ * `createSession` with a role listing `serverTools` issues the thread's grant, binds it to the new session or revokes
+ * it when `createSession` fails; `deleteSession` revokes the thread's token. `connection` is this bridge's lazy connection
+ * as an `Engine` for the tool server and its tools: no second connection.
  */
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { readFile } from "node:fs/promises";
-import { EngineError, type AgentDefinition, type Capability, type Engine, type ErrorCode, type HarnessId } from "harness-bridge";
+import { EngineError, type AgentDefinition, type Capability, type Engine, type ErrorCode, type HarnessId, type SessionId, type SessionSummary } from "harness-bridge";
 import { connectT3 } from "harness-bridge/t3";
+import type { ToolServer } from "harness-bridge/tools";
 import { stateDir } from "../auth.ts";
 import { isRecord } from "../json.ts";
-import { roleDefinition, ROLES_DIRECTORY } from "./roleDefinition.ts";
+import { roleDefinition, ROLES_DIRECTORY, type RoleDefinition } from "./roleDefinition.ts";
 
 const ENGINE_URL = process.env.GIGACHAD_T3_URL ?? "http://127.0.0.1:8310";
 const ENGINE_TOKEN_PATH = process.env.GIGACHAD_T3_TOKEN_FILE ?? `${stateDir}/t3-engine.token`;
@@ -73,6 +79,13 @@ export type EngineBridge = {
   /** Upgrade an `/engine/events` request; undefined once upgraded. */
   upgrade(request: Request, url: URL, server: SocketUpgrader): Response | undefined;
   websocket: Pick<WebSocketHandler<EngineSocketData>, "open" | "close">;
+  /**
+   * The bridge's connection as an `Engine`: each call connects on first use and reconnects after `unavailable`.
+   * Only the methods of `POST /engine/call` and `image`; `events`, `capabilities` and `close` are absent.
+   */
+  connection: Engine;
+  /** Issue, bind and revoke threads' tool grants on `server` from now on. */
+  serveTools(server: ToolServer): void;
   close(): Promise<void>;
 };
 
@@ -97,6 +110,7 @@ export function isEngineSocket(data: unknown): data is EngineSocketData {
  */
 export function createEngineBridge(connect: () => Promise<Engine> = connectEngine, rolesDirectory = ROLES_DIRECTORY): EngineBridge {
   let connection: Promise<Engine> | undefined;
+  let toolServer: ToolServer | undefined;
 
   function engine(): Promise<Engine> {
     connection ??= connect();
@@ -123,11 +137,44 @@ export function createEngineBridge(connect: () => Promise<Engine> = connectEngin
 
   async function call(request: Request): Promise<Response> {
     const { method, args } = parseCall(await readJson(request));
-    const decodedArguments = await decodeArguments(method, args, rolesDirectory);
-    const target = await engine();
-    const result = await invoke(target, method, decodedArguments);
+    const result = method === "createSession" ? await createSession(args) : await callEngine(method, args);
     return new Response(encodeJson({ result: result ?? null }), { headers: { "content-type": "application/json" } });
   }
+
+  async function callEngine(method: string, args: unknown[]): Promise<unknown> {
+    const result = await invoke(await engine(), method, decodeArguments(method, args));
+    if (method === "deleteSession") await toolServer?.revoke(args[0] as SessionId);
+    return result;
+  }
+
+  /** `createSession` with the role's definition; its tool grant is bound to the new session, revoked on failure. */
+  async function createSession(args: unknown[]): Promise<unknown> {
+    const { input, grant } = await definedSession(args[0], rolesDirectory, toolServer);
+    let session: SessionSummary;
+    try {
+      session = (await invoke(await engine(), "createSession", [input, ...args.slice(1)])) as SessionSummary;
+    } catch (error) {
+      await grant?.revoke();
+      throw error;
+    }
+    await grant?.bind(session.id);
+    return session;
+  }
+
+  const lazyEngine = new Proxy({} as Engine, {
+    get(_target, method) {
+      const isServed = typeof method === "string" && (CALLABLE_METHODS.has(method) || method === "image");
+      if (!isServed) return undefined;
+      return async (...args: unknown[]) => {
+        try {
+          return await invoke(await engine(), method, args);
+        } catch (error) {
+          noteFailure(error);
+          throw error;
+        }
+      };
+    },
+  });
 
   async function serveImage(imageId: string, url: URL): Promise<Response> {
     const bytes = await (await engine()).image(imageId as Parameters<Engine["image"]>[0]);
@@ -183,6 +230,12 @@ export function createEngineBridge(connect: () => Promise<Engine> = connectEngin
       },
     },
 
+    connection: lazyEngine,
+
+    serveTools(server) {
+      toolServer = server;
+    },
+
     async close() {
       const open = connection;
       connection = undefined;
@@ -230,22 +283,27 @@ function invoke(engine: Engine, method: string, args: unknown[]): Promise<unknow
   return operation.apply(engine, args);
 }
 
-/** The engine's arguments from their JSON forms: `role` becomes the agent definition, base64 image data bytes. */
-async function decodeArguments(method: string, args: unknown[], rolesDirectory: string): Promise<unknown[]> {
-  if (method === "createSession") return [await definedSession(args[0], rolesDirectory), ...args.slice(1)];
+/** The engine's arguments from their JSON forms: base64 image data becomes bytes. */
+function decodeArguments(method: string, args: unknown[]): unknown[] {
   if (method === "send") return [args[0], withImageBytes(args[1]), ...args.slice(2)];
   return args;
 }
 
-async function definedSession(input: unknown, rolesDirectory: string): Promise<unknown> {
+/** `createSession`'s input with `role` turned into the agent definition, and the definition's tool grant. */
+async function definedSession(
+  input: unknown,
+  rolesDirectory: string,
+  toolServer: ToolServer | undefined,
+): Promise<{ input: unknown; grant: RoleDefinition["grant"] }> {
   if (!isRecord(input)) throw new EngineError("invalid_input", "createSession expects an object");
   const { role, ...rest } = input;
-  if (role === null) return { ...rest, agent: EMPTY_DEFINITION };
+  if (role === null) return { input: { ...rest, agent: EMPTY_DEFINITION }, grant: undefined };
   if (typeof rest.harness !== "string" || typeof rest.workspace !== "string") {
     throw new EngineError("invalid_input", "createSession expects harness and workspace strings");
   }
   const session = { harness: rest.harness as HarnessId, workspace: rest.workspace };
-  return { ...rest, agent: await roleDefinition(role, session, rolesDirectory) };
+  const { agent, grant } = await roleDefinition(role, session, rolesDirectory, toolServer);
+  return { input: { ...rest, agent }, grant };
 }
 
 function withImageBytes(input: unknown): unknown {

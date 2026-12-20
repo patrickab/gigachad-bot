@@ -1,0 +1,126 @@
+"""`/api/internal/tools`: what pi-host's MCP tool server asks the backend for (contract gigachad-tool-server).
+
+- Authenticated only by pi-host's full bearer token (`lib.pi_host.token()`), checked before anything else; never by
+  Tailnet identity, so these routes carry no identity dependency and answer 401 to anything else
+- Secret requests of a thread (`lib.thread_secrets`): open one and wait until it is answered, declined or timed out
+- Secrets by name come from the owner's allow list (`lib.secret_allow_list`), by handle from an answered request
+- UI-only parts of a thread (`lib.thread_ui_parts`): stored as pi-host sends them, already masked
+- `POST /secrets/resolve` is the one answer that carries a value: nothing here logs a body or puts a value into an
+  error message
+"""
+
+import asyncio
+from datetime import datetime
+import hmac
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+from pydantic import ConfigDict, Field, JsonValue
+
+from backend.http_plumbing import http_errors
+from backend.routes.threads import Secrets, UiParts
+from lib import pi_host, secret_allow_list
+from lib.pi_host import ContractModel
+from lib.secret_allow_list import AllowListRefused, SecretNameUnknown
+from lib.thread_owners import ThreadNotOwned
+from lib.thread_secrets import OutcomeState, SecretHandleUnusable, SecretReferenceRefused, SecretRequestNotFound
+from lib.thread_ui_parts import UiPart
+
+DEFAULT_REQUEST_TIMEOUT_SECONDS = 600
+MAX_REQUEST_TIMEOUT_SECONDS = 3600
+UNAUTHORIZED = "pi-host's bearer token is required"
+
+
+def require_pi_host_token(authorization: Annotated[str | None, Header()] = None) -> None:
+    """401 unless the request carries pi-host's full bearer token; without a token file nobody is let in."""
+    try:
+        expected = f"Bearer {pi_host.token()}"
+    except pi_host.PiHostUnavailable:
+        raise HTTPException(status_code=401, detail=UNAUTHORIZED) from None
+    if authorization is None or not hmac.compare_digest(authorization.encode(), expected.encode()):
+        raise HTTPException(status_code=401, detail=UNAUTHORIZED)
+
+
+router = APIRouter(prefix="/api/internal/tools", tags=["tool-server"], dependencies=[Depends(require_pi_host_token)])
+
+
+class SecretRequestBody(ContractModel):
+    name: str
+    purpose: str
+    timeout_seconds: float = Field(default=DEFAULT_REQUEST_TIMEOUT_SECONDS, gt=0, le=MAX_REQUEST_TIMEOUT_SECONDS)
+
+
+class SecretRequestAnswer(ContractModel):
+    state: OutcomeState
+    handle: str | None = None
+
+
+class SecretNames(ContractModel):
+    names: list[str]
+
+
+class ResolveByName(ContractModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+
+
+class ResolveByHandle(ContractModel):
+    model_config = ConfigDict(extra="forbid")
+
+    thread_id: str
+    handle: str
+
+
+class ResolvedSecret(ContractModel):
+    value: str
+
+
+class UiOnlyPartBody(ContractModel):
+    """harness-bridge's `UiOnlyPart`; its `session` and `role` are not stored (the path names the thread)."""
+
+    call_id: str
+    tool: str
+    tool_call_id: str | None = None
+    at: datetime
+    content: JsonValue
+
+
+@router.post("/threads/{thread_id}/secret-requests", response_model_exclude_none=True)
+async def post_secret_request(thread_id: str, body: SecretRequestBody, secrets: Secrets) -> SecretRequestAnswer:
+    """Open a request in the thread's secrets card and answer once it settles or times out (then declined)."""
+    with http_errors((ThreadNotOwned, 404, "Thread not found")):
+        outcome = await secrets.request(thread_id, body.name, body.purpose, body.timeout_seconds)
+    handle = outcome.request_id if outcome.state == "answered" else None
+    return SecretRequestAnswer(state=outcome.state, handle=handle)
+
+
+@router.post("/threads/{thread_id}/ui-parts", status_code=204)
+async def post_ui_part(thread_id: str, body: UiOnlyPartBody, ui_parts: UiParts) -> None:
+    """Store a tool call's output for people in the thread; its subscribed sockets hear `ui_parts_changed`."""
+    part = UiPart(call_id=body.call_id, tool=body.tool, tool_call_id=body.tool_call_id, at=body.at, content=body.content)
+    with http_errors((ThreadNotOwned, 404, "Thread not found")):
+        await asyncio.to_thread(ui_parts.add, thread_id, part)
+
+
+@router.get("/secrets/names")
+async def get_secret_names() -> SecretNames:
+    with http_errors((AllowListRefused, 422, None)):
+        return SecretNames(names=await asyncio.to_thread(secret_allow_list.allowed_names))
+
+
+@router.post("/secrets/resolve")
+async def post_resolve(body: ResolveByName | ResolveByHandle, secrets: Secrets) -> ResolvedSecret:
+    """The value of an allow-listed name, or of an answered request's handle of that thread."""
+    with http_errors(
+        (SecretNameUnknown, 404, None),
+        (SecretHandleUnusable, 409, None),
+        (SecretRequestNotFound, 404, None),
+        (SecretReferenceRefused, 422, None),
+        (AllowListRefused, 422, None),
+    ):
+        if isinstance(body, ResolveByName):
+            value = await asyncio.to_thread(secret_allow_list.resolve, body.name)
+        else:
+            value = await asyncio.to_thread(secrets.resolve, body.thread_id, body.handle)
+    return ResolvedSecret(value=value)

@@ -4,7 +4,11 @@
  * - Consumes: the pinned `pi` binary, ~/.pi/agent (auth, sessions, extensions), `PI_HOST_BIND_HOST`, `PI_HOST_PORT`,
  *   the full and gateway token files (`auth.ts`)
  * - Provides: the HTTP + WS contract in .docs/pi-migration.md "Architecture", loopback only, bearer token (C1: the gateway
- *   token opens `/v1/*` only); the engine bridge routes `/engine/*` (`engine/index.ts`, contract engine-host-api)
+ *   token opens `/v1/*` only); the engine bridge routes `/engine/*` (`engine/index.ts`, contract engine-host-api);
+ *   the tool server's `PUT /tools/secret-values/*` (`tools/host.ts`, contract gigachad-tool-server)
+ *
+ * The tool server (`tools/host.ts`) runs on its own port for pi-host's lifetime, over the engine bridge's connection;
+ * the bridge issues threads' tool grants on it.
  *
  * One `Host` (M23, `LocalHost` for this machine) serves the supervisor and the catalog. The factory routes run the
  * factory CLI once per request (`factory.ts`): a factory update never needs a pi-host restart.
@@ -16,13 +20,14 @@ import { createEngineBridge, EVENTS_PATH, isEngineSocket, type EngineBridge, typ
 import { handleFactory } from "./factory.ts";
 import { handleGateway } from "./gateway/index.ts";
 import { stopOmp } from "./gateway/omp.ts";
+import { startToolHost, type ToolHost } from "./tools/host.ts";
 import { handleMedia } from "./media.ts";
 import { LocalHost } from "./host/local/index.ts";
 import { loadConfig } from "./supervisor/config.ts";
 import { ResumeState } from "./supervisor/resume.ts";
 import { createSupervisor, type SocketData, type Supervisor } from "./supervisor/index.ts";
 
-export type ServerOptions = { hostname: string; port: number; tokens: Tokens; supervisor: Supervisor; engine?: EngineBridge };
+export type ServerOptions = { hostname: string; port: number; tokens: Tokens; supervisor: Supervisor; engine?: EngineBridge; tools?: ToolHost };
 
 type ServerSocketData = SocketData | EngineSocketData;
 
@@ -63,7 +68,7 @@ function socketHandler(supervisor: Supervisor, engine: EngineBridge): WebSocketH
 }
 
 /** Serve every route behind the Origin and bearer check (C3, C1). */
-export function startServer({ hostname, port, tokens, supervisor, engine = createEngineBridge() }: ServerOptions): Server<ServerSocketData> {
+export function startServer({ hostname, port, tokens, supervisor, engine = createEngineBridge(), tools }: ServerOptions): Server<ServerSocketData> {
   return Bun.serve<ServerSocketData>({
     hostname,
     port,
@@ -84,6 +89,7 @@ export function startServer({ hostname, port, tokens, supervisor, engine = creat
         (await handleGateway(request, url)) ??
         (await handleMedia(request, url)) ??
         (await engine.handle(request, url)) ??
+        (await tools?.handle(request, url)) ??
         (await supervisor.handle(request, url)) ??
         (await handleCatalog(request, url, supervisor, supervisor.host)) ??
         (await handleFactory(request, url)) ??
@@ -99,17 +105,21 @@ export function startServer({ hostname, port, tokens, supervisor, engine = creat
 if (import.meta.main) {
   const config = loadConfig();
   const tokens = { full: await loadToken(), gateway: await loadToken(config.gatewayTokenPath) };
+  const engine = createEngineBridge();
   let supervisor: Supervisor;
+  let tools: ToolHost;
   try {
     supervisor = await createSupervisor({ host: new LocalHost(config), resume: new ResumeState(stateDir) });
+    tools = await startToolHost({ engine: engine.connection, backendToken: tokens.full });
   } catch (error) {
     console.error(`pi-host: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
-  const engine = createEngineBridge();
-  /** Stop every Pi session (each persists its session file), the omp gateway and the engine connection, then exit. */
+  engine.serveTools(tools.server);
+  /** Stop every Pi session (each persists its session file), the omp gateway, the tool server and the engine connection, then exit. */
   async function shutdown(): Promise<never> {
     await supervisor.shutdown();
+    await tools.close();
     await engine.close();
     stopOmp();
     process.exit(0);
@@ -120,6 +130,7 @@ if (import.meta.main) {
     tokens,
     supervisor,
     engine,
+    tools,
   });
   supervisor.startSpares();
   console.log(`pi-host listening on http://${server.hostname}:${server.port}`);

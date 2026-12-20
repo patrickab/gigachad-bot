@@ -11,6 +11,12 @@ Environment=GIGACHAD_ENV_FILE=%h/.config/gigachad-bot/env
 Environment=PATH=%h/.local/bin:%h/.local/share/mise/shims:/home/linuxbrew/.linuxbrew/bin:/usr/local/sbin:/usr/local/bin:/usr/bin:/bin
 # Development's pi-host (run.sh) holds 8300. The backend unit names this port in GIGACHAD_PI_HOST_URL
 Environment=PI_HOST_PORT=8301
+# Its tool server and backend: development's pi-host holds tools port 8320 and talks to the backend on 8001.
+# GIGACHAD_TOOLS_TOKEN comes from ~/.secrets (run-production-pi-host.sh), never from this unit
+Environment=GIGACHAD_TOOLS_PORT=8321
+Environment=GIGACHAD_BACKEND_URL=http://127.0.0.1:8002
+# Its own tool-server state (bound thread tokens, terminal runs): development's lives in ~/.local/state/gigachad-bot
+Environment=GIGACHAD_TOOLS_STATE_DIR=%h/.local/state/gigachad-bot/prod-tools
 ExecStart=%h/git/gigachad-bot-prod/deploy/run-production-pi-host.sh
 Restart=on-failure
 RestartSec=5s

@@ -1,0 +1,208 @@
+/**
+ * pi-host's tool server: one harness-bridge kit server named `gigachad` for pi-host's lifetime, serving the tools of
+ * every factory in `index.ts` (contract gigachad-tool-server, "Where it runs", "Threads get their tools").
+ *
+ * - Consumes: the engine bridge's lazy connection (`../engine/index.ts`, no second connection), the backend's internal
+ *   routes (`backend.ts`), `GIGACHAD_TOOLS_PORT` (default 8320), `GIGACHAD_TOOLS_TOKEN` (terminal Pi's fixed token,
+ *   role `supervisor`, every tool), role secret sidecars `roles/<role>.secrets`
+ * - Provides: `startToolHost`, whose `server` the bridge issues thread grants on and whose `handle` serves
+ *   `PUT /tools/secret-values/{requestId}`; the `ToolDeps` (`deps.ts`) every tool module gets
+ *
+ * Invariants:
+ * - Bound tokens persist in `$GIGACHAD_TOOLS_STATE_DIR/tool-server.json` (default pi-host's state dir), so threads keep their tools across restarts
+ * - A UI-only part goes to the backend for a gigachad thread; the backend's 404 marks a session that is none (a
+ *   terminal Pi's, whose kit event stream already holds tool-result parts), and the part is dropped
+ * - Role secret restriction: a sidecar `roles/<role>.secrets` lists the names it may use, one per line; no sidecar,
+ *   or role `supervisor`: every allow-listed name
+ * - No secret value, and no handle (a model may pass a value where a handle belongs), enters a log or error message
+ */
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { EngineError, type Cursor, type Engine, type SessionId, type SessionSummary } from "harness-bridge";
+import { createToolServer, type Tool, type ToolServer, type UiOnlyPart } from "harness-bridge/tools";
+import { ROLES_DIRECTORY } from "../engine/roleDefinition.ts";
+import { BackendError, createBackendClient, SecretValues, type BackendClient, type ThreadUiPart } from "./backend.ts";
+import type { KnownSession, SecretStore, ToolDeps, ToolFactory } from "./deps.ts";
+import { TOOL_FACTORIES } from "./index.ts";
+import { toolsStateDir } from "./process.ts";
+
+export const TOOL_SERVER_NAME = "gigachad";
+const DEFAULT_TOOLS_PORT = 8320;
+const SUPERVISOR_ROLE = "supervisor";
+const SECRET_NAME = /^[A-Z_][A-Z0-9_]*$/;
+const ROLE_NAME = /^[a-z][a-z0-9-]*$/;
+const ROLE_SECRETS_SUFFIX = ".secrets";
+const NOT_FOUND = 404;
+const CONFLICT = 409;
+
+export type ToolHostOptions = {
+  /** The engine bridge's connection. */
+  engine: Engine;
+  /** pi-host's full token, which the backend's internal routes take. */
+  backendToken: string;
+  backendUrl?: string;
+  factories?: readonly ToolFactory[];
+  /** Loopback port; 0 takes a free one. */
+  port?: number;
+  statePath?: string;
+  /** Terminal Pi's token; undefined or empty: none. */
+  fixedToken?: string;
+  rolesDirectory?: string;
+};
+
+export type ToolHost = {
+  server: ToolServer;
+  /** Answer `PUT /tools/secret-values/{requestId}`, undefined for any other path. */
+  handle(request: Request, url: URL): Promise<Response | undefined>;
+  close(): Promise<void>;
+};
+
+export async function startToolHost({
+  engine,
+  backendToken,
+  backendUrl,
+  factories = TOOL_FACTORIES,
+  port = Number(process.env.GIGACHAD_TOOLS_PORT || DEFAULT_TOOLS_PORT),
+  statePath = `${toolsStateDir}/tool-server.json`,
+  fixedToken = process.env.GIGACHAD_TOOLS_TOKEN,
+  rolesDirectory = ROLES_DIRECTORY,
+}: ToolHostOptions): Promise<ToolHost> {
+  const backend = createBackendClient(backendToken, backendUrl);
+  const secretValues = new SecretValues();
+  let server: ToolServer | undefined;
+
+  const deps: ToolDeps = {
+    sessionWorkspace: (session) => sessionWorkspace(engine, session),
+    listSessions: () => listSessions(engine),
+    wake: (session, line) => {
+      if (!server) throw new Error("the tool server is not started yet");
+      return server.wake(session, line);
+    },
+    publishUiOnly: (part) => publishUiPart(backend, { ...part, callId: `background-${randomUUID()}`, at: new Date().toISOString() }),
+    secrets: secretStore(backend, secretValues, rolesDirectory),
+  };
+  const tools: Tool[] = factories.flatMap((factory) => factory(deps));
+  const fixedTokens = fixedToken ? [{ token: fixedToken, role: SUPERVISOR_ROLE, tools: tools.map((tool) => tool.name) }] : [];
+  server = await createToolServer({
+    name: TOOL_SERVER_NAME,
+    engine,
+    tools,
+    port,
+    statePath,
+    fixedTokens,
+    onUiOnly: (part: UiOnlyPart) => void publishUiPart(backend, part).catch(logPublishFailure(part)),
+  });
+  const started = server;
+  return {
+    server: started,
+    handle: (request, url) => secretValues.handle(request, url),
+    close: () => started.close(),
+  };
+}
+
+async function sessionWorkspace(engine: Engine, session: SessionId): Promise<string | undefined> {
+  try {
+    return (await engine.getSession(session)).workspace;
+  } catch (error) {
+    if (error instanceof EngineError && error.code === "not_found") return undefined;
+    throw error;
+  }
+}
+
+/** Every session not archived, newest first. */
+async function listSessions(engine: Engine): Promise<KnownSession[]> {
+  const summaries: SessionSummary[] = [];
+  let cursor: Cursor | undefined;
+  do {
+    const page = await engine.list({ archived: false, ...(cursor ? { cursor } : {}) });
+    summaries.push(...page.items);
+    cursor = page.nextCursor ?? undefined;
+  } while (cursor);
+  summaries.sort((first, second) => second.updatedAt.localeCompare(first.updatedAt));
+  return summaries.map((summary) => ({
+    session: summary.id,
+    title: summary.title || null,
+    workspace: summary.workspace,
+    status: summary.status,
+  }));
+}
+
+/** Hand a part to the backend; a session the backend does not know is no gigachad thread, so its part is dropped. */
+async function publishUiPart(backend: BackendClient, part: ThreadUiPart): Promise<void> {
+  try {
+    await backend.publishUiPart(part.session, part);
+  } catch (error) {
+    if (error instanceof BackendError && error.status === NOT_FOUND) return;
+    throw error;
+  }
+}
+
+function logPublishFailure(part: UiOnlyPart): (error: unknown) => void {
+  return (error) => console.error(`pi-host: UI-only part of ${part.tool} for session ${part.session} lost: ${String(error)}`);
+}
+
+function secretStore(backend: BackendClient, secretValues: SecretValues, rolesDirectory: string): SecretStore {
+  async function allowedNames(role: string): Promise<string[]> {
+    const names = await backend.secretNames();
+    const restriction = await roleRestriction(role, rolesDirectory);
+    return restriction ? names.filter((name) => restriction.has(name)) : names;
+  }
+
+  async function resolveName(role: string, name: string): Promise<string> {
+    const restriction = await roleRestriction(role, rolesDirectory);
+    if (restriction && !restriction.has(name)) throw new Error(`role ${role} may not use secret ${name}`);
+    try {
+      return await backend.resolveSecret({ name });
+    } catch (error) {
+      if (error instanceof BackendError && error.status === NOT_FOUND) throw new Error(`no allow-listed secret ${name}`);
+      throw error;
+    }
+  }
+
+  async function resolveHandle(session: SessionId, handle: string): Promise<string> {
+    const held = secretValues.value(session, handle);
+    if (held !== undefined) return held;
+    try {
+      return await backend.resolveSecret({ threadId: session, handle });
+    } catch (error) {
+      if (!(error instanceof BackendError)) throw error;
+      if (error.status === NOT_FOUND) throw new Error("no secret request of this thread has that handle");
+      if (error.status === CONFLICT) {
+        throw new Error(
+          `the secret request is open, declined, or answered with a value that is no longer held; request it again (${error.message})`,
+        );
+      }
+      throw error;
+    }
+  }
+
+  return {
+    async request(session, name, purpose, signal) {
+      try {
+        const outcome = await backend.requestSecret(session, name, purpose, signal);
+        return outcome.state === "answered" ? { handle: outcome.handle } : { declined: true };
+      } catch (error) {
+        if (error instanceof BackendError && error.status === NOT_FOUND) throw new Error(`session ${session} is no gigachad thread`);
+        throw error;
+      }
+    },
+    allowedNames,
+    resolve: (session, role, secret) => (SECRET_NAME.test(secret) ? resolveName(role, secret) : resolveHandle(session, secret)),
+  };
+}
+
+/** The names `role` may use from its sidecar, undefined when it has none or is the unrestricted `supervisor`. */
+async function roleRestriction(role: string, rolesDirectory: string): Promise<Set<string> | undefined> {
+  if (role === SUPERVISOR_ROLE) return undefined;
+  if (!ROLE_NAME.test(role)) throw new Error(`role ${JSON.stringify(role)} is no valid role name`);
+  let sidecar: string;
+  try {
+    sidecar = await readFile(join(rolesDirectory, `${role}${ROLE_SECRETS_SUFFIX}`), "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    throw error;
+  }
+  const names = sidecar.split("\n").map((line) => line.trim());
+  return new Set(names.filter((name) => name !== ""));
+}

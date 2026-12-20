@@ -50,6 +50,7 @@ from backend.routes import (
     terminal,
     theme,
     threads,
+    tool_server,
     workbench,
 )
 from backend.routes.upstream import UPSTREAM_ERRORS
@@ -193,6 +194,8 @@ for _router in (
     share_links.guest_router,
     pi.router,
     threads.router,
+    # Internal: pi-host's bearer token instead of a Tailnet identity.
+    tool_server.router,
     learn.router,
     factory.router,
     factory_preview.router,

@@ -2,7 +2,7 @@
 // Wire shapes live in `lib/domain/threads.ts`; features reach these functions through `features/threads`, never directly.
 import type {
   Checkpoint, CheckpointId, ContextUsage, Harness, HarnessUsage, ImageRef, Json, ModelRef, OpenSecretRequest, OutgoingImage, SendMode,
-  ThreadCommand, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage, TranscriptItem,
+  ThreadCommand, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage, TranscriptItem, UiPart,
 } from "@/lib/domain/threads"
 import { getApiBase } from "../config"
 import { toQuery } from "../urls"
@@ -171,13 +171,25 @@ export async function fetchThreadSecrets(threadId: ThreadId, signal?: AbortSigna
   return requests
 }
 
-/** Answer with a `bw://` or `op://` reference, resolved by the backend; a refused reference throws its 422 message. */
-export function answerThreadSecret(threadId: ThreadId, requestId: string, reference: string): Promise<void> {
-  return postVoid(threadPath(threadId, `/secrets/${encodeURIComponent(requestId)}`), { reference })
+const SECRET_REFERENCE_PREFIXES = ["bw://", "op://"]
+
+/** Answer with a `bw://` or `op://` reference (resolved by the backend), else with the literal value; a refused answer throws its 422 message. */
+export function answerThreadSecret(threadId: ThreadId, requestId: string, answer: string): Promise<void> {
+  const isReference = SECRET_REFERENCE_PREFIXES.some((prefix) => answer.startsWith(prefix))
+  const body = isReference ? { reference: answer } : { value: answer }
+  return postVoid(threadPath(threadId, `/secrets/${encodeURIComponent(requestId)}`), body)
 }
 
 export function declineThreadSecret(threadId: ThreadId, requestId: string): Promise<void> {
   return postVoid(threadPath(threadId, `/secrets/${encodeURIComponent(requestId)}`), { decline: true })
+}
+
+/** The thread's UI-only tool output, oldest first. */
+export async function fetchThreadUiParts(threadId: ThreadId, signal?: AbortSignal): Promise<UiPart[]> {
+  const path = threadPath(threadId, "/ui-parts")
+  const { parts } = await request<{ parts?: UiPart[] }>(path, { signal })
+  if (!Array.isArray(parts)) throw new Error(`${path} answered without a parts list`)
+  return parts
 }
 
 export function fetchThreadUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadUsage> {

@@ -9,8 +9,11 @@
 //   no engine item id collides with a history id; it has no turns, so no `checkpointId`
 // - An item's `checkpointId` is the checkpoint whose turn equals the item's turn (a merged tool item: the call's turn);
 //   checkpoints arrive apart from items (`withCheckpoints`), so every item's turn is kept to set it again
+// - UI-only parts (gigachad's, not the engine's) arrive apart from items (`withUiParts`) and are placed anew on every
+//   change: after the `toolCall` item whose `callId` is the part's `toolCallId`, else before the first item that is later
+//   than the part; items of unknown time (an imported history) never push a part behind them
 import { threadImageUrl } from "@/lib/backend/api"
-import type { Checkpoint, EngineEvent, ImageRef, Json, ThreadStatus, TranscriptItem, TurnId } from "@/lib/domain/threads"
+import type { Checkpoint, EngineEvent, ImageRef, Json, ThreadStatus, TranscriptItem, TurnId, UiPart } from "@/lib/domain/threads"
 import type { ThreadImage, ThreadItem, ThreadState, ToolCallPair } from "./types"
 
 const PI_EXTENSION_TOOL_PREFIXES = ["pi.custom/", "pi.entry/", "pi.widget/"]
@@ -24,6 +27,8 @@ export function emptyThreadState(status: ThreadStatus = "idle"): ThreadState {
     toolCalls: new Map(),
     checkpoints: [],
     itemTurns: new Map(),
+    itemTimes: new Map(),
+    uiParts: [],
   }
 }
 
@@ -43,6 +48,13 @@ export function loadThreadState(
 export function withCheckpoints(state: ThreadState, threadId: string, checkpoints: Checkpoint[]): ThreadState {
   const draft = new ThreadDraft(threadId, state)
   draft.setCheckpoints(checkpoints)
+  return draft.finish()
+}
+
+/** `state` with the thread's UI-only parts replaced and placed among its items. */
+export function withUiParts(state: ThreadState, threadId: string, parts: UiPart[]): ThreadState {
+  const draft = new ThreadDraft(threadId, state)
+  draft.setUiParts(parts)
   return draft.finish()
 }
 
@@ -86,6 +98,40 @@ function toolCallItem(callId: string, call: NonNullable<ToolCallPair["call"]>, r
   return { kind: "toolCall", itemId: call.id, callId, toolName: call.name, args: call.input, ...(toolResult && { result: toolResult }) }
 }
 
+function uiPartItem(part: UiPart, index: number): ThreadItem {
+  return { kind: "uiPart", itemId: `ui-part:${index}`, tool: part.tool, toolCallId: part.toolCallId, at: part.at, content: part.content }
+}
+
+function isEarlier(time: string, than: string): boolean {
+  return Date.parse(time) < Date.parse(than)
+}
+
+/** `items` with `parts` (oldest first) placed: after their tool call when it is among `items`, else by time. */
+function placeUiParts(items: ThreadItem[], parts: UiPart[], itemTimes: ReadonlyMap<string, string>): ThreadItem[] {
+  if (parts.length === 0) return items
+  const toolCallIds = new Set(items.flatMap((item) => item.kind === "toolCall" ? [item.callId] : []))
+  const partsByToolCall = new Map<string, ThreadItem[]>()
+  const timedParts: { at: string; item: ThreadItem }[] = []
+  parts.forEach((part, index) => {
+    const partItem = uiPartItem(part, index)
+    const toolCallId = part.toolCallId
+    if (toolCallId === null || !toolCallIds.has(toolCallId)) return timedParts.push({ at: part.at, item: partItem })
+    partsByToolCall.set(toolCallId, [...partsByToolCall.get(toolCallId) ?? [], partItem])
+  })
+
+  const placed: ThreadItem[] = []
+  let nextTimedPart = 0
+  const isNextPartEarlierThan = (itemTime: string | undefined) =>
+    itemTime !== undefined && nextTimedPart < timedParts.length && isEarlier(timedParts[nextTimedPart].at, itemTime)
+  for (const item of items) {
+    while (isNextPartEarlierThan(itemTimes.get(item.itemId))) placed.push(timedParts[nextTimedPart++].item)
+    placed.push(item)
+    if (item.kind === "toolCall") placed.push(...partsByToolCall.get(item.callId) ?? [])
+  }
+  placed.push(...timedParts.slice(nextTimedPart).map(({ item }) => item))
+  return placed
+}
+
 function checkpointsByTurn(checkpoints: Checkpoint[]): Map<TurnId, string> {
   return new Map(checkpoints.map((checkpoint) => [checkpoint.turn, checkpoint.id]))
 }
@@ -105,9 +151,12 @@ class ThreadDraft {
   private checkpoints: Checkpoint[]
   private checkpointByTurn: Map<TurnId, string>
   private readonly itemTurns: Map<string, TurnId>
+  private readonly itemTimes: Map<string, string>
+  private uiParts: UiPart[]
 
   constructor(private readonly threadId: string, state: ThreadState) {
-    this.items = [...state.transcript.items]
+    // UI-only parts are placed again in `finish`, so the draft works on the engine's items only
+    this.items = state.transcript.items.filter((item) => item.kind !== "uiPart")
     this.streaming = state.transcript.streaming
     this.status = state.transcript.status
     this.dialog = state.transcript.dialog
@@ -116,6 +165,8 @@ class ThreadDraft {
     this.checkpoints = state.checkpoints
     this.checkpointByTurn = checkpointsByTurn(state.checkpoints)
     this.itemTurns = new Map(state.itemTurns)
+    this.itemTimes = new Map(state.itemTimes)
+    this.uiParts = state.uiParts
   }
 
   apply(event: EngineEvent): void {
@@ -128,7 +179,7 @@ class ThreadDraft {
       case "turn.ended":
         this.dialog = null
         if (event.result.status === "failed") {
-          this.upsert({ kind: "notice", itemId: `turn-failed:${event.turn}`, level: "error", text: event.result.message }, event.turn)
+          this.upsert({ kind: "notice", itemId: `turn-failed:${event.turn}`, level: "error", text: event.result.message }, event.turn, event.at)
         }
         return this.setStatus(event.result.status === "failed" ? "failed" : "idle")
       case "session.updated":
@@ -145,19 +196,20 @@ class ThreadDraft {
   put(item: TranscriptItem): void {
     switch (item.type) {
       case "tool_call": {
-        const pair = { ...this.toolCalls.get(item.callId), call: { id: item.id, name: item.name, input: item.input, turn: item.turn } }
+        const call = { id: item.id, name: item.name, input: item.input, turn: item.turn, at: item.at }
+        const pair = { ...this.toolCalls.get(item.callId), call }
         this.toolCalls.set(item.callId, pair)
-        return this.upsert(toolCallItem(item.callId, pair.call, pair.result), item.turn)
+        return this.upsert(toolCallItem(item.callId, pair.call, pair.result), item.turn, item.at)
       }
       case "tool_result": {
         const result = { output: item.output, isError: item.isError, images: (item.images ?? []).map((image) => this.image(image)) }
         const pair = { ...this.toolCalls.get(item.callId), result }
         this.toolCalls.set(item.callId, pair)
-        if (pair.call) this.upsert(toolCallItem(item.callId, pair.call, result), pair.call.turn)
+        if (pair.call) this.upsert(toolCallItem(item.callId, pair.call, result), pair.call.turn, pair.call.at)
         return
       }
       default:
-        return this.upsert(this.map(item), item.turn)
+        return this.upsert(this.map(item), item.turn, item.at)
     }
   }
 
@@ -168,13 +220,20 @@ class ThreadDraft {
     if (this.streaming) this.streaming = this.withCheckpoint(this.streaming)
   }
 
+  setUiParts(parts: UiPart[]): void {
+    this.uiParts = parts
+  }
+
   finish(): ThreadState {
+    const items = placeUiParts(this.items, this.uiParts, this.itemTimes)
     return {
-      transcript: { items: this.items, streaming: this.streaming, status: this.status, dialog: this.dialog },
+      transcript: { items, streaming: this.streaming, status: this.status, dialog: this.dialog },
       contextUsage: this.contextUsage,
       toolCalls: this.toolCalls,
       checkpoints: this.checkpoints,
       itemTurns: this.itemTurns,
+      itemTimes: this.itemTimes,
+      uiParts: this.uiParts,
     }
   }
 
@@ -218,8 +277,9 @@ class ThreadDraft {
   }
 
   /** Replace the item with the same id where it is, else add it after every other. */
-  private upsert(mappedItem: ThreadItem, turn: TurnId): void {
+  private upsert(mappedItem: ThreadItem, turn: TurnId, at: string): void {
     this.itemTurns.set(mappedItem.itemId, turn)
+    this.itemTimes.set(mappedItem.itemId, at)
     const item = this.withCheckpoint(mappedItem)
     const index = this.items.findLastIndex((existing) => existing.itemId === item.itemId)
     if (index >= 0) {
