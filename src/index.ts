@@ -1,5 +1,6 @@
 // harness-bridge: the only seam between gigachad-bot / agent-factory and an agent engine.
-// This entry (`harness-bridge`) provides the engine contract (types, EngineError and the pure validator `agentDirEntryIssue`) and the role API (role file
+// This entry (`harness-bridge`) provides the engine contract (types, EngineError and the pure agent dir validators `agentDirEntryIssue`, `agentDirFileIssue`,
+// `overlappingAgentDirEntry`) and the role API (role file
 // types and errors, `loadRole`, `runRole`), and nothing engine-specific; adapters live behind their own entries
 // (e.g. `harness-bridge/t3`).
 export * from "./contract";

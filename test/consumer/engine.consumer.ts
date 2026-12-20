@@ -211,6 +211,7 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
     extensions: ["/abs/ext.ts"],
     idleCommand: "idle",
     agentDirEntries: ["prompts"],
+    agentDirFiles: { "context-prune/settings.json": "{}" },
     settingsKeys: ["theme"],
   };
   const piAgent: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [], extras: piExtras };

@@ -7,7 +7,8 @@
 // - Rejections: each built-in tool without a name on the harness, and `extras` on a harness that takes none, reject
 //   `unsupported` with `field` and `harness`, before any session exists for the workspace
 // - With `readsPiExtras`, an invalid `agentDirEntries` entry (`../x`, `/abs`, `settings.json`) rejects `invalid_input`
-//   before any session exists for the workspace
+//   before any session exists for the workspace; so does an invalid `agentDirFiles` key (`../x`, `/abs`, `auth.json`,
+//   `settings.json`, a key equal to an `agentDirEntries` entry of the same extras)
 // - With the harness's capability `fork`, a fork reports its source's definition
 // Skill and context files live in a temp directory of the suite's own. Uses the `Engine` contract only.
 // The marked definition and its check are exported for suites that start a session another way (session import).
@@ -41,6 +42,11 @@ const BUILTIN_TOOLS = Object.keys({
   // `browser` is the engine's own tool, not the harness's: the browser suite checks it.
 } satisfies Record<Exclude<BuiltinTool, "browser">, true>) as BuiltinTool[];
 const INVALID_AGENT_DIR_ENTRIES = ["../x", "/abs", "settings.json"];
+/** Pi extras fields each holding one invalid `agentDirFiles` key; the last one's key equals its `agentDirEntries` entry. */
+const INVALID_AGENT_DIR_FILES_EXTRAS: { [key: string]: Json }[] = [
+  ...["../x", "/abs", "auth.json", "settings.json"].map((path) => ({ agentDirFiles: { [path]: "" } })),
+  { agentDirEntries: ["prompts"], agentDirFiles: { prompts: "" } },
+];
 const UNTAKEN_EXTRAS = { conformance: true };
 
 /** A definition whose every part carries a marker the harness must report back. */
@@ -111,6 +117,21 @@ export function registerDefinitionSuite(subject: ConformanceSubject): void {
       for (const entry of INVALID_AGENT_DIR_ENTRIES) {
         const workspace = await subject.workspace();
         const extras = { ...(subject.extras as { [key: string]: Json }), agentDirEntries: [entry] };
+        const error = await createSession({ ...EMPTY_AGENT, extras }, workspace).then(
+          () => undefined,
+          (rejection: unknown) => rejection,
+        );
+        expect(error).toBeInstanceOf(EngineError);
+        expect(error).toMatchObject({ code: "invalid_input" });
+        expect((await engine().list({ workspace })).items).toEqual([]);
+      }
+    });
+
+    test("invalid agentDirFiles keys reject invalid_input and leave no session", async () => {
+      if (!subject.readsPiExtras) return;
+      for (const invalidFields of INVALID_AGENT_DIR_FILES_EXTRAS) {
+        const workspace = await subject.workspace();
+        const extras = { ...(subject.extras as { [key: string]: Json }), ...invalidFields };
         const error = await createSession({ ...EMPTY_AGENT, extras }, workspace).then(
           () => undefined,
           (rejection: unknown) => rejection,

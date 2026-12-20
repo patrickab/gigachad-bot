@@ -15,6 +15,8 @@
 //   the final message and records the value on the run (read by `mapping.ts`)
 // - Context blocks go out as `message.dispatch`'s `context` records, referenced from the text (see `mapping.ts`);
 //   the fork expands them at turn start and at a steer, for every driver alike
+// - Every message carries its text as `titleSeed`: the fork uses it only for a thread without messages whose title
+//   is still its placeholder, titles the thread with it and has the title generated (see `DEFAULT_SESSION_TITLE`)
 // - Declares the capabilities it supports in `CAPABILITIES`, and per bare harness those its conformance run has not
 //   proven in `UNPROVEN_CAPABILITIES_BY_HARNESS`; `engine.ts` assembles the engine's and each harness's set from them
 // - `send` rejects `unsupported` for each capability the input uses that the session's harness does not declare,
@@ -41,6 +43,7 @@ export const CAPABILITIES: ReadonlySet<Capability> = new Set([
   "queue",
   "structuredOutput",
   "contextInjection",
+  "images",
 ]);
 
 /** Per bare harness id, capabilities of a group's `CAPABILITIES` that harness does not declare. */
@@ -77,8 +80,10 @@ export async function send(
   const schemaFields = input.outputSchema === undefined ? {} : { outputSchema: input.outputSchema };
   const message = messageOf(input);
   const activeRun = runs.find(isRunActive);
-  const dispatch = (dispatchMode: DispatchMode, messageId: string) =>
-    dispatchMessage(wire, { ...schemaFields, ...message, threadId: id, messageId, dispatchMode });
+  const dispatch = async (dispatchMode: DispatchMode, messageId: string) => {
+    const attachments = await persistedImages(wire, id, messageId, input);
+    return dispatchMessage(wire, { ...schemaFields, ...message, attachments, threadId: id, messageId, dispatchMode });
+  };
 
   if (activeRun === undefined) {
     await cancelRuns(wire, id, runs.filter(isRunHeld));
@@ -148,20 +153,32 @@ function dispatchMessage(
     messageId: string;
     text: string;
     context?: T3MessageContext;
+    attachments: readonly unknown[];
     dispatchMode: DispatchMode;
   },
 ): Promise<unknown> {
   const isQueued = message.dispatchMode.type === "queue_after_active";
+  const titleSeed = titleSeedOf(message.text);
   return translatingWireErrors(
     wire.call("orchestration.dispatchCommand", {
       ...COMMAND_ORIGIN,
       ...message,
+      ...(titleSeed === "" ? {} : { titleSeed }),
       type: "message.dispatch",
       commandId: crypto.randomUUID(),
-      attachments: [],
       ...(isQueued ? { explicitQueue: true } : {}),
     }),
   );
+}
+
+const TITLE_SEED_CHARS = 80;
+/** A context reference `[label](t3-context://…)` (see `mapping.ts`); the seed keeps its label. */
+const CONTEXT_REFERENCE = /\[([^\]]*)\]\(t3-context:\/\/[^)]*\)/gu;
+
+/** The message text as a provisional title: references as their labels, on one line, cut to `TITLE_SEED_CHARS`. */
+export function titleSeedOf(text: string): string {
+  const line = text.replace(CONTEXT_REFERENCE, "$1").replace(/\s+/gu, " ").trim();
+  return line.length <= TITLE_SEED_CHARS ? line : `${line.slice(0, TITLE_SEED_CHARS - 1).trimEnd()}…`;
 }
 
 /** Rejects `not_found` for an unknown session and `unsupported` when its harness does not declare `capability`. */
@@ -208,7 +225,37 @@ function capabilitiesUsedBy(input: SendInput): Capability[] {
   return usage.filter(([, isUsed]) => isUsed).map(([capability]) => capability);
 }
 
-/** The message's text and context as the fork takes them; only called once images are ruled out. */
+/**
+ * Stores the message's images on the fork for message `messageId` and answers its attachment records for
+ * `message.dispatch`; none for a text-only message.
+ */
+async function persistedImages(
+  wire: Wire,
+  threadId: SessionId,
+  messageId: string,
+  input: SendInput,
+): Promise<readonly unknown[]> {
+  const uploads = input.message.flatMap((part, index) =>
+    part.type === "image"
+      ? [
+          {
+            type: "image",
+            name: `image-${index + 1}.${part.mimeType.split("/")[1] ?? "png"}`,
+            mimeType: part.mimeType,
+            sizeBytes: part.data.byteLength,
+            dataUrl: `data:${part.mimeType};base64,${Buffer.from(part.data).toString("base64")}`,
+          },
+        ]
+      : [],
+  );
+  if (uploads.length === 0) return [];
+  const result = await translatingWireErrors(
+    wire.call<{ attachments: unknown[] }>("assets.persistChatAttachments", { threadId, messageId, attachments: uploads }),
+  );
+  return result.attachments;
+}
+
+/** The message's text and context as the fork takes them; images go out as attachments (`persistedImages`). */
 function messageOf(input: SendInput): { text: string; context?: T3MessageContext } {
   const text = input.message.map((part) => (part.type === "text" ? part.text : "")).join("\n");
   const context = input.context ?? [];

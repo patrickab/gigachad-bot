@@ -89,4 +89,35 @@ describe("pi extras", () => {
     expect(rejection).toMatchObject({ code: "invalid_input" });
     expect((rejection as EngineError).message).toContain(named);
   });
+
+  test("valid agentDirFiles beside non-overlapping agentDirEntries pass on unchanged under the pi key", async () => {
+    const extras = {
+      extensions: [],
+      agentDirEntries: ["factory", "context-prune"],
+      agentDirFiles: { "context-prune-extra/settings.json": "{}", "context-usage-ratios.json": "[]" },
+      agentDirCopies: ["context-usage-ratios.json"],
+    };
+
+    expect((await translate(extras)).extras).toEqual({ pi: extras });
+  });
+
+  test.each([
+    ["a non-object value", ["a.json"], [], "agentDirFiles"],
+    ["a non-string content", { "a.json": 1 }, [], "agentDirFiles"],
+    ["a '..' key", { "../x": "" }, [], "../x"],
+    ["an absolute key", { "/abs": "" }, [], "/abs"],
+    ["auth.json", { "auth.json": "" }, [], "auth.json"],
+    ["models.json", { "models.json": "" }, [], "models.json"],
+    ["models-store.json", { "models-store.json": "" }, [], "models-store.json"],
+    ["mcp.json", { "mcp.json": "" }, [], "mcp.json"],
+    ["settings.json", { "./settings.json": "" }, [], "./settings.json"],
+    ["a key equal to an agentDirEntries entry", { prompts: "" }, ["prompts"], "prompts"],
+    ["a key under an agentDirEntries entry", { "context-prune/settings.json": "" }, ["context-prune"], "context-prune/settings.json"],
+  ] as [string, Json, string[], string][])("agentDirFiles with %s rejects invalid_input naming it", async (_case, agentDirFiles, agentDirEntries, named) => {
+    const rejection = await translate({ extensions: [], agentDirEntries, agentDirFiles }).catch((error: unknown) => error);
+
+    expect(rejection).toBeInstanceOf(EngineError);
+    expect(rejection).toMatchObject({ code: "invalid_input" });
+    expect((rejection as EngineError).message).toContain(named);
+  });
 });

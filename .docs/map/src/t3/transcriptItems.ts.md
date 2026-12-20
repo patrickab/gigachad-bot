@@ -1,6 +1,27 @@
 # `src/t3/transcriptItems.ts`
 
-Pure mapping of one fork turn item to the contract's transcript items. Used by `transcript.ts` for stored items and…
+Pure mapping of one fork turn item to the contract's transcript items, for stored items and streamed ones.
+
+Maps by the fork item's `type`. Tool-like items (dynamic_tool, command_execution, file_change) become a tool_call plus, once ended, a tool_result; text kinds become user/assistant/reasoning; a subagent with a child thread becomes a subagent item; every other kind passes through as a `native` item carrying the whole fork item.
+
+Consumes:
+- Fork turn item JSON as stored and as streamed in turn-item.updated (type, status, title, nativeItemRef, startedAt, updatedAt, kind-specific fields)
+- encodeTurnId and withoutContextReferences from mapping.ts
+
+Provides:
+- toTranscriptItems(item, harness)
+- T3TurnItem type
+- TOOL_RESULT_ID_SUFFIX
+
+Invariants:
+- Unknown or unmodelled fork item types (system_notice, compaction, checkpoint, ...) are never dropped: they become `native` with kind = the fork type and data = the item
+- A dynamic_tool's name is toolName, else title, else the type; its output is read as text (content blocks, {error}, or JSON.stringify of anything else)
+- isError of a tool_result is status !== completed
+- An item with runId null gets an empty run id in its encoded turn id
+
+Facts:
+- Pi extension output (pi.widget/<key>, pi.entry/<customType>, pi.custom/<type>) arrives as dynamic_tool and so reads as an ordinary tool_call/tool_result named after the reserved toolName prefix
+- Pi notify arrives as system_notice and so reads as a `native` item of kind system_notice
 
 ## Directory
 

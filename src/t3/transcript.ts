@@ -8,7 +8,7 @@
 //   stays valid while the session grows. Trap: the status lines sit after the stored items, so a cursor into them
 //   shifts when stored items are added
 // - The fork refuses very large threads (`thread_transcript_too_large`); that surfaces as `invalid_input`
-// - `image` rejects `unsupported`: capability `images` is not declared
+// - `image` reads a message image (a fork attachment) through a signed asset URL
 // - Declares the capabilities it supports in `CAPABILITIES` (`subagents`: the item kind `transcriptItems.ts` maps),
 //   and per bare harness the unproven ones; `engine.ts` assembles the engine's and each harness's set from them
 // Works with `engine.ts` (delegates here), `transcriptItems.ts` (item mapping), `statusItems.ts` and `errors.ts`.
@@ -23,7 +23,7 @@ import {
   type TranscriptItem,
 } from "harness-bridge";
 
-import { translatingWireErrors, unsupported } from "./errors";
+import { translatingWireErrors } from "./errors";
 import { currentStatusItems, type T3ProviderSession } from "./statusItems";
 import { toTranscriptItems, type T3TurnItem } from "./transcriptItems";
 import type { UnprovenCapabilitiesByHarness } from "./turnControl";
@@ -66,8 +66,17 @@ export async function transcript(
   return { items: items.slice(start, end), nextCursor };
 }
 
-export async function image(_wire: Wire, _id: ImageId): Promise<Uint8Array> {
-  throw unsupported("images");
+/** The bytes of a message image: a signed asset URL for attachment `id`, then its file; `not_found` when gone. */
+export async function image(wire: Wire, id: ImageId): Promise<Uint8Array> {
+  const { relativeUrl } = await translatingWireErrors(
+    wire.call<{ relativeUrl: string }>("assets.createUrl", {
+      resource: { _tag: "attachment", attachmentId: id, disposition: "inline" },
+    }),
+  );
+  const response = await wire.http(relativeUrl);
+  if (response.status === 404) throw new EngineError("not_found", `Image ${id} is not stored on the engine`);
+  if (!response.ok) throw new EngineError("unavailable", `Image ${id} answered ${response.status}`);
+  return new Uint8Array(await response.arrayBuffer());
 }
 
 /** Rejects `not_found` for an unknown session. */

@@ -18,7 +18,7 @@
 // - A `user` item shows the text as it was sent: the context references the adapter appended are stripped
 // - Declares by hand the fork fields it reads (fork: `packages/contracts/src/orchestrationV2.ts`, `turnItemSchema`)
 // Works with `mapping.ts` (encoding the `TurnId`, stripping context references) and `contextEdits.ts`.
-import type { HarnessId, Json, SessionId, TranscriptItem, TurnId } from "harness-bridge";
+import type { HarnessId, ImageId, Json, SessionId, TranscriptItem, TurnId } from "harness-bridge";
 
 import { contextEditItems, isContextEditRecord } from "./contextEdits";
 import { encodeTurnId, withoutContextReferences } from "./mapping";
@@ -73,6 +73,19 @@ type T3FileChange = T3TurnItem & {
 /** `level` is `"warning"` / `"error"`; anything else or absent reads as info. */
 type T3SystemNotice = T3TurnItem & { type: "system_notice"; message: string; level?: string };
 
+/** A fork attachment as far as the mapping reads it; only `image` ones become image references. */
+type T3Attachment = { type: string; id: string; mimeType: string };
+type T3UserMessage = T3TextItem & { attachments?: T3Attachment[] };
+
+/** The image attachments of a user message as the contract's image parts; the attachment id is the `ImageId`. */
+function imageRefsOf(item: T3UserMessage): { type: "image"; image: { id: ImageId; mimeType: string } }[] {
+  return (item.attachments ?? []).flatMap((attachment) =>
+    attachment.type === "image"
+      ? [{ type: "image" as const, image: { id: attachment.id as ImageId, mimeType: attachment.mimeType } }]
+      : [],
+  );
+}
+
 type T3Subagent = T3TurnItem & { type: "subagent"; childThreadId: string | null; prompt?: string };
 
 /** A fork tool item reduced to what the contract's tool items carry. */
@@ -93,7 +106,8 @@ export function toTranscriptItems(
   switch (item.type) {
     case "user_message": {
       const sentText = withoutContextReferences((item as T3TextItem).text);
-      return [{ ...header, type: "user", content: [{ type: "text", text: sentText }] }];
+      const images = imageRefsOf(item as T3UserMessage);
+      return [{ ...header, type: "user", content: [{ type: "text", text: sentText }, ...images] }];
     }
     case "assistant_message":
       return [{ ...header, type: "assistant", text: (item as T3TextItem).text }];

@@ -9,14 +9,18 @@
 // - a `harness.<id>` mapping (contract `role-files-per-harness`): its `contextFiles` is that harness's own list, read
 //   like the global one and never part of its extras; the remaining keys are its extras, none left means no extras;
 //   `agentDirEntries` and `settingsKeys` are validated wherever they appear, entries through `agentDirEntryIssue`
-//   alone; a non-mapping value stays opaque extras
+//   alone; `agentDirCopies` (contract `pi-agent-dir-files`) likewise, through `agentDirFileIssue` and, when the
+//   block's `agentDirEntries` is a list of strings, `overlappingAgentDirEntry`; it stays in the extras unchanged and
+//   no file is read for it; a non-mapping value stays opaque extras
 // Works with `role.ts` (the `Role` shape and `RoleError`) and `../contract` (the tool and thinking-level types, the
-// agent-dir entry rules).
+// agent-dir entry and copy rules).
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import {
   agentDirEntryIssue,
+  agentDirFileIssue,
+  overlappingAgentDirEntry,
   type BuiltinTool,
   type HarnessId,
   type Json,
@@ -322,6 +326,9 @@ async function readHarnessBlocks(value: unknown, directory: string, issues: stri
       harnessContextFiles[harnessId] = await readContextFiles(contextFiles, listField, directory, issues);
     }
     if (extras.agentDirEntries !== undefined) checkAgentDirEntries(extras.agentDirEntries, field, issues);
+    if (extras.agentDirCopies !== undefined) {
+      checkAgentDirCopies(extras.agentDirCopies, extras.agentDirEntries, field, issues);
+    }
     if (extras.settingsKeys !== undefined) checkSettingsKeys(extras.settingsKeys, field, issues);
     if (Object.keys(extras).length > 0) harnessExtras[harnessId] = extras as Record<string, Json>;
   }
@@ -337,6 +344,24 @@ function checkAgentDirEntries(value: unknown, harnessField: string, issues: stri
   value.forEach((entry, index) => {
     const issue = agentDirEntryIssue(entry);
     if (issue !== null) issues.push(`${field}[${index}]: "${entry}" ${issue}`);
+  });
+}
+
+function checkAgentDirCopies(value: unknown, agentDirEntries: unknown, harnessField: string, issues: string[]): void {
+  const field = `${harnessField}.agentDirCopies`;
+  if (!isStringArray(value)) {
+    issues.push(`${field}: must be a list of paths relative to the Pi agent dir`);
+    return;
+  }
+  const linkedEntries = isStringArray(agentDirEntries) ? agentDirEntries : [];
+  value.forEach((path, index) => {
+    const entryField = `${field}[${index}]`;
+    const issue = agentDirFileIssue(path);
+    if (issue !== null) issues.push(`${entryField}: "${path}" ${issue}`);
+    const overlappingEntry = overlappingAgentDirEntry(path, linkedEntries);
+    if (overlappingEntry !== null) {
+      issues.push(`${entryField}: "${path}" overlaps agentDirEntries entry "${overlappingEntry}"`);
+    }
   });
 }
 
