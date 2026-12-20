@@ -35,13 +35,15 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`syncCursorReady`](streams/changes.ts.md#interface-syncCursorReady) | function | ×5 | ×5 | Resolve once the change feed knows the head it starts from, opening the feed if needed. | `src/frontend/lib/client/streams/changes.ts:111-117` |
+| [`ConnectionState`](streams/connection.ts.md#interface-ConnectionState) | type | ×4 | ×6 |  | `src/frontend/lib/client/streams/connection.ts:11` |
 | [`observeFactoryChanges`](streams/factoryChanges.ts.md#interface-observeFactoryChanges) | function | ×4 | ×4 | Run `listener` on every factory change notice and once on each reopen after a drop. Returns the unobserve. | `src/frontend/lib/client/streams/factoryChanges.ts:53-55` |
 | [`subscribeToChanges`](streams/changes.ts.md#interface-subscribeToChanges) | function | ×4 | ×6 | Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe… | `src/frontend/lib/client/streams/changes.ts:120-130` |
 | [`observeThreadSocket`](streams/threadSocket.ts.md#interface-observeThreadSocket) | function | ×3 | ×3 | Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the… | `src/frontend/lib/client/streams/threadSocket.ts:207-217` |
-| [`ConnectionState`](streams/connection.ts.md#interface-ConnectionState) | type | ×2 | ×3 |  | `src/frontend/lib/client/streams/connection.ts:11` |
+| [`subscribeToCanvasMutationBatches`](streams/canvas.ts.md#interface-subscribeToCanvasMutationBatches) | function | ×2 | ×2 | Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision). `onConnectionState`… | `src/frontend/lib/client/streams/canvas.ts:32-53` |
 | [`ChangeEvent`](streams/changes.ts.md#interface-ChangeEvent) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/changes.ts:12-22` |
+| [`connectionState`](streams/connection.ts.md#interface-connectionState) | function | ×1 | ×1 | The worst state among streams with subscribers, `open` when none has any. | `src/frontend/lib/client/streams/connection.ts:72-76` |
+| [`subscribeConnectionState`](streams/connection.ts.md#interface-subscribeConnectionState) | function | ×1 | ×1 | Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe. | `src/frontend/lib/client/streams/connection.ts:79-84` |
 | [`subscribeThread`](streams/threadSocket.ts.md#interface-subscribeThread) | function | ×1 | ×1 | Watch one thread: subscribes it now or once connected. Returns the unsubscribe, which also forgets its cursor. | `src/frontend/lib/client/streams/threadSocket.ts:188-204` |
-| [`subscribeToCanvasMutationBatches`](streams/canvas.ts.md#interface-subscribeToCanvasMutationBatches) | function | ×1 | ×1 | Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision). `onConnectionState`… | `src/frontend/lib/client/streams/canvas.ts:32-53` |
 | [`watchFiles`](streams/fileWatch.ts.md#interface-watchFiles) | function | ×1 | ×1 | Follow the disk changes of absolute files and folders until the returned function is called. | `src/frontend/lib/client/streams/fileWatch.ts:126-140` |
 
 **`syncCursorReady`** · `src/frontend/lib/client/streams/changes.ts:111-117` · function · ×5 files · ×5 uses
@@ -54,6 +56,12 @@ Resolve once the change feed knows the head it starts from, opening the feed if 
 
 - Await it before reading state that change events refresh: every change after the read then arrives as an event
 - Resolves at once without EventSource (tests, server rendering), and after a failed or slow first connection
+
+**`ConnectionState`** · `src/frontend/lib/client/streams/connection.ts:11` · type · ×4 files · ×6 uses
+
+```ts
+export type ConnectionState
+```
 
 **`observeFactoryChanges`** · `src/frontend/lib/client/streams/factoryChanges.ts:53-55` · function · ×4 files · ×4 uses
 
@@ -79,27 +87,7 @@ export function observeThreadSocket(observer: SocketObserver, { hold = false }: 
 
 Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the unobserve.
 
-**`ConnectionState`** · `src/frontend/lib/client/streams/connection.ts:11` · type · ×2 files · ×3 uses
-
-```ts
-export type ConnectionState
-```
-
-**`ChangeEvent`** · `src/frontend/lib/client/streams/changes.ts:12-22` · interface · ×1 files · ×1 uses
-
-```ts
-export interface ChangeEvent
-```
-
-**`subscribeThread`** · `src/frontend/lib/client/streams/threadSocket.ts:188-204` · function · ×1 files · ×1 uses
-
-```ts
-export function subscribeThread(threadId: ThreadId, subscriber: ThreadSubscriber): () => void
-```
-
-Watch one thread: subscribes it now or once connected. Returns the unsubscribe, which also forgets its cursor.
-
-**`subscribeToCanvasMutationBatches`** · `src/frontend/lib/client/streams/canvas.ts:32-53` · function · ×1 files · ×1 uses
+**`subscribeToCanvasMutationBatches`** · `src/frontend/lib/client/streams/canvas.ts:32-53` · function · ×2 files · ×2 uses
 
 ```ts
 export function subscribeToCanvasMutationBatches(
@@ -112,6 +100,36 @@ export function subscribeToCanvasMutationBatches(
 
 Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision).
 `onConnectionState` receives every change of this stream's connection state. Returns the unsubscribe.
+
+**`ChangeEvent`** · `src/frontend/lib/client/streams/changes.ts:12-22` · interface · ×1 files · ×1 uses
+
+```ts
+export interface ChangeEvent
+```
+
+**`connectionState`** · `src/frontend/lib/client/streams/connection.ts:72-76` · function · ×1 files · ×1 uses
+
+```ts
+export function connectionState(): ConnectionState
+```
+
+The worst state among streams with subscribers, `open` when none has any.
+
+**`subscribeConnectionState`** · `src/frontend/lib/client/streams/connection.ts:79-84` · function · ×1 files · ×1 uses
+
+```ts
+export function subscribeConnectionState(listener: (state: ConnectionState) => void): () => void
+```
+
+Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe.
+
+**`subscribeThread`** · `src/frontend/lib/client/streams/threadSocket.ts:188-204` · function · ×1 files · ×1 uses
+
+```ts
+export function subscribeThread(threadId: ThreadId, subscriber: ThreadSubscriber): () => void
+```
+
+Watch one thread: subscribes it now or once connected. Returns the unsubscribe, which also forgets its cursor.
 
 **`watchFiles`** · `src/frontend/lib/client/streams/fileWatch.ts:126-140` · function · ×1 files · ×1 uses
 

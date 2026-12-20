@@ -1,3 +1,5 @@
+// Renders a tool call's card in a chat message, choosing the renderer by the family `toolPayload` returns.
+// - Never reads tool names itself: that stays in `lib/toolCalls.ts`
 "use client"
 
 import { CodeBlock } from "@gigachad/chat-ui"
@@ -6,7 +8,7 @@ import { ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { renderToolCall } from "@/features/conversation/tools/renderers"
 import { ToolCallRow } from "@/features/conversation/tools/ToolCallRow"
-import { toolPayload } from "@/features/chat/toolCalls"
+import { toolPayload } from "@/lib/toolCalls"
 import { toolDisplay } from "@/features/chat/tools"
 import { LearnSessionLink } from "@/features/learn/LearnSessionLink"
 import type { ToolCallRecord } from "@/lib/domain/types"

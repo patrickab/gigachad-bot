@@ -27,12 +27,14 @@ The user-global backend values every tab shows: models, prompts, provider usage,
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`projectDocumentsResource`](#interface-projectDocumentsResource) | constant | ×3 | ×3 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:76-84` |
+| [`projectDocumentsResource`](#interface-projectDocumentsResource) | constant | ×5 | ×5 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:76-84` |
+| [`modelsResource`](#interface-modelsResource) | constant | ×3 | ×4 |  | `src/frontend/lib/client/state/resources.ts:28` |
+| [`notesResource`](#interface-notesResource) | constant | ×3 | ×3 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:73` |
+| [`projectsResource`](#interface-projectsResource) | constant | ×3 | ×4 | The projects, kept current by `watchDocumentLists`. | `src/frontend/lib/client/state/resources.ts:70` |
 | [`promptsResource`](#interface-promptsResource) | constant | ×3 | ×3 | Resolved system prompt per prompt slug. | `src/frontend/lib/client/state/resources.ts:34` |
+| [`watchDocumentLists`](#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:174-234` |
 | [`architectureResource`](#interface-architectureResource) | constant | ×2 | ×6 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:99` |
 | [`fileRootsEnabledResource`](#interface-fileRootsEnabledResource) | constant | ×2 | ×3 | Whether any file root is mounted. | `src/frontend/lib/client/state/resources.ts:40` |
-| [`modelsResource`](#interface-modelsResource) | constant | ×2 | ×3 |  | `src/frontend/lib/client/state/resources.ts:28` |
-| [`notesResource`](#interface-notesResource) | constant | ×2 | ×2 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:73` |
 | [`refreshProjectDocuments`](#interface-refreshProjectDocuments) | function | ×2 | ×11 | Read project `scope`'s documents again (the loose notes for ""), with all documents, after a file was added to it. | `src/frontend/lib/client/state/resources.ts:108-110` |
 | [`refreshRootTree`](#interface-refreshRootTree) | function | ×2 | ×3 | Read the file mount tree again, after this device mounted, unmounted or changed files on disk. | `src/frontend/lib/client/state/resources.ts:127-129` |
 | [`rootTreeResource`](#interface-rootTreeResource) | constant | ×2 | ×2 | The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. | `src/frontend/lib/client/state/resources.ts:90` |
@@ -41,7 +43,6 @@ The user-global backend values every tab shows: models, prompts, provider usage,
 | [`forgetProjectDocuments`](#interface-forgetProjectDocuments) | function | ×1 | ×2 | Empty project `slug`'s documents and read all documents again, once the project was deleted or renamed away. | `src/frontend/lib/client/state/resources.ts:121-124` |
 | [`historiesResource`](#interface-historiesResource) | constant | ×1 | ×3 | Every chat history file and the branch metadata of each, read together. | `src/frontend/lib/client/state/resources.ts:102-105` |
 | [`piCatalogResource`](#interface-piCatalogResource) | constant | ×1 | ×1 | Models the Pi gateway serves, with each one's context window and thinking ladder. | `src/frontend/lib/client/state/resources.ts:31` |
-| [`projectsResource`](#interface-projectsResource) | constant | ×1 | ×2 | The projects, kept current by `watchDocumentLists`. | `src/frontend/lib/client/state/resources.ts:70` |
 | [`providerUsageResource`](#interface-providerUsageResource) | constant | ×1 | ×2 |  | `src/frontend/lib/client/state/resources.ts:57` |
 | [`reasoningLevelsResource`](#interface-reasoningLevelsResource) | constant | ×1 | ×1 | Reasoning levels a model accepts, `[]` when it cannot reason. | `src/frontend/lib/client/state/resources.ts:37` |
 | [`refreshDocumentLists`](#interface-refreshDocumentLists) | function | ×1 | ×1 | Read every document list again, after a change that can reach any project's list. | `src/frontend/lib/client/state/resources.ts:116-118` |
@@ -49,19 +50,46 @@ The user-global backend values every tab shows: models, prompts, provider usage,
 | [`revalidateMounts`](#interface-revalidateMounts) | function | ×1 | ×1 | Read every loaded mount tree and every mount's loaded worktrees again, which change without a change event. | `src/frontend/lib/client/state/resources.ts:144-146` |
 | [`revalidateOnActivation`](#interface-revalidateOnActivation) | function | ×1 | ×1 | Read again what changes without a change event, once a tab comes to the front. Tabs calling it in one task share one… | `src/frontend/lib/client/state/resources.ts:137-141` |
 | [`templateSetsResource`](#interface-templateSetsResource) | constant | ×1 | ×1 | The LaTeX template sets a new file can start from. | `src/frontend/lib/client/state/resources.ts:96` |
-| [`watchDocumentLists`](#interface-watchDocumentLists) | function | ×1 | ×1 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:174-234` |
 | [`worktreesResource`](#interface-worktreesResource) | constant | ×1 | ×2 | Worktrees of each mount, by mount path. | `src/frontend/lib/client/state/resources.ts:93` |
 | [`ProviderUsageState`](#interface-ProviderUsageState) | interface | ×0 | ×0 | Subscription usage of the logins that have limits, null before the first read answered, and whether the latest read… | `src/frontend/lib/client/state/resources.ts:43-46` |
 
 <a id="interface-projectDocumentsResource"></a>
 
-**`projectDocumentsResource`** · `src/frontend/lib/client/state/resources.ts:76-84` · constant · ×3 files · ×3 uses
+**`projectDocumentsResource`** · `src/frontend/lib/client/state/resources.ts:76-84` · constant · ×5 files · ×5 uses
 
 ```ts
 export const projectDocumentsResource
 ```
 
 The files each project lists, by project slug, none for a project that no longer exists.
+
+<a id="interface-modelsResource"></a>
+
+**`modelsResource`** · `src/frontend/lib/client/state/resources.ts:28` · constant · ×3 files · ×4 uses
+
+```ts
+export const modelsResource
+```
+
+<a id="interface-notesResource"></a>
+
+**`notesResource`** · `src/frontend/lib/client/state/resources.ts:73` · constant · ×3 files · ×3 uses
+
+```ts
+export const notesResource
+```
+
+Canvases and notes outside any project.
+
+<a id="interface-projectsResource"></a>
+
+**`projectsResource`** · `src/frontend/lib/client/state/resources.ts:70` · constant · ×3 files · ×4 uses
+
+```ts
+export const projectsResource
+```
+
+The projects, kept current by `watchDocumentLists`.
 
 <a id="interface-promptsResource"></a>
 
@@ -72,6 +100,27 @@ export const promptsResource
 ```
 
 Resolved system prompt per prompt slug.
+
+<a id="interface-watchDocumentLists"></a>
+
+**`watchDocumentLists`** · `src/frontend/lib/client/state/resources.ts:174-234` · function · ×3 files · ×3 uses
+
+```ts
+export function watchDocumentLists(): () => void
+```
+
+Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe.
+
+- A mount added or removed, on any device or by listing Pi sessions (which mounts their repositories), reads the mounts again
+- A change to the project catalog, on any device, reads the projects again
+- A change to a project's file list, on any device, reads that project's documents and all documents again
+- A deleted project lists nothing, all documents read again
+- A note created or moved on any device reads the notes again
+- An architecture source created or moved on any device reads its project's list again, a deleted one leaves it
+- A change to a project's architecture on another device reads its workspace again (this device's writes set their answer), or forgets it while no window shows it
+- A file deleted here or elsewhere leaves every list at once, a list reads again when the file lay in one of its folder entries
+- A file created inside a folder entry or a mount, or a mounted file renamed, reads the lists that show it again
+- New chat histories read the projects again, whose entries show the chats' labels; not the first histories read, which the projects' own startup read already reflects
 
 <a id="interface-architectureResource"></a>
 
@@ -92,24 +141,6 @@ export const fileRootsEnabledResource
 ```
 
 Whether any file root is mounted.
-
-<a id="interface-modelsResource"></a>
-
-**`modelsResource`** · `src/frontend/lib/client/state/resources.ts:28` · constant · ×2 files · ×3 uses
-
-```ts
-export const modelsResource
-```
-
-<a id="interface-notesResource"></a>
-
-**`notesResource`** · `src/frontend/lib/client/state/resources.ts:73` · constant · ×2 files · ×2 uses
-
-```ts
-export const notesResource
-```
-
-Canvases and notes outside any project.
 
 <a id="interface-refreshProjectDocuments"></a>
 
@@ -191,16 +222,6 @@ export const piCatalogResource
 
 Models the Pi gateway serves, with each one's context window and thinking ladder.
 
-<a id="interface-projectsResource"></a>
-
-**`projectsResource`** · `src/frontend/lib/client/state/resources.ts:70` · constant · ×1 files · ×2 uses
-
-```ts
-export const projectsResource
-```
-
-The projects, kept current by `watchDocumentLists`.
-
 <a id="interface-providerUsageResource"></a>
 
 **`providerUsageResource`** · `src/frontend/lib/client/state/resources.ts:57` · constant · ×1 files · ×2 uses
@@ -271,27 +292,6 @@ export const templateSetsResource
 ```
 
 The LaTeX template sets a new file can start from.
-
-<a id="interface-watchDocumentLists"></a>
-
-**`watchDocumentLists`** · `src/frontend/lib/client/state/resources.ts:174-234` · function · ×1 files · ×1 uses
-
-```ts
-export function watchDocumentLists(): () => void
-```
-
-Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe.
-
-- A mount added or removed, on any device or by listing Pi sessions (which mounts their repositories), reads the mounts again
-- A change to the project catalog, on any device, reads the projects again
-- A change to a project's file list, on any device, reads that project's documents and all documents again
-- A deleted project lists nothing, all documents read again
-- A note created or moved on any device reads the notes again
-- An architecture source created or moved on any device reads its project's list again, a deleted one leaves it
-- A change to a project's architecture on another device reads its workspace again (this device's writes set their answer), or forgets it while no window shows it
-- A file deleted here or elsewhere leaves every list at once, a list reads again when the file lay in one of its folder entries
-- A file created inside a folder entry or a mount, or a mounted file renamed, reads the lists that show it again
-- New chat histories read the projects again, whose entries show the chats' labels; not the first histories read, which the projects' own startup read already reflects
 
 <a id="interface-worktreesResource"></a>
 

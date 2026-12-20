@@ -1,6 +1,6 @@
 # `src/frontend/lib/drawing.ts`
 
-?
+Freehand ink shared by every canvas surface (desktop editor, PDF annotations, phone viewer, exports): stroke data,…
 
 ## Directory
 
@@ -10,6 +10,9 @@
 
 - [`src/frontend/features/chat/composer/DrawingCanvas.tsx`](../features/chat/composer/DrawingCanvas.tsx.md)
 - [`src/frontend/features/editor/architecture/useSurfaceDrawing.ts`](../features/editor/architecture/useSurfaceDrawing.ts.md)
+- [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](../features/editor/canvas/CanvasEditor.tsx.md)
+- [`src/frontend/features/editor/canvas/CanvasTextNote.tsx`](../features/editor/canvas/CanvasTextNote.tsx.md)
+- [`src/frontend/features/editor/canvas/CanvasToolbar.tsx`](../features/editor/canvas/CanvasToolbar.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/canvasTransfer.ts`](../features/editor/canvas/attachments/canvasTransfer.ts.md)
 - [`src/frontend/features/editor/canvas/ink/CanvasStrokeLayer.tsx`](../features/editor/canvas/ink/CanvasStrokeLayer.tsx.md)
 - [`src/frontend/features/editor/canvas/ink/canvasInk.ts`](../features/editor/canvas/ink/canvasInk.ts.md)
@@ -20,6 +23,8 @@
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../features/editor/pdf/AnnotatedPdfViewer.tsx.md)
 - [`src/frontend/features/editor/pdf/annotatedPdfExport.ts`](../features/editor/pdf/annotatedPdfExport.ts.md)
 - [`src/frontend/features/editor/pdf/pdfInk.ts`](../features/editor/pdf/pdfInk.ts.md)
+- [`src/frontend/features/mobile/canvas/CanvasViewer.tsx`](../features/mobile/canvas/CanvasViewer.tsx.md)
+- [`src/frontend/features/mobile/canvas/canvasGeometry.ts`](../features/mobile/canvas/canvasGeometry.ts.md)
 - [`src/frontend/lib/canvasExport.ts`](canvasExport.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](domain/canvasDocument.ts.md)
 
@@ -27,28 +32,41 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StrokeData`](#interface-StrokeData) | interface | ×12 | ×39 |  | `src/frontend/lib/drawing.ts:3-13` |
-| [`strokePath`](#interface-strokePath) | function | ×5 | ×6 | Outline path of a committed stroke, cached per stroke object. | `src/frontend/lib/drawing.ts:73-80` |
-| [`inkPoint`](#interface-inkPoint) | function | ×4 | ×4 | Stored stroke point: x/y to 0.01 units, pressure to 0.001. | `src/frontend/lib/drawing.ts:95-97` |
-| [`pointsBounds`](#interface-pointsBounds) | function | ×4 | ×4 | Bounding box of `[x, y, ...]` points, or null when there are none. | `src/frontend/lib/drawing.ts:102-111` |
-| [`inkOutlinePath`](#interface-inkOutlinePath) | function | ×2 | ×2 | SVG outline of a pen or highlighter stroke. | `src/frontend/lib/drawing.ts:64-66` |
-| [`penPressure`](#interface-penPressure) | function | ×2 | ×2 | Pen pressure of a pointer event, with a mid value for mice and pens that report none. | `src/frontend/lib/drawing.ts:83-85` |
-| [`pointInPolygon`](#interface-pointInPolygon) | function | ×2 | ×2 | Ray-casting point-in-polygon test, used by the lasso selection tools. | `src/frontend/lib/drawing.ts:16-24` |
-| [`Bounds`](#interface-Bounds) | interface | ×1 | ×2 |  | `src/frontend/lib/drawing.ts:99` |
-| [`STROKE_OPTIONS`](#interface-STROKE_OPTIONS) | constant | ×1 | ×1 |  | `src/frontend/lib/drawing.ts:26-31` |
-| [`strokeOutlinePath`](#interface-strokeOutlinePath) | function | ×1 | ×2 | SVG path of a freehand stroke's outline. Returns "" when the stroke is too short to outline. | `src/frontend/lib/drawing.ts:59-61` |
+| [`StrokeData`](#interface-StrokeData) | interface | ×13 | ×40 |  | `src/frontend/lib/drawing.ts:6-16` |
+| [`inkColor`](#interface-inkColor) | function | ×6 | ×9 | Display colour of stored ink. The default pen (stored black) follows the theme's text colour (--ink, as the selected… | `src/frontend/lib/drawing.ts:33-35` |
+| [`strokePath`](#interface-strokePath) | function | ×6 | ×7 | Outline path of a committed stroke, cached per stroke object. | `src/frontend/lib/drawing.ts:89-96` |
+| [`pointsBounds`](#interface-pointsBounds) | function | ×5 | ×5 | Bounding box of `[x, y, ...]` points, or null when there are none. | `src/frontend/lib/drawing.ts:118-127` |
+| [`inkPoint`](#interface-inkPoint) | function | ×4 | ×4 | Stored stroke point: x/y to 0.01 units, pressure to 0.001. | `src/frontend/lib/drawing.ts:111-113` |
+| [`splitHighlights`](#interface-splitHighlights) | function | ×4 | ×4 | Strokes split into the translucent highlight layer and the pen ink drawn over it. | `src/frontend/lib/drawing.ts:38-40` |
+| [`Bounds`](#interface-Bounds) | interface | ×2 | ×4 |  | `src/frontend/lib/drawing.ts:115` |
+| [`DEFAULT_PEN_COLOR`](#interface-DEFAULT_PEN_COLOR) | constant | ×2 | ×2 | Stored colour of the default pen, displayed in the theme's text colour. | `src/frontend/lib/drawing.ts:30` |
+| [`inkOutlinePath`](#interface-inkOutlinePath) | function | ×2 | ×2 | SVG outline of a pen or highlighter stroke. | `src/frontend/lib/drawing.ts:80-82` |
+| [`penPressure`](#interface-penPressure) | function | ×2 | ×2 | Pen pressure of a pointer event, with a mid value for mice and pens that report none. | `src/frontend/lib/drawing.ts:99-101` |
+| [`pointInPolygon`](#interface-pointInPolygon) | function | ×2 | ×2 | Ray-casting point-in-polygon test, used by the lasso selection tools. | `src/frontend/lib/drawing.ts:19-27` |
+| [`STROKE_OPTIONS`](#interface-STROKE_OPTIONS) | constant | ×1 | ×1 |  | `src/frontend/lib/drawing.ts:42-47` |
+| [`strokeOutlinePath`](#interface-strokeOutlinePath) | function | ×1 | ×2 | SVG path of a freehand stroke's outline. Returns "" when the stroke is too short to outline. | `src/frontend/lib/drawing.ts:75-77` |
 
 <a id="interface-StrokeData"></a>
 
-**`StrokeData`** · `src/frontend/lib/drawing.ts:3-13` · interface · ×12 files · ×39 uses
+**`StrokeData`** · `src/frontend/lib/drawing.ts:6-16` · interface · ×13 files · ×40 uses
 
 ```ts
 export interface StrokeData
 ```
 
+<a id="interface-inkColor"></a>
+
+**`inkColor`** · `src/frontend/lib/drawing.ts:33-35` · function · ×6 files · ×9 uses
+
+```ts
+export function inkColor(color: string): string
+```
+
+Display colour of stored ink. The default pen (stored black) follows the theme's text colour (--ink, as the selected sidebar file).
+
 <a id="interface-strokePath"></a>
 
-**`strokePath`** · `src/frontend/lib/drawing.ts:73-80` · function · ×5 files · ×6 uses
+**`strokePath`** · `src/frontend/lib/drawing.ts:89-96` · function · ×6 files · ×7 uses
 
 ```ts
 export function strokePath(stroke: StrokeData): string
@@ -56,9 +74,19 @@ export function strokePath(stroke: StrokeData): string
 
 Outline path of a committed stroke, cached per stroke object.
 
+<a id="interface-pointsBounds"></a>
+
+**`pointsBounds`** · `src/frontend/lib/drawing.ts:118-127` · function · ×5 files · ×5 uses
+
+```ts
+export function pointsBounds(points: Iterable<readonly number[]>): Bounds | null
+```
+
+Bounding box of `[x, y, ...]` points, or null when there are none.
+
 <a id="interface-inkPoint"></a>
 
-**`inkPoint`** · `src/frontend/lib/drawing.ts:95-97` · function · ×4 files · ×4 uses
+**`inkPoint`** · `src/frontend/lib/drawing.ts:111-113` · function · ×4 files · ×4 uses
 
 ```ts
 export function inkPoint(x: number, y: number, pressure: number): number[]
@@ -69,19 +97,37 @@ Stored stroke point: x/y to 0.01 units, pressure to 0.001.
 - Below 0.03 screen px at max zoom, the outline path is drawn at 0.01 anyway
 - Full float64 digits made ink about 3× larger to store, send and parse
 
-<a id="interface-pointsBounds"></a>
+<a id="interface-splitHighlights"></a>
 
-**`pointsBounds`** · `src/frontend/lib/drawing.ts:102-111` · function · ×4 files · ×4 uses
+**`splitHighlights`** · `src/frontend/lib/drawing.ts:38-40` · function · ×4 files · ×4 uses
 
 ```ts
-export function pointsBounds(points: Iterable<readonly number[]>): Bounds | null
+export function splitHighlights<Stroke extends StrokeData>(strokes: readonly Stroke[]): { highlights: Stroke[]; pen: Stroke[] }
 ```
 
-Bounding box of `[x, y, ...]` points, or null when there are none.
+Strokes split into the translucent highlight layer and the pen ink drawn over it.
+
+<a id="interface-Bounds"></a>
+
+**`Bounds`** · `src/frontend/lib/drawing.ts:115` · interface · ×2 files · ×4 uses
+
+```ts
+export interface Bounds
+```
+
+<a id="interface-DEFAULT_PEN_COLOR"></a>
+
+**`DEFAULT_PEN_COLOR`** · `src/frontend/lib/drawing.ts:30` · constant · ×2 files · ×2 uses
+
+```ts
+export const DEFAULT_PEN_COLOR
+```
+
+Stored colour of the default pen, displayed in the theme's text colour.
 
 <a id="interface-inkOutlinePath"></a>
 
-**`inkOutlinePath`** · `src/frontend/lib/drawing.ts:64-66` · function · ×2 files · ×2 uses
+**`inkOutlinePath`** · `src/frontend/lib/drawing.ts:80-82` · function · ×2 files · ×2 uses
 
 ```ts
 export function inkOutlinePath(points: number[][], size: number, highlight: boolean): string
@@ -91,7 +137,7 @@ SVG outline of a pen or highlighter stroke.
 
 <a id="interface-penPressure"></a>
 
-**`penPressure`** · `src/frontend/lib/drawing.ts:83-85` · function · ×2 files · ×2 uses
+**`penPressure`** · `src/frontend/lib/drawing.ts:99-101` · function · ×2 files · ×2 uses
 
 ```ts
 export function penPressure(e: { pressure: number }): number
@@ -101,7 +147,7 @@ Pen pressure of a pointer event, with a mid value for mice and pens that report 
 
 <a id="interface-pointInPolygon"></a>
 
-**`pointInPolygon`** · `src/frontend/lib/drawing.ts:16-24` · function · ×2 files · ×2 uses
+**`pointInPolygon`** · `src/frontend/lib/drawing.ts:19-27` · function · ×2 files · ×2 uses
 
 ```ts
 export function pointInPolygon(x: number, y: number, poly: [number, number][]): boolean
@@ -109,17 +155,9 @@ export function pointInPolygon(x: number, y: number, poly: [number, number][]): 
 
 Ray-casting point-in-polygon test, used by the lasso selection tools.
 
-<a id="interface-Bounds"></a>
-
-**`Bounds`** · `src/frontend/lib/drawing.ts:99` · interface · ×1 files · ×2 uses
-
-```ts
-export interface Bounds
-```
-
 <a id="interface-STROKE_OPTIONS"></a>
 
-**`STROKE_OPTIONS`** · `src/frontend/lib/drawing.ts:26-31` · constant · ×1 files · ×1 uses
+**`STROKE_OPTIONS`** · `src/frontend/lib/drawing.ts:42-47` · constant · ×1 files · ×1 uses
 
 ```ts
 export const STROKE_OPTIONS
@@ -127,7 +165,7 @@ export const STROKE_OPTIONS
 
 <a id="interface-strokeOutlinePath"></a>
 
-**`strokeOutlinePath`** · `src/frontend/lib/drawing.ts:59-61` · function · ×1 files · ×2 uses
+**`strokeOutlinePath`** · `src/frontend/lib/drawing.ts:75-77` · function · ×1 files · ×2 uses
 
 ```ts
 export function strokeOutlinePath(points: number[][], size: number, options: Parameters<typeof getStroke>[1] = STROKE_OPTIONS): string

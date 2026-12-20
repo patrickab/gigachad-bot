@@ -15,6 +15,7 @@
 | [`useDebouncedSave.ts`](hooks/useDebouncedSave.ts.md)       | ? |
 | [`useDebouncedSearch.ts`](hooks/useDebouncedSearch.ts.md)   | ? |
 | [`useDebouncedValue.ts`](hooks/useDebouncedValue.ts.md)     | ? |
+| [`useDocumentChat.ts`](hooks/useDocumentChat.ts.md)         | One file's chat as an agent thread (contract workbench-chat): which thread shows, the lead its first prompt owes, PDF… |
 | [`useElementSize.ts`](hooks/useElementSize.ts.md)           | ? |
 | [`useEscapeLayer.ts`](hooks/useEscapeLayer.ts.md)           | ? |
 | [`useEventListener.ts`](hooks/useEventListener.ts.md)       | ? |
@@ -24,6 +25,7 @@
 | [`useFrameThemeName.ts`](hooks/useFrameThemeName.ts.md)     | ? |
 | [`useGlassMode.ts`](hooks/useGlassMode.ts.md)               | Glass mode: the `glass` class on `&lt;html>`, remembered under its storage key for the next visit. |
 | [`useLatestRequest.ts`](hooks/useLatestRequest.ts.md)       | ? |
+| [`useLatexBuild.ts`](hooks/useLatexBuild.ts.md)             | Builds a LaTeX project's root on demand and whenever a file in its folder changes; builds never overlap. Shared by the… |
 | [`useLoadWhile.ts`](hooks/useLoadWhile.ts.md)               | ? |
 | [`useLoaded.ts`](hooks/useLoaded.ts.md)                     | ? |
 | [`useModeLabel.ts`](hooks/useModeLabel.ts.md)               | ? |
@@ -76,6 +78,10 @@
 - [`src/frontend/features/latex/present/`](features/latex/present.md)
 - [`src/frontend/features/learn/`](features/learn.md)
 - [`src/frontend/features/memory/`](features/memory.md)
+- [`src/frontend/features/mobile/canvas/`](features/mobile/canvas.md)
+- [`src/frontend/features/mobile/files/`](features/mobile/files.md)
+- [`src/frontend/features/mobile/sessions/`](features/mobile/sessions.md)
+- [`src/frontend/features/mobile/workbench/`](features/mobile/workbench.md)
 - [`src/frontend/features/navigation/`](features/navigation.md)
 - [`src/frontend/features/notebook/`](features/notebook.md)
 - [`src/frontend/features/pi/`](features/pi.md)
@@ -90,21 +96,25 @@
 | --- | --- | --- | --- | --- | --- |
 | [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×34 | ×51 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
 | [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×33 | ×35 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:28-44` |
+| [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×18 | ×19 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×15 | ×16 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
-| [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×15 | ×15 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×14 | ×16 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:43-45` |
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×11 | ×14 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×9 | ×13 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
 | [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×9 | ×11 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
+| [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×8 | ×8 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×8 | ×11 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
-| [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×7 | ×7 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
-| [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×7 | ×7 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:32-60` |
+| [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×6 | ×7 | Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`;… | `src/frontend/hooks/useElementSize.ts:15-33` |
+| [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×6 | ×6 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:32-60` |
 | [`useModeLabel`](hooks/useModeLabel.ts.md#interface-useModeLabel) | function | ×5 | ×5 | Announce `label` to the host through `onModeLabel` whenever `label` changes or `enabled` turns true. | `src/frontend/hooks/useModeLabel.ts:6-9` |
 | [`useResetOnOpen`](hooks/useResetOnChange.ts.md#interface-useResetOnOpen) | function | ×5 | ×5 | Call `reset()` during render each time `open` turns true. | `src/frontend/hooks/useResetOnChange.ts:15-17` |
-| [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×4 | ×5 | Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`;… | `src/frontend/hooks/useElementSize.ts:15-33` |
+| [`useTwoFingerGesture`](hooks/useTwoFingerGesture.ts.md#interface-useTwoFingerGesture) | function | ×5 | ×5 | Two-finger pinch-zoom + pan, the one touch behaviour shared by every canvas. Pointer events, not TouchEvents: some… | `src/frontend/hooks/useTwoFingerGesture.ts:22-93` |
 | [`useOutsidePress`](hooks/useOutsidePress.ts.md#interface-useOutsidePress) | function | ×4 | ×4 | Call `onOutside` on a document press outside `ref` while `active`; no Escape handling. | `src/frontend/hooks/useOutsidePress.ts:7-15` |
 | [`useStoredString`](hooks/useStoredString.ts.md#interface-useStoredString) | function | ×4 | ×5 | The `localStorage` string under `key` (null when missing or `key` is null), kept in sync across components and tabs.… | `src/frontend/hooks/useStoredString.ts:26-32` |
 | [`FileLoadFailure`](hooks/useRootFileDocument.ts.md#interface-FileLoadFailure) | type | ×3 | ×4 |  | `src/frontend/hooks/useRootFileDocument.ts:10` |
+| [`useDebouncedSearch`](hooks/useDebouncedSearch.ts.md#interface-useDebouncedSearch) | function | ×3 | ×3 | Hits of `query` (used as given), asked once typing pauses `delayMs`; a blank query asks nothing. `hits` is null until… | `src/frontend/hooks/useDebouncedSearch.ts:10-24` |
+| [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×3 | ×3 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:6-13` |
+| [`useDocumentChat`](hooks/useDocumentChat.ts.md#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:50-125` |
 | [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×3 | ×3 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:16-34` |
 | [`useLatestRequest`](hooks/useLatestRequest.ts.md#interface-useLatestRequest) | function | ×3 | ×5 | Only the latest of a series of requests may act: `run(request, onResult, onFailure?)` drops the answer of a request a… | `src/frontend/hooks/useLatestRequest.ts:11-32` |
 | [`useResourceFamily`](hooks/useResource.ts.md#interface-useResourceFamily) | function | ×3 | ×3 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:70-76` |
@@ -112,13 +122,13 @@
 | [`useSelectionAction`](hooks/useSelectionAction.ts.md#interface-useSelectionAction) | function | ×3 | ×3 | The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`. | `src/frontend/hooks/useSelectionAction.ts:14-52` |
 | [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×3 | ×5 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
 | [`useStoredJson`](hooks/useStoredJson.ts.md#interface-useStoredJson) | function | ×3 | ×4 | JSON value under `key` in `localStorage`, kept in sync across components and tabs. | `src/frontend/hooks/useStoredJson.ts:24-31` |
-| [`useTwoFingerGesture`](hooks/useTwoFingerGesture.ts.md#interface-useTwoFingerGesture) | function | ×3 | ×3 | Two-finger pinch-zoom + pan, the one touch behaviour shared by every canvas. Pointer events, not TouchEvents: some… | `src/frontend/hooks/useTwoFingerGesture.ts:22-93` |
 | [`useViewportReframe`](hooks/useViewportReframe.ts.md#interface-useViewportReframe) | function | ×3 | ×3 | Keep the world point at the center of a top-left pinned viewport centered while its frame resizes, and magnify it with… | `src/frontend/hooks/useViewportReframe.ts:28-61` |
+| [`DocumentChat`](hooks/useDocumentChat.ts.md#interface-DocumentChat) | interface | ×2 | ×3 | What `DocumentChat` and the chat's owner share about one file's chat thread. | `src/frontend/hooks/useDocumentChat.ts:24-39` |
 | [`DocumentCodec`](hooks/useRootFileDocument.ts.md#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:13-16` |
-| [`useDebouncedSearch`](hooks/useDebouncedSearch.ts.md#interface-useDebouncedSearch) | function | ×2 | ×2 | Hits of `query` (used as given), asked once typing pauses `delayMs`; a blank query asks nothing. `hits` is null until… | `src/frontend/hooks/useDebouncedSearch.ts:10-24` |
-| [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×2 | ×2 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:6-13` |
+| [`useLatexBuild`](hooks/useLatexBuild.ts.md#interface-useLatexBuild) | function | ×2 | ×2 | Build the project's `root` `.tex` on demand, and again whenever a file in its `folder` changes. | `src/frontend/hooks/useLatexBuild.ts:47-74` |
 | [`useResourceState`](hooks/useResource.ts.md#interface-useResourceState) | function | ×2 | ×2 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:36-40` |
 | [`useUndoRedoKeys`](hooks/useUndoRedoKeys.ts.md#interface-useUndoRedoKeys) | function | ×2 | ×2 | Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled`. `skipEditable` leaves presses inside text… | `src/frontend/hooks/useUndoRedoKeys.ts:7-21` |
+| [`LatexBuildState`](hooks/useLatexBuild.ts.md#interface-LatexBuildState) | interface | ×1 | ×2 |  | `src/frontend/hooks/useLatexBuild.ts:20-27` |
 | [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×1 | ×1 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:19` |
 | [`loadFailureOf`](hooks/useRootFileDocument.ts.md#interface-loadFailureOf) | function | ×1 | ×1 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:36-42` |
 | [`setGlassMode`](hooks/useGlassMode.ts.md#interface-setGlassMode) | function | ×1 | ×1 | Turn glass mode on or off: the `glass` class on `&lt;html>` (globals.css, "GLASS"), remembered for the next visit. | `src/frontend/hooks/useGlassMode.ts:11-14` |
@@ -151,6 +161,15 @@ Give Escape to `onEscape` while `active` and its tab is the active one: the most
 - Window capture phase, so document and React handlers below an open layer never fire
 - Layers in a hidden tab unregister, so Escape reaches the visible tab only
 
+**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×18 files · ×19 uses
+
+```ts
+export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): { value: T | undefined; error: unknown }
+```
+
+What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and for a null key.
+ `error` is the failure of the current read, else null. A result for an earlier key or load is dropped. Pass a stable `load`.
+
 **`useAsyncAction`** · `src/frontend/hooks/useAsyncAction.ts:7-31` · function · ×15 files · ×16 uses
 
 ```ts
@@ -163,15 +182,6 @@ export function useAsyncAction<A extends unknown[]>(action: (...args: A) => Prom
 ```
 
 Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function `fallback` builds the message from the call's arguments.
-
-**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×15 files · ×15 uses
-
-```ts
-export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): { value: T | undefined; error: unknown }
-```
-
-What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and for a null key.
- `error` is the failure of the current read, else null. A result for an earlier key or load is dropped. Pass a stable `load`.
 
 **`useResource`** · `src/frontend/hooks/useResource.ts:43-45` · function · ×14 files · ×16 uses
 
@@ -209,6 +219,14 @@ export function useRequiredContext<T>(context: Context<T | null>, message: strin
 
 Value of `context`, throwing `message` when used outside its provider.
 
+**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×8 files · ×8 uses
+
+```ts
+export function useNowMs(intervalMs = 60_000, active = true): number
+```
+
+Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch).
+
 **`useThemeName`** · `src/frontend/hooks/useThemeName.ts:14-16` · function · ×8 files · ×11 uses
 
 ```ts
@@ -217,15 +235,17 @@ export function useThemeName(): ThemeName
 
 Active theme from the `<html>` class, re-rendering only when it flips.
 
-**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×7 files · ×7 uses
+**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:15-33` · function · ×6 files · ×7 uses
 
 ```ts
-export function useNowMs(intervalMs = 60_000, active = true): number
+export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement | null, initial: Size = ZERO_SIZE): Size
 ```
 
-Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch).
+Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`; `initial` until the first measurement.
+A resize commits synchronously (`flushSync`) inside the observer callback, which runs before paint: layouts derived from the size (the composer dock's lift) never show one frame stale, e.g. while zooming.
+`ref` may also be the element itself, from a callback ref kept in state.
 
-**`usePolling`** · `src/frontend/hooks/usePolling.ts:32-60` · function · ×7 files · ×7 uses
+**`usePolling`** · `src/frontend/hooks/usePolling.ts:32-60` · function · ×6 files · ×6 uses
 
 ```ts
 export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | void, { intervalMs, active = true, refreshOnFocus = false, runWhileHidden = false, restartKey }: PollingOptions): void
@@ -253,15 +273,16 @@ export function useResetOnOpen(open: boolean, reset: () => void): void
 
 Call `reset()` during render each time `open` turns true.
 
-**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:15-33` · function · ×4 files · ×5 uses
+**`useTwoFingerGesture`** · `src/frontend/hooks/useTwoFingerGesture.ts:22-93` · function · ×5 files · ×5 uses
 
 ```ts
-export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement | null, initial: Size = ZERO_SIZE): Size
+export function useTwoFingerGesture<S>(ref: RefObject<HTMLElement | null>, options: TwoFingerOptions<S>)
 ```
 
-Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`; `initial` until the first measurement.
-A resize commits synchronously (`flushSync`) inside the observer callback, which runs before paint: layouts derived from the size (the composer dock's lift) never show one frame stale, e.g. while zooming.
-`ref` may also be the element itself, from a callback ref kept in state.
+Two-finger pinch-zoom + pan, the one touch behaviour shared by every canvas.
+Pointer events, not TouchEvents: some Linux browsers (Firefox) never deliver
+TouchEvents though touch pointer events fire fine. Observe-only, so one-finger
+interaction underneath is untouched.
 
 **`useOutsidePress`** · `src/frontend/hooks/useOutsidePress.ts:7-15` · function · ×4 files · ×4 uses
 
@@ -288,6 +309,37 @@ The `localStorage` string under `key` (null when missing or `key` is null), kept
 ```ts
 export type FileLoadFailure
 ```
+
+**`useDebouncedSearch`** · `src/frontend/hooks/useDebouncedSearch.ts:10-24` · function · ×3 files · ×3 uses
+
+```ts
+export function useDebouncedSearch<T>(query: string, search: (query: string, signal: AbortSignal) => Promise<T[]>, delayMs = 200): { hits: T[] | null; error: string }
+```
+
+Hits of `query` (used as given), asked once typing pauses `delayMs`; a blank query asks nothing.
+`hits` is null until the answer for this exact query is in, a superseded request is aborted. `search` must be stable.
+
+**`useDebouncedValue`** · `src/frontend/hooks/useDebouncedValue.ts:6-13` · function · ×3 files · ×3 uses
+
+```ts
+export function useDebouncedValue<T>(value: T, delayMs: number): T
+```
+
+`value` once it has stayed unchanged for `delayMs`.
+
+**`useDocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:50-125` · function · ×3 files · ×3 uses
+
+```ts
+export function useDocumentChat(path: string, lead: (cwd: string) => string, binding?: DocumentChatBinding, enabled = true): DocumentChat
+```
+
+The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one.
+
+- The backend links every thread to `path`, so every device reopens the same thread and lists the same ones
+- `lead(cwd)` names the file to a thread without a user message (`File:`, `Project:`, `Canvas:`), and once more to a thread `path` moved to (a renamed file, `markWorkbenchChatInformed`).
+  A PDF's lead also names its extracted text (`Text: <path>`, G3), a LaTeX chat's the template sets (`Templates: <path>`); while a PDF's text is extracted the chat is `pending` and polls until it is ready
+- A thread the item names that the user or the engine no longer has (404) falls back to the file's active one
+- Nothing opens (no thread starts) while `enabled` is false, e.g. while a workbench's chat drawer is closed. A thread already open stays
 
 **`useFollowFiles`** · `src/frontend/hooks/useFollowFiles.ts:16-34` · function · ×3 files · ×3 uses
 
@@ -372,17 +424,6 @@ JSON value under `key` in `localStorage`, kept in sync across components and tab
 - `update` re-reads storage first, so a write from another tab since the last render is not lost
 - `T` must survive `JSON.stringify`
 
-**`useTwoFingerGesture`** · `src/frontend/hooks/useTwoFingerGesture.ts:22-93` · function · ×3 files · ×3 uses
-
-```ts
-export function useTwoFingerGesture<S>(ref: RefObject<HTMLElement | null>, options: TwoFingerOptions<S>)
-```
-
-Two-finger pinch-zoom + pan, the one touch behaviour shared by every canvas.
-Pointer events, not TouchEvents: some Linux browsers (Firefox) never deliver
-TouchEvents though touch pointer events fire fine. Observe-only, so one-finger
-interaction underneath is untouched.
-
 **`useViewportReframe`** · `src/frontend/hooks/useViewportReframe.ts:28-61` · function · ×3 files · ×3 uses
 
 ```ts
@@ -394,6 +435,14 @@ Keep the world point at the center of a top-left pinned viewport centered while 
 - Both re-project from the frame size the current camera was set for, which this hook records
 - Host zoom runs in a layout effect, before the `ResizeObserver` sees the frame its host already resized, so the resize is not applied twice
 
+**`DocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:24-39` · interface · ×2 files · ×3 uses
+
+```ts
+export interface DocumentChat
+```
+
+What `DocumentChat` and the chat's owner share about one file's chat thread.
+
 **`DocumentCodec`** · `src/frontend/hooks/useRootFileDocument.ts:13-16` · interface · ×2 files · ×2 uses
 
 ```ts
@@ -402,22 +451,19 @@ export interface DocumentCodec<T>
 
 Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it.
 
-**`useDebouncedSearch`** · `src/frontend/hooks/useDebouncedSearch.ts:10-24` · function · ×2 files · ×2 uses
+**`useLatexBuild`** · `src/frontend/hooks/useLatexBuild.ts:47-74` · function · ×2 files · ×2 uses
 
 ```ts
-export function useDebouncedSearch<T>(query: string, search: (query: string, signal: AbortSignal) => Promise<T[]>, delayMs = 200): { hits: T[] | null; error: string }
+export function useLatexBuild(root: string | null, { folder }: { folder: string }): LatexBuildState & { trigger: () => Promise<void> }
 ```
 
-Hits of `query` (used as given), asked once typing pauses `delayMs`; a blank query asks nothing.
-`hits` is null until the answer for this exact query is in, a superseded request is aborted. `search` must be stable.
+Build the project's `root` `.tex` on demand, and again whenever a file in its `folder` changes.
 
-**`useDebouncedValue`** · `src/frontend/hooks/useDebouncedValue.ts:6-13` · function · ×2 files · ×2 uses
-
-```ts
-export function useDebouncedValue<T>(value: T, delayMs: number): T
-```
-
-`value` once it has stayed unchanged for `delayMs`.
+- `trigger()` resolves when a build started after the call has finished, builds never overlap and extra triggers collapse into one follow-up
+- Without a `root` nothing builds and nothing is followed
+- A failed build keeps the last good PDF, an error reply is a result with `ok: false`, a failed request a `failure`
+- Another `root` starts clean: the old PDF is gone and an answer of an old build is dropped
+- A change of any file in the `folder` (an open buffer, a `.bib`, an image, an edit of the agent, a shell or another device) triggers a build, build output does not
 
 **`useResourceState`** · `src/frontend/hooks/useResource.ts:36-40` · function · ×2 files · ×2 uses
 
@@ -434,6 +480,12 @@ export function useUndoRedoKeys(undo: () => void, redo: () => void, enabled: boo
 ```
 
 Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled`. `skipEditable` leaves presses inside text fields alone.
+
+**`LatexBuildState`** · `src/frontend/hooks/useLatexBuild.ts:20-27` · interface · ×1 files · ×2 uses
+
+```ts
+export interface LatexBuildState
+```
 
 **`TEXT_CODEC`** · `src/frontend/hooks/useRootFileDocument.ts:19` · constant · ×1 files · ×1 uses
 

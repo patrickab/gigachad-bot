@@ -24,9 +24,9 @@ The rows of the Pi session lists (sidebar, session picker, workspace picker, tab
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionRow`](#interface-SessionRow) | type | ×4 | ×26 | One row of a session list: a thread, or an interactive session file that opens by importing it. | `src/frontend/lib/client/state/sessionRows.ts:41-43` |
-| [`SessionStatus`](#interface-SessionStatus) | interface | ×3 | ×8 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:51-58` |
-| [`threadOfRow`](#interface-threadOfRow) | function | ×3 | ×3 | The thread of `row`: a thread row's own, an importable file imported now (registered to the user). | `src/frontend/lib/client/state/sessionRows.ts:272-277` |
+| [`SessionRow`](#interface-SessionRow) | type | ×6 | ×31 | One row of a session list: a thread, or an interactive session file that opens by importing it. | `src/frontend/lib/client/state/sessionRows.ts:41-43` |
+| [`SessionStatus`](#interface-SessionStatus) | interface | ×4 | ×10 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:51-58` |
+| [`threadOfRow`](#interface-threadOfRow) | function | ×4 | ×4 | The thread of `row`: a thread row's own, an importable file imported now (registered to the user). | `src/frontend/lib/client/state/sessionRows.ts:272-277` |
 | [`markThreadRead`](#interface-markThreadRead) | function | ×2 | ×2 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/lib/client/state/sessionRows.ts:171-176` |
 | [`IDLE_SESSION_STATUS`](#interface-IDLE_SESSION_STATUS) | constant | ×1 | ×1 |  | `src/frontend/lib/client/state/sessionRows.ts:60` |
 | [`SessionNode`](#interface-SessionNode) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/sessionRows.ts:45-48` |
@@ -51,7 +51,7 @@ The rows of the Pi session lists (sidebar, session picker, workspace picker, tab
 
 <a id="interface-SessionRow"></a>
 
-**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:41-43` · type · ×4 files · ×26 uses
+**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:41-43` · type · ×6 files · ×31 uses
 
 ```ts
 export type SessionRow
@@ -61,7 +61,7 @@ One row of a session list: a thread, or an interactive session file that opens b
 
 <a id="interface-SessionStatus"></a>
 
-**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:51-58` · interface · ×3 files · ×8 uses
+**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:51-58` · interface · ×4 files · ×10 uses
 
 ```ts
 export interface SessionStatus
@@ -71,7 +71,7 @@ What a row's dot shows.
 
 <a id="interface-threadOfRow"></a>
 
-**`threadOfRow`** · `src/frontend/lib/client/state/sessionRows.ts:272-277` · function · ×3 files · ×3 uses
+**`threadOfRow`** · `src/frontend/lib/client/state/sessionRows.ts:272-277` · function · ×4 files · ×4 uses
 
 ```ts
 export async function threadOfRow(row: SessionRow): Promise<ThreadSummary>

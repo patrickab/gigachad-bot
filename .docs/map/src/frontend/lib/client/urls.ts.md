@@ -32,7 +32,7 @@ URL builders for the backend: query strings, asset and media URLs, SSE streams a
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fileViewerRawUrl`](#interface-fileViewerRawUrl) | function | ×10 | ×15 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src. | `src/frontend/lib/client/urls.ts:52-54` |
+| [`fileViewerRawUrl`](#interface-fileViewerRawUrl) | function | ×12 | ×17 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src. | `src/frontend/lib/client/urls.ts:52-54` |
 | [`apiRoot`](#interface-apiRoot) | function | ×3 | ×3 | What the backend's root-relative paths (`/api/assets/...`) resolve against: its origin, plus the prefix a proxy serves… | `src/frontend/lib/client/urls.ts:27-29` |
 | [`rewriteImages`](#interface-rewriteImages) | function | ×3 | ×3 | Point MinerU's relative `images/&lt;name>` markdown refs at the per-user library cache, keyed by the PDF's stem. | `src/frontend/lib/client/urls.ts:42-45` |
 | [`toQuery`](#interface-toQuery) | function | ×3 | ×4 | Omits null, undefined and false. Arrays repeat the key. true becomes "true". | `src/frontend/lib/client/urls.ts:15-24` |
@@ -49,7 +49,7 @@ URL builders for the backend: query strings, asset and media URLs, SSE streams a
 
 <a id="interface-fileViewerRawUrl"></a>
 
-**`fileViewerRawUrl`** · `src/frontend/lib/client/urls.ts:52-54` · function · ×10 files · ×15 uses
+**`fileViewerRawUrl`** · `src/frontend/lib/client/urls.ts:52-54` · function · ×12 files · ×17 uses
 
 ```ts
 export function fileViewerRawUrl(path: string): string

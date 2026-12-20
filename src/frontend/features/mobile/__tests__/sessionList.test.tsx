@@ -103,7 +103,7 @@ function MobileSessionsPage() {
 async function rowTitles(count: number): Promise<string[]> {
   const list = await screen.findByRole("list")
   await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(count))
-  return within(list).getAllByRole("listitem").map((item) => item.querySelector(".text-sm")?.textContent ?? "")
+  return within(list).getAllByRole("listitem").map((item) => item.querySelector("[data-row-title]")?.textContent ?? "")
 }
 
 describe("mobile sessions list", () => {

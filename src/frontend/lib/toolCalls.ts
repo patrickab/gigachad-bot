@@ -1,3 +1,6 @@
+// Reads tool-call records into the payload each renderer needs; the one place that knows tool names and their detail keys.
+// - An unknown name (an older saved chat) yields `generic`, never an error
+// - Used by `features/chat` (renderers, attachments) and `lib/chatTurn.ts`, hence it lives in `lib/`
 import type { PlotFigure, SandboxToolResultRecord, ToolCallRecord, ToolSource } from "@/lib/domain/types"
 
 /** A call's detail once its name has been read. `sources` cites what it read, `plot` carries a

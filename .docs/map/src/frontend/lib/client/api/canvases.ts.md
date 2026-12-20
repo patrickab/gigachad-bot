@@ -24,8 +24,8 @@ Canvas snapshot and mutation routes, typed by the backend's schema through `apiC
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CanvasEndpoint`](#interface-CanvasEndpoint) | type | ×5 | ×10 | API path of one canvas's snapshot, `/mutations` and `/stream` routes: the owner's by key, or a share link's. | `src/frontend/lib/client/api/canvases.ts:16` |
-| [`canvasEndpoint`](#interface-canvasEndpoint) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/canvases.ts:18-20` |
-| [`loadCanvasSnapshot`](#interface-loadCanvasSnapshot) | function | ×1 | ×1 | Canvas snapshots carry their durable mutation revision for gapless stream resume. | `src/frontend/lib/client/api/canvases.ts:29-32` |
+| [`canvasEndpoint`](#interface-canvasEndpoint) | function | ×4 | ×4 |  | `src/frontend/lib/client/api/canvases.ts:18-20` |
+| [`loadCanvasSnapshot`](#interface-loadCanvasSnapshot) | function | ×2 | ×2 | Canvas snapshots carry their durable mutation revision for gapless stream resume. | `src/frontend/lib/client/api/canvases.ts:29-32` |
 | [`openPdfAnnotations`](#interface-openPdfAnnotations) | function | ×1 | ×1 | Annotation canvas key of a PDF, shared by every copy with the same bytes. Creates the empty canvas on first use. | `src/frontend/lib/client/api/canvases.ts:10-13` |
 | [`submitCanvasMutations`](#interface-submitCanvasMutations) | function | ×1 | ×1 | Resolves with the revision holding these mutations; the stream delivers their content. | `src/frontend/lib/client/api/canvases.ts:35-37` |
 
@@ -41,7 +41,7 @@ API path of one canvas's snapshot, `/mutations` and `/stream` routes: the owner'
 
 <a id="interface-canvasEndpoint"></a>
 
-**`canvasEndpoint`** · `src/frontend/lib/client/api/canvases.ts:18-20` · function · ×3 files · ×3 uses
+**`canvasEndpoint`** · `src/frontend/lib/client/api/canvases.ts:18-20` · function · ×4 files · ×4 uses
 
 ```ts
 export function canvasEndpoint(canvasKey: string): CanvasEndpoint
@@ -49,7 +49,7 @@ export function canvasEndpoint(canvasKey: string): CanvasEndpoint
 
 <a id="interface-loadCanvasSnapshot"></a>
 
-**`loadCanvasSnapshot`** · `src/frontend/lib/client/api/canvases.ts:29-32` · function · ×1 files · ×1 uses
+**`loadCanvasSnapshot`** · `src/frontend/lib/client/api/canvases.ts:29-32` · function · ×2 files · ×2 uses
 
 ```ts
 export async function loadCanvasSnapshot(endpoint: CanvasEndpoint): Promise<CanvasSnapshot>

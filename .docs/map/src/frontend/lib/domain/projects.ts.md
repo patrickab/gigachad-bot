@@ -18,6 +18,8 @@ Project wire types (aliases of the backend's schema, a few fields narrowed for t
 - [`src/frontend/features/chat/useProjectDocuments.ts`](../../features/chat/useProjectDocuments.ts.md)
 - [`src/frontend/features/editor/DocumentPicker.tsx`](../../features/editor/DocumentPicker.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`](../../features/editor/canvas/attachments/CanvasAddMenu.tsx.md)
+- [`src/frontend/features/mobile/canvas/CanvasList.tsx`](../../features/mobile/canvas/CanvasList.tsx.md)
+- [`src/frontend/features/mobile/workbench/WorkbenchList.tsx`](../../features/mobile/workbench/WorkbenchList.tsx.md)
 - [`src/frontend/features/navigation/useProjectActions.ts`](../../features/navigation/useProjectActions.ts.md)
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](../../features/navigation/useWorkspaceDocuments.ts.md)
 - [`src/frontend/features/navigation/workspaceTree.ts`](../../features/navigation/workspaceTree.ts.md)
@@ -30,8 +32,8 @@ Project wire types (aliases of the backend's schema, a few fields narrowed for t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectDocument`](#interface-ProjectDocument) | type | ×7 | ×26 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12` |
-| [`ProjectListItem`](#interface-ProjectListItem) | type | ×7 | ×15 | A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has… | `src/frontend/lib/domain/projects.ts:21` |
+| [`ProjectDocument`](#interface-ProjectDocument) | type | ×9 | ×28 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12` |
+| [`ProjectListItem`](#interface-ProjectListItem) | type | ×9 | ×17 | A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has… | `src/frontend/lib/domain/projects.ts:21` |
 | [`ProjectData`](#interface-ProjectData) | type | ×2 | ×11 |  | `src/frontend/lib/domain/projects.ts:18` |
 | [`KanbanCard`](#interface-KanbanCard) | type | ×1 | ×4 |  | `src/frontend/lib/domain/projects.ts:16` |
 | [`KanbanColumnId`](#interface-KanbanColumnId) | type | ×1 | ×11 |  | `src/frontend/lib/domain/projects.ts:14` |
@@ -39,7 +41,7 @@ Project wire types (aliases of the backend's schema, a few fields narrowed for t
 
 <a id="interface-ProjectDocument"></a>
 
-**`ProjectDocument`** · `src/frontend/lib/domain/projects.ts:12` · type · ×7 files · ×26 uses
+**`ProjectDocument`** · `src/frontend/lib/domain/projects.ts:12` · type · ×9 files · ×28 uses
 
 ```ts
 export type ProjectDocument
@@ -50,7 +52,7 @@ A folder entry (`mime` "inode/directory", a promoted LaTeX project) carries its 
 
 <a id="interface-ProjectListItem"></a>
 
-**`ProjectListItem`** · `src/frontend/lib/domain/projects.ts:21` · type · ×7 files · ×15 uses
+**`ProjectListItem`** · `src/frontend/lib/domain/projects.ts:21` · type · ×9 files · ×17 uses
 
 ```ts
 export type ProjectListItem

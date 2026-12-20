@@ -1,6 +1,21 @@
 # `src/frontend/features/navigation/workspaceTree.ts`
 
-?
+Builds the sidebar's project/code tree rows: per project Chats, Canvases and Files, plus mounts.
+
+Shows how the desktop splits a project's documents list: a canvas is a document whose path ends .canvas; files are the rest minus architecture sources; a doc with children is a promoted LaTeX project folder.
+
+Consumes:
+- projectDocumentsResource/notesResource data via useWorkspaceDocuments
+- BranchMeta chat histories by slug prefix
+
+Provides:
+- projectItems
+- workspaceItems
+- owningProject
+
+Invariants:
+- Canvas = ProjectDocument.path endsWith .canvas
+- PDF with an extracted <stem>.md hides the md row
 
 ## Directory
 

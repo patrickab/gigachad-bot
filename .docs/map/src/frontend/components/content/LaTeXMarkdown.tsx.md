@@ -40,6 +40,9 @@ Markdown renderer with KaTeX math, Mermaid and markmap diagrams, local file link
 - [`src/frontend/features/factory/TaskView.tsx`](../../features/factory/TaskView.tsx.md)
 - [`src/frontend/features/factory/WaveTree.tsx`](../../features/factory/WaveTree.tsx.md)
 - [`src/frontend/features/memory/MemoryPage.tsx`](../../features/memory/MemoryPage.tsx.md)
+- [`src/frontend/features/mobile/canvas/CanvasViewer.tsx`](../../features/mobile/canvas/CanvasViewer.tsx.md)
+- [`src/frontend/features/mobile/files/MarkdownFileView.tsx`](../../features/mobile/files/MarkdownFileView.tsx.md)
+- [`src/frontend/features/mobile/thread/transcriptParts.tsx`](../../features/mobile/thread/transcriptParts.tsx.md)
 - [`src/frontend/features/notebook/markdownRenderer.tsx`](../../features/notebook/markdownRenderer.tsx.md)
 - [`src/frontend/features/pi/BtwPanel.tsx`](../../features/pi/BtwPanel.tsx.md)
 - [`src/frontend/features/pi/ContextUsagePopover.tsx`](../../features/pi/ContextUsagePopover.tsx.md)
@@ -64,12 +67,12 @@ Markdown renderer with KaTeX math, Mermaid and markmap diagrams, local file link
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×33 | ×45 | Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:122` |
+| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×36 | ×51 | Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:122` |
 | [`FileLinks`](#interface-FileLinks) | interface | ×10 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:69-73` |
 
 <a id="interface-LaTeXMarkdown"></a>
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:122` · constant · ×33 files · ×45 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:122` · constant · ×36 files · ×51 uses
 
 ```tsx
 export const LaTeXMarkdown

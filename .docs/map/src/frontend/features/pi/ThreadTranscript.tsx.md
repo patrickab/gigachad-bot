@@ -34,6 +34,7 @@ The one rendering of a thread's items (contract thread-view): turn cards, tool r
 - [`src/frontend/features/pi/types.ts`](types.ts.md)
 - [`src/frontend/features/threads/renderers.ts`](../threads/renderers.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 - [`src/frontend/lib/fileLinks.ts`](../../lib/fileLinks.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -54,15 +55,15 @@ The one rendering of a thread's items (contract thread-view): turn cards, tool r
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadTranscript`](#interface-ThreadTranscript) | function | ×4 | ×5 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:526-582` |
-| [`ThreadTranscriptSearch`](#interface-ThreadTranscriptSearch) | type | ×2 | ×2 | Where a search points the column: the hit's turn to reveal, the scroll root its highlights paint in and its bar above… | `src/frontend/features/pi/ThreadTranscript.tsx:73` |
-| [`ThreadTurnActions`](#interface-ThreadTurnActions) | interface | ×2 | ×4 | What a settled turn offers besides reading it; an absent action shows no button. | `src/frontend/features/pi/ThreadTranscript.tsx:65-70` |
-| [`Transcript`](../../lib/client/state/threadTypes.ts.md#interface-Transcript) | re-export | ×2 | ×4 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/features/pi/ThreadTranscript.tsx:55` |
-| [`UserItem`](#interface-UserItem) | type | ×1 | ×2 |  | `src/frontend/features/pi/ThreadTranscript.tsx:57` |
+| [`ThreadTranscript`](#interface-ThreadTranscript) | function | ×4 | ×5 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:520-576` |
+| [`ThreadTranscriptSearch`](#interface-ThreadTranscriptSearch) | type | ×2 | ×2 | Where a search points the column: the hit's turn to reveal, the scroll root its highlights paint in and its bar above… | `src/frontend/features/pi/ThreadTranscript.tsx:74` |
+| [`ThreadTurnActions`](#interface-ThreadTurnActions) | interface | ×2 | ×4 | What a settled turn offers besides reading it; an absent action shows no button. | `src/frontend/features/pi/ThreadTranscript.tsx:66-71` |
+| [`Transcript`](../../lib/client/state/threadTypes.ts.md#interface-Transcript) | re-export | ×2 | ×4 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/features/pi/ThreadTranscript.tsx:56` |
+| [`UserItem`](#interface-UserItem) | type | ×1 | ×2 |  | `src/frontend/features/pi/ThreadTranscript.tsx:58` |
 
 <a id="interface-ThreadTranscript"></a>
 
-**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:526-582` · function · ×4 files · ×5 uses
+**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:520-576` · function · ×4 files · ×5 uses
 
 ```tsx
 export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, charsPerToken, interactive = false }: {
@@ -84,7 +85,7 @@ A transcript as turn cards; the last turn is live while the thread runs or strea
 
 <a id="interface-ThreadTranscriptSearch"></a>
 
-**`ThreadTranscriptSearch`** · `src/frontend/features/pi/ThreadTranscript.tsx:73` · type · ×2 files · ×2 uses
+**`ThreadTranscriptSearch`** · `src/frontend/features/pi/ThreadTranscript.tsx:74` · type · ×2 files · ×2 uses
 
 ```tsx
 export type ThreadTranscriptSearch
@@ -94,7 +95,7 @@ Where a search points the column: the hit's turn to reveal, the scroll root its 
 
 <a id="interface-ThreadTurnActions"></a>
 
-**`ThreadTurnActions`** · `src/frontend/features/pi/ThreadTranscript.tsx:65-70` · interface · ×2 files · ×4 uses
+**`ThreadTurnActions`** · `src/frontend/features/pi/ThreadTranscript.tsx:66-71` · interface · ×2 files · ×4 uses
 
 ```tsx
 export interface ThreadTurnActions
@@ -104,13 +105,13 @@ What a settled turn offers besides reading it; an absent action shows no button.
 
 <a id="interface-Transcript"></a>
 
-**`Transcript`** · `src/frontend/features/pi/ThreadTranscript.tsx:55` · re-export · ×2 files · ×4 uses
+**`Transcript`** · `src/frontend/features/pi/ThreadTranscript.tsx:56` · re-export · ×2 files · ×4 uses
 
 Defined in [`src/frontend/lib/client/state/threadTypes.ts`](../../lib/client/state/threadTypes.ts.md#interface-Transcript)
 
 <a id="interface-UserItem"></a>
 
-**`UserItem`** · `src/frontend/features/pi/ThreadTranscript.tsx:57` · type · ×1 files · ×2 uses
+**`UserItem`** · `src/frontend/features/pi/ThreadTranscript.tsx:58` · type · ×1 files · ×2 uses
 
 ```tsx
 export type UserItem

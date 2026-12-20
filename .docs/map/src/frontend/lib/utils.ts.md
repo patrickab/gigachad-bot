@@ -39,7 +39,6 @@
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../contexts/UndoDeleteContext.tsx.md)
 - [`src/frontend/features/chat/ChatPicker.tsx`](../features/chat/ChatPicker.tsx.md)
 - [`src/frontend/features/chat/ContextUsage.tsx`](../features/chat/ContextUsage.tsx.md)
-- [`src/frontend/features/chat/chatStore.ts`](../features/chat/chatStore.ts.md)
 - [`src/frontend/features/chat/composer/AttachmentChip.tsx`](../features/chat/composer/AttachmentChip.tsx.md)
 - [`src/frontend/features/chat/composer/CompletionMenu.tsx`](../features/chat/composer/CompletionMenu.tsx.md)
 - [`src/frontend/features/chat/composer/ComposerControls.tsx`](../features/chat/composer/ComposerControls.tsx.md)
@@ -85,7 +84,6 @@
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](../features/editor/diff/useReviewSession.ts.md)
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../features/editor/pdf/AnnotatedPdfViewer.tsx.md)
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../features/editor/pdf/PdfAssistant.tsx.md)
-- [`src/frontend/features/editor/useEditorView.ts`](../features/editor/useEditorView.ts.md)
 - [`src/frontend/features/editor/useWorkbenchEditor.ts`](../features/editor/useWorkbenchEditor.ts.md)
 - [`src/frontend/features/factory/AgentWindow.tsx`](../features/factory/AgentWindow.tsx.md)
 - [`src/frontend/features/factory/FactoryBoard.tsx`](../features/factory/FactoryBoard.tsx.md)
@@ -104,7 +102,6 @@
 - [`src/frontend/features/latex/present/PresentationWindow.tsx`](../features/latex/present/PresentationWindow.tsx.md)
 - [`src/frontend/features/latex/present/PresenterView.tsx`](../features/latex/present/PresenterView.tsx.md)
 - [`src/frontend/features/latex/present/SlideView.tsx`](../features/latex/present/SlideView.tsx.md)
-- [`src/frontend/features/latex/useLatexBuild.ts`](../features/latex/useLatexBuild.ts.md)
 - [`src/frontend/features/latex/useSynctex.ts`](../features/latex/useSynctex.ts.md)
 - [`src/frontend/features/latex/useTexProject.ts`](../features/latex/useTexProject.ts.md)
 - [`src/frontend/features/learn/LearnSidebar.tsx`](../features/learn/LearnSidebar.tsx.md)
@@ -112,6 +109,15 @@
 - [`src/frontend/features/memory/EditableText.tsx`](../features/memory/EditableText.tsx.md)
 - [`src/frontend/features/memory/Overview.tsx`](../features/memory/Overview.tsx.md)
 - [`src/frontend/features/memory/useMemoryLibrary.ts`](../features/memory/useMemoryLibrary.ts.md)
+- [`src/frontend/features/mobile/MobileComposer.tsx`](../features/mobile/MobileComposer.tsx.md)
+- [`src/frontend/features/mobile/MobileScreen.tsx`](../features/mobile/MobileScreen.tsx.md)
+- [`src/frontend/features/mobile/files/ArchitectureFileView.tsx`](../features/mobile/files/ArchitectureFileView.tsx.md)
+- [`src/frontend/features/mobile/files/MarkdownFileView.tsx`](../features/mobile/files/MarkdownFileView.tsx.md)
+- [`src/frontend/features/mobile/sessions/SessionList.tsx`](../features/mobile/sessions/SessionList.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadRequests.tsx`](../features/mobile/thread/ThreadRequests.tsx.md)
+- [`src/frontend/features/mobile/thread/transcriptParts.tsx`](../features/mobile/thread/transcriptParts.tsx.md)
+- [`src/frontend/features/mobile/workbench/DocumentChatSheet.tsx`](../features/mobile/workbench/DocumentChatSheet.tsx.md)
+- [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](../features/mobile/workbench/DocumentScreen.tsx.md)
 - [`src/frontend/features/navigation/ChatBranchPreview.tsx`](../features/navigation/ChatBranchPreview.tsx.md)
 - [`src/frontend/features/navigation/FileMountPicker.tsx`](../features/navigation/FileMountPicker.tsx.md)
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](../features/navigation/ProviderUsage.tsx.md)
@@ -143,7 +149,6 @@
 - [`src/frontend/features/pi/PrunedContext.tsx`](../features/pi/PrunedContext.tsx.md)
 - [`src/frontend/features/pi/RepoWiki.tsx`](../features/pi/RepoWiki.tsx.md)
 - [`src/frontend/features/pi/ShellNotices.tsx`](../features/pi/ShellNotices.tsx.md)
-- [`src/frontend/features/pi/ShellOutput.tsx`](../features/pi/ShellOutput.tsx.md)
 - [`src/frontend/features/pi/SubagentMessages.tsx`](../features/pi/SubagentMessages.tsx.md)
 - [`src/frontend/features/pi/SubagentRoster.tsx`](../features/pi/SubagentRoster.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../features/pi/ThreadTranscript.tsx.md)
@@ -169,33 +174,36 @@
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../features/workbench/MarkdownWorkbench.tsx.md)
 - [`src/frontend/features/workbench/NotebookWorkbench.tsx`](../features/workbench/NotebookWorkbench.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchFrame.tsx`](../features/workbench/WorkbenchFrame.tsx.md)
-- [`src/frontend/features/workbench/useDocumentChat.ts`](../features/workbench/useDocumentChat.ts.md)
 - [`src/frontend/features/workbench/usePreparedWorkbench.ts`](../features/workbench/usePreparedWorkbench.ts.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../hooks/useAsyncAction.ts.md)
 - [`src/frontend/hooks/useDebouncedSearch.ts`](../hooks/useDebouncedSearch.ts.md)
+- [`src/frontend/hooks/useDocumentChat.ts`](../hooks/useDocumentChat.ts.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../hooks/useEscapeLayer.ts.md)
+- [`src/frontend/hooks/useLatexBuild.ts`](../hooks/useLatexBuild.ts.md)
 - [`src/frontend/hooks/useUndoRedoKeys.ts`](../hooks/useUndoRedoKeys.ts.md)
+- [`src/frontend/lib/chatTurn.ts`](chatTurn.ts.md)
 - [`src/frontend/lib/domain/memoryTool.ts`](domain/memoryTool.ts.md)
+- [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md)
 - [`src/frontend/lib/domain/types.ts`](domain/types.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×95 | ×261 |  | `src/frontend/lib/utils.ts:4-6` |
-| [`errorMessage`](#interface-errorMessage) | function | ×48 | ×71 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:14-16` |
-| [`isRecord`](#interface-isRecord) | function | ×19 | ×67 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:52-54` |
+| [`cn`](#interface-cn) | function | ×100 | ×273 |  | `src/frontend/lib/utils.ts:4-6` |
+| [`errorMessage`](#interface-errorMessage) | function | ×52 | ×76 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:14-16` |
+| [`isRecord`](#interface-isRecord) | function | ×19 | ×70 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:52-54` |
 | [`isModKey`](#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:26-28` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×6 | ×6 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:19-23` |
+| [`compactElapsed`](#interface-compactElapsed) | function | ×5 | ×6 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:36-42` |
 | [`isTerminalKeyEvent`](#interface-isTerminalKeyEvent) | function | ×5 | ×5 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:9-11` |
-| [`compactElapsed`](#interface-compactElapsed) | function | ×4 | ×5 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:36-42` |
 | [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×3 | ×3 | Read `blob` as a `data:` URL. | `src/frontend/lib/utils.ts:57-64` |
 | [`isAltOnly`](#interface-isAltOnly) | function | ×3 | ×4 | True when Alt is the only modifier held, the modifier of the shell's shortcuts (Alt+T, Alt+A). | `src/frontend/lib/utils.ts:31-33` |
 | [`toggled`](#interface-toggled) | function | ×1 | ×2 | Copy of `set` with `value` removed when present, added otherwise. | `src/frontend/lib/utils.ts:45-49` |
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:4-6` · function · ×95 files · ×261 uses
+**`cn`** · `src/frontend/lib/utils.ts:4-6` · function · ×100 files · ×273 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -203,7 +211,7 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:14-16` · function · ×48 files · ×71 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:14-16` · function · ×52 files · ×76 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string
@@ -213,7 +221,7 @@ Message of `cause` when it is an `Error` with a non-empty message, else `fallbac
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `src/frontend/lib/utils.ts:52-54` · function · ×19 files · ×67 uses
+**`isRecord`** · `src/frontend/lib/utils.ts:52-54` · function · ×19 files · ×70 uses
 
 ```ts
 export function isRecord<V = unknown>(value: unknown): value is Record<string, V>
@@ -241,6 +249,16 @@ export function isEditableTarget(target: EventTarget | null, { includeSelect = f
 
 True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`.
 
+<a id="interface-compactElapsed"></a>
+
+**`compactElapsed`** · `src/frontend/lib/utils.ts:36-42` · function · ×5 files · ×6 uses
+
+```ts
+export function compactElapsed(thenMs: number, nowMs: number): string
+```
+
+Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d".
+
 <a id="interface-isTerminalKeyEvent"></a>
 
 **`isTerminalKeyEvent`** · `src/frontend/lib/utils.ts:9-11` · function · ×5 files · ×5 uses
@@ -250,16 +268,6 @@ export function isTerminalKeyEvent(event: Event): boolean
 ```
 
 True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused.
-
-<a id="interface-compactElapsed"></a>
-
-**`compactElapsed`** · `src/frontend/lib/utils.ts:36-42` · function · ×4 files · ×5 uses
-
-```ts
-export function compactElapsed(thenMs: number, nowMs: number): string
-```
-
-Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d".
 
 <a id="interface-blobToDataUrl"></a>
 

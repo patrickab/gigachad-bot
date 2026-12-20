@@ -14,7 +14,7 @@
 - [`src/frontend/features/factory/useTaskTimeline.ts`](../features/factory/useTaskTimeline.ts.md)
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](../features/navigation/ProviderUsage.tsx.md)
 - [`src/frontend/features/pi/FactoryRelease.tsx`](../features/pi/FactoryRelease.tsx.md)
-- [`src/frontend/features/workbench/useDocumentChat.ts`](../features/workbench/useDocumentChat.ts.md)
+- [`src/frontend/hooks/useDocumentChat.ts`](useDocumentChat.ts.md)
 
 ## Interfaces
 

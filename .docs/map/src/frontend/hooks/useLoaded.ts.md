@@ -20,6 +20,9 @@
 - [`src/frontend/features/latex/present/PresenterView.tsx`](../features/latex/present/PresenterView.tsx.md)
 - [`src/frontend/features/latex/present/slideEmbeds.ts`](../features/latex/present/slideEmbeds.ts.md)
 - [`src/frontend/features/latex/useLatexTemplates.ts`](../features/latex/useLatexTemplates.ts.md)
+- [`src/frontend/features/mobile/files/ArchitectureFileView.tsx`](../features/mobile/files/ArchitectureFileView.tsx.md)
+- [`src/frontend/features/mobile/files/MarkdownFileView.tsx`](../features/mobile/files/MarkdownFileView.tsx.md)
+- [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](../features/mobile/workbench/DocumentScreen.tsx.md)
 - [`src/frontend/features/pi/FactoryDocs.tsx`](../features/pi/FactoryDocs.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
@@ -32,11 +35,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useLoaded`](#interface-useLoaded) | function | ×15 | ×15 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
+| [`useLoaded`](#interface-useLoaded) | function | ×18 | ×19 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 
 <a id="interface-useLoaded"></a>
 
-**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×15 files · ×15 uses
+**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×18 files · ×19 uses
 
 ```ts
 export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): { value: T | undefined; error: unknown }

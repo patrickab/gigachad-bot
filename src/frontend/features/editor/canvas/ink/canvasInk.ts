@@ -29,7 +29,6 @@ export function strokeWidth(size: StrokeSize, highlight: boolean): number {
   return highlight ? HIGHLIGHT_WIDTHS[size] : STROKE_WIDTHS[size]
 }
 
-
 /** Eraser radius in screen px. */
 export const ERASER_RADIUS_PX = 15
 

@@ -33,6 +33,7 @@ Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): th
 | [`fetchThreads`](#interface-fetchThreads) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:50-52` |
 | [`interruptThread`](#interface-interruptThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:134-136` |
 | [`pinThread`](#interface-pinThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:142-144` |
+| [`searchThreads`](#interface-searchThreads) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:59-61` |
 | [`LegacySessionItems`](#interface-LegacySessionItems) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:74-78` |
 | [`NewThread`](#interface-NewThread) | type | ×1 | ×1 | A new thread; `role` names a role file, absent for a plain coding thread. | `src/frontend/lib/client/api/threads.ts:21` |
 | [`answerThreadDialog`](#interface-answerThreadDialog) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:164-166` |
@@ -57,7 +58,6 @@ Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): th
 | [`rewindThread`](#interface-rewindThread) | function | ×1 | ×1 | Drop every turn after the checkpoint's turn, with `restoreFiles` the workspace changes too. Answers once done; the… | `src/frontend/lib/client/api/threads.ts:182-184` |
 | [`runThreadCommand`](#interface-runThreadCommand) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:160-162` |
 | [`runThreadShell`](#interface-runThreadShell) | function | ×1 | ×1 | Run a shell command in the thread's folder, recorded as a UI part; with `context` (`!`) its output goes with the next… | `src/frontend/lib/client/api/threads.ts:129-132` |
-| [`searchThreads`](#interface-searchThreads) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:59-61` |
 | [`threadImageUrl`](#interface-threadImageUrl) | function | ×1 | ×1 | URL of an image a transcript item refers to, usable as an `&lt;img>` src; the backend serves it as the ref's type. | `src/frontend/lib/client/api/threads.ts:41-44` |
 | [`ThreadShellRun`](#interface-ThreadShellRun) | type | ×0 | ×0 | A finished `!`/`!!` command; `exitCode` is null when it was killed for its timeout. | `src/frontend/lib/client/api/threads.ts:126` |
 | [`fetchThreadContextUsage`](#interface-fetchThreadContextUsage) | function | ×0 | ×0 |  | `src/frontend/lib/client/api/threads.ts:204-207` |
@@ -147,6 +147,14 @@ export function interruptThread(threadId: ThreadId): Promise<void>
 
 ```ts
 export function pinThread(threadId: ThreadId, pinned: boolean): Promise<void>
+```
+
+<a id="interface-searchThreads"></a>
+
+**`searchThreads`** · `src/frontend/lib/client/api/threads.ts:59-61` · function · ×2 files · ×2 uses
+
+```ts
+export function searchThreads(query: string, signal?: AbortSignal): Promise<ThreadSearchResult[]>
 ```
 
 <a id="interface-LegacySessionItems"></a>
@@ -371,14 +379,6 @@ export function runThreadShell(threadId: ThreadId, command: string, context: boo
 ```
 
 Run a shell command in the thread's folder, recorded as a UI part; with `context` (`!`) its output goes with the next send.
-
-<a id="interface-searchThreads"></a>
-
-**`searchThreads`** · `src/frontend/lib/client/api/threads.ts:59-61` · function · ×1 files · ×1 uses
-
-```ts
-export function searchThreads(query: string, signal?: AbortSignal): Promise<ThreadSearchResult[]>
-```
 
 <a id="interface-threadImageUrl"></a>
 

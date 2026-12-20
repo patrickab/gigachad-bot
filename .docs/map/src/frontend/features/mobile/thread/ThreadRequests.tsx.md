@@ -1,0 +1,36 @@
+# `src/frontend/features/mobile/thread/ThreadRequests.tsx`
+
+What an agent thread waits on the user for, answerable at phone width: its open extension dialog (select, confirm,…
+
+## Directory
+
+- [`src/frontend/features/mobile/thread/`](../thread.md)
+
+## Imports
+
+- [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/features/threads/useThread.ts`](../../threads/useThread.ts.md)
+- [`src/frontend/features/threads/useThreadSecrets.ts`](../../threads/useThreadSecrets.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/threads.ts`](../../../lib/domain/threads.ts.md)
+- [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
+
+## Imported by
+
+- [`src/frontend/features/mobile/thread/ThreadConversation.tsx`](ThreadConversation.tsx.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`ThreadRequests`](#interface-ThreadRequests) | function | ×1 | ×1 | The thread's open dialog and secret requests as cards; nothing while none is open. | `src/frontend/features/mobile/thread/ThreadRequests.tsx:149-175` |
+
+<a id="interface-ThreadRequests"></a>
+
+**`ThreadRequests`** · `src/frontend/features/mobile/thread/ThreadRequests.tsx:149-175` · function · ×1 files · ×1 uses
+
+```tsx
+export function ThreadRequests({ threadId }: { threadId: string })
+```
+
+The thread's open dialog and secret requests as cards; nothing while none is open.

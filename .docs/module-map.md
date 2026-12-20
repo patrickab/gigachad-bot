@@ -288,6 +288,25 @@
 │   │   │   │   └── SymbolsNerdFontMono-Regular.woff2  ?
 │   │   │   ├── globals.css                       The app's global stylesheet: theme tokens (dark default, `.light`), the Tailwind token mapping, glass mode and app-wide…
 │   │   │   ├── layout.tsx                        The root layout of every page: fonts, metadata, and the inline head scripts that must run before hydration (UUID…
+│   │   │   ├── m/                                ?
+│   │   │   │   ├── canvas/                       ?
+│   │   │   │   │   └── page.tsx                  The phone's canvas view `/m/canvas?key=`: one canvas full screen, read-only, by stored key or disk path.
+│   │   │   │   ├── canvases/                     ?
+│   │   │   │   │   └── page.tsx                  The phone's canvas channel `/m/canvases`: the global and per-project canvases, each opening `/m/canvas`.
+│   │   │   │   ├── chat/                         ?
+│   │   │   │   │   └── page.tsx                  The phone's chat session `/m/chat?file=<history file>` (contract mobile-ui): one saved chat in `ChatConversation`,…
+│   │   │   │   ├── document/                     ?
+│   │   │   │   │   └── page.tsx                  The phone's workbench document `/m/document?path=<listed path>` (contract mobile-ui): its rendered view and chat sheet.
+│   │   │   │   ├── file/                         ?
+│   │   │   │   │   └── page.tsx                  The phone's full-screen view of a canvas attachment window, `/m/file?kind=document|pdf|architecture&path=<path>`…
+│   │   │   │   ├── layout.tsx                    The layout of the phone UI under `/m` (contract mobile-ui): a phone viewport drawn edge to edge (`viewport-fit=cover`),…
+│   │   │   │   ├── page.tsx                      The phone UI's entry `/m`: a client redirect to the sessions channel (a static export has no server redirect).
+│   │   │   │   ├── sessions/                     ?
+│   │   │   │   │   └── page.tsx                  The phone's sessions channel `/m/sessions`: agent sessions and chats in one searchable list…
+│   │   │   │   ├── thread/                       ?
+│   │   │   │   │   └── page.tsx                  The phone's thread session `/m/thread?id=<thread id>` (contract mobile-ui): one agent thread in `ThreadConversation`,…
+│   │   │   │   └── workbench/                    ?
+│   │   │   │       └── page.tsx                  The phone's workbench channel `/m/workbench`: each project's Markdown and LaTeX documents, each opening `/m/document`.
 │   │   │   ├── page.tsx                          The app's page: installs the data layer's browser/desktop platform before any request, then renders the app entry.
 │   │   │   ├── present/                          ?
 │   │   │   │   └── page.tsx                      The presentation window page (`/present?pdf=…&role=…&channel=…`) the LaTeX workbench's Present button opens.
@@ -405,8 +424,7 @@
 │   │   │   │   │   ├── AttachmentView.tsx        Attachment previews: icon, rendered (Markdown, editable task lists) and raw (images, PDFs, text) views.
 │   │   │   │   │   └── NeovimAttachment.tsx      ?
 │   │   │   │   ├── tokenPacer.ts                 Jitter buffer for streamed text: chunks go in as they arrive, `emit` gets them at a steady pace.
-│   │   │   │   ├── toolCalls.ts                  ?
-│   │   │   │   ├── toolRenderers.tsx             ?
+│   │   │   │   ├── toolRenderers.tsx             Renders a tool call's card in a chat message, choosing the renderer by the family `toolPayload` returns.
 │   │   │   │   ├── toolRun.tsx                   Adapts a chat tool call record to Pi's tool row (call, run and stage timeline), built once per record.
 │   │   │   │   ├── tools.ts                      ?
 │   │   │   │   ├── useAttachmentLabel.ts         ?
@@ -478,8 +496,8 @@
 │   │   │   │   │   ├── CanvasDocumentEditor.tsx  Editor of a database-stored canvas: the collaboration hook loads and saves it.
 │   │   │   │   │   ├── CanvasEditor.tsx          The infinite pan/zoom canvas of ink, frames, attachments and text notes, plain or bound to a collaboration.
 │   │   │   │   │   ├── CanvasResizeHandle.tsx    ?
-│   │   │   │   │   ├── CanvasTextNote.tsx        ?
-│   │   │   │   │   ├── CanvasToolbar.tsx         ?
+│   │   │   │   │   ├── CanvasTextNote.tsx        A text note on the desktop canvas: rendered Markdown, a source textarea while edited, with move and resize handles.
+│   │   │   │   │   ├── CanvasToolbar.tsx         The desktop canvas toolbar: ink tools with their colours and widths, the pointer tool, view and undo/redo controls.
 │   │   │   │   │   ├── CanvasWorkspace.tsx       The canvas mode of a tab: the scratch canvas persisted from the last session, or the selected canvas document.
 │   │   │   │   │   ├── FileCanvasEditor.tsx      Full-screen editor of a file-root canvas: loads through the file viewer and autosaves to the same file.
 │   │   │   │   │   ├── LazyCanvas.ts             ?
@@ -498,11 +516,11 @@
 │   │   │   │   │   │   └── useCanvasCamera.ts    ?
 │   │   │   │   │   ├── exportCanvasPdf.ts        Stores a canvas's pages as a PDF in its project; kept for re-homing, no UI calls it at present.
 │   │   │   │   │   ├── ink/                      ?
-│   │   │   │   │   │   ├── CanvasStrokeLayer.tsx  ?
-│   │   │   │   │   │   ├── canvasInk.ts          ?
+│   │   │   │   │   │   ├── CanvasStrokeLayer.tsx  The desktop canvas's committed ink as SVG paths: highlights in one translucent group under the pen ink.
+│   │   │   │   │   │   ├── canvasInk.ts          Ink tools of the desktop canvas editor: pen and highlighter presets, stroke building from pointer samples, which…
 │   │   │   │   │   │   └── useInkSurface.ts      ?
 │   │   │   │   │   ├── selection/                ?
-│   │   │   │   │   │   ├── CanvasSelectionOverlay.tsx  ?
+│   │   │   │   │   │   ├── CanvasSelectionOverlay.tsx  Selection overlays of the desktop canvas: the lasso outline with its drag preview, the duplicate/delete buttons, the…
 │   │   │   │   │   │   ├── canvasSelection.ts    ?
 │   │   │   │   │   │   ├── useCanvasDrag.ts      ?
 │   │   │   │   │   │   ├── useCanvasSelection.ts  ?
@@ -532,11 +550,11 @@
 │   │   │   │   │   ├── LazyAnnotatedPdfViewer.ts  ?
 │   │   │   │   │   ├── LazyPdfAssistant.ts       ?
 │   │   │   │   │   ├── PdfAssistant.tsx          The PDF assistant: MinerU text extraction (polled until done), selection cards and the side chat of a PDF.
-│   │   │   │   │   ├── annotatedPdfExport.ts     ?
+│   │   │   │   │   ├── annotatedPdfExport.ts     Bakes PDF annotation ink into the PDF's pages as vector paths, for the annotated PDF download.
 │   │   │   │   │   └── pdfInk.ts                 ?
 │   │   │   │   ├── terminalSlot.ts               ?
 │   │   │   │   ├── terminalTheme.ts              ?
-│   │   │   │   ├── useEditorView.ts              ?
+│   │   │   │   ├── useEditorView.ts              How a text document opens in the editor: edit or rendered preview, which documents are tool artifacts (plots, mind…
 │   │   │   │   ├── useOcrStream.ts               Streams the LaTeX OCR of an image with a model; a new image or model restarts it, unmount aborts it.
 │   │   │   │   └── useWorkbenchEditor.ts         One Neovim session over a workbench's files: the shown file plus every file shown since, as hidden buffers.
 │   │   │   ├── factory/                          ?
@@ -573,12 +591,11 @@
 │   │   │   ├── latex/                            ?
 │   │   │   │   ├── AddSlide.tsx                  The LaTeX workbench's "Add slide" picker: slide primitives by group, the highlighted one previewed.
 │   │   │   │   ├── DownloadPdfButton.tsx         The LaTeX workbench's download button: saves the built PDF under the document's name.
-│   │   │   │   ├── LatexBuildStatus.tsx          ?
+│   │   │   │   ├── LatexBuildStatus.tsx          The LaTeX workbench's build status in the top bar: a dot and a few words, a failure opening the parsed TeX errors and…
 │   │   │   │   ├── LatexPdfPane.tsx              ?
 │   │   │   │   ├── LatexRootPicker.tsx           ?
-│   │   │   │   ├── LatexWorkbench.tsx            ?
+│   │   │   │   ├── LatexWorkbench.tsx            The desktop LaTeX workbench: Neovim over a project's files, its built PDF (`hooks/useLatexBuild`) with SyncTeX both…
 │   │   │   │   ├── LazyLatexWorkbench.ts         ?
-│   │   │   │   ├── latexBuild.ts                 Run `build` one at a time. The returned trigger resolves once a build that started after the call has finished.
 │   │   │   │   ├── present/                      ?
 │   │   │   │   │   ├── PresentButton.tsx         ?
 │   │   │   │   │   ├── PresentationWindow.tsx    ?
@@ -589,7 +606,6 @@
 │   │   │   │   │   ├── slideNotes.ts             The fields of a pdf.js annotation that carry a note.
 │   │   │   │   │   ├── useAudienceWindow.ts      ?
 │   │   │   │   │   └── useSlidePosition.ts       ?
-│   │   │   │   ├── useLatexBuild.ts              Builds a LaTeX project's root on demand and whenever a file in its folder changes; builds never overlap.
 │   │   │   │   ├── useLatexTemplates.ts          The template set of a LaTeX root: its theme and slide primitives when it is a presentation.
 │   │   │   │   ├── useSynctex.ts                 SyncTeX forward and inverse search between LaTeX sources and the built PDF.
 │   │   │   │   └── useTexProject.ts              The LaTeX project of a file: its folder, its root, or the candidate roots when it has none.
@@ -616,6 +632,40 @@
 │   │   │   │   ├── Overview.tsx                  ?
 │   │   │   │   ├── memoryUtils.ts                ?
 │   │   │   │   └── useMemoryLibrary.ts           Browsing the memory store and editing the open memory, with ordered writes and undoable retires.
+│   │   │   ├── mobile/                           ?
+│   │   │   │   ├── MobileComposer.tsx            The phone composer (contract mobile-ui): a growing text field with Send, Stop while a run streams, and, where the…
+│   │   │   │   ├── MobileScreen.tsx              The frame of every phone page under `/m` (contract mobile-ui): header with back link, title, actions and the data…
+│   │   │   │   ├── PhoneOffer.tsx                The desktop root page's offer of the phone UI: a bottom banner linking to `/m`, shown only on a phone-sized screen…
+│   │   │   │   ├── canvas/                       ?
+│   │   │   │   │   ├── CanvasList.tsx            The phone's canvas channel list (`/m/canvases`): the global canvases, then each project's, grouped by project.
+│   │   │   │   │   ├── CanvasViewer.tsx          The phone's read-only canvas (`/m/canvas`): the whole document full screen, panned with one finger, zoomed with two.
+│   │   │   │   │   ├── canvasGeometry.ts         Geometry of the phone's canvas viewer: window sizes, the content's bounds and the camera that maps canvas to screen.
+│   │   │   │   │   └── useCanvasDocument.ts      Loads one canvas for the phone's read-only viewer and keeps it current while shown.
+│   │   │   │   ├── chat/                         ?
+│   │   │   │   │   ├── ChatConversation.tsx      One saved chat at phone width: its messages with the thread view's transcript parts, and the composer with the model…
+│   │   │   │   │   ├── ChatModelPicker.tsx       The phone's model picker of a chat: a native select over the model catalog, one group per provider in the saved order.
+│   │   │   │   │   └── useChatSession.ts         One saved chat on the phone: its history read once, a turn sent at a time with its reply streamed in, saved after it.
+│   │   │   │   ├── files/                        ?
+│   │   │   │   │   ├── ArchitectureFileView.tsx  The phone's read-only view of an architecture window (`graph/<slug>/<source>.c4`): the view the source opens in, drawn…
+│   │   │   │   │   ├── MarkdownFileView.tsx      The phone's read-only view of a document file (contract mobile-ui): markdown with math and diagrams through…
+│   │   │   │   │   ├── PdfFileView.tsx           The phone's view of a PDF file (contract mobile-ui): the shared pdf.js viewer at phone width, zoomed by pinch or by 44…
+│   │   │   │   │   ├── ViewControls.tsx          Floating touch controls of the phone's file views (zoom, fit): a bar in the view's bottom-right corner, above the safe…
+│   │   │   │   │   ├── architectureGeometry.ts   Pure geometry of the phone's read-only architecture diagram: the camera that fits a view, and where connections run.
+│   │   │   │   │   └── index.ts                  The phone's full-screen file views (contract mobile-ui), each taking only a path: shared by `/m/file` and `/m/document`.
+│   │   │   │   ├── routes.ts                     Href builders of the phone UI's routes under `/m` (contract mobile-ui): the one place that names their paths and query…
+│   │   │   │   ├── sessions/                     ?
+│   │   │   │   │   ├── SessionList.tsx           The phone's sessions list (`/m/sessions`): agent sessions and chats in one list, newest first, filtered by the server…
+│   │   │   │   │   └── sessionEntries.ts         The rows of the phone's sessions list: agent sessions (`SessionRow`, importable session files included) and chat…
+│   │   │   │   ├── thread/                       ?
+│   │   │   │   │   ├── ThreadConversation.tsx    One agent thread at phone width (contract mobile-ui): live transcript, open dialog and secret requests, held follow-ups…
+│   │   │   │   │   ├── ThreadModelPicker.tsx     The phone's model picker of an agent thread: a native select over the harness catalog's models, grouped by harness.
+│   │   │   │   │   ├── ThreadRequests.tsx        What an agent thread waits on the user for, answerable at phone width: its open extension dialog (select, confirm,…
+│   │   │   │   │   ├── TranscriptList.tsx        The phone's scrolling transcript of one agent thread, smooth on thousands of items without a virtualization library.
+│   │   │   │   │   └── transcriptParts.tsx       The phone's transcript building blocks (contract mobile-ui): messages as markdown, folded reasoning, one-line tool…
+│   │   │   │   └── workbench/                    ?
+│   │   │   │       ├── DocumentChatSheet.tsx     The chat of a workbench document as a bottom sheet over its view (`/m/document`): the file's thread as the desktop's…
+│   │   │   │       ├── DocumentScreen.tsx        The phone's view of one workbench document (`/m/document`): prepared like the desktop's workbench (`prepareWorkbench`),…
+│   │   │   │       └── WorkbenchList.tsx         The phone's workbench channel list (`/m/workbench`): each project's workbench documents (Markdown and LaTeX), grouped…
 │   │   │   ├── navigation/                       ?
 │   │   │   │   ├── ArchiveSelector.tsx           ?
 │   │   │   │   ├── BranchContext.tsx             The chat history list and branch metadata, with stable actions in their own context.
@@ -638,7 +688,7 @@
 │   │   │   │   ├── useWorkspaceDocuments.ts      The sidebar's loose notes and project documents, with the actions that create, move, upload and delete them.
 │   │   │   │   ├── useWorkspaceSwitch.ts         ?
 │   │   │   │   ├── useWorktrees.tsx              Git worktrees of the mounted roots: listing, switching, creating and removing them, with their questions.
-│   │   │   │   └── workspaceTree.ts              ?
+│   │   │   │   └── workspaceTree.ts              Builds the sidebar's project/code tree rows: per project Chats, Canvases and Files, plus mounts.
 │   │   │   ├── notebook/                         ?
 │   │   │   │   ├── NotebookDocument.tsx          The notebook editor's mount point for the notebook workbench and the file panel, keyed so a rename keeps the editor.
 │   │   │   │   ├── NotebookEditor.tsx            ?
@@ -772,15 +822,13 @@
 │   │   │       ├── FileChat.tsx                  The chat of a file its owner only views (a PDF, a canvas): the file is prepared, then its thread shows in…
 │   │   │       ├── LazyWorkbench.ts              ?
 │   │   │       ├── MarkdownWorkbench.tsx         ?
-│   │   │       ├── NotebookWorkbench.tsx         ?
-│   │   │       ├── Workbench.tsx                 ?
+│   │   │       ├── NotebookWorkbench.tsx         A notebook (`.ipynb`) in the workbench: the notebook view, optionally a Neovim buffer of its percent text, and the Pi…
+│   │   │       ├── Workbench.tsx                 The desktop workbench frame for one file or LaTeX project: Neovim, the rendered pane the owner draws and the Pi chat…
 │   │   │       ├── WorkbenchChat.tsx             A workbench's chat drawer: its thread (`useDocumentChat`, opened only while the drawer is open) and quotes into the…
 │   │   │       ├── WorkbenchFrame.tsx            ?
 │   │   │       ├── WorkbenchSplit.tsx            ?
-│   │   │       ├── fileLead.ts                   The lead lines that name a workbench chat's file to its thread, and their removal from chat titles (`useDocumentChat`,…
 │   │   │       ├── pages.ts                      The pages of the split view, the one source of their look.
 │   │   │       ├── quote.ts                      ?
-│   │   │       ├── useDocumentChat.ts            One file's chat as an agent thread (contract workbench-chat): which thread shows, the lead its first prompt owes, PDF…
 │   │   │       ├── usePreparedWorkbench.ts       Prepares workbench files on disk, asking the backend once per item across double effects and remounts.
 │   │   │       └── useWorkbenchNotice.ts         ?
 │   │   ├── hooks/                                ?
@@ -789,6 +837,7 @@
 │   │   │   ├── useDebouncedSave.ts               ?
 │   │   │   ├── useDebouncedSearch.ts             ?
 │   │   │   ├── useDebouncedValue.ts              ?
+│   │   │   ├── useDocumentChat.ts                One file's chat as an agent thread (contract workbench-chat): which thread shows, the lead its first prompt owes, PDF…
 │   │   │   ├── useElementSize.ts                 ?
 │   │   │   ├── useEscapeLayer.ts                 ?
 │   │   │   ├── useEventListener.ts               ?
@@ -798,6 +847,7 @@
 │   │   │   ├── useFrameThemeName.ts              ?
 │   │   │   ├── useGlassMode.ts                   Glass mode: the `glass` class on `<html>`, remembered under its storage key for the next visit.
 │   │   │   ├── useLatestRequest.ts               ?
+│   │   │   ├── useLatexBuild.ts                  Builds a LaTeX project's root on demand and whenever a file in its folder changes; builds never overlap. Shared by the…
 │   │   │   ├── useLoadWhile.ts                   ?
 │   │   │   ├── useLoaded.ts                      ?
 │   │   │   ├── useModeLabel.ts                   ?
@@ -821,6 +871,7 @@
 │   │   │   ├── ambientCanvas.ts                  The canvas the app background draws on, for windows that show the same picture (`AmbientCopy`).
 │   │   │   ├── canvasExport.ts                   Renders a canvas (strokes, highlights and embedded images) to a PNG for export.
 │   │   │   ├── canvasRender.ts                   Renders canvases to JPEG with their image frames, for screenshots, PDF export and attaching a canvas to a chat.
+│   │   │   ├── chatTurn.ts                       The UI-free half of a chat turn, shared by the desktop chat (`features/chat/chatStore.ts`) and the phone's chat session…
 │   │   │   ├── client/                           ?
 │   │   │   │   ├── api/                          ?
 │   │   │   │   │   ├── architecture.ts           Architecture model routes under /api/architecture, typed by the backend's schema through `apiClient`.
@@ -877,10 +928,10 @@
 │   │   │   ├── diff.ts                           ?
 │   │   │   ├── domain/                           ?
 │   │   │   │   ├── architecture.ts               Wire types for /api/architecture: the LikeC4 workspace the C4 service returns and the operations it accepts. The `.c4`…
-│   │   │   │   ├── architecturePaths.ts          Any `.c4` source in a project's workspace, nested folders included: `graph/<slug>/backend/api.c4`.
+│   │   │   │   ├── architecturePaths.ts          Path helpers for architecture windows (`graph/<slug>/<source>.c4`) and the entry a window opens by default.
 │   │   │   │   ├── brainstorm.ts                 The factory's brainstorm as `brainstorm.get {repo}` and `waves.list`'s `brainstorm` answer it, and what of it is…
-│   │   │   │   ├── canvasAttachments.ts          ?
-│   │   │   │   ├── canvasDocument.ts             ?
+│   │   │   │   ├── canvasAttachments.ts          Per-kind traits of canvas attachment windows: default size, fixed height, rename behaviour, export exclusion, titles.
+│   │   │   │   ├── canvasDocument.ts             Canvas document model: frames, strokes, text notes, attachments, snapshot and mutation types, parse, apply and diff.
 │   │   │   │   ├── decisions.ts                  Wire shapes of the decision asks and "Decided for you" API (`/api/decisions`, contract decision-asks-api): the…
 │   │   │   │   ├── edgeRouting.ts                Connection routing with libavoid (WebAssembly, served from /libavoid.wasm): right-angled routes that keep clear of…
 │   │   │   │   ├── factory.ts                    The factory core's JSON answers as `POST /api/factory/call` gives them, the backend's task preview, and the one cost…
@@ -897,15 +948,16 @@
 │   │   │   │   ├── threads.ts                    Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-api) and the thread socket's frames.
 │   │   │   │   ├── types.ts                      The frontend's shared domain types: chat usage and messages, model catalogs, workspace views (Pi, learn) and the shapes…
 │   │   │   │   ├── viewport.ts                   ?
-│   │   │   │   └── workbench.ts                  ?
+│   │   │   │   └── workbench.ts                  Decides which files open in the workbench: .tex/.bib/.sty/.cls are LaTeX, .md is Markdown, notes excluded.
 │   │   │   ├── download.ts                       Saves a generated file (PDF, Markdown) to the user's device, in the browser and in the desktop app alike.
-│   │   │   ├── drawing.ts                        ?
+│   │   │   ├── drawing.ts                        Freehand ink shared by every canvas surface (desktop editor, PDF annotations, phone viewer, exports): stroke data,…
 │   │   │   ├── factory-answers/                  ?
 │   │   │   │   ├── actions.json                  ?
 │   │   │   │   ├── answer-samples.ts             Generated by scripts/sync-factory-answers.sh from agent-factory 41d48b0de73f0bcf5a309154bf440a95ba05763e…
 │   │   │   │   └── answers.ts                    Generated by scripts/sync-factory-answers.sh from agent-factory 41d48b0de73f0bcf5a309154bf440a95ba05763e…
 │   │   │   ├── fileLinks.ts                      Local file links in agent answers, after kahme247/ompweb `lib/file-links.ts` (MIT, Copyright (c) 2026 agegr).
 │   │   │   ├── fuzzy.ts                          ?
+│   │   │   ├── latexBuildQueue.ts                Serializes LaTeX builds: one at a time, extra triggers during a build collapse into one follow-up (used by…
 │   │   │   ├── models.ts                         Model selector helpers: Pi gateway ids, catalog offerings, display names, provider order and reasoning levels.
 │   │   │   ├── palette.ts                        Fallback colors for `readToken` where no CSS custom property resolves (canvas fills, exports).
 │   │   │   ├── pathTree.ts                       Compressed path-prefix tree over path segments, for browsing flat filepaths as directories. Chains of directories with…
@@ -919,7 +971,9 @@
 │   │   │   ├── storage.ts                        Best-effort `localStorage` access: reads, writes and removals never throw (server render, blocked or full storage);…
 │   │   │   ├── store.ts                          One value with listeners: `set` replaces it and calls every subscriber before it returns.
 │   │   │   ├── themeTransition.ts                Color switches share one document, even when several workspace tabs are mounted.
-│   │   │   └── utils.ts                          ?
+│   │   │   ├── toolCalls.ts                      Reads tool-call records into the payload each renderer needs; the one place that knows tool names and their detail keys.
+│   │   │   ├── utils.ts                          ?
+│   │   │   └── workbenchLead.ts                  The file lead of a workbench chat (contract workbench-chat): the lines that name a chat's file to its thread, when a…
 │   │   ├── mathjax.d.ts                          ?
 │   │   ├── next-env.d.ts                         / <reference types="next" /> / <reference types="next/image-types/global" />
 │   │   ├── next.config.mjs                       Next.js config of the frontend: a build is a static export to `out/` (browser deployment and desktop app alike), `next…
@@ -966,8 +1020,13 @@
 │   │   │   └── deepfocus-ambient                 ?
 │   │   ├── postcss.config.mjs                    ?
 │   │   ├── public/                               ?
-│   │   │   └── assets/                           ?
-│   │   │       └── icon.png                      ?
+│   │   │   ├── assets/                           ?
+│   │   │   │   └── icon.png                      ?
+│   │   │   ├── icons/                            ?
+│   │   │   │   ├── apple-touch-icon.png          ?
+│   │   │   │   ├── icon-192.png                  ?
+│   │   │   │   └── icon-512.png                  ?
+│   │   │   └── manifest.webmanifest              ?
 │   │   ├── tsconfig.json                         ?
 │   │   ├── vitest.config.ts                      Vitest for the frontend: jsdom, the test setup, and the same path aliases as tsconfig.json (`@/`, the in-repo packages).
 │   │   └── vitest.setup.ts                       Setup every vitest file runs first: jest-dom matchers, motion settled at once, the data layer set up with the browser's…

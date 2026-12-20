@@ -24,8 +24,7 @@
 | [`attachments.ts`](chat/attachments.ts.md)                   | Chat attachment handling: normalizing stored URLs, the model-facing hidden content, and live reference re-reads. |
 | [`chatStore.ts`](chat/chatStore.ts.md)                       | A tab's chat state (messages, streaming flag, usage) and the one assistant reply streaming into it at a time. |
 | [`tokenPacer.ts`](chat/tokenPacer.ts.md)                     | Jitter buffer for streamed text: chunks go in as they arrive, `emit` gets them at a steady pace. |
-| [`toolCalls.ts`](chat/toolCalls.ts.md)                       | ? |
-| [`toolRenderers.tsx`](chat/toolRenderers.tsx.md)             | ? |
+| [`toolRenderers.tsx`](chat/toolRenderers.tsx.md)             | Renders a tool call's card in a chat message, choosing the renderer by the family `toolPayload` returns. |
 | [`toolRun.tsx`](chat/toolRun.tsx.md)                         | Adapts a chat tool call record to Pi's tool row (call, run and stage timeline), built once per record. |
 | [`tools.ts`](chat/tools.ts.md)                               | ? |
 | [`useAttachmentLabel.ts`](chat/useAttachmentLabel.ts.md)     | ? |
@@ -64,7 +63,7 @@
 | [`ChatRevealHit`](chat/ChatContainer.tsx.md#interface-ChatRevealHit) | interface | ×3 | ×3 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:17-21` |
 | [`piDraftKey`](chat/composer/useComposerDraft.ts.md#interface-piDraftKey) | function | ×3 | ×3 | The draft key of Pi session `sessionKey`, also its chips' key. | `src/frontend/features/chat/composer/useComposerDraft.ts:40-42` |
 | [`ChatInputHandle`](chat/composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×2 | ×3 |  | `src/frontend/features/chat/composer/ChatInput.tsx:76-83` |
-| [`ChatStore`](chat/chatStore.ts.md#interface-ChatStore) | interface | ×2 | ×2 |  | `src/frontend/features/chat/chatStore.ts:17-28` |
+| [`ChatStore`](chat/chatStore.ts.md#interface-ChatStore) | interface | ×2 | ×2 |  | `src/frontend/features/chat/chatStore.ts:13-24` |
 | [`ComposerDock`](chat/ComposerDock.tsx.md#interface-ComposerDock) | function | ×2 | ×4 | The composer `children` floating at the bottom of `dock`'s column, with the greeting above it while lifted. The dock… | `src/frontend/features/chat/ComposerDock.tsx:66-85` |
 | [`forgetComposerDraft`](chat/composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×2 | ×2 | Drop the stored draft and chips of `draftKey`, e.g. a new chat's once its tab is closed. | `src/frontend/features/chat/composer/useComposerDraft.ts:45-48` |
 | [`newChatDraftKey`](chat/composer/useComposerDraft.ts.md#interface-newChatDraftKey) | function | ×2 | ×2 | The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like… | `src/frontend/features/chat/composer/useComposerDraft.ts:35-37` |
@@ -83,7 +82,7 @@
 | [`MessageAttachments`](chat/messages/MessageAttachments.tsx.md#interface-MessageAttachments) | constant | ×1 | ×1 |  | `src/frontend/features/chat/messages/MessageAttachments.tsx:82` |
 | [`compactTokens`](chat/ContextUsage.tsx.md#interface-compactTokens) | function | ×1 | ×2 |  | `src/frontend/features/chat/ContextUsage.tsx:12-14` |
 | [`contextTone`](chat/ContextUsage.tsx.md#interface-contextTone) | function | ×1 | ×1 | Context readout tone, by tokens not share: long contexts get slow, costly and forgetful whatever the window. Bold past… | `src/frontend/features/chat/ContextUsage.tsx:17-20` |
-| [`createChatStore`](chat/chatStore.ts.md#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:57-168` |
+| [`createChatStore`](chat/chatStore.ts.md#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:38-101` |
 | [`liveReferencePaths`](chat/attachments.ts.md#interface-liveReferencePaths) | function | ×1 | ×1 | Paths a send re-reads: active references found last time. Inactive ones never reach the model, a missing one keeps its… | `src/frontend/features/chat/attachments.ts:130-132` |
 | [`normalizeMessageAttachments`](chat/attachments.ts.md#interface-normalizeMessageAttachments) | function | ×1 | ×1 |  | `src/frontend/features/chat/attachments.ts:63-66` |
 | [`stageChip`](chat/composer/composerChips.ts.md#interface-stageChip) | function | ×1 | ×2 | Stage `chip` above the composer of `conversationKey`, after the chips already there. Returns the new chip's id. | `src/frontend/features/chat/composer/composerChips.ts:79-83` |
@@ -127,7 +126,7 @@ The draft key of Pi session `sessionKey`, also its chips' key.
 export interface ChatInputHandle
 ```
 
-**`ChatStore`** · `src/frontend/features/chat/chatStore.ts:17-28` · interface · ×2 files · ×2 uses
+**`ChatStore`** · `src/frontend/features/chat/chatStore.ts:13-24` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface ChatStore extends Pick<Store<ChatState>, "get" | "subscribe">
@@ -309,7 +308,7 @@ export function contextTone(tokens: number | null): string
 
 Context readout tone, by tokens not share: long contexts get slow, costly and forgetful whatever the window. Bold past 200k, yellow past 400k.
 
-**`createChatStore`** · `src/frontend/features/chat/chatStore.ts:57-168` · function · ×1 files · ×1 uses
+**`createChatStore`** · `src/frontend/features/chat/chatStore.ts:38-101` · function · ×1 files · ×1 uses
 
 ```ts
 export function createChatStore(): ChatStore

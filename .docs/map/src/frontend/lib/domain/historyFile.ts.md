@@ -10,6 +10,7 @@ Split `slug/filename` (project chat) into parts. A bare filename has no slug.
 
 - [`src/frontend/app/_components/useTabChat.ts`](../../app/_components/useTabChat.ts.md)
 - [`src/frontend/features/chat/useChatPersistence.ts`](../../features/chat/useChatPersistence.ts.md)
+- [`src/frontend/features/mobile/chat/useChatSession.ts`](../../features/mobile/chat/useChatSession.ts.md)
 - [`src/frontend/features/navigation/TabManager.tsx`](../../features/navigation/TabManager.tsx.md)
 - [`src/frontend/lib/client/api/projects.ts`](../client/api/projects.ts.md)
 
@@ -17,12 +18,12 @@ Split `slug/filename` (project chat) into parts. A bare filename has no slug.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`parseHistoryFile`](#interface-parseHistoryFile) | function | ×4 | ×5 | Split `slug/filename` (project chat) into parts. A bare filename has no slug. | `src/frontend/lib/domain/historyFile.ts:2-8` |
+| [`parseHistoryFile`](#interface-parseHistoryFile) | function | ×5 | ×6 | Split `slug/filename` (project chat) into parts. A bare filename has no slug. | `src/frontend/lib/domain/historyFile.ts:2-8` |
 | [`buildHistoryFile`](#interface-buildHistoryFile) | function | ×1 | ×1 | Inverse of `parseHistoryFile`. | `src/frontend/lib/domain/historyFile.ts:11-13` |
 
 <a id="interface-parseHistoryFile"></a>
 
-**`parseHistoryFile`** · `src/frontend/lib/domain/historyFile.ts:2-8` · function · ×4 files · ×5 uses
+**`parseHistoryFile`** · `src/frontend/lib/domain/historyFile.ts:2-8` · function · ×5 files · ×6 uses
 
 ```ts
 export function parseHistoryFile(historyFile: string): { slug: string | null; filename: string }

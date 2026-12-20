@@ -25,9 +25,17 @@ One agent thread's live state on the shared socket (`threadSocket.ts`): summary,
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`LiveThreadState`](#interface-LiveThreadState) | interface | ×10 | ×24 |  | `src/frontend/lib/client/state/liveThread.ts:26-35` |
 | [`liveThread`](#interface-liveThread) | function | ×8 | ×9 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:51-58` |
-| [`LiveThreadState`](#interface-LiveThreadState) | interface | ×6 | ×16 |  | `src/frontend/lib/client/state/liveThread.ts:26-35` |
 | [`LiveThread`](#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:37-43` |
+
+<a id="interface-LiveThreadState"></a>
+
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:26-35` · interface · ×10 files · ×24 uses
+
+```ts
+export interface LiveThreadState
+```
 
 <a id="interface-liveThread"></a>
 
@@ -38,14 +46,6 @@ export function liveThread(threadId: string): LiveThread
 ```
 
 The thread's live state, shared by every view of it.
-
-<a id="interface-LiveThreadState"></a>
-
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:26-35` · interface · ×6 files · ×16 uses
-
-```ts
-export interface LiveThreadState
-```
 
 <a id="interface-LiveThread"></a>
 

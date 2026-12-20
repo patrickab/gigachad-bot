@@ -1,0 +1,26 @@
+# `src/frontend/app/m/workbench/page.tsx`
+
+The phone's workbench channel `/m/workbench`: each project's Markdown and LaTeX documents, each opening `/m/document`.
+
+## Directory
+
+- [`src/frontend/app/m/workbench/`](../workbench.md)
+
+## Imports
+
+- [`src/frontend/features/mobile/MobileScreen.tsx`](../../../features/mobile/MobileScreen.tsx.md)
+- [`src/frontend/features/mobile/workbench/WorkbenchList.tsx`](../../../features/mobile/workbench/WorkbenchList.tsx.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/workbench/page.tsx:7-13` |
+
+<a id="interface-default"></a>
+
+**`default`** · `src/frontend/app/m/workbench/page.tsx:7-13` · function · ×0 files · ×0 uses
+
+```tsx
+export default function MobileWorkbenchPage()
+```

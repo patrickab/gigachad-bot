@@ -7,6 +7,7 @@ import {
   applyChatStreamEvent, createChatStream, currentConnectionPool, decodeChatStreamEvent, leaveConnectionPool,
   settleRunningToolCalls,
 } from "@/lib/client"
+import { toolPayload } from "@/lib/toolCalls"
 import type { ChatRequest, Message, ToolCallRecord, Usage } from "@/lib/domain/types"
 import { errorMessage } from "@/lib/utils"
 
@@ -16,8 +17,11 @@ export type ChatHistoryEntry = { role: string; content: string }
 
 /** The mind map the answer's first `mindmap` tool call returned, which the model reads back as part of the answer. */
 function mindmapOutput(toolCalls: ToolCallRecord[] | undefined): string | null {
-  const mindmap = toolCalls?.find((call) => call.name === "mindmap")?.detail?.mindmap
-  return typeof mindmap === "string" ? mindmap : null
+  for (const call of toolCalls ?? []) {
+    const payload = toolPayload(call)
+    if (payload.family === "mindmap") return payload.content
+  }
+  return null
 }
 
 /** The prior messages as the model reads them: hidden attachment text before user turns, mind map output after assistant turns. */

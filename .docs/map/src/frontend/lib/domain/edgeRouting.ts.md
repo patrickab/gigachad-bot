@@ -27,6 +27,7 @@ Connection routing with libavoid (WebAssembly, served from /libavoid.wasm): righ
 - [`src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx`](../../features/editor/canvas/selection/CanvasSelectionOverlay.tsx.md)
 - [`src/frontend/features/editor/canvas/selection/useCanvasSelection.ts`](../../features/editor/canvas/selection/useCanvasSelection.ts.md)
 - [`src/frontend/features/editor/canvas/useCanvasView.ts`](../../features/editor/canvas/useCanvasView.ts.md)
+- [`src/frontend/features/mobile/files/architectureGeometry.ts`](../../features/mobile/files/architectureGeometry.ts.md)
 - [`src/frontend/hooks/useViewportReframe.ts`](../../hooks/useViewportReframe.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](canvasDocument.ts.md)
 - [`src/frontend/lib/domain/viewport.ts`](viewport.ts.md)
@@ -35,16 +36,16 @@ Connection routing with libavoid (WebAssembly, served from /libavoid.wasm): righ
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Point`](#interface-Point) | interface | ×13 | ×35 |  | `src/frontend/lib/domain/edgeRouting.ts:12` |
+| [`Point`](#interface-Point) | interface | ×15 | ×42 |  | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`EdgeStyle`](#interface-EdgeStyle) | type | ×6 | ×12 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:10` |
+| [`Rect`](#interface-Rect) | interface | ×3 | ×6 |  | `src/frontend/lib/domain/edgeRouting.ts:16-19` |
 | [`RouteCard`](#interface-RouteCard) | interface | ×3 | ×5 |  | `src/frontend/lib/domain/edgeRouting.ts:21-26` |
-| [`Rect`](#interface-Rect) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/edgeRouting.ts:16-19` |
+| [`bendPoint`](#interface-bendPoint) | constant | ×2 | ×2 | Where a connection with this bend passes: off the midpoint between the card centres, along the normal of the line… | `src/frontend/lib/domain/edgeRouting.ts:187` |
+| [`centre`](#interface-centre) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/edgeRouting.ts:172` |
 | [`CORNER_RADIUS`](#interface-CORNER_RADIUS) | constant | ×1 | ×1 | Orthogonal connector, like a flowchart: leave each card perpendicular to its side. Facing sides give a Z whose middle… | `src/frontend/lib/domain/edgeRouting.ts:309` |
 | [`EdgeAttachment`](#interface-EdgeAttachment) | interface | ×1 | ×2 |  | `src/frontend/lib/domain/edgeRouting.ts:201-204` |
 | [`arrowHeadPath`](#interface-arrowHeadPath) | function | ×1 | ×3 | Arrowhead at `tip`, pointing away from `from`: 10px wings spread 0.4 rad either side. | `src/frontend/lib/domain/edgeRouting.ts:297-304` |
-| [`bendPoint`](#interface-bendPoint) | constant | ×1 | ×1 | Where a connection with this bend passes: off the midpoint between the card centres, along the normal of the line… | `src/frontend/lib/domain/edgeRouting.ts:187` |
 | [`bendThrough`](#interface-bendThrough) | constant | ×1 | ×1 | The bend that makes a connection pass `point`'s projection onto the normal: the inverse of `bendPoint`. | `src/frontend/lib/domain/edgeRouting.ts:190` |
-| [`centre`](#interface-centre) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/edgeRouting.ts:172` |
 | [`edgeAttachments`](#interface-edgeAttachments) | function | ×1 | ×1 | Slot points for every edge, keyed by edge id. An edge with an endpoint missing from `cards` is omitted. | `src/frontend/lib/domain/edgeRouting.ts:228-261` |
 | [`loadRouter`](#interface-loadRouter) | function | ×1 | ×1 | Loads libavoid once; resolves false (and logs why) if it cannot load, leaving connections unrouted. | `src/frontend/lib/domain/edgeRouting.ts:80-89` |
 | [`normalOffset`](#interface-normalOffset) | function | ×1 | ×1 | The offset that puts `normalPoint(a, b, offset)` level with `point`: its inverse. | `src/frontend/lib/domain/edgeRouting.ts:181-184` |
@@ -57,7 +58,7 @@ Connection routing with libavoid (WebAssembly, served from /libavoid.wasm): righ
 
 <a id="interface-Point"></a>
 
-**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · interface · ×13 files · ×35 uses
+**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · interface · ×15 files · ×42 uses
 
 ```ts
 export interface Point
@@ -73,6 +74,14 @@ export type EdgeStyle
 
 How connections are drawn: a preference of the window or canvas hosting the graph.
 
+<a id="interface-Rect"></a>
+
+**`Rect`** · `src/frontend/lib/domain/edgeRouting.ts:16-19` · interface · ×3 files · ×6 uses
+
+```ts
+export interface Rect extends Point
+```
+
 <a id="interface-RouteCard"></a>
 
 **`RouteCard`** · `src/frontend/lib/domain/edgeRouting.ts:21-26` · interface · ×3 files · ×5 uses
@@ -81,12 +90,22 @@ How connections are drawn: a preference of the window or canvas hosting the grap
 export interface RouteCard extends Rect
 ```
 
-<a id="interface-Rect"></a>
+<a id="interface-bendPoint"></a>
 
-**`Rect`** · `src/frontend/lib/domain/edgeRouting.ts:16-19` · interface · ×2 files · ×3 uses
+**`bendPoint`** · `src/frontend/lib/domain/edgeRouting.ts:187` · constant · ×2 files · ×2 uses
 
 ```ts
-export interface Rect extends Point
+export const bendPoint
+```
+
+Where a connection with this bend passes: off the midpoint between the card centres, along the normal of the line joining them.
+
+<a id="interface-centre"></a>
+
+**`centre`** · `src/frontend/lib/domain/edgeRouting.ts:172` · constant · ×2 files · ×2 uses
+
+```ts
+export const centre
 ```
 
 <a id="interface-CORNER_RADIUS"></a>
@@ -119,16 +138,6 @@ export function arrowHeadPath(tip: Point, from: Point): string
 
 Arrowhead at `tip`, pointing away from `from`: 10px wings spread 0.4 rad either side.
 
-<a id="interface-bendPoint"></a>
-
-**`bendPoint`** · `src/frontend/lib/domain/edgeRouting.ts:187` · constant · ×1 files · ×1 uses
-
-```ts
-export const bendPoint
-```
-
-Where a connection with this bend passes: off the midpoint between the card centres, along the normal of the line joining them.
-
 <a id="interface-bendThrough"></a>
 
 **`bendThrough`** · `src/frontend/lib/domain/edgeRouting.ts:190` · constant · ×1 files · ×1 uses
@@ -138,14 +147,6 @@ export const bendThrough
 ```
 
 The bend that makes a connection pass `point`'s projection onto the normal: the inverse of `bendPoint`.
-
-<a id="interface-centre"></a>
-
-**`centre`** · `src/frontend/lib/domain/edgeRouting.ts:172` · constant · ×1 files · ×1 uses
-
-```ts
-export const centre
-```
 
 <a id="interface-edgeAttachments"></a>
 

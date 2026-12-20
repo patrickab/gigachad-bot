@@ -51,7 +51,7 @@ function EntryText({ entry, status, nowMs }: { entry: SessionEntry; status?: Ses
   const mark = status ? sessionStatusMark(status, nowMs) : null
   return <>
     <span className="flex min-w-0 flex-1 flex-col">
-      <span className="truncate text-sm text-ink">{entry.title}</span>
+      <span data-row-title className="truncate text-sm text-ink">{entry.title}</span>
       <span className="truncate text-xs text-ink-faint">{entry.kind === "chat" ? "Chat" : "Agent"}{entry.place && ` · ${entry.place}`}</span>
     </span>
     <span className="flex shrink-0 flex-col items-end gap-0.5 text-xs text-ink-faint">

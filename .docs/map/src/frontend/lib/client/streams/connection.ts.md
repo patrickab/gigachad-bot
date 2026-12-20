@@ -24,17 +24,25 @@ The shared core of every stream client (contract client-data-layer, "Streams" an
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ConnectionState`](#interface-ConnectionState) | type | ×6 | ×9 |  | `src/frontend/lib/client/streams/connection.ts:11` |
 | [`StreamLink`](#interface-StreamLink) | interface | ×5 | ×5 | How a transport reports one connection to the core. | `src/frontend/lib/client/streams/connection.ts:19-30` |
 | [`StreamTransport`](#interface-StreamTransport) | interface | ×5 | ×5 |  | `src/frontend/lib/client/streams/connection.ts:32-34` |
 | [`createReconnectingStream`](#interface-createReconnectingStream) | function | ×5 | ×5 | Build one stream client on the shared core; nothing connects before the first `subscribe`. | `src/frontend/lib/client/streams/connection.ts:97-273` |
-| [`ConnectionState`](#interface-ConnectionState) | type | ×4 | ×6 |  | `src/frontend/lib/client/streams/connection.ts:11` |
 | [`ConnectionStateSource`](#interface-ConnectionStateSource) | interface | ×3 | ×3 | A connection state, readable now and subscribable. | `src/frontend/lib/client/streams/connection.ts:54-57` |
+| [`connectionState`](#interface-connectionState) | function | ×1 | ×1 | The worst state among streams with subscribers, `open` when none has any. | `src/frontend/lib/client/streams/connection.ts:72-76` |
+| [`subscribeConnectionState`](#interface-subscribeConnectionState) | function | ×1 | ×1 | Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe. | `src/frontend/lib/client/streams/connection.ts:79-84` |
 | [`MAX_FAILED_ATTEMPTS`](#interface-MAX_FAILED_ATTEMPTS) | constant | ×0 | ×0 | Consecutive failed attempts after which a stream reads `offline`, one bound for every stream. | `src/frontend/lib/client/streams/connection.ts:14` |
 | [`ReconnectingStream`](#interface-ReconnectingStream) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/connection.ts:59-64` |
 | [`StreamDefinition`](#interface-StreamDefinition) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/connection.ts:36-45` |
 | [`StreamSubscriber`](#interface-StreamSubscriber) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/connection.ts:47-51` |
-| [`connectionState`](#interface-connectionState) | function | ×0 | ×0 | The worst state among streams with subscribers, `open` when none has any. | `src/frontend/lib/client/streams/connection.ts:72-76` |
-| [`subscribeConnectionState`](#interface-subscribeConnectionState) | function | ×0 | ×0 | Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe. | `src/frontend/lib/client/streams/connection.ts:79-84` |
+
+<a id="interface-ConnectionState"></a>
+
+**`ConnectionState`** · `src/frontend/lib/client/streams/connection.ts:11` · type · ×6 files · ×9 uses
+
+```ts
+export type ConnectionState
+```
 
 <a id="interface-StreamLink"></a>
 
@@ -66,14 +74,6 @@ export function createReconnectingStream<Frame, Cursor = never>(
 
 Build one stream client on the shared core; nothing connects before the first `subscribe`.
 
-<a id="interface-ConnectionState"></a>
-
-**`ConnectionState`** · `src/frontend/lib/client/streams/connection.ts:11` · type · ×4 files · ×6 uses
-
-```ts
-export type ConnectionState
-```
-
 <a id="interface-ConnectionStateSource"></a>
 
 **`ConnectionStateSource`** · `src/frontend/lib/client/streams/connection.ts:54-57` · interface · ×3 files · ×3 uses
@@ -83,6 +83,26 @@ export interface ConnectionStateSource
 ```
 
 A connection state, readable now and subscribable.
+
+<a id="interface-connectionState"></a>
+
+**`connectionState`** · `src/frontend/lib/client/streams/connection.ts:72-76` · function · ×1 files · ×1 uses
+
+```ts
+export function connectionState(): ConnectionState
+```
+
+The worst state among streams with subscribers, `open` when none has any.
+
+<a id="interface-subscribeConnectionState"></a>
+
+**`subscribeConnectionState`** · `src/frontend/lib/client/streams/connection.ts:79-84` · function · ×1 files · ×1 uses
+
+```ts
+export function subscribeConnectionState(listener: (state: ConnectionState) => void): () => void
+```
+
+Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe.
 
 <a id="interface-MAX_FAILED_ATTEMPTS"></a>
 
@@ -117,23 +137,3 @@ export interface StreamDefinition<Frame, Cursor>
 ```ts
 export interface StreamSubscriber<Frame>
 ```
-
-<a id="interface-connectionState"></a>
-
-**`connectionState`** · `src/frontend/lib/client/streams/connection.ts:72-76` · function · ×0 files · ×0 uses
-
-```ts
-export function connectionState(): ConnectionState
-```
-
-The worst state among streams with subscribers, `open` when none has any.
-
-<a id="interface-subscribeConnectionState"></a>
-
-**`subscribeConnectionState`** · `src/frontend/lib/client/streams/connection.ts:79-84` · function · ×0 files · ×0 uses
-
-```ts
-export function subscribeConnectionState(listener: (state: ConnectionState) => void): () => void
-```
-
-Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe.

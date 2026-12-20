@@ -10,7 +10,7 @@ import { useId, useRef, useState, type PointerEvent, type RefObject } from "reac
 import { Minus, Plus, Scan } from "lucide-react"
 import { readArchitecture } from "@/lib/client"
 import type { ArchitectureView, ArchitectureViewNode, ArchitectureWorkspace } from "@/lib/domain/architecture"
-import { architectureSlug, architectureSource } from "@/lib/domain/architecturePaths"
+import { architectureSlug, architectureSource, defaultArchitectureEntry } from "@/lib/domain/architecturePaths"
 import { errorMessage } from "@/lib/utils"
 import { useElementSize } from "@/hooks/useElementSize"
 import { useLoaded } from "@/hooks/useLoaded"
@@ -22,9 +22,7 @@ const BUTTON_ZOOM_FACTOR = 1.5
 
 function viewForSource(workspace: ArchitectureWorkspace, source: string): ArchitectureView | null {
   const { tree, views } = workspace.model
-  const entry = tree.find((candidate) => candidate.path === source)
-    ?? tree.find((candidate) => candidate.role === "system")
-    ?? tree.find((candidate) => candidate.view)
+  const entry = tree.find((candidate) => candidate.path === source) ?? defaultArchitectureEntry(tree)
   return views.find((view) => view.id === entry?.view) ?? null
 }
 

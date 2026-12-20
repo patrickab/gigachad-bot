@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/canvas/ink/CanvasStrokeLayer.tsx`
 
-?
+The desktop canvas's committed ink as SVG paths: highlights in one translucent group under the pen ink.
 
 ## Directory
 
@@ -8,7 +8,6 @@
 
 ## Imports
 
-- [`src/frontend/features/editor/canvas/ink/canvasInk.ts`](canvasInk.ts.md)
 - [`src/frontend/lib/drawing.ts`](../../../../lib/drawing.ts.md)
 
 ## Imported by

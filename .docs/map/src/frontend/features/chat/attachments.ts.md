@@ -8,9 +8,9 @@ Chat attachment handling: normalizing stored URLs, the model-facing hidden conte
 
 ## Imports
 
-- [`src/frontend/features/chat/toolCalls.ts`](toolCalls.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
+- [`src/frontend/lib/toolCalls.ts`](../../lib/toolCalls.ts.md)
 
 ## Imported by
 

@@ -18,18 +18,21 @@ Wire types for /api/architecture: the LikeC4 workspace the C4 service returns an
 - [`src/frontend/features/editor/architecture/diagramGraph.ts`](../../features/editor/architecture/diagramGraph.ts.md)
 - [`src/frontend/features/editor/architecture/useArchitectureView.ts`](../../features/editor/architecture/useArchitectureView.ts.md)
 - [`src/frontend/features/editor/architecture/useRemoveFromViewOffer.ts`](../../features/editor/architecture/useRemoveFromViewOffer.ts.md)
+- [`src/frontend/features/mobile/files/ArchitectureFileView.tsx`](../../features/mobile/files/ArchitectureFileView.tsx.md)
+- [`src/frontend/features/mobile/files/architectureGeometry.ts`](../../features/mobile/files/architectureGeometry.ts.md)
 - [`src/frontend/lib/client/api/architecture.ts`](../client/api/architecture.ts.md)
+- [`src/frontend/lib/domain/architecturePaths.ts`](architecturePaths.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ArchitectureOperation`](#interface-ArchitectureOperation) | type | ×5 | ×7 |  | `src/frontend/lib/domain/architecture.ts:97-118` |
-| [`ArchitectureWorkspace`](#interface-ArchitectureWorkspace) | type | ×4 | ×12 | `created`: per operation, the element id or new file path it created; the backend always sends it. | `src/frontend/lib/domain/architecture.ts:92-95` |
+| [`ArchitectureWorkspace`](#interface-ArchitectureWorkspace) | type | ×5 | ×13 | `created`: per operation, the element id or new file path it created; the backend always sends it. | `src/frontend/lib/domain/architecture.ts:92-95` |
+| [`ArchitectureView`](#interface-ArchitectureView) | interface | ×3 | ×5 |  | `src/frontend/lib/domain/architecture.ts:46-59` |
+| [`ArchitectureViewNode`](#interface-ArchitectureViewNode) | interface | ×3 | ×3 |  | `src/frontend/lib/domain/architecture.ts:22-33` |
 | [`ArchitectureElement`](#interface-ArchitectureElement) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/architecture.ts:11-20` |
-| [`ArchitectureView`](#interface-ArchitectureView) | interface | ×2 | ×2 |  | `src/frontend/lib/domain/architecture.ts:46-59` |
-| [`ArchitectureTreeEntry`](#interface-ArchitectureTreeEntry) | interface | ×1 | ×3 | How a source file is listed, from what it declares: a system declares one top-level element (`backend/backend.c4`), a… | `src/frontend/lib/domain/architecture.ts:76-82` |
-| [`ArchitectureViewNode`](#interface-ArchitectureViewNode) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/architecture.ts:22-33` |
+| [`ArchitectureTreeEntry`](#interface-ArchitectureTreeEntry) | interface | ×2 | ×4 | How a source file is listed, from what it declares: a system declares one top-level element (`backend/backend.c4`), a… | `src/frontend/lib/domain/architecture.ts:76-82` |
 | [`NodePin`](#interface-NodePin) | interface | ×0 | ×0 |  | `src/frontend/lib/domain/architecture.ts:84-89` |
 
 <a id="interface-ArchitectureOperation"></a>
@@ -42,13 +45,29 @@ export type ArchitectureOperation
 
 <a id="interface-ArchitectureWorkspace"></a>
 
-**`ArchitectureWorkspace`** · `src/frontend/lib/domain/architecture.ts:92-95` · type · ×4 files · ×12 uses
+**`ArchitectureWorkspace`** · `src/frontend/lib/domain/architecture.ts:92-95` · type · ×5 files · ×13 uses
 
 ```ts
 export type ArchitectureWorkspace
 ```
 
 `created`: per operation, the element id or new file path it created; the backend always sends it.
+
+<a id="interface-ArchitectureView"></a>
+
+**`ArchitectureView`** · `src/frontend/lib/domain/architecture.ts:46-59` · interface · ×3 files · ×5 uses
+
+```ts
+export interface ArchitectureView
+```
+
+<a id="interface-ArchitectureViewNode"></a>
+
+**`ArchitectureViewNode`** · `src/frontend/lib/domain/architecture.ts:22-33` · interface · ×3 files · ×3 uses
+
+```ts
+export interface ArchitectureViewNode
+```
 
 <a id="interface-ArchitectureElement"></a>
 
@@ -58,17 +77,9 @@ export type ArchitectureWorkspace
 export interface ArchitectureElement
 ```
 
-<a id="interface-ArchitectureView"></a>
-
-**`ArchitectureView`** · `src/frontend/lib/domain/architecture.ts:46-59` · interface · ×2 files · ×2 uses
-
-```ts
-export interface ArchitectureView
-```
-
 <a id="interface-ArchitectureTreeEntry"></a>
 
-**`ArchitectureTreeEntry`** · `src/frontend/lib/domain/architecture.ts:76-82` · interface · ×1 files · ×3 uses
+**`ArchitectureTreeEntry`** · `src/frontend/lib/domain/architecture.ts:76-82` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface ArchitectureTreeEntry
@@ -77,14 +88,6 @@ export interface ArchitectureTreeEntry
 How a source file is listed, from what it declares: a system declares one
 top-level element (`backend/backend.c4`), a module one element extending
 another file's (`backend/api.c4`), a view file only views.
-
-<a id="interface-ArchitectureViewNode"></a>
-
-**`ArchitectureViewNode`** · `src/frontend/lib/domain/architecture.ts:22-33` · interface · ×1 files · ×1 uses
-
-```ts
-export interface ArchitectureViewNode
-```
 
 <a id="interface-NodePin"></a>
 

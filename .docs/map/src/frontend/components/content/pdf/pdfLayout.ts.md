@@ -18,6 +18,7 @@
 - [`src/frontend/features/latex/present/PresenterView.tsx`](../../../features/latex/present/PresenterView.tsx.md)
 - [`src/frontend/features/latex/present/SlideView.tsx`](../../../features/latex/present/SlideView.tsx.md)
 - [`src/frontend/features/latex/present/slideEmbeds.ts`](../../../features/latex/present/slideEmbeds.ts.md)
+- [`src/frontend/features/mobile/files/PdfFileView.tsx`](../../../features/mobile/files/PdfFileView.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchSplit.tsx`](../../../features/workbench/WorkbenchSplit.tsx.md)
 
 ## Interfaces
@@ -27,9 +28,9 @@
 | [`PdfDocument`](#interface-PdfDocument) | type | ×7 | ×13 |  | `src/frontend/components/content/pdf/pdfLayout.ts:3` |
 | [`PdfPage`](#interface-PdfPage) | type | ×4 | ×7 |  | `src/frontend/components/content/pdf/pdfLayout.ts:4` |
 | [`PAGE_GAP`](#interface-PAGE_GAP) | constant | ×3 | ×3 |  | `src/frontend/components/content/pdf/pdfLayout.ts:8` |
-| [`RENDER_WIDTH`](#interface-RENDER_WIDTH) | constant | ×2 | ×3 | Max render width in px, and vertical gap between pages in px. | `src/frontend/components/content/pdf/pdfLayout.ts:7` |
+| [`RENDER_WIDTH`](#interface-RENDER_WIDTH) | constant | ×3 | ×4 | Max render width in px, and vertical gap between pages in px. | `src/frontend/components/content/pdf/pdfLayout.ts:7` |
+| [`PAGE_SIDE_GAP`](#interface-PAGE_SIDE_GAP) | constant | ×2 | ×2 | Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays… | `src/frontend/components/content/pdf/pdfLayout.ts:10` |
 | [`readPageAspects`](#interface-readPageAspects) | function | ×2 | ×2 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:13-22` |
-| [`PAGE_SIDE_GAP`](#interface-PAGE_SIDE_GAP) | constant | ×1 | ×1 | Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays… | `src/frontend/components/content/pdf/pdfLayout.ts:10` |
 | [`pageTop`](#interface-pageTop) | function | ×1 | ×1 | Top offset of 1-based `page` at `pageWidth`, relative to the first page. | `src/frontend/components/content/pdf/pdfLayout.ts:36-38` |
 | [`scrollTopAfterWidthChange`](#interface-scrollTopAfterWidthChange) | function | ×1 | ×1 | `scrollTop` re-projected from pages `previousWidth` px wide to `nextWidth`: same page, same fraction within it (the… | `src/frontend/components/content/pdf/pdfLayout.ts:41-48` |
 
@@ -59,13 +60,23 @@ export const PAGE_GAP
 
 <a id="interface-RENDER_WIDTH"></a>
 
-**`RENDER_WIDTH`** · `src/frontend/components/content/pdf/pdfLayout.ts:7` · constant · ×2 files · ×3 uses
+**`RENDER_WIDTH`** · `src/frontend/components/content/pdf/pdfLayout.ts:7` · constant · ×3 files · ×4 uses
 
 ```ts
 export const RENDER_WIDTH
 ```
 
 Max render width in px, and vertical gap between pages in px.
+
+<a id="interface-PAGE_SIDE_GAP"></a>
+
+**`PAGE_SIDE_GAP`** · `src/frontend/components/content/pdf/pdfLayout.ts:10` · constant · ×2 files · ×2 uses
+
+```ts
+export const PAGE_SIDE_GAP
+```
+
+Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays centered
 
 <a id="interface-readPageAspects"></a>
 
@@ -76,16 +87,6 @@ export async function readPageAspects(pdf: PdfDocument, fallback: number): Promi
 ```
 
 Every page's height / width, `fallback` for pages that fail to load.
-
-<a id="interface-PAGE_SIDE_GAP"></a>
-
-**`PAGE_SIDE_GAP`** · `src/frontend/components/content/pdf/pdfLayout.ts:10` · constant · ×1 files · ×1 uses
-
-```ts
-export const PAGE_SIDE_GAP
-```
-
-Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays centered
 
 <a id="interface-pageTop"></a>
 

@@ -31,7 +31,7 @@
 | [`useWorkspaceDocuments.ts`](navigation/useWorkspaceDocuments.ts.md)   | The sidebar's loose notes and project documents, with the actions that create, move, upload and delete them. |
 | [`useWorkspaceSwitch.ts`](navigation/useWorkspaceSwitch.ts.md)         | ? |
 | [`useWorktrees.tsx`](navigation/useWorktrees.tsx.md)                   | Git worktrees of the mounted roots: listing, switching, creating and removing them, with their questions. |
-| [`workspaceTree.ts`](navigation/workspaceTree.ts.md)                   | ? |
+| [`workspaceTree.ts`](navigation/workspaceTree.ts.md)                   | Builds the sidebar's project/code tree rows: per project Chats, Canvases and Files, plus mounts. |
 
 ## Imports from
 

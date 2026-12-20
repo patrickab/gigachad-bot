@@ -17,9 +17,10 @@ Wire shapes of the LaTeX routes (`/api/latex`) and the workbench image paste: th
 - [`src/frontend/features/latex/AddSlide.tsx`](../../features/latex/AddSlide.tsx.md)
 - [`src/frontend/features/latex/LatexBuildStatus.tsx`](../../features/latex/LatexBuildStatus.tsx.md)
 - [`src/frontend/features/latex/LatexWorkbench.tsx`](../../features/latex/LatexWorkbench.tsx.md)
-- [`src/frontend/features/latex/useLatexBuild.ts`](../../features/latex/useLatexBuild.ts.md)
 - [`src/frontend/features/latex/useLatexTemplates.ts`](../../features/latex/useLatexTemplates.ts.md)
 - [`src/frontend/features/latex/useTexProject.ts`](../../features/latex/useTexProject.ts.md)
+- [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](../../features/mobile/workbench/DocumentScreen.tsx.md)
+- [`src/frontend/hooks/useLatexBuild.ts`](../../hooks/useLatexBuild.ts.md)
 - [`src/frontend/lib/client/api/latex.ts`](../client/api/latex.ts.md)
 - [`src/frontend/lib/client/api/workbench.ts`](../client/api/workbench.ts.md)
 
@@ -27,11 +28,11 @@ Wire shapes of the LaTeX routes (`/api/latex`) and the workbench image paste: th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TexProject`](#interface-TexProject) | type | ×3 | ×4 | The LaTeX project a file belongs to. | `src/frontend/lib/domain/latex.ts:24` |
+| [`TexProject`](#interface-TexProject) | type | ×4 | ×6 | The LaTeX project a file belongs to. | `src/frontend/lib/domain/latex.ts:24` |
 | [`LatexBuild`](#interface-LatexBuild) | type | ×2 | ×3 | `pdf_path`: the newest PDF on disk, from an earlier build when this one failed, null when none exists. | `src/frontend/lib/domain/latex.ts:15` |
+| [`LatexIssue`](#interface-LatexIssue) | type | ×2 | ×2 | A TeX error: `file` (absolute) and `line` are null when the log names none. | `src/frontend/lib/domain/latex.ts:12` |
 | [`LatexTemplates`](#interface-LatexTemplates) | type | ×2 | ×4 | The template set of a LaTeX root: `theme` is null when the root is not a presentation, then `primitives` is empty. | `src/frontend/lib/domain/latex.ts:45` |
 | [`StoredImage`](#interface-StoredImage) | type | ×2 | ×2 | A pasted image stored on disk: its absolute `path`, its `placeholder_path` (image folder and file name) relative to the… | `src/frontend/lib/domain/latex.ts:36` |
-| [`LatexIssue`](#interface-LatexIssue) | type | ×1 | ×1 | A TeX error: `file` (absolute) and `line` are null when the log names none. | `src/frontend/lib/domain/latex.ts:12` |
 | [`LatexPrimitive`](#interface-LatexPrimitive) | type | ×1 | ×4 | One slide primitive of a template set: `id` is `&lt;group>/&lt;name>`, `group_label` the group's heading, `summary` a… | `src/frontend/lib/domain/latex.ts:42` |
 | [`SynctexClickedSource`](#interface-SynctexClickedSource) | type | ×1 | ×1 | The source spot SyncTeX finds for a double-clicked spot in the PDF, with the 0-based UTF-8 byte `column` of the clicked… | `src/frontend/lib/domain/latex.ts:30` |
 | [`SynctexSource`](#interface-SynctexSource) | type | ×1 | ×1 | The source spot SyncTeX finds for a spot in the PDF: the absolute `path` of the source file and its 1-based `line`. | `src/frontend/lib/domain/latex.ts:27` |
@@ -41,7 +42,7 @@ Wire shapes of the LaTeX routes (`/api/latex`) and the workbench image paste: th
 
 <a id="interface-TexProject"></a>
 
-**`TexProject`** · `src/frontend/lib/domain/latex.ts:24` · type · ×3 files · ×4 uses
+**`TexProject`** · `src/frontend/lib/domain/latex.ts:24` · type · ×4 files · ×6 uses
 
 ```ts
 export type TexProject
@@ -63,6 +64,16 @@ export type LatexBuild
 
 `pdf_path`: the newest PDF on disk, from an earlier build when this one failed, null when none exists.
 
+<a id="interface-LatexIssue"></a>
+
+**`LatexIssue`** · `src/frontend/lib/domain/latex.ts:12` · type · ×2 files · ×2 uses
+
+```ts
+export type LatexIssue
+```
+
+A TeX error: `file` (absolute) and `line` are null when the log names none.
+
 <a id="interface-LatexTemplates"></a>
 
 **`LatexTemplates`** · `src/frontend/lib/domain/latex.ts:45` · type · ×2 files · ×4 uses
@@ -82,16 +93,6 @@ export type StoredImage
 ```
 
 A pasted image stored on disk: its absolute `path`, its `placeholder_path` (image folder and file name) relative to the folder it is stored under, the `reference` line to insert into the open file and the `changed` absolute paths of other files the paste rewrote (the root when `graphicx` was added).
-
-<a id="interface-LatexIssue"></a>
-
-**`LatexIssue`** · `src/frontend/lib/domain/latex.ts:12` · type · ×1 files · ×1 uses
-
-```ts
-export type LatexIssue
-```
-
-A TeX error: `file` (absolute) and `line` are null when the log names none.
 
 <a id="interface-LatexPrimitive"></a>
 
