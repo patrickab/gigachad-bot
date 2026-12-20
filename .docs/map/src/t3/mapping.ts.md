@@ -2,7 +2,7 @@
 
 Pure translation of fork records into contract shapes: session summaries, turn results and usage, harnesses, turn ids.
 
-No I/O. toSessionSummary is the single place a thread becomes a SessionSummary and is called by getSession, list, fork and the event stream; turnResultOf is the single place a run becomes a TurnResult, for awaitTurn and turn.ended alike.
+No I/O. toSessionSummary is the single place a thread becomes a SessionSummary and is called by getSession, list, fork and the event stream; turnResultOf is the single place a run becomes a TurnResult, for awaitTurn, turn.ended and the run hooks' RunEnd alike.
 
 Consumes:
 - Types from wireTypes.ts
@@ -12,6 +12,7 @@ Provides:
 - toSessionSummary, toHarness, encodeTurnId/decodeTurnId, turnResultOf and run-state helpers, context reference helpers
 - thinkingLevelOf: a model selection's thinking option as a contract level or null
 - runTurnUsage: a run's TurnUsage summed over its provider turns' turnTokenUsage (provider turn -> runAttemptId -> attempt.runId)
+- liveRunUsage: an active run's TurnUsage so far from its provider turns' live tokenUsage, for RunUsage.run
 - isAssistantTextNeeded / isUsageNeeded: which facts threadRuns.ts must load onto a run before turnResultOf maps it
 
 Invariants:
@@ -21,6 +22,7 @@ Invariants:
 - turnResultOf throws for a completed run without its usage fact loaded (usage undefined)
 - Turn usage is null unless the run has at least one provider turn and every one has usageStatus complete
 - Contract inputTokens = fork inputTokens - cachedInputTokens - cacheCreationTokens; costUsd is always null
+- liveRunUsage sums each provider turn's latest live counts (latest model message only, not cumulative across messages); cacheWriteTokens is 0 and cache writes stay in inputTokens; a provider turn without tokenUsage counts 0
 
 Facts:
 - toHarness uses provider.instanceId as the HarnessId and provider.displayName as label

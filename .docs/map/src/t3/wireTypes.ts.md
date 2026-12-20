@@ -8,11 +8,12 @@ Consumes:
 - Fork contracts (orchestrationV2.ts, server.ts) as the source of truth
 
 Provides:
-- T3Thread (worktreePath nullable, projectId, providerInstanceId, modelSelection), T3Run, T3ThreadProjection, T3ThreadStreamItem, T3Project {id, workspaceRoot}, T3ShellSnapshot {projects}, T3Provider
+- T3Thread (worktreePath nullable, projectId, providerInstanceId, modelSelection, optional runtimeMode), T3Run, T3ThreadProjection, T3ThreadStreamItem, T3Project {id, workspaceRoot}, T3ShellSnapshot {projects}, T3Provider
 - T3ModelSelection {instanceId, model, options?: {id, value}[]}; the thinking level is the option with id thinking
 
 Invariants:
 - T3ShellSnapshot types only projects; the shell body also carries threads (sessionListing.ts types those itself)
+- T3Thread.runtimeMode approval-required marks a session created with beforeTool (runHooks.ts)
 
 ## Directory
 

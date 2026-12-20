@@ -2,13 +2,14 @@
 
 The Engine implementation on the t3 fork: each operation as calls on one wire connection.
 
-Delegates operation groups to sibling modules and owns session creation (project ensure, agent definition PUT, launch, wait for workspace record) and the assembly of engine-wide and per-harness capabilities from the groups' declarations.
+Delegates operation groups to sibling modules and owns session creation (project ensure, agent definition PUT, launch, wait for workspace record, hook registration) and the assembly of engine-wide and per-harness capabilities from the groups' declarations.
 
 Consumes:
 - Wire (src/t3/wire.ts) calls: server.getConfig, orchestration.launchThread, orchestration.getThreadProjection, projects.mutate
 - HTTP GET /api/orchestration/shell for the project list
 - ThreadDefinitions and translateDefinition from agentDefinition.ts
-- Each group module's CAPABILITIES and optional UNPROVEN_CAPABILITIES_BY_HARNESS
+- Each group module's CAPABILITIES and optional UNPROVEN_CAPABILITIES_BY_HARNESS, runHooks.ts among them
+- runHooks.ts: RunHookRegistry, requireHookSupport, gatedAgent, runtimeModeFor, attachHooks
 
 Provides:
 - T3Engine class implementing Engine
@@ -17,13 +18,17 @@ Provides:
 - usage, setModel, commands, runCommand, pendingDialogs, answerDialog, deleteSession, browser, pendingMessages, removeTurn delegate as group.operation(wire, capabilitiesOfHarness, ...args)
 - contextBreakdown delegates to contextBreakdown.ts with capabilitiesOfHarness and this connection's ThreadDefinitions
 - rewind passes its restoreFiles option through to checkpoints.rewind
+- attachHooks delegates to runHooks.ts with this connection's RunHookRegistry
 
 Invariants:
 - A session is a thread launched with workspaceStrategy existing_worktree, so its worktreePath is the workspace verbatim
 - Only bare harnesses (pi-bare, claude-bare, codex-bare) get capabilities; every other harness gets none
 - A bare harness declares every group capability except the union of the groups' UNPROVEN_CAPABILITIES_BY_HARNESS for it; declaring one needs no edit here
 - projectFor is the only code that finds or creates a workspace's project, for createSession and importNative alike
-- createSession translates the definition (reading its context files) before the workspace check and before anything is sent
+- createSession checks hook support (beforeTool needs toolHooks) first, then adds the harness's tool gate to the agent (gatedAgent) and translates the definition (reading its context files) before the workspace check and before anything is sent
+- The launch's runtimeMode comes from runtimeModeFor: approval-required with beforeTool, full-access otherwise
+- createSession registers hooks only after the workspace is recorded; the registration resolves once the session's thread snapshot is applied
+- One RunHookRegistry per T3Engine: deleteSession unregisters the session's hooks before deleting, close unregisters all before closing the wire
 
 Facts:
 - projectFor (private) finds a project by exact workspaceRoot string match in the shell snapshot, else creates it with projects.mutate type project.create

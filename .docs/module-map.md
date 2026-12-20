@@ -79,11 +79,13 @@
 │   │   └── wireTypes.ts         Hand-declared encoded JSON shapes of the fork's payloads that the t3 adapter reads.
 │   └── tools/                   Tool server kit: serves a consumer's tools as one MCP server over loopback HTTP to every thread of every harness
 │       ├── index.ts             Entry `harness-bridge/tools`: the tool server kit, built on the engine contract only (no t3 adapter import).
+│       ├── listTools.ts         Lists the tools an HTTP MCP server offers, with the size of each tool's definition in characters.
 │       ├── mcp.ts               The MCP side of the tool server (contract `tool-server`, "/mcp"), on the official `@modelcontextprotocol/sdk`: one…
 │       ├── sessionEvents.ts     Wake lines, UI-only parts, status lines and notices of sessions the engine does not wake (fixed-token clients), served…
 │       ├── tokenStore.ts        The tool server's tokens (contract `tool-server`, "Tokens"): issued tokens (one per thread, bound to its session) and…
 │       ├── toolServer.ts        Creates the tool server (contract `tool-server`): one loopback HTTP server that is the MCP server of every thread.
 │       └── types.ts             Types of the tool server kit (`harness-bridge/tools`): one MCP server over HTTP that serves a consumer's tools to every…
+├── t3-fork.pin                  ?
 └── tsconfig.json                ?
 ```
 
@@ -96,4 +98,5 @@
 - [`factory.yaml`](map/factory.yaml.md)
 - [`package.json`](map/package.json.md)
 - [`src/`](map/src.md)
+- [`t3-fork.pin`](map/t3-fork.pin.md)
 - [`tsconfig.json`](map/tsconfig.json.md)
