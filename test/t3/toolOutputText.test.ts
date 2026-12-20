@@ -33,6 +33,14 @@ describe("tool result output", () => {
     expect(resultOutput([{ type: "text", text: "done" }])).toBe("done");
   });
 
+  test("Claude's block list with an image shows its text only, never the base64", () => {
+    const output = [
+      { type: "text", text: "screenshot (level medium): 800x500 JPEG" },
+      { type: "image", source: { type: "base64", media_type: "image/jpeg", data: "/9j/4AAQ" } },
+    ];
+    expect(resultOutput(output)).toBe("screenshot (level medium): 800x500 JPEG");
+  });
+
   test("a record without text blocks stays JSON", () => {
     expect(resultOutput({ content: [], value: 1 })).toBe('{"content":[],"value":1}');
   });

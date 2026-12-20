@@ -214,21 +214,21 @@ function fileChangeToolUse(item: T3FileChange): ToolUse {
   return { name: item.title ?? item.type, input, output: "" };
 }
 
-/** A tool output as text; the fork stores Codex's MCP results as content blocks or `{ error }`, Pi's as `{ content, details? }`. */
+/**
+ * A tool output as text. The fork stores Codex's and Claude's MCP results as content blocks or `{ error }`,
+ * Pi's as `{ content, details? }`. Only the text blocks count: image blocks (base64) never become text.
+ */
 function toolOutputText(output: Json): string {
-  if (isTextBlockList(output)) return output.map((block) => block.text).join("\n");
-  if (isRecord(output) && Array.isArray(output.content)) {
-    const texts = output.content.filter((block) => isRecord(block) && block.type === "text" && typeof block.text === "string");
-    if (texts.length > 0) return texts.map((block) => (block as { text: string }).text).join("\n");
+  const blocks = Array.isArray(output) ? output : isRecord(output) && Array.isArray(output.content) ? output.content : undefined;
+  if (blocks && blocks.length > 0 && blocks.every((block) => isRecord(block) && typeof block.type === "string")) {
+    return blocks.filter(isTextBlock).map((block) => block.text).join("\n");
   }
   if (isErrorRecord(output)) return output.error;
   return textOf(output);
 }
 
-function isTextBlockList(value: Json): value is { type: "text"; text: string }[] {
-  const isTextBlock = (block: Json) =>
-    isRecord(block) && block.type === "text" && typeof block.text === "string";
-  return Array.isArray(value) && value.length > 0 && value.every(isTextBlock);
+function isTextBlock(block: Json): block is { type: "text"; text: string } {
+  return isRecord(block) && block.type === "text" && typeof block.text === "string";
 }
 
 function isErrorRecord(value: Json): value is { error: string } {
