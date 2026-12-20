@@ -5,6 +5,7 @@ import { useEffect, useSyncExternalStore } from "react"
 import { fetchHarnessUsage, fetchThreadUsage } from "@/lib/backend/api"
 import { createResource, resourceFamily } from "@/lib/resource"
 import { liveThread } from "./liveThread"
+import { useResource } from "./useResource"
 import type { HarnessUsage, ThreadUsage } from "./types"
 
 const NO_HARNESS_USAGE: HarnessUsage[] = []
@@ -18,32 +19,24 @@ function cacheHitRateOf(usage: ThreadUsage): number | null {
   return promptTokens === 0 ? null : usage.cacheReadTokens / promptTokens
 }
 
-/** The thread's token and cost sums, null until read; holds the thread live while mounted. */
-export function useThreadUsage(threadId: string): { usage: ThreadUsage | null; cacheHitRate: number | null } {
+/** The thread's token and cost sums, null until read (`error` says why when the read failed); holds the thread live while mounted. */
+export function useThreadUsage(
+  threadId: string,
+): { usage: ThreadUsage | null; cacheHitRate: number | null; error: string | null } {
   const live = liveThread(threadId)
   useEffect(() => live.attach(), [live])
   const { revision } = useSyncExternalStore(live.store.subscribe, live.store.get, live.store.get)
   const resource = threadUsages(threadId)
-  const usage = useSyncExternalStore(resource.subscribe, resource.get, resource.get) ?? null
+  const { value, error } = useResource(resource)
+  const usage = value ?? null
 
-  useEffect(() => {
-    const controller = new AbortController()
-    resource.load(controller.signal).catch(() => {})
-    return () => controller.abort()
-  }, [resource])
   // The first revision is covered by the load above
   useEffect(() => { if (revision > 1) resource.invalidate() }, [resource, revision])
 
-  return { usage, cacheHitRate: usage && cacheHitRateOf(usage) }
+  return { usage, cacheHitRate: usage && cacheHitRateOf(usage), error }
 }
 
 /** Quota meters per harness that declares usage, empty until read. */
 export function useHarnessUsage(): HarnessUsage[] {
-  const usage = useSyncExternalStore(harnessUsages.subscribe, harnessUsages.get, harnessUsages.get)
-  useEffect(() => {
-    const controller = new AbortController()
-    harnessUsages.load(controller.signal).catch(() => {})
-    return () => controller.abort()
-  }, [])
-  return usage ?? NO_HARNESS_USAGE
+  return useResource(harnessUsages).value ?? NO_HARNESS_USAGE
 }

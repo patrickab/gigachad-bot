@@ -29,17 +29,21 @@ function withoutTrailingSlash(path: string): string {
 export function isWithinFolder(cwd: string, folder: string): boolean {
   const normalizedFolder = withoutTrailingSlash(folder)
   const normalizedCwd = withoutTrailingSlash(cwd)
-  const folderPrefix = normalizedFolder === "/" ? "/" : `${normalizedFolder}/`
-  return normalizedCwd === normalizedFolder || normalizedCwd.startsWith(folderPrefix)
+  return normalizedCwd === normalizedFolder || normalizedCwd.startsWith(folderPrefix(folder))
 }
 
 function newestFirst(a: ThreadSummary, b: ThreadSummary): number {
   return Date.parse(b.createdAt) - Date.parse(a.createdAt)
 }
 
+function folderPrefix(folder: string): string {
+  const normalizedFolder = withoutTrailingSlash(folder)
+  return normalizedFolder === "/" ? "/" : `${normalizedFolder}/`
+}
+
 function optionLabel(thread: ThreadSummary, folder: string): string {
   const title = thread.title ?? "Untitled thread"
-  const subfolder = withoutTrailingSlash(thread.cwd).slice(withoutTrailingSlash(folder).length + 1)
+  const subfolder = withoutTrailingSlash(thread.cwd).slice(folderPrefix(folder).length)
   return subfolder ? `${title} · ${subfolder}` : title
 }
 

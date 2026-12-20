@@ -1,12 +1,13 @@
 // The user's thread lists and the harness catalog, shared by every view through `lib/resource`.
 // - Lists stay live: a `threads_changed` frame or a socket reopen (frames lost while down) re-reads every list shown
 // - `createThread` and `forkThread` re-read the lists themselves, so a new thread shows before its frame arrives
-import { useEffect, useState, useSyncExternalStore } from "react"
+import { useEffect } from "react"
 import {
   fetchHarnesses, fetchThreads, forkThread as postFork, postThread, type NewThread, type ThreadListFilter,
 } from "@/lib/backend/api"
-import { createResource, resourceFamily, type Resource } from "@/lib/resource"
+import { createResource, resourceFamily } from "@/lib/resource"
 import { observeThreadSocket } from "./threadSocket"
+import { useResource } from "./useResource"
 import type { CheckpointId, Harness, ThreadSummary } from "./types"
 
 const NO_THREADS: ThreadSummary[] = []
@@ -22,25 +23,6 @@ function listKey({ cwd, archived }: ThreadListFilter): string {
 
 function invalidateThreadLists() {
   for (const list of threadLists.members()) list.invalidate()
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
-
-/** `resource`'s value while mounted, loaded on mount; `error` is the first load's failure. */
-function useResource<T>(resource: Resource<T>): { value: T | undefined; error: string | null } {
-  const value = useSyncExternalStore(resource.subscribe, resource.get, resource.get)
-  const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    const controller = new AbortController()
-    resource.load(controller.signal).then(
-      () => setError(null),
-      (cause: unknown) => { if (!controller.signal.aborted) setError(messageOf(cause)) },
-    )
-    return () => controller.abort()
-  }, [resource])
-  return { value, error }
 }
 
 /** The user's threads matching `filter`, kept live. */

@@ -78,6 +78,11 @@ if [[ ! -s "$gateway_token_file" ]]; then
     # Exclusive and 0600 from the first byte, like pi-host's loadToken: whichever starts first creates it, the other reads it.
     (umask 077 && set -o noclobber && printf '%s\n' "$(python3 -c 'import secrets; print(secrets.token_hex(32))')" >"$gateway_token_file") 2>/dev/null || true
 fi
+# pi-host may have created the file without writing it yet: give it a moment, like its loadToken
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+    [[ -s "$gateway_token_file" ]] && break
+    sleep 0.1
+done
 gateway_token="$(<"$gateway_token_file")"
 if [[ -z $gateway_token ]]; then
     printf 'The gateway token file %s is empty: delete it to create a new token\n' "$gateway_token_file" >&2

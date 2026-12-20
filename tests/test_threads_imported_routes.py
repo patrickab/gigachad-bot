@@ -65,11 +65,17 @@ class FakeEngine:
     async def send(self, thread_id, text, images, mode) -> None:
         self.calls.append(("send", (thread_id, text)))
 
+    async def set_archived(self, thread_id: str, archived: bool) -> None:
+        self.calls.append(("set_archived", (thread_id, archived)))
+
+    async def delete_thread(self, thread_id: str) -> None:
+        self.calls.append(("delete_thread", (thread_id,)))
+
 
 @pytest.fixture
 def fake(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in ("list_threads", "get_thread", "items", "send"):
+    for name in ("list_threads", "get_thread", "items", "send", "set_archived", "delete_thread"):
         monkeypatch.setattr(engine, name, getattr(fake, name))
     return fake
 
@@ -168,3 +174,15 @@ def test_a_read_only_import_answers_409_on_send_without_reaching_the_engine(fake
     assert response.status_code == 409
     assert response.json() == {"detail": "read-only imported thread"}
     assert fake.calls == []
+
+
+def test_a_read_only_import_is_archived_in_its_record_and_deleted_without_the_engine(fake, client, user, postgres_pool):
+    imports = ThreadImports(postgres_pool)
+
+    assert client.post(f"/api/threads/{READ_ONLY}/archive", json={"archived": True}).status_code == 204
+    archived_record = imports.by_thread(READ_ONLY)
+    assert archived_record is not None and archived_record.archived
+
+    assert client.delete(f"/api/threads/{READ_ONLY}").status_code == 204
+    assert client.get(f"/api/threads/{READ_ONLY}").status_code == 404
+    assert [name for name, _ in fake.calls if name in ("set_archived", "delete_thread")] == []

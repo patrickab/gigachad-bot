@@ -2,6 +2,7 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { Checkpoint, EngineEvent, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
+import { liveThread } from "../liveThread"
 import { useThread } from "../useThread"
 
 /** An engine event without the fields the fake socket fills in. */
@@ -159,5 +160,24 @@ describe("a live thread's checkpoints", () => {
     socket().emit("te", { type: "turn.ended", turn: "t2", result: { status: "completed", usage: null } })
 
     await vi.waitFor(() => expect(checkpointIdsOf(view)).toEqual([["u1", "cp-t1"], ["u2", "cp-t2"], ["a2", "cp-t2"]]))
+  })
+})
+
+describe("a live thread's revision", () => {
+  it("goes up on load and on turn.ended, not on other events", async () => {
+    persisted.set("rv", { items: [user("u1", "t1")], checkpoints: [checkpoint("t1")] })
+    const view = mountThread("rv")
+    const revision = () => liveThread("rv").store.get().revision
+    await vi.waitFor(() => expect(checkpointIdsOf(view)).toEqual([["u1", "cp-t1"]]))
+    const loadedRevision = revision()
+    expect(loadedRevision).toBeGreaterThan(0)
+
+    socket().emit("rv", { type: "turn.started", turn: "t2" })
+    socket().emit("rv", { type: "item.added", item: assistant("a2", "t2") })
+    await vi.waitFor(() => expect(checkpointIdsOf(view).map(([itemId]) => itemId)).toContain("a2"))
+    expect(revision()).toBe(loadedRevision)
+
+    socket().emit("rv", { type: "turn.ended", turn: "t2", result: { status: "completed", usage: null } })
+    await vi.waitFor(() => expect(revision()).toBe(loadedRevision + 1))
   })
 })

@@ -80,6 +80,14 @@ class FakeEngine:
         self.calls.append(("thread_usage", (thread_id,)))
         return engine.TokenUsage(input_tokens=5)
 
+    async def context_usage(self, thread_id: str) -> dict[str, int]:
+        self.calls.append(("context_usage", (thread_id,)))
+        return {"tokens": 7}
+
+    async def image(self, image_id: str, mime_type: str) -> bytes:
+        self.calls.append(("image", (image_id, mime_type)))
+        return b"png-bytes"
+
     async def events(self, thread_id: str, cursor: str | None) -> AsyncIterator[engine.Event]:
         for event in self.event_frames:
             yield event
@@ -108,6 +116,8 @@ def fake(monkeypatch) -> FakeEngine:
         "events",
         "harness_usage",
         "thread_usage",
+        "context_usage",
+        "image",
     ):
         monkeypatch.setattr(engine, name, getattr(fake, name))
     return fake
@@ -144,6 +154,8 @@ def bob(pool) -> UUID:
         ("POST", "/fork", {"checkpointId": "cp-1"}),
         ("POST", "/rewind", {"checkpointId": "cp-1", "restoreFiles": True}),
         ("GET", "/usage", None),
+        ("GET", "/context-usage", None),
+        ("GET", "/images/img-1?mime=image/png", None),
     ],
 )
 def test_a_foreign_or_unknown_thread_answers_404_without_reaching_the_engine(fake, alice, bob, thread_id, method, path, body):
@@ -191,6 +203,28 @@ def test_harness_usage_is_not_taken_for_a_thread_id(fake, alice):
 
     assert response.json() == []
     assert fake.calls == [("harness_usage", ())]
+
+
+def test_an_owned_threads_image_is_served_as_its_mime_without_sniffing(fake, alice):
+    response = _client(alice).get("/api/threads/mine/images/img-1", params={"mime": "image/png"})
+
+    assert (response.status_code, response.content) == (200, b"png-bytes")
+    assert response.headers["content-type"] == "image/png"
+    assert response.headers["x-content-type-options"] == "nosniff"
+
+
+@pytest.mark.parametrize("query", ["", "?mime=text/html"])
+def test_an_image_without_an_image_mime_answers_422(fake, alice, query):
+    response = _client(alice).get(f"/api/threads/mine/images/img-1{query}")
+
+    assert response.status_code == 422
+    assert fake.calls == []
+
+
+def test_context_usage_passes_the_engine_answer_through(fake, alice):
+    response = _client(alice).get("/api/threads/mine/context-usage")
+
+    assert response.json() == {"tokens": 7}
 
 
 def test_thread_usage_answers_the_sums(fake, alice):

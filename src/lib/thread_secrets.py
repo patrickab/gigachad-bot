@@ -182,7 +182,11 @@ def fetch_reference(reference: str) -> str:
 
 
 def _fetch_bitwarden(item_name: str, field: str) -> str:
-    item = json.loads(_run_cli(["bw", "get", "item", item_name, "--nointeraction"]))
+    try:
+        item = json.loads(_run_cli(["bw", "get", "item", item_name, "--nointeraction"]))
+    except json.JSONDecodeError:
+        # `from None`: the output may hold the item's secrets
+        raise SecretUnresolvable(f"The bw CLI answered for {item_name!r} with something other than item JSON") from None
     if field in BITWARDEN_LOGIN_FIELDS:
         value = (item.get("login") or {}).get(field)
     elif field == "notes":

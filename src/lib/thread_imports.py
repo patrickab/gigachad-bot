@@ -28,6 +28,8 @@ if TYPE_CHECKING:
 
 HISTORY_ITEM_PREFIX = "history:"
 READ_ONLY_HARNESS = "pi"
+# The model id of a file with no `model_change` entry
+UNKNOWN_MODEL = ""
 _COLUMNS = "thread_id, source, path, continuable, history_end_item_id, archived"
 
 
@@ -125,7 +127,7 @@ def read_only_summary(imported: ImportedThread) -> engine.ThreadSummary | None:
         title=facts.name or header.title,
         cwd=header.cwd,
         harness=READ_ONLY_HARNESS,
-        model=engine.ModelRef(harness=READ_ONLY_HARNESS, model=facts.model or "", thinking=facts.thinking),
+        model=engine.ModelRef(harness=READ_ONLY_HARNESS, model=facts.model or UNKNOWN_MODEL, thinking=facts.thinking),
         created_at=header.timestamp,
         updated_at=facts.updated_at or header.timestamp,
         status="idle",
