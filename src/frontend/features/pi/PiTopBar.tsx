@@ -19,13 +19,14 @@ import { createPortal } from "react-dom"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { compactTokens, contextTone } from "@/features/chat/ContextUsage"
 import { TopBarExtra, useTopBarFit } from "@/components/ui/TopBarFit"
-import { ModelDropdown } from "@/features/settings/ModelDropdown"
+import { ModelDropdown, type HarnessChoice } from "@/features/settings/ModelDropdown"
+export type { HarnessChoice }
 import { ReasoningSelector } from "@/features/settings/ReasoningSelector"
 import { catalogOffering, gatewayModelId, selectorIdOf } from "@/lib/models"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
 import { formatKnown, type FactoryAgentRow, type MaybeKnown } from "@/lib/domain/factory"
 import { baseName } from "@/lib/paths"
-import { readStorage, writeStorage } from "@/lib/storage"
+import { setUserSetting, useUserSetting } from "@/lib/settings/userSettings"
 import { cn } from "@/lib/utils"
 import { PI_HARNESS } from "@/lib/domain/threads"
 import type { ModelsResponse } from "@/lib/domain/types"
@@ -116,17 +117,6 @@ function bundlesProviders(harness: string, controls: PiModelControls): boolean {
   return controls.models.some((model) => model.provider !== harness)
 }
 
-/** Browser key of the models the user keeps for a proprietary harness: a JSON list of model ids. */
-const harnessPicksKey = (harness: string) => `harness-models:${harness}`
-
-function readHarnessPicks(harness: string): string[] | null {
-  try {
-    const parsed: unknown = JSON.parse(readStorage(harnessPicksKey(harness)) ?? "null")
-    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : null
-  } catch {
-    return null
-  }
-}
 
 /**
  * What the pick list offers: Pi's catalog picks per provider, or a proprietary harness's kept models as one tab named after it.
@@ -190,13 +180,13 @@ export function PiModelDropdown({ controls, modelProps, chatColumn, harnessChoic
 export function useHarnessModelPicking(controls: PiModelControls | null | undefined, harnessChoice: HarnessChoice | undefined, catalog: ModelsResponse | null) {
   const harnessId = harnessChoice?.harness ?? controls?.models[0]?.provider ?? ""
   const label = harnessChoice?.harnesses.find(({ id }) => id === harnessId)?.label ?? harnessId
-  const [picks, setPicks] = useState<{ harness: string; ids: string[] | null }>(() => ({ harness: harnessId, ids: readHarnessPicks(harnessId) }))
+  // The models the user keeps per proprietary harness: the per-user `harness_models` setting.
+  const [harnessModels] = useUserSetting("harness_models")
   if (!controls || (controls.models.length === 0 && !harnessChoice)) return null
-  const ids = picks.harness === harnessId ? picks.ids : readHarnessPicks(harnessId)
+  const ids = harnessModels[harnessId] ?? null
   const proprietary = !bundlesProviders(harnessId, controls)
   const savePicks = (next: string[]) => {
-    writeStorage(harnessPicksKey(harnessId), JSON.stringify(next))
-    setPicks({ harness: harnessId, ids: next })
+    setUserSetting("harness_models", { ...harnessModels, [harnessId]: next })
   }
   const current = controls.model ? piGatewayId(controls.model) : ""
   return {
@@ -419,13 +409,6 @@ export function PiRepoLabel({ repo, tone, mark }: { repo: string; tone?: StatusT
 
 /** What the top bar's readout reads of a session's stats: an agent thread has its context use only. */
 export type PiUsageStats = Pick<PiSessionStats, "contextUsage" | "subActive">
-
-/** An agent thread's harness and the harnesses it may switch to. */
-export interface HarnessChoice {
-  harness: string
-  harnesses: { id: string; label: string }[]
-  onHarness: (harnessId: string) => void
-}
 
 /** What a side panel's bar shows: a Pi session's header or an agent thread's, which adds its harness choice. */
 export interface PiPanelHeader {
