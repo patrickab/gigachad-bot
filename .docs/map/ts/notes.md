@@ -50,24 +50,24 @@ A note is stored as an add-only log per file; its state (current, stale, check, 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileInterface`](notes/types.ts.md#interface-FileInterface) | interface | ×5 | ×18 | One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its… | `ts/notes/types.ts:110-136` |
+| [`FileState`](notes/types.ts.md#interface-FileState) | type | ×7 | ×17 |  | `ts/notes/types.ts:10` |
+| [`FileInterface`](notes/types.ts.md#interface-FileInterface) | interface | ×6 | ×24 | One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its… | `ts/notes/types.ts:110-136` |
+| [`FileView`](notes/types.ts.md#interface-FileView) | interface | ×6 | ×5 |  | `ts/notes/types.ts:78-81` |
+| [`FileStatus`](notes/types.ts.md#interface-FileStatus) | type | ×5 | ×5 |  | `ts/notes/types.ts:12-19` |
 | [`InterfaceKind`](notes/types.ts.md#interface-InterfaceKind) | type | ×5 | ×5 | What an interface row offers, by the export or definition keyword; "interface" is a TypeScript interface declaration. | `ts/notes/types.ts:107` |
-| [`FileState`](notes/types.ts.md#interface-FileState) | type | ×4 | ×15 |  | `ts/notes/types.ts:10` |
-| [`FileStatus`](notes/types.ts.md#interface-FileStatus) | type | ×4 | ×4 |  | `ts/notes/types.ts:12-19` |
-| [`FileView`](notes/types.ts.md#interface-FileView) | interface | ×4 | ×3 |  | `ts/notes/types.ts:78-81` |
-| [`RepositorySnapshot`](notes/types.ts.md#interface-RepositorySnapshot) | interface | ×4 | ×8 |  | `ts/notes/types.ts:144-152` |
-| [`readRepository`](notes/snapshot.ts.md#interface-readRepository) | function | ×4 | ×4 | Every file of the module tree and every directory holding one, both sorted by path; one call for the whole map. | `ts/notes/snapshot.ts:24-37` |
+| [`NoteRead`](notes/types.ts.md#interface-NoteRead) | interface | ×4 | ×3 | One file read whole. | `ts/notes/types.ts:84-87` |
+| [`RepositorySnapshot`](notes/types.ts.md#interface-RepositorySnapshot) | interface | ×4 | ×14 |  | `ts/notes/types.ts:144-152` |
+| [`readRepository`](notes/snapshot.ts.md#interface-readRepository) | function | ×4 | ×7 | Every file of the module tree and every directory holding one, both sorted by path; one call for the whole map. | `ts/notes/snapshot.ts:24-37` |
 | [`DirectoryView`](notes/types.ts.md#interface-DirectoryView) | interface | ×3 | ×2 |  | `ts/notes/types.ts:138-142` |
 | [`FileEntry`](notes/types.ts.md#interface-FileEntry) | interface | ×3 | ×3 | A file of the map with its note, state and imports. | `ts/notes/types.ts:64-76` |
+| [`FileNote`](notes/types.ts.md#interface-FileNote) | interface | ×3 | ×2 |  | `ts/notes/types.ts:27-45` |
 | [`readEntries`](notes/read.ts.md#interface-readEntries) | function | ×3 | ×3 | The entries of those `paths` that are files of the tree, sorted by path, each once; reads only those files and what… | `ts/notes/read.ts:140-145` |
 | [`stateMarker`](notes/render.ts.md#interface-stateMarker) | function | ×3 | ×3 | The marker of a state: `?` unexplored, `!` stale, `~` check, empty for current. | `ts/notes/render.ts:33-35` |
-| [`FileNote`](notes/types.ts.md#interface-FileNote) | interface | ×2 | ×1 |  | `ts/notes/types.ts:27-45` |
-| [`NoteRead`](notes/types.ts.md#interface-NoteRead) | interface | ×2 | ×1 | One file read whole. | `ts/notes/types.ts:84-87` |
+| [`ContentHash`](notes/types.ts.md#interface-ContentHash) | type | ×2 | ×1 | sha256 hex of a file's bytes; opaque: pass back what a read gave. | `ts/notes/types.ts:25` |
 | [`NotesReadOptions`](notes/types.ts.md#interface-NotesReadOptions) | type | ×2 | ×4 | `commit`: the tree read; omitted = the working tree. | `ts/notes/types.ts:90` |
 | [`noteLines`](notes/render.ts.md#interface-noteLines) | function | ×2 | ×2 | The note's text alone as lines: summary, entry, description, each non-empty list under its heading. | `ts/notes/render.ts:38-48` |
 | [`readWriterGuidance`](notes/guidance.ts.md#interface-readWriterGuidance) | function | ×2 | ×1 | What a note writer of this repository receives: NOTE_WRITER_GUIDANCE, then the repository's instructions when it has… | `ts/notes/guidance.ts:99-106` |
 | [`renderNote`](notes/render.ts.md#interface-renderNote) | function | ×2 | ×1 | One file read whole as markdown: path, state with reason, content hash, note, imports and importers. | `ts/notes/render.ts:88-96` |
-| [`ContentHash`](notes/types.ts.md#interface-ContentHash) | type | ×1 | ×0 | sha256 hex of a file's bytes; opaque: pass back what a read gave. | `ts/notes/types.ts:25` |
 | [`NOTE_READER_GUIDANCE`](notes/guidance.ts.md#interface-NOTE_READER_GUIDANCE) | constant | ×1 | ×0 | How to read file notes: their authority and what each state means. | `ts/notes/guidance.ts:70-76` |
 | [`NOTE_WRITER_GUIDANCE`](notes/guidance.ts.md#interface-NOTE_WRITER_GUIDANCE) | constant | ×1 | ×0 | How to write a file note: its reader, its parts, what belongs in it, and how writes and confirms are checked. | `ts/notes/guidance.ts:39-58` |
 | [`NoteText`](notes/types.ts.md#interface-NoteText) | interface | ×1 | ×0 | The text of a note as its writer supplies it. | `ts/notes/types.ts:48-61` |
@@ -85,13 +85,31 @@ A note is stored as an add-only log per file; its state (current, stale, check, 
 | [`readWriterInstructions`](notes/guidance.ts.md#interface-readWriterInstructions) | function | ×1 | ×0 | The repository's writer instructions, trimmed; null when it has none. | `ts/notes/guidance.ts:79-96` |
 | [`writeNote`](notes/write.ts.md#interface-writeNote) | function | ×1 | ×0 | Store one new version of the note of `write.path`, written against `write.contentHash`; answers its entry. | `ts/notes/write.ts:30-40` |
 
-**`FileInterface`** · `ts/notes/types.ts:110-136` · interface · ×5 files · ×18 uses
+**`FileState`** · `ts/notes/types.ts:10` · type · ×7 files · ×17 uses
+
+```ts
+export type FileState
+```
+
+**`FileInterface`** · `ts/notes/types.ts:110-136` · interface · ×6 files · ×24 uses
 
 ```ts
 export interface FileInterface
 ```
 
 One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its importers.
+
+**`FileView`** · `ts/notes/types.ts:78-81` · interface · ×6 files · ×5 uses
+
+```ts
+export interface FileView extends FileEntry
+```
+
+**`FileStatus`** · `ts/notes/types.ts:12-19` · type · ×5 files · ×5 uses
+
+```ts
+export type FileStatus
+```
 
 **`InterfaceKind`** · `ts/notes/types.ts:107` · type · ×5 files · ×5 uses
 
@@ -101,31 +119,21 @@ export type InterfaceKind
 
 What an interface row offers, by the export or definition keyword; "interface" is a TypeScript interface declaration.
 
-**`FileState`** · `ts/notes/types.ts:10` · type · ×4 files · ×15 uses
+**`NoteRead`** · `ts/notes/types.ts:84-87` · interface · ×4 files · ×3 uses
 
 ```ts
-export type FileState
+export interface NoteRead extends FileView
 ```
 
-**`FileStatus`** · `ts/notes/types.ts:12-19` · type · ×4 files · ×4 uses
+One file read whole.
 
-```ts
-export type FileStatus
-```
-
-**`FileView`** · `ts/notes/types.ts:78-81` · interface · ×4 files · ×3 uses
-
-```ts
-export interface FileView extends FileEntry
-```
-
-**`RepositorySnapshot`** · `ts/notes/types.ts:144-152` · interface · ×4 files · ×8 uses
+**`RepositorySnapshot`** · `ts/notes/types.ts:144-152` · interface · ×4 files · ×14 uses
 
 ```ts
 export interface RepositorySnapshot
 ```
 
-**`readRepository`** · `ts/notes/snapshot.ts:24-37` · function · ×4 files · ×4 uses
+**`readRepository`** · `ts/notes/snapshot.ts:24-37` · function · ×4 files · ×7 uses
 
 ```ts
 export async function readRepository(repositoryDir: string, options: NotesReadOptions = {}): Promise<RepositorySnapshot>
@@ -147,6 +155,12 @@ export interface FileEntry
 
 A file of the map with its note, state and imports.
 
+**`FileNote`** · `ts/notes/types.ts:27-45` · interface · ×3 files · ×2 uses
+
+```ts
+export interface FileNote
+```
+
 **`readEntries`** · `ts/notes/read.ts:140-145` · function · ×3 files · ×3 uses
 
 ```ts
@@ -163,19 +177,13 @@ export function stateMarker(status: FileStatus): string
 
 The marker of a state: `?` unexplored, `!` stale, `~` check, empty for current.
 
-**`FileNote`** · `ts/notes/types.ts:27-45` · interface · ×2 files · ×1 uses
+**`ContentHash`** · `ts/notes/types.ts:25` · type · ×2 files · ×1 uses
 
 ```ts
-export interface FileNote
+export type ContentHash
 ```
 
-**`NoteRead`** · `ts/notes/types.ts:84-87` · interface · ×2 files · ×1 uses
-
-```ts
-export interface NoteRead extends FileView
-```
-
-One file read whole.
+sha256 hex of a file's bytes; opaque: pass back what a read gave.
 
 **`NotesReadOptions`** · `ts/notes/types.ts:90` · type · ×2 files · ×4 uses
 
@@ -208,14 +216,6 @@ export function renderNote(read: NoteRead): string
 ```
 
 One file read whole as markdown: path, state with reason, content hash, note, imports and importers.
-
-**`ContentHash`** · `ts/notes/types.ts:25` · type · ×1 files · ×0 uses
-
-```ts
-export type ContentHash
-```
-
-sha256 hex of a file's bytes; opaque: pass back what a read gave.
 
 **`NOTE_READER_GUIDANCE`** · `ts/notes/guidance.ts:70-76` · constant · ×1 files · ×0 uses
 

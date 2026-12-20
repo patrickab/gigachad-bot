@@ -291,10 +291,11 @@ function markdownHtml(markdown: string, base: string, context: PageContext): str
 
 const HTML_ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
 
-/** Wraps every inline `<code>` (not a code block's) whose text names a graph node into a link to it. */
+/** Wraps every inline `<code>` (not a code block's, nor one inside a link) naming a graph node into a link to it. */
 function linkInlineCode(html: string, base: string, context: PageContext): string {
-  return html.replace(/(<pre[^>]*>\s*)?<code>([^<]*)<\/code>/g, (match, blockStart: string | undefined, escapedText: string) => {
-    if (blockStart !== undefined) return match;
+  const codeOrLink = /(<a\b[^>]*>[\s\S]*?<\/a>)|(<pre[^>]*>\s*)?<code>([^<]*)<\/code>/g;
+  return html.replace(codeOrLink, (match, link: string | undefined, blockStart: string | undefined, escapedText: string) => {
+    if (link !== undefined || blockStart !== undefined) return match;
     const text = escapedText.replace(/&(amp|lt|gt|quot|#39);/g, (entity) => HTML_ENTITIES[entity] ?? entity);
     const id = resolveCodePath(text, base, context);
     if (id === null) return match;
@@ -302,12 +303,12 @@ function linkInlineCode(html: string, base: string, context: PageContext): strin
   });
 }
 
-/** The node id a code span names: as written, as a directory, or relative to `base`; null when none. */
+/** The node id a code span names: relative to `base` first, else from the root, each also as a directory; null when none. */
 function resolveCodePath(text: string, base: string, context: PageContext): string | null {
   const path = text.startsWith("./") ? text.slice(2) : text;
-  if (path === "" || /\s/.test(path)) return null;
+  if (path === "" || path === "/" || /\s/.test(path)) return null;
   const relative = base === "" ? path : `${base}/${path}`;
-  const candidates = [path, `${path}/`, relative, `${relative}/`].map((candidate) => candidate.replace(/\/\/$/, "/"));
+  const candidates = [relative, `${relative}/`, path, `${path}/`].map((candidate) => candidate.replace(/\/\/$/, "/"));
   return candidates.find((candidate) => context.nodeById(candidate) !== undefined) ?? null;
 }
 

@@ -38,6 +38,7 @@ Per file, extraction (tree-sitter, cacheable by content) is separate from resolu
 - [`ts/`](../ts.md)
 - [`ts/notes/`](notes.md)
 - [`ts/render/`](render.md)
+- [`ts/visualize/`](visualize.md)
 
 ## Interfaces
 
@@ -46,6 +47,7 @@ Per file, extraction (tree-sitter, cacheable by content) is separate from resolu
 | [`languageOf`](analysis/index.ts.md#interface-languageOf) | function | ×4 | ×4 |  | `ts/analysis/index.ts:22-24` |
 | [`FileAnalysis`](analysis/types.ts.md#interface-FileAnalysis) | re-export | ×2 | ×9 | from ts/analysis/types.ts | `ts/analysis/index.ts:20` |
 | [`FileAnalysis`](analysis/types.ts.md#interface-FileAnalysis) | interface | ×2 | ×9 |  | `ts/analysis/types.ts:88-101` |
+| [`CACHE_DIRECTORY`](analysis/cache.ts.md#interface-CACHE_DIRECTORY) | constant | ×1 | ×1 |  | `ts/analysis/cache.ts:43` |
 | [`LanguageId`](analysis/types.ts.md#interface-LanguageId) | re-export | ×1 | ×1 | from ts/analysis/types.ts | `ts/analysis/index.ts:20` |
 | [`LanguageId`](analysis/types.ts.md#interface-LanguageId) | type | ×1 | ×1 | Id of a language unit, e.g. "typescript", "tsx", "javascript", "jsx", "python", "rust". | `ts/analysis/types.ts:10` |
 | [`NameUse`](analysis/types.ts.md#interface-NameUse) | re-export | ×1 | ×1 | from ts/analysis/types.ts | `ts/analysis/index.ts:20` |
@@ -70,6 +72,12 @@ Defined in [`ts/analysis/types.ts`](analysis/types.ts.md#interface-FileAnalysis)
 
 ```ts
 export interface FileAnalysis
+```
+
+**`CACHE_DIRECTORY`** · `ts/analysis/cache.ts:43` · constant · ×1 files · ×1 uses
+
+```ts
+export const CACHE_DIRECTORY
 ```
 
 **`LanguageId`** · `ts/analysis/index.ts:20` · re-export · ×1 files · ×1 uses

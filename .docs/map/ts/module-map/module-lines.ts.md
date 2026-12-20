@@ -33,18 +33,19 @@ Invariants:
 - [`ts/notes/write.ts`](../notes/write.ts.md)
 - [`ts/pages/page.ts`](../pages/page.ts.md)
 - [`ts/views/views.ts`](../views/views.ts.md)
+- [`ts/visualize/graph.ts`](../visualize/graph.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`MAX_LINE_CHARS`](#interface-MAX_LINE_CHARS) | constant | ×3 | ×4 |  | `ts/module-map/module-lines.ts:17` |
+| [`isMissingFileError`](#interface-isMissingFileError) | function | ×2 | ×5 | Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule). | `ts/module-map/module-lines.ts:150-152` |
 | [`paragraphLine`](#interface-paragraphLine) | function | ×2 | ×2 | The lines of the first paragraph of `text`, each trimmed, joined by one space and cut to MAX_LINE_CHARS. | `ts/module-map/module-lines.ts:107-115` |
 | [`HEADER_READ_BYTES`](#interface-HEADER_READ_BYTES) | constant | ×1 | ×1 | A header comment cut off by this limit has no closing mark and counts as none. | `ts/module-map/module-lines.ts:16` |
 | [`fileHead`](#interface-fileHead) | function | ×1 | ×1 | The text a header is taken from: the first HEADER_READ_BYTES bytes of a file's `bytes`, as reading them from disk gives… | `ts/module-map/module-lines.ts:145-147` |
 | [`headerComment`](#interface-headerComment) | function | ×1 | ×1 | The whole text of the comment at the top of the file: its lines without comment markers, outer blank lines dropped. | `ts/module-map/module-lines.ts:128-136` |
 | [`headerLine`](#interface-headerLine) | function | ×1 | ×1 | The one line of the comment at the top of the file `filePath` with `content`: its `paragraphLine`. | `ts/module-map/module-lines.ts:139-142` |
-| [`isMissingFileError`](#interface-isMissingFileError) | function | ×1 | ×1 | Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule). | `ts/module-map/module-lines.ts:150-152` |
 | [`readHeadersAt`](#interface-readHeadersAt) | function | ×1 | ×1 | The header comment of every file among `files` that has one, from the content of `commit`. | `ts/module-map/module-lines.ts:160-172` |
 
 <a id="interface-MAX_LINE_CHARS"></a>
@@ -54,6 +55,16 @@ Invariants:
 ```ts
 export const MAX_LINE_CHARS
 ```
+
+<a id="interface-isMissingFileError"></a>
+
+**`isMissingFileError`** · `ts/module-map/module-lines.ts:150-152` · function · ×2 files · ×5 uses
+
+```ts
+export function isMissingFileError(error: unknown): boolean
+```
+
+Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule).
 
 <a id="interface-paragraphLine"></a>
 
@@ -104,16 +115,6 @@ export function headerLine(filePath: string, content: string): string | undefine
 ```
 
 The one line of the comment at the top of the file `filePath` with `content`: its `paragraphLine`.
-
-<a id="interface-isMissingFileError"></a>
-
-**`isMissingFileError`** · `ts/module-map/module-lines.ts:150-152` · function · ×1 files · ×1 uses
-
-```ts
-export function isMissingFileError(error: unknown): boolean
-```
-
-Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule).
 
 <a id="interface-readHeadersAt"></a>
 

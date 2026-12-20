@@ -16,8 +16,8 @@
  * - Highlight: the selection (else the hovered node) shows what it imports (filled arrowheads, ring on the circle) and
  *   what imports it (open arrowheads, ring just outside), in two colours named in the legend; a selection dims
  *   everything else. A directory stands for the files below it. No dashes: SwiftShader rasterises dashed lines and
- *   rings so slowly that a hub's neighbourhood took 50-100 ms a frame. The highlight's imports are aggregated at the
- *   node fold, so a neighbour folded in a cluster lights up the cluster
+ *   rings so slowly that a hub's neighbourhood took 50-100 ms a frame. The highlight's imports are aggregated at
+ *   the node fold, so a neighbour folded in a cluster lights up the cluster
  * - Focus mode: only the selection's neighbourhood up to `focusHops` (canvas-lib.ts `neighbourhood`) and the
  *   directories around it are drawn and hit; the view fits it into the rows the controls and the legend leave free.
  *   The layout never changes, so leaving focus mode or clearing the selection shows the whole map as it was
@@ -213,6 +213,7 @@ let focusHops = FOCUS_HOPS.initial;
 let camera: Camera = { x: 0, y: 0, scale: 1 };
 let animation: CameraAnimation | null = null;
 let isFitPending = false;
+let isInitialPlacementPending = false;
 let viewWidth = 0;
 let viewHeight = 0;
 
@@ -272,6 +273,7 @@ function handleEvent(event: ExplorerEvent): void {
 
 function clearCanvas(): void {
   layout = null;
+  isInitialPlacementPending = false;
   signature = "";
   view = null;
   highlight = null;
@@ -306,6 +308,7 @@ function showDocument(graph: MapGraph): void {
 function placeInitialCamera(): void {
   const selectedIndex = selectedLayoutIndex();
   if (selectedIndex === -1 || isFocusMode) fitCamera(false);
+  else if (viewWidth === 0) isInitialPlacementPending = true;
   else moveCameraTo(selectedIndex, false);
 }
 
@@ -790,6 +793,10 @@ function fitSurfaceToRegion(): void {
   if (isFitPending && viewWidth > 0) {
     isFitPending = false;
     fitCamera(false);
+  }
+  if (isInitialPlacementPending && viewWidth > 0) {
+    isInitialPlacementPending = false;
+    placeInitialCamera();
   }
   drawFrame(performance.now());
 }

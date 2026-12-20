@@ -49,12 +49,13 @@ const SHELL_SCRIPT: &str = include_str!("../dist/shell.js");
 #[derive(Default)]
 struct GrantedOrigins(Mutex<HashSet<String>>);
 
-/// `address` as a URL when it is a normalised explorer page address: http(s), with a host, path ending with `/`.
+/// `address` as a URL when it is a normalised explorer page address: http(s), with a host, path ending with `/`, no query or fragment.
 fn parse_server_address(address: &str) -> Result<Url, String> {
     let url = Url::parse(address).map_err(|error| format!("\"{address}\" is no URL: {error}"))?;
     let is_web_url = matches!(url.scheme(), "http" | "https") && url.host_str().is_some();
-    if !is_web_url || !url.path().ends_with('/') {
-        return Err(format!("\"{address}\" is no http(s) page address ending with /"));
+    let is_plain_address = url.query().is_none() && url.fragment().is_none();
+    if !is_web_url || !is_plain_address || !url.path().ends_with('/') {
+        return Err(format!("\"{address}\" is no http(s) page address ending with / without query or fragment"));
     }
     Ok(url)
 }

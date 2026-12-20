@@ -6,7 +6,8 @@
  * - Pages are kept until the next `repository` or `graph` event; an answer from before that event, or for a selection
  *   already left, is never shown (one of the latter is still kept)
  * - A new selection scrolls to the top; a graph reload keeps the shown page until the fresh page replaces it, and
- *   that replacement keeps the scroll position and the interface rows the reader opened (matched by name). A click on a `[data-id]` link is `app.select(id, "page")`
+ *   that replacement keeps the scroll position and the interface rows the reader opened (matched by name)
+ * - A click on a `[data-id]` link is `app.select(id, "page")`
  * - Markdown goes through marked followed by DOMPurify (globals of the vendored classic scripts, declared below);
  *   every other string is escaped by wiki-lib.ts, which builds all HTML
  * - A failed first load of the graph is not shown here: client.ts shows it, this panel then sees no graph

@@ -54,8 +54,8 @@ Invariants:
 | --- | --- | --- | --- | --- | --- |
 | [`DirectoryPath`](#interface-DirectoryPath) | type | ×12 | ×56 | Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". | `ts/types.ts:10` |
 | [`RepoMapError`](#interface-RepoMapError) | class | ×11 | ×27 |  | `ts/types.ts:129-150` |
-| [`StoreOptions`](#interface-StoreOptions) | interface | ×10 | ×15 | Root: memory-store root, passed through. | `ts/types.ts:104-107` |
-| [`Overview`](#interface-Overview) | interface | ×7 | ×10 |  | `ts/types.ts:58-73` |
+| [`StoreOptions`](#interface-StoreOptions) | interface | ×10 | ×16 | Root: memory-store root, passed through. | `ts/types.ts:104-107` |
+| [`Overview`](#interface-Overview) | interface | ×9 | ×13 |  | `ts/types.ts:58-73` |
 | [`Author`](#interface-Author) | interface | ×5 | ×7 | Who wrote a version. Both non-empty, one line. | `ts/types.ts:13-16` |
 | [`StaleReason`](#interface-StaleReason) | type | ×5 | ×9 | Why an overview is stale; `path` is repository-relative. | `ts/types.ts:22-24` |
 | [`PageFile`](#interface-PageFile) | interface | ×4 | ×4 |  | `ts/types.ts:75-83` |
@@ -88,7 +88,7 @@ export class RepoMapError extends Error
 
 <a id="interface-StoreOptions"></a>
 
-**`StoreOptions`** · `ts/types.ts:104-107` · interface · ×10 files · ×15 uses
+**`StoreOptions`** · `ts/types.ts:104-107` · interface · ×10 files · ×16 uses
 
 ```ts
 export interface StoreOptions
@@ -98,7 +98,7 @@ Root: memory-store root, passed through.
 
 <a id="interface-Overview"></a>
 
-**`Overview`** · `ts/types.ts:58-73` · interface · ×7 files · ×10 uses
+**`Overview`** · `ts/types.ts:58-73` · interface · ×9 files · ×13 uses
 
 ```ts
 export interface Overview

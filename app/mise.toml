@@ -10,6 +10,7 @@ description = "Build repo-map-explorer and its AppImage, install both to ~/.loca
 run = [
   "rm -rf dist && bun build page/main.ts --outdir dist --target browser && cp page/index.html dist/",
   "bun build page/shell.ts --outfile dist/shell.js --target browser --format iife",
+  "rm -rf target/release/bundle/appimage",
   "cargo tauri build --bundles appimage",
   "install -D target/release/repo-map-explorer ~/.local/bin/repo-map-explorer",
   "install -D target/release/bundle/appimage/repo-map-explorer_*.AppImage ~/.local/bin/repo-map-explorer.AppImage",

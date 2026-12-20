@@ -34,6 +34,7 @@ Decides which tracked files count (minus tests, `.docs/` files and ignored paths
 - [`ts/notes/`](notes.md)
 - [`ts/pages/`](pages.md)
 - [`ts/views/`](views.md)
+- [`ts/visualize/`](visualize.md)
 
 ## Interfaces
 
@@ -41,14 +42,14 @@ Decides which tracked files count (minus tests, `.docs/` files and ignored paths
 | --- | --- | --- | --- | --- | --- |
 | [`MAX_LINE_CHARS`](module-map/module-lines.ts.md#interface-MAX_LINE_CHARS) | constant | ×3 | ×4 |  | `ts/module-map/module-lines.ts:17` |
 | [`ModuleTree`](module-map/tree.ts.md#interface-ModuleTree) | interface | ×3 | ×9 |  | `ts/module-map/tree.ts:33-36` |
+| [`readTree`](module-map/tree.ts.md#interface-readTree) | function | ×3 | ×3 | Read the whole repository's module tree from the index. | `ts/module-map/tree.ts:87-90` |
 | [`readTreeAt`](module-map/tree.ts.md#interface-readTreeAt) | function | ×3 | ×3 | The module tree of `commit`: the rule of readTree on the tree and the .repomapignore of that commit. | `ts/module-map/tree.ts:99-105` |
+| [`isMissingFileError`](module-map/module-lines.ts.md#interface-isMissingFileError) | function | ×2 | ×5 | Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule). | `ts/module-map/module-lines.ts:150-152` |
 | [`paragraphLine`](module-map/module-lines.ts.md#interface-paragraphLine) | function | ×2 | ×2 | The lines of the first paragraph of `text`, each trimmed, joined by one space and cut to MAX_LINE_CHARS. | `ts/module-map/module-lines.ts:107-115` |
-| [`readTree`](module-map/tree.ts.md#interface-readTree) | function | ×2 | ×2 | Read the whole repository's module tree from the index. | `ts/module-map/tree.ts:87-90` |
 | [`HEADER_READ_BYTES`](module-map/module-lines.ts.md#interface-HEADER_READ_BYTES) | constant | ×1 | ×1 | A header comment cut off by this limit has no closing mark and counts as none. | `ts/module-map/module-lines.ts:16` |
 | [`fileHead`](module-map/module-lines.ts.md#interface-fileHead) | function | ×1 | ×1 | The text a header is taken from: the first HEADER_READ_BYTES bytes of a file's `bytes`, as reading them from disk gives… | `ts/module-map/module-lines.ts:145-147` |
 | [`headerComment`](module-map/module-lines.ts.md#interface-headerComment) | function | ×1 | ×1 | The whole text of the comment at the top of the file: its lines without comment markers, outer blank lines dropped. | `ts/module-map/module-lines.ts:128-136` |
 | [`headerLine`](module-map/module-lines.ts.md#interface-headerLine) | function | ×1 | ×1 | The one line of the comment at the top of the file `filePath` with `content`: its `paragraphLine`. | `ts/module-map/module-lines.ts:139-142` |
-| [`isMissingFileError`](module-map/module-lines.ts.md#interface-isMissingFileError) | function | ×1 | ×1 | Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule). | `ts/module-map/module-lines.ts:150-152` |
 | [`isRenderedPath`](module-map/tree.ts.md#interface-isRenderedPath) | function | ×1 | ×0 | Whether the repository-relative POSIX `path` is a file the map render writes at its default location. | `ts/module-map/tree.ts:24-26` |
 | [`isTestFile`](module-map/tree.ts.md#interface-isTestFile) | function | ×1 | ×2 | Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder. | `ts/module-map/tree.ts:57-63` |
 | [`readGraphFiles`](module-map/tree.ts.md#interface-readGraphFiles) | function | ×1 | ×1 | Every file of the index minus `.docs/` files and what .repomapignore excludes, test files included, sorted. | `ts/module-map/tree.ts:93-96` |
@@ -67,6 +68,14 @@ export const MAX_LINE_CHARS
 export interface ModuleTree
 ```
 
+**`readTree`** · `ts/module-map/tree.ts:87-90` · function · ×3 files · ×3 uses
+
+```ts
+export async function readTree(repositoryDir: string): Promise<ModuleTree>
+```
+
+Read the whole repository's module tree from the index.
+
 **`readTreeAt`** · `ts/module-map/tree.ts:99-105` · function · ×3 files · ×3 uses
 
 ```ts
@@ -75,6 +84,14 @@ export async function readTreeAt(repositoryDir: string, commit: string): Promise
 
 The module tree of `commit`: the rule of readTree on the tree and the .repomapignore of that commit.
 
+**`isMissingFileError`** · `ts/module-map/module-lines.ts:150-152` · function · ×2 files · ×5 uses
+
+```ts
+export function isMissingFileError(error: unknown): boolean
+```
+
+Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule).
+
 **`paragraphLine`** · `ts/module-map/module-lines.ts:107-115` · function · ×2 files · ×2 uses
 
 ```ts
@@ -82,14 +99,6 @@ export function paragraphLine(text: string): string
 ```
 
 The lines of the first paragraph of `text`, each trimmed, joined by one space and cut to MAX_LINE_CHARS.
-
-**`readTree`** · `ts/module-map/tree.ts:87-90` · function · ×2 files · ×2 uses
-
-```ts
-export async function readTree(repositoryDir: string): Promise<ModuleTree>
-```
-
-Read the whole repository's module tree from the index.
 
 **`HEADER_READ_BYTES`** · `ts/module-map/module-lines.ts:16` · constant · ×1 files · ×1 uses
 
@@ -122,14 +131,6 @@ export function headerLine(filePath: string, content: string): string | undefine
 ```
 
 The one line of the comment at the top of the file `filePath` with `content`: its `paragraphLine`.
-
-**`isMissingFileError`** · `ts/module-map/module-lines.ts:150-152` · function · ×1 files · ×1 uses
-
-```ts
-export function isMissingFileError(error: unknown): boolean
-```
-
-Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule).
 
 **`isRenderedPath`** · `ts/module-map/tree.ts:24-26` · function · ×1 files · ×0 uses
 

@@ -67,6 +67,7 @@ function initWikiPanel(app: ExplorerApp): void {
     frame.style.setProperty("--wiki-width", `${widthPx}px`);
   }
 
+  let isResized = false;
   applyWidth();
   setClosed(localStorage.getItem(WIKI_CLOSED_KEY) === "1");
   toggleButton.addEventListener("click", () => setClosed(!mainElement.classList.contains("wiki-closed")));
@@ -81,6 +82,7 @@ function initWikiPanel(app: ExplorerApp): void {
     event.preventDefault();
     splitter.setPointerCapture(event.pointerId);
     mainElement.classList.add("dragging");
+    isResized = false;
   });
   splitter.addEventListener("pointermove", (event) => {
     if (!splitter.hasPointerCapture(event.pointerId)) return;
@@ -89,10 +91,11 @@ function initWikiPanel(app: ExplorerApp): void {
     // styles.css holds the limits (the panel's minimum, the canvas's minimum): keep the width the layout allowed.
     widthPx = frame.offsetWidth;
     applyWidth();
+    isResized = true;
   });
   // Capture ends on release and on cancel alike.
   splitter.addEventListener("lostpointercapture", () => {
     mainElement.classList.remove("dragging");
-    localStorage.setItem(WIKI_WIDTH_KEY, String(widthPx));
+    if (isResized) localStorage.setItem(WIKI_WIDTH_KEY, String(widthPx));
   });
 }

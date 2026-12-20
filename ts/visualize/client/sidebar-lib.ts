@@ -10,8 +10,6 @@
 import { ROOT_ID, ancestorIds, parentId } from "../client-lib.ts";
 import type { MapGraph, MapNode } from "../types.ts";
 
-export { ancestorIds };
-
 export interface TreeEntry {
   node: MapNode;
   /** The last segment of the path; the root's is the repository's name. */

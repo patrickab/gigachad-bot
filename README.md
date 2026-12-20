@@ -556,7 +556,7 @@ isRenderedPath(".docs/map/ts.md");                                  // true
   - Highlight: the selection (else the hovered node) shows what it imports (filled arrowheads, ring on the circle) and what imports it (open arrowheads, ring just outside), in two colours named in the legend; a selection dims everything else to 16% opacity
     - A directory stands for the files below it; a neighbour inside a folded cluster lights up the cluster
     - At most 300 highlighted edges per direction, nearest hops first
-  - Focus mode: only the selection's neighbourhood up to N hops (1 to 6, default 1, imports outward only or importers inward only) and the directories around it are drawn and clickable; the view fits it. The layout never changes, so leaving focus mode shows the whole map as before; focus mode stays on for the next selection
+  - Focus mode: only the selection's neighbourhood up to N hops (1 to 6, default 1; imports and importers are followed separately, never mixed) and the directories around it are drawn and clickable; the view fits it. The layout never changes, so leaving focus mode shows the whole map as before; focus mode stays on for the next selection
 - Wiki panel: the store's page of the selection (`/api/page`)
   - At once what the graph node holds (path, state, summary), replaced by the page when it arrives; a failed load shows its message there
   - File: place, state with its reason (changed imports for `check`), note with entry line and lists, Imports, Imported by, Interfaces

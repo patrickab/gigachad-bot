@@ -47,6 +47,14 @@ Invariants:
 - [`ts/cli/repository.ts`](cli/repository.ts.md)
 - [`ts/visualize/client-lib.ts`](visualize/client-lib.ts.md)
 - [`ts/visualize/client.ts`](visualize/client.ts.md)
+- [`ts/visualize/client/app.ts`](visualize/client/app.ts.md)
+- [`ts/visualize/client/canvas-lib.ts`](visualize/client/canvas-lib.ts.md)
+- [`ts/visualize/client/canvas.ts`](visualize/client/canvas.ts.md)
+- [`ts/visualize/client/data.ts`](visualize/client/data.ts.md)
+- [`ts/visualize/client/palette-lib.ts`](visualize/client/palette-lib.ts.md)
+- [`ts/visualize/client/sidebar.ts`](visualize/client/sidebar.ts.md)
+- [`ts/visualize/client/test-fixtures.ts`](visualize/client/test-fixtures.ts.md)
+- [`ts/visualize/client/wiki-lib.ts`](visualize/client/wiki-lib.ts.md)
 - [`ts/visualize/export.ts`](visualize/export.ts.md)
 - [`ts/visualize/graph.ts`](visualize/graph.ts.md)
 - [`ts/visualize/server.ts`](visualize/server.ts.md)
@@ -56,47 +64,48 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`KnownRepository`](store.ts.md#interface-KnownRepository) | re-export | ×5 | ×10 | from ts/store.ts | `ts/index.ts:34` |
+| [`KnownRepository`](store.ts.md#interface-KnownRepository) | re-export | ×8 | ×20 | from ts/store.ts | `ts/index.ts:34` |
+| [`FileState`](notes/types.ts.md#interface-FileState) | re-export | ×6 | ×17 | from ts/notes/types.ts | `ts/index.ts:41` |
 | [`listRepositories`](store.ts.md#interface-listRepositories) | re-export | ×4 | ×5 | from ts/store.ts | `ts/index.ts:34` |
-| [`FileState`](notes/types.ts.md#interface-FileState) | re-export | ×3 | ×15 | from ts/notes/types.ts | `ts/index.ts:41` |
+| [`FileView`](notes/types.ts.md#interface-FileView) | re-export | ×3 | ×3 | from ts/notes/types.ts | `ts/index.ts:43` |
 | [`DirectoryView`](notes/types.ts.md#interface-DirectoryView) | re-export | ×2 | ×2 | from ts/notes/types.ts | `ts/index.ts:37` |
-| [`FileView`](notes/types.ts.md#interface-FileView) | re-export | ×1 | ×1 | from ts/notes/types.ts | `ts/index.ts:43` |
-| [`RepositorySnapshot`](notes/types.ts.md#interface-RepositorySnapshot) | re-export | ×1 | ×1 | from ts/notes/types.ts | `ts/index.ts:51` |
+| [`Overview`](types.ts.md#interface-Overview) | re-export | ×2 | ×3 | from ts/types.ts | `ts/index.ts:60` |
+| [`resolveStore`](store.ts.md#interface-resolveStore) | re-export | ×2 | ×2 | from ts/store.ts | `ts/index.ts:34` |
+| [`ContentHash`](notes/types.ts.md#interface-ContentHash) | re-export | ×1 | ×1 | from ts/notes/types.ts | `ts/index.ts:36` |
+| [`DirectoryFull`](views/types.ts.md#interface-DirectoryFull) | re-export | ×1 | ×3 | from ts/views/types.ts | `ts/index.ts:19` |
+| [`DirectoryMapView`](views/types.ts.md#interface-DirectoryMapView) | re-export | ×1 | ×1 | from ts/views/types.ts | `ts/index.ts:20` |
+| [`FileInterface`](notes/types.ts.md#interface-FileInterface) | re-export | ×1 | ×5 | from ts/notes/types.ts | `ts/index.ts:39` |
+| [`FileMapView`](views/types.ts.md#interface-FileMapView) | re-export | ×1 | ×1 | from ts/views/types.ts | `ts/index.ts:22` |
+| [`FileNote`](notes/types.ts.md#interface-FileNote) | re-export | ×1 | ×1 | from ts/notes/types.ts | `ts/index.ts:40` |
+| [`FileStatus`](notes/types.ts.md#interface-FileStatus) | re-export | ×1 | ×1 | from ts/notes/types.ts | `ts/index.ts:42` |
+| [`MapViewEntry`](views/types.ts.md#interface-MapViewEntry) | re-export | ×1 | ×2 | from ts/views/types.ts | `ts/index.ts:26` |
+| [`MapViewRequest`](views/types.ts.md#interface-MapViewRequest) | re-export | ×1 | ×1 | from ts/views/types.ts | `ts/index.ts:27` |
+| [`NoteRead`](notes/types.ts.md#interface-NoteRead) | re-export | ×1 | ×1 | from ts/notes/types.ts | `ts/index.ts:45` |
+| [`RepositorySnapshot`](notes/types.ts.md#interface-RepositorySnapshot) | re-export | ×1 | ×7 | from ts/notes/types.ts | `ts/index.ts:51` |
 | [`StaleReason`](types.ts.md#interface-StaleReason) | re-export | ×1 | ×1 | from ts/types.ts | `ts/index.ts:68` |
-| [`StoreOptions`](types.ts.md#interface-StoreOptions) | re-export | ×1 | ×1 | from ts/types.ts | `ts/index.ts:69` |
-| [`readRepository`](notes/snapshot.ts.md#interface-readRepository) | re-export | ×1 | ×1 | from ts/notes/snapshot.ts | `ts/index.ts:8` |
+| [`StoreOptions`](types.ts.md#interface-StoreOptions) | re-export | ×1 | ×2 | from ts/types.ts | `ts/index.ts:69` |
+| [`readMapViews`](views/views.ts.md#interface-readMapViews) | re-export | ×1 | ×1 | from ts/views/views.ts | `ts/index.ts:16` |
+| [`readRepository`](notes/snapshot.ts.md#interface-readRepository) | re-export | ×1 | ×4 | from ts/notes/snapshot.ts | `ts/index.ts:8` |
 | [`repoStoreName`](git.ts.md#interface-repoStoreName) | re-export | ×1 | ×1 | from ts/git.ts | `ts/index.ts:54` |
-| [`resolveStore`](store.ts.md#interface-resolveStore) | re-export | ×1 | ×1 | from ts/store.ts | `ts/index.ts:34` |
 | [`AffectedTests`](affected-tests.ts.md#interface-AffectedTests) | re-export | ×0 | ×0 | from ts/affected-tests.ts | `ts/index.ts:33` |
 | [`AffectedTestsRequest`](affected-tests.ts.md#interface-AffectedTestsRequest) | re-export | ×0 | ×0 | from ts/affected-tests.ts | `ts/index.ts:33` |
 | [`Author`](types.ts.md#interface-Author) | re-export | ×0 | ×0 | from ts/types.ts | `ts/index.ts:57` |
 | [`ChangeRow`](types.ts.md#interface-ChangeRow) | re-export | ×0 | ×0 | from ts/types.ts | `ts/index.ts:58` |
-| [`ContentHash`](notes/types.ts.md#interface-ContentHash) | re-export | ×0 | ×0 | from ts/notes/types.ts | `ts/index.ts:36` |
-| [`DirectoryFull`](views/types.ts.md#interface-DirectoryFull) | re-export | ×0 | ×0 | from ts/views/types.ts | `ts/index.ts:19` |
-| [`DirectoryMapView`](views/types.ts.md#interface-DirectoryMapView) | re-export | ×0 | ×0 | from ts/views/types.ts | `ts/index.ts:20` |
 | [`DirectoryPath`](types.ts.md#interface-DirectoryPath) | re-export | ×0 | ×0 | from ts/types.ts | `ts/index.ts:59` |
 | [`DirectoryState`](views/types.ts.md#interface-DirectoryState) | re-export | ×0 | ×0 | from ts/views/types.ts | `ts/index.ts:21` |
 | [`FileEntry`](notes/types.ts.md#interface-FileEntry) | re-export | ×0 | ×0 | from ts/notes/types.ts | `ts/index.ts:38` |
-| [`FileInterface`](notes/types.ts.md#interface-FileInterface) | re-export | ×0 | ×0 | from ts/notes/types.ts | `ts/index.ts:39` |
-| [`FileMapView`](views/types.ts.md#interface-FileMapView) | re-export | ×0 | ×0 | from ts/views/types.ts | `ts/index.ts:22` |
-| [`FileNote`](notes/types.ts.md#interface-FileNote) | re-export | ×0 | ×0 | from ts/notes/types.ts | `ts/index.ts:40` |
-| [`FileStatus`](notes/types.ts.md#interface-FileStatus) | re-export | ×0 | ×0 | from ts/notes/types.ts | `ts/index.ts:42` |
 | [`IndexDirectory`](views/types.ts.md#interface-IndexDirectory) | re-export | ×0 | ×0 | from ts/views/types.ts | `ts/index.ts:23` |
 | [`IndexFile`](views/types.ts.md#interface-IndexFile) | re-export | ×0 | ×0 | from ts/views/types.ts | `ts/index.ts:24` |
 | [`InterfaceKind`](notes/types.ts.md#interface-InterfaceKind) | re-export | ×0 | ×0 | from ts/notes/types.ts | `ts/index.ts:44` |
 | [`MapDetail`](views/types.ts.md#interface-MapDetail) | re-export | ×0 | ×0 | from ts/views/types.ts | `ts/index.ts:25` |
-| [`MapViewEntry`](views/types.ts.md#interface-MapViewEntry) | re-export | ×0 | ×0 | from ts/views/types.ts | `ts/index.ts:26` |
-| [`MapViewRequest`](views/types.ts.md#interface-MapViewRequest) | re-export | ×0 | ×0 | from ts/views/types.ts | `ts/index.ts:27` |
 | [`NOTE_READER_GUIDANCE`](notes/guidance.ts.md#interface-NOTE_READER_GUIDANCE) | re-export | ×0 | ×0 | from ts/notes/guidance.ts | `ts/index.ts:12` |
 | [`NOTE_WRITER_GUIDANCE`](notes/guidance.ts.md#interface-NOTE_WRITER_GUIDANCE) | re-export | ×0 | ×0 | from ts/notes/guidance.ts | `ts/index.ts:10` |
-| [`NoteRead`](notes/types.ts.md#interface-NoteRead) | re-export | ×0 | ×0 | from ts/notes/types.ts | `ts/index.ts:45` |
 | [`NoteText`](notes/types.ts.md#interface-NoteText) | re-export | ×0 | ×0 | from ts/notes/types.ts | `ts/index.ts:46` |
 | [`NoteVersion`](notes/types.ts.md#interface-NoteVersion) | re-export | ×0 | ×0 | from ts/notes/types.ts | `ts/index.ts:47` |
 | [`NoteWrite`](notes/types.ts.md#interface-NoteWrite) | re-export | ×0 | ×0 | from ts/notes/types.ts | `ts/index.ts:48` |
 | [`NotesConfirm`](notes/types.ts.md#interface-NotesConfirm) | re-export | ×0 | ×0 | from ts/notes/types.ts | `ts/index.ts:49` |
 | [`NotesReadOptions`](notes/types.ts.md#interface-NotesReadOptions) | re-export | ×0 | ×0 | from ts/notes/types.ts | `ts/index.ts:50` |
 | [`OVERVIEW_WRITER_GUIDANCE`](notes/guidance.ts.md#interface-OVERVIEW_WRITER_GUIDANCE) | re-export | ×0 | ×0 | from ts/notes/guidance.ts | `ts/index.ts:11` |
-| [`Overview`](types.ts.md#interface-Overview) | re-export | ×0 | ×0 | from ts/types.ts | `ts/index.ts:60` |
 | [`OverviewParts`](types.ts.md#interface-OverviewParts) | re-export | ×0 | ×0 | from ts/types.ts | `ts/index.ts:61` |
 | [`OverviewPartsWrite`](types.ts.md#interface-OverviewPartsWrite) | re-export | ×0 | ×0 | from ts/types.ts | `ts/index.ts:62` |
 | [`OverviewVersion`](types.ts.md#interface-OverviewVersion) | re-export | ×0 | ×0 | from ts/types.ts | `ts/index.ts:63` |
@@ -117,7 +126,6 @@ Invariants:
 | [`headCommit`](git.ts.md#interface-headCommit) | re-export | ×0 | ×0 | from ts/git.ts | `ts/index.ts:54` |
 | [`isRenderedPath`](module-map/tree.ts.md#interface-isRenderedPath) | re-export | ×0 | ×0 | from ts/module-map/tree.ts | `ts/index.ts:32` |
 | [`noteStates`](notes/read.ts.md#interface-noteStates) | re-export | ×0 | ×0 | from ts/notes/read.ts | `ts/index.ts:5` |
-| [`readMapViews`](views/views.ts.md#interface-readMapViews) | re-export | ×0 | ×0 | from ts/views/views.ts | `ts/index.ts:16` |
 | [`readModuleMap`](module-map/index.ts.md#interface-readModuleMap) | re-export | ×0 | ×0 | from ts/module-map/index.ts | `ts/index.ts:4` |
 | [`readNote`](notes/read.ts.md#interface-readNote) | re-export | ×0 | ×0 | from ts/notes/read.ts | `ts/index.ts:5` |
 | [`readNoteVersions`](notes/read.ts.md#interface-readNoteVersions) | re-export | ×0 | ×0 | from ts/notes/read.ts | `ts/index.ts:5` |
@@ -135,9 +143,15 @@ Invariants:
 
 <a id="interface-KnownRepository"></a>
 
-**`KnownRepository`** · `ts/index.ts:34` · re-export · ×5 files · ×10 uses
+**`KnownRepository`** · `ts/index.ts:34` · re-export · ×8 files · ×20 uses
 
 Defined in [`ts/store.ts`](store.ts.md#interface-KnownRepository)
+
+<a id="interface-FileState"></a>
+
+**`FileState`** · `ts/index.ts:41` · re-export · ×6 files · ×17 uses
+
+Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-FileState)
 
 <a id="interface-listRepositories"></a>
 
@@ -145,11 +159,11 @@ Defined in [`ts/store.ts`](store.ts.md#interface-KnownRepository)
 
 Defined in [`ts/store.ts`](store.ts.md#interface-listRepositories)
 
-<a id="interface-FileState"></a>
+<a id="interface-FileView"></a>
 
-**`FileState`** · `ts/index.ts:41` · re-export · ×3 files · ×15 uses
+**`FileView`** · `ts/index.ts:43` · re-export · ×3 files · ×3 uses
 
-Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-FileState)
+Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-FileView)
 
 <a id="interface-DirectoryView"></a>
 
@@ -157,15 +171,81 @@ Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-FileState)
 
 Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-DirectoryView)
 
-<a id="interface-FileView"></a>
+<a id="interface-Overview"></a>
 
-**`FileView`** · `ts/index.ts:43` · re-export · ×1 files · ×1 uses
+**`Overview`** · `ts/index.ts:60` · re-export · ×2 files · ×3 uses
 
-Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-FileView)
+Defined in [`ts/types.ts`](types.ts.md#interface-Overview)
+
+<a id="interface-resolveStore"></a>
+
+**`resolveStore`** · `ts/index.ts:34` · re-export · ×2 files · ×2 uses
+
+Defined in [`ts/store.ts`](store.ts.md#interface-resolveStore)
+
+<a id="interface-ContentHash"></a>
+
+**`ContentHash`** · `ts/index.ts:36` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-ContentHash)
+
+<a id="interface-DirectoryFull"></a>
+
+**`DirectoryFull`** · `ts/index.ts:19` · re-export · ×1 files · ×3 uses
+
+Defined in [`ts/views/types.ts`](views/types.ts.md#interface-DirectoryFull)
+
+<a id="interface-DirectoryMapView"></a>
+
+**`DirectoryMapView`** · `ts/index.ts:20` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/views/types.ts`](views/types.ts.md#interface-DirectoryMapView)
+
+<a id="interface-FileInterface"></a>
+
+**`FileInterface`** · `ts/index.ts:39` · re-export · ×1 files · ×5 uses
+
+Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-FileInterface)
+
+<a id="interface-FileMapView"></a>
+
+**`FileMapView`** · `ts/index.ts:22` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/views/types.ts`](views/types.ts.md#interface-FileMapView)
+
+<a id="interface-FileNote"></a>
+
+**`FileNote`** · `ts/index.ts:40` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-FileNote)
+
+<a id="interface-FileStatus"></a>
+
+**`FileStatus`** · `ts/index.ts:42` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-FileStatus)
+
+<a id="interface-MapViewEntry"></a>
+
+**`MapViewEntry`** · `ts/index.ts:26` · re-export · ×1 files · ×2 uses
+
+Defined in [`ts/views/types.ts`](views/types.ts.md#interface-MapViewEntry)
+
+<a id="interface-MapViewRequest"></a>
+
+**`MapViewRequest`** · `ts/index.ts:27` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/views/types.ts`](views/types.ts.md#interface-MapViewRequest)
+
+<a id="interface-NoteRead"></a>
+
+**`NoteRead`** · `ts/index.ts:45` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-NoteRead)
 
 <a id="interface-RepositorySnapshot"></a>
 
-**`RepositorySnapshot`** · `ts/index.ts:51` · re-export · ×1 files · ×1 uses
+**`RepositorySnapshot`** · `ts/index.ts:51` · re-export · ×1 files · ×7 uses
 
 Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-RepositorySnapshot)
 
@@ -177,13 +257,19 @@ Defined in [`ts/types.ts`](types.ts.md#interface-StaleReason)
 
 <a id="interface-StoreOptions"></a>
 
-**`StoreOptions`** · `ts/index.ts:69` · re-export · ×1 files · ×1 uses
+**`StoreOptions`** · `ts/index.ts:69` · re-export · ×1 files · ×2 uses
 
 Defined in [`ts/types.ts`](types.ts.md#interface-StoreOptions)
 
+<a id="interface-readMapViews"></a>
+
+**`readMapViews`** · `ts/index.ts:16` · re-export · ×1 files · ×1 uses
+
+Defined in [`ts/views/views.ts`](views/views.ts.md#interface-readMapViews)
+
 <a id="interface-readRepository"></a>
 
-**`readRepository`** · `ts/index.ts:8` · re-export · ×1 files · ×1 uses
+**`readRepository`** · `ts/index.ts:8` · re-export · ×1 files · ×4 uses
 
 Defined in [`ts/notes/snapshot.ts`](notes/snapshot.ts.md#interface-readRepository)
 
@@ -192,12 +278,6 @@ Defined in [`ts/notes/snapshot.ts`](notes/snapshot.ts.md#interface-readRepositor
 **`repoStoreName`** · `ts/index.ts:54` · re-export · ×1 files · ×1 uses
 
 Defined in [`ts/git.ts`](git.ts.md#interface-repoStoreName)
-
-<a id="interface-resolveStore"></a>
-
-**`resolveStore`** · `ts/index.ts:34` · re-export · ×1 files · ×1 uses
-
-Defined in [`ts/store.ts`](store.ts.md#interface-resolveStore)
 
 <a id="interface-AffectedTests"></a>
 
@@ -223,24 +303,6 @@ Defined in [`ts/types.ts`](types.ts.md#interface-Author)
 
 Defined in [`ts/types.ts`](types.ts.md#interface-ChangeRow)
 
-<a id="interface-ContentHash"></a>
-
-**`ContentHash`** · `ts/index.ts:36` · re-export · ×0 files · ×0 uses
-
-Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-ContentHash)
-
-<a id="interface-DirectoryFull"></a>
-
-**`DirectoryFull`** · `ts/index.ts:19` · re-export · ×0 files · ×0 uses
-
-Defined in [`ts/views/types.ts`](views/types.ts.md#interface-DirectoryFull)
-
-<a id="interface-DirectoryMapView"></a>
-
-**`DirectoryMapView`** · `ts/index.ts:20` · re-export · ×0 files · ×0 uses
-
-Defined in [`ts/views/types.ts`](views/types.ts.md#interface-DirectoryMapView)
-
 <a id="interface-DirectoryPath"></a>
 
 **`DirectoryPath`** · `ts/index.ts:59` · re-export · ×0 files · ×0 uses
@@ -258,30 +320,6 @@ Defined in [`ts/views/types.ts`](views/types.ts.md#interface-DirectoryState)
 **`FileEntry`** · `ts/index.ts:38` · re-export · ×0 files · ×0 uses
 
 Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-FileEntry)
-
-<a id="interface-FileInterface"></a>
-
-**`FileInterface`** · `ts/index.ts:39` · re-export · ×0 files · ×0 uses
-
-Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-FileInterface)
-
-<a id="interface-FileMapView"></a>
-
-**`FileMapView`** · `ts/index.ts:22` · re-export · ×0 files · ×0 uses
-
-Defined in [`ts/views/types.ts`](views/types.ts.md#interface-FileMapView)
-
-<a id="interface-FileNote"></a>
-
-**`FileNote`** · `ts/index.ts:40` · re-export · ×0 files · ×0 uses
-
-Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-FileNote)
-
-<a id="interface-FileStatus"></a>
-
-**`FileStatus`** · `ts/index.ts:42` · re-export · ×0 files · ×0 uses
-
-Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-FileStatus)
 
 <a id="interface-IndexDirectory"></a>
 
@@ -307,18 +345,6 @@ Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-InterfaceKind)
 
 Defined in [`ts/views/types.ts`](views/types.ts.md#interface-MapDetail)
 
-<a id="interface-MapViewEntry"></a>
-
-**`MapViewEntry`** · `ts/index.ts:26` · re-export · ×0 files · ×0 uses
-
-Defined in [`ts/views/types.ts`](views/types.ts.md#interface-MapViewEntry)
-
-<a id="interface-MapViewRequest"></a>
-
-**`MapViewRequest`** · `ts/index.ts:27` · re-export · ×0 files · ×0 uses
-
-Defined in [`ts/views/types.ts`](views/types.ts.md#interface-MapViewRequest)
-
 <a id="interface-NOTE_READER_GUIDANCE"></a>
 
 **`NOTE_READER_GUIDANCE`** · `ts/index.ts:12` · re-export · ×0 files · ×0 uses
@@ -330,12 +356,6 @@ Defined in [`ts/notes/guidance.ts`](notes/guidance.ts.md#interface-NOTE_READER_G
 **`NOTE_WRITER_GUIDANCE`** · `ts/index.ts:10` · re-export · ×0 files · ×0 uses
 
 Defined in [`ts/notes/guidance.ts`](notes/guidance.ts.md#interface-NOTE_WRITER_GUIDANCE)
-
-<a id="interface-NoteRead"></a>
-
-**`NoteRead`** · `ts/index.ts:45` · re-export · ×0 files · ×0 uses
-
-Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-NoteRead)
 
 <a id="interface-NoteText"></a>
 
@@ -372,12 +392,6 @@ Defined in [`ts/notes/types.ts`](notes/types.ts.md#interface-NotesReadOptions)
 **`OVERVIEW_WRITER_GUIDANCE`** · `ts/index.ts:11` · re-export · ×0 files · ×0 uses
 
 Defined in [`ts/notes/guidance.ts`](notes/guidance.ts.md#interface-OVERVIEW_WRITER_GUIDANCE)
-
-<a id="interface-Overview"></a>
-
-**`Overview`** · `ts/index.ts:60` · re-export · ×0 files · ×0 uses
-
-Defined in [`ts/types.ts`](types.ts.md#interface-Overview)
 
 <a id="interface-OverviewParts"></a>
 
@@ -498,12 +512,6 @@ Defined in [`ts/module-map/tree.ts`](module-map/tree.ts.md#interface-isRenderedP
 **`noteStates`** · `ts/index.ts:5` · re-export · ×0 files · ×0 uses
 
 Defined in [`ts/notes/read.ts`](notes/read.ts.md#interface-noteStates)
-
-<a id="interface-readMapViews"></a>
-
-**`readMapViews`** · `ts/index.ts:16` · re-export · ×0 files · ×0 uses
-
-Defined in [`ts/views/views.ts`](views/views.ts.md#interface-readMapViews)
 
 <a id="interface-readModuleMap"></a>
 

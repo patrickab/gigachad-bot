@@ -34,18 +34,29 @@ Invariants:
 - [`ts/notes/read.ts`](../notes/read.ts.md)
 - [`ts/notes/snapshot.ts`](../notes/snapshot.ts.md)
 - [`ts/pages/page.ts`](../pages/page.ts.md)
+- [`ts/visualize/graph.ts`](../visualize/graph.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`readTree`](#interface-readTree) | function | ×4 | ×4 | Read the whole repository's module tree from the index. | `ts/module-map/tree.ts:87-90` |
 | [`ModuleTree`](#interface-ModuleTree) | interface | ×3 | ×9 |  | `ts/module-map/tree.ts:33-36` |
-| [`readTree`](#interface-readTree) | function | ×3 | ×3 | Read the whole repository's module tree from the index. | `ts/module-map/tree.ts:87-90` |
 | [`readTreeAt`](#interface-readTreeAt) | function | ×3 | ×3 | The module tree of `commit`: the rule of readTree on the tree and the .repomapignore of that commit. | `ts/module-map/tree.ts:99-105` |
 | [`isRenderedPath`](#interface-isRenderedPath) | function | ×1 | ×0 | Whether the repository-relative POSIX `path` is a file the map render writes at its default location. | `ts/module-map/tree.ts:24-26` |
 | [`isTestFile`](#interface-isTestFile) | function | ×1 | ×2 | Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder. | `ts/module-map/tree.ts:57-63` |
 | [`readGraphFiles`](#interface-readGraphFiles) | function | ×1 | ×1 | Every file of the index minus `.docs/` files and what .repomapignore excludes, test files included, sorted. | `ts/module-map/tree.ts:93-96` |
 | [`isDocumentationPath`](#interface-isDocumentationPath) | function | ×0 | ×0 | Whether the repository-relative POSIX `path` lies under the root's `.docs/` folder. | `ts/module-map/tree.ts:29-31` |
+
+<a id="interface-readTree"></a>
+
+**`readTree`** · `ts/module-map/tree.ts:87-90` · function · ×4 files · ×4 uses
+
+```ts
+export async function readTree(repositoryDir: string): Promise<ModuleTree>
+```
+
+Read the whole repository's module tree from the index.
 
 <a id="interface-ModuleTree"></a>
 
@@ -54,16 +65,6 @@ Invariants:
 ```ts
 export interface ModuleTree
 ```
-
-<a id="interface-readTree"></a>
-
-**`readTree`** · `ts/module-map/tree.ts:87-90` · function · ×3 files · ×3 uses
-
-```ts
-export async function readTree(repositoryDir: string): Promise<ModuleTree>
-```
-
-Read the whole repository's module tree from the index.
 
 <a id="interface-readTreeAt"></a>
 

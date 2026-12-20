@@ -18,7 +18,6 @@ import type { ExplorerApp, ExplorerEvent } from "./app.ts";
 import { $, insertHtml } from "./dom.ts";
 import { type TreeEntry, type TreeRow, buildTree, visibleRows } from "./sidebar-lib.ts";
 
-
 const chevronSvg = (size: number): string =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>`;
 const SEARCH_ICON =

@@ -1,6 +1,7 @@
 /** Tests of the sidebar's pure logic: the tree model's nesting and order, the visible rows and a selection's ancestors. */
 import { describe, expect, test } from "bun:test";
-import { ancestorIds, buildTree, type TreeEntry, visibleRows } from "./sidebar-lib.ts";
+import { ancestorIds } from "../client-lib.ts";
+import { buildTree, type TreeEntry, visibleRows } from "./sidebar-lib.ts";
 import { directoryNode, fileNode, withNodes } from "./test-fixtures.ts";
 
 const graph = withNodes([

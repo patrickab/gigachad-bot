@@ -47,32 +47,32 @@ State:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`resolveStore`](#interface-resolveStore) | function | ×7 | ×13 | The store of the repository `repositoryDir` is in; creates nothing but the checkout record and its directory. | `ts/store.ts:51-57` |
-| [`KnownRepository`](#interface-KnownRepository) | interface | ×6 | ×10 | A repository repo-map was used for: a store under the memory-store root that holds a checkout record. | `ts/store.ts:41-48` |
+| [`KnownRepository`](#interface-KnownRepository) | interface | ×9 | ×20 | A repository repo-map was used for: a store under the memory-store root that holds a checkout record. | `ts/store.ts:41-48` |
+| [`resolveStore`](#interface-resolveStore) | function | ×8 | ×14 | The store of the repository `repositoryDir` is in; creates nothing but the checkout record and its directory. | `ts/store.ts:51-57` |
 | [`listRepositories`](#interface-listRepositories) | function | ×5 | ×5 | Every known repository under the root (default memory-store's), sorted by name by code unit. | `ts/store.ts:82-89` |
 | [`ResolvedStore`](#interface-ResolvedStore) | interface | ×4 | ×15 |  | `ts/store.ts:35-38` |
 | [`prepareStoreForAppend`](#interface-prepareStoreForAppend) | function | ×2 | ×2 | Make `store` ready for its first append. | `ts/store.ts:107-109` |
 | [`readStoreLog`](#interface-readStoreLog) | function | ×2 | ×4 | The items of a store log after checking every line; a missing file has none. | `ts/store.ts:112-116` |
 
-<a id="interface-resolveStore"></a>
-
-**`resolveStore`** · `ts/store.ts:51-57` · function · ×7 files · ×13 uses
-
-```ts
-export async function resolveStore(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<ResolvedStore>
-```
-
-The store of the repository `repositoryDir` is in; creates nothing but the checkout record and its directory.
-
 <a id="interface-KnownRepository"></a>
 
-**`KnownRepository`** · `ts/store.ts:41-48` · interface · ×6 files · ×10 uses
+**`KnownRepository`** · `ts/store.ts:41-48` · interface · ×9 files · ×20 uses
 
 ```ts
 export interface KnownRepository
 ```
 
 A repository repo-map was used for: a store under the memory-store root that holds a checkout record.
+
+<a id="interface-resolveStore"></a>
+
+**`resolveStore`** · `ts/store.ts:51-57` · function · ×8 files · ×14 uses
+
+```ts
+export async function resolveStore(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<ResolvedStore>
+```
+
+The store of the repository `repositoryDir` is in; creates nothing but the checkout record and its directory.
 
 <a id="interface-listRepositories"></a>
 

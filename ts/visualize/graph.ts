@@ -7,8 +7,7 @@
  * - Relies on the snapshot holding every ancestor directory of a shown file, so every node's parent is a node
  * - A repository is read by its name only as an entry of `listRepositories`, selected by equality: the name is never
  *   joined into a path. An unknown or unavailable name throws `RepositoryNotFoundError`, any other failure is a failed read
- * - A node's page is the view of ts/views at detail full (`readMapViews`, or `directoryMapViewOf` over the same snapshot
- *   for the export); a node id that names no directory (resp. file) of the map throws `NodeNotFoundError`
+ * - A node's page is the view of ts/views at detail full (`readMapViews`, or one read snapshot for the server and the export); a node id that names no directory (resp. file) of the map throws `NodeNotFoundError`
  * - The search index is derived from the graph's nodes, so its ids and summaries are the graph's; its text leaves out
  *   path and summary, which the client ranks from `id` and `summary`
  * - createRepositoryReader (the server's) keeps one snapshot per repository and answers pages and the search index
@@ -23,7 +22,7 @@
 import { createHash } from "node:crypto";
 import type { Dirent } from "node:fs";
 import { lstat, readdir, readFile, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { CACHE_DIRECTORY } from "../analysis/cache.ts";
 import { listRepositories, readMapViews, readRepository, repoStoreName, resolveStore } from "../index.ts";
 import type { ContentHash, DirectoryView, FileView, KnownRepository, MapViewEntry, MapViewRequest, RepositorySnapshot, StoreOptions } from "../index.ts";
@@ -33,7 +32,7 @@ import { directoryMapViewOf, directoryStateOf, fullFileMapViewOf, interfacesOfFi
 import type { DirectoryNode, FileNode, MapEdge, MapGraph, MapNode, NodePage, SearchEntry, SearchIndex } from "./types.ts";
 
 const ROOT_DIRECTORY_ID = "/";
-const GIT_INDEX_PATH = ".git/index";
+const GIT_ENTRY = ".git";
 const IGNORE_FILE_NAME = ".repomapignore";
 
 function compareByCodeUnit(left: string, right: string): number {
@@ -173,17 +172,10 @@ export async function readKnownRepositoryDocuments(repository: KnownRepository, 
   const repositoryDir = repository.checkoutDir;
   const options = { store: repository.name, root };
   const snapshot = await readRepository(repositoryDir, options);
-  const filePaths = snapshot.files.map((file) => file.path);
-  const [bytesByPath, fileEntries] = await Promise.all([
-    fileSizesOf(repositoryDir, snapshot),
-    readMapViews(repositoryDir, { files: filePaths, detail: "full" }, options),
-  ]);
-  const graph = graphOf(snapshot, repository.name, bytesByPath);
-  const fileEntriesByPath = new Map(fileEntries.map((entry) => [entry.path, entry] as const));
-  const pageEntries = graph.nodes.map((node): [string, NodePage] => {
-    const entry = node.kind === "file" ? (fileEntriesByPath.get(node.path) ?? unknownEntry(node.path)) : directoryMapViewOf(snapshot, node.path, "full");
-    return [node.id, pageOf(entry, node.id)];
-  });
+  const graph = graphOf(snapshot, repository.name, await fileSizesOf(repositoryDir, snapshot));
+  const pageEntries = await Promise.all(
+    graph.nodes.map(async (node): Promise<[string, NodePage]> => [node.id, await snapshotPageOf(snapshot, repositoryDir, node.id)]),
+  );
   return { graph, pages: Object.fromEntries(pageEntries), searchIndex: searchIndexOf(snapshot, repository.name) };
 }
 
@@ -225,7 +217,6 @@ async function findListedRepository(name: string, root: string | undefined): Pro
 export async function readRepositoryGraph(name: string, root?: string): Promise<MapGraph> {
   return readKnownRepositoryGraph(await findListedRepository(name, root), root);
 }
-
 
 /** The search index of the repository listed as `name` under `root`. */
 export async function readRepositorySearchIndex(name: string, root?: string): Promise<SearchIndex> {
@@ -349,9 +340,25 @@ async function isUnchanged(kept: KeptRead): Promise<boolean> {
   return treeListFingerprint + (await contentFingerprintOf(kept)) === kept.fingerprint;
 }
 
-/** What the module tree's file list is read from: the git index (a listed checkout is primary, so `.git/` is its git directory) and .repomapignore. */
-function treeListFingerprintOf(checkoutDir: string): Promise<string> {
-  return statLinesOf([join(checkoutDir, GIT_INDEX_PATH), join(checkoutDir, IGNORE_FILE_NAME)]);
+/** What the module tree's file list is read from: the git index and .repomapignore. */
+async function treeListFingerprintOf(checkoutDir: string): Promise<string> {
+  const gitDirectory = await gitDirectoryOf(checkoutDir);
+  return statLinesOf([join(gitDirectory, "index"), join(checkoutDir, IGNORE_FILE_NAME)]);
+}
+
+/** The git directory of a checkout: `.git/`, or the one a linked worktree's `.git` file points to. */
+async function gitDirectoryOf(checkoutDir: string): Promise<string> {
+  const gitEntry = join(checkoutDir, GIT_ENTRY);
+  let pointer: string;
+  try {
+    pointer = await readFile(gitEntry, "utf8");
+  } catch (error) {
+    // EISDIR: a primary checkout, `.git` is the directory; a missing one is reported by the index stat
+    if (isMissingFileError(error) || (error as NodeJS.ErrnoException).code === "EISDIR") return gitEntry;
+    throw error;
+  }
+  const gitDirectory = /^gitdir: (.+)$/m.exec(pointer)?.[1];
+  return gitDirectory === undefined ? gitEntry : resolve(checkoutDir, gitDirectory.trim());
 }
 
 /** The tree's files on disk and every file of the store but its parse cache (notes, overviews, legacy logs). */
