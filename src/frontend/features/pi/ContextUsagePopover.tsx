@@ -1,3 +1,9 @@
+// The top bar's context readout as a trigger, opening what a Pi session's context is made of (the breakdown of ./contextUsage).
+// - Shows the window as a bar, then the prompt and conversation parts; system prompt sections, context files and tools unfold below
+//   their rows. Tools unfold by origin (built-in, then MCP per server, via `toolGroups`) once any is an MCP tool
+// - Hovering a row or a bar segment singles it out in both
+// - Token counts are the extension's estimates; an item's tokens use its part's own chars-per-token ratio
+// - The list stays mounted while an item is inspected, so expanded rows survive; only the scroll position is restored
 "use client"
 
 import { ArrowLeft, ChevronRight } from "lucide-react"
@@ -5,13 +11,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
 import { cn } from "@/lib/utils"
-import { contextBar, formatCount, formatShare, type ContextBarSegment, type ContextBreakdown, type ContextCategory, type ContextCategoryId, type ContextItem } from "./contextUsage"
-
-/**
- * The context readout as a trigger, opening what the session's context is made of (`contextUsage.ts`): the window as a bar (parts, free
- * space, compaction buffer with the auto-compact mark), then the prompt and conversation parts with their exact characters, the system
- * prompt sections, context files and tools unfolding below their rows. Hovering a row or a segment singles it out in both.
- */
+import { contextBar, formatCount, formatShare, toolGroups, type ContextBarSegment, type ContextBreakdown, type ContextCategory, type ContextCategoryId, type ContextItem } from "./contextUsage"
 
 /** Muted, separable hues: cool for the prompt, warm for the conversation. `other` stays ink. */
 const HUE: Partial<Record<ContextCategoryId, number>> = {
@@ -97,6 +97,11 @@ function CategoryRow({ category, total, highlight, onHighlight, onInspect }: {
   const dimmed = highlight !== null && highlight !== category.id
   const images = category.images > 0 ? ` · ${category.images} img` : ""
   const itemTokens = (chars: number) => (category.chars > 0 ? Math.round(chars * (category.tokens / category.chars)) : 0)
+  // Tools unfold by origin (built-in, then each MCP server) once any is an MCP tool.
+  const groups = category.id === "tools" ? toolGroups(category) : []
+  const itemLine = (item: ContextItem) => (
+    <ItemLine key={item.name} item={item} tokens={itemTokens(item.chars)} onInspect={item.text === undefined ? undefined : () => onInspect({ category, item })} />
+  )
   const body: ReactNode = <>
     <span aria-hidden="true" className="absolute inset-y-0.5 left-0 rounded-sm opacity-20" style={{ width: `${(category.tokens / Math.max(total, 1)) * 100}%`, backgroundColor: color }} />
     <span aria-hidden="true" className="relative size-2 shrink-0 rounded-[3px]" style={{ backgroundColor: color }} />
@@ -121,26 +126,39 @@ function CategoryRow({ category, total, highlight, onHighlight, onInspect }: {
       ) : <div className={rowClass} {...hover}>{body}</div>}
       {open && (
         <ul className="mb-1 ml-[1.15rem] border-l border-divider pl-2.5 pr-[3.125rem]">
-          {items.map((item) => {
-            const content = <>
-              <span className="min-w-0 flex-1 truncate text-left font-mono text-ink-subtle" title={item.name}>{item.name}</span>
-              <span className="shrink-0 font-mono tabular-nums text-ink-muted">{formatCount(itemTokens(item.chars))}</span>
-            </>
-            return (
-              <li key={item.name}>
-                {item.text !== undefined ? (
-                  <button
-                    type="button"
-                    aria-label={`Inspect ${item.name}`}
-                    onClick={() => onInspect({ category, item })}
-                    className="flex h-5 w-full items-center gap-2 rounded px-1 -mx-1 text-[11px] hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-divider-strong"
-                  >{content}</button>
-                ) : <div className="flex h-5 items-center gap-2 text-[11px]">{content}</div>}
-              </li>
-            )
-          })}
+          {groups.length > 1
+            ? groups.map((group) => (
+                <li key={group.server ?? ""}>
+                  <div className="flex h-5 items-center gap-2 text-[10px] font-medium uppercase tracking-wider text-ink-faint">
+                    <span className="min-w-0 flex-1 truncate">{group.server === null ? "Built-in" : `MCP · ${group.server}`}</span>
+                    <span className="shrink-0 font-mono normal-case tracking-normal tabular-nums">{formatCount(group.tokens)} · {formatShare(group.tokens, total)}</span>
+                  </div>
+                  <ul>{group.items.map(itemLine)}</ul>
+                </li>
+              ))
+            : items.map(itemLine)}
         </ul>
       )}
+    </li>
+  )
+}
+
+/** One part of a category: its name and tokens, a button inspecting its text when the extension sent it. */
+function ItemLine({ item, tokens, onInspect }: { item: ContextItem; tokens: number; onInspect?: () => void }) {
+  const content = <>
+    <span className="min-w-0 flex-1 truncate text-left font-mono text-ink-subtle" title={item.name}>{item.name}</span>
+    <span className="shrink-0 font-mono tabular-nums text-ink-muted">{formatCount(tokens)}</span>
+  </>
+  return (
+    <li>
+      {onInspect ? (
+        <button
+          type="button"
+          aria-label={`Inspect ${item.name}`}
+          onClick={onInspect}
+          className="flex h-5 w-full items-center gap-2 rounded px-1 -mx-1 text-[11px] hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-divider-strong"
+        >{content}</button>
+      ) : <div className="flex h-5 items-center gap-2 text-[11px]">{content}</div>}
     </li>
   )
 }

@@ -1,11 +1,15 @@
 /**
- * gigachad's role files (`roles/*.role.md`, contract role-files): each loads, `coding` reaches pi-host's gateway, and
- * every `workbench-<kind>` role mirrors `coding` plus its kind's prompt (the role format has no include).
+ * gigachad's role files (`roles/*.role.md`, contract role-files): each loads, `coding` reaches pi-host's gateway and
+ * gives each harness its own instruction file through `roleSession`, and every `workbench-<kind>` role mirrors
+ * `coding` plus its kind's prompt (the role format has no include).
  */
 import { describe, expect, test } from "bun:test";
-import { access, readdir, readFile } from "node:fs/promises";
+import { access, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { loadRole } from "harness-bridge";
+import type { ToolServer } from "harness-bridge/tools";
+import { roleSession } from "../src/engine/roleDefinition.ts";
 import { GATEWAY_EXTENSION } from "../src/gateway/extension.ts";
 
 const ROLES_DIR = resolve(import.meta.dir, "../../roles");
@@ -16,6 +20,19 @@ const WORKBENCH_KINDS = ["latex", "markdown", "notebook", "pdf", "canvas"];
 const OMP_TOOL_WORDS = ["glob", "`cp`", "shell (", ".omp/", "sed", "perl"];
 
 const roleFiles = (await readdir(ROLES_DIR)).filter((name) => name.endsWith(".role.md"));
+
+/** A temporary workspace holding an `AGENTS.md`. */
+async function workspaceWithGuide(): Promise<string> {
+  const workspace = await mkdtemp(join(tmpdir(), "role-workspace-"));
+  await writeFile(join(workspace, "AGENTS.md"), "# Workspace guide\n");
+  return workspace;
+}
+
+/** A tool server named like pi-host's whose grants hold a fixed MCP entry; nothing listens. */
+function fakeToolServer(): ToolServer {
+  const grant = { mcpServer: { name: "gigachad", url: "http://127.0.0.1:1/mcp" }, bind: async () => {}, revoke: async () => {} };
+  return { name: "gigachad", url: "http://127.0.0.1:1", issue: () => grant, revoke: async () => {}, wake: async () => {}, close: async () => {} };
+}
 
 describe("role files", () => {
   test("the roles folder holds role files", () => {
@@ -45,7 +62,8 @@ describe("role files", () => {
     expect(workbench.defaults).toEqual(coding.defaults);
     expect(workbench.tools).toEqual(coding.tools);
     expect(workbench.skills).toEqual(coding.skills);
-    expect(workbench.harnessExtras[PI_HARNESS]).toEqual(coding.harnessExtras[PI_HARNESS]);
+    expect(workbench.harnessExtras).toEqual(coding.harnessExtras);
+    expect(workbench.harnessContextFiles).toEqual(coding.harnessContextFiles);
     expect(workbench.contextFiles).toEqual([...coding.contextFiles, { root: "role", path: kindPrompt }]);
   });
 
@@ -56,6 +74,26 @@ describe("role files", () => {
       expect(text).not.toContain("{{");
       for (const word of OMP_TOOL_WORDS) expect(text).not.toContain(word);
     }
+  });
+
+  test.each([
+    [PI_HARNESS, join(homedir(), ".pi/agent/AGENTS.md")],
+    ["claude-bare", join(homedir(), ".claude/CLAUDE.md")],
+  ])("coding on %s gets its own instruction file, then the workspace's AGENTS.md", async (harness, instructionFile) => {
+    const workspace = await workspaceWithGuide();
+    const { input } = await roleSession("coding", { workspace, harness }, ROLES_DIR, fakeToolServer());
+    const { contextFiles } = input.agent as { contextFiles: { path: string }[] };
+    expect(contextFiles).toEqual([{ path: instructionFile }, { path: join(workspace, "AGENTS.md") }]);
+  });
+
+  test("coding's Pi extras carry its agent-dir entries and settings keys, with absolute extensions", async () => {
+    const workspace = await workspaceWithGuide();
+    const { input } = await roleSession("coding", { workspace, harness: PI_HARNESS }, ROLES_DIR, fakeToolServer());
+    const { extras } = input.agent as { extras: { extensions: string[]; agentDirEntries: string[]; settingsKeys: string[] } };
+    expect(extras.agentDirEntries).toEqual(expect.arrayContaining(["context-prune", "context-usage-ratios.json", "extensions/pi-rtk-optimizer"]));
+    expect(extras.settingsKeys).toEqual(["tinyModel"]);
+    expect(extras.extensions).toContain(GATEWAY_EXTENSION);
+    expect(extras.extensions.every((path) => path.startsWith("/"))).toBe(true);
   });
 
   test("the latex prompt reads the template sets from the lead line", async () => {

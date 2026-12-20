@@ -5,8 +5,9 @@
  * - Consumes the extension's `context_usage` widget: one line, the event `{type: "context_usage", version: 1, breakdown}` as JSON.
  *   pi-host keeps the last one in the attach snapshot's `ui.widgets`, live `setWidget` records replace it. On a thread, each
  *   `setWidget` is a Pi harness item `widget/context_usage` with the lines in its payload: the latest one counts
- * - Provides the wire shapes, `parseContextUsage` (lenient: unknown fields ignored, a malformed line is no breakdown) and `contextBar`,
- *   the window as shares for the popover's bar
+ * - Provides the wire shapes, `parseContextUsage` (lenient: unknown fields ignored, a malformed line is no breakdown), `contextBar`,
+ *   the window as shares for the popover's bar, and `toolGroups`, the tools part split into built-in tools and MCP tools per server
+ * - An MCP tool is declared to the model as `mcp__<server>__<tool>` (the engine's Pi threads); every other tool name is built in
  * - Characters are exact. A category's `tokens` is the extension's estimate: once Pi measured, `usedTokens` split by character share
  *   (so they add up to it), before that the model's learned chars per token. The bar splits `usedTokens` by character share
  */
@@ -148,6 +149,46 @@ export function contextBar(breakdown: ContextBreakdown): ContextBar {
     measured: true,
     compactAt: compaction.enabled ? 1 - compaction.reserveTokens / contextWindow : null,
   }
+}
+
+const MCP_TOOL_NAME = /^mcp__(.+?)__(.+)$/
+
+/** The tools of one origin: Pi's built-in and extension tools (`server` null), or one MCP server's, items named by tool. */
+export interface ToolGroup {
+  server: string | null
+  chars: number
+  /** The tools part's tokens by this group's share of the items' characters: the groups' tokens add up to the part's. */
+  tokens: number
+  /** Largest first. */
+  items: ContextItem[]
+}
+
+/** The `tools` part's items grouped by origin: built-in first, then MCP servers, largest first. Empty without items. */
+export function toolGroups(tools: ContextCategory): ToolGroup[] {
+  const byServer = new Map<string | null, ContextItem[]>([[null, []]])
+  for (const item of tools.items ?? []) {
+    const mcpTool = MCP_TOOL_NAME.exec(item.name)
+    const server = mcpTool ? mcpTool[1]! : null
+    const groupItem = mcpTool ? { ...item, name: mcpTool[2]! } : item
+    byServer.set(server, [...(byServer.get(server) ?? []), groupItem])
+  }
+  const groups = [...byServer]
+    .filter(([, items]) => items.length > 0)
+    .map(([server, items]) => ({
+      server,
+      chars: items.reduce((sum, item) => sum + item.chars, 0),
+      items: items.toSorted((a, b) => b.chars - a.chars),
+    }))
+    .toSorted((a, b) => Number(a.server !== null) - Number(b.server !== null) || b.chars - a.chars)
+  const itemChars = groups.reduce((sum, group) => sum + group.chars, 0)
+  // Rounding the running total keeps every group's tokens whole and their sum exactly the part's.
+  const tokensThrough = (chars: number) => (itemChars > 0 ? Math.round((chars / itemChars) * tools.tokens) : 0)
+  let charsBefore = 0
+  return groups.map((group) => {
+    const tokens = tokensThrough(charsBefore + group.chars) - tokensThrough(charsBefore)
+    charsBefore += group.chars
+    return { ...group, tokens }
+  })
 }
 
 /** `950`, `11.5k`, `388k`, `1.05M`: three significant digits at most. */

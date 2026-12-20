@@ -9,6 +9,8 @@
 // - A Pi tab on an agent thread shows its harness choice before the thinking level, and its cost and cached share from the
 //   thread's usage (`ThreadComposerUsage`, `useThreadUsage` of features/threads); a harness without cost shows the cached share only.
 //   A Pi tab adds its subagents' and factory agents' cost in brackets (`subCost`), a docked thread does not
+// - Context readout: a Pi breakdown opens `ContextUsagePopover`; a thread on another harness (Claude Code) has a total only, which its
+//   readout's tooltip notes
 "use client"
 
 import { Factory, LoaderCircle } from "lucide-react"
@@ -23,6 +25,7 @@ import { catalogOffering, gatewayModelId, selectorIdOf } from "@/lib/models"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
 import { formatKnown, type FactoryAgentRow, type MaybeKnown } from "@/lib/domain/factory"
 import { baseName } from "@/lib/paths"
+import { PI_HARNESS } from "@/lib/domain/threads"
 import type { PiModel } from "./types"
 import type { ContextBreakdown } from "./contextUsage"
 import { ContextUsagePopover } from "./ContextUsagePopover"
@@ -144,6 +147,8 @@ export function cacheHitRate(tokens: PiSessionStats["tokens"]): number | null {
   return prompt > 0 ? tokens.cacheRead / prompt : null
 }
 
+const NO_BREAKDOWN_NOTE = "The harness reports the context total only, no tool breakdown"
+
 const Dot = () => <span aria-hidden="true" className="px-1.5 text-ink-subtle">·</span>
 
 function formatCached(rate: number | null) {
@@ -187,10 +192,16 @@ function ActiveAgentsPopover({ agents, count, openAgentWindow }: { agents: reado
 /**
  * The top bar's readout as one line, `⟳2 · 62.8k (6%)`: running factory agents (only while some run), context tokens and use (F3)
  * toned by `contextTone`. Cost and cached share are in `PiComposerUsage`. Nothing before Pi reports them.
- * With `context` the context part opens its breakdown (`ContextUsagePopover`); with `activeAgents` and an agent window host the count
- * opens the agents' rows.
+ * With `context` the context part opens its breakdown (`ContextUsagePopover`); without it, a thread on another `harness` than Pi (Claude
+ * Code reports a total only) notes so on the readout. With `activeAgents` and an agent window host the count opens the agents' rows.
  */
-export function PiUsage({ stats, context, activeAgents }: { stats: PiUsageStats | null; context?: ContextBreakdown | null; activeAgents?: readonly FactoryAgentRow[] }) {
+export function PiUsage({ stats, context, activeAgents, harness }: {
+  stats: PiUsageStats | null
+  context?: ContextBreakdown | null
+  activeAgents?: readonly FactoryAgentRow[]
+  /** The thread's harness; absent for a Pi session. */
+  harness?: string
+}) {
   const compact = useTopBarFit()?.right ?? false
   const openAgentWindow = useAgentWindow()
   if (!stats) return null
@@ -205,6 +216,7 @@ export function PiUsage({ stats, context, activeAgents }: { stats: PiUsageStats 
   ].filter(Boolean).join(", ")
   const readout = usage && <><TopBarExtra collapsed={compact}>{`${tokens} (`}</TopBarExtra>{percent}<TopBarExtra collapsed={compact}>)</TopBarExtra></>
   const tone = usage ? `inline-flex items-center ${contextTone(usage.tokens)}` : ""
+  const isTotalOnlyHarness = harness !== undefined && harness !== PI_HARNESS
   const activeCount = <span className="flex items-center gap-1"><LoaderCircle size={11} aria-hidden="true" className="animate-spin" />{active}</span>
   return (
     <span aria-label={label} className="flex shrink-0 items-center whitespace-nowrap px-3 text-xs tabular-nums text-ink-muted">
@@ -213,7 +225,7 @@ export function PiUsage({ stats, context, activeAgents }: { stats: PiUsageStats 
         : activeCount}{usage && <Dot />}</>}
       {usage && (context
         ? <ContextUsagePopover breakdown={context} triggerContent={readout} triggerLabel={`Context breakdown, ${contextLabel}`} triggerClassName={tone} />
-        : <span className={tone}>{readout}</span>)}
+        : <span className={tone} title={isTotalOnlyHarness ? NO_BREAKDOWN_NOTE : undefined}>{readout}</span>)}
     </span>
   )
 }
@@ -290,7 +302,7 @@ export function PiTopBar({ slots, header, controls, harnessChoice, modelProps }:
     {slots.model && createPortal(<>
       {shown && <PiModelDropdown controls={shown} modelProps={modelProps} chatColumn={header?.column} />}
     </>, slots.model)}
-    {slots.usage && header && createPortal(<PiUsage stats={header.controls.stats} context={header.controls.context} activeAgents={header.activeAgents} />, slots.usage)}
+    {slots.usage && header && createPortal(<PiUsage stats={header.controls.stats} context={header.controls.context} activeAgents={header.activeAgents} harness={header.harnessChoice?.harness} />, slots.usage)}
     {slots.brainstorm && header?.onOpenFactory && createPortal(<FactoryButton onClick={header.onOpenFactory} />, slots.brainstorm)}
   </>
 }
@@ -377,7 +389,7 @@ export function PiPanelBar({ header, modelProps, actions }: { header: PiPanelHea
       {shown && <PiThinkingSelector controls={shown} />}
       {shown && <PiModelDropdown controls={shown} modelProps={modelProps} />}
       <div className="ml-auto flex shrink-0 items-center">
-        <PiUsage stats={header?.controls.stats ?? null} context={header?.controls.context} activeAgents={header?.activeAgents} />
+        <PiUsage stats={header?.controls.stats ?? null} context={header?.controls.context} activeAgents={header?.activeAgents} harness={header?.harnessChoice?.harness} />
         {actions}
       </div>
     </div>

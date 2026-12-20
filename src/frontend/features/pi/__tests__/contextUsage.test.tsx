@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
-import { contextBar, formatCount, formatShare, parseContextUsage, type ContextBreakdown } from "../contextUsage"
+import { contextBar, formatCount, formatShare, parseContextUsage, toolGroups, type ContextBreakdown, type ContextCategory } from "../contextUsage"
 import { PiUsage, type PiSessionStats } from "../PiTopBar"
 
 const category = (id: string, group: "prompt" | "conversation", chars: number, extra: object = {}) => ({ id, label: id, group, chars, images: 0, ...extra })
@@ -81,6 +81,34 @@ describe("contextBar", () => {
   })
 })
 
+describe("toolGroups", () => {
+  const tools = (names: [string, number][], tokens: number): ContextCategory => ({
+    id: "tools", label: "tools", group: "prompt", images: 0, tokens,
+    chars: names.reduce((sum, [, chars]) => sum + chars, 0),
+    items: names.map(([name, chars]) => ({ name, chars })),
+  })
+
+  it("splits built-in tools from MCP tools per server, tokens adding up to the tools part", () => {
+    const category = tools([
+      ["read", 100], ["mcp__gigachad__memory_store", 300], ["context_prune", 50],
+      ["mcp__browser__open", 70], ["mcp__gigachad__factory", 400], ["mcp__browser__click", 80],
+    ], 333)
+    const groups = toolGroups(category)
+    expect(groups.map((group) => [group.server, group.chars, group.items.map((item) => item.name)])).toEqual([
+      [null, 150, ["read", "context_prune"]],
+      ["gigachad", 700, ["factory", "memory_store"]],
+      ["browser", 150, ["click", "open"]],
+    ])
+    expect(groups.reduce((sum, group) => sum + group.tokens, 0)).toBe(333)
+    expect(groups.map((group) => group.tokens)).toEqual([50, 233, 50])
+  })
+
+  it("leaves no MCP group without an MCP tool", () => {
+    const groups = toolGroups(tools([["read", 30], ["bash", 10]], 10))
+    expect(groups.map((group) => [group.server, group.tokens])).toEqual([[null, 10]])
+  })
+})
+
 describe("PiUsage with a breakdown", () => {
   afterEach(cleanup)
 
@@ -105,5 +133,17 @@ describe("PiUsage with a breakdown", () => {
     const { container } = render(<PiUsage stats={stats} />)
     expect(screen.queryByRole("button")).toBeNull()
     expect(container.textContent).toContain("400 (40%)")
+  })
+
+  it("unfolds MCP tools under their server", () => {
+    const items = [{ name: "read", chars: 100 }, { name: "mcp__gigachad__factory", chars: 200 }]
+    const breakdown = parseContextUsage(line({ ...BREAKDOWN, categories: [category("tools", "prompt", 300, { items })] }))!
+    render(<PiUsage stats={stats} context={breakdown} />)
+    fireEvent.click(screen.getByRole("button", { name: /Context breakdown/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^tools:/ }))
+    const panel = screen.getByRole("dialog", { name: "Context breakdown" })
+    expect(within(panel).getByText("Built-in")).toBeTruthy()
+    expect(within(panel).getByText("MCP · gigachad")).toBeTruthy()
+    expect(within(panel).getByText("factory")).toBeTruthy()
   })
 })
