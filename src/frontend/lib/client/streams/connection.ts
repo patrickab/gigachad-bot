@@ -5,14 +5,15 @@
 // - Calls from the link of a closed connection are ignored, so a late event of an old transport never leaks through
 // - Frames whose cursor is not after the delivered one are dropped (needs `isAfter`), so a replay delivers nothing twice
 // - A reopen after a drop with no cursor (cursorless stream, or one forgotten by `resync`) signals `resync` once
-// - Online/offline come from the platform (`setup.ts` `onOnline`/`onOffline`); the core touches no DOM global
-import { onOffline, onOnline } from "../setup"
+// - Online/offline and foreground come from the platform (`setup.ts`); the core touches no DOM global
+import { onForeground, onOffline, onOnline } from "../setup"
 
 export type ConnectionState = "connecting" | "open" | "reconnecting" | "offline"
 
 /** Consecutive failed attempts after which a stream reads `offline`, one bound for every stream. */
 export const MAX_FAILED_ATTEMPTS = 3
-const DEFAULT_BACKOFF = { initialMs: 1_000, maxMs: 30_000 }
+// A backend restart (deploy, dev reload) is back within seconds: a longer wait only delays the page's recovery.
+const DEFAULT_BACKOFF = { initialMs: 500, maxMs: 3_000 }
 const STATE_SEVERITY: Record<ConnectionState, number> = { open: 0, connecting: 1, reconnecting: 2, offline: 3 }
 
 /** How a transport reports one connection to the core. */
@@ -38,7 +39,7 @@ export interface StreamDefinition<Frame, Cursor> {
   connect(cursor: Cursor | null, link: StreamLink<Frame, Cursor>): StreamTransport
   /** Whether `cursor` comes after `previous`; without it cursors are opaque and every frame is delivered. */
   isAfter?(cursor: Cursor, previous: Cursor): boolean
-  /** Delay before the first retry, doubled per failed attempt up to `maxMs`; default 1 s to 30 s. */
+  /** Delay before the first retry, doubled per failed attempt up to `maxMs`; default 0.5 s to 3 s. */
   backoff?: { initialMs: number; maxMs: number }
   /** Keep the connection this long after the last unsubscribe, so a remount reuses it; default 0. */
   idleCloseMs?: number
@@ -220,9 +221,12 @@ export function createReconnectingStream<Frame, Cursor = never>(
     if (stopNetworkSignals) return
     const stopOnline = onOnline(onNetworkBack)
     const stopOffline = onOffline(onNetworkLost)
+    // A tab back in the foreground retries at once instead of waiting out a backoff its hidden time may have grown.
+    const stopForeground = onForeground(onNetworkBack)
     stopNetworkSignals = () => {
       stopOnline()
       stopOffline()
+      stopForeground()
     }
   }
 

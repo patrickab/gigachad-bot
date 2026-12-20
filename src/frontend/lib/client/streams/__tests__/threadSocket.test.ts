@@ -8,7 +8,7 @@ import { subscribeThread, type ThreadSubscriber } from "../threadSocket"
 vi.mock("../../urls", () => ({ threadsSocketUrl: () => "ws://backend/threads/ws" }))
 
 const IDLE_CLOSE_MS = 2_000
-const LONGEST_BACKOFF_MS = 10_000
+const LONGEST_BACKOFF_MS = 3_000
 const at = "2026-01-01T00:00:00Z"
 
 class FakeSocket {

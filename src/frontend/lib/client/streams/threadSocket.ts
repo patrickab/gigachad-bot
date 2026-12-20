@@ -50,7 +50,7 @@ interface WatchedThread {
   retryTimer?: ReturnType<typeof setTimeout>
 }
 
-const BACKOFF = { initialMs: 500, maxMs: 10_000 }
+const BACKOFF = { initialMs: 500, maxMs: 3_000 }
 const IDLE_CLOSE_MS = 2_000
 const NOT_FOUND_STATUS = 404 // not owned or unknown: retrying cannot help
 

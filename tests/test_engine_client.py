@@ -151,6 +151,82 @@ async def test_list_threads_leaves_unknown_threads_out(monkeypatch):
     assert [summary.thread_id for summary in summaries] == [THREAD_ID]
 
 
+def _directory_stream(monkeypatch) -> asyncio.Queue:
+    """Fakes the all-threads stream: events put on the returned queue arrive on it, `None` ends it."""
+    events: asyncio.Queue = asyncio.Queue()
+
+    async def stream():
+        while (event := await events.get()) is not None:
+            yield event
+
+    async def open_all_events(cursor=None):
+        return stream()
+
+    monkeypatch.setattr(engine, "open_all_events", open_all_events)
+    return events
+
+
+async def _settled() -> None:
+    for _ in range(10):
+        await asyncio.sleep(0)
+
+
+async def test_the_directory_answers_lists_from_one_paged_fill(monkeypatch):
+    second = {**SESSION, "id": "thread-2", "status": "idle", "title": "Second"}
+
+    def page(args: list) -> object:
+        if args[0].get("cursor") is None:
+            return {"items": [SESSION], "nextCursor": "c1"}
+        return {"items": [second], "nextCursor": None}
+
+    fake = _fake(monkeypatch, {"list": page, "pendingDialogs": [{"requestId": "d1"}]})
+    _directory_stream(monkeypatch)
+    engine.start_directory()
+    try:
+        summaries = await engine.list_threads(["thread-2", THREAD_ID])
+    finally:
+        await engine.stop_directory()
+
+    assert [(summary.thread_id, summary.status) for summary in summaries] == [("thread-2", "idle"), (THREAD_ID, "waiting")]
+    assert [args[0].get("cursor") for args in fake.args_of("list")] == [None, "c1"]
+    assert fake.args_of("pendingDialogs") == [[THREAD_ID]]  # only the running thread
+
+
+async def test_the_directory_follows_the_event_stream(monkeypatch):
+    _fake(monkeypatch, {"list": {"items": [{**SESSION, "status": "idle"}], "nextCursor": None}})
+    events = _directory_stream(monkeypatch)
+    engine.start_directory()
+    try:
+        await engine.list_threads([])
+        renamed = {**SESSION, "title": "Renamed"}
+        await events.put({"type": "session.updated", "session": THREAD_ID, "summary": renamed, "cursor": "1"})
+        await events.put({"type": "dialog.requested", "session": THREAD_ID, "cursor": "2"})
+        await _settled()
+        [waiting] = await engine.list_threads([THREAD_ID])
+        await events.put({"type": "session.deleted", "session": THREAD_ID, "cursor": "3"})
+        await _settled()
+        gone = engine._directory.summary(THREAD_ID)
+    finally:
+        await engine.stop_directory()
+
+    assert (waiting.title, waiting.status) == ("Renamed", "waiting")
+    assert gone is None
+
+
+async def test_a_thread_the_fill_left_out_is_fetched_once(monkeypatch):
+    fake = _fake(monkeypatch, {"list": {"items": [], "nextCursor": None}, "getSession": SESSION, "pendingDialogs": []})
+    _directory_stream(monkeypatch)
+    engine.start_directory()
+    try:
+        await engine.list_threads([THREAD_ID])
+        [summary] = await engine.list_threads([THREAD_ID])
+    finally:
+        await engine.stop_directory()
+
+    assert summary.thread_id == THREAD_ID
+    assert fake.args_of("getSession") == [[THREAD_ID]]
+
+
 async def test_list_threads_asks_for_a_bounded_number_of_summaries_at_once(monkeypatch):
     in_flight = 0
     most_in_flight = 0
