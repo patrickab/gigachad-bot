@@ -1,3 +1,6 @@
+// The subagent roster above the Pi composer and its roster state (rows, dismissals, the clearing a new run does).
+// - Row data comes from `subagents.ts`, fed by `useThreadRoster.tsx`
+// - `useRoster` needs a stable `current` array: a new array every render re-merges on every render
 "use client"
 
 import { useEffect, useState } from "react"
@@ -6,10 +9,9 @@ import { IconButton } from "@/components/ui/IconButton"
 import { useNowMs } from "@/hooks/useNowMs"
 import { cn } from "@/lib/utils"
 import {
-  currentRows, dismissFinished, dismissRows, elapsedMs, EMPTY_ROSTER, formatCost, formatDuration, formatTokens, isActive, mergeRoster,
+  dismissFinished, dismissRows, elapsedMs, EMPTY_ROSTER, formatCost, formatDuration, formatTokens, isActive, mergeRoster,
   type InspectReply, type Roster, type SubagentRow, type SubagentStatus,
 } from "./subagents"
-import type { ToolRun } from "./types"
 
 const STATUS_ICON: Record<SubagentStatus, { icon: LucideIcon; label: string; className: string }> = {
   queued: { icon: Circle, label: "Queued", className: "text-ink-faint" },
@@ -20,30 +22,33 @@ const STATUS_ICON: Record<SubagentStatus, { icon: LucideIcon; label: string; cla
 }
 
 /**
- * The subagents of a Pi session as a roster state, from this connection's `subagent` tool runs and the `subagent-async` widget.
+ * A roster state over the current subagent rows (pass the same array while they are unchanged).
  *
  * - Finished children stay until dismissed, or until the next run starts (`running` rising), which clears them
  * - A child that vanishes from the sources while active counts as finished
  */
-export function useSubagentRoster(runs: Record<string, ToolRun>, widgets: Record<string, string[]>, running: boolean) {
-  const [state, setState] = useState<{ roster: Roster; runs: typeof runs; widgets: typeof widgets; running: boolean }>(() => ({ roster: mergeRoster(EMPTY_ROSTER, currentRows(runs, widgets)), runs, widgets, running }))
+export function useRoster(current: SubagentRow[], running: boolean) {
+  const [state, setState] = useState<{ roster: Roster; current: SubagentRow[]; running: boolean }>(() => ({ roster: mergeRoster(EMPTY_ROSTER, current), current, running }))
   let { roster } = state
   // Adjusted while rendering: the sources changed or a run started
-  if (state.runs !== runs || state.widgets !== widgets || state.running !== running) {
+  if (state.current !== current || state.running !== running) {
     if (running && !state.running) roster = dismissFinished(roster)
-    roster = mergeRoster(roster, currentRows(runs, widgets))
-    setState({ roster, runs, widgets, running })
+    roster = mergeRoster(roster, current)
+    setState({ roster, current, running })
   }
   const dismiss = (id: string) => setState((current) => ({ ...current, roster: dismissRows(current.roster, [id]) }))
   const clear = () => setState((current) => ({ ...current, roster: dismissFinished(current.roster) }))
   return { rows: roster.rows, dismiss, clear }
 }
 
-function Detail({ row, inspect }: { row: SubagentRow; inspect: (row: SubagentRow) => Promise<InspectReply> }) {
+/** Rows `inspect` answers for by default: background children with an inspect target. */
+const hasInspectTarget = (row: SubagentRow) => row.inspect !== undefined
+
+function Detail({ row, inspect, canInspect }: { row: SubagentRow; inspect: (row: SubagentRow) => Promise<InspectReply>; canInspect: boolean }) {
   const [reply, setReply] = useState<{ status: SubagentStatus; value: InspectReply } | null>(null)
-  const { inspect: target, status } = row
+  const { status } = row
   useEffect(() => {
-    if (!target) return
+    if (!canInspect) return
     let cancelled = false
     void inspect(row).then((value) => { if (!cancelled) setReply({ status, value }) })
     return () => { cancelled = true }
@@ -55,18 +60,19 @@ function Detail({ row, inspect }: { row: SubagentRow; inspect: (row: SubagentRow
   const text = [task && `Task\n${task}`, messages.length > 0 && messages.map((message) => `${message.name ?? message.role}: ${message.text}`).join("\n"), output && `Output\n${output}`].filter(Boolean).join("\n\n")
   return (
     <div className="mb-1 ml-6 max-h-56 overflow-auto whitespace-pre-wrap break-words pr-2 text-ink-muted" aria-label={`${row.agent} output`}>
-      {value?.error ? value.error.message : text || (target && !reply ? "Loading" : "No output yet")}
+      {value?.error ? value.error.message : text || (canInspect && !reply ? "Loading" : "No output yet")}
     </div>
   )
 }
 
-function Row({ row, now, open, onToggle, onDismiss, inspect }: {
+function Row({ row, now, open, onToggle, onDismiss, inspect, canInspect }: {
   row: SubagentRow
   now: number
   open: boolean
   onToggle: () => void
   onDismiss: () => void
   inspect: (row: SubagentRow) => Promise<InspectReply>
+  canInspect: boolean
 }) {
   const { icon: Icon, label, className } = STATUS_ICON[row.status]
   const elapsed = elapsedMs(row, now)
@@ -92,23 +98,25 @@ function Row({ row, now, open, onToggle, onDismiss, inspect }: {
           </button>}
         </span>
       </div>
-      {open && <Detail row={row} inspect={inspect} />}
+      {open && <Detail row={row} inspect={inspect} canInspect={canInspect} />}
     </li>
   )
 }
 
 /**
- * Compact roster of a session's subagents pinned above the composer: one row per child (status icon, agent, task, current tool, tokens, cost, elapsed).
+ * Compact roster of a thread's subagents pinned above the composer: one row per child (status icon, agent, task, current tool, tokens, cost, elapsed).
  *
  * - Collapsible, shows only its summary line when closed. Renders nothing without children
- * - A row opens its task, transcript window and output: background children read through `inspect`, foreground ones show what their tool call reported
+ * - A row opens its task, transcript window and output: rows `canInspect` accepts (default: background children) read through
+ *   `inspect`, the others show what their tool call reported
  * - A finished child's row dismisses on hover, the header clears every finished one
  */
-export function SubagentRoster({ rows, onDismiss, onClear, inspect }: {
+export function SubagentRoster({ rows, onDismiss, onClear, inspect, canInspect = hasInspectTarget }: {
   rows: SubagentRow[]
   onDismiss: (id: string) => void
   onClear: () => void
   inspect: (row: SubagentRow) => Promise<InspectReply>
+  canInspect?: (row: SubagentRow) => boolean
 }) {
   const [collapsed, setCollapsed] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -138,6 +146,7 @@ export function SubagentRoster({ rows, onDismiss, onClear, inspect }: {
               onToggle={() => setOpenId((current) => current === row.id ? null : row.id)}
               onDismiss={() => onDismiss(row.id)}
               inspect={inspect}
+              canInspect={canInspect(row)}
             />
           ))}
         </ul>

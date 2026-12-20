@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/TaskSession.tsx`
 
-?
+A factory agent's session, read-only, drawn by the thread view's transcript (`features/pi/ThreadTranscript`), so there…
 
 ## Directory
 
@@ -9,8 +9,7 @@
 ## Imports
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
-- [`src/frontend/features/pi/PiTranscript.tsx`](../pi/PiTranscript.tsx.md)
-- [`src/frontend/features/pi/transcript.ts`](../pi/transcript.ts.md)
+- [`src/frontend/features/pi/ThreadTranscript.tsx`](../pi/ThreadTranscript.tsx.md)
 
 ## Imported by
 
@@ -21,14 +20,14 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskSession`](#interface-TaskSession) | function | ×2 | ×2 | A task's coder session as the question and answer cards of a Pi session. | `src/frontend/features/factory/TaskSession.tsx:11-14` |
+| [`TaskSession`](#interface-TaskSession) | function | ×2 | ×2 | A factory agent's session as the question and answer cards of a thread. | `src/frontend/features/factory/TaskSession.tsx:12-15` |
 
 <a id="interface-TaskSession"></a>
 
-**`TaskSession`** · `src/frontend/features/factory/TaskSession.tsx:11-14` · function · ×2 files · ×2 uses
+**`TaskSession`** · `src/frontend/features/factory/TaskSession.tsx:12-15` · function · ×2 files · ×2 uses
 
 ```tsx
 export function TaskSession({ transcript }: { transcript: Transcript | null })
 ```
 
-A task's coder session as the question and answer cards of a Pi session.
+A factory agent's session as the question and answer cards of a thread.

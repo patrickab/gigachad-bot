@@ -21,8 +21,8 @@ contextFiles:
   - role:~/.pi/agent/AGENTS.md
 harness:
   pi-bare:
-    # The user's enabled user-scope extensions and packages in Pi's load order, minus pi-extensions/exclude.json,
-    # pi-host's own session-holder and Pi's built-ins (`builtin:*` is no path the fork accepts).
+    # The user's enabled user-scope extensions and packages in Pi's load order, minus the UI-only ones
+    # (chips, minimal-ui, models-picker, omp-ui) and Pi's built-ins (`builtin:*` is no path the fork accepts).
     extensions:
       - ../pi-host/extensions/gateway-provider.ts
       - ../pi-extensions/files.ts

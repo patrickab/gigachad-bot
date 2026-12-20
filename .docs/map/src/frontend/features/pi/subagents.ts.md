@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/subagents.ts`
 
-The subagent roster's data: what the user's pi-subagents extension exposes over Pi RPC, folded into one row per child.
+The subagent roster's data over a thread's items (contract thread-view, "Subagents"), folded into one row per child.
 
 ## Directory
 
@@ -8,7 +8,7 @@ The subagent roster's data: what the user's pi-subagents extension exposes over 
 
 ## Imports
 
-- [`src/frontend/features/pi/types.ts`](types.ts.md)
+- [`src/frontend/features/threads/types.ts`](../threads/types.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -29,39 +29,40 @@ The subagent roster's data: what the user's pi-subagents extension exposes over 
 - [`src/frontend/features/pi/WaveAnalytics.tsx`](WaveAnalytics.tsx.md)
 - [`src/frontend/features/pi/agentsTable.ts`](agentsTable.ts.md)
 - [`src/frontend/features/pi/factoryDetail.ts`](factoryDetail.ts.md)
-- [`src/frontend/features/pi/liveSession.ts`](liveSession.ts.md)
+- [`src/frontend/features/pi/useThreadRoster.tsx`](useThreadRoster.tsx.md)
+- [`src/frontend/features/pi/useThreadSubagents.ts`](useThreadSubagents.ts.md)
 - [`src/frontend/features/pi/waveAnalytics.ts`](waveAnalytics.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`formatCost`](#interface-formatCost) | function | ×10 | ×19 |  | `src/frontend/features/pi/subagents.ts:218-220` |
-| [`formatDuration`](#interface-formatDuration) | function | ×9 | ×25 |  | `src/frontend/features/pi/subagents.ts:202-209` |
-| [`formatTokens`](#interface-formatTokens) | function | ×7 | ×12 |  | `src/frontend/features/pi/subagents.ts:211-216` |
-| [`SubagentRow`](#interface-SubagentRow) | interface | ×3 | ×9 |  | `src/frontend/features/pi/subagents.ts:24-41` |
-| [`InspectReply`](#interface-InspectReply) | interface | ×2 | ×8 | `/subagents-inspect-rpc` reply, the parts the roster shows. | `src/frontend/features/pi/subagents.ts:44-50` |
-| [`EMPTY_ROSTER`](#interface-EMPTY_ROSTER) | constant | ×1 | ×1 |  | `src/frontend/features/pi/subagents.ts:169` |
-| [`INSPECT_WIDGET_KEY`](#interface-INSPECT_WIDGET_KEY) | constant | ×1 | ×1 |  | `src/frontend/features/pi/subagents.ts:16` |
-| [`Roster`](#interface-Roster) | interface | ×1 | ×1 | Rows shown and the ids the user dismissed (or the next run cleared), which stay out. | `src/frontend/features/pi/subagents.ts:164-167` |
+| [`formatCost`](#interface-formatCost) | function | ×10 | ×19 |  | `src/frontend/features/pi/subagents.ts:256-258` |
+| [`formatDuration`](#interface-formatDuration) | function | ×9 | ×25 |  | `src/frontend/features/pi/subagents.ts:240-247` |
+| [`formatTokens`](#interface-formatTokens) | function | ×7 | ×12 |  | `src/frontend/features/pi/subagents.ts:249-254` |
+| [`SubagentRow`](#interface-SubagentRow) | interface | ×4 | ×15 |  | `src/frontend/features/pi/subagents.ts:24-41` |
+| [`InspectReply`](#interface-InspectReply) | interface | ×2 | ×9 | `/subagents-inspect-rpc` reply, the parts the roster shows. | `src/frontend/features/pi/subagents.ts:44-50` |
+| [`EMPTY_ROSTER`](#interface-EMPTY_ROSTER) | constant | ×1 | ×1 |  | `src/frontend/features/pi/subagents.ts:207` |
+| [`INSPECT_COMMAND`](#interface-INSPECT_COMMAND) | constant | ×1 | ×1 |  | `src/frontend/features/pi/subagents.ts:260` |
+| [`Roster`](#interface-Roster) | interface | ×1 | ×1 | Rows shown and the ids the user dismissed (or the next run cleared), which stay out. | `src/frontend/features/pi/subagents.ts:202-205` |
 | [`SubagentStatus`](#interface-SubagentStatus) | type | ×1 | ×2 |  | `src/frontend/features/pi/subagents.ts:20` |
-| [`currentRows`](#interface-currentRows) | function | ×1 | ×2 | The roster's rows for the current sources: background first, then foreground. | `src/frontend/features/pi/subagents.ts:159-161` |
-| [`dismissFinished`](#interface-dismissFinished) | function | ×1 | ×2 | The finished rows go (dismissed, the user clears them or the next run starts). | `src/frontend/features/pi/subagents.ts:192-194` |
-| [`dismissRows`](#interface-dismissRows) | function | ×1 | ×1 |  | `src/frontend/features/pi/subagents.ts:186-189` |
-| [`elapsedMs`](#interface-elapsedMs) | function | ×1 | ×1 | Elapsed milliseconds of a row at `now`, if known. | `src/frontend/features/pi/subagents.ts:197-200` |
-| [`inspectCommand`](#interface-inspectCommand) | function | ×1 | ×1 | The `/subagents-inspect-rpc` command line for `requestId` and a row's target. | `src/frontend/features/pi/subagents.ts:223-225` |
+| [`dismissFinished`](#interface-dismissFinished) | function | ×1 | ×2 | The finished rows go (dismissed, the user clears them or the next run starts). | `src/frontend/features/pi/subagents.ts:230-232` |
+| [`dismissRows`](#interface-dismissRows) | function | ×1 | ×1 |  | `src/frontend/features/pi/subagents.ts:224-227` |
+| [`elapsedMs`](#interface-elapsedMs) | function | ×1 | ×1 | Elapsed milliseconds of a row at `now`, if known. | `src/frontend/features/pi/subagents.ts:235-238` |
+| [`inspectCommandArgs`](#interface-inspectCommandArgs) | function | ×1 | ×1 | The arguments of `/subagents-inspect-rpc` for `requestId` and a row's target. | `src/frontend/features/pi/subagents.ts:263-265` |
+| [`inspectReplyFromThreadItems`](#interface-inspectReplyFromThreadItems) | function | ×1 | ×1 | A harness child's task (its first user message) and latest messages, read from its own thread's items. | `src/frontend/features/pi/subagents.ts:298-304` |
+| [`inspectReplyInItems`](#interface-inspectReplyInItems) | function | ×1 | ×1 | The inspect reply for `requestId` among a thread's `widget/subagent-inspect` items, null until it arrived. | `src/frontend/features/pi/subagents.ts:270-277` |
 | [`isActive`](#interface-isActive) | constant | ×1 | ×2 |  | `src/frontend/features/pi/subagents.ts:22` |
-| [`mergeRoster`](#interface-mergeRoster) | function | ×1 | ×2 | Fold the current rows into the roster: known rows update in place, new ones append, dismissed ones stay out. A row that… | `src/frontend/features/pi/subagents.ts:175-184` |
-| [`parseInspectReply`](#interface-parseInspectReply) | function | ×1 | ×1 | The inspect reply a `subagent-inspect` widget carries, null for any other lines. | `src/frontend/features/pi/subagents.ts:228-233` |
-| [`rowsFromToolDetails`](#interface-rowsFromToolDetails) | function | ×1 | ×1 | The foreground children of one `subagent` tool call, from its (partial or final) `details`. | `src/frontend/features/pi/subagents.ts:115-151` |
+| [`mergeRoster`](#interface-mergeRoster) | function | ×1 | ×2 | Fold the current rows into the roster: known rows update in place, new ones append, dismissed ones stay out. A row that… | `src/frontend/features/pi/subagents.ts:213-222` |
+| [`rowsFromThreadItems`](#interface-rowsFromThreadItems) | function | ×1 | ×1 | The roster's rows for a thread's transcript: background children of the latest `widget/subagent-async` item, foreground… | `src/frontend/features/pi/subagents.ts:183-199` |
 | [`str`](#interface-str) | constant | ×1 | ×5 |  | `src/frontend/features/pi/subagents.ts:54` |
-| [`ASYNC_WIDGET_KEY`](#interface-ASYNC_WIDGET_KEY) | constant | ×0 | ×0 |  | `src/frontend/features/pi/subagents.ts:15` |
+| [`parseInspectReply`](#interface-parseInspectReply) | function | ×0 | ×0 | The inspect reply a `subagent-inspect` widget carries, null for any other lines. | `src/frontend/features/pi/subagents.ts:307-312` |
 | [`rowsFromAsyncWidget`](#interface-rowsFromAsyncWidget) | function | ×0 | ×0 | The background children of the `subagent-async` widget's lines, in snapshot order. | `src/frontend/features/pi/subagents.ts:94-101` |
-| [`rowsFromToolRuns`](#interface-rowsFromToolRuns) | function | ×0 | ×0 | Every foreground child of this connection's tool runs. | `src/frontend/features/pi/subagents.ts:154-156` |
+| [`rowsFromToolDetails`](#interface-rowsFromToolDetails) | function | ×0 | ×0 | The foreground children of one `subagent` tool call, from its (partial or final) `details`. | `src/frontend/features/pi/subagents.ts:115-151` |
 
 <a id="interface-formatCost"></a>
 
-**`formatCost`** · `src/frontend/features/pi/subagents.ts:218-220` · function · ×10 files · ×19 uses
+**`formatCost`** · `src/frontend/features/pi/subagents.ts:256-258` · function · ×10 files · ×19 uses
 
 ```ts
 export function formatCost(cost: MaybeKnown): string
@@ -69,7 +70,7 @@ export function formatCost(cost: MaybeKnown): string
 
 <a id="interface-formatDuration"></a>
 
-**`formatDuration`** · `src/frontend/features/pi/subagents.ts:202-209` · function · ×9 files · ×25 uses
+**`formatDuration`** · `src/frontend/features/pi/subagents.ts:240-247` · function · ×9 files · ×25 uses
 
 ```ts
 export function formatDuration(ms: MaybeKnown): string
@@ -77,7 +78,7 @@ export function formatDuration(ms: MaybeKnown): string
 
 <a id="interface-formatTokens"></a>
 
-**`formatTokens`** · `src/frontend/features/pi/subagents.ts:211-216` · function · ×7 files · ×12 uses
+**`formatTokens`** · `src/frontend/features/pi/subagents.ts:249-254` · function · ×7 files · ×12 uses
 
 ```ts
 export function formatTokens(count: MaybeKnown): string
@@ -85,7 +86,7 @@ export function formatTokens(count: MaybeKnown): string
 
 <a id="interface-SubagentRow"></a>
 
-**`SubagentRow`** · `src/frontend/features/pi/subagents.ts:24-41` · interface · ×3 files · ×9 uses
+**`SubagentRow`** · `src/frontend/features/pi/subagents.ts:24-41` · interface · ×4 files · ×15 uses
 
 ```ts
 export interface SubagentRow
@@ -93,7 +94,7 @@ export interface SubagentRow
 
 <a id="interface-InspectReply"></a>
 
-**`InspectReply`** · `src/frontend/features/pi/subagents.ts:44-50` · interface · ×2 files · ×8 uses
+**`InspectReply`** · `src/frontend/features/pi/subagents.ts:44-50` · interface · ×2 files · ×9 uses
 
 ```ts
 export interface InspectReply
@@ -103,23 +104,23 @@ export interface InspectReply
 
 <a id="interface-EMPTY_ROSTER"></a>
 
-**`EMPTY_ROSTER`** · `src/frontend/features/pi/subagents.ts:169` · constant · ×1 files · ×1 uses
+**`EMPTY_ROSTER`** · `src/frontend/features/pi/subagents.ts:207` · constant · ×1 files · ×1 uses
 
 ```ts
 export const EMPTY_ROSTER: Roster
 ```
 
-<a id="interface-INSPECT_WIDGET_KEY"></a>
+<a id="interface-INSPECT_COMMAND"></a>
 
-**`INSPECT_WIDGET_KEY`** · `src/frontend/features/pi/subagents.ts:16` · constant · ×1 files · ×1 uses
+**`INSPECT_COMMAND`** · `src/frontend/features/pi/subagents.ts:260` · constant · ×1 files · ×1 uses
 
 ```ts
-export const INSPECT_WIDGET_KEY
+export const INSPECT_COMMAND
 ```
 
 <a id="interface-Roster"></a>
 
-**`Roster`** · `src/frontend/features/pi/subagents.ts:164-167` · interface · ×1 files · ×1 uses
+**`Roster`** · `src/frontend/features/pi/subagents.ts:202-205` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface Roster
@@ -135,19 +136,9 @@ Rows shown and the ids the user dismissed (or the next run cleared), which stay 
 export type SubagentStatus
 ```
 
-<a id="interface-currentRows"></a>
-
-**`currentRows`** · `src/frontend/features/pi/subagents.ts:159-161` · function · ×1 files · ×2 uses
-
-```ts
-export function currentRows(runs: Record<string, ToolRun>, widgets: Record<string, string[]>): SubagentRow[]
-```
-
-The roster's rows for the current sources: background first, then foreground.
-
 <a id="interface-dismissFinished"></a>
 
-**`dismissFinished`** · `src/frontend/features/pi/subagents.ts:192-194` · function · ×1 files · ×2 uses
+**`dismissFinished`** · `src/frontend/features/pi/subagents.ts:230-232` · function · ×1 files · ×2 uses
 
 ```ts
 export function dismissFinished(roster: Roster): Roster
@@ -157,7 +148,7 @@ The finished rows go (dismissed, the user clears them or the next run starts).
 
 <a id="interface-dismissRows"></a>
 
-**`dismissRows`** · `src/frontend/features/pi/subagents.ts:186-189` · function · ×1 files · ×1 uses
+**`dismissRows`** · `src/frontend/features/pi/subagents.ts:224-227` · function · ×1 files · ×1 uses
 
 ```ts
 export function dismissRows(roster: Roster, ids: readonly string[]): Roster
@@ -165,7 +156,7 @@ export function dismissRows(roster: Roster, ids: readonly string[]): Roster
 
 <a id="interface-elapsedMs"></a>
 
-**`elapsedMs`** · `src/frontend/features/pi/subagents.ts:197-200` · function · ×1 files · ×1 uses
+**`elapsedMs`** · `src/frontend/features/pi/subagents.ts:235-238` · function · ×1 files · ×1 uses
 
 ```ts
 export function elapsedMs(row: SubagentRow, now: number): number | undefined
@@ -173,15 +164,35 @@ export function elapsedMs(row: SubagentRow, now: number): number | undefined
 
 Elapsed milliseconds of a row at `now`, if known.
 
-<a id="interface-inspectCommand"></a>
+<a id="interface-inspectCommandArgs"></a>
 
-**`inspectCommand`** · `src/frontend/features/pi/subagents.ts:223-225` · function · ×1 files · ×1 uses
+**`inspectCommandArgs`** · `src/frontend/features/pi/subagents.ts:263-265` · function · ×1 files · ×1 uses
 
 ```ts
-export function inspectCommand(requestId: string, target: NonNullable<SubagentRow["inspect"]>): string
+export function inspectCommandArgs(requestId: string, target: NonNullable<SubagentRow["inspect"]>): string
 ```
 
-The `/subagents-inspect-rpc` command line for `requestId` and a row's target.
+The arguments of `/subagents-inspect-rpc` for `requestId` and a row's target.
+
+<a id="interface-inspectReplyFromThreadItems"></a>
+
+**`inspectReplyFromThreadItems`** · `src/frontend/features/pi/subagents.ts:298-304` · function · ×1 files · ×1 uses
+
+```ts
+export function inspectReplyFromThreadItems(childThreadId: string, items: readonly ThreadItem[]): InspectReply
+```
+
+A harness child's task (its first user message) and latest messages, read from its own thread's items.
+
+<a id="interface-inspectReplyInItems"></a>
+
+**`inspectReplyInItems`** · `src/frontend/features/pi/subagents.ts:270-277` · function · ×1 files · ×1 uses
+
+```ts
+export function inspectReplyInItems(items: readonly ThreadItem[], requestId: string): InspectReply | null
+```
+
+The inspect reply for `requestId` among a thread's `widget/subagent-inspect` items, null until it arrived.
 
 <a id="interface-isActive"></a>
 
@@ -193,7 +204,7 @@ export const isActive
 
 <a id="interface-mergeRoster"></a>
 
-**`mergeRoster`** · `src/frontend/features/pi/subagents.ts:175-184` · function · ×1 files · ×2 uses
+**`mergeRoster`** · `src/frontend/features/pi/subagents.ts:213-222` · function · ×1 files · ×2 uses
 
 ```ts
 export function mergeRoster(roster: Roster, current: readonly SubagentRow[], now = Date.now()): Roster
@@ -202,25 +213,16 @@ export function mergeRoster(roster: Roster, current: readonly SubagentRow[], now
 Fold the current rows into the roster: known rows update in place, new ones append, dismissed ones stay out.
 A row that was active and is gone from the sources (its widget retracted) finished, its end is unknown.
 
-<a id="interface-parseInspectReply"></a>
+<a id="interface-rowsFromThreadItems"></a>
 
-**`parseInspectReply`** · `src/frontend/features/pi/subagents.ts:228-233` · function · ×1 files · ×1 uses
-
-```ts
-export function parseInspectReply(lines: readonly string[] | undefined): InspectReply | null
-```
-
-The inspect reply a `subagent-inspect` widget carries, null for any other lines.
-
-<a id="interface-rowsFromToolDetails"></a>
-
-**`rowsFromToolDetails`** · `src/frontend/features/pi/subagents.ts:115-151` · function · ×1 files · ×1 uses
+**`rowsFromThreadItems`** · `src/frontend/features/pi/subagents.ts:183-199` · function · ×1 files · ×1 uses
 
 ```ts
-export function rowsFromToolDetails(toolCallId: string, details: unknown, running: boolean): SubagentRow[]
+export function rowsFromThreadItems(transcript: Transcript): SubagentRow[]
 ```
 
-The foreground children of one `subagent` tool call, from its (partial or final) `details`.
+The roster's rows for a thread's transcript: background children of the latest `widget/subagent-async` item, foreground
+children of `subagent` tool calls (running until their result arrives), then one row per harness `subagent` item.
 
 <a id="interface-str"></a>
 
@@ -230,13 +232,15 @@ The foreground children of one `subagent` tool call, from its (partial or final)
 export const str
 ```
 
-<a id="interface-ASYNC_WIDGET_KEY"></a>
+<a id="interface-parseInspectReply"></a>
 
-**`ASYNC_WIDGET_KEY`** · `src/frontend/features/pi/subagents.ts:15` · constant · ×0 files · ×0 uses
+**`parseInspectReply`** · `src/frontend/features/pi/subagents.ts:307-312` · function · ×0 files · ×0 uses
 
 ```ts
-export const ASYNC_WIDGET_KEY
+export function parseInspectReply(lines: readonly string[] | undefined): InspectReply | null
 ```
+
+The inspect reply a `subagent-inspect` widget carries, null for any other lines.
 
 <a id="interface-rowsFromAsyncWidget"></a>
 
@@ -248,12 +252,12 @@ export function rowsFromAsyncWidget(lines: readonly string[] | undefined): Subag
 
 The background children of the `subagent-async` widget's lines, in snapshot order.
 
-<a id="interface-rowsFromToolRuns"></a>
+<a id="interface-rowsFromToolDetails"></a>
 
-**`rowsFromToolRuns`** · `src/frontend/features/pi/subagents.ts:154-156` · function · ×0 files · ×0 uses
+**`rowsFromToolDetails`** · `src/frontend/features/pi/subagents.ts:115-151` · function · ×0 files · ×0 uses
 
 ```ts
-export function rowsFromToolRuns(runs: Record<string, ToolRun>): SubagentRow[]
+export function rowsFromToolDetails(toolCallId: string, details: unknown, running: boolean): SubagentRow[]
 ```
 
-Every foreground child of this connection's tool runs.
+The foreground children of one `subagent` tool call, from its (partial or final) `details`.

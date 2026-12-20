@@ -1,7 +1,6 @@
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { act, renderHook, waitFor } from "@testing-library/react"
-import type { SocketObserver } from "@/features/pi/piSocket"
 import type { FactoryTask, FactoryWave } from "@/lib/domain/factory"
 import { factoryTask as task, factoryWave } from "./factoryTask"
 
@@ -18,24 +17,21 @@ const api = vi.hoisted(() => ({
     return { tasks: await core.listTasks(params.repo as string) }
   }),
 }))
-const socket = vi.hoisted(() => ({ observers: new Set<SocketObserver>(), holds: 0 }))
+const changes = vi.hoisted(() => ({ listeners: new Set<() => void>() }))
 
 vi.mock("@/lib/backend/api", () => api)
-vi.mock("@/features/pi/piSocket", () => ({
-  observePiSocket: (observer: SocketObserver, { hold = false }: { hold?: boolean } = {}) => {
-    socket.observers.add(observer)
-    if (hold) socket.holds += 1
-    return () => {
-      socket.observers.delete(observer)
-      if (hold) socket.holds -= 1
-    }
+vi.mock("@/lib/backend/factoryChanges", () => ({
+  observeFactoryChanges: (listener: () => void) => {
+    changes.listeners.add(listener)
+    return () => changes.listeners.delete(listener)
   },
 }))
 
 import { useFactoryTask, useFactoryTasks } from "@/features/factory/useFactoryTasks"
 
-function emit(type: string, sessionPaths?: string[]) {
-  for (const observer of socket.observers) observer.onHostEvent?.(sessionPaths === undefined ? { type } : { type, sessionPaths })
+/** A factory change notice, or a reopened notice socket: both run every listener. */
+function notify() {
+  for (const listener of changes.listeners) listener()
 }
 
 /** Each test reads its own repo: the task lists outlive a hook. */
@@ -89,38 +85,19 @@ describe("useFactoryTasks", () => {
     expect(result.current.waves.map((wave) => wave.id)).toEqual(["wave1"])
   })
 
-  it("reads again on sessions_changed and on a reopened socket, holding the socket while mounted", async () => {
+  it("reads again on each factory change notice, observing the notices while mounted", async () => {
     const { unmount } = renderHook(() => useFactoryTasks(repo))
     await waitFor(() => expect(core.listTasks).toHaveBeenCalledTimes(1))
-    expect(socket.holds).toBe(1)
+    expect(changes.listeners.size).toBe(1)
 
-    act(() => emit("session_renamed"))
-    await act(async () => {})
-    expect(core.listTasks).toHaveBeenCalledTimes(1)
-
-    act(() => emit("sessions_changed", ["/home/u/.pi/agent/factory/tasks/t1.lock"]))
+    act(() => notify())
     await waitFor(() => expect(core.listTasks).toHaveBeenCalledTimes(2))
 
-    act(() => { for (const observer of socket.observers) observer.onOpen?.() })
+    act(() => notify())
     await waitFor(() => expect(core.listTasks).toHaveBeenCalledTimes(3))
 
     unmount()
-    expect(socket.holds).toBe(0)
-  })
-
-  it("reads again only on a notice of a factory path, or of no path at all", async () => {
-    renderHook(() => useFactoryTasks(repo))
-    await waitFor(() => expect(core.listTasks).toHaveBeenCalledTimes(1))
-
-    act(() => emit("sessions_changed", ["/home/u/.pi/agent/sessions/--home-u-git-demo--/s1.jsonl"]))
-    await act(async () => {})
-    expect(core.listTasks).toHaveBeenCalledTimes(1)
-
-    act(() => emit("sessions_changed", ["/home/u/.pi/agent/sessions/--x--/s2.jsonl", "/home/u/.pi/agent/factory/sessions/s3.jsonl"]))
-    await waitFor(() => expect(core.listTasks).toHaveBeenCalledTimes(2))
-
-    act(() => emit("sessions_changed", []))
-    await waitFor(() => expect(core.listTasks).toHaveBeenCalledTimes(3))
+    expect(changes.listeners.size).toBe(0)
   })
 
   it("does not poll", async () => {

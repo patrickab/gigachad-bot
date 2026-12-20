@@ -1,6 +1,6 @@
 # `src/frontend/features/navigation/TabPicker.tsx`
 
-?
+The tab picker (Space): every open tab grouped by project and category, with switch, close and new-tab actions and a…
 
 ## Directory
 
@@ -12,7 +12,7 @@
 - [`src/frontend/contexts/ProjectContext.tsx`](../../contexts/ProjectContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/navigation/tabs.ts`](tabs.ts.md)
-- [`src/frontend/features/pi/sessionStore.ts`](../pi/sessionStore.ts.md)
+- [`src/frontend/features/pi/usePiSidebar.tsx`](../pi/usePiSidebar.tsx.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/hooks/useResetOnChange.ts`](../../hooks/useResetOnChange.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
@@ -26,11 +26,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TabPicker`](#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: grouped by project, the highlighted background tab shown live in the… | `src/frontend/features/navigation/TabPicker.tsx:100-160` |
+| [`TabPicker`](#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: grouped by project, the highlighted background tab shown live in the… | `src/frontend/features/navigation/TabPicker.tsx:104-164` |
 
 <a id="interface-TabPicker"></a>
 
-**`TabPicker`** · `src/frontend/features/navigation/TabPicker.tsx:100-160` · function · ×1 files · ×1 uses
+**`TabPicker`** · `src/frontend/features/navigation/TabPicker.tsx:104-164` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TabPicker()

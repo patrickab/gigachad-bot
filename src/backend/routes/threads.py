@@ -1,7 +1,15 @@
 """`/api/threads`: the browser's agent-thread routes and socket over `lib.engine` (contract threads-http-api).
 
 - Every HTTP route needs host access; a thread id in the path passes `owned_thread` (foreign or unknown: 404)
-- Routes that create threads (create, fork) register them to the user (`lib.thread_owners`) before the summary is answered
+- `GET /api/threads` mounts the git repository of every listed thread (the primary checkout, a worktree's main clone)
+  as a file root with a linked project, once per repository, so the file tree shows where threads work
+- `list_user_threads` is also `/api/pi/repos`' source for ordering repositories by recency
+- Routes that create threads (create, fork, side question) register them to the user (`lib.thread_owners`) before the
+  summary is answered
+- Side questions (/btw, contract thread-tab-parts): `POST /{id}/side-questions` forks the thread at its latest
+  checkpoint (a new thread in its folder and model when it has none) and records the fork as hidden; thread lists and
+  search read `ThreadOwners.listed()`, so hidden forks never show there, and no `threads_changed` announces them.
+  `GET /{id}/side-questions` lists them for their panel; each stays readable by id
 - Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down, 409 unsupported, the engine's status for a refusal);
   `engine.ThreadNotFound` answers 404 here. Operations harness-bridge lacks fail there as unsupported, never emulated
 - Engine JSON (items, events, context usage) passes through unchanged; summaries are `lib.engine`'s camelCase models
@@ -16,6 +24,8 @@
   import has no engine thread, so its summary comes from its original file, engine actions answer 409
   (`engine_thread`), `items` is empty and a subscribe yields no events; `/{id}/history` answers the pre-import items
   of every import, and a continuable import's `items` leave out the engine's projected copy of them
+- `/importable` and `/import` (contract pi-tab-threads): interactive Pi/OMP files without a record, imported on demand
+  through `thread_imports.import_session_file`; their roots are the `interactive_session_roots` dependency
 - `WS /ws`: one socket per page; each subscribe checks ownership itself and answers a refusal as an `error` frame
   - A subscription relays `engine.events` as `event` frames; an expired cursor becomes a `resync` frame
   - `threads_changed` reaches only the owner's sockets of this process: sent after a route changed a summary and for
@@ -25,6 +35,9 @@
     ready before the first socket handles a frame
 - `/{id}/ui-parts` lists the thread's UI-only parts (`lib.thread_ui_parts`); pi-host adds them through
   `backend.routes.tool_server`
+- `/{id}/shell` (the Pi tab's `!`/`!!`, `lib.thread_shell`) runs a command in the thread's cwd and records it as a
+  UI part; `/{id}/send` takes the pending `!` parts once and prepends them to the text, marking them pending again
+  when the engine refuses the send
 """
 
 import asyncio
@@ -35,6 +48,7 @@ from datetime import datetime
 import logging
 from pathlib import Path
 import re
+import threading
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -47,10 +61,12 @@ from starlette import status
 from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
 from backend.routes import deps
-from backend.routes.deps import get_thread_imports, get_thread_owners, owned_thread
+from backend.routes.deps import get_file_roots, get_project_store, get_thread_imports, get_thread_owners, owned_thread
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
-from lib import engine, pi_host, pi_session_files, thread_imports
+from lib import engine, pi_host, pi_session_files, repository_index, thread_imports, thread_shell
+from lib.file_roots import FileRoots
 from lib.pi_host import ContractModel
+from lib.project_store import ProjectStore
 from lib.thread_imports import ImportedThread, ThreadImports
 from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound, ThreadSecrets
@@ -168,6 +184,30 @@ class LegacyItemsAnswer(ContractModel):
     complete: bool
 
 
+class ImportableSession(ContractModel):
+    session_id: str
+    source: pi_session_files.SessionSource
+    cwd: str
+    title: str
+    updated_at: datetime
+    archived: bool
+
+    @classmethod
+    def of(cls, listing: pi_session_files.SessionListing) -> "ImportableSession":
+        return cls(
+            session_id=listing.header.session_id,
+            source=listing.header.source,
+            cwd=listing.header.cwd,
+            title=listing.title,
+            updated_at=listing.updated_at,
+            archived=listing.is_archived,
+        )
+
+
+class ImportBody(ContractModel):
+    session_id: str
+
+
 class SecretAnswerBody(ContractModel):
     """Exactly one of a reference, a value or `decline: true`."""
 
@@ -212,6 +252,17 @@ class UiPartView(ContractModel):
 
 class UiPartsAnswer(ContractModel):
     parts: list[UiPartView]
+
+
+class ShellBody(ContractModel):
+    command: str
+    context: bool
+
+
+class ShellAnswer(ContractModel):
+    output: str
+    exit_code: int | None
+    truncated: bool
 
 
 class _ThreadConnection:
@@ -419,14 +470,40 @@ async def _summaries(thread_ids: list[str], imports_by_thread: dict[str, Importe
     return [summaries_by_id[thread_id] for thread_id in thread_ids if thread_id in summaries_by_id]
 
 
+async def list_user_threads(owners: ThreadOwners, imports: ThreadImports) -> list[engine.ThreadSummary]:
+    """The user's threads but side questions, newest registered first."""
+    listed = await asyncio.to_thread(owners.listed)
+    imports_by_thread = await asyncio.to_thread(imports.by_threads, listed)
+    return await _summaries(listed, imports_by_thread)
+
+
+# Concurrent thread lists (several tabs) must not both find a repository unmounted and give it two projects.
+_MOUNTING_THREAD_REPOSITORIES = threading.Lock()
+
+
+def _mount_thread_repositories(summaries: list[engine.ThreadSummary], roots: FileRoots, projects: ProjectStore) -> None:
+    """Mount the repository of every thread, each new mount with its project, so files and contexts work there."""
+    with _MOUNTING_THREAD_REPOSITORIES:
+        for folder in roots.mount_repositories_of(summary.cwd for summary in summaries):
+            repository_index.add(folder)
+            projects.ensure_folder_project(str(folder))
+
+
 @http_router.get("")
 async def get_threads(
-    owners: Owners, imports: Imports, archived: bool | None = None, cwd: str | None = None
+    owners: Owners,
+    imports: Imports,
+    roots: Annotated[FileRoots, Depends(get_file_roots)],
+    projects: Annotated[ProjectStore, Depends(get_project_store)],
+    archived: bool | None = None,
+    cwd: str | None = None,
 ) -> list[engine.ThreadSummary]:
-    """The user's threads, newest registered first; a filter left out does not filter."""
-    owned = await asyncio.to_thread(owners.owned)
-    imports_by_thread = await asyncio.to_thread(imports.by_threads, owned)
-    summaries = await _summaries(owned, imports_by_thread)
+    """The user's threads but side questions, newest registered first; a filter left out does not filter.
+
+    - Mounts the repositories of all the user's threads, filtered out ones included
+    """
+    summaries = await list_user_threads(owners, imports)
+    await asyncio.to_thread(_mount_thread_repositories, summaries, roots, projects)
     return [summary for summary in summaries if _matches_filter(summary, archived, cwd)]
 
 
@@ -440,8 +517,8 @@ async def post_thread(body: NewThreadBody, owners: Owners, announce: AnnounceCha
 
 @http_router.get("/search")
 async def get_search(owners: Owners, q: str) -> list[engine.ThreadSearchResult]:
-    owned = await asyncio.to_thread(owners.owned)
-    return await engine.search_threads(owned, q)
+    listed = await asyncio.to_thread(owners.listed)
+    return await engine.search_threads(listed, q)
 
 
 def session_roots() -> tuple[Path, ...]:
@@ -476,6 +553,55 @@ async def get_legacy_image(session_id: str, entry_id: str, image_index: int, roo
     if image is None or not re.fullmatch(IMAGE_MIME_PATTERN, image.mime_type):
         raise HTTPException(status_code=404, detail="Image not found")
     return Response(content=image.data, media_type=image.mime_type, headers={"X-Content-Type-Options": "nosniff"})
+
+
+def interactive_session_roots() -> tuple[Path, ...]:
+    """Where importable session files are searched; factory sessions are never among them."""
+    return pi_session_files.INTERACTIVE_SESSION_ROOTS
+
+
+InteractiveRoots = Annotated[tuple[Path, ...], Depends(interactive_session_roots)]
+
+
+def _is_session_match(session: ImportableSession, archived: bool | None, cwd: str | None) -> bool:
+    is_archive_match = archived is None or session.archived == archived
+    is_cwd_match = cwd is None or session.cwd == cwd
+    return is_archive_match and is_cwd_match
+
+
+def _importable(roots: tuple[Path, ...], imports: ThreadImports) -> list[pi_session_files.SessionListing]:
+    recorded_paths = imports.recorded_paths()
+    return [listing for listing in pi_session_files.list_sessions(roots) if listing.path not in recorded_paths]
+
+
+# Declared before the `/{thread_id}` routes, which would otherwise take `importable` for a thread id.
+@http_router.get("/importable")
+async def get_importable(
+    roots: InteractiveRoots, imports: Imports, archived: bool | None = None, cwd: str | None = None
+) -> list[ImportableSession]:
+    """Interactive session files with no import record, newest first; a filter left out does not filter."""
+    listings = await asyncio.to_thread(_importable, roots, imports)
+    importable = [ImportableSession.of(listing) for listing in listings]
+    return [session for session in importable if _is_session_match(session, archived, cwd)]
+
+
+@http_router.post("/import")
+async def post_import(
+    body: ImportBody, roots: InteractiveRoots, owners: Owners, imports: Imports, announce: AnnounceChanged
+) -> engine.ThreadSummary:
+    """The interactive session file's thread, imported now when it has no record; 404 when no such file is the user's."""
+    session_file = await asyncio.to_thread(pi_session_files.find_session_file, body.session_id, roots)
+    if session_file is None:
+        raise HTTPException(status_code=404, detail=SESSION_NOT_FOUND)
+    with http_errors((ThreadNotOwned, 404, SESSION_NOT_FOUND)):
+        imported = await thread_imports.import_session_file(session_file, owners, imports, is_read_only_when_refused=True)
+    announce(imported.thread_id)
+    if imported.continuable:
+        return thread_imports.with_imported(await engine.get_thread(imported.thread_id), imported)
+    summary = await asyncio.to_thread(thread_imports.read_only_summary, imported)
+    if summary is None:
+        raise HTTPException(status_code=404, detail=SESSION_NOT_FOUND)
+    return summary
 
 
 # Declared before the `/{thread_id}` routes, which would otherwise take `usage` for a thread id.
@@ -526,9 +652,26 @@ async def get_image(image_id: str, mime: Annotated[str, Query(pattern=IMAGE_MIME
 
 
 @http_router.post("/{thread_id}/send", status_code=204)
-async def post_send(thread_id: EngineThread, body: SendBody) -> None:
+async def post_send(thread_id: EngineThread, body: SendBody, ui_parts: UiParts) -> None:
+    """Send the text after the output of every `!` run since the last send."""
     images = [engine.ImageRef(mime_type=image.mime_type, data=image.data) for image in body.images]
-    await engine.send(thread_id, body.text, images, body.mode)
+    shell_context = await asyncio.to_thread(ui_parts.take_pending_context, thread_id)
+    try:
+        await engine.send(thread_id, thread_shell.with_context(shell_context, body.text), images, body.mode)
+    except Exception:
+        taken_call_ids = [part.call_id for part in shell_context]
+        await asyncio.to_thread(ui_parts.restore_pending_context, thread_id, taken_call_ids)
+        raise
+
+
+@http_router.post("/{thread_id}/shell")
+async def post_shell(thread_id: EngineThread, body: ShellBody, ui_parts: UiParts) -> ShellAnswer:
+    """Run the command in the thread's folder and record it; with `context` its output goes with the next send."""
+    summary = await engine.get_thread(thread_id)
+    with http_errors((OSError, 422, None)):
+        run = await thread_shell.run_shell(body.command, Path(summary.cwd))
+    await asyncio.to_thread(ui_parts.add, thread_id, thread_shell.shell_part(body.command, run, body.context))
+    return ShellAnswer(output=run.output, exit_code=run.exit_code, truncated=run.is_truncated)
 
 
 @http_router.post("/{thread_id}/interrupt", status_code=204)
@@ -642,6 +785,35 @@ async def post_fork(thread_id: OwnedThread, body: ForkBody, owners: Owners, anno
     await asyncio.to_thread(owners.register, summary.thread_id)
     announce(summary.thread_id)
     return summary
+
+
+async def _latest_checkpoint(thread_id: str) -> engine.Checkpoint | None:
+    """The thread's newest checkpoint; None when it has none or its harness keeps none."""
+    try:
+        checkpoints = await engine.checkpoints(thread_id)
+    except engine.CapabilityUnsupported:
+        return None
+    return checkpoints[-1] if checkpoints else None
+
+
+@http_router.post("/{thread_id}/side-questions")
+async def post_side_question(thread_id: EngineThread, owners: Owners) -> engine.ThreadSummary:
+    """A hidden fork of the thread at its latest checkpoint for a /btw question; the thread itself is untouched."""
+    checkpoint = await _latest_checkpoint(thread_id)
+    if checkpoint is None:
+        parent = await engine.get_thread(thread_id)
+        summary = await engine.create_thread(Path(parent.cwd), parent.model)
+    else:
+        summary = await engine.fork(thread_id, checkpoint.id)
+    await asyncio.to_thread(owners.register_side_question, summary.thread_id, thread_id)
+    return summary
+
+
+@http_router.get("/{thread_id}/side-questions")
+async def get_side_questions(thread_id: OwnedThread, owners: Owners) -> list[engine.ThreadSummary]:
+    """The thread's side questions, oldest first."""
+    side_question_ids = await asyncio.to_thread(owners.side_questions, thread_id)
+    return await _summaries(side_question_ids, {})
 
 
 @http_router.post("/{thread_id}/rewind", status_code=204)

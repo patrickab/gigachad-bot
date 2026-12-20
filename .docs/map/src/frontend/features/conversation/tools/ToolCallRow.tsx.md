@@ -18,7 +18,7 @@ Ported from kahme247/ompweb components/MessageView.tsx (MIT, Copyright (c) 2026 
 ## Imported by
 
 - [`src/frontend/features/chat/toolRenderers.tsx`](../../chat/toolRenderers.tsx.md)
-- [`src/frontend/features/pi/PiTranscript.tsx`](../../pi/PiTranscript.tsx.md)
+- [`src/frontend/features/pi/ThreadTranscript.tsx`](../../pi/ThreadTranscript.tsx.md)
 
 ## Interfaces
 

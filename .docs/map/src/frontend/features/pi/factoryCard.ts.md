@@ -16,7 +16,7 @@ The factory's card (contract `cards`, version 1): the readable form of a factory
 - [`src/frontend/features/pi/FactoryCard.tsx`](FactoryCard.tsx.md)
 - [`src/frontend/features/pi/FactoryNotices.tsx`](FactoryNotices.tsx.md)
 - [`src/frontend/features/pi/FactoryTool.tsx`](FactoryTool.tsx.md)
-- [`src/frontend/features/pi/PiTranscript.tsx`](PiTranscript.tsx.md)
+- [`src/frontend/features/pi/ThreadTranscript.tsx`](ThreadTranscript.tsx.md)
 - [`src/frontend/features/pi/factoryView.tsx`](factoryView.tsx.md)
 
 ## Interfaces

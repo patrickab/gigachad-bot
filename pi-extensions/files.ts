@@ -2,7 +2,9 @@
  * `/files`: pick a file the current branch changed through `edit` or `write`, then open it.
  *
  * - The list comes from the session branch (`ctx.sessionManager.getBranch()`), so it follows resume, fork and `/tree` with no state of its own
- * - RPC (gigachad-bot's Pi tab): `notify` with `Open file: <abs path>` (C7), which the tab opens in its file panel
+ * - RPC (gigachad-bot's Pi tab): a custom message `open-file` with details `{path}` (absolute), which the t3 fork carries to the
+ *   thread as a `pi.custom/open-file` item; the thread view opens it in the tab's file panel when it arrives live. Like every
+ *   custom message it is stored in the session and reaches the model's context, so its text says what the user opened
  * - TUI: hands the terminal to `$VISUAL`/`$EDITOR` (Pi's Ctrl+G order, `nano` last) and resumes
  */
 import { spawnSync } from "node:child_process";
@@ -11,8 +13,8 @@ import { homedir } from "node:os";
 import { resolve } from "node:path";
 import type { ExtensionAPI, ExtensionCommandContext, SessionEntry } from "@earendil-works/pi-coding-agent";
 
-/** The notice gigachad-bot's Pi tab turns into opening the path that follows (`OPEN_FILE_NOTICE_PREFIX` in `usePiSession.ts`). */
-const OPEN_FILE_NOTICE_PREFIX = "Open file: ";
+/** The custom message gigachad-bot's thread view turns into opening `details.path` (`features/pi/openFile.tsx`). */
+const OPEN_FILE_MESSAGE_TYPE = "open-file";
 
 function isFile(path: string): boolean {
   try {
@@ -82,7 +84,7 @@ export default function filesExtension(pi: ExtensionAPI): void {
       const path = selected === undefined ? undefined : files[labels.indexOf(selected)];
       if (!path) return;
       if (ctx.mode !== "tui") {
-        ctx.ui.notify(`${OPEN_FILE_NOTICE_PREFIX}${path}`, "info");
+        pi.sendMessage({ customType: OPEN_FILE_MESSAGE_TYPE, content: `The user opened ${path}`, display: true, details: { path } });
         return;
       }
       const exitCode = await editInTerminal(ctx, path);

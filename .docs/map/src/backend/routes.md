@@ -18,7 +18,7 @@
 | [`config.py`](routes/config.py.md)                   | ? |
 | [`decisions.py`](routes/decisions.py.md)             | `/api/decisions/*`: decision asks and "Decided for you" entries for logins with host access (contract… |
 | [`deploy.py`](routes/deploy.py.md)                   | ? |
-| [`deps.py`](routes/deps.py.md)                       | ? |
+| [`deps.py`](routes/deps.py.md)                       | FastAPI dependencies shared by the routes: per-request user stores, services and access checks. |
 | [`dictation.py`](routes/dictation.py.md)             | Dictation: a browser recording is transcribed by the host's voxtype, which uses the host's own (GPU) transcription… |
 | [`documents.py`](routes/documents.py.md)             | Document routes for the file-tree document feature. |
 | [`factory.py`](routes/factory.py.md)                 | `/api/factory/*`: the factory core's actions for logins with host access (`backend.identity.HOST_CAPABILITY`). |
@@ -37,13 +37,15 @@
 | [`models.py`](routes/models.py.md)                   | ? |
 | [`neovim.py`](routes/neovim.py.md)                   | Neovim terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`). |
 | [`ocr.py`](routes/ocr.py.md)                         | ? |
-| [`pi.py`](routes/pi.py.md)                           | `/api/pi/*`: Pi coding sessions for logins with host access (`backend.identity.HOST_CAPABILITY`), served by pi-host. |
+| [`pi.py`](routes/pi.py.md)                           | `/api/pi/*`: what the thread-based Pi tab needs besides threads, for logins with host access… |
 | [`projects.py`](routes/projects.py.md)               | ? |
 | [`schemas.py`](routes/schemas.py.md)                 | Request and response models shared across routes. |
 | [`share_links.py`](routes/share_links.py.md)         | Share links over HTTP (`lib.share_links`). |
 | [`sync.py`](routes/sync.py.md)                       | Server-sent delivery of the Postgres change log. |
 | [`terminal.py`](routes/terminal.py.md)               | Shell terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`). |
 | [`theme.py`](routes/theme.py.md)                     | ? |
+| [`threads.py`](routes/threads.py.md)                 | `/api/threads`: the browser's agent-thread routes and socket over `lib.engine` (contract threads-http-api). |
+| [`tool_server.py`](routes/tool_server.py.md)         | `/api/internal/tools`: what pi-host's MCP tool server asks the backend for (contract gigachad-tool-server). |
 | [`upstream.py`](routes/upstream.py.md)               | ? |
 | [`workbench.py`](routes/workbench.py.md)             | Workbench files on disk (`lib.workbench`) and the chat sessions of each, for logins with host access. |
 

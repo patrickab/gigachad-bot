@@ -13,7 +13,6 @@
 - [`src/frontend/features/factory/NewTaskDialog.tsx`](../features/factory/NewTaskDialog.tsx.md)
 - [`src/frontend/features/factory/WaveTree.tsx`](../features/factory/WaveTree.tsx.md)
 - [`src/frontend/features/factory/useFactoryRepos.ts`](../features/factory/useFactoryRepos.ts.md)
-- [`src/frontend/features/pi/PiTab.tsx`](../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../features/pi/PiWorkspacePicker.tsx.md)
 - [`src/frontend/features/projects/ProjectDashboard.tsx`](../features/projects/ProjectDashboard.tsx.md)
 - [`src/frontend/features/settings/useModelSettings.tsx`](../features/settings/useModelSettings.tsx.md)
@@ -24,11 +23,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useLoadWhile`](#interface-useLoadWhile) | function | ×11 | ×15 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
+| [`useLoadWhile`](#interface-useLoadWhile) | function | ×10 | ×14 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
 
 <a id="interface-useLoadWhile"></a>
 
-**`useLoadWhile`** · `src/frontend/hooks/useLoadWhile.ts:12-25` · function · ×11 files · ×15 uses
+**`useLoadWhile`** · `src/frontend/hooks/useLoadWhile.ts:12-25` · function · ×10 files · ×14 uses
 
 ```ts
 export function useLoadWhile<T>(active: boolean, load: () => Promise<T>, onValue: (value: T) => void, onError?: (cause: unknown) => void): void

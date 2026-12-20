@@ -14,7 +14,7 @@ The wiki view of a repository's `.docs` (./repoWiki): opened from the repo label
 - [`src/frontend/components/ui/file-tree/useFileTree.ts`](../../components/ui/file-tree/useFileTree.ts.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
 - [`src/frontend/features/pi/repoWiki.ts`](repoWiki.ts.md)
-- [`src/frontend/features/pi/sessionStore.ts`](sessionStore.ts.md)
+- [`src/frontend/features/pi/usePiSidebar.tsx`](usePiSidebar.tsx.md)
 - [`src/frontend/hooks/useLoaded.ts`](../../hooks/useLoaded.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)

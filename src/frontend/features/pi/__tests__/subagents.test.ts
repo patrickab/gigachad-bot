@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-  currentRows, dismissFinished, dismissRows, EMPTY_ROSTER, mergeRoster, rowsFromAsyncWidget, rowsFromToolDetails,
+  dismissFinished, dismissRows, EMPTY_ROSTER, mergeRoster, rowsFromAsyncWidget, rowsFromToolDetails,
   type SubagentRow,
 } from "../subagents"
 
@@ -84,12 +84,5 @@ describe("roster", () => {
     const roster = dismissFinished(mergeRoster(EMPTY_ROSTER, [row("a", "done"), row("b", "running"), row("c", "failed")]))
     expect(roster.rows.map((entry) => entry.id)).toEqual(["b"])
     expect([...roster.dismissed].sort()).toEqual(["a", "c"])
-  })
-
-  it("combines both sources", () => {
-    const rows = currentRows({ call: { running: true, isError: false, result: { content: [], details: { mode: "single", progress: [{ index: 0, agent: "w", status: "running" }] } } } }, {
-      "subagent-async": snapshot([{ id: "r", kind: "subagent", label: "x", state: "queued" }]),
-    })
-    expect(rows.map((entry) => entry.id)).toEqual(["async:r:", "fg:call:0"])
   })
 })

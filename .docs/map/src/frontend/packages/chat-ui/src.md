@@ -70,8 +70,6 @@
 | [`TurnSurface`](src/Turn.tsx.md#interface-TurnSurface) | re-export | ×2 | ×6 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:8` |
 | [`previewHead`](src/previewHead.ts.md#interface-previewHead) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:6` |
 | [`previewHead`](src/previewHead.ts.md#interface-previewHead) | function | ×2 | ×2 | The head of `markdown` for a collapsed turn's preview: cut at the first blank line past `limit` characters that is… | `src/frontend/packages/chat-ui/src/previewHead.ts:14-27` |
-| [`usePreviewInteraction`](src/previewHead.ts.md#interface-usePreviewInteraction) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:6` |
-| [`usePreviewInteraction`](src/previewHead.ts.md#interface-usePreviewInteraction) | function | ×2 | ×2 | Whether a collapsed turn's preview shows the whole answer: from the reader's first scroll or focus in it on. `attach`… | `src/frontend/packages/chat-ui/src/previewHead.ts:33-47` |
 | [`ANY_VERSION_SHELL_MESSAGE`](src/learn-protocol.ts.md#interface-ANY_VERSION_SHELL_MESSAGE) | constant | ×1 | ×1 | Shell messages each side sends and honours whatever the other side's version, exhaustive like `IS_STATE`: the… | `src/frontend/packages/chat-ui/src/learn-protocol.ts:151-162` |
 | [`CodeBlockProps`](src/components.tsx.md#interface-CodeBlockProps) | interface | ×1 | ×1 | Props of the host's fenced-code component. `plain` skips highlighting, for diagrams drawn with text characters. | `src/frontend/packages/chat-ui/src/components.tsx:5-9` |
 | [`CodeBlockProps`](src/components.tsx.md#interface-CodeBlockProps) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/components.tsx | `src/frontend/packages/chat-ui/src/index.ts:5` |
@@ -119,6 +117,8 @@
 | [`isLearnSessionStatus`](src/learn-protocol.ts.md#interface-isLearnSessionStatus) | constant | ×1 | ×1 |  | `src/frontend/packages/chat-ui/src/learn-protocol.ts:62` |
 | [`useHighlightedHtml`](src/useHighlightedHtml.ts.md#interface-useHighlightedHtml) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/useHighlightedHtml.ts | `src/frontend/packages/chat-ui/src/index.ts:9` |
 | [`useHighlightedHtml`](src/useHighlightedHtml.ts.md#interface-useHighlightedHtml) | function | ×1 | ×1 | Highlighted HTML of `code`, "" until the async highlight resolves (and while not `enabled`); superseded results are… | `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:7-22` |
+| [`usePreviewInteraction`](src/previewHead.ts.md#interface-usePreviewInteraction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:6` |
+| [`usePreviewInteraction`](src/previewHead.ts.md#interface-usePreviewInteraction) | function | ×1 | ×1 | Whether a collapsed turn's preview shows the whole answer: from the reader's first scroll or focus in it on. `attach`… | `src/frontend/packages/chat-ui/src/previewHead.ts:33-47` |
 
 **`LearnFrameMessageOf`** · `src/frontend/packages/chat-ui/src/learn-protocol.ts:120` · type · ×4 files · ×9 uses
 
@@ -221,19 +221,6 @@ The head of `markdown` for a collapsed turn's preview: cut at the first blank li
 outside code fences and `$$` blocks, so the head parses like the start of the whole. Shorter markdown is returned as is.
 
 A block still open four limits in is cut at a line end.
-
-**`usePreviewInteraction`** · `src/frontend/packages/chat-ui/src/index.ts:6` · re-export · ×2 files · ×2 uses
-
-Defined in [`src/frontend/packages/chat-ui/src/previewHead.ts`](src/previewHead.ts.md#interface-usePreviewInteraction)
-
-**`usePreviewInteraction`** · `src/frontend/packages/chat-ui/src/previewHead.ts:33-47` · function · ×2 files · ×2 uses
-
-```ts
-export function usePreviewInteraction(): { full: boolean; attach: (host: HTMLElement | null) => (() => void) | undefined }
-```
-
-Whether a collapsed turn's preview shows the whole answer: from the reader's first scroll or focus in it on.
-`attach` is the ref of an element inside `TurnPreview`'s scroll region.
 
 **`ANY_VERSION_SHELL_MESSAGE`** · `src/frontend/packages/chat-ui/src/learn-protocol.ts:151-162` · constant · ×1 files · ×1 uses
 
@@ -567,3 +554,16 @@ export function useHighlightedHtml(code: string, lang: string, enabled = true): 
 ```
 
 Highlighted HTML of `code`, "" until the async highlight resolves (and while not `enabled`); superseded results are dropped.
+
+**`usePreviewInteraction`** · `src/frontend/packages/chat-ui/src/index.ts:6` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/packages/chat-ui/src/previewHead.ts`](src/previewHead.ts.md#interface-usePreviewInteraction)
+
+**`usePreviewInteraction`** · `src/frontend/packages/chat-ui/src/previewHead.ts:33-47` · function · ×1 files · ×1 uses
+
+```ts
+export function usePreviewInteraction(): { full: boolean; attach: (host: HTMLElement | null) => (() => void) | undefined }
+```
+
+Whether a collapsed turn's preview shows the whole answer: from the reader's first scroll or focus in it on.
+`attach` is the ref of an element inside `TurnPreview`'s scroll region.

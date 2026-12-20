@@ -1,0 +1,60 @@
+# `pi-host/src/engine/roleDefinition.ts`
+
+Builds `createSession`'s input from a named role file (contract role-files): its agent definition and, without a…
+
+## Directory
+
+- [`pi-host/src/engine/`](../engine.md)
+
+## Imports
+
+- [`pi-host/src/json.ts`](../json.ts.md)
+
+## Imported by
+
+- [`pi-host/src/engine/index.ts`](index.ts.md)
+- [`pi-host/src/tools/host.ts`](../tools/host.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`ROLES_DIRECTORY`](#interface-ROLES_DIRECTORY) | constant | ×2 | ×2 | The repository's `roles/` folder. | `pi-host/src/engine/roleDefinition.ts:29` |
+| [`RoleSession`](#interface-RoleSession) | type | ×1 | ×1 | `createSession`'s input and the tool grant its agent definition holds, undefined without one. | `pi-host/src/engine/roleDefinition.ts:42` |
+| [`roleSession`](#interface-roleSession) | function | ×1 | ×1 | `createSession`'s input (without `role`) for role `roleName`: `agent` added, the role's defaults without a harness, its… | `pi-host/src/engine/roleDefinition.ts:48-64` |
+
+<a id="interface-ROLES_DIRECTORY"></a>
+
+**`ROLES_DIRECTORY`** · `pi-host/src/engine/roleDefinition.ts:29` · constant · ×2 files · ×2 uses
+
+```ts
+export const ROLES_DIRECTORY
+```
+
+The repository's `roles/` folder.
+
+<a id="interface-RoleSession"></a>
+
+**`RoleSession`** · `pi-host/src/engine/roleDefinition.ts:42` · type · ×1 files · ×1 uses
+
+```ts
+export type RoleSession
+```
+
+`createSession`'s input and the tool grant its agent definition holds, undefined without one.
+
+<a id="interface-roleSession"></a>
+
+**`roleSession`** · `pi-host/src/engine/roleDefinition.ts:48-64` · function · ×1 files · ×1 uses
+
+```ts
+export async function roleSession(
+  roleName: unknown,
+  request: Record<string, unknown>,
+  rolesDirectory: string,
+  toolServer?: ToolServer,
+): Promise<RoleSession>
+```
+
+`createSession`'s input (without `role`) for role `roleName`: `agent` added, the role's defaults without a harness,
+its server tools from `toolServer`.

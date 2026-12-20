@@ -1,3 +1,7 @@
+// One tab's content: its chat, or the workspace item it shows (canvas, document, Pi thread, workbench, factory, learn) beside it.
+// - An empty chat's composer offers the Pi workspace picker: a picked folder makes the first message start a thread there, a
+//   picked session opens its thread (`threadItem`)
+// - Works with useTabChat (the chat's state), WorkspaceSurface (the item's surface) and TabContext
 "use client"
 
 import { memo, useCallback, useEffect, useState, type RefCallback } from "react"
@@ -15,11 +19,10 @@ import { LazyDocumentEditor } from "@/features/editor/LazyDocumentEditor"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
 import { TopBarSlotProvider } from "@/features/navigation/TopBarSlots"
 import { RawFileView } from "@/features/editor/RawFileView"
-import { newPiItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { newPiItem, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import type { Attachment } from "@/lib/domain/types"
 import type { PiLaunch } from "@/features/pi/PiTab"
 import { PiWorkspacePicker } from "@/features/pi/PiWorkspacePicker"
-import { piSessionItem } from "@/features/pi/usePiSidebar"
 import { useCanvasView } from "@/features/editor/canvas/useCanvasView"
 import { useStore } from "@/hooks/useStore"
 import { useTabChat } from "./useTabChat"
@@ -139,7 +142,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
       slug={projectSlug}
       attachmentActions={attachmentActions}
       attachMenuItems={attachMenuItems}
-      composerLeading={isEmptyChat ? <PiWorkspacePicker folder={folder} onChange={pickFolder} onOpenSession={(session, repo) => onOpenItem(piSessionItem(session, repo ?? newPiItem(session.cwd, projectSlug).pi!.repo, projectSlug))} /> : undefined}
+      composerLeading={isEmptyChat ? <PiWorkspacePicker folder={folder} onChange={pickFolder} onOpenThread={(thread) => onOpenItem(threadItem(thread, projectSlug))} /> : undefined}
       composerNotice={turns.turnError || docs.architectureError || undefined}
     />
   )

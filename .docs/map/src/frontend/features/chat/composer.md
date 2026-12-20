@@ -47,23 +47,32 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ChatInputHandle`](composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×6 | ×7 |  | `src/frontend/features/chat/composer/ChatInput.tsx:76-83` |
+| [`piDraftKey`](composer/useComposerDraft.ts.md#interface-piDraftKey) | function | ×3 | ×3 | The draft key of Pi session `sessionKey`, also its chips' key. | `src/frontend/features/chat/composer/useComposerDraft.ts:40-42` |
 | [`AttachMenuItem`](composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×2 | ×2 |  | `src/frontend/features/chat/composer/ChatInput.tsx:70-74` |
 | [`ChatInput`](composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/chat/composer/ChatInput.tsx:85-321` |
 | [`forgetComposerDraft`](composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×2 | ×2 | Drop the stored draft and chips of `draftKey`, e.g. a new chat's once its tab is closed. | `src/frontend/features/chat/composer/useComposerDraft.ts:45-48` |
 | [`newChatDraftKey`](composer/useComposerDraft.ts.md#interface-newChatDraftKey) | function | ×2 | ×2 | The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like… | `src/frontend/features/chat/composer/useComposerDraft.ts:35-37` |
-| [`piDraftKey`](composer/useComposerDraft.ts.md#interface-piDraftKey) | function | ×2 | ×2 | The draft key of Pi session `sessionKey`, also its chips' key. | `src/frontend/features/chat/composer/useComposerDraft.ts:40-42` |
 | [`ChatContext`](composer/ChatInput.tsx.md#interface-ChatContext) | interface | ×1 | ×3 | Attachments already in the chat with their context actions. | `src/frontend/features/chat/composer/ChatInput.tsx:63-68` |
 | [`CompleteDraft`](composer/CompletionMenu.tsx.md#interface-CompleteDraft) | type | ×1 | ×1 | Suggestions for `text` with the caret at `caret`, empty for none. | `src/frontend/features/chat/composer/CompletionMenu.tsx:29` |
 | [`ComposerCompletion`](composer/CompletionMenu.tsx.md#interface-ComposerCompletion) | interface | ×1 | ×3 | One suggestion for the draft. Applying it replaces `text.slice(from, to)` with `insert`, caret at `from + caretOffset`. | `src/frontend/features/chat/composer/CompletionMenu.tsx:21-26` |
 | [`DraftPicker`](composer/CompletionMenu.tsx.md#interface-DraftPicker) | interface | ×1 | ×1 | A choice the draft filters, shown in the menu instead of suggestions, e.g. a Pi extension's `select`. | `src/frontend/features/chat/composer/CompletionMenu.tsx:113-118` |
 | [`stageChip`](composer/composerChips.ts.md#interface-stageChip) | function | ×1 | ×2 | Stage `chip` above the composer of `conversationKey`, after the chips already there. Returns the new chip's id. | `src/frontend/features/chat/composer/composerChips.ts:79-83` |
 | [`useComposerChips`](composer/composerChips.ts.md#interface-useComposerChips) | function | ×1 | ×1 | The chips of `conversationKey` and the key they live under; a null key gets a private in-memory one. | `src/frontend/features/chat/composer/composerChips.ts:113-130` |
+| [`useComposerDraft`](composer/useComposerDraft.ts.md#interface-useComposerDraft) | function | ×1 | ×1 | The composer's unsent text, kept in `localStorage` under `draftKey` so it survives closing the tab or reloading. | `src/frontend/features/chat/composer/useComposerDraft.ts:56-68` |
 
 **`ChatInputHandle`** · `src/frontend/features/chat/composer/ChatInput.tsx:76-83` · interface · ×6 files · ×7 uses
 
 ```tsx
 export interface ChatInputHandle
 ```
+
+**`piDraftKey`** · `src/frontend/features/chat/composer/useComposerDraft.ts:40-42` · function · ×3 files · ×3 uses
+
+```ts
+export function piDraftKey(sessionKey: string): string
+```
+
+The draft key of Pi session `sessionKey`, also its chips' key.
 
 **`AttachMenuItem`** · `src/frontend/features/chat/composer/ChatInput.tsx:70-74` · interface · ×2 files · ×2 uses
 
@@ -92,14 +101,6 @@ export function newChatDraftKey(tabId: string): string
 ```
 
 The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like any other draft.
-
-**`piDraftKey`** · `src/frontend/features/chat/composer/useComposerDraft.ts:40-42` · function · ×2 files · ×2 uses
-
-```ts
-export function piDraftKey(sessionKey: string): string
-```
-
-The draft key of Pi session `sessionKey`, also its chips' key.
 
 **`ChatContext`** · `src/frontend/features/chat/composer/ChatInput.tsx:63-68` · interface · ×1 files · ×3 uses
 
@@ -155,3 +156,14 @@ export function useComposerChips(conversationKey: string | null)
 ```
 
 The chips of `conversationKey` and the key they live under; a null key gets a private in-memory one.
+
+**`useComposerDraft`** · `src/frontend/features/chat/composer/useComposerDraft.ts:56-68` · function · ×1 files · ×1 uses
+
+```ts
+export function useComposerDraft(draftKey: string | null): [string, (update: SetStateAction<string>) => void]
+```
+
+The composer's unsent text, kept in `localStorage` under `draftKey` so it survives closing the tab or reloading.
+
+- `draftKey` names the conversation (a chat's history file, a Pi session), null keeps the text in memory only
+- An empty draft removes its key

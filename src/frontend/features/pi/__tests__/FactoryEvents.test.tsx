@@ -6,13 +6,13 @@ vi.mock("@/components/content/LaTeXMarkdown", () => ({
 }))
 
 import { TabContext, type Tab } from "@/contexts/TabContext"
+import type { Json, ThreadItem, Transcript } from "@/features/threads/types"
 import "../FactoryNotices"
 import "../FactoryTool"
 import { FACTORY_VIEW_STORAGE_KEY } from "../factoryView"
-import { PiTranscript } from "../PiTranscript"
 import { renderCustomMessage, renderToolCall } from "../renderers"
-import { EMPTY_TRANSCRIPT, type Transcript } from "../transcript"
-import type { AgentMessage, CustomMessage, ToolCall, ToolRun } from "../types"
+import { ThreadTranscript } from "../ThreadTranscript"
+import type { CustomMessage, ToolCall, ToolRun } from "../types"
 import { CARD_FIXTURES } from "./factoryCardFixtures"
 
 const NOTICE_TEXT = "factory: task c8eb1223 asks\nShould quiet cards start collapsed?"
@@ -77,23 +77,28 @@ describe("a factory tool result", () => {
 const TAB = { id: "tab-1" } as Tab
 const fileLinks = { base: "/repo", open: vi.fn() }
 
-function inTab(transcript: Transcript, revealNoticeRef?: { current: ((key: string) => void) | null }) {
+function inTab(transcript: Transcript) {
   return (
     <TabContext.Provider value={{ tab: TAB, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
-      <PiTranscript transcript={transcript} fileLinks={fileLinks} revealNoticeRef={revealNoticeRef} />
+      <ThreadTranscript transcript={transcript} fileLinks={fileLinks} interactive />
     </TabContext.Provider>
   )
 }
 
-// Turn 1 holds the coder's question, turn 2 the supervisor's answer to it, live so its tool row stays unfolded
-const messages: AgentMessage[] = [
-  { role: "user", content: "Start the wave", timestamp: 1 },
-  notice({ key: "task:c8eb1223:question:1", card: CARD_FIXTURES.task }),
-  { role: "user", content: "Answer it", timestamp: 3 },
-  { role: "assistant", content: [factoryCall], provider: "anthropic", model: "claude", stopReason: "toolUse", timestamp: 4 },
-  { role: "toolResult", toolCallId: "c1", toolName: "factory", content: [{ type: "text", text: RESULT_TEXT }], details: { result: {}, card: CARD_FIXTURES.decision }, isError: false, timestamp: 5 },
+const user = (itemId: string, text: string): ThreadItem => ({ kind: "user", itemId, text, images: [], contextLabels: [] })
+const noticeItem = (itemId: string, details: Json, content = NOTICE_TEXT): ThreadItem =>
+  ({ kind: "harness", itemId, harness: "pi", type: "custom/factory-notice", payload: { content, details, display: true } })
+const running = (items: ThreadItem[]): Transcript => ({ items, streaming: null, status: "running", dialog: null })
+
+const DECISION_TEXT = "factory: decided for task c8eb1223"
+// Turn 1 holds the coder's question, turn 2 the decision that answers it
+const items: ThreadItem[] = [
+  user("u0", "Start the wave"),
+  noticeItem("n0", { key: "task:c8eb1223:question:1", card: CARD_FIXTURES.task as unknown as Json }),
+  user("u1", "Answer it"),
+  noticeItem("n1", { key: "decision:1", card: CARD_FIXTURES.decision as unknown as Json }, DECISION_TEXT),
 ]
-const transcript: Transcript = { ...EMPTY_TRANSCRIPT, messages, entryIds: messages.map((_, index) => `e${index}`), running: true }
+const transcript = running(items)
 
 describe("factory events in a Pi tab", () => {
   it("a decision scrolls to the notice it answers", () => {
@@ -107,16 +112,14 @@ describe("factory events in a Pi tab", () => {
   })
 
   it("offers no jump for a decision whose notice is not in this transcript", () => {
-    const without = messages.filter((message) => message.role !== "custom")
-    render(inTab({ ...EMPTY_TRANSCRIPT, messages: without, entryIds: without.map((_, index) => `e${index}`), running: true }))
+    render(inTab(running(items.filter((item) => item.itemId !== "n0"))))
     expect(screen.getByText(CARD_FIXTURES.decision.title)).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Show what this answers" })).toBeNull()
   })
 
   it("a finding's file:line opens the file at its line", () => {
     fileLinks.open.mockClear()
-    const withWave: AgentMessage[] = [{ role: "user", content: "Go", timestamp: 1 }, notice({ key: "wave:w1:rejected:1", card: CARD_FIXTURES.wave })]
-    render(inTab({ ...EMPTY_TRANSCRIPT, messages: withWave, entryIds: ["e0", "e1"], running: true }))
+    render(inTab(running([user("u0", "Go"), noticeItem("n0", { key: "wave:w1:rejected:1", card: CARD_FIXTURES.wave as unknown as Json })])))
     fireEvent.click(screen.getByRole("button", { name: "1 blocker" }))
     fireEvent.click(screen.getByRole("button", { name: "src/frontend/features/pi/PiTab.tsx:42" }))
     expect(fileLinks.open).toHaveBeenCalledWith("/repo/src/frontend/features/pi/PiTab.tsx", 42)
@@ -127,14 +130,15 @@ describe("factory events in a Pi tab", () => {
     expect(container.querySelectorAll("[data-agent-text]")).toHaveLength(0)
     act(() => { fireEvent.keyDown(window, { key: "v", code: "KeyV", altKey: true }) })
     const texts = [...container.querySelectorAll("[data-agent-text]")].map((element) => element.textContent)
-    expect(texts).toEqual([NOTICE_TEXT, RESULT_TEXT])
+    // The settled first turn is collapsed: only the live turn's card shows
+    expect(texts).toEqual([DECISION_TEXT])
     expect(sessionStorage.getItem(`${FACTORY_VIEW_STORAGE_KEY}:tab-1`)).toBe("text")
     unmount()
     const again = render(inTab(transcript))
-    expect(again.container.querySelectorAll("[data-agent-text]")).toHaveLength(2)
+    expect(again.container.querySelectorAll("[data-agent-text]")).toHaveLength(1)
     // A card's own switch flips just that card
     fireEvent.click(within(again.container.querySelector("[data-factory-notice]")!).getByRole("button", { name: "Show the card" }))
-    expect(again.container.querySelectorAll("[data-agent-text]")).toHaveLength(1)
+    expect(again.container.querySelectorAll("[data-agent-text]")).toHaveLength(0)
   })
 
   it("Alt+V leaves a terminal's keys alone", () => {

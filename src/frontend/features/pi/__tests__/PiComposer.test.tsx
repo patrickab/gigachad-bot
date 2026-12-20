@@ -4,8 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { composerEditor, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import { clearChips, stageChip } from "@/features/chat/composer/composerChips"
 import { fetchPiFiles, pastePiVideo, type PiFileScope } from "@/lib/backend/api"
-import { PiComposer, type PiInsertion, type PiSubmit } from "../PiComposer"
-import type { Notice } from "../liveSession"
+import { PiComposer, type Notice, type PiInsertion, type PiSubmit } from "../PiComposer"
 
 vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({

@@ -1,7 +1,11 @@
 /**
- * The `/btw` side questions of the user's Pi extension `btw` (`~/.pi/agent/extensions/btw/`, README "Contract with gigachad"):
- * only the wire shapes and the parsing of its `btw_state` widget live here, all btw logic stays in the extension.
+ * The `/btw` side questions of an agent thread shown by `BtwPanel` (`useThreadSideQuestion`).
+ *
+ * - Each side question is a hidden fork of the thread; its exchanges are the fork's user items starting with
+ *   `SIDE_QUESTION_PREFIX` (so history the fork inherited never counts as one), each answered by the assistant text
+ *   up to the next user item
  */
+import type { ThreadSummary, Transcript } from "@/features/threads/types"
 
 export type BtwStatus = "streaming" | "done" | "error" | "cancelled"
 
@@ -17,8 +21,6 @@ export interface BtwThread {
   createdAt: string
 }
 
-export const BTW_WIDGET_KEY = "btw_state"
-const STATUSES = new Set<string>(["streaming", "done", "error", "cancelled"])
 /** The extension's commands: sent at once, also mid-run, never held, steered or queued. */
 const BTW_COMMAND = /^\/btw(?:-(?:followup|cancel|dismiss|list|action))?(?:\s|$)/
 
@@ -26,30 +28,66 @@ export function isBtwCommand(text: string): boolean {
   return BTW_COMMAND.test(text)
 }
 
-function isTurn(value: unknown): value is { question: string; answer: string; status: BtwStatus; error?: string } {
-  const turn = value as Record<string, unknown> | null
-  return typeof turn === "object" && turn !== null && typeof turn.question === "string" && typeof turn.answer === "string"
-    && typeof turn.status === "string" && STATUSES.has(turn.status)
+/** Opens every side question and follow-up sent to a fork: marks it as one and keeps the fork from acting. */
+export const SIDE_QUESTION_PREFIX = "[Side question: answer it without changing any files]\n"
+const BTW_QUESTION = /^\/btw\s+([\s\S]*\S)/
+const SIDE_QUESTION_FAILED = "The side question failed."
+
+/** The question of a `/btw <question>` command; null for any other text, also the extension's `/btw-*` commands. */
+export function parseSideQuestion(text: string): string | null {
+  return BTW_QUESTION.exec(text.trim())?.[1] ?? null
 }
 
-function isThread(value: unknown): value is BtwThread {
-  const thread = value as Record<string, unknown> | null
-  return isTurn(value) && typeof (thread as Record<string, unknown>).id === "string"
-    && Array.isArray(thread?.followUps) && thread.followUps.every(isTurn)
+export function sideQuestionText(question: string): string {
+  return SIDE_QUESTION_PREFIX + question
+}
+
+interface Exchange { question: string; answer: string }
+
+function exchangesOf(transcript: Transcript): Exchange[] {
+  const exchanges: Exchange[] = []
+  const appendAnswer = (text: string) => {
+    const current = exchanges.at(-1)
+    if (current) current.answer = current.answer ? `${current.answer}\n\n${text}` : text
+  }
+  for (const item of transcript.items) {
+    if (item.kind === "user" && item.text.startsWith(SIDE_QUESTION_PREFIX)) {
+      exchanges.push({ question: item.text.slice(SIDE_QUESTION_PREFIX.length), answer: "" })
+    } else if (item.kind === "assistant") {
+      appendAnswer(item.text)
+    }
+  }
+  if (transcript.streaming?.kind === "assistant") appendAnswer(transcript.streaming.text)
+  return exchanges
 }
 
 /**
- * The threads a `setWidget` record for `btw_state` carries: none without `widgetLines` (widget cleared), null for an
- * unknown version or a malformed line (keep what is shown).
+ * A side-question fork as the panel shows it; null while it has nothing to show.
+ *
+ * - `askedQuestion` stands in while the transcript holds no exchange yet (just asked, not read yet)
+ * - `failure` (the ask or a follow-up was refused) marks the newest exchange as failed
  */
-export function parseBtwWidget(record: { widgetLines?: unknown; [field: string]: unknown }): BtwThread[] | null {
-  const lines = record.widgetLines
-  if (!Array.isArray(lines) || lines.length === 0) return []
-  try {
-    const event = JSON.parse(String(lines[0])) as { type?: unknown; version?: unknown; state?: { threads?: unknown } }
-    if (event.type !== "btw_state" || event.version !== 1 || !Array.isArray(event.state?.threads)) return null
-    return event.state.threads.filter(isThread)
-  } catch {
-    return null
+export function sideQuestionThread(
+  fork: ThreadSummary, transcript: Transcript | undefined, askedQuestion: string | undefined, failure: string | undefined,
+): BtwThread | null {
+  const read = transcript ? exchangesOf(transcript) : []
+  const exchanges = read.length === 0 && askedQuestion !== undefined ? [{ question: askedQuestion, answer: "" }] : read
+  const [first, ...followUps] = exchanges
+  if (!first) return null
+  const isRunning = transcript?.status === "running" || (read.length === 0 && failure === undefined)
+  const hasFailed = failure !== undefined || transcript?.status === "failed"
+  const status: BtwStatus = hasFailed ? "error" : isRunning ? "streaming" : "done"
+  const error = hasFailed ? failure ?? SIDE_QUESTION_FAILED : undefined
+  const lastIndex = followUps.length - 1
+  return {
+    id: fork.threadId,
+    question: first.question,
+    answer: first.answer,
+    status,
+    error,
+    followUps: followUps.map((exchange, index) => ({
+      ...exchange, status: index === lastIndex ? status : "done", error: index === lastIndex ? error : undefined, createdAt: fork.createdAt,
+    })),
+    createdAt: fork.createdAt,
   }
 }

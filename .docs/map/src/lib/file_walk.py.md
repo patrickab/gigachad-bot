@@ -12,6 +12,7 @@ Ignore-aware listing of a directory, as the file tree and the flat file lists sh
 
 ## Imported by
 
+- [`src/backend/routes/pi.py`](../backend/routes/pi.py.md)
 - [`src/backend/routes/schemas.py`](../backend/routes/schemas.py.md)
 - [`src/lib/file_roots.py`](file_roots.py.md)
 
@@ -20,7 +21,7 @@ Ignore-aware listing of a directory, as the file tree and the flat file lists sh
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`build_tree`](#interface-build_tree) | function | ×2 | ×2 | Folder and file nodes below *directory*, folders without listed files pruned. | `src/lib/file_walk.py:113-125` |
-| [`walk_files`](#interface-walk_files) | function | ×1 | ×3 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/file_walk.py:103-110` |
+| [`walk_files`](#interface-walk_files) | function | ×2 | ×4 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/file_walk.py:103-110` |
 
 <a id="interface-build_tree"></a>
 
@@ -34,7 +35,7 @@ Folder and file nodes below *directory*, folders without listed files pruned.
 
 <a id="interface-walk_files"></a>
 
-**`walk_files`** · `src/lib/file_walk.py:103-110` · function · ×1 files · ×3 uses
+**`walk_files`** · `src/lib/file_walk.py:103-110` · function · ×2 files · ×4 uses
 
 ```python
 def walk_files(base: Path | str, inherited: _IgnoreLayers = ()) -> Iterator[os.DirEntry]

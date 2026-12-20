@@ -34,6 +34,8 @@ HTTP plumbing shared by the routes: exception-to-status mapping, SSE responses, 
 - [`src/backend/routes/projects.py`](routes/projects.py.md)
 - [`src/backend/routes/share_links.py`](routes/share_links.py.md)
 - [`src/backend/routes/sync.py`](routes/sync.py.md)
+- [`src/backend/routes/threads.py`](routes/threads.py.md)
+- [`src/backend/routes/tool_server.py`](routes/tool_server.py.md)
 - [`src/backend/routes/workbench.py`](routes/workbench.py.md)
 - [`src/backend/server.py`](server.py.md)
 
@@ -41,20 +43,20 @@ HTTP plumbing shared by the routes: exception-to-status mapping, SSE responses, 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`http_errors`](#interface-http_errors) | function | ×19 | ×85 | Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`. | `src/backend/http_plumbing.py:29-37` |
+| [`http_errors`](#interface-http_errors) | function | ×21 | ×93 | Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`. | `src/backend/http_plumbing.py:29-37` |
 | [`live_stream`](#interface-live_stream) | function | ×2 | ×2 | Serve long-lived SSE events, pinging idle connections so proxies keep them open. | `src/backend/http_plumbing.py:94-96` |
-| [`not_modified`](#interface-not_modified) | function | ×2 | ×5 | A 304 carrying *etag* and *cache_control* when `If-None-Match` lists *etag* (weak comparison), else None. | `src/backend/http_plumbing.py:118-122` |
 | [`stream_completion`](#interface-stream_completion) | function | ×2 | ×2 | Stream a completion as SSE: text becomes `token` events, the usage dict a `usage` event, a failure an `error` event. | `src/backend/http_plumbing.py:74-81` |
 | [`REVALIDATE`](#interface-REVALIDATE) | constant | ×1 | ×2 |  | `src/backend/http_plumbing.py:100` |
 | [`TransferMiddleware`](#interface-TransferMiddleware) | class | ×1 | ×1 | Inflate gzip request bodies, validate and gzip whole JSON/text responses. | `src/backend/http_plumbing.py:176-236` |
 | [`decode_image`](#interface-decode_image) | function | ×1 | ×1 | Decode a raw or `data:image/...;base64,` string to bytes. | `src/backend/http_plumbing.py:40-47` |
+| [`not_modified`](#interface-not_modified) | function | ×1 | ×2 | A 304 carrying *etag* and *cache_control* when `If-None-Match` lists *etag* (weak comparison), else None. | `src/backend/http_plumbing.py:118-122` |
 | [`sse_tool_event_stream`](#interface-sse_tool_event_stream) | function | ×1 | ×1 | Forward a tool-loop event stream. `token` data stays raw text, everything else is JSON. | `src/backend/http_plumbing.py:84-91` |
 | [`Rule`](#interface-Rule) | constant | ×0 | ×0 |  | `src/backend/http_plumbing.py:23` |
 | [`etag_matches`](#interface-etag_matches) | function | ×0 | ×0 | Whether an ``If-None-Match`` header lists *etag* (weak comparison). | `src/backend/http_plumbing.py:110-115` |
 
 <a id="interface-http_errors"></a>
 
-**`http_errors`** · `src/backend/http_plumbing.py:29-37` · function · ×19 files · ×85 uses
+**`http_errors`** · `src/backend/http_plumbing.py:29-37` · function · ×21 files · ×93 uses
 
 ```python
 def http_errors(*rules: Rule) -> Iterator[None]
@@ -71,16 +73,6 @@ def live_stream(events: AsyncIterator[dict[str, str]]) -> EventSourceResponse
 ```
 
 Serve long-lived SSE events, pinging idle connections so proxies keep them open.
-
-<a id="interface-not_modified"></a>
-
-**`not_modified`** · `src/backend/http_plumbing.py:118-122` · function · ×2 files · ×5 uses
-
-```python
-def not_modified(request: Request, etag: str, cache_control: str = REVALIDATE) -> Response | None
-```
-
-A 304 carrying *etag* and *cache_control* when `If-None-Match` lists *etag* (weak comparison), else None.
 
 <a id="interface-stream_completion"></a>
 
@@ -124,6 +116,16 @@ def decode_image(base64_data: str | None) -> bytes | None
 ```
 
 Decode a raw or `data:image/...;base64,` string to bytes.
+
+<a id="interface-not_modified"></a>
+
+**`not_modified`** · `src/backend/http_plumbing.py:118-122` · function · ×1 files · ×2 uses
+
+```python
+def not_modified(request: Request, etag: str, cache_control: str = REVALIDATE) -> Response | None
+```
+
+A 304 carrying *etag* and *cache_control* when `If-None-Match` lists *etag* (weak comparison), else None.
 
 <a id="interface-sse_tool_event_stream"></a>
 

@@ -9,6 +9,10 @@
 - Images are URLs under `/api/threads/legacy/...`; `read_image` answers their bytes
 - `read_session_facts` gives a file's summary facts (name, model, thinking level, last entry time) for read-only
   imported threads; it scans every entry, any branch, last one wins
+- `list_sessions` lists the interactive files cheaply for the import picker: header lines, file mtime and a byte search
+  for Pi's `session_info` name, cached per path while size and mtime stay (no full parse per list)
+- `to_pi_format` translates an OMP file to Pi JSONL for the engine's Pi import: Pi's entry types and message roles
+  only, a dropped entry's children re-parented to its nearest kept ancestor so the branch tree stays whole
 - Never writes, locks or moves a file: files are only opened for reading
 - Used by `backend.routes.threads` (legacy routes), `lib.thread_imports` and the session import of the engine switch
 """
@@ -17,6 +21,7 @@ import base64
 import binascii
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
+from datetime import UTC, datetime
 import json
 import os
 from pathlib import Path
@@ -33,6 +38,9 @@ SESSION_ROOTS: tuple[Path, ...] = (
     _HOME / ".pi" / "agent" / "factory",
     _HOME / ".pi" / "memory_store",
 )
+# Live and archived Pi sessions and OMP sessions: the user's own, importable as threads. Factory roots stay out.
+INTERACTIVE_SESSION_ROOTS = SESSION_ROOTS[:3]
+ARCHIVE_DIRECTORY_NAME = "sessions-archive"
 # Directories that never hold session files but may be large (worktrees sit under the factory root).
 _SKIPPED_DIRECTORIES = frozenset({".git", "node_modules", ".venv"})
 SESSION_SUFFIX = ".jsonl"
@@ -68,6 +76,25 @@ class SessionFacts:
     model: str | None
     thinking: str | None
     updated_at: str | None
+
+
+@dataclass(frozen=True)
+class SessionListing:
+    """One session file as the import picker shows it; `name` is Pi's last `session_info` name."""
+
+    path: Path
+    header: SessionHeader
+    name: str | None
+    updated_at: datetime
+
+    @property
+    def title(self) -> str:
+        """The title a read-only import's summary shows, empty when the file names none."""
+        return self.name or self.header.title or ""
+
+    @property
+    def is_archived(self) -> bool:
+        return is_archived_session_file(self.path)
 
 
 @dataclass(frozen=True)
@@ -112,6 +139,129 @@ def find_session_file(session_id: str, roots: Iterable[Path] = SESSION_ROOTS) ->
         elif _has_session_id(path, session_id):
             return path
     return next((path for path in unnamed_files if _has_session_id(path, session_id)), None)
+
+
+def is_archived_session_file(path: Path) -> bool:
+    return ARCHIVE_DIRECTORY_NAME in path.parts
+
+
+def list_sessions(roots: Iterable[Path]) -> list[SessionListing]:
+    """Every session file under *roots*, newest change first; files with no session header are left out."""
+    listings = [listing for path in _session_files(roots) if (listing := _listing(path)) is not None]
+    return sorted(listings, key=lambda listing: listing.updated_at, reverse=True)
+
+
+_FileStamp = tuple[int, int]
+# Path -> (size, mtime_ns) and the file's name: names are read again only from files that changed.
+_names_by_path: dict[Path, tuple[_FileStamp, str | None]] = {}
+_SESSION_INFO_MARK = b'"session_info"'
+
+
+def _listing(path: Path) -> SessionListing | None:
+    header = read_session_header(path)
+    if header is None:
+        return None
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    stamp = (stat.st_size, stat.st_mtime_ns)
+    cached = _names_by_path.get(path)
+    if cached is None or cached[0] != stamp:
+        # OMP names its sessions in the title line, which the header read gives.
+        name = None if header.source == "omp" else _read_session_name(path)
+        cached = _names_by_path[path] = (stamp, name)
+    updated_at = datetime.fromtimestamp(stat.st_mtime, tz=UTC)
+    return SessionListing(path=path, header=header, name=cached[1], updated_at=updated_at)
+
+
+def _read_session_name(path: Path) -> str | None:
+    """Pi's last `session_info` name; only lines holding the marker are parsed."""
+    try:
+        content = path.read_bytes()
+    except OSError:
+        return None
+    name = None
+    position = content.find(_SESSION_INFO_MARK)
+    while position != -1:
+        line_start = content.rfind(b"\n", 0, position) + 1
+        line_end = content.find(b"\n", position)
+        line_end = len(content) if line_end == -1 else line_end
+        line = _parse_line(content[line_start:line_end])
+        if line is not None and line.get("type") == "session_info":
+            name = _string_or_none(line.get("name")) or name
+        position = content.find(_SESSION_INFO_MARK, line_end)
+    return name
+
+
+# What Pi's session format holds; OMP's other entry types and message roles are dropped by `to_pi_format`.
+_PI_ENTRY_TYPES = frozenset(
+    {
+        "message",
+        "model_change",
+        "thinking_level_change",
+        "compaction",
+        "branch_summary",
+        "custom",
+        "custom_message",
+        "label",
+        "session_info",
+    }
+)
+_PI_MESSAGE_ROLES = frozenset({"user", "assistant", "toolResult", "bashExecution", "custom"})
+_PI_SESSION_VERSION = 3
+
+
+def to_pi_format(path: Path) -> str:
+    """The OMP session *path* as Pi JSONL; raises ValueError when it has no session header.
+
+    - Header: Pi's `{type, version, id, timestamp, cwd}`; OMP's `title` line goes
+    - `model_change` `{model: "provider/id"}` becomes `{provider, modelId}`, `title_change` a `session_info` name
+    - Unparsable lines are skipped
+    """
+    header = read_session_header(path)
+    if header is None:
+        raise ValueError(f"{path} has no session header")
+    pi_header = {
+        "type": "session",
+        "version": _PI_SESSION_VERSION,
+        "id": header.session_id,
+        "timestamp": header.timestamp,
+        "cwd": header.cwd,
+    }
+    entries, _ = _read_entries(path)
+    kept_ancestor_by_id: dict[JsonValue, JsonValue] = {}
+    lines = [json.dumps(pi_header)]
+    for entry in entries:
+        entry_id = entry.get("id")
+        if entry.get("type") in ("title", "session") or not isinstance(entry_id, str):
+            continue
+        parent_id = kept_ancestor_by_id.get(entry.get("parentId"))
+        pi_entry = _pi_entry(entry)
+        if pi_entry is None:
+            kept_ancestor_by_id[entry_id] = parent_id
+            continue
+        kept_ancestor_by_id[entry_id] = entry_id
+        lines.append(json.dumps({**pi_entry, "parentId": parent_id}))
+    return "\n".join(lines) + "\n"
+
+
+def _pi_entry(entry: dict[str, JsonValue]) -> dict[str, JsonValue] | None:
+    """*entry* in Pi's shape, None when Pi has no such entry."""
+    entry_type = entry.get("type")
+    if entry_type == "title_change":
+        return {"type": "session_info", "id": entry["id"], "timestamp": entry.get("timestamp"), "name": entry.get("title")}
+    if entry_type not in _PI_ENTRY_TYPES:
+        return None
+    if entry_type == "message":
+        message = entry.get("message")
+        is_pi_message = isinstance(message, dict) and message.get("role") in _PI_MESSAGE_ROLES
+        return entry if is_pi_message else None
+    if entry_type == "model_change" and isinstance(entry.get("model"), str):
+        provider, _, model_id = str(entry["model"]).partition("/")
+        pi_change = {key: value for key, value in entry.items() if key != "model"}
+        return {**pi_change, "provider": provider, "modelId": model_id}
+    return entry
 
 
 def read_transcript(path: Path, session_id: str) -> SessionTranscript:

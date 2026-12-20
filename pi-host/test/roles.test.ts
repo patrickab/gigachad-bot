@@ -6,7 +6,7 @@ import { describe, expect, test } from "bun:test";
 import { access, readdir, readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { loadRole } from "harness-bridge";
-import { GATEWAY_EXTENSION } from "../src/host/local/index.ts";
+import { GATEWAY_EXTENSION } from "../src/gateway/extension.ts";
 
 const ROLES_DIR = resolve(import.meta.dir, "../../roles");
 const PI_HARNESS = "pi-bare";
@@ -29,7 +29,7 @@ describe("role files", () => {
   test("coding loads pi-host's gateway-provider extension on its Pi harness", async () => {
     const role = await loadRole(join(ROLES_DIR, "coding.role.md"));
     const piExtras = role.harnessExtras[PI_HARNESS] as { extensions: string[] };
-    // Relative extension paths resolve against the role file's folder, as pi-host resolves them.
+    // Relative extension paths resolve against the role file's folder, as the engine bridge resolves them.
     const extensionPaths = piExtras.extensions.map((path) => resolve(dirname(role.path), path));
     expect(role.defaults.harness as string).toBe(PI_HARNESS);
     expect(extensionPaths).toContain(GATEWAY_EXTENSION);

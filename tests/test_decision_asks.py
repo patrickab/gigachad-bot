@@ -6,7 +6,7 @@ import pytest
 
 from backend.identity import get_request_identity
 from backend.routes.decisions import router
-from lib import pi_host
+from lib import factory_cli
 from tests.conftest import request_identity, route_client
 
 SESSION = "session-1"
@@ -32,7 +32,7 @@ class FakeFactory:
         if action == "decisions.list":
             return {"decisions": FACTORY_DECISIONS if params["origin"] == SESSION else []}
         if self.refusal is not None:
-            raise pi_host.FactoryCallError("not_found", self.refusal)
+            raise factory_cli.FactoryCallError("not_found", self.refusal)
         return {}
 
     @property
@@ -43,7 +43,7 @@ class FakeFactory:
 @pytest.fixture
 def factory(monkeypatch) -> FakeFactory:
     fake = FakeFactory()
-    monkeypatch.setattr(pi_host, "factory_call", fake)
+    monkeypatch.setattr(factory_cli, "factory_call", fake)
     return fake
 
 

@@ -1,3 +1,6 @@
+// The app's shell: the providers around the tabs, the tab manager with its chrome, and app-wide watchers.
+// - The frontmost Pi tab's thread is marked read while the page shows it; run notifications start here (`startPiNotifications`)
+// - Works with TabManager, AppChrome and TabContent
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
@@ -18,9 +21,9 @@ import { ProviderUsagePoll } from "@/features/navigation/ProviderUsage"
 import { SidebarProvider } from "@/features/navigation/SidebarContext"
 import { useEventListener } from "@/hooks/useEventListener"
 import { LearnProvider } from "@/features/learn/LearnProvider"
-import { markPiSessionRead, PiSessionsProvider } from "@/features/pi/sessionStore"
+import { markThreadRead } from "@/features/threads/threadSessions"
 import { startPiNotifications } from "@/features/pi/notifications"
-import { piSessionOf, showingItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
+import { piThreadOf, showingItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
 import { ContentAreaProvider } from "@/components/ui/ContentArea"
 import { useKernelShutdown } from "@/features/notebook/useKernelShutdown"
 import { onFileMove } from "@/lib/backend/fileEvents"
@@ -54,21 +57,21 @@ export function AppShell() {
     setActiveTabId(tab.id)
     if (tab.projectSlug) lastProjectTabs.current.set(tab.projectSlug, tab.id)
     setDashboardSlug((current) => current === tab.projectSlug ? current : null)
-    // The frontmost Pi tab's session is read while the page shows it
-    const sessionId = piSessionOf(tab)
-    if (sessionId && document.visibilityState === "visible") markPiSessionRead(sessionId)
+    // The frontmost Pi tab's thread is read while the page shows it
+    const threadId = piThreadOf(tab)
+    if (threadId && document.visibilityState === "visible") markThreadRead(threadId)
   }, [])
 
   useEffect(() => {
-    const tabOf = (sessionId: string) => tabManagerRef.current?.getTabs().find((tab) => piSessionOf(tab) === sessionId)
+    const tabOf = (threadId: string) => tabManagerRef.current?.getTabs().find((tab) => piThreadOf(tab) === threadId)
     return startPiNotifications({
-      activeSession: () => activeTabRef.current && piSessionOf(activeTabRef.current),
-      titleOf: (sessionId) => {
-        const tab = tabOf(sessionId)
+      activeThread: () => activeTabRef.current && piThreadOf(activeTabRef.current),
+      titleOf: (threadId) => {
+        const tab = tabOf(threadId)
         return tab ? tabLabel(tab, undefined, () => undefined) : null
       },
-      open: (sessionId) => {
-        const tab = tabOf(sessionId)
+      open: (threadId) => {
+        const tab = tabOf(threadId)
         if (tab) tabManagerRef.current?.switchToTab(tab.id)
       },
     })
@@ -157,7 +160,6 @@ export function AppShell() {
       <BranchProvider onFileClick={handleOpenChat} onHistoriesMoved={handleHistoriesMoved}>
         <SidebarProvider>
           <MemoryViewerProvider>
-            <PiSessionsProvider>
               <LearnProvider onOpenItem={handleOpenItem}>
                 <EnabledToolsProvider>
                   <TabManager
@@ -182,7 +184,6 @@ export function AppShell() {
                   </TabManager>
                 </EnabledToolsProvider>
               </LearnProvider>
-            </PiSessionsProvider>
             {dashboardSlug && <LazyProjectDashboard key={dashboardSlug} slug={dashboardSlug} onClose={closeDashboard} />}
             <ProviderUsagePoll />
             <MemoryViewer />

@@ -37,6 +37,12 @@ export function useHarnesses(): Harness[] {
   return useResource(harnesses).value ?? NO_HARNESSES
 }
 
+/** The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`). */
+export function useHarnessCatalog(): { harnesses: Harness[]; error: string | null; isSettled: boolean } {
+  const { value, error } = useResource(harnesses)
+  return { harnesses: value ?? NO_HARNESSES, error, isSettled: value !== undefined || error !== null }
+}
+
 /** Start a thread, registered to the current user. */
 export async function createThread(thread: NewThread): Promise<ThreadSummary> {
   const summary = await postThread(thread)

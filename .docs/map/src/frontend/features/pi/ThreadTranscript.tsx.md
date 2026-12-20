@@ -1,0 +1,117 @@
+# `src/frontend/features/pi/ThreadTranscript.tsx`
+
+The one rendering of a thread's items (contract thread-view): turn cards, tool rows and the Pi item renderers. Used by…
+
+## Directory
+
+- [`src/frontend/features/pi/`](../pi.md)
+
+## Imports
+
+- [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/ui/Collapse.tsx`](../../components/ui/Collapse.tsx.md)
+- [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
+- [`src/frontend/features/chat/messages/MessageAttachments.tsx`](../chat/messages/MessageAttachments.tsx.md)
+- [`src/frontend/features/chat/preview/AttachmentPreview.tsx`](../chat/preview/AttachmentPreview.tsx.md)
+- [`src/frontend/features/conversation/ConversationColumn.tsx`](../conversation/ConversationColumn.tsx.md)
+- [`src/frontend/features/conversation/TurnQuestion.tsx`](../conversation/TurnQuestion.tsx.md)
+- [`src/frontend/features/conversation/tools/ProcessDetails.tsx`](../conversation/tools/ProcessDetails.tsx.md)
+- [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](../conversation/tools/ToolCallRow.tsx.md)
+- [`src/frontend/features/conversation/tools/renderers.ts`](../conversation/tools/renderers.ts.md)
+- [`src/frontend/features/pi/BrainstormDiffNotice.tsx`](BrainstormDiffNotice.tsx.md)
+- [`src/frontend/features/pi/FactoryNotices.tsx`](FactoryNotices.tsx.md)
+- [`src/frontend/features/pi/FactoryTool.tsx`](FactoryTool.tsx.md)
+- [`src/frontend/features/pi/FoldedContext.tsx`](FoldedContext.tsx.md)
+- [`src/frontend/features/pi/MemoryTool.tsx`](MemoryTool.tsx.md)
+- [`src/frontend/features/pi/PrunedContext.tsx`](PrunedContext.tsx.md)
+- [`src/frontend/features/pi/ShellNotices.tsx`](ShellNotices.tsx.md)
+- [`src/frontend/features/pi/ShellOutput.tsx`](ShellOutput.tsx.md)
+- [`src/frontend/features/pi/SubagentMessages.tsx`](SubagentMessages.tsx.md)
+- [`src/frontend/features/pi/VideoPreview.tsx`](VideoPreview.tsx.md)
+- [`src/frontend/features/pi/factoryCard.ts`](factoryCard.ts.md)
+- [`src/frontend/features/pi/factoryView.tsx`](factoryView.tsx.md)
+- [`src/frontend/features/pi/openFile.tsx`](openFile.tsx.md)
+- [`src/frontend/features/pi/types.ts`](types.ts.md)
+- [`src/frontend/features/threads/renderers.ts`](../threads/renderers.ts.md)
+- [`src/frontend/features/threads/types.ts`](../threads/types.ts.md)
+- [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
+- [`src/frontend/lib/fileLinks.ts`](../../lib/fileLinks.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
+- [`src/frontend/packages/chat-ui/src/index.ts`](../../packages/chat-ui/src/index.ts.md)
+- [`src/frontend/packages/chat-ui/src/turn.css`](../../packages/chat-ui/src/turn.css.md)
+
+## Imported by
+
+- [`src/frontend/features/factory/TaskSession.tsx`](../factory/TaskSession.tsx.md)
+- [`src/frontend/features/factory/useTaskSession.ts`](../factory/useTaskSession.ts.md)
+- [`src/frontend/features/pi/LegacySessionTab.tsx`](LegacySessionTab.tsx.md)
+- [`src/frontend/features/pi/PiSessionPicker.tsx`](PiSessionPicker.tsx.md)
+- [`src/frontend/features/pi/ThreadView.tsx`](ThreadView.tsx.md)
+- [`src/frontend/features/pi/searchFocus.ts`](searchFocus.ts.md)
+- [`src/frontend/features/pi/useThreadTurnActions.ts`](useThreadTurnActions.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`ThreadTranscript`](#interface-ThreadTranscript) | function | ×4 | ×5 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:526-582` |
+| [`ThreadTranscriptSearch`](#interface-ThreadTranscriptSearch) | type | ×2 | ×2 | Where a search points the column: the hit's turn to reveal, the scroll root its highlights paint in and its bar above… | `src/frontend/features/pi/ThreadTranscript.tsx:73` |
+| [`ThreadTurnActions`](#interface-ThreadTurnActions) | interface | ×2 | ×4 | What a settled turn offers besides reading it; an absent action shows no button. | `src/frontend/features/pi/ThreadTranscript.tsx:65-70` |
+| [`Transcript`](../threads/types.ts.md#interface-Transcript) | re-export | ×2 | ×4 | from src/frontend/features/threads/types.ts | `src/frontend/features/pi/ThreadTranscript.tsx:55` |
+| [`UserItem`](#interface-UserItem) | type | ×1 | ×2 |  | `src/frontend/features/pi/ThreadTranscript.tsx:57` |
+
+<a id="interface-ThreadTranscript"></a>
+
+**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:526-582` · function · ×4 files · ×5 uses
+
+```tsx
+export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, charsPerToken, interactive = false }: {
+  transcript: Transcript
+  fileLinks: FileLinks
+  paddingBottom?: number
+  /** Receives the turn column, which a top bar's model name makes way for. */
+  onColumnChange?: (column: HTMLDivElement | null) => void
+  turnActions?: ThreadTurnActions
+  search?: ThreadTranscriptSearch
+  /** The model's characters per token, for the token counts of pruned and folded context; 4 without one. */
+  charsPerToken?: number
+  /** A live thread's view (not a read-only session file): only then does Alt+V switch the tab's factory events. */
+  interactive?: boolean
+})
+```
+
+A transcript as turn cards; the last turn is live while the thread runs or streams.
+
+<a id="interface-ThreadTranscriptSearch"></a>
+
+**`ThreadTranscriptSearch`** · `src/frontend/features/pi/ThreadTranscript.tsx:73` · type · ×2 files · ×2 uses
+
+```tsx
+export type ThreadTranscriptSearch
+```
+
+Where a search points the column: the hit's turn to reveal, the scroll root its highlights paint in and its bar above the turns.
+
+<a id="interface-ThreadTurnActions"></a>
+
+**`ThreadTurnActions`** · `src/frontend/features/pi/ThreadTranscript.tsx:65-70` · interface · ×2 files · ×4 uses
+
+```tsx
+export interface ThreadTurnActions
+```
+
+What a settled turn offers besides reading it; an absent action shows no button.
+
+<a id="interface-Transcript"></a>
+
+**`Transcript`** · `src/frontend/features/pi/ThreadTranscript.tsx:55` · re-export · ×2 files · ×4 uses
+
+Defined in [`src/frontend/features/threads/types.ts`](../threads/types.ts.md#interface-Transcript)
+
+<a id="interface-UserItem"></a>
+
+**`UserItem`** · `src/frontend/features/pi/ThreadTranscript.tsx:57` · type · ×1 files · ×2 uses
+
+```tsx
+export type UserItem
+```

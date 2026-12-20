@@ -8,9 +8,8 @@
  *
  * The only gigachad code that imports harness-bridge. Calls pass through unreshaped apart from the contract's JSON
  * forms: base64 image data in, `ReadonlySet` out as an array, `undefined` out as `null`. The engine connects on first
- * use and again after it failed `unavailable`. Methods of the contract that the pinned harness-bridge lacks fail
- * `unsupported` with their capability, as an engine without that capability would; they pass through once it has them.
- * `createSession`'s `role` becomes the agent definition, and without a harness the role's defaults choose harness,
+ * use and again after it failed `unavailable`. Every method passes through: a harness lacking a capability is refused
+ * `unsupported` by the engine itself. `createSession`'s `role` becomes the agent definition, and without a harness the role's defaults choose harness,
  * model and thinking (`roleDefinition.ts`, contract role-files); `role: null` the empty one and needs a harness. An
  * error body carries `capability`, `field` and `harness` when the `EngineError` has them.
  *
@@ -21,7 +20,7 @@
  */
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { readFile } from "node:fs/promises";
-import { EngineError, type AgentDefinition, type Capability, type Engine, type ErrorCode, type SessionId, type SessionSummary } from "harness-bridge";
+import { EngineError, type AgentDefinition, type Engine, type ErrorCode, type SessionId, type SessionSummary } from "harness-bridge";
 import { connectT3 } from "harness-bridge/t3";
 import type { ToolServer } from "harness-bridge/tools";
 import { stateDir } from "../auth.ts";
@@ -31,22 +30,16 @@ import { ROLES_DIRECTORY, roleSession, type RoleSession } from "./roleDefinition
 const ENGINE_URL = process.env.GIGACHAD_T3_URL ?? "http://127.0.0.1:8310";
 const ENGINE_TOKEN_PATH = process.env.GIGACHAD_T3_TOKEN_FILE ?? `${stateDir}/t3-engine.token`;
 
-/** Engine methods served by `POST /engine/call`: all but `events`, `image` and `close`, which have their own routes. */
-const CALLABLE_METHODS = new Set([
+/**
+ * Engine methods served by `POST /engine/call`: all but `events`, `image` and `close`, which have their own routes.
+ * Typed as `Engine` keys so the types gate fails when the pinned harness-bridge lacks one.
+ */
+const CALLABLE_METHOD_NAMES: readonly (keyof Engine)[] = [
   "harnesses", "usage", "createSession", "getSession", "list", "search", "archive", "pin", "importNative", "send",
   "interrupt", "awaitTurn", "transcript", "contextUsage", "checkpoints", "rewind", "fork", "diff", "browser",
   "answerSecret", "setModel", "commands", "runCommand", "pendingDialogs", "answerDialog", "deleteSession",
-]);
-
-/** The capability of each contract method the pinned harness-bridge may not have yet (its `Capability` lacks them). */
-const LATER_METHOD_CAPABILITIES: Record<string, string> = {
-  setModel: "modelSwitch",
-  commands: "commands",
-  runCommand: "commands",
-  pendingDialogs: "dialogs",
-  answerDialog: "dialogs",
-  deleteSession: "delete",
-};
+];
+const CALLABLE_METHODS: ReadonlySet<string> = new Set(CALLABLE_METHOD_NAMES);
 
 /** The definition `role: null` stands for. */
 const EMPTY_DEFINITION: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -71,7 +64,6 @@ type EventCursor = Parameters<Engine["events"]>[1];
 /** The data of one `/engine/events` socket; `stop` ends its engine iteration. */
 export type EngineSocketData = { engineEvents: { scope: EventScope; from: EventCursor; stop?: () => void; isClosed: boolean } };
 
-/** A server whose socket data may be an engine socket's; `isEngineSocket` tells its sockets apart. */
 type SocketUpgrader = Pick<Server<EngineSocketData>, "upgrade">;
 
 export type EngineBridge = {
@@ -99,10 +91,6 @@ export async function connectEngine(): Promise<Engine> {
     throw new EngineError("unavailable", `engine token file ${ENGINE_TOKEN_PATH} is unreadable: ${String(error)}`);
   }
   return connectT3({ url: ENGINE_URL, token });
-}
-
-export function isEngineSocket(data: unknown): data is EngineSocketData {
-  return isRecord(data) && "engineEvents" in data;
 }
 
 /**
@@ -274,13 +262,10 @@ function parseCall(body: unknown): { method: string; args: unknown[] } {
   return { method: body.method, args: body.args };
 }
 
-/** Call `method` on `engine`; one the engine lacks fails `unsupported` with its capability. */
+/** Call `method` on `engine` with `args`; an engine without it is a broken install and fails loudly, never `unsupported`. */
 function invoke(engine: Engine, method: string, args: unknown[]): Promise<unknown> {
   const operation = (engine as unknown as Record<string, unknown>)[method];
-  if (typeof operation !== "function") {
-    const capability = LATER_METHOD_CAPABILITIES[method] as Capability;
-    throw new EngineError("unsupported", `the engine does not support ${method}`, capability);
-  }
+  if (typeof operation !== "function") throw new Error(`the engine has no method ${method}: harness-bridge is not the pinned version`);
   return operation.apply(engine, args);
 }
 

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { ThreadItem, ThreadStatus, Transcript } from "@/features/threads/types"
-import { currentRows, rowsFromThreadItems } from "../subagents"
-import type { ToolRun } from "../types"
+import { rowsFromAsyncWidget, rowsFromThreadItems, rowsFromToolDetails } from "../subagents"
 
 const transcript = (items: ThreadItem[], status: ThreadStatus = "idle"): Transcript => ({ items, streaming: null, status, dialog: null })
 
@@ -40,13 +39,13 @@ describe("rowsFromThreadItems", () => {
       toolCall("failed", failedDetails, true),
       { kind: "toolCall", itemId: "other", callId: "other", toolName: "read", args: {}, result: { content: JSON.stringify({ details: finishedDetails }), isError: false, images: [] } },
     ]
-    const runs: Record<string, ToolRun> = {
-      running: { running: true, isError: false },
-      finished: { running: false, isError: false, result: { content: [], details: finishedDetails } },
-      failed: { running: false, isError: true, result: { content: [], details: failedDetails } },
-    }
     const rows = rowsFromThreadItems(transcript(items, "running"))
-    expect(rows).toEqual(currentRows(runs, { "subagent-async": asyncLines }))
+    expect(rows).toEqual([
+      ...rowsFromAsyncWidget(asyncLines),
+      ...rowsFromToolDetails("running", undefined, true),
+      ...rowsFromToolDetails("finished", finishedDetails, false),
+      ...rowsFromToolDetails("failed", failedDetails, false),
+    ])
     expect(rows.map((row) => [row.agent, row.status])).toEqual([["reviewer", "running"], ["scout", "done"], ["worker", "done"], ["critic", "failed"]])
   })
 

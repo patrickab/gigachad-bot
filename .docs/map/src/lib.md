@@ -32,7 +32,10 @@
 | [`disk_files.py`](lib/disk_files.py.md)                         | Writes of file-root files that tell the user's other devices. |
 | [`document_library.py`](lib/document_library.py.md)             | Helpers for document metadata and storage keys. |
 | [`document_service.py`](lib/document_service.py.md)             | Where a stored document lives (the notes collection or one project's documents). |
+| [`engine.py`](lib/engine.py.md)                                 | The backend's one client of the agent engine: threads over pi-host's engine bridge (contract engine-client). |
 | [`extract_queue.py`](lib/extract_queue.py.md)                   | Background MinerU extraction queue. |
+| [`factory_changes.py`](lib/factory_changes.py.md)               | Notices that the factory's state changed on disk, for `WS /api/factory/changes` (contract pi-tab-threads). |
+| [`factory_cli.py`](lib/factory_cli.py.md)                       | The factory core's actions, run by the agent-factory package's `factory` CLI once per call (contract… |
 | [`factory_images.py`](lib/factory_images.py.md)                 | Images attached to a factory task's request or message, stored on the host where the coder's `read` tool opens them. |
 | [`factory_preview.py`](lib/factory_preview.py.md)               | On-demand previews of a factory task's code, and where the browser reaches them. |
 | [`factory_revert.py`](lib/factory_revert.py.md)                 | Drop a merged factory task's code from its repository before the task is deleted. |
@@ -67,11 +70,11 @@
 | [`neovim_setup.lua`](lib/neovim_setup.lua.md)                   | ? |
 | [`ollama_models.py`](lib/ollama_models.py.md)                   | Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`. |
 | [`os_theme.py`](lib/os_theme.py.md)                             | The user's oh-lucy-evening scheme from `~/.config/theme/palette.json` (deployed by the ~/.os dotfiles), as CSS… |
-| [`pi_host.py`](lib/pi_host.py.md)                               | The backend's only client of pi-host: HTTP calls, WS opener, factory calls, validated contract models. |
-| [`pi_media.py`](lib/pi_media.py.md)                             | Thumbnails of Pi tool-result images, served by `GET /api/pi/media/&lt;sha256>/thumb`. |
+| [`pi_host.py`](lib/pi_host.py.md)                               | The backend's only client of pi-host: URL, bearer tokens, shared HTTP plumbing, secret hand-off and repository scan. |
 | [`pi_models.py`](lib/pi_models.py.md)                           | Pi as a model source: chats reach Pi's logins through pi-host's completion gateway. |
 | [`pi_models_json.py`](lib/pi_models_json.py.md)                 | Pi's `models.json`, where `ollama_models` keeps the provider `ollama`: the only thing this app writes into Pi's agent… |
 | [`pi_pastes.py`](lib/pi_pastes.py.md)                           | Videos pasted into a Pi composer, stored in the session folder's `.pi/pastes/` where the user's Pi extension… |
+| [`pi_session_files.py`](lib/pi_session_files.py.md)             | Read-only transcripts of Pi and OMP session files that are not threads (contract legacy-session-transcript). |
 | [`postgres_data_store.py`](lib/postgres_data_store.py.md)       | PostgreSQL implementation of the application DataStore contract. |
 | [`postgres_pool.py`](lib/postgres_pool.py.md)                   | The process-wide PostgreSQL connection pool. |
 | [`process_owner.py`](lib/process_owner.py.md)                   | Host processes the backend starts never outlive it: each carries its owner, which stops what is left of them. |
@@ -87,11 +90,17 @@
 | [`sandbox_plot.py`](lib/sandbox_plot.py.md)                     | Create interactive Plotly figures through the fast or persistent sandbox path. |
 | [`sandbox_service.py`](lib/sandbox_service.py.md)               | Coordinate workspace snapshots and durable rich sandbox outputs. |
 | [`sandbox_store.py`](lib/sandbox_store.py.md)                   | Persist chat-scoped sandbox metadata. |
+| [`secret_allow_list.py`](lib/secret_allow_list.py.md)           | The owner's allow list of secrets pi-host's tools may use by name, without asking (contract gigachad-tool-server). |
 | [`share_links.py`](lib/share_links.py.md)                       | Share links: a revocable secret granting one stored resource of its owner to whoever holds it. |
 | [`storage_namespace.py`](lib/storage_namespace.py.md)           | Canonical database namespaces for application-owned artifacts. |
 | [`synctex.py`](lib/synctex.py.md)                               | ? |
 | [`tex_source.py`](lib/tex_source.py.md)                         | ? |
 | [`text_merge.py`](lib/text_merge.py.md)                         | Three-way text merge through `git merge-file`, conflicting hunks take the other side's text. |
+| [`thread_imports.py`](lib/thread_imports.py.md)                 | Threads made from old Pi and OMP session files: the `imported_threads` record and what gigachad serves from it. |
+| [`thread_owners.py`](lib/thread_owners.py.md)                   | Which user owns which agent thread: the one authoritative record, the `agent_threads` table. |
+| [`thread_secrets.py`](lib/thread_secrets.py.md)                 | Secrets an agent thread asks the user for: the request store and the resolution of the user's answer. |
+| [`thread_shell.py`](lib/thread_shell.py.md)                     | The Pi tab's `!` and `!!` on agent threads: a shell command run by gigachad, not by the harness (contract… |
+| [`thread_ui_parts.py`](lib/thread_ui_parts.py.md)               | UI-only parts of agent threads: long tool output for people (contract gigachad-tool-server), never model context. |
 | [`tool_context.py`](lib/tool_context.py.md)                     | Request-owned settings and dependencies handed to one built-in tool call. |
 | [`toolcalling.py`](lib/toolcalling.py.md)                       | Offer, parse, dispatch, and answer with at most one tool call per turn. |
 | [`tools.py`](lib/tools.py.md)                                   | Bind Gigachad's built-in tools to the generic one-call runtime. |
@@ -114,7 +123,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileRoots`](lib/file_roots.py.md#interface-FileRoots) | class | ×12 | ×71 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:34-260` |
+| [`FileRoots`](lib/file_roots.py.md#interface-FileRoots) | class | ×13 | ×71 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:34-260` |
 | [`ProjectStore`](lib/project_store.py.md#interface-ProjectStore) | class | ×9 | ×35 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:57-395` |
 | [`AssetStore`](lib/asset_store.py.md#interface-AssetStore) | class | ×8 | ×29 | A binary asset store permanently scoped to one authenticated user. | `src/lib/asset_store.py:47-189` |
 | [`DiskFiles`](lib/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×8 | Creates and overwrites files under the file roots and records the change. | `src/lib/disk_files.py:18-46` |
@@ -124,14 +133,17 @@
 | [`DataStore`](lib/data_store.py.md#interface-DataStore) | class | ×4 | ×27 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError. | `src/lib/data_store.py:64-98` |
 | [`InvalidStorageKey`](lib/data_store.py.md#interface-InvalidStorageKey) | class | ×4 | ×6 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/data_store.py:33-34` |
 | [`ModelProviderStore`](lib/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_provider_store.py:156-235` |
-| [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×4 | ×8 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
+| [`ThreadImports`](lib/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×11 | The `imported_threads` record of every user; ownership stays with `lib.thread_owners`. | `src/lib/thread_imports.py:78-129` |
+| [`ThreadNotOwned`](lib/thread_owners.py.md#interface-ThreadNotOwned) | class | ×4 | ×7 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:22-23` |
+| [`ThreadOwners`](lib/thread_owners.py.md#interface-ThreadOwners) | class | ×4 | ×12 | One user's view of thread ownership. | `src/lib/thread_owners.py:26-101` |
+| [`UpstreamUnavailable`](lib/upstream.py.md#interface-UpstreamUnavailable) | class | ×4 | ×4 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
+| [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×4 | ×10 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
 | [`ArchitectureError`](lib/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/architecture_workspace.py:43-44` |
 | [`CanvasMutationStore`](lib/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | Serialize one user's canvas mutations and materialize them atomically. | `src/lib/canvas_store.py:185-285` |
 | [`ChatCleanup`](lib/chat_cleanup.py.md#interface-ChatCleanup) | class | ×3 | ×6 | Runs a chat-deleting store call, then releases what it deleted and clears each deleted chat's sandbox state. | `src/lib/chat_cleanup.py:13-33` |
 | [`GitError`](lib/git.py.md#interface-GitError) | class | ×3 | ×3 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/git.py:32-33` |
 | [`References`](lib/references.py.md#interface-References) | class | ×3 | ×6 | One user's references, and the release of derived data nothing uses any more. | `src/lib/references.py:247-452` |
 | [`Relocate`](lib/document_service.py.md#interface-Relocate) | constant | ×3 | ×5 |  | `src/lib/document_service.py:25` |
-| [`UpstreamUnavailable`](lib/upstream.py.md#interface-UpstreamUnavailable) | class | ×3 | ×3 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
 | [`UserScope`](lib/changes.py.md#interface-UserScope) | class | ×3 | ×16 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/changes.py:25-58` |
 | [`memory_root`](lib/memory_context.py.md#interface-memory_root) | function | ×3 | ×3 | The host login shares the machine's memory-store root with Pi; every other login gets its own folder in the checkout. | `src/lib/memory_context.py:26-32` |
 | [`pdf_stem`](lib/storage_namespace.py.md#interface-pdf_stem) | function | ×3 | ×3 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage_namespace.py:75-77` |
@@ -142,6 +154,7 @@
 | [`AttachResult`](lib/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/attachments.py:35-41` |
 | [`CanvasBatch`](lib/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/canvas_store.py:70-80` |
 | [`ChatStore`](lib/chat_store.py.md#interface-ChatStore) | class | ×2 | ×15 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:70-509` |
+| [`ContractModel`](lib/pi_host.py.md#interface-ContractModel) | class | ×2 | ×31 | pi-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/pi_host.py:75-78` |
 | [`DocumentNameConflict`](lib/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/document_service.py:33-34` |
 | [`DocumentNotFound`](lib/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/document_service.py:29-30` |
 | [`KernelRef`](lib/jupyter.py.md#interface-KernelRef) | class | ×2 | ×4 |  | `src/lib/jupyter.py:148-150` |
@@ -149,7 +162,12 @@
 | [`NOTE`](lib/storage_namespace.py.md#interface-NOTE) | constant | ×2 | ×2 |  | `src/lib/storage_namespace.py:17` |
 | [`PromptStore`](lib/prompt_store.py.md#interface-PromptStore) | class | ×2 | ×3 | Reads, resolves, and manages stored prompt definitions. The library is read on first use. | `src/lib/prompt_store.py:64-157` |
 | [`SandboxService`](lib/sandbox_service.py.md#interface-SandboxService) | class | ×2 | ×4 | Architecture & Behavior. | `src/lib/sandbox_service.py:168-493` |
+| [`SecretReferenceRefused`](lib/thread_secrets.py.md#interface-SecretReferenceRefused) | class | ×2 | ×2 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/thread_secrets.py:60-61` |
+| [`SecretRequestNotFound`](lib/thread_secrets.py.md#interface-SecretRequestNotFound) | class | ×2 | ×2 | No such request for the thread, or it is not in the state the operation needs. | `src/lib/thread_secrets.py:52-53` |
 | [`ShareLinks`](lib/share_links.py.md#interface-ShareLinks) | class | ×2 | ×5 | The owner's side: create, inspect and revoke the links of their own resources. | `src/lib/share_links.py:96-131` |
+| [`UiPart`](lib/thread_ui_parts.py.md#interface-UiPart) | class | ×2 | ×2 | One tool call's output for people; `tool_call_id` is the harness's id of the call, where it sent one. | `src/lib/thread_ui_parts.py:35-42` |
+| [`UpstreamContractError`](lib/upstream.py.md#interface-UpstreamContractError) | class | ×2 | ×4 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
+| [`UpstreamRequestFailed`](lib/upstream.py.md#interface-UpstreamRequestFailed) | class | ×2 | ×3 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
 | [`UserPreferences`](lib/user_preferences.py.md#interface-UserPreferences) | class | ×2 | ×4 | The animated app background setting of one user, on by default. | `src/lib/user_preferences.py:13-27` |
 | [`forwardable_headers`](lib/upstream.py.md#interface-forwardable_headers) | function | ×2 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/upstream.py:63-66` |
 | [`is_neovim_installed`](lib/neovim_session.py.md#interface-is_neovim_installed) | function | ×2 | ×2 | `nvim` on PATH and a config (under `XDG_CONFIG_HOME`) to load. | `src/lib/neovim_session.py:86-89` |
@@ -159,6 +177,7 @@
 | [`under`](lib/document_service.py.md#interface-under) | function | ×2 | ×3 | Whether *key* is *prefix* itself or lies below it. | `src/lib/document_service.py:45-47` |
 | [`Access`](lib/share_links.py.md#interface-Access) | constant | ×1 | ×1 |  | `src/lib/share_links.py:34` |
 | [`AgentSandboxRunnerAdapter`](lib/agent_sandbox_adapter.py.md#interface-AgentSandboxRunnerAdapter) | class | ×1 | ×1 | Bridge one application-lifetime native sandbox into asyncio. | `src/lib/agent_sandbox_adapter.py:21-37` |
+| [`AllowListRefused`](lib/secret_allow_list.py.md#interface-AllowListRefused) | class | ×1 | ×2 | The allow-list file is shared with group or others, or holds a malformed line or a repeated name. | `src/lib/secret_allow_list.py:27-28` |
 | [`AnswerRequest`](lib/decision_asks.py.md#interface-AnswerRequest) | class | ×1 | ×1 | Exactly one of `option` (an index into the ask's options) or `text` (the owner's own answer). | `src/lib/decision_asks.py:125-137` |
 | [`ApplyResult`](lib/c4_service.py.md#interface-ApplyResult) | class | ×1 | ×1 |  | `src/lib/c4_service.py:44-47` |
 | [`Ask`](lib/decision_asks.py.md#interface-Ask) | class | ×1 | ×7 |  | `src/lib/decision_asks.py:146-157` |
@@ -167,7 +186,7 @@
 | [`CanvasMutation`](lib/canvas_store.py.md#interface-CanvasMutation) | class | ×1 | ×1 |  | `src/lib/canvas_store.py:50-66` |
 | [`CanvasNotFound`](lib/canvas_store.py.md#interface-CanvasNotFound) | class | ×1 | ×1 | The authenticated user does not own the requested canvas snapshot. | `src/lib/canvas_store.py:37-38` |
 | [`Change`](lib/architecture_service.py.md#interface-Change) | class | ×1 | ×4 | Operations over the workspace sources, or over ``edit(sources)`` (hand edits, deletions). | `src/lib/architecture_service.py:26-37` |
-| [`ChatKind`](lib/workbench/prompts.py.md#interface-ChatKind) | constant | ×1 | ×2 |  | `src/lib/workbench/prompts.py:17` |
+| [`ChatKind`](lib/workbench/prompts.py.md#interface-ChatKind) | constant | ×1 | ×2 |  | `src/lib/workbench/prompts.py:9` |
 | [`ChatUploads`](lib/attachments.py.md#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey. | `src/lib/attachments.py:110-228` |
 | [`ClipboardError`](lib/neovim_session.py.md#interface-ClipboardError) | class | ×1 | ×1 | The clipboard could not be read, Neovim shows the message. | `src/lib/neovim_session.py:121-122` |
 | [`DRAWING`](lib/storage_namespace.py.md#interface-DRAWING) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:19` |
@@ -176,21 +195,24 @@
 | [`EVENT_KEYS`](lib/changes.py.md#interface-EVENT_KEYS) | constant | ×1 | ×1 |  | `src/lib/changes.py:15` |
 | [`Entity`](lib/canvas_store.py.md#interface-Entity) | constant | ×1 | ×1 |  | `src/lib/canvas_store.py:23` |
 | [`Entry`](lib/data_store.py.md#interface-Entry) | class | ×1 | ×2 | Listing item. `size` and `revision` are None for directories, `modified` (last write) is set for files where it is… | `src/lib/data_store.py:45-51` |
+| [`FactoryChanges`](lib/factory_changes.py.md#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_changes.py:113-189` |
 | [`FactoryTaskRef`](lib/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×1 | ×2 | What locates a task's code: its core view and the target branch of its timeline. | `src/lib/factory_task_code.py:31-39` |
 | [`FileWatcher`](lib/file_watch.py.md#interface-FileWatcher) | class | ×1 | ×2 | Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole. | `src/lib/file_watch.py:53-120` |
 | [`GRAPH`](lib/storage_namespace.py.md#interface-GRAPH) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:20` |
+| [`ImportedThread`](lib/thread_imports.py.md#interface-ImportedThread) | class | ×1 | ×2 | One import; `archived` is the read-only thread's own state (continuable threads archive in the engine). | `src/lib/thread_imports.py:52-75` |
 | [`InvalidCanvasMutation`](lib/canvas_store.py.md#interface-InvalidCanvasMutation) | class | ×1 | ×1 | A mutation would violate the canvas's ID-keyed entity invariant. | `src/lib/canvas_store.py:45-46` |
 | [`InvalidCanvasSnapshot`](lib/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×1 | ×1 | A stored canvas cannot be safely materialized as a mutation target. | `src/lib/canvas_store.py:41-42` |
 | [`InvalidDocumentName`](lib/document_service.py.md#interface-InvalidDocumentName) | class | ×1 | ×1 | A rename target without a usable file name. | `src/lib/document_service.py:41-42` |
 | [`KeyedLocks`](lib/async_utils.py.md#interface-KeyedLocks) | class | ×1 | ×2 | One `asyncio.Lock` per key, forgotten once nobody holds or waits for it. | `src/lib/async_utils.py:22-32` |
 | [`Kind`](lib/share_links.py.md#interface-Kind) | constant | ×1 | ×4 |  | `src/lib/share_links.py:33` |
 | [`Kind`](lib/workbench/__init__.py.md#interface-Kind) | constant | ×1 | ×5 |  | `src/lib/workbench/__init__.py:23` |
-| [`Link`](lib/workbench/links.py.md#interface-Link) | class | ×1 | ×1 | The active session (None: a new one), every session the file had (first linked first) and those owed its new path. | `src/lib/workbench/links.py:36-58` |
+| [`Link`](lib/workbench/links.py.md#interface-Link) | class | ×1 | ×3 | The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path. | `src/lib/workbench/links.py:40-62` |
 | [`MINERU`](lib/storage_namespace.py.md#interface-MINERU) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:26` |
 | [`MutationKind`](lib/canvas_store.py.md#interface-MutationKind) | constant | ×1 | ×1 |  | `src/lib/canvas_store.py:24` |
 | [`NeovimSession`](lib/neovim_session.py.md#interface-NeovimSession) | class | ×1 | ×6 | One `nvim` process in a PTY, editing temporary copies of documents. | `src/lib/neovim_session.py:195-534` |
 | [`NewAsk`](lib/decision_asks.py.md#interface-NewAsk) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:98-122` |
 | [`NewDecided`](lib/decision_asks.py.md#interface-NewDecided) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:160-170` |
+| [`OutcomeState`](lib/thread_secrets.py.md#interface-OutcomeState) | constant | ×1 | ×1 |  | `src/lib/thread_secrets.py:49` |
 | [`OverruleRequest`](lib/decision_asks.py.md#interface-OverruleRequest) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:173-181` |
 | [`PDFS`](lib/storage_namespace.py.md#interface-PDFS) | constant | ×1 | ×2 |  | `src/lib/storage_namespace.py:25` |
 | [`PREVIEW_PORTS`](lib/factory_preview.py.md#interface-PREVIEW_PORTS) | constant | ×1 | ×1 |  | `src/lib/factory_preview.py:55` |
@@ -210,17 +232,20 @@
 | [`SYS_OCR_TEXT_EXTRACTION`](lib/prompts/non_user_prompts.py.md#interface-SYS_OCR_TEXT_EXTRACTION) | constant | ×1 | ×1 |  | `src/lib/prompts/non_user_prompts.py:57-77` |
 | [`SandboxRunner`](lib/agent_sandbox_adapter.py.md#interface-SandboxRunner) | class | ×1 | ×2 |  | `src/lib/agent_sandbox_adapter.py:15-18` |
 | [`SandboxRuntimeState`](lib/sandbox_service.py.md#interface-SandboxRuntimeState) | class | ×1 | ×1 | Per-slot locks and the asset lock of this process. | `src/lib/sandbox_service.py:104-110` |
-| [`SessionLinks`](lib/workbench/links.py.md#interface-SessionLinks) | class | ×1 | ×3 | One user's session links (`WORKBENCH_CHATS`). | `src/lib/workbench/links.py:61-150` |
+| [`SecretHandleUnusable`](lib/thread_secrets.py.md#interface-SecretHandleUnusable) | class | ×1 | ×1 | The thread's request holds no reference to fetch: still open, declined, or answered with a value. | `src/lib/thread_secrets.py:56-57` |
+| [`SecretNameUnknown`](lib/secret_allow_list.py.md#interface-SecretNameUnknown) | class | ×1 | ×1 | The name is not on the allow list. | `src/lib/secret_allow_list.py:31-32` |
+| [`SecretRequest`](lib/thread_secrets.py.md#interface-SecretRequest) | class | ×1 | ×1 |  | `src/lib/thread_secrets.py:69-73` |
+| [`SessionLinks`](lib/workbench/links.py.md#interface-SessionLinks) | class | ×1 | ×4 | One user's thread links (`WORKBENCH_CHATS`). | `src/lib/workbench/links.py:65-164` |
 | [`ShareGrant`](lib/share_links.py.md#interface-ShareGrant) | class | ×1 | ×10 | What a live secret grants: its owner's resource, acted on with the owner's authority. | `src/lib/share_links.py:84-88` |
 | [`ShareTarget`](lib/share_links.py.md#interface-ShareTarget) | class | ×1 | ×2 | One shareable resource of a user: a document key or an asset path. | `src/lib/share_links.py:64-80` |
 | [`ShareTargetNotFound`](lib/share_links.py.md#interface-ShareTargetNotFound) | class | ×1 | ×1 | The owner has no such resource to share. | `src/lib/share_links.py:38-39` |
 | [`Snapshot`](lib/architecture_workspace.py.md#interface-Snapshot) | class | ×1 | ×1 | Workspace contents plus the revisions a commit must still match. | `src/lib/architecture_workspace.py:59-67` |
 | [`TaskCodeUnavailable`](lib/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×1 | ×1 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_task_code.py:42-43` |
 | [`TaskDiff`](lib/factory_task_code.py.md#interface-TaskDiff) | class | ×1 | ×1 |  | `src/lib/factory_task_code.py:54-59` |
+| [`ThreadSecrets`](lib/thread_secrets.py.md#interface-ThreadSecrets) | class | ×1 | ×3 | The secret requests of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_secrets.py:84-217` |
+| [`ThreadUiParts`](lib/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×1 | ×3 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:45-102` |
 | [`ToolContext`](lib/tool_context.py.md#interface-ToolContext) | class | ×1 | ×1 | Provide one tool call with request-owned dependencies. | `src/lib/tool_context.py:34-52` |
 | [`ToolOptions`](lib/tool_context.py.md#interface-ToolOptions) | class | ×1 | ×2 | Hold the per-request settings the browser already owns. | `src/lib/tool_context.py:19-30` |
-| [`UpstreamContractError`](lib/upstream.py.md#interface-UpstreamContractError) | class | ×1 | ×2 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
-| [`UpstreamRequestFailed`](lib/upstream.py.md#interface-UpstreamRequestFailed) | class | ×1 | ×2 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
 | [`UsageUnavailable`](lib/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×1 | pi-host or the provider's usage endpoint did not answer, or answered something unreadable. | `src/lib/provider_usage.py:30-31` |
 | [`aiter_in_thread`](lib/async_utils.py.md#interface-aiter_in_thread) | function | ×1 | ×1 | Iterate a blocking iterable, pulling each item in a worker thread. | `src/lib/async_utils.py:15-19` |
 | [`annotation_canvas`](lib/references.py.md#interface-annotation_canvas) | function | ×1 | ×1 | The annotation canvas key of the PDF with *sha256*, created empty on first use, recording the *host* file opened with… | `src/lib/references.py:154-168` |
@@ -253,7 +278,6 @@
 | [`read_text`](lib/data_store.py.md#interface-read_text) | function | ×1 | ×1 |  | `src/lib/data_store.py:101-103` |
 | [`read_text_or_none`](lib/attachments.py.md#interface-read_text_or_none) | function | ×1 | ×1 | The UTF-8 text of *path* (universal newlines), `None` when it is not valid UTF-8. | `src/lib/attachments.py:52-57` |
 | [`reap_orphans`](lib/process_owner.py.md#interface-reap_orphans) | function | ×1 | ×1 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/process_owner.py:108-110` |
-| [`render`](lib/workbench/prompts.py.md#interface-render) | function | ×1 | ×1 | The system prompt of a *kind* chat. | `src/lib/workbench/prompts.py:26-32` |
 | [`render_theme_css`](lib/os_theme.py.md#interface-render_theme_css) | function | ×1 | ×1 | CSS overriding the fallback scheme, or None when there is no usable palette file. | `src/lib/os_theme.py:16-28` |
 | [`require_project`](lib/architecture_service.py.md#interface-require_project) | function | ×1 | ×3 | Raise ``ArchitectureNotFound`` unless *slug* is one of the user's projects. | `src/lib/architecture_service.py:40-45` |
 | [`reset_cancel`](lib/mineru.py.md#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/mineru.py:47-48` |
@@ -269,8 +293,9 @@
 | [`suffix_of`](lib/workbench/__init__.py.md#interface-suffix_of) | function | ×1 | ×2 | The file suffix of a new document of *kind*. | `src/lib/workbench/__init__.py:36-38` |
 | [`task_diff`](lib/factory_task_code.py.md#interface-task_diff) | function | ×1 | ×1 | The task's code against where it branched off its target, lockfiles last. | `src/lib/factory_task_code.py:145-153` |
 | [`upgrade`](lib/db_schema.py.md#interface-upgrade) | function | ×1 | ×1 | Apply each unapplied step in a single transaction. | `src/lib/db_schema.py:85-104` |
+| [`walk_files`](lib/file_walk.py.md#interface-walk_files) | function | ×1 | ×1 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/file_walk.py:103-110` |
 
-**`FileRoots`** · `src/lib/file_roots.py:34-260` · class · ×12 files · ×71 uses
+**`FileRoots`** · `src/lib/file_roots.py:34-260` · class · ×13 files · ×71 uses
 
 ```python
 class FileRoots
@@ -350,7 +375,39 @@ class ModelProviderStore
 
 Persists the editable provider catalog, defaults and tab order in the ``model`` namespace.
 
-**`get_postgres_pool`** · `src/lib/postgres_pool.py:14-26` · function · ×4 files · ×8 uses
+**`ThreadImports`** · `src/lib/thread_imports.py:78-129` · class · ×4 files · ×11 uses
+
+```python
+class ThreadImports
+```
+
+The `imported_threads` record of every user; ownership stays with `lib.thread_owners`.
+
+**`ThreadNotOwned`** · `src/lib/thread_owners.py:22-23` · class · ×4 files · ×7 uses
+
+```python
+class ThreadNotOwned(LookupError)
+```
+
+The user does not own the thread, or no such thread is registered.
+
+**`ThreadOwners`** · `src/lib/thread_owners.py:26-101` · class · ×4 files · ×12 uses
+
+```python
+class ThreadOwners
+```
+
+One user's view of thread ownership.
+
+**`UpstreamUnavailable`** · `src/lib/upstream.py:25-26` · class · ×4 files · ×4 uses
+
+```python
+class UpstreamUnavailable(Exception)
+```
+
+The upstream service does not answer.
+
+**`get_postgres_pool`** · `src/lib/postgres_pool.py:14-26` · function · ×4 files · ×10 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
@@ -403,14 +460,6 @@ One user's references, and the release of derived data nothing uses any more.
 ```python
 Relocate
 ```
-
-**`UpstreamUnavailable`** · `src/lib/upstream.py:25-26` · class · ×3 files · ×3 uses
-
-```python
-class UpstreamUnavailable(Exception)
-```
-
-The upstream service does not answer.
 
 **`UserScope`** · `src/lib/changes.py:25-58` · class · ×3 files · ×16 uses
 
@@ -488,6 +537,14 @@ class ChatStore
 
 Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
 
+**`ContractModel`** · `src/lib/pi_host.py:75-78` · class · ×2 files · ×31 uses
+
+```python
+class ContractModel(BaseModel)
+```
+
+pi-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes).
+
 **`DocumentNameConflict`** · `src/lib/document_service.py:33-34` · class · ×2 files · ×2 uses
 
 ```python
@@ -545,6 +602,22 @@ Persistence:
 Safety:
     Contain native failures, remove restore files, and release every native run.
 
+**`SecretReferenceRefused`** · `src/lib/thread_secrets.py:60-61` · class · ×2 files · ×2 uses
+
+```python
+class SecretReferenceRefused(ValueError)
+```
+
+A reference that cannot be used: malformed, of another scheme, or not resolvable now.
+
+**`SecretRequestNotFound`** · `src/lib/thread_secrets.py:52-53` · class · ×2 files · ×2 uses
+
+```python
+class SecretRequestNotFound(LookupError)
+```
+
+No such request for the thread, or it is not in the state the operation needs.
+
 **`ShareLinks`** · `src/lib/share_links.py:96-131` · class · ×2 files · ×5 uses
 
 ```python
@@ -552,6 +625,30 @@ class ShareLinks
 ```
 
 The owner's side: create, inspect and revoke the links of their own resources.
+
+**`UiPart`** · `src/lib/thread_ui_parts.py:35-42` · class · ×2 files · ×2 uses
+
+```python
+class UiPart
+```
+
+One tool call's output for people; `tool_call_id` is the harness's id of the call, where it sent one.
+
+**`UpstreamContractError`** · `src/lib/upstream.py:29-30` · class · ×2 files · ×4 uses
+
+```python
+class UpstreamContractError(Exception)
+```
+
+The upstream service answered with a shape the adapter does not know.
+
+**`UpstreamRequestFailed`** · `src/lib/upstream.py:33-38` · class · ×2 files · ×3 uses
+
+```python
+class UpstreamRequestFailed(Exception)
+```
+
+The upstream service refused the request, `status` and `message` are its own.
 
 **`UserPreferences`** · `src/lib/user_preferences.py:13-27` · class · ×2 files · ×4 uses
 
@@ -623,6 +720,14 @@ class AgentSandboxRunnerAdapter
 
 Bridge one application-lifetime native sandbox into asyncio.
 
+**`AllowListRefused`** · `src/lib/secret_allow_list.py:27-28` · class · ×1 files · ×2 uses
+
+```python
+class AllowListRefused(ValueError)
+```
+
+The allow-list file is shared with group or others, or holds a malformed line or a repeated name.
+
 **`AnswerRequest`** · `src/lib/decision_asks.py:125-137` · class · ×1 files · ×1 uses
 
 ```python
@@ -685,7 +790,7 @@ New top-level elements go into *file*. With *strict*, any parse error refuses th
 change: hand edits must leave a model the diagram can show. Otherwise operations
 only refuse errors they introduce.
 
-**`ChatKind`** · `src/lib/workbench/prompts.py:17` · constant · ×1 files · ×2 uses
+**`ChatKind`** · `src/lib/workbench/prompts.py:9` · constant · ×1 files · ×2 uses
 
 ```python
 ChatKind
@@ -749,6 +854,14 @@ class Entry
 
 Listing item. `size` and `revision` are None for directories, `modified` (last write) is set for files where it is known.
 
+**`FactoryChanges`** · `src/lib/factory_changes.py:113-189` · class · ×1 files · ×3 uses
+
+```python
+class FactoryChanges
+```
+
+The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop.
+
 **`FactoryTaskRef`** · `src/lib/factory_task_code.py:31-39` · class · ×1 files · ×2 uses
 
 ```python
@@ -773,6 +886,14 @@ pool, which sync routes depend on. A watch ends within a polling step of its set
 ```python
 GRAPH
 ```
+
+**`ImportedThread`** · `src/lib/thread_imports.py:52-75` · class · ×1 files · ×2 uses
+
+```python
+class ImportedThread
+```
+
+One import; `archived` is the read-only thread's own state (continuable threads archive in the engine).
 
 **`InvalidCanvasMutation`** · `src/lib/canvas_store.py:45-46` · class · ×1 files · ×1 uses
 
@@ -818,13 +939,13 @@ Kind
 Kind
 ```
 
-**`Link`** · `src/lib/workbench/links.py:36-58` · class · ×1 files · ×1 uses
+**`Link`** · `src/lib/workbench/links.py:40-62` · class · ×1 files · ×3 uses
 
 ```python
 class Link
 ```
 
-The active session (None: a new one), every session the file had (first linked first) and those owed its new path.
+The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path.
 
 **`MINERU`** · `src/lib/storage_namespace.py:26` · constant · ×1 files · ×1 uses
 
@@ -864,6 +985,12 @@ class NewAsk(_Request)
 
 ```python
 class NewDecided(_Request)
+```
+
+**`OutcomeState`** · `src/lib/thread_secrets.py:49` · constant · ×1 files · ×1 uses
+
+```python
+OutcomeState
 ```
 
 **`OverruleRequest`** · `src/lib/decision_asks.py:173-181` · class · ×1 files · ×1 uses
@@ -1025,13 +1152,35 @@ class SandboxRuntimeState
 
 Per-slot locks and the asset lock of this process.
 
-**`SessionLinks`** · `src/lib/workbench/links.py:61-150` · class · ×1 files · ×3 uses
+**`SecretHandleUnusable`** · `src/lib/thread_secrets.py:56-57` · class · ×1 files · ×1 uses
+
+```python
+class SecretHandleUnusable(SecretRequestNotFound)
+```
+
+The thread's request holds no reference to fetch: still open, declined, or answered with a value.
+
+**`SecretNameUnknown`** · `src/lib/secret_allow_list.py:31-32` · class · ×1 files · ×1 uses
+
+```python
+class SecretNameUnknown(LookupError)
+```
+
+The name is not on the allow list.
+
+**`SecretRequest`** · `src/lib/thread_secrets.py:69-73` · class · ×1 files · ×1 uses
+
+```python
+class SecretRequest
+```
+
+**`SessionLinks`** · `src/lib/workbench/links.py:65-164` · class · ×1 files · ×4 uses
 
 ```python
 class SessionLinks
 ```
 
-One user's session links (`WORKBENCH_CHATS`).
+One user's thread links (`WORKBENCH_CHATS`).
 
 Every change rereads the links and retries when another process wrote them meanwhile, raising
 `StorageConflictError` only when they keep changing.
@@ -1082,6 +1231,22 @@ The task's code or its base cannot be found any more (or yet).
 class TaskDiff(BaseModel)
 ```
 
+**`ThreadSecrets`** · `src/lib/thread_secrets.py:84-217` · class · ×1 files · ×3 uses
+
+```python
+class ThreadSecrets
+```
+
+The secret requests of every thread; callers check thread ownership themselves (`lib.thread_owners`).
+
+**`ThreadUiParts`** · `src/lib/thread_ui_parts.py:45-102` · class · ×1 files · ×3 uses
+
+```python
+class ThreadUiParts
+```
+
+The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`).
+
 **`ToolContext`** · `src/lib/tool_context.py:34-52` · class · ×1 files · ×1 uses
 
 ```python
@@ -1097,22 +1262,6 @@ class ToolOptions(BaseModel)
 ```
 
 Hold the per-request settings the browser already owns.
-
-**`UpstreamContractError`** · `src/lib/upstream.py:29-30` · class · ×1 files · ×2 uses
-
-```python
-class UpstreamContractError(Exception)
-```
-
-The upstream service answered with a shape the adapter does not know.
-
-**`UpstreamRequestFailed`** · `src/lib/upstream.py:33-38` · class · ×1 files · ×2 uses
-
-```python
-class UpstreamRequestFailed(Exception)
-```
-
-The upstream service refused the request, `status` and `message` are its own.
 
 **`UsageUnavailable`** · `src/lib/provider_usage.py:30-31` · class · ×1 files · ×1 uses
 
@@ -1382,14 +1531,6 @@ def reap_orphans() -> list[int]
 
 SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids.
 
-**`render`** · `src/lib/workbench/prompts.py:26-32` · function · ×1 files · ×1 uses
-
-```python
-def render(kind: ChatKind) -> str
-```
-
-The system prompt of a *kind* chat.
-
 **`render_theme_css`** · `src/lib/os_theme.py:16-28` · function · ×1 files · ×1 uses
 
 ```python
@@ -1534,3 +1675,11 @@ def upgrade(url: str) -> list[str]
 ```
 
 Apply each unapplied step in a single transaction.
+
+**`walk_files`** · `src/lib/file_walk.py:103-110` · function · ×1 files · ×1 uses
+
+```python
+def walk_files(base: Path | str, inherited: _IgnoreLayers = ()) -> Iterator[os.DirEntry]
+```
+
+Yield listed files below *base*, skipping ignored entries and not following directory symlinks.

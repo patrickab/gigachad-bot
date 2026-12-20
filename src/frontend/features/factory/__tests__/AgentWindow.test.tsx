@@ -17,7 +17,7 @@ const core = vi.hoisted(() => ({
   scout: null as (FactoryScout & { caller: { kind: string; id: string | null }; plan: string | null }) | null,
 }))
 const api = vi.hoisted(() => ({
-  fetchPiSessionEntries: vi.fn(async () => ({ entries: [], leafId: null })),
+  fetchLegacySessionItems: vi.fn(async () => ({ items: [], complete: true })),
   callFactory: vi.fn(async (action: string, params: Record<string, unknown>) => {
     if (action === "tasks.list") return { tasks: core.tasks.filter((task) => task.repo === params.repo) }
     if (action === "tasks.timeline") return { entries: [], next: 0 }
@@ -33,7 +33,7 @@ const api = vi.hoisted(() => ({
 }))
 
 vi.mock("@/lib/backend/api", () => api)
-vi.mock("@/features/pi/piSocket", () => ({ observePiSocket: () => () => {} }))
+vi.mock("@/lib/backend/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: ({ content }: { content: string }) => <div>{content}</div> }))
 
 import { AgentWindow } from "@/features/factory/AgentWindow"
@@ -124,7 +124,7 @@ afterEach(() => {
   core.waveList = null
   core.waveDetail = null
   core.scout = null
-  api.fetchPiSessionEntries.mockClear()
+  api.fetchLegacySessionItems.mockClear()
 })
 
 describe("AgentWindow", () => {
@@ -143,7 +143,7 @@ describe("AgentWindow", () => {
     const sessionButtons = screen.getAllByRole("button", { name: /Open session/ })
     fireEvent.click(sessionButtons.at(-1)!)
     expect(await screen.findByRole("button", { name: "Overview" })).toBeTruthy()
-    expect(api.fetchPiSessionEntries).toHaveBeenCalledWith(lastSessionId)
+    expect(api.fetchLegacySessionItems).toHaveBeenCalledWith(lastSessionId)
   })
 
   it("says why a task cannot be loaded instead of loading forever", async () => {

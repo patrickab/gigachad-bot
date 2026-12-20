@@ -19,7 +19,7 @@ import type { FileTreeNode } from "@/lib/domain/files"
 import { baseName, dirName, isInside } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 import { docsFolderOf, repositoryFolder, wikiPages, wikiTree, type WikiNode } from "./repoWiki"
-import { usePiRepositories } from "./sessionStore"
+import { usePiRepositories } from "./usePiSidebar"
 
 /** The mount tree without a worktree shown in place of its clone. */
 const MOUNT_TREE_KEY = ""

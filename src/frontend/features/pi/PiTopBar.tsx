@@ -6,6 +6,9 @@
 // - Active agents: the count is `stats.subActive`, the factory's active agent rows (`header.activeAgents`) the view counted; with an agent
 //   window host (`useAgentWindow`) the count opens one `AgentLine` per row, each opening that agent's window
 // - The side panel's bar (`PiPanelBar`) shows a Pi session's header or an agent thread's (./ThreadView), the latter with its harness choice
+// - A Pi tab on an agent thread shows its harness choice before the thinking level, and its cost and cached share from the
+//   thread's usage (`ThreadComposerUsage`, `useThreadUsage` of features/threads); a harness without cost shows the cached share only.
+//   A Pi tab adds its subagents' and factory agents' cost in brackets (`subCost`), a docked thread does not
 "use client"
 
 import { Factory, LoaderCircle } from "lucide-react"
@@ -21,13 +24,26 @@ import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
 import { formatKnown, type FactoryAgentRow, type MaybeKnown } from "@/lib/domain/factory"
 import { baseName } from "@/lib/paths"
 import type { PiModel } from "./types"
-import type { PiSessionStats } from "./protocol"
 import type { ContextBreakdown } from "./contextUsage"
 import { ContextUsagePopover } from "./ContextUsagePopover"
 import { AgentLine } from "./AgentLine"
 import { useAgentWindow, type OpenAgentWindow } from "./agentWindow"
 import { RepoWikiPanel, useRepoDocsFolder } from "./RepoWiki"
+import { useThreadUsage } from "@/features/threads/threadUsage"
 import { PopoverSelector } from "@/components/ui/PopoverSelector"
+
+/** The session's cost and the current context window use the top bar reads (F3). */
+export interface PiSessionStats {
+  cost: number
+  /** Cost of the session's subagents and factory tasks, added by the view: the harness's own stats cover the main agent only; null: unknown. */
+  subCost?: number | null
+  /** Subagents and factory tasks of the session working now, added by the view. */
+  subActive?: number
+  /** Tokens over the whole session; `input` is uncached input. */
+  tokens?: { input: number; output: number; cacheRead: number; cacheWrite: number }
+  /** Absent without a model, `tokens`/`percent` null right after a compaction until the next reply. */
+  contextUsage?: { tokens: number | null; contextWindow: number; percent: number | null }
+}
 
 /** The session's model and thinking level as a header shows and changes them, with every model Pi offers it (`get_available_models`). */
 export interface PiModelControls {
@@ -215,6 +231,25 @@ export function PiComposerUsage({ stats }: { stats: PiSessionStats | null }) {
   )
 }
 
+/**
+ * An agent thread's cost and cached share before the composer's dictation button; nothing until its usage is read.
+ * `subCost` (its subagents' and factory agents') shows in brackets, none while it is null or absent.
+ */
+export function ThreadComposerUsage({ threadId, subCost = null }: { threadId: string; subCost?: number | null }) {
+  const { usage, cacheHitRate } = useThreadUsage(threadId)
+  if (!usage) return null
+  const ownCost = usage.costUsd
+  const cost = ownCost === null ? null : subCost === null ? formatDollars(ownCost) : formatSessionCost(ownCost, subCost)
+  const cached = formatCached(cacheHitRate)
+  return (
+    <span className="flex h-8 shrink-0 items-center whitespace-nowrap text-xs tabular-nums text-ink-muted">
+      {cost}
+      {cost && cached && <Dot />}
+      {cached}
+    </span>
+  )
+}
+
 /** The tab top bar's places a Pi tab fills, where a chat's bar has its reasoning selector, model dropdown and context readout. */
 export interface PiTopBarSlots {
   thinking: HTMLElement | null
@@ -236,12 +271,22 @@ function FactoryButton({ onClick }: { onClick: () => void }) {
 /**
  * A Pi tab's controls in the tab's top bar, placed like a chat's: thinking, then the model, the context readout at the right.
  *
- * They show the running session's (`header`), or before it runs `controls`, what a new session starts on.
+ * They show the running session's or thread's (`header`), or before it runs `controls` and `harnessChoice`, what a new one starts on.
  */
-export function PiTopBar({ slots, header, controls, modelProps }: { slots: PiTopBarSlots; header: PiSessionHeader | null; controls?: PiModelControls; modelProps: PiCatalogProps }) {
+export function PiTopBar({ slots, header, controls, harnessChoice, modelProps }: {
+  slots: PiTopBarSlots
+  header: PiTopBarHeader | null
+  controls?: PiModelControls
+  harnessChoice?: HarnessChoice
+  modelProps: PiCatalogProps
+}) {
   const shown = header?.controls ?? controls
+  const shownHarnessChoice = header ? header.harnessChoice : harnessChoice
   return <>
-    {slots.thinking && shown && createPortal(<PiThinkingSelector controls={shown} />, slots.thinking)}
+    {slots.thinking && shown && createPortal(<>
+      {shownHarnessChoice && <HarnessSelector choice={shownHarnessChoice} />}
+      <PiThinkingSelector controls={shown} />
+    </>, slots.thinking)}
     {slots.model && createPortal(<>
       {shown && <PiModelDropdown controls={shown} modelProps={modelProps} chatColumn={header?.column} />}
     </>, slots.model)}
@@ -290,6 +335,14 @@ export interface PiPanelHeader {
   controls: PiModelControls & { stats: PiUsageStats | null; context?: ContextBreakdown | null }
   activeAgents?: readonly FactoryAgentRow[]
   harnessChoice?: HarnessChoice
+}
+
+/** What a Pi tab's top bar shows of a running session or thread: a panel's header plus the turn column and the Factory button. */
+export type PiTopBarHeader = PiPanelHeader & {
+  /** The transcript's turn column, which the model dropdown's name makes way for like a chat's. */
+  column?: HTMLElement | null
+  /** Opens the right panel on the Factory tab; absent where there is no factory panel. */
+  onOpenFactory?: () => void
 }
 
 /** The thread's harness as a pill; nothing while it has no other harness to switch to. */

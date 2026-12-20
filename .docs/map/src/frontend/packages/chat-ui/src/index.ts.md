@@ -28,7 +28,7 @@
 - [`src/frontend/features/conversation/TurnQuestion.tsx`](../../../features/conversation/TurnQuestion.tsx.md)
 - [`src/frontend/features/editor/ConsoleEditor.tsx`](../../../features/editor/ConsoleEditor.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](../../../features/editor/RootFileView.tsx.md)
-- [`src/frontend/features/pi/PiTranscript.tsx`](../../../features/pi/PiTranscript.tsx.md)
+- [`src/frontend/features/pi/ThreadTranscript.tsx`](../../../features/pi/ThreadTranscript.tsx.md)
 - [`src/frontend/features/workbench/quote.ts`](../../../features/workbench/quote.ts.md)
 
 ## Interfaces
@@ -40,7 +40,6 @@
 | [`TurnPreview`](Turn.tsx.md#interface-TurnPreview) | re-export | ×2 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:8` |
 | [`TurnSurface`](Turn.tsx.md#interface-TurnSurface) | re-export | ×2 | ×6 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:8` |
 | [`previewHead`](previewHead.ts.md#interface-previewHead) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:6` |
-| [`usePreviewInteraction`](previewHead.ts.md#interface-usePreviewInteraction) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:6` |
 | [`CodeBlockProps`](components.tsx.md#interface-CodeBlockProps) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/components.tsx | `src/frontend/packages/chat-ui/src/index.ts:5` |
 | [`CodeRenderers`](components.tsx.md#interface-CodeRenderers) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/components.tsx | `src/frontend/packages/chat-ui/src/index.ts:5` |
 | [`CopyAction`](Turn.tsx.md#interface-CopyAction) | re-export | ×1 | ×2 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:8` |
@@ -56,6 +55,7 @@
 | [`TurnHeader`](Turn.tsx.md#interface-TurnHeader) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:8` |
 | [`TurnRegion`](Turn.tsx.md#interface-TurnRegion) | re-export | ×1 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:8` |
 | [`useHighlightedHtml`](useHighlightedHtml.ts.md#interface-useHighlightedHtml) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/useHighlightedHtml.ts | `src/frontend/packages/chat-ui/src/index.ts:9` |
+| [`usePreviewInteraction`](previewHead.ts.md#interface-usePreviewInteraction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:6` |
 | [`selectionToMarkdown`](selectionToMarkdown.ts.md#interface-selectionToMarkdown) | re-export | ×0 | ×0 | from src/frontend/packages/chat-ui/src/selectionToMarkdown.ts | `src/frontend/packages/chat-ui/src/index.ts:7` |
 
 <a id="interface-fenceCode"></a>
@@ -87,12 +87,6 @@ Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](Turn.tsx.md#interface-
 **`previewHead`** · `src/frontend/packages/chat-ui/src/index.ts:6` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/previewHead.ts`](previewHead.ts.md#interface-previewHead)
-
-<a id="interface-usePreviewInteraction"></a>
-
-**`usePreviewInteraction`** · `src/frontend/packages/chat-ui/src/index.ts:6` · re-export · ×2 files · ×2 uses
-
-Defined in [`src/frontend/packages/chat-ui/src/previewHead.ts`](previewHead.ts.md#interface-usePreviewInteraction)
 
 <a id="interface-CodeBlockProps"></a>
 
@@ -181,6 +175,12 @@ Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](Turn.tsx.md#interface-
 **`useHighlightedHtml`** · `src/frontend/packages/chat-ui/src/index.ts:9` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/useHighlightedHtml.ts`](useHighlightedHtml.ts.md#interface-useHighlightedHtml)
+
+<a id="interface-usePreviewInteraction"></a>
+
+**`usePreviewInteraction`** · `src/frontend/packages/chat-ui/src/index.ts:6` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/packages/chat-ui/src/previewHead.ts`](previewHead.ts.md#interface-usePreviewInteraction)
 
 <a id="interface-selectionToMarkdown"></a>
 

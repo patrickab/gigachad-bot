@@ -11,7 +11,7 @@
 // - A wake is reported once: `.reported` is written before the wake, so a restarted pi-host does not repeat it; a
 //   `stop` marks its run reported, its exit is in the stop's result. Wakes carry no log output; the exit's last
 //   lines go to `deps.publishUiOnly`
-// - A process's environment is pi-host's child allowlist (host/local/env.ts) plus its own secrets: the tmux server
+// - A process's environment is pi-host's child allowlist (childEnv.ts) plus its own secrets: the tmux server
 //   is started with that allowlist and the runner filters again, so no pi-host token or provider key reaches it
 // - pi-host additionally masks the values it holds in memory (lost on restart) in everything it sends, which also
 //   catches a value that escape sequences split in the raw log
@@ -27,7 +27,7 @@ import { promisify } from "node:util";
 import type { Json, SessionId } from "harness-bridge";
 import type { Tool, ToolContext } from "harness-bridge/tools";
 import { stateDir } from "../auth";
-import { childEnv } from "../host/local/env";
+import { childEnv } from "./childEnv";
 import type { ToolDeps, ToolFactory } from "./deps";
 
 export type ProcessToolsOptions = {

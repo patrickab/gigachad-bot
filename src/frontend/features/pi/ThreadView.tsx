@@ -1,307 +1,138 @@
-// The docked thread view (contract thread-view-docked): one agent thread in a side panel (a workbench chat), on any harness, read
-// through `features/threads` and drawn with the Pi tab's components (turn cards, tool rows, `PiComposer`), so it looks like `PiSessionView`.
-// - Turns start at each user item; reasoning and tool calls (`read` aside) fold into "Process details", the live turn's last run stays open
-// - Harness items render through the item renderer registry (`features/threads/renderers.ts`); an unregistered Pi `custom/*` item shows
-//   its text when displayed, every other unregistered one nothing (widgets feed the roster)
-// - Model and thinking reach the header (`renderHeader`) as Pi model controls: a Pi model's slug is `<provider>/<id>`, which the catalog
-//   dropdown names it by; a model of another harness has no catalog entry and shows in no dropdown
-// - The composer: a listed `/command` runs as a harness command, `/compact` as Pi's; `!` shell commands have no engine operation and
-//   are refused with a notice. Images go as base64 (`OutgoingImage`)
+// The thread view (contracts thread-view, thread-view-docked, pi-tab-threads): one agent thread on any harness, read through
+// `features/threads` and drawn with the Pi tab's components (`ThreadTranscript`, `PiComposer`). Docked in a side panel (a workbench
+// chat) or filling a Pi tab (`layout="tab"`: an empty thread lifts the composer under the greeting, like a chat).
+// - Re-render scope: the view reads its chrome (summary, status, dialog, usage) through `useThreadSelector`, only the transcript child
+//   reads the items, so a streamed delta re-renders neither the header nor the composer
+// - Model and thinking reach the header (`renderHeader`) as Pi model controls (`threadModelControls`): a Pi model's slug is
+//   `<provider>/<id>`, which the catalog dropdown names it by; a model of another harness has no catalog entry and shows in no dropdown
+// - The composer: a listed `/command` runs as a harness command, `/compact` as Pi's (Alt+Enter while running: after the turn).
+//   Images go as base64 (`OutgoingImage`)
+// - Later parts plug into optional props, each absent until built: `onShell` (`!`/`!!`; absent: refused with a notice),
+//   `onSideQuestion` (/btw), `followUps` (held follow-ups), `turnActions` (fork, edit), `search`, `contextBreakdown`,
+//   `composerRoster` (subagents), `aside` (factory and btw panels)
+// - A Pi `/files` pick arriving live opens in the tab's file panel (`openFile.tsx`)
 // - Data only through `features/threads`, except the command list (`fetchThreadCommands`), for which it has no hook yet
 "use client"
 
-import "@gigachad/chat-ui/turn.css"
-import { createContext, Fragment, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { Brain, ChevronRight } from "lucide-react"
-import { PREVIEW_HEAD_CHARS, previewHead, TurnPreview, TurnSurface } from "@gigachad/chat-ui"
-import { LaTeXMarkdown, type FileLinks } from "@/components/content/LaTeXMarkdown"
-import { Collapse } from "@/components/ui/Collapse"
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
+import type { FileLinks } from "@/components/content/LaTeXMarkdown"
+import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import { useLoaded } from "@/hooks/useLoaded"
 import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
-import { MessageAttachments } from "@/features/chat/messages/MessageAttachments"
-import { AttachmentPreview } from "@/features/chat/preview/AttachmentPreview"
-import { ConversationColumn, type ConversationTurn } from "@/features/conversation/ConversationColumn"
-import { TurnAnswer, TurnQuestion } from "@/features/conversation/TurnQuestion"
-import { ProcessDetails, ProcessSummary } from "@/features/conversation/tools/ProcessDetails"
-import { ToolCallRow } from "@/features/conversation/tools/ToolCallRow"
-import { renderToolCall } from "@/features/conversation/tools/renderers"
+import { piDraftKey, useComposerDraft } from "@/features/chat/composer/useComposerDraft"
+import { ConversationColumn } from "@/features/conversation/ConversationColumn"
+import { TurnQuestion } from "@/features/conversation/TurnQuestion"
 import { useOpenFile } from "@/features/editor/FilePanel"
+import type { LiveThreadState } from "@/features/threads/liveThread"
 import { SecretRequestCard } from "@/features/threads/SecretRequestCard"
 import { useHarnesses } from "@/features/threads/threadLists"
-import { renderHarnessItem, type HarnessItem } from "@/features/threads/renderers"
-import type { ContextUsage, Dialog, Harness, Model, ModelRef, SendMode, ThreadCommand, ThreadImage, ThreadItem, ThreadSummary, Transcript } from "@/features/threads/types"
-import type { ExtensionDialog } from "./types"
-import { useThread } from "@/features/threads/useThread"
-import "./BrainstormDiffNotice"
-import "./FactoryNotices"
-import "./PrunedContext"
-import "./SubagentMessages"
-import "./VideoPreview"
-import { isSilentShellNotice } from "./ShellNotices"
+import type { ContextUsage, Dialog, Harness, Model, ModelRef, OutgoingImage, SendMode, ThreadCommand, ThreadSummary } from "@/features/threads/types"
+import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
 import { useThreadSecrets } from "@/features/threads/useThreadSecrets"
-import { fetchThreadCommands } from "@/lib/backend/api"
-import type { Attachment } from "@/lib/domain/types"
-import { resolveLocalFileHref } from "@/lib/fileLinks"
-import { isRecord } from "@/lib/utils"
+import { fetchThreadCommands, type PiFileScope } from "@/lib/backend/api"
+import { isBtwCommand } from "./btw"
+import type { ContextBreakdown } from "./contextUsage"
+import { useLiveOpenFileRequests } from "./openFile"
 import { PiComposer, type PiInsertion, type PiSubmit } from "./PiComposer"
-import { clampThinking, withLead } from "./PiTab"
-import type { PiPanelHeader, PiUsageStats } from "./PiTopBar"
-import type { AgentMessage, PiCommand, PiModel, ToolCall, ToolRun } from "./types"
+import type { HarnessChoice, PiModelControls, PiTopBarHeader, PiUsageStats } from "./PiTopBar"
+import { ThreadTranscript, type ThreadTranscriptSearch, type ThreadTurnActions } from "./ThreadTranscript"
+import type { ExtensionDialog, PiCommand, PiModel } from "./types"
 
-/** What a thread view's header shows and changes: `PiPanelBar`'s header plus the thread itself, null until first read. */
-export type ThreadHeaderProps = PiPanelHeader & { summary: ThreadSummary | null }
+/** What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. */
+export type ThreadHeaderProps = PiTopBarHeader & { summary: ThreadSummary | null }
+
+/** Follow-ups the view holds while the thread runs, listed above the composer and sent when the turn ends. */
+export interface ThreadFollowUps {
+  /** The held texts, oldest first. */
+  texts: string[]
+  hold: (text: string, images: OutgoingImage[]) => void
+  /** Hand every held text back and forget it: an interrupt puts them into the composer. */
+  takeBack: () => string[]
+}
 
 type Notice = { id: string; text: string; tone: "info" | "warning" | "error" }
-type UserItem = Extract<ThreadItem, { kind: "user" }>
-type ToolCallItem = Extract<ThreadItem, { kind: "toolCall" }>
 
-const EMPTY_QUEUE = { steering: [], followUp: [] }
 const NO_STATUS_LINES = {}
-const MAX_LABEL_LENGTH = 80
-/** Calls of these tools are always visible between the texts, never folded (a `read` shows what the agent looked at). */
-const ALWAYS_VISIBLE_TOOLS = new Set(["read"])
+const DEFAULT_THINKING = "medium"
 const SHELL_REFUSAL = "Shell commands (!) are not available in this chat"
 
 function messageOf(reason: unknown): string {
   return reason instanceof Error ? reason.message : String(reason)
 }
 
-// ---- Transcript
-
-/** One turn: the user item that opened it (none for items before the first prompt) and every item after it. */
-interface ThreadTurn extends ConversationTurn {
-  prompt: UserItem | null
-  items: ThreadItem[]
+/** `level` if `levels` offers it, else medium, else the highest offered. Any level for a model without reasoning (Pi turns thinking off). */
+export function clampThinking(level: string, levels: string[]): string {
+  if (levels.length === 0 || levels.includes(level)) return level
+  return levels.includes("medium") ? "medium" : levels[levels.length - 1]
 }
 
-function clip(text: string): string {
-  const firstLine = text.trim().split("\n")[0] ?? ""
-  return firstLine.length <= MAX_LABEL_LENGTH ? firstLine : `${firstLine.slice(0, MAX_LABEL_LENGTH)}\u2026`
+/** `text` led by `lead` and a blank line, unless there is no lead or `text` is a Pi command (`/name`), which must stay first. */
+export function withLead(text: string, lead: string | undefined): string {
+  if (!lead || text.trimStart().startsWith("/")) return text
+  return `${lead}\n\n${text}`
 }
 
-function turnsOf(items: ThreadItem[]): Omit<ThreadTurn, "live">[] {
-  const turns: Omit<ThreadTurn, "live">[] = []
-  for (const item of items) {
-    if (item.kind === "user") {
-      turns.push({ key: item.itemId, label: clip(item.text) || "(empty)", prompt: item, items: [] })
-      continue
-    }
-    if (turns.length === 0) turns.push({ key: `before-${item.itemId}`, label: "", prompt: null, items: [] })
-    turns.at(-1)!.items.push(item)
-  }
-  return turns
-}
-
-function isActivity(item: ThreadItem): boolean {
-  return item.kind === "reasoning" || (item.kind === "toolCall" && !ALWAYS_VISIBLE_TOOLS.has(item.toolName))
-}
-
-function imageAttachments(images: ThreadImage[], name: string): Attachment[] {
-  return images.map((image, index) => ({ name: `${name}-${index + 1}`, mime: image.mimeType, url: image.url, active: true }))
-}
-
-/** A thread's tool call as the tool rows read it: Pi's call and run shapes. */
-function toolCallOf(item: ToolCallItem): ToolCall {
-  return { type: "toolCall", id: item.callId, name: item.toolName, arguments: isRecord(item.args) ? item.args : {} }
-}
-
-function toolRunOf(item: ToolCallItem, isTurnRunning: boolean): ToolRun | undefined {
-  if (!item.result) return isTurnRunning ? { isError: false, running: true } : undefined
-  return { result: { content: [{ type: "text", text: item.result.content }] }, isError: item.result.isError, running: false }
-}
-
-/** The text of a Pi custom message's `content`: a string, or the text blocks of a block list. */
-function customText(content: unknown): string {
-  if (typeof content === "string") return content
-  if (!Array.isArray(content)) return ""
-  return content.flatMap((block) => (isRecord(block) && block.type === "text" && typeof block.text === "string" ? [block.text] : [])).join("\n")
-}
-
-/** A harness item no renderer took: a displayed Pi `custom/*` message's text, nothing else. */
-/** A background session that ended well stays out of the transcript, as in the Pi tab. */
-function isSilentShellItem(item: HarnessItem): boolean {
-  if (item.type !== "custom/interactive-shell-transfer" || !isRecord(item.payload)) return false
-  return isSilentShellNotice({ role: "custom", customType: "interactive-shell-transfer", details: item.payload.details } as AgentMessage)
-}
-
-function unrenderedHarnessItem(item: HarnessItem, fileLinks: FileLinks): ReactNode {
-  if (!item.type.startsWith("custom/") || !isRecord(item.payload) || item.payload.display === false) return null
-  const text = customText(item.payload.content)
-  return text ? <LaTeXMarkdown content={text} fileLinks={fileLinks} /> : null
-}
-
-const PreviewContext = createContext<(attachment: Attachment) => void>(() => {})
-
-function ItemImages({ attachments }: { attachments: Attachment[] }) {
-  const open = useContext(PreviewContext)
-  return attachments.length > 0 ? <MessageAttachments attachments={attachments} onClick={open} /> : null
-}
-
-const ReasoningFold = memo(function ReasoningFold({ text }: { text: string }) {
-  const [isOpen, setIsOpen] = useState(false)
-  return (
-    <div className="my-1 text-xs text-ink-muted">
-      <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen((value) => !value)} className="flex items-center gap-1.5 rounded px-1 py-0.5 hover:text-ink focus-visible:outline focus-visible:outline-1">
-        <Brain size={12} aria-hidden="true" />
-        <ChevronRight size={12} aria-hidden="true" className={isOpen ? "rotate-90 transition-transform" : "transition-transform"} />
-        Thinking
-      </button>
-      <Collapse open={isOpen}><p className="mt-1 whitespace-pre-wrap pl-5 leading-5">{text}</p></Collapse>
-    </div>
-  )
-})
-
-interface ItemContext {
-  live: boolean
-  fileLinks: FileLinks
-  openFile: (path: string, line?: number) => void
-}
-
-function renderItem(item: ThreadItem, { live, fileLinks, openFile }: ItemContext): ReactNode {
-  switch (item.kind) {
-    case "assistant": return <LaTeXMarkdown key={item.itemId} content={item.text} streaming={live} fileLinks={fileLinks} />
-    case "reasoning": return <ReasoningFold key={item.itemId} text={item.text} />
-    case "toolCall": {
-      const call = toolCallOf(item)
-      const run = toolRunOf(item, live)
-      const row = () => <ToolCallRow call={call} run={run} streaming={live} onOpenFile={openFile} />
-      return (
-        <Fragment key={item.itemId}>
-          {renderToolCall(call, run, row)}
-          <ItemImages attachments={imageAttachments(item.result?.images ?? [], item.toolName)} />
-        </Fragment>
-      )
-    }
-    case "harness": return isSilentShellItem(item) ? null : <Fragment key={item.itemId}>{renderHarnessItem(item, () => unrenderedHarnessItem(item, fileLinks))}</Fragment>
-    case "subagent": return <p key={item.itemId} className="my-1 text-xs text-ink-muted">{item.label}{item.status && ` · ${item.status}`}</p>
-    case "notice": return <p key={item.itemId} className={item.level === "error" ? "my-1 text-xs text-danger" : "my-1 text-xs text-ink-muted"}>{item.text}</p>
-    case "user": return null
-  }
-}
-
-function processCounts(items: ThreadItem[]): { messageCount: number; toolCallCount: number } {
-  const toolCallCount = items.filter((item) => item.kind === "toolCall").length
-  return { messageCount: Math.max(1, items.length - toolCallCount), toolCallCount }
-}
-
-/** The answer: text stays visible, each run of activity folds into "Process details"; a live turn keeps its last run open. */
-function ThreadAnswer({ items, context }: { items: ThreadItem[]; context: ItemContext }) {
-  const rendered: ReactNode[] = []
-  let activity: ThreadItem[] = []
-  const flush = (isLast: boolean) => {
-    const group = activity
-    activity = []
-    if (group.length === 0) return
-    if (context.live && isLast) {
-      rendered.push(...group.map((item) => renderItem(item, context)))
-      return
-    }
-    rendered.push(
-      <ProcessDetails key={`activity-${group[0].itemId}`} {...processCounts(group)}>
-        {() => group.map((item) => renderItem(item, context))}
-      </ProcessDetails>,
-    )
-  }
-  for (const item of items) {
-    if (isActivity(item)) {
-      activity.push(item)
-      continue
-    }
-    flush(false)
-    rendered.push(renderItem(item, context))
-  }
-  flush(true)
-  return <>{rendered}</>
-}
-
-function answerText(items: ThreadItem[]): string {
-  return items.flatMap((item) => (item.kind === "assistant" ? [item.text] : [])).join("\n\n")
-}
-
-const ThreadTurnPreview = memo(function ThreadTurnPreview({ turn, fileLinks }: { turn: ThreadTurn; fileLinks: FileLinks }) {
-  const process = turn.items.filter(isActivity)
-  const text = answerText(turn.items)
-  return (
-    <TurnPreview tools={[]}>
-      {process.length > 0 && <ProcessSummary {...processCounts(process)} />}
-      {text && <LaTeXMarkdown content={previewHead(text, PREVIEW_HEAD_CHARS)} fileLinks={fileLinks} />}
-    </TurnPreview>
-  )
-})
-
-/** One open turn; memoized so a streamed delta re-renders the newest turn only. */
-const ThreadTurnBody = memo(function ThreadTurnBody({ turn, streaming, fileLinks, openFile, onCollapse }: {
-  turn: ThreadTurn
-  /** The item the running turn still writes, for the newest turn only. */
-  streaming: ThreadItem | null
-  fileLinks: FileLinks
-  openFile: (path: string, line?: number) => void
-  onCollapse?: () => void
-}) {
-  const items = streaming ? [...turn.items, streaming] : turn.items
-  const { prompt, live } = turn
-  const context = { live, fileLinks, openFile }
-  return (
-    <>
-      {prompt && (
-        <TurnQuestion text={prompt.text} live={live} onCollapse={onCollapse}>
-          <LaTeXMarkdown content={prompt.text} fileLinks={fileLinks} />
-          {prompt.contextLabels.length > 0 && <p className="my-1 text-xs text-ink-faint">{prompt.contextLabels.join(" · ")}</p>}
-          <ItemImages attachments={imageAttachments(prompt.images, "image")} />
-        </TurnQuestion>
-      )}
-      {items.length > 0 && (
-        <TurnSurface>
-          <TurnAnswer text={answerText(items)} live={live} branchLabel="Branch session from this point" tail={isActivity(items[items.length - 1]) ? "activity" : "text"}>
-            <ThreadAnswer items={items} context={context} />
-          </TurnAnswer>
-        </TurnSurface>
-      )}
-    </>
-  )
-})
-
-function ThreadTranscript({ transcript, fileLinks, paddingBottom }: { transcript: Transcript; fileLinks: FileLinks; paddingBottom?: number }) {
-  const { items, streaming, status } = transcript
-  const isLiveTail = status === "running" || streaming !== null
-  const settledTurns = useMemo(() => turnsOf(items), [items])
-  const turns = useMemo(
-    () => settledTurns.map((turn, index): ThreadTurn => ({ ...turn, live: isLiveTail && index === settledTurns.length - 1 })),
-    [settledTurns, isLiveTail],
-  )
-  const openFile = useCallback((path: string, line?: number) => fileLinks.open(resolveLocalFileHref(path, fileLinks.base) ?? path, line), [fileLinks])
-  const [preview, setPreview] = useState<Attachment | null>(null)
-  const lastTurn = turns.at(-1)
-  return (
-    <PreviewContext.Provider value={setPreview}>
-      <ConversationColumn
-        turns={turns}
-        renderPreview={(turn) => <ThreadTurnPreview turn={turn} fileLinks={fileLinks} />}
-        renderBody={(turn, _index, collapse) => (
-          <ThreadTurnBody turn={turn} streaming={turn === lastTurn ? streaming : null} fileLinks={fileLinks} openFile={openFile} onCollapse={collapse} />
-        )}
-        footer={<AttachmentPreview attachment={preview} onClose={() => setPreview(null)} />}
-        paddingBottom={paddingBottom}
-      />
-    </PreviewContext.Provider>
-  )
-}
-
-// ---- Header
+// ---- Model controls
 
 /** A harness model as the Pi model controls name it: Pi's slug `<provider>/<id>` split at its first slash. */
-function piModelOf(harness: Harness, model: Model): PiModel {
+export function piModelOf(harness: Harness, model: Model): PiModel {
   const slash = model.id.indexOf("/")
   if (slash <= 0) return { provider: harness.id, id: model.id, name: model.label }
   return { provider: model.id.slice(0, slash), id: model.id.slice(slash + 1), name: model.label }
 }
 
-/** `model` of `harness` at `thinking`, clamped to the model's ladder; null for a model without reasoning. */
-function modelRefFor(harness: Harness, model: Model, thinking: string | null): ModelRef {
+/** `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without reasoning. */
+export function modelRefFor(harness: Harness, model: Model, thinking: string | null): ModelRef {
   const levels = model.thinkingLevels
-  return { harness: harness.id, model: model.id, thinking: levels.length === 0 ? null : clampThinking(thinking ?? "medium", levels) }
+  return { harness: harness.id, model: model.id, thinking: levels.length === 0 ? null : clampThinking(thinking ?? DEFAULT_THINKING, levels) }
 }
+
+/** Harnesses a thread may start on or switch to: available, with models. */
+export function selectableHarnesses(harnesses: Harness[]): Harness[] {
+  return harnesses.filter((harness) => harness.available !== false && harness.models.length > 0)
+}
+
+/**
+ * Model, thinking and harness controls over `harnesses`, showing `current` (none: nothing picked yet); a pick reaches `onChange`.
+ *
+ * A model pick keeps the thinking level where the new model offers it; a harness pick starts on that harness's first model.
+ */
+export function threadModelControls(
+  harnesses: Harness[], current: ModelRef | null, onChange: (model: ModelRef) => void,
+): { controls: PiModelControls; harnessChoice?: HarnessChoice } {
+  const harness = harnesses.find((candidate) => candidate.id === current?.harness)
+  const choices = (harness?.models ?? []).map((model) => ({ control: piModelOf(harness!, model), model }))
+  const currentChoice = choices.find(({ model }) => model.id === current?.model)
+  const thinking = current?.thinking ?? null
+  const selectable = selectableHarnesses(harnesses)
+  const controls: PiModelControls = {
+    model: currentChoice?.control ?? null,
+    models: choices.map(({ control }) => control),
+    thinkingLevel: thinking,
+    thinkingLevels: currentChoice?.model.thinkingLevels ?? [],
+    onModel: (control) => {
+      // By name, not identity: a dropdown may hand back a control of an earlier render
+      const picked = choices.find((choice) => choice.control.provider === control.provider && choice.control.id === control.id)
+      if (harness && picked) onChange(modelRefFor(harness, picked.model, thinking))
+    },
+    onThinking: (level) => {
+      if (current) onChange({ ...current, thinking: level })
+    },
+  }
+  if (!current) return { controls }
+  const harnessChoice: HarnessChoice = {
+    harness: current.harness,
+    harnesses: selectable.map(({ id, label }) => ({ id, label })),
+    onHarness: (harnessId) => {
+      const picked = selectable.find((candidate) => candidate.id === harnessId)
+      if (picked && picked.id !== current.harness) onChange(modelRefFor(picked, picked.models[0], thinking))
+    },
+  }
+  return { controls, harnessChoice }
+}
+
+// ---- Header
 
 function usageStatsOf(contextUsage: ContextUsage | null): PiUsageStats | null {
   if (!contextUsage?.windowTokens) return null
@@ -313,45 +144,6 @@ function toneOf(summary: ThreadSummary | null, isConnected: boolean): StatusTone
   if (summary?.status === "failed") return "error"
   if (!summary || !isConnected) return "idle"
   return summary.status === "idle" ? "ready" : "active"
-}
-
-/** The header's model, thinking and harness controls over the thread's summary and the engine's harnesses. */
-function useThreadHeader(summary: ThreadSummary | null, tone: StatusTone, contextUsage: ContextUsage | null, setModel: (model: ModelRef) => void): ThreadHeaderProps {
-  const harnesses = useHarnesses()
-  const harness = harnesses.find((candidate) => candidate.id === summary?.harness)
-  const modelsByControl = useMemo(
-    () => new Map((harness?.models ?? []).map((model) => [piModelOf(harness!, model), model])),
-    [harness],
-  )
-  const current = harness?.models.find((model) => model.id === summary?.model.model)
-  const thinking = summary?.model.thinking ?? null
-  const selectableHarnesses = harnesses.filter((candidate) => candidate.available !== false && candidate.models.length > 0)
-  return {
-    summary,
-    tone,
-    controls: {
-      model: [...modelsByControl].find(([, model]) => model === current)?.[0] ?? null,
-      models: [...modelsByControl.keys()],
-      thinkingLevel: thinking,
-      thinkingLevels: current?.thinkingLevels ?? [],
-      stats: usageStatsOf(contextUsage),
-      onModel: (control) => {
-        const model = modelsByControl.get(control)
-        if (harness && model) setModel(modelRefFor(harness, model, thinking))
-      },
-      onThinking: (level) => {
-        if (summary) setModel({ ...summary.model, thinking: level })
-      },
-    },
-    harnessChoice: summary ? {
-      harness: summary.harness,
-      harnesses: selectableHarnesses.map(({ id, label }) => ({ id, label })),
-      onHarness: (harnessId) => {
-        const picked = selectableHarnesses.find((candidate) => candidate.id === harnessId)
-        if (picked && picked.id !== summary.harness) setModel(modelRefFor(picked, picked.models[0], thinking))
-      },
-    } : undefined,
-  }
 }
 
 // ---- Composer
@@ -382,13 +174,6 @@ function sendModeOf(composerMode: PiSubmit["mode"], isRunning: boolean): SendMod
   return composerMode === "followUp" ? "followUp" : "steer"
 }
 
-/**
- * One agent thread docked in a side panel: its header (`renderHeader`), transcript and composer, with its open secret requests.
- *
- * - `insertion` goes into the composer once it is enabled (a quote, a canvas screenshot), `onInserted` follows
- * - `lead` leads the next prompt once (a PDF chat's `Text: <path>`, a moved file's new path), `onLeadSent` follows. Commands never carry it
- * - A refused or failed send keeps the draft and shows why with the composer's notices
- */
 /** The composer's dialog for an open extension dialog; secret requests show as cards instead. */
 function composerDialog(dialog: Dialog | null): ExtensionDialog | undefined {
   if (dialog?.type !== "extension") return undefined
@@ -400,28 +185,132 @@ function composerDialog(dialog: Dialog | null): ExtensionDialog | undefined {
   return { id, method: "input", title: request.title, placeholder: request.placeholder ?? undefined }
 }
 
-export function ThreadView({ threadId, cwd, renderHeader, insertion, onInserted, lead, onLeadSent }: {
+// ---- Live state: each selector answers a field or a primitive, so the view re-renders only when it changes
+
+const selectSummary = (state: LiveThreadState) => state.summary
+const selectStatus = (state: LiveThreadState) => state.thread.transcript.status
+const selectDialog = (state: LiveThreadState) => state.thread.transcript.dialog
+const selectContextUsage = (state: LiveThreadState) => state.thread.contextUsage
+const selectIsLoaded = (state: LiveThreadState) => state.isLoaded
+const selectConnection = (state: LiveThreadState) => state.connection
+const selectError = (state: LiveThreadState) => state.error
+const selectTranscript = (state: LiveThreadState) => state.thread.transcript
+const selectIsEmpty = ({ isLoaded, thread: { transcript } }: LiveThreadState) =>
+  isLoaded && transcript.items.length === 0 && transcript.streaming === null
+const selectHasPrompt = (state: LiveThreadState) => state.thread.transcript.items.some((item) => item.kind === "user")
+const selectNothing = () => false
+
+/** The transcript: the only part of the view that follows a streamed delta. */
+function LiveThreadTranscript({ threadId, ...props }: { threadId: string } & Omit<ComponentProps<typeof ThreadTranscript>, "transcript">) {
+  const transcript = useThreadSelector(threadId, selectTranscript)
+  return <ThreadTranscript transcript={transcript} {...props} />
+}
+
+const PENDING_TURNS = [{ key: "pending-prompt", label: "", live: true }]
+const noPreview = () => null
+
+/** A prompt sent before its thread holds it (a chat's launch), shown as the transcript's own first turn card. */
+export function PendingPrompt({ text, fileLinks, paddingBottom }: { text: string; fileLinks: FileLinks; paddingBottom?: number }) {
+  return (
+    <ConversationColumn
+      turns={PENDING_TURNS}
+      renderPreview={noPreview}
+      paddingBottom={paddingBottom}
+      renderBody={() => (
+        <TurnQuestion text={text} live>
+          <LaTeXMarkdown content={text} fileLinks={fileLinks} />
+        </TurnQuestion>
+      )}
+    />
+  )
+}
+
+export interface ThreadViewProps {
   threadId: string
   cwd: string
+  /** Whose files `@` completes; the thread's folder by default. */
+  files?: PiFileScope
+  /** `docked` keeps the composer at the bottom (a side panel), `tab` lifts it under the greeting while the thread is empty. */
+  layout?: "docked" | "tab"
   renderHeader?: (header: ThreadHeaderProps) => ReactNode
+  /** Controls of the composer's action row after its "+" menu (a tab's repo label). */
+  composerLeading?: (header: ThreadHeaderProps) => ReactNode
+  /** The readout before the composer's dictation button (a tab's cost and cached share). */
+  composerTrailing?: (header: ThreadHeaderProps) => ReactNode
   insertion?: PiInsertion | null
   onInserted?: () => void
   lead?: string
   onLeadSent?: () => void
-}) {
+  /** Submitted once the thread is read (a new thread's first message), then reported through `onFirstSubmitted`. */
+  firstSubmit?: PiSubmit | null
+  onFirstSubmitted?: () => void
+  /** A launched prompt, shown as a card until the transcript holds a prompt; `onPromptShown` tells the owner it does. */
+  pendingPrompt?: string | null
+  onPromptShown?: () => void
+  /** Runs a `!` (`context` true: the next message's context) or `!!` command; absent, shell commands are refused. */
+  onShell?: (command: string, context: boolean) => Promise<void>
+  /** Takes a `/btw` side question instead of the thread. */
+  onSideQuestion?: (text: string) => void
+  /** Holds Alt+Enter sends while the thread runs; absent, they go to the harness's own queue. */
+  followUps?: ThreadFollowUps
+  turnActions?: ThreadTurnActions
+  search?: ThreadTranscriptSearch
+  /** What the context is made of; the header's context readout opens it. */
+  contextBreakdown?: ContextBreakdown | null
+  /** Pinned above the composer's notices, beside the secret request cards (the subagent roster). */
+  composerRoster?: ReactNode
+  /** Panels beside the thread's column (the factory panel, /btw). */
+  aside?: ReactNode
+}
+
+/**
+ * One agent thread: its header (`renderHeader`), transcript and composer, with its open secret requests.
+ *
+ * - `insertion` goes into the composer once it is enabled (a quote, a canvas screenshot), `onInserted` follows
+ * - `lead` leads the next prompt once (a PDF chat's `Text: <path>`, a moved file's new path), `onLeadSent` follows. Commands never carry it
+ * - A refused or failed send keeps the draft and shows why with the composer's notices
+ */
+export function ThreadView({
+  threadId, cwd, files, layout = "docked", renderHeader, composerLeading, composerTrailing, insertion, onInserted, lead, onLeadSent,
+  firstSubmit = null, onFirstSubmitted, pendingPrompt = null, onPromptShown, onShell, onSideQuestion, followUps, turnActions, search,
+  contextBreakdown, composerRoster, aside,
+}: ThreadViewProps) {
   const openFile = useOpenFile()
   const fileLinks = useMemo<FileLinks>(() => ({ base: cwd, open: openFile }), [cwd, openFile])
-  const { summary, transcript, contextUsage, isLoaded, connection, error, actions } = useThread(threadId)
+  useLiveOpenFileRequests(threadId, openFile)
+  const summary = useThreadSelector(threadId, selectSummary)
+  const status = useThreadSelector(threadId, selectStatus)
+  const dialog = useThreadSelector(threadId, selectDialog)
+  const contextUsage = useThreadSelector(threadId, selectContextUsage)
+  const isLoaded = useThreadSelector(threadId, selectIsLoaded)
+  const connection = useThreadSelector(threadId, selectConnection)
+  const error = useThreadSelector(threadId, selectError)
+  const isEmpty = useThreadSelector(threadId, selectIsEmpty)
+  const hasPrompt = useThreadSelector(threadId, pendingPrompt ? selectHasPrompt : selectNothing)
+  const actions = useThreadActions(threadId)
+  const harnesses = useHarnesses()
   const secrets = useThreadSecrets(threadId)
   const commands = useThreadCommands(threadId)
   const [notice, setNotice] = useState<Notice | null>(null)
-  const isRunning = transcript.status === "running"
-  const dock = useComposerDock(false)
+  const [column, setColumn] = useState<HTMLDivElement | null>(null)
+  const isRunning = status === "running"
+  const dock = useComposerDock(layout === "tab" && isEmpty && !firstSubmit && !pendingPrompt)
   const { mountColumn } = dock
 
   const showError = useCallback((reason: unknown) => setNotice({ id: String(Date.now()), text: messageOf(reason), tone: "error" }), [])
   const setModel = (model: ModelRef) => void actions.setModel(model).catch(showError)
-  const header = useThreadHeader(summary, toneOf(summary, connection.kind === "open"), contextUsage, setModel)
+  const { controls, harnessChoice } = threadModelControls(harnesses, summary?.model ?? null, setModel)
+  const header: ThreadHeaderProps = {
+    summary,
+    tone: toneOf(summary, connection.kind === "open"),
+    controls: { ...controls, stats: usageStatsOf(contextUsage), context: contextBreakdown },
+    harnessChoice,
+    column,
+  }
+
+  useEffect(() => {
+    if (hasPrompt) onPromptShown?.()
+  }, [hasPrompt, onPromptShown])
 
   // The lead already sent: one the owner has not cleared yet never leads a second prompt
   const sentLead = useRef<string | null>(null)
@@ -429,30 +318,68 @@ export function ThreadView({ threadId, cwd, renderHeader, insertion, onInserted,
     if (!lead) sentLead.current = null
   }, [lead])
 
-  const submit = async ({ action, images, mode }: PiSubmit): Promise<boolean> => {
-    setNotice(null)
-    if (action.kind === "bash") {
+  // `/compact` sent with Alt+Enter while a turn runs waits for it to end: compacting now would abort it
+  const pendingCompact = useRef<{ instructions?: string } | null>(null)
+  useEffect(() => {
+    if (isRunning || !pendingCompact.current) return
+    const { instructions } = pendingCompact.current
+    pendingCompact.current = null
+    actions.command("compact", instructions ?? "").catch(showError)
+  }, [isRunning, actions, showError])
+
+  // A handler may return a promise: its rejection is shown, a handler returning nothing is unaffected.
+  // A failed edit gives its text back to the composer unless the user has typed a draft meanwhile
+  const [, setDraft] = useComposerDraft(piDraftKey(threadId))
+  const reportingTurnActions = useMemo<ThreadTurnActions | undefined>(() => {
+    if (!turnActions) return undefined
+    const { onFork, onEdit } = turnActions
+    return {
+      onFork: onFork && ((checkpointId) => void Promise.resolve(onFork(checkpointId)).catch(showError)),
+      onEdit: onEdit && ((prompt, text) => void Promise.resolve(onEdit(prompt, text)).catch((reason) => {
+        showError(reason)
+        setDraft((current) => current || text)
+      })),
+    }
+  }, [turnActions, showError, setDraft])
+
+  const runShell = async (command: string, context: boolean): Promise<boolean> => {
+    if (!onShell) {
       setNotice({ id: "shell", text: SHELL_REFUSAL, tone: "warning" })
       return false
     }
+    await onShell(command, context)
+    return true
+  }
+
+  const sendPrompt = async (text: string, images: OutgoingImage[], mode: PiSubmit["mode"]) => {
+    const commandCall = commandCallOf(text, commands)
+    if (commandCall) return actions.command(commandCall.name, commandCall.args)
+    const isLeadOwed = lead !== sentLead.current
+    const ledText = withLead(text, isLeadOwed ? lead : undefined)
+    const isHeld = followUps !== undefined && isRunning && mode === "followUp"
+    if (isHeld) followUps.hold(ledText, images)
+    else await actions.send(ledText, images, sendModeOf(mode, isRunning))
+    if (ledText !== text) {
+      sentLead.current = lead ?? null
+      onLeadSent?.()
+    }
+  }
+
+  const submit = async ({ action, images, mode }: PiSubmit): Promise<boolean> => {
+    setNotice(null)
     try {
+      if (action.kind === "bash") return await runShell(action.command, !action.excludeFromContext)
       if (action.kind === "compact") {
-        await actions.command("compact", action.instructions ?? "")
+        if (mode === "followUp" && isRunning) pendingCompact.current = { instructions: action.instructions }
+        else await actions.command("compact", action.instructions ?? "")
         return true
       }
-      const commandCall = commandCallOf(action.text, commands)
-      if (commandCall) {
-        await actions.command(commandCall.name, commandCall.args)
+      if (onSideQuestion && isBtwCommand(action.text)) {
+        onSideQuestion(action.text)
         return true
       }
-      const isLeadOwed = lead !== sentLead.current
-      const text = withLead(action.text, isLeadOwed ? lead : undefined)
       const outgoing = images.map(({ mimeType, data }) => ({ mimeType, data }))
-      await actions.send(text, outgoing, sendModeOf(mode, isRunning))
-      if (text !== action.text) {
-        sentLead.current = lead ?? null
-        onLeadSent?.()
-      }
+      await sendPrompt(action.text, outgoing, mode)
       return true
     } catch (reason) {
       showError(reason)
@@ -460,9 +387,20 @@ export function ThreadView({ threadId, cwd, renderHeader, insertion, onInserted,
     }
   }
 
+  const submitFirst = useEffectEvent((first: PiSubmit) => {
+    void submit(first)
+    onFirstSubmitted?.()
+  })
+  const isFirstSent = useRef(false)
+  useEffect(() => {
+    if (!firstSubmit || isFirstSent.current || !isLoaded) return
+    isFirstSent.current = true
+    submitFirst(firstSubmit)
+  }, [firstSubmit, isLoaded])
+
   const interrupt = async () => {
     await actions.interrupt().catch(showError)
-    return []
+    return followUps?.takeBack() ?? []
   }
 
   const connectionNotice: Notice | null = connection.kind === "closed" ? { id: "closed", text: connection.reason, tone: "error" } : null
@@ -476,33 +414,51 @@ export function ThreadView({ threadId, cwd, renderHeader, insertion, onInserted,
       onDecline={() => secrets.decline(request.requestId)}
     />
   ))
+  const hasRoster = secretCards.length > 0 || composerRoster !== undefined
+  const roster = hasRoster ? <>
+    {composerRoster}
+    {secretCards.length > 0 && <div className="pointer-events-auto mx-auto mb-2 flex w-full max-w-2xl flex-col gap-2">{secretCards}</div>}
+  </> : undefined
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {renderHeader?.(header)}
-        <ThreadTranscript transcript={transcript} fileLinks={fileLinks} paddingBottom={dock.paddingBottom} />
+        {pendingPrompt && !hasPrompt && <PendingPrompt text={pendingPrompt} fileLinks={fileLinks} paddingBottom={dock.paddingBottom} />}
+        <LiveThreadTranscript
+          threadId={threadId}
+          fileLinks={fileLinks}
+          paddingBottom={dock.paddingBottom}
+          onColumnChange={setColumn}
+          turnActions={reportingTurnActions}
+          search={search}
+          charsPerToken={contextBreakdown?.usedTokens ? contextBreakdown.totalChars / contextBreakdown.usedTokens : undefined}
+          interactive
+        />
         <ComposerDock dock={dock}>
           <PiComposer
             sessionKey={threadId}
-            files={{ cwd }}
+            files={files ?? { cwd }}
             running={isRunning}
             disabled={!isLoaded}
             commands={commands}
-            dialog={composerDialog(transcript.dialog)}
-            queue={EMPTY_QUEUE}
+            dialog={composerDialog(dialog)}
+            queue={{ steering: [], followUp: followUps?.texts ?? [] }}
             notices={notices}
             statusLines={NO_STATUS_LINES}
             editorText={null}
-            roster={secretCards.length > 0 ? <div className="pointer-events-auto mx-auto mb-2 flex w-full max-w-2xl flex-col gap-2">{secretCards}</div> : undefined}
+            roster={roster}
             insertion={insertion}
             onInserted={onInserted}
+            leading={composerLeading?.(header)}
+            trailing={composerTrailing?.(header)}
             onSubmit={submit}
             onAbort={interrupt}
             onAnswerDialog={(dialogId, answer) => void actions.answerDialog(dialogId, answer).catch(showError)}
           />
         </ComposerDock>
       </section>
+      {aside}
     </div>
   )
 }

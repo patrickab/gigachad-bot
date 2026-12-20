@@ -1,11 +1,11 @@
 // The fast-lane cards of a repo for the Plans tab: the core's `tasks.list` as the parsed tasks, provides `useFastLaneTasks`.
 // - Every answer passes `parseFactoryAnswer` (contract factory-answer-parser): a rejected one is a failed read
-// - Read on mount, on pi-host's notices of the factory and on a reopened socket; a failed read keeps the last tasks
+// - Read on mount, on the backend's factory change notices and on a reopened notice socket; a failed read keeps the last tasks
 import { useEffect, useState } from "react"
 import { callFactory } from "@/lib/backend/api"
-import { concernsFactory, type FactoryListedTask } from "@/lib/domain/factory"
+import { observeFactoryChanges } from "@/lib/backend/factoryChanges"
+import type { FactoryListedTask } from "@/lib/domain/factory"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
-import { observePiSocket } from "./piSocket"
 
 /** The tasks of a repo and when they were read (ms), the clock the 7-day window counts from. */
 export interface ReadTasks { tasks: FactoryListedTask[]; readAtMs: number }
@@ -30,12 +30,7 @@ export function useFastLaneTasks(repo: string): ReadTasks {
       },
     )
     void read()
-    const stop = observePiSocket({
-      onHostEvent: (event) => {
-        if (concernsFactory(event)) void read()
-      },
-      onOpen: () => { void read() },
-    }, { hold: true })
+    const stop = observeFactoryChanges(() => { void read() })
     return () => {
       isCancelled = true
       stop()

@@ -1,37 +1,35 @@
-// The Pi sessions shown in the workspace sidebar: each repository's Sessions folder with its rows, pins and deletes.
-// - Deleting a session also forgets its composer draft and chips, so they do not stay in `localStorage`
+// The Pi sessions shown in the workspace sidebar: each repository's Sessions folder with its rows, pins and deletes, plus the
+// checkout lookup, status dots and repository list the session picker, workspace picker and tab picker share.
+// - Rows are threads and not-yet-imported interactive session files (`features/threads/threadSessions`); opening, pinning or
+//   deleting a file's row imports it first
+// - Deleting a thread also forgets its composer draft and chips, so they do not stay in `localStorage`
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
 import { Bot, Pin, PinOff } from "lucide-react"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
-import { itemOf, newPiItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { itemOf, newPiItem, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { forgetComposerDraft, piDraftKey } from "@/features/chat/composer/useComposerDraft"
-import { ApiError, deletePiSession, pinPiSession, type PiRepository, type PiSessionInfo } from "@/lib/backend/api"
+import {
+  deleteSessionRow, pinSessionRow, sessionForest, threadOfRow, useSessionRows, useSessionStatuses, useThreadSessionStatus,
+  type SessionNode, type SessionRow, type SessionStatus,
+} from "@/features/threads/threadSessions"
+import { useResource } from "@/features/threads/useResource"
+import { fetchPiRepositories, type PiRepository } from "@/lib/backend/api"
 import { PATH_COLLATOR, baseName, dirName, isInside, relativeIn, trimSlash } from "@/lib/paths"
-import { refreshPiSessions, usePiRepositories, usePiSessions, usePiSessionsSummary, usePiSessionStatus, type PiSessionStatus } from "./sessionStore"
+import { createResource } from "@/lib/resource"
+import { errorMessage } from "@/lib/utils"
 
 /** Session rows a Sessions folder shows before "Show more". */
 const SESSION_LIMIT = 5
+const NO_REPOSITORIES: PiRepository[] = []
 
-/** Sidebar, picker and tab title of a session: its name when it has one, else the first line of its first prompt. */
-export function piSessionTitle(session: Pick<PiSessionInfo, "name" | "firstMessage">): string {
-  return session.name?.trim() || session.firstMessage.trim().split("\n")[0] || "Untitled session"
-}
+const repositoriesResource = createResource<PiRepository[]>(() => fetchPiRepositories())
 
-/** pi-host's error codes for archive, restore and pin, as the error line says them. */
-const SESSION_ERRORS: Record<string, string> = {
-  live: "Session is running",
-  not_found: "Session no longer exists",
-  already_archived: "Session is already archived",
-  not_archived: "Session is not archived",
-  exists: "A session file of that name is already there",
-}
-
-/** Readable text of a failed session action: a known pi-host error code as a short sentence, else `fallback`. */
-export function piSessionError(cause: unknown, fallback: string): string {
-  return cause instanceof ApiError && Object.hasOwn(SESSION_ERRORS, cause.message) ? SESSION_ERRORS[cause.message]! : fallback
+/** The checkouts under `~/git` (`/api/pi/repos`), empty until read. */
+export function usePiRepositories(): PiRepository[] {
+  return useResource(repositoriesResource).value ?? NO_REPOSITORIES
 }
 
 /** Where the backend puts the worktrees of the checkout at `repositoryPath`: `<git home>/worktrees/<repo>/<branch>`. */
@@ -40,7 +38,7 @@ function worktreeHome(repositoryPath: string): string {
 }
 
 /** The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows `~/git/x`). */
-export function piSessionRepository(session: Pick<PiSessionInfo, "cwd">, repositories: readonly PiRepository[]): PiRepository | undefined {
+export function piSessionRepository(session: { cwd: string }, repositories: readonly PiRepository[]): PiRepository | undefined {
   let best: PiRepository | undefined
   let depth = -1
   for (const repository of repositories) {
@@ -51,60 +49,35 @@ export function piSessionRepository(session: Pick<PiSessionInfo, "cwd">, reposit
 }
 
 /** Branch folder of a session that ran in a worktree, else null. */
-export function piSessionWorktree(session: Pick<PiSessionInfo, "cwd">, repository: PiRepository | undefined): string | null {
+export function piSessionWorktree(session: { cwd: string }, repository: PiRepository | undefined): string | null {
   if (!repository || !isInside(session.cwd, worktreeHome(repository.path))) return null
   return relativeIn(worktreeHome(repository.path), session.cwd).split("/")[0] || null
 }
 
-/** The workspace item opening `session` in a pi tab of checkout `repo`. */
-export function piSessionItem(session: Pick<PiSessionInfo, "sessionId">, repo: string, projectSlug: string | null): WorkspaceItem {
-  return { kind: "pi", path: repo, projectSlug, pi: { sessionId: session.sessionId, repo } }
+/** Whether `row`, resolved to its checkout `repository`, belongs to `directory`: its checkout (else its cwd) lies inside it. */
+function belongsTo(row: SessionRow, repository: PiRepository | undefined, directory: string): boolean {
+  return isInside(trimSlash(repository?.path ?? row.cwd), directory)
 }
 
-export interface PiSessionNode {
-  session: PiSessionInfo
-  forks: PiSessionNode[]
-}
-
-const byNewest = (left: PiSessionInfo, right: PiSessionInfo) => right.modifiedAt.localeCompare(left.modifiedAt)
-
-/** Forks nested under the session they branched from, a fork whose parent is not in `sessions` is a root. Newest first. */
-export function piSessionForest(sessions: readonly PiSessionInfo[]): PiSessionNode[] {
-  const nodes = new Map(sessions.map((session) => [session.sessionPath, { session, forks: [] as PiSessionNode[] }]))
-  const roots: PiSessionNode[] = []
-  for (const session of [...sessions].sort(byNewest)) {
-    const node = nodes.get(session.sessionPath)!
-    const parent = session.parentSession ? nodes.get(session.parentSession) : undefined
-    if (parent && parent !== node) parent.forks.push(node)
-    else roots.push(node)
-  }
-  return roots
-}
-
-/** Whether `session`, resolved to its checkout `repository`, belongs to `directory`: its checkout (else its cwd) lies inside it. */
-function belongsTo(session: PiSessionInfo, repository: PiRepository | undefined, directory: string): boolean {
-  return isInside(trimSlash(repository?.path ?? session.cwd), directory)
-}
-
-/** Sessions belonging to `directory`: those whose checkout (worktrees under their main checkout) lies inside it. */
-export function piSessionsInside(sessions: readonly PiSessionInfo[], directory: string, repositories: readonly PiRepository[]): PiSessionInfo[] {
-  return sessions.filter((session) => belongsTo(session, piSessionRepository(session, repositories), directory))
+/** Rows belonging to `directory`: those whose checkout (worktrees under their main checkout) lies inside it. */
+export function piSessionsInside(rows: readonly SessionRow[], directory: string, repositories: readonly PiRepository[]): SessionRow[] {
+  return rows.filter((row) => belongsTo(row, piSessionRepository(row, repositories), directory))
 }
 
 export interface PiWorkspaceGroup {
   path: string
   label: string
-  sessions: PiSessionInfo[]
+  sessions: SessionRow[]
 }
 
 /** Checkouts holding sessions outside every mount, by name. Sessions outside every checkout cannot reopen and are left out. */
-export function unmountedPiWorkspaces(sessions: readonly PiSessionInfo[], repositoryOf: (session: PiSessionInfo) => PiRepository | undefined, mounts: readonly string[]): PiWorkspaceGroup[] {
+export function unmountedPiWorkspaces(rows: readonly SessionRow[], repositoryOf: (row: SessionRow) => PiRepository | undefined, mounts: readonly string[]): PiWorkspaceGroup[] {
   const groups = new Map<string, PiWorkspaceGroup>()
-  for (const session of sessions) {
-    const repository = repositoryOf(session)
+  for (const row of rows) {
+    const repository = repositoryOf(row)
     if (!repository || mounts.some((mount) => isInside(repository.path, mount))) continue
     const group = groups.get(repository.path) ?? { path: trimSlash(repository.path), label: repository.name, sessions: [] }
-    group.sessions.push(session)
+    group.sessions.push(row)
     groups.set(repository.path, group)
   }
   return [...groups.values()].sort((left, right) => PATH_COLLATOR.compare(left.label, right.label))
@@ -117,7 +90,7 @@ export interface PiStatusMark {
   label: string
 }
 
-type MarkedStatus = Pick<PiSessionStatus, "running" | "waiting" | "unread"> & Partial<Pick<PiSessionStatus, "failed" | "cachedUntil">>
+type MarkedStatus = Pick<SessionStatus, "running" | "waiting" | "unread"> & Partial<Pick<SessionStatus, "failed" | "cachedUntil">>
 
 /**
  * The dot of a session's state at `now`, null while idle, read and cold.
@@ -159,51 +132,41 @@ function MarkDot({ mark }: { mark: PiStatusMark | null }) {
   return mark ? <span role="img" aria-label={mark.label} className="flex items-center"><StatusDot tone={mark.tone} hollow={mark.hollow} /></span> : null
 }
 
-/** `30% · $0.45` once Pi reported them for an attached session. */
-export function piUsageText(status: { contextPercent?: number; cost?: number }): string {
-  return [
-    status.contextPercent === undefined ? "" : `${Math.round(status.contextPercent)}%`,
-    status.cost === undefined ? "" : `$${status.cost.toFixed(2)}`,
-  ].filter(Boolean).join(" · ")
-}
-
-/** Context size after a session's last answer as `84k`, `<1k` below a thousand, nothing before the first answer. */
-export function piTokenText(tokens: number): string {
-  if (tokens <= 0) return ""
-  return tokens < 1000 ? "<1k" : `${Math.round(tokens / 1000)}k`
-}
-
-/** The live dot of a session (`piStatusMark`). */
-export function PiSessionDot({ sessionId }: { sessionId: string }) {
-  const status = usePiSessionStatus(sessionId)
+/** The dot of `status` (`piStatusMark`), turning cold on screen when its cache does. */
+export function PiStatusDot({ status }: { status: SessionStatus }) {
   return <MarkDot mark={piStatusMark(status, useNowUntil([status.cachedUntil]))} />
 }
 
-/** The most pressing dot of `sessionIds` (`piGroupMark`), e.g. on a Sessions section. */
-export function PiSessionsDot({ sessionIds }: { sessionIds: readonly string[] }) {
-  const summary = usePiSessionsSummary(sessionIds, (statuses) => JSON.stringify(statuses.map((status) => [status.running, status.waiting, status.unread, status.failed, status.cachedUntil])))
-  const statuses = useMemo(() => (JSON.parse(summary) as [boolean, boolean, boolean, boolean, number | null][])
-    .map(([running, waiting, unread, failed, cachedUntil]) => ({ running, waiting, unread, failed, cachedUntil: cachedUntil ?? undefined })), [summary])
+/** The live dot of thread `threadId` (`piStatusMark`). */
+export function PiSessionDot({ threadId }: { threadId: string }) {
+  return <PiStatusDot status={useThreadSessionStatus(threadId)} />
+}
+
+/** Whether thread `threadId` changed since the user last read it; false for null. */
+export function usePiThreadUnread(threadId: string | null): boolean {
+  return useThreadSessionStatus(threadId).unread
+}
+
+/** The most pressing dot of `statuses` (`piGroupMark`), e.g. on a Sessions section. */
+export function PiSessionsDot({ statuses }: { statuses: readonly SessionStatus[] }) {
   return <MarkDot mark={piGroupMark(statuses, useNowUntil(statuses.map((status) => status.cachedUntil)))} />
 }
 
-/** Row end of a session: worktree branch, pin, context and cost, state dot. */
-function SessionMeta({ session, worktree, pinned }: { session: PiSessionInfo; worktree: string | null; pinned: boolean }) {
-  const usage = piUsageText(usePiSessionStatus(session.sessionId))
+/** Row end of a session: worktree branch, pin, state dot. */
+function SessionMeta({ worktree, pinned, status }: { worktree: string | null; pinned: boolean; status: SessionStatus }) {
   return <span className="flex items-center gap-1.5 text-ink-faint">
     {worktree && <span className="max-w-20 truncate">{worktree}</span>}
     {pinned && <Pin role="img" aria-label="Pinned" className="h-3 w-3" />}
-    {usage && <span className="tabular-nums">{usage}</span>}
-    <PiSessionDot sessionId={session.sessionId} />
+    <PiStatusDot status={status} />
   </span>
 }
 
 /**
- * Sidebar rows for Pi coding sessions, from the app's session store. Workbench `document` chats stay with their file (G5).
+ * Sidebar rows for Pi coding sessions. Workbench `document` chats stay with their file (G5).
  *
  * - Each mount and each checkout outside the mounts gets a Sessions folder, worktree sessions sit under their main checkout
- * - Forks nest under their parent, a row shows its worktree, pin, context use, cost and running/waiting/unread dot
- * - A row opens its session, or switches to the tab already showing it; `+` starts a session in a new tab
+ * - Forks nest under their parent, a row shows its worktree, pin and running/waiting/unread dot
+ * - A row opens its thread (a file's row imports it first), or switches to the tab already showing it; `+` starts a thread in a new tab
  * - Sessions pin from their row's menu and delete with its trash button
  */
 export function usePiSidebar({ onOpen, workspaceActions }: {
@@ -212,84 +175,87 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
   workspaceActions?: (directory: string, label: string, reportError: (message: string) => void) => NonNullable<FileTreeItem["actions"]>
 }) {
   const { tab } = useTab()
-  const listed = usePiSessions({ profile: "coding" }).sessions
+  const { rows: listed } = useSessionRows()
   const repositories = usePiRepositories()
   /** Rows deleted before the list reads again. */
   const [deleted, setDeleted] = useState<ReadonlySet<string>>(() => new Set())
   const [pins, setPins] = useState<ReadonlyMap<string, boolean>>(() => new Map())
   const [error, setError] = useState("")
-  const shownSessionId = itemOf(tab, "pi")?.pi?.sessionId ?? null
-  const sessions = listed.filter((session) => !deleted.has(session.sessionId))
-  /** Each session's checkout, resolved once per list. */
-  const checkouts = useMemo(() => new Map(listed.map((session) => [session.sessionId, piSessionRepository(session, repositories)])), [listed, repositories])
-  const repositoryOf = (session: PiSessionInfo) => checkouts.get(session.sessionId)
+  const shownThreadId = itemOf(tab, "pi")?.pi?.threadId ?? null
+  const rows = listed.filter((row) => !deleted.has(row.key))
+  const statuses = useSessionStatuses(listed)
+  /** Each row's checkout, resolved once per list. */
+  const checkouts = useMemo(() => new Map(listed.map((row) => [row.key, piSessionRepository(row, repositories)])), [listed, repositories])
+  const repositoryOf = (row: SessionRow) => checkouts.get(row.key)
 
   /** Hide the row at once, bring it back when the delete fails. */
-  const remove = async (session: PiSessionInfo) => {
+  const remove = async (row: SessionRow) => {
     setError("")
-    setDeleted((current) => new Set(current).add(session.sessionId))
+    setDeleted((current) => new Set(current).add(row.key))
     try {
-      await deletePiSession(session.sessionId)
-      forgetComposerDraft(piDraftKey(session.sessionId))
-      refreshPiSessions()
+      const thread = await deleteSessionRow(row)
+      forgetComposerDraft(piDraftKey(thread.threadId))
     } catch (cause) {
-      setDeleted((current) => new Set([...current].filter((id) => id !== session.sessionId)))
-      setError(piSessionError(cause, "Could not delete this session"))
+      setDeleted((current) => new Set([...current].filter((key) => key !== row.key)))
+      setError(errorMessage(cause, "Could not delete this session"))
     }
   }
 
-  const pin = async (session: PiSessionInfo, pinned: boolean) => {
+  const pin = async (row: SessionRow, pinned: boolean) => {
     setError("")
-    setPins((current) => new Map(current).set(session.sessionId, pinned))
+    setPins((current) => new Map(current).set(row.key, pinned))
     try {
-      await pinPiSession(session.sessionId, pinned)
-      refreshPiSessions()
+      await pinSessionRow(row, pinned)
     } catch (cause) {
-      setPins((current) => new Map([...current].filter(([id]) => id !== session.sessionId)))
-      setError(piSessionError(cause, "Could not pin this session"))
+      setPins((current) => new Map([...current].filter(([key]) => key !== row.key)))
+      setError(errorMessage(cause, "Could not pin this session"))
     }
   }
 
-  const sessionItem = (node: PiSessionNode, repo: string, projectSlug: string | null): FileTreeItem<string> => {
-    const { session } = node
-    const title = piSessionTitle(session)
-    const pinned = pins.get(session.sessionId) ?? session.pinned
-    const repository = repositoryOf(session)
+  const open = async (row: SessionRow, projectSlug: string | null) => {
+    setError("")
+    try {
+      onOpen?.(threadItem(await threadOfRow(row), projectSlug))
+    } catch (cause) {
+      setError(errorMessage(cause, "Could not open this session"))
+    }
+  }
+
+  const sessionItem = (node: SessionNode, projectSlug: string | null): FileTreeItem<string> => {
+    const { row } = node
+    const pinned = pins.get(row.key) ?? row.pinned
     return {
-      id: `pi:${session.sessionId}`,
-      label: title,
+      id: `pi:${row.key}`,
+      label: row.title,
       type: node.forks.length > 0 ? "folder" : "element",
-      isActive: session.sessionId === shownSessionId,
-      meta: <SessionMeta session={session} worktree={piSessionWorktree(session, repository)} pinned={pinned} />,
-      onSelect: () => onOpen?.(piSessionItem(session, repository?.name ?? repo, projectSlug)),
+      isActive: row.key === shownThreadId,
+      meta: <SessionMeta worktree={piSessionWorktree(row, repositoryOf(row))} pinned={pinned} status={statuses.get(row.key)!} />,
+      onSelect: () => { void open(row, projectSlug) },
       actions: [
-        { label: `${pinned ? "Unpin" : "Pin"} ${title}`, menuLabel: pinned ? "Unpin" : "Pin", icon: pinned ? PinOff : Pin, onClick: () => { void pin(session, !pinned) } },
+        { label: `${pinned ? "Unpin" : "Pin"} ${row.title}`, menuLabel: pinned ? "Unpin" : "Pin", icon: pinned ? PinOff : Pin, onClick: () => { void pin(row, !pinned) } },
       ],
-      onDelete: () => { void remove(session) },
-      children: node.forks.map((fork) => sessionItem(fork, repo, projectSlug)),
+      onDelete: () => { void remove(row) },
+      children: node.forks.map((fork) => sessionItem(fork, projectSlug)),
     }
   }
 
-  /** The "Sessions" folder of a directory row, from `directorySessions` or every session belonging to `directory`. */
-  const directoryCode = (directory: string, name: string, projectSlug: string | null, directorySessions: readonly PiSessionInfo[] = sessions.filter((session) => belongsTo(session, repositoryOf(session), directory))): FileTreeItem<string> => {
-    const repo = newPiItem(directory, projectSlug).pi!.repo
-    return {
-      id: `${directory}/:code`,
-      label: "Sessions",
-      icon: Bot,
-      signal: <PiSessionsDot sessionIds={directorySessions.map((session) => session.sessionId)} />,
-      type: "folder",
-      create: { label: `New session in ${name}`, onClick: () => onOpen?.(newPiItem(directory, projectSlug), true) },
-      childLimit: SESSION_LIMIT,
-      children: piSessionForest(directorySessions).map((node) => sessionItem(node, repo, projectSlug)),
-    }
-  }
+  /** The "Sessions" folder of a directory row, from `directoryRows` or every row belonging to `directory`. */
+  const directoryCode = (directory: string, name: string, projectSlug: string | null, directoryRows: readonly SessionRow[] = rows.filter((row) => belongsTo(row, repositoryOf(row), directory))): FileTreeItem<string> => ({
+    id: `${directory}/:code`,
+    label: "Sessions",
+    icon: Bot,
+    signal: <PiSessionsDot statuses={directoryRows.map((row) => statuses.get(row.key)!)} />,
+    type: "folder",
+    create: { label: `New session in ${name}`, onClick: () => onOpen?.(newPiItem(directory, projectSlug), true) },
+    childLimit: SESSION_LIMIT,
+    children: sessionForest(directoryRows).map((node) => sessionItem(node, projectSlug)),
+  })
 
   /** Extra icon actions of a directory row. */
   const directoryActions = (directory: string, name: string) => workspaceActions?.(directory, name, setError) ?? []
 
   /** Every checkout outside all `mounts` holding sessions, with them. */
-  const unmountedWorkspaces = (mounts: readonly string[]) => unmountedPiWorkspaces(sessions, repositoryOf, mounts)
+  const unmountedWorkspaces = (mounts: readonly string[]) => unmountedPiWorkspaces(rows, repositoryOf, mounts)
 
   return { error, directoryCode, directoryActions, unmountedWorkspaces }
 }

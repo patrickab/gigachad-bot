@@ -1,6 +1,6 @@
 # `src/lib/workbench/links.py`
 
-The Pi `document` sessions linked to each workbench file or LaTeX project folder, one user's in `workbench/chats.json`…
+The agent threads linked to each workbench file or LaTeX project folder, one user's in `workbench/chats.json` (G4).
 
 ## Directory
 
@@ -25,36 +25,36 @@ The Pi `document` sessions linked to each workbench file or LaTeX project folder
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionLinks`](#interface-SessionLinks) | class | ×2 | ×4 | One user's session links (`WORKBENCH_CHATS`). | `src/lib/workbench/links.py:61-150` |
-| [`Link`](#interface-Link) | class | ×1 | ×1 | The active session (None: a new one), every session the file had (first linked first) and those owed its new path. | `src/lib/workbench/links.py:36-58` |
-| [`owe_new_paths`](#interface-owe_new_paths) | function | ×1 | ×1 | The stored links *after* a relocation, every file whose path changed owing each of its sessions the new path (`moved`). | `src/lib/workbench/links.py:181-188` |
+| [`SessionLinks`](#interface-SessionLinks) | class | ×2 | ×5 | One user's thread links (`WORKBENCH_CHATS`). | `src/lib/workbench/links.py:65-164` |
+| [`Link`](#interface-Link) | class | ×1 | ×3 | The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path. | `src/lib/workbench/links.py:40-62` |
+| [`owe_new_paths`](#interface-owe_new_paths) | function | ×1 | ×1 | The stored links *after* a relocation, every file whose path changed owing each of its sessions the new path (`moved`). | `src/lib/workbench/links.py:195-202` |
 
 <a id="interface-SessionLinks"></a>
 
-**`SessionLinks`** · `src/lib/workbench/links.py:61-150` · class · ×2 files · ×4 uses
+**`SessionLinks`** · `src/lib/workbench/links.py:65-164` · class · ×2 files · ×5 uses
 
 ```python
 class SessionLinks
 ```
 
-One user's session links (`WORKBENCH_CHATS`).
+One user's thread links (`WORKBENCH_CHATS`).
 
 Every change rereads the links and retries when another process wrote them meanwhile, raising
 `StorageConflictError` only when they keep changing.
 
 <a id="interface-Link"></a>
 
-**`Link`** · `src/lib/workbench/links.py:36-58` · class · ×1 files · ×1 uses
+**`Link`** · `src/lib/workbench/links.py:40-62` · class · ×1 files · ×3 uses
 
 ```python
 class Link
 ```
 
-The active session (None: a new one), every session the file had (first linked first) and those owed its new path.
+The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path.
 
 <a id="interface-owe_new_paths"></a>
 
-**`owe_new_paths`** · `src/lib/workbench/links.py:181-188` · function · ×1 files · ×1 uses
+**`owe_new_paths`** · `src/lib/workbench/links.py:195-202` · function · ×1 files · ×1 uses
 
 ```python
 def owe_new_paths(before: object, after: object) -> object

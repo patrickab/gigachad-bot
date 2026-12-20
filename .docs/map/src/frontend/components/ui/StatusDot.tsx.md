@@ -19,8 +19,8 @@
 - [`src/frontend/features/latex/LatexBuildStatus.tsx`](../../features/latex/LatexBuildStatus.tsx.md)
 - [`src/frontend/features/notebook/NotebookToolbar.tsx`](../../features/notebook/NotebookToolbar.tsx.md)
 - [`src/frontend/features/pi/BrainstormCards.tsx`](../../features/pi/BrainstormCards.tsx.md)
-- [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
+- [`src/frontend/features/pi/ThreadView.tsx`](../../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../../features/pi/usePiSidebar.tsx.md)
 
 ## Interfaces
@@ -28,7 +28,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`StatusDot`](#interface-StatusDot) | function | ×8 | ×11 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:24-26` |
-| [`StatusTone`](#interface-StatusTone) | type | ×6 | ×9 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
+| [`StatusTone`](#interface-StatusTone) | type | ×6 | ×10 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
 
 <a id="interface-StatusDot"></a>
 
@@ -42,7 +42,7 @@ Small state dot: faint when nothing runs, pulsing while something works, solid i
 
 <a id="interface-StatusTone"></a>
 
-**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:3` · type · ×6 files · ×9 uses
+**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:3` · type · ×6 files · ×10 uses
 
 ```tsx
 export type StatusTone

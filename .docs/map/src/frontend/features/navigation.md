@@ -18,12 +18,12 @@
 | [`Sidebar.tsx`](navigation/Sidebar.tsx.md)                             | ? |
 | [`SidebarContext.tsx`](navigation/SidebarContext.tsx.md)               | ? |
 | [`TabManager.tsx`](navigation/TabManager.tsx.md)                       | ? |
-| [`TabPicker.tsx`](navigation/TabPicker.tsx.md)                         | ? |
+| [`TabPicker.tsx`](navigation/TabPicker.tsx.md)                         | The tab picker (Space): every open tab grouped by project and category, with switch, close and new-tab actions and a… |
 | [`TopBar.tsx`](navigation/TopBar.tsx.md)                               | The floating single-row top bar and its control containers (`TopBarPill`, `TopBarTransparent`). |
 | [`TopBarSlots.tsx`](navigation/TopBarSlots.tsx.md)                     | ? |
-| [`tabs.ts`](navigation/tabs.ts.md)                                     | ? |
+| [`tabs.ts`](navigation/tabs.ts.md)                                     | Pure tab logic of the tab manager: new tabs, follow-ups to project moves and file renames, which open tab already shows… |
 | [`useArchivedDirectories.ts`](navigation/useArchivedDirectories.ts.md) | ? |
-| [`useCodeMounts.ts`](navigation/useCodeMounts.ts.md)                   | ? |
+| [`useCodeMounts.ts`](navigation/useCodeMounts.ts.md)                   | The Code section's data: the file mounts' tree, worktrees, git status and archive state, and each workspace's Pi… |
 | [`useDeleteChat.ts`](navigation/useDeleteChat.ts.md)                   | ? |
 | [`useFileRename.ts`](navigation/useFileRename.ts.md)                   | ? |
 | [`useGitStatus.ts`](navigation/useGitStatus.ts.md)                     | ? |
@@ -76,11 +76,11 @@
 | [`SidebarProvider`](navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab. | `src/frontend/features/navigation/SidebarContext.tsx:17-29` |
 | [`TabManager`](navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:122-338` |
 | [`TabManagerHandle`](navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:26-37` |
-| [`TabPicker`](navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: grouped by project, the highlighted background tab shown live in the… | `src/frontend/features/navigation/TabPicker.tsx:100-160` |
+| [`TabPicker`](navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: grouped by project, the highlighted background tab shown live in the… | `src/frontend/features/navigation/TabPicker.tsx:104-164` |
 | [`TopBar`](navigation/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | Single-row app toolbar floating over the workspace, so content scrolls on underneath it. | `src/frontend/features/navigation/TopBar.tsx:161-186` |
 | [`TopBarTransparent`](navigation/TopBar.tsx.md#interface-TopBarTransparent) | function | ×1 | ×13 | Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot.… | `src/frontend/features/navigation/TopBar.tsx:198-200` |
-| [`nextTab`](navigation/tabs.ts.md#interface-nextTab) | function | ×1 | ×1 | A fresh chat tab with `config` over the default tab config. | `src/frontend/features/navigation/tabs.ts:17-19` |
-| [`tabLabel`](navigation/tabs.ts.md#interface-tabLabel) | function | ×1 | ×1 | Activity description of `tab` for screen readers; a chat and the scratch canvas show their latest mode label. | `src/frontend/features/navigation/tabs.ts:170-181` |
+| [`nextTab`](navigation/tabs.ts.md#interface-nextTab) | function | ×1 | ×1 | A fresh chat tab with `config` over the default tab config. | `src/frontend/features/navigation/tabs.ts:21-23` |
+| [`tabLabel`](navigation/tabs.ts.md#interface-tabLabel) | function | ×1 | ×1 | Activity description of `tab` for screen readers; a chat and the scratch canvas show their latest mode label. | `src/frontend/features/navigation/tabs.ts:186-197` |
 | [`useBranchActions`](navigation/BranchContext.tsx.md#interface-useBranchActions) | function | ×1 | ×1 |  | `src/frontend/features/navigation/BranchContext.tsx:115-117` |
 | [`useSidebar`](navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarContext.tsx:31-33` |
 
@@ -178,7 +178,7 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
 export interface TabManagerHandle
 ```
 
-**`TabPicker`** · `src/frontend/features/navigation/TabPicker.tsx:100-160` · function · ×1 files · ×1 uses
+**`TabPicker`** · `src/frontend/features/navigation/TabPicker.tsx:104-164` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TabPicker()
@@ -232,7 +232,7 @@ export function TopBarTransparent({ children, ref, fitIgnore = false }: { childr
 
 Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot. `fitIgnore` marks one that is invisible until hovered, so `TopBar` does not count its room.
 
-**`nextTab`** · `src/frontend/features/navigation/tabs.ts:17-19` · function · ×1 files · ×1 uses
+**`nextTab`** · `src/frontend/features/navigation/tabs.ts:21-23` · function · ×1 files · ×1 uses
 
 ```ts
 export function nextTab(config?: Partial<TabConfig>): Tab
@@ -240,7 +240,7 @@ export function nextTab(config?: Partial<TabConfig>): Tab
 
 A fresh chat tab with `config` over the default tab config.
 
-**`tabLabel`** · `src/frontend/features/navigation/tabs.ts:170-181` · function · ×1 files · ×1 uses
+**`tabLabel`** · `src/frontend/features/navigation/tabs.ts:186-197` · function · ×1 files · ×1 uses
 
 ```ts
 export function tabLabel(tab: Tab, modeLabel: string | undefined, shownName: ShownName): string

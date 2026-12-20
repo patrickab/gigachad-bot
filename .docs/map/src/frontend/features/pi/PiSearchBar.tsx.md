@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/PiSearchBar.tsx`
 
-?
+The search hit bar at a thread transcript's top edge: the shown hit's position, previous, next and clear.
 
 ## Directory
 
@@ -9,24 +9,23 @@
 ## Imports
 
 - [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
-- [`src/frontend/features/pi/searchFocus.ts`](searchFocus.ts.md)
 
 ## Imported by
 
-- [`src/frontend/features/pi/PiTranscript.tsx`](PiTranscript.tsx.md)
+- [`src/frontend/features/pi/searchFocus.ts`](searchFocus.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiSearchBar`](#interface-PiSearchBar) | function | ×1 | ×1 | Position of the shown search hit among its session's, with previous, next and close, at the transcript's top edge. | `src/frontend/features/pi/PiSearchBar.tsx:6-17` |
+| [`SearchHitsBar`](#interface-SearchHitsBar) | function | ×1 | ×1 | Position of the shown hit (`index`, zero-based) among `count`, with previous, next and clear. | `src/frontend/features/pi/PiSearchBar.tsx:7-18` |
 
-<a id="interface-PiSearchBar"></a>
+<a id="interface-SearchHitsBar"></a>
 
-**`PiSearchBar`** · `src/frontend/features/pi/PiSearchBar.tsx:6-17` · function · ×1 files · ×1 uses
+**`SearchHitsBar`** · `src/frontend/features/pi/PiSearchBar.tsx:7-18` · function · ×1 files · ×1 uses
 
 ```tsx
-export function PiSearchBar({ search }: { search: PiSearchFocus })
+export function SearchHitsBar({ index, count, onStep, onClear }: { index: number; count: number; onStep: (delta: 1 | -1) => void; onClear: () => void })
 ```
 
-Position of the shown search hit among its session's, with previous, next and close, at the transcript's top edge.
+Position of the shown hit (`index`, zero-based) among `count`, with previous, next and clear.

@@ -1,15 +1,19 @@
+// The tab picker (Space): every open tab grouped by project and category, with switch, close and new-tab actions and a
+// preview of the highlighted tab.
+// - A Pi tab's row carries its thread's unread mark (`usePiThreadUnread`)
+// - Works with TabManager through `TabStripContext` (tabs.ts)
 "use client"
 
 import { useContext, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
 import { Plus, X } from "lucide-react"
 import { FloatingPicker, isRemoveRowKey, neighbourKey } from "@/components/ui/CommandPicker"
-import { piSessionOf, useTab, type Tab } from "@/contexts/TabContext"
+import { piThreadOf, useTab, type Tab } from "@/contexts/TabContext"
 import { useDisplayName, useProject } from "@/contexts/ProjectContext"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { PATH_COLLATOR } from "@/lib/paths"
 import { isAltOnly, isEditableTarget } from "@/lib/utils"
-import { usePiSessionStatus } from "@/features/pi/sessionStore"
+import { usePiThreadUnread } from "@/features/pi/usePiSidebar"
 import { TabStripContext, tabLocation, type TabStripValue } from "./tabs"
 
 const GENERAL = "general"
@@ -23,9 +27,9 @@ function Spinner() {
   return <span className="h-2.5 w-2.5 shrink-0 animate-spin rounded-full border border-ink-faint border-t-ink-muted" />
 }
 
-/** A dot after the title of a Pi tab whose session settled since it was last viewed. */
-function UnreadMark({ sessionId }: { sessionId: string | null }) {
-  const { unread } = usePiSessionStatus(sessionId)
+/** A dot after the title of a Pi tab whose thread changed since it was last viewed. */
+function UnreadMark({ threadId }: { threadId: string | null }) {
+  const unread = usePiThreadUnread(threadId)
   return unread ? <span role="img" aria-label="Unread" className="h-1.5 w-1.5 shrink-0 self-center rounded-full bg-ink" /> : null
 }
 
@@ -122,7 +126,7 @@ export function TabPicker() {
     renderItem={(entry) => <>
       <span className="flex min-w-0 flex-1 items-baseline gap-2">
         <span className="truncate leading-5">{entry.file}</span>
-        <UnreadMark sessionId={piSessionOf(entry.tab)} />
+        <UnreadMark threadId={piThreadOf(entry.tab)} />
         <span className="shrink-0 text-[10px] text-ink-faint">{entry.category}{entry.tab.id === strip.activeTabId && " · current"}</span>
       </span>
       {strip.isLoading(entry.tab) && <Spinner />}

@@ -1,8 +1,9 @@
-// The factory panel of a factory Pi session, the first pinned tab of the tab's file panel: tabs Plans (the brainstorm), Analytics
+// The factory panel of a factory session (a Pi session or an agent thread, ./useThreadFactory), the first pinned tab of the tab's file panel: tabs Plans (the brainstorm), Analytics
 // (./WaveAnalytics) and Docs (./FactoryDocs, what an agent loads of the session repo's map) above one scrolling area.
 // - The tab row sits in `FactoryReleaseRow` (./FactoryRelease): tinted, with a promote button, while the factory is behind its master
 // - Every tab stays mounted (the others `hidden`), so its state survives a switch; a tab with nothing to show says so in one line.
 //   Docs mounts on its first visit only: its answer is large
+// - `error` (a failed panel read or brainstorm open) shows under the tab row, above every tab
 // - Each tab's scroll position is saved on the way out and restored on the way back; the open tab is stored in localStorage
 //   `factory-panel-tab`, read once at mount
 // The brainstorm is the flat overview (contract brainstorm-overview): sections in model order, each a list of idea and plan
@@ -164,11 +165,13 @@ const cardCountOf = (listed: readonly ListedSection[]): number =>
  * - Plans: the brainstorm; Analytics: the session's waves; Docs: the agents' view of the brainstorm repo's map; each says so
  *   when it has nothing to show
  */
-export function FactorySidebar({ factory, origin = null, revealKey = null }: {
+export function FactorySidebar({ factory, origin = null, revealKey = null, error = null }: {
   factory: FactoryPanelContent
   /** The factory session's id, whose factory decisions "Decided for you" lists. */
   origin?: string | null
   revealKey?: string | null
+  /** Why the panel is not up to date, shown above the tabs. */
+  error?: string | null
 }) {
   const scroller = useRef<HTMLDivElement>(null)
   const tabIdPrefix = useId()
@@ -194,6 +197,7 @@ export function FactorySidebar({ factory, origin = null, revealKey = null }: {
         <PillTabs options={PANEL_TABS} value={openTab} onChange={switchTab} className="font-sans"
           tabs={{ label: "Factory views", idPrefix: tabIdPrefix, panelId: panelIdOf(tabIdPrefix) }} />
       </FactoryReleaseRow>
+      {error && <ErrorText className="px-3 py-1">Factory panel not updated: {error}</ErrorText>}
       <SidePanelScroll className="px-2 pb-3" scrollerRef={scroller}>
         <FactoryTabPanel {...panelProps("plans")}>
           {brainstorm

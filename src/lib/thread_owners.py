@@ -4,6 +4,8 @@
 - Unknown and foreign threads raise the same `ThreadNotOwned` (HTTP 404), so a thread's existence never leaks
 - The engine (`lib.engine`) knows nothing of users; only this module writes `agent_threads`
 - Routes reach it through the `owned_thread` dependency in `backend.routes.deps`
+- Side questions (/btw forks, table `thread_side_questions`) are owned like any thread but left out of `listed()`,
+  which feeds every thread list; `owned()` still holds them, so ownership checks and reads by id work
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from uuid import UUID
 
+    from psycopg import Connection
     from psycopg_pool import ConnectionPool
 
 
@@ -30,11 +33,14 @@ class ThreadOwners:
     def register(self, thread_id: str) -> None:
         """Record the user as the thread's owner; a no-op when they already own it."""
         with self._pool.connection() as connection, connection.transaction():
-            connection.execute(
-                "INSERT INTO agent_threads (thread_id, user_id) VALUES (%s, %s) ON CONFLICT (thread_id) DO NOTHING",
-                (thread_id, self._user_id),
-            )
-            owner = connection.execute("SELECT user_id FROM agent_threads WHERE thread_id = %s", (thread_id,)).fetchone()
+            self._register(connection, thread_id)
+
+    def _register(self, connection: Connection, thread_id: str) -> None:
+        connection.execute(
+            "INSERT INTO agent_threads (thread_id, user_id) VALUES (%s, %s) ON CONFLICT (thread_id) DO NOTHING",
+            (thread_id, self._user_id),
+        )
+        owner = connection.execute("SELECT user_id FROM agent_threads WHERE thread_id = %s", (thread_id,)).fetchone()
         if owner[0] != self._user_id:
             raise ThreadNotOwned(thread_id)
 
@@ -52,6 +58,38 @@ class ThreadOwners:
         with self._pool.connection() as connection:
             rows = connection.execute(
                 "SELECT thread_id FROM agent_threads WHERE user_id = %s ORDER BY created_at DESC", (self._user_id,)
+            ).fetchall()
+        return [row[0] for row in rows]
+
+    def listed(self) -> list[str]:
+        """The user's threads that lists show, newest first: every owned thread but side questions."""
+        with self._pool.connection() as connection:
+            rows = connection.execute(
+                "SELECT thread_id FROM agent_threads WHERE user_id = %s"
+                " AND thread_id NOT IN (SELECT thread_id FROM thread_side_questions)"
+                " ORDER BY created_at DESC",
+                (self._user_id,),
+            ).fetchall()
+        return [row[0] for row in rows]
+
+    def register_side_question(self, thread_id: str, parent_thread_id: str) -> None:
+        """Record the user as owner of *thread_id*, a side question of *parent_thread_id* hidden from lists."""
+        with self._pool.connection() as connection, connection.transaction():
+            self._register(connection, thread_id)
+            connection.execute(
+                "INSERT INTO thread_side_questions (thread_id, parent_thread_id) VALUES (%s, %s)"
+                " ON CONFLICT (thread_id) DO NOTHING",
+                (thread_id, parent_thread_id),
+            )
+
+    def side_questions(self, parent_thread_id: str) -> list[str]:
+        """The user's side questions of *parent_thread_id*, oldest first."""
+        with self._pool.connection() as connection:
+            rows = connection.execute(
+                "SELECT side.thread_id FROM thread_side_questions side"
+                " JOIN agent_threads owner ON owner.thread_id = side.thread_id"
+                " WHERE side.parent_thread_id = %s AND owner.user_id = %s ORDER BY side.created_at",
+                (parent_thread_id, self._user_id),
             ).fetchall()
         return [row[0] for row in rows]
 

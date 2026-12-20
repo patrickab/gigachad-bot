@@ -1,6 +1,6 @@
 # `src/frontend/features/conversation/tools/renderers.ts`
 
-The tool rows' extension points, shared by the Pi transcript and the chat: native React UI for a tool, and its display…
+The tool rows' extension points, shared by the Pi transcript and the chat: native React UI for a tool, its display…
 
 ## Directory
 
@@ -14,20 +14,25 @@ The tool rows' extension points, shared by the Pi transcript and the chat: nativ
 
 - [`src/frontend/features/chat/toolRenderers.tsx`](../../chat/toolRenderers.tsx.md)
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](ToolCallRow.tsx.md)
+- [`src/frontend/features/conversation/tools/htmlOutput.tsx`](htmlOutput.tsx.md)
+- [`src/frontend/features/pi/ThreadTranscript.tsx`](../../pi/ThreadTranscript.tsx.md)
 - [`src/frontend/features/pi/renderers.ts`](../../pi/renderers.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerToolRenderer`](#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:23-25` |
-| [`renderToolCall`](#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:28-31` |
-| [`ToolDisplay`](#interface-ToolDisplay) | interface | ×1 | ×1 | How a row shows its tool instead of the raw name and category icon. | `src/frontend/features/conversation/tools/renderers.ts:15-18` |
-| [`ToolRenderer`](#interface-ToolRenderer) | type | ×0 | ×0 |  | `src/frontend/features/conversation/tools/renderers.ts:13` |
+| [`registerToolRenderer`](#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:26-28` |
+| [`renderToolCall`](#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:31-34` |
+| [`ToolDisplay`](#interface-ToolDisplay) | interface | ×1 | ×1 | How a row shows its tool instead of the raw name and category icon. | `src/frontend/features/conversation/tools/renderers.ts:18-21` |
+| [`registerOutputRenderer`](#interface-registerOutputRenderer) | function | ×1 | ×1 | Render tool output of `kind` with `render`, in place of an earlier registration of that kind. | `src/frontend/features/conversation/tools/renderers.ts:41-43` |
+| [`OutputRenderer`](#interface-OutputRenderer) | type | ×0 | ×0 |  | `src/frontend/features/conversation/tools/renderers.ts:36` |
+| [`ToolRenderer`](#interface-ToolRenderer) | type | ×0 | ×0 |  | `src/frontend/features/conversation/tools/renderers.ts:16` |
+| [`renderToolOutput`](#interface-renderToolOutput) | function | ×0 | ×0 | A tool's text output through the output renderers, each passing on by `next()`; `fallback()` when none renders it. | `src/frontend/features/conversation/tools/renderers.ts:46-51` |
 
 <a id="interface-registerToolRenderer"></a>
 
-**`registerToolRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:23-25` · function · ×3 files · ×2 uses
+**`registerToolRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:26-28` · function · ×3 files · ×2 uses
 
 ```ts
 export function registerToolRenderer(toolName: string, render: ToolRenderer): void
@@ -37,7 +42,7 @@ Render `toolName`'s calls with `render`, in place of an earlier registration of 
 
 <a id="interface-renderToolCall"></a>
 
-**`renderToolCall`** · `src/frontend/features/conversation/tools/renderers.ts:28-31` · function · ×3 files · ×2 uses
+**`renderToolCall`** · `src/frontend/features/conversation/tools/renderers.ts:31-34` · function · ×3 files · ×2 uses
 
 ```ts
 export function renderToolCall(call: ToolCall, run: ToolRun | undefined, fallback: () => ReactNode): ReactNode
@@ -47,7 +52,7 @@ export function renderToolCall(call: ToolCall, run: ToolRun | undefined, fallbac
 
 <a id="interface-ToolDisplay"></a>
 
-**`ToolDisplay`** · `src/frontend/features/conversation/tools/renderers.ts:15-18` · interface · ×1 files · ×1 uses
+**`ToolDisplay`** · `src/frontend/features/conversation/tools/renderers.ts:18-21` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ToolDisplay
@@ -55,10 +60,38 @@ export interface ToolDisplay
 
 How a row shows its tool instead of the raw name and category icon.
 
+<a id="interface-registerOutputRenderer"></a>
+
+**`registerOutputRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:41-43` · function · ×1 files · ×1 uses
+
+```ts
+export function registerOutputRenderer(kind: string, render: OutputRenderer): void
+```
+
+Render tool output of `kind` with `render`, in place of an earlier registration of that kind.
+
+<a id="interface-OutputRenderer"></a>
+
+**`OutputRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:36` · type · ×0 files · ×0 uses
+
+```ts
+export type OutputRenderer
+```
+
 <a id="interface-ToolRenderer"></a>
 
-**`ToolRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:13` · type · ×0 files · ×0 uses
+**`ToolRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:16` · type · ×0 files · ×0 uses
 
 ```ts
 export type ToolRenderer
 ```
+
+<a id="interface-renderToolOutput"></a>
+
+**`renderToolOutput`** · `src/frontend/features/conversation/tools/renderers.ts:46-51` · function · ×0 files · ×0 uses
+
+```ts
+export function renderToolOutput(content: string, fallback: () => ReactNode): ReactNode
+```
+
+A tool's text output through the output renderers, each passing on by `next()`; `fallback()` when none renders it.

@@ -1,6 +1,6 @@
 # pi-extensions
 
-Pi extensions of this repository. pi-host loads every top-level one into the Pi sessions it starts (`.docs/architecture.md`, Pi hosts); `exclude.json` keeps named ones out.
+Pi extensions of this repository. A role loads the ones it lists into its Pi threads (`roles/*.role.md`, `harness.pi-bare.extensions`).
 
 ## Terminal Pi and gigachad's tool server
 

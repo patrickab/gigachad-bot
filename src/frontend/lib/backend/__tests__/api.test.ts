@@ -102,7 +102,7 @@ describe("api.ts — saveChat", () => {
 })
 
 describe("api.ts — an unreachable backend (hot reload, restart)", () => {
-  const ok = () => new Response(JSON.stringify({ sessions: [], session: { sessionId: "s", cwd: "/" } }), { status: 200, headers: { "Content-Type": "application/json" } })
+  const ok = () => new Response(JSON.stringify([]), { status: 200, headers: { "Content-Type": "application/json" } })
 
   beforeEach(() => { vi.useFakeTimers() })
   afterEach(() => { vi.useRealTimers() })
@@ -110,16 +110,16 @@ describe("api.ts — an unreachable backend (hot reload, restart)", () => {
   it("retries an idempotent request until the backend answers", async () => {
     const fetch = vi.fn().mockRejectedValueOnce(new TypeError("Failed to fetch")).mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(ok())
     vi.stubGlobal("fetch", fetch)
-    const sessions = api.fetchPiSessions()
+    const repositories = api.fetchPiRepositories()
     await vi.runAllTimersAsync()
-    await expect(sessions).resolves.toEqual([])
+    await expect(repositories).resolves.toEqual([])
     expect(fetch).toHaveBeenCalledTimes(3)
   })
 
   it("gives up once the retry window is over", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")))
-    const sessions = api.fetchPiSessions()
-    const settled = expect(sessions).rejects.toThrow("Failed to fetch")
+    const repositories = api.fetchPiRepositories()
+    const settled = expect(repositories).rejects.toThrow("Failed to fetch")
     await vi.runAllTimersAsync()
     await settled
   })
@@ -127,52 +127,17 @@ describe("api.ts — an unreachable backend (hot reload, restart)", () => {
   it("sends a POST that is not safe to repeat only once", async () => {
     const fetch = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"))
     vi.stubGlobal("fetch", fetch)
-    await expect(api.openPiSession("repo", null)).rejects.toThrow("Failed to fetch")
+    await expect(api.pastePiVideo(new File(["video"], "clip.mp4", { type: "video/mp4" }), { repo: "repo" })).rejects.toThrow("Failed to fetch")
     expect(fetch).toHaveBeenCalledTimes(1)
-  })
-
-  it("retries resuming a session file", async () => {
-    const fetch = vi.fn().mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(ok())
-    vi.stubGlobal("fetch", fetch)
-    const session = api.openPiSession("repo", { sessionPath: "/s.jsonl" })
-    await vi.runAllTimersAsync()
-    await expect(session).resolves.toEqual({ sessionId: "s", cwd: "/" })
-    expect(fetch).toHaveBeenCalledTimes(2)
   })
 
   it("stops retrying when the caller aborts", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")))
     const controller = new AbortController()
-    const hits = api.searchPiSessions("x", controller.signal)
-    const settled = expect(hits).rejects.toMatchObject({ name: "AbortError" })
+    const settings = api.fetchPiPackages(controller.signal)
+    const settled = expect(settings).rejects.toMatchObject({ name: "AbortError" })
     controller.abort()
     await vi.runAllTimersAsync()
     await settled
-  })
-})
-
-describe("api.ts — deletePiTurn", () => {
-  it("exposes the 409 reason to the caller", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail: "compacted", body: { error: "compacted" } }), { status: 409, headers: { "Content-Type": "application/json" } })))
-
-    const error = await api.deletePiTurn("s-1", "ab12", "turn").catch((e: unknown) => e)
-
-    expect(error).toBeInstanceOf(api.ApiError)
-    expect(error).toMatchObject({ status: 409, code: "compacted" })
-  })
-})
-
-describe("api.ts — pinPiSession", () => {
-  it("sends the pin as a JSON body", async () => {
-    const calls: Call[] = []
-    vi.stubGlobal("fetch", fetchRecorder(calls))
-
-    await api.pinPiSession("s 1", true)
-
-    const { url, init } = lastCall(calls)
-    expect(url).toContain("/pi/sessions/s%201/pin")
-    expect(init.method).toBe("PUT")
-    expect((init.headers as Record<string, string>)["Content-Type"]).toBe("application/json")
-    expect(JSON.parse(init.body as string)).toEqual({ pinned: true })
   })
 })

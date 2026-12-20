@@ -246,6 +246,18 @@ export interface ImportedFrom {
   continuable: boolean
 }
 
+/** An interactive Pi or OMP session file not imported yet (contract pi-tab-threads); `importSession` makes it a thread. */
+export interface ImportableSession {
+  sessionId: string
+  source: "pi" | "omp"
+  cwd: string
+  /** Empty when the file names none. */
+  title: string
+  /** ISO time of the file's last change. */
+  updatedAt: string
+  archived: boolean
+}
+
 export interface ThreadSearchResult {
   threadId: ThreadId
   hits: { itemId: string; ordinal: number; snippet: string }[]

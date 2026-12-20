@@ -53,11 +53,6 @@ export function fileViewerRawUrl(path: string): string {
   return `${getApiBase()}/fileviewer/raw?path=${encodeURIComponent(path)}`
 }
 
-/** URL of a Pi tool-result image stored under `hash` (sha256), or of its 480px WebP thumbnail. Content-addressed, cached forever. */
-export function piMediaUrl(hash: string, thumbnail = false): string {
-  return `${getApiBase()}/pi/media/${hash}${thumbnail ? "/thumb" : ""}`
-}
-
 /** URL of the preview image of slide primitive `id` (`<group>/<name>`) of template set `theme`, `version` changes whenever it is re-rendered. */
 export function latexPreviewUrl(theme: string, id: string, version: number): string {
   return `${getApiBase()}/latex/templates/${encodeURIComponent(theme)}/previews/${encodePath(id)}.png${toQuery({ v: version })}`
@@ -84,11 +79,6 @@ export function neovimSessionUrl(): string {
 /** WebSocket for one shell terminal session, see `backend/routes/terminal.py`. */
 export function terminalSessionUrl(): string {
   return apiWsUrl("/terminal/session")
-}
-
-/** The page's one WebSocket to pi-host, every open Pi session multiplexed by `sessionId`, see `backend/routes/pi.py`. */
-export function piSocketUrl(): string {
-  return apiWsUrl("/pi/ws")
 }
 
 /** The page's one WebSocket for agent threads, every watched thread multiplexed by `threadId`, see `backend/routes/threads.py`. */

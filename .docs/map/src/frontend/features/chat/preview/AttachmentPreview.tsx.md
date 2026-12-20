@@ -21,7 +21,7 @@
 
 - [`src/frontend/features/chat/ChatContainer.tsx`](../ChatContainer.tsx.md)
 - [`src/frontend/features/chat/composer/ChatInput.tsx`](../composer/ChatInput.tsx.md)
-- [`src/frontend/features/pi/PiTranscript.tsx`](../../pi/PiTranscript.tsx.md)
+- [`src/frontend/features/pi/ThreadTranscript.tsx`](../../pi/ThreadTranscript.tsx.md)
 
 ## Interfaces
 

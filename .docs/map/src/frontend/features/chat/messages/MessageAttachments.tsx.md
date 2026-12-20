@@ -19,18 +19,17 @@
 
 - [`src/frontend/features/chat/ChatPair.tsx`](../ChatPair.tsx.md)
 - [`src/frontend/features/chat/messages/ChatMessage.tsx`](ChatMessage.tsx.md)
-- [`src/frontend/features/pi/HeldMessages.tsx`](../../pi/HeldMessages.tsx.md)
-- [`src/frontend/features/pi/PiTranscript.tsx`](../../pi/PiTranscript.tsx.md)
+- [`src/frontend/features/pi/ThreadTranscript.tsx`](../../pi/ThreadTranscript.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MessageAttachments`](#interface-MessageAttachments) | constant | ×4 | ×4 |  | `src/frontend/features/chat/messages/MessageAttachments.tsx:82` |
+| [`MessageAttachments`](#interface-MessageAttachments) | constant | ×3 | ×3 |  | `src/frontend/features/chat/messages/MessageAttachments.tsx:82` |
 
 <a id="interface-MessageAttachments"></a>
 
-**`MessageAttachments`** · `src/frontend/features/chat/messages/MessageAttachments.tsx:82` · constant · ×4 files · ×4 uses
+**`MessageAttachments`** · `src/frontend/features/chat/messages/MessageAttachments.tsx:82` · constant · ×3 files · ×3 uses
 
 ```tsx
 export const MessageAttachments

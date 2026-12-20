@@ -1,7 +1,7 @@
-"""The factory routes pass core actions through a fake pi-host and stop a preview before `tasks.remove`.
+"""The factory routes pass core actions through a fake factory core and stop a preview before `tasks.remove`.
 
-- pi-host is an `httpx.MockTransport` speaking `POST /factory/call` and `GET /factory/actions`; it keeps tasks like
-  the core, and answers a refusal as the core does (`{error: code, message}`)
+- The core stands in for `lib.factory_cli`'s `factory_call`/`factory_actions`; it keeps tasks like the core, and refuses
+  as `lib.factory_cli` does (`FactoryCallError`, `FactoryPluginMissing`). The CLI run itself: `test_factory_cli.py`
 """
 
 from dataclasses import dataclass, field, replace
@@ -10,12 +10,11 @@ from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
-import httpx
 import pytest
 
 from backend.identity import get_request_identity
 from backend.routes.factory import router
-from lib import factory_preview, pi_host
+from lib import factory_cli, factory_preview
 from tests.conftest import request_identity, route_client
 
 TASK_ID = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
@@ -35,61 +34,50 @@ def _view(task_id: str = TASK_ID, state: str | None = "done", running: bool = Fa
 
 
 @dataclass
-class FakePiHost:
-    """pi-host's factory routes over a tiny core. `calls` keeps `(action, params)` of every `/factory/call`."""
+class FakeCore:
+    """The factory core over a few tasks. `calls` keeps `(action, params)` of every call, `origins` its origin."""
 
     tasks: dict[str, dict[str, Any]] = field(default_factory=dict)
     calls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
-    bodies: list[dict[str, Any]] = field(default_factory=list)
+    origins: list[str | None] = field(default_factory=list)
     # action -> (code, message) or (code, message, detail) the core answers it with.
     refusals: dict[str, tuple[str, str] | tuple[str, str, dict[str, Any]]] = field(default_factory=dict)
-    down: bool = False
 
-    def handle(self, request: httpx.Request) -> httpx.Response:
-        if self.down:
-            raise httpx.ConnectError("refused", request=request)
-        match (request.method, request.url.path):
-            case ("GET", "/factory/actions"):
-                return httpx.Response(200, json={"actions": ACTIONS})
-            case ("POST", "/factory/call"):
-                body = json.loads(request.content)
-                self.calls.append((body["action"], body["params"]))
-                self.bodies.append(body)
-                if refusal := self.refusals.get(body["action"]):
-                    code, message, *detail = refusal
-                    error = {"error": code, "message": message} | ({"detail": detail[0]} if detail else {})
-                    return httpx.Response(STATUS[code], json=error)
-                return self._call(body["action"], body["params"])
-        return httpx.Response(404, json={"error": "no_route"})
+    async def factory_call(self, action: str, params: dict[str, Any], origin: str | None = None) -> Any:
+        self.calls.append((action, json.loads(json.dumps(params))))
+        self.origins.append(origin)
+        if refusal := self.refusals.get(action):
+            code, message, *detail = refusal
+            if code == "factory_plugin_missing":
+                raise factory_cli.FactoryPluginMissing(message)
+            raise factory_cli.FactoryCallError(code, message, detail[0] if detail else None)
+        return self._call(action, params)
 
-    def _call(self, action: str, params: dict[str, Any]) -> httpx.Response:
+    async def factory_actions(self) -> dict[str, Any]:
+        return ACTIONS
+
+    def _call(self, action: str, params: dict[str, Any]) -> Any:
         match action:
             case "tasks.get":
-                task = self._task(params["id"])
-                return httpx.Response(200, json={"result": task}) if task else self._unknown(params["id"])
+                return self._task(params["id"])
             case "tasks.remove":
                 task = self._task(params["id"])
-                if task is None:
-                    return self._unknown(params["id"])
                 del self.tasks[task["id"]]
-                return httpx.Response(200, json={"result": {"removed": task["id"], "dropped": None}})
-        return httpx.Response(200, json={"result": {"action": action, "params": params}})
+                return {"removed": task["id"], "dropped": None}
+        return {"action": action, "params": params}
 
-    def _task(self, prefix: str) -> dict[str, Any] | None:
-        return next((task for task_id, task in self.tasks.items() if task_id.startswith(prefix)), None)
-
-    @staticmethod
-    def _unknown(prefix: str) -> httpx.Response:
-        return httpx.Response(404, json={"error": "not_found", "message": f'no task has an id starting with "{prefix}"'})
+    def _task(self, prefix: str) -> dict[str, Any]:
+        task = next((task for task_id, task in self.tasks.items() if task_id.startswith(prefix)), None)
+        if task is None:
+            raise factory_cli.FactoryCallError("not_found", f'no task has an id starting with "{prefix}"')
+        return task
 
 
 @pytest.fixture
-def host(tmp_path, monkeypatch) -> FakePiHost:
-    token = tmp_path / "pi-host.token"
-    token.write_text("secret-token\n")
-    monkeypatch.setenv("PI_HOST_TOKEN_FILE", str(token))
-    fake = FakePiHost()
-    monkeypatch.setattr(pi_host, "_transport", httpx.MockTransport(fake.handle))
+def host(monkeypatch) -> FakeCore:
+    fake = FakeCore()
+    monkeypatch.setattr(factory_cli, "factory_call", fake.factory_call)
+    monkeypatch.setattr(factory_cli, "factory_actions", fake.factory_actions)
     return fake
 
 
@@ -150,15 +138,13 @@ def test_a_call_without_params_sends_an_empty_object(client, host):
     assert host.calls == [("repos.list", {})]
 
 
-def test_the_calling_session_goes_to_pi_host_beside_the_params(client, host):
+def test_the_calling_session_goes_to_the_core_beside_the_params(client, host):
     with_origin = {"action": "brainstorm.open", "params": {"repo": "/repo"}, "origin": "s1"}
     assert client.post("/api/factory/call", json=with_origin).status_code == 200
     assert client.post("/api/factory/call", json={"action": "repos.list", "params": {}}).status_code == 200
 
-    assert host.bodies == [
-        {"action": "brainstorm.open", "params": {"repo": "/repo"}, "origin": "s1"},
-        {"action": "repos.list", "params": {}},
-    ]
+    assert host.calls == [("brainstorm.open", {"repo": "/repo"}), ("repos.list", {})]
+    assert host.origins == ["s1", None]
 
 
 @pytest.mark.parametrize("code", list(STATUS))
@@ -169,12 +155,6 @@ def test_a_core_refusal_answers_its_status_with_code_and_message(client, host, c
 
     assert response.status_code == STATUS[code]
     assert response.json() == {"detail": {"code": code, "message": "task 6f1c2a3b is done, retry needs blocked or cancelled"}}
-
-
-def test_pi_host_down_is_503(client, host):
-    host.down = True
-    assert client.post("/api/factory/call", json={"action": "repos.list", "params": {}}).status_code == 503
-    assert client.get("/api/factory/actions").status_code == 503
 
 
 def test_actions_are_the_cores(client):
@@ -223,7 +203,7 @@ def _repo_with_merged_task(tmp_path: Path) -> tuple[Path, str]:
     return repo, _git(repo, "rev-parse", "HEAD")
 
 
-def _merged_host(host: FakePiHost, repo: Path, commit: str) -> None:
+def _merged_host(host: FakeCore, repo: Path, commit: str) -> None:
     host.tasks[TASK_ID] = _view() | {"repo": str(repo), "merged": commit}
 
 
@@ -317,24 +297,6 @@ def test_a_preview_that_does_not_stop_after_the_removal_is_502(client, host, mon
     assert TASK_ID not in host.tasks
 
 
-async def test_factory_call_errors_are_the_cores_codes(host):
-    host.refusals["tasks.get"] = ("busy", "task 6f1c2a3b is busy")
-    with pytest.raises(pi_host.FactoryCallError) as refused:
-        await pi_host.factory_call("tasks.get", {"id": "6f1c"})
-    assert (refused.value.code, refused.value.message, refused.value.detail) == ("busy", "task 6f1c2a3b is busy", None)
-
-    host.refusals["tasks.get"] = ("refused", "task 6f1c2a3b has unmerged work", {"force": True})
-    with pytest.raises(pi_host.FactoryCallError) as forceable:
-        await pi_host.factory_call("tasks.get", {"id": "6f1c"})
-    assert forceable.value.detail == {"force": True}
-
-    host.refusals["tasks.get"] = ("factory_plugin_missing", f"Install it from {pi_host.FACTORY_PLUGIN_SOURCE}")
-    with pytest.raises(pi_host.FactoryPluginMissing, match=r"patrickab/agent-factory"):
-        await pi_host.factory_call("tasks.get", {"id": "6f1c"})
-
-    assert await pi_host.factory_actions() == ACTIONS
-
-
 def test_the_task_diff_route_diffs_the_branch_and_refuses_without_a_target(client, host, tmp_path, monkeypatch):
     repo, _ = _repo_with_merged_task(tmp_path)
     _git(repo, "branch", "task")
@@ -344,7 +306,7 @@ def test_the_task_diff_route_diffs_the_branch_and_refuses_without_a_target(clien
     timeline = {"entries": [{"at": "t", "kind": "task", "data": {"mainBranch": "main", "baseSha": "x"}}], "next": 1}
     answer = host._call
     monkeypatch.setattr(host, "_call", lambda action, params: (
-        httpx.Response(200, json={"result": timeline}) if action == "tasks.timeline" else answer(action, params)
+        timeline if action == "tasks.timeline" else answer(action, params)
     ))
 
     response = client.get(f"/api/factory/tasks/{TASK_ID}/diff")

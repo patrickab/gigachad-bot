@@ -23,7 +23,6 @@ Backend settings read from the environment: storage roots, CORS origins, product
 - [`src/lib/prompt_store.py`](lib/prompt_store.py.md)
 - [`src/lib/references.py`](lib/references.py.md)
 - [`src/lib/research.py`](lib/research.py.md)
-- [`src/lib/workbench/prompts.py`](lib/workbench/prompts.py.md)
 
 ## Interfaces
 

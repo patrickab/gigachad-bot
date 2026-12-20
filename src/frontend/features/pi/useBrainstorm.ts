@@ -1,16 +1,16 @@
 // The brainstorm of a factory session and the owner's edits: add (e.g. the answer field's decision), edit and purge.
-// Consumes the core's `brainstorm.get` and `brainstorm.call` (contract brainstorm-graph), provides `useBrainstorm`.
+// Consumes the core's `brainstorm.get` and `brainstorm.call` (contract brainstorm-graph) and the backend's factory change
+// notices (which cover the brainstorm logs), provides `useBrainstorm`.
 // - Every `brainstorm.get` answer passes `parseFactoryAnswer` (contract factory-answer-parser): a rejected one is a failed read
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { callFactory } from "@/lib/backend/api"
 import type { BrainstormRecordName } from "agent-factory/answers"
+import { observeFactoryChanges } from "@/lib/backend/factoryChanges"
 import {
-  concernsBrainstorm, type Brainstorm, type BrainstormFields, type BrainstormItem, type BrainstormRef,
+  type Brainstorm, type BrainstormFields, type BrainstormItem, type BrainstormRef,
   type EditableRecordKind,
 } from "@/lib/domain/brainstorm"
-import { concernsFactory } from "@/lib/domain/factory"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
-import { observePiSocket } from "./piSocket"
 
 export interface BrainstormData {
   /** Null until `brainstorm.get` answered, and for a null ref. */
@@ -28,7 +28,7 @@ export interface BrainstormData {
 /**
  * The brainstorm of `brainstormRef`; null until the first answer and for a null ref.
  *
- * - Read on mount, on a notice of the brainstorm store or the factory (the graph carries wave and task states), on a reopened socket
+ * - Read on mount, on a factory change notice (brainstorm logs, and wave and task states the graph carries), on a reopened notice socket
  * - One read at a time: a read asked for while one runs waits for it, and every read asked for meanwhile shares that one follow-up
  * - A failed read, or one the parser rejects, keeps the last answer, sets `readError` and is reported with `console.error`
  * - Every add, edit and purge re-reads after it settles, then rejects with the call's error if it failed
@@ -64,7 +64,7 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null): BrainstormDa
         setFailedRead({ refKey, message: cause instanceof Error ? cause.message : String(cause) })
       },
     )
-    // A read takes seconds on a large brainstorm and notices come faster: overlapping reads piled up on pi-host, and dropping
+    // A read takes seconds on a large brainstorm and notices come faster: overlapping reads piled up on the factory, and dropping
     // all but the newest answer meant none ever showed.
     const readBrainstorm = (): Promise<void> => {
       if (running === null) {
@@ -79,12 +79,7 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null): BrainstormDa
     }
     readRef.current = readBrainstorm
     void readBrainstorm()
-    const stop = observePiSocket({
-      onHostEvent: (event) => {
-        if (concernsBrainstorm(event, store) || concernsFactory(event)) void readBrainstorm()
-      },
-      onOpen: () => { void readBrainstorm() },
-    }, { hold: true })
+    const stop = observeFactoryChanges(() => { void readBrainstorm() })
     return () => {
       cancelled = true
       readRef.current = null

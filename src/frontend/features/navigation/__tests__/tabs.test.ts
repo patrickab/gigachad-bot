@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { newPiItem, piSessionOf, showingItem, tabSurface, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
+import { newPiItem, piThreadOf, showingItem, tabSurface, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
 import { factoryItem } from "@/features/factory/items"
 import { nextTab, parseSavedTabs, relocatedTab, renamedTab, tabLabel, tabLocation, tabShowingItem, tabsAfterRemoval, texBufferShown, texProjectTab } from "../tabs"
 
@@ -141,6 +141,10 @@ describe("texBufferShown", () => {
   })
 })
 
+const threadPiItem = (threadId: string | null): WorkspaceItem => ({ kind: "pi", path: "repo", projectSlug: null, pi: { threadId, repo: "repo" } })
+const legacyPiItem = (sessionId: string): WorkspaceItem => ({ kind: "pi", path: "repo", projectSlug: null, pi: { sessionId, repo: "repo" } })
+const piTab = (item: WorkspaceItem) => ({ ...nextTab(), ...showingItem(item) })
+
 describe("tabShowingItem", () => {
   const canvas: WorkspaceItem = { kind: "canvas", path: "project/proj/document/board.canvas", projectSlug: "proj" }
   const first = tabWith(canvas)
@@ -157,25 +161,29 @@ describe("tabShowingItem", () => {
     expect(tabShowingItem([tabWith(diff)], diff, "")).toBeUndefined()
   })
 
-  const piItem = (sessionId: string | null): WorkspaceItem => ({ kind: "pi", path: "repo", projectSlug: null, pi: { sessionId, repo: "repo" } })
-  const piTab = (sessionId: string | null) => ({ ...nextTab(), ...showingItem(piItem(sessionId)) })
-
-  it("finds the tab showing a Pi session, the active one first", () => {
-    const [a, b, other] = [piTab("s1"), piTab("s1"), piTab("s2")]
-    expect(tabShowingItem([other, a, b], piItem("s1"), "")).toBe(a)
-    expect(tabShowingItem([other, a, b], piItem("s1"), b.id)).toBe(b)
-    expect(tabShowingItem([other], piItem("s1"), "")).toBeUndefined()
+  it("finds the tab showing a Pi thread, the active one first", () => {
+    const [a, b, other] = [piTab(threadPiItem("t1")), piTab(threadPiItem("t1")), piTab(threadPiItem("t2"))]
+    expect(tabShowingItem([other, a, b], threadPiItem("t1"), "")).toBe(a)
+    expect(tabShowingItem([other, a, b], threadPiItem("t1"), b.id)).toBe(b)
+    expect(tabShowingItem([other], threadPiItem("t1"), "")).toBeUndefined()
   })
 
-  it("never matches a Pi tab without a session", () => {
-    expect(tabShowingItem([piTab(null)], piItem(null), "")).toBeUndefined()
+  it("finds the tab still showing a legacy Pi session, never mistaking its id for a thread's", () => {
+    const legacy = piTab(legacyPiItem("s1"))
+    expect(tabShowingItem([legacy], legacyPiItem("s1"), "")).toBe(legacy)
+    expect(tabShowingItem([legacy], threadPiItem("s1"), "")).toBeUndefined()
+  })
+
+  it("never matches a Pi tab without a thread", () => {
+    expect(tabShowingItem([piTab(threadPiItem(null))], threadPiItem(null), "")).toBeUndefined()
   })
 })
 
-describe("piSessionOf", () => {
-  it("reads the session of Pi tabs only", () => {
-    expect(piSessionOf({ ...nextTab(), ...showingItem({ kind: "pi", path: "repo", projectSlug: null, pi: { sessionId: "s1", repo: "repo" } }) })).toBe("s1")
-    expect(piSessionOf(nextTab())).toBeNull()
+describe("piThreadOf", () => {
+  it("reads the thread of Pi tabs only", () => {
+    expect(piThreadOf(piTab(threadPiItem("t1")))).toBe("t1")
+    expect(piThreadOf(piTab(legacyPiItem("s1")))).toBeNull()
+    expect(piThreadOf(nextTab())).toBeNull()
   })
 })
 
@@ -213,7 +221,7 @@ describe("parseSavedTabs", () => {
 describe("Pi tabs", () => {
   it("start without a session in the checkout's repo and show under code", () => {
     const item = newPiItem("/home/me/git/app/", "proj")
-    expect(item).toEqual({ kind: "pi", path: "app", projectSlug: "proj", pi: { sessionId: null, repo: "/home/me/git/app" } })
+    expect(item).toEqual({ kind: "pi", path: "app", projectSlug: "proj", pi: { threadId: null, repo: "/home/me/git/app" } })
     const tab = { ...nextTab(), ...showingItem(item) }
     expect(tabSurface(tab)).toBe("pi")
     expect(tabLocation(tab, () => undefined)).toEqual({ category: "code", file: "app" })

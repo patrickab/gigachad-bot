@@ -79,6 +79,10 @@ vi.mock("@/lib/backend/api", async (importOriginal) => ({
   fetchPromptList: promptLists,
   fetchPromptBlocks: async () => ({}),
   fetchPromptRaw: async () => ({ content: "old" }),
+  // The Pi session lists answer at once
+  fetchThreads: async () => [],
+  fetchImportableSessions: async () => [],
+  fetchPiRepositories: async () => [],
 }))
 // Only the chat histories load, which a save reads again.
 vi.mock("@/hooks/useResource", async (importOriginal) => {
@@ -102,10 +106,6 @@ vi.mock("@/contexts/ProjectContext", async (importOriginal) => ({
   useProject: () => project,
 }))
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => undoDelete }))
-vi.mock("@/features/pi/sessionStore", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/features/pi/sessionStore")>(),
-  PiSessionsProvider: ({ children }: { children: React.ReactNode }) => children,
-}))
 vi.mock("@/features/pi/notifications", () => ({ startPiNotifications: () => () => {} }))
 vi.mock("@/features/navigation/ProviderUsage", () => ({ ProviderUsagePoll: () => null, ProviderUsage: () => null }))
 vi.mock("@/features/memory/MemoryViewer", () => ({ MemoryViewer: () => null }))

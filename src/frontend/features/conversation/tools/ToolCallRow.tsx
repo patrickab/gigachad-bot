@@ -96,7 +96,7 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
   const content = run?.result?.content ?? []
   const resultText = run?.result ? content.filter((block): block is TextContent => block.type === "text").map((block) => block.text).join("\n") : null
   const lastLine = isRunning ? (resultText ?? "").trimEnd().split("\n").at(-1)?.trim() : undefined
-  // Images are not shown here: the transcript shows every tool image as an attachment outside the fold (`toolImages.ts`)
+  // Images are not shown here: the thread transcript (`features/threads/transcript.ts`) carries tool images as result images, shown outside the fold
   const hasImages = content.some((block) => block.type === "image")
   const resultIsEmpty = resultText !== null && (resultText.trim() === "" || resultText.trim() === "(no output)")
   const alwaysOpen = getToolCategory(call.name) === "edit"

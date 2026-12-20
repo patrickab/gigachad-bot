@@ -1,0 +1,29 @@
+# `pi-host/src/tools/secrets.ts`
+
+The `request_secret` and `list_secrets` tools of gigachad's MCP tool server (contract gigachad-tool-server), over…
+
+## Directory
+
+- [`pi-host/src/tools/`](../tools.md)
+
+## Imports
+
+- [`pi-host/src/tools/deps.ts`](deps.ts.md)
+
+## Imported by
+
+- [`pi-host/src/tools/index.ts`](index.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`secretTools`](#interface-secretTools) | constant | ×1 | ×1 |  | `pi-host/src/tools/secrets.ts:11` |
+
+<a id="interface-secretTools"></a>
+
+**`secretTools`** · `pi-host/src/tools/secrets.ts:11` · constant · ×1 files · ×1 uses
+
+```ts
+export const secretTools: ToolFactory
+```

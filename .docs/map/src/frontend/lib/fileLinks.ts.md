@@ -9,7 +9,7 @@ Local file links in agent answers, after kahme247/ompweb `lib/file-links.ts` (MI
 ## Imported by
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../components/content/LaTeXMarkdown.tsx.md)
-- [`src/frontend/features/pi/PiTranscript.tsx`](../features/pi/PiTranscript.tsx.md)
+- [`src/frontend/features/pi/ThreadTranscript.tsx`](../features/pi/ThreadTranscript.tsx.md)
 
 ## Interfaces
 

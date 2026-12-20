@@ -1,6 +1,6 @@
 # `pi-host/extensions/gateway-provider.ts`
 
-Pi extension pi-host passes with `-e` to its local `coding` and `document` children: the provider `gateway`, this…
+Pi extension every role (`roles/*.role.md`) loads into the t3 engine's Pi threads: the provider `gateway`, pi-host's…
 
 ## Directory
 
@@ -10,11 +10,11 @@ Pi extension pi-host passes with `-e` to its local `coding` and `document` child
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `pi-host/extensions/gateway-provider.ts:43-64` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `pi-host/extensions/gateway-provider.ts:44-65` |
 
 <a id="interface-default"></a>
 
-**`default`** · `pi-host/extensions/gateway-provider.ts:43-64` · function · ×0 files · ×0 uses
+**`default`** · `pi-host/extensions/gateway-provider.ts:44-65` · function · ×0 files · ×0 uses
 
 ```ts
 export default async function (pi: ExtensionAPI)

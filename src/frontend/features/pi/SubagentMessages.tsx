@@ -1,12 +1,13 @@
+// Renderers of the subagent extension's custom messages (`intercom_message`, `subagent-notify`) as folded cards.
+// Registers itself on import with ./renderers.
 "use client"
 
 import { ChevronRight } from "lucide-react"
 import type { ReactNode } from "react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { isRecord } from "@/lib/utils"
-import { registerMessageRenderer } from "./renderers"
+import { registerMessageRenderer, textOf } from "./renderers"
 import { str } from "./subagents"
-import { textOf } from "./transcript"
 import type { CustomMessage } from "./types"
 
 /**

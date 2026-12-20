@@ -1,30 +1,50 @@
-// A task's coder session as a transcript. Consumes `GET /api/pi/sessions/<id>/entries` (the persisted session file),
-// provides `useTaskSession` (the transcript, read again whenever the task moves).
+// A factory agent's session as a read-only transcript. Consumes `GET /api/threads/legacy/<id>/items` (`fetchLegacySessionItems`,
+// contract legacy-session-transcript: the persisted Pi session file as ThreadItems), provides `useTaskSession` (the transcript,
+// read again whenever the task moves) for `TaskSession`.
 import { useEffect, useState } from "react"
 import { useTabActive } from "@/contexts/TabContext"
 import { usePolling } from "@/hooks/usePolling"
-import { fetchPiSessionEntries } from "@/lib/backend/api"
-import { transcriptOfEntries, type Transcript } from "@/features/pi/transcript"
+import { fetchLegacySessionItems, type LegacySessionItems } from "@/lib/backend/api"
+import type { Transcript } from "@/features/pi/ThreadTranscript"
 import { errorMessage } from "@/lib/utils"
 import { TIMELINE_POLL_MS } from "./useTaskTimeline"
+
+/** What a read saw, to tell whether the next one shows anything new. */
+interface ReadMark {
+  count: number
+  lastItemId: string | undefined
+  answeredToolCallCount: number
+  isComplete: boolean
+}
+
+function readMarkOf({ items, complete }: LegacySessionItems): ReadMark {
+  const answeredToolCallCount = items.filter((item) => item.kind === "toolCall" && item.result !== undefined).length
+  return { count: items.length, lastItemId: items.at(-1)?.itemId, answeredToolCallCount, isComplete: complete }
+}
+
+function isSameRead(shown: ReadMark | null, seen: ReadMark): boolean {
+  if (shown === null) return false
+  const isSameItems = shown.count === seen.count && shown.lastItemId === seen.lastItemId
+  return isSameItems && shown.answeredToolCallCount === seen.answeredToolCallCount && shown.isComplete === seen.isComplete
+}
 
 /**
  * Reads of session `sessionId`, one at a time: a read asked for while one is pending is dropped.
  *
- * A read of the same entries shows nothing: the session file is append-only, so the entry count, the last entry's id
- * and the leaf say whether anything was added or the branch moved.
+ * A read of the same items shows nothing: the session file is append-only and item ids are stable per entry, so the item count and
+ * the last item's id say whether an item was added or the branch moved. A tool result fills its existing call item instead of adding
+ * one, so the count of answered tool calls is compared too, and `complete` for a partial last line.
  */
 function sessionReader(sessionId: string, show: (transcript: Transcript) => void, report: (error: string) => void): () => void {
   let reading = false
-  let shown: { count: number; lastId: string | undefined; leafId: string | null } | null = null
+  let shown: ReadMark | null = null
   return () => {
     if (reading) return
     reading = true
-    fetchPiSessionEntries(sessionId)
-      .then((entries) => {
-        const seen = { count: entries.entries.length, lastId: entries.entries.at(-1)?.id, leafId: entries.leafId }
-        const isUnchanged = shown !== null && shown.count === seen.count && shown.lastId === seen.lastId && shown.leafId === seen.leafId
-        if (!isUnchanged) show(transcriptOfEntries(entries))
+    fetchLegacySessionItems(sessionId)
+      .then((read) => {
+        const seen = readMarkOf(read)
+        if (!isSameRead(shown, seen)) show({ items: read.items, streaming: null, status: "idle", dialog: null })
         shown = seen
         report("")
       })

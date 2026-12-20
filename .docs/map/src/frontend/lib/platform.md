@@ -30,7 +30,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`platform`](platform/index.ts.md#interface-platform) | constant | ×9 | ×13 |  | `src/frontend/lib/platform/index.ts:34` |
-| [`SERVER_ORIGIN_STORAGE_KEY`](platform/desktop.ts.md#interface-SERVER_ORIGIN_STORAGE_KEY) | constant | ×1 | ×1 |  | `src/frontend/lib/platform/desktop.ts:18` |
+| [`SERVER_ORIGIN_STORAGE_KEY`](platform/desktop.ts.md#interface-SERVER_ORIGIN_STORAGE_KEY) | constant | ×1 | ×1 |  | `src/frontend/lib/platform/desktop.ts:20` |
 
 **`platform`** · `src/frontend/lib/platform/index.ts:34` · constant · ×9 files · ×13 uses
 
@@ -38,7 +38,7 @@
 export const platform: Platform
 ```
 
-**`SERVER_ORIGIN_STORAGE_KEY`** · `src/frontend/lib/platform/desktop.ts:18` · constant · ×1 files · ×1 uses
+**`SERVER_ORIGIN_STORAGE_KEY`** · `src/frontend/lib/platform/desktop.ts:20` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SERVER_ORIGIN_STORAGE_KEY

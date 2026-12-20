@@ -15,7 +15,7 @@ const api = vi.hoisted(() => {
 })
 
 vi.mock("@/lib/backend/api", () => api)
-vi.mock("@/features/pi/piSocket", () => ({ observePiSocket: () => () => {} }))
+vi.mock("@/lib/backend/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
 
 import { FactoryBrainstorm } from "../FactorySidebar"
 

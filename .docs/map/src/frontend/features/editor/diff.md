@@ -10,7 +10,7 @@
 
 | Name                                                     | Description |
 | -------------------------------------------------------- | --- |
-| [`DiffViewer.tsx`](diff/DiffViewer.tsx.md)               | ? |
+| [`DiffViewer.tsx`](diff/DiffViewer.tsx.md)               | The workspace's folder diff: changed files, inline line notes and the review they form. |
 | [`FileSection.tsx`](diff/FileSection.tsx.md)             | ? |
 | [`LazyDiffViewer.ts`](diff/LazyDiffViewer.ts.md)         | ? |
 | [`ReviewAnnotations.tsx`](diff/ReviewAnnotations.tsx.md) | ? |
@@ -20,7 +20,7 @@
 | [`useDiffLayout.ts`](diff/useDiffLayout.ts.md)           | ? |
 | [`useDiffNeovim.ts`](diff/useDiffNeovim.ts.md)           | ? |
 | [`useDiffScroll.ts`](diff/useDiffScroll.ts.md)           | ? |
-| [`useReviewSession.ts`](diff/useReviewSession.ts.md)     | ? |
+| [`useReviewSession.ts`](diff/useReviewSession.ts.md)     | A diff's review session: persisted line notes, the open draft, and delivery of the formatted review to a target or the… |
 | [`useRootDiff.ts`](diff/useRootDiff.ts.md)               | ? |
 
 ## Imports from
@@ -48,17 +48,17 @@
 | [`Annotations`](diff/ReviewAnnotations.tsx.md#interface-Annotations) | function | ×1 | ×1 | Notes after one line, an open editor replaces the note it edits. | `src/frontend/features/editor/diff/ReviewAnnotations.tsx:64-74` |
 | [`ChangeSummary`](diff/diffTree.tsx.md#interface-ChangeSummary) | function | ×1 | ×1 | Pull-request style totals: changed files, then added and removed lines. | `src/frontend/features/editor/diff/diffTree.tsx:78-84` |
 | [`ChangedFiles`](diff/diffTree.tsx.md#interface-ChangedFiles) | function | ×1 | ×1 |  | `src/frontend/features/editor/diff/diffTree.tsx:70-75` |
-| [`Draft`](diff/useReviewSession.ts.md#interface-Draft) | type | ×1 | ×2 | New note when noteId is null, otherwise an existing note. | `src/frontend/features/editor/diff/useReviewSession.ts:11` |
+| [`Draft`](diff/useReviewSession.ts.md#interface-Draft) | type | ×1 | ×2 | New note when noteId is null, otherwise an existing note. | `src/frontend/features/editor/diff/useReviewSession.ts:17` |
 | [`FileSection`](diff/FileSection.tsx.md#interface-FileSection) | constant | ×1 | ×1 | One file of the diff, props are primitives or stable references so unchanged files skip re-rendering. | `src/frontend/features/editor/diff/FileSection.tsx:89-119` |
 | [`LAYOUTS`](diff/useDiffLayout.ts.md#interface-LAYOUTS) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/useDiffLayout.ts:4` |
 | [`LazyDiffViewer`](diff/LazyDiffViewer.ts.md#interface-LazyDiffViewer) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the diff and review surface in the start page's… | `src/frontend/features/editor/diff/LazyDiffViewer.ts:6-9` |
-| [`NO_NOTES`](diff/useReviewSession.ts.md#interface-NO_NOTES) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/useReviewSession.ts:20` |
-| [`ReviewActions`](diff/useReviewSession.ts.md#interface-ReviewActions) | type | ×1 | ×1 |  | `src/frontend/features/editor/diff/useReviewSession.ts:13-18` |
-| [`ReviewTarget`](diff/useReviewSession.ts.md#interface-ReviewTarget) | type | ×1 | ×1 | Review delivery callback and receiver availability, `format` replaces `formatReview` as the sent text. | `src/frontend/features/editor/diff/useReviewSession.ts:8` |
+| [`NO_NOTES`](diff/useReviewSession.ts.md#interface-NO_NOTES) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/useReviewSession.ts:26` |
+| [`ReviewActions`](diff/useReviewSession.ts.md#interface-ReviewActions) | type | ×1 | ×1 |  | `src/frontend/features/editor/diff/useReviewSession.ts:19-24` |
+| [`ReviewTarget`](diff/useReviewSession.ts.md#interface-ReviewTarget) | type | ×1 | ×1 | Review delivery callback and receiver availability, `format` replaces `formatReview` as the sent text. | `src/frontend/features/editor/diff/useReviewSession.ts:14` |
 | [`selectedComment`](diff/diffSelection.ts.md#interface-selectedComment) | function | ×1 | ×1 | Capture code only, excluding gutters and comments, within one file and split-view side. | `src/frontend/features/editor/diff/diffSelection.ts:7-42` |
 | [`useDiffLayout`](diff/useDiffLayout.ts.md#interface-useDiffLayout) | function | ×1 | ×1 | Persist layout choice and resolve auto from pane width. | `src/frontend/features/editor/diff/useDiffLayout.ts:15-30` |
 | [`useDiffScroll`](diff/useDiffScroll.ts.md#interface-useDiffScroll) | function | ×1 | ×1 | Scroll-tracked file selection over the per-file sections inside `container`; `blocked` pauses tracking. | `src/frontend/features/editor/diff/useDiffScroll.ts:21-56` |
-| [`useReviewSession`](diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×1 | ×1 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:23-75` |
+| [`useReviewSession`](diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×1 | ×1 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:29-81` |
 
 **`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:8` · type · ×3 files · ×3 uses
 
@@ -98,7 +98,7 @@ export function ChangedFiles({ files, activePath, onSelect, root, notesByPath }:
 })
 ```
 
-**`Draft`** · `src/frontend/features/editor/diff/useReviewSession.ts:11` · type · ×1 files · ×2 uses
+**`Draft`** · `src/frontend/features/editor/diff/useReviewSession.ts:17` · type · ×1 files · ×2 uses
 
 ```ts
 export type Draft
@@ -128,19 +128,19 @@ export const LazyDiffViewer
 
 Own module, like LazyAnnotatedPdfViewer: a static import would put the diff and review surface in the start page's bundle.
 
-**`NO_NOTES`** · `src/frontend/features/editor/diff/useReviewSession.ts:20` · constant · ×1 files · ×1 uses
+**`NO_NOTES`** · `src/frontend/features/editor/diff/useReviewSession.ts:26` · constant · ×1 files · ×1 uses
 
 ```ts
 export const NO_NOTES: ReviewNote[]
 ```
 
-**`ReviewActions`** · `src/frontend/features/editor/diff/useReviewSession.ts:13-18` · type · ×1 files · ×1 uses
+**`ReviewActions`** · `src/frontend/features/editor/diff/useReviewSession.ts:19-24` · type · ×1 files · ×1 uses
 
 ```ts
 export type ReviewActions
 ```
 
-**`ReviewTarget`** · `src/frontend/features/editor/diff/useReviewSession.ts:8` · type · ×1 files · ×1 uses
+**`ReviewTarget`** · `src/frontend/features/editor/diff/useReviewSession.ts:14` · type · ×1 files · ×1 uses
 
 ```ts
 export type ReviewTarget
@@ -172,7 +172,7 @@ export function useDiffScroll(container: RefObject<HTMLElement | null>, files: R
 
 Scroll-tracked file selection over the per-file sections inside `container`; `blocked` pauses tracking.
 
-**`useReviewSession`** · `src/frontend/features/editor/diff/useReviewSession.ts:23-75` · function · ×1 files · ×1 uses
+**`useReviewSession`** · `src/frontend/features/editor/diff/useReviewSession.ts:29-81` · function · ×1 files · ×1 uses
 
 ```ts
 export function useReviewSession(root: string, review: ReviewTarget | undefined, files: RootDiffFiles["files"], patches: Record<string, FilePatch>)

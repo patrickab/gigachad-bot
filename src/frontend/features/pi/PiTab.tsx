@@ -1,154 +1,62 @@
-// A Pi tab: its session view (transcript, composer with the subagent roster, the factory panel in its own error boundary) and the new-session launcher.
-// - The factory UI (top bar's Factory button, factory panel) shows only under an agent window host (`useAgentWindow`)
-// - The session's `subCost` sums its subagents and the factory tree's header cost; null while the factory's cost is unknown
-// - The top bar's active count is exactly the factory's `agents.rows` with `active`: pi-subagents roster rows do not add to it
+// A Pi tab: one agent thread (`ThreadView` in tab layout, data through features/threads), or the new-thread launcher over the engine's
+// harness catalog, or a placeholder for a tab still naming a pre-thread Pi session (`LegacySessionTab`).
+// - The tab's controls render into the tab bar's slots (`PiTopBar`): harness, thinking, model, context use; cost and cached share sit
+//   in the composer's row (`ThreadComposerUsage`), with the subagents' and factory agents' cost in brackets
+// - `ThreadTab` plugs the thread parts (contract thread-tab-parts) into `ThreadView`: shell, held follow-ups, turn actions, /btw,
+//   subagent roster, factory panel and header, context breakdown, search focus. Re-render trap: a streamed delta must re-render
+//   neither the top bar nor the composer, so hooks that read the transcript's items sit in `ThreadTabView` over a memoized
+//   `ThreadView`, or in their own component (roster, cost readout); `ThreadTab` itself reads no items
+// - A thread a turn action opens (fork, edit before the first turn) and the thread a pre-switch tab's session became replace the tab's view
+// - The first message of a thread the launcher created is kept here across the switch to the thread and sent once it is read
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
+import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
-import { useTabActive } from "@/contexts/TabContext"
-import { ConversationColumn } from "@/features/conversation/ConversationColumn"
-import { LaTeXMarkdown, type FileLinks } from "@/components/content/LaTeXMarkdown"
-import { LoadFailure } from "@/components/ui/DocumentLoadState"
-import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
-import { ErrorText } from "@/components/ui/ErrorText"
-import type { StatusTone } from "@/components/ui/StatusDot"
-import { useLoadWhile } from "@/hooks/useLoadWhile"
+import type { FileLinks } from "@/components/content/LaTeXMarkdown"
 import { useOpenFile } from "@/features/editor/FilePanel"
-import { ApiError, callFactory, deletePiTurn, fetchPiCatalog, fetchPiSessions, openPiSession, restorePiSession, type PiFileScope, type PiSessionInfo, type PiSessionOptions } from "@/lib/backend/api"
-import type { Attachment, PiCatalog, PiView } from "@/lib/domain/types"
+import type { LiveThreadState } from "@/features/threads/liveThread"
+import { createThread, useHarnessCatalog } from "@/features/threads/threadLists"
+import type { Harness, ModelRef } from "@/features/threads/types"
+import { useThreadSelector } from "@/features/threads/useThread"
+import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
+import { useThreadShell } from "@/features/threads/useThreadShell"
+import type { Attachment, PiView } from "@/lib/domain/types"
 import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
-import { TurnQuestion } from "@/features/conversation/TurnQuestion"
-import { BtwTab } from "./BtwPanel"
-import { HELD_REFUSALS, HeldSession, type HeldRefusal } from "./HeldSession"
-import { isBtwCommand } from "./btw"
-import { CONTEXT_USAGE_WIDGET_KEY, parseContextUsage } from "./contextUsage"
-import { imageOf, PiComposer, type PiInsertion, type PiSubmit } from "./PiComposer"
-import { piGatewayId, piModelFor, PiComposerUsage, PiRepoLabel, PiTopBar, type PiCatalogProps, type PiModelControls, type PiSessionHeader, type PiTopBarSlots } from "./PiTopBar"
-import { PiTranscript } from "./PiTranscript"
-import type { Transcript } from "./transcript"
-import { usePiSearchFocus } from "./searchFocus"
-import { useAgentWindow } from "./agentWindow"
-import { FactorySidebar } from "./FactorySidebar"
-import { useSessionWaves, type SessionFactory } from "./useSessionWaves"
-import { SubagentRoster, useSubagentRoster } from "./SubagentRoster"
-import { refreshPiSessions } from "./sessionStore"
-import { PiSessionDot } from "./usePiSidebar"
-import { rowsFromToolDetails, type SubagentRow } from "./subagents"
-import type { ImageContent, PiCommand, PiModel, ToolRun } from "./types"
-import { liveSession, type Notice } from "./liveSession"
-import { removeHeld, useHeld } from "./outbox"
-import { usePiSession, usePiTranscript } from "./usePiSession"
-import { usePiRestart } from "./usePiRestart"
+import { LegacySessionTab } from "./LegacySessionTab"
+import { imageOf, PiComposer, type Notice, type PiSubmit } from "./PiComposer"
+import { piModelFor, PiRepoLabel, PiTopBar, ThreadComposerUsage, type PiCatalogProps, type PiTopBarSlots } from "./PiTopBar"
+import { useThreadSearch } from "./searchFocus"
+import type { SubagentRow } from "./subagents"
+import { modelRefFor, PendingPrompt, piModelOf, selectableHarnesses, threadModelControls, ThreadView, type ThreadHeaderProps, type ThreadViewProps } from "./ThreadView"
+import { useThreadContextBreakdown } from "./useThreadContextBreakdown"
+import { useThreadFactory, type ThreadFactory } from "./useThreadFactory"
+import { useThreadRoster } from "./useThreadRoster"
+import { useThreadSideQuestion } from "./useThreadSideQuestion"
+import { useThreadSubagents } from "./useThreadSubagents"
+import { useThreadTurnActions } from "./useThreadTurnActions"
+import type { PiCommand } from "./types"
 
-/** First message of a Pi tab started from a chat, sent once the tab's session is ready. */
+/** First message of a Pi tab started from a chat, sent once the tab's thread exists. */
 export interface PiLaunch {
   text: string
   attachments: Attachment[]
-  /** The chat's selected model, as its catalog names it; the session starts on the Pi model it maps to, else Pi's default. */
+  /** The chat's selected model, as its catalog names it; the thread starts on the model of the default harness it maps to, else that harness's default. */
   model?: string | null
   thinking?: string
 }
 
-/** Where a branch starts: the session file and the last entry it keeps (D11). */
-export interface PiFork {
-  sessionPath: string
-  entryId: string
-}
-
-/** A new session starts on Pi's default model at thinking `medium` (D10). */
-const NEW_SESSION_OPTIONS: PiSessionOptions = { thinking: "medium" }
-
+const NO_STATUS_LINES = {}
 const EMPTY_QUEUE = { steering: [], followUp: [] }
 const NO_COMMANDS: PiCommand[] = []
 const NO_NOTICES: Notice[] = []
 const NO_SLOTS: PiTopBarSlots = { thinking: null, model: null, usage: null, brainstorm: null }
 
-/** The message an open in `repo` that failed shows. */
-function piOpenError(reason: unknown, repo?: string): string {
-  if (reason instanceof ApiError && reason.status === 409) return "Another Pi process holds this session"
-  if (reason instanceof ApiError && reason.status === 404 && repo !== undefined && reason.message.startsWith("Unknown repository")) return `${repo} is not a folder`
-  return reason instanceof Error ? reason.message : String(reason)
-}
-
-/** The sentence a refused or failed turn delete shows: a 409's reason in words, any other failure's reason as it came. */
-export function piTurnError(reason: unknown): string {
-  if (reason instanceof ApiError && reason.status === 409) {
-    if (reason.code === "running") return "Wait for the run to finish"
-    if (reason.code === "compacted") return "A compaction already summarized this turn"
-    if (reason.code === "locked" || reason.code === "changed") return "The session file is in use"
-  }
-  return reason instanceof Error ? reason.message : String(reason)
-}
-
-/** The notice of a turn delete whose cleanup could not remove `paths` (pastes, media hashes). */
-export function piLeftOnDisk(paths: string[]): string {
-  const files = paths.length === 1 ? "1 file" : `${paths.length} files`
-  return `The turn is deleted, but ${files} of it could not be removed from disk: ${paths.join(", ")}`
-}
-
-/** An open refused because another Pi process (a terminal) holds the session. */
-/** Why a resume was refused for a Pi process outside pi-host holding the session, undefined for any other failure. */
-function heldRefusal(reason: unknown): HeldRefusal | undefined {
-  if (!(reason instanceof ApiError) || reason.status !== 409) return undefined
-  return HELD_REFUSALS.find((refusal) => refusal === reason.code)
-}
-
-/** Session `sessionId` of `repo` to resume: a listed one, or an archived one restored first. */
-async function resumableSession(repo: string, sessionId: string): Promise<PiSessionInfo> {
-  const listed = await fetchPiSessions(repo)
-  const session = listed.find((candidate) => candidate.sessionId === sessionId)
-  if (session) return session
-  const archived = await fetchPiSessions(repo, { archived: true })
-  if (!archived.some((candidate) => candidate.sessionId === sessionId)) throw new Error("This session no longer exists")
-  const restored = await restorePiSession(sessionId)
-  refreshPiSessions()
-  return restored
-}
-
 /**
- * Models a new session may start on (`/api/models/pi`), as Pi names them, and each one's thinking ladder by `<provider>/<id>`. Empty until loaded or
- * when pi-host is offline.
- *
- * `defaultLevels` (for Pi's default model, whose ladder the catalog does not name) is the longest ladder: Pi clamps a level its model lacks.
- */
-export function useNewSessionModels(enabled: boolean): { models: PiModel[]; levels: Map<string, string[]>; defaultLevels: string[]; settled: boolean } {
-  const [catalog, setCatalog] = useState<PiCatalog | null>(null)
-  const [failed, setFailed] = useState(false)
-  useLoadWhile(enabled && !catalog, fetchPiCatalog, setCatalog, () => setFailed(true))
-  return useMemo(() => {
-    const models: PiModel[] = []
-    const levels = new Map<string, string[]>()
-    for (const provider of catalog?.providers ?? []) {
-      for (const model of provider.models) {
-        const piModel = { provider: provider.id, id: model.id.startsWith(`${provider.id}/`) ? model.id.slice(provider.id.length + 1) : model.id }
-        models.push(piModel)
-        levels.set(piGatewayId(piModel), model.thinking_levels)
-      }
-    }
-    const defaultLevels = [...levels.values()].reduce<string[]>((longest, ladder) => (ladder.length > longest.length ? ladder : longest), [])
-    return { models, levels, defaultLevels, settled: catalog !== null || failed }
-  }, [catalog, failed])
-}
-
-/** `level` if `levels` offers it, else medium, else the highest offered. Any level for a model without reasoning (Pi turns thinking off). */
-export function clampThinking(level: string, levels: string[]): string {
-  if (levels.length === 0 || levels.includes(level)) return level
-  return levels.includes("medium") ? "medium" : levels[levels.length - 1]
-}
-
-/** `text` led by `lead` and a blank line, unless there is no lead or `text` is a Pi command (`/name`), which must stay first. */
-export function withLead(text: string, lead: string | undefined): string {
-  if (!lead || text.trimStart().startsWith("/")) return text
-  return `${lead}\n\n${text}`
-}
-
-/**
- * What the session's subagents and everything the factory ran for it cost: null while the factory's cost is unknown, never counted as 0.
+ * What the subagents of `rows` cost, null while none reported a cost.
  *
  * A subagent's cost is kept at its highest seen, so dismissing a finished child or the next run's clearing of the roster does not lower the total.
  */
-function useSubSessionsCost(tree: SessionFactory["tree"], rows: readonly SubagentRow[]): number | null {
+function useSubagentsCost(rows: readonly SubagentRow[]): number | null {
   const [seen, setSeen] = useState<Record<string, number>>({})
   let highest = seen
   for (const row of rows) {
@@ -156,289 +64,17 @@ function useSubSessionsCost(tree: SessionFactory["tree"], rows: readonly Subagen
   }
   // Adjusted while rendering: a child's cost rose
   if (highest !== seen) setSeen(highest)
-  const factoryCost = tree ? tree.header.cost : 0
-  const subagentsCost = Object.values(highest).reduce((total, cost) => total + cost, 0)
-  return factoryCost === null ? null : factoryCost + subagentsCost
-}
-
-/** A transcript without turns: nothing confirmed, live, sent or running. */
-const isEmptyTranscript = (transcript: Transcript) =>
-  transcript.messages.length === 0 && transcript.unconfirmed.length === 0 && !transcript.optimistic && !transcript.running
-
-/** A selector of the runs the subagent roster reads (those with rows), the previous object while they are the same: a bash call's output frame changes nothing. */
-function rosterRunsSelector() {
-  let last: Record<string, ToolRun> = {}
-  return ({ runs }: Transcript) => {
-    const next = Object.fromEntries(Object.entries(runs).filter(([id, run]) => rowsFromToolDetails(id, run.result?.details, run.running).length > 0))
-    const ids = Object.keys(next)
-    if (ids.length !== Object.keys(last).length || ids.some((id) => next[id] !== last[id])) last = next
-    return last
-  }
-}
-
-/** The session's transcript and held messages: the only part of the view that follows a streamed frame. */
-function LiveTranscript({ sessionId, ...props }: { sessionId: string } & Omit<ComponentProps<typeof PiTranscript>, "transcript" | "held" | "onRetryHeld" | "onDeleteHeld">) {
-  const transcript = usePiTranscript(sessionId)
-  const held = useHeld(sessionId)
-  return <PiTranscript transcript={transcript} held={held} onRetryHeld={liveSession(sessionId).retryHeld} onDeleteHeld={(id) => removeHeld(sessionId, [id])} {...props} />
-}
-
-const PENDING_TURNS = [{ key: "pending-prompt", label: "", live: true }]
-const noPreview = () => null
-
-/** The launched prompt as the transcript's own first turn (the same card), until the session's transcript holds it. */
-function PendingPrompt({ text, fileLinks, paddingBottom }: { text: string; fileLinks: FileLinks; paddingBottom?: number }) {
-  return (
-    <ConversationColumn
-      turns={PENDING_TURNS}
-      renderPreview={noPreview}
-      paddingBottom={paddingBottom}
-      renderBody={() => (
-        <TurnQuestion text={text} live>
-          <LaTeXMarkdown content={text} fileLinks={fileLinks} />
-        </TurnQuestion>
-      )}
-    />
-  )
-}
-
-
-/**
- * One open Pi session: its header (`renderHeader`), transcript and composer, shared by Pi tabs, the `/pi` page and workbench chats.
- *
- * - Laid out like a chat: the composer floats over the transcript's column, a session without turns lifts it under the greeting
- * - The owner opens the session: a coding tab through `/api/pi/sessions`, a workbench chat through `/api/workbench/chat`
- * - File links resolve against `cwd` and open in the file panel, `@` completes the files of `files` (a repo, or a chat's folder)
- * - `firstSubmit` runs once the session attaches, then reported through `onFirstSubmitted`
- * - `insertion` goes into the composer once it is enabled (a quote, a canvas screenshot), `onInserted` follows
- * - `lead` leads the next prompt once (a PDF chat's `Text: <path>`, a renamed file's new path), `onLeadSent` follows. Commands never carry it
- * - Each settled turn branches through `onBranch` (D11); a failed branch shows as a notice
- * - A turn's delete and edit rewrite the session file (`deletePiTurn`), the transcript follows the host's resync. An edit then
- *   sends its text with the turn's images; a refusal shows as a notice, a failed send puts the text into the composer
- * - A closed session's reason shows with the composer's notices
- * - `docked` keeps the composer at the bottom of an empty session, without the greeting (a side panel)
- * - `composerLeading` renders the composer's controls after its "+" menu from the header
- * - `composerTrailing` renders the readout before the dictation button
- * - Under an agent window host the session's factory (brainstorm with fast-lane tasks, analytics) is the file panel's Factory tab, which the top
- *   bar's Factory button reveals
- * - `reopen` (opens the session again, starting a new child) offers Restart Pi, bound to Alt+R while the tab is in front (`usePiRestart`)
- */
-export function PiSessionView({ sessionId, cwd, files, renderHeader, composerLeading, composerTrailing, firstSubmit, onFirstSubmitted, pendingPrompt, onPromptShown, onBranch, insertion, onInserted, lead, onLeadSent, docked = false, reopen }: {
-  sessionId: string
-  cwd: string
-  files: PiFileScope
-  renderHeader: (header: PiSessionHeader) => ReactNode
-  composerLeading?: (header: PiSessionHeader) => ReactNode
-  composerTrailing?: (header: PiSessionHeader) => ReactNode
-  firstSubmit?: PiSubmit | null
-  onFirstSubmitted?: () => void
-  /** The chat-launched prompt, shown as a card until the transcript holds it; `onPromptShown` tells the owner it does */
-  pendingPrompt?: string | null
-  onPromptShown?: () => void
-  onBranch?: (fork: PiFork) => Promise<void>
-  insertion?: PiInsertion | null
-  onInserted?: () => void
-  lead?: string
-  onLeadSent?: () => void
-  docked?: boolean
-  reopen?: () => Promise<unknown>
-}) {
-  const isFactoryShown = useAgentWindow() !== null
-  const openFile = useOpenFile()
-  const session = usePiSession(sessionId, openFile)
-  const search = usePiSearchFocus(sessionId)
-  const { state, status, send, runBash, compact, setModel, setThinking, notify } = session
-  const running = usePiTranscript(sessionId, (transcript) => transcript.running)
-  const tabActive = useTabActive()
-  const restartPi = usePiRestart({ sessionId, reopen, running, notify, active: tabActive })
-  const queue = usePiTranscript(sessionId, (transcript) => transcript.queue)
-  const messages = usePiTranscript(sessionId, (transcript) => transcript.messages)
-  // A resync may drop the optimistic prompt before Pi echoes it, so the card waits for a confirmed user message
-  const confirmedUser = usePiTranscript(sessionId, (transcript) => transcript.messages.some((message) => message.role === "user") || transcript.unconfirmed.some((message) => message.role === "user"))
-  const hasUserMessage = usePiTranscript(sessionId, (transcript) => transcript.optimistic !== null) || confirmedUser
-  useEffect(() => {
-    if (confirmedUser) onPromptShown?.()
-  }, [confirmedUser, onPromptShown])
-  const runs = usePiTranscript(sessionId, useMemo(() => rosterRunsSelector(), []))
-  const fileLinks = useMemo<FileLinks>(() => ({ base: cwd, open: openFile }), [cwd, openFile])
-  const tone: StatusTone = status.kind === "ready" ? (running ? "active" : "ready") : status.kind === "connecting" ? "idle" : "error"
-  const [column, setColumn] = useState<HTMLDivElement | null>(null)
-  // The strip's view of the transcript's factory cards: a jump goes through this tab's transcript, never another
-  const roster = useSubagentRoster(runs, session.widgets, running)
-  const contextLines = session.widgets[CONTEXT_USAGE_WIDGET_KEY]
-  const context = useMemo(() => parseContextUsage(contextLines), [contextLines])
-  const { inspectSubagent } = session
-  const sessionFactory = useSessionWaves(sessionId)
-  const subCost = useSubSessionsCost(sessionFactory.tree, roster.rows)
-  const factoryAgents = sessionFactory.agents
-  const activeAgents = useMemo(() => factoryAgents?.rows.filter((row) => row.active) ?? [], [factoryAgents])
-  const inspectRow = useCallback((row: SubagentRow) => inspectSubagent(row.inspect!), [inspectSubagent])
-
-  // Known to be empty only once attached: a connecting session keeps the composer at the bottom, like a chat whose history loads
-  const empty = usePiTranscript(sessionId, isEmptyTranscript) && status.kind === "ready" && !firstSubmit
-  const dock = useComposerDock(empty && !docked)
-  const { mountColumn } = dock
-  // A restart's child exit is no failure: the view attaches to the new child right after
-  const isClosedShown = status.kind === "closed" && !restartPi.restarting
-  const notices = useMemo(() => isClosedShown ? [...session.notices, { id: "closed", text: status.reason, tone: "error" as const }] : session.notices, [isClosedShown, status, session.notices])
-
-  // An edit's text whose send failed goes into the composer, before the owner's insertion
-  const [editInsertion, setEditInsertion] = useState<PiInsertion | null>(null)
-  const editInserted = useCallback(() => setEditInsertion(null), [])
-  // A delete whose cleanup left files on disk says so once: delete means deleted entirely
-  const deleteRange = useCallback(async (entryId: string, through: "turn" | "end") => {
-    const { notRemoved } = await deletePiTurn(sessionId, entryId, through)
-    if (notRemoved.length > 0) notify(piLeftOnDisk(notRemoved), "warning")
-  }, [sessionId, notify])
-  const deleteTurn = useCallback((entryId: string) => {
-    deleteRange(entryId, "turn").catch((reason: unknown) => notify(piTurnError(reason), "error"))
-  }, [deleteRange, notify])
-  const editTurn = useCallback(async (entryId: string, text: string, images: ImageContent[]) => {
-    try {
-      await deleteRange(entryId, "end")
-    } catch (reason) {
-      return notify(piTurnError(reason), "error")
-    }
-    if (!(await send(text, images))) setEditInsertion({ id: Date.now(), text })
-  }, [deleteRange, notify, send])
-
-  // The lead already sent: one the owner has not cleared yet never leads a second prompt
-  const sentLead = useRef<string | null>(null)
-  useEffect(() => {
-    if (!lead) sentLead.current = null
-  }, [lead])
-
-  // `/compact` sent with Alt+Enter while a run is active waits for the run to settle: compacting now would abort it
-  const pendingCompact = useRef<{ instructions?: string } | null>(null)
-  useEffect(() => {
-    if (running || !pendingCompact.current) return
-    const { instructions } = pendingCompact.current
-    pendingCompact.current = null
-    void compact(instructions)
-  }, [running, compact])
-  const submit = useCallback(async (request: PiSubmit) => {
-    const { action } = request
-    if (action.kind === "prompt" && isBtwCommand(action.text)) void send(action.text, [])
-    else if (action.kind === "bash") void runBash(action.command, action.excludeFromContext)
-    else if (action.kind === "compact") {
-      if (request.mode === "followUp" && running) pendingCompact.current = { instructions: action.instructions }
-      else void compact(action.instructions)
-    }
-    else {
-      const text = withLead(action.text, lead !== sentLead.current ? lead : undefined)
-      void send(text, request.images, request.mode)
-      if (text !== action.text) {
-        sentLead.current = lead ?? null
-        onLeadSent?.()
-      }
-    }
-  }, [runBash, compact, send, lead, onLeadSent, running])
-
-  const firstSent = useRef(false)
-  useEffect(() => {
-    if (!firstSubmit || firstSent.current || status.kind !== "ready") return
-    firstSent.current = true
-    void submit(firstSubmit)
-    onFirstSubmitted?.()
-  }, [firstSubmit, status.kind, submit, onFirstSubmitted])
-
-  const sessionFile = state?.sessionFile
-  const branch = useMemo(() => {
-    if (!onBranch || !sessionFile) return undefined
-    return (entryId: string) => {
-      onBranch({ sessionPath: sessionFile, entryId }).catch((reason: unknown) => notify(piOpenError(reason), "error"))
-    }
-  }, [onBranch, sessionFile, notify])
-
-  // Counts the owner's clicks: the factory panel reveals its tab on each, also when it mounts once the brainstorm exists
-  const [factoryRequests, setFactoryRequests] = useState(0)
-  const { brainstorm: sessionBrainstorm, refresh: refreshFactory } = sessionFactory
-  // Only a good `waves.list` read tells that the session has no brainstorm: before it or after a failed one,
-  // opening would re-point an existing brainstorm at the session's cwd
-  const isBrainstormKnown = sessionFactory.tree !== null && sessionFactory.error === null
-  // A session without a brainstorm gets one first: the panel's brainstorm is where its factory work starts
-  const openFactory = useCallback(async () => {
-    try {
-      if (!sessionBrainstorm && isBrainstormKnown) {
-        await callFactory("brainstorm.open", { repo: cwd }, { origin: sessionId })
-        refreshFactory()
-      }
-      setFactoryRequests((count) => count + 1)
-    } catch (reason) {
-      notify(reason instanceof Error ? reason.message : String(reason), "error")
-    }
-  }, [sessionBrainstorm, isBrainstormKnown, refreshFactory, cwd, sessionId, notify])
-
-  const header: PiSessionHeader = {
-    tone,
-    sessionName: state?.sessionName,
-    controls: {
-      model: state?.model ?? null,
-      models: session.models,
-      thinkingLevel: state?.thinkingLevel ?? null,
-      thinkingLevels: session.thinkingLevels,
-      stats: session.stats && { ...session.stats, subCost, subActive: activeAgents.length },
-      context,
-      onModel: (model) => void setModel(model),
-      onThinking: (level) => void setThinking(level),
-    },
-    column,
-    activeAgents,
-    onOpenFactory: isFactoryShown ? openFactory : undefined,
-  }
-
-  const hasFactoryWork = sessionBrainstorm !== null || sessionFactory.waves.length > 0
-  const isFactoryPanelShown = isFactoryShown && hasFactoryWork
-  return (
-    <div className="flex min-h-0 min-w-0 flex-1">
-      <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-        {renderHeader(header)}
-        {pendingPrompt && !hasUserMessage && <PendingPrompt text={pendingPrompt} fileLinks={fileLinks} paddingBottom={dock.paddingBottom} />}
-        <LiveTranscript sessionId={sessionId} fileLinks={fileLinks} search={search} onBranch={branch} onDeleteTurn={deleteTurn} onEditTurn={editTurn} paddingBottom={dock.paddingBottom} onColumnChange={setColumn} charsPerToken={context?.usedTokens ? context.totalChars / context.usedTokens : undefined} />
-        <ComposerDock dock={dock}>
-          <PiComposer
-            sessionKey={sessionId}
-            files={files}
-            running={running}
-            disabled={status.kind !== "ready" && !(status.kind === "connecting" && running)}
-            commands={session.commands}
-            dialog={session.dialogs[0]}
-            queue={queue}
-            notices={notices}
-            statusLines={session.statusLines}
-            roster={<>{sessionFactory.error && <ErrorText className="px-3 py-1">Factory panel not updated: {sessionFactory.error}</ErrorText>}<SubagentRoster rows={roster.rows} onDismiss={roster.dismiss} onClear={roster.clear} inspect={inspectRow} /></>}
-            editorText={session.editorText}
-            insertion={editInsertion ?? insertion}
-            onInserted={editInsertion ? editInserted : onInserted}
-            leading={composerLeading?.(header)}
-            trailing={composerTrailing?.(header)}
-            onSubmit={(request) => void submit(request)}
-            onAbort={session.abort}
-            onAnswerDialog={session.answerDialog}
-          />
-        </ComposerDock>
-      </section>
-      {isFactoryPanelShown && <ErrorBoundary resetLabel="Reload factory panel"><FactorySidebar factory={sessionFactory} origin={sessionId} revealKey={factoryRequests > 0 ? String(factoryRequests) : null} /></ErrorBoundary>}
-      <BtwTab threads={session.btw.threads} actions={session.btw} fileLinks={fileLinks} />
-    </div>
-  )
+  const costs = Object.values(highest)
+  return costs.length === 0 ? null : costs.reduce((total, cost) => total + cost, 0)
 }
 
 /**
- * A Pi tab: the session `view` names in its repo, laid out like a chat, with its controls in the tab's top bar `slots` where a chat has its own.
+ * A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a chat has its own.
  *
- * - A tab without a session shows the chat's empty state (greeting over the lifted composer) and the model and thinking level to start on
- *   (Pi's default model at `medium`, the models from `/api/models/pi`), its first send creates the session and reports it through
- *   `onViewChange`. Its draft is kept per repo, a failed start shows with the composer's notices
- * - The top bar picks the model from the user's catalog (`modelProps`, the chats' dropdown with Manage models) among those Pi offers, the thinking
- *   level from the model's ladder
- * - A tab with a session resumes it (spawns its Pi process when none runs), an archived one is restored first.
- *   One another Pi process holds shows read-only (`HeldSession`) until its "Open here" resumes it
- * - A turn's branch action forks the session into a new one that opens in this tab
- * - The repo and live dot sit in the composer's action row, where an empty chat picks its project
- * - `launch` (a chat's first message) starts the session like a send, then `onLaunched` clears it
- * - Under an agent window host, the factory work the session declared shows in the file panel's Factory tab (`PiSessionView`).
- *   A new brainstorm opens for the session's cwd (absolute, the core maps it to its checkout), never the view's repo, which may be a checkout name
+ * - A tab with a thread shows it (`ThreadTab`); one still naming a Pi session from before agent threads shows `LegacySessionTab`
+ * - A tab without either is the new-thread launcher (`NewThreadTab`); its first send creates the thread, reports it through
+ *   `onViewChange` and is sent once the thread is read
+ * - `launch` (a chat's first message) starts a thread like a send; its card shows until the thread holds the prompt, then `onLaunched`
  */
 export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch = null, onLaunched }: {
   view: PiView
@@ -448,187 +84,219 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
   launch?: PiLaunch | null
   onLaunched?: () => void
 }) {
-  const [opened, setOpened] = useState<{ sessionId: string; cwd: string; sessionPath: string } | null>(null)
-  const [firstSubmit, setFirstSubmit] = useState<PiSubmit | null>(null)
+  // The first message of the thread this tab started, kept across the switch from launcher to thread
+  const [started, setStarted] = useState<{ threadId: string; submit: PiSubmit } | null>(null)
+  const { threadId, sessionId, repo } = view
+  const clearFirstSubmit = useCallback(() => setStarted(null), [])
+  // Stable across the owner's renders: turn actions and the memoized thread view depend on it
+  const onViewChangeRef = useRef(onViewChange)
+  useEffect(() => { onViewChangeRef.current = onViewChange }, [onViewChange])
+  const openThread = useCallback((openedThreadId: string) => onViewChangeRef.current({ repo, threadId: openedThreadId }), [repo])
+  const onStarted = useCallback((newThreadId: string, submit: PiSubmit) => {
+    setStarted({ threadId: newThreadId, submit })
+    openThread(newThreadId)
+  }, [openThread])
+
+  if (threadId) {
+    return (
+      <ThreadTab
+        key={threadId}
+        threadId={threadId}
+        repo={repo}
+        slots={slots}
+        modelProps={modelProps}
+        firstSubmit={started?.threadId === threadId ? started.submit : null}
+        onFirstSubmitted={clearFirstSubmit}
+        pendingPrompt={launch?.text ?? null}
+        onPromptShown={onLaunched}
+        openThread={openThread}
+      />
+    )
+  }
+  if (sessionId) return <LegacySessionTab sessionId={sessionId} topBar={<PiTopBar slots={slots} header={null} modelProps={modelProps} />} onOpened={openThread} />
+  return <NewThreadTab key={repo} repo={repo} slots={slots} modelProps={modelProps} launch={launch} onLaunched={onLaunched} onStarted={onStarted} />
+}
+
+const selectCwd = (state: LiveThreadState) => state.summary?.cwd ?? null
+
+/** The thread's subagent roster; its own component, so the transcript's updates re-render the roster only. */
+function ThreadRoster({ threadId }: { threadId: string }) {
+  return useThreadRoster(threadId) ?? null
+}
+
+/** The thread's cost and cached share, with what its subagents and `factoryCost` cost in brackets (none while neither is known). */
+function ThreadUsageReadout({ threadId, factoryCost }: { threadId: string; factoryCost: number | null }) {
+  const subagentsCost = useSubagentsCost(useThreadSubagents(threadId))
+  const knownCosts = [subagentsCost, factoryCost].filter((cost) => cost !== null)
+  const subCost = knownCosts.length === 0 ? null : knownCosts.reduce((total, cost) => total + cost, 0)
+  return <ThreadComposerUsage threadId={threadId} subCost={subCost} />
+}
+
+/** A thread view's header with the factory's Factory button and active agents, which the top bar's readout counts. */
+function withFactoryHeader(header: ThreadHeaderProps, { activeAgents, onOpenFactory }: ThreadFactory["header"]): ThreadHeaderProps {
+  const activeCount = activeAgents?.length ?? 0
+  const stats = activeCount > 0 ? { ...header.controls.stats, subActive: activeCount } : header.controls.stats
+  return { ...header, activeAgents, onOpenFactory, controls: { ...header.controls, stats } }
+}
+
+const MemoizedThreadView = memo(ThreadView)
+
+/** The thread view with the parts that read the transcript's items: the memoized view re-renders only when they change. */
+function ThreadTabView({ threadId, ...props }: Omit<ThreadViewProps, "contextBreakdown" | "search">) {
+  const contextBreakdown = useThreadContextBreakdown(threadId)
+  const search = useThreadSearch(threadId)
+  return <MemoizedThreadView threadId={threadId} contextBreakdown={contextBreakdown} search={search} {...props} />
+}
+
+/**
+ * A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo and its state left in the composer's
+ * row, cost and cache share right; factory and /btw panels beside it. `openThread` puts a thread a turn action opened in its place.
+ */
+function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubmitted, pendingPrompt, onPromptShown, openThread }: {
+  threadId: string
+  repo: string
+  slots: PiTopBarSlots
+  modelProps: PiCatalogProps
+  firstSubmit: PiSubmit | null
+  onFirstSubmitted: () => void
+  pendingPrompt: string | null
+  onPromptShown?: () => void
+  openThread: (threadId: string) => void
+}) {
+  const cwd = useThreadSelector(threadId, selectCwd)
+  useTabWorkingDirectory(cwd ?? undefined)
+  const onShell = useThreadShell(threadId)
+  const followUps = useThreadFollowUps(threadId)
+  const turnActions = useThreadTurnActions(threadId, openThread)
+  const sideQuestion = useThreadSideQuestion(threadId)
+  const factory = useThreadFactory(threadId, repo)
+  const composerRoster = useMemo(() => <ThreadRoster threadId={threadId} />, [threadId])
+  return (
+    <ThreadTabView
+      threadId={threadId}
+      cwd={cwd ?? repo}
+      files={{ repo }}
+      layout="tab"
+      renderHeader={(header) => <PiTopBar slots={slots} header={withFactoryHeader(header, factory.header)} modelProps={modelProps} />}
+      composerLeading={(header) => <PiRepoLabel repo={repo} tone={header.tone} />}
+      composerTrailing={() => <ThreadUsageReadout threadId={threadId} factoryCost={factory.header.cost} />}
+      firstSubmit={firstSubmit}
+      onFirstSubmitted={onFirstSubmitted}
+      pendingPrompt={pendingPrompt}
+      onPromptShown={onPromptShown}
+      onShell={onShell}
+      onSideQuestion={sideQuestion.onSideQuestion}
+      followUps={followUps}
+      turnActions={turnActions}
+      composerRoster={composerRoster}
+      aside={<>{factory.aside}{sideQuestion.panel}</>}
+    />
+  )
+}
+
+/** The harness a new thread starts on: Pi when it can, else the first that can. */
+const PREFERRED_HARNESS = "pi"
+
+/** What a new thread starts on before the user picks: the preferred harness's first model at thinking medium; null without a harness. */
+function defaultModelRef(harnesses: Harness[]): ModelRef | null {
+  const selectable = selectableHarnesses(harnesses)
+  const harness = selectable.find((candidate) => candidate.id === PREFERRED_HARNESS) ?? selectable[0]
+  return harness ? modelRefFor(harness, harness.models[0], null) : null
+}
+
+/** The model a chat's launch starts on: the chat's model where the default harness offers it, else that harness's default; its thinking. */
+function launchModelRef(harnesses: Harness[], launch: PiLaunch): ModelRef | null {
+  const fallback = defaultModelRef(harnesses)
+  const harness = harnesses.find((candidate) => candidate.id === fallback?.harness)
+  if (!fallback || !harness) return null
+  const controlModels = harness.models.map((model) => piModelOf(harness, model))
+  const picked = launch.model ? piModelFor(controlModels, launch.model) : null
+  const model = picked ? harness.models[controlModels.indexOf(picked)] : harness.models[0]
+  return modelRefFor(harness, model, launch.thinking || fallback.thinking)
+}
+
+function messageOf(reason: unknown): string {
+  return reason instanceof Error ? reason.message : String(reason)
+}
+
+const NO_HARNESS = "No agent harness can start a thread now"
+
+/**
+ * A Pi tab without a thread: the chat's empty state (greeting over the lifted composer) and the harness, model and thinking level to
+ * start on, from the engine's harness catalog. Its draft is kept per repo, a failed start shows with the composer's notices.
+ */
+function NewThreadTab({ repo, slots, modelProps, launch, onLaunched, onStarted }: {
+  repo: string
+  slots: PiTopBarSlots
+  modelProps: PiCatalogProps
+  launch: PiLaunch | null
+  onLaunched?: () => void
+  onStarted: (threadId: string, submit: PiSubmit) => void
+}) {
+  const { harnesses, error: catalogError, isSettled: isCatalogSettled } = useHarnessCatalog()
+  const [picked, setPicked] = useState<ModelRef | null>(null)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // Bumped by Retry after a resume failed, so the resume runs again
-  const [resumeAttempt, setResumeAttempt] = useState(0)
-  // The session another Pi process held at the last resume, with why the resume or the take-over was refused
-  const [held, setHeld] = useState<{ sessionId: string; cwd: string; refusal: HeldRefusal } | null>(null)
-  // Set by "Open here": the next resume ends the other Pi process when it is idle
-  const takeover = useRef(false)
-  const [opening, setOpening] = useState(false)
-  const { sessionId, repo } = view
-  const newSession = useNewSessionModels(!sessionId)
-  const [choice, setChoice] = useState<{ model: PiModel | null; thinking: string }>({ model: null, thinking: NEW_SESSION_OPTIONS.thinking ?? "medium" })
+  // The selector shows the launch's model while the thread starts, instead of the default
+  const shownModel = picked ?? (launch ? launchModelRef(harnesses, launch) : defaultModelRef(harnesses))
+  const { controls, harnessChoice } = threadModelControls(harnesses, shownModel, setPicked)
+  const dock = useComposerDock(launch === null)
+  const { mountColumn } = dock
+  const openFile = useOpenFile()
+  const fileLinks = useMemo<FileLinks>(() => ({ base: repo, open: openFile }), [repo, openFile])
 
-  // Resume the view's session unless this tab opened it
-  useEffect(() => {
-    if (!sessionId || opened?.sessionId === sessionId) return
-    let cancelled = false
-    const resume = async () => {
-      const session = await resumableSession(repo, sessionId)
-      try {
-        const resumed = { sessionPath: session.sessionPath }
-        const live = await (takeover.current ? openPiSession(repo, resumed, { takeover: true }) : openPiSession(repo, resumed))
-        if (cancelled) return
-        setOpened({ sessionId: live.sessionId, cwd: live.cwd, sessionPath: live.sessionPath })
-        setHeld(null)
-      } catch (reason) {
-        const refusal = heldRefusal(reason)
-        if (!refusal) throw reason
-        if (!cancelled) setHeld({ sessionId, cwd: session.cwd, refusal })
-      }
+  const start = async (submit: PiSubmit, model: ModelRef | null = shownModel): Promise<boolean> => {
+    if (!model) {
+      setError(catalogError ?? NO_HARNESS)
+      return false
     }
-    resume()
-      .catch((reason: unknown) => {
-        if (cancelled) return
-        setHeld(null)
-        setError(piOpenError(reason, repo))
-      })
-      .finally(() => {
-        takeover.current = false
-        if (!cancelled) setOpening(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [sessionId, repo, opened?.sessionId, resumeAttempt])
-
-  const { model: chosenModel, thinking: chosenThinking } = choice
-  const start = useCallback(async (submit: PiSubmit, picked?: { model: PiModel | null; thinking: string }): Promise<boolean> => {
-    const { model: startModel, thinking: startThinking } = picked ?? { model: chosenModel, thinking: chosenThinking }
     setError(null)
     setStarting(true)
     try {
-      // No model chosen keeps Pi's default model
-      const options: PiSessionOptions = startModel ? { model: { provider: startModel.provider, id: startModel.id }, thinking: startThinking } : { thinking: startThinking }
-      const session = await openPiSession(repo, null, options)
-      setFirstSubmit(submit)
-      setOpened({ sessionId: session.sessionId, cwd: session.cwd, sessionPath: session.sessionPath })
-      onViewChange({ repo, sessionId: session.sessionId })
+      const thread = await createThread({ cwd: repo, model })
+      onStarted(thread.threadId, submit)
       return true
     } catch (reason) {
-      setError(piOpenError(reason, repo))
+      setError(messageOf(reason))
       return false
     } finally {
       setStarting(false)
     }
-  }, [repo, onViewChange, chosenModel, chosenThinking])
+  }
 
-  const branch = useCallback(async (forkOf: PiFork) => {
-    const session = await openPiSession(repo, { forkOf })
-    setFirstSubmit(null)
-    setOpened({ sessionId: session.sessionId, cwd: session.cwd, sessionPath: session.sessionPath })
-    onViewChange({ repo, sessionId: session.sessionId })
-  }, [repo, onViewChange])
-
-  const launched = useRef(false)
-  const { settled: catalogSettled, levels: catalogLevels, models: catalogModels } = newSession
+  const startLaunch = useEffectEvent(async (launched: PiLaunch) => {
+    const images = await Promise.all(launched.attachments.filter((attachment) => attachment.mime.startsWith("image/")).map(imageOf))
+    const prompt: PiSubmit = { action: { kind: "prompt", text: launched.text }, images, mode: "steer" }
+    return start(prompt, launchModelRef(harnesses, launched))
+  })
+  const isLaunchStarted = useRef(false)
   useEffect(() => {
-    if (!launch || sessionId || launched.current || !catalogSettled) return
-    launched.current = true
-    const model = launch.model ? piModelFor(catalogModels, launch.model) : null
-    const thinking = clampThinking(launch.thinking || chosenThinking, model ? catalogLevels.get(piGatewayId(model)) ?? [] : [])
-    const images = launch.attachments.filter((attachment) => attachment.mime.startsWith("image/")).map(imageOf)
-    void Promise.all(images)
-      .then((converted) => start({ action: { kind: "prompt", text: launch.text }, images: converted, mode: "steer" }, { model, thinking }))
-      .then((started) => { if (!started) onLaunched?.() })
+    // Only once the catalog answered or failed: a launch without a harness then ends with the reason as a notice
+    if (!launch || isLaunchStarted.current || !isCatalogSettled) return
+    isLaunchStarted.current = true
+    startLaunch(launch)
+      .then((isStarted) => { if (!isStarted) onLaunched?.() })
       .catch(() => onLaunched?.())
-  }, [launch, sessionId, start, onLaunched, catalogSettled, catalogLevels, catalogModels, chosenThinking])
-
-  const clearFirstSubmit = useCallback(() => setFirstSubmit(null), [])
-  const shown = opened && opened.sessionId === sessionId ? opened : null
-  const shownHeld = !shown && held?.sessionId === sessionId ? held : null
-  useTabWorkingDirectory(shown?.cwd ?? shownHeld?.cwd)
-  // A chat's launch is in flight: its prompt card sits at the top, the composer docks at the bottom while the session opens
-  const launching = launch && !shown ? launch : null
-  const dock = useComposerDock(!sessionId && launching === null)
-  const { mountColumn } = dock
-  const openFile = useOpenFile()
-  const fileLinks = useMemo<FileLinks>(() => ({ base: shown?.cwd ?? repo, open: openFile }), [shown?.cwd, repo, openFile])
-
-  if (shown) {
-    return (
-      <PiSessionView
-        key={shown.sessionId}
-        sessionId={shown.sessionId}
-        cwd={shown.cwd}
-        files={{ repo }}
-        renderHeader={(header) => <PiTopBar slots={slots} header={header} modelProps={modelProps} />}
-        composerLeading={(header) => <>
-          <PiRepoLabel repo={repo} tone={header.tone}
-            // Connected, the session's own state shows; connecting or closed, the connection's
-            mark={header.tone === "active" || header.tone === "ready" ? <PiSessionDot sessionId={shown.sessionId} /> : undefined} />
-        </>}
-        composerTrailing={(header) => <PiComposerUsage stats={header.controls.stats} />}
-        firstSubmit={firstSubmit}
-        onFirstSubmitted={clearFirstSubmit}
-        pendingPrompt={launch?.text ?? null}
-        onPromptShown={onLaunched}
-        onBranch={branch}
-        reopen={() => openPiSession(repo, { sessionPath: shown.sessionPath })}
-      />
-    )
-  }
-
-  // The selector shows the launch's model while the session opens, instead of resetting to none
-  const shownModel = (launching?.model ? piModelFor(newSession.models, launching.model) : null) ?? choice.model
-  const shownLevels = shownModel ? newSession.levels.get(piGatewayId(shownModel)) ?? [] : newSession.defaultLevels
-  const shownThinking = launching ? clampThinking(launching.thinking || choice.thinking, shownLevels) : choice.thinking
-
-  const newControls: PiModelControls = {
-    model: shownModel,
-    models: newSession.models,
-    thinkingLevel: shownThinking,
-    thinkingLevels: shownLevels,
-    onModel: (model) => setChoice((current) => ({ model, thinking: clampThinking(current.thinking, newSession.levels.get(piGatewayId(model)) ?? []) })),
-    onThinking: (thinking) => setChoice((current) => ({ ...current, thinking })),
-  }
-
-  if (shownHeld) {
-    return (
-      <HeldSession
-        sessionId={shownHeld.sessionId}
-        cwd={shownHeld.cwd}
-        repo={repo}
-        topBar={<PiTopBar slots={slots} header={null} modelProps={modelProps} />}
-        refusal={shownHeld.refusal}
-        opening={opening}
-        onOpenHere={() => { takeover.current = true; setOpening(true); setResumeAttempt((value) => value + 1) }}
-      />
-    )
-  }
-
-  if (sessionId) {
-    return (
-      <section className={launching ? "flex min-h-0 min-w-0 flex-1 flex-col" : "flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center"}>
-        <PiTopBar slots={slots} header={null} modelProps={modelProps} />
-        {launching && <PendingPrompt text={launching.text} fileLinks={fileLinks} />}
-        {error && <LoadFailure message={error} onRetry={() => { setError(null); setResumeAttempt((value) => value + 1) }} />}
-      </section>
-    )
-  }
+  }, [launch, isCatalogSettled, onLaunched])
 
   return (
     <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-      <PiTopBar slots={slots} header={null} controls={newControls} modelProps={modelProps} />
-      {launching && <PendingPrompt text={launching.text} fileLinks={fileLinks} paddingBottom={dock.paddingBottom} />}
-      <ComposerDock dock={dock} animate={launching !== null}>
+      <PiTopBar slots={slots} header={null} controls={controls} harnessChoice={harnessChoice} modelProps={modelProps} />
+      {launch && <PendingPrompt text={launch.text} fileLinks={fileLinks} paddingBottom={dock.paddingBottom} />}
+      <ComposerDock dock={dock} animate={launch !== null}>
         <PiComposer
           sessionKey={`new:${repo}`}
           files={{ repo }}
           running={false}
-          disabled={starting || launching !== null}
+          disabled={starting || launch !== null}
           commands={NO_COMMANDS}
           dialog={undefined}
           queue={EMPTY_QUEUE}
           notices={error ? [{ id: "start", text: error, tone: "error" }] : NO_NOTICES}
-          statusLines={{}}
+          statusLines={NO_STATUS_LINES}
           editorText={null}
           leading={<PiRepoLabel repo={repo} />}
-          onSubmit={start}
+          onSubmit={(submit) => start(submit)}
           onAbort={async () => []}
           onAnswerDialog={() => {}}
         />

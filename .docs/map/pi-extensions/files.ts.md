@@ -10,11 +10,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `pi-extensions/files.ts:70-92` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `pi-extensions/files.ts:72-94` |
 
 <a id="interface-default"></a>
 
-**`default`** · `pi-extensions/files.ts:70-92` · function · ×0 files · ×0 uses
+**`default`** · `pi-extensions/files.ts:72-94` · function · ×0 files · ×0 uses
 
 ```ts
 export default function filesExtension(pi: ExtensionAPI): void

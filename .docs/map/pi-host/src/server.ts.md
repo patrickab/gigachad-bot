@@ -1,20 +1,22 @@
 # `pi-host/src/server.ts`
 
-pi-host's Bun HTTP+WS server entry: auth, then gateway, media, engine bridge, supervisor, catalog, factory routes.
+pi-host's Bun HTTP+WS server entry: auth, then the completion gateway, engine bridge and tool server routes.
 Entry: pi-host service
 
+Startup reads the installed Pi's version once for /health, starts the tool host over the engine bridge's connection, then the server and the event-loop watch. pi-host runs no Pi sessions (threads run in the t3 engine) and serves no factory route (the backend runs the factory CLI).
+
 Consumes:
-- PI_HOST_BIND_HOST, port, token files
-- LocalHost
-- The engine bridge (engine/index.ts), default a lazy one connecting to the t3 engine
+- PI_HOST_BIND_HOST, PI_HOST_PORT (default 8300), PI_HOST_PI_BIN (default pi), full and gateway token files (auth.ts)
+- engine bridge, tool host, gateway
 
 Provides:
-- /ws and /engine/events upgrades, /health, route chain gateway→media→engine→supervisor→catalog→factory
-- startServer with an optional engine bridge (tests inject one or get the lazy default)
+- /engine/events upgrade, /health {ok, piVersion}, route chain gateway→engine→tools, else 404
+- startServer, watchEventLoop, piVersion
 
 Invariants:
-- One socket handler serves supervisor and engine sockets, told apart by their socket data (isEngineSocket)
-- Every route, engine routes included, passes the Origin and bearer check first
+- Every route passes the Origin and bearer check first
+- The only WebSocket route is the engine's /engine/events
+- Main exits 1 when `pi --version` or the tool server fails at start
 
 ## Directory
 
@@ -23,45 +25,63 @@ Invariants:
 ## Imports
 
 - [`pi-host/src/auth.ts`](auth.ts.md)
-- [`pi-host/src/catalog/index.ts`](catalog/index.ts.md)
-- [`pi-host/src/factory.ts`](factory.ts.md)
+- [`pi-host/src/engine/index.ts`](engine/index.ts.md)
 - [`pi-host/src/gateway/index.ts`](gateway/index.ts.md)
 - [`pi-host/src/gateway/omp.ts`](gateway/omp.ts.md)
-- [`pi-host/src/host/local/index.ts`](host/local/index.ts.md)
-- [`pi-host/src/media.ts`](media.ts.md)
-- [`pi-host/src/supervisor/config.ts`](supervisor/config.ts.md)
-- [`pi-host/src/supervisor/index.ts`](supervisor/index.ts.md)
-- [`pi-host/src/supervisor/resume.ts`](supervisor/resume.ts.md)
+- [`pi-host/src/tools/childEnv.ts`](tools/childEnv.ts.md)
+- [`pi-host/src/tools/host.ts`](tools/host.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `pi-host/src/server.ts:24` |
-| [`startServer`](#interface-startServer) | function | ×0 | ×0 | Serve every route behind the Origin and bearer check (C3, C1). | `pi-host/src/server.ts:49-78` |
-| [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a synchronous… | `pi-host/src/server.ts:36-46` |
+| [`Health`](#interface-Health) | type | ×0 | ×0 | What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. | `pi-host/src/server.ts:24` |
+| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `pi-host/src/server.ts:26` |
+| [`piVersion`](#interface-piVersion) | function | ×0 | ×0 | The version `piBin --version` reports (its last word). | `pi-host/src/server.ts:52-57` |
+| [`startServer`](#interface-startServer) | function | ×0 | ×0 | Serve every route behind the Origin and bearer check (C3, C1). | `pi-host/src/server.ts:60-83` |
+| [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a synchronous… | `pi-host/src/server.ts:39-49` |
+
+<a id="interface-Health"></a>
+
+**`Health`** · `pi-host/src/server.ts:24` · type · ×0 files · ×0 uses
+
+```ts
+export type Health
+```
+
+What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi.
 
 <a id="interface-ServerOptions"></a>
 
-**`ServerOptions`** · `pi-host/src/server.ts:24` · type · ×0 files · ×0 uses
+**`ServerOptions`** · `pi-host/src/server.ts:26` · type · ×0 files · ×0 uses
 
 ```ts
 export type ServerOptions
 ```
 
-<a id="interface-startServer"></a>
+<a id="interface-piVersion"></a>
 
-**`startServer`** · `pi-host/src/server.ts:49-78` · function · ×0 files · ×0 uses
+**`piVersion`** · `pi-host/src/server.ts:52-57` · function · ×0 files · ×0 uses
 
 ```ts
-export function startServer({ hostname, port, tokens, supervisor }: ServerOptions): Server<SocketData>
+export async function piVersion(piBin: string): Promise<string>
+```
+
+The version `piBin --version` reports (its last word).
+
+<a id="interface-startServer"></a>
+
+**`startServer`** · `pi-host/src/server.ts:60-83` · function · ×0 files · ×0 uses
+
+```ts
+export function startServer({ hostname, port, tokens, health, engine = createEngineBridge(), tools }: ServerOptions): Server<EngineSocketData>
 ```
 
 Serve every route behind the Origin and bearer check (C3, C1).
 
 <a id="interface-watchEventLoop"></a>
 
-**`watchEventLoop`** · `pi-host/src/server.ts:36-46` · function · ×0 files · ×0 uses
+**`watchEventLoop`** · `pi-host/src/server.ts:39-49` · function · ×0 files · ×0 uses
 
 ```ts
 export function watchEventLoop(log: (message: string) => void = console.warn, clock: () => number = () => performance.now()): () => void

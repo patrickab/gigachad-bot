@@ -14,9 +14,9 @@
 | [`AppChrome.tsx`](_components/AppChrome.tsx.md)               | ? |
 | [`AppEntry.dev.tsx`](_components/AppEntry.dev.tsx.md)         | The app entry under `next dev` (aliased in `next.config.mjs` in place of `AppEntry.tsx`): rendered in the browser only. |
 | [`AppEntry.tsx`](_components/AppEntry.tsx.md)                 | The app as `app/page.tsx` renders it: server-rendered, then hydrated; the desktop app without a server address shows… |
-| [`AppShell.tsx`](_components/AppShell.tsx.md)                 | ? |
+| [`AppShell.tsx`](_components/AppShell.tsx.md)                 | The app's shell: the providers around the tabs, the tab manager with its chrome, and app-wide watchers. |
 | [`AppSidebar.tsx`](_components/AppSidebar.tsx.md)             | Renders the app's one Sidebar for the tab in front, apart from every chat, so streamed tokens never re-render… |
-| [`TabContent.tsx`](_components/TabContent.tsx.md)             | ? |
+| [`TabContent.tsx`](_components/TabContent.tsx.md)             | One tab's content: its chat, or the workspace item it shows (canvas, document, Pi thread, workbench, factory, learn)… |
 | [`WorkspaceSurface.tsx`](_components/WorkspaceSurface.tsx.md) | The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory,… |
 | [`deepLink.ts`](_components/deepLink.ts.md)                   | ? |
 | [`useTabChat.ts`](_components/useTabChat.ts.md)               | ? |
@@ -42,6 +42,7 @@
 - [`src/frontend/features/pi/`](../features/pi.md)
 - [`src/frontend/features/projects/`](../features/projects.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
+- [`src/frontend/features/threads/`](../features/threads.md)
 - [`src/frontend/features/workbench/`](../features/workbench.md)
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)

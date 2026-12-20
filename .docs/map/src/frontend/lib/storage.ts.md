@@ -16,8 +16,8 @@ Best-effort `localStorage` access: reads, writes and removals never throw (serve
 - [`src/frontend/features/editor/diff/review.ts`](../features/editor/diff/review.ts.md)
 - [`src/frontend/features/editor/diff/useDiffLayout.ts`](../features/editor/diff/useDiffLayout.ts.md)
 - [`src/frontend/features/pi/FactorySidebar.tsx`](../features/pi/FactorySidebar.tsx.md)
-- [`src/frontend/features/pi/sessionStore.ts`](../features/pi/sessionStore.ts.md)
 - [`src/frontend/features/pi/useSessionWaves.ts`](../features/pi/useSessionWaves.ts.md)
+- [`src/frontend/features/threads/threadSessions.ts`](../features/threads/threadSessions.ts.md)
 - [`src/frontend/features/workbench/WorkbenchSplit.tsx`](../features/workbench/WorkbenchSplit.tsx.md)
 - [`src/frontend/hooks/useStoredJson.ts`](../hooks/useStoredJson.ts.md)
 - [`src/frontend/hooks/useStoredString.ts`](../hooks/useStoredString.ts.md)
@@ -27,7 +27,7 @@ Best-effort `localStorage` access: reads, writes and removals never throw (serve
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`readStorage`](#interface-readStorage) | function | ×11 | ×14 | `localStorage.getItem(key)`, null when storage is unavailable. | `src/frontend/lib/storage.ts:7-13` |
-| [`writeStorage`](#interface-writeStorage) | function | ×10 | ×15 | `localStorage.setItem(key, value)`, silently skipped when storage is unavailable or full. | `src/frontend/lib/storage.ts:16-22` |
+| [`writeStorage`](#interface-writeStorage) | function | ×10 | ×14 | `localStorage.setItem(key, value)`, silently skipped when storage is unavailable or full. | `src/frontend/lib/storage.ts:16-22` |
 | [`removeStorage`](#interface-removeStorage) | function | ×3 | ×3 | `localStorage.removeItem(key)`, silently skipped when storage is unavailable. | `src/frontend/lib/storage.ts:25-31` |
 | [`readStorageOrMemory`](#interface-readStorageOrMemory) | function | ×2 | ×2 | The value under `key`: the one this tab could not store, else the stored one. | `src/frontend/lib/storage.ts:47-49` |
 | [`writeStorageOrMemory`](#interface-writeStorageOrMemory) | function | ×2 | ×2 | Store `value` under `key` (null removes it); kept in memory for this tab when `localStorage` refuses it. | `src/frontend/lib/storage.ts:52-59` |
@@ -45,7 +45,7 @@ export function readStorage(key: string): string | null
 
 <a id="interface-writeStorage"></a>
 
-**`writeStorage`** · `src/frontend/lib/storage.ts:16-22` · function · ×10 files · ×15 uses
+**`writeStorage`** · `src/frontend/lib/storage.ts:16-22` · function · ×10 files · ×14 uses
 
 ```ts
 export function writeStorage(key: string, value: string): void
