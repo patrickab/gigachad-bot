@@ -93,7 +93,7 @@
    --inner-highlight-strong: inset 0 1px 0 0 oklch(100% 0 0 / 0.09);
 
    /* --- Cards: sidebars, Q&A turn cards and the composer share one fill, the turn card's, between --paper and --surface.
-          Sidebars and the composer take the top bar's fill (--surface-elevated) with a symmetric shadow, no outline --- */
+          Sidebars and the composer take --surface with a symmetric shadow, no outline --- */
    --card: color-mix(in oklab, var(--surface) 65%, var(--paper));
    /* Symmetric (no offset), so a panel's shadow is even on every side; the top bar's pills cast downward */
    --shadow-panel:    0 0 3px color-mix(in oklab, var(--shadow-color) 35%, transparent),
