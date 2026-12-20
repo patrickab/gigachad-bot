@@ -81,6 +81,16 @@ const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
   statusItems: [],
   contextFold: [],
   contextPrune: [],
+  toolHooks: [
+    ({ engine, subject, workspace }) =>
+      engine.createSession({
+        agent: EMPTY_AGENT,
+        harness: subject.harness,
+        model: subject.model,
+        workspace,
+        hooks: { beforeTool: { decide: () => ({ allow: true }) } },
+      }),
+  ],
 };
 
 export function registerCapabilitySuite(subject: ConformanceSubject): void {

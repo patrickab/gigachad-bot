@@ -15,7 +15,10 @@
 // - Operation groups live in modules of their own, each called with the wire and the operation's arguments:
 //   `turnControl.ts`, `events.ts`, `transcript.ts`, `sessionListing.ts`, `nativeImport.ts`, `checkpoints.ts`,
 //   `contextUsage.ts`, `modelSelection.ts`, `commands.ts`, `dialogs.ts`, `sessionDeletion.ts`, `usage.ts`, `browser.ts`,
-//   `statusItems.ts`, `contextEdits.ts`, `pendingMessages.ts`, `removeTurn.ts`, `contextBreakdown.ts`
+//   `statusItems.ts`, `contextEdits.ts`, `pendingMessages.ts`, `removeTurn.ts`, `contextBreakdown.ts`, `runHooks.ts`
+// - Run hooks are kept per engine (= per connection) in `runHooks.ts`'s registry: `createSession` checks them before
+//   anything is sent, launches a session with `beforeTool` gated (its agent and runtime mode from `runHooks.ts`) and
+//   registers them once the session exists, `deleteSession` and `close` end them
 // - `projectFor` is the one way a session's project is found or created; `importNative` is handed it and
 //   `definitions` too, so an imported session's definition is stored as a created one's
 // - The engine's capabilities are the union of the groups' `CAPABILITIES`. `capabilitiesOfHarness` is the one
@@ -50,6 +53,7 @@ import {
   type ModelId,
   type Page,
   type PendingMessage,
+  type RunHooks,
   type SearchMatch,
   type SessionId,
   type SessionSummary,
@@ -75,6 +79,7 @@ import * as modelSelectionGroup from "./modelSelection";
 import * as nativeImportGroup from "./nativeImport";
 import * as pendingMessageGroup from "./pendingMessages";
 import * as removeTurnGroup from "./removeTurn";
+import * as runHookGroup from "./runHooks";
 import * as sessionDeletionGroup from "./sessionDeletion";
 import * as sessionListingGroup from "./sessionListing";
 import * as statusItemGroup from "./statusItems";
@@ -133,6 +138,7 @@ const OPERATION_GROUPS: OperationGroup[] = [
   pendingMessageGroup,
   removeTurnGroup,
   contextBreakdownGroup,
+  runHookGroup,
 ];
 const ENGINE_CAPABILITIES: ReadonlySet<Capability> = new Set(
   OPERATION_GROUPS.flatMap((group) => [...group.CAPABILITIES]),
@@ -153,9 +159,11 @@ function capabilitiesOfHarness(harness: HarnessId): ReadonlySet<Capability> {
 export class T3Engine implements Engine {
   readonly capabilities: ReadonlySet<Capability> = ENGINE_CAPABILITIES;
   private readonly definitions: ThreadDefinitions;
+  private readonly runHooks: runHookGroup.RunHookRegistry;
 
   constructor(private readonly wire: Wire) {
     this.definitions = new ThreadDefinitions(wire);
+    this.runHooks = new runHookGroup.RunHookRegistry(wire, capabilitiesOfHarness);
   }
 
   async harnesses(): Promise<Harness[]> {
@@ -175,8 +183,11 @@ export class T3Engine implements Engine {
     thinking?: ThinkingLevel;
     workspace: string;
     title?: string;
+    hooks?: RunHooks;
   }): Promise<SessionSummary> {
-    const definition = await translateDefinition(input.harness, input.agent);
+    runHookGroup.requireHookSupport(capabilitiesOfHarness, input.harness, input.hooks);
+    const agent = runHookGroup.gatedAgent(input.agent, input.harness, input.hooks);
+    const definition = await translateDefinition(input.harness, agent);
     if (!isAbsolute(input.workspace)) {
       throw new EngineError("invalid_input", `The workspace must be an absolute path, got ${input.workspace}`);
     }
@@ -197,12 +208,18 @@ export class T3Engine implements Engine {
         projectId: project.id,
         title: input.title ?? DEFAULT_SESSION_TITLE,
         modelSelection: { instanceId: input.harness, model: input.model, ...thinkingOptions },
-        runtimeMode: "full-access",
+        runtimeMode: runHookGroup.runtimeModeFor(input.hooks),
         interactionMode: "default",
         workspaceStrategy: { type: "existing_worktree", worktreePath: input.workspace },
       }),
     );
-    return this.afterWorkspaceRecorded(launch.projection.thread.id);
+    const session = await this.afterWorkspaceRecorded(launch.projection.thread.id);
+    if (input.hooks !== undefined) await this.runHooks.register(session.id, input.hooks);
+    return session;
+  }
+
+  attachHooks(id: SessionId, hooks: RunHooks): Promise<void> {
+    return runHookGroup.attachHooks(this.wire, this.runHooks, id, hooks);
   }
 
   async getSession(id: SessionId): Promise<SessionSummary> {
@@ -230,6 +247,7 @@ export class T3Engine implements Engine {
   }
 
   async close(): Promise<void> {
+    this.runHooks.unregisterAll();
     this.wire.close();
   }
 
@@ -322,6 +340,8 @@ export class T3Engine implements Engine {
   }
 
   deleteSession(id: SessionId): Promise<void> {
+    // Ended first: the interrupt inside the deletion must not reach `onRunEnd`, whose `continue` would race it.
+    this.runHooks.unregister(id);
     return sessionDeletionGroup.deleteSession(this.wire, capabilitiesOfHarness, id);
   }
 

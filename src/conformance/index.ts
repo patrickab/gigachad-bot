@@ -17,6 +17,7 @@ import { registerModelSwitchSuite } from "./modelSwitch";
 import { registerNoticeSuite } from "./notices";
 import { registerPendingMessageSuite } from "./pendingMessages";
 import { registerRemoveTurnSuite } from "./removeTurn";
+import { registerRunHookSuite } from "./runHooks";
 import { registerSessionDeletionSuite } from "./sessionDeletion";
 import { registerSessionImportSuite } from "./sessionImport";
 import { registerSessionListingSuite } from "./sessionListing";
@@ -60,4 +61,5 @@ export function runConformance(subject: ConformanceSubject): void {
   registerPendingMessageSuite(subject);
   registerRemoveTurnSuite(subject);
   registerContextBreakdownSuite(subject);
+  registerRunHookSuite(subject);
 }

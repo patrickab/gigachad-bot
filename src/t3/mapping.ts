@@ -14,6 +14,8 @@
 //   by `threadRuns.ts` and carried on the run like the text fact; the fork's input count includes cache reads and
 //   writes, the contract's does not. `null` unless every provider turn of the run has complete counts; no cost
 //   reaches the wire, so `costUsd` is always `null`. Counts beyond the main agent (`otherUsage`) are not read
+// - An active run's usage so far (`liveRunUsage`, for the run hooks' `onUsage`) is read from the provider turns' live
+//   `tokenUsage` instead, the only counts the fork records before a provider turn ends
 // - Run events may carry a copy of the run from before its output was submitted: `mergeRunUpdate` keeps the output
 // - Per-turn context travels as records the message text references as `[label](t3-context://v1/<kind>/<id>)`, a
 //   block of them appended after the text; the fork expands only that exact form into the harness's prompt (fork:
@@ -36,7 +38,7 @@ import {
   type TurnUsage,
 } from "harness-bridge";
 
-import type { T3TurnTokenUsage, T3UsageRecords } from "./contextUsage";
+import type { T3ProviderTurn, T3TurnTokenUsage, T3UsageRecords } from "./contextUsage";
 import type {
   T3ContextRecord,
   T3MessageContext,
@@ -161,16 +163,41 @@ export function isUsageNeeded(run: T3RunWithFacts): boolean {
   return run.status === "completed" && run.usage === undefined;
 }
 
-/** The usage of run `runId` summed over its provider turns; `null` without complete counts for each of them. */
-export function runTurnUsage(records: Pick<T3UsageRecords, "providerTurns" | "attempts">, runId: string): TurnUsage | null {
+type RunUsageRecords = Pick<T3UsageRecords, "providerTurns" | "attempts">;
+
+const NO_TURN_USAGE: TurnUsage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: null };
+
+function providerTurnsOfRun(records: RunUsageRecords, runId: string): T3ProviderTurn[] {
   const attemptIds = new Set(records.attempts.filter((attempt) => attempt.runId === runId).map((attempt) => attempt.id));
-  const runProviderTurns = records.providerTurns.filter(
-    (turn) => turn.runAttemptId != null && attemptIds.has(turn.runAttemptId),
-  );
-  const counts = runProviderTurns.map((turn) => turn.turnTokenUsage);
+  return records.providerTurns.filter((turn) => turn.runAttemptId != null && attemptIds.has(turn.runAttemptId));
+}
+
+/** The usage of run `runId` summed over its provider turns; `null` without complete counts for each of them. */
+export function runTurnUsage(records: RunUsageRecords, runId: string): TurnUsage | null {
+  const counts = providerTurnsOfRun(records, runId).map((turn) => turn.turnTokenUsage);
   const isEveryCountComplete = counts.length > 0 && counts.every((count) => count?.usageStatus === "complete");
   if (!isEveryCountComplete) return null;
   return (counts as T3TurnTokenUsage[]).map(toTurnUsage).reduce(sumTurnUsage);
+}
+
+/**
+ * The usage of active run `runId` so far: the latest live counts of each of its provider turns, summed. A provider
+ * turn's live counts are those of its latest model message; cache writes are not reported live and stay in the input.
+ */
+export function liveRunUsage(records: RunUsageRecords, runId: string): TurnUsage {
+  return providerTurnsOfRun(records, runId).map(liveTurnUsage).reduce(sumTurnUsage, NO_TURN_USAGE);
+}
+
+function liveTurnUsage({ tokenUsage }: T3ProviderTurn): TurnUsage {
+  if (tokenUsage === undefined) return NO_TURN_USAGE;
+  const cacheReadTokens = tokenUsage.cachedInputTokens ?? 0;
+  return {
+    inputTokens: (tokenUsage.inputTokens ?? 0) - cacheReadTokens,
+    outputTokens: tokenUsage.outputTokens ?? 0,
+    cacheReadTokens,
+    cacheWriteTokens: 0,
+    costUsd: null,
+  };
 }
 
 function toTurnUsage(count: T3TurnTokenUsage): TurnUsage {

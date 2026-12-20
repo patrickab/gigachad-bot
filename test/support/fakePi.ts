@@ -29,12 +29,19 @@
 //   the fork's `piMcpConfig`: `{ mcpServers: { <name>: { url, headers, exposure } } }`, `$` before `$` or `!` escaped);
 //   a call shows as Pi's MCP tool `mcp__<server>__<tool>`, a JSON-RPC error or `isError` result as a failed call
 // - A step that throws (no such MCP entry, the server unreachable while listing) ends the turn as failed
+// - `reportUsage` streams text deltas whose `message_update` carries Pi's live `usage` (growing `totalTokens`), which
+//   the fork reports as the running provider turn's token usage; no other step streams usage
 // - Every assistant `message_end` carries Pi's `usage` (`FAKE_PI_MESSAGE_USAGE`) and the current model's
 //   `provider` / `model`; the fork sums the usage per turn and records the model as the provider turn's
 // - Two models, both `reasoning: true` (the fork then offers thinking levels off..high); `set_model` and
 //   `set_thinking_level` change what `get_state` reports, as Pi does
 // - `askDialog` sends one `extension_ui_request` and waits for its `extension_ui_response` (which, as in Pi, gets no
 //   `response` record), then answers with what it received: the value, `true` / `false`, or `cancelled`
+// - Gating: of the `--extension` paths in argv the fake loads only harness-bridge's tool hook extension
+//   (`toolHookExtension.ts`, which the adapter adds to a session created with `beforeTool`), with `PI_CODING_AGENT_DIR`
+//   set from `--agent-dir` as Pi sets it. Its `tool_call` handler runs for every tool step after
+//   `tool_execution_start`, as in Pi; its `ui.input` is an `extension_ui_request` (`input`) answered like a dialog's,
+//   undefined when cancelled. A blocked call does not run: its result is an error holding the block reason
 // - `get_commands` lists `FAKE_PI_COMMANDS`: a `/<turnless>` prompt is answered `disposition: "handled"` and plays
 //   no turn; any other prompt, `/<turnStarting> ...` too, plays a turn. A process that gets no prompt (the fork's
 //   short-lived command lister) exits 0 when its stdin closes
@@ -56,7 +63,7 @@
 // directive builders. Must stay free of dependencies: the fork's server runs it as its own process.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 
 import type {
@@ -67,6 +74,7 @@ import type {
   ScenarioFold,
 } from "../../src/conformance/subject";
 import type { Json } from "../../src/contract";
+import type { ToolHookExtensionApi } from "../../src/t3/toolHookExtension";
 import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry, type McpToolResult } from "./mcpClient";
 
 export const FAKE_PI_REPLY_PREFIX = "fake reply to: ";
@@ -108,6 +116,8 @@ const LISTED_COMMANDS = [
   { name: FAKE_PI_COMMANDS.turnless, description: "Show the extension's status", source: "extension" },
 ];
 const CANCELLED_DIALOG_ANSWER = "cancelled";
+/** The file name of harness-bridge's tool hook extension: the one extension the fake loads. */
+const TOOL_HOOK_EXTENSION_FILE = "toolHookExtension.ts";
 /** The context-usage extension's widget key and event fields. */
 const CONTEXT_USAGE_WIDGET_KEY = "context_usage";
 const CONTEXT_USAGE_EVENT_VERSION = 1;
@@ -133,6 +143,7 @@ const CONTEXT_PRUNE_SUMMARY_TYPE = "context-prune-summary";
 
 type PiRecord = Record<string, unknown>;
 type PiModel = (typeof FAKE_PI_MODELS)[number];
+type ToolCallHandler = Parameters<ToolHookExtensionApi["on"]>[1];
 
 /** A dialog as the conformance scenario names it. */
 export type FakePiDialog =
@@ -146,8 +157,10 @@ type FakePiStep =
   | { kind: "reasoning"; text: string }
   | { kind: "tool"; name: string; input: Record<string, unknown>; output: string; isError: boolean }
   | { kind: "writeFile"; path: string; content: string }
+  | { kind: "readFile"; path: string }
   | { kind: "fail"; message: string }
   | { kind: "busy" }
+  | { kind: "reportUsage"; totalTokens: number[]; pauseMs: number }
   | { kind: "reply"; text: string }
   | { kind: "loadedDefinition" }
   | { kind: "listServerTools"; server: string }
@@ -206,6 +219,11 @@ export function writeFileToolCall(path: string, content: string): string {
   return directive({ kind: "writeFile", path, content });
 }
 
+/** Pi's `read` tool: the fake really reads `path`, relative to the session's working directory. */
+export function readFileToolCall(path: string): string {
+  return directive({ kind: "readFile", path });
+}
+
 /** Ends the turn with a model error: the assistant message stops with `stopReason: "error"`. */
 export function failingTurn(message: string): string {
   return directive({ kind: "fail", message });
@@ -214,6 +232,15 @@ export function failingTurn(message: string): string {
 /** Keeps the turn running, without settling, until an `abort` request arrives. */
 export function busyUntilAborted(): string {
   return directive({ kind: "busy" });
+}
+
+/** Live token totals the `reportUsage` scenario streams, one per text delta. */
+const REPORTED_USAGE_TOTAL_TOKENS = [1_100, 1_200, 1_300];
+
+/** The conformance scenario `reportUsage`: streams live usage with its text deltas, then runs until aborted. */
+export function reportUsage(): string {
+  const step = directive({ kind: "reportUsage", totalTokens: REPORTED_USAGE_TOTAL_TOKENS, pauseMs: DEFAULT_STREAM_PAUSE_MS });
+  return fakePiPrompt(step, busyUntilAborted());
 }
 
 /** One assistant message of exactly `text`, in one delta; `""` plays no assistant message at all. */
@@ -577,6 +604,8 @@ class TurnPlayer {
     private readonly turnStartTimes: readonly number[],
     /** Every fold this process made, oldest first; a fold this turn makes is appended. */
     private readonly madeFolds: PiFold[],
+    /** The loaded extensions' `tool_call` handlers, in load order. */
+    private readonly toolCallHandlers: ToolCallHandler[],
   ) {}
 
   /** Plays the steps as one turn; ends it as settled, failed or aborted. */
@@ -613,6 +642,12 @@ class TurnPlayer {
           await writeFile(target, step.content);
           return { text: `Successfully wrote ${Buffer.byteLength(step.content)} bytes to ${step.path}`, isError: false };
         });
+      case "readFile":
+        return this.executeTool("read", { path: step.path }, async () => {
+          const target = resolve(process.cwd(), step.path);
+          if (!existsSync(target)) return { text: `File not found: ${step.path}`, isError: true };
+          return { text: await readFile(target, "utf8"), isError: false };
+        });
       case "listServerTools": {
         const entry = await mcpEntryOf(this.launchArguments, step.server);
         await initializeMcp(entry);
@@ -625,6 +660,8 @@ class TurnPlayer {
         );
       case "busy":
         return untilAborted(this.signal);
+      case "reportUsage":
+        return this.streamUsage(step.totalTokens, step.pauseMs);
       case "reply":
         if (step.text === "") return;
         return this.streamText([step.text], 0);
@@ -730,6 +767,25 @@ class TurnPlayer {
     this.answerTexts.push(text);
   }
 
+  /** One text delta per total, each carrying the message's cumulative `usage` as Pi 0.84.2+ attaches it. */
+  private async streamUsage(totals: number[], pauseMs: number): Promise<void> {
+    const contentIndex = this.openMessage().length;
+    this.emitDelta({ type: "text_start", contentIndex });
+    let text = "";
+    for (const [index, totalTokens] of totals.entries()) {
+      if (pauseMs > 0) await pause(pauseMs, this.signal);
+      if (this.signal.aborted) break;
+      const delta = `usage ${index + 1}\n\n`;
+      text += delta;
+      const outputTokens = index + 1;
+      const usage = { input: totalTokens - outputTokens, output: outputTokens, cacheRead: 0, cacheWrite: 0, totalTokens };
+      this.emit({ type: "message_update", assistantMessageEvent: { type: "text_delta", contentIndex, delta }, usage });
+    }
+    this.emitDelta({ type: "text_end", contentIndex, content: text });
+    this.openMessage().push({ type: "text", text });
+    this.answerTexts.push(text);
+  }
+
   private streamReasoning(text: string): void {
     const contentIndex = this.openMessage().length;
     this.emitDelta({ type: "thinking_start", contentIndex });
@@ -750,12 +806,35 @@ class TurnPlayer {
     this.openMessage().push({ type: "toolCall", id: toolCallId, name: toolName, arguments: args });
     this.endMessage({ stopReason: "toolUse" });
     this.emit({ type: "tool_execution_start", toolCallId, toolName, args });
-    const { text, isError } = await run();
+    const blockReason = await this.toolCallBlockReason(toolCallId, toolName, args);
+    const { text, isError } = blockReason === undefined ? await run() : { text: blockReason, isError: true };
     const result = { content: [{ type: "text", text }] };
     this.emit({ type: "tool_execution_end", toolCallId, toolName, isError, result });
     const toolResult = { role: "toolResult", toolCallId, toolName, content: result.content, isError };
     this.emit({ type: "message_start", message: toolResult });
     this.emit({ type: "message_end", message: toolResult });
+  }
+
+  /** As Pi: each `tool_call` handler in turn; the first block's reason, `undefined` when none blocks. */
+  private async toolCallBlockReason(
+    toolCallId: string,
+    toolName: string,
+    input: Record<string, unknown>,
+  ): Promise<string | undefined> {
+    const context = { ui: { input: (title: string, placeholder?: string) => this.askInput(title, placeholder) } };
+    for (const handler of this.toolCallHandlers) {
+      const outcome = await handler({ toolCallId, toolName, input }, context);
+      if (outcome?.block) return outcome.reason;
+    }
+    return undefined;
+  }
+
+  /** Pi's `ui.input` in RPC mode: the value answered, `undefined` when cancelled or the turn aborts. */
+  private async askInput(title: string, placeholder: string | undefined): Promise<string | undefined> {
+    const id = `fake-dialog-${crypto.randomUUID()}`;
+    this.emit({ type: "extension_ui_request", id, method: "input", title, placeholder });
+    const response = await this.dialogs.awaitAnswer(id, this.signal);
+    return typeof response?.value === "string" ? response.value : undefined;
   }
 
   private endFailed(errorMessage: string): void {
@@ -813,6 +892,7 @@ function runFakePi(argv: string[]): void {
   let thinkingLevel = "off";
   const dialogs = new DialogAnswers();
   const emit = (record: PiRecord) => process.stdout.write(`${JSON.stringify(record)}\n`);
+  const toolCallHandlers = loadToolHookExtension(argv);
 
   const respond = (request: PiRecord): PiRecord => {
     const response: PiRecord = { type: "response", id: request.id, command: request.type, success: true };
@@ -902,6 +982,7 @@ function runFakePi(argv: string[]): void {
       () => currentModel,
       turnStartTimes,
       madeFolds,
+      await toolCallHandlers,
     );
     await player.play(stepsOf(promptText));
   };
@@ -919,6 +1000,18 @@ function runFakePi(argv: string[]): void {
     if (isNewTurn) void playTurn(record);
   });
   input.on("close", () => process.exit(0));
+}
+
+/** The `tool_call` handlers of the tool hook extension when argv names it; see the header. */
+async function loadToolHookExtension(argv: string[]): Promise<ToolCallHandler[]> {
+  const extensionPath = valuesOf(argv, "--extension").find((path) => basename(path) === TOOL_HOOK_EXTENSION_FILE);
+  if (extensionPath === undefined) return [];
+  const agentDirectory = valuesOf(argv, "--agent-dir").at(-1);
+  if (agentDirectory !== undefined) process.env.PI_CODING_AGENT_DIR = agentDirectory;
+  const extension = (await import(extensionPath)) as { default: (pi: ToolHookExtensionApi) => void };
+  const handlers: ToolCallHandler[] = [];
+  extension.default({ on: (_event, handler) => handlers.push(handler) });
+  return handlers;
 }
 
 function isModelNamed(model: PiModel, request: PiRecord): boolean {

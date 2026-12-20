@@ -26,10 +26,14 @@ export type ConformanceScenarios = {
   toolCall(opts?: { fails?: boolean }): string;
   /** Completes after writing `content` to `path` (relative to the session's workspace). */
   writeFile(path: string, content: string): string;
+  /** Completes after one call of the harness's built-in read tool on `path` (relative to the session's workspace); needed with `toolHooks`. */
+  readFile?(path: string): string;
   /** Ends `failed` with reason `error`. */
   fail(): string;
   /** Keeps running until interrupted. */
   busy(): string;
+  /** Reports its token usage at least once while it runs (several times where the harness streams it), then keeps running until interrupted. */
+  reportUsage(): string;
   /** Completes with `text` as its only assistant message; with `""` it completes without any assistant message. */
   reply(text: string): string;
   /** Completes with one assistant message whose text is the JSON of a `LoadedDefinition`. */
@@ -146,6 +150,13 @@ export type ConformanceSubject = {
   };
   /** The meters `usage(subject.harness)` must answer, in order; needed with `usage`. */
   usageMeters?: UsageMeter[];
+  /** Where the harness's `beforeTool` sees less than every call whole, as the run-hooks contract allows for it; read with `toolHooks`. */
+  toolHookLimits?: {
+    /** A file write's `name` and `input` are those of its `tool_call` transcript item, which holds its path, not its content. */
+    isFileCallSeenAsItem?: boolean;
+    /** The built-in read tool never asks: `alsoTools` naming it fails `createSession` with `unsupported` / `toolHooks`. */
+    isReadToolUngateable?: boolean;
+  };
   /** Makes a browser run for `session`, as its agent would through the tool `browser`; needed with `browser`. */
   openBrowser?(session: SessionId): Promise<void>;
 };

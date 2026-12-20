@@ -135,6 +135,7 @@ export class FakeEngine implements Engine {
   pendingDialogs = unsupported<Engine["pendingDialogs"]>("pendingDialogs");
   answerDialog = unsupported<Engine["answerDialog"]>("answerDialog");
   deleteSession = unsupported<Engine["deleteSession"]>("deleteSession");
+  attachHooks = unsupported<Engine["attachHooks"]>("attachHooks");
   pendingMessages = unsupported<Engine["pendingMessages"]>("pendingMessages");
   removeTurn = unsupported<Engine["removeTurn"]>("removeTurn");
   contextBreakdown = unsupported<Engine["contextBreakdown"]>("contextBreakdown");

@@ -137,6 +137,11 @@ export function busy(): string {
   return directive({ kind: "busy" });
 }
 
+/** Runs until interrupted; like every turn it reports its token usage once, right after it starts. */
+export function reportUsage(): string {
+  return busy();
+}
+
 /** Completes with `text` as its only assistant message; with `""` without any assistant message. */
 export function reply(text: string): string {
   return directive({ kind: "text", chunks: text === "" ? [] : [text], pauseMs: 0 });

@@ -4,7 +4,8 @@
 // - A fork tool item (`dynamic_tool`, `command_execution`, `file_change`) holds call and result in one record: it
 //   becomes a `tool_call` (id = the fork item's id) and, once the item has ended, a `tool_result`
 //   (id = fork item id + `TOOL_RESULT_ID_SUFFIX`) sharing its `callId` (Pi's tool call id, else the item id)
-// - `isError` is derived from the item's status: the fork stores no other failure sign
+// - `isError` is derived from the item's status: the fork stores no other failure sign. A file change has no output
+//   field: a failed one's output is its `diffStr`, where the fork puts Pi's error text when the tool made no patch
 // - Codex's MCP tool calls arrive as `dynamic_tool` named `<server>.<tool>`, their output as MCP content blocks
 //   (success) or `{ error }` (failure): both read as their text
 // - A harness subagent (fork `subagent` item with a `childThreadId`) becomes a `subagent` item naming the child thread
@@ -14,7 +15,9 @@
 // - Pi's fold and prune records (`dynamic_tool`) become `context_folded` / `context_pruned` items by
 //   `contextEdits.ts`, which needs the session's items and fold records before the record; while running they map to
 //   nothing (their details come at the end), and a record that does not resolve stays a tool_call + tool_result
-// - Every other kind the contract has no type for passes through unread as `native`, never dropped
+// - Every other kind the contract has no type for passes through unread as `native`, never dropped; the one exception
+//   is an approval request of run hooks' `beforeTool` (Pi: `piToolHooks.ts`, Claude: `claudeToolHooks.ts`), which
+//   maps to nothing
 // - A `user` item shows the text as it was sent: the context references the adapter appended are stripped
 // - Declares by hand the fork fields it reads (fork: `packages/contracts/src/orchestrationV2.ts`, `turnItemSchema`)
 // Works with `mapping.ts` (encoding the `TurnId`, stripping context references) and `contextEdits.ts`.
@@ -22,6 +25,8 @@ import type { HarnessId, ImageId, Json, SessionId, TranscriptItem, TurnId } from
 
 import { contextEditItems, isContextEditRecord, type ContextEditRecord } from "./contextEdits";
 import { encodeTurnId, withoutContextReferences } from "./mapping";
+import { isClaudeToolApprovalItem } from "./claudeToolHooks";
+import { isPiToolApprovalItem } from "./piToolHooks";
 
 export const TOOL_RESULT_ID_SUFFIX = "#result";
 
@@ -104,6 +109,7 @@ export function toTranscriptItems(
   precedingItems: readonly TranscriptItem[],
   earlierFoldRecords: readonly ContextEditRecord[],
 ): TranscriptItem[] {
+  if (isPiToolApprovalItem(item) || isClaudeToolApprovalItem(item, harness)) return [];
   const header = headerOf(item);
   switch (item.type) {
     case "user_message": {
@@ -211,7 +217,9 @@ function fileChangeToolUse(item: T3FileChange): ToolUse {
     newText: item.newStr,
     diff: item.diffStr,
   });
-  return { name: item.title ?? item.type, input, output: "" };
+  // A failed Pi write or edit without a patch carries its error text (e.g. a blocking hook's reason) as `diffStr`.
+  const isFailedWithText = ENDED_ITEM_STATUSES.has(item.status) && item.status !== "completed" && item.diffStr !== undefined;
+  return { name: item.title ?? item.type, input, output: isFailedWithText ? item.diffStr! : "" };
 }
 
 /**

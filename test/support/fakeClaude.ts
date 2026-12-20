@@ -3,6 +3,10 @@
 // - `--version` prints `<semver> (Claude Code)`; the fork lists the harness as installed from it
 // - Every `control_request` is answered `success`; `initialize` must carry an `account`, or the fork's probe reports
 //   the harness unauthenticated
+// - Permissions as the CLI asks in its ask-before-acting modes: started with `--permission-prompt-tool stdio` and a
+//   `--permission-mode` other than `bypassPermissions`, every tool use but the read-only built-ins sends the host a
+//   `can_use_tool` control request after its tool use and waits for the `control_response`: `allow` runs the tool,
+//   `deny` makes its `message` the tool's error result without running it
 // - A `user` message is played as a turn scripted by the directives in its text; a message without directives is
 //   answered by one assistant message `FAKE_CLAUDE_REPLY_PREFIX + <message text>`
 // - Directives are `<fake-claude>{json step}</fake-claude>` blocks, written only by the exported scenario builders;
@@ -32,7 +36,7 @@
 // the scenario builders. Must stay free of dependencies (the shared MCP client ./mcpClient.ts is too): the fork's
 // server runs it as its own process.
 import { randomUUID } from "node:crypto";
-import { chmod, mkdir, readdir, readFile, writeFile as writeFileToDisk } from "node:fs/promises";
+import { chmod, mkdir, readdir, readFile as readFileFromDisk, writeFile as writeFileToDisk } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 
@@ -65,6 +69,9 @@ const DIRECTIVE_PATTERN = /<fake-claude>(.*?)<\/fake-claude>/gs;
 const INLINE_CONTEXT_SEPARATOR = "\n\nUser message:\n";
 const SKILL_NAME_PATTERN = /^---\n[\s\S]*?^name:\s*(.+?)\s*$[\s\S]*?^---/m;
 const USAGE = { input_tokens: 1, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 1 };
+const BYPASS_PERMISSION_MODE = "bypassPermissions";
+/** Claude Code's built-in tools that never ask for permission. */
+const READ_ONLY_TOOLS: ReadonlySet<string> = new Set(["Read", "Grep", "Glob", "LS", "Agent"]);
 
 type ClaudeRecord = Record<string, unknown>;
 /** An MCP server as `--mcp-config` and `mcp_set_servers` carry it; only HTTP entries have a `url`. */
@@ -76,6 +83,7 @@ type FakeClaudeStep =
   | { kind: "reasoning"; text: string }
   | { kind: "tool"; name: string; input: Record<string, unknown>; output: string; isError: boolean }
   | { kind: "writeFile"; path: string; content: string }
+  | { kind: "readFile"; path: string }
   | { kind: "subagent"; reply: string }
   | { kind: "loadedDefinition" }
   | { kind: "listServerTools"; server: string }
@@ -121,6 +129,11 @@ export function writeFile(path: string, content: string): string {
   return directive({ kind: "writeFile", path, content }) + reply("written");
 }
 
+/** Claude's `Read` tool on `path`, relative to the session's working directory; it never asks for permission. */
+export function readFile(path: string): string {
+  return directive({ kind: "readFile", path }) + reply("read");
+}
+
 /** Runs one foreground subagent whose only assistant message is `reply`, then completes with a reply of its own. */
 export function spawnSubagent(subagentReply: string): string {
   return directive({ kind: "subagent", reply: subagentReply }) + reply("subagent finished");
@@ -134,6 +147,15 @@ export function fail(): string {
 /** Keeps the turn running until an `interrupt` control request arrives. */
 export function busy(): string {
   return directive({ kind: "busy" });
+}
+
+/** Messages of `reportUsage`: each `message_start` carries usage, which the fork reports as the turn's token usage. */
+const REPORTED_USAGE_MESSAGES = ["usage 1", "usage 2", "usage 3"];
+
+/** Streams one assistant message per usage report, `SLOW_REPLY_PAUSE_MS` apart, then runs until interrupted. */
+export function reportUsage(): string {
+  const messages = REPORTED_USAGE_MESSAGES.map((text) => directive({ kind: "text", chunks: [text], pauseMs: SLOW_REPLY_PAUSE_MS }));
+  return messages.join("") + busy();
 }
 
 /**
@@ -240,14 +262,54 @@ class SteerInbox {
   }
 }
 
+/** The host's answer to a `can_use_tool` request; `message` is the tool's error text when denied. */
+type PermissionVerdict = { isAllowed: boolean; message: string };
+
+/** The tool permissions this process asks its host for: `can_use_tool` control requests awaiting their responses. */
+class PermissionAsker {
+  private readonly pending = new Map<string, (verdict: PermissionVerdict) => void>();
+
+  constructor(private readonly emit: (record: ClaudeRecord) => void) {}
+
+  /** Asks whether tool use `toolUseId` may run; an interrupt meanwhile denies it. */
+  ask(toolUseId: string, name: string, input: Record<string, unknown>, signal: AbortSignal): Promise<PermissionVerdict> {
+    const requestId = randomUUID();
+    return new Promise((resolveVerdict) => {
+      this.pending.set(requestId, resolveVerdict);
+      void untilAborted(signal).then(() => {
+        if (this.pending.delete(requestId)) resolveVerdict({ isAllowed: false, message: INTERRUPTED_ERROR });
+      });
+      const request = { subtype: "can_use_tool", tool_name: name, input, permission_suggestions: [], tool_use_id: toolUseId };
+      this.emit({ type: "control_request", request_id: requestId, request });
+    });
+  }
+
+  /** Settles the request the `response` of a `control_response` record answers. */
+  answer(response: ClaudeRecord): void {
+    const requestId = String(response.request_id);
+    const settle = this.pending.get(requestId);
+    if (settle === undefined) return;
+    this.pending.delete(requestId);
+    const result = (response.response ?? {}) as ClaudeRecord;
+    const isAllowed = response.subtype === "success" && result.behavior === "allow";
+    settle({ isAllowed, message: String(result.message ?? response.error ?? "Permission denied") });
+  }
+}
+
 /** What this process was started with, as `LoadedDefinition` reports it. */
 class StartedWith {
   readonly tools: string[];
   /** By name, in the order they arrived; a later entry of one name replaces the earlier one. */
   readonly mcpServers = new Map<string, ClaudeMcpServerConfig>();
+  readonly permissionMode: string;
+  /** Whether tool uses ask the host before they run. */
+  readonly asksPermission: boolean;
   systemPrompt = "";
 
   constructor(private readonly argv: string[]) {
+    this.permissionMode = flagValues(argv, "--permission-mode")[0] ?? "default";
+    const isPromptToolStdio = flagValues(argv, "--permission-prompt-tool")[0] === "stdio";
+    this.asksPermission = isPromptToolStdio && this.permissionMode !== BYPASS_PERMISSION_MODE;
     const [toolList] = flagValues(argv, "--tools");
     this.tools = toolList === undefined || toolList === "" ? [] : toolList.split(",");
     for (const mcpConfig of flagValues(argv, "--mcp-config")) {
@@ -287,7 +349,7 @@ class StartedWith {
     for (const pluginDirectory of pluginDirectories) {
       const skillsDirectory = join(pluginDirectory, "skills");
       for (const skillDirectory of await readdir(skillsDirectory)) {
-        const skillFile = await readFile(join(skillsDirectory, skillDirectory, "SKILL.md"), "utf8");
+        const skillFile = await readFileFromDisk(join(skillsDirectory, skillDirectory, "SKILL.md"), "utf8");
         const name = SKILL_NAME_PATTERN.exec(skillFile)?.[1];
         if (name !== undefined) names.push(name);
       }
@@ -308,6 +370,7 @@ class TurnPlayer {
     private readonly usage: typeof USAGE,
     turn: AbortController,
     private readonly steers: SteerInbox,
+    private readonly permissions: PermissionAsker,
   ) {
     this.signal = turn.signal;
   }
@@ -339,6 +402,13 @@ class TurnPlayer {
           await writeFileToDisk(filePath, step.content);
           return { text: `File created successfully at: ${filePath}`, isError: false };
         });
+      }
+      case "readFile": {
+        const filePath = resolve(process.cwd(), step.path);
+        return this.useTool("Read", { file_path: filePath }, async () => ({
+          text: await readFileFromDisk(filePath, "utf8"),
+          isError: false,
+        }));
       }
       case "subagent":
         return this.runSubagent(step.reply);
@@ -429,7 +499,10 @@ class TurnPlayer {
     }
   }
 
-  /** As the CLI: the assistant message holds the tool use, its result comes back as a user message. */
+  /**
+   * As the CLI: the assistant message holds the tool use, then the host is asked where the CLI would ask; the result
+   * (the denial's message when denied) comes back as a user message.
+   */
   private async useTool(
     name: string,
     input: Record<string, unknown>,
@@ -437,6 +510,10 @@ class TurnPlayer {
   ): Promise<void> {
     const toolUseId = this.newToolUseId();
     this.emitAssistant(this.newMessageId(), [{ type: "tool_use", id: toolUseId, name, input }]);
+    if (this.startedWith.asksPermission && !READ_ONLY_TOOLS.has(name)) {
+      const verdict = await this.permissions.ask(toolUseId, name, input, this.signal);
+      if (!verdict.isAllowed) return this.emitToolResult(toolUseId, verdict.message, true);
+    }
     const { text, isError } = await run();
     this.emitToolResult(toolUseId, text, isError);
   }
@@ -474,7 +551,7 @@ class TurnPlayer {
       tools: this.startedWith.tools,
       mcp_servers: this.startedWith.mcpServerNames.map((name) => ({ name, status: "connected" })),
       model: this.model,
-      permissionMode: "bypassPermissions",
+      permissionMode: this.startedWith.permissionMode,
       slash_commands: [],
       output_style: "default",
       skills: [],
@@ -616,6 +693,7 @@ function runFakeClaude(argv: string[]): void {
   const sessionId = flagValues(argv, "--session-id")[0] ?? flagValues(argv, "--resume")[0] ?? randomUUID();
   let model = flagValues(argv, "--model")[0] ?? FAKE_CLAUDE_MODEL;
   const emit = (record: ClaudeRecord) => process.stdout.write(`${JSON.stringify(record)}\n`);
+  const permissions = new PermissionAsker(emit);
   let runningTurn: AbortController | null = null;
   let runningTurnSteers: SteerInbox | null = null;
   let turns = Promise.resolve();
@@ -632,7 +710,7 @@ function runFakeClaude(argv: string[]): void {
     if (steerUuid !== undefined) emitSteerStarted(emit, sessionId, steerUuid);
     contextTokens += text.length;
     const usage = { ...USAGE, input_tokens: contextTokens };
-    await new TurnPlayer(emit, startedWith, sessionId, model, usage, turn, steers).play(stepsOf(text));
+    await new TurnPlayer(emit, startedWith, sessionId, model, usage, turn, steers, permissions).play(stepsOf(text));
     runningTurn = null;
     runningTurnSteers = null;
     if (turn.signal.aborted) return;
@@ -643,6 +721,7 @@ function runFakeClaude(argv: string[]): void {
   input.on("line", (line) => {
     if (line.trim().length === 0) return;
     const record = JSON.parse(line) as ClaudeRecord;
+    if (record.type === "control_response") return permissions.answer((record.response ?? {}) as ClaudeRecord);
     if (record.type === "control_request") {
       const request = (record.request ?? {}) as ClaudeRecord;
       const response = { subtype: "success", request_id: record.request_id, response: controlResponse(request, startedWith) };

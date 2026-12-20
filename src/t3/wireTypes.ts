@@ -51,6 +51,8 @@ export type T3Thread = {
   providerInstanceId: string;
   modelSelection: T3ModelSelection;
   worktreePath: string | null;
+  /** As launched: `approval-required` marks a session created with `beforeTool` (`runHooks.ts`). */
+  runtimeMode?: string;
   lineage: { parentThreadId: string | null };
   createdAt: string;
   updatedAt: string;

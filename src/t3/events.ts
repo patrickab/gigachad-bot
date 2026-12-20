@@ -22,7 +22,9 @@
 //   `approval_request` / `user_input_request` item of a runtime request, `dialog.ended` with the first update that
 //   ends a request the iteration knows open (from the snapshot, a pending `runtime-request.updated` or its item).
 //   The fork sends an ended request more than once (the orchestrator's record, then the harness's), so the open and
-//   the announced requests are state, carried in the cursor; the fork never merges these values on a replay
+//   the announced requests are state, carried in the cursor; the fork never merges these values on a replay.
+//   An approval request of a gated Pi session (`piToolHooks.ts`) is no dialog: its id is kept as hidden (state,
+//   carried in the cursor until it ends) and it raises neither event, whichever of its item and record comes first
 // - `item.added` / `item.updated` from the fork's `turn-item.updated` values, each item mapped whole by
 //   `transcriptItems.ts` (the subscription asks for no text deltas, so every value holds the whole item). The first
 //   event of an id in one iteration is `item.added`, every later one `item.updated`; a resumed iteration starts anew
@@ -92,6 +94,7 @@ import {
   type T3RuntimeRequest,
 } from "./dialogs";
 import { encodeTurnId, isRunEnded, mergeRunUpdate, toSessionSummary, turnResultOf } from "./mapping";
+import { isPiToolApprovalItem } from "./piToolHooks";
 import {
   forgetDequeuedMessage,
   isSamePendingList,
@@ -225,6 +228,7 @@ export type ThreadState = {
   announcedItems: Set<string>;
   openDialogs: Set<string>;
   requestedDialogs: Set<string>;
+  hiddenRequests: Set<string>;
   statusLines: StatusLines;
   queuedMessageTexts: Map<string, string>;
   unreadSteers: Map<string, T3TurnItem>;
@@ -239,6 +243,7 @@ type SessionCursor = {
   providerTurns: T3ProviderTurn[];
   openDialogs: string[];
   requestedDialogs: string[];
+  hiddenRequests: string[];
   statusLines: [key: string, line: StatusLineEntry][];
   queuedMessageTexts: [messageId: string, text: string][];
   unreadSteers: T3TurnItem[];
@@ -363,6 +368,11 @@ function statusEvents(
 /** `dialog.requested` for the first waiting item of a runtime request; none for any other item. */
 function dialogRequestedEvents(state: ThreadState, item: T3TurnItem): EventBody[] {
   const isDialogSession = isDialogHarness(state.thread.providerInstanceId as HarnessId);
+  if (isPiToolApprovalItem(item)) {
+    if (isOpenDialogItem(item)) state.hiddenRequests.add(item.requestId);
+    state.openDialogs.delete(item.requestId);
+    return [];
+  }
   if (!isDialogSession || !isOpenDialogItem(item) || state.requestedDialogs.has(item.requestId)) return [];
   state.openDialogs.add(item.requestId);
   state.requestedDialogs.add(item.requestId);
@@ -373,6 +383,10 @@ function dialogRequestedEvents(state: ThreadState, item: T3TurnItem): EventBody[
 function dialogEndedEvents(state: ThreadState, request: T3RuntimeRequest): EventBody[] {
   if (!isDialogHarness(state.thread.providerInstanceId as HarnessId)) return [];
   const outcome = dialogOutcomeOf(request);
+  if (state.hiddenRequests.has(request.id)) {
+    if (outcome !== undefined) state.hiddenRequests.delete(request.id);
+    return [];
+  }
   if (outcome === undefined) {
     state.openDialogs.add(request.id);
     return [];
@@ -480,15 +494,18 @@ async function* followSession(
           value.projection;
         const unreadSteers = new Map<string, T3TurnItem>();
         for (const item of turnItems) trackSteerItem(unreadSteers, item);
+        const approvalRequestIds = new Set(turnItems.filter(isPiToolApprovalItem).map((item) => item.requestId));
         const pendingRequests = runtimeRequests.filter((request) => request.status === "pending");
+        const isApproval = (request: T3RuntimeRequest) => approvalRequestIds.has(request.id);
         state = {
           thread,
           runs: byId(runs),
           attempts: byId(attempts),
           providerTurns: byId(providerTurns),
           announcedItems: new Set(),
-          openDialogs: new Set(pendingRequests.map((request) => request.id)),
+          openDialogs: new Set(pendingRequests.filter((request) => !isApproval(request)).map((request) => request.id)),
           requestedDialogs: new Set(),
+          hiddenRequests: new Set(pendingRequests.filter(isApproval).map((request) => request.id)),
           statusLines: currentStatusLines(thread.id, providerSessions, runs),
           queuedMessageTexts: queuedMessageTexts(runs, messages),
           unreadSteers,
@@ -546,6 +563,7 @@ async function resumeSession(wire: Wire, session: SessionId, from: Cursor) {
     announcedItems: new Set(),
     openDialogs: new Set(cursor.openDialogs),
     requestedDialogs: new Set(cursor.requestedDialogs),
+    hiddenRequests: new Set(cursor.hiddenRequests),
     statusLines: new Map(cursor.statusLines),
     queuedMessageTexts: new Map(cursor.queuedMessageTexts),
     unreadSteers: new Map(cursor.unreadSteers.map((item) => [item.id, item])),
@@ -566,6 +584,7 @@ function cursorStateOf(
     providerTurns,
     openDialogs: [...state.openDialogs],
     requestedDialogs: [...state.requestedDialogs],
+    hiddenRequests: [...state.hiddenRequests],
     statusLines: [...state.statusLines],
     queuedMessageTexts: [...state.queuedMessageTexts],
     unreadSteers: [...state.unreadSteers.values()],

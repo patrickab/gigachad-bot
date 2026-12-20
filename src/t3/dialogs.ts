@@ -15,6 +15,8 @@
 //   `{ cancelled: true }` decision `cancel`; the fork then records the request `resolved` with that decision
 // - Outcome of an ended request: `cancelled` for decision `cancel` or a request the fork cancelled or expired (an
 //   interrupt, Pi's timeout), `answered` otherwise
+// - The approval requests of a Pi session gated by run hooks (`piToolHooks.ts`) are no dialogs: never listed here;
+//   claude-bare, whose approvals are all run hooks' (`claudeToolHooks.ts`), declares no `dialogs`
 // - Declares its capabilities in `CAPABILITIES` and, per bare harness, those not proven in
 //   `UNPROVEN_CAPABILITIES_BY_HARNESS`; `engine.ts` assembles the engine's and each harness's set from them
 // Works with `engine.ts` (delegates here), `events.ts` (`dialog.requested`, `dialog.ended`) and `wire.ts`.
@@ -29,6 +31,7 @@ import {
 } from "harness-bridge";
 
 import { translatingWireErrors, unsupported } from "./errors";
+import { isPiToolApprovalItem } from "./piToolHooks";
 import type { T3TurnItem } from "./transcriptItems";
 import type { HarnessCapabilities, UnprovenCapabilitiesByHarness } from "./turnControl";
 import type { Wire } from "./wire";
@@ -70,7 +73,10 @@ export type T3DialogItem = T3TurnItem &
 
 type DialogRecords = { thread: T3Thread; runtimeRequests: T3RuntimeRequest[]; turnItems: T3TurnItem[] };
 type DialogOutcome = Extract<EngineEvent, { type: "dialog.ended" }>["outcome"];
-type ForkResponse = { decision: "accept" | "decline" | "cancel" } | { answers: Record<string, string> };
+export type ForkResponse =
+  | { decision: "accept" | "decline" | "cancel" }
+  | { decision: "decline"; feedback: string }
+  | { answers: Record<string, string> };
 
 export async function pendingDialogs(
   wire: Wire,
@@ -84,7 +90,7 @@ export async function pendingDialogs(
   // A request whose turn item the fork has not stored yet is not listed until it has.
   return pendingRequests.flatMap((request) => {
     const item = dialogItemOf(records.turnItems, request.id);
-    return item === undefined ? [] : [toDialogRequest(item)];
+    return item === undefined || isPiToolApprovalItem(item) ? [] : [toDialogRequest(item)];
   });
 }
 
@@ -101,7 +107,16 @@ export async function answerDialog(
   if (request?.status !== "pending" || item === undefined) {
     throw new EngineError("not_found", `No open dialog request ${requestId}`);
   }
-  const response = forkResponseOf(item, answer);
+  await respondToRuntimeRequest(wire, threadId, forkRequestId, forkResponseOf(item, answer));
+}
+
+/** Answers the fork's runtime request `forkRequestId` of thread `threadId`. */
+export async function respondToRuntimeRequest(
+  wire: Wire,
+  threadId: string,
+  forkRequestId: string,
+  response: ForkResponse,
+): Promise<void> {
   const command = { type: "runtime-request.respond", commandId: crypto.randomUUID(), threadId, requestId: forkRequestId };
   await translatingWireErrors(wire.call("orchestration.dispatchCommand", { ...command, ...response }));
 }

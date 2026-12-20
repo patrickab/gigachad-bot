@@ -125,7 +125,8 @@ export async function interrupt(wire: Wire, id: SessionId): Promise<void> {
   });
 }
 
-async function cancelRuns(wire: Wire, threadId: SessionId, queuedRuns: T3Run[]): Promise<void> {
+/** Drops each of `queuedRuns` from the fork's queue: they end `cancelled`. */
+export async function cancelRuns(wire: Wire, threadId: SessionId, queuedRuns: T3Run[]): Promise<void> {
   for (const run of queuedRuns) {
     const command = { type: "queued-run.cancel", commandId: crypto.randomUUID(), threadId, runId: run.id };
     await translatingWireErrors(wire.call("orchestration.dispatchCommand", command));

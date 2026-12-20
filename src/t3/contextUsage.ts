@@ -16,8 +16,19 @@ import type { T3Run } from "./wireTypes";
 
 export const CAPABILITIES: ReadonlySet<Capability> = new Set(["contextUsage"]);
 
-/** The fork's token usage of one provider turn, as far as this module reads it. */
-export type T3TokenUsage = { usedTokens: number; maxTokens?: number | null; updatedAt: string };
+/**
+ * The fork's live token usage of one provider turn, as far as the adapter reads it. The counts are those of the
+ * latest model message (Codex: its `last` bucket); `inputTokens` includes `cachedInputTokens`. Only `mapping.ts`'s
+ * live run usage reads the counts.
+ */
+export type T3TokenUsage = {
+  usedTokens: number;
+  maxTokens?: number | null;
+  inputTokens?: number;
+  cachedInputTokens?: number;
+  outputTokens?: number;
+  updatedAt: string;
+};
 
 /**
  * The fork's token counts of one provider turn, as far as `mapping.ts` reads them (fork: providerRuntime.ts).

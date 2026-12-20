@@ -57,7 +57,9 @@ export type Capability =
   /** The harness folds ranges of its conversation into summaries, each reported as a `context_folded` item. */
   | "contextFold"
   /** The harness prunes tool outputs from its context, each reported as a `context_pruned` item. */
-  | "contextPrune";
+  | "contextPrune"
+  /** Every gated tool call of a hooked session reaches `RunHooks.beforeTool` before it runs. */
+  | "toolHooks";
 
 /** A top-level field of an agent definition that a harness cannot apply. */
 export type UnappliedDefinitionField = {
@@ -378,6 +380,65 @@ export type EngineEvent = { cursor: Cursor; session: SessionId; at: string } & (
   | { type: "pending.updated"; pending: PendingMessage[] }
 );
 
+/** A tool call of a gated session, put to `RunHooks.beforeTool` before it runs. */
+export type ToolCallRequest = {
+  session: SessionId;
+  turn: TurnId;
+  /** Same callId as the run's `tool_call` transcript item. */
+  callId: string;
+  /** The tool name as the harness reports it (as in `tool_call` items). */
+  name: string;
+  /** The tool input, as complete as the harness's approval path passes it. */
+  input: Json;
+  /**
+   * Absolute, normalised paths the call writes (relative inputs resolved against the session workspace); `[]` for a
+   * call that writes nothing; "unknown" when the call may write but its targets cannot be derived (e.g. a shell command).
+   */
+  writes: string[] | "unknown";
+};
+export type ToolDecision = { allow: true } | { allow: false; reason: string };
+
+export type RunEnd = {
+  session: SessionId;
+  turn: TurnId;
+  /** Outcome and usage, identical to what `awaitTurn(turn)` answers. */
+  result: TurnResult;
+  /** The run's last assistant text; null when it produced none. */
+  finalText: string | null;
+};
+export type RunEndDecision = { action: "done" } | { action: "continue"; message: string } | { action: "stop" };
+
+export type RunUsage = {
+  session: SessionId;
+  turn: TurnId;
+  /**
+   * Cumulative for the active run so far: the counts the harness reports while the run is active; a count it reports
+   * only at the run's end is 0 until then.
+   */
+  run: TurnUsage;
+  context: ContextUsage;
+};
+export type UsageDecision = "continue" | "stop";
+
+export type Awaitable<T> = T | Promise<T>;
+/**
+ * Callbacks a client registers for a session on its Engine connection (`createSession`'s `hooks`, `attachHooks`).
+ * - `beforeTool` (capability `toolHooks`): decides every gated tool call before it runs; a throwing `decide` denies
+ * - `onRunEnd`: once per run end, after `turn.ended`; `continue` sends `message` as the next run, `stop` drops unread
+ *   steer and queued messages; a throwing callback counts as `done`
+ * - `onUsage`: after each usage update of an active run, never overlapping per session, coalesced to the latest;
+ *   `stop` interrupts the run; a throwing callback counts as `continue`
+ */
+export type RunHooks = {
+  beforeTool?: {
+    /** Tool names the client wants to see in addition to every tool call that can write. Read at `createSession` only. */
+    alsoTools?: string[];
+    decide(call: ToolCallRequest): Awaitable<ToolDecision>;
+  };
+  onRunEnd?(run: RunEnd): Awaitable<RunEndDecision>;
+  onUsage?(usage: RunUsage): Awaitable<UsageDecision>;
+};
+
 export interface Engine {
   readonly capabilities: ReadonlySet<Capability>;
   harnesses(): Promise<Harness[]>;
@@ -389,7 +450,15 @@ export interface Engine {
     thinking?: ThinkingLevel;
     workspace: string;
     title?: string;
+    /** Registered on this connection; fixes whether the session's tool calls are gated (`beforeTool`) for its lifetime. */
+    hooks?: RunHooks;
   }): Promise<SessionSummary>;
+  /**
+   * Registers `hooks` for an existing session on this connection, replacing this connection's earlier registration.
+   * `beforeTool` must be given exactly when the session was created with it (else `invalid_input`); its `alsoTools`
+   * is not read. Hooks end with `deleteSession` or `close`.
+   */
+  attachHooks(id: SessionId, hooks: RunHooks): Promise<void>;
   getSession(id: SessionId): Promise<SessionSummary>;
   list(opts?: {
     workspace?: string;
