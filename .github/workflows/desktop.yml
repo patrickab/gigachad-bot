@@ -38,7 +38,8 @@ jobs:
         run: |
           rust_version=$(sed -n 's/^rust = "\(.*\)"$/\1/p' src/desktop/mise.toml)
           tauri_cli_version=$(sed -n 's/^tauri-cli = "\(.*\)"$/\1/p' src/desktop/mise.toml)
-          test -n "$rust_version" && test -n "$tauri_cli_version"
+          test -n "$rust_version"
+          test -n "$tauri_cli_version"
           echo "rust=$rust_version" >> "$GITHUB_OUTPUT"
           echo "tauri_cli=$tauri_cli_version" >> "$GITHUB_OUTPUT"
 
