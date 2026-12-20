@@ -98,6 +98,11 @@ export type HeldDefinition = Pick<AgentDefinition, "systemPrompt" | "tools" | "s
 /** Kept beside the body rather than in it: the body goes to the fork as it is. */
 const heldDefinitionByBody = new WeakMap<T3AgentDefinition, HeldDefinition>();
 
+/** The driver that runs `harness` bare; `undefined` for a harness the fork does not launch bare. */
+export function driverKindOf(harness: HarnessId): DriverKind | undefined {
+  return DRIVER_KIND_BY_BARE_HARNESS[harness];
+}
+
 /** Whether the fork launches `harness` bare, so a session can be created on it. */
 export function isBareHarness(harness: HarnessId): boolean {
   return Object.hasOwn(DRIVER_KIND_BY_BARE_HARNESS, harness);

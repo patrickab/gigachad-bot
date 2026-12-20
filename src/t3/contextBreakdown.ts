@@ -27,6 +27,7 @@
 // Works with `engine.ts` (delegates here), `turnControl.ts` (the capability check), `contextUsage.ts` (the usage),
 // `transcript.ts` (the session's items) and `agentDefinition.ts` (the held definitions).
 import type {
+  BuiltinTool,
   Capability,
   ContextBreakdown,
   ContextUsage,
@@ -38,7 +39,8 @@ import type {
   TranscriptItem,
 } from "harness-bridge";
 
-import type { HeldDefinition, ThreadDefinitions } from "./agentDefinition";
+import type { McpToolSize } from "../tools/listTools";
+import { driverKindOf, type HeldDefinition, type ThreadDefinitions } from "./agentDefinition";
 import { CHARACTERS_PER_TOKEN } from "./contextEdits";
 import { contextUsage } from "./contextUsage";
 import { translatingWireErrors, unsupported } from "./errors";
@@ -48,6 +50,31 @@ import type { Wire } from "./wire";
 import type { T3Run } from "./wireTypes";
 
 export const CAPABILITIES: ReadonlySet<Capability> = new Set();
+
+/**
+ * What enabling each built-in tool adds to a session's context, per driver, in tokens. The definitions live inside the
+ * harness, so the adapter cannot read them: measured as the difference in used tokens between a bare session with only
+ * that tool and one with none (Claude Code 2.x, claude-haiku-4-5). Pi reports its tools itself.
+ */
+const BUILTIN_TOOL_TOKENS_BY_DRIVER: Readonly<Partial<Record<string, Partial<Record<BuiltinTool, number>>>>> = {
+  claudeAgent: {
+    read: 1421,
+    write: 921,
+    edit: 1089,
+    bash: 4080,
+    grep: 1743,
+    find: 910,
+    web_fetch: 1247,
+    web_search: 1351,
+  },
+};
+
+/** Sizes the adapter knows beyond the definition's text: measured built-in tools and the MCP servers' listed tools. */
+export type KnownSizes = {
+  builtinToolTokens?: Partial<Record<BuiltinTool, number>>;
+  /** By server name; a server missing here keeps the estimate from its definition. */
+  mcpTools?: ReadonlyMap<string, McpToolSize[]>;
+};
 
 const CONTEXT_USAGE_TOOL_NAME = "pi.widget/context_usage";
 const CONTEXT_USAGE_EVENT_TYPE = "context_usage";
@@ -107,8 +134,11 @@ export async function contextBreakdown(
     latestPiContextReport(wire, id),
     storedTranscript(wire, id),
   ]);
-  const transcriptItems = mapStoredItems(storedItems, thread.providerInstanceId as HarnessId);
-  const breakdown = breakdownOf(usage, definitions.held(id), report, transcriptItems);
+  const harness = thread.providerInstanceId as HarnessId;
+  const transcriptItems = mapStoredItems(storedItems, harness);
+  const held = definitions.held(id);
+  const sizes = held === undefined ? {} : await knownSizes(harness, held);
+  const breakdown = breakdownOf(usage, held, report, transcriptItems, sizes);
   if (breakdown === null) {
     throw unsupported(
       "contextUsage",
@@ -124,8 +154,9 @@ export function breakdownOf(
   definition: HeldDefinition | undefined,
   report: PiContextReport | null,
   transcriptItems: readonly TranscriptItem[],
+  sizes: KnownSizes = {},
 ): ContextBreakdown | null {
-  const estimate = definition !== undefined ? estimatedParts(definition) : report !== null ? partsNamedByReport(report) : null;
+  const estimate = definition !== undefined ? estimatedParts(definition, sizes) : report !== null ? partsNamedByReport(report) : null;
   if (estimate === null) return null;
   const parts = report === null ? estimate : withReportedParts(estimate, report);
   const estimatedConversation = estimatedConversationParts(transcriptItems);
@@ -169,22 +200,49 @@ export function readPiContextUsage(widgetOutput: Json | undefined): PiContextRep
   };
 }
 
-function estimatedParts(definition: HeldDefinition): DefinitionParts {
+function estimatedParts(definition: HeldDefinition, sizes: KnownSizes): DefinitionParts {
   const skillCharacters = definition.skills.map((skill) => skill.name.length + skill.path.length);
-  const toolCharacters = definition.tools.map((tool) => tool.length);
   const systemPrompt = estimatedTokens(definition.systemPrompt.length + sum(skillCharacters));
-  const builtinTools = estimatedTokens(sum(toolCharacters));
   const [, ...skillShares] = sharesByCharacters(systemPrompt.tokens, [definition.systemPrompt.length, ...skillCharacters]);
-  const toolShares = sharesByCharacters(builtinTools.tokens, toolCharacters);
+  const toolRows = definition.tools.map((tool) => ({
+    name: tool,
+    tokens: sizes.builtinToolTokens?.[tool] ?? estimatedTokens(tool.length).tokens,
+    estimated: true,
+  }));
   return {
     systemPrompt,
     contextFiles: definition.contextFiles.map((file) => ({ path: file.path, ...estimatedTokens(file.block.length) })),
-    builtinTools: { ...builtinTools, ...withRows("tools", estimatedRows(definition.tools, toolShares)) },
-    mcpServers: definition.mcpServers.map((server) => ({
-      name: server.name,
-      ...estimatedTokens(JSON.stringify(server).length),
-    })),
+    builtinTools: { tokens: sumOfTokens(toolRows), estimated: true, ...withRows("tools", largestFirst(toolRows)) },
+    mcpServers: definition.mcpServers.map((server) => {
+      const listed = sizes.mcpTools?.get(server.name);
+      if (listed === undefined) return { name: server.name, ...estimatedTokens(JSON.stringify(server).length) };
+      const rows = listed.map((tool) => ({ name: tool.name, ...estimatedTokens(tool.characters) }));
+      return { name: server.name, tokens: sumOfTokens(rows), estimated: true, ...withRows("tools", largestFirst(rows)) };
+    }),
     ...withRows("skills", estimatedRows(definition.skills.map((skill) => skill.name), skillShares)),
+  };
+}
+
+function largestFirst(rows: NamedTokenCount[]): NamedTokenCount[] {
+  return [...rows].sort((first, second) => second.tokens - first.tokens);
+}
+
+/** The measured built-in tool sizes of `harness` and the tools each HTTP MCP server of `definition` lists. */
+async function knownSizes(harness: HarnessId, definition: HeldDefinition): Promise<KnownSizes> {
+  const driverKind = driverKindOf(harness);
+  const httpServers = definition.mcpServers.filter((server): server is Extract<typeof server, { url: string }> => "url" in server);
+  const mcpTools = new Map<string, McpToolSize[]>();
+  if (httpServers.length > 0) {
+    const { listMcpToolSizes } = await import("../tools/listTools");
+    const listings = await Promise.all(httpServers.map((server) => listMcpToolSizes(server)));
+    httpServers.forEach((server, index) => {
+      const listing = listings[index];
+      if (listing !== null && listing !== undefined) mcpTools.set(server.name, listing);
+    });
+  }
+  return {
+    ...(driverKind === undefined ? {} : { builtinToolTokens: BUILTIN_TOOL_TOKENS_BY_DRIVER[driverKind] }),
+    mcpTools,
   };
 }
 

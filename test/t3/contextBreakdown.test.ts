@@ -347,3 +347,17 @@ describe("a malformed record leaves the estimate", () => {
     expect(breakdownOf(USAGE, DEFINITION, report, TRANSCRIPT_ITEMS)).toEqual(estimate);
   });
 });
+
+test("measured built-in tools and listed MCP tools replace the estimates from names and definitions", () => {
+  const breakdown = breakdownOf(USAGE, DEFINITION, null, NO_ITEMS, {
+    builtinToolTokens: { read: 100, bash: 400 },
+    mcpTools: new Map([["kit", [{ name: "small", characters: 8 }, { name: "big", characters: 40 }]]]),
+  })!;
+  expect(breakdown.builtinTools.tokens).toBe(500);
+  expect(breakdown.builtinTools.tools?.map((row) => [row.name, row.tokens])).toEqual([["bash", 400], ["read", 100]]);
+  const kit = breakdown.mcpServers.find((server) => server.name === "kit")!;
+  expect(kit.tokens).toBe(12);
+  expect(kit.tools?.map((row) => [row.name, row.tokens])).toEqual([["big", 10], ["small", 2]]);
+  const unlisted = breakdown.mcpServers.find((server) => server.name === "my_kit")!;
+  expect(unlisted.tools).toBeUndefined();
+});
