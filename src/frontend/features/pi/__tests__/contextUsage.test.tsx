@@ -135,6 +135,20 @@ describe("PiUsage with a breakdown", () => {
     expect(container.textContent).toContain("400 (40%)")
   })
 
+  it("labels a tools part made only of one MCP server's tools", () => {
+    const items = [{ name: "mcp__gigachad__factory", chars: 200 }]
+    const breakdown = parseContextUsage(line({ ...BREAKDOWN, categories: [category("tools", "prompt", 200, { items })] }))!
+    render(<PiUsage stats={stats} context={breakdown} />)
+    fireEvent.click(screen.getByRole("button", { name: /Context breakdown/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^tools:/ }))
+    expect(screen.getByText("MCP · gigachad")).toBeTruthy()
+  })
+
+  it("notes on the readout that a non-Pi harness reports the total only", () => {
+    const { container } = render(<PiUsage stats={stats} harness="claude" />)
+    expect(container.querySelector("[title]")?.getAttribute("title")).toMatch(/total only/)
+  })
+
   it("unfolds MCP tools under their server", () => {
     const items = [{ name: "read", chars: 100 }, { name: "mcp__gigachad__factory", chars: 200 }]
     const breakdown = parseContextUsage(line({ ...BREAKDOWN, categories: [category("tools", "prompt", 300, { items })] }))!

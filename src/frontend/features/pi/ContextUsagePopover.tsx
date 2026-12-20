@@ -126,7 +126,7 @@ function CategoryRow({ category, total, highlight, onHighlight, onInspect }: {
       ) : <div className={rowClass} {...hover}>{body}</div>}
       {open && (
         <ul className="mb-1 ml-[1.15rem] border-l border-divider pl-2.5 pr-[3.125rem]">
-          {groups.length > 1
+          {groups.some((group) => group.server !== null)
             ? groups.map((group) => (
                 <li key={group.server ?? ""}>
                   <div className="flex h-5 items-center gap-2 text-[10px] font-medium uppercase tracking-wider text-ink-faint">

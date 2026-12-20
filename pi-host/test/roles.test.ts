@@ -3,8 +3,8 @@
  * gives each harness its own instruction file through `roleSession`, and every `workbench-<kind>` role mirrors
  * `coding` plus its kind's prompt (the role format has no include).
  */
-import { describe, expect, test } from "bun:test";
-import { access, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
+import { afterAll, describe, expect, test } from "bun:test";
+import { access, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { loadRole } from "harness-bridge";
@@ -21,9 +21,13 @@ const OMP_TOOL_WORDS = ["glob", "`cp`", "shell (", ".omp/", "sed", "perl"];
 
 const roleFiles = (await readdir(ROLES_DIR)).filter((name) => name.endsWith(".role.md"));
 
-/** A temporary workspace holding an `AGENTS.md`. */
+const workspaces: string[] = [];
+afterAll(() => Promise.all(workspaces.map((workspace) => rm(workspace, { recursive: true, force: true }))));
+
+/** A temporary workspace holding an `AGENTS.md`, removed after the file's tests. */
 async function workspaceWithGuide(): Promise<string> {
   const workspace = await mkdtemp(join(tmpdir(), "role-workspace-"));
+  workspaces.push(workspace);
   await writeFile(join(workspace, "AGENTS.md"), "# Workspace guide\n");
   return workspace;
 }
