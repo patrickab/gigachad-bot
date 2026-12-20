@@ -6,7 +6,7 @@ import { useRef, useState } from "react"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import type { PiCatalogProps } from "@/features/pi/PiTopBar"
 import { DocumentChat } from "./DocumentChat"
-import { useDocumentChat, type DocumentChat as DocumentChatState } from "./useDocumentChat"
+import { useDocumentChat, type DocumentChat as DocumentChatState } from "@/hooks/useDocumentChat"
 
 /** What a workbench's owner hands its chat: the thread the tab's item shows, the drawer, the composer's commands and the chats' model catalog. */
 export interface WorkbenchChatProps {

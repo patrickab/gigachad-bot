@@ -1,13 +1,14 @@
 // One file's chat as an agent thread (contract workbench-chat): which thread shows, the lead its first prompt owes, PDF pending state.
+// Shared by the desktop workbench chat (`features/workbench`) and the phone's document chat (`features/mobile/workbench`).
 // - The item's binding keeps its session names, the ids it holds are thread ids (old Pi session ids are carried over by the backend)
-// - Whether a lead is owed comes from the opened thread (no user message yet) or the link's `moved`, never from a message count
+// - The lead's rules (its lines, when it is owed) live in `lib/workbenchLead`, shared with the phone's document chat
 "use client"
 
 import { useEffect, useEffectEvent, useState } from "react"
 import { usePolling } from "@/hooks/usePolling"
 import { ApiError, markWorkbenchChatInformed, openWorkbenchChat, type OpenedWorkbenchChat } from "@/lib/client"
 import type { ModelRef } from "@/lib/domain/threads"
-import { relativeIn } from "@/lib/paths"
+import { hasFileMoved, isLeadOwed, workbenchLead } from "@/lib/workbenchLead"
 import { errorMessage } from "@/lib/utils"
 
 /** Poll interval while the backend extracts a PDF chat's text. */
@@ -35,14 +36,6 @@ export interface DocumentChat {
   select: (threadId: string) => void
   /** Start a new thread of the file on `model` (the shown thread's), null for its role's defaults. */
   reset: (model: ModelRef | null) => void
-}
-
-/** The lead of `chat`: the lines naming the file, then a ready PDF text's `Text:` line, then the LaTeX template sets' `Templates:` line. */
-function leadOf(named: string, chat: OpenedWorkbenchChat): string {
-  const lines = [named]
-  if (chat.pdfText?.state === "ready") lines.push(`Text: ${relativeIn(chat.cwd, chat.pdfText.path)}`)
-  if (chat.templates) lines.push(`Templates: ${chat.templates}`)
-  return lines.join("\n")
 }
 
 /**
@@ -85,7 +78,7 @@ export function useDocumentChat(path: string, lead: (cwd: string) => string, bin
     return () => { cancelled = true }
   }, [enabled, path, requested, shownId])
 
-  const owed = !!current && !!shownId && !leadSent.has(shownId) && (!current.hasUserMessage || current.link.moved.includes(shownId))
+  const owed = !!current && !!shownId && !leadSent.has(shownId) && isLeadOwed(current)
   const pdfText = current?.pdfText ?? null
   const pending = owed && pdfText?.state === "pending"
 
@@ -98,12 +91,12 @@ export function useDocumentChat(path: string, lead: (cwd: string) => string, bin
     }
   }, { intervalMs: PDF_TEXT_POLL_MS, active: enabled && pending, runWhileHidden: true })
 
-  const shownLead = owed && current && !pending ? leadOf(lead(current.cwd), current) : undefined
+  const shownLead = owed && current && !pending ? workbenchLead(lead(current.cwd), current) : undefined
 
   const onLeadSent = () => {
     if (!current || !shownId) return
     setLeadSent((sent) => new Set(sent).add(shownId))
-    if (!current.link.moved.includes(shownId)) return
+    if (!hasFileMoved(current)) return
     markWorkbenchChatInformed(path, shownId).then(
       (link) => setOpened((held) => (held?.path === path && held.chat.thread.threadId === shownId ? { path, chat: { ...held.chat, link } } : held)),
       (cause: unknown) => setFailure({ path, message: errorMessage(cause, "Could not update the chat of this file") }),

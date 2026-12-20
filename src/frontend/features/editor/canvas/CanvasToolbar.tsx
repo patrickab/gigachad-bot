@@ -1,8 +1,10 @@
+// The desktop canvas toolbar: ink tools with their colours and widths, the pointer tool, view and undo/redo controls.
 "use client"
 
 import { useCallback, useMemo, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react"
 import { Camera, CircleDashed, Eraser, Highlighter, PenLine, Redo2, Undo2, type LucideIcon } from "lucide-react"
-import { DEFAULT_PEN_COLOR, HIGHLIGHT_COLORS, PRESET_COLORS, inkColor, strokeWidth, type InkTool, type StrokeSize } from "@/features/editor/canvas/ink/canvasInk"
+import { HIGHLIGHT_COLORS, PRESET_COLORS, strokeWidth, type InkTool, type StrokeSize } from "@/features/editor/canvas/ink/canvasInk"
+import { DEFAULT_PEN_COLOR, inkColor } from "@/lib/drawing"
 import { useOutsidePress } from "@/hooks/useOutsidePress"
 import { cn } from "@/lib/utils"
 import { InTopBar, useHasTopBarSlot } from "@/features/navigation/TopBarSlots"

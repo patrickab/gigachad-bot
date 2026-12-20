@@ -1,7 +1,7 @@
 import type { OpenedWorkbenchChat, WorkbenchChatKind, WorkbenchPdfText } from "@/lib/client"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import type { PiInsertion } from "@/features/pi/PiComposer"
-import type { DocumentChat } from "../useDocumentChat"
+import type { DocumentChat } from "@/hooks/useDocumentChat"
 
 /** Thread `id` in `cwd`, on Pi's Haiku at thinking `low`. */
 export function threadSummary({ id, cwd, title = null, updatedAt = "2026-01-01T00:00:00Z" }: {

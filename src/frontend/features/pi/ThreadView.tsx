@@ -26,9 +26,11 @@ import { TurnQuestion } from "@/features/conversation/TurnQuestion"
 import { useOpenFile } from "@/features/editor/FilePanel"
 import {
   type LiveThreadState, type ContextUsage, type Dialog, type Harness, type Model, type ModelRef,
-  type OutgoingImage, type SendMode, type ThreadCommand, type ThreadSummary, fetchThreadCommands,
+  type OutgoingImage, type ThreadCommand, type ThreadSummary, fetchThreadCommands,
   type PiFileScope,
 } from "@/lib/client"
+import { modelRefFor, selectableHarnesses } from "@/lib/domain/threads"
+import { sendModeOf, withLead } from "@/lib/workbenchLead"
 import { SecretRequestCard } from "@/features/threads/SecretRequestCard"
 import { useHarnesses } from "@/features/threads/threadLists"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
@@ -56,24 +58,11 @@ export interface ThreadFollowUps {
 type Notice = { id: string; text: string; tone: "info" | "warning" | "error" }
 
 const NO_STATUS_LINES = {}
-const DEFAULT_THINKING = "medium"
 const SHELL_REFUSAL = "Shell commands (!) are not available in this chat"
 const OFFLINE_NOTICE = "Disconnected, retrying"
 
 function messageOf(reason: unknown): string {
   return reason instanceof Error ? reason.message : String(reason)
-}
-
-/** `level` if `levels` offers it, else medium, else the highest offered. Any level for a model without reasoning (Pi turns thinking off). */
-export function clampThinking(level: string, levels: string[]): string {
-  if (levels.length === 0 || levels.includes(level)) return level
-  return levels.includes("medium") ? "medium" : levels[levels.length - 1]
-}
-
-/** `text` led by `lead` and a blank line, unless there is no lead or `text` is a Pi command (`/name`), which must stay first. */
-export function withLead(text: string, lead: string | undefined): string {
-  if (!lead || text.trimStart().startsWith("/")) return text
-  return `${lead}\n\n${text}`
 }
 
 // ---- Model controls
@@ -83,17 +72,6 @@ export function piModelOf(harness: Harness, model: Model): PiModel {
   const slash = model.id.indexOf("/")
   if (slash <= 0) return { provider: harness.id, id: model.id, name: model.label }
   return { provider: model.id.slice(0, slash), id: model.id.slice(slash + 1), name: model.label }
-}
-
-/** `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without reasoning. */
-export function modelRefFor(harness: Harness, model: Model, thinking: string | null): ModelRef {
-  const levels = model.thinkingLevels
-  return { harness: harness.id, model: model.id, thinking: levels.length === 0 ? null : clampThinking(thinking ?? DEFAULT_THINKING, levels) }
-}
-
-/** Harnesses a thread may start on or switch to: available, with models. */
-export function selectableHarnesses(harnesses: Harness[]): Harness[] {
-  return harnesses.filter((harness) => harness.available !== false && harness.models.length > 0)
 }
 
 /**
@@ -169,12 +147,6 @@ function commandCallOf(text: string, commands: PiCommand[]): { name: string; arg
   const match = /^\/(\S+)\s*([\s\S]*)$/.exec(text.trim())
   if (!match || !commands.some((command) => command.name === match[1])) return null
   return { name: match[1], args: match[2] }
-}
-
-/** How a send is delivered: a new turn while idle, else steered into the running one or queued after it (Alt+Enter). */
-function sendModeOf(composerMode: PiSubmit["mode"], isRunning: boolean): SendMode {
-  if (!isRunning) return "prompt"
-  return composerMode === "followUp" ? "followUp" : "steer"
 }
 
 /** The composer's dialog for an open extension dialog; secret requests show as cards instead. */

@@ -1,3 +1,5 @@
+// Ink tools of the desktop canvas editor: pen and highlighter presets, stroke building from pointer samples, which pointer
+// draws or erases, and erasing. The ink's display colour and highlight layering live in `@/lib/drawing`.
 import { canvasEntityId } from "@/lib/domain/canvasDocument"
 import { inkPoint, penPressure, pointsBounds, type Bounds, type StrokeData } from "@/lib/drawing"
 
@@ -27,16 +29,9 @@ export function strokeWidth(size: StrokeSize, highlight: boolean): number {
   return highlight ? HIGHLIGHT_WIDTHS[size] : STROKE_WIDTHS[size]
 }
 
-/** Stored colour of the default pen, displayed in the theme's text colour. */
-export const DEFAULT_PEN_COLOR = "#000000"
 
 /** Eraser radius in screen px. */
 export const ERASER_RADIUS_PX = 15
-
-/** Display colour of stored ink. The default pen (stored black) follows the theme's text colour (--ink, as the selected sidebar file). */
-export function inkColor(color: string): string {
-  return color === DEFAULT_PEN_COLOR ? "var(--ink)" : color
-}
 
 /**
  * Preserve the latest position supplied by either coalesced input or pointerup. A
@@ -87,11 +82,6 @@ export function pointerInkRole(e: { pointerType: string; button: number; buttons
 /** New stroke of the given ink. */
 export function newStroke(points: number[][], { color, width, highlight }: { color: string; width: number; highlight: boolean }): StrokeData {
   return { id: canvasEntityId(), points, color, width, ...(highlight && { highlight: true }) }
-}
-
-/** Strokes split into the translucent highlight layer and the pen ink drawn over it. */
-export function splitHighlights<Stroke extends StrokeData>(strokes: readonly Stroke[]): { highlights: Stroke[]; pen: Stroke[] } {
-  return { highlights: strokes.filter((stroke) => stroke.highlight), pen: strokes.filter((stroke) => !stroke.highlight) }
 }
 
 // Committed strokes are immutable, so bounds are computed once per object, not per

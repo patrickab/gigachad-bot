@@ -1,10 +1,11 @@
+// Selection overlays of the desktop canvas: the lasso outline with its drag preview, the duplicate/delete buttons,
+// the in-progress lasso trace and the screenshot rectangle.
 "use client"
 
 import { Copy, Trash2 } from "lucide-react"
-import { inkColor } from "@/features/editor/canvas/ink/canvasInk"
 import type { Poly, SelBox } from "@/features/editor/canvas/selection/canvasSelection"
 import type { Point } from "@/lib/domain/edgeRouting"
-import { strokePath, type StrokeData } from "@/lib/drawing"
+import { inkColor, strokePath, type StrokeData } from "@/lib/drawing"
 
 interface CanvasSelectionOutlineProps {
   lasso: Poly

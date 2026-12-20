@@ -3,11 +3,10 @@
 
 import { loadFileViewerText } from "@/lib/client"
 import { HostScaleContext } from "@/contexts/HostScaleContext"
-import type { PlotFigure } from "@/lib/domain/types"
+import { plotFigureOf, type PlotFigure } from "@/lib/domain/types"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { PlotElement } from "@/components/content/PlotElement"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
-import { plotFigureOf } from "@/features/editor/useEditorView"
 import { useLoaded } from "@/hooks/useLoaded"
 
 // A document attachment is a read-only view of a generated chat artifact — a Mermaid

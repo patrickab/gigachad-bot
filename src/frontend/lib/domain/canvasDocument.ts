@@ -1,3 +1,6 @@
+// The canvas document model shared by the desktop editor, PDF annotations, exports and the phone viewer: its entities,
+// the server's per-entity mutation protocol, loading of saved (and legacy) canvases, diffing and undo history.
+// - Every entity carries a stable `id`; mutations, diffs and history all match by it
 import type { EdgeStyle } from "./edgeRouting"
 import type { StrokeData } from "@/lib/drawing"
 
@@ -122,6 +125,25 @@ export interface CanvasAcceptedBatch {
 export interface CanvasSnapshot {
   revision: number
   document: CanvasDocument
+}
+
+/** Apply upserts and deletes in order to a copy of `document`, touching only affected collections. */
+export function applyCanvasMutations(document: CanvasDocument, mutations: CanvasMutation[]): CanvasDocument {
+  const next = { ...document }
+  for (const change of mutations) {
+    const collection = KIND_COLLECTION[change.entity]
+    const values = [...(next[collection] as { id: string }[])]
+    const index = values.findIndex((value) => value.id === change.id)
+    if (change.kind === "delete") {
+      if (index !== -1) values.splice(index, 1)
+    } else if (index === -1) {
+      values.push({ ...change.value, id: change.id })
+    } else {
+      values[index] = { ...change.value, id: change.id }
+    }
+    ;(next as Record<CanvasCollection, unknown>)[collection] = values
+  }
+  return next
 }
 
 export function emptyCanvasDoc(): CanvasDocument {

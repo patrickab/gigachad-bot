@@ -1,3 +1,5 @@
+// Serializes LaTeX builds: one at a time, extra triggers during a build collapse into one follow-up (used by `hooks/useLatexBuild`).
+
 /**
  * Run `build` one at a time. The returned trigger resolves once a build that started after the call has finished.
  *

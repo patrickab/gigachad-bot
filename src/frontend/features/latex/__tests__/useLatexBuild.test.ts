@@ -21,7 +21,7 @@ vi.mock("@/hooks/useFollowFiles", () => ({
   },
 }))
 
-import { useLatexBuild } from "../useLatexBuild"
+import { useLatexBuild } from "@/hooks/useLatexBuild"
 
 const FOLDER = "/data/workbench/latex/proj/paper"
 const OLD = `${FOLDER}/paper.tex`

@@ -5,31 +5,7 @@
 
 import { TerminalSquare } from "lucide-react"
 import { registerUiPartRenderer } from "@/features/threads/renderers"
-import { isRecord } from "@/lib/utils"
-
-const SHELL_TOOL = "shell"
-
-interface ShellRun {
-  command: string
-  output: string
-  /** Null when the run was killed for its timeout. */
-  exitCode: number | null
-  truncated: boolean
-  context: boolean
-  contextPending: boolean
-}
-
-function shellRunOf(content: unknown): ShellRun | null {
-  if (!isRecord(content) || typeof content.command !== "string") return null
-  return {
-    command: content.command,
-    output: typeof content.output === "string" ? content.output : "",
-    exitCode: typeof content.exitCode === "number" ? content.exitCode : null,
-    truncated: content.truncated === true,
-    context: content.context === true,
-    contextPending: content.contextPending === true,
-  }
-}
+import { SHELL_UI_PART_TOOL, shellRunOf, type ShellRun } from "@/lib/domain/threads"
 
 /** The quiet notes under a run: how it ended when not cleanly, a cut output, and what the model gets of it. */
 function runNotes(run: ShellRun): string[] {
@@ -49,7 +25,7 @@ function ShellOutput({ run }: { run: ShellRun }) {
   )
 }
 
-registerUiPartRenderer(SHELL_TOOL, (part, next) => {
+registerUiPartRenderer(SHELL_UI_PART_TOOL, (part, next) => {
   const run = shellRunOf(part.content)
   return run ? <ShellOutput run={run} /> : next()
 })

@@ -1,3 +1,6 @@
+// Freehand ink shared by every canvas surface (desktop editor, PDF annotations, phone viewer, exports): stroke data,
+// outline paths, stored point precision, bounds, the display colour of stored ink and its highlight layering.
+// - Stroke outlines are cached per stroke object: committed strokes must stay immutable
 import { getStroke } from "perfect-freehand"
 
 export interface StrokeData {
@@ -21,6 +24,19 @@ export function pointInPolygon(x: number, y: number, poly: [number, number][]): 
     if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
   }
   return inside
+}
+
+/** Stored colour of the default pen, displayed in the theme's text colour. */
+export const DEFAULT_PEN_COLOR = "#000000"
+
+/** Display colour of stored ink. The default pen (stored black) follows the theme's text colour (--ink, as the selected sidebar file). */
+export function inkColor(color: string): string {
+  return color === DEFAULT_PEN_COLOR ? "var(--ink)" : color
+}
+
+/** Strokes split into the translucent highlight layer and the pen ink drawn over it. */
+export function splitHighlights<Stroke extends StrokeData>(strokes: readonly Stroke[]): { highlights: Stroke[]; pen: Stroke[] } {
+  return { highlights: strokes.filter((stroke) => stroke.highlight), pen: strokes.filter((stroke) => !stroke.highlight) }
 }
 
 export const STROKE_OPTIONS = {

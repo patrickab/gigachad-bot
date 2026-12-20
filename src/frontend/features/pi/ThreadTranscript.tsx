@@ -46,6 +46,7 @@ import "./ShellOutput"
 import "./SubagentMessages"
 import "./VideoPreview"
 import { isSilentShellNotice } from "./ShellNotices"
+import { piCustomText } from "@/lib/domain/threads"
 import type { Attachment } from "@/lib/domain/types"
 import { resolveLocalFileHref } from "@/lib/fileLinks"
 import { isRecord } from "@/lib/utils"
@@ -114,13 +115,6 @@ function toolRunOf(item: ToolCallItem, isTurnRunning: boolean): ToolRun | undefi
   return { result: { content: [{ type: "text", text: item.result.content }] }, isError: item.result.isError, running: false }
 }
 
-/** The text of a Pi custom message's `content`: a string, or the text blocks of a block list. */
-function customText(content: unknown): string {
-  if (typeof content === "string") return content
-  if (!Array.isArray(content)) return ""
-  return content.flatMap((block) => (isRecord(block) && block.type === "text" && typeof block.text === "string" ? [block.text] : [])).join("\n")
-}
-
 /** A background session that ended well stays out of the transcript, as in the Pi tab. */
 function isSilentShellItem(item: HarnessItem): boolean {
   if (item.type !== "custom/interactive-shell-transfer" || !isRecord(item.payload)) return false
@@ -130,7 +124,7 @@ function isSilentShellItem(item: HarnessItem): boolean {
 /** A harness item no renderer took: a displayed Pi `custom/*` message's text, nothing else. */
 function unrenderedHarnessItem(item: HarnessItem, fileLinks: FileLinks): ReactNode {
   if (!item.type.startsWith("custom/") || !isRecord(item.payload) || item.payload.display === false) return null
-  const text = customText(item.payload.content)
+  const text = piCustomText(item.payload.content)
   return text ? <LaTeXMarkdown content={text} fileLinks={fileLinks} /> : null
 }
 

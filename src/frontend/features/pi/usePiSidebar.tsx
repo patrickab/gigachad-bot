@@ -5,13 +5,15 @@
 // - Deleting a thread also forgets its composer draft and chips, so they do not stay in `localStorage`
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { Bot, Pin, PinOff } from "lucide-react"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
-import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
+import { StatusDot } from "@/components/ui/StatusDot"
 import { itemOf, newPiItem, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { forgetComposerDraft, piDraftKey } from "@/features/chat/composer/useComposerDraft"
-import { useSessionRows, useSessionStatuses, useThreadSessionStatus } from "@/features/threads/threadSessions"
+import {
+  sessionGroupMark, sessionStatusMark, useNowUntil, useSessionRows, useSessionStatuses, useThreadSessionStatus, type SessionStatusMark,
+} from "@/features/threads/threadSessions"
 import { useResource } from "@/features/threads/useResource"
 import {
   createResource, deleteSessionRow, fetchPiRepositories, pinSessionRow, sessionForest, threadOfRow,
@@ -82,61 +84,16 @@ export function unmountedPiWorkspaces(rows: readonly SessionRow[], repositoryOf:
   return [...groups.values()].sort((left, right) => PATH_COLLATOR.compare(left.label, right.label))
 }
 
-/** A session's dot: its tone, whether only its ring shows, and its accessible name. */
-export interface PiStatusMark {
-  tone: StatusTone
-  hollow: boolean
-  label: string
-}
-
-type MarkedStatus = Pick<SessionStatus, "running" | "waiting" | "unread"> & Partial<Pick<SessionStatus, "failed" | "cachedUntil">>
-
-/**
- * The dot of a session's state at `now`, null while idle, read and cold.
- *
- * - Waiting, running (pulsing) and failed win
- * - Otherwise filled means unread, hollow read; green means ready: the prompt cache is warm, so going on is cheap
- */
-export function piStatusMark(status: MarkedStatus, now = Date.now()): PiStatusMark | null {
-  if (status.waiting) return { tone: "attention", hollow: false, label: "Waiting" }
-  if (status.running) return { tone: "active", hollow: false, label: "Running" }
-  if (status.failed) return { tone: "error", hollow: false, label: "Failed" }
-  const ready = status.cachedUntil !== undefined && status.cachedUntil > now
-  if (status.unread) return ready ? { tone: "done", hollow: false, label: "Unread, ready" } : { tone: "ready", hollow: false, label: "Unread" }
-  return ready ? { tone: "done", hollow: true, label: "Ready" } : null
-}
-
-/** Rank of a mark for the one a group of sessions shows: what needs the user first. */
-const MARK_RANK = ["Waiting", "Running", "Failed", "Unread, ready", "Unread", "Ready"]
-
-/** The most pressing mark of `statuses` at `now`, null when none has one. */
-export function piGroupMark(statuses: readonly MarkedStatus[], now = Date.now()): PiStatusMark | null {
-  const marks = statuses.map((status) => piStatusMark(status, now)).filter((mark) => mark !== null)
-  return marks.sort((left, right) => MARK_RANK.indexOf(left.label) - MARK_RANK.indexOf(right.label))[0] ?? null
-}
-
-/** The current time, moved on when the earliest of `untils` still ahead passes, so a warm cache turns cold on screen. */
-export function useNowUntil(untils: readonly (number | undefined)[]): number {
-  const [now, setNow] = useState(Date.now)
-  const next = Math.min(...untils.filter((until): until is number => until !== undefined && until > now))
-  useEffect(() => {
-    if (!Number.isFinite(next)) return
-    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(next - Date.now() + 50, 2 ** 31 - 1))
-    return () => window.clearTimeout(timer)
-  }, [next])
-  return now
-}
-
-function MarkDot({ mark }: { mark: PiStatusMark | null }) {
+function MarkDot({ mark }: { mark: SessionStatusMark | null }) {
   return mark ? <span role="img" aria-label={mark.label} className="flex items-center"><StatusDot tone={mark.tone} hollow={mark.hollow} /></span> : null
 }
 
-/** The dot of `status` (`piStatusMark`), turning cold on screen when its cache does. */
+/** The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does. */
 export function PiStatusDot({ status }: { status: SessionStatus }) {
-  return <MarkDot mark={piStatusMark(status, useNowUntil([status.cachedUntil]))} />
+  return <MarkDot mark={sessionStatusMark(status, useNowUntil([status.cachedUntil]))} />
 }
 
-/** The live dot of thread `threadId` (`piStatusMark`). */
+/** The live dot of thread `threadId` (`sessionStatusMark`). */
 export function PiSessionDot({ threadId }: { threadId: string }) {
   return <PiStatusDot status={useThreadSessionStatus(threadId)} />
 }
@@ -146,9 +103,9 @@ export function usePiThreadUnread(threadId: string | null): boolean {
   return useThreadSessionStatus(threadId).unread
 }
 
-/** The most pressing dot of `statuses` (`piGroupMark`), e.g. on a Sessions section. */
+/** The most pressing dot of `statuses` (`sessionGroupMark`), e.g. on a Sessions section. */
 export function PiSessionsDot({ statuses }: { statuses: readonly SessionStatus[] }) {
-  return <MarkDot mark={piGroupMark(statuses, useNowUntil(statuses.map((status) => status.cachedUntil)))} />
+  return <MarkDot mark={sessionGroupMark(statuses, useNowUntil(statuses.map((status) => status.cachedUntil)))} />
 }
 
 /** Row end of a session: worktree branch, pin, state dot. */

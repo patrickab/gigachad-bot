@@ -1,4 +1,5 @@
 // Builds a LaTeX project's root on demand and whenever a file in its folder changes; builds never overlap.
+// Shared by the desktop LaTeX workbench (`features/latex`) and the phone's document view (`features/mobile/workbench`).
 "use client"
 
 import { useCallback, useMemo, useState } from "react"
@@ -6,7 +7,7 @@ import { useFollowFiles } from "@/hooks/useFollowFiles"
 import { ApiError, buildLatex, fileViewerRawUrl } from "@/lib/client"
 import type { LatexBuild } from "@/lib/domain/latex"
 import { errorMessage } from "@/lib/utils"
-import { createBuildQueue } from "./latexBuild"
+import { createBuildQueue } from "@/lib/latexBuildQueue"
 
 const SERVICE_UNAVAILABLE = 503
 
