@@ -43,6 +43,7 @@ export const CAPABILITIES: ReadonlySet<Capability> = new Set([
   "queue",
   "structuredOutput",
   "contextInjection",
+  "images",
 ]);
 
 /** Per bare harness id, capabilities of a group's `CAPABILITIES` that harness does not declare. */
@@ -79,8 +80,10 @@ export async function send(
   const schemaFields = input.outputSchema === undefined ? {} : { outputSchema: input.outputSchema };
   const message = messageOf(input);
   const activeRun = runs.find(isRunActive);
-  const dispatch = (dispatchMode: DispatchMode, messageId: string) =>
-    dispatchMessage(wire, { ...schemaFields, ...message, threadId: id, messageId, dispatchMode });
+  const dispatch = async (dispatchMode: DispatchMode, messageId: string) => {
+    const attachments = await persistedImages(wire, id, messageId, input);
+    return dispatchMessage(wire, { ...schemaFields, ...message, attachments, threadId: id, messageId, dispatchMode });
+  };
 
   if (activeRun === undefined) {
     await cancelRuns(wire, id, runs.filter(isRunHeld));
@@ -150,6 +153,7 @@ function dispatchMessage(
     messageId: string;
     text: string;
     context?: T3MessageContext;
+    attachments: readonly unknown[];
     dispatchMode: DispatchMode;
   },
 ): Promise<unknown> {
@@ -162,7 +166,6 @@ function dispatchMessage(
       ...(titleSeed === "" ? {} : { titleSeed }),
       type: "message.dispatch",
       commandId: crypto.randomUUID(),
-      attachments: [],
       ...(isQueued ? { explicitQueue: true } : {}),
     }),
   );
@@ -222,7 +225,37 @@ function capabilitiesUsedBy(input: SendInput): Capability[] {
   return usage.filter(([, isUsed]) => isUsed).map(([capability]) => capability);
 }
 
-/** The message's text and context as the fork takes them; only called once images are ruled out. */
+/**
+ * Stores the message's images on the fork for message `messageId` and answers its attachment records for
+ * `message.dispatch`; none for a text-only message.
+ */
+async function persistedImages(
+  wire: Wire,
+  threadId: SessionId,
+  messageId: string,
+  input: SendInput,
+): Promise<readonly unknown[]> {
+  const uploads = input.message.flatMap((part, index) =>
+    part.type === "image"
+      ? [
+          {
+            type: "image",
+            name: `image-${index + 1}.${part.mimeType.split("/")[1] ?? "png"}`,
+            mimeType: part.mimeType,
+            sizeBytes: part.data.byteLength,
+            dataUrl: `data:${part.mimeType};base64,${Buffer.from(part.data).toString("base64")}`,
+          },
+        ]
+      : [],
+  );
+  if (uploads.length === 0) return [];
+  const result = await translatingWireErrors(
+    wire.call<{ attachments: unknown[] }>("assets.persistChatAttachments", { threadId, messageId, attachments: uploads }),
+  );
+  return result.attachments;
+}
+
+/** The message's text and context as the fork takes them; images go out as attachments (`persistedImages`). */
 function messageOf(input: SendInput): { text: string; context?: T3MessageContext } {
   const text = input.message.map((part) => (part.type === "text" ? part.text : "")).join("\n");
   const context = input.context ?? [];
