@@ -100,7 +100,7 @@ async def test_import_session_sends_the_pi_harness_and_absolute_path(monkeypatch
 
     summary = await engine.import_session(tmp_path / "session.jsonl")
 
-    assert fake.args_of("importNative") == [[{"harness": "pi", "path": str(tmp_path / "session.jsonl")}]]
+    assert fake.args_of("importNative") == [[{"harness": "pi-bare", "path": str(tmp_path / "session.jsonl"), "role": "coding"}]]
     assert summary.thread_id == THREAD_ID
 
 

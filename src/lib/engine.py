@@ -368,9 +368,13 @@ async def create_thread(
     return await _thread_summary(session)
 
 
+IMPORT_ROLE = "coding"
+"""The role an imported Pi session continues with: the interactive coding role, as a new Pi tab thread gets."""
+
+
 async def import_session(file: Path) -> ThreadSummary:
     """A continuable thread from the Pi-format session *file* (left untouched)."""
-    request: dict[str, JsonValue] = {"harness": "pi", "path": str(file.resolve())}
+    request: dict[str, JsonValue] = {"harness": "pi-bare", "path": str(file.resolve()), "role": IMPORT_ROLE}
     session = await _call_as(_Session, "importNative", request, timeout=HARNESS_TIMEOUT_SECONDS)
     return await _thread_summary(session)
 

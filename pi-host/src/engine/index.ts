@@ -126,7 +126,12 @@ export function createEngineBridge(connect: () => Promise<Engine> = connectEngin
 
   async function call(request: Request): Promise<Response> {
     const { method, args } = parseCall(await readJson(request));
-    const result = method === "createSession" ? await createSession(args) : await callEngine(method, args);
+    const result =
+      method === "createSession"
+        ? await createSession(args)
+        : method === "importNative"
+          ? await importNative(args)
+          : await callEngine(method, args);
     return new Response(encodeJson({ result: result ?? null }), { headers: { "content-type": "application/json" } });
   }
 
@@ -142,6 +147,26 @@ export function createEngineBridge(connect: () => Promise<Engine> = connectEngin
     let session: SessionSummary;
     try {
       session = (await invoke(await engine(), "createSession", [input, ...args.slice(1)])) as SessionSummary;
+    } catch (error) {
+      await grant?.revoke();
+      throw error;
+    }
+    await grant?.bind(session.id);
+    return session;
+  }
+
+  /** `importNative` with an optional `role` turned into the agent definition, as `createSession` does. */
+  async function importNative(args: unknown[]): Promise<unknown> {
+    const input = args[0];
+    if (!isRecord(input)) throw new EngineError("invalid_input", "importNative expects an object");
+    const { role, ...request } = input;
+    if (role === undefined || role === null) return callEngine("importNative", [request]);
+    if (typeof request.path !== "string") throw new EngineError("invalid_input", "importNative expects a path string");
+    const workspace = await sessionWorkspace(request.path);
+    const { input: defined, grant } = await roleSession(role, { harness: request.harness, workspace }, rolesDirectory, toolServer);
+    let session: SessionSummary;
+    try {
+      session = (await invoke(await engine(), "importNative", [{ ...request, agent: defined.agent }])) as SessionSummary;
     } catch (error) {
       await grant?.revoke();
       throw error;
@@ -288,6 +313,19 @@ async function definedSession(
     throw new EngineError("invalid_input", "createSession with role null needs a harness: no role defaults to take it from");
   }
   return { input: { ...request, agent: EMPTY_DEFINITION } };
+}
+
+/** The `cwd` of the Pi session file at `path`, read from its header line. */
+async function sessionWorkspace(path: string): Promise<string> {
+  const firstLine = (await Bun.file(path).text()).split("\n", 1)[0] ?? "";
+  let header: unknown;
+  try {
+    header = JSON.parse(firstLine);
+  } catch {
+    throw new EngineError("invalid_input", `${path} has no session header`);
+  }
+  if (!isRecord(header) || typeof header.cwd !== "string") throw new EngineError("invalid_input", `${path} names no cwd`);
+  return header.cwd;
 }
 
 function withImageBytes(input: unknown): unknown {
