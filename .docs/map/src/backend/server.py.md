@@ -58,15 +58,16 @@ FastAPI app assembly: middleware, routers and lifespan of the backend. Works wit
 - [`src/lib/process_owner.py`](../lib/process_owner.py.md)
 - [`src/lib/repository_index.py`](../lib/repository_index.py.md)
 - [`src/lib/upstream.py`](../lib/upstream.py.md)
+- [`src/lib/usage_report.py`](../lib/usage_report.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:78` |
-| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:114` |
-| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:142-143` |
-| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:89-111` |
+| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:116` |
+| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:144-145` |
+| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:89-113` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:68` |
 | [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:81-85` |
 
@@ -80,7 +81,7 @@ DEFAULT_EXECUTOR_WORKERS
 
 <a id="interface-app"></a>
 
-**`app`** · `src/backend/server.py:114` · constant · ×0 files · ×0 uses
+**`app`** · `src/backend/server.py:116` · constant · ×0 files · ×0 uses
 
 ```python
 app
@@ -88,7 +89,7 @@ app
 
 <a id="interface-healthz"></a>
 
-**`healthz`** · `src/backend/server.py:142-143` · function · ×0 files · ×0 uses
+**`healthz`** · `src/backend/server.py:144-145` · function · ×0 files · ×0 uses
 
 ```python
 async def healthz() -> dict[str, str]
@@ -96,7 +97,7 @@ async def healthz() -> dict[str, str]
 
 <a id="interface-lifespan"></a>
 
-**`lifespan`** · `src/backend/server.py:89-111` · function · ×0 files · ×0 uses
+**`lifespan`** · `src/backend/server.py:89-113` · function · ×0 files · ×0 uses
 
 ```python
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]

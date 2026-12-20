@@ -60,7 +60,8 @@
 │       ├── 0026_thread_side_questions.sql        The Pi tab's /btw side questions: each is a hidden fork of a thread (contract thread-tab-parts, "Side-question…
 │       ├── 0027_thread_tool_status.sql           Status lines tool servers set on agent threads (pi-host's tool-server `status` items), written only by…
 │       ├── 0027_user_settings.sql                Per-user settings (`lib/user_settings.py`): only the settings the user changed, keyed by setting name; the frontend…
-│       └── 0028_thread_factory_sessions.sql      Factory agent sessions (coder, scout, reviewer, …) imported as engine threads: kept for later analysis, hidden from…
+│       ├── 0028_thread_factory_sessions.sql      Factory agent sessions (coder, scout, reviewer, …) imported as engine threads: kept for later analysis, hidden from…
+│       └── 0029_usage_records.sql                Token and cost usage read from every harness's session files (Pi, OMP, Claude Code, Codex): the usage dashboard's data.…
 ├── deploy/                                       ?
 │   ├── backup-learnharness.sh                    Backs up learn mode's LearnHarness data, or restores one backup into an empty home.
 │   ├── gigachad-bot-learnharness-backup.service  ?
@@ -128,6 +129,7 @@
 │   ├── src/                                      Source of pi-host, the Bun service for the completion gateway, the engine bridge, the tool server and browser streams.
 │   │   ├── auth.ts                               Loads pi-host's two bearer tokens and checks Origin and token on every request.
 │   │   ├── engine/                               ?
+│   │   │   ├── factoryGrants.ts                  Threads' grants on agent-factory's tool server (contract thread-supervisor, sections 1 and 3), held through the…
 │   │   │   ├── index.ts                          Serves harness-bridge's Engine (the t3 engine) to the backend: one HTTP call route, an image route and an event socket.
 │   │   │   └── roleDefinition.ts                 Builds `createSession`'s input from a named role file (contract role-files): its agent definition and, without a…
 │   │   ├── gateway/                              ?
@@ -142,7 +144,7 @@
 │   │   │   ├── request.ts                        OpenAI request -> pi-ai context and stream options.
 │   │   │   ├── response.ts                       pi-ai results -> OpenAI chat-completion bodies and SSE chunks.
 │   │   │   ├── runtime.ts                        Pi's model runtime for the gateway and /usage: Pi's registry, `auth.json` and token refresh.
-│   │   │   └── usage.ts                          `GET /usage`: the Anthropic subscription quota, cached process-wide for 60 s.
+│   │   │   └── usage.ts                          `GET /usage`: the subscription quota of every configured provider, cached process-wide for 60 s.
 │   │   ├── json.ts                               True for a plain JSON object (not null, not an array).
 │   │   ├── server.ts                             pi-host's Bun HTTP+WS server entry: auth, then the gateway, engine bridge, tool server and browser stream routes.
 │   │   └── tools/                                ?
@@ -163,6 +165,7 @@
 ├── redeploy.sh                                   The one production deploy entry point, from a clean environment (`env -i`), so nothing inherited from the calling shell…
 ├── roles/                                        Agent role files: each thread's default harness, model, tools, extensions and context, read by pi-host's engine bridge.
 │   ├── coding.role.md                            ?
+│   ├── supervisor.role.md                        ?
 │   ├── workbench-canvas.role.md                  ?
 │   ├── workbench-latex.role.md                   ?
 │   ├── workbench-markdown.role.md                ?
@@ -690,6 +693,7 @@
 │   │   │   │   ├── TabPicker.tsx                 The tab picker (Space): every open tab grouped by project and category, with switch, close and new-tab actions and a…
 │   │   │   │   ├── TopBar.tsx                    The floating single-row top bar and its control containers (`TopBarPill`, `TopBarTransparent`).
 │   │   │   │   ├── TopBarSlots.tsx               ?
+│   │   │   │   ├── UsageDashboard.tsx            ?
 │   │   │   │   ├── tabs.ts                       Pure tab logic of the tab manager: new tabs, follow-ups to project moves and file renames, which open tab already shows…
 │   │   │   │   ├── useArchivedDirectories.ts     ?
 │   │   │   │   ├── useCodeMounts.ts              The Code section's data: the file mounts' tree, worktrees, git status and archive state, and each workspace's Pi…
@@ -961,6 +965,7 @@
 │   │   │   │   ├── projects.ts                   Project wire types (aliases of the backend's schema, a few fields narrowed for the UI) and project lookups.
 │   │   │   │   ├── threads.ts                    Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-api) and the thread socket's frames.
 │   │   │   │   ├── types.ts                      The frontend's shared domain types: chat usage and messages, model catalogs, workspace views (Pi, learn) and the shapes…
+│   │   │   │   ├── usageReport.ts                Usage dashboard report, the shape `GET /api/threads/usage/report` returns (`src/lib/usage_report.py`). Adapted from…
 │   │   │   │   ├── viewport.ts                   ?
 │   │   │   │   └── workbench.ts                  Decides which files open in the workbench: .tex/.bib/.sty/.cls are LaTeX, .md is Markdown, notes excluded.
 │   │   │   ├── download.ts                       Saves a generated file (PDF, Markdown) to the user's device, in the browser and in the desktop app alike.
@@ -1120,7 +1125,7 @@
 │       ├── prompts/                              ?
 │       │   ├── __init__.py                       ?
 │       │   └── non_user_prompts.py               ruff: noqa
-│       ├── provider_usage.py                     Subscription rate-limit usage of Pi's login, read from pi-host's `/usage`.
+│       ├── provider_usage.py                     Subscription quota usage of Pi's logins, read from pi-host's `/usage`.
 │       ├── pty_process.py                        A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on close.
 │       ├── reasoning_levels.py                   Which `reasoning_effort` levels a model accepts, read from the gateway's `/v1/models` `thinking_levels`.
 │       ├── references.py                         What stored items reference, and the cleanup every delete runs to drop derived data nothing references any more.
@@ -1146,6 +1151,7 @@
 │       ├── tools.py                              Bind Gigachad's built-in tools to the generic one-call runtime.
 │       ├── ttl_cache.py                          A single value cached for a fixed number of seconds.
 │       ├── upstream.py                           Shared HTTP plumbing of the server-to-server adapters (LearnHarness, the factory engine, C4, the Jupyter Server).
+│       ├── usage_report.py                       Token and cost usage across every harness's session files, for the usage dashboard.
 │       ├── user_settings.py                      Per-user settings: what follows a user to every device, kept in the `users.settings` jsonb column.
 │       ├── web_search.py                         Plan queries and retrieve citation-ready Brave evidence.
 │       ├── wiki_links.py                         Obsidian-style markdown to standard markdown: `![[embed]]`, `[[link]]` and relative images point at mounted files.

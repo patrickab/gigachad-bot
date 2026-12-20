@@ -102,7 +102,7 @@ The frontend's shared domain types: chat usage and messages, model catalogs, wor
 | [`ModelDefaults`](#interface-ModelDefaults) | type | ×4 | ×10 |  | `src/frontend/lib/domain/types.ts:191` |
 | [`plotFigureOf`](#interface-plotFigureOf) | function | ×4 | ×4 | The figure a `.json` document holds, null when it holds none. | `src/frontend/lib/domain/types.ts:69-81` |
 | [`PiCatalog`](#interface-PiCatalog) | type | ×3 | ×4 |  | `src/frontend/lib/domain/types.ts:195` |
-| [`ProviderUsageReport`](#interface-ProviderUsageReport) | type | ×3 | ×3 |  | `src/frontend/lib/domain/types.ts:199` |
+| [`ProviderUsageReport`](#interface-ProviderUsageReport) | type | ×3 | ×4 |  | `src/frontend/lib/domain/types.ts:199` |
 | [`PiView`](#interface-PiView) | type | ×2 | ×3 | What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null… | `src/frontend/lib/domain/types.ts:208-210` |
 | [`PromptMeta`](#interface-PromptMeta) | type | ×2 | ×5 |  | `src/frontend/lib/domain/types.ts:201` |
 | [`ToolName`](#interface-ToolName) | type | ×2 | ×9 | The tools this build can actually offer the model. | `src/frontend/lib/domain/types.ts:37` |
@@ -242,7 +242,7 @@ export type PiCatalog
 
 <a id="interface-ProviderUsageReport"></a>
 
-**`ProviderUsageReport`** · `src/frontend/lib/domain/types.ts:199` · type · ×3 files · ×3 uses
+**`ProviderUsageReport`** · `src/frontend/lib/domain/types.ts:199` · type · ×3 files · ×4 uses
 
 ```ts
 export type ProviderUsageReport

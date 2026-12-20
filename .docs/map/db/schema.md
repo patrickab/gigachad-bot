@@ -40,3 +40,4 @@
 | [`0027_thread_tool_status.sql`](schema/0027_thread_tool_status.sql.md)                   | Status lines tool servers set on agent threads (pi-host's tool-server `status` items), written only by… |
 | [`0027_user_settings.sql`](schema/0027_user_settings.sql.md)                             | Per-user settings (`lib/user_settings.py`): only the settings the user changed, keyed by setting name; the frontend… |
 | [`0028_thread_factory_sessions.sql`](schema/0028_thread_factory_sessions.sql.md)         | Factory agent sessions (coder, scout, reviewer, …) imported as engine threads: kept for later analysis, hidden from… |
+| [`0029_usage_records.sql`](schema/0029_usage_records.sql.md)                             | Token and cost usage read from every harness's session files (Pi, OMP, Claude Code, Codex): the usage dashboard's data.… |

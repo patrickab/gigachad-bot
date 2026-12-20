@@ -20,12 +20,12 @@ Bounds the app's startup reads, reports failures in one banner and retries them 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StartupReadProvider`](#interface-StartupReadProvider) | function | ×1 | ×2 | Surface failed startup reads without replacing or remounting the workspace. | `src/frontend/contexts/StartupReadContext.tsx:16-45` |
-| [`useStartupRead`](#interface-useStartupRead) | function | ×1 | ×1 | Bound one startup read and retry it without resetting its consumer's state. Keep `load` stable. | `src/frontend/contexts/StartupReadContext.tsx:48-110` |
+| [`StartupReadProvider`](#interface-StartupReadProvider) | function | ×1 | ×2 | Surface failed startup reads without replacing or remounting the workspace. | `src/frontend/contexts/StartupReadContext.tsx:18-47` |
+| [`useStartupRead`](#interface-useStartupRead) | function | ×1 | ×1 | Bound one startup read and retry it without resetting its consumer's state. Keep `load` stable. | `src/frontend/contexts/StartupReadContext.tsx:50-121` |
 
 <a id="interface-StartupReadProvider"></a>
 
-**`StartupReadProvider`** · `src/frontend/contexts/StartupReadContext.tsx:16-45` · function · ×1 files · ×2 uses
+**`StartupReadProvider`** · `src/frontend/contexts/StartupReadContext.tsx:18-47` · function · ×1 files · ×2 uses
 
 ```tsx
 export function StartupReadProvider({ children }: { children: ReactNode })
@@ -35,7 +35,7 @@ Surface failed startup reads without replacing or remounting the workspace.
 
 <a id="interface-useStartupRead"></a>
 
-**`useStartupRead`** · `src/frontend/contexts/StartupReadContext.tsx:48-110` · function · ×1 files · ×1 uses
+**`useStartupRead`** · `src/frontend/contexts/StartupReadContext.tsx:50-121` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useStartupRead<T>(label: string, load: (signal: AbortSignal) => Promise<T>, apply: (value: T) => void, enabled = true)

@@ -90,14 +90,14 @@
 | [`NeovimSetting`](contexts/SettingsContext.tsx.md#interface-NeovimSetting) | interface | ×1 | ×1 |  | `src/frontend/contexts/SettingsContext.tsx:47-53` |
 | [`ProjectProvider`](contexts/ProjectContext.tsx.md#interface-ProjectProvider) | function | ×1 | ×2 | Binds the project mutations to the shared project list. Which project a chat belongs to is the tab's `projectSlug`,… | `src/frontend/contexts/ProjectContext.tsx:54-88` |
 | [`SettingsProvider`](contexts/SettingsContext.tsx.md#interface-SettingsProvider) | function | ×1 | ×2 | Owns the defaults new tabs inherit, derived from the shared backend config. | `src/frontend/contexts/SettingsContext.tsx:91-113` |
-| [`StartupReadProvider`](contexts/StartupReadContext.tsx.md#interface-StartupReadProvider) | function | ×1 | ×2 | Surface failed startup reads without replacing or remounting the workspace. | `src/frontend/contexts/StartupReadContext.tsx:16-45` |
+| [`StartupReadProvider`](contexts/StartupReadContext.tsx.md#interface-StartupReadProvider) | function | ×1 | ×2 | Surface failed startup reads without replacing or remounting the workspace. | `src/frontend/contexts/StartupReadContext.tsx:18-47` |
 | [`TabActions`](contexts/TabContext.tsx.md#interface-TabActions) | interface | ×1 | ×1 | Actions bound to one tab; each is stable for the tab's lifetime. | `src/frontend/contexts/TabContext.tsx:110-121` |
 | [`TabContext`](contexts/TabContext.tsx.md#interface-TabContext) | constant | ×1 | ×2 |  | `src/frontend/contexts/TabContext.tsx:129` |
 | [`TabContextValue`](contexts/TabContext.tsx.md#interface-TabContextValue) | interface | ×1 | ×2 |  | `src/frontend/contexts/TabContext.tsx:123-127` |
 | [`UndoDeleteProvider`](contexts/UndoDeleteContext.tsx.md#interface-UndoDeleteProvider) | function | ×1 | ×2 | Owns the single undoable deletion and renders its notice (Undo, progress, or the refusal). | `src/frontend/contexts/UndoDeleteContext.tsx:26-96` |
 | [`tabWorkingDirectory`](contexts/tabWorkingDirectory.ts.md#interface-tabWorkingDirectory) | function | ×1 | ×1 | The working directory of tab `tabId`: the folder of the project its surface shows, undefined when it shows none. Read… | `src/frontend/contexts/tabWorkingDirectory.ts:19-21` |
 | [`useIsPeeked`](contexts/TabContext.tsx.md#interface-useIsPeeked) | function | ×1 | ×1 | Whether the tab picker previews the enclosing tab, never the frontmost one. | `src/frontend/contexts/TabContext.tsx:161-164` |
-| [`useStartupRead`](contexts/StartupReadContext.tsx.md#interface-useStartupRead) | function | ×1 | ×1 | Bound one startup read and retry it without resetting its consumer's state. Keep `load` stable. | `src/frontend/contexts/StartupReadContext.tsx:48-110` |
+| [`useStartupRead`](contexts/StartupReadContext.tsx.md#interface-useStartupRead) | function | ×1 | ×1 | Bound one startup read and retry it without resetting its consumer's state. Keep `load` stable. | `src/frontend/contexts/StartupReadContext.tsx:50-121` |
 | [`useWorkingDirectory`](contexts/tabWorkingDirectory.ts.md#interface-useWorkingDirectory) | function | ×1 | ×1 | The working directory of tab `tabId` for rendering: re-renders when it changes, undefined without a tab or a claim. | `src/frontend/contexts/tabWorkingDirectory.ts:24-27` |
 
 **`WorkspaceItem`** · `src/frontend/contexts/TabContext.tsx:18-33` · interface · ×20 files · ×32 uses
@@ -357,7 +357,7 @@ export function SettingsProvider({ children }: { children: ReactNode })
 
 Owns the defaults new tabs inherit, derived from the shared backend config.
 
-**`StartupReadProvider`** · `src/frontend/contexts/StartupReadContext.tsx:16-45` · function · ×1 files · ×2 uses
+**`StartupReadProvider`** · `src/frontend/contexts/StartupReadContext.tsx:18-47` · function · ×1 files · ×2 uses
 
 ```tsx
 export function StartupReadProvider({ children }: { children: ReactNode })
@@ -409,7 +409,7 @@ export function useIsPeeked(): boolean
 
 Whether the tab picker previews the enclosing tab, never the frontmost one.
 
-**`useStartupRead`** · `src/frontend/contexts/StartupReadContext.tsx:48-110` · function · ×1 files · ×1 uses
+**`useStartupRead`** · `src/frontend/contexts/StartupReadContext.tsx:50-121` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useStartupRead<T>(label: string, load: (signal: AbortSignal) => Promise<T>, apply: (value: T) => void, enabled = true)

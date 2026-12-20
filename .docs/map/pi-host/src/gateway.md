@@ -21,7 +21,7 @@
 | [`request.ts`](gateway/request.ts.md)                     | OpenAI request -> pi-ai context and stream options. |
 | [`response.ts`](gateway/response.ts.md)                   | pi-ai results -> OpenAI chat-completion bodies and SSE chunks. |
 | [`runtime.ts`](gateway/runtime.ts.md)                     | Pi's model runtime for the gateway and /usage: Pi's registry, `auth.json` and token refresh. |
-| [`usage.ts`](gateway/usage.ts.md)                         | `GET /usage`: the Anthropic subscription quota, cached process-wide for 60 s. |
+| [`usage.ts`](gateway/usage.ts.md)                         | `GET /usage`: the subscription quota of every configured provider, cached process-wide for 60 s. |
 
 ## Imports from
 

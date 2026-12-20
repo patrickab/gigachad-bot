@@ -81,7 +81,7 @@
 | [`project_rename.py`](lib/project_rename.py.md)                 | Rewrite stored references in one transaction: rename a project, or relocate one stored document to a new key or disk… |
 | [`project_store.py`](lib/project_store.py.md)                   | Single seam for all project catalog I/O, slug logic, kanban CRUD, and tab management. |
 | [`prompt_store.py`](lib/prompt_store.py.md)                     | Prompt store backed by the database-native ``prompt`` namespace. |
-| [`provider_usage.py`](lib/provider_usage.py.md)                 | Subscription rate-limit usage of Pi's login, read from pi-host's `/usage`. |
+| [`provider_usage.py`](lib/provider_usage.py.md)                 | Subscription quota usage of Pi's logins, read from pi-host's `/usage`. |
 | [`pty_process.py`](lib/pty_process.py.md)                       | A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on close. |
 | [`reasoning_levels.py`](lib/reasoning_levels.py.md)             | Which `reasoning_effort` levels a model accepts, read from the gateway's `/v1/models` `thinking_levels`. |
 | [`references.py`](lib/references.py.md)                         | What stored items reference, and the cleanup every delete runs to drop derived data nothing references any more. |
@@ -107,6 +107,7 @@
 | [`tools.py`](lib/tools.py.md)                                   | Bind Gigachad's built-in tools to the generic one-call runtime. |
 | [`ttl_cache.py`](lib/ttl_cache.py.md)                           | A single value cached for a fixed number of seconds. |
 | [`upstream.py`](lib/upstream.py.md)                             | Shared HTTP plumbing of the server-to-server adapters (LearnHarness, the factory engine, C4, the Jupyter Server). |
+| [`usage_report.py`](lib/usage_report.py.md)                     | Token and cost usage across every harness's session files, for the usage dashboard. |
 | [`user_settings.py`](lib/user_settings.py.md)                   | Per-user settings: what follows a user to every device, kept in the `users.settings` jsonb column. |
 | [`web_search.py`](lib/web_search.py.md)                         | Plan queries and retrieve citation-ready Brave evidence. |
 | [`wiki_links.py`](lib/wiki_links.py.md)                         | Obsidian-style markdown to standard markdown: `![[embed]]`, `[[link]]` and relative images point at mounted files. |
@@ -127,6 +128,7 @@
 | [`FileRoots`](lib/file_roots.py.md#interface-FileRoots) | class | ×13 | ×71 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:34-260` |
 | [`ProjectStore`](lib/project_store.py.md#interface-ProjectStore) | class | ×9 | ×35 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:57-395` |
 | [`AssetStore`](lib/asset_store.py.md#interface-AssetStore) | class | ×8 | ×29 | A binary asset store permanently scoped to one authenticated user. | `src/lib/asset_store.py:47-189` |
+| [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×6 | ×13 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
 | [`DiskFiles`](lib/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×8 | Creates and overwrites files under the file roots and records the change. | `src/lib/disk_files.py:18-46` |
 | [`StorageConflictError`](lib/data_store.py.md#interface-StorageConflictError) | class | ×5 | ×9 | A file changed after the caller read the revision it is trying to save. | `src/lib/data_store.py:25-26` |
 | [`StorageNotFoundError`](lib/data_store.py.md#interface-StorageNotFoundError) | class | ×5 | ×9 | A requested storage key does not exist. | `src/lib/data_store.py:29-30` |
@@ -138,7 +140,6 @@
 | [`ThreadNotOwned`](lib/thread_owners.py.md#interface-ThreadNotOwned) | class | ×4 | ×9 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:29-30` |
 | [`ThreadOwners`](lib/thread_owners.py.md#interface-ThreadOwners) | class | ×4 | ×15 | One user's view of thread ownership. | `src/lib/thread_owners.py:33-137` |
 | [`UpstreamUnavailable`](lib/upstream.py.md#interface-UpstreamUnavailable) | class | ×4 | ×4 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
-| [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×4 | ×10 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
 | [`ArchitectureError`](lib/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/architecture_workspace.py:43-44` |
 | [`CanvasMutationStore`](lib/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | Serialize one user's canvas mutations and materialize them atomically. | `src/lib/canvas_store.py:185-285` |
 | [`ChatCleanup`](lib/chat_cleanup.py.md#interface-ChatCleanup) | class | ×3 | ×6 | Runs a chat-deleting store call, then releases what it deleted and clears each deleted chat's sandbox state. | `src/lib/chat_cleanup.py:13-33` |
@@ -251,7 +252,7 @@
 | [`ThreadUiParts`](lib/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×1 | ×3 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:45-102` |
 | [`ToolContext`](lib/tool_context.py.md#interface-ToolContext) | class | ×1 | ×1 | Provide one tool call with request-owned dependencies. | `src/lib/tool_context.py:34-52` |
 | [`ToolOptions`](lib/tool_context.py.md#interface-ToolOptions) | class | ×1 | ×2 | Hold the per-request settings the browser already owns. | `src/lib/tool_context.py:19-30` |
-| [`UsageUnavailable`](lib/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×1 | pi-host or the provider's usage endpoint did not answer, or answered something unreadable. | `src/lib/provider_usage.py:30-31` |
+| [`UsageUnavailable`](lib/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×1 | pi-host did not answer, or answered something unreadable, and no provider has a recent report. | `src/lib/provider_usage.py:34-35` |
 | [`UserSettings`](lib/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/user_settings.py:38-53` |
 | [`View`](lib/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/share_links.py:35` |
 | [`aiter_in_thread`](lib/async_utils.py.md#interface-aiter_in_thread) | function | ×1 | ×1 | Iterate a blocking iterable, pulling each item in a worker thread. | `src/lib/async_utils.py:15-19` |
@@ -280,7 +281,7 @@
 | [`normalize_canvas_key`](lib/canvas_store.py.md#interface-normalize_canvas_key) | function | ×1 | ×1 | Return a logical canvas key, rejecting paths outside document storage. | `src/lib/canvas_store.py:83-91` |
 | [`project_document`](lib/storage_namespace.py.md#interface-project_document) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:50-51` |
 | [`project_memory_store`](lib/memory_context.py.md#interface-project_memory_store) | function | ×1 | ×1 | A project's memory_store: its linked folder's name when it has one, else its slug, never `user`. | `src/lib/memory_context.py:40-46` |
-| [`provider_usage`](lib/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per account, the shape the route returns as is. | `src/lib/provider_usage.py:115-131` |
+| [`provider_usage`](lib/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per provider, the shape the route returns as is. | `src/lib/provider_usage.py:123-161` |
 | [`providers_for_ui`](lib/model_provider_store.py.md#interface-providers_for_ui) | function | ×1 | ×1 | The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set. | `src/lib/model_provider_store.py:46-50` |
 | [`read_text`](lib/data_store.py.md#interface-read_text) | function | ×1 | ×1 |  | `src/lib/data_store.py:101-103` |
 | [`read_text_or_none`](lib/attachments.py.md#interface-read_text_or_none) | function | ×1 | ×1 | The UTF-8 text of *path* (universal newlines), `None` when it is not valid UTF-8. | `src/lib/attachments.py:52-57` |
@@ -325,6 +326,14 @@ class AssetStore
 ```
 
 A binary asset store permanently scoped to one authenticated user.
+
+**`get_postgres_pool`** · `src/lib/postgres_pool.py:14-26` · function · ×6 files · ×13 uses
+
+```python
+def get_postgres_pool() -> ConnectionPool
+```
+
+Return the process-wide connection pool for Postgres storage.
 
 **`DiskFiles`** · `src/lib/disk_files.py:18-46` · class · ×5 files · ×8 uses
 
@@ -413,14 +422,6 @@ class UpstreamUnavailable(Exception)
 ```
 
 The upstream service does not answer.
-
-**`get_postgres_pool`** · `src/lib/postgres_pool.py:14-26` · function · ×4 files · ×10 uses
-
-```python
-def get_postgres_pool() -> ConnectionPool
-```
-
-Return the process-wide connection pool for Postgres storage.
 
 **`ArchitectureError`** · `src/lib/architecture_workspace.py:43-44` · class · ×3 files · ×3 uses
 
@@ -1298,13 +1299,13 @@ class ToolOptions(BaseModel)
 
 Hold the per-request settings the browser already owns.
 
-**`UsageUnavailable`** · `src/lib/provider_usage.py:30-31` · class · ×1 files · ×1 uses
+**`UsageUnavailable`** · `src/lib/provider_usage.py:34-35` · class · ×1 files · ×1 uses
 
 ```python
 class UsageUnavailable(RuntimeError)
 ```
 
-pi-host or the provider's usage endpoint did not answer, or answered something unreadable.
+pi-host did not answer, or answered something unreadable, and no provider has a recent report.
 
 **`UserSettings`** · `src/lib/user_settings.py:38-53` · class · ×1 files · ×5 uses
 
@@ -1539,16 +1540,17 @@ def project_memory_store(project: dict | None, slug: str | None) -> str | None
 
 A project's memory_store: its linked folder's name when it has one, else its slug, never `user`.
 
-**`provider_usage`** · `src/lib/provider_usage.py:115-131` · function · ×1 files · ×1 uses
+**`provider_usage`** · `src/lib/provider_usage.py:123-161` · function · ×1 files · ×1 uses
 
 ```python
 def provider_usage(refresh: bool = False) -> dict[str, Any]
 ```
 
-Usage per account, the shape the route returns as is.
+Usage per provider, the shape the route returns as is.
 
 `{"generated_at", "reports": [{"provider", "account", "no_limits", "windows": [window]}]}`,
-a window being `{"id", "percent", "resets_in_minutes"}`.
+a window being `{"id", "percent", "resets_in_minutes"}`; a provider whose quota could not be read
+carries `"unavailable": true` instead, after its last good report has stood in for an hour.
 
 **`providers_for_ui`** · `src/lib/model_provider_store.py:46-50` · function · ×1 files · ×1 uses
 
