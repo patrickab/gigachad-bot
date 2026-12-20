@@ -19,6 +19,7 @@ GIGACHAD_FILES = {
     "deploy/load-env.sh": "",
     "deploy/run-production-learnharness.sh": "#!/usr/bin/env bash\n",
     "run-learnharness.sh": "#!/usr/bin/env bash\necho abc\n",
+    "uv.lock": "memory-store old\n",
 }
 
 
@@ -173,7 +174,7 @@ def deployment(tmp_path: Path) -> Deployment:
     prod = clone(gigachad_origin, tmp_path / "prod")
     for dependencies in ("src/c4/node_modules", "src/frontend/node_modules"):
         (prod / dependencies).mkdir(parents=True)
-    main = tmp_path / "main"
+    main = clone(gigachad_origin, tmp_path / "main")
     for dependencies in ("src/c4/node_modules", "src/frontend/node_modules"):
         (main / dependencies).mkdir(parents=True)
         (main / dependencies / "package").write_text("from main\n")
@@ -190,7 +191,7 @@ def deployment(tmp_path: Path) -> Deployment:
         GIT_COMMITTER_NAME="t",
         GIT_COMMITTER_EMAIL="t@t",
     )
-    for repository in (landed, tmp_path / "gigachad-seed"):
+    for repository in (landed, main, tmp_path / "gigachad-seed"):
         git(repository, "config", "user.name", "t")
         git(repository, "config", "user.email", "t@t")
     return Deployment(tmp_path, environment, gigachad_origin, landed, prod, main)
@@ -403,3 +404,63 @@ def test_unexpected_error_is_recorded_with_its_command_and_exit_code(deployment:
     assert done.returncode == 1
     assert has_line(report_lines(done), "failed deploy")
     assert "exited 7" in "\n".join(report_lines(done))
+
+
+def upstream(deployment: Deployment, name: str, branch: str = "master") -> tuple[Path, str]:
+    """An upstream's main checkout on <branch>, as its after_land hook sees it, and its landed commit."""
+    repository = deployment.root / name
+    git(deployment.root, "init", "-q", "-b", branch, str(repository))
+    git(repository, "config", "user.name", "t")
+    git(repository, "config", "user.email", "t@t")
+    return repository, commit(repository, "README.md", "landed\n")
+
+
+def test_agent_factory_landing_promotes_its_release(deployment: Deployment):
+    fake_command(deployment.root / "bin", "bun", f'echo "$PWD $*" >>{deployment.root}/log/bun\n')
+    repository, landed = upstream(deployment, "agent-factory")
+
+    done = deployment.run("landed", "agent-factory", str(repository), "master", landed)
+
+    assert done.returncode == 0, done.stderr
+    assert deployment.calls("bun") == [f"{repository} src/release.ts promote . {landed}"]
+    assert has_line(report_lines(done), "ran agent-factory")
+
+
+def test_t3code_landing_restarts_the_engine(deployment: Deployment):
+    repository, landed = upstream(deployment, "gigachad-t3code")
+
+    done = deployment.run("landed", "gigachad-t3code", str(repository), "master", landed)
+
+    assert done.returncode == 0, done.stderr
+    assert "--user restart gigachad-bot-t3-engine.service" in deployment.calls("systemctl")
+
+
+def test_memory_store_landing_pins_it_and_deploys_the_backend(deployment: Deployment):
+    fake_command(
+        deployment.root / "bin",
+        "uv",
+        f'echo "$*" >>{deployment.root}/log/uv\n[[ $1 != lock ]] || echo "memory-store new" >uv.lock\n',
+    )
+    (deployment.main / "untracked-work.txt").write_text("other session\n")
+    repository, landed = upstream(deployment, "memory-store")
+
+    done = deployment.run("landed", "memory-store", str(repository), "master", landed)
+
+    assert done.returncode == 0, done.stderr
+    pinned = git(deployment.gigachad_origin, "rev-parse", "master")
+    assert git(deployment.gigachad_origin, "show", "master:uv.lock") == "memory-store new"
+    assert git(deployment.gigachad_origin, "show", "--name-only", "--format=", "master") == "uv.lock"
+    assert git(deployment.prod, "rev-parse", "HEAD") == pinned
+    assert "--user restart gigachad-bot.service" in deployment.calls("systemctl")
+    assert has_line(report_lines(done), "ran pin")
+
+
+def test_upstream_landing_on_another_branch_deploys_nothing(deployment: Deployment):
+    repository, landed = upstream(deployment, "gigachad-t3code")
+    git(repository, "checkout", "-qb", "side")
+
+    done = deployment.run("landed", "gigachad-t3code", str(repository), "master", landed)
+
+    assert done.returncode == 0, done.stderr
+    assert not [call for call in deployment.calls("systemctl") if "restart" in call]
+    assert has_line(report_lines(done), "skipped gigachad-t3code")

@@ -4,6 +4,9 @@
 #
 #   redeploy.sh                                              full deploy: every area (POST /api/deploy/redeploy)
 #   redeploy.sh landed gigachad <repo> <branch> <commit>     push a landed plan, deploy what it needs
+#   redeploy.sh landed <upstream> <repo> <branch> <commit>   make an upstream's landing live (deploy_upstream):
+#                                                            agent-factory, pi-context-prune, gigachad-t3code,
+#                                                            harness-bridge, memory-store
 #   redeploy.sh restart-pi-host <report file>                the deferred pi-host restart job
 #
 # Full and landed runs hold $HOME/.local/state/gigachad-bot/deploy.lock and write a report
@@ -19,9 +22,10 @@
 #   It restarts gigachad-bot-pi-host.service at once: pi-host holds no agent runs (threads run in the t3 engine,
 #   factory runners are the backend's). The full deploy also requests it when the installed pi differs from the served one
 #   or pi-host is down. Whatever pi version is installed runs: Pi updates itself (mise).
-# - t3 engine (gigachad-bot-t3-engine.service): never restarted, it holds running threads; every full run and landed
+# - t3 engine (gigachad-bot-t3-engine.service): restarted only by a gigachad-t3code landing; every full run and landed
 #   master run starts it when it does not answer.
-# - The factory is not deployed here: its release moves only by its own promotion (agent-factory `bun run promote`).
+# Upstreams: each upstream's factory.yaml `after_land` calls `landed <upstream>`; the factory tested and pushed the
+# landing, so it goes live without further checks.
 #
 # Production never installs gigachad dependencies: it takes them from the main checkout's snapshot, as agent-worktree
 # does for a worktree (`agent-subvol clone` of each node_modules, `agent-venv` overlay for .venv plus the main venv's
@@ -75,7 +79,7 @@ script="$(realpath -- "${BASH_SOURCE[0]}")"
 source "$(dirname -- "$script")/deploy/lib.sh"
 
 usage() {
-    printf "usage: %s\n       %s landed gigachad <repo dir> <branch> <commit>\n       %s restart-pi-host <report file>\n" \
+    printf "usage: %s\n       %s landed <gigachad|agent-factory|pi-context-prune|gigachad-t3code|harness-bridge|memory-store> <repo dir> <branch> <commit>\n       %s restart-pi-host <report file>\n" \
         "$0" "$0" "$0" >&2
     exit 2
 }
@@ -501,12 +505,76 @@ deploy_landed() {
         report skipped "production clone" "production follows master, not $branch"
         return
     fi
+    deploy_master
+}
+
+# Deploys production's HEAD..origin/master: the areas its changed files need.
+deploy_master() {
+    local old new
     old="$(git -C "$prod" rev-parse HEAD)"
     git -C "$prod" fetch origin master
     new="$(git -C "$prod" rev-parse origin/master)"
     areas="$(git -C "$prod" diff --name-only "$old" "$new" | deploy_areas gigachad)"
     deploy_gigachad "$old" "$new"
     start_t3_engine
+}
+
+# Commits <files> of the main checkout (only those, other work there stays uncommitted) and pushes master.
+commit_pin() {
+    local message=$1
+    shift
+    if git -C "$main_dir" diff --quiet -- "$@"; then
+        report skipped pin "$message: already pinned"
+        return
+    fi
+    git -C "$main_dir" commit --quiet -m "$message" -- "$@"
+    git -C "$main_dir" push --quiet origin HEAD:master
+    report ran pin "$message ($(git -C "$main_dir" rev-parse --short HEAD))"
+}
+
+# A landing on an upstream's main branch; the factory pushed it already and tested it, so it goes live at once:
+# - agent-factory: promotes the release (open Pi sessions keep theirs until /reload)
+# - pi-context-prune: `pi update` of the package (applies on /reload)
+# - gigachad-t3code: restarts the engine, which runs straight from that checkout (ends running turns)
+# - harness-bridge, memory-store: pins the commit in gigachad (pi-host/bun.lock, uv.lock), pushes, deploys master
+deploy_upstream() {
+    local kind=$1 repo=$2 branch=$3 commit=$4
+    start_report landed "$kind $branch $(short "$repo" "$commit")"
+    take_pending_failures
+    # The hook runs in the main checkout, which stays on the main branch.
+    if [[ $branch != "$(git -C "$repo" branch --show-current)" ]]; then
+        report skipped "$kind" "production follows the main branch, not $branch"
+        return
+    fi
+    case $kind in
+        agent-factory)
+            (cd "$repo" && bun src/release.ts promote . "$commit") || fail "$kind" "promote of $(short "$repo" "$commit") failed"
+            report ran "$kind" "release $(short "$repo" "$commit") promoted"
+            ;;
+        pi-context-prune)
+            pi update git:github.com/patrickab/pi-context-prune || fail "$kind" "pi update failed"
+            report ran "$kind" "package updated, applies on /reload"
+            ;;
+        gigachad-t3code)
+            t3_engine_url="http://127.0.0.1:$(prod_setting GIGACHAD_T3_PORT 8310)"
+            systemctl --user restart "$t3_engine_unit" || fail "$kind" "restart of $t3_engine_unit failed"
+            wait_until 300 1 t3_engine_up || fail "$kind" "$t3_engine_unit did not come up within 5 min"
+            report ran "$kind" "engine restarted at $(short "$repo" "$commit")"
+            ;;
+        harness-bridge)
+            local full
+            full="$(git -C "$repo" rev-parse "$commit")"
+            sed -i -E "s|(harness-bridge\.git#)[0-9a-f]{40}|\1$full|" "$main_dir/pi-host/package.json"
+            (cd "$main_dir/pi-host" && bun install) || fail "$kind" "bun install in pi-host failed"
+            commit_pin "pi-host: harness-bridge ${full:0:9}" pi-host/package.json pi-host/bun.lock
+            deploy_master
+            ;;
+        memory-store)
+            (cd "$main_dir" && uv lock --upgrade-package memory-store && uv sync --frozen) || fail "$kind" "uv lock of memory-store failed"
+            commit_pin "memory-store $(short "$repo" "$commit")" uv.lock
+            deploy_master
+            ;;
+    esac
 }
 
 mode=full
@@ -516,8 +584,12 @@ case ${1:-} in
         [[ $# -eq 0 ]] || usage
         ;;
     landed)
-        [[ $# -eq 5 && $2 == gigachad ]] || usage
-        mode=landed
+        [[ $# -eq 5 ]] || usage
+        case $2 in
+            gigachad) mode=landed ;;
+            agent-factory | pi-context-prune | gigachad-t3code | harness-bridge | memory-store) mode=upstream ;;
+            *) usage ;;
+        esac
         ;;
     restart-pi-host)
         [[ $# -eq 2 ]] || usage
@@ -537,4 +609,5 @@ trap 'finish_run $? "$BASH_COMMAND"' EXIT
 case $mode in
     full) deploy_full ;;
     landed) deploy_landed "$2" "$3" "$4" "$5" ;;
+    upstream) deploy_upstream "$2" "$3" "$4" "$5" ;;
 esac
