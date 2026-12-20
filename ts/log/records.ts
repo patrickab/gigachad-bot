@@ -3,8 +3,9 @@
  * state is replayed from it and every view and tool is rendered from that state through a Schema. A Role holds the logs
  * one actor sees and generates its one tool over all of them (`tool(name)`, e.g. the supervisor's and the planner's
  * `brainstorm`); its list answers a compact index (id, seq and one-line fields), one item in full by id, or the index
- * narrowed by field values, and add and edit answer one line `<op> <id> seq <n>`. A Log given a `Fold` keeps the folded state of its actions in `<base>.fold`, written under the append's
- * lock; it is only a cache of the log, and `folded()` rebuilds it whenever it is missing, stale or of another version.
+ * narrowed by field values, and add and edit answer one line `<op> <id> seq <n>`. A Log given a `Fold` keeps the
+ * folded state of its actions in `<base>.fold`, written under the append's lock; it is only a cache of the log, and
+ * `folded()` rebuilds it whenever it is missing, stale or of another version.
  * Reading is strict: every line ending in a newline must be a JSON object, else the read throws `corrupt` naming the
  * file and line. Only the unterminated last line is ignored: an append writes its lines, each ending in "\n", in one
  * `appendFile` under the lock, so a crash or full disk can tear only that tail, and a lock-free reader may see an append
