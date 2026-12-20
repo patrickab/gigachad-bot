@@ -413,6 +413,10 @@ def _listed_threads(user_id: UUID) -> list[str]:
     return ThreadOwners(deps.get_postgres_pool(), user_id).listed()
 
 
+def _is_listed_for(user_id: UUID, thread_id: str) -> bool:
+    return ThreadOwners(deps.get_postgres_pool(), user_id).is_listed(thread_id)
+
+
 def _is_subscribed_by(user_id: UUID, thread_id: str) -> bool:
     """Whether a socket of the user relays the thread, whose own relay then announces its summary changes."""
     return any(thread_id in connection.subscriptions for connection in _connections_by_user.get(user_id, ()))
@@ -452,9 +456,9 @@ class _SummaryWatch:
                     await self._announce_all_listed()
                     has_missed_events = False
                 async for event in stream:
-                    cursor = str(event["cursor"])
                     if event.get("type") in SUMMARY_EVENT_TYPES:
                         await self._announce_to_owner(str(event.get("session")))
+                    cursor = str(event["cursor"])
             except engine.EngineRejected as exc:
                 if exc.code == CURSOR_EXPIRED:
                     cursor = None
@@ -472,7 +476,7 @@ class _SummaryWatch:
         for user_id in _users_with_sockets():
             if _is_subscribed_by(user_id, thread_id):
                 continue
-            if thread_id in await asyncio.to_thread(_listed_threads, user_id):
+            if await asyncio.to_thread(_is_listed_for, user_id, thread_id):
                 _announce_changed(user_id, thread_id)
 
     async def _announce_all_listed(self) -> None:

@@ -12,7 +12,7 @@ The Factory sidebar's release indicator: whether the running factory is behind i
 - [`src/frontend/components/ui/PillPopover.tsx`](../../components/ui/PillPopover.tsx.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/domain/factoryAnswers.ts`](../../lib/domain/factoryAnswers.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)

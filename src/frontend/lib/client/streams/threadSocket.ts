@@ -47,6 +47,7 @@ interface WatchedThread {
 
 const BACKOFF = { initialMs: 500, maxMs: 10_000 }
 const IDLE_CLOSE_MS = 2_000
+const NOT_FOUND_STATUS = 404 // not owned or unknown: retrying cannot help
 
 const watchedThreads = new Map<ThreadId, WatchedThread>()
 const observers = new Set<SocketObserver>()
@@ -112,6 +113,7 @@ function receiveThreadFrame(frame: Exclude<ThreadServerFrame, { type: "threads_c
       return sendSubscribe(frame.threadId, watched)
     case "error":
       watched.subscriber.onError(frame.status, frame.message)
+      if (frame.status === NOT_FOUND_STATUS) return
       return retryThread(frame.threadId, watched)
   }
 }

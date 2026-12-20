@@ -1,6 +1,6 @@
 # `src/frontend/features/navigation/useWorktrees.tsx`
 
-?
+Git worktrees of the mounted roots: listing, switching, creating and removing them, with their questions.
 
 ## Directory
 
@@ -13,11 +13,9 @@
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](../../components/ui/file-tree/FileTree.tsx.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/hooks/useStoredJson.ts`](../../hooks/useStoredJson.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
-- [`src/frontend/lib/backend/resources.ts`](../../lib/backend/resources.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../lib/domain/files.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
-- [`src/frontend/lib/resource.ts`](../../lib/resource.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -28,11 +26,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWorktrees`](#interface-useWorktrees) | function | ×1 | ×1 | Worktrees of every clone mount: which one each mount shows, and its sidebar "Worktrees" folder. Every tab shares the… | `src/frontend/features/navigation/useWorktrees.tsx:63-186` |
+| [`useWorktrees`](#interface-useWorktrees) | function | ×1 | ×1 | Worktrees of every clone mount: which one each mount shows, and its sidebar "Worktrees" folder. Every tab shares the… | `src/frontend/features/navigation/useWorktrees.tsx:65-188` |
 
 <a id="interface-useWorktrees"></a>
 
-**`useWorktrees`** · `src/frontend/features/navigation/useWorktrees.tsx:63-186` · function · ×1 files · ×1 uses
+**`useWorktrees`** · `src/frontend/features/navigation/useWorktrees.tsx:65-188` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useWorktrees(mounts: string[])

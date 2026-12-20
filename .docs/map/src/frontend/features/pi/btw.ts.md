@@ -8,7 +8,7 @@ The `/btw` side questions of an agent thread shown by `BtwPanel` (`useThreadSide
 
 ## Imports
 
-- [`src/frontend/features/threads/types.ts`](../threads/types.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
 ## Imported by
 

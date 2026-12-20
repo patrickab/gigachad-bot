@@ -36,8 +36,7 @@
 - [`src/frontend/contexts/`](contexts.md)
 - [`src/frontend/hooks/`](hooks.md)
 - [`src/frontend/lib/`](lib.md)
-- [`src/frontend/lib/backend/`](lib/backend.md)
-- [`src/frontend/lib/backend/api/`](lib/backend/api.md)
+- [`src/frontend/lib/client/`](lib/client.md)
 - [`src/frontend/lib/domain/`](lib/domain.md)
 - [`src/frontend/lib/factory-answers/`](lib/factory-answers.md)
 - [`src/frontend/lib/platform/`](lib/platform.md)
@@ -55,27 +54,27 @@
 | --- | --- | --- | --- | --- | --- |
 | [`ChatReveal`](features/chat/ChatContainer.tsx.md#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires… | `src/frontend/features/chat/ChatContainer.tsx:27-32` |
 | [`ChatRevealHit`](features/chat/ChatContainer.tsx.md#interface-ChatRevealHit) | interface | ×3 | ×3 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:17-21` |
-| [`ChatStore`](features/chat/chatStore.ts.md#interface-ChatStore) | interface | ×2 | ×2 |  | `src/frontend/features/chat/chatStore.ts:13-24` |
+| [`ChatStore`](features/chat/chatStore.ts.md#interface-ChatStore) | interface | ×2 | ×2 |  | `src/frontend/features/chat/chatStore.ts:17-28` |
 | [`LazyDocumentEditor`](features/editor/LazyDocumentEditor.ts.md#interface-LazyDocumentEditor) | constant | ×2 | ×2 | Own module, like LazyAnnotatedPdfViewer: a static import would put every document viewer and editor in the start page's… | `src/frontend/features/editor/LazyDocumentEditor.ts:6-9` |
-| [`PiLaunch`](features/pi/PiTab.tsx.md#interface-PiLaunch) | interface | ×2 | ×2 | First message of a Pi tab started from a chat, sent once the tab's thread exists. | `src/frontend/features/pi/PiTab.tsx:40-46` |
+| [`PiLaunch`](features/pi/PiTab.tsx.md#interface-PiLaunch) | interface | ×2 | ×2 | First message of a Pi tab started from a chat, sent once the tab's thread exists. | `src/frontend/features/pi/PiTab.tsx:39-45` |
 | [`newChatDraftKey`](features/chat/composer/useComposerDraft.ts.md#interface-newChatDraftKey) | function | ×2 | ×2 | The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like… | `src/frontend/features/chat/composer/useComposerDraft.ts:35-37` |
 | [`useCanvasView`](features/editor/canvas/useCanvasView.ts.md#interface-useCanvasView) | function | ×2 | ×2 | Own which canvas or architecture a tab's canvas mode shows; selecting one clears the other. | `src/frontend/features/editor/canvas/useCanvasView.ts:24-49` |
 | [`AgentWindowContext`](features/pi/agentWindow.ts.md#interface-AgentWindowContext) | constant | ×1 | ×2 |  | `src/frontend/features/pi/agentWindow.ts:10` |
 | [`AmbientBackdrop`](features/ambient/AmbientBackdrop.tsx.md#interface-AmbientBackdrop) | function | ×1 | ×1 | The night ocean of `deepfocus-ambient` behind the whole app, in the theme's colors. | `src/frontend/features/ambient/AmbientBackdrop.tsx:40-47` |
 | [`AttachMenuItem`](features/chat/composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:70-74` |
-| [`BranchProvider`](features/navigation/BranchContext.tsx.md#interface-BranchProvider) | function | ×1 | ×2 | Owns chat history list and branch metadata. | `src/frontend/features/navigation/BranchContext.tsx:45-109` |
+| [`BranchProvider`](features/navigation/BranchContext.tsx.md#interface-BranchProvider) | function | ×1 | ×2 | Owns chat history list and branch metadata. | `src/frontend/features/navigation/BranchContext.tsx:42-106` |
 | [`CanvasCaptureContext`](features/editor/canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not… | `src/frontend/features/editor/canvas/LazyCanvas.ts:7` |
 | [`ChatContainer`](features/chat/ChatContainer.tsx.md#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:122-310` |
 | [`ChatContainerProps`](features/chat/ChatContainer.tsx.md#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:55-87` |
-| [`ChatContextUsage`](features/chat/ContextUsage.tsx.md#interface-ChatContextUsage) | function | ×1 | ×1 | A chat's readout, `12.3k \| 1%`: the last turn's tokens against the selected model's context window, tokens only when it… | `src/frontend/features/chat/ContextUsage.tsx:22-41` |
+| [`ChatContextUsage`](features/chat/ContextUsage.tsx.md#interface-ChatContextUsage) | function | ×1 | ×1 | A chat's readout, `12.3k \| 1%`: the last turn's tokens against the selected model's context window, tokens only when it… | `src/frontend/features/chat/ContextUsage.tsx:23-42` |
 | [`ChatInputHandle`](features/chat/composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:76-83` |
-| [`ChatPicker`](features/chat/ChatPicker.tsx.md#interface-ChatPicker) | function | ×1 | ×1 | Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's… | `src/frontend/features/chat/ChatPicker.tsx:71-74` |
+| [`ChatPicker`](features/chat/ChatPicker.tsx.md#interface-ChatPicker) | function | ×1 | ×1 | Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's… | `src/frontend/features/chat/ChatPicker.tsx:72-75` |
 | [`DocumentPicker`](features/editor/DocumentPicker.tsx.md#interface-DocumentPicker) | function | ×1 | ×1 | Searchable document list scoped to the project or all documents. Left arrow toggles scope. | `src/frontend/features/editor/DocumentPicker.tsx:21-70` |
 | [`EnabledToolsProvider`](features/chat/EnabledToolsContext.tsx.md#interface-EnabledToolsProvider) | function | ×1 | ×2 |  | `src/frontend/features/chat/EnabledToolsContext.tsx:95-129` |
 | [`FilePanelProvider`](features/editor/FilePanel.tsx.md#interface-FilePanelProvider) | function | ×1 | ×2 | Own one tab's right file panel, which shares the width with the chat. | `src/frontend/features/editor/FilePanel.tsx:97-165` |
 | [`FilePanelSlot`](features/editor/FilePanel.tsx.md#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself, placed right after the tab's main surface: the right `SidePanel`. | `src/frontend/features/editor/FilePanel.tsx:174-212` |
 | [`FilePanelToggle`](features/editor/FilePanel.tsx.md#interface-FilePanelToggle) | function | ×1 | ×1 | Top bar toggle reopening the collapsed file panel. Expanded, the panel's own corner holds the toggle. | `src/frontend/features/editor/FilePanel.tsx:215-219` |
-| [`FileViewer`](features/editor/FileViewer.tsx.md#interface-FileViewer) | function | ×1 | ×1 | File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in… | `src/frontend/features/editor/FileViewer.tsx:86-172` |
+| [`FileViewer`](features/editor/FileViewer.tsx.md#interface-FileViewer) | function | ×1 | ×1 | File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in… | `src/frontend/features/editor/FileViewer.tsx:87-173` |
 | [`LazyAgentWindow`](features/factory/LazyFactory.ts.md#interface-LazyAgentWindow) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:14-17` |
 | [`LazyAnnotatedPdfViewer`](features/editor/pdf/LazyAnnotatedPdfViewer.ts.md#interface-LazyAnnotatedPdfViewer) | constant | ×1 | ×1 | Own module, like LazyPdfViewer: a static import would pull react-pdf and pdf.js into every importer's bundle. | `src/frontend/features/editor/pdf/LazyAnnotatedPdfViewer.ts:6-9` |
 | [`LazyArchitectureWindow`](features/editor/architecture/LazyArchitectureWindow.ts.md#interface-LazyArchitectureWindow) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would pull React Flow, libavoid and the diagram surface into… | `src/frontend/features/editor/architecture/LazyArchitectureWindow.ts:6-9` |
@@ -100,48 +99,47 @@
 | [`MemoryViewerProvider`](features/memory/MemoryViewerContext.tsx.md#interface-MemoryViewerProvider) | function | ×1 | ×2 | Owns whether the central memory window is open. | `src/frontend/features/memory/MemoryViewerContext.tsx:19-26` |
 | [`ModelDropdown`](features/settings/ModelDropdown.tsx.md#interface-ModelDropdown) | function | ×1 | ×3 |  | `src/frontend/features/settings/ModelDropdown.tsx:67-112` |
 | [`PiInsertion`](features/pi/PiComposer.tsx.md#interface-PiInsertion) | interface | ×1 | ×1 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:82-87` |
-| [`PiSessionPicker`](features/pi/PiSessionPicker.tsx.md#interface-PiSessionPicker) | function | ×1 | ×1 | Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first,… | `src/frontend/features/pi/PiSessionPicker.tsx:130-231` |
-| [`PiTab`](features/pi/PiTab.tsx.md#interface-PiTab) | function | ×1 | ×1 | A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a… | `src/frontend/features/pi/PiTab.tsx:79-118` |
-| [`PiWorkspacePicker`](features/pi/PiWorkspacePicker.tsx.md#interface-PiWorkspacePicker) | function | ×1 | ×1 | Dropdown that picks the directory a chat's first message starts a Pi session in, `None` keeps a plain chat. | `src/frontend/features/pi/PiWorkspacePicker.tsx:72-210` |
-| [`ProviderUsagePoll`](features/navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:66-70` |
-| [`RawFileView`](features/editor/RawFileView.tsx.md#interface-RawFileView) | function | ×1 | ×1 | Image and PDF render from the raw file URL, the way the file finder previews them. | `src/frontend/features/editor/RawFileView.tsx:6-14` |
-| [`ReasoningSelector`](features/settings/ReasoningSelector.tsx.md#interface-ReasoningSelector) | function | ×1 | ×1 |  | `src/frontend/features/settings/ReasoningSelector.tsx:43-59` |
+| [`PiSessionPicker`](features/pi/PiSessionPicker.tsx.md#interface-PiSessionPicker) | function | ×1 | ×1 | Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first,… | `src/frontend/features/pi/PiSessionPicker.tsx:129-230` |
+| [`PiTab`](features/pi/PiTab.tsx.md#interface-PiTab) | function | ×1 | ×1 | A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a… | `src/frontend/features/pi/PiTab.tsx:78-117` |
+| [`PiWorkspacePicker`](features/pi/PiWorkspacePicker.tsx.md#interface-PiWorkspacePicker) | function | ×1 | ×1 | Dropdown that picks the directory a chat's first message starts a Pi session in, `None` keeps a plain chat. | `src/frontend/features/pi/PiWorkspacePicker.tsx:71-209` |
+| [`ProviderUsagePoll`](features/navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:67-71` |
+| [`RawFileView`](features/editor/RawFileView.tsx.md#interface-RawFileView) | function | ×1 | ×1 | Image and PDF render from the raw file URL, the way the file finder previews them. | `src/frontend/features/editor/RawFileView.tsx:7-15` |
+| [`ReasoningSelector`](features/settings/ReasoningSelector.tsx.md#interface-ReasoningSelector) | function | ×1 | ×1 |  | `src/frontend/features/settings/ReasoningSelector.tsx:44-60` |
 | [`ServerAddressPrompt`](features/settings/ServerAddress.tsx.md#interface-ServerAddressPrompt) | function | ×1 | ×1 | Full-window prompt for the server address, shown by the desktop app before it reaches any backend. | `src/frontend/features/settings/ServerAddress.tsx:52-65` |
 | [`SettingsMenu`](features/settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:71-278` |
 | [`ShellTerminals`](features/editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:206-248` |
-| [`Sidebar`](features/navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:47-181` |
+| [`Sidebar`](features/navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:50-184` |
 | [`SidebarProvider`](features/navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab. | `src/frontend/features/navigation/SidebarContext.tsx:17-29` |
-| [`TabManager`](features/navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:122-338` |
-| [`TabManagerHandle`](features/navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:26-37` |
+| [`TabManager`](features/navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:123-339` |
+| [`TabManagerHandle`](features/navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:27-38` |
 | [`TabPicker`](features/navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: grouped by project, the highlighted background tab shown live in the… | `src/frontend/features/navigation/TabPicker.tsx:104-164` |
-| [`ThemeToggle`](features/settings/ThemeToggle.tsx.md#interface-ThemeToggle) | function | ×1 | ×5 |  | `src/frontend/features/settings/ThemeToggle.tsx:9-36` |
+| [`ThemeToggle`](features/settings/ThemeToggle.tsx.md#interface-ThemeToggle) | function | ×1 | ×5 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-37` |
 | [`TopBar`](features/navigation/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | Single-row app toolbar floating over the workspace, so content scrolls on underneath it. | `src/frontend/features/navigation/TopBar.tsx:161-186` |
 | [`TopBarPill`](features/navigation/TopBar.tsx.md#interface-TopBarPill) | function | ×1 | ×23 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/features/navigation/TopBar.tsx:191-195` |
 | [`TopBarSlot`](features/navigation/TopBarSlots.tsx.md#interface-TopBarSlot) | function | ×1 | ×24 | Registers the element `children` puts `ref` on as the `name` slot of the nearest provider. | `src/frontend/features/navigation/TopBarSlots.tsx:31-35` |
 | [`TopBarSlotProvider`](features/navigation/TopBarSlots.tsx.md#interface-TopBarSlotProvider) | function | ×1 | ×4 | A scope of top-bar slots: consumers below see only the slots registered inside it, so a nested provider hides the outer… | `src/frontend/features/navigation/TopBarSlots.tsx:20-28` |
 | [`TopBarTransparent`](features/navigation/TopBar.tsx.md#interface-TopBarTransparent) | function | ×1 | ×13 | Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot.… | `src/frontend/features/navigation/TopBar.tsx:198-200` |
 | [`canvasLead`](features/workbench/fileLead.ts.md#interface-canvasLead) | function | ×1 | ×1 | The line that names canvas `key` to a new session: its file name. The session sees the canvas through screenshots only. | `src/frontend/features/workbench/fileLead.ts:16-18` |
-| [`createChatStore`](features/chat/chatStore.ts.md#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:53-164` |
-| [`effectiveReasoningEffort`](features/settings/ReasoningSelector.tsx.md#interface-effectiveReasoningEffort) | function | ×1 | ×1 | Effort actually used for the model, derived so the stored choice survives model switches. | `src/frontend/features/settings/ReasoningSelector.tsx:37-41` |
+| [`createChatStore`](features/chat/chatStore.ts.md#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:57-168` |
+| [`effectiveReasoningEffort`](features/settings/ReasoningSelector.tsx.md#interface-effectiveReasoningEffort) | function | ×1 | ×1 | Effort actually used for the model, derived so the stored choice survives model switches. | `src/frontend/features/settings/ReasoningSelector.tsx:38-42` |
 | [`forgetComposerDraft`](features/chat/composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×1 | ×1 | Drop the stored draft and chips of `draftKey`, e.g. a new chat's once its tab is closed. | `src/frontend/features/chat/composer/useComposerDraft.ts:45-48` |
 | [`liveReferencePaths`](features/chat/attachments.ts.md#interface-liveReferencePaths) | function | ×1 | ×1 | Paths a send re-reads: active references found last time. Inactive ones never reach the model, a missing one keeps its… | `src/frontend/features/chat/attachments.ts:130-132` |
-| [`markThreadRead`](features/threads/threadSessions.ts.md#interface-markThreadRead) | function | ×1 | ×1 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/features/threads/threadSessions.ts:165-169` |
 | [`nextTab`](features/navigation/tabs.ts.md#interface-nextTab) | function | ×1 | ×1 | A fresh chat tab with `config` over the default tab config. | `src/frontend/features/navigation/tabs.ts:21-23` |
 | [`normalizeMessageAttachments`](features/chat/attachments.ts.md#interface-normalizeMessageAttachments) | function | ×1 | ×1 |  | `src/frontend/features/chat/attachments.ts:63-66` |
 | [`parsePresentQuery`](features/latex/present/presentParams.ts.md#interface-parsePresentQuery) | function | ×1 | ×1 | The presentation window a `/present` query string describes, null when it is incomplete. | `src/frontend/features/latex/present/presentParams.ts:23-30` |
-| [`startPiNotifications`](features/pi/notifications.ts.md#interface-startPiNotifications) | function | ×1 | ×1 | Notify about the runs of the user's threads; returns the stop. | `src/frontend/features/pi/notifications.ts:71-114` |
+| [`startPiNotifications`](features/pi/notifications.ts.md#interface-startPiNotifications) | function | ×1 | ×1 | Notify about the runs of the user's threads; returns the stop. | `src/frontend/features/pi/notifications.ts:70-113` |
 | [`tabLabel`](features/navigation/tabs.ts.md#interface-tabLabel) | function | ×1 | ×1 | Activity description of `tab` for screen readers; a chat and the scratch canvas show their latest mode label. | `src/frontend/features/navigation/tabs.ts:186-197` |
-| [`useBranchActions`](features/navigation/BranchContext.tsx.md#interface-useBranchActions) | function | ×1 | ×1 |  | `src/frontend/features/navigation/BranchContext.tsx:115-117` |
+| [`useBranchActions`](features/navigation/BranchContext.tsx.md#interface-useBranchActions) | function | ×1 | ×1 |  | `src/frontend/features/navigation/BranchContext.tsx:112-114` |
 | [`useChatConfig`](features/chat/useChatConfig.ts.md#interface-useChatConfig) | function | ×1 | ×1 | The model and prompt config every tab shares. | `src/frontend/features/chat/useChatConfig.ts:22-26` |
-| [`useChatPersistence`](features/chat/useChatPersistence.ts.md#interface-useChatPersistence) | function | ×1 | ×1 | Save a tab's chat: explicit save-as, quick save, and chained autosaves once it has a history file. | `src/frontend/features/chat/useChatPersistence.ts:14-79` |
-| [`useChatTurns`](features/chat/useChatTurns.ts.md#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, tool artifacts, autosave, pair delete and edit, and undoable attachment… | `src/frontend/features/chat/useChatTurns.ts:65-255` |
+| [`useChatPersistence`](features/chat/useChatPersistence.ts.md#interface-useChatPersistence) | function | ×1 | ×1 | Save a tab's chat: explicit save-as, quick save, and chained autosaves once it has a history file. | `src/frontend/features/chat/useChatPersistence.ts:16-81` |
+| [`useChatTurns`](features/chat/useChatTurns.ts.md#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, tool artifacts, autosave, pair delete and edit, and undoable attachment… | `src/frontend/features/chat/useChatTurns.ts:66-256` |
 | [`useEnabledTools`](features/chat/EnabledToolsContext.tsx.md#interface-useEnabledTools) | function | ×1 | ×1 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's: a toggle stays in its chat. | `src/frontend/features/chat/EnabledToolsContext.tsx:34-41` |
 | [`useFilePicker`](features/chat/useFilePicker.ts.md#interface-useFilePicker) | function | ×1 | ×1 | Own the mounted-file picker: the root file listing, standalone opening in an empty chat, and staging on the composer… | `src/frontend/features/chat/useFilePicker.ts:21-71` |
 | [`useKernelShutdown`](features/notebook/useKernelShutdown.ts.md#interface-useKernelShutdown) | function | ×1 | ×1 | Shut the kernel of a notebook down when its last tab lets go of it: the tab closed, the file was deleted or the tab… | `src/frontend/features/notebook/useKernelShutdown.ts:14-18` |
-| [`usePreparedWorkbench`](features/workbench/usePreparedWorkbench.ts.md#interface-usePreparedWorkbench) | function | ×1 | ×1 | Get the workbench item at `path` ready before it mounts: a stored document moves to disk, its new path goes to… | `src/frontend/features/workbench/usePreparedWorkbench.ts:38-75` |
-| [`useProjectDocuments`](features/chat/useProjectDocuments.ts.md#interface-useProjectDocuments) | function | ×1 | ×1 | Own the document picker: project and global lists, selection into chat attachments, and the Alt+X shortcut. | `src/frontend/features/chat/useProjectDocuments.ts:20-104` |
-| [`useReasoningLevels`](features/settings/ReasoningSelector.tsx.md#interface-useReasoningLevels) | function | ×1 | ×1 | Reasoning levels `model` accepts, `[]` when it can't reason, undefined while loading. | `src/frontend/features/settings/ReasoningSelector.tsx:27-29` |
-| [`useSharedResource`](features/sharing/useSharedResource.ts.md#interface-useSharedResource) | function | ×1 | ×1 | What a share link opens: undefined while loading, null for an unknown, rotated or revoked link. | `src/frontend/features/sharing/useSharedResource.ts:7-10` |
+| [`usePreparedWorkbench`](features/workbench/usePreparedWorkbench.ts.md#interface-usePreparedWorkbench) | function | ×1 | ×1 | Get the workbench item at `path` ready before it mounts: a stored document moves to disk, its new path goes to… | `src/frontend/features/workbench/usePreparedWorkbench.ts:39-76` |
+| [`useProjectDocuments`](features/chat/useProjectDocuments.ts.md#interface-useProjectDocuments) | function | ×1 | ×1 | Own the document picker: project and global lists, selection into chat attachments, and the Alt+X shortcut. | `src/frontend/features/chat/useProjectDocuments.ts:22-106` |
+| [`useReasoningLevels`](features/settings/ReasoningSelector.tsx.md#interface-useReasoningLevels) | function | ×1 | ×1 | Reasoning levels `model` accepts, `[]` when it can't reason, undefined while loading. | `src/frontend/features/settings/ReasoningSelector.tsx:28-30` |
+| [`useSharedResource`](features/sharing/useSharedResource.ts.md#interface-useSharedResource) | function | ×1 | ×1 | What a share link opens: undefined while loading, null for an unknown, rotated or revoked link. | `src/frontend/features/sharing/useSharedResource.ts:8-11` |
 | [`useSidebar`](features/navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarContext.tsx:31-33` |
 | [`useTopBarSlot`](features/navigation/TopBarSlots.tsx.md#interface-useTopBarSlot) | function | ×1 | ×4 | The element registered as the `name` slot, null while none is mounted. | `src/frontend/features/navigation/TopBarSlots.tsx:38-40` |
 
@@ -162,7 +160,7 @@ export interface ChatRevealHit
 
 A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it.
 
-**`ChatStore`** · `src/frontend/features/chat/chatStore.ts:13-24` · interface · ×2 files · ×2 uses
+**`ChatStore`** · `src/frontend/features/chat/chatStore.ts:17-28` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface ChatStore extends Pick<Store<ChatState>, "get" | "subscribe">
@@ -176,7 +174,7 @@ export const LazyDocumentEditor
 
 Own module, like LazyAnnotatedPdfViewer: a static import would put every document viewer and editor in the start page's bundle.
 
-**`PiLaunch`** · `src/frontend/features/pi/PiTab.tsx:40-46` · interface · ×2 files · ×2 uses
+**`PiLaunch`** · `src/frontend/features/pi/PiTab.tsx:39-45` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface PiLaunch
@@ -227,7 +225,7 @@ The night ocean of `deepfocus-ambient` behind the whole app, in the theme's colo
 export interface AttachMenuItem
 ```
 
-**`BranchProvider`** · `src/frontend/features/navigation/BranchContext.tsx:45-109` · function · ×1 files · ×2 uses
+**`BranchProvider`** · `src/frontend/features/navigation/BranchContext.tsx:42-106` · function · ×1 files · ×2 uses
 
 ```tsx
 export function BranchProvider({ onFileClick, onHistoriesMoved, children }: {
@@ -281,7 +279,7 @@ export function ChatContainer({
 export interface ChatContainerProps
 ```
 
-**`ChatContextUsage`** · `src/frontend/features/chat/ContextUsage.tsx:22-41` · function · ×1 files · ×1 uses
+**`ChatContextUsage`** · `src/frontend/features/chat/ContextUsage.tsx:23-42` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatContextUsage({ chat, model }: { chat: ChatStore; model: string })
@@ -295,7 +293,7 @@ A chat's readout, `12.3k | 1%`: the last turn's tokens against the selected mode
 export interface ChatInputHandle
 ```
 
-**`ChatPicker`** · `src/frontend/features/chat/ChatPicker.tsx:71-74` · function · ×1 files · ×1 uses
+**`ChatPicker`** · `src/frontend/features/chat/ChatPicker.tsx:72-75` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatPicker({ onOpenChat }: { onOpenChat: OpenChat })
@@ -362,7 +360,7 @@ export function FilePanelToggle()
 
 Top bar toggle reopening the collapsed file panel. Expanded, the panel's own corner holds the toggle.
 
-**`FileViewer`** · `src/frontend/features/editor/FileViewer.tsx:86-172` · function · ×1 files · ×1 uses
+**`FileViewer`** · `src/frontend/features/editor/FileViewer.tsx:87-173` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FileViewer({
@@ -560,7 +558,7 @@ Text or files put into the composer from outside (a quoted selection, a canvas s
 - `text` with a `label` is staged as a composer chip, without one it is appended to the draft
 - `files` are attached like pasted files, images go to Pi as image blocks, videos are mentioned like pasted ones
 
-**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:130-231` · function · ×1 files · ×1 uses
+**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:129-230` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void })
@@ -573,7 +571,7 @@ Panel over every Pi coding session, opened by Alt+A (G5) and docked under the to
 - A content match lists the thread's hits, picking one opens the thread at that hit (`focusThreadSearchHit`)
 - Picking a session opens it, or switches to the tab already showing it; Delete at the search's end archives the highlighted one, the front tab showing it falls back to the start page, the picker stays open
 
-**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:79-118` · function · ×1 files · ×1 uses
+**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:78-117` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch = null, onLaunched }: {
@@ -593,7 +591,7 @@ A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its contro
   `onViewChange` and is sent once the thread is read
 - `launch` (a chat's first message) starts a thread like a send; its card shows until the thread holds the prompt, then `onLaunched`
 
-**`PiWorkspacePicker`** · `src/frontend/features/pi/PiWorkspacePicker.tsx:72-210` · function · ×1 files · ×1 uses
+**`PiWorkspacePicker`** · `src/frontend/features/pi/PiWorkspacePicker.tsx:71-209` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiWorkspacePicker({ folder, onChange, onOpenThread }: {
@@ -610,7 +608,7 @@ Dropdown that picks the directory a chat's first message starts a Pi session in,
 - Picks any listed folder, the caller refuses one Pi cannot start in (a mount outside `~/git`)
 - Hidden without host access, Pi needs it
 
-**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:66-70` · function · ×1 files · ×1 uses
+**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:67-71` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsagePoll()
@@ -618,7 +616,7 @@ export function ProviderUsagePoll()
 
 Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it once.
 
-**`RawFileView`** · `src/frontend/features/editor/RawFileView.tsx:6-14` · function · ×1 files · ×1 uses
+**`RawFileView`** · `src/frontend/features/editor/RawFileView.tsx:7-15` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RawFileView({ path, kind }: { path: string; kind: "image" | "pdf" })
@@ -626,7 +624,7 @@ export function RawFileView({ path, kind }: { path: string; kind: "image" | "pdf
 
 Image and PDF render from the raw file URL, the way the file finder previews them.
 
-**`ReasoningSelector`** · `src/frontend/features/settings/ReasoningSelector.tsx:43-59` · function · ×1 files · ×1 uses
+**`ReasoningSelector`** · `src/frontend/features/settings/ReasoningSelector.tsx:44-60` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ReasoningSelector({ levels, reasoningEffort, onReasoningChange, placement = "above" }: ReasoningSelectorProps)
@@ -669,7 +667,7 @@ Floating login shells on the backend host, one per tab, for logins with host acc
 - `exit` ends the shell and closes the window, closing its tab hangs it up
 - `openAgentTerminal(view)` replaces it with a view of the repo's agent processes (running: tmux, finished: log picker), `t` then shows that view again
 
-**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:47-181` · function · ×1 files · ×1 uses
+**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:50-184` · function · ×1 files · ×1 uses
 
 ```tsx
 export function Sidebar(props: SidebarProps)
@@ -683,13 +681,13 @@ export function SidebarProvider({ children }: { children: ReactNode })
 
 Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab.
 
-**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:122-338` · function · ×1 files · ×2 uses
+**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:123-339` · function · ×1 files · ×2 uses
 
 ```tsx
 export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, defaultConfig = DEFAULT_TAB_CONFIG, ref }: TabManagerProps)
 ```
 
-**`TabManagerHandle`** · `src/frontend/features/navigation/TabManager.tsx:26-37` · interface · ×1 files · ×1 uses
+**`TabManagerHandle`** · `src/frontend/features/navigation/TabManager.tsx:27-38` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface TabManagerHandle
@@ -703,7 +701,7 @@ export function TabPicker()
 
 Picker over every open tab, opened by Space: grouped by project, the highlighted background tab shown live in the preview window. Closing the front tab leaves the start page in its place and keeps the picker open.
 
-**`ThemeToggle`** · `src/frontend/features/settings/ThemeToggle.tsx:9-36` · function · ×1 files · ×5 uses
+**`ThemeToggle`** · `src/frontend/features/settings/ThemeToggle.tsx:10-37` · function · ×1 files · ×5 uses
 
 ```tsx
 export function ThemeToggle()
@@ -787,7 +785,7 @@ export function canvasLead(key: string): string
 
 The line that names canvas `key` to a new session: its file name. The session sees the canvas through screenshots only.
 
-**`createChatStore`** · `src/frontend/features/chat/chatStore.ts:53-164` · function · ×1 files · ×1 uses
+**`createChatStore`** · `src/frontend/features/chat/chatStore.ts:57-168` · function · ×1 files · ×1 uses
 
 ```ts
 export function createChatStore(): ChatStore
@@ -795,7 +793,7 @@ export function createChatStore(): ChatStore
 
 A chat's messages and usage, and the one assistant reply streaming into them at a time.
 
-**`effectiveReasoningEffort`** · `src/frontend/features/settings/ReasoningSelector.tsx:37-41` · function · ×1 files · ×1 uses
+**`effectiveReasoningEffort`** · `src/frontend/features/settings/ReasoningSelector.tsx:38-42` · function · ×1 files · ×1 uses
 
 ```tsx
 export function effectiveReasoningEffort(levels: string[] | undefined, storedEffort: string): string
@@ -823,14 +821,6 @@ export function liveReferencePaths(attachments: Attachment[]): string[]
 
 Paths a send re-reads: active references found last time. Inactive ones never reach the model, a missing one keeps its last known text.
 
-**`markThreadRead`** · `src/frontend/features/threads/threadSessions.ts:165-169` · function · ×1 files · ×1 uses
-
-```ts
-export function markThreadRead(threadId: string): void
-```
-
-Clear the unread mark of `threadId`, e.g. while it is in view.
-
 **`nextTab`** · `src/frontend/features/navigation/tabs.ts:21-23` · function · ×1 files · ×1 uses
 
 ```ts
@@ -853,7 +843,7 @@ export function parsePresentQuery(search: string): PresentParams | null
 
 The presentation window a `/present` query string describes, null when it is incomplete.
 
-**`startPiNotifications`** · `src/frontend/features/pi/notifications.ts:71-114` · function · ×1 files · ×1 uses
+**`startPiNotifications`** · `src/frontend/features/pi/notifications.ts:70-113` · function · ×1 files · ×1 uses
 
 ```ts
 export function startPiNotifications(tabs: PiNotificationTabs): () => void
@@ -869,7 +859,7 @@ export function tabLabel(tab: Tab, modeLabel: string | undefined, shownName: Sho
 
 Activity description of `tab` for screen readers; a chat and the scratch canvas show their latest mode label.
 
-**`useBranchActions`** · `src/frontend/features/navigation/BranchContext.tsx:115-117` · function · ×1 files · ×1 uses
+**`useBranchActions`** · `src/frontend/features/navigation/BranchContext.tsx:112-114` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useBranchActions()
@@ -883,7 +873,7 @@ export function useChatConfig()
 
 The model and prompt config every tab shares.
 
-**`useChatPersistence`** · `src/frontend/features/chat/useChatPersistence.ts:14-79` · function · ×1 files · ×1 uses
+**`useChatPersistence`** · `src/frontend/features/chat/useChatPersistence.ts:16-81` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatPersistence({
@@ -907,7 +897,7 @@ export function useChatPersistence({
 
 Save a tab's chat: explicit save-as, quick save, and chained autosaves once it has a history file.
 
-**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:65-255` · function · ×1 files · ×1 uses
+**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:66-256` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatTurns({
@@ -970,7 +960,7 @@ Shut the kernel of a notebook down when its last tab lets go of it: the tab clos
 - A rename moves the kernel on the backend first, so the old path then has none to shut down
 - An editor that goes away with its tab still open (switching tabs, reloading the page) leaves the kernel to the backend's idle cull
 
-**`usePreparedWorkbench`** · `src/frontend/features/workbench/usePreparedWorkbench.ts:38-75` · function · ×1 files · ×1 uses
+**`usePreparedWorkbench`** · `src/frontend/features/workbench/usePreparedWorkbench.ts:39-76` · function · ×1 files · ×1 uses
 
 ```ts
 export function usePreparedWorkbench(path: string, onMoved: (path: string) => void, sessionKey?: string)
@@ -984,7 +974,7 @@ Get the workbench item at `path` ready before it mounts: a stored document moves
 - Another file of the same session (`sessionKey`, a LaTeX project's buffer switch) stays prepared too, whatever path the session was prepared under
 - `error` says why preparing `path` failed, `retry` asks again. Another path clears it
 
-**`useProjectDocuments`** · `src/frontend/features/chat/useProjectDocuments.ts:20-104` · function · ×1 files · ×1 uses
+**`useProjectDocuments`** · `src/frontend/features/chat/useProjectDocuments.ts:22-106` · function · ×1 files · ×1 uses
 
 ```ts
 export function useProjectDocuments({
@@ -1006,7 +996,7 @@ export function useProjectDocuments({
 
 Own the document picker: project and global lists, selection into chat attachments, and the Alt+X shortcut.
 
-**`useReasoningLevels`** · `src/frontend/features/settings/ReasoningSelector.tsx:27-29` · function · ×1 files · ×1 uses
+**`useReasoningLevels`** · `src/frontend/features/settings/ReasoningSelector.tsx:28-30` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useReasoningLevels(model: string): string[] | undefined
@@ -1014,7 +1004,7 @@ export function useReasoningLevels(model: string): string[] | undefined
 
 Reasoning levels `model` accepts, `[]` when it can't reason, undefined while loading.
 
-**`useSharedResource`** · `src/frontend/features/sharing/useSharedResource.ts:7-10` · function · ×1 files · ×1 uses
+**`useSharedResource`** · `src/frontend/features/sharing/useSharedResource.ts:8-11` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSharedResource(secret: string): SharedResource | null | undefined

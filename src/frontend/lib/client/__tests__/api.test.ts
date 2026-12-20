@@ -48,8 +48,7 @@ describe("api.ts — fileForm helper", () => {
     expect(form.get("file")).toBeInstanceOf(File)
     expect((form.get("file") as File).name).toBe("x.pdf")
     // JSON helpers must NOT set Content-Type on FormData (browser sets the boundary).
-    const headers = init.headers as Record<string, string> | undefined
-    expect(headers?.["Content-Type"] ?? null).toBeNull()
+    expect(new Headers(init.headers).get("Content-Type")).toBeNull()
   })
 
 })

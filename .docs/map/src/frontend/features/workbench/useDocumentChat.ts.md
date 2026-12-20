@@ -9,7 +9,7 @@ One file's chat as an agent thread (contract workbench-chat): which thread shows
 ## Imports
 
 - [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)

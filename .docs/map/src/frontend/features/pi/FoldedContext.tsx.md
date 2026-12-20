@@ -13,7 +13,7 @@ Folded context: finished conversation topics pi-context-prune folded out of what
 - [`src/frontend/features/pi/PrunedContext.tsx`](PrunedContext.tsx.md)
 - [`src/frontend/features/pi/contextUsage.ts`](contextUsage.ts.md)
 - [`src/frontend/features/threads/renderers.ts`](../threads/renderers.ts.md)
-- [`src/frontend/features/threads/types.ts`](../threads/types.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by

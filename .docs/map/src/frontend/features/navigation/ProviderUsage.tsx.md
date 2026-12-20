@@ -1,6 +1,6 @@
 # `src/frontend/features/navigation/ProviderUsage.tsx`
 
-?
+The sidebar's provider usage meters and the five-minute poll that keeps them current.
 
 ## Directory
 
@@ -12,7 +12,7 @@
 - [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/hooks/useStoredString.ts`](../../hooks/useStoredString.ts.md)
-- [`src/frontend/lib/backend/resources.ts`](../../lib/backend/resources.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -25,13 +25,13 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProviderUsage`](#interface-ProviderUsage) | function | ×1 | ×1 | Five-hour subscription usage with muted meters, expandable for other limits and reset times. | `src/frontend/features/navigation/ProviderUsage.tsx:73-113` |
-| [`ProviderUsagePoll`](#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:66-70` |
-| [`formatReset`](#interface-formatReset) | function | ×0 | ×0 |  | `src/frontend/features/navigation/ProviderUsage.tsx:17-23` |
+| [`ProviderUsage`](#interface-ProviderUsage) | function | ×1 | ×1 | Five-hour subscription usage with muted meters, expandable for other limits and reset times. | `src/frontend/features/navigation/ProviderUsage.tsx:74-114` |
+| [`ProviderUsagePoll`](#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:67-71` |
+| [`formatReset`](#interface-formatReset) | function | ×0 | ×0 |  | `src/frontend/features/navigation/ProviderUsage.tsx:18-24` |
 
 <a id="interface-ProviderUsage"></a>
 
-**`ProviderUsage`** · `src/frontend/features/navigation/ProviderUsage.tsx:73-113` · function · ×1 files · ×1 uses
+**`ProviderUsage`** · `src/frontend/features/navigation/ProviderUsage.tsx:74-114` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsage()
@@ -41,7 +41,7 @@ Five-hour subscription usage with muted meters, expandable for other limits and 
 
 <a id="interface-ProviderUsagePoll"></a>
 
-**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:66-70` · function · ×1 files · ×1 uses
+**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:67-71` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsagePoll()
@@ -51,7 +51,7 @@ Read the usage at once and every five minutes while the sidebar is open, for eve
 
 <a id="interface-formatReset"></a>
 
-**`formatReset`** · `src/frontend/features/navigation/ProviderUsage.tsx:17-23` · function · ×0 files · ×0 uses
+**`formatReset`** · `src/frontend/features/navigation/ProviderUsage.tsx:18-24` · function · ×0 files · ×0 uses
 
 ```tsx
 export function formatReset(minutes: number): string

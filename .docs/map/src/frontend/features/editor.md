@@ -22,22 +22,22 @@
 | [`EditorSidebar.tsx`](editor/EditorSidebar.tsx.md)                 | ? |
 | [`EditorViewSwitch.tsx`](editor/EditorViewSwitch.tsx.md)           | ? |
 | [`FilePanel.tsx`](editor/FilePanel.tsx.md)                         | ? |
-| [`FileViewer.tsx`](editor/FileViewer.tsx.md)                       | ? |
+| [`FileViewer.tsx`](editor/FileViewer.tsx.md)                       | File finder with fuzzy search, folder drill-down and a preview of the highlighted file (image, PDF, Markdown, text). |
 | [`LazyDocumentEditor.ts`](editor/LazyDocumentEditor.ts.md)         | ? |
 | [`LazyOCRPanel.ts`](editor/LazyOCRPanel.ts.md)                     | ? |
-| [`NeovimEditor.tsx`](editor/NeovimEditor.tsx.md)                   | ? |
+| [`NeovimEditor.tsx`](editor/NeovimEditor.tsx.md)                   | Neovim in an xterm terminal over the backend's Neovim session socket, editing one file at a time. |
 | [`OCRPanel.tsx`](editor/OCRPanel.tsx.md)                           | ? |
-| [`RawFileView.tsx`](editor/RawFileView.tsx.md)                     | ? |
+| [`RawFileView.tsx`](editor/RawFileView.tsx.md)                     | Shows an image or PDF from its raw file URL, the way the file finder previews them. |
 | [`RootFileView.tsx`](editor/RootFileView.tsx.md)                   | ? |
 | [`ShellTerminal.tsx`](editor/ShellTerminal.tsx.md)                 | Floating per-tab login shells on the backend host (xterm over the terminal WebSocket), opened by `t` or… |
-| [`TextDocumentEditor.tsx`](editor/TextDocumentEditor.tsx.md)       | ? |
-| [`clipboardPaste.ts`](editor/clipboardPaste.ts.md)                 | ? |
+| [`TextDocumentEditor.tsx`](editor/TextDocumentEditor.tsx.md)       | Text document editor of a workspace file, and the `.c4` architecture source editor built on it. |
+| [`clipboardPaste.ts`](editor/clipboardPaste.ts.md)                 | Pasting into LaTeX and Markdown files: clipboard text, or a screenshot stored in `imgs/` beside the document. |
 | [`neovimProtocol.ts`](editor/neovimProtocol.ts.md)                 | The JSON frames between the browser and a backend Neovim session, as `src/backend/routes/neovim.py` documents them. |
 | [`terminalSlot.ts`](editor/terminalSlot.ts.md)                     | ? |
 | [`terminalTheme.ts`](editor/terminalTheme.ts.md)                   | ? |
 | [`useEditorView.ts`](editor/useEditorView.ts.md)                   | ? |
-| [`useOcrStream.ts`](editor/useOcrStream.ts.md)                     | ? |
-| [`useWorkbenchEditor.ts`](editor/useWorkbenchEditor.ts.md)         | ? |
+| [`useOcrStream.ts`](editor/useOcrStream.ts.md)                     | Streams the LaTeX OCR of an image with a model; a new image or model restarts it, unmount aborts it. |
+| [`useWorkbenchEditor.ts`](editor/useWorkbenchEditor.ts.md)         | One Neovim session over a workbench's files: the shown file plus every file shown since, as hidden buffers. |
 
 ## Imports from
 
@@ -49,8 +49,7 @@
 - [`src/frontend/features/notebook/`](notebook.md)
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
-- [`src/frontend/lib/backend/`](../lib/backend.md)
-- [`src/frontend/lib/backend/api/`](../lib/backend/api.md)
+- [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
 - [`src/frontend/lib/platform/`](../lib/platform.md)
 - [`src/frontend/packages/chat-ui/src/`](../packages/chat-ui/src.md)
@@ -71,13 +70,13 @@
 | --- | --- | --- | --- | --- | --- |
 | [`FilePanel`](editor/FilePanel.tsx.md#interface-FilePanel) | function | ×5 | ×10 | Show `children` in the tab's file panel. The header holds the collapse toggle in the panel's top-left corner, then… | `src/frontend/features/editor/FilePanel.tsx:284-313` |
 | [`useOpenFile`](editor/FilePanel.tsx.md#interface-useOpenFile) | function | ×4 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:79-81` |
-| [`FilePatch`](editor/diff/useRootDiff.ts.md#interface-FilePatch) | type | ×3 | ×3 |  | `src/frontend/features/editor/diff/useRootDiff.ts:8` |
-| [`NeovimEditor`](editor/NeovimEditor.tsx.md#interface-NeovimEditor) | function | ×3 | ×3 | Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. | `src/frontend/features/editor/NeovimEditor.tsx:308-321` |
+| [`FilePatch`](editor/diff/useRootDiff.ts.md#interface-FilePatch) | type | ×3 | ×3 |  | `src/frontend/features/editor/diff/useRootDiff.ts:9` |
+| [`NeovimEditor`](editor/NeovimEditor.tsx.md#interface-NeovimEditor) | function | ×3 | ×3 | Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. | `src/frontend/features/editor/NeovimEditor.tsx:310-323` |
 | [`LazyDocumentEditor`](editor/LazyDocumentEditor.ts.md#interface-LazyDocumentEditor) | constant | ×2 | ×2 | Own module, like LazyAnnotatedPdfViewer: a static import would put every document viewer and editor in the start page's… | `src/frontend/features/editor/LazyDocumentEditor.ts:6-9` |
 | [`PinnedPanel`](editor/FilePanel.tsx.md#interface-PinnedPanel) | function | ×2 | ×4 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:322-353` |
 | [`ReviewNote`](editor/diff/review.ts.md#interface-ReviewNote) | interface | ×2 | ×2 |  | `src/frontend/features/editor/diff/review.ts:20-23` |
 | [`useCanvasView`](editor/canvas/useCanvasView.ts.md#interface-useCanvasView) | function | ×2 | ×2 | Own which canvas or architecture a tab's canvas mode shows; selecting one clears the other. | `src/frontend/features/editor/canvas/useCanvasView.ts:24-49` |
-| [`useNeovimTerminal`](editor/NeovimEditor.tsx.md#interface-useNeovimTerminal) | function | ×2 | ×2 | Run one backend Neovim session for `document`, which is its first buffer. | `src/frontend/features/editor/NeovimEditor.tsx:93-299` |
+| [`useNeovimTerminal`](editor/NeovimEditor.tsx.md#interface-useNeovimTerminal) | function | ×2 | ×2 | Run one backend Neovim session for `document`, which is its first buffer. | `src/frontend/features/editor/NeovimEditor.tsx:95-301` |
 | [`ARTIFACT_FILL`](editor/useEditorView.ts.md#interface-ARTIFACT_FILL) | constant | ×1 | ×1 | Classes that let a tool artifact's figure take its container: `cqh` is the container's height, which the map and… | `src/frontend/features/editor/useEditorView.ts:42` |
 | [`AgentView`](editor/ShellTerminal.tsx.md#interface-AgentView) | type | ×1 | ×1 | The running processes (their tmux session) or a picker over the logs of finished ones. | `src/frontend/features/editor/ShellTerminal.tsx:22` |
 | [`Annotations`](editor/diff/ReviewAnnotations.tsx.md#interface-Annotations) | function | ×1 | ×1 | Notes after one line, an open editor replaces the note it edits. | `src/frontend/features/editor/diff/ReviewAnnotations.tsx:64-74` |
@@ -90,7 +89,7 @@
 | [`FilePanelSlot`](editor/FilePanel.tsx.md#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself, placed right after the tab's main surface: the right `SidePanel`. | `src/frontend/features/editor/FilePanel.tsx:174-212` |
 | [`FilePanelToggle`](editor/FilePanel.tsx.md#interface-FilePanelToggle) | function | ×1 | ×1 | Top bar toggle reopening the collapsed file panel. Expanded, the panel's own corner holds the toggle. | `src/frontend/features/editor/FilePanel.tsx:215-219` |
 | [`FileSection`](editor/diff/FileSection.tsx.md#interface-FileSection) | constant | ×1 | ×1 | One file of the diff, props are primitives or stable references so unchanged files skip re-rendering. | `src/frontend/features/editor/diff/FileSection.tsx:89-119` |
-| [`FileViewer`](editor/FileViewer.tsx.md#interface-FileViewer) | function | ×1 | ×1 | File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in… | `src/frontend/features/editor/FileViewer.tsx:86-172` |
+| [`FileViewer`](editor/FileViewer.tsx.md#interface-FileViewer) | function | ×1 | ×1 | File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in… | `src/frontend/features/editor/FileViewer.tsx:87-173` |
 | [`LAYOUTS`](editor/diff/useDiffLayout.ts.md#interface-LAYOUTS) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/useDiffLayout.ts:4` |
 | [`LOAD_MESSAGES`](editor/FilePanel.tsx.md#interface-LOAD_MESSAGES) | constant | ×1 | ×2 |  | `src/frontend/features/editor/FilePanel.tsx:355-360` |
 | [`LazyAnnotatedPdfViewer`](editor/pdf/LazyAnnotatedPdfViewer.ts.md#interface-LazyAnnotatedPdfViewer) | constant | ×1 | ×1 | Own module, like LazyPdfViewer: a static import would pull react-pdf and pdf.js into every importer's bundle. | `src/frontend/features/editor/pdf/LazyAnnotatedPdfViewer.ts:6-9` |
@@ -102,9 +101,9 @@
 | [`LazySharedCanvas`](editor/canvas/LazyCanvas.ts.md#interface-LazySharedCanvas) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:25-28` |
 | [`NO_NOTES`](editor/diff/useReviewSession.ts.md#interface-NO_NOTES) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/useReviewSession.ts:26` |
 | [`NeovimCommand`](editor/neovimProtocol.ts.md#interface-NeovimCommand) | type | ×1 | ×1 | What the app asks of a running session. | `src/frontend/features/editor/neovimProtocol.ts:4-18` |
-| [`NeovimSelection`](editor/NeovimEditor.tsx.md#interface-NeovimSelection) | type | ×1 | ×1 | Lines picked in visual mode with the ask keymap, 1-based and inclusive, `text` is those full lines of the file at… | `src/frontend/features/editor/NeovimEditor.tsx:45` |
-| [`NeovimStopped`](editor/NeovimEditor.tsx.md#interface-NeovimStopped) | function | ×1 | ×1 | Neovim's stopped page: an optional `message` over one button, filling its positioned parent. | `src/frontend/features/editor/NeovimEditor.tsx:324-333` |
-| [`RawFileView`](editor/RawFileView.tsx.md#interface-RawFileView) | function | ×1 | ×1 | Image and PDF render from the raw file URL, the way the file finder previews them. | `src/frontend/features/editor/RawFileView.tsx:6-14` |
+| [`NeovimSelection`](editor/NeovimEditor.tsx.md#interface-NeovimSelection) | type | ×1 | ×1 | Lines picked in visual mode with the ask keymap, 1-based and inclusive, `text` is those full lines of the file at… | `src/frontend/features/editor/NeovimEditor.tsx:47` |
+| [`NeovimStopped`](editor/NeovimEditor.tsx.md#interface-NeovimStopped) | function | ×1 | ×1 | Neovim's stopped page: an optional `message` over one button, filling its positioned parent. | `src/frontend/features/editor/NeovimEditor.tsx:326-335` |
+| [`RawFileView`](editor/RawFileView.tsx.md#interface-RawFileView) | function | ×1 | ×1 | Image and PDF render from the raw file URL, the way the file finder previews them. | `src/frontend/features/editor/RawFileView.tsx:7-15` |
 | [`ReviewActions`](editor/diff/useReviewSession.ts.md#interface-ReviewActions) | type | ×1 | ×1 |  | `src/frontend/features/editor/diff/useReviewSession.ts:19-24` |
 | [`ReviewTarget`](editor/diff/useReviewSession.ts.md#interface-ReviewTarget) | type | ×1 | ×1 | Review delivery callback and receiver availability, `format` replaces `formatReview` as the sent text. | `src/frontend/features/editor/diff/useReviewSession.ts:14` |
 | [`ShellTerminals`](editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:206-248` |
@@ -115,7 +114,7 @@
 | [`useDiffLayout`](editor/diff/useDiffLayout.ts.md#interface-useDiffLayout) | function | ×1 | ×1 | Persist layout choice and resolve auto from pane width. | `src/frontend/features/editor/diff/useDiffLayout.ts:15-30` |
 | [`useDiffScroll`](editor/diff/useDiffScroll.ts.md#interface-useDiffScroll) | function | ×1 | ×1 | Scroll-tracked file selection over the per-file sections inside `container`; `blocked` pauses tracking. | `src/frontend/features/editor/diff/useDiffScroll.ts:21-56` |
 | [`useReviewSession`](editor/diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×1 | ×1 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:29-81` |
-| [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:67-252` |
+| [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:66-251` |
 
 **`FilePanel`** · `src/frontend/features/editor/FilePanel.tsx:284-313` · function · ×5 files · ×10 uses
 
@@ -143,13 +142,13 @@ export function useOpenFile(): (path: string, line?: number) => void
 
 Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim).
 
-**`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:8` · type · ×3 files · ×3 uses
+**`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:9` · type · ×3 files · ×3 uses
 
 ```ts
 export type FilePatch
 ```
 
-**`NeovimEditor`** · `src/frontend/features/editor/NeovimEditor.tsx:308-321` · function · ×3 files · ×3 uses
+**`NeovimEditor`** · `src/frontend/features/editor/NeovimEditor.tsx:310-323` · function · ×3 files · ×3 uses
 
 ```tsx
 export function NeovimEditor({ terminal, status, onRestart, className }: {
@@ -204,7 +203,7 @@ export function useCanvasView(): CanvasViewState
 
 Own which canvas or architecture a tab's canvas mode shows; selecting one clears the other.
 
-**`useNeovimTerminal`** · `src/frontend/features/editor/NeovimEditor.tsx:93-299` · function · ×2 files · ×2 uses
+**`useNeovimTerminal`** · `src/frontend/features/editor/NeovimEditor.tsx:95-301` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useNeovimTerminal(document: NeovimDocument | null, save: (text: string, path: string) => Promise<string>, onQuit: () => void, options: NeovimOptions = {})
@@ -343,7 +342,7 @@ export const FileSection
 
 One file of the diff, props are primitives or stable references so unchanged files skip re-rendering.
 
-**`FileViewer`** · `src/frontend/features/editor/FileViewer.tsx:86-172` · function · ×1 files · ×1 uses
+**`FileViewer`** · `src/frontend/features/editor/FileViewer.tsx:87-173` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FileViewer({
@@ -441,7 +440,7 @@ export type NeovimCommand
 
 What the app asks of a running session.
 
-**`NeovimSelection`** · `src/frontend/features/editor/NeovimEditor.tsx:45` · type · ×1 files · ×1 uses
+**`NeovimSelection`** · `src/frontend/features/editor/NeovimEditor.tsx:47` · type · ×1 files · ×1 uses
 
 ```tsx
 export type NeovimSelection
@@ -449,7 +448,7 @@ export type NeovimSelection
 
 Lines picked in visual mode with the ask keymap, 1-based and inclusive, `text` is those full lines of the file at `path`.
 
-**`NeovimStopped`** · `src/frontend/features/editor/NeovimEditor.tsx:324-333` · function · ×1 files · ×1 uses
+**`NeovimStopped`** · `src/frontend/features/editor/NeovimEditor.tsx:326-335` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NeovimStopped({ message, action, onAction }: { message?: string; action: string; onAction: () => void })
@@ -457,7 +456,7 @@ export function NeovimStopped({ message, action, onAction }: { message?: string;
 
 Neovim's stopped page: an optional `message` over one button, filling its positioned parent.
 
-**`RawFileView`** · `src/frontend/features/editor/RawFileView.tsx:6-14` · function · ×1 files · ×1 uses
+**`RawFileView`** · `src/frontend/features/editor/RawFileView.tsx:7-15` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RawFileView({ path, kind }: { path: string; kind: "image" | "pdf" })
@@ -550,7 +549,7 @@ export function useReviewSession(root: string, review: ReviewTarget | undefined,
 
 Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard.
 
-**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:67-252` · function · ×1 files · ×1 uses
+**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:66-251` · function · ×1 files · ×1 uses
 
 ```ts
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor

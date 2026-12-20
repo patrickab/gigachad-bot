@@ -1,6 +1,6 @@
 # `src/frontend/features/latex/useLatexBuild.ts`
 
-?
+Builds a LaTeX project's root on demand and whenever a file in its folder changes; builds never overlap.
 
 ## Directory
 
@@ -10,8 +10,7 @@
 
 - [`src/frontend/features/latex/latexBuild.ts`](latexBuild.ts.md)
 - [`src/frontend/hooks/useFollowFiles.ts`](../../hooks/useFollowFiles.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
-- [`src/frontend/lib/backend/urls.ts`](../../lib/backend/urls.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/latex.ts`](../../lib/domain/latex.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 

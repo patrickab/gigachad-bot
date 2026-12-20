@@ -1,6 +1,6 @@
 # `src/frontend/hooks/useResource.ts`
 
-?
+React bindings of the data layer's shared resources, loading them as startup reads or quietly.
 
 ## Directory
 
@@ -9,8 +9,7 @@
 ## Imports
 
 - [`src/frontend/contexts/StartupReadContext.tsx`](../contexts/StartupReadContext.tsx.md)
-- [`src/frontend/lib/backend/syncStream.ts`](../lib/backend/syncStream.ts.md)
-- [`src/frontend/lib/resource.ts`](../lib/resource.ts.md)
+- [`src/frontend/lib/client/index.ts`](../lib/client/index.ts.md)
 
 ## Imported by
 

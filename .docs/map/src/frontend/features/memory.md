@@ -18,7 +18,7 @@
 | [`MemoryWindow.tsx`](memory/MemoryWindow.tsx.md)               | ? |
 | [`Overview.tsx`](memory/Overview.tsx.md)                       | ? |
 | [`memoryUtils.ts`](memory/memoryUtils.ts.md)                   | ? |
-| [`useMemoryLibrary.ts`](memory/useMemoryLibrary.ts.md)         | ? |
+| [`useMemoryLibrary.ts`](memory/useMemoryLibrary.ts.md)         | Browsing the memory store and editing the open memory, with ordered writes and undoable retires. |
 
 ## Imports from
 
@@ -27,7 +27,7 @@
 - [`src/frontend/contexts/`](../contexts.md)
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
-- [`src/frontend/lib/backend/api/`](../lib/backend/api.md)
+- [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
 
 ## Imported by

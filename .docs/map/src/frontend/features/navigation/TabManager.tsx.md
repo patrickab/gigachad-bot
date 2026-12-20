@@ -1,6 +1,6 @@
 # `src/frontend/features/navigation/TabManager.tsx`
 
-?
+The tab manager: open tabs (restored from sessionStorage), the active tab and the tab switcher's previews.
 
 ## Directory
 
@@ -15,7 +15,7 @@
 - [`src/frontend/features/navigation/tabs.ts`](tabs.ts.md)
 - [`src/frontend/features/navigation/useWorkspaceSwitch.ts`](useWorkspaceSwitch.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
-- [`src/frontend/lib/backend/fileEvents.ts`](../../lib/backend/fileEvents.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/historyFile.ts`](../../lib/domain/historyFile.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -27,12 +27,12 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TabManager`](#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:122-338` |
-| [`TabManagerHandle`](#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:26-37` |
+| [`TabManager`](#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:123-339` |
+| [`TabManagerHandle`](#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:27-38` |
 
 <a id="interface-TabManager"></a>
 
-**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:122-338` · function · ×1 files · ×2 uses
+**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:123-339` · function · ×1 files · ×2 uses
 
 ```tsx
 export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, defaultConfig = DEFAULT_TAB_CONFIG, ref }: TabManagerProps)
@@ -40,7 +40,7 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
 
 <a id="interface-TabManagerHandle"></a>
 
-**`TabManagerHandle`** · `src/frontend/features/navigation/TabManager.tsx:26-37` · interface · ×1 files · ×1 uses
+**`TabManagerHandle`** · `src/frontend/features/navigation/TabManager.tsx:27-38` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface TabManagerHandle

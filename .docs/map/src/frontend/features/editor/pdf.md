@@ -10,10 +10,10 @@
 
 | Name                                                            | Description |
 | --------------------------------------------------------------- | --- |
-| [`AnnotatedPdfViewer.tsx`](pdf/AnnotatedPdfViewer.tsx.md)       | ? |
+| [`AnnotatedPdfViewer.tsx`](pdf/AnnotatedPdfViewer.tsx.md)       | PDF viewer with ink and highlighter annotations shared by every copy of the PDF, and the annotated PDF download. |
 | [`LazyAnnotatedPdfViewer.ts`](pdf/LazyAnnotatedPdfViewer.ts.md) | ? |
 | [`LazyPdfAssistant.ts`](pdf/LazyPdfAssistant.ts.md)             | ? |
-| [`PdfAssistant.tsx`](pdf/PdfAssistant.tsx.md)                   | ? |
+| [`PdfAssistant.tsx`](pdf/PdfAssistant.tsx.md)                   | The PDF assistant: MinerU text extraction (polled until done), selection cards and the side chat of a PDF. |
 | [`annotatedPdfExport.ts`](pdf/annotatedPdfExport.ts.md)         | ? |
 | [`pdfInk.ts`](pdf/pdfInk.ts.md)                                 | ? |
 
@@ -28,8 +28,7 @@
 - [`src/frontend/features/navigation/`](../navigation.md)
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
-- [`src/frontend/lib/backend/`](../../lib/backend.md)
-- [`src/frontend/lib/backend/api/`](../../lib/backend/api.md)
+- [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
 
 ## Imported by

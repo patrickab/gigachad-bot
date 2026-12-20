@@ -9,9 +9,9 @@ One value with listeners: `set` replaces it and calls every subscriber before it
 ## Imported by
 
 - [`src/frontend/features/chat/chatStore.ts`](../features/chat/chatStore.ts.md)
-- [`src/frontend/features/threads/liveThread.ts`](../features/threads/liveThread.ts.md)
 - [`src/frontend/features/threads/useThreadFollowUps.ts`](../features/threads/useThreadFollowUps.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../hooks/useStore.ts.md)
+- [`src/frontend/lib/client/state/liveThread.ts`](client/state/liveThread.ts.md)
 
 ## Interfaces
 

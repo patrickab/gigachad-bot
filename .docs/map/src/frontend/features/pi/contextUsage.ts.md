@@ -8,7 +8,7 @@ What a Pi session's context is made of, from the user's Pi extension `context-us
 
 ## Imports
 
-- [`src/frontend/features/threads/types.ts`](../threads/types.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by

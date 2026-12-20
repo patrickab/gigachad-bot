@@ -1,0 +1,51 @@
+# `src/frontend/lib/client/http/sse.ts`
+
+Reads a `text/event-stream` response body into events, for the POST streams `EventSource` cannot open (chat, OCR).
+
+## Directory
+
+- [`src/frontend/lib/client/http/`](../http.md)
+
+## Imported by
+
+- [`src/frontend/lib/client/api/chat.ts`](../api/chat.ts.md)
+- [`src/frontend/lib/client/api/system.ts`](../api/system.ts.md)
+- [`src/frontend/lib/client/http/request.ts`](request.ts.md)
+- [`src/frontend/lib/client/http/streaming.ts`](streaming.ts.md)
+- [`src/frontend/lib/client/index.ts`](../index.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`SSEStreamResult`](#interface-SSEStreamResult) | interface | ×3 | ×3 |  | `src/frontend/lib/client/http/sse.ts:7-10` |
+| [`SSEEvent`](#interface-SSEEvent) | interface | ×1 | ×1 | Reads a `text/event-stream` response body into events, for the POST streams `EventSource` cannot open (chat, OCR). | `src/frontend/lib/client/http/sse.ts:2-5` |
+| [`createSSEStream`](#interface-createSSEStream) | function | ×1 | ×1 | POST-based SSE (EventSource cannot POST): `open` sends the request. Aborting cancels it. Iteration throws on non-2xx. | `src/frontend/lib/client/http/sse.ts:36-80` |
+
+<a id="interface-SSEStreamResult"></a>
+
+**`SSEStreamResult`** · `src/frontend/lib/client/http/sse.ts:7-10` · interface · ×3 files · ×3 uses
+
+```ts
+export interface SSEStreamResult
+```
+
+<a id="interface-SSEEvent"></a>
+
+**`SSEEvent`** · `src/frontend/lib/client/http/sse.ts:2-5` · interface · ×1 files · ×1 uses
+
+```ts
+export interface SSEEvent
+```
+
+Reads a `text/event-stream` response body into events, for the POST streams `EventSource` cannot open (chat, OCR).
+
+<a id="interface-createSSEStream"></a>
+
+**`createSSEStream`** · `src/frontend/lib/client/http/sse.ts:36-80` · function · ×1 files · ×1 uses
+
+```ts
+export function createSSEStream(open: (signal: AbortSignal) => Promise<Response>): SSEStreamResult
+```
+
+POST-based SSE (EventSource cannot POST): `open` sends the request. Aborting cancels it. Iteration throws on non-2xx.

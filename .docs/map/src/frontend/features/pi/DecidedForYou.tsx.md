@@ -11,7 +11,7 @@ The factory sidebar's "Decided for you" list: decisions taken on the owner's beh
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/features/pi/decideInbox.ts`](decideInbox.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../hooks/useNowMs.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/decisions.ts`](../../lib/domain/decisions.ts.md)
 
 ## Imported by

@@ -5,7 +5,8 @@ The Pi tab: shows one agent thread in tab layout, the new-thread launcher, or a 
 PiTab picks the view from the tab's PiView: ThreadTab (ThreadView with every Pi-tab part plugged in and the tab bar's slots filled by PiTopBar), NewThreadTab (harness catalog, createThread, chat launch) or LegacySessionTab.
 
 Consumes:
-- useHarnessCatalog, createThread, useThreadSelector (summary cwd), useThreadShell, useThreadFollowUps from features/threads
+- createThread and the thread types from @/lib/client (the data layer)
+- useHarnessCatalog (features/threads/threadLists), useThreadSelector (summary cwd), useThreadShell, useThreadFollowUps from features/threads
 - Thread part hooks of ./: useThreadTurnActions, useThreadSideQuestion, useThreadRoster, useThreadFactory, useThreadContextBreakdown, useThreadSearch, useThreadSubagents
 - ThreadView, threadModelControls, modelRefFor, piModelOf, selectableHarnesses, PendingPrompt from ./ThreadView
 - PiTopBar, PiRepoLabel, ThreadComposerUsage (with subCost), piModelFor from ./PiTopBar; PiComposer, imageOf, Notice from ./PiComposer
@@ -51,12 +52,11 @@ Facts:
 - [`src/frontend/features/pi/useThreadSideQuestion.tsx`](useThreadSideQuestion.tsx.md)
 - [`src/frontend/features/pi/useThreadSubagents.ts`](useThreadSubagents.ts.md)
 - [`src/frontend/features/pi/useThreadTurnActions.ts`](useThreadTurnActions.ts.md)
-- [`src/frontend/features/threads/liveThread.ts`](../threads/liveThread.ts.md)
 - [`src/frontend/features/threads/threadLists.ts`](../threads/threadLists.ts.md)
-- [`src/frontend/features/threads/types.ts`](../threads/types.ts.md)
 - [`src/frontend/features/threads/useThread.ts`](../threads/useThread.ts.md)
 - [`src/frontend/features/threads/useThreadFollowUps.ts`](../threads/useThreadFollowUps.ts.md)
 - [`src/frontend/features/threads/useThreadShell.ts`](../threads/useThreadShell.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 
 ## Imported by
@@ -68,12 +68,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiLaunch`](#interface-PiLaunch) | interface | ×2 | ×2 | First message of a Pi tab started from a chat, sent once the tab's thread exists. | `src/frontend/features/pi/PiTab.tsx:40-46` |
-| [`PiTab`](#interface-PiTab) | function | ×1 | ×1 | A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a… | `src/frontend/features/pi/PiTab.tsx:79-118` |
+| [`PiLaunch`](#interface-PiLaunch) | interface | ×2 | ×2 | First message of a Pi tab started from a chat, sent once the tab's thread exists. | `src/frontend/features/pi/PiTab.tsx:39-45` |
+| [`PiTab`](#interface-PiTab) | function | ×1 | ×1 | A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a… | `src/frontend/features/pi/PiTab.tsx:78-117` |
 
 <a id="interface-PiLaunch"></a>
 
-**`PiLaunch`** · `src/frontend/features/pi/PiTab.tsx:40-46` · interface · ×2 files · ×2 uses
+**`PiLaunch`** · `src/frontend/features/pi/PiTab.tsx:39-45` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface PiLaunch
@@ -83,7 +83,7 @@ First message of a Pi tab started from a chat, sent once the tab's thread exists
 
 <a id="interface-PiTab"></a>
 
-**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:79-118` · function · ×1 files · ×1 uses
+**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:78-117` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch = null, onLaunched }: {

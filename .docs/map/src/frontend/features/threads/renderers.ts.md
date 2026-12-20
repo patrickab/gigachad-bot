@@ -8,7 +8,7 @@ The thread view's extension points for harness items (contract thread-view-docke
 
 ## Imports
 
-- [`src/frontend/features/threads/types.ts`](types.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
 ## Imported by
 

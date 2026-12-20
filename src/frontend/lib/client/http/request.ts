@@ -125,7 +125,8 @@ async function send(request: Request): Promise<Response> {
   const retries = retryOffline || IDEMPOTENT_METHODS.has(request.method)
   const deadline = Date.now() + OFFLINE_RETRY_WINDOW_MS
   for (let delay = OFFLINE_RETRY_MIN_MS; ; delay = Math.min(delay * 2, OFFLINE_RETRY_MAX_MS)) {
-    const attemptHeaders = { ...Object.fromEntries(headers.entries()), ...deviceHeaders() }
+    const attemptHeaders = new Headers(headers)
+    for (const [name, value] of Object.entries(deviceHeaders())) attemptHeaders.set(name, value)
     const pool = connectionPool
     const credentials: RequestCredentials = pool % 2 ? "include" : "same-origin"
     try {

@@ -27,7 +27,7 @@ The factory panel of a factory session (a Pi session or an agent thread, ./useTh
 - [`src/frontend/features/pi/useBrainstorm.ts`](useBrainstorm.ts.md)
 - [`src/frontend/features/pi/useFastLaneTasks.ts`](useFastLaneTasks.ts.md)
 - [`src/frontend/features/pi/useSessionWaves.ts`](useSessionWaves.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../lib/domain/brainstorm.ts.md)
 - [`src/frontend/lib/domain/decisions.ts`](../../lib/domain/decisions.ts.md)
 - [`src/frontend/lib/storage.ts`](../../lib/storage.ts.md)

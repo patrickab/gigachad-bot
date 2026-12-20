@@ -1,6 +1,6 @@
 # `src/frontend/features/latex/useLatexTemplates.ts`
 
-?
+The template set of a LaTeX root: its theme and slide primitives when it is a presentation.
 
 ## Directory
 
@@ -9,7 +9,7 @@
 ## Imports
 
 - [`src/frontend/hooks/useLoaded.ts`](../../hooks/useLoaded.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/latex.ts`](../../lib/domain/latex.ts.md)
 
 ## Imported by
@@ -20,11 +20,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useLatexTemplates`](#interface-useLatexTemplates) | function | ×1 | ×1 | The template set of the LaTeX `root`: its theme and slide primitives when it is a presentation. | `src/frontend/features/latex/useLatexTemplates.ts:15-17` |
+| [`useLatexTemplates`](#interface-useLatexTemplates) | function | ×1 | ×1 | The template set of the LaTeX `root`: its theme and slide primitives when it is a presentation. | `src/frontend/features/latex/useLatexTemplates.ts:16-18` |
 
 <a id="interface-useLatexTemplates"></a>
 
-**`useLatexTemplates`** · `src/frontend/features/latex/useLatexTemplates.ts:15-17` · function · ×1 files · ×1 uses
+**`useLatexTemplates`** · `src/frontend/features/latex/useLatexTemplates.ts:16-18` · function · ×1 files · ×1 uses
 
 ```ts
 export function useLatexTemplates(root: string | null): LatexTemplates

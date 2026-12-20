@@ -1,6 +1,6 @@
 # `src/frontend/features/threads/threadUsage.ts`
 
-Usage readouts (contract thread-view "Usage"): a thread's token sums and every harness's quota meters.
+React bindings of the usage readouts (`@/lib/client`'s `state/threadUsage.ts`): a thread's token sums, every harness's…
 
 ## Directory
 
@@ -8,11 +8,8 @@ Usage readouts (contract thread-view "Usage"): a thread's token sums and every h
 
 ## Imports
 
-- [`src/frontend/features/threads/liveThread.ts`](liveThread.ts.md)
-- [`src/frontend/features/threads/types.ts`](types.ts.md)
 - [`src/frontend/features/threads/useResource.ts`](useResource.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
-- [`src/frontend/lib/resource.ts`](../../lib/resource.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
 ## Imported by
 
@@ -22,12 +19,12 @@ Usage readouts (contract thread-view "Usage"): a thread's token sums and every h
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadUsage`](#interface-useThreadUsage) | function | ×1 | ×1 | The thread's token and cost sums, null until read (`error` says why when the read failed); holds the thread live while… | `src/frontend/features/threads/threadUsage.ts:23-37` |
-| [`useHarnessUsage`](#interface-useHarnessUsage) | function | ×0 | ×0 | Quota meters per harness that declares usage, empty until read. | `src/frontend/features/threads/threadUsage.ts:40-42` |
+| [`useThreadUsage`](#interface-useThreadUsage) | function | ×1 | ×1 | The thread's token and cost sums, null until read (`error` says why when the read failed); holds the thread live while… | `src/frontend/features/threads/threadUsage.ts:10-24` |
+| [`useHarnessUsage`](#interface-useHarnessUsage) | function | ×0 | ×0 | Quota meters per harness that declares usage, empty until read. | `src/frontend/features/threads/threadUsage.ts:27-29` |
 
 <a id="interface-useThreadUsage"></a>
 
-**`useThreadUsage`** · `src/frontend/features/threads/threadUsage.ts:23-37` · function · ×1 files · ×1 uses
+**`useThreadUsage`** · `src/frontend/features/threads/threadUsage.ts:10-24` · function · ×1 files · ×1 uses
 
 ```ts
 export function useThreadUsage(
@@ -39,7 +36,7 @@ The thread's token and cost sums, null until read (`error` says why when the rea
 
 <a id="interface-useHarnessUsage"></a>
 
-**`useHarnessUsage`** · `src/frontend/features/threads/threadUsage.ts:40-42` · function · ×0 files · ×0 uses
+**`useHarnessUsage`** · `src/frontend/features/threads/threadUsage.ts:27-29` · function · ×0 files · ×0 uses
 
 ```ts
 export function useHarnessUsage(): HarnessUsage[]

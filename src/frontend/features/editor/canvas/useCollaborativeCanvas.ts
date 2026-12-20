@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
-  ApiError, loadCanvasSnapshot, submitCanvasMutations, type CanvasEndpoint, type ConnectionState,
+  ApiError, loadCanvasSnapshot, onOnline, submitCanvasMutations, type CanvasEndpoint, type ConnectionState,
   subscribeToCanvasMutationBatches,
 } from "@/lib/client"
 import { CANVAS_COLLECTIONS, COLLECTION_KIND, KIND_COLLECTION, diffEntities, type CanvasAcceptedBatch, type CanvasCollection, type CanvasDocument, type CanvasMutation } from "@/lib/domain/canvasDocument"
@@ -205,7 +205,15 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
     sessionRef.current = session
     documentRef.current = null
     load(session)
+    // Before the stream exists nothing reports the network's return: reload a failed snapshot at once
+    const stopOnline = onOnline(() => {
+      if (session.server || sessionRef.current !== session) return
+      session.attempts = 0
+      clearTimeout(session.timer)
+      load(session)
+    })
     return () => {
+      stopOnline()
       clearTimeout(session.timer)
       send(session) // flush edits still inside the debounce window
       sessionRef.current = null

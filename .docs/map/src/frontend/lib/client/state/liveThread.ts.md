@@ -1,0 +1,56 @@
+# `src/frontend/lib/client/state/liveThread.ts`
+
+One agent thread's live state on the shared socket (`threadSocket.ts`): summary, transcript, context usage, connection.
+
+## Directory
+
+- [`src/frontend/lib/client/state/`](../state.md)
+
+## Imports
+
+- [`src/frontend/lib/client/api/index.ts`](../api/index.ts.md)
+- [`src/frontend/lib/client/setup.ts`](../setup.ts.md)
+- [`src/frontend/lib/client/state/threadTypes.ts`](threadTypes.ts.md)
+- [`src/frontend/lib/client/state/transcript.ts`](transcript.ts.md)
+- [`src/frontend/lib/client/streams/connection.ts`](../streams/connection.ts.md)
+- [`src/frontend/lib/client/streams/threadSocket.ts`](../streams/threadSocket.ts.md)
+- [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md)
+- [`src/frontend/lib/store.ts`](../../store.ts.md)
+
+## Imported by
+
+- [`src/frontend/lib/client/index.ts`](../index.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`liveThread`](#interface-liveThread) | function | ×8 | ×9 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:51-58` |
+| [`LiveThreadState`](#interface-LiveThreadState) | interface | ×6 | ×16 |  | `src/frontend/lib/client/state/liveThread.ts:26-35` |
+| [`LiveThread`](#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:37-43` |
+
+<a id="interface-liveThread"></a>
+
+**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:51-58` · function · ×8 files · ×9 uses
+
+```ts
+export function liveThread(threadId: string): LiveThread
+```
+
+The thread's live state, shared by every view of it.
+
+<a id="interface-LiveThreadState"></a>
+
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:26-35` · interface · ×6 files · ×16 uses
+
+```ts
+export interface LiveThreadState
+```
+
+<a id="interface-LiveThread"></a>
+
+**`LiveThread`** · `src/frontend/lib/client/state/liveThread.ts:37-43` · interface · ×1 files · ×1 uses
+
+```ts
+export interface LiveThread
+```

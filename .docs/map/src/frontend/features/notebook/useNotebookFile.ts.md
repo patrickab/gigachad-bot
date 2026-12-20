@@ -1,6 +1,6 @@
 # `src/frontend/features/notebook/useNotebookFile.ts`
 
-?
+Loads, saves and follows one notebook file, with debounced saves of the editor's shared model.
 
 ## Directory
 
@@ -12,7 +12,7 @@
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/hooks/useDebouncedSave.ts`](../../hooks/useDebouncedSave.ts.md)
 - [`src/frontend/hooks/useRootFileDocument.ts`](../../hooks/useRootFileDocument.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
 ## Imported by
 
@@ -22,13 +22,13 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useNotebookFile`](#interface-useNotebookFile) | function | ×1 | ×1 | Load, save and follow one notebook file. The notebook editor owns the content once it runs: `initial` is for its first… | `src/frontend/features/notebook/useNotebookFile.ts:70-148` |
-| [`NOTEBOOK_SAVE_DELAY_MS`](#interface-NOTEBOOK_SAVE_DELAY_MS) | constant | ×0 | ×0 | Quiet time after the last model change before it is saved. | `src/frontend/features/notebook/useNotebookFile.ts:20` |
-| [`NOTEBOOK_SAVE_MAX_WAIT_MS`](#interface-NOTEBOOK_SAVE_MAX_WAIT_MS) | constant | ×0 | ×0 | Longest a changed model waits for that quiet, so a cell streaming output keeps saving. | `src/frontend/features/notebook/useNotebookFile.ts:22` |
+| [`useNotebookFile`](#interface-useNotebookFile) | function | ×1 | ×1 | Load, save and follow one notebook file. The notebook editor owns the content once it runs: `initial` is for its first… | `src/frontend/features/notebook/useNotebookFile.ts:71-149` |
+| [`NOTEBOOK_SAVE_DELAY_MS`](#interface-NOTEBOOK_SAVE_DELAY_MS) | constant | ×0 | ×0 | Quiet time after the last model change before it is saved. | `src/frontend/features/notebook/useNotebookFile.ts:21` |
+| [`NOTEBOOK_SAVE_MAX_WAIT_MS`](#interface-NOTEBOOK_SAVE_MAX_WAIT_MS) | constant | ×0 | ×0 | Longest a changed model waits for that quiet, so a cell streaming output keeps saving. | `src/frontend/features/notebook/useNotebookFile.ts:23` |
 
 <a id="interface-useNotebookFile"></a>
 
-**`useNotebookFile`** · `src/frontend/features/notebook/useNotebookFile.ts:70-148` · function · ×1 files · ×1 uses
+**`useNotebookFile`** · `src/frontend/features/notebook/useNotebookFile.ts:71-149` · function · ×1 files · ×1 uses
 
 ```ts
 export function useNotebookFile(path: string)
@@ -47,7 +47,7 @@ Load, echo guard, follow and the ordering of saves and reads are `useRootFileDoc
 
 <a id="interface-NOTEBOOK_SAVE_DELAY_MS"></a>
 
-**`NOTEBOOK_SAVE_DELAY_MS`** · `src/frontend/features/notebook/useNotebookFile.ts:20` · constant · ×0 files · ×0 uses
+**`NOTEBOOK_SAVE_DELAY_MS`** · `src/frontend/features/notebook/useNotebookFile.ts:21` · constant · ×0 files · ×0 uses
 
 ```ts
 export const NOTEBOOK_SAVE_DELAY_MS
@@ -57,7 +57,7 @@ Quiet time after the last model change before it is saved.
 
 <a id="interface-NOTEBOOK_SAVE_MAX_WAIT_MS"></a>
 
-**`NOTEBOOK_SAVE_MAX_WAIT_MS`** · `src/frontend/features/notebook/useNotebookFile.ts:22` · constant · ×0 files · ×0 uses
+**`NOTEBOOK_SAVE_MAX_WAIT_MS`** · `src/frontend/features/notebook/useNotebookFile.ts:23` · constant · ×0 files · ×0 uses
 
 ```ts
 export const NOTEBOOK_SAVE_MAX_WAIT_MS

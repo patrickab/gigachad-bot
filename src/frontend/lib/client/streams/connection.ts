@@ -182,8 +182,8 @@ export function createReconnectingStream<Frame, Cursor = never>(
       },
       dropped() {
         if (link !== currentLink) return
+        if (isOpen) hasDroppedSinceOpen = true
         closeTransport()
-        hasDroppedSinceOpen = true
         failedAttempts += 1
         setState(disconnectedState())
         scheduleReconnect()

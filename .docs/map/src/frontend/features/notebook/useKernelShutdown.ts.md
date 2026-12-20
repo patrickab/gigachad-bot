@@ -1,6 +1,6 @@
 # `src/frontend/features/notebook/useKernelShutdown.ts`
 
-?
+Shuts a notebook's kernel down when its last tab lets go of it; mounted once for the app.
 
 ## Directory
 
@@ -8,8 +8,7 @@
 
 ## Imports
 
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
-- [`src/frontend/lib/backend/fileEvents.ts`](../../lib/backend/fileEvents.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
 ## Imported by
 

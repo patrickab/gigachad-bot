@@ -18,7 +18,7 @@ A factory agent's floating window, opened by its handle `<role>:<id>` (contract 
 - [`src/frontend/features/factory/useTaskSession.ts`](useTaskSession.ts.md)
 - [`src/frontend/features/factory/useTaskTimeline.ts`](useTaskTimeline.ts.md)
 - [`src/frontend/features/pi/factoryDetail.ts`](../pi/factoryDetail.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/domain/factoryAnswers.ts`](../../lib/domain/factoryAnswers.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../lib/factory-answers/answers.ts.md)

@@ -14,7 +14,7 @@ Floating per-tab login shells on the backend host (xterm over the terminal WebSo
 - [`src/frontend/features/editor/terminalSlot.ts`](terminalSlot.ts.md)
 - [`src/frontend/features/editor/terminalTheme.ts`](terminalTheme.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
-- [`src/frontend/lib/backend/urls.ts`](../../lib/backend/urls.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/platform/index.ts`](../../lib/platform/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 

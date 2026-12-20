@@ -1,6 +1,6 @@
 # `src/frontend/features/chat/composer/useDraftAttachments.ts`
 
-?
+The composer's draft attachments: uploads in flight, intake of files and references, removal and preview.
 
 ## Directory
 
@@ -9,8 +9,7 @@
 ## Imports
 
 - [`src/frontend/features/chat/attachments.ts`](../attachments.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../../lib/backend/api/index.ts.md)
-- [`src/frontend/lib/backend/references.ts`](../../../lib/backend/references.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../../lib/domain/types.ts.md)
 
 ## Imported by

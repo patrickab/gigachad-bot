@@ -20,11 +20,11 @@
 | [`notebookSync.ts`](notebook/notebookSync.ts.md)           | Pure notebook file logic: nbformat text to and from the editor's content, and the merge of a change written on disk… |
 | [`notebookText.ts`](notebook/notebookText.ts.md)           | The notebook as one plain text in the percent format (`# %%` markers), what Neovim edits, and the way back to the model. |
 | [`notebookTextStore.ts`](notebook/notebookTextStore.ts.md) | The notebook as one plain text (percent format, `notebookText.ts`) for Neovim, held per Neovim session. |
-| [`serviceManager.ts`](notebook/serviceManager.ts.md)       | ? |
+| [`serviceManager.ts`](notebook/serviceManager.ts.md)       | `@jupyterlab/services` pointed at the backend's Jupyter proxy; the real token stays on the backend. |
 | [`syntaxHighlight.ts`](notebook/syntaxHighlight.ts.md)     | ? |
-| [`useKernelShutdown.ts`](notebook/useKernelShutdown.ts.md) | ? |
-| [`useNotebookFile.ts`](notebook/useNotebookFile.ts.md)     | ? |
-| [`useNotebookKernel.ts`](notebook/useNotebookKernel.ts.md) | ? |
+| [`useKernelShutdown.ts`](notebook/useKernelShutdown.ts.md) | Shuts a notebook's kernel down when its last tab lets go of it; mounted once for the app. |
+| [`useNotebookFile.ts`](notebook/useNotebookFile.ts.md)     | Loads, saves and follows one notebook file, with debounced saves of the editor's shared model. |
+| [`useNotebookKernel.ts`](notebook/useNotebookKernel.ts.md) | The kernel of a notebook: lists environments and starts the default one, or reuses the backend's running kernel. |
 | [`webpackGlobals.ts`](notebook/webpackGlobals.ts.md)       | `@datalayer/jupyter-react` assigns webpack's `__webpack_public_path__`, which only webpack declares. Under Turbopack it… |
 
 ## Imports from
@@ -34,8 +34,7 @@
 - [`src/frontend/features/navigation/`](navigation.md)
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
-- [`src/frontend/lib/backend/`](../lib/backend.md)
-- [`src/frontend/lib/backend/api/`](../lib/backend/api.md)
+- [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
 - [`src/frontend/lib/platform/`](../lib/platform.md)
 

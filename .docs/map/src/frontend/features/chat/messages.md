@@ -12,7 +12,7 @@
 | ------------------------------------------------------------------ | --- |
 | [`ChatMessage.tsx`](messages/ChatMessage.tsx.md)                   | ? |
 | [`MessageAttachments.tsx`](messages/MessageAttachments.tsx.md)     | ? |
-| [`SandboxOutputElement.tsx`](messages/SandboxOutputElement.tsx.md) | ? |
+| [`SandboxOutputElement.tsx`](messages/SandboxOutputElement.tsx.md) | Renders one sandbox output of a chat tool run: Plotly figures, images, tables, text and asset download links. |
 
 ## Imports from
 
@@ -21,7 +21,7 @@
 - [`src/frontend/features/chat/preview/`](preview.md)
 - [`src/frontend/features/conversation/`](../conversation.md)
 - [`src/frontend/lib/`](../../lib.md)
-- [`src/frontend/lib/backend/`](../../lib/backend.md)
+- [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
 
 ## Imported by
@@ -36,7 +36,7 @@
 | [`MessageAttachments`](messages/MessageAttachments.tsx.md#interface-MessageAttachments) | constant | ×2 | ×2 |  | `src/frontend/features/chat/messages/MessageAttachments.tsx:82` |
 | [`AssistantMessageContent`](messages/ChatMessage.tsx.md#interface-AssistantMessageContent) | function | ×1 | ×1 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:62-91` |
 | [`ChatMessage`](messages/ChatMessage.tsx.md#interface-ChatMessage) | constant | ×1 | ×2 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:144` |
-| [`SandboxOutputElement`](messages/SandboxOutputElement.tsx.md#interface-SandboxOutputElement) | constant | ×1 | ×1 |  | `src/frontend/features/chat/messages/SandboxOutputElement.tsx:80` |
+| [`SandboxOutputElement`](messages/SandboxOutputElement.tsx.md#interface-SandboxOutputElement) | constant | ×1 | ×1 |  | `src/frontend/features/chat/messages/SandboxOutputElement.tsx:82` |
 
 **`MessageAttachments`** · `src/frontend/features/chat/messages/MessageAttachments.tsx:82` · constant · ×2 files · ×2 uses
 
@@ -60,7 +60,7 @@ export function AssistantMessageContent({
 export const ChatMessage
 ```
 
-**`SandboxOutputElement`** · `src/frontend/features/chat/messages/SandboxOutputElement.tsx:80` · constant · ×1 files · ×1 uses
+**`SandboxOutputElement`** · `src/frontend/features/chat/messages/SandboxOutputElement.tsx:82` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const SandboxOutputElement

@@ -8,8 +8,7 @@ The data of a factory session's panel (a Pi session or an agent thread, by its i
 
 ## Imports
 
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
-- [`src/frontend/lib/backend/factoryChanges.ts`](../../lib/backend/factoryChanges.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../lib/domain/brainstorm.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/domain/factoryAnswers.ts`](../../lib/domain/factoryAnswers.ts.md)
@@ -24,16 +23,16 @@ The data of a factory session's panel (a Pi session or an agent thread, by its i
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionFactory`](#interface-SessionFactory) | type | ×2 | ×3 | The factory's part of a session's panel. | `src/frontend/features/pi/useSessionWaves.ts:30-42` |
-| [`useSessionWaves`](#interface-useSessionWaves) | function | ×1 | ×2 | The factory's part of session `sessionId`: the factory selects its waves and builds tree, agents, orchestrators and… | `src/frontend/features/pi/useSessionWaves.ts:110-159` |
-| [`MAX_STORED_ANSWER_CHARS`](#interface-MAX_STORED_ANSWER_CHARS) | constant | ×0 | ×0 | A longer serialized answer is not stored: it would take a large share of `localStorage`'s quota. | `src/frontend/features/pi/useSessionWaves.ts:51` |
-| [`MAX_STORED_SESSIONS`](#interface-MAX_STORED_SESSIONS) | constant | ×0 | ×0 | Answers stored at most: those of the sessions stored most recently. | `src/frontend/features/pi/useSessionWaves.ts:49` |
-| [`TaskModels`](#interface-TaskModels) | type | ×0 | ×0 | The coder model of a task by task id, without its provider. | `src/frontend/features/pi/useSessionWaves.ts:17` |
-| [`taskModels`](#interface-taskModels) | function | ×0 | ×0 | Each task's coder model (`provider/model` shown as `model`) from its coder's launch; a task without one is left out. | `src/frontend/features/pi/useSessionWaves.ts:20-27` |
+| [`SessionFactory`](#interface-SessionFactory) | type | ×2 | ×3 | The factory's part of a session's panel. | `src/frontend/features/pi/useSessionWaves.ts:29-41` |
+| [`useSessionWaves`](#interface-useSessionWaves) | function | ×1 | ×2 | The factory's part of session `sessionId`: the factory selects its waves and builds tree, agents, orchestrators and… | `src/frontend/features/pi/useSessionWaves.ts:109-158` |
+| [`MAX_STORED_ANSWER_CHARS`](#interface-MAX_STORED_ANSWER_CHARS) | constant | ×0 | ×0 | A longer serialized answer is not stored: it would take a large share of `localStorage`'s quota. | `src/frontend/features/pi/useSessionWaves.ts:50` |
+| [`MAX_STORED_SESSIONS`](#interface-MAX_STORED_SESSIONS) | constant | ×0 | ×0 | Answers stored at most: those of the sessions stored most recently. | `src/frontend/features/pi/useSessionWaves.ts:48` |
+| [`TaskModels`](#interface-TaskModels) | type | ×0 | ×0 | The coder model of a task by task id, without its provider. | `src/frontend/features/pi/useSessionWaves.ts:16` |
+| [`taskModels`](#interface-taskModels) | function | ×0 | ×0 | Each task's coder model (`provider/model` shown as `model`) from its coder's launch; a task without one is left out. | `src/frontend/features/pi/useSessionWaves.ts:19-26` |
 
 <a id="interface-SessionFactory"></a>
 
-**`SessionFactory`** · `src/frontend/features/pi/useSessionWaves.ts:30-42` · type · ×2 files · ×3 uses
+**`SessionFactory`** · `src/frontend/features/pi/useSessionWaves.ts:29-41` · type · ×2 files · ×3 uses
 
 ```ts
 export type SessionFactory
@@ -43,7 +42,7 @@ The factory's part of a session's panel.
 
 <a id="interface-useSessionWaves"></a>
 
-**`useSessionWaves`** · `src/frontend/features/pi/useSessionWaves.ts:110-159` · function · ×1 files · ×2 uses
+**`useSessionWaves`** · `src/frontend/features/pi/useSessionWaves.ts:109-158` · function · ×1 files · ×2 uses
 
 ```ts
 export function useSessionWaves(sessionId: string | null): SessionFactory
@@ -59,7 +58,7 @@ The factory's part of session `sessionId`: the factory selects its waves and bui
 
 <a id="interface-MAX_STORED_ANSWER_CHARS"></a>
 
-**`MAX_STORED_ANSWER_CHARS`** · `src/frontend/features/pi/useSessionWaves.ts:51` · constant · ×0 files · ×0 uses
+**`MAX_STORED_ANSWER_CHARS`** · `src/frontend/features/pi/useSessionWaves.ts:50` · constant · ×0 files · ×0 uses
 
 ```ts
 export const MAX_STORED_ANSWER_CHARS
@@ -69,7 +68,7 @@ A longer serialized answer is not stored: it would take a large share of `localS
 
 <a id="interface-MAX_STORED_SESSIONS"></a>
 
-**`MAX_STORED_SESSIONS`** · `src/frontend/features/pi/useSessionWaves.ts:49` · constant · ×0 files · ×0 uses
+**`MAX_STORED_SESSIONS`** · `src/frontend/features/pi/useSessionWaves.ts:48` · constant · ×0 files · ×0 uses
 
 ```ts
 export const MAX_STORED_SESSIONS
@@ -79,7 +78,7 @@ Answers stored at most: those of the sessions stored most recently.
 
 <a id="interface-TaskModels"></a>
 
-**`TaskModels`** · `src/frontend/features/pi/useSessionWaves.ts:17` · type · ×0 files · ×0 uses
+**`TaskModels`** · `src/frontend/features/pi/useSessionWaves.ts:16` · type · ×0 files · ×0 uses
 
 ```ts
 export type TaskModels
@@ -89,7 +88,7 @@ The coder model of a task by task id, without its provider.
 
 <a id="interface-taskModels"></a>
 
-**`taskModels`** · `src/frontend/features/pi/useSessionWaves.ts:20-27` · function · ×0 files · ×0 uses
+**`taskModels`** · `src/frontend/features/pi/useSessionWaves.ts:19-26` · function · ×0 files · ×0 uses
 
 ```ts
 export function taskModels(rows: readonly FactoryAgentRow[]): TaskModels

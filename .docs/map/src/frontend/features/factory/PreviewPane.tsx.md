@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/PreviewPane.tsx`
 
-?
+A factory task's preview: started on demand, polled until ready and shown in a frame.
 
 ## Directory
 
@@ -11,7 +11,7 @@
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/features/factory/styles.ts`](styles.ts.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -23,12 +23,12 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PreviewPane`](#interface-PreviewPane) | function | ×1 | ×1 | A task's preview, started on demand: the task's checkout served by the backend, shown in a frame. | `src/frontend/features/factory/PreviewPane.tsx:25-105` |
-| [`PREVIEW_POLL_MS`](#interface-PREVIEW_POLL_MS) | constant | ×0 | ×0 |  | `src/frontend/features/factory/PreviewPane.tsx:12` |
+| [`PreviewPane`](#interface-PreviewPane) | function | ×1 | ×1 | A task's preview, started on demand: the task's checkout served by the backend, shown in a frame. | `src/frontend/features/factory/PreviewPane.tsx:26-106` |
+| [`PREVIEW_POLL_MS`](#interface-PREVIEW_POLL_MS) | constant | ×0 | ×0 |  | `src/frontend/features/factory/PreviewPane.tsx:13` |
 
 <a id="interface-PreviewPane"></a>
 
-**`PreviewPane`** · `src/frontend/features/factory/PreviewPane.tsx:25-105` · function · ×1 files · ×1 uses
+**`PreviewPane`** · `src/frontend/features/factory/PreviewPane.tsx:26-106` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PreviewPane({ taskId }: { taskId: string })
@@ -42,7 +42,7 @@ A task's preview, started on demand: the task's checkout served by the backend, 
 
 <a id="interface-PREVIEW_POLL_MS"></a>
 
-**`PREVIEW_POLL_MS`** · `src/frontend/features/factory/PreviewPane.tsx:12` · constant · ×0 files · ×0 uses
+**`PREVIEW_POLL_MS`** · `src/frontend/features/factory/PreviewPane.tsx:13` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const PREVIEW_POLL_MS

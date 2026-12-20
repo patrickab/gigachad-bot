@@ -1,0 +1,131 @@
+# `src/frontend/lib/client/setup.ts`
+
+What the data layer needs from the platform it runs on (contract client-data-layer, "Setup"): the app installs one…
+
+## Directory
+
+- [`src/frontend/lib/client/`](../client.md)
+
+## Imported by
+
+- [`src/frontend/lib/client/api/shareLinks.ts`](api/shareLinks.ts.md)
+- [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md)
+- [`src/frontend/lib/client/http/deviceId.ts`](http/deviceId.ts.md)
+- [`src/frontend/lib/client/index.ts`](index.ts.md)
+- [`src/frontend/lib/client/state/liveThread.ts`](state/liveThread.ts.md)
+- [`src/frontend/lib/client/state/sessionRows.ts`](state/sessionRows.ts.md)
+- [`src/frontend/lib/client/streams/changes.ts`](streams/changes.ts.md)
+- [`src/frontend/lib/client/streams/connection.ts`](streams/connection.ts.md)
+- [`src/frontend/lib/client/urls.ts`](urls.ts.md)
+- [`src/frontend/vitest.setup.ts`](../../vitest.setup.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`getApiBase`](#interface-getApiBase) | function | ×5 | ×13 |  | `src/frontend/lib/client/setup.ts:50-52` |
+| [`configureClient`](#interface-configureClient) | function | ×4 | ×5 | Install the platform every request and stream of the layer uses; call once, before the first request. | `src/frontend/lib/client/setup.ts:39-41` |
+| [`clientPlatform`](#interface-clientPlatform) | function | ×3 | ×4 | The installed platform; throws before `configureClient`. | `src/frontend/lib/client/setup.ts:44-48` |
+| [`onOnline`](#interface-onOnline) | function | ×2 | ×2 | `listener` on every network return; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:65-67` |
+| [`ClientPlatform`](#interface-ClientPlatform) | interface | ×1 | ×1 |  | `src/frontend/lib/client/setup.ts:14-30` |
+| [`onForeground`](#interface-onForeground) | function | ×1 | ×1 | `listener` on every return to the foreground; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:75-77` |
+| [`onOffline`](#interface-onOffline) | function | ×1 | ×1 | `listener` on every network loss; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:70-72` |
+| [`onStorageChange`](#interface-onStorageChange) | function | ×1 | ×1 | `listener` on every write to `storage` by another app instance; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:80-82` |
+| [`scheduleFrame`](#interface-scheduleFrame) | function | ×1 | ×1 | Run `callback` at the next display frame, or after a short timer when the platform has none. Returns the cancel. | `src/frontend/lib/client/setup.ts:55-60` |
+| [`ClientStorage`](#interface-ClientStorage) | interface | ×0 | ×0 | Persistent key-value storage (device id, read marks); best effort, never throws. | `src/frontend/lib/client/setup.ts:8-12` |
+
+<a id="interface-getApiBase"></a>
+
+**`getApiBase`** · `src/frontend/lib/client/setup.ts:50-52` · function · ×5 files · ×13 uses
+
+```ts
+export function getApiBase(): string
+```
+
+<a id="interface-configureClient"></a>
+
+**`configureClient`** · `src/frontend/lib/client/setup.ts:39-41` · function · ×4 files · ×5 uses
+
+```ts
+export function configureClient(platform: ClientPlatform): void
+```
+
+Install the platform every request and stream of the layer uses; call once, before the first request.
+
+<a id="interface-clientPlatform"></a>
+
+**`clientPlatform`** · `src/frontend/lib/client/setup.ts:44-48` · function · ×3 files · ×4 uses
+
+```ts
+export function clientPlatform(): ClientPlatform
+```
+
+The installed platform; throws before `configureClient`.
+
+<a id="interface-onOnline"></a>
+
+**`onOnline`** · `src/frontend/lib/client/setup.ts:65-67` · function · ×2 files · ×2 uses
+
+```ts
+export function onOnline(listener: () => void): () => void
+```
+
+`listener` on every network return; a no-op stop when the platform reports none.
+
+<a id="interface-ClientPlatform"></a>
+
+**`ClientPlatform`** · `src/frontend/lib/client/setup.ts:14-30` · interface · ×1 files · ×1 uses
+
+```ts
+export interface ClientPlatform
+```
+
+<a id="interface-onForeground"></a>
+
+**`onForeground`** · `src/frontend/lib/client/setup.ts:75-77` · function · ×1 files · ×1 uses
+
+```ts
+export function onForeground(listener: () => void): () => void
+```
+
+`listener` on every return to the foreground; a no-op stop when the platform reports none.
+
+<a id="interface-onOffline"></a>
+
+**`onOffline`** · `src/frontend/lib/client/setup.ts:70-72` · function · ×1 files · ×1 uses
+
+```ts
+export function onOffline(listener: () => void): () => void
+```
+
+`listener` on every network loss; a no-op stop when the platform reports none.
+
+<a id="interface-onStorageChange"></a>
+
+**`onStorageChange`** · `src/frontend/lib/client/setup.ts:80-82` · function · ×1 files · ×1 uses
+
+```ts
+export function onStorageChange(listener: (key: string | null) => void): () => void
+```
+
+`listener` on every write to `storage` by another app instance; a no-op stop when the platform reports none.
+
+<a id="interface-scheduleFrame"></a>
+
+**`scheduleFrame`** · `src/frontend/lib/client/setup.ts:55-60` · function · ×1 files · ×1 uses
+
+```ts
+export function scheduleFrame(callback: () => void): () => void
+```
+
+Run `callback` at the next display frame, or after a short timer when the platform has none. Returns the cancel.
+
+<a id="interface-ClientStorage"></a>
+
+**`ClientStorage`** · `src/frontend/lib/client/setup.ts:8-12` · interface · ×0 files · ×0 uses
+
+```ts
+export interface ClientStorage
+```
+
+Persistent key-value storage (device id, read marks); best effort, never throws.

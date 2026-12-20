@@ -33,10 +33,10 @@
 - [`src/frontend/features/editor/canvas/useCollaborativeCanvas.ts`](../../features/editor/canvas/useCollaborativeCanvas.ts.md)
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../../features/editor/pdf/AnnotatedPdfViewer.tsx.md)
 - [`src/frontend/features/editor/pdf/pdfInk.ts`](../../features/editor/pdf/pdfInk.ts.md)
-- [`src/frontend/lib/backend/api/canvases.ts`](../backend/api/canvases.ts.md)
-- [`src/frontend/lib/backend/canvasStream.ts`](../backend/canvasStream.ts.md)
+- [`src/frontend/lib/canvasRender.ts`](../canvasRender.ts.md)
+- [`src/frontend/lib/client/api/canvases.ts`](../client/api/canvases.ts.md)
+- [`src/frontend/lib/client/streams/canvas.ts`](../client/streams/canvas.ts.md)
 - [`src/frontend/lib/domain/canvasAttachments.ts`](canvasAttachments.ts.md)
-- [`src/frontend/lib/domain/canvasRender.ts`](canvasRender.ts.md)
 
 ## Interfaces
 
@@ -53,7 +53,7 @@
 | [`A4_WIDTH`](#interface-A4_WIDTH) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:4` |
 | [`AttachmentPatch`](#interface-AttachmentPatch) | type | ×2 | ×3 | Fields a placed attachment window may change. | `src/frontend/lib/domain/canvasDocument.ts:61` |
 | [`CANVAS_ASPECT`](#interface-CANVAS_ASPECT) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:7` |
-| [`CanvasAcceptedBatch`](#interface-CanvasAcceptedBatch) | interface | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:115-119` |
+| [`CanvasAcceptedBatch`](#interface-CanvasAcceptedBatch) | interface | ×2 | ×5 |  | `src/frontend/lib/domain/canvasDocument.ts:115-119` |
 | [`CanvasMutation`](#interface-CanvasMutation) | interface | ×2 | ×8 | One canvas change: upsert sets `value` on entity `id`, delete omits it. | `src/frontend/lib/domain/canvasDocument.ts:107-113` |
 | [`NestedCanvasAttachment`](#interface-NestedCanvasAttachment) | type | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:40-44` |
 | [`serializeCanvasDoc`](#interface-serializeCanvasDoc) | function | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:202-204` |
@@ -168,7 +168,7 @@ export const CANVAS_ASPECT
 
 <a id="interface-CanvasAcceptedBatch"></a>
 
-**`CanvasAcceptedBatch`** · `src/frontend/lib/domain/canvasDocument.ts:115-119` · interface · ×2 files · ×2 uses
+**`CanvasAcceptedBatch`** · `src/frontend/lib/domain/canvasDocument.ts:115-119` · interface · ×2 files · ×5 uses
 
 ```ts
 export interface CanvasAcceptedBatch

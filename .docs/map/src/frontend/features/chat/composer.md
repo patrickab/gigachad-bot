@@ -14,14 +14,14 @@
 | [`ChatInput.tsx`](composer/ChatInput.tsx.md)                   | The chat composer (chat tab, Pi tab, workbench chats): draft editor, attachments, staged chips, completions and… |
 | [`CompletionMenu.tsx`](composer/CompletionMenu.tsx.md)         | The menu above a composer's draft and its keyboard state: suggestions while typing (`useCompletions`) or a choice the… |
 | [`ComposerControls.tsx`](composer/ComposerControls.tsx.md)     | ? |
-| [`DrawingAttach.tsx`](composer/DrawingAttach.tsx.md)           | ? |
-| [`DrawingCanvas.tsx`](composer/DrawingCanvas.tsx.md)           | ? |
+| [`DrawingAttach.tsx`](composer/DrawingAttach.tsx.md)           | The drawing attach dialog: a confirmed drawing becomes a chat attachment, or goes to the OCR panel as an image. |
+| [`DrawingCanvas.tsx`](composer/DrawingCanvas.tsx.md)           | Full-screen drawing pad of the composer: pen and eraser strokes, confirmed as an uploaded image attachment. |
 | [`LazyDrawingCanvas.ts`](composer/LazyDrawingCanvas.ts.md)     | ? |
 | [`TextChip.tsx`](composer/TextChip.tsx.md)                     | ? |
 | [`ToolMenuItem.tsx`](composer/ToolMenuItem.tsx.md)             | ? |
 | [`composerChips.ts`](composer/composerChips.ts.md)             | Composer chips: labeled text staged above a composer's draft and sent with it. Used by `ChatInput`, `PiComposer` and… |
 | [`useComposerDraft.ts`](composer/useComposerDraft.ts.md)       | The composer's unsent text per conversation, persisted in `localStorage` best effort. Used by `ChatInput`. |
-| [`useDraftAttachments.ts`](composer/useDraftAttachments.ts.md) | ? |
+| [`useDraftAttachments.ts`](composer/useDraftAttachments.ts.md) | The composer's draft attachments: uploads in flight, intake of files and references, removal and preview. |
 
 ## Imports from
 
@@ -32,8 +32,7 @@
 - [`src/frontend/features/editor/`](../editor.md)
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
-- [`src/frontend/lib/backend/`](../../lib/backend.md)
-- [`src/frontend/lib/backend/api/`](../../lib/backend/api.md)
+- [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
 
 ## Imported by

@@ -1,6 +1,8 @@
 # `src/backend/routes`
 
-?
+FastAPI routers of the backend: one file per route family, mounted by server.py under /api.
+
+Most routes declare pydantic response models (schemas.py and per-file models), so app.openapi() describes them and the frontend's generated API types follow from it. Many handlers still return dicts and set the model through the decorator's response_model, because tests call them directly. Exceptions: SSE, file-byte, 204 and proxy routes (the Jupyter proxy is left out of the schema entirely), factory/call, and several untyped dict returns in routes such as projects, histories, models and prompts.
 
 ## Parent
 
@@ -15,7 +17,7 @@
 | [`assets.py`](routes/assets.py.md)                   | Authenticated byte serving for stored assets, always scoped to the requesting user's store. |
 | [`canvases.py`](routes/canvases.py.md)               | HTTP and SSE adapters for transactional collaborative canvas mutations. |
 | [`chat.py`](routes/chat.py.md)                       | ? |
-| [`config.py`](routes/config.py.md)                   | ? |
+| [`config.py`](routes/config.py.md)                   | `/api/config`: the login's model defaults, preferences and host-only capabilities, plus the animated-background toggle. |
 | [`decisions.py`](routes/decisions.py.md)             | `/api/decisions/*`: decision asks and "Decided for you" entries for logins with host access (contract… |
 | [`deploy.py`](routes/deploy.py.md)                   | ? |
 | [`deps.py`](routes/deps.py.md)                       | FastAPI dependencies shared by the routes: per-request user stores, services and access checks. |
@@ -27,18 +29,18 @@
 | [`file_git.py`](routes/file_git.py.md)               | Git views of file roots: working-tree diffs against HEAD, and the worktrees of a mounted clone. |
 | [`file_roots.py`](routes/file_roots.py.md)           | File-root routes: mounts, their trees, host browsing, and reading and writing mounted files. The API owns every… |
 | [`file_watch.py`](routes/file_watch.py.md)           | Live file change reports for signed-in logins: `WS /api/files/watch`. |
-| [`files.py`](routes/files.py.md)                     | ? |
+| [`files.py`](routes/files.py.md)                     | `/api/files`: a chat's uploads: store one, parse several for attachment, delete one with what was derived from it. |
 | [`fileviewer.py`](routes/fileviewer.py.md)           | Generic file-viewer routes backing the reusable ``FileViewer`` primitive. |
-| [`histories.py`](routes/histories.py.md)             | ? |
+| [`histories.py`](routes/histories.py.md)             | Chat history routes: list, search, load, save, move, branch, merge and delete chats of the login. |
 | [`jupyter.py`](routes/jupyter.py.md)                 | Jupyter notebooks for logins with host access (`backend.identity.HOST_CAPABILITY`), kernels run as the host user. |
 | [`latex.py`](routes/latex.py.md)                     | LaTeX builds and tex projects (a folder holding a root `.tex` file), for logins with host access. |
 | [`learn.py`](routes/learn.py.md)                     | ? |
 | [`memory.py`](routes/memory.py.md)                   | The memory window's REST surface: list, read and change the login's memory-store root through `memory_store.store`. |
-| [`models.py`](routes/models.py.md)                   | ? |
+| [`models.py`](routes/models.py.md)                   | Model catalog, model settings, provider usage and prompt routes. |
 | [`neovim.py`](routes/neovim.py.md)                   | Neovim terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`). |
 | [`ocr.py`](routes/ocr.py.md)                         | ? |
 | [`pi.py`](routes/pi.py.md)                           | `/api/pi/*`: what the thread-based Pi tab needs besides threads, for logins with host access… |
-| [`projects.py`](routes/projects.py.md)               | ? |
+| [`projects.py`](routes/projects.py.md)               | Project routes: the catalog, a project's kanban cards and its chat tabs. |
 | [`schemas.py`](routes/schemas.py.md)                 | Request and response models shared across routes. |
 | [`share_links.py`](routes/share_links.py.md)         | Share links over HTTP (`lib.share_links`). |
 | [`sync.py`](routes/sync.py.md)                       | Server-sent delivery of the Postgres change log. |

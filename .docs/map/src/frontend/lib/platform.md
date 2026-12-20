@@ -23,7 +23,7 @@
 - [`src/frontend/features/navigation/`](../features/navigation.md)
 - [`src/frontend/features/notebook/`](../features/notebook.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
-- [`src/frontend/lib/backend/`](backend.md)
+- [`src/frontend/lib/`](../lib.md)
 
 ## Interfaces
 

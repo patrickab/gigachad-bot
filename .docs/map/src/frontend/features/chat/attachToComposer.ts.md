@@ -1,6 +1,6 @@
 # `src/frontend/features/chat/attachToComposer.ts`
 
-?
+Stages a file on the chat composer as a live reference; a failed read leaves the composer unchanged.
 
 ## Directory
 
@@ -9,7 +9,7 @@
 ## Imports
 
 - [`src/frontend/features/chat/composer/ChatInput.tsx`](composer/ChatInput.tsx.md)
-- [`src/frontend/lib/backend/references.ts`](../../lib/backend/references.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
 ## Imported by
 
@@ -20,11 +20,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`attachToComposer`](#interface-attachToComposer) | function | ×2 | ×2 | Read `path` as a live reference (busy through `track`) and stage it on the composer; a failed read leaves the composer… | `src/frontend/features/chat/attachToComposer.ts:6-10` |
+| [`attachToComposer`](#interface-attachToComposer) | function | ×2 | ×2 | Read `path` as a live reference (busy through `track`) and stage it on the composer; a failed read leaves the composer… | `src/frontend/features/chat/attachToComposer.ts:7-11` |
 
 <a id="interface-attachToComposer"></a>
 
-**`attachToComposer`** · `src/frontend/features/chat/attachToComposer.ts:6-10` · function · ×2 files · ×2 uses
+**`attachToComposer`** · `src/frontend/features/chat/attachToComposer.ts:7-11` · function · ×2 files · ×2 uses
 
 ```ts
 export async function attachToComposer(chatInputRef: RefObject<ChatInputHandle | null>, track: <T>(work: () => Promise<T>) => Promise<T>, path: string): Promise<void>

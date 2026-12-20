@@ -140,4 +140,19 @@ describe("useCollaborativeCanvas", () => {
     act(() => streamState("open"))
     expect(result.current.status).toBe("synced")
   })
+
+  it("resends the pending mutations when the stream reopens after offline", async () => {
+    api.submitCanvasMutations.mockRejectedValueOnce(new TypeError("network unavailable"))
+    const { result } = renderHook(() => useCollaborativeCanvas(SOURCE))
+    await flush()
+    act(() => result.current.replace({ ...EMPTY, frames: [page("a")] }))
+    act(() => vi.advanceTimersByTime(100))
+    await flush()
+    expect(api.submitCanvasMutations).toHaveBeenCalledTimes(1)
+
+    act(() => streamState("offline"))
+    expect(result.current.status).toBe("error")
+    act(() => streamState("open"))
+    expect(api.submitCanvasMutations).toHaveBeenCalledTimes(2)
+  })
 })

@@ -1,6 +1,6 @@
 # `src/frontend/features/chat/preview/AttachmentView.tsx`
 
-?
+Attachment previews: icon, rendered (Markdown, editable task lists) and raw (images, PDFs, text) views.
 
 ## Directory
 
@@ -10,7 +10,7 @@
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/content/LazyPdfViewer.tsx`](../../../components/content/LazyPdfViewer.tsx.md)
-- [`src/frontend/lib/backend/urls.ts`](../../../lib/backend/urls.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../../lib/domain/types.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
 - [`src/frontend/packages/chat-ui/src/index.ts`](../../../packages/chat-ui/src/index.ts.md)
@@ -27,17 +27,17 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AttachmentIcon`](#interface-AttachmentIcon) | function | ×2 | ×2 | Icon by mime: image, PDF, else `generic`. `size` is the Tailwind height/width pair; text files are muted unless… | `src/frontend/features/chat/preview/AttachmentView.tsx:29-35` |
-| [`ContentChange`](#interface-ContentChange) | type | ×2 | ×3 | Store an edited attachment text. A rejection means the source could not be saved and the edit did not happen. | `src/frontend/features/chat/preview/AttachmentView.tsx:14` |
-| [`PDF_MIME`](#interface-PDF_MIME) | constant | ×2 | ×4 |  | `src/frontend/features/chat/preview/AttachmentView.tsx:11` |
-| [`renderableMarkdown`](#interface-renderableMarkdown) | function | ×2 | ×2 | Markdown to render: a PDF's extraction, a markdown file as itself, other text as a code block highlighted by extension. | `src/frontend/features/chat/preview/AttachmentView.tsx:22-26` |
-| [`RawAttachment`](#interface-RawAttachment) | function | ×1 | ×1 | Image or PDF as itself, nothing for other kinds. | `src/frontend/features/chat/preview/AttachmentView.tsx:53-63` |
-| [`RenderedAttachment`](#interface-RenderedAttachment) | function | ×1 | ×1 | Rendered markdown typeset with LaTeX, from `renderableMarkdown`. Task-list checkboxes call `onContentChange`. | `src/frontend/features/chat/preview/AttachmentView.tsx:38-50` |
-| [`isMarkdownAttachment`](#interface-isMarkdownAttachment) | function | ×1 | ×1 | Whether the attachment's own text is markdown, so rendering it may edit it (task-list checkboxes). | `src/frontend/features/chat/preview/AttachmentView.tsx:17-19` |
+| [`AttachmentIcon`](#interface-AttachmentIcon) | function | ×2 | ×2 | Icon by mime: image, PDF, else `generic`. `size` is the Tailwind height/width pair; text files are muted unless… | `src/frontend/features/chat/preview/AttachmentView.tsx:30-36` |
+| [`ContentChange`](#interface-ContentChange) | type | ×2 | ×3 | Store an edited attachment text. A rejection means the source could not be saved and the edit did not happen. | `src/frontend/features/chat/preview/AttachmentView.tsx:15` |
+| [`PDF_MIME`](#interface-PDF_MIME) | constant | ×2 | ×4 |  | `src/frontend/features/chat/preview/AttachmentView.tsx:12` |
+| [`renderableMarkdown`](#interface-renderableMarkdown) | function | ×2 | ×2 | Markdown to render: a PDF's extraction, a markdown file as itself, other text as a code block highlighted by extension. | `src/frontend/features/chat/preview/AttachmentView.tsx:23-27` |
+| [`RawAttachment`](#interface-RawAttachment) | function | ×1 | ×1 | Image or PDF as itself, nothing for other kinds. | `src/frontend/features/chat/preview/AttachmentView.tsx:54-64` |
+| [`RenderedAttachment`](#interface-RenderedAttachment) | function | ×1 | ×1 | Rendered markdown typeset with LaTeX, from `renderableMarkdown`. Task-list checkboxes call `onContentChange`. | `src/frontend/features/chat/preview/AttachmentView.tsx:39-51` |
+| [`isMarkdownAttachment`](#interface-isMarkdownAttachment) | function | ×1 | ×1 | Whether the attachment's own text is markdown, so rendering it may edit it (task-list checkboxes). | `src/frontend/features/chat/preview/AttachmentView.tsx:18-20` |
 
 <a id="interface-AttachmentIcon"></a>
 
-**`AttachmentIcon`** · `src/frontend/features/chat/preview/AttachmentView.tsx:29-35` · function · ×2 files · ×2 uses
+**`AttachmentIcon`** · `src/frontend/features/chat/preview/AttachmentView.tsx:30-36` · function · ×2 files · ×2 uses
 
 ```tsx
 export function AttachmentIcon({ mime, generic, size, genericMuted = true }: { mime: string; generic: LucideIcon; size: string; genericMuted?: boolean })
@@ -47,7 +47,7 @@ Icon by mime: image, PDF, else `generic`. `size` is the Tailwind height/width pa
 
 <a id="interface-ContentChange"></a>
 
-**`ContentChange`** · `src/frontend/features/chat/preview/AttachmentView.tsx:14` · type · ×2 files · ×3 uses
+**`ContentChange`** · `src/frontend/features/chat/preview/AttachmentView.tsx:15` · type · ×2 files · ×3 uses
 
 ```tsx
 export type ContentChange
@@ -57,7 +57,7 @@ Store an edited attachment text. A rejection means the source could not be saved
 
 <a id="interface-PDF_MIME"></a>
 
-**`PDF_MIME`** · `src/frontend/features/chat/preview/AttachmentView.tsx:11` · constant · ×2 files · ×4 uses
+**`PDF_MIME`** · `src/frontend/features/chat/preview/AttachmentView.tsx:12` · constant · ×2 files · ×4 uses
 
 ```tsx
 export const PDF_MIME
@@ -65,7 +65,7 @@ export const PDF_MIME
 
 <a id="interface-renderableMarkdown"></a>
 
-**`renderableMarkdown`** · `src/frontend/features/chat/preview/AttachmentView.tsx:22-26` · function · ×2 files · ×2 uses
+**`renderableMarkdown`** · `src/frontend/features/chat/preview/AttachmentView.tsx:23-27` · function · ×2 files · ×2 uses
 
 ```tsx
 export function renderableMarkdown(attachment: Attachment): string | null
@@ -75,7 +75,7 @@ Markdown to render: a PDF's extraction, a markdown file as itself, other text as
 
 <a id="interface-RawAttachment"></a>
 
-**`RawAttachment`** · `src/frontend/features/chat/preview/AttachmentView.tsx:53-63` · function · ×1 files · ×1 uses
+**`RawAttachment`** · `src/frontend/features/chat/preview/AttachmentView.tsx:54-64` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RawAttachment({ attachment }: { attachment: Attachment })
@@ -85,7 +85,7 @@ Image or PDF as itself, nothing for other kinds.
 
 <a id="interface-RenderedAttachment"></a>
 
-**`RenderedAttachment`** · `src/frontend/features/chat/preview/AttachmentView.tsx:38-50` · function · ×1 files · ×1 uses
+**`RenderedAttachment`** · `src/frontend/features/chat/preview/AttachmentView.tsx:39-51` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RenderedAttachment({ attachment, markdown, onContentChange }: {
@@ -99,7 +99,7 @@ Rendered markdown typeset with LaTeX, from `renderableMarkdown`. Task-list check
 
 <a id="interface-isMarkdownAttachment"></a>
 
-**`isMarkdownAttachment`** · `src/frontend/features/chat/preview/AttachmentView.tsx:17-19` · function · ×1 files · ×1 uses
+**`isMarkdownAttachment`** · `src/frontend/features/chat/preview/AttachmentView.tsx:18-20` · function · ×1 files · ×1 uses
 
 ```tsx
 export function isMarkdownAttachment(attachment: Attachment): boolean

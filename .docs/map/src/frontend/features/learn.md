@@ -15,13 +15,13 @@
 | [`LearnPlanButton.tsx`](learn/LearnPlanButton.tsx.md)   | ? |
 | [`LearnProvider.tsx`](learn/LearnProvider.tsx.md)       | ? |
 | [`LearnSessionLink.tsx`](learn/LearnSessionLink.tsx.md) | ? |
-| [`LearnSidebar.tsx`](learn/LearnSidebar.tsx.md)         | ? |
+| [`LearnSidebar.tsx`](learn/LearnSidebar.tsx.md)         | The sidebar's learn section: LearnHarness sessions filtered, searched and labelled by state. |
 | [`LearnSurface.tsx`](learn/LearnSurface.tsx.md)         | ? |
 | [`bridge.ts`](learn/bridge.ts.md)                       | ? |
 | [`items.ts`](learn/items.ts.md)                         | ? |
 | [`model.ts`](learn/model.ts.md)                         | ? |
 | [`useLearnPanels.ts`](learn/useLearnPanels.ts.md)       | ? |
-| [`useLearnSessions.ts`](learn/useLearnSessions.ts.md)   | ? |
+| [`useLearnSessions.ts`](learn/useLearnSessions.ts.md)   | The learn sessions, read on start, on focus and every 15 s while useful. |
 
 ## Imports from
 
@@ -31,7 +31,7 @@
 - [`src/frontend/features/settings/`](settings.md)
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
-- [`src/frontend/lib/backend/api/`](../lib/backend/api.md)
+- [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
 - [`src/frontend/packages/chat-ui/src/`](../packages/chat-ui/src.md)
 
@@ -50,9 +50,9 @@
 | [`LazyLearnReasoningSelector`](learn/LazyLearn.ts.md#interface-LazyLearnReasoningSelector) | constant | ×1 | ×1 |  | `src/frontend/features/learn/LazyLearn.ts:16-19` |
 | [`LazyLearnSurface`](learn/LazyLearn.ts.md#interface-LazyLearnSurface) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: only a learn tab shows these, a static import would put them in the start… | `src/frontend/features/learn/LazyLearn.ts:6-9` |
 | [`LearnProvider`](learn/LearnProvider.tsx.md#interface-LearnProvider) | function | ×1 | ×2 | Own LearnHarness's single frame, shared by every learn tab. | `src/frontend/features/learn/LearnProvider.tsx:124-234` |
-| [`LearnSection`](learn/LearnSidebar.tsx.md#interface-LearnSection) | function | ×1 | ×1 | The sidebar's Learn section. | `src/frontend/features/learn/LearnSidebar.tsx:331-358` |
+| [`LearnSection`](learn/LearnSidebar.tsx.md#interface-LearnSection) | function | ×1 | ×1 | The sidebar's Learn section. | `src/frontend/features/learn/LearnSidebar.tsx:332-359` |
 | [`LearnSessionLink`](learn/LearnSessionLink.tsx.md#interface-LearnSessionLink) | function | ×1 | ×1 | A link that shows learn session `sessionId` in a new tab, as a session of project `projectSlug` (null: none). | `src/frontend/features/learn/LearnSessionLink.tsx:8-30` |
-| [`useLearnSidebar`](learn/LearnSidebar.tsx.md#interface-useLearnSidebar) | function | ×1 | ×1 | The learn parts of the sidebar, LearnHarness's own sidebar and title bar being hidden in the frame. | `src/frontend/features/learn/LearnSidebar.tsx:158-315` |
+| [`useLearnSidebar`](learn/LearnSidebar.tsx.md#interface-useLearnSidebar) | function | ×1 | ×1 | The learn parts of the sidebar, LearnHarness's own sidebar and title bar being hidden in the frame. | `src/frontend/features/learn/LearnSidebar.tsx:159-316` |
 
 **`LazyLearnModelSelector`** · `src/frontend/features/learn/LazyLearn.ts:11-14` · constant · ×1 files · ×1 uses
 
@@ -93,7 +93,7 @@ Own LearnHarness's single frame, shared by every learn tab.
 - Keeps the frame's replayed state for `useLearnFrameState`, hands its events to `useLearnFrameEvent`, drive messages go
   out through `sendToLearnFrame` once `useLearnDrive()` reports a version-matched frame
 
-**`LearnSection`** · `src/frontend/features/learn/LearnSidebar.tsx:331-358` · function · ×1 files · ×1 uses
+**`LearnSection`** · `src/frontend/features/learn/LearnSidebar.tsx:332-359` · function · ×1 files · ×1 uses
 
 ```tsx
 export function LearnSection({ section }: { section: LearnSectionState })
@@ -109,7 +109,7 @@ export function LearnSessionLink({ sessionId, title, projectSlug }: { sessionId:
 
 A link that shows learn session `sessionId` in a new tab, as a session of project `projectSlug` (null: none).
 
-**`useLearnSidebar`** · `src/frontend/features/learn/LearnSidebar.tsx:158-315` · function · ×1 files · ×1 uses
+**`useLearnSidebar`** · `src/frontend/features/learn/LearnSidebar.tsx:159-316` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useLearnSidebar({ open, projects, sidebar }: {

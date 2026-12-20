@@ -27,8 +27,8 @@ Request and response models shared across routes.
 | --- | --- | --- | --- | --- | --- |
 | [`ChatSnapshot`](#interface-ChatSnapshot) | class | ×2 | ×2 | A chat as the client saves it, whether into the history or into a project tab. | `src/backend/routes/schemas.py:12-18` |
 | [`FileContent`](#interface-FileContent) | class | ×2 | ×9 |  | `src/backend/routes/schemas.py:44-46` |
-| [`FileListResponse`](#interface-FileListResponse) | class | ×2 | ×10 |  | `src/backend/routes/schemas.py:40-41` |
-| [`FileMeta`](#interface-FileMeta) | class | ×2 | ×9 | A listed document. A folder entry (`mime` is `inode/directory`) carries `children`, its file tree. | `src/backend/routes/schemas.py:21-27` |
+| [`FileListResponse`](#interface-FileListResponse) | class | ×2 | ×12 |  | `src/backend/routes/schemas.py:40-41` |
+| [`FileMeta`](#interface-FileMeta) | class | ×2 | ×14 | A listed document. A folder entry (`mime` is `inode/directory`) carries `children`, its file tree. | `src/backend/routes/schemas.py:21-27` |
 | [`RootFile`](#interface-RootFile) | class | ×2 | ×7 | A file under a file root, or a worktree checkout named by its branch. | `src/backend/routes/schemas.py:49-53` |
 | [`file_meta`](#interface-file_meta) | function | ×2 | ×10 | The API description of *path*, with any `path`/`name`/`mime` field replaced by *override*. | `src/backend/routes/schemas.py:30-32` |
 | [`folder_meta`](#interface-folder_meta) | function | ×2 | ×2 | The API description of the folder entry *path* shown as *name*, with the tree of its files. | `src/backend/routes/schemas.py:35-37` |
@@ -53,7 +53,7 @@ class FileContent(BaseModel)
 
 <a id="interface-FileListResponse"></a>
 
-**`FileListResponse`** · `src/backend/routes/schemas.py:40-41` · class · ×2 files · ×10 uses
+**`FileListResponse`** · `src/backend/routes/schemas.py:40-41` · class · ×2 files · ×12 uses
 
 ```python
 class FileListResponse(BaseModel)
@@ -61,7 +61,7 @@ class FileListResponse(BaseModel)
 
 <a id="interface-FileMeta"></a>
 
-**`FileMeta`** · `src/backend/routes/schemas.py:21-27` · class · ×2 files · ×9 uses
+**`FileMeta`** · `src/backend/routes/schemas.py:21-27` · class · ×2 files · ×14 uses
 
 ```python
 class FileMeta(BaseModel)

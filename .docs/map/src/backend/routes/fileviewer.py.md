@@ -27,14 +27,25 @@ Generic file-viewer routes backing the reusable ``FileViewer`` primitive.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`open_pdf_annotations`](#interface-open_pdf_annotations) | function | ×0 | ×0 | Return the annotation canvas key of the PDF at *path*, creating the empty canvas on first use. | `src/backend/routes/fileviewer.py:232-247` |
-| [`read_raw`](#interface-read_raw) | function | ×0 | ×0 |  | `src/backend/routes/fileviewer.py:221-228` |
-| [`read_text_content`](#interface-read_text_content) | function | ×0 | ×0 |  | `src/backend/routes/fileviewer.py:51-74` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/fileviewer.py:39` |
+| [`AnnotationCanvas`](#interface-AnnotationCanvas) | class | ×0 | ×0 | The canvas key holding a PDF's annotations. | `src/backend/routes/fileviewer.py:45-48` |
+| [`open_pdf_annotations`](#interface-open_pdf_annotations) | function | ×0 | ×0 | Return the annotation canvas key of the PDF at *path*, creating the empty canvas on first use. | `src/backend/routes/fileviewer.py:239-254` |
+| [`read_raw`](#interface-read_raw) | function | ×0 | ×0 |  | `src/backend/routes/fileviewer.py:228-235` |
+| [`read_text_content`](#interface-read_text_content) | function | ×0 | ×0 |  | `src/backend/routes/fileviewer.py:58-81` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/fileviewer.py:40` |
+
+<a id="interface-AnnotationCanvas"></a>
+
+**`AnnotationCanvas`** · `src/backend/routes/fileviewer.py:45-48` · class · ×0 files · ×0 uses
+
+```python
+class AnnotationCanvas(BaseModel)
+```
+
+The canvas key holding a PDF's annotations.
 
 <a id="interface-open_pdf_annotations"></a>
 
-**`open_pdf_annotations`** · `src/backend/routes/fileviewer.py:232-247` · function · ×0 files · ×0 uses
+**`open_pdf_annotations`** · `src/backend/routes/fileviewer.py:239-254` · function · ×0 files · ×0 uses
 
 ```python
 def open_pdf_annotations(
@@ -53,7 +64,7 @@ Return the annotation canvas key of the PDF at *path*, creating the empty canvas
 
 <a id="interface-read_raw"></a>
 
-**`read_raw`** · `src/backend/routes/fileviewer.py:221-228` · function · ×0 files · ×0 uses
+**`read_raw`** · `src/backend/routes/fileviewer.py:228-235` · function · ×0 files · ×0 uses
 
 ```python
 def read_raw(
@@ -67,7 +78,7 @@ def read_raw(
 
 <a id="interface-read_text_content"></a>
 
-**`read_text_content`** · `src/backend/routes/fileviewer.py:51-74` · function · ×0 files · ×0 uses
+**`read_text_content`** · `src/backend/routes/fileviewer.py:58-81` · function · ×0 files · ×0 uses
 
 ```python
 def read_text_content(
@@ -79,7 +90,7 @@ def read_text_content(
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/fileviewer.py:39` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/fileviewer.py:40` · constant · ×0 files · ×0 uses
 
 ```python
 router

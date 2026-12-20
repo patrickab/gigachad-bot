@@ -1,6 +1,6 @@
 # `src/backend/routes/config.py`
 
-?
+`/api/config`: the login's model defaults, preferences and host-only capabilities, plus the animated-background toggle.
 
 ## Directory
 
@@ -23,22 +23,36 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AnimatedBackgroundRequest`](#interface-AnimatedBackgroundRequest) | class | ×0 | ×0 |  | `src/backend/routes/config.py:31-32` |
-| [`get_config`](#interface-get_config) | function | ×0 | ×0 |  | `src/backend/routes/config.py:17-28` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/config.py:12` |
-| [`set_animated_background`](#interface-set_animated_background) | function | ×0 | ×0 |  | `src/backend/routes/config.py:36-37` |
+| [`AnimatedBackgroundRequest`](#interface-AnimatedBackgroundRequest) | class | ×0 | ×0 |  | `src/backend/routes/config.py:55-56` |
+| [`BackendConfig`](#interface-BackendConfig) | class | ×0 | ×0 | The stored model defaults and what this login may use. | `src/backend/routes/config.py:20-36` |
+| [`get_config`](#interface-get_config) | function | ×0 | ×0 |  | `src/backend/routes/config.py:41-52` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/config.py:17` |
+| [`set_animated_background`](#interface-set_animated_background) | function | ×0 | ×0 |  | `src/backend/routes/config.py:60-61` |
 
 <a id="interface-AnimatedBackgroundRequest"></a>
 
-**`AnimatedBackgroundRequest`** · `src/backend/routes/config.py:31-32` · class · ×0 files · ×0 uses
+**`AnimatedBackgroundRequest`** · `src/backend/routes/config.py:55-56` · class · ×0 files · ×0 uses
 
 ```python
 class AnimatedBackgroundRequest(BaseModel)
 ```
 
+<a id="interface-BackendConfig"></a>
+
+**`BackendConfig`** · `src/backend/routes/config.py:20-36` · class · ×0 files · ×0 uses
+
+```python
+class BackendConfig(BaseModel)
+```
+
+The stored model defaults and what this login may use.
+
+The store always holds every model default; the empty defaults only serve stub stores in tests,
+so the schema still lists the model defaults as required.
+
 <a id="interface-get_config"></a>
 
-**`get_config`** · `src/backend/routes/config.py:17-28` · function · ×0 files · ×0 uses
+**`get_config`** · `src/backend/routes/config.py:41-52` · function · ×0 files · ×0 uses
 
 ```python
 def get_config(
@@ -50,7 +64,7 @@ def get_config(
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/config.py:12` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/config.py:17` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -58,7 +72,7 @@ router
 
 <a id="interface-set_animated_background"></a>
 
-**`set_animated_background`** · `src/backend/routes/config.py:36-37` · function · ×0 files · ×0 uses
+**`set_animated_background`** · `src/backend/routes/config.py:60-61` · function · ×0 files · ×0 uses
 
 ```python
 def set_animated_background(body: AnimatedBackgroundRequest, preferences: UserPreferences = Depends(get_user_preferences)) -> None

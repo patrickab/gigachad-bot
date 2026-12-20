@@ -1,6 +1,6 @@
 # `src/frontend/features/learn/LearnSidebar.tsx`
 
-?
+The sidebar's learn section: LearnHarness sessions filtered, searched and labelled by state.
 
 ## Directory
 
@@ -21,7 +21,7 @@
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/hooks/useStoredString.ts`](../../hooks/useStoredString.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 - [`src/frontend/lib/download.ts`](../../lib/download.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -35,21 +35,21 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LearnSection`](#interface-LearnSection) | function | ×1 | ×1 | The sidebar's Learn section. | `src/frontend/features/learn/LearnSidebar.tsx:331-358` |
-| [`useLearnSidebar`](#interface-useLearnSidebar) | function | ×1 | ×1 | The learn parts of the sidebar, LearnHarness's own sidebar and title bar being hidden in the frame. | `src/frontend/features/learn/LearnSidebar.tsx:158-315` |
-| [`LearnFilterState`](#interface-LearnFilterState) | interface | ×0 | ×0 | The title filter: its query, kind and the walked match Enter opens. | `src/frontend/features/learn/LearnSidebar.tsx:106-115` |
-| [`LearnKindFilter`](#interface-LearnKindFilter) | type | ×0 | ×0 | LearnHarness's sidebar kind filter, kept across reloads like upstream's (`lh:session-kind-filter`). | `src/frontend/features/learn/LearnSidebar.tsx:30` |
-| [`LearnSectionState`](#interface-LearnSectionState) | interface | ×0 | ×0 | What the Learn section shows and does. | `src/frontend/features/learn/LearnSidebar.tsx:118-133` |
-| [`LearnSidebar`](#interface-LearnSidebar) | interface | ×0 | ×0 |  | `src/frontend/features/learn/LearnSidebar.tsx:135-139` |
-| [`LearnSidebarFrame`](#interface-LearnSidebarFrame) | interface | ×0 | ×0 | The shell sidebar the learn section sits in: LearnHarness's ⌘B toggles it, ⌘⇧F opens it on the filter. | `src/frontend/features/learn/LearnSidebar.tsx:142-145` |
-| [`filterSessions`](#interface-filterSessions) | function | ×0 | ×0 | `sessions` matching `query` and `kind`, best match first (ties keep the list's order, most recent first). | `src/frontend/features/learn/LearnSidebar.tsx:96-103` |
-| [`sessionChip`](#interface-sessionChip) | function | ×0 | ×0 | The chip LearnHarness's hidden chrome showed for a session: its sidebar row's state (with how long it waits), else its… | `src/frontend/features/learn/LearnSidebar.tsx:69-77` |
-| [`sinceLabel`](#interface-sinceLabel) | function | ×0 | ×0 | How long ago `iso` was, compact: "now", "5m", "3h", "2d", then the date. | `src/frontend/features/learn/LearnSidebar.tsx:60-63` |
-| [`titleScore`](#interface-titleScore) | function | ×0 | ×0 | LearnHarness's session search ranking (`fuzzyScore`): every space-separated token must occur in the title, an exact… | `src/frontend/features/learn/LearnSidebar.tsx:83-93` |
+| [`LearnSection`](#interface-LearnSection) | function | ×1 | ×1 | The sidebar's Learn section. | `src/frontend/features/learn/LearnSidebar.tsx:332-359` |
+| [`useLearnSidebar`](#interface-useLearnSidebar) | function | ×1 | ×1 | The learn parts of the sidebar, LearnHarness's own sidebar and title bar being hidden in the frame. | `src/frontend/features/learn/LearnSidebar.tsx:159-316` |
+| [`LearnFilterState`](#interface-LearnFilterState) | interface | ×0 | ×0 | The title filter: its query, kind and the walked match Enter opens. | `src/frontend/features/learn/LearnSidebar.tsx:107-116` |
+| [`LearnKindFilter`](#interface-LearnKindFilter) | type | ×0 | ×0 | LearnHarness's sidebar kind filter, kept across reloads like upstream's (`lh:session-kind-filter`). | `src/frontend/features/learn/LearnSidebar.tsx:31` |
+| [`LearnSectionState`](#interface-LearnSectionState) | interface | ×0 | ×0 | What the Learn section shows and does. | `src/frontend/features/learn/LearnSidebar.tsx:119-134` |
+| [`LearnSidebar`](#interface-LearnSidebar) | interface | ×0 | ×0 |  | `src/frontend/features/learn/LearnSidebar.tsx:136-140` |
+| [`LearnSidebarFrame`](#interface-LearnSidebarFrame) | interface | ×0 | ×0 | The shell sidebar the learn section sits in: LearnHarness's ⌘B toggles it, ⌘⇧F opens it on the filter. | `src/frontend/features/learn/LearnSidebar.tsx:143-146` |
+| [`filterSessions`](#interface-filterSessions) | function | ×0 | ×0 | `sessions` matching `query` and `kind`, best match first (ties keep the list's order, most recent first). | `src/frontend/features/learn/LearnSidebar.tsx:97-104` |
+| [`sessionChip`](#interface-sessionChip) | function | ×0 | ×0 | The chip LearnHarness's hidden chrome showed for a session: its sidebar row's state (with how long it waits), else its… | `src/frontend/features/learn/LearnSidebar.tsx:70-78` |
+| [`sinceLabel`](#interface-sinceLabel) | function | ×0 | ×0 | How long ago `iso` was, compact: "now", "5m", "3h", "2d", then the date. | `src/frontend/features/learn/LearnSidebar.tsx:61-64` |
+| [`titleScore`](#interface-titleScore) | function | ×0 | ×0 | LearnHarness's session search ranking (`fuzzyScore`): every space-separated token must occur in the title, an exact… | `src/frontend/features/learn/LearnSidebar.tsx:84-94` |
 
 <a id="interface-LearnSection"></a>
 
-**`LearnSection`** · `src/frontend/features/learn/LearnSidebar.tsx:331-358` · function · ×1 files · ×1 uses
+**`LearnSection`** · `src/frontend/features/learn/LearnSidebar.tsx:332-359` · function · ×1 files · ×1 uses
 
 ```tsx
 export function LearnSection({ section }: { section: LearnSectionState })
@@ -59,7 +59,7 @@ The sidebar's Learn section.
 
 <a id="interface-useLearnSidebar"></a>
 
-**`useLearnSidebar`** · `src/frontend/features/learn/LearnSidebar.tsx:158-315` · function · ×1 files · ×1 uses
+**`useLearnSidebar`** · `src/frontend/features/learn/LearnSidebar.tsx:159-316` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useLearnSidebar({ open, projects, sidebar }: {
@@ -81,7 +81,7 @@ The learn parts of the sidebar, LearnHarness's own sidebar and title bar being h
 
 <a id="interface-LearnFilterState"></a>
 
-**`LearnFilterState`** · `src/frontend/features/learn/LearnSidebar.tsx:106-115` · interface · ×0 files · ×0 uses
+**`LearnFilterState`** · `src/frontend/features/learn/LearnSidebar.tsx:107-116` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface LearnFilterState
@@ -91,7 +91,7 @@ The title filter: its query, kind and the walked match Enter opens.
 
 <a id="interface-LearnKindFilter"></a>
 
-**`LearnKindFilter`** · `src/frontend/features/learn/LearnSidebar.tsx:30` · type · ×0 files · ×0 uses
+**`LearnKindFilter`** · `src/frontend/features/learn/LearnSidebar.tsx:31` · type · ×0 files · ×0 uses
 
 ```tsx
 export type LearnKindFilter
@@ -101,7 +101,7 @@ LearnHarness's sidebar kind filter, kept across reloads like upstream's (`lh:ses
 
 <a id="interface-LearnSectionState"></a>
 
-**`LearnSectionState`** · `src/frontend/features/learn/LearnSidebar.tsx:118-133` · interface · ×0 files · ×0 uses
+**`LearnSectionState`** · `src/frontend/features/learn/LearnSidebar.tsx:119-134` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface LearnSectionState
@@ -111,7 +111,7 @@ What the Learn section shows and does.
 
 <a id="interface-LearnSidebar"></a>
 
-**`LearnSidebar`** · `src/frontend/features/learn/LearnSidebar.tsx:135-139` · interface · ×0 files · ×0 uses
+**`LearnSidebar`** · `src/frontend/features/learn/LearnSidebar.tsx:136-140` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface LearnSidebar
@@ -119,7 +119,7 @@ export interface LearnSidebar
 
 <a id="interface-LearnSidebarFrame"></a>
 
-**`LearnSidebarFrame`** · `src/frontend/features/learn/LearnSidebar.tsx:142-145` · interface · ×0 files · ×0 uses
+**`LearnSidebarFrame`** · `src/frontend/features/learn/LearnSidebar.tsx:143-146` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface LearnSidebarFrame
@@ -129,7 +129,7 @@ The shell sidebar the learn section sits in: LearnHarness's ⌘B toggles it, ⌘
 
 <a id="interface-filterSessions"></a>
 
-**`filterSessions`** · `src/frontend/features/learn/LearnSidebar.tsx:96-103` · function · ×0 files · ×0 uses
+**`filterSessions`** · `src/frontend/features/learn/LearnSidebar.tsx:97-104` · function · ×0 files · ×0 uses
 
 ```tsx
 export function filterSessions(sessions: readonly LearnSession[], query: string, kind: LearnKindFilter): LearnSession[]
@@ -139,7 +139,7 @@ export function filterSessions(sessions: readonly LearnSession[], query: string,
 
 <a id="interface-sessionChip"></a>
 
-**`sessionChip`** · `src/frontend/features/learn/LearnSidebar.tsx:69-77` · function · ×0 files · ×0 uses
+**`sessionChip`** · `src/frontend/features/learn/LearnSidebar.tsx:70-78` · function · ×0 files · ×0 uses
 
 ```tsx
 export function sessionChip(session: LearnSession, meta: SessionMeta | undefined, now: number = Date.now()): string | null
@@ -150,7 +150,7 @@ title bar's "practice" tag or phase. The frame's `meta` is fresher than the list
 
 <a id="interface-sinceLabel"></a>
 
-**`sinceLabel`** · `src/frontend/features/learn/LearnSidebar.tsx:60-63` · function · ×0 files · ×0 uses
+**`sinceLabel`** · `src/frontend/features/learn/LearnSidebar.tsx:61-64` · function · ×0 files · ×0 uses
 
 ```tsx
 export function sinceLabel(iso: string, now: number = Date.now()): string
@@ -160,7 +160,7 @@ How long ago `iso` was, compact: "now", "5m", "3h", "2d", then the date.
 
 <a id="interface-titleScore"></a>
 
-**`titleScore`** · `src/frontend/features/learn/LearnSidebar.tsx:83-93` · function · ×0 files · ×0 uses
+**`titleScore`** · `src/frontend/features/learn/LearnSidebar.tsx:84-94` · function · ×0 files · ×0 uses
 
 ```tsx
 export function titleScore(query: string, title: string): number | null

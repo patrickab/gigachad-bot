@@ -18,7 +18,7 @@ const TAURI_GLOBALS = [
 ]
 
 // The data layer's boundary (contract client-data-layer): code outside `lib/client` reaches it only through `@/lib/client`
-const CLIENT_INTERNALS = { group: ["@/lib/client/*"], message: "Import the data layer through @/lib/client only." }
+const CLIENT_INTERNALS = { group: ["@/lib/client/*", "**/client/*"], message: "Import the data layer through @/lib/client only." }
 const LAYER_ONLY = "The data layer stays UI-free: platform needs come in through configureClient."
 
 const crossFeature = (from, to) => ({
@@ -130,7 +130,7 @@ export default defineConfig([
     rules: {
       "@typescript-eslint/no-restricted-imports": ["error", { patterns: [
         TAURI_IMPORTS,
-        { regex: "^@/lib/client(?!/generated/openapi$)", message: "lib/domain may import only the generated schema types of the data layer." },
+        { regex: "^(@/lib/|(\\.\\./)+)client(?!/generated/openapi$)", message: "lib/domain may import only the generated schema types of the data layer." },
         { group: ["@/lib/client/generated/openapi"], allowTypeImports: true, message: "lib/domain imports the generated schema with `import type` only." },
       ] }],
     },

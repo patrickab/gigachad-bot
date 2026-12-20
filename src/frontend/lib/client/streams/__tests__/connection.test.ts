@@ -131,6 +131,8 @@ describe("reconnecting stream core", () => {
     const noticeStream = createReconnectingStream(notices.definition)
     const aggregates: string[] = []
     subscribeConnectionState((state) => aggregates.push(state))
+    const feedStates: string[] = []
+    feedStream.subscribeState((state) => feedStates.push(state))
     const stopFeed = feedStream.subscribe({ onFrame: () => {} })
     const stopNotices = noticeStream.subscribe({ onFrame: () => {} })
 
@@ -160,6 +162,7 @@ describe("reconnecting stream core", () => {
     stopFeed()
     expect([feedStream.state(), connectionState()]).toEqual(["connecting", "open"])
     stopNotices()
+    expect(feedStates).toEqual(["open", "reconnecting", "offline", "open", "offline", "open", "reconnecting", "connecting"])
     expect(aggregates).toEqual(["connecting", "open", "reconnecting", "offline", "open", "offline", "open", "reconnecting", "open"])
   })
 })

@@ -1,6 +1,6 @@
 # `src/backend/routes/files.py`
 
-?
+`/api/files`: a chat's uploads: store one, parse several for attachment, delete one with what was derived from it.
 
 ## Directory
 
@@ -10,6 +10,7 @@
 
 - [`src/backend/http_plumbing.py`](../http_plumbing.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
+- [`src/backend/routes/documents.py`](documents.py.md)
 - [`src/lib/asset_store.py`](../../lib/asset_store.py.md)
 - [`src/lib/attachments.py`](../../lib/attachments.py.md)
 - [`src/lib/data_store.py`](../../lib/data_store.py.md)
@@ -23,14 +24,14 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`delete_single_file`](#interface-delete_single_file) | function | ×0 | ×0 | Delete an upload with its sidecar, then its library PDF copy, extraction and annotations unless still used. | `src/backend/routes/files.py:46-60` |
-| [`parse_attachments`](#interface-parse_attachments) | function | ×0 | ×0 |  | `src/backend/routes/files.py:35-42` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/files.py:12` |
-| [`upload_file`](#interface-upload_file) | function | ×0 | ×0 |  | `src/backend/routes/files.py:19-31` |
+| [`delete_single_file`](#interface-delete_single_file) | function | ×0 | ×0 | Delete an upload with its sidecar, then its library PDF copy, extraction and annotations unless still used. | `src/backend/routes/files.py:52-66` |
+| [`parse_attachments`](#interface-parse_attachments) | function | ×0 | ×0 |  | `src/backend/routes/files.py:41-48` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/files.py:18` |
+| [`upload_file`](#interface-upload_file) | function | ×0 | ×0 |  | `src/backend/routes/files.py:25-37` |
 
 <a id="interface-delete_single_file"></a>
 
-**`delete_single_file`** · `src/backend/routes/files.py:46-60` · function · ×0 files · ×0 uses
+**`delete_single_file`** · `src/backend/routes/files.py:52-66` · function · ×0 files · ×0 uses
 
 ```python
 def delete_single_file(
@@ -46,7 +47,7 @@ Delete an upload with its sidecar, then its library PDF copy, extraction and ann
 
 <a id="interface-parse_attachments"></a>
 
-**`parse_attachments`** · `src/backend/routes/files.py:35-42` · function · ×0 files · ×0 uses
+**`parse_attachments`** · `src/backend/routes/files.py:41-48` · function · ×0 files · ×0 uses
 
 ```python
 async def parse_attachments(
@@ -59,7 +60,7 @@ async def parse_attachments(
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/files.py:12` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/files.py:18` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -67,7 +68,7 @@ router
 
 <a id="interface-upload_file"></a>
 
-**`upload_file`** · `src/backend/routes/files.py:19-31` · function · ×0 files · ×0 uses
+**`upload_file`** · `src/backend/routes/files.py:25-37` · function · ×0 files · ×0 uses
 
 ```python
 def upload_file(

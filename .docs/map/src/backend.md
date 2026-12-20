@@ -10,7 +10,7 @@
 
 | Name                                                      | Description |
 | --------------------------------------------------------- | --- |
-| [`routes/`](backend/routes.md)                            | ? |
+| [`routes/`](backend/routes.md)                            | FastAPI routers of the backend: one file per route family, mounted by server.py under /api. |
 | [`__init__.py`](backend/__init__.py.md)                   | ? |
 | [`http_plumbing.py`](backend/http_plumbing.py.md)         | HTTP plumbing shared by the routes: exception-to-status mapping, SSE responses, inline image decoding and response… |
 | [`identity.py`](backend/identity.py.md)                   | Trusted Tailnet identity and browser-device registration. |

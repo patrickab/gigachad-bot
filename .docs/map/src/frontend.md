@@ -30,4 +30,4 @@
 | [`postcss.config.mjs`](frontend/postcss.config.mjs.md) | ? |
 | [`tsconfig.json`](frontend/tsconfig.json.md)           | ? |
 | [`vitest.config.ts`](frontend/vitest.config.ts.md)     | Vitest for the frontend: jsdom, the test setup, and the same path aliases as tsconfig.json (`@/`, the in-repo packages). |
-| [`vitest.setup.ts`](frontend/vitest.setup.ts.md)       | Setup every vitest file runs first: jest-dom matchers, motion settled at once, per-test reset of session storage and… |
+| [`vitest.setup.ts`](frontend/vitest.setup.ts.md)       | Setup every vitest file runs first: jest-dom matchers, motion settled at once, the data layer set up with the browser's… |

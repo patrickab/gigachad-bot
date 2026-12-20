@@ -1,6 +1,6 @@
 # `src/frontend/contexts/ProjectContext.tsx`
 
-?
+Project mutations (create, rename, archive, delete, document rename) bound to the shared project list.
 
 ## Directory
 
@@ -10,11 +10,8 @@
 
 - [`src/frontend/hooks/useRequiredContext.ts`](../hooks/useRequiredContext.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../hooks/useResource.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../lib/backend/api/index.ts.md)
-- [`src/frontend/lib/backend/fileEvents.ts`](../lib/backend/fileEvents.ts.md)
-- [`src/frontend/lib/backend/resources.ts`](../lib/backend/resources.ts.md)
+- [`src/frontend/lib/client/index.ts`](../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/projects.ts`](../lib/domain/projects.ts.md)
-- [`src/frontend/lib/resource.ts`](../lib/resource.ts.md)
 
 ## Imported by
 
@@ -38,14 +35,14 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDisplayName`](#interface-useDisplayName) | function | ×8 | ×8 | `(slug, path)` to the display name project `slug` gives its file `path`; none outside a ProjectProvider. | `src/frontend/contexts/ProjectContext.tsx:37-40` |
-| [`useProject`](#interface-useProject) | function | ×4 | ×4 |  | `src/frontend/contexts/ProjectContext.tsx:30-32` |
-| [`useRenameDocument`](#interface-useRenameDocument) | function | ×3 | ×3 | Rename `path` of project `slug` (a note when empty), read the projects again so every view shows the new name, and… | `src/frontend/contexts/ProjectContext.tsx:43-54` |
-| [`ProjectProvider`](#interface-ProjectProvider) | function | ×1 | ×2 | Binds the project mutations to the shared project list. Which project a chat belongs to is the tab's `projectSlug`,… | `src/frontend/contexts/ProjectContext.tsx:57-91` |
+| [`useDisplayName`](#interface-useDisplayName) | function | ×8 | ×8 | `(slug, path)` to the display name project `slug` gives its file `path`; none outside a ProjectProvider. | `src/frontend/contexts/ProjectContext.tsx:34-37` |
+| [`useProject`](#interface-useProject) | function | ×4 | ×4 |  | `src/frontend/contexts/ProjectContext.tsx:27-29` |
+| [`useRenameDocument`](#interface-useRenameDocument) | function | ×3 | ×3 | Rename `path` of project `slug` (a note when empty), read the projects again so every view shows the new name, and… | `src/frontend/contexts/ProjectContext.tsx:40-51` |
+| [`ProjectProvider`](#interface-ProjectProvider) | function | ×1 | ×2 | Binds the project mutations to the shared project list. Which project a chat belongs to is the tab's `projectSlug`,… | `src/frontend/contexts/ProjectContext.tsx:54-88` |
 
 <a id="interface-useDisplayName"></a>
 
-**`useDisplayName`** · `src/frontend/contexts/ProjectContext.tsx:37-40` · function · ×8 files · ×8 uses
+**`useDisplayName`** · `src/frontend/contexts/ProjectContext.tsx:34-37` · function · ×8 files · ×8 uses
 
 ```tsx
 export function useDisplayName(): (slug: string | null | undefined, path: string) => string | undefined
@@ -55,7 +52,7 @@ export function useDisplayName(): (slug: string | null | undefined, path: string
 
 <a id="interface-useProject"></a>
 
-**`useProject`** · `src/frontend/contexts/ProjectContext.tsx:30-32` · function · ×4 files · ×4 uses
+**`useProject`** · `src/frontend/contexts/ProjectContext.tsx:27-29` · function · ×4 files · ×4 uses
 
 ```tsx
 export function useProject(): ProjectContextState
@@ -63,7 +60,7 @@ export function useProject(): ProjectContextState
 
 <a id="interface-useRenameDocument"></a>
 
-**`useRenameDocument`** · `src/frontend/contexts/ProjectContext.tsx:43-54` · function · ×3 files · ×3 uses
+**`useRenameDocument`** · `src/frontend/contexts/ProjectContext.tsx:40-51` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useRenameDocument(): (slug: string, path: string, name: string) => Promise<RenamedDocument>
@@ -73,7 +70,7 @@ Rename `path` of project `slug` (a note when empty), read the projects again so 
 
 <a id="interface-ProjectProvider"></a>
 
-**`ProjectProvider`** · `src/frontend/contexts/ProjectContext.tsx:57-91` · function · ×1 files · ×2 uses
+**`ProjectProvider`** · `src/frontend/contexts/ProjectContext.tsx:54-88` · function · ×1 files · ×2 uses
 
 ```tsx
 export function ProjectProvider({ children }: { children: ReactNode })

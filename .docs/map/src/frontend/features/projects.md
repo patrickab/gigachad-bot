@@ -11,7 +11,7 @@
 | Name                                                             | Description |
 | ---------------------------------------------------------------- | --- |
 | [`LazyProjectDashboard.ts`](projects/LazyProjectDashboard.ts.md) | ? |
-| [`ProjectDashboard.tsx`](projects/ProjectDashboard.tsx.md)       | ? |
+| [`ProjectDashboard.tsx`](projects/ProjectDashboard.tsx.md)       | A project's kanban board: cards drag between columns, click to advance, right-click to go back. |
 
 ## Imports from
 
@@ -19,7 +19,7 @@
 - [`src/frontend/contexts/`](../contexts.md)
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
-- [`src/frontend/lib/backend/api/`](../lib/backend/api.md)
+- [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
 
 ## Imported by

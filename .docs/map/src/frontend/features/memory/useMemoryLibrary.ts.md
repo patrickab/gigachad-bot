@@ -1,6 +1,6 @@
 # `src/frontend/features/memory/useMemoryLibrary.ts`
 
-?
+Browsing the memory store and editing the open memory, with ordered writes and undoable retires.
 
 ## Directory
 
@@ -10,7 +10,7 @@
 
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../../contexts/UndoDeleteContext.tsx.md)
 - [`src/frontend/features/memory/memoryUtils.ts`](memoryUtils.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/memory.ts`](../../lib/domain/memory.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -23,13 +23,13 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MemorySection`](#interface-MemorySection) | interface | ×1 | ×2 | One listed level: the root shows a section per top-level memory_store, any other location one section. | `src/frontend/features/memory/useMemoryLibrary.ts:11-13` |
-| [`useMemoryLibrary`](#interface-useMemoryLibrary) | function | ×1 | ×1 | Browse the memory root and edit the open memory. | `src/frontend/features/memory/useMemoryLibrary.ts:38-166` |
-| [`MemoryPage`](#interface-MemoryPage) | type | ×0 | ×0 |  | `src/frontend/features/memory/useMemoryLibrary.ts:15-17` |
+| [`MemorySection`](#interface-MemorySection) | interface | ×1 | ×2 | One listed level: the root shows a section per top-level memory_store, any other location one section. | `src/frontend/features/memory/useMemoryLibrary.ts:12-14` |
+| [`useMemoryLibrary`](#interface-useMemoryLibrary) | function | ×1 | ×1 | Browse the memory root and edit the open memory. | `src/frontend/features/memory/useMemoryLibrary.ts:39-167` |
+| [`MemoryPage`](#interface-MemoryPage) | type | ×0 | ×0 |  | `src/frontend/features/memory/useMemoryLibrary.ts:16-18` |
 
 <a id="interface-MemorySection"></a>
 
-**`MemorySection`** · `src/frontend/features/memory/useMemoryLibrary.ts:11-13` · interface · ×1 files · ×2 uses
+**`MemorySection`** · `src/frontend/features/memory/useMemoryLibrary.ts:12-14` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface MemorySection extends MemoryLocation
@@ -39,7 +39,7 @@ One listed level: the root shows a section per top-level memory_store, any other
 
 <a id="interface-useMemoryLibrary"></a>
 
-**`useMemoryLibrary`** · `src/frontend/features/memory/useMemoryLibrary.ts:38-166` · function · ×1 files · ×1 uses
+**`useMemoryLibrary`** · `src/frontend/features/memory/useMemoryLibrary.ts:39-167` · function · ×1 files · ×1 uses
 
 ```ts
 export function useMemoryLibrary()
@@ -52,7 +52,7 @@ Browse the memory root and edit the open memory.
 
 <a id="interface-MemoryPage"></a>
 
-**`MemoryPage`** · `src/frontend/features/memory/useMemoryLibrary.ts:15-17` · type · ×0 files · ×0 uses
+**`MemoryPage`** · `src/frontend/features/memory/useMemoryLibrary.ts:16-18` · type · ×0 files · ×0 uses
 
 ```ts
 export type MemoryPage

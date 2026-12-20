@@ -18,10 +18,10 @@
 | [`diffTree.tsx`](diff/diffTree.tsx.md)                   | ? |
 | [`review.ts`](diff/review.ts.md)                         | ? |
 | [`useDiffLayout.ts`](diff/useDiffLayout.ts.md)           | ? |
-| [`useDiffNeovim.ts`](diff/useDiffNeovim.ts.md)           | ? |
+| [`useDiffNeovim.ts`](diff/useDiffNeovim.ts.md)           | Opens one changed file of a root in Neovim against HEAD, from the diff view. |
 | [`useDiffScroll.ts`](diff/useDiffScroll.ts.md)           | ? |
 | [`useReviewSession.ts`](diff/useReviewSession.ts.md)     | A diff's review session: persisted line notes, the open draft, and delivery of the formatted review to a target or the… |
-| [`useRootDiff.ts`](diff/useRootDiff.ts.md)               | ? |
+| [`useRootDiff.ts`](diff/useRootDiff.ts.md)               | Polls the changed files of a root and fetches each file's patch whenever its stamp changes. |
 
 ## Imports from
 
@@ -31,7 +31,7 @@
 - [`src/frontend/features/editor/`](../editor.md)
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
-- [`src/frontend/lib/backend/api/`](../../lib/backend/api.md)
+- [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
 
 ## Imported by
@@ -43,7 +43,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilePatch`](diff/useRootDiff.ts.md#interface-FilePatch) | type | ×3 | ×3 |  | `src/frontend/features/editor/diff/useRootDiff.ts:8` |
+| [`FilePatch`](diff/useRootDiff.ts.md#interface-FilePatch) | type | ×3 | ×3 |  | `src/frontend/features/editor/diff/useRootDiff.ts:9` |
 | [`ReviewNote`](diff/review.ts.md#interface-ReviewNote) | interface | ×2 | ×2 |  | `src/frontend/features/editor/diff/review.ts:20-23` |
 | [`Annotations`](diff/ReviewAnnotations.tsx.md#interface-Annotations) | function | ×1 | ×1 | Notes after one line, an open editor replaces the note it edits. | `src/frontend/features/editor/diff/ReviewAnnotations.tsx:64-74` |
 | [`ChangeSummary`](diff/diffTree.tsx.md#interface-ChangeSummary) | function | ×1 | ×1 | Pull-request style totals: changed files, then added and removed lines. | `src/frontend/features/editor/diff/diffTree.tsx:78-84` |
@@ -60,7 +60,7 @@
 | [`useDiffScroll`](diff/useDiffScroll.ts.md#interface-useDiffScroll) | function | ×1 | ×1 | Scroll-tracked file selection over the per-file sections inside `container`; `blocked` pauses tracking. | `src/frontend/features/editor/diff/useDiffScroll.ts:21-56` |
 | [`useReviewSession`](diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×1 | ×1 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:29-81` |
 
-**`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:8` · type · ×3 files · ×3 uses
+**`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:9` · type · ×3 files · ×3 uses
 
 ```ts
 export type FilePatch

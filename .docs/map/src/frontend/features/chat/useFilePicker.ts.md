@@ -1,6 +1,6 @@
 # `src/frontend/features/chat/useFilePicker.ts`
 
-?
+The mounted-file picker of a chat: listing the roots, opening a file standalone in an empty chat, else staging it.
 
 ## Directory
 
@@ -13,8 +13,7 @@
 - [`src/frontend/features/chat/composer/ChatInput.tsx`](composer/ChatInput.tsx.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
-- [`src/frontend/lib/backend/resources.ts`](../../lib/backend/resources.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../lib/domain/files.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 

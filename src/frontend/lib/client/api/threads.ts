@@ -151,9 +151,10 @@ export function deleteThread(threadId: ThreadId): Promise<void> {
   return requestVoid(threadPath(threadId), { method: "DELETE" })
 }
 
-export function fetchThreadCommands(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadCommand[]> {
+export async function fetchThreadCommands(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadCommand[]> {
   const path = { thread_id: threadId }
-  return dataOf(apiClient.GET("/api/threads/{thread_id}/commands", { params: { path }, signal })) as Promise<ThreadCommand[]>
+  const commands = await dataOf(apiClient.GET("/api/threads/{thread_id}/commands", { params: { path }, signal }))
+  return commands.map((command) => ({ ...command, description: command.description ?? "" }))
 }
 
 export function runThreadCommand(threadId: ThreadId, name: string, args: string): Promise<void> {

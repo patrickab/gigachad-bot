@@ -72,6 +72,16 @@ class ThreadOwners:
             ).fetchall()
         return [row[0] for row in rows]
 
+    def is_listed(self, thread_id: str) -> bool:
+        """Whether the user owns the thread and lists show it (not a side question)."""
+        with self._pool.connection() as connection:
+            row = connection.execute(
+                "SELECT 1 FROM agent_threads WHERE thread_id = %s AND user_id = %s"
+                " AND thread_id NOT IN (SELECT thread_id FROM thread_side_questions)",
+                (thread_id, self._user_id),
+            ).fetchone()
+        return row is not None
+
     def register_side_question(self, thread_id: str, parent_thread_id: str) -> None:
         """Record the user as owner of *thread_id*, a side question of *parent_thread_id* hidden from lists."""
         with self._pool.connection() as connection, connection.transaction():

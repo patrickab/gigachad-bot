@@ -8,9 +8,7 @@ The open secret requests of one agent thread (contract thread-view, "Secret requ
 
 ## Imports
 
-- [`src/frontend/features/threads/liveThread.ts`](liveThread.ts.md)
-- [`src/frontend/features/threads/threadSocket.ts`](threadSocket.ts.md)
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 
 ## Imported by

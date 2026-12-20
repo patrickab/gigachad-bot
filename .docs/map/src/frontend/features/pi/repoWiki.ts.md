@@ -8,7 +8,7 @@ The human pages of a repository's `.docs` folder for the wiki view (./RepoWiki.t
 
 ## Imports
 
-- [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../lib/domain/files.ts.md)
 
 ## Imported by
