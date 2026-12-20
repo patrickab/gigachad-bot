@@ -5,7 +5,7 @@ import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 vi.mock("@/lib/backend/api", () => ({ ...api, ApiError: class extends Error {} }))
-vi.mock("@/features/pi/piSocket", () => ({ observePiSocket: () => () => {} }))
+vi.mock("@/lib/backend/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
 
 import { CAPTURED_TASKS_LIST } from "../../../lib/domain/__tests__/tasksListCaptured"
 import { AgentWindowContext } from "../agentWindow"

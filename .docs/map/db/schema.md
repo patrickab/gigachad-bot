@@ -30,4 +30,10 @@
 | [`0020_factory_rows_migrated.sql`](schema/0020_factory_rows_migrated.sql.md)             | The factory's rows move into the factory core one by one (`lib/factory_migration.py`): `migrated_at` marks a row that… |
 | [`0020_share_links.sql`](schema/0020_share_links.sql.md)                                 | Revocable links granting one stored resource of its owner to whoever holds the secret. Only the secret's SHA-256 is… |
 | [`0021_share_links_derived_access.sql`](schema/0021_share_links_derived_access.sql.md)   | What a link allows follows from its resource (`lib.share_links.ShareTarget.access`), so it is not stored. |
+| [`0022_agent_threads.sql`](schema/0022_agent_threads.sql.md)                             | The one owner of each agent thread; the engine knows nothing of users. Written only by `lib/thread_owners.py`.… |
 | [`0022_decision_asks.sql`](schema/0022_decision_asks.sql.md)                             | Decision asks and "Decided for you" entries (`lib/decision_asks.py`), host-wide (no user) like `repositories`. An… |
+| [`0023_imported_threads.sql`](schema/0023_imported_threads.sql.md)                       | Threads made from old Pi and OMP session files (contract imported-threads). Written only by `lib/thread_imports.py`.… |
+| [`0023_thread_secret_requests.sql`](schema/0023_thread_secret_requests.sql.md)           | Secrets an agent thread asked the user for; written only by `lib/thread_secrets.py`. Holds references (`bw://`,… |
+| [`0024_thread_secret_values.sql`](schema/0024_thread_secret_values.sql.md)               | A secret request may be answered with a literal value: pi-host holds that value in memory, the row records only that it… |
+| [`0025_thread_ui_parts.sql`](schema/0025_thread_ui_parts.sql.md)                         | Long tool output for people, never model context: pi-host's UI-only parts of agent threads, written only by… |
+| [`0026_thread_side_questions.sql`](schema/0026_thread_side_questions.sql.md)             | The Pi tab's /btw side questions: each is a hidden fork of a thread (contract thread-tab-parts, "Side-question… |

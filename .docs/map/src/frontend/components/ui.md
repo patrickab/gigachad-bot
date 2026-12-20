@@ -86,36 +86,37 @@
 - [`src/frontend/features/projects/`](../features/projects.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
 - [`src/frontend/features/sharing/`](../features/sharing.md)
+- [`src/frontend/features/threads/`](../features/threads.md)
 - [`src/frontend/features/workbench/`](../features/workbench.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×35 | ×108 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×36 | ×112 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×12 | ×26 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
 | [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×12 | ×12 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
-| [`LoadFailure`](ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×8 | ×8 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
 | [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×8 | ×11 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:24-26` |
+| [`StyledSelect`](ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×8 | ×15 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:23-69` |
 | [`FileTreeItem`](ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×7 | ×35 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
 | [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×7 | ×14 | Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
+| [`LoadFailure`](ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×7 | ×7 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
 | [`PillTabs`](ui/PillTabs.tsx.md#interface-PillTabs) | function | ×7 | ×7 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-116` |
-| [`StyledSelect`](ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×7 | ×14 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:23-69` |
 | [`MenuPopover`](ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×6 | ×14 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape. | `src/frontend/components/ui/MenuPopover.tsx:84-125` |
-| [`StatusTone`](ui/StatusDot.tsx.md#interface-StatusTone) | type | ×6 | ×9 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
+| [`StatusTone`](ui/StatusDot.tsx.md#interface-StatusTone) | type | ×6 | ×10 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
 | [`Collapse`](ui/Collapse.tsx.md#interface-Collapse) | function | ×5 | ×10 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
 | [`Dialog`](ui/Dialog.tsx.md#interface-Dialog) | function | ×5 | ×10 | Centered modal shell: backdrop, animated card with icon + title header, Escape and backdrop-click close. The card fades… | `src/frontend/components/ui/Dialog.tsx:25-60` |
 | [`Disclosure`](ui/Disclosure.tsx.md#interface-Disclosure) | function | ×5 | ×20 | A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring. The… | `src/frontend/components/ui/Disclosure.tsx:46-81` |
 | [`ErrorBoundary`](ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×5 | ×12 | Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children. | `src/frontend/components/ui/ErrorBoundary.tsx:16-46` |
 | [`FileTree`](ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×5 | ×7 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` |
 | [`InlineConfirm`](ui/InlineConfirm.tsx.md#interface-InlineConfirm) | function | ×5 | ×6 | One-line yes/no question: Enter answers yes, Escape no, both answers are also buttons. | `src/frontend/components/ui/InlineConfirm.tsx:9-30` |
+| [`PopoverSelector`](ui/PopoverSelector.tsx.md#interface-PopoverSelector) | function | ×5 | ×5 |  | `src/frontend/components/ui/PopoverSelector.tsx:64-148` |
 | [`ViewSwitch`](ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×5 | ×6 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:4-29` |
+| [`ElevatedContainer`](ui/ElevatedContainer.tsx.md#interface-ElevatedContainer) | function | ×4 | ×14 | A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level. | `src/frontend/components/ui/ElevatedContainer.tsx:24-45` |
 | [`FloatingPicker`](ui/CommandPicker.tsx.md#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:406-415` |
 | [`PanelToggleButton`](ui/PanelToggleButton.tsx.md#interface-PanelToggleButton) | function | ×4 | ×7 | Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
-| [`PopoverSelector`](ui/PopoverSelector.tsx.md#interface-PopoverSelector) | function | ×4 | ×4 |  | `src/frontend/components/ui/PopoverSelector.tsx:64-148` |
 | [`SidePanelScroll`](ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×4 | ×8 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:154-238` |
 | [`useTopBarFit`](ui/TopBarFit.tsx.md#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/TopBarFit.tsx:23-25` |
-| [`ElevatedContainer`](ui/ElevatedContainer.tsx.md#interface-ElevatedContainer) | function | ×3 | ×12 | A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level. | `src/frontend/components/ui/ElevatedContainer.tsx:24-45` |
 | [`Field`](ui/Field.tsx.md#interface-Field) | function | ×3 | ×26 | Labelled form control: a small caption above `children`. | `src/frontend/components/ui/Field.tsx:11-19` |
 | [`PickerGroup`](ui/CommandPicker.tsx.md#interface-PickerGroup) | interface | ×3 | ×5 | Headed section of a picker list, `label` omitted for a list without headings. | `src/frontend/components/ui/CommandPicker.tsx:25` |
 | [`SelectionBubble`](ui/SelectionBubble.tsx.md#interface-SelectionBubble) | function | ×3 | ×3 | Speech bubble button whose tip touches the lower-left corner of a text selection's `bounds`. Pressing it keeps the… | `src/frontend/components/ui/SelectionBubble.tsx:6-28` |
@@ -184,7 +185,7 @@
 | [`WorktreesIcon`](ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Hierarchy glyph: one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
 | [`useContentAreaRef`](ui/ContentArea.tsx.md#interface-useContentAreaRef) | function | ×1 | ×1 | Ref callback that registers its element as a content area. | `src/frontend/components/ui/ContentArea.tsx:35-38` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×35 files · ×108 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×36 files · ×112 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
@@ -208,14 +209,6 @@ export function LoadingPlaceholder({ size = "panel" }: { size?: LoadStateSize })
 
 Placeholder while a document loads.
 
-**`LoadFailure`** · `src/frontend/components/ui/DocumentLoadState.tsx:7-19` · function · ×8 files · ×8 uses
-
-```tsx
-export function LoadFailure({ message, onRetry, size = "panel" }: { message: ReactNode; onRetry: () => void; size?: LoadStateSize })
-```
-
-Load error with a Retry button.
-
 **`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:24-26` · function · ×8 files · ×11 uses
 
 ```tsx
@@ -223,6 +216,14 @@ export function StatusDot({ tone, hollow = false }: { tone: StatusTone; hollow?:
 ```
 
 Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on failure. `hollow` draws only its ring.
+
+**`StyledSelect`** · `src/frontend/components/ui/StyledSelect.tsx:23-69` · function · ×8 files · ×15 uses
+
+```tsx
+export function StyledSelect({ options, value, onChange, ariaLabel = "Select option", variant = "box", className, disabled = false, quiet = false }: StyledSelectProps)
+```
+
+Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open.
 
 **`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` · interface · ×7 files · ×35 uses
 
@@ -240,6 +241,14 @@ Modal overlay with a panel centered over the content area. Backdrop click and Es
 
 - Takes focus on open unless a child already focused itself, so Escape and keys reach it
 - The panel fades and grows in, instantly under reduced motion
+
+**`LoadFailure`** · `src/frontend/components/ui/DocumentLoadState.tsx:7-19` · function · ×7 files · ×7 uses
+
+```tsx
+export function LoadFailure({ message, onRetry, size = "panel" }: { message: ReactNode; onRetry: () => void; size?: LoadStateSize })
+```
+
+Load error with a Retry button.
 
 **`PillTabs`** · `src/frontend/components/ui/PillTabs.tsx:50-116` · function · ×7 files · ×7 uses
 
@@ -267,14 +276,6 @@ A row of rounded pill buttons choosing one of `options`.
 - Without it the pills are plain buttons
 - An option with `close` gets a close button right after its pill
 
-**`StyledSelect`** · `src/frontend/components/ui/StyledSelect.tsx:23-69` · function · ×7 files · ×14 uses
-
-```tsx
-export function StyledSelect({ options, value, onChange, ariaLabel = "Select option", variant = "box", className, disabled = false, quiet = false }: StyledSelectProps)
-```
-
-Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open.
-
 **`MenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:84-125` · function · ×6 files · ×14 uses
 
 ```tsx
@@ -292,7 +293,7 @@ A trigger and its popover menu inside one `relative` wrapper, closed by an outsi
 - On close the menu stays mounted for a short fade and sink back towards the trigger (`children` still gets `true` meanwhile), instantly under reduced motion
 - A downward menu without room below in its scroll container or the viewport opens upward instead
 
-**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:3` · type · ×6 files · ×9 uses
+**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:3` · type · ×6 files · ×10 uses
 
 ```tsx
 export type StatusTone
@@ -353,6 +354,15 @@ export function InlineConfirm({ question, busy, onYes, onNo }: {
 
 One-line yes/no question: Enter answers yes, Escape no, both answers are also buttons.
 
+**`PopoverSelector`** · `src/frontend/components/ui/PopoverSelector.tsx:64-148` · function · ×5 files · ×5 uses
+
+```tsx
+export function PopoverSelector<T>({
+  triggerLabel, triggerContent, triggerClassName, label, categories, itemKey, isSelected, renderItem, onSelect,
+  onReorderCategories, footer, headerAction, view, emptyText = "Nothing to select", placement = "above", panelClassName, onClose,
+}: PopoverSelectorProps<T>)
+```
+
 **`ViewSwitch`** · `src/frontend/components/ui/ViewSwitch.tsx:4-29` · function · ×5 files · ×6 uses
 
 ```tsx
@@ -369,6 +379,14 @@ export function ViewSwitch<T extends string | boolean>({ label = "Show as", valu
 ```
 
 A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`.
+
+**`ElevatedContainer`** · `src/frontend/components/ui/ElevatedContainer.tsx:24-45` · function · ×4 files · ×14 uses
+
+```tsx
+export function ElevatedContainer({ hoverLift = false, className, children, ref, ...props }: ElevatedContainerProps)
+```
+
+A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level.
 
 **`FloatingPicker`** · `src/frontend/components/ui/CommandPicker.tsx:406-415` · function · ×4 files · ×4 uses
 
@@ -392,15 +410,6 @@ export function PanelToggleButton({ open, onClick, openLabel, closeLabel, side =
 
 Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise.
 
-**`PopoverSelector`** · `src/frontend/components/ui/PopoverSelector.tsx:64-148` · function · ×4 files · ×4 uses
-
-```tsx
-export function PopoverSelector<T>({
-  triggerLabel, triggerContent, triggerClassName, label, categories, itemKey, isSelected, renderItem, onSelect,
-  onReorderCategories, footer, headerAction, view, emptyText = "Nothing to select", placement = "above", panelClassName, onClose,
-}: PopoverSelectorProps<T>)
-```
-
 **`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:154-238` · function · ×4 files · ×8 uses
 
 ```tsx
@@ -423,14 +432,6 @@ The vertical scroll area of a sidebar, without the native scrollbar.
 ```tsx
 export function useTopBarFit(): TopBarFit | null
 ```
-
-**`ElevatedContainer`** · `src/frontend/components/ui/ElevatedContainer.tsx:24-45` · function · ×3 files · ×12 uses
-
-```tsx
-export function ElevatedContainer({ hoverLift = false, className, children, ref, ...props }: ElevatedContainerProps)
-```
-
-A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level.
 
 **`Field`** · `src/frontend/components/ui/Field.tsx:11-19` · function · ×3 files · ×26 uses
 

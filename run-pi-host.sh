@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Starts pi-host (pi-host/): the Pi session supervisor, completion gateway and usage service the backend talks to.
+# Starts pi-host (pi-host/): the completion gateway, usage service and engine bridge the backend talks to.
 #
 # Loopback only, bearer token in ${XDG_STATE_HOME:-~/.local/state}/gigachad-bot/pi-host.token (pi-host creates it).
 # Idempotent: a pi-host already listening on its port is reused rather than restarted, so a second gigachad
-# instance does not collide. Only a pi-host this script started is stopped on exit; its Pi children get SIGTERM
-# and persist their sessions.
+# instance does not collide. Only a pi-host this script started is stopped on exit.
 #
 # pi-host also serves the gigachad tool server (MCP, pi-host/src/tools/) on 127.0.0.1:$GIGACHAD_TOOLS_PORT and calls
 # its backend's internal tool routes at $GIGACHAD_BACKEND_URL; both default to development's (8320, backend :8001),
@@ -18,8 +17,6 @@ source "$root_dir/deploy/lib.sh"
 
 bind="${PI_HOST_BIND_HOST:-127.0.0.1}:${PI_HOST_PORT:-8300}"
 pi_host_dir="$root_dir/pi-host"
-# Sandboxed sessions run through the agent-sandbox CLI of this checkout's venv (the pinned Agents-in-a-box)
-export PI_HOST_AGENT_SANDBOX_BIN="${PI_HOST_AGENT_SANDBOX_BIN:-$root_dir/.venv/bin/agent-sandbox}"
 export GIGACHAD_TOOLS_PORT="${GIGACHAD_TOOLS_PORT:-8320}"
 export GIGACHAD_BACKEND_URL="${GIGACHAD_BACKEND_URL:-http://127.0.0.1:8001}"
 # The tool server writes tool-server.json into it without creating it
@@ -55,8 +52,8 @@ if [[ ! -d "$pi_host_dir/node_modules" || "$pi_host_dir/package.json" -nt "$pi_h
     touch "$pi_host_dir/node_modules"
 fi
 
-# The Pi SDK follows the installed Pi: whatever `pi` runs is the version pi-host is built against. Not saved: the
-# manifest names no version. A failed fetch (offline) leaves the SDK that is installed.
+# The Pi SDK follows the installed Pi: the gateway shares Pi's auth.json and models files with the t3 engine's Pi
+# threads, so it reads them with the SDK of the Pi that writes them. Not saved: the manifest names no version. A failed fetch (offline) leaves the SDK that is installed.
 pi_version="$("${PI_HOST_PI_BIN:-pi}" --version 2>/dev/null | awk 'END { print $NF }')" || pi_version=''
 sdk_version="$(sed -n 's/^[[:space:]]*"version": "\(.*\)",\{0,1\}$/\1/p' "$pi_host_dir/node_modules/@earendil-works/pi-coding-agent/package.json" | head -n 1)"
 if [[ -n "$pi_version" && "$pi_version" != "$sdk_version" ]]; then
@@ -73,8 +70,8 @@ pi_host_settled() {
 }
 
 printf 'Starting pi-host on %s\n' "$bind"
-# Plain `bun`, not `bun run`: that puts pi-host/node_modules/.bin first on PATH, so Pi sessions would start the npm
-# package's `pi` (cli.js) instead of the installed binary, and their shells would see pi-host's tools
+# Plain `bun`, not `bun run`: that puts pi-host/node_modules/.bin first on PATH, so /health would report the npm
+# package's `pi` (cli.js) instead of the installed binary, and the tool server's shells would see pi-host's tools
 (cd -- "$pi_host_dir" && exec bun src/server.ts) &
 owned_pid=$!
 child_exited=false

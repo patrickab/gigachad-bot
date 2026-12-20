@@ -1,3 +1,6 @@
+// The Code section's data: the file mounts' tree, worktrees, git status and archive state, and each workspace's Pi sessions
+// (threads and importable session files, `usePiSidebar`), plus the checkouts holding sessions outside every mount.
+// - Works with Sidebar (the section's rows), useWorktrees and the shared mount tree resource
 "use client"
 
 import { useEffect, useState } from "react"
@@ -7,8 +10,7 @@ import { useTabId, type WorkspaceItem } from "@/contexts/TabContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { factoryItem } from "@/features/factory/items"
 import { useFactoryRepos } from "@/features/factory/useFactoryRepos"
-import { usePiRepositories } from "@/features/pi/sessionStore"
-import { usePiSidebar } from "@/features/pi/usePiSidebar"
+import { usePiRepositories, usePiSidebar } from "@/features/pi/usePiSidebar"
 import { useResource } from "@/hooks/useResource"
 import { addFileRoot, removeFileRoot } from "@/lib/backend/api"
 import { fileRootsEnabledResource, refreshRootTree, revalidateMounts, revalidateOnActivation, rootTreeResource } from "@/lib/backend/resources"

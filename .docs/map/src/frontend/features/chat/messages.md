@@ -33,12 +33,12 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MessageAttachments`](messages/MessageAttachments.tsx.md#interface-MessageAttachments) | constant | ×3 | ×3 |  | `src/frontend/features/chat/messages/MessageAttachments.tsx:82` |
+| [`MessageAttachments`](messages/MessageAttachments.tsx.md#interface-MessageAttachments) | constant | ×2 | ×2 |  | `src/frontend/features/chat/messages/MessageAttachments.tsx:82` |
 | [`AssistantMessageContent`](messages/ChatMessage.tsx.md#interface-AssistantMessageContent) | function | ×1 | ×1 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:62-91` |
 | [`ChatMessage`](messages/ChatMessage.tsx.md#interface-ChatMessage) | constant | ×1 | ×2 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:144` |
 | [`SandboxOutputElement`](messages/SandboxOutputElement.tsx.md#interface-SandboxOutputElement) | constant | ×1 | ×1 |  | `src/frontend/features/chat/messages/SandboxOutputElement.tsx:80` |
 
-**`MessageAttachments`** · `src/frontend/features/chat/messages/MessageAttachments.tsx:82` · constant · ×3 files · ×3 uses
+**`MessageAttachments`** · `src/frontend/features/chat/messages/MessageAttachments.tsx:82` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const MessageAttachments

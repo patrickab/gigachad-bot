@@ -1,11 +1,10 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
-import { PiTranscript } from "../PiTranscript"
-import { EMPTY_TRANSCRIPT } from "../transcript"
+import "../SubagentMessages"
+import { renderCustomMessage } from "../renderers"
 import type { CustomMessage } from "../types"
 
-const fileLinks = { base: "/repo", open: () => {} }
-const show = (message: CustomMessage) => render(<PiTranscript transcript={{ ...EMPTY_TRANSCRIPT, messages: [{ role: "user", content: "hi", timestamp: 0 }, message], entryIds: ["a", "b"] }} fileLinks={fileLinks} />)
+const show = (message: CustomMessage) => render(<>{renderCustomMessage(message, () => <p>raw text</p>)}</>)
 
 describe("subagent message cards", () => {
   it("folds an intercom message to its sender and first line", () => {

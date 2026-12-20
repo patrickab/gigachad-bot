@@ -22,7 +22,7 @@ const api = vi.hoisted(() => ({
     return { base: "abc", diff, files: [...diff.matchAll(/^\+\+\+ b\/(.+)$/gm)].map(([, path]) => ({ path, added: 1, removed: 1 })) }
   }),
   getFactoryPreview: vi.fn<(id: string) => Promise<FactoryPreview | null>>(),
-  fetchPiSessionEntries: vi.fn(async () => ({ entries: [], leafId: null })),
+  fetchLegacySessionItems: vi.fn(async () => ({ items: [], complete: true })),
   startFactoryPreview: vi.fn(),
   stopFactoryPreview: vi.fn(),
 }))

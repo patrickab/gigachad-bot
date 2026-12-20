@@ -3,8 +3,8 @@
 // - The hooks other than `useSettings` fall back to "unavailable" outside a `SettingsProvider`
 "use client"
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
-import { fetchPiSettings, savePiSettings, saveAnimatedBackground } from "@/lib/backend/api"
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react"
+import { saveAnimatedBackground } from "@/lib/backend/api"
 import { STORAGE_KEY_NEOVIM } from "@/lib/backend/config"
 import { backendConfigResource } from "@/lib/backend/resources"
 import { useRequiredContext } from "@/hooks/useRequiredContext"
@@ -68,9 +68,6 @@ interface SettingsValue {
   /** Whether the animated background shows: stored per user, null until the backend config loaded. */
   animatedBackground: boolean | null
   setAnimatedBackground: (enabled: boolean) => void
-  /** Whether pi-host resumes runs a restart interrupted: null until loaded, and without host access or pi-host. */
-  piAutoResume: boolean | null
-  setPiAutoResume: (enabled: boolean) => void
 }
 
 const SettingsContext = createContext<SettingsValue | null>(null)
@@ -92,12 +89,6 @@ export function useHostAccess(): boolean {
 /** The user's animated background setting, null outside a `SettingsProvider` and until it loaded. */
 export function useAnimatedBackground(): boolean | null {
   return useContext(SettingsContext)?.animatedBackground ?? null
-}
-
-/** pi-host's auto-resume setting and its setter, null outside a `SettingsProvider` and until it loaded. */
-export function usePiAutoResume(): [boolean | null, (enabled: boolean) => void] {
-  const settings = useContext(SettingsContext)
-  return [settings?.piAutoResume ?? null, settings?.setPiAutoResume ?? (() => {})]
 }
 
 /** Stores the animated background setting, a no-op outside a `SettingsProvider`. */
@@ -122,17 +113,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   // The optimistic toggle, over the stored value until set.
   const [animatedBackgroundChoice, setAnimatedBackgroundState] = useState<boolean | null>(null)
   const animatedBackground = animatedBackgroundChoice ?? config?.animated_background ?? null
-  const [piAutoResume, setPiAutoResumeState] = useState<boolean | null>(null)
-
-  useEffect(() => {
-    if (!hostAccess) return
-    const controller = new AbortController()
-    // Without pi-host the setting stays hidden
-    fetchPiSettings(controller.signal)
-      .then((settings) => setPiAutoResumeState(settings.autoResume))
-      .catch(() => {})
-    return () => controller.abort()
-  }, [hostAccess])
 
   const neovim: NeovimSetting = {
     available: neovimAvailable,
@@ -148,13 +128,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     saveAnimatedBackground(enabled).catch(() => setAnimatedBackgroundState(!enabled))
   }
 
-  const setPiAutoResume = (enabled: boolean) => {
-    setPiAutoResumeState(enabled)
-    savePiSettings({ autoResume: enabled }).catch(() => setPiAutoResumeState(!enabled))
-  }
-
   return (
-    <SettingsContext.Provider value={{ tabDefaults, ocrModel, neovim, learnharnessUrl, hostAccess, animatedBackground, setAnimatedBackground, piAutoResume, setPiAutoResume }}>
+    <SettingsContext.Provider value={{ tabDefaults, ocrModel, neovim, learnharnessUrl, hostAccess, animatedBackground, setAnimatedBackground }}>
       {children}
     </SettingsContext.Provider>
   )

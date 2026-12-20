@@ -1,7 +1,7 @@
 // Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): the only browser code that knows their paths.
 // Wire shapes live in `lib/domain/threads.ts`; features reach these functions through `features/threads`, never directly.
 import type {
-  Checkpoint, CheckpointId, ContextUsage, Harness, HarnessUsage, ImageRef, Json, ModelRef, OpenSecretRequest, OutgoingImage, SendMode,
+  Checkpoint, CheckpointId, ContextUsage, Harness, HarnessUsage, ImageRef, ImportableSession, Json, ModelRef, OpenSecretRequest, OutgoingImage, SendMode,
   ThreadCommand, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage, TranscriptItem, UiPart,
 } from "@/lib/domain/threads"
 import { getApiBase } from "../config"
@@ -102,8 +102,31 @@ export async function fetchThreadHistory(threadId: ThreadId, signal?: AbortSigna
   return { items: withImagesOnApiBase(items), complete }
 }
 
+/** Interactive Pi and OMP session files not imported yet, newest first. */
+export function fetchImportableSessions(filter: ThreadListFilter = {}, signal?: AbortSignal): Promise<ImportableSession[]> {
+  const query = toQuery({ archived: filter.archived, cwd: filter.cwd })
+  return request<ImportableSession[]>(`/threads/importable${query}`, { signal })
+}
+
+/** The session file's thread, imported now when it was not yet; registered to the current user. */
+export function importSession(sessionId: string): Promise<ThreadSummary> {
+  return post<ThreadSummary>("/threads/import", { sessionId })
+}
+
 export function sendToThread(threadId: ThreadId, text: string, images: OutgoingImage[], mode: SendMode): Promise<void> {
   return postVoid(threadPath(threadId, "/send"), { text, images, mode })
+}
+
+/** A finished `!`/`!!` command; `exitCode` is null when it was killed for its timeout. */
+export interface ThreadShellRun {
+  output: string
+  exitCode: number | null
+  truncated: boolean
+}
+
+/** Run a shell command in the thread's folder, recorded as a UI part; with `context` (`!`) its output goes with the next send. */
+export function runThreadShell(threadId: ThreadId, command: string, context: boolean): Promise<ThreadShellRun> {
+  return post<ThreadShellRun>(threadPath(threadId, "/shell"), { command, context })
 }
 
 export function interruptThread(threadId: ThreadId): Promise<void> {
@@ -159,6 +182,16 @@ export function rewindThread(threadId: ThreadId, checkpointId: CheckpointId, res
 /** A new thread holding the transcript up to the checkpoint, registered to the current user. */
 export function forkThread(threadId: ThreadId, checkpointId: CheckpointId): Promise<ThreadSummary> {
   return post<ThreadSummary>(threadPath(threadId, "/fork"), { checkpointId })
+}
+
+/** A hidden fork of the thread at its latest checkpoint, for a `/btw` side question; thread lists never show it. */
+export function postSideQuestion(threadId: ThreadId): Promise<ThreadSummary> {
+  return post<ThreadSummary>(threadPath(threadId, "/side-questions"), {})
+}
+
+/** The thread's side-question forks, oldest first. */
+export function fetchSideQuestions(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadSummary[]> {
+  return request<ThreadSummary[]>(threadPath(threadId, "/side-questions"), { signal })
 }
 
 export function fetchThreadContextUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ContextUsage> {

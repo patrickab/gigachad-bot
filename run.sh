@@ -40,8 +40,8 @@ cleanup() {
     # TERM reaches only the launchers, bash does not pass it on: `npm -> next dev -> next-server` would keep 2999.
     # Snapshot the whole tree first, let the launchers stop gracefully, then stop whatever of it is left.
     local tree launchers=()
-    # Only what lives in this run's own cgroup: a factory runner is a child of the Pi that started it but runs in a
-    # systemd scope of its own, and must survive a restart of this stack.
+    # Only what lives in this run's own cgroup: a factory runner is a descendant of this run but runs in a systemd
+    # scope of its own, and must survive a restart of this stack.
     local own
     own=$(cat /proc/$$/cgroup 2>/dev/null)
     mapfile -t tree < <(for pid in $(descendants $$); do [[ "$(cat "/proc/$pid/cgroup" 2>/dev/null)" == "$own" ]] && printf '%s\n' "$pid"; done)
@@ -75,8 +75,8 @@ printf 'Installing frontend deps\n'
 install_frontend_deps
 export GIGACHAD_FRONTEND_DEPS_INSTALLED=1
 
-# Opt out with GIGACHAD_PI_HOST=0. Serves Pi sessions and the completion gateway the backend's chats and model list
-# use, reusing an instance already on its port. Started before the backend so its first requests find it.
+# Opt out with GIGACHAD_PI_HOST=0. Serves the completion gateway the backend's chats and model list use, the engine
+# bridge and the tool server, reusing an instance already on its port. Started before the backend so its first requests find it.
 if [[ "${GIGACHAD_PI_HOST:-1}" != "0" ]]; then
     "$root_dir/run-pi-host.sh" &
     service_pids+=($!)

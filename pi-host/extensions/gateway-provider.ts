@@ -1,11 +1,10 @@
 /**
- * Pi extension pi-host passes with `-e` to its local `coding` and `document` children, and that the role
- * `roles/coding.role.md` loads into the t3 engine's Pi threads: the provider `gateway`, pi-host's completion gateway
- * (`/v1`), for models of providers the child has no credentials for. The t3 engine's children get the env from
- * `run-t3-engine.sh`.
+ * Pi extension every role (`roles/*.role.md`) loads into the t3 engine's Pi threads: the provider `gateway`, pi-host's
+ * completion gateway (`/v1`), for models of providers the child has no credentials for. The t3 engine's children get
+ * the env from `run-t3-engine.sh`.
  *
  * - Consumes: `PI_GATEWAY_URL` (pi-host's `/v1`), `PI_GATEWAY_TOKEN` (the gateway-only token, C1), `GET /v1/models`
- * - Provides: provider `gateway`, model ids `<provider>/<id>` as sandboxed children name them (C2)
+ * - Provides: provider `gateway`, model ids `<provider>/<id>` (C2)
  *
  * Provider keys stay in pi-host. Models of providers the child already runs itself (the Anthropic login, `ollama`)
  * are dropped once the session starts, so each model has one route. Without the env (a user's own Pi) it does nothing.

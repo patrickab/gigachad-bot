@@ -12,7 +12,7 @@
 - [`src/frontend/app/_components/AppChrome.tsx`](../../app/_components/AppChrome.tsx.md)
 - [`src/frontend/app/_components/TabContent.tsx`](../../app/_components/TabContent.tsx.md)
 - [`src/frontend/features/factory/FactorySurface.tsx`](../../features/factory/FactorySurface.tsx.md)
-- [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
+- [`src/frontend/features/pi/useThreadFactory.tsx`](../../features/pi/useThreadFactory.tsx.md)
 
 ## Interfaces
 

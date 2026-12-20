@@ -282,13 +282,12 @@ async def test_rewind_restoring_files_calls_the_engine_with_the_checkpoint(monke
     assert fake.args_of("rewind") == [[THREAD_ID, "cp-1"]]
 
 
-async def test_rewind_keeping_files_is_refused_without_an_engine_call(monkeypatch):
+async def test_rewind_keeping_files_calls_the_engine_without_restoring_files(monkeypatch):
     fake = _fake(monkeypatch, {"rewind": None})
 
-    with pytest.raises(engine.CapabilityUnsupported):
-        await engine.rewind(THREAD_ID, "cp-1", restore_files=False)
+    await engine.rewind(THREAD_ID, "cp-1", restore_files=False)
 
-    assert fake.args_of("rewind") == []
+    assert fake.args_of("rewind") == [[THREAD_ID, "cp-1", {"restoreFiles": False}]]
 
 
 def _usage(input_tokens: int, cost_usd: float | None) -> dict:

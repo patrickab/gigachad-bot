@@ -9,19 +9,20 @@ One value with listeners: `set` replaces it and calls every subscriber before it
 ## Imported by
 
 - [`src/frontend/features/chat/chatStore.ts`](../features/chat/chatStore.ts.md)
-- [`src/frontend/features/pi/liveSession.ts`](../features/pi/liveSession.ts.md)
+- [`src/frontend/features/threads/liveThread.ts`](../features/threads/liveThread.ts.md)
+- [`src/frontend/features/threads/useThreadFollowUps.ts`](../features/threads/useThreadFollowUps.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../hooks/useStore.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Store`](#interface-Store) | interface | ×3 | ×2 | One value with listeners: `set` replaces it and calls every subscriber before it returns. | `src/frontend/lib/store.ts:2-6` |
-| [`createStore`](#interface-createStore) | function | ×2 | ×3 |  | `src/frontend/lib/store.ts:8-22` |
+| [`Store`](#interface-Store) | interface | ×4 | ×4 | One value with listeners: `set` replaces it and calls every subscriber before it returns. | `src/frontend/lib/store.ts:2-6` |
+| [`createStore`](#interface-createStore) | function | ×3 | ×3 |  | `src/frontend/lib/store.ts:8-22` |
 
 <a id="interface-Store"></a>
 
-**`Store`** · `src/frontend/lib/store.ts:2-6` · interface · ×3 files · ×2 uses
+**`Store`** · `src/frontend/lib/store.ts:2-6` · interface · ×4 files · ×4 uses
 
 ```ts
 export interface Store<T>
@@ -31,7 +32,7 @@ One value with listeners: `set` replaces it and calls every subscriber before it
 
 <a id="interface-createStore"></a>
 
-**`createStore`** · `src/frontend/lib/store.ts:8-22` · function · ×2 files · ×3 uses
+**`createStore`** · `src/frontend/lib/store.ts:8-22` · function · ×3 files · ×3 uses
 
 ```ts
 export function createStore<T>(initial: T): Store<T>

@@ -20,8 +20,8 @@ Model catalog, model settings and prompt routes.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fetchPiCatalog`](#interface-fetchPiCatalog) | function | ×3 | ×3 |  | `src/frontend/lib/backend/api/models.ts:26-28` |
 | [`fetchModels`](#interface-fetchModels) | function | ×2 | ×2 |  | `src/frontend/lib/backend/api/models.ts:6-8` |
+| [`fetchPiCatalog`](#interface-fetchPiCatalog) | function | ×2 | ×2 |  | `src/frontend/lib/backend/api/models.ts:26-28` |
 | [`fetchPrompts`](#interface-fetchPrompts) | function | ×2 | ×2 |  | `src/frontend/lib/backend/api/models.ts:34-37` |
 | [`deletePrompt`](#interface-deletePrompt) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/models.ts:55-57` |
 | [`fetchPromptBlocks`](#interface-fetchPromptBlocks) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/models.ts:43-45` |
@@ -34,20 +34,20 @@ Model catalog, model settings and prompt routes.
 | [`savePrompt`](#interface-savePrompt) | function | ×1 | ×2 |  | `src/frontend/lib/backend/api/models.ts:51-53` |
 | [`savePromptOrder`](#interface-savePromptOrder) | function | ×1 | ×1 |  | `src/frontend/lib/backend/api/models.ts:59-61` |
 
-<a id="interface-fetchPiCatalog"></a>
-
-**`fetchPiCatalog`** · `src/frontend/lib/backend/api/models.ts:26-28` · function · ×3 files · ×3 uses
-
-```ts
-export async function fetchPiCatalog(refresh = false): Promise<PiCatalog>
-```
-
 <a id="interface-fetchModels"></a>
 
 **`fetchModels`** · `src/frontend/lib/backend/api/models.ts:6-8` · function · ×2 files · ×2 uses
 
 ```ts
 export async function fetchModels(signal?: AbortSignal): Promise<ModelsResponse>
+```
+
+<a id="interface-fetchPiCatalog"></a>
+
+**`fetchPiCatalog`** · `src/frontend/lib/backend/api/models.ts:26-28` · function · ×2 files · ×2 uses
+
+```ts
+export async function fetchPiCatalog(refresh = false): Promise<PiCatalog>
 ```
 
 <a id="interface-fetchPrompts"></a>

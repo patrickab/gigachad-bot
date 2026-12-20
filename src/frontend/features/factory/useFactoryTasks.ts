@@ -1,11 +1,11 @@
 // Task and wave lists of the factory repos, shared by the board and the task view, and the starts still on their way.
-// Consumes the core's `tasks.list`, `waves.list` and `tasks.start` and pi-host's `sessions_changed` notice, provides `useFactoryTasks`,
+// Consumes the core's `tasks.list`, `waves.list` and `tasks.start` and the backend's factory change notices, provides `useFactoryTasks`,
 // `useFactoryTask`, `useTaskRepo` (`tasks.get`), `useFactoryLaunches`, `launchTask`, `retryLaunch` and `dismissLaunch`.
 // - The whole `waves.list` answer passes `parseFactoryAnswer` (contract factory-answer-parser), though only `waves` is read
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
-import { observePiSocket, type HostEvent } from "@/features/pi/piSocket"
 import { callFactory } from "@/lib/backend/api"
-import { concernsFactory, type FactoryTask, type FactoryTaskStart, type FactoryWave } from "@/lib/domain/factory"
+import { observeFactoryChanges } from "@/lib/backend/factoryChanges"
+import { type FactoryTask, type FactoryTaskStart, type FactoryWave } from "@/lib/domain/factory"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import { errorMessage } from "@/lib/utils"
 
@@ -27,7 +27,7 @@ interface Read {
 
 const reading = new Map<string, Read>()
 const listeners = new Set<() => void>()
-/** Mounted `useFactoryTasks` hooks per repo path: the repos `sessions_changed` reads again. */
+/** Mounted `useFactoryTasks` hooks per repo path: the repos a factory change notice reads again. */
 const watchers = new Map<string, number>()
 let stopLive: (() => void) | null = null
 
@@ -81,19 +81,9 @@ function readWatched() {
   for (const repo of watchers.keys()) void readTasks(repo)
 }
 
-/** pi-host announces a change of a task (its record, lock or session file) as `sessions_changed`, a reopened socket may have missed one. */
-function startLive(): () => void {
-  return observePiSocket({
-    onHostEvent: (event: HostEvent) => {
-      if (concernsFactory(event)) readWatched()
-    },
-    onOpen: readWatched,
-  }, { hold: true })
-}
-
 function watchRepo(repo: string): () => void {
   watchers.set(repo, (watchers.get(repo) ?? 0) + 1)
-  stopLive ??= startLive()
+  stopLive ??= observeFactoryChanges(readWatched)
   return () => {
     const left = (watchers.get(repo) ?? 1) - 1
     if (left > 0) watchers.set(repo, left)
@@ -108,8 +98,8 @@ function watchRepo(repo: string): () => void {
  * Tasks of the repo at path `repo`, newest first, every task the core holds for it (started here or from the CLI), and
  * its waves. A factory without waves (`waves.list` unknown) has none.
  *
- * - Read on mount, and again on pi-host's `sessions_changed` notice of a factory path and on a reopened socket. No
- *   polling
+ * - Read on mount, and again on a factory change notice (a task's record, lock or session file changed) and on a
+ *   reopened notice socket. No polling
  * - `refresh` reads again, for a change this page made itself
  * - A failed read, or a `waves.list` answer the parser rejects, keeps the last tasks and waves and sets `error`, the next successful one clears it
  */

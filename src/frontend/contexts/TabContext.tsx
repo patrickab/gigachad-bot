@@ -1,8 +1,15 @@
+// A tab of the workspace and what it shows (`WorkspaceItem`), the item builders and readers, and the React contexts that hand
+// the enclosing tab (or, in the app's chrome, the tab in front) to its components.
+// - A tab never reads `ChromeTabContext`: sharing one context with the chrome would re-render every tab on a switch
+// - A `pi` item names an agent thread (`piThreadOf`) or, legacy, a pre-thread Pi session (`pi.sessionId`, read only by the Pi
+//   tab's `LegacySessionTab`, which imports it and rewrites the tab to its thread)
+// - Works with TabManager (navigation), tabWorkingDirectory and every surface that shows an item
 "use client"
 
 import { createContext, use, useContext } from "react"
 import type { TabConfig } from "@/contexts/SettingsContext"
 import type { LearnView, PiView } from "@/lib/domain/types"
+import type { ThreadSummary } from "@/lib/domain/threads"
 import { opensInWorkbench } from "@/lib/domain/workbench"
 
 /** Top-level workspace mode of a tab. */
@@ -19,7 +26,7 @@ export interface WorkspaceItem {
   texFolder?: string
   /** The Pi `document` chat session a `workbench` item or a notebook `document` item shows. */
   chat?: { sessionId: string }
-  /** What a `pi` item shows: its repo and session. */
+  /** What a `pi` item shows: its repo and thread (or a legacy Pi session). */
   pi?: PiView
   /** What a `learn` item shows in LearnHarness's frame. */
   learn?: LearnView
@@ -34,10 +41,20 @@ function surfaceOf(item: WorkspaceItem): AppSurface {
   return item.kind === "document" || item.kind === "diff" ? "document" : "canvas"
 }
 
-/** A new Pi session in `directory`: any folder, its absolute path is the session's `repo`. */
+/** A Pi tab item of `pi` in `repo`, named by the repo's last path segment. */
+function piItem(repo: string, threadId: string | null, projectSlug: string | null): WorkspaceItem {
+  return { kind: "pi", path: repo.split("/").pop() || repo, projectSlug, pi: { threadId, repo } }
+}
+
+/** A new agent thread in `directory`: any folder, its absolute path is the tab's `repo`. */
 export function newPiItem(directory: string, projectSlug: string | null): WorkspaceItem {
   const repo = directory.replace(/\/+$/, "") || "/"
-  return { kind: "pi", path: repo.split("/").pop() || repo, projectSlug, pi: { sessionId: null, repo } }
+  return piItem(repo, null, projectSlug)
+}
+
+/** The Pi tab item that shows the existing thread `summary`, in its folder. */
+export function threadItem(summary: ThreadSummary, projectSlug: string | null): WorkspaceItem {
+  return piItem(summary.cwd, summary.threadId, projectSlug)
 }
 
 /** The item that shows the file `path`: in the workbench when it is available and the file is one of its kinds, else in the document editor. */
@@ -79,9 +96,9 @@ export function itemOf<K extends WorkspaceItem["kind"]>(tab: Tab, kind: K): (Wor
   return item?.kind === kind ? item as WorkspaceItem & { kind: K } : null
 }
 
-/** The Pi session the tab shows, null on any other surface. */
-export function piSessionOf(tab: Tab): string | null {
-  return itemOf(tab, "pi")?.pi?.sessionId ?? null
+/** The agent thread the tab shows, null on any other surface or before its first message. */
+export function piThreadOf(tab: Tab): string | null {
+  return itemOf(tab, "pi")?.pi?.threadId ?? null
 }
 
 /** Tab fields that show `item` on its surface, in its project. */

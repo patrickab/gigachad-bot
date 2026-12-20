@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, render, screen, waitFor } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { composerEditor, draftText, sendText as sendComposerText } from "@/components/ui/__tests__/composerDriver"
 import { registerItemRenderer } from "@/features/threads/renderers"
 import type { ThreadItem, Transcript } from "@/features/threads/types"
@@ -23,20 +23,18 @@ vi.mock("@/features/threads/useThreadSecrets", () => ({
 }))
 
 const fake = vi.hoisted(() => ({ items: [] as unknown[], send: vi.fn(async () => {}) }))
-vi.mock("@/features/threads/useThread", () => ({
-  useThread: () => {
-    const transcript: Transcript = { items: fake.items as ThreadItem[], streaming: null, status: "idle", dialog: null }
-    return {
-      summary: null,
-      transcript,
-      contextUsage: null,
-      isLoaded: true,
-      connection: { kind: "open" },
-      error: null,
-      actions: { send: fake.send, interrupt: async () => {}, setModel: async () => {}, command: async () => {} },
-    }
-  },
-}))
+vi.mock("@/features/threads/useThread", () => {
+  const actions = { send: fake.send, interrupt: async () => {}, setModel: async () => {}, command: async () => {} }
+  const transcript = (): Transcript => ({ items: fake.items as ThreadItem[], streaming: null, status: "idle", dialog: null })
+  const state = () => ({
+    summary: null, thread: { transcript: transcript(), contextUsage: null }, isLoaded: true, revision: 0, connection: { kind: "open" }, error: null,
+  })
+  return {
+    useThread: () => ({ summary: null, transcript: transcript(), contextUsage: null, isLoaded: true, connection: { kind: "open" }, error: null, actions }),
+    useThreadSelector: (_threadId: string, select: (current: ReturnType<typeof state>) => unknown) => select(state()),
+    useThreadActions: () => actions,
+  }
+})
 
 const PDF_LEAD = "Text: /work/pdf/.text/paper.txt"
 
@@ -96,6 +94,57 @@ describe("ThreadView", () => {
     sendText("and the method?")
     await waitFor(() => expect(fake.send).toHaveBeenLastCalledWith("and the method?", [], "prompt"))
     expect(onLeadSent).toHaveBeenCalledOnce()
+  })
+
+  describe("a rejected turn action", () => {
+    const settledTurn = (): ThreadItem[] => [
+      { kind: "user", itemId: "u1", text: "Summarize the paper", images: [], contextLabels: [] },
+      { kind: "assistant", itemId: "a1", text: "The paper studies frogs.", checkpointId: "c1" },
+    ] as ThreadItem[]
+
+    function editPrompt(text: string) {
+      const header = screen.queryByRole("button", { name: "Summarize the paper" })
+      if (header) fireEvent.click(header)
+      const actions = screen.getByRole("group", { name: "Question actions" })
+      fireEvent.click(within(actions).getByRole("button", { name: "Edit message" }))
+      const editor = screen.getByRole("textbox", { name: "Edit question" })
+      fireEvent.change(editor, { target: { value: text } })
+      fireEvent.keyDown(editor, { key: "Enter" })
+    }
+
+    it("shows a failed edit and refills an empty draft with its text", async () => {
+      fake.items = settledTurn()
+      const onEdit = vi.fn(async () => { throw new Error("Wait for the run to finish") })
+      render(<ThreadView threadId="t1" cwd="/work/pdf" turnActions={{ onEdit }} />)
+
+      editPrompt("Summarize it briefly")
+
+      expect(await screen.findByText("Wait for the run to finish")).toBeTruthy()
+      await waitFor(() => expect(draftText(composerEditor())).toBe("Summarize it briefly"))
+    })
+
+    it("keeps a draft typed meanwhile when an edit fails", async () => {
+      fake.items = settledTurn()
+      const onEdit = vi.fn(async () => { throw new Error("Wait for the run to finish") })
+      render(<ThreadView threadId="t1" cwd="/work/pdf" insertion={{ id: 1, text: "my draft" }} turnActions={{ onEdit }} />)
+      await waitFor(() => expect(draftText(composerEditor())).toBe("my draft"))
+
+      editPrompt("Summarize it briefly")
+
+      expect(await screen.findByText("Wait for the run to finish")).toBeTruthy()
+      expect(draftText(composerEditor())).toBe("my draft")
+    })
+
+    it("shows a failed fork and leaves the draft empty", async () => {
+      fake.items = settledTurn()
+      const onFork = vi.fn(async () => { throw new Error("Could not fork") })
+      render(<ThreadView threadId="t1" cwd="/work/pdf" turnActions={{ onFork }} />)
+
+      fireEvent.click(screen.getByRole("button", { name: "Branch session from this point" }))
+
+      expect(await screen.findByText("Could not fork")).toBeTruthy()
+      expect(draftText(composerEditor())).toBe("")
+    })
   })
 
   it("puts an insertion into the composer", async () => {

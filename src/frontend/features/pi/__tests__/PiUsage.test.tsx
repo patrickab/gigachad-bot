@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, render } from "@testing-library/react"
-import { PiComposerUsage, PiUsage } from "../PiTopBar"
+import { PiComposerUsage, PiUsage, type PiSessionStats } from "../PiTopBar"
 import type { FactoryAgentRow } from "@/lib/domain/factory"
-import type { PiSessionStats } from "../protocol"
 
 afterEach(cleanup)
 

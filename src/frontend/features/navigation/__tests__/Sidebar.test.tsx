@@ -10,8 +10,9 @@ import { onFileChange, onFileMove, type FileMove } from "@/lib/backend/fileEvent
 import { removeDocument } from "@/lib/backend/api"
 import { BranchProvider, useBranchActions, useBranches } from "@/features/navigation/BranchContext"
 import type { BranchMeta } from "@/lib/domain/histories"
-import type { PiRepository, PiSessionInfo } from "@/lib/backend/api"
-import type { PiSessionStatus } from "@/features/pi/sessionStore"
+import type { PiRepository } from "@/lib/backend/api"
+import type { ThreadSummary } from "@/lib/domain/threads"
+import { resetResources } from "@/lib/resource"
 
 const render = (element: ReactElement) => testingRender(
   <TabContext.Provider value={{ tab: nextTab(), isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
@@ -59,8 +60,11 @@ const api = vi.hoisted(() => ({
   fetchWorktrees: vi.fn<typeof import("@/lib/backend/api").fetchWorktrees>(async () => ({ is_clone: false, default_base: null, branches: [], worktrees: [] })),
   removeWorktree: vi.fn<typeof import("@/lib/backend/api").removeWorktree>(async () => {}),
   deleteWorktreeBranch: vi.fn<typeof import("@/lib/backend/api").deleteWorktreeBranch>(async () => {}),
-  deletePiSession: vi.fn<typeof import("@/lib/backend/api").deletePiSession>(async () => {}),
-  pinPiSession: vi.fn<typeof import("@/lib/backend/api").pinPiSession>(),
+  fetchThreads: vi.fn<typeof import("@/lib/backend/api").fetchThreads>(async () => pi.threads),
+  fetchImportableSessions: vi.fn<typeof import("@/lib/backend/api").fetchImportableSessions>(async () => []),
+  fetchPiRepositories: vi.fn<typeof import("@/lib/backend/api").fetchPiRepositories>(async () => pi.repositories),
+  deleteThread: vi.fn<typeof import("@/lib/backend/api").deleteThread>(async () => {}),
+  pinThread: vi.fn<typeof import("@/lib/backend/api").pinThread>(async () => {}),
   callFactory: vi.fn<(action: string, params?: Record<string, unknown>) => Promise<unknown>>(async () => ({ repos: [] })),
   exportLearnSession: vi.fn<typeof import("@/lib/backend/api").exportLearnSession>(),
   createTexProjectFile: vi.fn<typeof import("@/lib/backend/api").createTexProjectFile>(),
@@ -105,18 +109,8 @@ vi.mock("@/features/memory/MemoryViewerContext", () => ({ useMemoryViewer: () =>
 const undo = vi.hoisted(() => ({ schedule: vi.fn<(key: string, label: string, run: () => Promise<void>) => void>() }))
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => ({ schedule: undo.schedule, pending: () => false }) }))
 const pi = vi.hoisted(() => ({
-  sessions: [] as PiSessionInfo[],
-  archived: [] as PiSessionInfo[],
+  threads: [] as ThreadSummary[],
   repositories: [] as PiRepository[],
-  statuses: {} as Record<string, PiSessionStatus>,
-}))
-vi.mock("@/features/pi/sessionStore", () => ({
-  usePiSessions: ({ archived = false }: { archived?: boolean } = {}) => ({ sessions: archived ? pi.archived : pi.sessions, loading: false, error: null }),
-  usePiRepositories: () => pi.repositories,
-  usePiSessionStatus: (sessionId: string): PiSessionStatus => pi.statuses[sessionId] ?? { running: false, waiting: false, unread: false, failed: false },
-  refreshPiSessions: vi.fn(),
-  usePiSessionsSummary: (sessionIds: readonly string[], summarize: (statuses: PiSessionStatus[]) => string) =>
-    summarize(sessionIds.map((sessionId) => pi.statuses[sessionId] ?? { running: false, waiting: false, unread: false, failed: false })),
 }))
 const learn = vi.hoisted(() => ({
   sessions: {
@@ -159,10 +153,11 @@ function sessionMeta(sessionId: string, title: string, fields: Partial<FrameMess
   return { type: "session-meta", sessionId, title, kind: "teach", phase: "probe", status: null, updatedAt: "2026-10-29T10:00:00.000Z", ...fields }
 }
 
-function piSession(sessionId: string, cwd: string, extra: Partial<PiSessionInfo> = {}): PiSessionInfo {
+function piThread(threadId: string, cwd: string, extra: Partial<ThreadSummary> = {}): ThreadSummary {
   return {
-    sessionId, sessionPath: `/s/${sessionId}.jsonl`, cwd, machine: "local", createdAt: "2026-01-01T00:00:00Z", modifiedAt: "2026-01-01T00:00:00Z",
-    firstMessage: sessionId, messageCount: 1, tokens: 0, live: null, pinned: false, archived: false, ...extra,
+    threadId, title: threadId, cwd, harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
+    createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", status: "idle", archived: false, pinned: false,
+    parentThreadId: null, imported: null, ...extra,
   }
 }
 
@@ -170,10 +165,8 @@ function piSession(sessionId: string, cwd: string, extra: Partial<PiSessionInfo>
 const piRepositories = (...names: string[]) => names.map((name) => ({ name, path: `/git/${name}` }))
 
 function resetPi() {
-  pi.sessions = []
-  pi.archived = []
+  pi.threads = []
   pi.repositories = []
-  pi.statuses = {}
 }
 
 beforeEach(() => {
@@ -182,10 +175,13 @@ beforeEach(() => {
     getItem: (key: string) => stored.get(key) ?? null,
     setItem: (key: string, value: string) => { stored.set(key, value) },
   })
+  // A thread socket that never opens: the session lists are read over HTTP only
+  vi.stubGlobal("WebSocket", class { static OPEN = 1; readyState = 0; send() {} close() {} })
   vi.resetAllMocks()
 })
 afterEach(() => {
   cleanup()
+  resetResources()
   vi.unstubAllGlobals()
 })
 
@@ -638,10 +634,10 @@ describe("Project navigation", () => {
     const listTree = api.fileRootTree.getMockImplementation()
     api.fileRootTree.mockImplementation(async () => ({ enabled: true, tree: [{ path: "/git/proj", name: "proj", type: "root", children: [] }] }))
     pi.repositories = piRepositories("proj", "project-old")
-    pi.sessions = [
-      piSession("main", "/git/proj/src"),
-      piSession("worktree", "/git/worktrees/proj/feat"),
-      piSession("elsewhere", "/git/project-old"),
+    pi.threads = [
+      piThread("main", "/git/proj/src"),
+      piThread("worktree", "/git/worktrees/proj/feat"),
+      piThread("elsewhere", "/git/project-old"),
     ]
     try {
       const onItemOpen = vi.fn()
@@ -650,16 +646,16 @@ describe("Project navigation", () => {
       fireEvent.click(section.getByRole("button", { name: "Expand Proj" }))
       fireEvent.click(await within(section.getByRole("group", { name: "Proj contents" })).findByRole("button", { name: "Sessions" }))
       const code = within(section.getByRole("group", { name: "Sessions contents" }))
-      expect(code.getByRole("button", { name: "worktree feat" })).toBeVisible()
+      expect(await code.findByRole("button", { name: "worktree feat" })).toBeVisible()
       expect(code.queryByRole("button", { name: "elsewhere" })).not.toBeInTheDocument()
 
       fireEvent.click(code.getByRole("button", { name: "main" }))
-      expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "proj", projectSlug: "proj", pi: { sessionId: "main", repo: "proj" } })
+      await waitFor(() => expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "src", projectSlug: "proj", pi: { threadId: "main", repo: "/git/proj/src" } }))
       fireEvent.click(code.getByRole("button", { name: "worktree feat" }))
-      expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "proj", projectSlug: "proj", pi: { sessionId: "worktree", repo: "proj" } })
+      await waitFor(() => expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "feat", projectSlug: "proj", pi: { threadId: "worktree", repo: "/git/worktrees/proj/feat" } }))
 
       fireEvent.click(section.getByRole("button", { name: "New session in proj" }))
-      expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "proj", projectSlug: "proj", pi: { sessionId: null, repo: "/git/proj" } }, true)
+      expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "proj", projectSlug: "proj", pi: { threadId: null, repo: "/git/proj" } }, true)
     } finally {
       resetPi()
       api.fileRootTree.mockImplementation(listTree!)
@@ -670,8 +666,7 @@ describe("Project navigation", () => {
     const listTree = api.fileRootTree.getMockImplementation()
     api.fileRootTree.mockImplementation(async () => ({ enabled: true, tree: [{ path: "/git/proj", name: "proj", type: "root", children: [] }] }))
     pi.repositories = piRepositories("proj")
-    pi.sessions = [piSession("keep", "/git/proj"), piSession("old", "/git/proj")]
-    api.pinPiSession.mockImplementation(async (id, pinned) => piSession(id, "/git/proj", { pinned }))
+    pi.threads = [piThread("keep", "/git/proj"), piThread("old", "/git/proj")]
     try {
       const view = render(<Sidebar />)
       const section = within(view.getByLabelText("Projects"))
@@ -679,13 +674,13 @@ describe("Project navigation", () => {
       fireEvent.click(await within(section.getByRole("group", { name: "Proj contents" })).findByRole("button", { name: "Sessions" }))
       const code = within(section.getByRole("group", { name: "Sessions contents" }))
 
-      fireEvent.click(code.getByRole("button", { name: "Pin keep" }))
-      expect(api.pinPiSession).toHaveBeenCalledWith("keep", true)
+      fireEvent.click(await code.findByRole("button", { name: "Pin keep" }))
+      await waitFor(() => expect(api.pinThread).toHaveBeenCalledWith("keep", true))
       expect(await code.findByRole("img", { name: "Pinned" })).toBeInTheDocument()
 
       fireEvent.click(code.getByRole("button", { name: "Delete old" }))
       expect(code.queryByRole("button", { name: "old" })).not.toBeInTheDocument()
-      await waitFor(() => expect(api.deletePiSession).toHaveBeenCalledWith("old"))
+      await waitFor(() => expect(api.deleteThread).toHaveBeenCalledWith("old"))
     } finally {
       resetPi()
       api.fileRootTree.mockImplementation(listTree!)
@@ -696,7 +691,7 @@ describe("Project navigation", () => {
     const listTree = api.fileRootTree.getMockImplementation()
     api.fileRootTree.mockImplementation(async () => ({ enabled: true, tree: [{ path: "/git/proj", name: "proj", type: "root", children: [] }] }))
     pi.repositories = piRepositories("proj", "tool")
-    pi.sessions = [piSession("linked", "/git/proj"), piSession("tooling", "/git/tool/src"), piSession("home", "/home/me")]
+    pi.threads = [piThread("linked", "/git/proj"), piThread("tooling", "/git/tool/src"), piThread("home", "/home/me")]
     try {
       const onItemOpen = vi.fn()
       const view = render(<Sidebar onItemOpen={onItemOpen} />)
@@ -704,10 +699,10 @@ describe("Project navigation", () => {
       fireEvent.click(section.getByRole("button", { name: "Expand Proj" }))
       const mount = within(section.getByRole("group", { name: "Proj contents" }))
       fireEvent.click(await mount.findByRole("button", { name: "Sessions" }))
-      expect(mount.getByRole("button", { name: "linked" })).toBeVisible()
+      expect(await mount.findByRole("button", { name: "linked" })).toBeVisible()
       expect(mount.queryByRole("button", { name: "tooling" })).not.toBeInTheDocument()
 
-      fireEvent.click(section.getByRole("button", { name: "tool" }))
+      fireEvent.click(await section.findByRole("button", { name: "tool" }))
       const tool = within(section.getByRole("group", { name: "tool contents" }))
       fireEvent.click(tool.getByRole("button", { name: "Sessions" }))
       expect(tool.getByRole("button", { name: "tooling" })).toBeVisible()
@@ -715,9 +710,9 @@ describe("Project navigation", () => {
       expect(section.queryByRole("button", { name: "me" })).not.toBeInTheDocument()
 
       fireEvent.click(section.getByRole("button", { name: "New session in tool" }))
-      expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "tool", projectSlug: null, pi: { sessionId: null, repo: "/git/tool" } }, true)
+      expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "tool", projectSlug: null, pi: { threadId: null, repo: "/git/tool" } }, true)
       fireEvent.click(tool.getByRole("button", { name: "tooling" }))
-      expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "tool", projectSlug: null, pi: { sessionId: "tooling", repo: "tool" } })
+      await waitFor(() => expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "src", projectSlug: null, pi: { threadId: "tooling", repo: "/git/tool/src" } }))
     } finally {
       resetPi()
       api.fileRootTree.mockImplementation(listTree!)
@@ -726,11 +721,12 @@ describe("Project navigation", () => {
 
   it("archives a directory like a project, listing it in the header popover until restored, for mounts and session-only checkouts alike", async () => {
     pi.repositories = piRepositories("tool")
-    pi.sessions = [piSession("tooling", "/git/tool")]
+    pi.threads = [piThread("tooling", "/git/tool")]
     try {
       const view = render(<Sidebar />)
       const section = within(view.getByLabelText("Projects"))
       await section.findByRole("button", { name: "source" })
+      await section.findByRole("button", { name: "tool" })
 
       fireEvent.click(rowMenuItem(section, "source", "Archive source"))
       fireEvent.click(section.getByRole("button", { name: "Archive tool" }))
@@ -748,7 +744,7 @@ describe("Project navigation", () => {
 
   it("opens the factory of any workspace, registering its checkout first unless the engine knows it, for host access only", async () => {
     pi.repositories = piRepositories("known", "fresh", "broken")
-    pi.sessions = [piSession("a", "/git/known"), piSession("b", "/git/fresh"), piSession("c", "/git/broken")]
+    pi.threads = [piThread("a", "/git/known"), piThread("b", "/git/fresh"), piThread("c", "/git/broken")]
     login.hostAccess = true
     let added = 0
     api.callFactory.mockImplementation(async (action, params) => {
@@ -988,17 +984,17 @@ describe("Project navigation", () => {
 
   it("keeps a session whose delete fails, saying why", async () => {
     pi.repositories = piRepositories("tool")
-    pi.sessions = [piSession("busy", "/git/tool")]
+    pi.threads = [piThread("busy", "/git/tool")]
     const { ApiError } = await vi.importActual<typeof import("@/lib/backend/api")>("@/lib/backend/api")
-    api.deletePiSession.mockRejectedValueOnce(new ApiError("live", 409))
+    api.deleteThread.mockRejectedValueOnce(new ApiError("Engine unavailable", 503))
     try {
       const view = render(<Sidebar />)
       const section = within(view.getByLabelText("Projects"))
-      fireEvent.click(section.getByRole("button", { name: "tool" }))
+      fireEvent.click(await section.findByRole("button", { name: "tool" }))
       fireEvent.click(within(section.getByRole("group", { name: "tool contents" })).getByRole("button", { name: "Sessions" }))
 
       fireEvent.click(section.getByRole("button", { name: "Delete busy" }))
-      expect(await view.findByRole("alert")).toHaveTextContent("Session is running")
+      expect(await view.findByRole("alert")).toHaveTextContent("Engine unavailable")
       expect(section.getByRole("button", { name: "busy" })).toBeVisible()
     } finally {
       resetPi()

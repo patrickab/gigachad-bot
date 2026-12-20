@@ -159,7 +159,10 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 `gigachad-bot.service`:
 
 - Runs `run-backend.sh --prod`: loads credentials/config, starts or reuses production PostgreSQL, serves loopback Uvicorn without reload.
-- Keep `NoNewPrivileges`, `PrivateTmp`, `UMask=0077`, restart handling and stop timeout.
+- Keep restart handling and stop timeout.
+- Runs the factory CLI per call (`src/lib/factory_cli.py`), so the unit has pi-host's `PATH` (`~/.local/bin/factory`, mise shims for `pi`, linuxbrew for `bun`; `run-backend.sh` adds the venv in front) and, like pi-host's unit, no `NoNewPrivileges`, `PrivateTmp` or `UMask`: the runners it starts inherit them and `systemd-run --scope` does not undo them.
+- The CLI and its runners get the backend's environment without its database and service variables (`BACKEND_ONLY_ENV`).
+- A backend restart (deploy, crash, dev reload) loses a factory call in flight: the caller gets no answer, the CLI is killed with the unit (a dev reload leaves it to finish unanswered). Runners already started live on in their own systemd scope; one started without a scope (no user manager reachable) sits in the backend's cgroup and dies with it.
 - **Never bind FastAPI to a LAN, Tailnet or wildcard address.**
 - Starts after `gigachad-bot-pi-host.service`, reaching it via `GIGACHAD_PI_HOST_URL=http://127.0.0.1:8301`, set in its unit, **not** in `$ENV`: development's pi-host holds the default `127.0.0.1:8300`.
 - Starts the stateless LikeC4 service, points `C4_SERVICE_URL` at it, stops it on exit; `npm ci` against its lockfile on each start. If unavailable, architecture routes return 503, everything else works.
@@ -171,11 +174,10 @@ Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not 
 - Runner: `deploy/run-production-pi-host.sh` → `run-pi-host.sh`, `PI_HOST_PORT=8301` from the unit.
 - Unit `PATH` includes mise shims (`pi`) and linuxbrew (`bun`).
 - Loads `~/.secrets` (gateway API-key providers) and `$ENV`; installs `pi-host/`'s locked dependencies when missing or older than its manifest or lockfile.
-- pi-host depends on harness-bridge via `git+ssh://git@github.com/patrickab/harness-bridge#f37f4926`: the user running `run-pi-host.sh`'s `bun install` or the factory's `after_merge` install (the production service user included) needs a GitHub ssh key.
-- Runs whatever `pi` is installed (M13: no pin, mise updates Pi). Pi sessions get only pi-host's environment allowlist.
-- No `NoNewPrivileges`, `PrivateTmp` or `UMask`: it runs the user's Pi agents.
-- Development and production pi-hosts share the token file `~/.local/state/gigachad-bot/pi-host.token` (`PI_HOST_TOKEN_FILE` overrides) and `~/.pi/agent` (logins, sessions), like `$ENV` and `~/.secrets`. `src/lib/host_access.py` and the LearnHarness sandbox hide that path.
-- The session-file lock (M1) allows one writer per session across both: a session live in one answers `409 locked` in the other.
+- Serves the completion gateway, the engine bridge to the t3 engine, the MCP tool server and auth; it runs no Pi session (threads run in the t3 engine) and no factory action (the backend runs the factory CLI).
+- pi-host depends on harness-bridge via `git+ssh://git@github.com/patrickab/harness-bridge#815d5243`: the user running `run-pi-host.sh`'s `bun install` or the factory's `after_merge` install (the production service user included) needs a GitHub ssh key.
+- Runs whatever `pi` is installed (no pin, mise updates Pi): `run-pi-host.sh` installs the Pi SDK of `pi --version` at start, and `GET /health` answers `{ok, piVersion}`.
+- Development and production pi-hosts share the token file `~/.local/state/gigachad-bot/pi-host.token` (`PI_HOST_TOKEN_FILE` overrides) and `~/.pi/agent` (logins, models), like `$ENV` and `~/.secrets`. `src/lib/host_access.py` and the LearnHarness sandbox hide that path.
 
 Tool server (MCP server `gigachad` inside pi-host, `pi-host/src/tools/`: the tools role files list as `serverTools`):
 
@@ -205,15 +207,15 @@ Secret allow list (names agents may use through `terminal` `start` `secrets` and
 - One engine for development and production: `run.sh` starts the unit when installed (never stops it), else runs the script itself; an engine already on the port is reused.
 - Never restarted by a deploy or landing (a restart ends its running threads): full and landed master runs start it only when `/.well-known/t3/environment` does not answer (`ran` / `skipped t3 engine`). Restart it by hand when idle.
 
-`redeploy.sh` and pi-host (M4, M14):
+`redeploy.sh` and pi-host:
 
 - Full deploy (`redeploy.sh`, no arguments, also started by `POST /api/deploy/redeploy`): every area; each run writes a report (below). Usage error exits 2, a failed step 1.
 - pi-host restart for a pi-host change is deferred: the backend restarts first and never waits for pi-host.
   - Requested when `pi-host/` changed, the installed `pi --version` differs from `/health`'s, or pi-host is down.
   - Request = `systemd-run --user --unit=gigachad-bot-pi-host-restart bash redeploy.sh restart-pi-host <report file>`; one job at a time (an active unit reports `deferred pi-host: already pending`).
-  - The job polls every 10 s, no deadline, until no Pi turn runs (`/health`; older pi-host: a `pi` child in the unit's cgroup) and no factory runner is alive (`bun .../src/runner.ts` of a release or of the old clone); then restarts pi-host (waits up to 5 min for it).
+  - The job restarts pi-host at once (it holds no agent runs: threads run in the t3 engine, factory runners are the backend's) and waits up to 5 min for it to answer.
   - One pending job satisfies later requests. Without `pi` on `PATH` it fails at once.
-- A factory update never restarts pi-host: it runs the factory CLI once per request, so every request uses the release current at its start. `POST /factory/restart` no longer exists.
+- A factory update restarts nothing: the backend runs the factory CLI once per call, so every call uses the release current at its start.
 - `redeploy.sh landed <gigachad|factory> <repo dir> <branch> <commit>`: deploys a landed plan (called by the factory's hook).
   - Refuses (exit 1) unless `<commit>` is an ancestor of `<branch>` in `<repo dir>`; pushes only `<commit>:refs/heads/<branch>` to `origin`.
   - Production follows `master`: another branch is pushed and the deploy skipped.
@@ -226,7 +228,7 @@ Secret allow list (names agents may use through `terminal` `start` `secrets` and
 - Every mode takes `~/.local/state/gigachad-bot/deploy.lock` (waits), except `restart-pi-host`.
 - Report: `~/.local/state/gigachad-bot/deploys/<UTC time>-<full|landed>.log`, path printed first. Header `deploy <full|landed> [gigachad <branch>] <old>..<new> <time>`, then `<ran|skipped|deferred|failed> <step>: <detail>` per step (push, production clone, deps, systemd units, backend, preview gate, learn mode, learn gate, pi-host, t3 engine). The deferred job appends its lines.
 - The factory is not deployed here. The running factory is `~/.pi/agent/factory/releases/current`, and only its own promotion moves it: `bun run promote` in the agent-factory clone (`rollback`, `release-status` beside it; agent-factory `src/release.ts`). A factory landing changes its repository and nothing that runs.
-  - `~/.local/bin/factory` and `factory-mcp` point into `current`, and pi-host runs the factory CLI per request (above), so a promotion reaches the next request without a restart.
+  - `~/.local/bin/factory` and `factory-mcp` point into `current`, and the backend runs the factory CLI per call (above), so a promotion reaches the next call without a restart.
   - One-time scripts are the promotion's: gigachad's own deploy runs none.
 - Failure tail: every run with a report ends its stdout with its `failed` lines and `report: <path>`, so they are in the last 10 lines the after_land hook's notice shows. An unexpected command error is recorded as `failed deploy: <command> exited <code>`.
 - Pending failures: the deferred job and a full deploy run outside the hook, so their failures go to `~/.local/state/gigachad-bot/deploy-failures.pending`; the next landed run reports each as `failed earlier deploy`, removes the file and exits 1. Until a plan lands they stay unseen.
@@ -237,7 +239,7 @@ Secret allow list (names agents may use through `terminal` `start` `secrets` and
 | FastAPI | `127.0.0.1:8001` | `127.0.0.1:8002` |
 | LikeC4 | `127.0.0.1:8011` | `127.0.0.1:8012` |
 | PostgreSQL | `gigachad-dev` container/volume | `gigachad-prod` container/volume |
-| pi-host (Pi sessions, completion gateway, usage) | `127.0.0.1:8300` (`run.sh`) | `127.0.0.1:8301`, same token file and `~/.pi/agent` |
+| pi-host (completion gateway, usage, engine bridge) | `127.0.0.1:8300` (`run.sh`) | `127.0.0.1:8301`, same token file and `~/.pi/agent` |
 | pi-host's tool server (MCP) | `127.0.0.1:8320` | `127.0.0.1:8321` |
 | t3 engine | `127.0.0.1:8310`, one instance for both (the unit when installed) | Same |
 | LearnHarness / gate | `127.0.0.1:30181` / - | Same defaults, one instance per machine, gate `127.0.0.1:30182` (Serve `:8444`) |
@@ -297,7 +299,7 @@ Units, environment, gate, backup and restore: `.docs/integration-learnharness.md
 
 ### Provision the agent factory
 
-- Tasks run in the service user's Pi agent-factory package: each in a detached runner (`bun runner.ts`, in its own `systemd-run --user --scope`, so a pi-host restart leaves it running), files under `~/.pi/agent/factory/`. pi-host only runs the package's CLI.
+- Tasks run in the service user's Pi agent-factory package: each in a detached runner (`bun runner.ts`, in its own `systemd-run --user --scope`, so a backend restart leaves it running), files under `~/.pi/agent/factory/`. The backend runs the package's CLI.
 - The only factory unit is the preview gate.
 
 Required on every host that runs factory tasks, current for the service user:
@@ -309,11 +311,11 @@ Required on every host that runs factory tasks, current for the service user:
 
 Factory CLI:
 
-- pi-host finds `factory` on the unit's `PATH` (set in `gigachad-bot-pi-host.service`, not the login shell's), which includes `~/.local/bin`, where the release's command is linked (agent-factory's install steps).
-- `AGENT_FACTORY_CLI` in `~/.config/gigachad-bot/env` is optional (loaded by `run-production-pi-host.sh` through `deploy/load-env.sh`; a variable the unit already sets wins). Leave it unset: a path outside the current release makes pi-host run an older factory than everything else.
+- The backend finds `factory` on its unit's `PATH` (set in `gigachad-bot.service`, not the login shell's), which includes `~/.local/bin`, where the release's command is linked (agent-factory's install steps).
+- `AGENT_FACTORY_CLI` in `~/.config/gigachad-bot/env` is optional (loaded by `run-backend.sh` through `deploy/load-env.sh`; a variable the unit already sets wins). Leave it unset: a path outside the current release makes the backend run an older factory than everything else.
 - The binary's `#!/usr/bin/env bun` finds `bun` on the unit's `PATH` through mise's shims or linuxbrew.
-- pi-host runs the CLI per request: a release switch reaches the next request, no pi-host restart. Not runnable (not on `PATH`/`AGENT_FACTORY_CLI`, not executable) is `factory_plugin_missing`.
-- Runners started from an old clone or the old plugin location (`~/.pi/agent/extensions/factory/`) keep running; `redeploy.sh` counts them and the release runners alike.
+- The backend runs the CLI per call: a release switch reaches the next call, no restart. Not runnable (not on `PATH`/`AGENT_FACTORY_CLI`, not executable) is `factory_plugin_missing`.
+- Runners started from an old clone or the old plugin location (`~/.pi/agent/extensions/factory/`) keep running.
 
 | Concern | Contract |
 | --- | --- |
@@ -460,13 +462,13 @@ From a permitted Tailnet device:
      http://127.0.0.1:8301/health
    ```
 
-   Then open the Pi page, start a disposable session, send one prompt, delete it.
+   Then open a Pi tab, start a disposable thread, send one prompt, delete it.
 
 ## 6. Roll back safely
 
 Keep the private hostname and loopback port stable.
 
-1. `systemctl --user stop gigachad-bot.service`. If the rollback crosses a `pi-host/` change, also stop `gigachad-bot-pi-host.service` once its Pi sessions are idle (stopping ends their turns; sessions persist).
+1. `systemctl --user stop gigachad-bot.service`. If the rollback crosses a `pi-host/` change, also stop `gigachad-bot-pi-host.service` (it holds no agent runs: threads run in the t3 engine).
 2. Restore a known-good code revision in `$PROD` and its matching locked dependencies.
    - Restore configuration only if changed.
    - Restore database or mirror backups only when reverting data is necessary. **Do not overwrite newer user data merely to roll back code.**

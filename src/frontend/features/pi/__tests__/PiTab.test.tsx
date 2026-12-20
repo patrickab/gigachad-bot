@@ -1,11 +1,21 @@
-// Tests of the Pi tab: new sessions, resumes, forks, held sessions, drafts and the factory waves it reads.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+// Tests of the Pi tab on agent threads: the new-thread launcher over the harness catalog, a chat's launch, a thread's composer and
+// readouts, the thread parts it plugs into `ThreadView`, and a tab still naming a pre-thread Pi session. The backend's thread routes
+// and socket are faked (`fakeThreadBackend`), factory calls per test through `answerRoutes`; `ThreadView` is the real one, spied.
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { composerEditor, sendText as sendComposerText, typeInto } from "@/components/ui/__tests__/composerDriver"
-import { ApiError, callFactory, fetchPiCatalog, fetchPiSessions, openPiSession, restorePiSession, type PiSessionInfo } from "@/lib/backend/api"
-import type { ModelsResponse, PiCatalog } from "@/lib/domain/types"
+import type { Harness } from "@/lib/domain/threads"
+import type { ModelsResponse } from "@/lib/domain/types"
+import { resetResources } from "@/lib/resource"
 import { PiTab } from "../PiTab"
-import { EMPTY_TRANSCRIPT, type Transcript } from "../transcript"
+import { ThreadView, type ThreadViewProps } from "../ThreadView"
+import { backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
+
+vi.mock("../ThreadView", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../ThreadView")>()
+  return { ...actual, ThreadView: vi.fn(actual.ThreadView) }
+})
 
 vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
@@ -14,57 +24,15 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
 }))
 vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => () => {} }))
-vi.mock("@/lib/backend/api", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/backend/api")>(),
-  fetchPiFiles: vi.fn(async () => []),
-  fetchPiSessions: vi.fn(async () => []),
-  fetchPiSessionEntries: vi.fn(async () => ({ entries: [], leafId: null })),
-  fetchPiCatalog: vi.fn(),
-  openPiSession: vi.fn(),
-  restorePiSession: vi.fn(),
-  callFactory: vi.fn(async () => ({ waves: [], orchestrators: [], plans: [], tree: { header: { active: 0, cost: 0, perTask: { window: { kind: "all" }, plans: 0, tasks: 0, cost: null, allInCost: null, time: null, throughput: null } }, now: [], plans: [], history: [], unknown: [] }, agents: { rows: [], window: { kind: "all" }, foot: [], totals: [] } })),
-}))
-vi.mock("../sessionStore", () => ({
-  refreshPiSessions: vi.fn(),
-  usePiSessionStatus: () => ({ running: false, waiting: false, unread: false, failed: false }),
-  usePiRepositories: () => [],
-}))
-vi.mock("../piSocket", async (importOriginal) => ({ ...await importOriginal<typeof import("../piSocket")>(), observePiSocket: () => () => {} }))
-vi.mock("../PiTranscript", () => ({
-  PiTranscript: ({ onBranch }: { onBranch?: (entryId: string) => void }) => onBranch ? <button type="button" onClick={() => onBranch("entry-7")}>Branch</button> : null,
-}))
 
-const { send, session } = vi.hoisted(() => ({ send: vi.fn(async () => {}), session: { transcript: null as Transcript | null } }))
-// Stable identities, like the real hook
-const NO_WIDGETS = {}
-const inspectSubagent = vi.fn()
-vi.mock("../usePiSession", () => ({
-  usePiTranscript: (_id: string, select = (t: unknown) => t) => select(session.transcript ?? EMPTY_TRANSCRIPT),
-  usePiSession: () => ({
-    transcript: session.transcript ?? EMPTY_TRANSCRIPT,
-    status: { kind: "ready" },
-    state: { model: null, thinkingLevel: "medium", isStreaming: false, sessionId: "s1", sessionFile: "/sessions/s1.jsonl" },
-    btw: { threads: [], followUp: () => {}, cancel: () => {}, dismiss: () => {} }, commands: [], dialogs: [], notices: [], statusLines: {}, widgets: NO_WIDGETS, inspectSubagent, editorText: null, models: [], thinkingLevels: [], stats: null,
-    send, abort: async () => [], runBash: async () => {}, compact: async () => {}, setModel: async () => {}, setThinking: async () => {},
-    answerDialog: () => {}, notify: () => {},
-  }),
-}))
-
-const CATALOG: PiCatalog = {
-  installed: true, online: true, gateway: "", provider_id: "litellm_proxy", error: null,
-  providers: [{
-    id: "anthropic",
-    label: "Anthropic",
-    models: [
-      { id: "anthropic/claude-haiku-4-5", name: "Claude Haiku 4.5", vision: true, context_window: 200000, thinking_levels: ["off", "minimal", "low", "medium", "high"] },
-      { id: "anthropic/claude-3-haiku", name: "Claude Haiku 3", vision: false, context_window: 200000, thinking_levels: [] },
-    ],
-  }, {
-    id: "openrouter",
-    label: "OpenRouter",
-    models: [{ id: "openrouter/acme/model-x", name: "acme/model-x", vision: false, context_window: 128000, thinking_levels: [] }],
-  }],
+const PI: Harness = {
+  id: "pi", label: "Pi", capabilities: [], available: true,
+  models: [
+    { id: "anthropic/claude-haiku-4-5", label: "Claude Haiku 4.5", contextWindow: 200000, thinkingLevels: ["off", "minimal", "low", "medium", "high"] },
+    { id: "openrouter/acme/model-x", label: "acme/model-x", contextWindow: 128000, thinkingLevels: [] },
+  ],
 }
+const CODEX: Harness = { id: "codex", label: "Codex", capabilities: [], available: true, models: [{ id: "gpt-5", label: "GPT-5", contextWindow: null, thinkingLevels: ["low", "medium", "high"] }] }
 
 // The user's catalog: a Pi row pick, a model typed under OpenRouter, and one the gateway does not serve
 const MODELS: ModelsResponse = {
@@ -78,17 +46,41 @@ const MODELS: ModelsResponse = {
   unavailable: ["openrouter/acme/gone"],
 }
 const MODEL_PROPS = { models: MODELS, onProvidersChange: async () => {}, onDefaultsChange: async () => {}, placement: "below" as const }
-
-function sessionInfo(sessionId: string): PiSessionInfo {
-  return {
-    sessionId, sessionPath: `/sessions/${sessionId}.jsonl`, cwd: "/home/u/git/repo", machine: "local", createdAt: "", modifiedAt: "",
-    firstMessage: "", messageCount: 0, tokens: 0, live: null, pinned: false, archived: false,
-  }
-}
+const NEW_VIEW = { repo: "/w/repo", threadId: null }
 
 function sendText(text: string) {
   sendComposerText(composerEditor(), text)
 }
+
+/** A top bar with the slots a Pi tab fills, attached to the document. */
+function topBarSlots() {
+  const topBar = document.body.appendChild(document.createElement("div"))
+  const slot = () => topBar.appendChild(document.createElement("div"))
+  return { thinking: slot(), model: slot(), usage: slot(), brainstorm: null }
+}
+
+/** The props the tab last rendered `ThreadView` with. */
+function threadViewProps(): ThreadViewProps {
+  return vi.mocked(ThreadView).mock.lastCall![0]
+}
+
+type Route = (path: string, body: unknown) => Response | null
+
+/** Answer the requests `route` answers (non-null), every other one through the fake thread backend. */
+function answerRoutes(route: Route) {
+  const threadBackend = vi.mocked(fetch).getMockImplementation()!
+  vi.mocked(fetch).mockImplementation(async (input, init) => {
+    const path = new URL(String(input)).pathname.replace(/^.*\/api/, "")
+    const body = typeof init?.body === "string" ? JSON.parse(init.body) : null
+    return route(path, body) ?? threadBackend(input, init)
+  })
+}
+
+let threadBackendFetch: typeof fetch
+beforeAll(() => {
+  installFakeThreadBackend()
+  threadBackendFetch = vi.mocked(fetch).getMockImplementation()!
+})
 
 describe("PiTab", () => {
   let stored: Map<string, string>
@@ -99,152 +91,198 @@ describe("PiTab", () => {
       setItem: (key: string, value: string) => { stored.set(key, value) },
       removeItem: (key: string) => { stored.delete(key) },
     })
-    vi.mocked(fetchPiCatalog).mockResolvedValue(CATALOG)
-    session.transcript = null
+    backend.harnesses = [PI, CODEX]
   })
   afterEach(() => {
     cleanup()
-    vi.clearAllMocks()
-    vi.unstubAllGlobals()
+    resetFakeThreadBackend()
+    vi.mocked(fetch).mockImplementation(threadBackendFetch)
+    document.body.replaceChildren()
   })
 
-  it("starts a new session at thinking medium on Pi's default model, then sends the first message", async () => {
-    vi.mocked(openPiSession).mockResolvedValue(sessionInfo("s1"))
+  it("starts a new thread on Pi's first model at thinking medium, then sends the first message to it", async () => {
     const onViewChange = vi.fn()
-    const { rerender } = render(<PiTab view={{ repo: "repo", sessionId: null }} onViewChange={onViewChange} modelProps={MODEL_PROPS} />)
+    const { rerender } = render(<PiTab view={NEW_VIEW} onViewChange={onViewChange} modelProps={MODEL_PROPS} />)
+    await waitFor(() => expect(bodiesOf("GET", "/threads/harnesses")).toHaveLength(1))
     sendText("hello")
 
-    await waitFor(() => expect(onViewChange).toHaveBeenCalledWith({ repo: "repo", sessionId: "s1" }))
-    expect(openPiSession).toHaveBeenCalledWith("repo", null, { thinking: "medium" })
-    rerender(<PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={onViewChange} modelProps={MODEL_PROPS} />)
-    await waitFor(() => expect(send).toHaveBeenCalledWith("hello", [], "steer"))
+    await waitFor(() => expect(onViewChange).toHaveBeenCalledWith({ repo: "/w/repo", threadId: "t-new" }))
+    expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "pi", model: "anthropic/claude-haiku-4-5", thinking: "medium" } }])
+    rerender(<PiTab view={{ repo: "/w/repo", threadId: "t-new" }} onViewChange={onViewChange} modelProps={MODEL_PROPS} />)
+    socket()
+    await waitFor(() => expect(bodiesOf("POST", "/threads/t-new/send")).toEqual([{ text: "hello", images: [], mode: "prompt" }]))
   })
 
-  it("starts a new session on the catalog model and thinking level picked in the empty tab's top bar", async () => {
-    vi.mocked(openPiSession).mockResolvedValue(sessionInfo("s1"))
-    const topBar = document.createElement("div")
-    const slots = { thinking: topBar.appendChild(document.createElement("div")), model: topBar.appendChild(document.createElement("div")), usage: null, brainstorm: null }
-    document.body.append(topBar)
-    render(<PiTab view={{ repo: "repo", sessionId: null }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} slots={slots} />)
+  it("starts on the catalog model and thinking level picked in the empty tab's top bar", async () => {
+    render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} modelProps={MODEL_PROPS} slots={topBarSlots()} />)
 
-    fireEvent.click(await screen.findByRole("button", { name: "Model: Select model" }))
-    fireEvent.click(screen.getByRole("button", { name: "Anthropic" }))
-    fireEvent.click(screen.getByRole("menuitemradio", { name: "claude-haiku-4-5" }))
-    await waitFor(() => expect(screen.getByRole("button", { name: "Model: anthropic/claude-haiku-4-5" })).toBeInTheDocument())
-    fireEvent.click(screen.getByRole("button", { name: "Reasoning: medium" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Reasoning: medium" }))
     fireEvent.click(screen.getByRole("menuitemradio", { name: "high" }))
     sendText("hello")
 
-    await waitFor(() => expect(openPiSession).toHaveBeenCalledWith("repo", null, { model: { provider: "anthropic", id: "claude-haiku-4-5" }, thinking: "high" }))
-    topBar.remove()
+    await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "pi", model: "anthropic/claude-haiku-4-5", thinking: "high" } }]))
   })
 
-  it("offers only the catalog models Pi serves and starts on a typed OpenRouter model", async () => {
-    vi.mocked(openPiSession).mockResolvedValue(sessionInfo("s1"))
-    const topBar = document.createElement("div")
-    const slots = { thinking: topBar.appendChild(document.createElement("div")), model: topBar.appendChild(document.createElement("div")), usage: null, brainstorm: null }
-    document.body.append(topBar)
-    render(<PiTab view={{ repo: "repo", sessionId: null }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} slots={slots} />)
+  it("offers only the catalog models the harness serves and starts on a typed OpenRouter model", async () => {
+    render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} modelProps={MODEL_PROPS} slots={topBarSlots()} />)
 
-    fireEvent.click(await screen.findByRole("button", { name: "Model: Select model" }))
+    fireEvent.click(await screen.findByRole("button", { name: /^Model: / }))
     fireEvent.click(screen.getByRole("button", { name: "OpenRouter" }))
     expect(screen.queryByRole("menuitemradio", { name: "acme/gone" })).toBeNull()
     fireEvent.click(screen.getByRole("menuitemradio", { name: "acme/model-x" }))
     sendText("hello")
 
-    await waitFor(() => expect(openPiSession).toHaveBeenCalledWith("repo", null, { model: { provider: "openrouter", id: "acme/model-x" }, thinking: "medium" }))
-    topBar.remove()
+    await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "pi", model: "openrouter/acme/model-x", thinking: null } }]))
+  })
+
+  it("starts on another harness picked in the top bar, on its first model", async () => {
+    render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} modelProps={MODEL_PROPS} slots={topBarSlots()} />)
+
+    fireEvent.click(await screen.findByRole("button", { name: "Harness: Pi" }))
+    fireEvent.click(screen.getByText("Codex"))
+    sendText("hello")
+
+    await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "codex", model: "gpt-5", thinking: "medium" } }]))
   })
 
   it("keeps an empty tab's draft per repo", () => {
-    render(<PiTab view={{ repo: "repo", sessionId: null }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
+    render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
     typeInto(composerEditor(), "half a thought")
-    expect(stored.get("gigachad:draft:pi:new:repo")).toBe("half a thought")
+    expect(stored.get("gigachad:draft:pi:new:/w/repo")).toBe("half a thought")
   })
 
-  it("shows a chat's launch as a prompt card at the top while the session opens", async () => {
-    vi.mocked(openPiSession).mockReturnValue(new Promise(() => {}))
+  it("shows a chat's launch as a prompt card while its thread starts on the chat's model", async () => {
+    backend.create = () => new Promise(() => {})
     render(<PiTab
-      view={{ repo: "repo", sessionId: null }}
+      view={NEW_VIEW}
       onViewChange={vi.fn()}
       modelProps={MODEL_PROPS}
-      launch={{ text: "hi there", attachments: [], model: "litellm_proxy/anthropic/claude-haiku-4-5", thinking: "medium" }}
+      launch={{ text: "hi there", attachments: [], model: "openrouter/acme/model-x", thinking: "high" }}
     />)
     expect(await screen.findByText("hi there")).toBeInTheDocument()
-    expect(openPiSession).not.toHaveBeenCalled()
+    await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "pi", model: "openrouter/acme/model-x", thinking: null } }]))
   })
 
-  it("restores an archived session before reopening it", async () => {
-    vi.mocked(fetchPiSessions).mockImplementation(async (_repo, options) => (options?.archived ? [{ ...sessionInfo("s1"), archived: true }] : []))
-    vi.mocked(restorePiSession).mockResolvedValue(sessionInfo("s1"))
-    vi.mocked(openPiSession).mockResolvedValue(sessionInfo("s1"))
-    render(<PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
+  it("ends a chat's launch with the reason when the harness catalog cannot be read", async () => {
+    resetResources()
+    backend.harnessesError = "Agent engine is down"
+    const onLaunched = vi.fn()
+    render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} modelProps={MODEL_PROPS} launch={{ text: "hi there", attachments: [] }} onLaunched={onLaunched} />)
 
-    await waitFor(() => expect(openPiSession).toHaveBeenCalledWith("repo", { sessionPath: "/sessions/s1.jsonl" }))
-    expect(restorePiSession).toHaveBeenCalledWith("s1")
+    expect(await screen.findByText("Agent engine is down")).toHaveClass("text-danger")
+    expect(onLaunched).toHaveBeenCalledOnce()
+    expect(bodiesOf("POST", "/threads")).toEqual([])
+    resetResources()
   })
 
-  it("says a session neither listed nor archived no longer exists", async () => {
-    render(<PiTab view={{ repo: "repo", sessionId: "gone" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
-    expect(await screen.findByRole("alert")).toHaveTextContent("This session no longer exists")
-    expect(restorePiSession).not.toHaveBeenCalled()
-  })
-
-  it("explains a missing folder", async () => {
-    vi.mocked(openPiSession).mockRejectedValue(new ApiError("Unknown repository notes", 404))
-    render(<PiTab view={{ repo: "notes", sessionId: null }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
+  it("shows why a start failed with the composer's notices", async () => {
+    backend.create = async () => Response.json({ detail: "/w/repo is not a folder" }, { status: 404 })
+    render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
+    await waitFor(() => expect(bodiesOf("GET", "/threads/harnesses")).toHaveLength(1))
     sendText("hello")
-    expect(await screen.findByText("notes is not a folder")).toHaveClass("text-danger")
+    expect(await screen.findByText("/w/repo is not a folder")).toHaveClass("text-danger")
   })
 
-  it("opens a turn's branch as a fork of the session in the same tab", async () => {
-    vi.mocked(fetchPiSessions).mockResolvedValue([sessionInfo("s1")])
-    vi.mocked(openPiSession).mockResolvedValueOnce(sessionInfo("s1")).mockResolvedValueOnce(sessionInfo("s2"))
-    const onViewChange = vi.fn()
-    render(<PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={onViewChange} modelProps={MODEL_PROPS} />)
-    fireEvent.click(await screen.findByRole("button", { name: "Branch" }))
-
-    await waitFor(() => expect(onViewChange).toHaveBeenCalledWith({ repo: "repo", sessionId: "s2" }))
-    expect(openPiSession).toHaveBeenCalledWith("repo", { forkOf: { sessionPath: "/sessions/s1.jsonl", entryId: "entry-7" } })
-  })
-
-  it("shows a large paste as a chip above the session's composer and sends it with the prompt", async () => {
-    vi.mocked(fetchPiSessions).mockResolvedValue([sessionInfo("s1")])
-    vi.mocked(openPiSession).mockResolvedValue(sessionInfo("s1"))
+  it("shows a large paste as a chip above the thread's composer and sends it with the prompt", async () => {
+    backend.threads.set("t1", { summary: threadSummary("t1"), items: [] })
     const code = Array.from({ length: 200 }, (_, line) => `const value${line} = ${line}`).join("\n")
-    render(<PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
+    render(<PiTab view={{ repo: "/w/repo", threadId: "t1" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
+    socket()
 
     fireEvent.paste(await screen.findByRole("textbox"), { clipboardData: { files: [], items: [], getData: () => code } })
     expect(screen.getByRole("button", { name: "Remove pasted text · 200 lines" })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-disabled", "true"))
     sendText("review this")
-    await waitFor(() => expect(send).toHaveBeenCalledWith(`review this\n\n${code}`, [], "steer"))
+    await waitFor(() => expect(bodiesOf("POST", "/threads/t1/send")).toEqual([{ text: `review this\n\n${code}`, images: [], mode: "prompt" }]))
   })
 
-  it("reads the session's waves of every repository", async () => {
-    vi.mocked(fetchPiSessions).mockResolvedValue([sessionInfo("s1")])
-    vi.mocked(openPiSession).mockResolvedValue(sessionInfo("s1"))
-    render(<PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
+  it("steers a running thread and runs a listed command as the harness's", async () => {
+    backend.threads.set("t2", { summary: threadSummary("t2", { status: "running" }), items: [] })
+    render(<PiTab view={{ repo: "/w/repo", threadId: "t2" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
+    socket()
+    await waitFor(() => expect(bodiesOf("GET", "/threads/t2/items")).toHaveLength(1))
 
-    await waitFor(() => expect(callFactory).toHaveBeenCalledWith("waves.list", { origin: "s1" }))
+    sendText("look at the tests too")
+    await waitFor(() => expect(bodiesOf("POST", "/threads/t2/send")).toEqual([{ text: "look at the tests too", images: [], mode: "steer" }]))
+    sendText("/compact keep the plan")
+    await waitFor(() => expect(bodiesOf("POST", "/threads/t2/command")).toEqual([{ name: "compact", args: "keep the plan" }]))
   })
 
-  it("shows a session another Pi process holds read-only, and any other refusal as the load failure", async () => {
-    vi.mocked(fetchPiSessions).mockResolvedValue([sessionInfo("s1")])
-    vi.mocked(openPiSession).mockRejectedValue(new ApiError("held", 409, "held"))
-    render(<PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
-    expect(await screen.findByText(/^This session is open in another Pi process/)).toBeInTheDocument()
-    expect(screen.queryByText("Another Pi process holds this session")).toBeNull()
-    expect(openPiSession).toHaveBeenLastCalledWith("repo", { sessionPath: expect.any(String) })
+  it("shows the thread's cost and cached share in the composer row", async () => {
+    backend.threads.set("t3", {
+      summary: threadSummary("t3"),
+      items: [],
+      usage: { inputTokens: 100, outputTokens: 50, cacheReadTokens: 300, cacheWriteTokens: 0, costUsd: 0.16 },
+    })
+    render(<PiTab view={{ repo: "/w/repo", threadId: "t3" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
+    socket()
+    expect(await screen.findByText(/^0\.16\$/)).toHaveTextContent("0.16$·75% cached")
+  })
 
-    vi.mocked(openPiSession).mockRejectedValue(new ApiError("holder_running", 409, "holder_running"))
-    fireEvent.click(screen.getByRole("button", { name: "Open here" }))
-    expect(await screen.findByText(/in the middle of a turn/)).toBeInTheDocument()
-    expect(openPiSession).toHaveBeenLastCalledWith("repo", { sessionPath: expect.any(String) }, { takeover: true })
-    cleanup()
-
-    vi.mocked(openPiSession).mockRejectedValue(new ApiError("profile_mismatch", 409, "profile_mismatch"))
+  it("imports the pre-thread Pi session a tab names, opening no thread of its own meanwhile", async () => {
     render(<PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
-    expect(await screen.findByText("Another Pi process holds this session")).toBeInTheDocument()
-    expect(screen.queryByText(/^This session is open in another Pi process/)).toBeNull()
+    expect(screen.getByText("Opening session…")).toBeInTheDocument()
+    await waitFor(() => expect(bodiesOf("POST", "/threads/import")).toEqual([{ sessionId: "s1" }]))
+    expect(backend.requests.filter((request) => request.method === "POST" && request.path === "/threads")).toEqual([])
+  })
+
+  it("rewrites a pre-thread tab to the thread its session was imported as", async () => {
+    const onViewChange = vi.fn()
+    render(<PiTab view={{ repo: "/w/repo", sessionId: "s1" }} onViewChange={onViewChange} modelProps={MODEL_PROPS} />)
+    await waitFor(() => expect(onViewChange).toHaveBeenCalledWith({ repo: "/w/repo", threadId: "imported-s1" }))
+  })
+
+  it("passes every thread part to the thread view", async () => {
+    backend.threads.set("t4", { summary: threadSummary("t4"), items: [] })
+    render(<PiTab view={{ repo: "/w/repo", threadId: "t4" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
+    socket()
+    await waitFor(() => expect(bodiesOf("GET", "/threads/t4/items")).toHaveLength(1))
+
+    const props = threadViewProps()
+    expect(props.onShell).toBeTypeOf("function")
+    expect(props.onSideQuestion).toBeTypeOf("function")
+    expect(props.followUps?.texts).toEqual([])
+    expect(props.turnActions?.onFork).toBeTypeOf("function")
+    expect(props.turnActions?.onEdit).toBeTypeOf("function")
+    expect(props.search?.scrollRef).toBeDefined()
+    expect(props.composerRoster).toBeDefined()
+    expect(props.aside).toBeDefined()
+    // A Pi thread without Pi's context-usage widget has no breakdown yet
+    expect(props).toHaveProperty("contextBreakdown", null)
+  })
+
+  it("opens a forked turn's thread in the tab's place", async () => {
+    backend.threads.set("t4", { summary: threadSummary("t4"), items: [userItem("u1", "turn-1", "hello")] })
+    answerRoutes((path) => (path === "/threads/t4/fork" ? Response.json(threadSummary("t-fork")) : null))
+    const onViewChange = vi.fn()
+    render(<PiTab view={{ repo: "/w/repo", threadId: "t4" }} onViewChange={onViewChange} modelProps={MODEL_PROPS} />)
+    socket()
+    await waitFor(() => expect(bodiesOf("GET", "/threads/t4/items")).toHaveLength(1))
+
+    await act(() => threadViewProps().turnActions!.onFork!("cp-1"))
+    expect(onViewChange).toHaveBeenCalledWith({ repo: "/w/repo", threadId: "t-fork" })
+  })
+
+  it("adds what the thread's subagents and factory agents cost in brackets", async () => {
+    const subagentResult = { content: [], details: { results: [{ agent: "scout", index: 0, exitCode: 0, usage: { input: 10, output: 5, cost: 0.3 } }] } }
+    backend.threads.set("t5", {
+      summary: threadSummary("t5"),
+      items: [
+        userItem("u1", "turn-1", "look around"),
+        { id: "call-1", turn: "turn-1", at: "", type: "tool_call", callId: "call-1", name: "subagent", input: {} },
+        { id: "call-1:result", turn: "turn-1", at: "", type: "tool_result", callId: "call-1", output: JSON.stringify(subagentResult), isError: false },
+      ],
+      usage: { inputTokens: 100, outputTokens: 50, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0.16 },
+    })
+    const sample = ANSWER_SAMPLES["waves.list"]
+    const wavesList = { ...sample, tree: { ...sample.tree, header: { ...sample.tree.header, cost: 1 } } }
+    answerRoutes((path, body) => {
+      const isWavesListOfThread = path === "/factory/call" && JSON.stringify(body) === JSON.stringify({ action: "waves.list", params: { origin: "t5" } })
+      return isWavesListOfThread ? Response.json(wavesList) : null
+    })
+    render(<PiTab view={{ repo: "/w/repo", threadId: "t5" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
+    socket()
+
+    expect(await screen.findByText(/^0\.16\$/)).toHaveTextContent("0.16$ (1.30$)")
   })
 })

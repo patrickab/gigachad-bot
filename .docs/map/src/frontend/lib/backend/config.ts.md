@@ -20,6 +20,7 @@ The backend's address for every HTTP, SSE and WebSocket client (`getApiBase()`, 
 - [`src/frontend/hooks/useGlassMode.ts`](../../hooks/useGlassMode.ts.md)
 - [`src/frontend/lib/backend/api/http.ts`](api/http.ts.md)
 - [`src/frontend/lib/backend/api/shareLinks.ts`](api/shareLinks.ts.md)
+- [`src/frontend/lib/backend/api/threads.ts`](api/threads.ts.md)
 - [`src/frontend/lib/backend/syncStream.ts`](syncStream.ts.md)
 - [`src/frontend/lib/backend/urls.ts`](urls.ts.md)
 
@@ -27,7 +28,7 @@ The backend's address for every HTTP, SSE and WebSocket client (`getApiBase()`, 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`getApiBase`](#interface-getApiBase) | function | ×5 | ×13 |  | `src/frontend/lib/backend/config.ts:33-38` |
+| [`getApiBase`](#interface-getApiBase) | function | ×6 | ×14 |  | `src/frontend/lib/backend/config.ts:33-38` |
 | [`LOCAL_BACKEND_API_BASE`](#interface-LOCAL_BACKEND_API_BASE) | constant | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:12` |
 | [`LOOPBACK_HOSTNAMES`](#interface-LOOPBACK_HOSTNAMES) | constant | ×1 | ×1 | Page hostnames on which the browser talks to the local dev backend directly. | `src/frontend/lib/backend/config.ts:11` |
 | [`REASONING_LEVELS`](#interface-REASONING_LEVELS) | constant | ×1 | ×1 |  | `src/frontend/lib/backend/config.ts:40` |
@@ -37,7 +38,7 @@ The backend's address for every HTTP, SSE and WebSocket client (`getApiBase()`, 
 
 <a id="interface-getApiBase"></a>
 
-**`getApiBase`** · `src/frontend/lib/backend/config.ts:33-38` · function · ×5 files · ×13 uses
+**`getApiBase`** · `src/frontend/lib/backend/config.ts:33-38` · function · ×6 files · ×14 uses
 
 ```ts
 export function getApiBase(): string

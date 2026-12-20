@@ -1,6 +1,6 @@
 # `pi-host/extensions`
 
-?
+Pi extensions pi-host ships for the t3 engine's Pi threads: the gateway provider every role loads.
 
 ## Parent
 
@@ -10,5 +10,4 @@
 
 | Name                                                       | Description |
 | ---------------------------------------------------------- | --- |
-| [`gateway-provider.ts`](extensions/gateway-provider.ts.md) | Pi extension pi-host passes with `-e` to its local `coding` and `document` children: the provider `gateway`, this… |
-| [`session-holder.ts`](extensions/session-holder.ts.md)     | Pi extension that announces the session this Pi process holds (pi-migration M28): Pi locks no session file, so pi-host… |
+| [`gateway-provider.ts`](extensions/gateway-provider.ts.md) | Pi extension every role (`roles/*.role.md`) loads into the t3 engine's Pi threads: the provider `gateway`, pi-host's… |

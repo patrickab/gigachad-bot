@@ -15,6 +15,7 @@ Where Pi sessions may start: the folders `pi_host.scan_repositories` finds, stor
 
 - [`src/backend/routes/file_roots.py`](../backend/routes/file_roots.py.md)
 - [`src/backend/routes/pi.py`](../backend/routes/pi.py.md)
+- [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
 - [`src/backend/server.py`](../backend/server.py.md)
 
 ## Interfaces

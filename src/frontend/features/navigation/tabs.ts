@@ -1,3 +1,7 @@
+// Pure tab logic of the tab manager: new tabs, follow-ups to project moves and file renames, which open tab already shows an
+// item, saved tabs across a reload, and the labels and locations the tab strip and pickers show.
+// - A Pi item counts as shown by a tab holding the same thread, or (a tab persisted before agent threads) the same legacy session
+// - Works with TabManager (navigation) and TabContext (the tab and item shapes)
 import { createContext } from "react"
 import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
 import { scratchItem, showingItem, shownItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
@@ -72,12 +76,24 @@ export function opensBesideWorkbench(active: Tab | undefined, item: WorkspaceIte
   return item.kind === "document" && kindOf(item.path) === "image" && shown?.kind === "workbench" && workbenchKindOf(shown.path) === "latex"
 }
 
-/** The tab already showing file `item` or Pi session `item`, the active one first: opening it again switches there instead of duplicating it. Reads the held item, shown or not. */
+/** The Pi item's thread, or for a tab persisted before agent threads its legacy session; null for a new thread's launcher. */
+function piTargetOf(item: WorkspaceItem): { threadId: string } | { sessionId: string } | null {
+  if (item.kind !== "pi" || !item.pi) return null
+  if (item.pi.threadId) return { threadId: item.pi.threadId }
+  return item.pi.sessionId ? { sessionId: item.pi.sessionId } : null
+}
+
+function isSamePiTarget(item: WorkspaceItem | null, target: { threadId: string } | { sessionId: string }): boolean {
+  if (item?.kind !== "pi") return false
+  return "threadId" in target ? item.pi?.threadId === target.threadId : item.pi?.sessionId === target.sessionId
+}
+
+/** The tab already showing file `item` or Pi thread `item`, the active one first: opening it again switches there instead of duplicating it. Reads the held item, shown or not. */
 export function tabShowingItem(tabs: Tab[], item: WorkspaceItem, activeId: string): Tab | undefined {
-  const sessionId = item.kind === "pi" ? item.pi?.sessionId : null
-  if (!sessionId && !FILE_ITEM_KINDS.includes(item.kind)) return undefined
+  const piTarget = piTargetOf(item)
+  if (!piTarget && !FILE_ITEM_KINDS.includes(item.kind)) return undefined
   const shows = ({ workspaceItem }: Tab) => workspaceItem?.kind === item.kind
-    && (sessionId ? workspaceItem.pi?.sessionId === sessionId : workspaceItem.path === item.path)
+    && (piTarget ? isSamePiTarget(workspaceItem, piTarget) : workspaceItem.path === item.path)
   return tabs.find((tab) => tab.id === activeId && shows(tab)) ?? tabs.find(shows)
 }
 

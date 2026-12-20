@@ -13,7 +13,7 @@ Ported from kahme247/ompweb components/ChatWindow-transcript-group-row.tsx (MIT,
 
 ## Imported by
 
-- [`src/frontend/features/pi/PiTranscript.tsx`](../../pi/PiTranscript.tsx.md)
+- [`src/frontend/features/pi/ThreadTranscript.tsx`](../../pi/ThreadTranscript.tsx.md)
 
 ## Interfaces
 

@@ -28,9 +28,10 @@
 - [`src/frontend/features/factory/AgentPanel.tsx`](../factory/AgentPanel.tsx.md)
 - [`src/frontend/features/pi/BtwPanel.tsx`](../pi/BtwPanel.tsx.md)
 - [`src/frontend/features/pi/FactorySidebar.tsx`](../pi/FactorySidebar.tsx.md)
-- [`src/frontend/features/pi/HeldSession.tsx`](../pi/HeldSession.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/RepoWiki.tsx`](../pi/RepoWiki.tsx.md)
+- [`src/frontend/features/pi/ThreadView.tsx`](../pi/ThreadView.tsx.md)
+- [`src/frontend/features/pi/useThreadSideQuestion.tsx`](../pi/useThreadSideQuestion.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../workbench/DocumentChat.tsx.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../workbench/FileChat.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](../workbench/Workbench.tsx.md)
@@ -40,7 +41,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FilePanel`](#interface-FilePanel) | function | ×7 | ×18 | Show `children` in the tab's file panel. The header holds the collapse toggle in the panel's top-left corner, then… | `src/frontend/features/editor/FilePanel.tsx:284-313` |
-| [`useOpenFile`](#interface-useOpenFile) | function | ×3 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:79-81` |
+| [`useOpenFile`](#interface-useOpenFile) | function | ×4 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:79-81` |
 | [`LOAD_MESSAGES`](#interface-LOAD_MESSAGES) | constant | ×2 | ×3 |  | `src/frontend/features/editor/FilePanel.tsx:355-360` |
 | [`PinnedPanel`](#interface-PinnedPanel) | function | ×2 | ×4 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:322-353` |
 | [`FilePanelProvider`](#interface-FilePanelProvider) | function | ×1 | ×2 | Own one tab's right file panel, which shares the width with the chat. | `src/frontend/features/editor/FilePanel.tsx:97-165` |
@@ -69,7 +70,7 @@ Show `children` in the tab's file panel. The header holds the collapse toggle in
 
 <a id="interface-useOpenFile"></a>
 
-**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:79-81` · function · ×3 files · ×4 uses
+**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:79-81` · function · ×4 files · ×4 uses
 
 ```tsx
 export function useOpenFile(): (path: string, line?: number) => void

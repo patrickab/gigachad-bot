@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Starts the backend (development or --prod) with its PostgreSQL container, C4 service and Jupyter service; any one
+# ending stops the rest. Used by run.sh and gigachad-bot.service. Sources deploy/lib.sh and deploy/load-env.sh.
 set -euo pipefail
 
 root_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -134,8 +136,10 @@ if [[ "$profile" == development ]]; then
     printf 'Installing backend dependencies\n'
     sync_python_deps
 fi
-# A user unit started at boot has systemd's bare PATH, without the mise shims node lives behind.
-export PATH="$root_dir/.venv/bin:$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
+# A user unit started at boot has systemd's bare PATH, without the mise shims node lives behind. The backend runs the
+# factory CLI (src/lib/factory_cli.py), whose runners inherit this PATH: it needs ~/.local/bin/factory, bun (linuxbrew)
+# and pi (mise), as pi-host's unit gives them.
+export PATH="$root_dir/.venv/bin:$HOME/.local/share/mise/shims:$HOME/.local/bin:/home/linuxbrew/.linuxbrew/bin:$PATH"
 if ! command -v node >/dev/null; then
     printf 'error: node is not on PATH (%s); the C4 service cannot start\n' "$PATH" >&2
     exit 1

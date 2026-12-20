@@ -2,7 +2,7 @@
 
 - Provides the request models with every validation rule of the contract, and create/answer/record/overrule functions:
   `routes/decisions.py` serves them over HTTP, the later MCP tools `ask_decision`/`record_decision` call them directly
-- Consumes PostgreSQL (`db/schema/0022_decision_asks.sql`, host-wide: no user column) and `lib.pi_host.factory_call`:
+- Consumes PostgreSQL (`db/schema/0022_decision_asks.sql`, host-wide: no user column) and `lib.factory_cli.factory_call`:
   `tasks.message`/`waves.message` deliver, `decisions.list` supplies the factory's decisions of a session
 - An answer or overrule is stored first, then delivered; a failed delivery keeps it and records `failed` with the
   factory's message. A plain session has no channel yet: `pending`
@@ -23,7 +23,7 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, model_validator
 from pydantic.alias_generators import to_camel
 
-from lib import pi_host
+from lib import factory_cli
 from lib.postgres_pool import get_postgres_pool
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
@@ -34,8 +34,8 @@ FACTORY_PREFIX = "factory:"
 FACTORY_DECIDED_BY = "supervisor"
 # What a refused or unreachable delivery raises: the delivery records `failed`, the answer stays stored.
 DELIVERY_FAILURES = (
-    pi_host.FactoryCallError,
-    pi_host.FactoryPluginMissing,
+    factory_cli.FactoryCallError,
+    factory_cli.FactoryPluginMissing,
     UpstreamUnavailable,
     UpstreamContractError,
     UpstreamRequestFailed,
@@ -274,7 +274,7 @@ async def _deliver(target: Asker, text: str) -> DeliveryOutcome:
     else:
         return DeliveryOutcome("pending")
     try:
-        await pi_host.factory_call(action, {"id": target_id, "text": text})
+        await factory_cli.factory_call(action, {"id": target_id, "text": text})
     except DELIVERY_FAILURES as exc:
         return DeliveryOutcome("failed", str(exc))
     return DeliveryOutcome("sent")
@@ -444,7 +444,7 @@ def _factory_entry(decision: dict[str, Any], origin: str) -> DecidedEntry:
 
 async def _factory_entries(origin: str) -> list[DecidedEntry]:
     """The factory's decisions of session *origin*, each with its stored overrule."""
-    answer = await pi_host.factory_call("decisions.list", {"origin": origin})
+    answer = await factory_cli.factory_call("decisions.list", {"origin": origin})
     entries = [_factory_entry(decision, origin) for decision in answer["decisions"]]
     overrules = await asyncio.to_thread(_stored_overrules, [entry.id for entry in entries])
     return [entry.model_copy(update={"overrule": overrules.get(entry.id)}) for entry in entries]

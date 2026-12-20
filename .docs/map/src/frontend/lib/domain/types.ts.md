@@ -1,6 +1,6 @@
 # `src/frontend/lib/domain/types.ts`
 
-?
+The frontend's shared domain types: chat usage and messages, model catalogs, workspace views (Pi, learn) and the shapes…
 
 ## Directory
 
@@ -55,11 +55,9 @@
 - [`src/frontend/features/learn/useLearnPanels.ts`](../../features/learn/useLearnPanels.ts.md)
 - [`src/frontend/features/learn/useLearnSessions.ts`](../../features/learn/useLearnSessions.ts.md)
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](../../features/navigation/ProviderUsage.tsx.md)
-- [`src/frontend/features/pi/HeldMessages.tsx`](../../features/pi/HeldMessages.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
-- [`src/frontend/features/pi/PiTranscript.tsx`](../../features/pi/PiTranscript.tsx.md)
-- [`src/frontend/features/pi/toolImages.ts`](../../features/pi/toolImages.ts.md)
+- [`src/frontend/features/pi/ThreadTranscript.tsx`](../../features/pi/ThreadTranscript.tsx.md)
 - [`src/frontend/features/settings/ModelDropdown.tsx`](../../features/settings/ModelDropdown.tsx.md)
 - [`src/frontend/features/settings/ModelSettingsPanel.tsx`](../../features/settings/ModelSettingsPanel.tsx.md)
 - [`src/frontend/features/settings/PromptEditor.tsx`](../../features/settings/PromptEditor.tsx.md)
@@ -83,35 +81,35 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Attachment`](#interface-Attachment) | interface | ×25 | ×79 |  | `src/frontend/lib/domain/types.ts:9-24` |
-| [`Message`](#interface-Message) | interface | ×11 | ×59 |  | `src/frontend/lib/domain/types.ts:136-143` |
-| [`LearnView`](#interface-LearnView) | type | ×9 | ×24 | What a learn tab shows in LearnHarness's shared frame. | `src/frontend/lib/domain/types.ts:262-266` |
-| [`ModelsResponse`](#interface-ModelsResponse) | interface | ×8 | ×22 |  | `src/frontend/lib/domain/types.ts:173-181` |
-| [`Usage`](#interface-Usage) | interface | ×7 | ×17 |  | `src/frontend/lib/domain/types.ts:3-7` |
-| [`LearnSession`](#interface-LearnSession) | interface | ×6 | ×19 | A LearnHarness learn session and the project it is grouped under (`GET /api/learn/sessions`). | `src/frontend/lib/domain/types.ts:269-284` |
-| [`ChatRequest`](#interface-ChatRequest) | interface | ×5 | ×11 |  | `src/frontend/lib/domain/types.ts:145-158` |
-| [`ModelProvider`](#interface-ModelProvider) | interface | ×5 | ×12 |  | `src/frontend/lib/domain/types.ts:188-195` |
-| [`PlotFigure`](#interface-PlotFigure) | interface | ×5 | ×6 | Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior. | `src/frontend/lib/domain/types.ts:42-46` |
-| [`ToolCallRecord`](#interface-ToolCallRecord) | interface | ×5 | ×14 | A tool invocation the model made on its own, rendered as its own chat element. Unlike a QA pair it has no user turn: it… | `src/frontend/lib/domain/types.ts:102-113` |
-| [`ModelDefaults`](#interface-ModelDefaults) | interface | ×4 | ×10 |  | `src/frontend/lib/domain/types.ts:186` |
-| [`PiCatalog`](#interface-PiCatalog) | interface | ×4 | ×6 |  | `src/frontend/lib/domain/types.ts:213-223` |
-| [`ProviderUsageReport`](#interface-ProviderUsageReport) | interface | ×3 | ×4 |  | `src/frontend/lib/domain/types.ts:244-251` |
-| [`PiView`](#interface-PiView) | interface | ×2 | ×3 | What a Pi tab shows: a session in `repo` (a checkout name under `~/git`, as `/api/pi/repos` lists it), `sessionId` null… | `src/frontend/lib/domain/types.ts:256-259` |
-| [`PromptMeta`](#interface-PromptMeta) | interface | ×2 | ×6 |  | `src/frontend/lib/domain/types.ts:253` |
-| [`ToolName`](#interface-ToolName) | type | ×2 | ×11 | The tools this build can actually offer the model. | `src/frontend/lib/domain/types.ts:27` |
-| [`BackendConfig`](#interface-BackendConfig) | interface | ×1 | ×2 |  | `src/frontend/lib/domain/types.ts:225-236` |
-| [`ReasoningLevels`](#interface-ReasoningLevels) | interface | ×1 | ×2 | Ordered `reasoning_effort` values the model accepts, `none` = off, empty = can't reason. | `src/frontend/lib/domain/types.ts:184` |
-| [`SandboxOutputRecord`](#interface-SandboxOutputRecord) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:122-127` |
-| [`SandboxToolResultRecord`](#interface-SandboxToolResultRecord) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:129-134` |
-| [`ToolCallProgress`](#interface-ToolCallProgress) | interface | ×1 | ×3 | `tool_progress` SSE payload: an updated timeline for a running tool. | `src/frontend/lib/domain/types.ts:74-77` |
-| [`ToolCallResult`](#interface-ToolCallResult) | interface | ×1 | ×3 | `tool_result` SSE payload: every field is always present on the wire. It carries no arguments or status, so the browser… | `src/frontend/lib/domain/types.ts:88-97` |
-| [`ToolCallStarted`](#interface-ToolCallStarted) | interface | ×1 | ×3 | `tool_call` SSE payload: the call the model made, before it runs. | `src/frontend/lib/domain/types.ts:80-84` |
-| [`ToolSource`](#interface-ToolSource) | interface | ×1 | ×1 | A cited source as it reaches the browser: the backend strips the model-only evidence `content` from every source before… | `src/frontend/lib/domain/types.ts:35-39` |
-| [`isPlotFigure`](#interface-isPlotFigure) | function | ×1 | ×1 | Any JSON object passes: Plotly validates the interior, so the guard only rejects non-objects. | `src/frontend/lib/domain/types.ts:49-51` |
+| [`Attachment`](#interface-Attachment) | interface | ×23 | ×75 |  | `src/frontend/lib/domain/types.ts:13-28` |
+| [`Message`](#interface-Message) | interface | ×11 | ×59 |  | `src/frontend/lib/domain/types.ts:140-147` |
+| [`LearnView`](#interface-LearnView) | type | ×9 | ×24 | What a learn tab shows in LearnHarness's shared frame. | `src/frontend/lib/domain/types.ts:269-273` |
+| [`ModelsResponse`](#interface-ModelsResponse) | interface | ×8 | ×22 |  | `src/frontend/lib/domain/types.ts:177-185` |
+| [`Usage`](#interface-Usage) | interface | ×7 | ×17 |  | `src/frontend/lib/domain/types.ts:7-11` |
+| [`LearnSession`](#interface-LearnSession) | interface | ×6 | ×19 | A LearnHarness learn session and the project it is grouped under (`GET /api/learn/sessions`). | `src/frontend/lib/domain/types.ts:276-291` |
+| [`ChatRequest`](#interface-ChatRequest) | interface | ×5 | ×11 |  | `src/frontend/lib/domain/types.ts:149-162` |
+| [`ModelProvider`](#interface-ModelProvider) | interface | ×5 | ×12 |  | `src/frontend/lib/domain/types.ts:192-199` |
+| [`PlotFigure`](#interface-PlotFigure) | interface | ×5 | ×6 | Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior. | `src/frontend/lib/domain/types.ts:46-50` |
+| [`ToolCallRecord`](#interface-ToolCallRecord) | interface | ×5 | ×14 | A tool invocation the model made on its own, rendered as its own chat element. Unlike a QA pair it has no user turn: it… | `src/frontend/lib/domain/types.ts:106-117` |
+| [`ModelDefaults`](#interface-ModelDefaults) | interface | ×4 | ×10 |  | `src/frontend/lib/domain/types.ts:190` |
+| [`PiCatalog`](#interface-PiCatalog) | interface | ×3 | ×5 |  | `src/frontend/lib/domain/types.ts:217-227` |
+| [`ProviderUsageReport`](#interface-ProviderUsageReport) | interface | ×3 | ×4 |  | `src/frontend/lib/domain/types.ts:248-255` |
+| [`PiView`](#interface-PiView) | type | ×2 | ×3 | What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null… | `src/frontend/lib/domain/types.ts:264-266` |
+| [`PromptMeta`](#interface-PromptMeta) | interface | ×2 | ×6 |  | `src/frontend/lib/domain/types.ts:257` |
+| [`ToolName`](#interface-ToolName) | type | ×2 | ×11 | The tools this build can actually offer the model. | `src/frontend/lib/domain/types.ts:31` |
+| [`BackendConfig`](#interface-BackendConfig) | interface | ×1 | ×2 |  | `src/frontend/lib/domain/types.ts:229-240` |
+| [`ReasoningLevels`](#interface-ReasoningLevels) | interface | ×1 | ×2 | Ordered `reasoning_effort` values the model accepts, `none` = off, empty = can't reason. | `src/frontend/lib/domain/types.ts:188` |
+| [`SandboxOutputRecord`](#interface-SandboxOutputRecord) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:126-131` |
+| [`SandboxToolResultRecord`](#interface-SandboxToolResultRecord) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:133-138` |
+| [`ToolCallProgress`](#interface-ToolCallProgress) | interface | ×1 | ×3 | `tool_progress` SSE payload: an updated timeline for a running tool. | `src/frontend/lib/domain/types.ts:78-81` |
+| [`ToolCallResult`](#interface-ToolCallResult) | interface | ×1 | ×3 | `tool_result` SSE payload: every field is always present on the wire. It carries no arguments or status, so the browser… | `src/frontend/lib/domain/types.ts:92-101` |
+| [`ToolCallStarted`](#interface-ToolCallStarted) | interface | ×1 | ×3 | `tool_call` SSE payload: the call the model made, before it runs. | `src/frontend/lib/domain/types.ts:84-88` |
+| [`ToolSource`](#interface-ToolSource) | interface | ×1 | ×1 | A cited source as it reaches the browser: the backend strips the model-only evidence `content` from every source before… | `src/frontend/lib/domain/types.ts:39-43` |
+| [`isPlotFigure`](#interface-isPlotFigure) | function | ×1 | ×1 | Any JSON object passes: Plotly validates the interior, so the guard only rejects non-objects. | `src/frontend/lib/domain/types.ts:53-55` |
 
 <a id="interface-Attachment"></a>
 
-**`Attachment`** · `src/frontend/lib/domain/types.ts:9-24` · interface · ×25 files · ×79 uses
+**`Attachment`** · `src/frontend/lib/domain/types.ts:13-28` · interface · ×23 files · ×75 uses
 
 ```ts
 export interface Attachment
@@ -119,7 +117,7 @@ export interface Attachment
 
 <a id="interface-Message"></a>
 
-**`Message`** · `src/frontend/lib/domain/types.ts:136-143` · interface · ×11 files · ×59 uses
+**`Message`** · `src/frontend/lib/domain/types.ts:140-147` · interface · ×11 files · ×59 uses
 
 ```ts
 export interface Message
@@ -127,7 +125,7 @@ export interface Message
 
 <a id="interface-LearnView"></a>
 
-**`LearnView`** · `src/frontend/lib/domain/types.ts:262-266` · type · ×9 files · ×24 uses
+**`LearnView`** · `src/frontend/lib/domain/types.ts:269-273` · type · ×9 files · ×24 uses
 
 ```ts
 export type LearnView
@@ -137,7 +135,7 @@ What a learn tab shows in LearnHarness's shared frame.
 
 <a id="interface-ModelsResponse"></a>
 
-**`ModelsResponse`** · `src/frontend/lib/domain/types.ts:173-181` · interface · ×8 files · ×22 uses
+**`ModelsResponse`** · `src/frontend/lib/domain/types.ts:177-185` · interface · ×8 files · ×22 uses
 
 ```ts
 export interface ModelsResponse
@@ -145,7 +143,7 @@ export interface ModelsResponse
 
 <a id="interface-Usage"></a>
 
-**`Usage`** · `src/frontend/lib/domain/types.ts:3-7` · interface · ×7 files · ×17 uses
+**`Usage`** · `src/frontend/lib/domain/types.ts:7-11` · interface · ×7 files · ×17 uses
 
 ```ts
 export interface Usage
@@ -153,7 +151,7 @@ export interface Usage
 
 <a id="interface-LearnSession"></a>
 
-**`LearnSession`** · `src/frontend/lib/domain/types.ts:269-284` · interface · ×6 files · ×19 uses
+**`LearnSession`** · `src/frontend/lib/domain/types.ts:276-291` · interface · ×6 files · ×19 uses
 
 ```ts
 export interface LearnSession
@@ -163,7 +161,7 @@ A LearnHarness learn session and the project it is grouped under (`GET /api/lear
 
 <a id="interface-ChatRequest"></a>
 
-**`ChatRequest`** · `src/frontend/lib/domain/types.ts:145-158` · interface · ×5 files · ×11 uses
+**`ChatRequest`** · `src/frontend/lib/domain/types.ts:149-162` · interface · ×5 files · ×11 uses
 
 ```ts
 export interface ChatRequest
@@ -171,7 +169,7 @@ export interface ChatRequest
 
 <a id="interface-ModelProvider"></a>
 
-**`ModelProvider`** · `src/frontend/lib/domain/types.ts:188-195` · interface · ×5 files · ×12 uses
+**`ModelProvider`** · `src/frontend/lib/domain/types.ts:192-199` · interface · ×5 files · ×12 uses
 
 ```ts
 export interface ModelProvider
@@ -179,7 +177,7 @@ export interface ModelProvider
 
 <a id="interface-PlotFigure"></a>
 
-**`PlotFigure`** · `src/frontend/lib/domain/types.ts:42-46` · interface · ×5 files · ×6 uses
+**`PlotFigure`** · `src/frontend/lib/domain/types.ts:46-50` · interface · ×5 files · ×6 uses
 
 ```ts
 export interface PlotFigure
@@ -189,7 +187,7 @@ Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the in
 
 <a id="interface-ToolCallRecord"></a>
 
-**`ToolCallRecord`** · `src/frontend/lib/domain/types.ts:102-113` · interface · ×5 files · ×14 uses
+**`ToolCallRecord`** · `src/frontend/lib/domain/types.ts:106-117` · interface · ×5 files · ×14 uses
 
 ```ts
 export interface ToolCallRecord
@@ -201,7 +199,7 @@ A tool invocation the model made on its own, rendered as its own chat element.
 
 <a id="interface-ModelDefaults"></a>
 
-**`ModelDefaults`** · `src/frontend/lib/domain/types.ts:186` · interface · ×4 files · ×10 uses
+**`ModelDefaults`** · `src/frontend/lib/domain/types.ts:190` · interface · ×4 files · ×10 uses
 
 ```ts
 export interface ModelDefaults
@@ -209,7 +207,7 @@ export interface ModelDefaults
 
 <a id="interface-PiCatalog"></a>
 
-**`PiCatalog`** · `src/frontend/lib/domain/types.ts:213-223` · interface · ×4 files · ×6 uses
+**`PiCatalog`** · `src/frontend/lib/domain/types.ts:217-227` · interface · ×3 files · ×5 uses
 
 ```ts
 export interface PiCatalog
@@ -217,7 +215,7 @@ export interface PiCatalog
 
 <a id="interface-ProviderUsageReport"></a>
 
-**`ProviderUsageReport`** · `src/frontend/lib/domain/types.ts:244-251` · interface · ×3 files · ×4 uses
+**`ProviderUsageReport`** · `src/frontend/lib/domain/types.ts:248-255` · interface · ×3 files · ×4 uses
 
 ```ts
 export interface ProviderUsageReport
@@ -225,17 +223,19 @@ export interface ProviderUsageReport
 
 <a id="interface-PiView"></a>
 
-**`PiView`** · `src/frontend/lib/domain/types.ts:256-259` · interface · ×2 files · ×3 uses
+**`PiView`** · `src/frontend/lib/domain/types.ts:264-266` · type · ×2 files · ×3 uses
 
 ```ts
-export interface PiView
+export type PiView
 ```
 
-What a Pi tab shows: a session in `repo` (a checkout name under `~/git`, as `/api/pi/repos` lists it), `sessionId` null until its first message creates one.
+What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null until its
+first message creates one. Legacy: a tab naming a Pi session from before agent threads (`sessionId`), read only until that
+session is imported as a thread.
 
 <a id="interface-PromptMeta"></a>
 
-**`PromptMeta`** · `src/frontend/lib/domain/types.ts:253` · interface · ×2 files · ×6 uses
+**`PromptMeta`** · `src/frontend/lib/domain/types.ts:257` · interface · ×2 files · ×6 uses
 
 ```ts
 export interface PromptMeta
@@ -243,7 +243,7 @@ export interface PromptMeta
 
 <a id="interface-ToolName"></a>
 
-**`ToolName`** · `src/frontend/lib/domain/types.ts:27` · type · ×2 files · ×11 uses
+**`ToolName`** · `src/frontend/lib/domain/types.ts:31` · type · ×2 files · ×11 uses
 
 ```ts
 export type ToolName
@@ -253,7 +253,7 @@ The tools this build can actually offer the model.
 
 <a id="interface-BackendConfig"></a>
 
-**`BackendConfig`** · `src/frontend/lib/domain/types.ts:225-236` · interface · ×1 files · ×2 uses
+**`BackendConfig`** · `src/frontend/lib/domain/types.ts:229-240` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface BackendConfig
@@ -261,7 +261,7 @@ export interface BackendConfig
 
 <a id="interface-ReasoningLevels"></a>
 
-**`ReasoningLevels`** · `src/frontend/lib/domain/types.ts:184` · interface · ×1 files · ×2 uses
+**`ReasoningLevels`** · `src/frontend/lib/domain/types.ts:188` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface ReasoningLevels
@@ -271,7 +271,7 @@ Ordered `reasoning_effort` values the model accepts, `none` = off, empty = can't
 
 <a id="interface-SandboxOutputRecord"></a>
 
-**`SandboxOutputRecord`** · `src/frontend/lib/domain/types.ts:122-127` · interface · ×1 files · ×1 uses
+**`SandboxOutputRecord`** · `src/frontend/lib/domain/types.ts:126-131` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SandboxOutputRecord
@@ -279,7 +279,7 @@ export interface SandboxOutputRecord
 
 <a id="interface-SandboxToolResultRecord"></a>
 
-**`SandboxToolResultRecord`** · `src/frontend/lib/domain/types.ts:129-134` · interface · ×1 files · ×1 uses
+**`SandboxToolResultRecord`** · `src/frontend/lib/domain/types.ts:133-138` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SandboxToolResultRecord
@@ -287,7 +287,7 @@ export interface SandboxToolResultRecord
 
 <a id="interface-ToolCallProgress"></a>
 
-**`ToolCallProgress`** · `src/frontend/lib/domain/types.ts:74-77` · interface · ×1 files · ×3 uses
+**`ToolCallProgress`** · `src/frontend/lib/domain/types.ts:78-81` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface ToolCallProgress
@@ -297,7 +297,7 @@ export interface ToolCallProgress
 
 <a id="interface-ToolCallResult"></a>
 
-**`ToolCallResult`** · `src/frontend/lib/domain/types.ts:88-97` · interface · ×1 files · ×3 uses
+**`ToolCallResult`** · `src/frontend/lib/domain/types.ts:92-101` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface ToolCallResult
@@ -308,7 +308,7 @@ export interface ToolCallResult
 
 <a id="interface-ToolCallStarted"></a>
 
-**`ToolCallStarted`** · `src/frontend/lib/domain/types.ts:80-84` · interface · ×1 files · ×3 uses
+**`ToolCallStarted`** · `src/frontend/lib/domain/types.ts:84-88` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface ToolCallStarted
@@ -318,7 +318,7 @@ export interface ToolCallStarted
 
 <a id="interface-ToolSource"></a>
 
-**`ToolSource`** · `src/frontend/lib/domain/types.ts:35-39` · interface · ×1 files · ×1 uses
+**`ToolSource`** · `src/frontend/lib/domain/types.ts:39-43` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ToolSource
@@ -329,7 +329,7 @@ A cited source as it reaches the browser: the backend strips the model-only evid
 
 <a id="interface-isPlotFigure"></a>
 
-**`isPlotFigure`** · `src/frontend/lib/domain/types.ts:49-51` · function · ×1 files · ×1 uses
+**`isPlotFigure`** · `src/frontend/lib/domain/types.ts:53-55` · function · ×1 files · ×1 uses
 
 ```ts
 export function isPlotFigure(value: unknown): value is PlotFigure

@@ -47,14 +47,17 @@
 - [`src/frontend/features/pi/FactoryCard.tsx`](../../features/pi/FactoryCard.tsx.md)
 - [`src/frontend/features/pi/FactoryDocs.tsx`](../../features/pi/FactoryDocs.tsx.md)
 - [`src/frontend/features/pi/FoldedContext.tsx`](../../features/pi/FoldedContext.tsx.md)
-- [`src/frontend/features/pi/HeldSession.tsx`](../../features/pi/HeldSession.tsx.md)
+- [`src/frontend/features/pi/LegacySessionTab.tsx`](../../features/pi/LegacySessionTab.tsx.md)
 - [`src/frontend/features/pi/MemoryTool.tsx`](../../features/pi/MemoryTool.tsx.md)
-- [`src/frontend/features/pi/PiSessionPreview.tsx`](../../features/pi/PiSessionPreview.tsx.md)
+- [`src/frontend/features/pi/PiSessionPicker.tsx`](../../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
-- [`src/frontend/features/pi/PiTranscript.tsx`](../../features/pi/PiTranscript.tsx.md)
 - [`src/frontend/features/pi/PrunedContext.tsx`](../../features/pi/PrunedContext.tsx.md)
 - [`src/frontend/features/pi/RepoWiki.tsx`](../../features/pi/RepoWiki.tsx.md)
 - [`src/frontend/features/pi/SubagentMessages.tsx`](../../features/pi/SubagentMessages.tsx.md)
+- [`src/frontend/features/pi/ThreadTranscript.tsx`](../../features/pi/ThreadTranscript.tsx.md)
+- [`src/frontend/features/pi/ThreadView.tsx`](../../features/pi/ThreadView.tsx.md)
+- [`src/frontend/features/pi/openFile.tsx`](../../features/pi/openFile.tsx.md)
+- [`src/frontend/features/pi/useThreadSideQuestion.tsx`](../../features/pi/useThreadSideQuestion.tsx.md)
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../../features/workbench/MarkdownWorkbench.tsx.md)
 
 ## Interfaces
@@ -62,7 +65,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×33 | ×45 | Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:120` |
-| [`FileLinks`](#interface-FileLinks) | interface | ×7 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:67-71` |
+| [`FileLinks`](#interface-FileLinks) | interface | ×10 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:67-71` |
 
 <a id="interface-LaTeXMarkdown"></a>
 
@@ -76,7 +79,7 @@ Render markdown with KaTeX math, diagrams and optional checkbox toggling via `on
 
 <a id="interface-FileLinks"></a>
 
-**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:67-71` · interface · ×7 files · ×18 uses
+**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:67-71` · interface · ×10 files · ×17 uses
 
 ```tsx
 export interface FileLinks

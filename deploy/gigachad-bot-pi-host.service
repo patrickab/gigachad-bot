@@ -1,5 +1,5 @@
 [Unit]
-Description=gigachad-bot pi-host (Pi sessions, completion gateway and usage of the production backend)
+Description=gigachad-bot pi-host (completion gateway, usage, engine bridge and tool server of the production backend)
 Wants=network-online.target
 After=network-online.target
 
@@ -7,7 +7,7 @@ After=network-online.target
 Type=exec
 WorkingDirectory=%h/git/gigachad-bot-prod
 Environment=GIGACHAD_ENV_FILE=%h/.config/gigachad-bot/env
-# bun (linuxbrew) runs pi-host, pi comes from mise's shims. Pi sessions inherit this PATH
+# bun (linuxbrew) runs pi-host, pi comes from mise's shims. The tool server's processes inherit this PATH
 Environment=PATH=%h/.local/bin:%h/.local/share/mise/shims:/home/linuxbrew/.linuxbrew/bin:/usr/local/sbin:/usr/local/bin:/usr/bin:/bin
 # Development's pi-host (run.sh) holds 8300. The backend unit names this port in GIGACHAD_PI_HOST_URL
 Environment=PI_HOST_PORT=8301
@@ -20,10 +20,9 @@ Environment=GIGACHAD_TOOLS_STATE_DIR=%h/.local/state/gigachad-bot/prod-tools
 ExecStart=%h/git/gigachad-bot-prod/deploy/run-production-pi-host.sh
 Restart=on-failure
 RestartSec=5s
-# pi-host stops its Pi sessions on TERM, they persist their session files
 TimeoutStopSec=30s
-# No NoNewPrivileges, PrivateTmp or UMask: pi-host runs the user's Pi agents, which need the real /tmp, sudo and normal
-# file modes like a login shell
+# No NoNewPrivileges, PrivateTmp or UMask: the tool server runs the agents' terminal commands, which need the real
+# /tmp, sudo and normal file modes like a login shell
 
 [Install]
 WantedBy=default.target

@@ -15,7 +15,6 @@
 
 - [`src/backend/routes/latex.py`](../backend/routes/latex.py.md)
 - [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
-- [`src/lib/workbench/prompts.py`](workbench/prompts.py.md)
 
 ## Interfaces
 

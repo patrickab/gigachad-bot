@@ -13,20 +13,20 @@
 ## Imported by
 
 - [`src/frontend/features/chat/ChatContainer.tsx`](ChatContainer.tsx.md)
-- [`src/frontend/features/pi/HeldSession.tsx`](../pi/HeldSession.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../pi/PiTab.tsx.md)
+- [`src/frontend/features/pi/ThreadView.tsx`](../pi/ThreadView.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ComposerDock`](#interface-ComposerDock) | function | ×3 | ×8 | The composer `children` floating at the bottom of `dock`'s column, with the greeting above it while lifted. The dock… | `src/frontend/features/chat/ComposerDock.tsx:66-85` |
-| [`useComposerDock`](#interface-useComposerDock) | function | ×3 | ×4 | The layout of a conversation column's floating composer, shared by chats and Pi sessions. | `src/frontend/features/chat/ComposerDock.tsx:37-63` |
+| [`ComposerDock`](#interface-ComposerDock) | function | ×3 | ×6 | The composer `children` floating at the bottom of `dock`'s column, with the greeting above it while lifted. The dock… | `src/frontend/features/chat/ComposerDock.tsx:66-85` |
+| [`useComposerDock`](#interface-useComposerDock) | function | ×3 | ×3 | The layout of a conversation column's floating composer, shared by chats and Pi sessions. | `src/frontend/features/chat/ComposerDock.tsx:37-63` |
 | [`ComposerDockLayout`](#interface-ComposerDockLayout) | interface | ×0 | ×0 | Where a conversation column's floating composer sits, from `useComposerDock`. | `src/frontend/features/chat/ComposerDock.tsx:19-28` |
 
 <a id="interface-ComposerDock"></a>
 
-**`ComposerDock`** · `src/frontend/features/chat/ComposerDock.tsx:66-85` · function · ×3 files · ×8 uses
+**`ComposerDock`** · `src/frontend/features/chat/ComposerDock.tsx:66-85` · function · ×3 files · ×6 uses
 
 ```tsx
 export function ComposerDock({ dock, animate = false, children }: { dock: ComposerDockLayout; animate?: boolean; children: ReactNode })
@@ -36,7 +36,7 @@ The composer `children` floating at the bottom of `dock`'s column, with the gree
 
 <a id="interface-useComposerDock"></a>
 
-**`useComposerDock`** · `src/frontend/features/chat/ComposerDock.tsx:37-63` · function · ×3 files · ×4 uses
+**`useComposerDock`** · `src/frontend/features/chat/ComposerDock.tsx:37-63` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useComposerDock(empty: boolean): ComposerDockLayout

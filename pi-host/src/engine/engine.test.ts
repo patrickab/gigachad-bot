@@ -199,14 +199,6 @@ test("each EngineError code answers the contract's status and error body", async
   }
 });
 
-test("a method the engine lacks fails unsupported with its capability", async () => {
-  const { call } = startBridge();
-  const missing = await call("setModel", ["session-1", { thinking: "high" }]);
-
-  expect(missing.status).toBe(409);
-  expect(await missing.json()).toMatchObject({ error: { code: "unsupported", capability: "modelSwitch" } });
-});
-
 test("a role becomes its definition: extras of the session's harness only, absolute extensions, workspace AGENTS.md", async () => {
   const roles = rolesFolder({ "coding.role.md": CODING_ROLE });
   const workspaceWithGuide = temporaryFolder();

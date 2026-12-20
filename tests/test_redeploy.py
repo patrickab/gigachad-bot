@@ -119,7 +119,7 @@ esac
         "curl",
         """case " $* " in
     *" -w "*) echo 403 ;;
-    */health*) echo '{"ok": true, "piVersion": "1", "sessions": []}' ;;
+    */health*) echo '{"ok": true, "piVersion": "1"}' ;;
     */api/chats*) echo '{"chats": []}' ;;
 esac
 """,
@@ -261,7 +261,9 @@ def test_landed_commit_not_on_the_branch_is_refused(deployment: Deployment):
     assert git(deployment.gigachad_origin, "rev-parse", "master") == origin_master
 
 
-def test_restart_job_restarts_pi_host(deployment: Deployment):
+def test_restart_job_restarts_pi_host_without_waiting_for_agents(deployment: Deployment):
+    """Live factory runners no longer hold the restart back: threads run in the t3 engine."""
+    fake_command(deployment.root / "bin", "pgrep", "echo 2\n")
     report_file = deployment.root / "report.log"
 
     done = deployment.run("restart-pi-host", str(report_file))

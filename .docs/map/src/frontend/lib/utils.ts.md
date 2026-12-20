@@ -136,19 +136,24 @@
 - [`src/frontend/features/pi/InsightBlockers.tsx`](../features/pi/InsightBlockers.tsx.md)
 - [`src/frontend/features/pi/InsightCharts.tsx`](../features/pi/InsightCharts.tsx.md)
 - [`src/frontend/features/pi/InsightSwimlanes.tsx`](../features/pi/InsightSwimlanes.tsx.md)
+- [`src/frontend/features/pi/LegacySessionTab.tsx`](../features/pi/LegacySessionTab.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
-- [`src/frontend/features/pi/PiTranscript.tsx`](../features/pi/PiTranscript.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../features/pi/PiWorkspacePicker.tsx.md)
 - [`src/frontend/features/pi/PlanTree.tsx`](../features/pi/PlanTree.tsx.md)
 - [`src/frontend/features/pi/PrunedContext.tsx`](../features/pi/PrunedContext.tsx.md)
 - [`src/frontend/features/pi/RepoWiki.tsx`](../features/pi/RepoWiki.tsx.md)
 - [`src/frontend/features/pi/ShellNotices.tsx`](../features/pi/ShellNotices.tsx.md)
+- [`src/frontend/features/pi/ShellOutput.tsx`](../features/pi/ShellOutput.tsx.md)
 - [`src/frontend/features/pi/SubagentMessages.tsx`](../features/pi/SubagentMessages.tsx.md)
 - [`src/frontend/features/pi/SubagentRoster.tsx`](../features/pi/SubagentRoster.tsx.md)
+- [`src/frontend/features/pi/ThreadTranscript.tsx`](../features/pi/ThreadTranscript.tsx.md)
+- [`src/frontend/features/pi/contextUsage.ts`](../features/pi/contextUsage.ts.md)
 - [`src/frontend/features/pi/factoryCard.ts`](../features/pi/factoryCard.ts.md)
 - [`src/frontend/features/pi/factoryView.tsx`](../features/pi/factoryView.tsx.md)
+- [`src/frontend/features/pi/openFile.tsx`](../features/pi/openFile.tsx.md)
 - [`src/frontend/features/pi/subagents.ts`](../features/pi/subagents.ts.md)
-- [`src/frontend/features/pi/usePiRestart.ts`](../features/pi/usePiRestart.ts.md)
+- [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
+- [`src/frontend/features/pi/useThreadTurnActions.ts`](../features/pi/useThreadTurnActions.ts.md)
 - [`src/frontend/features/projects/ProjectDashboard.tsx`](../features/projects/ProjectDashboard.tsx.md)
 - [`src/frontend/features/settings/ModelDropdown.tsx`](../features/settings/ModelDropdown.tsx.md)
 - [`src/frontend/features/settings/ModelSettingsPanel.tsx`](../features/settings/ModelSettingsPanel.tsx.md)
@@ -178,14 +183,14 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`cn`](#interface-cn) | function | ×95 | ×261 |  | `src/frontend/lib/utils.ts:4-6` |
-| [`errorMessage`](#interface-errorMessage) | function | ×45 | ×65 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:14-16` |
-| [`isRecord`](#interface-isRecord) | function | ×16 | ×54 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:52-54` |
+| [`errorMessage`](#interface-errorMessage) | function | ×48 | ×71 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:14-16` |
+| [`isRecord`](#interface-isRecord) | function | ×19 | ×67 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:52-54` |
 | [`isModKey`](#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:26-28` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×6 | ×6 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:19-23` |
-| [`isTerminalKeyEvent`](#interface-isTerminalKeyEvent) | function | ×6 | ×6 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:9-11` |
+| [`isTerminalKeyEvent`](#interface-isTerminalKeyEvent) | function | ×5 | ×5 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:9-11` |
 | [`compactElapsed`](#interface-compactElapsed) | function | ×4 | ×5 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:36-42` |
+| [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×3 | ×3 | Read `blob` as a `data:` URL. | `src/frontend/lib/utils.ts:57-64` |
 | [`isAltOnly`](#interface-isAltOnly) | function | ×3 | ×4 | True when Alt is the only modifier held, the modifier of the shell's shortcuts (Alt+T, Alt+A). | `src/frontend/lib/utils.ts:31-33` |
-| [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×2 | ×2 | Read `blob` as a `data:` URL. | `src/frontend/lib/utils.ts:57-64` |
 | [`toggled`](#interface-toggled) | function | ×1 | ×2 | Copy of `set` with `value` removed when present, added otherwise. | `src/frontend/lib/utils.ts:45-49` |
 
 <a id="interface-cn"></a>
@@ -198,7 +203,7 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:14-16` · function · ×45 files · ×65 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:14-16` · function · ×48 files · ×71 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string
@@ -208,7 +213,7 @@ Message of `cause` when it is an `Error` with a non-empty message, else `fallbac
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `src/frontend/lib/utils.ts:52-54` · function · ×16 files · ×54 uses
+**`isRecord`** · `src/frontend/lib/utils.ts:52-54` · function · ×19 files · ×67 uses
 
 ```ts
 export function isRecord<V = unknown>(value: unknown): value is Record<string, V>
@@ -238,7 +243,7 @@ True when `target` takes typed text: an input, a textarea, a contenteditable ele
 
 <a id="interface-isTerminalKeyEvent"></a>
 
-**`isTerminalKeyEvent`** · `src/frontend/lib/utils.ts:9-11` · function · ×6 files · ×6 uses
+**`isTerminalKeyEvent`** · `src/frontend/lib/utils.ts:9-11` · function · ×5 files · ×5 uses
 
 ```ts
 export function isTerminalKeyEvent(event: Event): boolean
@@ -256,6 +261,16 @@ export function compactElapsed(thenMs: number, nowMs: number): string
 
 Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d".
 
+<a id="interface-blobToDataUrl"></a>
+
+**`blobToDataUrl`** · `src/frontend/lib/utils.ts:57-64` · function · ×3 files · ×3 uses
+
+```ts
+export function blobToDataUrl(blob: Blob): Promise<string>
+```
+
+Read `blob` as a `data:` URL.
+
 <a id="interface-isAltOnly"></a>
 
 **`isAltOnly`** · `src/frontend/lib/utils.ts:31-33` · function · ×3 files · ×4 uses
@@ -265,16 +280,6 @@ export function isAltOnly(event: { altKey: boolean; ctrlKey: boolean; metaKey: b
 ```
 
 True when Alt is the only modifier held, the modifier of the shell's shortcuts (Alt+T, Alt+A).
-
-<a id="interface-blobToDataUrl"></a>
-
-**`blobToDataUrl`** · `src/frontend/lib/utils.ts:57-64` · function · ×2 files · ×2 uses
-
-```ts
-export function blobToDataUrl(blob: Blob): Promise<string>
-```
-
-Read `blob` as a `data:` URL.
 
 <a id="interface-toggled"></a>
 

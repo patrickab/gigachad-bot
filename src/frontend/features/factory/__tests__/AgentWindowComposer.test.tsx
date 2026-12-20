@@ -18,7 +18,7 @@ const api = vi.hoisted(() => ({
   }),
   getFactoryTaskDiff: vi.fn(async () => ({ base: "abc", diff: "", files: [] })),
   getFactoryPreview: vi.fn(async () => null),
-  fetchPiSessionEntries: vi.fn(async () => ({ entries: [], leafId: null })),
+  fetchLegacySessionItems: vi.fn(async () => ({ items: [], complete: true })),
   uploadFactoryImage: vi.fn(async (image: File) => `/stored/${image.name}`),
 }))
 /** The task the mocked task store answers, and how often its list was read again. */

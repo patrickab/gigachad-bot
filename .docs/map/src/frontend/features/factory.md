@@ -22,7 +22,7 @@
 | [`ReviewStep.tsx`](factory/ReviewStep.tsx.md)                       | ? |
 | [`TaskDiff.tsx`](factory/TaskDiff.tsx.md)                           | A factory task's diff: its changed files in a sidebar card beside per-file diff sections with review comments. Works… |
 | [`TaskHandoff.tsx`](factory/TaskHandoff.tsx.md)                     | ? |
-| [`TaskSession.tsx`](factory/TaskSession.tsx.md)                     | ? |
+| [`TaskSession.tsx`](factory/TaskSession.tsx.md)                     | A factory agent's session, read-only, drawn by the thread view's transcript (`features/pi/ThreadTranscript`), so there… |
 | [`TaskTimeline.tsx`](factory/TaskTimeline.tsx.md)                   | A task's pipeline, compact: totals, then each round's trigger, messages, gates, review and merge. |
 | [`TaskView.tsx`](factory/TaskView.tsx.md)                           | One factory task's screen: header with its state, panes (session, brief, handoff, changes, preview) and the agent panel. |
 | [`WaveOutcome.tsx`](factory/WaveOutcome.tsx.md)                     | What happened to a wave as a whole on the board: its reviews, failed gate runs and merged range. Consumes the factory's… |
@@ -37,7 +37,7 @@
 | [`useFactoryRepos.ts`](factory/useFactoryRepos.ts.md)               | ? |
 | [`useFactoryTasks.ts`](factory/useFactoryTasks.ts.md)               | Task and wave lists of the factory repos, shared by the board and the task view, and the starts still on their way.… |
 | [`useTaskDiff.ts`](factory/useTaskDiff.ts.md)                       | A task's changes. Consumes the backend's task diff, read from the task's branch (its changed files with line counts and… |
-| [`useTaskSession.ts`](factory/useTaskSession.ts.md)                 | A task's coder session as a transcript. Consumes `GET /api/pi/sessions/&lt;id>/entries` (the persisted session file),… |
+| [`useTaskSession.ts`](factory/useTaskSession.ts.md)                 | A factory agent's session as a read-only transcript. Consumes `GET /api/threads/legacy/&lt;id>/items`… |
 | [`useTaskTimeline.ts`](factory/useTaskTimeline.ts.md)               | A task's timeline. Consumes the core's `tasks.timeline` (the task's session as entries, read on from a cursor),… |
 | [`waveTree.ts`](factory/waveTree.ts.md)                             | The board's waves. Consumes the factory's waves (`waves.list`), provides the column a wave's container sits in… |
 
@@ -53,6 +53,7 @@
 - [`src/frontend/features/pi/tools/`](pi/tools.md)
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
+- [`src/frontend/lib/backend/`](../lib/backend.md)
 - [`src/frontend/lib/backend/api/`](../lib/backend/api.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
 - [`src/frontend/lib/factory-answers/`](../lib/factory-answers.md)

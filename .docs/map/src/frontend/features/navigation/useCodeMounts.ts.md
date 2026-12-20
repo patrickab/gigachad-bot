@@ -1,6 +1,6 @@
 # `src/frontend/features/navigation/useCodeMounts.ts`
 
-?
+The Code section's data: the file mounts' tree, worktrees, git status and archive state, and each workspace's Pi…
 
 ## Directory
 
@@ -17,7 +17,6 @@
 - [`src/frontend/features/navigation/useArchivedDirectories.ts`](useArchivedDirectories.ts.md)
 - [`src/frontend/features/navigation/useGitStatus.ts`](useGitStatus.ts.md)
 - [`src/frontend/features/navigation/useWorktrees.tsx`](useWorktrees.tsx.md)
-- [`src/frontend/features/pi/sessionStore.ts`](../pi/sessionStore.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../pi/usePiSidebar.tsx.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
@@ -35,11 +34,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCodeMounts`](#interface-useCodeMounts) | function | ×2 | ×2 | File mounts of the Code section: their tree, worktrees, Pi sessions and archive state. Every tab shares the tree and… | `src/frontend/features/navigation/useCodeMounts.ts:31-94` |
+| [`useCodeMounts`](#interface-useCodeMounts) | function | ×2 | ×2 | File mounts of the Code section: their tree, worktrees, Pi sessions and archive state. Every tab shares the tree and… | `src/frontend/features/navigation/useCodeMounts.ts:33-96` |
 
 <a id="interface-useCodeMounts"></a>
 
-**`useCodeMounts`** · `src/frontend/features/navigation/useCodeMounts.ts:31-94` · function · ×2 files · ×2 uses
+**`useCodeMounts`** · `src/frontend/features/navigation/useCodeMounts.ts:33-96` · function · ×2 files · ×2 uses
 
 ```ts
 export function useCodeMounts({ onItemOpen }: CodeMountsOptions)

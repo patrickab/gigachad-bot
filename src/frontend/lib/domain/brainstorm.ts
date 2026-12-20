@@ -1,5 +1,5 @@
 // The factory's brainstorm as `brainstorm.get {repo}` and `waves.list`'s `brainstorm` answer it, and what of it is gigachad-bot's own:
-// the per-record fields, what a card edits, the plan store name, the diff notice and the live-refresh predicate.
+// the per-record fields, what a card edits, the plan store name and the diff notice.
 // - The answer, its logs, graph and record names are the factory release's (`agent-factory/answers`, the
 //   committed copy in `lib/factory-answers`, contract factory-answer-types); import graph types from there. Type imports only: the bundle
 //   carries nothing of the release
@@ -111,13 +111,4 @@ export const EDITABLE_FIELDS: EditableFields = {
       { field: "constraints", label: "Constraints", isLines: true },
     ],
   },
-}
-
-/** Whether a pi-host `sessions_changed` notice may concern the brainstorm store `store`: a path under `/<store>/run/`, or no paths (unknown). */
-export function concernsBrainstorm(event: { type: string; sessionPaths?: unknown }, store: string): boolean {
-  if (event.type !== "sessions_changed") return false
-  const paths = event.sessionPaths
-  if (!Array.isArray(paths) || paths.length === 0) return true
-  const runDirectory = `/${store}/run/`
-  return paths.some((path) => typeof path === "string" && path.includes(runDirectory))
 }

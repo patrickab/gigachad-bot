@@ -8,8 +8,8 @@ The fast-lane cards of a repo for the Plans tab: the core's `tasks.list` as the 
 
 ## Imports
 
-- [`src/frontend/features/pi/piSocket.ts`](piSocket.ts.md)
 - [`src/frontend/lib/backend/api/index.ts`](../../lib/backend/api/index.ts.md)
+- [`src/frontend/lib/backend/factoryChanges.ts`](../../lib/backend/factoryChanges.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/domain/factoryAnswers.ts`](../../lib/domain/factoryAnswers.ts.md)
 
@@ -21,12 +21,12 @@ The fast-lane cards of a repo for the Plans tab: the core's `tasks.list` as the 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFastLaneTasks`](#interface-useFastLaneTasks) | function | ×1 | ×1 | The tasks of `repo` as of the last read, none until the first answer. | `src/frontend/features/pi/useFastLaneTasks.ts:16-46` |
+| [`useFastLaneTasks`](#interface-useFastLaneTasks) | function | ×1 | ×1 | The tasks of `repo` as of the last read, none until the first answer. | `src/frontend/features/pi/useFastLaneTasks.ts:16-41` |
 | [`ReadTasks`](#interface-ReadTasks) | interface | ×0 | ×0 | The tasks of a repo and when they were read (ms), the clock the 7-day window counts from. | `src/frontend/features/pi/useFastLaneTasks.ts:11` |
 
 <a id="interface-useFastLaneTasks"></a>
 
-**`useFastLaneTasks`** · `src/frontend/features/pi/useFastLaneTasks.ts:16-46` · function · ×1 files · ×1 uses
+**`useFastLaneTasks`** · `src/frontend/features/pi/useFastLaneTasks.ts:16-41` · function · ×1 files · ×1 uses
 
 ```ts
 export function useFastLaneTasks(repo: string): ReadTasks

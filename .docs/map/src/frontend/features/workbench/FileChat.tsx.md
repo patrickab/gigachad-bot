@@ -1,6 +1,6 @@
 # `src/frontend/features/workbench/FileChat.tsx`
 
-?
+The chat of a file its owner only views (a PDF, a canvas): the file is prepared, then its thread shows in…
 
 ## Directory
 
@@ -27,17 +27,17 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileChat`](#interface-FileChat) | function | ×0 | ×0 | The Pi chat of a file its owner only views, a PDF or a canvas: sessions, menu and New session like the workbench, no… | `src/frontend/features/workbench/FileChat.tsx:32-43` |
+| [`FileChat`](#interface-FileChat) | function | ×0 | ×0 | The chat of a file its owner only views, a PDF or a canvas: threads, menu and New session like the workbench, no editor. | `src/frontend/features/workbench/FileChat.tsx:33-44` |
 
 <a id="interface-FileChat"></a>
 
-**`FileChat`** · `src/frontend/features/workbench/FileChat.tsx:32-43` · function · ×0 files · ×0 uses
+**`FileChat`** · `src/frontend/features/workbench/FileChat.tsx:33-44` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FileChat({ path, ...props }: FileChatProps & { path: string })
 ```
 
-The Pi chat of a file its owner only views, a PDF or a canvas: sessions, menu and New session like the workbench, no editor.
+The chat of a file its owner only views, a PDF or a canvas: threads, menu and New session like the workbench, no editor.
 
-- The backend resolves the file to read on disk (a stored PDF's library copy), nothing moves. A canvas stays stored, its key links its sessions
-- Which session shows lives only in the file's links, the owner keeps no view state
+- The backend resolves the file to read on disk (a stored PDF's library copy), nothing moves. A canvas stays stored, its key links its threads
+- Which thread shows lives only in the file's links, the owner keeps no view state

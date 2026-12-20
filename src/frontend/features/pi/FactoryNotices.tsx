@@ -1,11 +1,12 @@
+// The `factory-notice` custom message's renderer: a notice with a card shows as a factory event (./factoryView), others as text.
+// Registers itself on import with ./renderers.
 "use client"
 
 import { Disclosure } from "@/components/ui/Disclosure"
 import { isRecord } from "@/lib/utils"
 import { factoryCard } from "./factoryCard"
 import { FactoryEvent } from "./factoryView"
-import { registerMessageRenderer } from "./renderers"
-import { textOf } from "./transcript"
+import { registerMessageRenderer, textOf } from "./renderers"
 
 /**
  * The notice the agent factory sends into the session that declared a task or wave (`factory-notice`). With a card

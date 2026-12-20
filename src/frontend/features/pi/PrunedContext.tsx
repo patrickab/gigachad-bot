@@ -1,14 +1,11 @@
+// Pruned context: the tool calls pi-context-prune took out of what the model sees (`~/git/pi-context-prune`, from `~/.os`).
+// - Consumes its `context-prune-summary` messages: hidden in Pi, sent to the model as a user message. `details.toolCallRefs`
+//   (`{shortId, toolCallId}`, older ones `toolCallIds`) lists the calls a summary replaced; the session keeps them whole
+// - Provides `ThreadTranscript`'s view of the agent's context: pruned calls are hidden in their answers, the summary is one row
+//   where the prune ran. Opening it shows its text and brings its calls back in place, boxed as pruned context
+// - `prunedIndex` takes the transcript's turns as `Turn` ranges (`messages[start, end)`), defined here
+// - Which summaries are open lives in one store (`PrunedStore`): an answer re-renders only when one of its own calls changes
 "use client"
-
-/**
- * Pruned context: the tool calls pi-context-prune took out of what the model sees (`~/git/pi-context-prune`, from `~/.os`).
- *
- * - Consumes its `context-prune-summary` messages: hidden in Pi, sent to the model as a user message. `details.toolCallRefs`
- *   (`{shortId, toolCallId}`, older ones `toolCallIds`) lists the calls a summary replaced; the session keeps them whole
- * - Provides the transcript's view of the agent's context: pruned calls are hidden in their answers, the summary is one row
- *   where the prune ran. Opening it shows its text and brings its calls back in place, boxed as pruned context
- * - Which summaries are open lives in one store (`PrunedStore`): an answer re-renders only when one of its own calls changes
- */
 
 import { createContext, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
 import { ArrowUp, ChevronRight, Scissors } from "lucide-react"
@@ -17,8 +14,13 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { isRecord } from "@/lib/utils"
 import { formatCount } from "./contextUsage"
 import { registerMessageRenderer } from "./renderers"
-import type { Turn } from "./transcript"
 import type { AgentMessage, AssistantMessage, CustomMessage, ToolResultMessage } from "./types"
+
+/** One prompt and everything up to the next: `messages[start, end)`, `start` the prompt (or a compaction). */
+export interface Turn {
+  start: number
+  end: number
+}
 
 export const PRUNE_SUMMARY_TYPE = "context-prune-summary"
 

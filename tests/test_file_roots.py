@@ -10,9 +10,9 @@ from backend.routes import file_attach as file_attach_route
 from backend.routes import file_git as file_git_route
 from backend.routes import file_roots as file_roots_route
 from backend.routes import fileviewer as fileviewer_route
-from backend.routes import pi as pi_route
-from backend.routes.deps import get_user_scope
-from lib import git_worktree, pi_host
+from backend.routes import threads as threads_route
+from backend.routes.deps import get_file_roots, get_project_store, get_thread_imports, get_thread_owners, get_user_scope
+from lib import engine, git_worktree
 from lib.attachment_materialize import sync_library_pdf
 from lib.chat_store import ChatStore
 from lib.data_store import write_text
@@ -432,15 +432,14 @@ def test_host_access_admits_a_home_file_without_listing_the_clones_worktrees(tmp
     assert listed == []
 
 
-def _session(cwd: Path) -> pi_host.SessionInfo:
-    return pi_host.SessionInfo(
-        session_id=cwd.name, session_path=f"{cwd}/session.jsonl", cwd=str(cwd), machine="local",
-        created_at="2025-01-01T00:00:00Z", modified_at="2025-01-01T00:00:00Z", first_message="hi",
-        message_count=1, tokens=0, live=None, pinned=False, archived=False,
+def _thread(thread_id: str, cwd: Path) -> engine.ThreadSummary:
+    return engine.ThreadSummary(
+        thread_id=thread_id, title=None, cwd=str(cwd), harness="pi", model=engine.ModelRef(harness="pi", model="sonnet"),
+        created_at="2025-01-01T00:00:00Z", updated_at="2025-01-01T00:00:00Z", status="idle", archived=False, pinned=False,
     )
 
 
-def test_listing_pi_sessions_mounts_each_session_repository_once_with_its_project(tmp_path, monkeypatch):
+def test_listing_threads_mounts_each_thread_repository_once_with_its_project(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     repository, user_mount, plain = tmp_path / "git" / "repo_map", tmp_path / "notes", tmp_path / "plain"
     for directory in (repository / "src", user_mount, plain):
@@ -452,18 +451,22 @@ def test_listing_pi_sessions_mounts_each_session_repository_once_with_its_projec
     saved = [str(user_mount)]
     roots = FileRoots(repository=SimpleNamespace(load=lambda: list(saved), save=lambda paths: saved.__setitem__(slice(None), paths)))
     projects = ProjectStore(ChatStore(data_store=MemoryDataStore()), rename=lambda *_: None)
-    sessions = [_session(repository / "src"), _session(repository), _session(worktree), _session(plain)]
+    folders = {"in-src": repository / "src", "in-root": repository, "in-worktree": worktree, "plain": plain}
 
-    async def list_sessions(cwd, *, archived):
-        return sessions
+    async def list_threads(thread_ids):
+        return [_thread(thread_id, folders[thread_id]) for thread_id in thread_ids]
 
-    monkeypatch.setattr(pi_host, "list_sessions", list_sessions)
-    client = route_client(pi_route.router, overrides={
-        get_request_identity: request_identity(), pi_route.get_file_roots: roots, pi_route.get_project_store: projects,
+    monkeypatch.setattr(engine, "list_threads", list_threads)
+    client = route_client(threads_route.router, overrides={
+        get_request_identity: request_identity(),
+        get_thread_owners: SimpleNamespace(listed=lambda: list(folders)),
+        get_thread_imports: SimpleNamespace(by_threads=lambda thread_ids: {}),
+        get_file_roots: roots,
+        get_project_store: projects,
     })
 
     for _ in range(2):
-        assert client.get("/api/pi/sessions").status_code == 200
+        assert client.get("/api/threads", params={"cwd": str(plain)}).status_code == 200
 
     assert saved == [str(user_mount), str(repository)]
     assert [(project["name"], project["linked_root"]) for project in projects.list_projects()] == [("repo_map", str(repository))]

@@ -41,6 +41,7 @@
 - [`src/frontend/features/projects/`](features/projects.md)
 - [`src/frontend/features/settings/`](features/settings.md)
 - [`src/frontend/features/sharing/`](features/sharing.md)
+- [`src/frontend/features/threads/`](features/threads.md)
 - [`src/frontend/features/workbench/`](features/workbench.md)
 - [`src/frontend/hooks/`](hooks.md)
 - [`src/frontend/lib/`](lib.md)

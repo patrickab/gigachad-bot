@@ -12,7 +12,6 @@ vi.mock("@/lib/backend/api", async (importOriginal) => ({
     host_access: true,
     animated_background: false,
   })),
-  fetchPiSettings: vi.fn(async () => ({ autoResume: false })),
 }))
 
 function Probe() {

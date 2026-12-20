@@ -13,10 +13,10 @@ Opens an agent's floating window by its factory handle (`coder:<taskId>`, `orche
 - [`src/frontend/features/pi/FactorySidebar.tsx`](FactorySidebar.tsx.md)
 - [`src/frontend/features/pi/InsightBlockers.tsx`](InsightBlockers.tsx.md)
 - [`src/frontend/features/pi/InsightSwimlanes.tsx`](InsightSwimlanes.tsx.md)
-- [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](PiTopBar.tsx.md)
 - [`src/frontend/features/pi/PlanTree.tsx`](PlanTree.tsx.md)
 - [`src/frontend/features/pi/WaveAnalytics.tsx`](WaveAnalytics.tsx.md)
+- [`src/frontend/features/pi/useThreadFactory.tsx`](useThreadFactory.tsx.md)
 
 ## Interfaces
 

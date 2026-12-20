@@ -430,17 +430,6 @@ export function waveStageLabel(wave: Pick<FactoryWave, "stage" | "reason" | "int
   return wave.stage === "blocked" && wave.reason ? `blocked · ${wave.reason}` : WAVE_STAGE_LABELS[wave.stage]
 }
 
-/**
- * Whether a pi-host `sessions_changed` notice may concern the factory: one of its paths lies under a `/factory/`
- * directory (task and wave records, runner locks, task sessions), or it names none (pi-host could not tell what changed).
- */
-export function concernsFactory(event: { type: string; sessionPaths?: unknown }): boolean {
-  if (event.type !== "sessions_changed") return false
-  const paths = event.sessionPaths
-  if (!Array.isArray(paths) || paths.length === 0) return true
-  return paths.some((path) => typeof path === "string" && path.includes("/factory/"))
-}
-
 /** One part of a recorded first context: `stable` = system prompt part, else first message part; `tokens` = ceil(chars / 4). */
 export interface FactoryContextPart {
   name: string

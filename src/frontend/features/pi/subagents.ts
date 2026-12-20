@@ -1,22 +1,19 @@
 /**
- * The subagent roster's data: what the user's pi-subagents extension exposes over Pi RPC, folded into one row per child.
+ * The subagent roster's data over a thread's items (contract thread-view, "Subagents"), folded into one row per child.
  *
- * - Background children: the `subagent-async` text widget (`PI_SUBAGENT_ASYNC_JSON:` snapshot), carried by pi-host in the attach snapshot's
- *   `ui.widgets` and live `setWidget` records. Agent, state, current tool and times, no tokens or cost
+ * - Background children: the latest `widget/subagent-async` item (`PI_SUBAGENT_ASYNC_JSON:` snapshot of the user's pi-subagents
+ *   extension). Agent, state, current tool and times, no tokens or cost
  * - Foreground children: the `subagent` tool call's `details` (`progress[]` while running, `results[]` once done), with tokens and cost
- * - On demand: the `/subagents-inspect-rpc` reply (`PI_SUBAGENT_INSPECT_JSON:` on the transient `subagent-inspect` widget) for a background child's task, transcript and output
- * - Threads (contract thread-view, "Subagents"): the same widget and tool parsing over a thread's items, plus one row per harness
- *   `subagent` item; `useThreadSubagents.ts` feeds it the live transcript
+ * - Harness children: one row per harness `subagent` item; `useThreadSubagents.ts` feeds the live transcript
+ * - Inspect: a background child's `/subagents-inspect-rpc` reply arrives as a `widget/subagent-inspect` item of the thread
+ *   (`PI_SUBAGENT_INSPECT_JSON:`); a harness child's detail is read from its own thread's items
  * - Every field is optional and read leniently, unknown ones are ignored
  * - The formatters render an unknown number as `UNKNOWN_MARK` (`formatKnown` of `@/lib/domain/factory`)
  */
 import { formatKnown, type MaybeKnown } from "@/lib/domain/factory"
 import { isRecord } from "@/lib/utils"
 import type { Json as ThreadJson, ThreadItem, Transcript } from "@/features/threads/types"
-import type { ToolRun } from "./types"
 
-export const ASYNC_WIDGET_KEY = "subagent-async"
-export const INSPECT_WIDGET_KEY = "subagent-inspect"
 const ASYNC_PREFIX = "PI_SUBAGENT_ASYNC_JSON:"
 const INSPECT_PREFIX = "PI_SUBAGENT_INSPECT_JSON:"
 
@@ -153,18 +150,8 @@ export function rowsFromToolDetails(toolCallId: string, details: unknown, runnin
   return [...finished, ...live]
 }
 
-/** Every foreground child of this connection's tool runs. */
-export function rowsFromToolRuns(runs: Record<string, ToolRun>): SubagentRow[] {
-  return Object.entries(runs).flatMap(([toolCallId, run]) => rowsFromToolDetails(toolCallId, run.result?.details, run.running))
-}
-
-/** The roster's rows for the current sources: background first, then foreground. */
-export function currentRows(runs: Record<string, ToolRun>, widgets: Record<string, string[]>): SubagentRow[] {
-  return [...rowsFromAsyncWidget(widgets[ASYNC_WIDGET_KEY]), ...rowsFromToolRuns(runs)]
-}
-
 const SUBAGENT_TOOL = "subagent"
-const ASYNC_WIDGET_TYPE = `widget/${ASYNC_WIDGET_KEY}`
+const ASYNC_WIDGET_TYPE = "widget/subagent-async"
 
 /** The `details` of a tool result's output, sent as Pi's result JSON `{content, details}`. */
 function toolResultDetails(output: string): unknown {
@@ -270,9 +257,50 @@ export function formatCost(cost: MaybeKnown): string {
   return formatKnown(cost, (known) => `$${known < 0.01 ? known.toFixed(4) : known.toFixed(2)}`)
 }
 
-/** The `/subagents-inspect-rpc` command line for `requestId` and a row's target. */
-export function inspectCommand(requestId: string, target: NonNullable<SubagentRow["inspect"]>): string {
-  return ["/subagents-inspect-rpc", requestId, target.asyncId, target.childId].filter(Boolean).join(" ")
+export const INSPECT_COMMAND = "subagents-inspect-rpc"
+
+/** The arguments of `/subagents-inspect-rpc` for `requestId` and a row's target. */
+export function inspectCommandArgs(requestId: string, target: NonNullable<SubagentRow["inspect"]>): string {
+  return [requestId, target.asyncId, target.childId].filter(Boolean).join(" ")
+}
+
+const INSPECT_WIDGET_TYPE = "widget/subagent-inspect"
+
+/** The inspect reply for `requestId` among a thread's `widget/subagent-inspect` items, null until it arrived. */
+export function inspectReplyInItems(items: readonly ThreadItem[], requestId: string): InspectReply | null {
+  for (const item of items) {
+    if (item.kind !== "harness" || item.harness !== "pi" || item.type !== INSPECT_WIDGET_TYPE) continue
+    const reply = parseInspectReply(widgetLines(item.payload))
+    if (reply?.requestId === requestId) return reply
+  }
+  return null
+}
+
+/** Messages a harness child's detail shows: its latest ones, like the extension's transcript window. */
+const CHILD_THREAD_WINDOW = 20
+const TOOL_ARGS_PREVIEW_CHARS = 200
+
+type InspectMessage = NonNullable<InspectReply["messages"]>[number]
+
+function inspectMessageOf(item: ThreadItem): InspectMessage[] {
+  switch (item.kind) {
+    case "user":
+    case "assistant":
+      return item.text ? [{ role: item.kind, kind: "text", text: item.text }] : []
+    case "toolCall":
+      return [{ role: "tool", kind: "toolCall", name: item.toolName, text: JSON.stringify(item.args).slice(0, TOOL_ARGS_PREVIEW_CHARS), isError: item.result?.isError }]
+    default:
+      return []
+  }
+}
+
+/** A harness child's task (its first user message) and latest messages, read from its own thread's items. */
+export function inspectReplyFromThreadItems(childThreadId: string, items: readonly ThreadItem[]): InspectReply {
+  const taskIndex = items.findIndex((item) => item.kind === "user")
+  const taskItem = items[taskIndex]
+  const task = taskItem?.kind === "user" ? taskItem.text : undefined
+  const messages = items.filter((_, index) => index !== taskIndex).flatMap(inspectMessageOf).slice(-CHILD_THREAD_WINDOW)
+  return { requestId: childThreadId, task, messages }
 }
 
 /** The inspect reply a `subagent-inspect` widget carries, null for any other lines. */

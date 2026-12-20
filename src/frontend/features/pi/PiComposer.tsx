@@ -16,7 +16,17 @@ import { fetchPiFiles, pastePiVideo, type PiFileScope } from "@/lib/backend/api"
 import type { Attachment } from "@/lib/domain/types"
 import { commandNames, composerAction, piCompletions, type ComposerAction } from "./composerInput"
 import type { ExtensionDialog, ImageContent, PiCommand } from "./types"
-import type { Notice, QueueMode } from "./liveSession"
+
+export interface Notice {
+  id: string
+  text: string
+  tone: "info" | "warning" | "error"
+  /** A button after the text, e.g. "Open here". */
+  action?: { label: string; run: () => void; disabled?: boolean }
+}
+
+/** How a message sent while a run streams is queued: delivered after the current tool calls, or once the run ends (F4). */
+export type QueueMode = "steer" | "followUp"
 
 /** The composer sends images (Pi image blocks) and videos (a mention), nothing else. */
 const acceptsFile = (file: File) => file.type.startsWith("image/") || file.type.startsWith("video/")

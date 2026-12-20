@@ -23,54 +23,47 @@ Provides:
 ## Imported by
 
 - [`src/frontend/features/pi/FactoryTool.tsx`](FactoryTool.tsx.md)
-- [`src/frontend/features/pi/FoldedContext.tsx`](FoldedContext.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](PiTopBar.tsx.md)
-- [`src/frontend/features/pi/PiTranscript.tsx`](PiTranscript.tsx.md)
 - [`src/frontend/features/pi/PrunedContext.tsx`](PrunedContext.tsx.md)
 - [`src/frontend/features/pi/ShellNotices.tsx`](ShellNotices.tsx.md)
 - [`src/frontend/features/pi/SubagentMessages.tsx`](SubagentMessages.tsx.md)
-- [`src/frontend/features/pi/SubagentRoster.tsx`](SubagentRoster.tsx.md)
+- [`src/frontend/features/pi/ThreadTranscript.tsx`](ThreadTranscript.tsx.md)
+- [`src/frontend/features/pi/ThreadView.tsx`](ThreadView.tsx.md)
 - [`src/frontend/features/pi/VideoPreview.tsx`](VideoPreview.tsx.md)
 - [`src/frontend/features/pi/composerInput.ts`](composerInput.ts.md)
-- [`src/frontend/features/pi/liveSession.ts`](liveSession.ts.md)
-- [`src/frontend/features/pi/outbox.ts`](outbox.ts.md)
-- [`src/frontend/features/pi/protocol.ts`](protocol.ts.md)
 - [`src/frontend/features/pi/renderers.ts`](renderers.ts.md)
-- [`src/frontend/features/pi/subagents.ts`](subagents.ts.md)
-- [`src/frontend/features/pi/toolImages.ts`](toolImages.ts.md)
-- [`src/frontend/features/pi/transcript.ts`](transcript.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CustomMessage`](#interface-CustomMessage) | interface | ×8 | ×22 | `details` is the sending extension's own data for its renderer, never sent to the model. | `src/frontend/features/pi/types.ts:51` |
-| [`ToolRun`](../conversation/tools/types.ts.md#interface-ToolRun) | re-export | ×7 | ×31 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:11` |
-| [`ImageContent`](../conversation/tools/types.ts.md#interface-ImageContent) | re-export | ×6 | ×11 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:11` |
-| [`AgentMessage`](#interface-AgentMessage) | type | ×5 | ×34 |  | `src/frontend/features/pi/types.ts:54-61` |
-| [`PiCommand`](#interface-PiCommand) | interface | ×5 | ×8 | `get_commands` row: extension command, prompt template or skill (`skill:&lt;name>`). | `src/frontend/features/pi/types.ts:64` |
-| [`PiModel`](#interface-PiModel) | interface | ×4 | ×13 |  | `src/frontend/features/pi/types.ts:66` |
-| [`AssistantMessage`](#interface-AssistantMessage) | interface | ×3 | ×13 |  | `src/frontend/features/pi/types.ts:28-37` |
-| [`UserMessage`](#interface-UserMessage) | interface | ×3 | ×4 |  | `src/frontend/features/pi/types.ts:26` |
+| [`CustomMessage`](#interface-CustomMessage) | interface | ×6 | ×16 | `details` is the sending extension's own data for its renderer, never sent to the model. | `src/frontend/features/pi/types.ts:51` |
+| [`PiCommand`](#interface-PiCommand) | interface | ×4 | ×9 | `get_commands` row: extension command, prompt template or skill (`skill:&lt;name>`). | `src/frontend/features/pi/types.ts:64` |
+| [`AgentMessage`](#interface-AgentMessage) | type | ×3 | ×6 |  | `src/frontend/features/pi/types.ts:54-61` |
+| [`AssistantMessage`](#interface-AssistantMessage) | interface | ×2 | ×2 |  | `src/frontend/features/pi/types.ts:28-37` |
 | [`ExtensionDialog`](#interface-ExtensionDialog) | type | ×2 | ×3 | An `extension_ui_request` dialog that blocks pi until answered (`select`, `confirm`, `input`, `editor`). | `src/frontend/features/pi/types.ts:79-83` |
-| [`PiState`](#interface-PiState) | interface | ×2 | ×4 | `get_state` data. | `src/frontend/features/pi/types.ts:69-76` |
-| [`TextContent`](../conversation/tools/types.ts.md#interface-TextContent) | re-export | ×2 | ×4 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:11` |
-| [`ToolResultMessage`](#interface-ToolResultMessage) | interface | ×2 | ×5 |  | `src/frontend/features/pi/types.ts:39-47` |
-| [`AssistantBlock`](#interface-AssistantBlock) | type | ×1 | ×3 |  | `src/frontend/features/pi/types.ts:15` |
-| [`BashExecutionMessage`](#interface-BashExecutionMessage) | interface | ×1 | ×3 |  | `src/frontend/features/pi/types.ts:49` |
-| [`CompactionSummaryMessage`](#interface-CompactionSummaryMessage) | interface | ×1 | ×1 |  | `src/frontend/features/pi/types.ts:52` |
+| [`PiModel`](#interface-PiModel) | interface | ×2 | ×7 |  | `src/frontend/features/pi/types.ts:66` |
+| [`ToolResultMessage`](#interface-ToolResultMessage) | interface | ×2 | ×2 |  | `src/frontend/features/pi/types.ts:39-47` |
+| [`ToolRun`](../conversation/tools/types.ts.md#interface-ToolRun) | re-export | ×2 | ×4 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:11` |
+| [`ImageContent`](../conversation/tools/types.ts.md#interface-ImageContent) | re-export | ×1 | ×2 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:11` |
+| [`TextContent`](../conversation/tools/types.ts.md#interface-TextContent) | re-export | ×1 | ×1 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:11` |
 | [`ToolCall`](../conversation/tools/types.ts.md#interface-ToolCall) | re-export | ×1 | ×1 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:11` |
-| [`ToolImage`](../conversation/tools/types.ts.md#interface-ToolImage) | re-export | ×1 | ×4 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:11` |
-| [`isDialogRequest`](#interface-isDialogRequest) | function | ×1 | ×2 | Whether `record` is an `extension_ui_request` that opens a dialog. | `src/frontend/features/pi/types.ts:88-90` |
+| [`AssistantBlock`](#interface-AssistantBlock) | type | ×0 | ×0 |  | `src/frontend/features/pi/types.ts:15` |
+| [`BashExecutionMessage`](#interface-BashExecutionMessage) | interface | ×0 | ×0 |  | `src/frontend/features/pi/types.ts:49` |
+| [`CompactionSummaryMessage`](#interface-CompactionSummaryMessage) | interface | ×0 | ×0 |  | `src/frontend/features/pi/types.ts:52` |
 | [`MediaImage`](../conversation/tools/types.ts.md#interface-MediaImage) | re-export | ×0 | ×0 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:11` |
+| [`PiState`](#interface-PiState) | interface | ×0 | ×0 | `get_state` data. | `src/frontend/features/pi/types.ts:69-76` |
 | [`ThinkingContent`](#interface-ThinkingContent) | interface | ×0 | ×0 |  | `src/frontend/features/pi/types.ts:13` |
+| [`ToolImage`](../conversation/tools/types.ts.md#interface-ToolImage) | re-export | ×0 | ×0 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:11` |
 | [`Usage`](#interface-Usage) | interface | ×0 | ×0 |  | `src/frontend/features/pi/types.ts:17-24` |
+| [`UserMessage`](#interface-UserMessage) | interface | ×0 | ×0 |  | `src/frontend/features/pi/types.ts:26` |
+| [`isDialogRequest`](#interface-isDialogRequest) | function | ×0 | ×0 | Whether `record` is an `extension_ui_request` that opens a dialog. | `src/frontend/features/pi/types.ts:88-90` |
 
 <a id="interface-CustomMessage"></a>
 
-**`CustomMessage`** · `src/frontend/features/pi/types.ts:51` · interface · ×8 files · ×22 uses
+**`CustomMessage`** · `src/frontend/features/pi/types.ts:51` · interface · ×6 files · ×16 uses
 
 ```ts
 export interface CustomMessage
@@ -78,29 +71,9 @@ export interface CustomMessage
 
 `details` is the sending extension's own data for its renderer, never sent to the model.
 
-<a id="interface-ToolRun"></a>
-
-**`ToolRun`** · `src/frontend/features/pi/types.ts:11` · re-export · ×7 files · ×31 uses
-
-Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-ToolRun)
-
-<a id="interface-ImageContent"></a>
-
-**`ImageContent`** · `src/frontend/features/pi/types.ts:11` · re-export · ×6 files · ×11 uses
-
-Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-ImageContent)
-
-<a id="interface-AgentMessage"></a>
-
-**`AgentMessage`** · `src/frontend/features/pi/types.ts:54-61` · type · ×5 files · ×34 uses
-
-```ts
-export type AgentMessage
-```
-
 <a id="interface-PiCommand"></a>
 
-**`PiCommand`** · `src/frontend/features/pi/types.ts:64` · interface · ×5 files · ×8 uses
+**`PiCommand`** · `src/frontend/features/pi/types.ts:64` · interface · ×4 files · ×9 uses
 
 ```ts
 export interface PiCommand
@@ -108,28 +81,20 @@ export interface PiCommand
 
 `get_commands` row: extension command, prompt template or skill (`skill:<name>`).
 
-<a id="interface-PiModel"></a>
+<a id="interface-AgentMessage"></a>
 
-**`PiModel`** · `src/frontend/features/pi/types.ts:66` · interface · ×4 files · ×13 uses
+**`AgentMessage`** · `src/frontend/features/pi/types.ts:54-61` · type · ×3 files · ×6 uses
 
 ```ts
-export interface PiModel
+export type AgentMessage
 ```
 
 <a id="interface-AssistantMessage"></a>
 
-**`AssistantMessage`** · `src/frontend/features/pi/types.ts:28-37` · interface · ×3 files · ×13 uses
+**`AssistantMessage`** · `src/frontend/features/pi/types.ts:28-37` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface AssistantMessage
-```
-
-<a id="interface-UserMessage"></a>
-
-**`UserMessage`** · `src/frontend/features/pi/types.ts:26` · interface · ×3 files · ×4 uses
-
-```ts
-export interface UserMessage
 ```
 
 <a id="interface-ExtensionDialog"></a>
@@ -142,53 +107,39 @@ export type ExtensionDialog
 
 An `extension_ui_request` dialog that blocks pi until answered (`select`, `confirm`, `input`, `editor`).
 
-<a id="interface-PiState"></a>
+<a id="interface-PiModel"></a>
 
-**`PiState`** · `src/frontend/features/pi/types.ts:69-76` · interface · ×2 files · ×4 uses
+**`PiModel`** · `src/frontend/features/pi/types.ts:66` · interface · ×2 files · ×7 uses
 
 ```ts
-export interface PiState
+export interface PiModel
 ```
-
-`get_state` data.
-
-<a id="interface-TextContent"></a>
-
-**`TextContent`** · `src/frontend/features/pi/types.ts:11` · re-export · ×2 files · ×4 uses
-
-Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-TextContent)
 
 <a id="interface-ToolResultMessage"></a>
 
-**`ToolResultMessage`** · `src/frontend/features/pi/types.ts:39-47` · interface · ×2 files · ×5 uses
+**`ToolResultMessage`** · `src/frontend/features/pi/types.ts:39-47` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface ToolResultMessage
 ```
 
-<a id="interface-AssistantBlock"></a>
+<a id="interface-ToolRun"></a>
 
-**`AssistantBlock`** · `src/frontend/features/pi/types.ts:15` · type · ×1 files · ×3 uses
+**`ToolRun`** · `src/frontend/features/pi/types.ts:11` · re-export · ×2 files · ×4 uses
 
-```ts
-export type AssistantBlock
-```
+Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-ToolRun)
 
-<a id="interface-BashExecutionMessage"></a>
+<a id="interface-ImageContent"></a>
 
-**`BashExecutionMessage`** · `src/frontend/features/pi/types.ts:49` · interface · ×1 files · ×3 uses
+**`ImageContent`** · `src/frontend/features/pi/types.ts:11` · re-export · ×1 files · ×2 uses
 
-```ts
-export interface BashExecutionMessage
-```
+Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-ImageContent)
 
-<a id="interface-CompactionSummaryMessage"></a>
+<a id="interface-TextContent"></a>
 
-**`CompactionSummaryMessage`** · `src/frontend/features/pi/types.ts:52` · interface · ×1 files · ×1 uses
+**`TextContent`** · `src/frontend/features/pi/types.ts:11` · re-export · ×1 files · ×1 uses
 
-```ts
-export interface CompactionSummaryMessage
-```
+Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-TextContent)
 
 <a id="interface-ToolCall"></a>
 
@@ -196,27 +147,45 @@ export interface CompactionSummaryMessage
 
 Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-ToolCall)
 
-<a id="interface-ToolImage"></a>
+<a id="interface-AssistantBlock"></a>
 
-**`ToolImage`** · `src/frontend/features/pi/types.ts:11` · re-export · ×1 files · ×4 uses
-
-Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-ToolImage)
-
-<a id="interface-isDialogRequest"></a>
-
-**`isDialogRequest`** · `src/frontend/features/pi/types.ts:88-90` · function · ×1 files · ×2 uses
+**`AssistantBlock`** · `src/frontend/features/pi/types.ts:15` · type · ×0 files · ×0 uses
 
 ```ts
-export function isDialogRequest(record: { type: string; method?: unknown }): record is { type: "extension_ui_request" } & ExtensionDialog
+export type AssistantBlock
 ```
 
-Whether `record` is an `extension_ui_request` that opens a dialog.
+<a id="interface-BashExecutionMessage"></a>
+
+**`BashExecutionMessage`** · `src/frontend/features/pi/types.ts:49` · interface · ×0 files · ×0 uses
+
+```ts
+export interface BashExecutionMessage
+```
+
+<a id="interface-CompactionSummaryMessage"></a>
+
+**`CompactionSummaryMessage`** · `src/frontend/features/pi/types.ts:52` · interface · ×0 files · ×0 uses
+
+```ts
+export interface CompactionSummaryMessage
+```
 
 <a id="interface-MediaImage"></a>
 
 **`MediaImage`** · `src/frontend/features/pi/types.ts:11` · re-export · ×0 files · ×0 uses
 
 Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-MediaImage)
+
+<a id="interface-PiState"></a>
+
+**`PiState`** · `src/frontend/features/pi/types.ts:69-76` · interface · ×0 files · ×0 uses
+
+```ts
+export interface PiState
+```
+
+`get_state` data.
 
 <a id="interface-ThinkingContent"></a>
 
@@ -226,6 +195,12 @@ Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation
 export interface ThinkingContent
 ```
 
+<a id="interface-ToolImage"></a>
+
+**`ToolImage`** · `src/frontend/features/pi/types.ts:11` · re-export · ×0 files · ×0 uses
+
+Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-ToolImage)
+
 <a id="interface-Usage"></a>
 
 **`Usage`** · `src/frontend/features/pi/types.ts:17-24` · interface · ×0 files · ×0 uses
@@ -233,3 +208,21 @@ export interface ThinkingContent
 ```ts
 export interface Usage
 ```
+
+<a id="interface-UserMessage"></a>
+
+**`UserMessage`** · `src/frontend/features/pi/types.ts:26` · interface · ×0 files · ×0 uses
+
+```ts
+export interface UserMessage
+```
+
+<a id="interface-isDialogRequest"></a>
+
+**`isDialogRequest`** · `src/frontend/features/pi/types.ts:88-90` · function · ×0 files · ×0 uses
+
+```ts
+export function isDialogRequest(record: { type: string; method?: unknown }): record is { type: "extension_ui_request" } & ExtensionDialog
+```
+
+Whether `record` is an `extension_ui_request` that opens a dialog.

@@ -6,7 +6,8 @@
 - Ownership: a new thread is registered to the user (`lib.thread_owners`) before it is linked or answered; a linked
   id the user does not own is treated like a thread the engine lost
 - Pi session ids linked before chats were threads are carried over: each becomes the thread imported from its session
-  file (`lib.thread_imports`, found through pi-host's session list), imported on demand when none was yet
+  file (`lib.thread_imports.import_session_file`, found through `lib.pi_session_files`), imported on demand when none
+  was yet; a file the engine refuses stays linked by its session id
 - Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down); no link changes before the engine answered
 """
 
@@ -33,7 +34,7 @@ from backend.routes.deps import (
     resolve_allowed,
 )
 import config
-from lib import document_service, engine, latex, latex_templates, pi_host
+from lib import document_service, engine, latex, latex_templates, pi_session_files, thread_imports
 from lib.asset_store import AssetStore
 from lib.async_utils import KeyedLocks
 from lib.attachments import sync_pdf
@@ -43,7 +44,7 @@ from lib.document_service import DocumentNameConflict, DocumentNotFound, Relocat
 from lib.file_roots import FileRoots
 from lib.project_store import ProjectStore
 from lib.storage_namespace import MINERU, NOTE, PDFS, library_markdown, library_pdf, pdf_stem
-from lib.thread_imports import DuplicateImport, ImportedThread, ThreadImports
+from lib.thread_imports import ThreadImports
 from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.workbench import Kind, document_folder, kind_directory, kind_of, new_folder, suffix_of
 from lib.workbench.links import Link, SessionLinks
@@ -416,19 +417,23 @@ def _prepare_chat(path: str, docs: DataStore, roots: FileRoots, assets: AssetSto
     return chat, pdf_text
 
 
+# The interactive roots: the live and the archived Pi sessions.
+INTERACTIVE_SESSION_ROOTS = pi_session_files.SESSION_ROOTS[:2]
+
+
 async def _carried_over(key: str, link: Link, links: SessionLinks, owners: ThreadOwners, imports: ThreadImports) -> Link:
     """*link* with every Pi session id stored before chats were threads replaced by the thread imported from that
-    session's file, stored so. An id that is no Pi session pi-host knows, or whose import fails, stays as it is."""
+    session's file, stored so. An id that is no Pi session file, or whose import fails, stays as it is."""
     owned = set(await asyncio.to_thread(owners.owned))
     unowned = [linked_id for linked_id in link.sessions if linked_id not in owned]
     if not unowned:
         return link
-    session_files = await _pi_session_files()
     renamed: dict[str, str] = {}
     for session_id in unowned:
-        if session_id not in session_files:
+        session_file = await asyncio.to_thread(pi_session_files.find_session_file, session_id, INTERACTIVE_SESSION_ROOTS)
+        if session_file is None:
             continue
-        thread_id = await _imported_thread(session_files[session_id], owners, imports)
+        thread_id = await _imported_thread(session_file, owners, imports)
         if thread_id is not None:
             renamed[session_id] = thread_id
     if not renamed:
@@ -436,43 +441,14 @@ async def _carried_over(key: str, link: Link, links: SessionLinks, owners: Threa
     return await asyncio.to_thread(links.rename, key, renamed)
 
 
-async def _pi_session_files() -> dict[str, Path]:
-    """The file of every Pi session pi-host lists, archived ones included, by session id."""
-    listed = await asyncio.gather(pi_host.list_sessions(None, archived=False), pi_host.list_sessions(None, archived=True))
-    return {session.session_id: Path(session.session_path) for sessions in listed for session in sessions}
-
-
 async def _imported_thread(session_file: Path, owners: ThreadOwners, imports: ThreadImports) -> str | None:
-    """The user's thread imported from the Pi *session_file*, imported now when it was not yet (contract
-    imported-threads); None when the engine refuses the import or the thread is another user's."""
-    recorded = await asyncio.to_thread(imports.by_path, session_file)
+    """The user's continuable thread imported from the Pi *session_file*, imported now when it was not yet; None when
+    the engine refuses the file (nothing is recorded then), the import is read-only or the thread is another user's."""
     try:
-        if recorded is None:
-            return await _import(session_file, owners, imports)
-        await asyncio.to_thread(owners.require, recorded.thread_id)
+        imported = await thread_imports.import_session_file(session_file, owners, imports, is_read_only_when_refused=False)
     except (engine.EngineRejected, ThreadNotOwned):
         return None
-    return recorded.thread_id
-
-
-async def _import(session_file: Path, owners: ThreadOwners, imports: ThreadImports) -> str:
-    """Import the Pi *session_file* as a continuable thread, registered to the user, then recorded with the end of the
-    engine's projection of its history."""
-    thread = await engine.import_session(session_file)
-    await asyncio.to_thread(owners.register, thread.thread_id)
-    projected_history = await engine.items(thread.thread_id)
-    history_end_item_id = projected_history[-1].get("id") if projected_history else None
-    imported = ImportedThread(
-        thread_id=thread.thread_id,
-        source="pi",
-        path=session_file,
-        continuable=True,
-        history_end_item_id=history_end_item_id if isinstance(history_end_item_id, str) else None,
-    )
-    # The engine imports a file once, so a concurrent open recording the same import first recorded this thread.
-    with suppress(DuplicateImport):
-        await asyncio.to_thread(imports.record, imported)
-    return thread.thread_id
+    return imported.thread_id if imported.continuable else None
 
 
 async def _resumable(thread_id: str, owners: ThreadOwners) -> engine.ThreadSummary | None:

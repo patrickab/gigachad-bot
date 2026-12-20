@@ -4,12 +4,12 @@ import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { narrowBrainstorm, type Brainstorm, type BrainstormRef } from "@/lib/domain/brainstorm"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
-const socket = vi.hoisted(() => ({ observers: [] as { onHostEvent: (event: { type: string; sessionPaths?: unknown }) => void }[] }))
+const changes = vi.hoisted(() => ({ listeners: [] as (() => void)[] }))
 
 vi.mock("@/lib/backend/api", () => api)
-vi.mock("@/features/pi/piSocket", () => ({
-  observePiSocket: (observer: (typeof socket.observers)[number]) => {
-    socket.observers.push(observer)
+vi.mock("@/lib/backend/factoryChanges", () => ({
+  observeFactoryChanges: (listener: () => void) => {
+    changes.listeners.push(listener)
     return () => {}
   },
 }))
@@ -24,7 +24,7 @@ const brainstormReads = () => api.callFactory.mock.calls.filter(([action]) => ac
 
 afterEach(() => {
   api.callFactory.mockReset()
-  socket.observers.length = 0
+  changes.listeners.length = 0
   vi.restoreAllMocks()
 })
 
@@ -35,7 +35,7 @@ describe("useBrainstorm", () => {
     const { result } = renderHook(() => useBrainstorm(REF))
     await waitFor(() => expect(result.current.brainstorm).toEqual(BRAINSTORM))
 
-    act(() => socket.observers[0].onHostEvent({ type: "sessions_changed", sessionPaths: ["/home/u/.factory/factory/tasks/t1.json"] }))
+    act(() => changes.listeners[0]())
     await waitFor(() => expect(errors).toHaveBeenCalled())
     expect(brainstormReads()).toHaveLength(2)
     expect(brainstormReads()[1][1]).toEqual({ repo: REF.repo })
@@ -80,9 +80,8 @@ describe("useBrainstorm", () => {
     const slowReads: ((brainstorm: Brainstorm) => void)[] = []
     api.callFactory.mockImplementation(() => new Promise((resolve) => { slowReads.push(resolve) }))
     const { result } = renderHook(() => useBrainstorm(REF))
-    const notice = { type: "sessions_changed", sessionPaths: ["/home/u/.factory/factory/tasks/t1.json"] }
     act(() => {
-      for (let index = 0; index < 3; index += 1) socket.observers[0].onHostEvent(notice)
+      for (let index = 0; index < 3; index += 1) changes.listeners[0]()
     })
     expect(brainstormReads()).toHaveLength(1)
 
@@ -105,7 +104,7 @@ describe("useBrainstorm", () => {
     const { result } = renderHook(() => useBrainstorm(REF))
     await waitFor(() => expect(result.current.brainstorm).toEqual(BRAINSTORM))
 
-    act(() => socket.observers[0].onHostEvent({ type: "sessions_changed", sessionPaths: ["/home/u/.factory/factory/tasks/t1.json"] }))
+    act(() => changes.listeners[0]())
     await waitFor(() => expect(result.current.readError).toBe(problem))
     expect(result.current.brainstorm).toEqual(BRAINSTORM)
   })

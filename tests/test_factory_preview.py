@@ -5,10 +5,9 @@
 - State goes to a scratch `XDG_STATE_HOME`, ports come from a few free ones instead of 8100-8199, and whatever a test
   leaves running is stopped after it
 - The database tests need the test database (`POSTGRES_TEST_DATABASE_URL`), without one they skip; the routes find
-  the task on a fake pi-host's `tasks.get`
+  the task on a fake `lib.factory_cli.factory_call`'s `tasks.get`
 """
 
-import json
 import os
 from pathlib import Path
 import shutil
@@ -21,14 +20,13 @@ import urllib.request
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
-import httpx
 import psycopg
 import pytest
 import yaml
 
 from backend.identity import get_request_identity
 from backend.routes.factory_preview import router
-from lib import factory_preview, pi_host
+from lib import factory_cli, factory_preview
 from lib.factory_preview import Preview, PreviewError, PreviewNotConfigured, get_preview, start_preview, stop_preview
 from lib.factory_task_code import FactoryTaskRef
 from tests.conftest import git, is_running, request_identity, requires_proc, route_client, still_running
@@ -293,25 +291,19 @@ PLAIN_ID = "0d1e2f3a-4d5e-4f60-8a7b-9c0d1e2f3a4b"
 
 @pytest.fixture
 def tasks(tmp_path, monkeypatch) -> dict[str, FactoryTaskRef]:
-    """The core's tasks behind a fake pi-host `tasks.get` (by id prefix, like the core)."""
-    token = tmp_path / "pi-host.token"
-    token.write_text("secret-token\n")
-    monkeypatch.setenv("PI_HOST_TOKEN_FILE", str(token))
+    """The core's tasks behind a fake `factory_call`'s `tasks.get` (by id prefix, like the core)."""
     known: dict[str, FactoryTaskRef] = {}
 
-    def handle(request: httpx.Request) -> httpx.Response:
-        body = json.loads(request.content)
-        assert request.url.path == "/factory/call"
-        if body["action"] == "tasks.timeline":
-            return httpx.Response(200, json={"result": {"entries": [{"kind": "task", "data": {"mainBranch": "main"}}]}})
-        assert body["action"] == "tasks.get"
-        task = next((task for task_id, task in known.items() if task_id.startswith(body["params"]["id"])), None)
+    async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> dict[str, Any]:
+        if action == "tasks.timeline":
+            return {"entries": [{"kind": "task", "data": {"mainBranch": "main"}}]}
+        assert action == "tasks.get"
+        task = next((task for task_id, task in known.items() if task_id.startswith(params["id"])), None)
         if task is None:
-            return httpx.Response(404, json={"error": "not_found", "message": "no task has that id"})
-        view = {"id": task.id, "repo": task.repo, "worktree": task.worktree, "branch": "task", "state": "running", "running": False}
-        return httpx.Response(200, json={"result": view})
+            raise factory_cli.FactoryCallError("not_found", "no task has that id")
+        return {"id": task.id, "repo": task.repo, "worktree": task.worktree, "branch": "task", "state": "running", "running": False}
 
-    monkeypatch.setattr(pi_host, "_transport", httpx.MockTransport(handle))
+    monkeypatch.setattr(factory_cli, "factory_call", factory_call)
     return known
 
 

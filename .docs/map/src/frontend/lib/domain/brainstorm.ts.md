@@ -45,7 +45,6 @@ The factory's brainstorm as `brainstorm.get {repo}` and `waves.list`'s `brainsto
 | [`BrainstormQuestion`](#interface-BrainstormQuestion) | type | ×1 | ×1 |  | `src/frontend/lib/domain/brainstorm.ts:51` |
 | [`DIFF_RECORDS`](#interface-DIFF_RECORDS) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/brainstorm.ts:84` |
 | [`EDITABLE_FIELDS`](#interface-EDITABLE_FIELDS) | constant | ×1 | ×3 | The one table of what a card edits: its title field and its text fields. | `src/frontend/lib/domain/brainstorm.ts:101-114` |
-| [`concernsBrainstorm`](#interface-concernsBrainstorm) | function | ×1 | ×1 | Whether a pi-host `sessions_changed` notice may concern the brainstorm store `store`: a path under `/&lt;store>/run/`, or… | `src/frontend/lib/domain/brainstorm.ts:117-123` |
 | [`BrainstormDiffDetails`](#interface-BrainstormDiffDetails) | interface | ×0 | ×0 | `details` of a `brainstorm-diff` message; its content is the rendered text. | `src/frontend/lib/domain/brainstorm.ts:86` |
 | [`BrainstormStatus`](#interface-BrainstormStatus) | type | ×0 | ×0 | A graph node's status. "cancelled": a plan whose factory plans had waves, all cancelled, none landed; or a… | `src/frontend/lib/domain/brainstorm.ts:61` |
 | [`EditableFields`](#interface-EditableFields) | type | ×0 | ×0 |  | `src/frontend/lib/domain/brainstorm.ts:96` |
@@ -202,16 +201,6 @@ export const EDITABLE_FIELDS: EditableFields
 ```
 
 The one table of what a card edits: its title field and its text fields.
-
-<a id="interface-concernsBrainstorm"></a>
-
-**`concernsBrainstorm`** · `src/frontend/lib/domain/brainstorm.ts:117-123` · function · ×1 files · ×1 uses
-
-```ts
-export function concernsBrainstorm(event: { type: string; sessionPaths?: unknown }, store: string): boolean
-```
-
-Whether a pi-host `sessions_changed` notice may concern the brainstorm store `store`: a path under `/<store>/run/`, or no paths (unknown).
 
 <a id="interface-BrainstormDiffDetails"></a>
 

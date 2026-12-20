@@ -1,6 +1,6 @@
 # `src/frontend/app/_components/AppShell.tsx`
 
-?
+The app's shell: the providers around the tabs, the tab manager with its chrome, and app-wide watchers.
 
 ## Directory
 
@@ -29,8 +29,8 @@
 - [`src/frontend/features/navigation/tabs.ts`](../../features/navigation/tabs.ts.md)
 - [`src/frontend/features/notebook/useKernelShutdown.ts`](../../features/notebook/useKernelShutdown.ts.md)
 - [`src/frontend/features/pi/notifications.ts`](../../features/pi/notifications.ts.md)
-- [`src/frontend/features/pi/sessionStore.ts`](../../features/pi/sessionStore.ts.md)
 - [`src/frontend/features/projects/LazyProjectDashboard.ts`](../../features/projects/LazyProjectDashboard.ts.md)
+- [`src/frontend/features/threads/threadSessions.ts`](../../features/threads/threadSessions.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/lib/backend/fileEvents.ts`](../../lib/backend/fileEvents.ts.md)
 - [`src/frontend/lib/backend/resources.ts`](../../lib/backend/resources.ts.md)
@@ -45,11 +45,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 | Keep project navigation and memory shared while each tab retains its own workspace. | `src/frontend/app/_components/AppShell.tsx:39-195` |
+| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 | Keep project navigation and memory shared while each tab retains its own workspace. | `src/frontend/app/_components/AppShell.tsx:42-196` |
 
 <a id="interface-AppShell"></a>
 
-**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:39-195` · function · ×1 files · ×1 uses
+**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:42-196` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AppShell()

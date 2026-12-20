@@ -1,3 +1,8 @@
+// The `/btw` side-question panel, drawn as a pinned tab of the tab's file panel (`PinnedPanel`, a portal).
+// - Pure view: the threads come from `btw.ts` (a thread's side-question forks), `actions` act on them; the newest
+//   thread is the current one, older ones are collapsed
+// - The follow-up input is disabled while the current thread streams; Escape closes (dismisses) it
+// - Used by `useThreadSideQuestion.tsx`
 "use client"
 
 import { useState } from "react"
@@ -72,7 +77,8 @@ export function BtwTab({ threads, actions, fileLinks }: { threads: BtwThread[]; 
 
 /**
  * The `/btw` side questions: the newest thread (question, streaming answer, follow-ups, a follow-up input,
- * Stop while it streams, close to dismiss it), older ones collapsed. A thin client of the `btw` extension's state.
+ * Stop while it streams, close to dismiss it), older ones collapsed. Draws what `btw.ts` reads from a thread's
+ * side-question forks; `actions` act on them.
  */
 export function BtwPanel({ threads, actions, fileLinks }: { threads: BtwThread[]; actions: BtwActions; fileLinks?: FileLinks }) {
   if (threads.length === 0) return null

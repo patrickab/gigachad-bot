@@ -15,7 +15,7 @@ GigaChad Bot is a self-hosted, local-first LLM workspace for conversations, rese
 | File mount | A backend directory made available for browsing, editing, git review, and worktree selection; not a browser-local folder |
 | Canvas | An infinite drawing workspace with ink, notes, page/image frames, and document windows |
 | Architecture workspace | A project's merged LikeC4 model, editable as diagrams and `.c4` source |
-| Pi session | A coding-agent conversation run by Pi through pi-host, distinct from local model chat |
+| Pi thread | A coding-agent conversation: Pi running as an agent thread in the t3 engine, driven through pi-host's engine bridge; distinct from local model chat. Old Pi and OMP sessions become threads when opened |
 | Factory task / wave | A task is a Pi coding session that the agent-factory package drives through gates, review and merge in its own git worktree, with an optional preview. A wave is a set of tasks built on one branch, reviewed once and merged as a whole |
 | Workbench | One `.md` file or LaTeX project as Neovim beside its rendered view with a Pi chat drawer; files live on disk and the agent edits them there |
 | Learn session | A LearnHarness teaching session (probe, plan, teach, recall), host-only |
@@ -30,19 +30,19 @@ Implementation, persistence, access boundaries, contracts and failure semantics:
 - Start with `./run.sh` or the individual launchers (agents: [AGENTS.md](../AGENTS.md#dev-server)). UI at `localhost:2999`, API at `127.0.0.1:8001`. LikeC4, pi-host and the preview gate are supporting services, not alternate workspaces.
 - Startup reuses PostgreSQL credentials and data. If `POSTGRES_PASSWORD_DEV` is missing, setup asks before generating credentials and creating the database; declining stops startup without changes. Restore an existing database's original password rather than replacing it.
 - Provider credentials go in private `~/.secrets` or the environment; optional nonsecret configuration in `${XDG_CONFIG_HOME:-$HOME/.config}/gigachad-bot/env`.
-- Pi tabs need `pi` at the version `pi-host/package.json` pins on the backend's `PATH`. `run.sh` starts pi-host (`GIGACHAD_PI_HOST=0` skips it) and the factory preview gate (`GIGACHAD_FACTORY=0` skips it).
+- Pi tabs need `pi` on `PATH`, pi-host and the t3 engine. `run.sh` starts pi-host (`GIGACHAD_PI_HOST=0` skips it) and the factory preview gate (`GIGACHAD_FACTORY=0` skips it).
 - Neovim, per device: host-access identity, `nvim` on backend `PATH`, and an existing `$XDG_CONFIG_HOME/nvim` directory (default `~/.config/nvim`). Otherwise the built-in editor is used.
 - Keep production backend services private. Development launchers are not production deployment. Host-access users can trigger a production redeploy from settings. Remote inference, identity and production setup are in the runbooks indexed in [AGENTS.md](../AGENTS.md#documentation).
 - Failed startup reads show a warning; retry reloads only failed data and keeps drafts.
 
 ## Model chat and projects
 
-- Select models from providers Pi has a login or API key for, or local Ollama models; defaults and system prompts are editable and supported models expose reasoning controls. Every local-chat model, Ollama included, answers through pi-host's completion gateway; Pi coding-session tabs are separate.
+- Select models from providers Pi has a login or API key for, or local Ollama models; defaults and system prompts are editable and supported models expose reasoning controls. Every local-chat model, Ollama included, answers through pi-host's completion gateway; Pi tabs are separate.
 - Stream replies, revisit histories, branch from a message, merge branches back. A request on a dead connection is sent again (at worst a reply is generated twice); a transport failure shows in the reply.
 - Projects organize chats and artifacts, with a lightweight task board (separate from factory boards). A chat's containing project, not the selected one, determines its project memory.
 - Rename projects, learn sessions, project files and mounted files from the sidebar. Every reference follows, open tabs on all devices move, an open Neovim keeps unsaved text, a name in use is refused, a LaTeX project rebuilds. A project rename moves its chats, documents, canvases, architecture, memory and attachments to the new slug; a taken slug is refused.
 - Archive projects (and, per device, Code directories); restore from the archive list. A tab picker (Space outside text fields) searches open tabs; Delete at the search's end or Alt+W closes the highlighted tab, Alt+T opens a background tab, and the picker stays open.
-- The sidebar, the tab/chat/Pi session pickers, and the prompt editor exist once for the app and act on the tab in front; a tab keeps its own surface, chat, drafts, Save-as dialog and top bar. A chat's messages belong to its tab, a Pi session's live state to the session, so two views of one session show the same run. A streamed reply re-renders only the live turn and the readouts that show it, not the sidebar or settled turns.
+- The sidebar, the tab/chat/Pi session pickers, and the prompt editor exist once for the app and act on the tab in front; a tab keeps its own surface, chat, drafts, Save-as dialog and top bar. A chat's messages belong to its tab, a Pi thread's live state to the thread, so two views of one thread show the same run. A streamed reply re-renders only the live turn and the readouts that show it, not the sidebar or settled turns.
 - Attach uploads, mounted files, documents, architecture sources, or drawings. Toggle attachments out of context without deleting them; open them to preview or edit. Generated tool artifacts can be reused as documents; web research keeps source references.
 - Remove turns or attachments from context with undo; resource deletion has a deferred undo window.
 - Deleting a project, chat (with branches), canvas, project file or chat upload also deletes what derived from it (uploads, library PDF copy, annotation canvas) once nothing else uses it. Annotations of a mounted PDF stay while the file keeps its bytes; extracted Markdown and images are kept; mounted disk files are never deleted. Deleting a workbench document removes its whole folder from disk (undo only until the deferred delete fires).
@@ -69,7 +69,7 @@ Implementation, persistence, access boundaries, contracts and failure semantics:
 - With Neovim, a notebook opens split: Neovim holds the whole notebook as one text with a marker line per cell, beside the outputs. `:w` applies and saves; Shift+Enter runs the cell under the cursor and moves on, Ctrl+Enter runs in place. A `:w` that would undo an unseen notebook change is refused ("The notebook changed, write again"). `:q` leaves the notebook alone with a "Start Neovim" button.
 - PDFs: view pages; MinerU extraction supplies Markdown to chat (a PDF/Text switch shows it once finished; it has no sidebar row and is deleted with its PDF); image OCR transcribes text and LaTeX with the configured vision model.
 - Annotate PDFs with pen and highlighter. Annotations belong to the PDF's content: copies share them, a rename keeps them, changed bytes start empty.
-- Ask about a PDF or selected passage in a side chat: a Pi session per PDF that reads it directly with host access, otherwise an unsaved local chat grounded in the extracted text.
+- Ask about a PDF or selected passage in a side chat: a Pi thread per PDF that reads it directly with host access, otherwise an unsaved local chat grounded in the extracted text.
 - PDF library names are unique per account: another PDF with the same filename replaces the shared entry. Extraction is keyed by filename stem.
 - Study: attach extracted material, choose a tutoring prompt, ask for explanations, active-recall material, diagrams, or mind maps.
 - Tools are enabled per conversation. Web search (Brave evidence plus the selected model) for current facts; deep research (GPT-Researcher, DuckDuckGo retriever, configurable models, depth and breadth) for broad investigations, which can take minutes.
@@ -81,7 +81,7 @@ Implementation, persistence, access boundaries, contracts and failure semantics:
 - With Neovim and host access, `.md` project and mounted files and `.tex`, `.bib`, `.sty`, `.cls` files open in the workbench: Neovim, rendered view, Pi chat drawer. Otherwise they open in the regular editor; notes always do. Switch editor only, split or preview only (remembered per device).
 - A stored project document moves to disk on first open (`GIGACHAD_BASE_DIR/workbench/<kind>/<project>/<name>/`) and stays there. Mounted files are edited in place; new LaTeX documents are created on disk.
 - Markdown renders live from saved text, including Mermaid and mind-map documents. A failed LaTeX build keeps the last good PDF.
-- Visual-mode `<leader>a` quotes selected lines into the chat draft. Each chat keeps a session list shared by all devices. Workbench chats run the user's full Pi, including the cwd's `AGENTS.md`, with a short Markdown or LaTeX prompt appended.
+- Visual-mode `<leader>a` quotes selected lines into the chat draft. Each chat keeps a thread list shared by all devices. Workbench chats run the user's full Pi, including the cwd's `AGENTS.md`, with a short Markdown or LaTeX prompt appended.
 - Every text editor follows its file live: edits by an agent, terminal or another device merge into Neovim's unsaved edits or reload a clean editor. Unsaved edits on lines the incoming change touches or adjoins are replaced without notice, so save before an agent edits those lines. A save never overwrites an unseen agent edit: `:w` merges first and reports "Saved, merged with the agent's edits".
 
 ## LaTeX projects and presentations
@@ -127,12 +127,13 @@ Implementation, persistence, access boundaries, contracts and failure semantics:
 
 ## Pi tabs
 
-- Pi coding sessions open as workspace tabs. The sidebar lists sessions per repository and mount (worktrees under their main repository) with running, waiting-on-a-dialog and unread state. A session can start in any folder: Git checkouts, `~/git`, `~/dev` folders and mounted folders are offered.
-- Branch from any turn into a new session. Returned file links open under the shell's file-access policy; an extension command can open a file too (e.g. `/files`).
-- The composer supports prompts, images, abort, model/thinking selection, and `/` or `@` completion. Ctrl+Enter sends (Enter adds a line); while the agent runs, Ctrl+Enter steers and Alt+Enter queues a follow-up; Esc or Stop aborts.
-- The transcript folds agent-directed content (skills, compactions, factory notices, subagent results) into lines that open to their text. The session's subagents and declared factory waves sit above the composer.
-- From an empty chat, the composer's project selector (`None` by default; host access only) starts a Pi session: no folder is a plain chat, a folder turns the first message into a Pi session and the tab into a Pi tab. The session picker (Alt+A; host access only) lists running, recent and older sessions with full-text search.
-- Pi features require host access and a running pi-host. Runs continue while no tab shows them and across backend reloads. Old omp sessions are not shown; they stay reachable through the `omp` CLI.
+- Pi coding threads open as workspace tabs. The sidebar lists threads per repository and mount (worktrees under their main repository) with running, waiting-on-a-dialog and unread state. A thread can start in any folder: Git checkouts, `~/git`, `~/dev` folders and mounted folders are offered.
+- Branch from any turn into a new thread; edit a turn to rewind there (files included) and send the new text. Deleting a single turn and restarting Pi are gone. Returned file links open under the shell's file-access policy; `/files` opens a file the agent changed in the file panel.
+- The composer supports prompts, images, interrupt, harness/model/thinking selection, `!`/`!!` shell commands, `/btw` side questions and `/` or `@` completion. Ctrl+Enter sends (Enter adds a line); while the agent runs, Ctrl+Enter steers and Alt+Enter holds a follow-up until the turn ends; Esc or Stop interrupts and returns held follow-ups to the draft.
+- The transcript folds agent-directed content (skills, compactions, factory notices, subagent results) into lines that open to their text. The thread's subagents and declared factory waves sit above the composer. Pi extension toasts and status lines are not shown yet.
+- From an empty chat, the composer's project selector (`None` by default; host access only) starts a Pi thread: no folder is a plain chat, a folder turns the first message into a Pi thread and the tab into a Pi tab. The session picker (Alt+A; host access only) lists running, recent and older threads with full-text search.
+- Old interactive Pi and OMP sessions show in the picker and become threads when opened, continuable where the engine accepts them, read-only otherwise. Factory task sessions stay read-only transcripts in the factory views.
+- Pi features require host access, a running pi-host and the t3 engine. Runs continue while no tab shows them and across backend and pi-host restarts; the t3 engine recovers runs that its own restart interrupted.
 
 ## Agent factory
 
@@ -141,13 +142,13 @@ The agent-factory package (outside this repository) runs each task's coder, the 
 1. Open a repository's factory board (sidebar, Pi section). Without a `factory.yaml` it shows an editable draft to save, uncommitted, into the checkout; New task stays disabled until then.
 2. Set defaults: branch, merge `auto` or `review`, max rounds, review on/off, preview, and a small and a big model (easy wave tasks run on small; everything else and the reviewer on big).
 3. Create a task: title, request, optional images, optional overrides of branch, merge and models. It is tagged with your login.
-4. Follow it on the board (Working, Merging, Finished, and a Waiting block for questions, approvals, blocked or interrupted work). Waves are containers with their tasks, reviews, merge and a link to the declaring session. The task view shows the diff, round timeline with gate output and review findings, and the agent's Pi session. Comments on diff lines go out as one review message that starts a new round.
+4. Follow it on the board (Working, Merging, Finished, and a Waiting block for questions, approvals, blocked or interrupted work). Waves are containers with their tasks, reviews, merge and a link to the declaring session. The task view shows the diff, round timeline with gate output and review findings, and the agent's transcript. Comments on diff lines go out as one review message that starts a new round.
 5. Approve, answer, retry a blocked or interrupted task, cancel a running one, or write to it (a message to a resting task starts new rounds on the same branch).
 6. Start a preview from the task view when `factory.yaml` defines one; preview data starts empty. Previews run on loopback ports 8100–8199 with the development identity, reachable only through the preview gate.
 7. Delete a task: its session, worktree and branch go. A merged task's commit is reverted in the checkout first; a conflicting revert refuses the delete.
 
 - `factory.yaml` and `.factory/agents/coder.md` and `reviewer.md` come from the target's commit; the coder cannot change them.
-- Requires host access, a running pi-host and the installed `factory` CLI; without it the board says where to get it.
+- Requires host access and the installed `factory` CLI, which the backend runs; without it the board says where to get it.
 
 ## Learn mode
 
@@ -164,7 +165,7 @@ The agent-factory package (outside this repository) runs each task's coder, the 
 
 ## Access and failure limits
 
-- Pi sessions, factory, Neovim, the workbench, learn mode, production redeploy and files outside ordinary mounts require host access; other identities stay within mounted roots. Credential-store protection limits host file access outside those roots; do not mount secret directories expecting a blanket denylist. A share link is the one way past identity: its holder reaches its one resource.
+- Pi threads, factory, Neovim, the workbench, learn mode, production redeploy and files outside ordinary mounts require host access; other identities stay within mounted roots. Credential-store protection limits host file access outside those roots; do not mount secret directories expecting a blanket denylist. A share link is the one way past identity: its holder reaches its one resource.
 - Mounted trees omit ignored/internal directories. Text editing refuses non-UTF-8 data.
 - A reference is not a backup: a missing one keeps only its last snapshot. PDF extraction may lag a changed file; visual attachments do not update a sent snapshot.
 - Model/provider, OCR, research, sandbox, architecture, Pi and factory services have independent prerequisites. Unavailability, invalid upstream responses, rejected edits and failed saves stay visible, never shown as successful empty results.

@@ -1,4 +1,4 @@
-// The data of a Pi session's factory panel. Consumes the core's `waves.list {origin}`,
+// The data of a factory session's panel (a Pi session or an agent thread, by its id as the factory's origin). Consumes the core's `waves.list {origin}`,
 // provides `useSessionWaves`: the session's waves, tree (header and `now`/`plans`/`history` groups), agents, orchestrators
 // and plans as the factory answered them.
 // - Every `waves.list` answer, read or stored, passes `parseFactoryAnswer` (contract factory-answer-parser): a read that fails
@@ -8,10 +8,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { callFactory } from "@/lib/backend/api"
 import { readStorage, removeStorageUnder, writeStorage } from "@/lib/storage"
-import { concernsFactory, type FactoryAgentRow, type FactoryTree, type FactoryWaveList } from "@/lib/domain/factory"
+import { observeFactoryChanges } from "@/lib/backend/factoryChanges"
+import { type FactoryAgentRow, type FactoryTree, type FactoryWaveList } from "@/lib/domain/factory"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
-import { observePiSocket } from "./piSocket"
 
 /** The coder model of a task by task id, without its provider. */
 export type TaskModels = Record<string, string>
@@ -101,17 +101,19 @@ const NO_LIST = { waves: [], orchestrators: [], plans: [], tree: null, agents: n
 /**
  * The factory's part of session `sessionId`: the factory selects its waves and builds tree, agents, orchestrators and plans.
  *
- * - Read on mount, and again on pi-host's `sessions_changed` notice of a factory path and on a reopened socket
+ * - A null `sessionId` reads nothing and answers no list (`tree` null), e.g. a thread without an original Pi session
+ * - Read on mount, and again on the backend's factory change notice and on a reopened notice socket
  * - Until the first read answers, the answer this browser last stored for the session (`localStorage`)
  * - A failed read, or one the parser rejects, keeps the last answer and is reported in `error` and with `console.error`
  * - `models`: the coder model of each task by task id, from the launches of the answer's coder agents (`agents.rows`)
  */
-export function useSessionWaves(sessionId: string): SessionFactory {
+export function useSessionWaves(sessionId: string | null): SessionFactory {
   const [answered, setAnswered] = useState<{ sessionId: string; list: FactoryWaveList } | null>(null)
   const [error, setError] = useState<{ sessionId: string; message: string } | null>(null)
   const readRef = useRef<() => void>(() => {})
   const refresh = useCallback(() => readRef.current(), [])
   useEffect(() => {
+    if (sessionId === null) return
     let cancelled = false
     let latest = 0
     const read = () => {
@@ -140,14 +142,15 @@ export function useSessionWaves(sessionId: string): SessionFactory {
     }
     readRef.current = read
     read()
-    const stop = observePiSocket({ onHostEvent: (event) => { if (concernsFactory(event)) read() }, onOpen: read }, { hold: true })
+    const stop = observeFactoryChanges(read)
     return () => {
       cancelled = true
       stop()
     }
   }, [sessionId])
   return useMemo(() => {
-    const list = answered?.sessionId === sessionId ? answered.list : storedWaveList(sessionId)
+    const storedList = sessionId === null ? null : storedWaveList(sessionId)
+    const list = answered?.sessionId === sessionId ? answered.list : storedList
     const { waves, orchestrators, plans, tree, agents, brainstorm } = list ?? NO_LIST
     const brainstormRef = brainstorm ? { repo: brainstorm.repo, store: brainstorm.store } : null
     const models = taskModels(agents?.rows ?? [])

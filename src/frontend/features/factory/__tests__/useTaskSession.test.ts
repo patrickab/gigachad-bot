@@ -1,44 +1,101 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, renderHook } from "@testing-library/react"
-import type { PiSessionEntries } from "@/lib/backend/api"
+import type { LegacySessionItems } from "@/lib/backend/api"
 
-const api = vi.hoisted(() => ({ fetchPiSessionEntries: vi.fn<(id: string) => Promise<PiSessionEntries>>() }))
+const api = vi.hoisted(() => ({ fetchLegacySessionItems: vi.fn<(id: string) => Promise<LegacySessionItems>>() }))
 vi.mock("@/lib/backend/api", () => api)
 
 import { useTaskSession } from "@/features/factory/useTaskSession"
 import { TIMELINE_POLL_MS } from "@/features/factory/useTaskTimeline"
 
-const entries = (count: number): PiSessionEntries => ({
-  entries: Array.from({ length: count }, (_, index) => ({ id: `e${index}`, parentId: index ? `e${index - 1}` : null, timestamp: "2026-11-19T10:00:00.000Z", type: "label" })),
-  leafId: `e${count - 1}`,
+const read = (count: number, complete = true): LegacySessionItems => ({
+  items: Array.from({ length: count }, (_, index) => ({ kind: "assistant" as const, itemId: `e${index}`, text: `answer ${index}` })),
+  complete,
 })
 
 afterEach(() => {
   vi.useRealTimers()
-  api.fetchPiSessionEntries.mockReset()
+  api.fetchLegacySessionItems.mockReset()
 })
 
 describe("useTaskSession", () => {
-  it("keeps the transcript object while a poll reads the same entries, and replaces it when one is added", async () => {
+  it("shows the session's legacy items as a settled transcript", async () => {
+    api.fetchLegacySessionItems.mockImplementation(async () => read(2))
+    const hook = renderHook(() => useTaskSession("s1", "a", false))
+    await act(async () => {})
+    expect(api.fetchLegacySessionItems).toHaveBeenCalledWith("s1")
+    expect(hook.result.current.transcript).toEqual({ items: read(2).items, streaming: null, status: "idle", dialog: null })
+  })
+
+  it("reads again when the revision changes, and not otherwise while the task is stopped", async () => {
     vi.useFakeTimers()
-    api.fetchPiSessionEntries.mockImplementation(async () => entries(2))
+    api.fetchLegacySessionItems.mockImplementation(async () => read(1))
+    const hook = renderHook(({ revision }) => useTaskSession("s1", revision, false), { initialProps: { revision: "a" } })
+    await act(async () => { await vi.advanceTimersByTimeAsync(3 * TIMELINE_POLL_MS) })
+    expect(api.fetchLegacySessionItems).toHaveBeenCalledTimes(1)
+
+    hook.rerender({ revision: "b" })
+    await act(async () => {})
+    expect(api.fetchLegacySessionItems).toHaveBeenCalledTimes(2)
+  })
+
+  it("keeps the transcript object while a poll reads the same items, and replaces it when one is added or the read completes", async () => {
+    vi.useFakeTimers()
+    api.fetchLegacySessionItems.mockImplementation(async () => read(2, false))
     const hook = renderHook(() => useTaskSession("s1", "a", true))
     await act(async () => {})
     const first = hook.result.current.transcript
     expect(first).not.toBeNull()
 
     await act(async () => { await vi.advanceTimersByTimeAsync(2 * TIMELINE_POLL_MS) })
-    expect(api.fetchPiSessionEntries).toHaveBeenCalledTimes(3)
+    expect(api.fetchLegacySessionItems).toHaveBeenCalledTimes(3)
     expect(hook.result.current.transcript).toBe(first)
 
-    api.fetchPiSessionEntries.mockImplementation(async () => entries(3))
+    api.fetchLegacySessionItems.mockImplementation(async () => read(2, true))
+    await act(async () => { await vi.advanceTimersByTimeAsync(TIMELINE_POLL_MS) })
+    const completed = hook.result.current.transcript
+    expect(completed).not.toBe(first)
+
+    api.fetchLegacySessionItems.mockImplementation(async () => read(3, true))
+    await act(async () => { await vi.advanceTimersByTimeAsync(TIMELINE_POLL_MS) })
+    expect(hook.result.current.transcript).not.toBe(completed)
+    expect(hook.result.current.transcript?.items).toHaveLength(3)
+  })
+
+  it("replaces the transcript when a tool result fills an existing call item", async () => {
+    vi.useFakeTimers()
+    const call = { kind: "toolCall" as const, itemId: "c1", callId: "c1", toolName: "submit_verdict", args: {} }
+    api.fetchLegacySessionItems.mockImplementation(async () => ({ items: [call], complete: true }))
+    const hook = renderHook(() => useTaskSession("s1", "a", true))
+    await act(async () => {})
+    const first = hook.result.current.transcript
+
+    const answered = { ...call, result: { content: "approved", isError: false, images: [] } }
+    api.fetchLegacySessionItems.mockImplementation(async () => ({ items: [answered], complete: true }))
     await act(async () => { await vi.advanceTimersByTimeAsync(TIMELINE_POLL_MS) })
     expect(hook.result.current.transcript).not.toBe(first)
+    expect(hook.result.current.transcript?.items).toEqual([answered])
+  })
+
+  it("keeps the transcript and reports a failed read, the next read clears the error", async () => {
+    vi.useFakeTimers()
+    api.fetchLegacySessionItems.mockImplementation(async () => read(1))
+    const hook = renderHook(() => useTaskSession("s1", "a", true))
+    await act(async () => {})
+    const first = hook.result.current.transcript
+
+    api.fetchLegacySessionItems.mockRejectedValueOnce(new Error("gone"))
+    await act(async () => { await vi.advanceTimersByTimeAsync(TIMELINE_POLL_MS) })
+    expect(hook.result.current.error).toBe("gone")
+    expect(hook.result.current.transcript).toBe(first)
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(TIMELINE_POLL_MS) })
+    expect(hook.result.current.error).toBe("")
   })
 
   it("does not poll while the page is hidden and reads once when it shows again", async () => {
     vi.useFakeTimers()
-    api.fetchPiSessionEntries.mockImplementation(async () => entries(1))
+    api.fetchLegacySessionItems.mockImplementation(async () => read(1))
     const setVisibility = (state: "hidden" | "visible") => {
       Object.defineProperty(document, "visibilityState", { configurable: true, value: state })
       Object.defineProperty(document, "hidden", { configurable: true, value: state === "hidden" })
@@ -48,11 +105,11 @@ describe("useTaskSession", () => {
     try {
       renderHook(() => useTaskSession("s1", "a", true))
       await act(async () => { await vi.advanceTimersByTimeAsync(5 * TIMELINE_POLL_MS) })
-      expect(api.fetchPiSessionEntries).toHaveBeenCalledTimes(1)
+      expect(api.fetchLegacySessionItems).toHaveBeenCalledTimes(1)
 
       setVisibility("visible")
       await act(async () => {})
-      expect(api.fetchPiSessionEntries).toHaveBeenCalledTimes(2)
+      expect(api.fetchLegacySessionItems).toHaveBeenCalledTimes(2)
     } finally {
       setVisibility("visible")
     }

@@ -59,15 +59,15 @@ The factory's own rules are in its `AGENTS.md` (`~/git/agent-factory`). What the
 
 - **Installed as releases.** The running factory is the promoted release (`~/.pi/agent/factory/releases/<sha>`, `current`),
   moved only by `bun run promote` in the agent-factory clone, never by a landing or a deploy;
-  `~/.local/bin/factory` and `factory-mcp` follow `current` and pi-host finds `factory` on its PATH
+  `~/.local/bin/factory` and `factory-mcp` follow `current` and the backend finds `factory` on its PATH
   (`AGENT_FACTORY_CLI` is optional; production: `.docs/deployment.md`, "Provision the agent factory"). Pi loads
   the extension from the same release (`factory/releases/current` in Pi's packages).
 - **Factory tasks of this repo cannot change the factory.** A factory change is a commit in `agent-factory` (its
   tests: `bun run test`, `bun run types`). A change to the contract between the two needs a commit in both.
 - **Contract with gigachad**: the core's actions (`ACTIONS`, `callAction`, the view shapes, see the package's README),
-  which pi-host reaches by running the `factory` CLI per request, and the `preview` setting the core stores for
+  which the backend reaches by running the `factory` CLI per call, and the `preview` setting the core stores for
   gigachad without acting on it.
-- **Not installed** (no CLI on PATH, a non-executable one): pi-host answers
+- **Not installed** (no CLI on PATH, a non-executable one): the backend answers
   `factory_plugin_missing`; the board and a failed start name the link above.
 - **The protocol** a supervising agent follows (plan, contract, waves, retro) is the `parallelize-plan` skill. It is
   not part of either package.
@@ -168,24 +168,25 @@ Deeper behavior from here on.
   files, task sessions, `notified.jsonl`. There is no daemon.
 - **Runners**: a detached process per task (`bun runner.ts`, drives `pi --mode rpc`) and per wave
   (`bun wave-runner.ts`, no Pi session). With `systemd-run` available each runs in a systemd user scope of its own,
-  outside pi-host's unit, so a pi-host restart leaves it running. `redeploy.sh` still counts live runners as running
-  sessions: its deferred pi-host restart (a pi-host or Pi change) waits until none runs. A factory update does not wait
+  outside the unit of whoever started it (the backend, a terminal), so a restart of it leaves the runner running. No
+  deploy waits for runners: pi-host starts none, and its restart ends none. A factory update does not wait
   and restarts nothing: a promotion switches `current` (agent-factory `bun run promote`), outside this repo's deploy. A factory process sees and signals only runners that carry its
   own marker (`FACTORY_MARKER`; unset = the real factory), so a test run cannot touch real work.
 - **Pi extension** (the package's `src/pi/`): runs the pipeline inside the task's own Pi session, every step a
   `custom` entry in the session file (the task is rebuilt from them after a restart); gives every Pi session the
   `factory` tool and `/factory` commands; delivers notices.
-- **Two views of every answer**: the full view (JSON, stable: board, pi-host, scripts with `factory ... --json`) and
+- **Two views of every answer**: the full view (JSON, stable: board, backend, scripts with `factory ... --json`) and
   the agent view (short text lines without paths, timestamps or session ids: the `factory` tool, the MCP tool, the CLI
   by default).
-- **pi-host**: `POST /factory/call {action, params, origin?}` (`origin` runs that CLI with `PI_SESSION_ID=<origin>`) and `GET /factory/actions` run the `factory` CLI once per
-  request, in the release current at that request's start; pi-host keeps no factory state and imports no factory
-  module, so no factory update needs a pi-host restart. A runner it starts inherits pi-host's environment. It never opens or prompts a
-  factory session, but finds one by id (task sessions, and a wave reviewer's under `waves/<id>.reviews/`) and refuses
-  to resume it or delete its turns; a change of a task session, record or runner lock under `<agent dir>/factory/` sends
-  `sessions_changed`.
-- **Backend** (`routes/factory.py`, `lib/pi_host.py`): `POST /api/factory/call` (an optional `origin` passed to pi-host beside the params)
-  and `GET /api/factory/actions`, a pass through (a refusal keeps the core's `detail`). It stores no factory state. Its own parts:
+- **pi-host** runs no factory action and no factory session. Task sessions written before threads stay Pi session
+  files: never imported as threads, read by the task view as read-only transcripts
+  (`GET /api/threads/legacy/{sessionId}/items`).
+- **Backend** (`routes/factory.py`, `lib/factory_cli.py`): `POST /api/factory/call` and `GET /api/factory/actions`
+  run the `factory` CLI once per call (`factory <action> - --json`, params on stdin; an optional `origin` becomes that
+  run's `PI_SESSION_ID`), in the release current at that call's start, so no factory update needs a restart; a pass
+  through (a refusal keeps the core's `detail`). It stores no factory state and imports no factory module. The CLI
+  and the runners it starts inherit the backend's environment (unit `PATH` as pi-host's) minus its database and
+  service variables; a backend restart loses a call in flight (`.docs/deployment.md`). Its own parts:
   - a `tasks.start` without `tag` gets the requesting login as its tag (the core would fall back to the host's system
     user), each character the core refuses in a tag replaced by `-`
   - reverting a done task's `merged` commit on `tasks.remove` (`lib/factory_revert.py`: a dry run first refuses a
@@ -198,6 +199,10 @@ Deeper behavior from here on.
   - previews of a task (ports 8100-8199, behind `preview_gate.py`, stopped after a successful `tasks.remove`): the
     processes run in an export of the task's code in the preview's state directory, exported at each start (the
     `preview.setup` commands run there before the processes); never in the task's worktree
+  - factory change notices (`lib/factory_changes.py`, `WS /api/factory/changes`): one watch of `~/.pi/agent/factory`
+    (without `releases`, following symlinks only into the factory folder and the memory store) and the memory stores'
+    brainstorm logs, sent as `factory_changed` at most once per 500 ms; the board, the task view and the Pi tab's
+    factory panel re-read on it and on each reopen (`lib/backend/factoryChanges.ts`), no polling
   - images attached to a request or message: `POST /api/factory/images` (`lib/factory_images.py`, stored in
     `~/.cache/gigachad/factory-images/`), their absolute paths appended to the text for the coder to open
 - **Frontend** (`src/frontend/features/factory/`): board, task view (timeline plus a message box), settings, all
@@ -243,8 +248,9 @@ stateDiagram-v2
   diagnostics about lines you did not change.
 - **Tags**: every task has a `tag`, a login or, in a wave, the wave's tag (`plugin/m1/w1`), and may name its plan's
   memory_store (`plan`).
-- **Sessions** live in `<agent dir>/factory/sessions/<repo dir name>/`, apart from the user's Pi sessions.
-  `GET /api/pi/sessions` drops every session with a `factory` state, so the picker and sidebar never show a task.
+- **Sessions** live in `<agent dir>/factory/sessions/<repo dir name>/`, apart from the user's Pi sessions. The Pi
+  tab's importable sessions come only from `~/.pi/agent/sessions` (and its archive) and `~/.omp/agent/sessions`, so
+  the picker and sidebar never show a task.
 
 ## Branches
 
@@ -322,7 +328,7 @@ turn there. No session has to poll.
 | `review_<status>` | the reviewer gave no usable verdict | retry |
 | `pipeline_error: …` | an unexpected error | read it, retry |
 | wave `conflict` | the factory's own tries did not settle it (additions-only merge, then two conflict tasks) | rebase it by hand in a worktree of your own, run the gates, `waves.retry` |
-| "The factory is not installed (… Export named … not found …)" | pi-host cannot run the `factory` command (not on `PATH`/`AGENT_FACTORY_CLI`, or not executable) | install or link the factory release, then retry |
+| "The factory is not installed (… Export named … not found …)" | the backend cannot run the `factory` command (not on `PATH`/`AGENT_FACTORY_CLI`, or not executable) | install or link the factory release, then retry |
 | wave `dirty` | a gate or the rebase left changed or untracked files in the review worktree | `waves.add` a task that fixes the cause, `waves.retry` |
 
 ## Settings and models
@@ -410,7 +416,7 @@ settings once at `waves.start`.
   its turns, failed gates, rejecting reviews. A click on a task in a Pi tab's factory panel floats the same text in its agent window
   (`AgentWindow.tsx`).
 - **Terminal**: `factory-tui` (read-only), or `factory waves.list`, `factory tasks.list`, `factory waves.get`.
-- **Logs**: the backend logs failed or slow (> 5 s) pi-host calls, pi-host slow RPCs, requests and event-loop stalls.
+- **Logs**: the backend logs failed or slow (> 5 s) pi-host calls; pi-host logs its slow requests and event-loop stalls.
   A runner logs next to its record under `<agent dir>/factory/`.
 
 ## New repo

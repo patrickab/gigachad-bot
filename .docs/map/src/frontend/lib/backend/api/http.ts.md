@@ -32,6 +32,7 @@ Fetch core shared by every route family: base URL, device headers, status checks
 - [`src/frontend/lib/backend/api/projects.ts`](projects.ts.md)
 - [`src/frontend/lib/backend/api/shareLinks.ts`](shareLinks.ts.md)
 - [`src/frontend/lib/backend/api/system.ts`](system.ts.md)
+- [`src/frontend/lib/backend/api/threads.ts`](threads.ts.md)
 - [`src/frontend/lib/backend/api/uploads.ts`](uploads.ts.md)
 - [`src/frontend/lib/backend/api/workbench.ts`](workbench.ts.md)
 
@@ -39,15 +40,15 @@ Fetch core shared by every route family: base URL, device headers, status checks
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`request`](#interface-request) | function | ×19 | ×67 |  | `src/frontend/lib/backend/api/http.ts:109-112` |
-| [`ApiError`](#interface-ApiError) | class | ×16 | ×21 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/backend/api/http.ts:11-16` |
-| [`post`](#interface-post) | function | ×15 | ×44 | `retryOffline`: the POST is safe to repeat, so it waits out an unreachable backend like an idempotent request. | `src/frontend/lib/backend/api/http.ts:138-140` |
+| [`request`](#interface-request) | function | ×20 | ×77 |  | `src/frontend/lib/backend/api/http.ts:109-112` |
+| [`ApiError`](#interface-ApiError) | class | ×15 | ×14 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/backend/api/http.ts:11-16` |
+| [`post`](#interface-post) | function | ×15 | ×45 | `retryOffline`: the POST is safe to repeat, so it waits out an unreachable backend like an idempotent request. | `src/frontend/lib/backend/api/http.ts:138-140` |
 | [`del`](#interface-del) | function | ×9 | ×11 |  | `src/frontend/lib/backend/api/http.ts:150-153` |
 | [`fileForm`](#interface-fileForm) | function | ×6 | ×7 |  | `src/frontend/lib/backend/api/http.ts:155-160` |
-| [`put`](#interface-put) | function | ×5 | ×9 |  | `src/frontend/lib/backend/api/http.ts:142-144` |
-| [`requestVoid`](#interface-requestVoid) | function | ×4 | ×7 | Like `request` for endpoints whose response body is not read. | `src/frontend/lib/backend/api/http.ts:115-117` |
+| [`put`](#interface-put) | function | ×4 | ×8 |  | `src/frontend/lib/backend/api/http.ts:142-144` |
+| [`requestVoid`](#interface-requestVoid) | function | ×4 | ×8 | Like `request` for endpoints whose response body is not read. | `src/frontend/lib/backend/api/http.ts:115-117` |
 | [`currentConnectionPool`](#interface-currentConnectionPool) | function | ×3 | ×2 |  | `src/frontend/lib/backend/api/http.ts:52-54` |
-| [`jsonInit`](#interface-jsonInit) | function | ×3 | ×3 | `body` as a JSON request, gzipped when large: a long chat's save resends every message, the backend inflates it… | `src/frontend/lib/backend/api/http.ts:123-129` |
+| [`jsonInit`](#interface-jsonInit) | function | ×3 | ×4 | `body` as a JSON request, gzipped when large: a long chat's save resends every message, the backend inflates it… | `src/frontend/lib/backend/api/http.ts:123-129` |
 | [`leaveConnectionPool`](#interface-leaveConnectionPool) | function | ×3 | ×2 | Send later requests over a fresh connection, once per stuck pool however many callers report it. | `src/frontend/lib/backend/api/http.ts:57-59` |
 | [`patch`](#interface-patch) | function | ×2 | ×4 |  | `src/frontend/lib/backend/api/http.ts:146-148` |
 | [`sseStream`](#interface-sseStream) | function | ×2 | ×2 | POSTs `body` as JSON and streams the SSE response. | `src/frontend/lib/backend/api/http.ts:132-135` |
@@ -55,7 +56,7 @@ Fetch core shared by every route family: base URL, device headers, status checks
 
 <a id="interface-request"></a>
 
-**`request`** · `src/frontend/lib/backend/api/http.ts:109-112` · function · ×19 files · ×67 uses
+**`request`** · `src/frontend/lib/backend/api/http.ts:109-112` · function · ×20 files · ×77 uses
 
 ```ts
 export async function request<T>(path: string, options?: ApiInit): Promise<T>
@@ -63,7 +64,7 @@ export async function request<T>(path: string, options?: ApiInit): Promise<T>
 
 <a id="interface-ApiError"></a>
 
-**`ApiError`** · `src/frontend/lib/backend/api/http.ts:11-16` · class · ×16 files · ×21 uses
+**`ApiError`** · `src/frontend/lib/backend/api/http.ts:11-16` · class · ×15 files · ×14 uses
 
 ```ts
 export class ApiError extends Error
@@ -74,7 +75,7 @@ Carries the HTTP status so callers can tell a stale-revision rejection from a re
 
 <a id="interface-post"></a>
 
-**`post`** · `src/frontend/lib/backend/api/http.ts:138-140` · function · ×15 files · ×44 uses
+**`post`** · `src/frontend/lib/backend/api/http.ts:138-140` · function · ×15 files · ×45 uses
 
 ```ts
 export async function post<T>(path: string, body: unknown, options: { retryOffline?: boolean } = {}): Promise<T>
@@ -100,7 +101,7 @@ export function fileForm(file: File | Blob, filename?: string): FormData
 
 <a id="interface-put"></a>
 
-**`put`** · `src/frontend/lib/backend/api/http.ts:142-144` · function · ×5 files · ×9 uses
+**`put`** · `src/frontend/lib/backend/api/http.ts:142-144` · function · ×4 files · ×8 uses
 
 ```ts
 export async function put<T>(path: string, body: unknown, headers: Record<string, string> = {}): Promise<T>
@@ -108,7 +109,7 @@ export async function put<T>(path: string, body: unknown, headers: Record<string
 
 <a id="interface-requestVoid"></a>
 
-**`requestVoid`** · `src/frontend/lib/backend/api/http.ts:115-117` · function · ×4 files · ×7 uses
+**`requestVoid`** · `src/frontend/lib/backend/api/http.ts:115-117` · function · ×4 files · ×8 uses
 
 ```ts
 export async function requestVoid(path: string, init?: ApiInit): Promise<void>
@@ -126,7 +127,7 @@ export function currentConnectionPool(): number
 
 <a id="interface-jsonInit"></a>
 
-**`jsonInit`** · `src/frontend/lib/backend/api/http.ts:123-129` · function · ×3 files · ×3 uses
+**`jsonInit`** · `src/frontend/lib/backend/api/http.ts:123-129` · function · ×3 files · ×4 uses
 
 ```ts
 export async function jsonInit(method: string, body: unknown, headers: Record<string, string> = {}): Promise<RequestInit>

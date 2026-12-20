@@ -8,7 +8,7 @@ import type { FactoryAgentRow, FactoryWave, FactoryWaveList } from "@/lib/domain
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 
 vi.mock("@/lib/backend/api", () => api)
-vi.mock("@/features/pi/piSocket", () => ({ observePiSocket: () => () => {} }))
+vi.mock("@/lib/backend/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
 
 import { MAX_STORED_ANSWER_CHARS, MAX_STORED_SESSIONS, taskModels, useSessionWaves, type SessionFactory } from "../useSessionWaves"
 

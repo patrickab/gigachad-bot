@@ -22,7 +22,7 @@
 
 - [`src/frontend/features/pi/FactoryNotices.tsx`](FactoryNotices.tsx.md)
 - [`src/frontend/features/pi/FactoryTool.tsx`](FactoryTool.tsx.md)
-- [`src/frontend/features/pi/PiTranscript.tsx`](PiTranscript.tsx.md)
+- [`src/frontend/features/pi/ThreadTranscript.tsx`](ThreadTranscript.tsx.md)
 
 ## Interfaces
 

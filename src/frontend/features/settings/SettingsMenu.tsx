@@ -6,7 +6,7 @@
 
 import { useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { Blend, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, BookOpen, Pencil, Telescope, SquareTerminal, Package, Rocket, RotateCcw, type LucideIcon } from "lucide-react"
+import { Blend, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, BookOpen, Pencil, Telescope, SquareTerminal, Package, Rocket, type LucideIcon } from "lucide-react"
 import { ParamSlider } from "./ParamSlider"
 import { ServerAddressSetting } from "./ServerAddress"
 import { StyledSelect } from "@/components/ui/StyledSelect"
@@ -19,7 +19,7 @@ import { displayName, qualifiedModelIds } from "@/lib/models"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { setGlassMode, useGlassMode } from "@/hooks/useGlassMode"
 import type { ModelsResponse } from "@/lib/domain/types"
-import { useAnimatedBackground, useHostAccess, usePiAutoResume, useSetAnimatedBackground, useNeovimSetting, type TabConfig } from "@/contexts/SettingsContext"
+import { useAnimatedBackground, useHostAccess, useSetAnimatedBackground, useNeovimSetting, type TabConfig } from "@/contexts/SettingsContext"
 import { startRedeploy } from "@/lib/backend/api"
 import { Switch } from "@/components/ui/Switch"
 import { platform } from "@/lib/platform"
@@ -84,7 +84,6 @@ export function SettingsMenu({
   const hostAccess = useHostAccess()
   const animatedBackground = useAnimatedBackground()
   const setAnimatedBackground = useSetAnimatedBackground()
-  const [piAutoResume, setPiAutoResume] = usePiAutoResume()
   const [redeployStarted, setRedeployStarted] = useState(false)
   const redeploy = useAsyncAction(async () => {
     await startRedeploy()
@@ -236,10 +235,6 @@ export function SettingsMenu({
 
               {animatedBackground !== null && (
                 <SwitchRow icon={Waves} label="Animated background" checked={animatedBackground} onToggle={() => setAnimatedBackground(!animatedBackground)} />
-              )}
-
-              {piAutoResume !== null && (
-                <SwitchRow icon={RotateCcw} label="Resume interrupted sessions" checked={piAutoResume} onToggle={() => setPiAutoResume(!piAutoResume)} />
               )}
 
               {neovim.available && (

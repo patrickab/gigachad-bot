@@ -16,8 +16,8 @@
 
 - [`src/frontend/features/chat/ChatContainer.tsx`](../chat/ChatContainer.tsx.md)
 - [`src/frontend/features/chat/messages/ChatMessage.tsx`](../chat/messages/ChatMessage.tsx.md)
-- [`src/frontend/features/pi/PiTab.tsx`](../pi/PiTab.tsx.md)
-- [`src/frontend/features/pi/PiTranscript.tsx`](../pi/PiTranscript.tsx.md)
+- [`src/frontend/features/pi/ThreadTranscript.tsx`](../pi/ThreadTranscript.tsx.md)
+- [`src/frontend/features/pi/ThreadView.tsx`](../pi/ThreadView.tsx.md)
 
 ## Interfaces
 
@@ -25,7 +25,7 @@
 | --- | --- | --- | --- | --- | --- |
 | [`TurnQuestion`](#interface-TurnQuestion) | function | ×3 | ×6 | A turn's question, the same in the chat and in Pi: its content, and its actions while the turn is settled. | `src/frontend/features/conversation/TurnQuestion.tsx:92-172` |
 | [`TurnAnswer`](#interface-TurnAnswer) | function | ×2 | ×4 | A turn's answer region with its actions while the turn is settled: copy (when there is `text`) and branch with… | `src/frontend/features/conversation/TurnQuestion.tsx:178-197` |
-| [`TurnEditsPaused`](#interface-TurnEditsPaused) | constant | ×2 | ×4 | True while a reply streams in the conversation: no turn offers edit or delete then, in the chat as in Pi. A context,… | `src/frontend/features/conversation/TurnQuestion.tsx:17` |
+| [`TurnEditsPaused`](#interface-TurnEditsPaused) | constant | ×1 | ×2 | True while a reply streams in the conversation: no turn offers edit or delete then, in the chat as in Pi. A context,… | `src/frontend/features/conversation/TurnQuestion.tsx:17` |
 
 <a id="interface-TurnQuestion"></a>
 
@@ -81,7 +81,7 @@ A live turn has none.
 
 <a id="interface-TurnEditsPaused"></a>
 
-**`TurnEditsPaused`** · `src/frontend/features/conversation/TurnQuestion.tsx:17` · constant · ×2 files · ×4 uses
+**`TurnEditsPaused`** · `src/frontend/features/conversation/TurnQuestion.tsx:17` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const TurnEditsPaused

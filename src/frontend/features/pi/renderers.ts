@@ -40,3 +40,9 @@ export function renderCustomMessage(message: CustomMessage, fallback: () => Reac
   const render = messageRenderers.get(message.customType)
   return render ? render(message, fallback) : fallback()
 }
+
+/** Plain text of a user or custom message's content. */
+export function textOf(content: string | { type: string; text?: string }[]): string {
+  if (typeof content === "string") return content
+  return content.flatMap((block) => (block.type === "text" && block.text ? [block.text] : [])).join("\n")
+}

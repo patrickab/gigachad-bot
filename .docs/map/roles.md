@@ -1,0 +1,20 @@
+# `roles`
+
+Agent role files: each thread's default harness, model, tools, extensions and context, read by pi-host's engine bridge.
+
+The workbench roles copy the coding role and add their kind's prompt, since the role format has no include; pi-host/test/roles.test.ts keeps the copies equal.
+
+## Parent
+
+- [`.`](../module-map.md)
+
+## Contents
+
+| Name                                                                | Description |
+| ------------------------------------------------------------------- | --- |
+| [`coding.role.md`](roles/coding.role.md.md)                         | ? |
+| [`workbench-canvas.role.md`](roles/workbench-canvas.role.md.md)     | ? |
+| [`workbench-latex.role.md`](roles/workbench-latex.role.md.md)       | ? |
+| [`workbench-markdown.role.md`](roles/workbench-markdown.role.md.md) | ? |
+| [`workbench-notebook.role.md`](roles/workbench-notebook.role.md.md) | ? |
+| [`workbench-pdf.role.md`](roles/workbench-pdf.role.md.md)           | ? |

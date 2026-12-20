@@ -34,6 +34,7 @@ Trusted Tailnet identity and browser-device registration.
 - [`src/backend/routes/pi.py`](routes/pi.py.md)
 - [`src/backend/routes/sync.py`](routes/sync.py.md)
 - [`src/backend/routes/terminal.py`](routes/terminal.py.md)
+- [`src/backend/routes/threads.py`](routes/threads.py.md)
 - [`src/backend/routes/workbench.py`](routes/workbench.py.md)
 - [`src/backend/websocket_origin.py`](websocket_origin.py.md)
 
@@ -41,9 +42,9 @@ Trusted Tailnet identity and browser-device registration.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RequestIdentity`](#interface-RequestIdentity) | class | ×12 | ×16 |  | `src/backend/identity.py:27-31` |
-| [`get_request_identity`](#interface-get_request_identity) | function | ×11 | ×15 | Resolve a proxy-injected Tailscale login to one database user. | `src/backend/identity.py:55-74` |
-| [`host_access_only`](#interface-host_access_only) | function | ×10 | ×10 | Router dependency refusing logins without the host capability, for features that act on the machine owner's host. | `src/backend/identity.py:82-89` |
+| [`RequestIdentity`](#interface-RequestIdentity) | class | ×12 | ×18 |  | `src/backend/identity.py:27-31` |
+| [`host_access_only`](#interface-host_access_only) | function | ×12 | ×12 | Router dependency refusing logins without the host capability, for features that act on the machine owner's host. | `src/backend/identity.py:82-89` |
+| [`get_request_identity`](#interface-get_request_identity) | function | ×11 | ×17 | Resolve a proxy-injected Tailscale login to one database user. | `src/backend/identity.py:55-74` |
 | [`CAPABILITIES_HEADER`](#interface-CAPABILITIES_HEADER) | constant | ×2 | ×3 |  | `src/backend/identity.py:23` |
 | [`host_denied`](#interface-host_denied) | function | ×2 | ×2 | The refusal message for *feature* when the login lacks `HOST_CAPABILITY`. | `src/backend/identity.py:77-79` |
 | [`development_login`](#interface-development_login) | function | ×1 | ×1 | The login every local request acts as, None outside a development checkout. | `src/backend/identity.py:34-36` |
@@ -53,15 +54,25 @@ Trusted Tailnet identity and browser-device registration.
 
 <a id="interface-RequestIdentity"></a>
 
-**`RequestIdentity`** · `src/backend/identity.py:27-31` · class · ×12 files · ×16 uses
+**`RequestIdentity`** · `src/backend/identity.py:27-31` · class · ×12 files · ×18 uses
 
 ```python
 class RequestIdentity
 ```
 
+<a id="interface-host_access_only"></a>
+
+**`host_access_only`** · `src/backend/identity.py:82-89` · function · ×12 files · ×12 uses
+
+```python
+def host_access_only(feature: str) -> DependsMarker
+```
+
+Router dependency refusing logins without the host capability, for features that act on the machine owner's host.
+
 <a id="interface-get_request_identity"></a>
 
-**`get_request_identity`** · `src/backend/identity.py:55-74` · function · ×11 files · ×15 uses
+**`get_request_identity`** · `src/backend/identity.py:55-74` · function · ×11 files · ×17 uses
 
 ```python
 def get_request_identity(
@@ -72,16 +83,6 @@ def get_request_identity(
 ```
 
 Resolve a proxy-injected Tailscale login to one database user.
-
-<a id="interface-host_access_only"></a>
-
-**`host_access_only`** · `src/backend/identity.py:82-89` · function · ×10 files · ×10 uses
-
-```python
-def host_access_only(feature: str) -> DependsMarker
-```
-
-Router dependency refusing logins without the host capability, for features that act on the machine owner's host.
 
 <a id="interface-CAPABILITIES_HEADER"></a>
 

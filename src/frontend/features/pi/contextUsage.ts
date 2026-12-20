@@ -3,14 +3,19 @@
  * (`~/.pi/agent/extensions/context-usage/`, README "Contract with gigachad"): exact characters per part, next to Pi's token measurement.
  *
  * - Consumes the extension's `context_usage` widget: one line, the event `{type: "context_usage", version: 1, breakdown}` as JSON.
- *   pi-host keeps the last one in the attach snapshot's `ui.widgets`, live `setWidget` records replace it
+ *   pi-host keeps the last one in the attach snapshot's `ui.widgets`, live `setWidget` records replace it. On a thread, each
+ *   `setWidget` is a Pi harness item `widget/context_usage` with the lines in its payload: the latest one counts
  * - Provides the wire shapes, `parseContextUsage` (lenient: unknown fields ignored, a malformed line is no breakdown) and `contextBar`,
  *   the window as shares for the popover's bar
  * - Characters are exact. A category's `tokens` is the extension's estimate: once Pi measured, `usedTokens` split by character share
  *   (so they add up to it), before that the model's learned chars per token. The bar splits `usedTokens` by character share
  */
 
+import type { ThreadItem } from "@/features/threads/types"
+import { isRecord } from "@/lib/utils"
+
 export const CONTEXT_USAGE_WIDGET_KEY = "context_usage"
+const CONTEXT_USAGE_ITEM_TYPE = `widget/${CONTEXT_USAGE_WIDGET_KEY}`
 
 export type ContextCategoryId =
   | "system" | "contextFiles" | "skills" | "tools"
@@ -95,6 +100,18 @@ export function parseContextUsage(lines: readonly string[] | undefined): Context
   } catch {
     return null
   }
+}
+
+function isContextUsageWidget(item: ThreadItem): boolean {
+  return item.kind === "harness" && item.harness === "pi" && item.type === CONTEXT_USAGE_ITEM_TYPE
+}
+
+/** The breakdown of a Pi thread's latest `context_usage` widget item; null without one, or when it was cleared. */
+export function threadContextBreakdown(items: readonly ThreadItem[]): ContextBreakdown | null {
+  const widget = items.findLast(isContextUsageWidget)
+  if (widget?.kind !== "harness" || !isRecord(widget.payload) || !Array.isArray(widget.payload.lines)) return null
+  const lines = widget.payload.lines.filter((line): line is string => typeof line === "string")
+  return parseContextUsage(lines)
 }
 
 /** A bar segment: a category, the free space, or the compaction buffer. `share` is of the whole bar, 0..1. */

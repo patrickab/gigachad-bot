@@ -14,7 +14,7 @@ A repo's factory tab: the board, or one task's view when the workspace item name
 - [`src/frontend/features/factory/TaskView.tsx`](TaskView.tsx.md)
 - [`src/frontend/features/factory/items.ts`](items.ts.md)
 - [`src/frontend/features/factory/useFactoryTasks.ts`](useFactoryTasks.ts.md)
-- [`src/frontend/features/pi/usePiSidebar.tsx`](../pi/usePiSidebar.tsx.md)
+- [`src/frontend/features/pi/LegacySessionTab.tsx`](../pi/LegacySessionTab.tsx.md)
 
 ## Imported by
 
@@ -24,11 +24,11 @@ A repo's factory tab: the board, or one task's view when the workspace item name
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactorySurface`](#interface-FactorySurface) | function | ×0 | ×0 | Public entry of the factory feature: a repo's board, or the task a `factory` workspace item names. | `src/frontend/features/factory/FactorySurface.tsx:16-28` |
+| [`FactorySurface`](#interface-FactorySurface) | function | ×0 | ×0 | Public entry of the factory feature: a repo's board, or the task a `factory` workspace item names. | `src/frontend/features/factory/FactorySurface.tsx:18-32` |
 
 <a id="interface-FactorySurface"></a>
 
-**`FactorySurface`** · `src/frontend/features/factory/FactorySurface.tsx:16-28` · function · ×0 files · ×0 uses
+**`FactorySurface`** · `src/frontend/features/factory/FactorySurface.tsx:18-32` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FactorySurface({ item }: { item: WorkspaceItem })

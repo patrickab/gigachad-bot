@@ -17,13 +17,12 @@ Reverse-proxy plumbing shared by the Tailnet gates (LearnHarness, factory previe
 - [`src/backend/learnharness_gate.py`](learnharness_gate.py.md)
 - [`src/backend/preview_gate.py`](preview_gate.py.md)
 - [`src/backend/routes/jupyter.py`](routes/jupyter.py.md)
-- [`src/backend/routes/pi.py`](routes/pi.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`relay_websocket`](#interface-relay_websocket) | function | ×4 | ×4 | Accept *websocket* with the subprotocol the open *upstream* chose, relay both ways until either side closes, close both. | `src/backend/reverse_proxy.py:57-77` |
+| [`relay_websocket`](#interface-relay_websocket) | function | ×3 | ×3 | Accept *websocket* with the subprotocol the open *upstream* chose, relay both ways until either side closes, close both. | `src/backend/reverse_proxy.py:57-77` |
 | [`streaming_response`](#interface-streaming_response) | function | ×3 | ×3 | Relay the open streaming *upstream* answer, closed when the response is done. *drop* refuses more lowercase header… | `src/backend/reverse_proxy.py:80-89` |
 | [`METHODS`](#interface-METHODS) | constant | ×2 | ×2 |  | `src/backend/reverse_proxy.py:26` |
 | [`PROXIED_METHODS`](#interface-PROXIED_METHODS) | constant | ×2 | ×2 |  | `src/backend/reverse_proxy.py:27` |
@@ -34,7 +33,7 @@ Reverse-proxy plumbing shared by the Tailnet gates (LearnHarness, factory previe
 
 <a id="interface-relay_websocket"></a>
 
-**`relay_websocket`** · `src/backend/reverse_proxy.py:57-77` · function · ×4 files · ×4 uses
+**`relay_websocket`** · `src/backend/reverse_proxy.py:57-77` · function · ×3 files · ×3 uses
 
 ```python
 async def relay_websocket(websocket: WebSocket, upstream: ClientConnection) -> None

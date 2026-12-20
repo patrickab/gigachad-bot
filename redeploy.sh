@@ -16,8 +16,8 @@
 #   (run-learnharness.sh --select) or its sources changed (LEARN_PATHS), else regenerates its models; then
 #   restarts its Tailnet gate and starts the backup timer.
 # - pi-host: request the deferred job (systemd-run unit gigachad-bot-pi-host-restart), never waited for.
-#   It waits until no Pi session runs a turn and no factory runner lives (a restart ends them), then restarts
-#   gigachad-bot-pi-host.service. The full deploy also requests it when the installed pi differs from the served one
+#   It restarts gigachad-bot-pi-host.service at once: pi-host holds no agent runs (threads run in the t3 engine,
+#   factory runners are the backend's). The full deploy also requests it when the installed pi differs from the served one
 #   or pi-host is down. Whatever pi version is installed runs: Pi updates itself (mise).
 # - t3 engine (gigachad-bot-t3-engine.service): never restarted, it holds running threads; every full run and landed
 #   master run starts it when it does not answer.
@@ -136,38 +136,6 @@ pi_host_up() {
     systemctl --user is-active --quiet "$pi_host_unit" && [[ -n $(pi_host_version 2>/dev/null) ]]
 }
 
-# Live factory runners, one per task at work: `bun .../src/runner.ts` of the old agent-factory clone or of a release.
-# The factory starts them outside pi-host's control group, but one started without systemd-run would
-# end with a restart, so they count as running sessions.
-factory_runners() {
-    pgrep -cf '(/agent-factory|/factory/releases/[^/]+)/src/runner\.ts' || true
-}
-
-# Pi sessions running a turn per pi-host's /health plus the live factory runners; a restart ends
-# them. A pi-host that predates the session list in /health falls back to counting its `pi`
-# children (every live session).
-running_pi_sessions() {
-    local answer running cgroup pid count
-    count="$(factory_runners)"
-    answer="$(curl -sf -H "Authorization: Bearer $(cat "$pi_host_token_file")" "$pi_host_url/health" 2>/dev/null || true)"
-    running="$(printf '%s' "$answer" | python3 -c 'import json, sys
-sessions = json.load(sys.stdin).get("sessions")
-print("" if sessions is None else sum(1 for session in sessions if session.get("running")))' 2>/dev/null || true)"
-    if [[ -n $running ]]; then
-        printf '%s\n' "$((running + count))"
-        return
-    fi
-    cgroup="$(systemctl --user show -p ControlGroup --value "$pi_host_unit")"
-    if [[ -n $cgroup && -r /sys/fs/cgroup$cgroup/cgroup.procs ]]; then
-        while read -r pid; do
-            if [[ $(cat "/proc/$pid/comm" 2>/dev/null) == pi ]]; then
-                count=$((count + 1))
-            fi
-        done <"/sys/fs/cgroup$cgroup/cgroup.procs"
-    fi
-    printf '%s\n' "$count"
-}
-
 # Stops the run when a lockfile of <commit> in <repo> differs from the main checkout's, whose packages production takes.
 require_main_lockfiles() {
     local repo=$1 commit=$2 main=$3 lockfile
@@ -240,7 +208,7 @@ ensure_backend_entry_points() {
     report ran "python deps" "uv sync --frozen: the venv had no working ${backend_entry_points[*]}"
 }
 
-# The deferred job: waits for idle Pi sessions, restarts pi-host.
+# The deferred job: restarts pi-host and waits until it answers.
 restart_pi_host_job() {
     if ! command -v pi >/dev/null; then
         fail pi-host "no pi on PATH"
@@ -249,9 +217,6 @@ restart_pi_host_job() {
         fail pi-host "$pi_host_unit is not installed: run $prod/deploy/install-systemd-service.sh"
     fi
     pi_host_token_file="$(prod_setting PI_HOST_TOKEN_FILE "$state_dir/pi-host.token")"
-    until [[ $(running_pi_sessions) == 0 ]]; do
-        sleep 10
-    done
     systemctl --user restart "$pi_host_unit"
     # The first start installs pi-host's dependencies (bun install).
     if ! wait_until 300 1 pi_host_up; then
@@ -270,7 +235,7 @@ request_pi_host_restart() {
     if ! systemd-run --user --collect --unit="$pi_host_restart_unit" bash "$script" restart-pi-host "$report_file"; then
         fail pi-host "systemd-run could not start $pi_host_restart_unit"
     fi
-    report deferred pi-host "waits for idle Pi sessions"
+    report deferred pi-host "restart requested"
 }
 
 # Rebases the production worktree onto origin/master (fetched) and takes the main checkout's packages the range changed.

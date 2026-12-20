@@ -7,26 +7,37 @@
 - Read-only imports (the engine refused the file) exist only here: `read_only_summary` builds their summary and
   `read_history` the pre-import items of every import, both from the original file through `lib.pi_session_files`
 - Original files are only read; a file that is gone yields None, never an error
-- Used by `backend.routes.threads`
+- `import_session_file` is the one on-demand import (Pi tab and workbench): idempotent by path, serialised per file in
+  this process; an OMP file goes to the engine as its Pi translation under
+  `${XDG_STATE_HOME:-~/.local/state}/gigachad-bot/imports/omp/`, the record keeps the original path
+- Used by `backend.routes.threads` and `backend.routes.workbench`
 """
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from psycopg import errors
 
 from lib import engine, pi_session_files
-from lib.pi_session_files import SessionSource, SessionTranscript
+from lib.async_utils import KeyedLocks
+from lib.pi_session_files import SessionHeader, SessionSource, SessionTranscript
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from psycopg_pool import ConnectionPool
 
+    from lib.thread_owners import ThreadOwners
+
 HISTORY_ITEM_PREFIX = "history:"
+READ_ONLY_ID_PREFIX = "pi-import:"
+# Each file's import in this process, so concurrent opens share the thread the first one makes.
+_importing: KeyedLocks[Path] = KeyedLocks()
 READ_ONLY_HARNESS = "pi"
 # The model id of a file with no `model_change` entry
 UNKNOWN_MODEL = ""
@@ -51,6 +62,14 @@ class ImportedThread:
     @property
     def is_read_only(self) -> bool:
         return not self.continuable
+
+    def native_session_id(self) -> str | None:
+        """The original Pi/OMP session id (its file header's `id`, which old factory waves carry); None when the file
+        is gone and the thread is continuable (a read-only thread's id holds it)."""
+        if self.thread_id.startswith(READ_ONLY_ID_PREFIX):
+            return self.thread_id.removeprefix(READ_ONLY_ID_PREFIX)
+        header = pi_session_files.read_session_header(self.path)
+        return None if header is None else header.session_id
 
     def imported_from(self) -> engine.ImportedFrom:
         return engine.ImportedFrom(source=self.source, path=str(self.path), continuable=self.continuable)
@@ -93,6 +112,12 @@ class ThreadImports:
             ).fetchall()
         return {row[0]: _imported_thread(row) for row in rows}
 
+    def recorded_paths(self) -> set[Path]:
+        """The original file of every import, of every user."""
+        with self._pool.connection() as connection:
+            rows = connection.execute("SELECT path FROM imported_threads").fetchall()
+        return {Path(row[0]) for row in rows}
+
     def set_archived(self, thread_id: str, archived: bool) -> None:
         """The archived state of a read-only import."""
         with self._pool.connection() as connection:
@@ -107,6 +132,98 @@ class ThreadImports:
 def _imported_thread(row: tuple) -> ImportedThread:
     thread_id, source, path, continuable, history_end_item_id, archived = row
     return ImportedThread(thread_id, source, Path(path), continuable, history_end_item_id, archived)
+
+
+async def import_session_file(
+    session_file: Path, owners: ThreadOwners, imports: ThreadImports, *, is_read_only_when_refused: bool
+) -> ImportedThread:
+    """The import of the session file, made now when it has none; its thread is registered to the user first.
+
+    - The engine refusing the file: with `is_read_only_when_refused` it becomes the read-only `pi-import:<sessionId>`
+      thread, else `EngineRejected` escapes and nothing is recorded; `CapabilityUnsupported` always escapes
+    - Raises `ThreadNotOwned` when another user's thread holds the file
+    """
+    async with _importing(session_file):
+        recorded = await asyncio.to_thread(imports.by_path, session_file)
+        if recorded is None:
+            recorded = await _import(session_file, owners, imports, is_read_only_when_refused)
+        await asyncio.to_thread(owners.require, recorded.thread_id)
+        return recorded
+
+
+async def _import(
+    session_file: Path, owners: ThreadOwners, imports: ThreadImports, is_read_only_when_refused: bool
+) -> ImportedThread:
+    # A file whose header does not read goes to the engine as Pi: the engine decides whether it imports.
+    header = await asyncio.to_thread(pi_session_files.read_session_header, session_file)
+    try:
+        imported = await _continuable_import(session_file, header, owners)
+    except engine.EngineRejected as exc:
+        is_kept_read_only = is_read_only_when_refused and not isinstance(exc, engine.CapabilityUnsupported)
+        if not is_kept_read_only or header is None:
+            raise
+        imported = ImportedThread(
+            thread_id=f"{READ_ONLY_ID_PREFIX}{header.session_id}",
+            source=header.source,
+            path=session_file,
+            continuable=False,
+            history_end_item_id=None,
+            archived=pi_session_files.is_archived_session_file(session_file),
+        )
+        await asyncio.to_thread(owners.register, imported.thread_id)
+    try:
+        await asyncio.to_thread(imports.record, imported)
+    except DuplicateImport:
+        return await _first_recorded(imported, owners, imports)
+    return imported
+
+
+async def _continuable_import(session_file: Path, header: SessionHeader | None, owners: ThreadOwners) -> ImportedThread:
+    """An engine thread from the file, registered to the user."""
+    source: SessionSource = "pi" if header is None else header.source
+    is_omp = source == "omp"
+    pi_file = await asyncio.to_thread(_translated_omp_file, session_file) if is_omp else session_file
+    thread = await engine.import_session(pi_file)
+    await asyncio.to_thread(owners.register, thread.thread_id)
+    projected_history = await engine.items(thread.thread_id)
+    history_end_item_id = projected_history[-1].get("id") if projected_history else None
+    return ImportedThread(
+        thread_id=thread.thread_id,
+        source=source,
+        path=session_file,
+        continuable=True,
+        history_end_item_id=history_end_item_id if isinstance(history_end_item_id, str) else None,
+    )
+
+
+async def _first_recorded(imported: ImportedThread, owners: ThreadOwners, imports: ThreadImports) -> ImportedThread:
+    """The import another worker recorded first for the same file (or read-only thread id).
+
+    The engine may answer a second import of a file with the same thread; a different one of ours is dropped.
+    """
+    recorded = await asyncio.to_thread(imports.by_path, imported.path)
+    recorded = recorded or await asyncio.to_thread(imports.by_thread, imported.thread_id)
+    if recorded is None:
+        raise DuplicateImport(f"{imported.path} was recorded and is gone again")
+    is_own_thread_orphaned = imported.continuable and recorded.thread_id != imported.thread_id
+    if is_own_thread_orphaned:
+        await engine.delete_thread(imported.thread_id)
+        await asyncio.to_thread(owners.forget, imported.thread_id)
+    return recorded
+
+
+def omp_translation_directory() -> Path:
+    state_home = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
+    return Path(state_home) / "gigachad-bot" / "imports" / "omp"
+
+
+def _translated_omp_file(session_file: Path) -> Path:
+    """The OMP file's Pi translation, written anew beside earlier ones."""
+    directory = omp_translation_directory()
+    directory.mkdir(parents=True, exist_ok=True)
+    translated = directory / session_file.name
+    translated.write_text(pi_session_files.to_pi_format(session_file), encoding="utf-8")
+    return translated
 
 
 def with_imported(summary: engine.ThreadSummary, imported: ImportedThread | None) -> engine.ThreadSummary:

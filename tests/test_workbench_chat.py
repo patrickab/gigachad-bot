@@ -5,7 +5,6 @@ from contextlib import suppress
 import json
 from pathlib import Path
 import threading
-from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -14,7 +13,7 @@ from backend.identity import get_request_identity
 from backend.routes import workbench as workbench_route
 from backend.routes.deps import get_asset_store, get_document_store, get_file_roots, get_thread_imports, get_thread_owners
 import config
-from lib import engine, extract_queue, latex_templates, pi_host
+from lib import engine, extract_queue, latex_templates, pi_session_files
 from lib.git import run_git
 from lib.storage_namespace import WORKBENCH_CHATS
 from lib.thread_imports import DuplicateImport, ImportedThread
@@ -188,17 +187,13 @@ def imports():
 
 @pytest.fixture
 def pi_sessions(monkeypatch):
-    """pi-host's session list: Pi session id -> (session file, archived)."""
+    """The Pi session file lookup: Pi session id -> (session file, archived)."""
     sessions: dict[str, tuple[Path, bool]] = {}
 
-    async def list_sessions(cwd, *, archived):
-        return [
-            SimpleNamespace(session_id=session_id, session_path=str(file))
-            for session_id, (file, is_archived) in sessions.items()
-            if is_archived == archived
-        ]
+    def find_session_file(session_id, roots):
+        return sessions[session_id][0] if session_id in sessions else None
 
-    monkeypatch.setattr(pi_host, "list_sessions", list_sessions)
+    monkeypatch.setattr(pi_session_files, "find_session_file", find_session_file)
     return sessions
 
 

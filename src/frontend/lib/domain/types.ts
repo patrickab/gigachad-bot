@@ -1,3 +1,7 @@
+// The frontend's shared domain types: chat usage and messages, model catalogs, workspace views (Pi, learn) and the shapes the
+// backend's non-thread routes answer. Agent-thread wire shapes live in `./threads.ts`, not here.
+// - `PiView` is a union: a thread view (`threadId`, null before the first send) or a legacy pre-thread Pi session (`sessionId`);
+//   tabs persisted before the switch still carry the legacy form until their session is imported
 import { isRecord } from "@/lib/utils"
 
 export interface Usage {
@@ -252,11 +256,14 @@ export interface ProviderUsageReport {
 
 export interface PromptMeta { slug: string; name: string; includes: string[] }
 
-/** What a Pi tab shows: a session in `repo` (a checkout name under `~/git`, as `/api/pi/repos` lists it), `sessionId` null until its first message creates one. */
-export interface PiView {
-  sessionId: string | null
-  repo: string
-}
+/**
+ * What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null until its
+ * first message creates one. Legacy: a tab naming a Pi session from before agent threads (`sessionId`), read only until that
+ * session is imported as a thread.
+ */
+export type PiView =
+  | { threadId: string | null; repo: string; sessionId?: undefined }
+  | { sessionId: string; repo: string; threadId?: undefined }
 
 /** What a learn tab shows in LearnHarness's shared frame. */
 export type LearnView =

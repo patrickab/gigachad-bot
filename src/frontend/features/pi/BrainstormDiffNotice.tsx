@@ -8,8 +8,7 @@ import { BRAINSTORM_DIFF_TYPE, DIFF_RECORDS } from "@/lib/domain/brainstorm"
 import { isRecord } from "@/lib/utils"
 import { FactoryCard } from "./FactoryCard"
 import { factoryCard } from "./factoryCard"
-import { registerMessageRenderer } from "./renderers"
-import { textOf } from "./transcript"
+import { registerMessageRenderer, textOf } from "./renderers"
 
 const isSeq = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value)
 

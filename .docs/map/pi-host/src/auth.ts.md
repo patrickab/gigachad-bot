@@ -1,6 +1,17 @@
 # `pi-host/src/auth.ts`
 
-Bearer tokens and Origin check (M5): loopback is no boundary.
+Loads pi-host's two bearer tokens and checks Origin and token on every request.
+
+The full token opens every route; the gateway token opens only /v1/*. Also exports the state directory that other modules use for their files.
+
+Consumes:
+- PI_HOST_TOKEN_FILE, PI_GATEWAY_TOKEN_FILE, XDG_STATE_HOME
+
+Provides:
+- loadToken, authorize, Tokens, stateDir, tokenPath, gatewayTokenPath
+
+Facts:
+- stateDir is imported by engine/index.ts and tools/process.ts as well as the session runtime (supervisor/config.ts, host/local), so it stays when sessions go
 
 ## Directory
 
@@ -8,32 +19,28 @@ Bearer tokens and Origin check (M5): loopback is no boundary.
 
 ## Imported by
 
-- [`pi-host/src/host/local/index.ts`](host/local/index.ts.md)
-- [`pi-host/src/host/local/sandbox.ts`](host/local/sandbox.ts.md)
+- [`pi-host/src/engine/index.ts`](engine/index.ts.md)
 - [`pi-host/src/server.ts`](server.ts.md)
-- [`pi-host/src/supervisor/config.ts`](supervisor/config.ts.md)
+- [`pi-host/src/tools/process.ts`](tools/process.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadToken`](#interface-loadToken) | function | ×3 | ×4 | Read the shared token, creating it on first start: exclusively and 0600 from the first byte, so two first starts agree… | `pi-host/src/auth.ts:26-41` |
+| [`stateDir`](#interface-stateDir) | constant | ×2 | ×2 |  | `pi-host/src/auth.ts:12` |
 | [`Tokens`](#interface-Tokens) | type | ×1 | ×1 |  | `pi-host/src/auth.ts:16` |
 | [`authorize`](#interface-authorize) | function | ×1 | ×1 | Reject browser-originated requests and requests without a token valid for `pathname` (the gateway token: `/v1/*` only). | `pi-host/src/auth.ts:53-60` |
 | [`gatewayTokenPath`](#interface-gatewayTokenPath) | constant | ×1 | ×1 |  | `pi-host/src/auth.ts:14` |
-| [`stateDir`](#interface-stateDir) | constant | ×1 | ×1 |  | `pi-host/src/auth.ts:12` |
+| [`loadToken`](#interface-loadToken) | function | ×1 | ×2 | Read the shared token, creating it on first start: exclusively and 0600 from the first byte, so two first starts agree… | `pi-host/src/auth.ts:26-41` |
 | [`tokenPath`](#interface-tokenPath) | constant | ×0 | ×0 |  | `pi-host/src/auth.ts:13` |
 
-<a id="interface-loadToken"></a>
+<a id="interface-stateDir"></a>
 
-**`loadToken`** · `pi-host/src/auth.ts:26-41` · function · ×3 files · ×4 uses
+**`stateDir`** · `pi-host/src/auth.ts:12` · constant · ×2 files · ×2 uses
 
 ```ts
-export async function loadToken(path = tokenPath): Promise<string>
+export const stateDir
 ```
-
-Read the shared token, creating it on first start: exclusively and 0600 from the first byte, so two first starts
-agree on one token and no other user can read it in between.
 
 <a id="interface-Tokens"></a>
 
@@ -61,13 +68,16 @@ Reject browser-originated requests and requests without a token valid for `pathn
 export const gatewayTokenPath
 ```
 
-<a id="interface-stateDir"></a>
+<a id="interface-loadToken"></a>
 
-**`stateDir`** · `pi-host/src/auth.ts:12` · constant · ×1 files · ×1 uses
+**`loadToken`** · `pi-host/src/auth.ts:26-41` · function · ×1 files · ×2 uses
 
 ```ts
-export const stateDir
+export async function loadToken(path = tokenPath): Promise<string>
 ```
+
+Read the shared token, creating it on first start: exclusively and 0600 from the first byte, so two first starts
+agree on one token and no other user can read it in between.
 
 <a id="interface-tokenPath"></a>
 

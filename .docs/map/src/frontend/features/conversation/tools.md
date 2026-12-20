@@ -11,11 +11,13 @@
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
 | [`DiffView.tsx`](tools/DiffView.tsx.md)             | Ported from kahme247/ompweb components/MessageView-diff-view.tsx (MIT, Copyright (c) 2026 agegr). |
+| [`HtmlFrame.tsx`](tools/HtmlFrame.tsx.md)           | Shows an untrusted HTML document from an agent's tool inline in a tool row. |
 | [`ProcessDetails.tsx`](tools/ProcessDetails.tsx.md) | Ported from kahme247/ompweb components/ChatWindow-transcript-group-row.tsx (MIT, Copyright (c) 2026 agegr). |
 | [`ToolCallRow.tsx`](tools/ToolCallRow.tsx.md)       | Ported from kahme247/ompweb components/MessageView.tsx (MIT, Copyright (c) 2026 agegr). |
 | [`format.ts`](tools/format.ts.md)                   | Ported from kahme247/ompweb components/MessageView-tool-format.ts (MIT, Copyright (c) 2026 agegr). |
+| [`htmlOutput.tsx`](tools/htmlOutput.tsx.md)         | Registers the `text/html` tool output renderer: output that is a full HTML document, or that holds ```html fences,… |
 | [`patch.ts`](tools/patch.ts.md)                     | Ported from kahme247/ompweb lib/patch.ts (MIT, Copyright (c) 2026 agegr). |
-| [`renderers.ts`](tools/renderers.ts.md)             | The tool rows' extension points, shared by the Pi transcript and the chat: native React UI for a tool, and its display… |
+| [`renderers.ts`](tools/renderers.ts.md)             | The tool rows' extension points, shared by the Pi transcript and the chat: native React UI for a tool, its display… |
 | [`tools.css`](tools/tools.css.md)                   | Ported from kahme247/ompweb app/globals.css (MIT, Copyright (c) 2026 agegr). |
 | [`types.ts`](tools/types.ts.md)                     | A tool call and its run as a tool row reads them: Pi's protocol shapes (`features/pi/types.ts` re-exports them), which… |
 
@@ -34,33 +36,27 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolRun`](tools/types.ts.md#interface-ToolRun) | interface | ×9 | ×32 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:13-19` |
-| [`ImageContent`](tools/types.ts.md#interface-ImageContent) | interface | ×7 | ×13 |  | `src/frontend/features/conversation/tools/types.ts:4` |
+| [`ToolRun`](tools/types.ts.md#interface-ToolRun) | interface | ×4 | ×5 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:13-19` |
 | [`formatDuration`](tools/format.ts.md#interface-formatDuration) | function | ×4 | ×4 | Seconds label for a run duration (`0.4s`, `12s`). | `src/frontend/features/conversation/tools/format.ts:123-126` |
-| [`TextContent`](tools/types.ts.md#interface-TextContent) | interface | ×3 | ×8 |  | `src/frontend/features/conversation/tools/types.ts:3` |
 | [`ToolCall`](tools/types.ts.md#interface-ToolCall) | interface | ×3 | ×3 |  | `src/frontend/features/conversation/tools/types.ts:10` |
-| [`registerToolRenderer`](tools/renderers.ts.md#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:23-25` |
-| [`renderToolCall`](tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:28-31` |
+| [`registerToolRenderer`](tools/renderers.ts.md#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:26-28` |
+| [`renderToolCall`](tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:31-34` |
+| [`ImageContent`](tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×4 |  | `src/frontend/features/conversation/tools/types.ts:4` |
+| [`TextContent`](tools/types.ts.md#interface-TextContent) | interface | ×2 | ×5 |  | `src/frontend/features/conversation/tools/types.ts:3` |
 | [`ToolCallRow`](tools/ToolCallRow.tsx.md#interface-ToolCallRow) | constant | ×2 | ×2 | One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input and output. | `src/frontend/features/conversation/tools/ToolCallRow.tsx:83-209` |
-| [`ToolImage`](tools/types.ts.md#interface-ToolImage) | type | ×2 | ×5 | An image block of a tool result: a stored one, or inline base64 when pi-host could not store it. | `src/frontend/features/conversation/tools/types.ts:8` |
-| [`MediaImage`](tools/types.ts.md#interface-MediaImage) | interface | ×1 | ×0 | A tool-result image as pi-host sends it: stored under the sha256 of its bytes, fetched from `/api/pi/media/&lt;hash>`… | `src/frontend/features/conversation/tools/types.ts:6` |
+| [`MediaImage`](tools/types.ts.md#interface-MediaImage) | interface | ×1 | ×0 | A tool-result image stored under the sha256 of its bytes. | `src/frontend/features/conversation/tools/types.ts:6` |
 | [`PairedResult`](tools/DiffView.tsx.md#interface-PairedResult) | function | ×1 | ×1 | Plain tool output text, red when the tool failed. | `src/frontend/features/conversation/tools/DiffView.tsx:81-87` |
 | [`ProcessDetails`](tools/ProcessDetails.tsx.md#interface-ProcessDetails) | function | ×1 | ×2 | Folded "Process details · N messages · M tool calls" toggle; `children` renders only while expanded. `forceOpen` holds… | `src/frontend/features/conversation/tools/ProcessDetails.tsx:30-51` |
 | [`ProcessSummary`](tools/ProcessDetails.tsx.md#interface-ProcessSummary) | function | ×1 | ×1 | One quiet line for all the activity of a collapsed turn: the counts alone, the rows are in the open turn. | `src/frontend/features/conversation/tools/ProcessDetails.tsx:20-27` |
+| [`ToolImage`](tools/types.ts.md#interface-ToolImage) | type | ×1 | ×1 | An image block of a tool result: a stored one, or inline base64 when pi-host could not store it. | `src/frontend/features/conversation/tools/types.ts:8` |
 
-**`ToolRun`** · `src/frontend/features/conversation/tools/types.ts:13-19` · interface · ×9 files · ×32 uses
+**`ToolRun`** · `src/frontend/features/conversation/tools/types.ts:13-19` · interface · ×4 files · ×5 uses
 
 ```ts
 export interface ToolRun
 ```
 
 Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events.
-
-**`ImageContent`** · `src/frontend/features/conversation/tools/types.ts:4` · interface · ×7 files · ×13 uses
-
-```ts
-export interface ImageContent
-```
 
 **`formatDuration`** · `src/frontend/features/conversation/tools/format.ts:123-126` · function · ×4 files · ×4 uses
 
@@ -70,19 +66,13 @@ export function formatDuration(durationMs: number): string
 
 Seconds label for a run duration (`0.4s`, `12s`).
 
-**`TextContent`** · `src/frontend/features/conversation/tools/types.ts:3` · interface · ×3 files · ×8 uses
-
-```ts
-export interface TextContent
-```
-
 **`ToolCall`** · `src/frontend/features/conversation/tools/types.ts:10` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface ToolCall
 ```
 
-**`registerToolRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:23-25` · function · ×3 files · ×2 uses
+**`registerToolRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:26-28` · function · ×3 files · ×2 uses
 
 ```ts
 export function registerToolRenderer(toolName: string, render: ToolRenderer): void
@@ -90,13 +80,25 @@ export function registerToolRenderer(toolName: string, render: ToolRenderer): vo
 
 Render `toolName`'s calls with `render`, in place of an earlier registration of that name.
 
-**`renderToolCall`** · `src/frontend/features/conversation/tools/renderers.ts:28-31` · function · ×3 files · ×2 uses
+**`renderToolCall`** · `src/frontend/features/conversation/tools/renderers.ts:31-34` · function · ×3 files · ×2 uses
 
 ```ts
 export function renderToolCall(call: ToolCall, run: ToolRun | undefined, fallback: () => ReactNode): ReactNode
 ```
 
 `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one.
+
+**`ImageContent`** · `src/frontend/features/conversation/tools/types.ts:4` · interface · ×2 files · ×4 uses
+
+```ts
+export interface ImageContent
+```
+
+**`TextContent`** · `src/frontend/features/conversation/tools/types.ts:3` · interface · ×2 files · ×5 uses
+
+```ts
+export interface TextContent
+```
 
 **`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:83-209` · constant · ×2 files · ×2 uses
 
@@ -106,21 +108,13 @@ export const ToolCallRow
 
 One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input and output.
 
-**`ToolImage`** · `src/frontend/features/conversation/tools/types.ts:8` · type · ×2 files · ×5 uses
-
-```ts
-export type ToolImage
-```
-
-An image block of a tool result: a stored one, or inline base64 when pi-host could not store it.
-
 **`MediaImage`** · `src/frontend/features/conversation/tools/types.ts:6` · interface · ×1 files · ×0 uses
 
 ```ts
 export interface MediaImage
 ```
 
-A tool-result image as pi-host sends it: stored under the sha256 of its bytes, fetched from `/api/pi/media/<hash>` (`piMediaUrl`).
+A tool-result image stored under the sha256 of its bytes.
 
 **`PairedResult`** · `src/frontend/features/conversation/tools/DiffView.tsx:81-87` · function · ×1 files · ×1 uses
 
@@ -145,3 +139,11 @@ export function ProcessSummary({ messageCount, toolCallCount }: { messageCount: 
 ```
 
 One quiet line for all the activity of a collapsed turn: the counts alone, the rows are in the open turn.
+
+**`ToolImage`** · `src/frontend/features/conversation/tools/types.ts:8` · type · ×1 files · ×1 uses
+
+```ts
+export type ToolImage
+```
+
+An image block of a tool result: a stored one, or inline base64 when pi-host could not store it.

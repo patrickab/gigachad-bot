@@ -22,7 +22,7 @@ A `factory` tool call in a Pi transcript: its verb and params, then its result a
 ## Imported by
 
 - [`src/frontend/features/pi/MemoryTool.tsx`](MemoryTool.tsx.md)
-- [`src/frontend/features/pi/PiTranscript.tsx`](PiTranscript.tsx.md)
+- [`src/frontend/features/pi/ThreadTranscript.tsx`](ThreadTranscript.tsx.md)
 
 ## Interfaces
 

@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { contextBar, formatCount, formatShare, parseContextUsage, type ContextBreakdown } from "../contextUsage"
-import { PiUsage } from "../PiTopBar"
-import type { PiSessionStats } from "../protocol"
+import { PiUsage, type PiSessionStats } from "../PiTopBar"
 
 const category = (id: string, group: "prompt" | "conversation", chars: number, extra: object = {}) => ({ id, label: id, group, chars, images: 0, ...extra })
 

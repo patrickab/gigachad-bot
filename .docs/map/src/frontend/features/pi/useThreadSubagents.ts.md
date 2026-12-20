@@ -1,0 +1,33 @@
+# `src/frontend/features/pi/useThreadSubagents.ts`
+
+The subagent roster's rows for one thread (contract thread-view, "Subagents"): `rowsFromThreadItems` of `subagents.ts`…
+
+## Directory
+
+- [`src/frontend/features/pi/`](../pi.md)
+
+## Imports
+
+- [`src/frontend/features/pi/subagents.ts`](subagents.ts.md)
+- [`src/frontend/features/threads/useThread.ts`](../threads/useThread.ts.md)
+
+## Imported by
+
+- [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
+- [`src/frontend/features/pi/useThreadRoster.tsx`](useThreadRoster.tsx.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`useThreadSubagents`](#interface-useThreadSubagents) | function | ×2 | ×2 | Hold `threadId` live while mounted and answer its current subagent rows. | `src/frontend/features/pi/useThreadSubagents.ts:8-11` |
+
+<a id="interface-useThreadSubagents"></a>
+
+**`useThreadSubagents`** · `src/frontend/features/pi/useThreadSubagents.ts:8-11` · function · ×2 files · ×2 uses
+
+```ts
+export function useThreadSubagents(threadId: string): SubagentRow[]
+```
+
+Hold `threadId` live while mounted and answer its current subagent rows.

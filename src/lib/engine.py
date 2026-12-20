@@ -520,14 +520,11 @@ async def fork(thread_id: ThreadId, checkpoint_id: str) -> ThreadSummary:
 
 
 async def rewind(thread_id: ThreadId, checkpoint_id: str, restore_files: bool) -> None:
-    """Drop every turn after *checkpoint_id*, restoring the workspace too.
-
-    - The pinned harness-bridge always restores files, so `restore_files=False` is refused without an engine call
-    """
-    if not restore_files:
-        message = "rewinding without restoring files needs a newer harness-bridge"
-        raise CapabilityUnsupported(ERROR_STATUS["unsupported"], message, "checkpoints")
-    await _call("rewind", thread_id, checkpoint_id, timeout=HARNESS_TIMEOUT_SECONDS)
+    """Drop every turn after *checkpoint_id*; with *restore_files* the workspace returns to it too."""
+    if restore_files:
+        await _call("rewind", thread_id, checkpoint_id, timeout=HARNESS_TIMEOUT_SECONDS)
+        return
+    await _call("rewind", thread_id, checkpoint_id, {"restoreFiles": False}, timeout=HARNESS_TIMEOUT_SECONDS)
 
 
 async def harness_usage() -> list[HarnessUsage]:

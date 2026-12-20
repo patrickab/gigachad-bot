@@ -17,10 +17,11 @@
 | [`gigachad-bot-learnharness.service`](deploy/gigachad-bot-learnharness.service.md)               | ? |
 | [`gigachad-bot-pi-host.service`](deploy/gigachad-bot-pi-host.service.md)                         | ? |
 | [`gigachad-bot-preview-gate.service`](deploy/gigachad-bot-preview-gate.service.md)               | ? |
+| [`gigachad-bot-t3-engine.service`](deploy/gigachad-bot-t3-engine.service.md)                     | ? |
 | [`gigachad-bot.service`](deploy/gigachad-bot.service.md)                                         | ? |
 | [`install-systemd-service.sh`](deploy/install-systemd-service.sh.md)                             | Install the user services from a production worktree. It never starts them, retired ones it stops and removes. |
 | [`lib.sh`](deploy/lib.sh.md)                                                                     | Shared helpers for the launcher scripts. Source it, do not run it. |
 | [`load-env.sh`](deploy/load-env.sh.md)                                                           | ? |
 | [`run-production-learnharness.sh`](deploy/run-production-learnharness.sh.md)                     | Production learn mode, picked by the argument: |
-| [`run-production-pi-host.sh`](deploy/run-production-pi-host.sh.md)                               | Production pi-host (run-pi-host.sh): the Pi sessions, completion gateway and usage service of the production backend,… |
+| [`run-production-pi-host.sh`](deploy/run-production-pi-host.sh.md)                               | Production pi-host (run-pi-host.sh): the completion gateway, usage service and engine bridge of the production backend,… |
 | [`tailscale-serve.sh`](deploy/tailscale-serve.sh.md)                                             | Configures Tailnet-only HTTPS ingress; it never makes the backend public. |
