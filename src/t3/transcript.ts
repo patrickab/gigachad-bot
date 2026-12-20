@@ -2,8 +2,8 @@
 // - Reads the thread's whole stored transcript over HTTP (`GET /api/orchestration/threads/:id/transcript`, oldest
 //   first) and maps each fork item through `transcriptItems.ts`, then appends the session's current status lines
 //   (`statusItems.ts`; the fork keeps no history of them); pages are cut here from the mapped list
-// - Items are mapped in order, each with the items mapped before it (a fold record resolves its range from them);
-//   `events.ts` maps the items before a live fold record the same way, so both answer the same items
+// - Items are mapped in order, each with the items and fold records before it (a fold or prune record reads them);
+//   `events.ts` maps the items before a live fold or prune record the same way, so both answer the same items
 // - A `Cursor` is the decimal offset of the page's first item in that list: the fork only appends, so an offset
 //   stays valid while the session grows. Trap: the status lines sit after the stored items, so a cursor into them
 //   shifts when stored items are added
@@ -25,7 +25,8 @@ import {
 
 import { translatingWireErrors } from "./errors";
 import { currentStatusItems, type T3ProviderSession } from "./statusItems";
-import { toTranscriptItems, type T3TurnItem } from "./transcriptItems";
+import { isFoldRecord, type ContextEditRecord } from "./contextEdits";
+import { completedContextEditRecordOf, toTranscriptItems, type T3TurnItem } from "./transcriptItems";
 import type { UnprovenCapabilitiesByHarness } from "./turnControl";
 import type { Wire } from "./wire";
 import type { T3ThreadProjection } from "./wireTypes";
@@ -89,9 +90,21 @@ function threadProjectionOf(wire: Wire, id: SessionId): Promise<ThreadWithProvid
 
 /** The contract's items of stored fork items, oldest first, each mapped with the items before it. */
 export function mapStoredItems(storedItems: readonly T3TurnItem[], harness: HarnessId): TranscriptItem[] {
+  return mapStoredHistory(storedItems, harness).items;
+}
+
+/** A session's mapped items and its completed fold records, both oldest first: what a fold or prune record reads. */
+export type MappedHistory = { items: TranscriptItem[]; foldRecords: ContextEditRecord[] };
+
+export function mapStoredHistory(storedItems: readonly T3TurnItem[], harness: HarnessId): MappedHistory {
   const items: TranscriptItem[] = [];
-  for (const storedItem of storedItems) items.push(...toTranscriptItems(storedItem, harness, items));
-  return items;
+  const foldRecords: ContextEditRecord[] = [];
+  for (const storedItem of storedItems) {
+    items.push(...toTranscriptItems(storedItem, harness, items, foldRecords));
+    const record = completedContextEditRecordOf(storedItem);
+    if (record !== undefined && isFoldRecord(record.toolName)) foldRecords.push(record);
+  }
+  return { items, foldRecords };
 }
 
 /** The thread's stored fork items, oldest first. */

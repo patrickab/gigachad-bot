@@ -29,9 +29,10 @@
 // - Trap: the fork's wire projection strips the bodies of some item kinds (tool output, file change texts,
 //   checkpoint files). An ended item of those kinds is read whole with `orchestration.getTurnItem` before mapping,
 //   so it equals the transcript's; a running one stays as streamed (a tool call's `input` may be summarized)
-// - An ended Pi fold record resolves its range from the session's items before it (`contextEdits.ts`): they are read
-//   from the stored transcript and mapped as `transcript.ts` maps them, so the live item equals the stored one. Trap:
-//   on a resume the transcript is read as it is now, so a fold whose turns were rolled back since may map otherwise
+// - An ended Pi fold or prune record is mapped from the session's items and fold records before it (`contextEdits.ts`):
+//   they are read from the stored transcript and mapped as `transcript.ts` maps them, so the live item equals the
+//   stored one. Trap: on a resume the transcript is read as it is now, so a fold whose turns were rolled back since
+//   may map otherwise
 // - `context.usage` whenever a run, run attempt or provider turn value changes the session's usage, derived from the
 //   kept records by `contextUsage.ts`'s one rule (a rewind's rolled back runs no longer count), so an event equals
 //   what `contextUsage` answers at that point. A provider turn value is merged over the kept one, as the fork does:
@@ -80,7 +81,7 @@ import {
   type T3TokenUsage,
   type T3UsageRecords,
 } from "./contextUsage";
-import { isFoldRecord } from "./contextEdits";
+import { isContextEditRecord } from "./contextEdits";
 import { translatingWireErrors } from "./errors";
 import {
   dialogOutcomeOf,
@@ -108,7 +109,7 @@ import {
   type T3ProviderSession,
 } from "./statusItems";
 import { withRunResultFacts } from "./threadRuns";
-import { mapStoredItems, storedTranscript } from "./transcript";
+import { mapStoredHistory, storedTranscript, type MappedHistory } from "./transcript";
 import { toTranscriptItems, type T3TurnItem } from "./transcriptItems";
 import type { Wire } from "./wire";
 import type { T3Run, T3RunOutputSubmitted, T3RunStatus, T3Thread, T3ThreadProjection } from "./wireTypes";
@@ -259,25 +260,17 @@ export function events(
 
 /**
  * The contract events one thread stream value makes, in order; updates `state` to after the value.
- * The one place a thread stream value becomes events. `precedingItems`: the session's items before the value's
- * turn item, needed only by a fold record (`itemsBeforeFoldRecord`).
+ * The one place a thread stream value becomes events. `history`: the session's items and fold records before the
+ * value's turn item, needed only by a fold or prune record (`historyBeforeContextEditRecord`).
  */
-export function threadValueEvents(
-  state: ThreadState,
-  value: SequencedThreadValue,
-  precedingItems: readonly TranscriptItem[],
-): EventBody[] {
+export function threadValueEvents(state: ThreadState, value: SequencedThreadValue, history: MappedHistory): EventBody[] {
   const pendingBefore = pendingMessagesIn(state);
-  const bodies = valueEvents(state, value, precedingItems);
+  const bodies = valueEvents(state, value, history);
   const pending = pendingMessagesIn(state);
   return isSamePendingList(pendingBefore, pending) ? bodies : [...bodies, { type: "pending.updated", pending }];
 }
 
-function valueEvents(
-  state: ThreadState,
-  value: SequencedThreadValue,
-  precedingItems: readonly TranscriptItem[],
-): EventBody[] {
+function valueEvents(state: ThreadState, value: SequencedThreadValue, history: MappedHistory): EventBody[] {
   if (value.kind !== "event") return [];
   const { type, payload, occurredAt } = value.event;
   const isUpdatedAtStamped = value.event.cleanup !== true && !EVENT_TYPES_KEEPING_UPDATED_AT.has(type);
@@ -312,7 +305,7 @@ function valueEvents(
   if (type === TURN_ITEM_EVENT_TYPE) {
     const item = payload as T3TurnItem;
     trackSteerItem(state.unreadSteers, item);
-    return [...itemEvents(state, item, precedingItems), ...dialogRequestedEvents(state, item)];
+    return [...itemEvents(state, item, history), ...dialogRequestedEvents(state, item)];
   }
   if (type === RUNTIME_REQUEST_EVENT_TYPE) return dialogEndedEvents(state, payload as T3RuntimeRequest);
   if (PROVIDER_SESSION_EVENT_TYPES.has(type)) return statusEvents(state, payload as T3ProviderSession, occurredAt);
@@ -348,9 +341,9 @@ function runEvents(state: ThreadState, reportedRun: T3Run): EventBody[] {
   return bodies;
 }
 
-function itemEvents(state: ThreadState, forkItem: T3TurnItem, precedingItems: readonly TranscriptItem[]): EventBody[] {
+function itemEvents(state: ThreadState, forkItem: T3TurnItem, history: MappedHistory): EventBody[] {
   const harness = state.thread.providerInstanceId as HarnessId;
-  return toTranscriptItems(forkItem, harness, precedingItems).map((item): EventBody => {
+  return toTranscriptItems(forkItem, harness, history.items, history.foldRecords).map((item): EventBody => {
     const isAnnounced = state.announcedItems.has(item.id);
     state.announcedItems.add(item.id);
     return { type: isAnnounced ? "item.updated" : "item.added", item };
@@ -442,20 +435,21 @@ async function withWholeItem(wire: Wire, value: SequencedThreadValue): Promise<S
   return item === null ? value : { ...value, event: { ...value.event, payload: item } };
 }
 
-/** For an ended fold record: the session's items before it, mapped as the transcript maps them; else none. */
-async function itemsBeforeFoldRecord(
+/** For an ended fold or prune record: the session's history before it, mapped as the transcript maps it; else none. */
+async function historyBeforeContextEditRecord(
   wire: Wire,
   state: ThreadState,
   value: SequencedThreadValue,
-): Promise<TranscriptItem[]> {
-  if (value.kind !== "event" || value.event.type !== TURN_ITEM_EVENT_TYPE) return [];
+): Promise<MappedHistory> {
+  const noHistory: MappedHistory = { items: [], foldRecords: [] };
+  if (value.kind !== "event" || value.event.type !== TURN_ITEM_EVENT_TYPE) return noHistory;
   const record = value.event.payload as T3TurnItem & { toolName?: string | null };
-  const isEndedFoldRecord = isFoldRecord(record.toolName ?? null) && ENDED_ITEM_STATUSES.has(record.status);
-  if (!isEndedFoldRecord) return [];
+  const isEndedRecord = isContextEditRecord(record.toolName ?? null) && ENDED_ITEM_STATUSES.has(record.status);
+  if (!isEndedRecord) return noHistory;
   const storedItems = await storedTranscript(wire, state.thread.id as SessionId);
   const recordIndex = storedItems.findIndex((item) => item.id === record.id);
   const storedItemsBefore = recordIndex === -1 ? storedItems : storedItems.slice(0, recordIndex);
-  return mapStoredItems(storedItemsBefore, state.thread.providerInstanceId as HarnessId);
+  return mapStoredHistory(storedItemsBefore, state.thread.providerInstanceId as HarnessId);
 }
 
 function summaryOf(state: ThreadState): SessionSummary {
@@ -512,9 +506,9 @@ async function* followSession(
       if (wholeValue === undefined) return;
       const completeValue = await untilClosed(wire, valueWithRunResultFacts(wire, state, wholeValue));
       if (completeValue === undefined) return;
-      const precedingItems = await untilClosed(wire, itemsBeforeFoldRecord(wire, state, completeValue));
-      if (precedingItems === undefined) return;
-      const bodies = threadValueEvents(state, completeValue, precedingItems);
+      const history = await untilClosed(wire, historyBeforeContextEditRecord(wire, state, completeValue));
+      if (history === undefined) return;
+      const bodies = threadValueEvents(state, completeValue, history);
       const isResumedValue = value.sequence === resumedSequence;
       for (const [index, body] of bodies.entries()) {
         if (isResumedValue && index <= resumedIndex) continue;

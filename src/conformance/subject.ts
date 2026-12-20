@@ -63,18 +63,45 @@ export type ConformanceScenarios = {
   notify?(notice: { level: "info" | "warning" | "error"; text: string }): string;
   /** Reports the harness's own token counts of its context parts, then completes with one assistant message; needed with `contextUsage` where the harness reports numbers. */
   reportContextUsage?(report: ReportedContextUsage): string;
-  /** Folds the session's turns `fromTurn`..`toTurn` (1-based, in the session's turn order, the running turn included) into `summary`, then completes; needed with `contextFold`. */
-  foldContext?(fold: { summary: string; fromTurn: number; toTurn: number }): string;
-  /** Calls two tools, then prunes both calls' outputs from its context into `summary`, then completes; needed with `contextPrune`. */
+  /**
+   * Folds the session's turns `fromTurn`..`toTurn` (1-based, in the session's turn order, the running turn included)
+   * into `summary`, then completes; needed with `contextFold`. A fold whose range contains earlier folds of the session
+   * covers them: they become its children (an epoch).
+   */
+  foldContext?(fold: ScenarioFold): string;
+  /** Calls two tools with outputs long enough that pruning them frees tokens, then prunes both calls' outputs from its context into `summary`, then completes; needed with `contextPrune`. */
   pruneContext?(summary: string): string;
 };
 
+/** A fold the `foldContext` scenario makes. */
+export type ScenarioFold = {
+  summary: string;
+  fromTurn: number;
+  toTurn: number;
+  title?: string;
+  /** The ledger entries the fold adds, oldest first. */
+  ledger?: string[];
+  /** The harness records the fold as freeing this many tokens. */
+  freedTokens?: number;
+};
+
+/** A named token count a harness reports inside a part. */
+export type ReportedRow = { name: string; tokens: number };
+
 /** Token counts a harness reports for the parts of its context that a `ContextBreakdown` names. */
 export type ReportedContextUsage = {
+  /** Includes the skills' tokens. */
   systemPrompt: number;
   contextFiles: { path: string; tokens: number }[];
   builtinTools: number;
-  mcpServers: { name: string; tokens: number }[];
+  /** `tools`: the server's tools by the name the server lists, summing to `tokens`. */
+  mcpServers: { name: string; tokens: number; tools?: ReportedRow[] }[];
+  /** The built-in tools, summing to `builtinTools`. */
+  builtinToolRows?: ReportedRow[];
+  /** The skills, summing to at most `systemPrompt`. */
+  skills?: ReportedRow[];
+  conversation?: { user: number; assistant: number; thinking: number; toolCalls: number; toolResults: number; other?: number };
+  compactionReserveTokens?: number;
 };
 
 /** What a fake harness process reports of its own start. */

@@ -43,10 +43,15 @@
 //   its text or lines), `sendMessage` as `message_start` + `message_end` of a `role: "custom"` message, after the open
 //   assistant message ends (Pi delivers it between messages)
 // - `reportContextUsage` is the context-usage extension's widget `context_usage` (one line, the event's JSON); parts
-//   get 4 chars per token, so each item's share of its category's tokens by chars is exact
+//   get 4 chars per token, so each item's share of its category's tokens by chars is exact. Rows the report omits are
+//   invented: one built-in tool `read`, one tool `tool` per MCP server, one skill `fake-skill` holding the part of
+//   `systemPrompt` above its rounded-up half; omitted conversation counts are 0, an omitted reserve is 0 (enabled)
 // - `foldContext` and `pruneToolCalls` are pi-context-prune's `context-fold` / `context-prune-summary` messages; a
 //   fold names turns by their position among the turns this process played (their prompt times are its timestamps),
 //   a prune names every tool call played earlier in its turn
+// - A fold covers every earlier fold of this process that is not yet covered and lies within its turns: their ids are
+//   its `children` (kind `epoch`) and their ledgers come first in its own, as pi-context-prune copies them forward.
+//   Only a fold given `freedTokens` carries `beforeChars` / `afterChars`, `freedTokens * 4` apart
 // Imported by tests for `writeFakePiLauncher`, whose launcher the rig sets as `pi-bare`'s `binaryPath`, and for the
 // directive builders. Must stay free of dependencies: the fork's server runs it as its own process.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
@@ -54,7 +59,13 @@ import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 
-import type { ConformanceScenarios, LoadedDefinition, ReportedContextUsage } from "../../src/conformance/subject";
+import type {
+  ConformanceScenarios,
+  LoadedDefinition,
+  ReportedContextUsage,
+  ReportedRow,
+  ScenarioFold,
+} from "../../src/conformance/subject";
 import type { Json } from "../../src/contract";
 import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry, type McpToolResult } from "./mcpClient";
 
@@ -103,7 +114,15 @@ const CONTEXT_USAGE_EVENT_VERSION = 1;
 const CHARS_PER_TOKEN = 4;
 /** The context-usage extension's categories in its order, by group. */
 const PROMPT_CATEGORY_IDS = ["system", "contextFiles", "skills", "tools"] as const;
-const CONVERSATION_CATEGORY_IDS = ["user", "assistant", "thinking", "toolCalls", "toolResults", "summaries", "other"];
+const CONVERSATION_CATEGORY_IDS = [
+  "user",
+  "assistant",
+  "thinking",
+  "toolCalls",
+  "toolResults",
+  "summaries",
+  "other",
+] as const;
 const FAKE_BUILTIN_TOOL_ITEM = "read";
 const FAKE_SKILL_ITEM = "fake-skill";
 const FAKE_SYSTEM_ITEM = "(untagged)";
@@ -138,8 +157,25 @@ type FakePiStep =
   | { kind: "dialog"; request: PiRecord }
   | { kind: "extensionUi"; request: PiRecord }
   | { kind: "customMessage"; customType: string; content: string; display: boolean; details?: Json }
-  | { kind: "fold"; summary: string; fromTurn: number; toTurn: number }
+  | ({ kind: "fold" } & ScenarioFold)
   | { kind: "prune"; summary: string };
+
+/** pi-context-prune's `FoldDetails`, as the fake writes it. */
+type PiFold = {
+  id: string;
+  kind: "qa" | "epoch";
+  title: string;
+  summary: string;
+  ledger: { id: string; text: string }[];
+  supersedes: string[];
+  fromTs: number;
+  toTs: number;
+  fromTurn: number;
+  toTurn: number;
+  children: string[];
+  beforeChars?: number;
+  afterChars?: number;
+};
 
 function directive(step: FakePiStep): string {
   return `<fake-pi>${JSON.stringify(step)}</fake-pi>`;
@@ -268,7 +304,7 @@ export function reportContextUsage(report: ReportedContextUsage): string {
 }
 
 /** pi-context-prune's fold of this process's turns `fromTurn`..`toTurn` (1-based, the running one included). */
-export function foldContext(fold: { summary: string; fromTurn: number; toTurn: number }): string {
+export function foldContext(fold: ScenarioFold): string {
   return directive({ kind: "fold", ...fold });
 }
 
@@ -278,6 +314,8 @@ export function pruneToolCalls(summary: string): string {
 }
 
 const EXTENSION_OUTPUT_REPLY = "done";
+/** A tool output of the prune scenario: long enough that pruning it frees more than a short summary takes. */
+const PRUNED_LOOKUP_OUTPUT = `found:\n${"a line the lookup matched\n".repeat(20)}`;
 
 /** The Pi subject's conformance scenarios of extension output: status lines, notices, context usage, fold, prune. */
 export const FAKE_PI_EXTENSION_SCENARIOS = {
@@ -287,8 +325,8 @@ export const FAKE_PI_EXTENSION_SCENARIOS = {
   foldContext,
   pruneContext: (summary) =>
     fakePiPrompt(
-      toolCall({ name: "lookup", input: { query: "first" }, output: "found" }),
-      toolCall({ name: "lookup", input: { query: "second" }, output: "found" }),
+      toolCall({ name: "lookup", input: { query: "first" }, output: PRUNED_LOOKUP_OUTPUT }),
+      toolCall({ name: "lookup", input: { query: "second" }, output: PRUNED_LOOKUP_OUTPUT }),
       pruneToolCalls(summary),
     ),
 } satisfies Pick<
@@ -300,31 +338,34 @@ type PiContextItem = { name: string; chars: number };
 
 /** The context-usage extension's `ContextBreakdown` holding `report`'s tokens, at 4 chars per token. */
 function piBreakdownOf(report: ReportedContextUsage): PiRecord {
-  const item = (name: string, tokens: number): PiContextItem => ({ name, chars: tokens * CHARS_PER_TOKEN });
-  const systemTokens = Math.ceil(report.systemPrompt / 2);
+  const itemsOf = (rows: ReportedRow[], prefix = ""): PiContextItem[] =>
+    rows.map((row) => ({ name: `${prefix}${row.name}`, chars: row.tokens * CHARS_PER_TOKEN }));
+  const skills = report.skills ?? [
+    { name: FAKE_SKILL_ITEM, tokens: report.systemPrompt - Math.ceil(report.systemPrompt / 2) },
+  ];
+  const skillTokens = skills.reduce((sum, skill) => sum + skill.tokens, 0);
+  const builtinTools = report.builtinToolRows ?? [{ name: FAKE_BUILTIN_TOOL_ITEM, tokens: report.builtinTools }];
+  const mcpToolItems = report.mcpServers.flatMap((server) =>
+    itemsOf(server.tools ?? [{ name: FAKE_MCP_TOOL, tokens: server.tokens }], `mcp__${server.name}__`),
+  );
   const itemsByCategory: Record<(typeof PROMPT_CATEGORY_IDS)[number], PiContextItem[]> = {
-    system: [item(FAKE_SYSTEM_ITEM, systemTokens)],
-    skills: [item(FAKE_SKILL_ITEM, report.systemPrompt - systemTokens)],
-    contextFiles: report.contextFiles.map((file) => item(file.path, file.tokens)),
-    tools: [
-      item(FAKE_BUILTIN_TOOL_ITEM, report.builtinTools),
-      ...report.mcpServers.map((server) => item(`mcp__${server.name}__${FAKE_MCP_TOOL}`, server.tokens)),
-    ],
+    system: itemsOf([{ name: FAKE_SYSTEM_ITEM, tokens: report.systemPrompt - skillTokens }]),
+    skills: itemsOf(skills),
+    contextFiles: itemsOf(report.contextFiles.map((file) => ({ name: file.path, tokens: file.tokens }))),
+    tools: [...itemsOf(builtinTools), ...mcpToolItems],
   };
   const promptCategories = PROMPT_CATEGORY_IDS.map((id) => {
     const items = itemsByCategory[id].filter((part) => part.chars > 0);
     const chars = items.reduce((sum, part) => sum + part.chars, 0);
     return { id, label: id, group: "prompt", chars, tokens: chars / CHARS_PER_TOKEN, images: 0, items };
   });
-  const conversationCategories = CONVERSATION_CATEGORY_IDS.map((id) => ({
-    id,
-    label: id,
-    group: "conversation",
-    chars: 0,
-    tokens: 0,
-    images: 0,
-  }));
-  const totalChars = promptCategories.reduce((sum, category) => sum + category.chars, 0);
+  const conversationTokens = conversationTokensOf(report);
+  const conversationCategories = CONVERSATION_CATEGORY_IDS.map((id) => {
+    const chars = conversationTokens[id] * CHARS_PER_TOKEN;
+    return { id, label: id, group: "conversation", chars, tokens: chars / CHARS_PER_TOKEN, images: 0 };
+  });
+  const categories = [...promptCategories, ...conversationCategories];
+  const totalChars = categories.reduce((sum, category) => sum + category.chars, 0);
   const tokens = totalChars / CHARS_PER_TOKEN;
   return {
     model: `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}`,
@@ -333,10 +374,31 @@ function piBreakdownOf(report: ReportedContextUsage): PiRecord {
     tokens,
     estimated: false,
     charsPerToken: { value: CHARS_PER_TOKEN, source: "session", samples: 0 },
-    compaction: { enabled: true, reserveTokens: 0 },
+    compaction: { enabled: true, reserveTokens: report.compactionReserveTokens ?? 0 },
     totalChars,
-    categories: [...promptCategories, ...conversationCategories],
+    categories,
   };
+}
+
+/** The tokens of each conversation category; all 0 when the report names no conversation. */
+function conversationTokensOf(report: ReportedContextUsage): Record<(typeof CONVERSATION_CATEGORY_IDS)[number], number> {
+  const conversation = report.conversation;
+  return {
+    user: conversation?.user ?? 0,
+    assistant: conversation?.assistant ?? 0,
+    thinking: conversation?.thinking ?? 0,
+    toolCalls: conversation?.toolCalls ?? 0,
+    toolResults: conversation?.toolResults ?? 0,
+    summaries: 0,
+    other: conversation?.other ?? 0,
+  };
+}
+
+/** The characters a fold given `freedTokens` replaced and replaced them with: its summary, `freedTokens * 4` fewer. */
+function freedCharsOf(request: ScenarioFold): Pick<PiFold, "beforeChars" | "afterChars"> {
+  if (request.freedTokens === undefined) return {};
+  const afterChars = request.summary.length;
+  return { beforeChars: afterChars + request.freedTokens * CHARS_PER_TOKEN, afterChars };
 }
 
 function extensionUiRequestOf(dialog: FakePiDialog): PiRecord {
@@ -513,6 +575,8 @@ class TurnPlayer {
     private readonly currentModel: () => PiModel,
     /** When each turn this process played got its prompt, in ms, this one last. */
     private readonly turnStartTimes: readonly number[],
+    /** Every fold this process made, oldest first; a fold this turn makes is appended. */
+    private readonly madeFolds: PiFold[],
   ) {}
 
   /** Plays the steps as one turn; ends it as settled, failed or aborted. */
@@ -591,7 +655,7 @@ class TurnPlayer {
       case "customMessage":
         return this.sendCustomMessage(step.customType, step.content, step.display, step.details);
       case "fold":
-        return this.sendFold(step.summary, step.fromTurn, step.toTurn);
+        return this.sendFold(step);
       case "prune": {
         const toolCallRefs = this.toolCallIds.map((toolCallId, index) => ({ shortId: `t${index + 1}`, toolCallId }));
         const details = { toolCallRefs, turnIndex: this.turnStartTimes.length, timestamp: Date.now() };
@@ -616,27 +680,39 @@ class TurnPlayer {
     this.emit({ type: "message_end", message });
   }
 
-  private sendFold(summary: string, fromTurn: number, toTurn: number): void {
+  private sendFold(request: ScenarioFold): void {
+    const { summary, fromTurn, toTurn } = request;
     const fromTs = this.turnStartTimes[fromTurn - 1];
     const toTs = this.turnStartTimes[toTurn - 1];
     if (fromTs === undefined || toTs === undefined || fromTurn > toTurn) {
       throw new Error(`No turns ${fromTurn}..${toTurn} to fold: this process played ${this.turnStartTimes.length}`);
     }
     const id = `fold-${crypto.randomUUID().slice(0, 8)}`;
-    const fold = {
+    const children = this.uncoveredFoldsWithin(fromTurn, toTurn);
+    const addedLedger = (request.ledger ?? []).map((text, index) => ({ id: `${id}-L${index + 1}`, text }));
+    const fold: PiFold = {
       id,
-      kind: "qa",
-      title: summary,
+      kind: children.length > 0 ? "epoch" : "qa",
+      title: request.title ?? summary,
       summary,
-      ledger: [],
+      ledger: [...children.flatMap((child) => child.ledger), ...addedLedger],
       supersedes: [],
       fromTs,
       toTs,
       fromTurn,
       toTurn,
-      children: [],
+      children: children.map((child) => child.id),
+      ...freedCharsOf(request),
     };
+    this.madeFolds.push(fold);
     this.sendCustomMessage(CONTEXT_FOLD_TYPE, `[folded ${id}]`, false, { folds: [fold] });
+  }
+
+  /** The folds made so far that no other fold covers and whose turns lie within `fromTurn`..`toTurn`. */
+  private uncoveredFoldsWithin(fromTurn: number, toTurn: number): PiFold[] {
+    const coveredIds = new Set(this.madeFolds.flatMap((fold) => fold.children));
+    const isWithin = (fold: PiFold) => fold.fromTurn >= fromTurn && fold.toTurn <= toTurn;
+    return this.madeFolds.filter((fold) => !coveredIds.has(fold.id) && isWithin(fold));
   }
 
   private async streamText(chunks: string[], pauseMs: number): Promise<void> {
@@ -732,6 +808,7 @@ function runFakePi(argv: string[]): void {
   let runningTurnSteers: SteerInbox | null = null;
   let playedTurnCount = 0;
   const turnStartTimes: number[] = [];
+  const madeFolds: PiFold[] = [];
   let currentModel: PiModel = FAKE_PI_MODELS[0]!;
   let thinkingLevel = "off";
   const dialogs = new DialogAnswers();
@@ -824,6 +901,7 @@ function runFakePi(argv: string[]): void {
       dialogs,
       () => currentModel,
       turnStartTimes,
+      madeFolds,
     );
     await player.play(stepsOf(promptText));
   };

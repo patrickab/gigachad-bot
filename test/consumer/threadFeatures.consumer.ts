@@ -3,9 +3,11 @@
 // exhaustively over transcript items and engine events, and calls every new engine, tool context and server operation.
 import type {
   ContextBreakdown,
+  ContextFold,
   Engine,
   EngineEvent,
   ItemOrigin,
+  NamedTokenCount,
   Notice,
   NoticeAction,
   PendingMessage,
@@ -53,12 +55,23 @@ function describeItem(item: TranscriptItem): string {
     case "notice":
       return describeNotice(item);
     case "context_folded":
-      return `${item.from}..${item.to} ${item.summary} ${item.freedTokens ?? "?"}`;
+      return describeFold(item);
     case "context_pruned":
-      return `${item.callIds.join()} ${item.summary} ${item.freedTokens ?? "?"}`;
+      return `${item.callIds.join()} ${item.summary} ${describeFreed(item.freedTokens, item.freedTokensEstimated)}`;
     default:
       return assertNever(item);
   }
+}
+
+function describeFreed(freedTokens: number | null, isEstimated: boolean | undefined): string {
+  return `${freedTokens ?? "?"}${isEstimated === true ? " (estimated)" : ""}`;
+}
+
+function describeFold(fold: ContextFold): string {
+  const ledger: string[] = fold.ledger ?? [];
+  const children: string[] = (fold.children ?? []).map(describeFold);
+  const freed = describeFreed(fold.freedTokens, fold.freedTokensEstimated);
+  return `${fold.from}..${fold.to} ${fold.title ?? ""} ${fold.summary} ${freed} [${ledger.join()}] (${children.join()})`;
 }
 
 function describeEvent(event: EngineEvent): string {
@@ -93,12 +106,32 @@ function totalTokens(breakdown: ContextBreakdown): number {
   return parts.reduce((sum, part) => sum + part.tokens, 0);
 }
 
+function describeRows(rows: NamedTokenCount[] | undefined): string {
+  return (rows ?? []).map((row) => `${row.name} ${row.tokens}${row.estimated ? "~" : ""}`).join();
+}
+
+function describeBreakdownDetail(breakdown: ContextBreakdown): string {
+  const serverTools = breakdown.mcpServers.map((server) => `${server.name}: ${describeRows(server.tools)}`);
+  const parts = breakdown.conversationParts;
+  const conversationParts: TokenCount[] = parts
+    ? [parts.user, parts.assistant, parts.thinking, parts.toolCalls, parts.toolResults, ...(parts.other ? [parts.other] : [])]
+    : [];
+  return [
+    describeRows(breakdown.builtinTools.tools),
+    ...serverTools,
+    describeRows(breakdown.skills),
+    conversationParts.map((part) => part.tokens).join(),
+    `${breakdown.compactionReserveTokens ?? "no reserve"}`,
+  ].join(" ");
+}
+
 export async function inspectSession(engine: Engine, session: SessionId, turn: TurnId): Promise<string> {
   const pending = await engine.pendingMessages(session);
   const wouldDrop: TurnId[] = await engine.removeTurn(session, turn, { dryRun: true });
   const dropped: TurnId[] = await engine.removeTurn(session, turn);
   const breakdown = await engine.contextBreakdown(session);
-  return `${describePending(pending)} ${wouldDrop.length} ${dropped.length} ${totalTokens(breakdown)}`;
+  const detail = describeBreakdownDetail(breakdown);
+  return `${describePending(pending)} ${wouldDrop.length} ${dropped.length} ${totalTokens(breakdown)} ${detail}`;
 }
 
 export function describeEvents(events: EngineEvent[]): string[] {

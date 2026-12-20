@@ -684,6 +684,114 @@ test("the fake folds the turns it played and prunes the tool calls of its turn a
   }
 });
 
+test("the fake reports the per-tool, skill, conversation and compaction reserve detail a context usage names", async () => {
+  const fakePi = new FakePiProcess(await mkdtemp(join(root, "extension-cwd-")), []);
+  try {
+    const report = {
+      systemPrompt: 30,
+      contextFiles: [],
+      builtinTools: 20,
+      builtinToolRows: [{ name: "read", tokens: 12 }, { name: "bash", tokens: 8 }],
+      mcpServers: [{ name: "kit", tokens: 9, tools: [{ name: "search", tokens: 5 }, { name: "fetch", tokens: 4 }] }],
+      skills: [{ name: "review", tokens: 10 }, { name: "deploy", tokens: 6 }],
+      conversation: { user: 3, assistant: 5, thinking: 2, toolCalls: 4, toolResults: 7, other: 1 },
+      compactionReserveTokens: 16_384,
+    };
+    const [widget] = await extensionOutputOfTurn(fakePi, reportContextUsage(report));
+
+    const { breakdown } = JSON.parse((widget!.widgetLines as string[])[0]!);
+    type Category = { id: string; group: string; tokens: number; items?: { name: string; chars: number }[] };
+    const categories = breakdown.categories as Category[];
+    expect(categories.map(({ id, tokens, items }) => ({ id, tokens, items }))).toEqual([
+      { id: "system", tokens: 14, items: [{ name: "(untagged)", chars: 56 }] },
+      { id: "contextFiles", tokens: 0, items: [] },
+      { id: "skills", tokens: 16, items: [{ name: "review", chars: 40 }, { name: "deploy", chars: 24 }] },
+      {
+        id: "tools",
+        tokens: 29,
+        items: [
+          { name: "read", chars: 48 },
+          { name: "bash", chars: 32 },
+          { name: "mcp__kit__search", chars: 20 },
+          { name: "mcp__kit__fetch", chars: 16 },
+        ],
+      },
+      { id: "user", tokens: 3, items: undefined },
+      { id: "assistant", tokens: 5, items: undefined },
+      { id: "thinking", tokens: 2, items: undefined },
+      { id: "toolCalls", tokens: 4, items: undefined },
+      { id: "toolResults", tokens: 7, items: undefined },
+      { id: "summaries", tokens: 0, items: undefined },
+      { id: "other", tokens: 1, items: undefined },
+    ]);
+    expect(breakdown.compaction).toEqual({ enabled: true, reserveTokens: 16_384 });
+  } finally {
+    await fakePi.stop();
+  }
+});
+
+test("the fake's context usage without detail reports empty conversation categories and a zero reserve", async () => {
+  const fakePi = new FakePiProcess(await mkdtemp(join(root, "extension-cwd-")), []);
+  try {
+    const report = { systemPrompt: 4, contextFiles: [], builtinTools: 2, mcpServers: [] };
+    const [widget] = await extensionOutputOfTurn(fakePi, reportContextUsage(report));
+
+    const { breakdown } = JSON.parse((widget!.widgetLines as string[])[0]!);
+    type Category = { id: string; group: string; tokens: number };
+    const conversation = (breakdown.categories as Category[]).filter((category) => category.group === "conversation");
+    expect(conversation.map(({ id, tokens }) => ({ id, tokens }))).toEqual(
+      ["user", "assistant", "thinking", "toolCalls", "toolResults", "summaries", "other"].map((id) => ({ id, tokens: 0 })),
+    );
+    expect(breakdown.compaction).toEqual({ enabled: true, reserveTokens: 0 });
+  } finally {
+    await fakePi.stop();
+  }
+});
+
+test("a fold carries title, ledger and freed characters, and covers the earlier folds inside its turns as children", async () => {
+  const fakePi = new FakePiProcess(await mkdtemp(join(root, "extension-cwd-")), []);
+  type FoldRecord = { id: string; ledger: { id: string; text: string }[] } & Record<string, unknown>;
+  const foldOfTurn = async (prompt: string): Promise<FoldRecord> => {
+    const records = await extensionOutputOfTurn(fakePi, prompt);
+    const message = records.at(-1)!.message as { details: { folds: FoldRecord[] } };
+    return message.details.folds[0]!;
+  };
+  try {
+    await extensionOutputOfTurn(fakePi, "first");
+    await extensionOutputOfTurn(fakePi, "second");
+
+    const plain = await foldOfTurn(foldContext({ summary: "the first turn", fromTurn: 1, toTurn: 1 }));
+    expect(plain).toEqual({
+      id: expect.any(String),
+      kind: "qa",
+      title: "the first turn",
+      summary: "the first turn",
+      ledger: [],
+      supersedes: [],
+      fromTs: expect.any(Number),
+      toTs: expect.any(Number),
+      fromTurn: 1,
+      toTurn: 1,
+      children: [],
+    });
+
+    const detailed = await foldOfTurn(
+      foldContext({ summary: "the second turn", fromTurn: 2, toTurn: 2, title: "Second", ledger: ["use bun"] }),
+    );
+    expect(detailed).toMatchObject({ kind: "qa", title: "Second", ledger: [{ id: expect.any(String), text: "use bun" }], children: [] });
+
+    const epoch = await foldOfTurn(
+      foldContext({ summary: "so far", fromTurn: 1, toTurn: 4, title: "Epoch", ledger: ["keep tests"], freedTokens: 50 }),
+    );
+    expect(epoch).toMatchObject({ kind: "epoch", title: "Epoch", children: [plain.id, detailed.id] });
+    expect(epoch.ledger).toEqual([detailed.ledger[0]!, { id: expect.any(String), text: "keep tests" }]);
+    expect(new Set(epoch.ledger.map((entry) => entry.id)).size).toBe(2);
+    expect((epoch.beforeChars as number) - (epoch.afterChars as number)).toBe(200);
+  } finally {
+    await fakePi.stop();
+  }
+});
+
 type StubMcpRequest = { authorization: string | null; method: string; params?: { name?: string; arguments?: unknown } };
 /** The fields of the fake's output records the standalone test reads. */
 type PiOutputRecord = {

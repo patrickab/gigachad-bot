@@ -250,18 +250,61 @@ export type Notice = { origin: ItemOrigin; level: "info" | "warning" | "error"; 
 export type PendingMessage = { id: string; delivery: "steer" | "queue"; text: string; at: string };
 
 export type TokenCount = { tokens: number; estimated: boolean };
+/** One named row inside a part (a tool, a skill). */
+export type NamedTokenCount = { name: string } & TokenCount;
+/**
+ * Detail fields (`tools` rows, `skills`, `conversationParts`, `compactionReserveTokens`) are optional and present
+ * wherever the engine has the data, for every harness alike. Rows of a part sum to at most that part's `tokens`.
+ */
 export type ContextBreakdown = {
   /** `ContextUsage.usedTokens` at the time of the call. */
   usedTokens: number;
   windowTokens: number | null;
+  /** Includes the skills' tokens (`skills` is its detail, not a further part). */
   systemPrompt: TokenCount;
   /** In `AgentDefinition.contextFiles` order. */
   contextFiles: ({ path: string } & TokenCount)[];
-  builtinTools: TokenCount;
-  /** One per server of the definition, its tools grouped under it. */
-  mcpServers: ({ name: string } & TokenCount)[];
+  /** `tools`: one row per built-in tool, largest first; detail of this part's `tokens`. */
+  builtinTools: TokenCount & { tools?: NamedTokenCount[] };
+  /**
+   * One per server of the definition, its tools grouped under it. `tools`: one row per tool of the server (`name` as
+   * the server lists it, without any harness prefix), largest first; detail of the entry's `tokens`.
+   */
+  mcpServers: ({ name: string; tools?: NamedTokenCount[] } & TokenCount)[];
   /** `usedTokens` minus all other parts, floored at 0. */
   conversation: TokenCount;
+  /** One row per skill, largest first; their tokens are inside `systemPrompt.tokens`. */
+  skills?: NamedTokenCount[];
+  /** What the conversation consists of. Counted on its own: the rows need not sum to `conversation.tokens`. */
+  conversationParts?: {
+    user: TokenCount;
+    assistant: TokenCount;
+    thinking: TokenCount;
+    toolCalls: TokenCount;
+    toolResults: TokenCount;
+    /** Conversation content the harness reports outside the five (summaries, custom messages); absent when it reports none. */
+    other?: TokenCount;
+  };
+  /** Tokens of the window the harness keeps free before it compacts on its own; absent when unknown or auto-compaction is off. */
+  compactionReserveTokens?: number;
+};
+
+/** One fold: `from` / `to` are transcript item ids, an inclusive range. */
+export type ContextFold = {
+  from: string;
+  to: string;
+  summary: string;
+  freedTokens: number | null;
+  /** True when `freedTokens` is converted from another unit (characters), not counted by the harness. */
+  freedTokensEstimated?: boolean;
+  title?: string;
+  /** Decisions and user constraints the fold keeps verbatim, oldest first. */
+  ledger?: string[];
+  /**
+   * The earlier folds this fold covers (an epoch), oldest first, each with its own detail; absent when it covers none.
+   * Each is also its own earlier `context_folded` item.
+   */
+  children?: ContextFold[];
 };
 
 export type ImageRef = { id: ImageId; mimeType: string };
@@ -275,10 +318,17 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
   | { type: "native"; harness: HarnessId; kind: string; data: Json }
   | ({ type: "status" } & StatusLine)
   | ({ type: "notice" } & Notice)
-  /** `from` / `to`: transcript item ids, an inclusive range. */
-  | { type: "context_folded"; from: string; to: string; summary: string; freedTokens: number | null }
-  /** `callIds`: the `tool_call` callIds whose outputs left the context. */
-  | { type: "context_pruned"; callIds: string[]; summary: string; freedTokens: number | null }
+  | ({ type: "context_folded" } & ContextFold)
+  /**
+   * `callIds`: the `tool_call` callIds whose outputs left the context; `freedTokensEstimated` as in `ContextFold`.
+   */
+  | {
+      type: "context_pruned";
+      callIds: string[];
+      summary: string;
+      freedTokens: number | null;
+      freedTokensEstimated?: boolean;
+    }
 );
 
 export type ContextUsage = { usedTokens: number; windowTokens: number | null };

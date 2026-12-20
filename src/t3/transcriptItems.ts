@@ -12,15 +12,15 @@
 //   so it stays `native`
 // - A fork `system_notice` (every harness) becomes a `notice` item with harness origin and no action
 // - Pi's fold and prune records (`dynamic_tool`) become `context_folded` / `context_pruned` items by
-//   `contextEdits.ts`, which needs the session's items before the record; while running they map to nothing (their
-//   details come at the end), and a record that does not resolve stays a tool_call + tool_result
+//   `contextEdits.ts`, which needs the session's items and fold records before the record; while running they map to
+//   nothing (their details come at the end), and a record that does not resolve stays a tool_call + tool_result
 // - Every other kind the contract has no type for passes through unread as `native`, never dropped
 // - A `user` item shows the text as it was sent: the context references the adapter appended are stripped
 // - Declares by hand the fork fields it reads (fork: `packages/contracts/src/orchestrationV2.ts`, `turnItemSchema`)
 // Works with `mapping.ts` (encoding the `TurnId`, stripping context references) and `contextEdits.ts`.
 import type { HarnessId, ImageId, Json, SessionId, TranscriptItem, TurnId } from "harness-bridge";
 
-import { contextEditItems, isContextEditRecord } from "./contextEdits";
+import { contextEditItems, isContextEditRecord, type ContextEditRecord } from "./contextEdits";
 import { encodeTurnId, withoutContextReferences } from "./mapping";
 
 export const TOOL_RESULT_ID_SUFFIX = "#result";
@@ -95,12 +95,14 @@ type ItemHeader = { id: string; turn: TurnId; at: string };
 
 /**
  * The contract's items for one fork turn item, in transcript order; `harness` is the session's.
- * `precedingItems`: the session's transcript items before this one, oldest first (read only by fold records).
+ * `precedingItems` / `earlierFoldRecords`: the session's transcript items and completed fold records
+ * (`completedContextEditRecordOf`) before this one, oldest first; read only by fold and prune records.
  */
 export function toTranscriptItems(
   item: T3TurnItem,
   harness: HarnessId,
   precedingItems: readonly TranscriptItem[],
+  earlierFoldRecords: readonly ContextEditRecord[] = [],
 ): TranscriptItem[] {
   const header = headerOf(item);
   switch (item.type) {
@@ -114,7 +116,7 @@ export function toTranscriptItems(
     case "reasoning":
       return [{ ...header, type: "reasoning", text: (item as T3TextItem).text }];
     case "dynamic_tool":
-      return dynamicToolItems(item as T3DynamicTool, precedingItems);
+      return dynamicToolItems(item as T3DynamicTool, precedingItems, earlierFoldRecords);
     case "command_execution":
       return toolItems(item, commandToolUse(item as T3CommandExecution));
     case "file_change":
@@ -128,19 +130,30 @@ export function toTranscriptItems(
   }
 }
 
-function dynamicToolItems(item: T3DynamicTool, precedingItems: readonly TranscriptItem[]): TranscriptItem[] {
+function dynamicToolItems(
+  item: T3DynamicTool,
+  precedingItems: readonly TranscriptItem[],
+  earlierFoldRecords: readonly ContextEditRecord[],
+): TranscriptItem[] {
   if (!isContextEditRecord(item.toolName)) return toolItems(item, dynamicToolUse(item));
   if (!ENDED_ITEM_STATUSES.has(item.status)) return [];
-  const output = item.output !== undefined && isRecord(item.output) ? item.output : undefined;
-  const record = {
-    header: headerOf(item),
-    toolName: item.toolName!,
-    content: isRecord(item.input) ? item.input.content : undefined,
+  const record = completedContextEditRecordOf(item);
+  const editItems = record === undefined ? undefined : contextEditItems(record, precedingItems, earlierFoldRecords);
+  return editItems ?? toolItems(item, dynamicToolUse(item));
+}
+
+/** A completed fold or prune record as `contextEdits.ts` reads it; `undefined` for any other item. */
+export function completedContextEditRecordOf(item: T3TurnItem): ContextEditRecord | undefined {
+  if (item.type !== "dynamic_tool" || item.status !== "completed") return undefined;
+  const tool = item as T3DynamicTool;
+  if (!isContextEditRecord(tool.toolName)) return undefined;
+  const output = tool.output !== undefined && isRecord(tool.output) ? tool.output : undefined;
+  return {
+    header: headerOf(tool),
+    toolName: tool.toolName!,
+    content: isRecord(tool.input) ? tool.input.content : undefined,
     details: output?.details,
   };
-  const isCompleted = item.status === "completed";
-  const editItems = isCompleted ? contextEditItems(record, precedingItems) : undefined;
-  return editItems ?? toolItems(item, dynamicToolUse(item));
 }
 
 function noticeItem(item: T3SystemNotice): TranscriptItem {

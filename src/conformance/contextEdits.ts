@@ -1,8 +1,10 @@
 // Conformance suite: `context_pruned` and `context_folded` items of a harness declaring `contextPrune` /
 // `contextFold`, live and in the transcript. A resolved fold or prune record never shows as a tool call: the turn
 // holds no tool items but those it ran itself. A fold whose turns do not match the session's (a rewound session,
-// whose fold times match no user item there) stays a tool call. Each test returns early when the subject's harness
-// lacks its capability; the records are made by the subject's `foldContext` / `pruneContext` scenarios.
+// whose fold times match no user item there) stays a tool call. A fold's title, ledger and freed tokens (estimated)
+// read back as the scenario set them, a later fold over its range lists it under `children`, and a prune of long tool
+// outputs frees tokens. Each test returns early when the subject's harness lacks its capability; the records are made
+// by the subject's `foldContext` / `pruneContext` scenarios, and only the fields a scenario sets are asserted.
 // Uses the `Engine` contract only.
 import { describe, expect, test } from "bun:test";
 import type { AgentDefinition, EngineEvent, SessionId, TranscriptItem, TurnId } from "harness-bridge";
@@ -62,6 +64,8 @@ export function registerContextEditSuite(subject: ConformanceSubject): void {
           const pruned = turnItems.filter((item): item is PrunedItem => item.type === "context_pruned");
           expect(pruned).toHaveLength(1);
           expect(pruned[0]).toMatchObject({ summary, callIds: toolCalls.map((call) => call.callId) });
+          expect(pruned[0]!.freedTokens).toBeGreaterThan(0);
+          expect(pruned[0]!.freedTokensEstimated).toBe(true);
 
           expect(lastLiveVersionOf(liveItems, pruned[0]!.id)).toEqual(pruned[0]!);
           expectOnlyStoredToolItems(liveItems, turnItems);
@@ -102,6 +106,37 @@ export function registerContextEditSuite(subject: ConformanceSubject): void {
           const turnItems = stored.filter((item) => item.turn === turn);
           expectOnlyStoredToolItems(liveItems, turnItems);
           expect(turnItems.filter(isToolItem)).toEqual([]);
+        } finally {
+          await close();
+        }
+      },
+      TURN_TIMEOUT_MS,
+    );
+
+    test(
+      "a fold's title, ledger and estimated freed tokens read back, and a later fold over its range lists it as a child, live and stored",
+      async () => {
+        if (!harnessCapabilities().has("contextFold")) return;
+        const foldContext = requiredScenario(subject, "foldContext");
+        const { session, play, close } = await openSession();
+        try {
+          await play("first turn");
+          const firstFold = { summary: "the first turn", fromTurn: 1, toTurn: 1, title: "Setup", ledger: ["keep the API"], freedTokens: 5 };
+          const { liveItems: firstLiveItems } = await play(foldContext(firstFold));
+          const { liveItems: epochLiveItems } = await play(foldContext({ summary: "all turns", fromTurn: 1, toTurn: 3 }));
+          const stored = await transcriptOf(session);
+
+          const folded = stored.filter((item): item is FoldedItem => item.type === "context_folded");
+          expect(folded.map((item) => item.summary)).toEqual([firstFold.summary, "all turns"]);
+          const [first, epoch] = folded as [FoldedItem, FoldedItem];
+          expect(first).toMatchObject({ title: "Setup", freedTokens: 5, freedTokensEstimated: true });
+          expect(first.ledger).toContain("keep the API");
+          expect(epoch.children).toHaveLength(1);
+          expect(epoch.children![0]).toMatchObject({ from: first.from, to: first.to, summary: first.summary, title: "Setup" });
+          expect(epoch.children![0]!.ledger).toContain("keep the API");
+
+          expect(lastLiveVersionOf(firstLiveItems, first.id)).toEqual(first);
+          expect(lastLiveVersionOf(epochLiveItems, epoch.id)).toEqual(epoch);
         } finally {
           await close();
         }
