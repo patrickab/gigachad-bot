@@ -69,7 +69,7 @@ describe("folded context", () => {
     expect(screen.queryByRole("button", { name: /Canvas brainstorm/ })).toBeNull()
 
     // The epoch opens into its two folds; their turns stay hidden
-    fireEvent.click(screen.getByRole("button", { name: "Folded · First canvas iteration · 4 turns · −~900 tok" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Folded · First canvas iteration · 4 turns · ~\S+ → \S+ tok$/ }))
     expect(screen.getByText("First canvas iteration decision")).toBeTruthy()
     expect(shown("Prompt 0")).toBe(false)
 
@@ -84,7 +84,7 @@ describe("folded context", () => {
     expect(screen.queryByRole("button", { name: /Canvas brainstorm/ })).toBeNull()
   })
 
-  it("estimates the freed tokens from the folded items when the harness reports none", () => {
+  it("shows the context before and after, estimating the freed tokens from the folded items when the harness reports none", () => {
     const unmeasured = { ...fold("Setup", 0, 0), freedTokens: null, freedTokensEstimated: undefined, summary: "", ledger: [] }
     const longHistory: ThreadItem[] = [
       { kind: "user", itemId: "u0", text: "x".repeat(4000), images: [], contextLabels: [] },
@@ -92,7 +92,7 @@ describe("folded context", () => {
       ...history(2).slice(2),
     ]
     render(<ThreadTranscript transcript={transcriptOf([...longHistory, foldItem("fold-1", unmeasured)])} fileLinks={fileLinks} />)
-    expect(screen.getByRole("button", { name: "Folded · Setup · 1 turn · −~2k tok" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Folded · Setup · 1 turn · ~2k → 0 tok" })).toBeTruthy()
   })
 
   it("ignores a fold whose range is not in the transcript", () => {
@@ -117,7 +117,7 @@ describe("pruned context", () => {
     const { container } = render(<ThreadTranscript transcript={transcriptOf(items)} fileLinks={fileLinks} />)
     // Only the call the agent still sees is counted, the pruned call's reasoning goes with it
     expect(screen.getByText(/Process details/).textContent).toMatch(/1 message · 1 tool call$/)
-    const toggle = screen.getByRole("button", { name: "Pruned context · 1 tool call · −1.2k tok" })
+    const toggle = screen.getByRole("button", { name: "Pruned context · 1 tool call · ~1.21k → 5 tok" })
 
     fireEvent.click(toggle)
     expect(screen.getByText("Kept fact")).toBeTruthy()

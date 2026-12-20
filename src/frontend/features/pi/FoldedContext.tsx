@@ -8,15 +8,15 @@
 //   after it; opening it brings its turns back above the row (an epoch brings back its folds' rows and its own turns).
 //   Used by `ThreadTranscript`
 // - Invariant: a fold whose range is not in the transcript (an unknown item id) is left out, never placed approximately
-// - Token counts: `freedTokens` (`~` when estimated), else 4 characters per token of the folded items minus the summary and
-//   ledger (`freedTokensLabel` in `PrunedContext`)
+// - Token counts as `before → after`: after is the summary and ledger, before adds `freedTokens`, else 4 characters per token
+//   of the folded items (`contextTokensLabel` in `PrunedContext`)
 "use client"
 
 import { ChevronRight, FoldVertical } from "lucide-react"
 import { Collapse } from "@/components/ui/Collapse"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import type { ThreadContextFold, ThreadItem } from "@/lib/client"
-import { freedTokensLabel, holdInPlace, toolCallChars } from "./PrunedContext"
+import { contextTokensLabel, holdInPlace, toolCallChars } from "./PrunedContext"
 
 export interface FoldInfo {
   /** The fold's range, `<fromItemId>..<toItemId>`. */
@@ -34,6 +34,8 @@ export interface FoldInfo {
   freedTokensEstimated: boolean
   /** Characters the fold took out of the context: its items minus its summary and ledger. */
   freedChars: number
+  /** Characters the model still gets in their place: the summary and the ledger. */
+  keptChars: number
 }
 
 export interface FoldIndex {
@@ -85,6 +87,7 @@ export function foldIndex(items: readonly ThreadItem[], turnOfItem: ReadonlyMap<
       freedTokens: fold.freedTokens,
       freedTokensEstimated: fold.freedTokensEstimated === true,
       freedChars: foldedChars - keptChars,
+      keptChars,
     })
     return [id]
   }
@@ -150,7 +153,7 @@ export function foldsCovering(index: FoldIndex, turn: number): string[] {
 export function FoldRow({ fold, open, onToggle }: { fold: FoldInfo; open: boolean; onToggle: (id: string) => void }) {
   const turns = fold.lastTurn - fold.firstTurn + 1
   const turnCount = `${turns} turn${turns === 1 ? "" : "s"}`
-  const tokens = freedTokensLabel(fold.freedTokens, fold.freedTokensEstimated, fold.freedChars)
+  const tokens = contextTokensLabel(fold.freedTokens, fold.freedChars, fold.keptChars)
   const label = ["Folded", fold.title, turnCount, tokens].filter(Boolean).join(" · ")
   return (
     <div className="my-2 border-y border-dashed border-divider py-1 text-xs text-ink-muted" data-fold={fold.id}>
