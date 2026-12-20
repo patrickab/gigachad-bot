@@ -508,13 +508,19 @@ describe("Project navigation", () => {
     await waitFor(() => expect(api.promoteToTexProject).toHaveBeenCalledWith("proj", "/data/workbench/latex/proj/test2/test.tex"))
   })
 
-  it("switches a clone mount to a worktree, then removes it and keeps the branch unless confirmed", async () => {
+  it("lists only mounted worktrees, switches a clone mount to one, then removes it and keeps the branch unless confirmed", async () => {
     const { ApiError } = await vi.importActual<typeof import("@/lib/client/api")>("@/lib/client/api")
     const listWorktrees = api.fetchWorktrees.getMockImplementation()
-    api.fetchWorktrees.mockImplementation(async () => ({ is_clone: true, default_base: "dev", default_branch: "dev", branches: ["dev", "feature"], worktrees: [
-      { path: "/wt/feature", branch: "feature", is_main: false, changed_files: 2, ahead: 1, behind: 0 },
-      { path: "/source", branch: "dev", is_main: true, changed_files: 0, ahead: 0, behind: 0 },
+    const listTree = api.fileRootTree.getMockImplementation()
+    api.fileRootTree.mockImplementation(async () => ({ enabled: true, tree: [
+      { path: "/source", name: "source", type: "root", children: [] },
+      { path: "/wt/feature", name: "feature-mount", type: "root", children: [] },
     ] }))
+    api.fetchWorktrees.mockImplementation(async (mount) => mount !== "/source" ? { is_clone: false, default_base: null, branches: [], worktrees: [] } : { is_clone: true, default_base: "dev", default_branch: "dev", branches: ["dev", "feature", "agent"], worktrees: [
+      { path: "/wt/feature", branch: "feature", is_main: false, changed_files: 2, ahead: 1, behind: 0 },
+      { path: "/wt/agent", branch: "agent", is_main: false, changed_files: 0, ahead: 0, behind: 0 },
+      { path: "/source", branch: "dev", is_main: true, changed_files: 0, ahead: 0, behind: 0 },
+    ] })
     api.removeWorktree.mockRejectedValueOnce(new ApiError("contains modified or untracked files", 409))
     try {
       const view = render(<Sidebar />)
@@ -523,6 +529,7 @@ describe("Project navigation", () => {
       fireEvent.click(await fileMounts.findByRole("button", { name: /^Worktrees/ }))
       const mainCheckout = fileMounts.getByRole("button", { name: "dev" })
       const feature = fileMounts.getByRole("button", { name: "feature 2 changed ↑1" })
+      expect(fileMounts.queryByRole("button", { name: "agent" })).not.toBeInTheDocument()
       expect(mainCheckout.compareDocumentPosition(feature) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(mainCheckout).toHaveAttribute("aria-current", "page")
 
@@ -547,6 +554,7 @@ describe("Project navigation", () => {
       expect(api.deleteWorktreeBranch).not.toHaveBeenCalled()
     } finally {
       api.fetchWorktrees.mockImplementation(listWorktrees!)
+      api.fileRootTree.mockImplementation(listTree!)
     }
   })
 
