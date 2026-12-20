@@ -14,9 +14,10 @@ every step only prints what it would do. Every step is safe to rerun. Delete thi
   thread still lives and the import was never continued. The original thread holds the same history and more.
 - `import` (engine running): imports every interactive session file (`lib.pi_session_files.INTERACTIVE_SESSION_ROOTS`)
   that has no import record and is no engine thread's own file, oldest first; one under `sessions-archive` is archived.
-- `factory` (engine running): imports every factory agent session in the factory's registry
-  (`~/.pi/agent/factory/agents/*.jsonl`) not imported yet, oldest first, and hides it from thread lists
-  (`thread_factory_sessions`). `--limit N` imports only the oldest N.
+- `factory` (engine running): imports every factory agent session not imported yet, oldest first, and hides it from
+  thread lists (`thread_factory_sessions`). Role and caller come from the factory's registry
+  (`~/.pi/agent/factory/agents/*.jsonl`); session files under `~/.pi/agent/factory*` it does not name get a role from
+  their path. `--limit N` imports only the oldest N.
 - `set-times` (engine stopped): the engine stamps an import with the time of import. Sets each never-continued
   import's created and updated time to its original file's header time and modification time, in the engine's
   projection (`orchestration_v2_projection_threads`, the source of truth once the event log is compacted). Copies
@@ -149,7 +150,36 @@ def factory_sessions(registry: Path) -> dict[Path, dict[str, Any]]:
         matches = sorted(Path(directory).glob(f"*_{session_id}.jsonl"))
         if matches:
             found[matches[-1]] = record
+    for root in factory_roots():
+        for path in sorted(root.rglob("*.jsonl")):
+            if path not in found and registry not in path.parents and _is_session_file(path):
+                found[path] = {"role": _role_from_path(path)}
     return found
+
+
+def factory_roots() -> list[Path]:
+    """The factory's state folders, with renamed old ones (`factory-old-*`), whose sessions may predate the registry."""
+    agent_dir = Path.home() / ".pi/agent"
+    return [path for path in [agent_dir / "factory", *sorted(agent_dir.glob("factory-old*"))] if path.is_dir()]
+
+
+def _is_session_file(path: Path) -> bool:
+    try:
+        with path.open(errors="replace") as handle:
+            return json.loads(handle.readline()).get("type") == "session"
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def _role_from_path(path: Path) -> str:
+    parts = [part for part in path.parts if part]
+    if any(part == "scouts" for part in parts):
+        return "scout"
+    if any(part.endswith("reviews") for part in parts):
+        return "reviewer"
+    if any(part == "orchestrator" for part in parts):
+        return "orchestrator"
+    return ""
 
 
 async def import_factory(owners: ThreadOwners, imports: ThreadImports, *, limit: int | None, apply: bool) -> None:
