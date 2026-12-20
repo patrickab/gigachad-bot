@@ -101,7 +101,9 @@ export async function expandedSkills(skills: readonly { name: string; path: stri
   const expanded = await Promise.all(
     skills.map(async (skill) => {
       if (await exists(join(skill.path, SKILL_FILE))) return [{ ...skill }];
-      const entries = await readdir(skill.path, { withFileTypes: true }).catch(() => []);
+      const entries = await readdir(skill.path, { withFileTypes: true }).catch(() => undefined);
+      // Not a readable folder: passed on as listed, so the harness names the broken path
+      if (entries === undefined) return [{ ...skill }];
       const folders = entries.filter((entry) => entry.isDirectory()).map((entry) => join(skill.path, entry.name));
       const found = await Promise.all(folders.map(async (path) => ((await exists(join(path, SKILL_FILE))) ? path : undefined)));
       return found.filter((path) => path !== undefined).map((path) => ({ name: path.split("/").at(-1)!, path }));
