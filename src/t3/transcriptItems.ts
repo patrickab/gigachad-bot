@@ -5,7 +5,8 @@
 //   becomes a `tool_call` (id = the fork item's id) and, once the item has ended, a `tool_result`
 //   (id = fork item id + `TOOL_RESULT_ID_SUFFIX`) sharing its `callId` (Pi's tool call id, else the item id)
 // - `isError` is derived from the item's status: the fork stores no other failure sign. A file change has no output
-//   field: a failed one's output is its `diffStr`, where the fork puts Pi's error text when the tool made no patch
+//   field: a failed one's output is its `diffStr`, where the fork puts Pi's error text when the tool made no patch, and
+//   Claude's decline text (opening with the fork's decline line) when the user declined the call
 // - Codex's MCP tool calls arrive as `dynamic_tool` named `<server>.<tool>`, their output as MCP content blocks
 //   (success) or `{ error }` (failure): both read as their text
 // - A harness subagent (fork `subagent` item with a `childThreadId`) becomes a `subagent` item naming the child thread
@@ -25,7 +26,7 @@ import type { HarnessId, ImageId, Json, SessionId, TranscriptItem, TurnId } from
 
 import { contextEditItems, isContextEditRecord, type ContextEditRecord } from "./contextEdits";
 import { encodeTurnId, withoutContextReferences } from "./mapping";
-import { isClaudeToolApprovalItem } from "./claudeToolHooks";
+import { CLAUDE_DECLINE_LINE, isClaudeToolApprovalItem } from "./claudeToolHooks";
 import { isPiToolApprovalItem } from "./piToolHooks";
 
 export const TOOL_RESULT_ID_SUFFIX = "#result";
@@ -126,7 +127,7 @@ export function toTranscriptItems(
     case "command_execution":
       return toolItems(item, commandToolUse(item as T3CommandExecution));
     case "file_change":
-      return toolItems(item, fileChangeToolUse(item as T3FileChange));
+      return toolItems(item, fileChangeToolUse(item as T3FileChange, harness));
     case "subagent":
       return [subagentItem(item as T3Subagent, harness)];
     case "system_notice":
@@ -209,7 +210,7 @@ function commandToolUse(item: T3CommandExecution): ToolUse {
 }
 
 /** The fork keeps a file change's arguments, not the tool's output text. */
-function fileChangeToolUse(item: T3FileChange): ToolUse {
+function fileChangeToolUse(item: T3FileChange, harness: HarnessId): ToolUse {
   const input = withoutUndefined({
     path: item.fileName,
     operation: item.operation,
@@ -217,8 +218,12 @@ function fileChangeToolUse(item: T3FileChange): ToolUse {
     newText: item.newStr,
     diff: item.diffStr,
   });
-  // A failed Pi write or edit without a patch carries its error text (e.g. a blocking hook's reason) as `diffStr`.
-  const isFailedWithText = ENDED_ITEM_STATUSES.has(item.status) && item.status !== "completed" && item.diffStr !== undefined;
+  // A failed Pi write or edit without a patch carries its error text (e.g. a blocking hook's reason) as `diffStr`;
+  // so does a Claude one the user declined, whose text starts with the fork's decline line. Otherwise Codex and
+  // Claude keep a real diff there, which is no output.
+  const isFailed = ENDED_ITEM_STATUSES.has(item.status) && item.status !== "completed" && item.diffStr !== undefined;
+  const isDeclinedClaudeCall = harness === "claude-bare" && item.diffStr?.startsWith(CLAUDE_DECLINE_LINE) === true;
+  const isFailedWithText = isFailed && (harness === "pi-bare" || isDeclinedClaudeCall);
   return { name: item.title ?? item.type, input, output: isFailedWithText ? item.diffStr! : "" };
 }
 

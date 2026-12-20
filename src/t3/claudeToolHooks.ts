@@ -12,6 +12,7 @@
 // - Answers: allow is decision `accept` (once; `acceptForSession` would keep later calls from `decide`), deny is
 //   `decline` with the reason as feedback, which the model reads after the fork's line
 //   `The user declined this tool call and said:`. The fork rejects blank feedback, so a blank reason declines without
+//   feedback
 // Works with `runHooks.ts` (decides and answers through here), `dialogs.ts` (the respond command) and `transcriptItems.ts`.
 import type { HarnessId, ToolDecision } from "harness-bridge";
 
@@ -24,6 +25,8 @@ import type { Wire } from "./wire";
 export const CLAUDE_HARNESS = "claude-bare" as HarnessId;
 /** The fork's item types of a Claude tool call. */
 const TOOL_ITEM_TYPES: ReadonlySet<string> = new Set(["dynamic_tool", "command_execution", "file_change", "web_search"]);
+/** The line the fork opens a declined call's error text with, before the reason. */
+export const CLAUDE_DECLINE_LINE = "The user declined this tool call and said:";
 const APPROVAL_ITEM_TYPE = "approval_request";
 const OPEN_APPROVAL_STATUS = "waiting";
 /** Claude Code's built-in tools that never ask in its permission mode `default`, so no `decide` can see them. */

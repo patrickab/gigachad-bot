@@ -214,8 +214,18 @@ export class T3Engine implements Engine {
       }),
     );
     const session = await this.afterWorkspaceRecorded(launch.projection.thread.id);
-    if (input.hooks !== undefined) await this.runHooks.register(session.id, input.hooks);
+    if (input.hooks !== undefined) await this.registerHooksOrDelete(session.id, input.hooks);
     return session;
+  }
+
+  /** Registers `hooks`; when that fails the new session is deleted, as the caller has no id to clean it up. */
+  private async registerHooksOrDelete(id: SessionId, hooks: RunHooks): Promise<void> {
+    try {
+      await this.runHooks.register(id, hooks);
+    } catch (error) {
+      await this.deleteSession(id).catch(() => undefined);
+      throw error;
+    }
   }
 
   attachHooks(id: SessionId, hooks: RunHooks): Promise<void> {

@@ -52,8 +52,15 @@ export function withPiToolGate(agent: AgentDefinition, alsoTools: string[]): Age
     throw new EngineError("invalid_input", `extras.extensions must be a list of paths, got ${JSON.stringify(extensions)}`);
   }
   const alsoToolsConfig: AlsoToolsConfig = { alsoTools };
+  const existingAgentDirFiles = extras.agentDirFiles ?? {};
+  if (!isJsonObject(existingAgentDirFiles)) {
+    throw new EngineError(
+      "invalid_input",
+      `extras.agentDirFiles must be an object of file contents, got ${JSON.stringify(existingAgentDirFiles)}`,
+    );
+  }
   const agentDirFiles = {
-    ...(isJsonObject(extras.agentDirFiles) ? extras.agentDirFiles : {}),
+    ...existingAgentDirFiles,
     [ALSO_TOOLS_FILE]: JSON.stringify(alsoToolsConfig),
   };
   return { ...agent, extras: { ...extras, extensions: [...extensions, TOOL_HOOK_EXTENSION_PATH], agentDirFiles } };

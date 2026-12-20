@@ -114,9 +114,11 @@ type RunFactRecords = Pick<T3UsageRecords, "providerTurns" | "attempts"> & {
   turnItems: (T3TurnItem & { text?: string })[];
 };
 
+/** An assistant item with text; the fork reads no output from blank text either (its bareRunOutput.ts). */
+export function isAssistantTextItemOf(runId: string, item: RunFactRecords["turnItems"][number]): boolean {
+  return item.runId === runId && item.type === ASSISTANT_ITEM_TYPE && (item.text ?? "").trim() !== "";
+}
+
 function hasAssistantTextOf(run: T3Run, turnItems: RunFactRecords["turnItems"]): boolean {
-  // The fork reads no output from blank text either (its bareRunOutput.ts).
-  return turnItems.some(
-    (item) => item.runId === run.id && item.type === ASSISTANT_ITEM_TYPE && (item.text ?? "").trim() !== "",
-  );
+  return turnItems.some((item) => isAssistantTextItemOf(run.id, item));
 }

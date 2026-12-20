@@ -1,6 +1,6 @@
 // Run hooks on the t3 fork (`createSession`'s `hooks`, `attachHooks`): callbacks run client-side by one Engine connection.
 // - Registrations are per connection and session (`RunHookRegistry`, one per `T3Engine`); they end with
-//   `deleteSession`, `close` or the thread's deletion. A session without `onRunEnd` and `onUsage` costs nothing: no
+//   `deleteSession`, `close` or the thread's deletion. A session without hooks costs nothing: no
 //   subscription, no call
 // - A followed session has exactly one `orchestration.subscribeThread` stream (`SessionFollower`). Registering resolves
 //   once its snapshot is applied, so no later run end is missed; runs that ended before the snapshot are not reported
@@ -67,7 +67,7 @@ import {
   withPiToolGate,
   type PiToolApproval,
 } from "./piToolHooks";
-import { applyToRuns, subscribeThread, withRunResultFacts } from "./threadRuns";
+import { applyToRuns, isAssistantTextItemOf, subscribeThread, withRunResultFacts } from "./threadRuns";
 import { storedTranscript } from "./transcript";
 import { toTranscriptItems, type T3TurnItem } from "./transcriptItems";
 import {
@@ -90,7 +90,6 @@ const RUN_ATTEMPT_EVENT_TYPES: ReadonlySet<string> = new Set(["run-attempt.creat
 const PROVIDER_TURN_EVENT_TYPE = "provider-turn.updated";
 const TURN_ITEM_EVENT_TYPE = "turn-item.updated";
 const THREAD_DELETED_EVENT_TYPE = "thread.deleted";
-const ASSISTANT_ITEM_TYPE = "assistant_message";
 const RUN_END_FALLBACK: RunEndDecision = { action: "done" };
 const USAGE_FALLBACK: UsageDecision = "continue";
 const FAILED_HOOK_DECISION: ToolDecision = { allow: false, reason: "beforeTool hook failed" };
@@ -323,11 +322,8 @@ class SessionFollower {
   }
 
   private async finalTextOf(runId: string): Promise<string | null> {
-    const items = (await storedTranscript(this.wire, this.session)) as { runId: string | null; type: string; text?: string }[];
-    const assistantTexts = items
-      .filter((item) => item.runId === runId && item.type === ASSISTANT_ITEM_TYPE)
-      .map((item) => item.text ?? "")
-      .filter((text) => text.trim() !== "");
+    const items = (await storedTranscript(this.wire, this.session)) as (T3TurnItem & { text?: string })[];
+    const assistantTexts = items.filter((item) => isAssistantTextItemOf(runId, item)).map((item) => item.text!);
     return assistantTexts.at(-1) ?? null;
   }
 
@@ -403,16 +399,29 @@ class SessionFollower {
   /** Decides the tool call an open approval request `item` asks for, once; any other item is ignored. */
   private offerToolCall(item: T3TurnItem): void {
     const piApproval = piToolApprovalOf(item);
-    if (piApproval !== undefined) return this.decideOnce(piApproval, () => this.decidePiToolCall(piApproval));
+    if (piApproval !== undefined) {
+      const deny = (decision: ToolDecision) => answerPiToolApproval(this.wire, this.session, piApproval, decision);
+      return this.decideOnce(piApproval, () => this.decidePiToolCall(piApproval), deny);
+    }
     if (!this.isClaudeSession) return;
     const claudeApproval = claudeToolApprovalOf(item, CLAUDE_HARNESS);
-    if (claudeApproval !== undefined) this.decideOnce(claudeApproval, () => this.decideClaudeToolCall(claudeApproval));
+    if (claudeApproval === undefined) return;
+    const deny = (decision: ToolDecision) => answerClaudeToolApproval(this.wire, this.session, claudeApproval, decision);
+    this.decideOnce(claudeApproval, () => this.decideClaudeToolCall(claudeApproval), deny);
   }
 
-  private decideOnce(approval: { requestId: string }, decideCall: () => Promise<void>): void {
+  /** Runs `decideCall` once per request; when it fails, denies the call so the turn does not hang on it. */
+  private decideOnce(
+    approval: { requestId: string },
+    decideCall: () => Promise<void>,
+    answer: (decision: ToolDecision) => Promise<void>,
+  ): void {
     if (this.decidedRequestIds.has(approval.requestId)) return;
     this.decidedRequestIds.add(approval.requestId);
-    void ignoringFailure(decideCall());
+    const denyOnFailure = decideCall().catch((error: unknown) =>
+      answer({ allow: false, reason: `beforeTool could not decide: ${error instanceof Error ? error.message : String(error)}` }),
+    );
+    void ignoringFailure(denyOnFailure);
   }
 
   private async decidePiToolCall(approval: PiToolApproval): Promise<void> {
@@ -436,6 +445,8 @@ class SessionFollower {
     if (toolItem === undefined) {
       throw new Error(`Approval request ${approval.requestId} names tool use ${approval.toolUseId}, which has no item`);
     }
+    // Decided once per request: the item is not needed again.
+    this.claudeToolItems.delete(approval.toolUseId);
     // A web tool's item maps to a `native` transcript item, not a `tool_call`: the item itself stands for its input.
     const call = toTranscriptItems(toolItem, CLAUDE_HARNESS, [], []).find(isToolCallItem);
     const request: ToolCallRequest = {

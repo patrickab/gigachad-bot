@@ -27,7 +27,7 @@ import {
   type UserContent,
 } from "harness-bridge";
 
-import { useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import { transcriptWhen, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -386,7 +386,11 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
         expect(denied!.writes).toEqual([resolve(workspace, outsidePath)]);
         expect(allowed).toMatchObject({ session, turn: allowedTurn, writes: [join(workspace, "inside.txt")] });
 
-        const transcript = await transcriptOf(engine(), session);
+        const transcript = await transcriptWhen(engine(), session, (items) => {
+          const { result: deniedResult } = itemsOfCall(items, denied!.callId);
+          const { result: allowedResult } = itemsOfCall(items, allowed!.callId);
+          return deniedResult?.output !== "" && allowedResult !== undefined;
+        });
         const deniedItems = itemsOfCall(transcript, denied!.callId);
         expect(deniedItems.call).toBeDefined();
         if (subject.toolHookLimits?.isFileCallSeenAsItem) {
@@ -417,7 +421,10 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
         expect((await engine().awaitTurn(turn)).status).toBe("completed");
 
         expect(existsSync(join(workspace, "never.txt"))).toBe(false);
-        const result = (await transcriptOf(engine(), session)).find((item) => item.type === "tool_result");
+        const transcript = await transcriptWhen(engine(), session, (items) =>
+          items.some((item) => item.type === "tool_result" && item.output !== ""),
+        );
+        const result = transcript.find((item) => item.type === "tool_result");
         expect(result).toMatchObject({ isError: true });
         expect((result as Extract<TranscriptItem, { type: "tool_result" }>).output).toContain(FAILED_HOOK_REASON);
       },

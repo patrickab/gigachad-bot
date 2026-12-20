@@ -20,7 +20,7 @@ import {
 } from "harness-bridge";
 import { createToolServer, type Tool, type ToolContext, type ToolServer, type UiOnlyPart } from "harness-bridge/tools";
 
-import { useEngine, type ConformanceScenarios, type ConformanceSubject } from "./subject";
+import { transcriptWhen, useEngine, type ConformanceScenarios, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const SERVER_NAME = "conformance-tools";
@@ -126,9 +126,10 @@ export function registerToolServerSuite(subject: ConformanceSubject): void {
         await events.return?.();
       }
 
-      const { items } = await engine().transcript(session);
-      const userTexts = items.flatMap((item) => (item.type === "user" ? [userTextOf(item)] : []));
-      expect(userTexts).toContain(input.wake!);
+      const userTextsOf = (items: TranscriptItem[]) =>
+        items.flatMap((item) => (item.type === "user" ? [userTextOf(item)] : []));
+      const items = await transcriptWhen(engine(), session, (all) => userTextsOf(all).includes(input.wake!));
+      expect(userTextsOf(items)).toContain(input.wake!);
     }, TURN_TIMEOUT_MS);
 
     test("a UI-only output reaches onUiOnly and no transcript item or event of the session", async () => {

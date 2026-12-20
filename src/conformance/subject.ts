@@ -10,11 +10,32 @@ import type {
   Json,
   ModelId,
   SessionId,
+  TranscriptItem,
   UsageMeter,
 } from "harness-bridge";
 
 /** Suites start the engine themselves; allow a slow adapter to connect. */
 export const CONNECT_TIMEOUT_MS = 30_000;
+
+const TRANSCRIPT_POLL_MS = 100;
+const TRANSCRIPT_WAIT_MS = 15_000;
+
+/** The session's transcript once `isComplete` holds for it; items and their outputs land after the turn ends. */
+export async function transcriptWhen(
+  engine: Engine,
+  session: SessionId,
+  isComplete: (items: TranscriptItem[]) => boolean,
+): Promise<TranscriptItem[]> {
+  const deadline = Date.now() + TRANSCRIPT_WAIT_MS;
+  while (true) {
+    const { items } = await engine.transcript(session);
+    if (isComplete(items)) return items;
+    if (Date.now() > deadline) {
+      throw new Error(`The transcript of ${session} did not complete within ${TRANSCRIPT_WAIT_MS} ms`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, TRANSCRIPT_POLL_MS));
+  }
+}
 
 /** The text of one user message per turn shape; sent as `[{ type: "text", text }]` it makes the subject's harness run that turn. */
 export type ConformanceScenarios = {
