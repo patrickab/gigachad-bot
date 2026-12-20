@@ -47,6 +47,7 @@
 - [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
 - [`src/frontend/lib/platform/`](../lib/platform.md)
+- [`src/frontend/lib/settings/`](../lib/settings.md)
 
 ## Imported by
 
@@ -70,9 +71,9 @@
 | [`TopBarSlot`](navigation/TopBarSlots.tsx.md#interface-TopBarSlot) | function | ×2 | ×28 | Registers the element `children` puts `ref` on as the `name` slot of the nearest provider. | `src/frontend/features/navigation/TopBarSlots.tsx:31-35` |
 | [`useTopBarSlot`](navigation/TopBarSlots.tsx.md#interface-useTopBarSlot) | function | ×2 | ×6 | The element registered as the `name` slot, null while none is mounted. | `src/frontend/features/navigation/TopBarSlots.tsx:38-40` |
 | [`BranchProvider`](navigation/BranchContext.tsx.md#interface-BranchProvider) | function | ×1 | ×2 | Owns chat history list and branch metadata. | `src/frontend/features/navigation/BranchContext.tsx:42-106` |
-| [`ProviderUsagePoll`](navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:67-71` |
-| [`Sidebar`](navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:50-184` |
-| [`SidebarProvider`](navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab. | `src/frontend/features/navigation/SidebarContext.tsx:17-29` |
+| [`ProviderUsagePoll`](navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:66-70` |
+| [`Sidebar`](navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:51-185` |
+| [`SidebarProvider`](navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device. | `src/frontend/features/navigation/SidebarContext.tsx:18-30` |
 | [`TabManager`](navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:123-339` |
 | [`TabManagerHandle`](navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:27-38` |
 | [`TabPicker`](navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: grouped by project, the highlighted background tab shown live in the… | `src/frontend/features/navigation/TabPicker.tsx:104-164` |
@@ -81,7 +82,7 @@
 | [`nextTab`](navigation/tabs.ts.md#interface-nextTab) | function | ×1 | ×1 | A fresh chat tab with `config` over the default tab config. | `src/frontend/features/navigation/tabs.ts:21-23` |
 | [`tabLabel`](navigation/tabs.ts.md#interface-tabLabel) | function | ×1 | ×1 | Activity description of `tab` for screen readers; a chat and the scratch canvas show their latest mode label. | `src/frontend/features/navigation/tabs.ts:186-197` |
 | [`useBranchActions`](navigation/BranchContext.tsx.md#interface-useBranchActions) | function | ×1 | ×1 |  | `src/frontend/features/navigation/BranchContext.tsx:112-114` |
-| [`useSidebar`](navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarContext.tsx:31-33` |
+| [`useSidebar`](navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarContext.tsx:32-34` |
 
 **`InTopBar`** · `src/frontend/features/navigation/TopBarSlots.tsx:49-52` · function · ×8 files · ×24 uses
 
@@ -143,7 +144,7 @@ export function BranchProvider({ onFileClick, onHistoriesMoved, children }: {
 
 Owns chat history list and branch metadata.
 
-**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:67-71` · function · ×1 files · ×1 uses
+**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:66-70` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsagePoll()
@@ -151,19 +152,19 @@ export function ProviderUsagePoll()
 
 Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it once.
 
-**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:50-184` · function · ×1 files · ×1 uses
+**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:51-185` · function · ×1 files · ×1 uses
 
 ```tsx
 export function Sidebar(props: SidebarProps)
 ```
 
-**`SidebarProvider`** · `src/frontend/features/navigation/SidebarContext.tsx:17-29` · function · ×1 files · ×2 uses
+**`SidebarProvider`** · `src/frontend/features/navigation/SidebarContext.tsx:18-30` · function · ×1 files · ×2 uses
 
 ```tsx
 export function SidebarProvider({ children }: { children: ReactNode })
 ```
 
-Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab.
+Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device.
 
 **`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:123-339` · function · ×1 files · ×2 uses
 
@@ -253,7 +254,7 @@ Activity description of `tab` for screen readers; a chat and the scratch canvas 
 export function useBranchActions()
 ```
 
-**`useSidebar`** · `src/frontend/features/navigation/SidebarContext.tsx:31-33` · function · ×1 files · ×1 uses
+**`useSidebar`** · `src/frontend/features/navigation/SidebarContext.tsx:32-34` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useSidebar()

@@ -11,7 +11,8 @@
     "@earendil-works/pi-ai": "*",
     "@earendil-works/pi-coding-agent": "*",
     "@mozilla/readability": "^0.6.0",
-    "harness-bridge": "git+ssh://git@github.com/patrickab/harness-bridge.git#e76a849002934a0710d1c4775ca48f62ee6655d8",
+    "@silvia-odwyer/photon-node": "0.3.4",
+    "harness-bridge": "git+ssh://git@github.com/patrickab/harness-bridge.git#c2fc18bc2e2893e9d837a34695a7b36de495d8d9",
     "linkedom": "^0.16.0",
     "pi-usage-meters": "0.6.4",
     "turndown": "^7.2.0"

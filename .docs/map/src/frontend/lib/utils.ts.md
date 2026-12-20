@@ -144,6 +144,7 @@
 - [`src/frontend/features/pi/InsightSwimlanes.tsx`](../features/pi/InsightSwimlanes.tsx.md)
 - [`src/frontend/features/pi/LegacySessionTab.tsx`](../features/pi/LegacySessionTab.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
+- [`src/frontend/features/pi/PiTopBar.tsx`](../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../features/pi/PiWorkspacePicker.tsx.md)
 - [`src/frontend/features/pi/PlanTree.tsx`](../features/pi/PlanTree.tsx.md)
 - [`src/frontend/features/pi/PrunedContext.tsx`](../features/pi/PrunedContext.tsx.md)
@@ -190,7 +191,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×100 | ×273 |  | `src/frontend/lib/utils.ts:4-6` |
+| [`cn`](#interface-cn) | function | ×101 | ×274 |  | `src/frontend/lib/utils.ts:4-6` |
 | [`errorMessage`](#interface-errorMessage) | function | ×52 | ×76 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:14-16` |
 | [`isRecord`](#interface-isRecord) | function | ×19 | ×70 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:52-54` |
 | [`isModKey`](#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:26-28` |
@@ -203,7 +204,7 @@
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:4-6` · function · ×100 files · ×273 uses
+**`cn`** · `src/frontend/lib/utils.ts:4-6` · function · ×101 files · ×274 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])

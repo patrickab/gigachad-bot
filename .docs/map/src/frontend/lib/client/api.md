@@ -28,7 +28,7 @@
 | [`projects.ts`](api/projects.ts.md)         | Project, kanban card and project tab routes under /api/projects, typed by the backend's schema through `apiClient`. |
 | [`references.ts`](api/references.ts.md)     | Live chat references: attach any app or disk file by path, re-read on every send, and write a text reference back to… |
 | [`shareLinks.ts`](api/shareLinks.ts.md)     | Share links (`backend/routes/share_links.py`): the owner's `/shares` routes and a secret's `/shared/&lt;secret>` routes,… |
-| [`system.ts`](api/system.ts.md)             | Backend config, provider usage, OCR stream, dictation and redeploy routes. |
+| [`system.ts`](api/system.ts.md)             | Backend config, user settings, provider usage, OCR stream, dictation and redeploy routes. |
 | [`threads.ts`](api/threads.ts.md)           | Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): the only browser code that knows their… |
 | [`uploads.ts`](api/uploads.ts.md)           | Chat upload routes under /files. |
 | [`workbench.ts`](api/workbench.ts.md)       | Workbench preparation, chat and image routes (`backend/routes/workbench.py`, contract workbench-chat). |
@@ -110,6 +110,7 @@
 | [`ShareAccess`](api/shareLinks.ts.md#interface-ShareAccess) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:11` |
 | [`ShareTarget`](api/shareLinks.ts.md#interface-ShareTarget) | type | ×1 | ×2 | One shareable resource of the owner: a document key or an asset path. | `src/frontend/lib/client/api/shareLinks.ts:14` |
 | [`SharedResource`](api/shareLinks.ts.md#interface-SharedResource) | type | ×1 | ×1 | What a link opens and how. Only the resource's name is shown, never the owner's key. | `src/frontend/lib/client/api/shareLinks.ts:17` |
+| [`UserSettingsData`](api/system.ts.md#interface-UserSettingsData) | type | ×1 | ×16 |  | `src/frontend/lib/client/api/system.ts:17` |
 | [`addDocument`](api/documents.ts.md#interface-addDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:33-35` |
 | [`addProjectCard`](api/projects.ts.md#interface-addProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:41-44` |
 | [`addRootFilesToProject`](api/documents.ts.md#interface-addRootFilesToProject) | function | ×1 | ×1 | Add file-root files to a project's documents: a folder holding a root `.tex` stays one folder entry, other folders… | `src/frontend/lib/client/api/documents.ts:17-19` |
@@ -126,7 +127,7 @@
 | [`cloneFileRoot`](api/fileroots.ts.md#interface-cloneFileRoot) | function | ×1 | ×1 | Clone an https or ssh git link into `~/git/&lt;repository>` on the backend host and mount it. | `src/frontend/lib/client/api/fileroots.ts:29-31` |
 | [`createArchitectureSource`](api/architecture.ts.md#interface-createArchitectureSource) | function | ×1 | ×1 | Adds a source file exactly as named, empty: for writing `.c4` by hand. | `src/frontend/lib/client/api/architecture.ts:34-37` |
 | [`createBranch`](api/chat.ts.md#interface-createBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:72-74` |
-| [`createOCRStream`](api/system.ts.md#interface-createOCRStream) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:22-27` |
+| [`createOCRStream`](api/system.ts.md#interface-createOCRStream) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:29-34` |
 | [`createProject`](api/projects.ts.md#interface-createProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:24-26` |
 | [`createShare`](api/shareLinks.ts.md#interface-createShare) | function | ×1 | ×1 | Issue the target's link secret, replacing any previous link. The backend never shows it again. | `src/frontend/lib/client/api/shareLinks.ts:29-31` |
 | [`createTexProjectFile`](api/latex.ts.md#interface-createTexProjectFile) | function | ×1 | ×1 | Create file *name* in LaTeX project *folder*, a `.tex` starts with its `% !TEX root` line. Resolves to its path. | `src/frontend/lib/client/api/latex.ts:40-43` |
@@ -181,6 +182,7 @@
 | [`fetchThreadUiParts`](api/threads.ts.md#interface-fetchThreadUiParts) | function | ×1 | ×1 | The thread's UI-only tool output, oldest first. | `src/frontend/lib/client/api/threads.ts:230-235` |
 | [`fetchThreadUsage`](api/threads.ts.md#interface-fetchThreadUsage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`fetchThreadUsage`](api/threads.ts.md#interface-fetchThreadUsage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:237-240` |
+| [`fetchUserSettings`](api/system.ts.md#interface-fetchUserSettings) | function | ×1 | ×1 | The signed-in user's settings; unset ones are absent. | `src/frontend/lib/client/api/system.ts:20-22` |
 | [`fetchWorkbenchChats`](api/workbench.ts.md#interface-fetchWorkbenchChats) | function | ×1 | ×1 | The file's chat link and its linked unarchived threads the user owns and the engine still has, in link order. | `src/frontend/lib/client/api/workbench.ts:101-104` |
 | [`fetchWorktrees`](api/git.ts.md#interface-fetchWorktrees) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/git.ts:6-8` |
 | [`fetchWorktrees`](api/git.ts.md#interface-fetchWorktrees) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/api/index.ts:8` |
@@ -247,7 +249,6 @@
 | [`rewindThread`](api/threads.ts.md#interface-rewindThread) | function | ×1 | ×1 | Drop every turn after the checkpoint's turn, with `restoreFiles` the workspace changes too. Answers once done; the… | `src/frontend/lib/client/api/threads.ts:182-184` |
 | [`runThreadCommand`](api/threads.ts.md#interface-runThreadCommand) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:160-162` |
 | [`runThreadShell`](api/threads.ts.md#interface-runThreadShell) | function | ×1 | ×1 | Run a shell command in the thread's folder, recorded as a UI part; with `context` (`!`) its output goes with the next… | `src/frontend/lib/client/api/threads.ts:129-132` |
-| [`saveAnimatedBackground`](api/system.ts.md#interface-saveAnimatedBackground) | function | ×1 | ×1 | Store whether the animated app background shows, for this user. | `src/frontend/lib/client/api/system.ts:18-20` |
 | [`saveModelDefaults`](api/models.ts.md#interface-saveModelDefaults) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:29-31` |
 | [`saveModelProviders`](api/models.ts.md#interface-saveModelProviders) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:14-19` |
 | [`saveModelTabOrder`](api/models.ts.md#interface-saveModelTabOrder) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:21-23` |
@@ -261,14 +262,15 @@
 | [`shutdownKernel`](api/jupyter.ts.md#interface-shutdownKernel) | function | ×1 | ×1 | Shut the kernel of the notebook at `path` down, whether or not one runs. | `src/frontend/lib/client/api/jupyter.ts:17-19` |
 | [`startFactoryPreview`](api/factory.ts.md#interface-startFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:41-43` |
 | [`startKernel`](api/jupyter.ts.md#interface-startKernel) | function | ×1 | ×2 | Start (or reuse, same name) the kernel of the notebook at `path`. Another name replaces the running one. | `src/frontend/lib/client/api/jupyter.ts:12-14` |
-| [`startRedeploy`](api/system.ts.md#interface-startRedeploy) | function | ×1 | ×1 | Start the production redeploy, the backend restarts shortly after. Host-access logins only. | `src/frontend/lib/client/api/system.ts:40-42` |
+| [`startRedeploy`](api/system.ts.md#interface-startRedeploy) | function | ×1 | ×1 | Start the production redeploy, the backend restarts shortly after. Host-access logins only. | `src/frontend/lib/client/api/system.ts:47-49` |
 | [`stopFactoryPreview`](api/factory.ts.md#interface-stopFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:45-47` |
 | [`storeDrawing`](api/documents.ts.md#interface-storeDrawing) | function | ×1 | ×1 | Store a rendered canvas (.jpg) as a database asset. | `src/frontend/lib/client/api/documents.ts:72-75` |
 | [`storeWorkbenchImage`](api/workbench.ts.md#interface-storeWorkbenchImage) | function | ×1 | ×1 | Store a pasted PNG in the image folder next to the workbench file at absolute *path*, resolving to it, its placeholder… | `src/frontend/lib/client/api/workbench.ts:32-36` |
 | [`submitCanvasMutations`](api/canvases.ts.md#interface-submitCanvasMutations) | function | ×1 | ×1 | Resolves with the revision holding these mutations; the stream delivers their content. | `src/frontend/lib/client/api/canvases.ts:35-37` |
 | [`threadImageUrl`](api/threads.ts.md#interface-threadImageUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`threadImageUrl`](api/threads.ts.md#interface-threadImageUrl) | function | ×1 | ×1 | URL of an image a transcript item refers to, usable as an `&lt;img>` src; the backend serves it as the ref's type. | `src/frontend/lib/client/api/threads.ts:41-44` |
-| [`transcribeDictation`](api/system.ts.md#interface-transcribeDictation) | function | ×1 | ×2 | Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence. | `src/frontend/lib/client/api/system.ts:33-37` |
+| [`transcribeDictation`](api/system.ts.md#interface-transcribeDictation) | function | ×1 | ×2 | Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence. | `src/frontend/lib/client/api/system.ts:40-44` |
+| [`updateUserSettings`](api/system.ts.md#interface-updateUserSettings) | function | ×1 | ×2 | Change the named settings; `null` resets one to its default. Returns the stored settings. | `src/frontend/lib/client/api/system.ts:25-27` |
 | [`uploadFactoryImage`](api/factory.ts.md#interface-uploadFactoryImage) | function | ×1 | ×1 | Store an image for a task's request or message on the host, resolves to its absolute path. | `src/frontend/lib/client/api/factory.ts:50-55` |
 | [`writeReference`](api/references.ts.md#interface-writeReference) | function | ×1 | ×1 | Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`). | `src/frontend/lib/client/api/references.ts:35-53` |
 
@@ -688,6 +690,12 @@ export type SharedResource
 
 What a link opens and how. Only the resource's name is shown, never the owner's key.
 
+**`UserSettingsData`** · `src/frontend/lib/client/api/system.ts:17` · type · ×1 files · ×16 uses
+
+```ts
+export type UserSettingsData
+```
+
 **`addDocument`** · `src/frontend/lib/client/api/documents.ts:33-35` · function · ×1 files · ×1 uses
 
 ```ts
@@ -802,7 +810,7 @@ Adds a source file exactly as named, empty: for writing `.c4` by hand.
 export async function createBranch(parentFile: string, branchMessageIdx: number): Promise<{ status: string; child_file: string; chat_id: string }>
 ```
 
-**`createOCRStream`** · `src/frontend/lib/client/api/system.ts:22-27` · function · ×1 files · ×1 uses
+**`createOCRStream`** · `src/frontend/lib/client/api/system.ts:29-34` · function · ×1 files · ×1 uses
 
 ```ts
 export function createOCRStream(
@@ -1146,6 +1154,14 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interfac
 ```ts
 export function fetchThreadUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadUsage>
 ```
+
+**`fetchUserSettings`** · `src/frontend/lib/client/api/system.ts:20-22` · function · ×1 files · ×1 uses
+
+```ts
+export async function fetchUserSettings(signal?: AbortSignal): Promise<UserSettingsData>
+```
+
+The signed-in user's settings; unset ones are absent.
 
 **`fetchWorkbenchChats`** · `src/frontend/lib/client/api/workbench.ts:101-104` · function · ×1 files · ×1 uses
 
@@ -1581,14 +1597,6 @@ export function runThreadShell(threadId: ThreadId, command: string, context: boo
 
 Run a shell command in the thread's folder, recorded as a UI part; with `context` (`!`) its output goes with the next send.
 
-**`saveAnimatedBackground`** · `src/frontend/lib/client/api/system.ts:18-20` · function · ×1 files · ×1 uses
-
-```ts
-export async function saveAnimatedBackground(enabled: boolean): Promise<void>
-```
-
-Store whether the animated app background shows, for this user.
-
 **`saveModelDefaults`** · `src/frontend/lib/client/api/models.ts:29-31` · function · ×1 files · ×1 uses
 
 ```ts
@@ -1671,7 +1679,7 @@ export function startKernel(path: string, name: string): Promise<RunningKernel>
 
 Start (or reuse, same name) the kernel of the notebook at `path`. Another name replaces the running one.
 
-**`startRedeploy`** · `src/frontend/lib/client/api/system.ts:40-42` · function · ×1 files · ×1 uses
+**`startRedeploy`** · `src/frontend/lib/client/api/system.ts:47-49` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startRedeploy(): Promise<void>
@@ -1721,13 +1729,21 @@ export function threadImageUrl(threadId: ThreadId, image: ImageRef): string
 
 URL of an image a transcript item refers to, usable as an `<img>` src; the backend serves it as the ref's type.
 
-**`transcribeDictation`** · `src/frontend/lib/client/api/system.ts:33-37` · function · ×1 files · ×2 uses
+**`transcribeDictation`** · `src/frontend/lib/client/api/system.ts:40-44` · function · ×1 files · ×2 uses
 
 ```ts
 export async function transcribeDictation(wav: Blob): Promise<string>
 ```
 
 Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence.
+
+**`updateUserSettings`** · `src/frontend/lib/client/api/system.ts:25-27` · function · ×1 files · ×2 uses
+
+```ts
+export async function updateUserSettings(changes: UserSettingsData): Promise<UserSettingsData>
+```
+
+Change the named settings; `null` resets one to its default. Returns the stored settings.
 
 **`uploadFactoryImage`** · `src/frontend/lib/client/api/factory.ts:50-55` · function · ×1 files · ×1 uses
 

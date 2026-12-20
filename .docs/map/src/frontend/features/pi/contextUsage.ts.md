@@ -25,7 +25,7 @@ What a Pi session's context is made of, from the user's Pi extension `context-us
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ContextBreakdown`](#interface-ContextBreakdown) | interface | ×4 | ×8 |  | `src/frontend/features/pi/contextUsage.ts:44-54` |
+| [`ContextBreakdown`](#interface-ContextBreakdown) | interface | ×4 | ×9 |  | `src/frontend/features/pi/contextUsage.ts:44-54` |
 | [`formatCount`](#interface-formatCount) | function | ×4 | ×20 | `950`, `11.5k`, `388k`, `1.05M`: three significant digits at most. | `src/frontend/features/pi/contextUsage.ts:195-200` |
 | [`ContextBarSegment`](#interface-ContextBarSegment) | interface | ×1 | ×1 | A bar segment: a category, the free space, or the compaction buffer. `share` is of the whole bar, 0..1. | `src/frontend/features/pi/contextUsage.ts:119` |
 | [`ContextCategory`](#interface-ContextCategory) | interface | ×1 | ×7 |  | `src/frontend/features/pi/contextUsage.ts:31-42` |
@@ -42,7 +42,7 @@ What a Pi session's context is made of, from the user's Pi extension `context-us
 
 <a id="interface-ContextBreakdown"></a>
 
-**`ContextBreakdown`** · `src/frontend/features/pi/contextUsage.ts:44-54` · interface · ×4 files · ×8 uses
+**`ContextBreakdown`** · `src/frontend/features/pi/contextUsage.ts:44-54` · interface · ×4 files · ×9 uses
 
 ```ts
 export interface ContextBreakdown

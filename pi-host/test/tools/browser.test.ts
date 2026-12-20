@@ -1,0 +1,190 @@
+// The `browser` tool and its agent-browser adapter, called as the tool server calls it, with agent-browser replaced by
+// an injected runner that answers like the CLI (no Chrome, no daemon); captures are PNGs the fake writes to a temp dir.
+// harness-bridge turns `ToolResult.images` into MCP image content; these tests read the images from the result.
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import type { Json, SessionId } from "harness-bridge";
+import type { Tool, ToolContext, ToolResult } from "harness-bridge/tools";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { PhotonImage } from "@silvia-odwyer/photon-node";
+import { createBrowserTools } from "../../src/tools/browser";
+import { type AgentBrowser, type BrowserCommandOutput, createBrowserSessions } from "../../src/tools/browserSessions";
+
+const TEST_SESSION = "browser-test-session" as SessionId;
+
+const SESSION_FLAG_COUNT = 4; // --session <name> --profile <directory>
+const BUDGETS = { low: 150_000, medium: 400_000, high: 1_000_000 };
+
+/** Answers agent-browser's CLI; `restart()` acts as an idle shutdown: next start launches anew on another port. */
+class FakeAgentBrowser {
+  commands: string[][] = [];
+  streamPort = 4001;
+  isRunning = false;
+  captureSize = { width: 1440, height: 900 };
+  page = { viewportHeight: 900, scrollHeight: 900 };
+  plainStdout = "ok";
+  private captureCount = 0;
+
+  constructor(private readonly captureDirectory: string) {}
+
+  restart(): void {
+    this.isRunning = false;
+    this.streamPort += 1;
+  }
+
+  run = async (args: string[]): Promise<BrowserCommandOutput> => {
+    if (args[0] === "--version") return { stdout: "agent-browser 0.45.1\n", stderr: "", exitCode: 0 };
+    const command = args.slice(SESSION_FLAG_COUNT);
+    this.commands.push(command);
+    if (command[0] !== "--json") return { stdout: this.plainStdout, stderr: "", exitCode: 0 };
+    return { stdout: JSON.stringify({ success: true, data: await this.jsonData(command.slice(1)), error: null }), stderr: "", exitCode: 0 };
+  };
+
+  private async jsonData([name, ...rest]: string[]): Promise<object> {
+    if (name === "get") {
+      const launched = !this.isRunning;
+      this.isRunning = true;
+      return { lifecycle: { launched }, url: "about:blank" };
+    }
+    if (name === "stream") return { enabled: true, port: this.streamPort };
+    if (name === "eval") return { result: JSON.stringify([this.page.viewportHeight, this.page.scrollHeight]) };
+    if (name === "screenshot") return { path: await this.writeCapture() };
+    return { rest };
+  }
+
+  private async writeCapture(): Promise<string> {
+    const { width, height } = this.captureSize;
+    const image = new PhotonImage(new Uint8Array(width * height * 4).fill(128), width, height);
+    this.captureCount += 1;
+    const path = join(this.captureDirectory, `capture-${this.captureCount}.png`);
+    await Bun.write(path, image.get_bytes());
+    image.free();
+    return path;
+  }
+}
+
+let directory: string;
+let agentBrowser: FakeAgentBrowser;
+let sessions: AgentBrowser;
+let browserTool: Tool;
+
+beforeEach(async () => {
+  directory = await mkdtemp(join(tmpdir(), "browser-tool-"));
+  agentBrowser = new FakeAgentBrowser(directory);
+  sessions = createBrowserSessions({ runner: agentBrowser.run, profileRoot: join(directory, "profiles") });
+  [browserTool] = createBrowserTools(sessions);
+});
+
+afterEach(async () => {
+  await rm(directory, { recursive: true, force: true });
+});
+
+async function callBrowser(input: { [key: string]: Json }): Promise<ToolResult> {
+  const context: ToolContext = {
+    session: TEST_SESSION,
+    role: "coding",
+    signal: new AbortController().signal,
+    wake: async () => {},
+    status: () => {},
+    notice: () => {},
+  };
+  return browserTool.call(input, context);
+}
+
+/** The size of the one JPEG the result carries. */
+function deliveredSize(result: ToolResult): { width: number; height: number } {
+  expect(result.images?.map((image) => image.mimeType)).toEqual(["image/jpeg"]);
+  const image = PhotonImage.new_from_byteslice(Buffer.from(result.images![0].data, "base64"));
+  const size = { width: image.get_width(), height: image.get_height() };
+  image.free();
+  return size;
+}
+
+const ranCommandNames = () => agentBrowser.commands.map((command) => command.filter((arg) => arg !== "--json")[0]);
+
+describe("screenshot pixel budget", () => {
+  test.each([
+    ["viewport", "low", "screenshot", { width: 1440, height: 900 }],
+    ["viewport", "medium", "screenshot", { width: 1440, height: 900 }],
+    ["viewport", "high", "screenshot", { width: 1440, height: 900 }],
+    ["element crop", "medium", "screenshot #chart", { width: 600, height: 1800 }],
+  ] as const)("%s at %s: within the level's budget, aspect kept", async (_kind, level, command, captureSize) => {
+    agentBrowser.captureSize = captureSize;
+    const result = await callBrowser({ command, level });
+    const size = deliveredSize(result);
+
+    const pixels = size.width * size.height;
+    expect(result.isError).toBe(false);
+    expect(result.text).toContain(`${size.width}x${size.height}`);
+    expect(pixels).toBeLessThanOrEqual(BUDGETS[level]);
+    expect(pixels).toBeGreaterThan(BUDGETS[level] * 0.99);
+    expect(size.width / size.height).toBeCloseTo(captureSize.width / captureSize.height, 2);
+  });
+
+  test("a capture below the budget is never upscaled", async () => {
+    agentBrowser.captureSize = { width: 300, height: 200 };
+    const result = await callBrowser({ command: "screenshot", level: "high" });
+    expect(deliveredSize(result)).toEqual({ width: 300, height: 200 });
+  });
+});
+
+describe("full-page screenshots", () => {
+  test("taller than 2 viewports: refused above low without capturing", async () => {
+    agentBrowser.page = { viewportHeight: 900, scrollHeight: 2_000 };
+    const result = await callBrowser({ command: "screenshot --full", level: "medium" });
+    expect(result.isError).toBe(true);
+    expect(ranCommandNames()).not.toContain("screenshot");
+  });
+
+  test("taller than 2 viewports: captured at low", async () => {
+    agentBrowser.page = { viewportHeight: 900, scrollHeight: 2_000 };
+    agentBrowser.captureSize = { width: 1440, height: 2_000 };
+    const result = await callBrowser({ command: "screenshot --full", level: "low" });
+    expect(result.isError).toBe(false);
+    expect(ranCommandNames()).toContain("screenshot");
+  });
+});
+
+describe("while a human holds control", () => {
+  beforeEach(() => sessions.takeControl(TEST_SESSION, "panel-socket"));
+
+  test("an action command is refused and never reaches agent-browser", async () => {
+    const result = await callBrowser({ command: "click @e1" });
+    expect(result.isError).toBe(true);
+    expect(ranCommandNames()).not.toContain("click");
+  });
+
+  test.each([
+    ["snapshot", ["snapshot", "-i", "-c"]],
+    ["get text @e1", ["get", "text", "@e1"]],
+  ])("read-only %s runs", async (command, expectedArgs) => {
+    const result = await callBrowser({ command });
+    expect(result.isError).toBe(false);
+    expect(agentBrowser.commands).toContainEqual(expectedArgs);
+  });
+
+  test("releasing gives action commands back to the agent", async () => {
+    sessions.releaseControl(TEST_SESSION, "panel-socket");
+    const result = await callBrowser({ command: "click @e1" });
+    expect(result.isError).toBe(false);
+    expect(sessions.control(TEST_SESSION)).toEqual({ holder: "agent", isAgentActing: false, lastAgentActionAt: expect.any(String) });
+  });
+});
+
+test("the stream port is read anew after agent-browser restarted", async () => {
+  expect(await sessions.streamPort(TEST_SESSION)).toBe(4001);
+  agentBrowser.restart();
+  expect(await sessions.streamPort(TEST_SESSION)).toBe(4002);
+});
+
+test("truncated output is retrievable in full by its id", async () => {
+  agentBrowser.plainStdout = "x".repeat(20_000);
+  const truncated = await callBrowser({ command: "eval document.body.innerHTML" });
+  const id = /output="([^"]+)"/.exec(truncated.text)?.[1];
+  expect(truncated.text.length).toBeLessThan(20_000);
+  expect(id).toBeDefined();
+
+  const full = await callBrowser({ output: id! });
+  expect(full.text).toBe(agentBrowser.plainStdout);
+});

@@ -55,8 +55,9 @@ function fakeEngine(calls: Call[], missing?: string): Engine {
   return { ...Object.fromEntries(methods), close: async () => undefined } as unknown as Engine;
 }
 
-function serveBridge(calls: Call[], missing?: string): string {
+function serveBridge(calls: Call[], missing?: string, deleted: string[] = []): string {
   const bridge = createEngineBridge(async () => fakeEngine(calls, missing));
+  bridge.onSessionDeleted((session) => deleted.push(session));
   server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
@@ -79,6 +80,19 @@ test("each operation reaches the engine with its arguments and answers the engin
   }
 
   expect(calls).toEqual(OPERATIONS.map(({ method, args }) => ({ method, args })));
+});
+
+test("the deletion listener learns a session once deleteSession succeeded, and nothing when it failed", async () => {
+  const deleted: string[] = [];
+  const failing = serveBridge([], "deleteSession", deleted);
+  const failed = await fetch(`${failing}/engine/call`, { method: "POST", body: JSON.stringify({ method: "deleteSession", args: ["session-1"] }) });
+  expect({ status: failed.status, deleted }).toEqual({ status: 500, deleted: [] });
+  server?.stop(true);
+
+  const address = serveBridge([], undefined, deleted);
+  const response = await fetch(`${address}/engine/call`, { method: "POST", body: JSON.stringify({ method: "deleteSession", args: ["session-1"] }) });
+
+  expect({ status: response.status, deleted }).toEqual({ status: 200, deleted: ["session-1"] });
 });
 
 test("an engine lacking an operation fails as a server fault, not as an unsupported capability", async () => {

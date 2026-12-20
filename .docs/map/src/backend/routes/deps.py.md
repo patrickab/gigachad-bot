@@ -35,7 +35,7 @@ FastAPI dependencies shared by the routes: per-request user stores, services and
 - [`src/lib/share_links.py`](../../lib/share_links.py.md)
 - [`src/lib/thread_imports.py`](../../lib/thread_imports.py.md)
 - [`src/lib/thread_owners.py`](../../lib/thread_owners.py.md)
-- [`src/lib/user_preferences.py`](../../lib/user_preferences.py.md)
+- [`src/lib/user_settings.py`](../../lib/user_settings.py.md)
 
 ## Imported by
 
@@ -75,7 +75,7 @@ FastAPI dependencies shared by the routes: per-request user stores, services and
 | [`get_document_store`](#interface-get_document_store) | function | ×3 | ×14 |  | `src/backend/routes/deps.py:76-77` |
 | [`get_model_provider_store`](#interface-get_model_provider_store) | function | ×3 | ×3 |  | `src/backend/routes/deps.py:108-109` |
 | [`get_thread_imports`](#interface-get_thread_imports) | function | ×3 | ×5 |  | `src/backend/routes/deps.py:57-58` |
-| [`get_thread_owners`](#interface-get_thread_owners) | function | ×3 | ×5 |  | `src/backend/routes/deps.py:53-54` |
+| [`get_thread_owners`](#interface-get_thread_owners) | function | ×3 | ×6 |  | `src/backend/routes/deps.py:53-54` |
 | [`resolve_allowed`](#interface-resolve_allowed) | function | ×3 | ×10 | The live file-root file at *path*, 403 outside the allowed roots and 404 when no file lives there. | `src/backend/routes/deps.py:182-185` |
 | [`ExtractionPublisher`](#interface-ExtractionPublisher) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:46` |
 | [`get_architecture_store`](#interface-get_architecture_store) | function | ×2 | ×6 | The project's architecture: its linked file mount's ``docs/architecture`` when present, else the database copy. | `src/backend/routes/deps.py:192-198` |
@@ -89,8 +89,8 @@ FastAPI dependencies shared by the routes: per-request user stores, services and
 | [`get_prompt_store`](#interface-get_prompt_store) | function | ×1 | ×1 |  | `src/backend/routes/deps.py:205-211` |
 | [`get_sandbox_service`](#interface-get_sandbox_service) | function | ×1 | ×1 |  | `src/backend/routes/deps.py:117-134` |
 | [`get_share_links`](#interface-get_share_links) | function | ×1 | ×3 |  | `src/backend/routes/deps.py:92-93` |
-| [`get_user_preferences`](#interface-get_user_preferences) | function | ×1 | ×2 |  | `src/backend/routes/deps.py:72-73` |
 | [`get_user_scope`](#interface-get_user_scope) | function | ×1 | ×1 |  | `src/backend/routes/deps.py:49-50` |
+| [`get_user_settings`](#interface-get_user_settings) | function | ×1 | ×2 |  | `src/backend/routes/deps.py:72-73` |
 | [`owned_thread`](#interface-owned_thread) | function | ×1 | ×1 | The path's thread id once the request's user owns it; foreign and unknown threads answer the same 404. | `src/backend/routes/deps.py:61-69` |
 | [`get_sandbox_runner`](#interface-get_sandbox_runner) | function | ×0 | ×0 |  | `src/backend/routes/deps.py:101-105` |
 
@@ -159,7 +159,7 @@ def get_thread_imports() -> ThreadImports
 
 <a id="interface-get_thread_owners"></a>
 
-**`get_thread_owners`** · `src/backend/routes/deps.py:53-54` · function · ×3 files · ×5 uses
+**`get_thread_owners`** · `src/backend/routes/deps.py:53-54` · function · ×3 files · ×6 uses
 
 ```python
 def get_thread_owners(identity: RequestIdentity = Depends(get_request_identity)) -> ThreadOwners
@@ -296,20 +296,20 @@ def get_sandbox_service(
 def get_share_links(scope: UserScope = Depends(get_user_scope)) -> ShareLinks
 ```
 
-<a id="interface-get_user_preferences"></a>
-
-**`get_user_preferences`** · `src/backend/routes/deps.py:72-73` · function · ×1 files · ×2 uses
-
-```python
-def get_user_preferences(identity: RequestIdentity = Depends(get_request_identity)) -> UserPreferences
-```
-
 <a id="interface-get_user_scope"></a>
 
 **`get_user_scope`** · `src/backend/routes/deps.py:49-50` · function · ×1 files · ×1 uses
 
 ```python
 def get_user_scope(identity: RequestIdentity = Depends(get_request_identity)) -> UserScope
+```
+
+<a id="interface-get_user_settings"></a>
+
+**`get_user_settings`** · `src/backend/routes/deps.py:72-73` · function · ×1 files · ×2 uses
+
+```python
+def get_user_settings(identity: RequestIdentity = Depends(get_request_identity)) -> UserSettingsStore
 ```
 
 <a id="interface-owned_thread"></a>

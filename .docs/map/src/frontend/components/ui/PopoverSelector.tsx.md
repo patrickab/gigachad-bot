@@ -24,15 +24,26 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PopoverSelector`](#interface-PopoverSelector) | function | ×5 | ×5 |  | `src/frontend/components/ui/PopoverSelector.tsx:64-148` |
+| [`PopoverSelector`](#interface-PopoverSelector) | function | ×5 | ×4 |  | `src/frontend/components/ui/PopoverSelector.tsx:75-168` |
+| [`SelectorSwitch`](#interface-SelectorSwitch) | interface | ×0 | ×0 | A segmented choice above a selector's settings view: `value` is the shown option's id. | `src/frontend/components/ui/PopoverSelector.tsx:42-47` |
 
 <a id="interface-PopoverSelector"></a>
 
-**`PopoverSelector`** · `src/frontend/components/ui/PopoverSelector.tsx:64-148` · function · ×5 files · ×5 uses
+**`PopoverSelector`** · `src/frontend/components/ui/PopoverSelector.tsx:75-168` · function · ×5 files · ×4 uses
 
 ```tsx
 export function PopoverSelector<T>({
   triggerLabel, triggerContent, triggerClassName, label, categories, itemKey, isSelected, renderItem, onSelect,
-  onReorderCategories, footer, headerAction, view, emptyText = "Nothing to select", placement = "above", panelClassName, onClose,
+  onReorderCategories, footer, switcher, headerAction, view, emptyText = "Nothing to select", placement = "above", panelClassName, onClose,
 }: PopoverSelectorProps<T>)
 ```
+
+<a id="interface-SelectorSwitch"></a>
+
+**`SelectorSwitch`** · `src/frontend/components/ui/PopoverSelector.tsx:42-47` · interface · ×0 files · ×0 uses
+
+```tsx
+export interface SelectorSwitch
+```
+
+A segmented choice above a selector's settings view: `value` is the shown option's id.

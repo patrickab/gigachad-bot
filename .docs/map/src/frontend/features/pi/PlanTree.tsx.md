@@ -16,6 +16,7 @@ A plan card's tree (contract plan-tree-model): the plan row, its specification a
 - [`src/frontend/hooks/useNowMs.ts`](../../hooks/useNowMs.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../lib/domain/brainstorm.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../lib/factory-answers/answers.ts.md)
+- [`src/frontend/lib/settings/userSettings.ts`](../../lib/settings/userSettings.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -26,15 +27,15 @@ A plan card's tree (contract plan-tree-model): the plan row, its specification a
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConventionalTitle`](#interface-ConventionalTitle) | function | ×1 | ×1 | A title in a card's header like a specification's row: its conventional prefix as a tag, the rest truncated, whole on… | `src/frontend/features/pi/PlanTree.tsx:370-378` |
-| [`PlanTree`](#interface-PlanTree) | function | ×1 | ×2 | One plan's tree: the plan row (the card's only title), what waits below it, its agents and branches, then its landing… | `src/frontend/features/pi/PlanTree.tsx:508-598` |
-| [`TreeViewSwitch`](#interface-TreeViewSwitch) | function | ×1 | ×2 | Two icon buttons choosing the view of every plan card; the caller places it in the card's title row, after the status… | `src/frontend/features/pi/PlanTree.tsx:192-206` |
-| [`TreeView`](#interface-TreeView) | type | ×0 | ×0 | Figures: the tree with its figure columns and no bars. Timeline: the bars take the figure columns' width. | `src/frontend/features/pi/PlanTree.tsx:77` |
-| [`useTreeView`](#interface-useTreeView) | function | ×0 | ×0 | The one view every plan card shows, remembered across reloads. | `src/frontend/features/pi/PlanTree.tsx:91-94` |
+| [`ConventionalTitle`](#interface-ConventionalTitle) | function | ×1 | ×1 | A title in a card's header like a specification's row: its conventional prefix as a tag, the rest truncated, whole on… | `src/frontend/features/pi/PlanTree.tsx:358-366` |
+| [`PlanTree`](#interface-PlanTree) | function | ×1 | ×2 | One plan's tree: the plan row (the card's only title), what waits below it, its agents and branches, then its landing… | `src/frontend/features/pi/PlanTree.tsx:496-586` |
+| [`TreeViewSwitch`](#interface-TreeViewSwitch) | function | ×1 | ×2 | Two icon buttons choosing the view of every plan card; the caller places it in the card's title row, after the status… | `src/frontend/features/pi/PlanTree.tsx:180-194` |
+| [`TreeView`](#interface-TreeView) | type | ×0 | ×0 | Figures: the tree with its figure columns and no bars. Timeline: the bars take the figure columns' width. | `src/frontend/features/pi/PlanTree.tsx:78` |
+| [`useTreeView`](#interface-useTreeView) | function | ×0 | ×0 | The one view every plan card shows: the per-user `plan_tree_view` setting. | `src/frontend/features/pi/PlanTree.tsx:80-82` |
 
 <a id="interface-ConventionalTitle"></a>
 
-**`ConventionalTitle`** · `src/frontend/features/pi/PlanTree.tsx:370-378` · function · ×1 files · ×1 uses
+**`ConventionalTitle`** · `src/frontend/features/pi/PlanTree.tsx:358-366` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ConventionalTitle({ title, className }: { title: string; className?: string })
@@ -44,7 +45,7 @@ A title in a card's header like a specification's row: its conventional prefix a
 
 <a id="interface-PlanTree"></a>
 
-**`PlanTree`** · `src/frontend/features/pi/PlanTree.tsx:508-598` · function · ×1 files · ×2 uses
+**`PlanTree`** · `src/frontend/features/pi/PlanTree.tsx:496-586` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PlanTree({ tree, planTitle, planHeader, belowPlanRow, onOpenSpecification }: {
@@ -64,7 +65,7 @@ One plan's tree: the plan row (the card's only title), what waits below it, its 
 
 <a id="interface-TreeViewSwitch"></a>
 
-**`TreeViewSwitch`** · `src/frontend/features/pi/PlanTree.tsx:192-206` · function · ×1 files · ×2 uses
+**`TreeViewSwitch`** · `src/frontend/features/pi/PlanTree.tsx:180-194` · function · ×1 files · ×2 uses
 
 ```tsx
 export function TreeViewSwitch()
@@ -74,7 +75,7 @@ Two icon buttons choosing the view of every plan card; the caller places it in t
 
 <a id="interface-TreeView"></a>
 
-**`TreeView`** · `src/frontend/features/pi/PlanTree.tsx:77` · type · ×0 files · ×0 uses
+**`TreeView`** · `src/frontend/features/pi/PlanTree.tsx:78` · type · ×0 files · ×0 uses
 
 ```tsx
 export type TreeView
@@ -84,10 +85,10 @@ Figures: the tree with its figure columns and no bars. Timeline: the bars take t
 
 <a id="interface-useTreeView"></a>
 
-**`useTreeView`** · `src/frontend/features/pi/PlanTree.tsx:91-94` · function · ×0 files · ×0 uses
+**`useTreeView`** · `src/frontend/features/pi/PlanTree.tsx:80-82` · function · ×0 files · ×0 uses
 
 ```tsx
 export function useTreeView(): [TreeView, (view: TreeView) => void]
 ```
 
-The one view every plan card shows, remembered across reloads.
+The one view every plan card shows: the per-user `plan_tree_view` setting.

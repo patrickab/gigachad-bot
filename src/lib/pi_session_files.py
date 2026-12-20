@@ -57,13 +57,18 @@ SessionSource = Literal["pi", "omp"]
 
 @dataclass(frozen=True)
 class SessionHeader:
-    """A session file's header line; `title` only where OMP stores one."""
+    """A session file's header line; `title` only where OMP stores one.
+
+    `imported_from` is set on the engine's own copy of an imported session (harness-bridge `importNative` names the
+    original there): that copy is a thread's file, never a session of the user's.
+    """
 
     session_id: str
     cwd: str
     timestamp: str
     source: SessionSource
     title: str | None
+    imported_from: str | None = None
 
 
 @dataclass(frozen=True)
@@ -149,6 +154,15 @@ def find_session_file(session_id: str, roots: Iterable[Path] = SESSION_ROOTS) ->
 
 def is_archived_session_file(path: Path) -> bool:
     return ARCHIVE_DIRECTORY_NAME in path.parts
+
+
+def is_engine_file(listing: SessionListing, roots: Iterable[Path]) -> bool:
+    """Whether the file is a t3 engine thread's own, not a session the user ran in a terminal.
+
+    The engine's Pi instance writes its threads flat into a root (its `--session-dir`), while terminal Pi and OMP
+    always nest a session under its cwd directory; an imported session's copy names its original in `importedFrom`.
+    """
+    return listing.header.imported_from is not None or listing.path.parent in set(roots)
 
 
 def list_sessions(roots: Iterable[Path]) -> list[SessionListing]:
@@ -403,6 +417,7 @@ def _header_from_line(line: dict[str, JsonValue], title_line_title: str | None) 
         timestamp=str(line.get("timestamp", "")),
         source="omp" if is_omp else "pi",
         title=_string_or_none(line.get("title")) or title_line_title,
+        imported_from=_string_or_none(line.get("importedFrom")),
     )
 
 
