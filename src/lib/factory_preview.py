@@ -3,13 +3,19 @@
 - A preview runs in `<state dir>/<task id>/checkout`, a plain-file export of the task's code taken at start (a restart
   refreshes it). Nothing runs in or writes to the task's worktree, which the factory may hand to another task
 - Consumes the `preview` section of that checkout's `factory.yaml` (the factory core owns the rest of the file),
-  `GIGACHAD_DATABASE_URL` (the server a preview's throwaway database is made on) and `GIGACHAD_PREVIEW_URL`, where
-  the browser reaches the preview gate (default 127.0.0.1:30185)
+  `GIGACHAD_DATABASE_URL` (the server a preview's throwaway database is made on; `PGPASSWORD` is written into the
+  preview's `{database_url}`, its processes do not inherit it) and `GIGACHAD_PREVIEW_URL`, where the browser reaches
+  the preview gate (default 127.0.0.1:30185)
 - Provides `start_preview`, `get_preview` and `stop_preview`: the processes of one task on loopback ports
   `PREVIEW_PORTS`, each in its own process group and session, with an empty database and a data directory of their own.
   They get PATH, HOME, USER and LANG plus the config's `env`, nothing else of the backend's environment
-- Placeholders in `argv`, `ready_url`, `env` and `url`: `{port.<process name>}`, `{repo_path}` (the task's primary
-  repository checkout, for its shared packages), `{database_url}` (with `database: true`) and `{data_dir}`
+- Provides the factory's review preview (contract review-preview, run by `factory/preview.sh` as
+  `python -m lib.factory_preview review-start|review-stop`): the commit checked out in the working directory, its
+  processes plus the section's `review_gate`, a preview gate of its own whose origin is the URL the reviewer opens.
+  State key `review-<task id>`, so it never meets the task's UI preview. A start blocks until it serves and leaves
+  nothing behind when it fails
+- Placeholders in `argv`, `ready_url`, `env` and `url`: `{port.<process name or extra port>}`, `{repo_path}` (the
+  task's primary repository checkout, for its shared packages), `{database_url}` (with `database: true`) and `{data_dir}`
 - The section's optional `setup` commands run one after the other in the checkout before the processes start (the
   export has no installed packages); each must exit 0 within `SETUP_TIMEOUT_SECONDS`
 - State is one directory per task under `$XDG_STATE_HOME/gigachad-bot/factory-previews`: `state.json`, a log per
@@ -34,6 +40,7 @@ import shutil
 import signal
 import socket
 import subprocess
+import sys
 import time
 from typing import Annotated, Literal, LiteralString
 import urllib.error
@@ -42,13 +49,13 @@ import urllib.request
 
 import psycopg
 from psycopg import sql
-from psycopg.conninfo import make_conninfo
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 import yaml
 
 from lib.db_schema import database_url
 from lib.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, export_task_code
-from lib.git import GitError
+from lib.git import GitError, git_text, main_checkout
 from lib.upstream import upstream_url
 
 CONFIG_NAME = "factory.yaml"
@@ -64,6 +71,12 @@ LOG_TAIL_BYTES = 1500
 SETUP_TIMEOUT_SECONDS = 300
 # A PostgreSQL that does not answer must not hold the preview lock, and every start, stop and task delete behind it.
 DATABASE_CONNECT_TIMEOUT_SECONDS = 10
+REVIEW_KEY_PREFIX = "review-"
+# A review start gives up this long before the factory kills it (`review_preview.ready_timeout_s`), so its own
+# teardown (process groups, database) still finishes and its error reaches the reviewer.
+REVIEW_TEARDOWN_SECONDS = 15
+REVIEW_POLL_SECONDS = 0.5
+_TASK_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*$")
 _PLACEHOLDER = re.compile(r"\{(port\.[^{}\s]+|repo_path|database_url|data_dir)\}")
 # Readiness requests go straight to loopback, whatever proxy the backend's environment names.
 _DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -86,6 +99,7 @@ class ConfigModel(BaseModel):
 
 
 Argv = Annotated[list[str], Field(min_length=1)]
+PortName = Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9_]*$")]
 
 
 class Preview(BaseModel):
@@ -99,15 +113,20 @@ class Preview(BaseModel):
 class PreviewProcess(ConfigModel):
     """One process of a preview. Its `name` picks its port (`{port.<name>}`), `ready_url` answers once it serves."""
 
-    name: Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9_]*$")]
+    name: PortName
     argv: Argv
     ready_url: str
 
 
 class PreviewConfig(ConfigModel):
-    """The `preview` section of `factory.yaml`."""
+    """The `preview` section of `factory.yaml`.
+
+    `extra_ports` names ports a process listens on besides its own; `review_gate` runs only in a review preview.
+    """
 
     processes: Annotated[list[PreviewProcess], Field(min_length=1)]
+    extra_ports: list[PortName] = []
+    review_gate: PreviewProcess | None = None
     setup: list[Argv] = []
     env: dict[str, str] = Field(default_factory=dict)
     database: bool = False
@@ -115,10 +134,11 @@ class PreviewConfig(ConfigModel):
     ready_timeout_s: Annotated[int, Field(gt=0)] = 180
 
     @model_validator(mode="after")
-    def _unique_process_names(self) -> "PreviewConfig":
-        names = [process.name for process in self.processes]
+    def _unique_port_names(self) -> "PreviewConfig":
+        gate = [self.review_gate.name] if self.review_gate else []
+        names = [process.name for process in self.processes] + self.extra_ports + gate
         if len(set(names)) != len(names):
-            raise ValueError("preview process names must be unique")
+            raise ValueError("preview process and port names must be unique")
         return self
 
 
@@ -134,7 +154,12 @@ class ProcessState(BaseModel):
 
 
 class PreviewState(BaseModel):
-    """What `state.json` keeps of a preview. `ports` holds every process name, `processes` those started so far."""
+    """What `state.json` keeps of a preview.
+
+    - `task_id` is the state key: the task's id, `review-<task id>` for its review preview
+    - `ports` holds every process name and `extra_ports`, `processes` those started so far
+    - `review_url` is a review preview's URL on its own gate
+    """
 
     task_id: str
     boot_id: str
@@ -142,9 +167,11 @@ class PreviewState(BaseModel):
     started_at: float
     ready_timeout_s: int
     ports: dict[str, int]
+    extra_ports: list[str] = []
     database: str | None
     data_dir: str
     processes: list[ProcessState] = []
+    review_url: str | None = None
 
 
 def preview_gate_url() -> str:
@@ -154,10 +181,14 @@ def preview_gate_url() -> str:
 
 def through_gate(url: str) -> str:
     """Move a preview's loopback URL onto the preview gate, keeping path and query. Any other URL stays as it is."""
+    return _moved_onto(url, preview_gate_url())
+
+
+def _moved_onto(url: str, gate_url: str) -> str:
     parts = urlsplit(url)
     if parts.hostname != LOOPBACK or parts.port not in PREVIEW_PORTS:
         return url
-    return f"{preview_gate_url()}{url.removeprefix(f'{parts.scheme}://{parts.netloc}')}"
+    return f"{gate_url}{url.removeprefix(f'{parts.scheme}://{parts.netloc}')}"
 
 
 def start_preview(task: FactoryTaskRef) -> Preview:
@@ -175,48 +206,110 @@ def start_preview(task: FactoryTaskRef) -> Preview:
             if preview.state != "failed":
                 return preview
             _tear_down(existing)
-        directory = _task_directory(task.id)
-        checkout = directory / "checkout"
-        config = _exported_config(task, checkout)
-        try:
-            data_dir = directory / "data"
-            ports = _allocate_ports([process.name for process in config.processes])
-            values = {"repo_path": task.repo, "data_dir": str(data_dir)}
-            values.update({f"port.{name}": str(port) for name, port in ports.items()})
-            database = f"gigachad_preview_{task.id}" if config.database else None
-            if database is not None:
-                values["database_url"] = make_conninfo(database_url(), dbname=database)
-            environment = {name: os.environ[name] for name in INHERITED_ENVIRONMENT if name in os.environ}
-            environment.update({name: _filled(value, values) for name, value in config.env.items()})
-            setup_commands = [[_filled(argument, values) for argument in argv] for argv in config.setup]
-            commands = [
-                (process.name, [_filled(argument, values) for argument in process.argv], _filled(process.ready_url, values))
-                for process in config.processes
-            ]
-            state = PreviewState(
-                task_id=task.id, boot_id=_boot_id(), url=_filled(config.url, values), started_at=time.time(),
-                ready_timeout_s=config.ready_timeout_s, ports=ports, database=database, data_dir=str(data_dir),
-            )
-            if database is not None:
-                # Replaces a crashed start's database.
-                _admin(database, "created", "DROP DATABASE IF EXISTS {} WITH (FORCE)", "CREATE DATABASE {}")
-        except Exception:
-            shutil.rmtree(directory, ignore_errors=True)  # only the export so far
-            raise
-        try:
-            data_dir.mkdir(parents=True, exist_ok=True)
+        state = _launch(task, task.id, is_review=False)
+    return Preview(state="starting", url=through_gate(state.url))
+
+
+def start_review_preview(task_id: str, worktree: Path) -> str:
+    """Start the review preview of the commit *worktree* has checked out, block until it serves, answer its URL.
+
+    - Runs the `preview` section's processes and its `review_gate`; the URL is the section's `url` on that gate
+    - A review preview of the task that runs already is replaced: the reviewed commit may have moved
+    - Gives up `REVIEW_TEARDOWN_SECONDS` before `review_preview.ready_timeout_s`, else after the section's own timeout
+    - `PreviewError` when it fails or is not ready in time, `PreviewNotConfigured` without a `preview` section; nothing
+      of it is left then
+    """
+    key = _review_key(task_id)
+    task = _reviewed_commit(task_id, worktree)
+    with _locked():
+        _reap()
+        existing = _read_state(key)
+        if existing is not None:
+            _tear_down(existing)
+        state = _launch(task, key, is_review=True)
+    while (preview := get_preview(key)) is not None and preview.state == "starting":
+        time.sleep(REVIEW_POLL_SECONDS)
+    if preview is None:
+        raise PreviewError("The review preview was stopped while it started")
+    if preview.state != "ready":
+        stop_preview(key)
+        raise PreviewError(preview.error or f"The review preview is {preview.state}")
+    assert state.review_url is not None  # a review launch always records it
+    return state.review_url
+
+
+def stop_review_preview(task_id: str) -> None:
+    """End the review preview of *task_id* like `stop_preview`; nothing to stop is fine."""
+    stop_preview(_review_key(task_id))
+
+
+def _review_key(task_id: str) -> str:
+    """The state key of the task's review preview; it names a directory and a database, so the id is checked."""
+    if not _TASK_ID.match(task_id):
+        raise PreviewError(f"A task id holds only letters, digits and dashes, got {task_id!r}")
+    return f"{REVIEW_KEY_PREFIX}{task_id}"
+
+
+def _reviewed_commit(task_id: str, worktree: Path) -> FactoryTaskRef:
+    """The task as the commit *worktree* has checked out: `export_task_code` exports a `merged` commit as it is."""
+    repo = main_checkout(worktree)
+    if repo is None:
+        raise PreviewError(f"{worktree} is not in a git work tree")
+    try:
+        commit = git_text(worktree, "rev-parse", "HEAD").strip()
+    except GitError as exc:
+        raise PreviewError(f"The reviewed commit of {worktree} is unknown: {exc}") from exc
+    return FactoryTaskRef(id=task_id, repo=str(repo), worktree=str(worktree), branch="", target=None, merged=commit)
+
+
+def _launch(task: FactoryTaskRef, key: str, is_review: bool) -> PreviewState:
+    """Export *task*'s code and start its preview under state key *key*. Hold the lock; a failure leaves nothing."""
+    directory = _task_directory(key)
+    checkout = directory / "checkout"
+    config = _exported_config(task, checkout, is_review)
+    review_gate = config.review_gate if is_review else None
+    processes = config.processes + ([review_gate] if review_gate else [])
+    try:
+        data_dir = directory / "data"
+        ports = _allocate_ports([process.name for process in processes] + config.extra_ports)
+        values = {"repo_path": task.repo, "data_dir": str(data_dir)}
+        values.update({f"port.{name}": str(port) for name, port in ports.items()})
+        database = f"gigachad_preview_{key}" if config.database else None
+        if database is not None:
+            values["database_url"] = _preview_database_url(database)
+        environment = {name: os.environ[name] for name in INHERITED_ENVIRONMENT if name in os.environ}
+        environment.update({name: _filled(value, values) for name, value in config.env.items()})
+        setup_commands = [[_filled(argument, values) for argument in argv] for argv in config.setup]
+        commands = [
+            (process.name, [_filled(argument, values) for argument in process.argv], _filled(process.ready_url, values))
+            for process in processes
+        ]
+        url = _filled(config.url, values)
+        review_url = _moved_onto(url, f"http://{LOOPBACK}:{ports[review_gate.name]}") if review_gate else None
+        state = PreviewState(
+            task_id=key, boot_id=_boot_id(), url=url, started_at=time.time(), ready_timeout_s=config.ready_timeout_s,
+            ports=ports, extra_ports=config.extra_ports, database=database, data_dir=str(data_dir), review_url=review_url,
+        )
+        if database is not None:
+            # Replaces a crashed start's database.
+            _admin(database, "created", "DROP DATABASE IF EXISTS {} WITH (FORCE)", "CREATE DATABASE {}")
+    except Exception:
+        shutil.rmtree(directory, ignore_errors=True)  # only the export so far
+        raise
+    try:
+        data_dir.mkdir(parents=True, exist_ok=True)
+        _write_state(state)
+        _run_setup(setup_commands, checkout, environment, directory / "setup.log")
+        for name, argv, ready_url in commands:
+            state.processes.append(_spawn(name, argv, ready_url, checkout, environment, directory / f"{name}.log"))
             _write_state(state)
-            _run_setup(setup_commands, checkout, environment, directory / "setup.log")
-            for name, argv, ready_url in commands:
-                state.processes.append(_spawn(name, argv, ready_url, checkout, environment, directory / f"{name}.log"))
-                _write_state(state)
-        except OSError as exc:
-            _tear_down(state)
-            raise PreviewError(f"The preview did not start: {exc}") from exc
-        except PreviewError:
-            _tear_down(state)
-            raise
-        return Preview(state="starting", url=through_gate(state.url))
+    except OSError as exc:
+        _tear_down(state)
+        raise PreviewError(f"The preview did not start: {exc}") from exc
+    except PreviewError:
+        _tear_down(state)
+        raise
+    return state
 
 
 def get_preview(task_id: str) -> Preview | None:
@@ -243,18 +336,28 @@ def stop_preview(task_id: str) -> None:
             _tear_down(state)
 
 
-def _exported_config(task: FactoryTaskRef, checkout: Path) -> PreviewConfig:
+def _exported_config(task: FactoryTaskRef, checkout: Path, is_review: bool) -> PreviewConfig:
     """Export the task's code to *checkout* and read its preview section. On failure nothing of the task is left."""
     shutil.rmtree(checkout.parent, ignore_errors=True)  # a start that died before writing its state
     try:
         export_task_code(task, checkout)
-        return _preview_config(checkout)
+        config = _preview_config(checkout)
+        return _review_config(checkout, config) if is_review else config
     except (TaskCodeUnavailable, GitError) as exc:
         shutil.rmtree(checkout.parent, ignore_errors=True)
         raise PreviewError(f"The task's code could not be exported: {exc}") from exc
     except (PreviewError, PreviewNotConfigured):
         shutil.rmtree(checkout.parent, ignore_errors=True)
         raise
+
+
+def _preview_database_url(database: str) -> str:
+    """The backend's own connection with *database* as its name. Its libpq password (`PGPASSWORD`, as the development
+    launchers set it) is written in, because the preview's processes do not inherit the backend's environment."""
+    password = os.environ.get("PGPASSWORD")
+    has_own_password = "password" in conninfo_to_dict(database_url())
+    inherited_password = {"password": password} if password and not has_own_password else {}
+    return make_conninfo(database_url(), dbname=database, **inherited_password)
 
 
 def _run_setup(commands: list[list[str]], checkout: Path, environment: dict[str, str], log: Path) -> None:
@@ -277,21 +380,39 @@ def _run_setup(commands: list[list[str]], checkout: Path, environment: dict[str,
 def _preview_config(workspace: Path) -> PreviewConfig:
     """The `preview` section of the workspace's `factory.yaml`, placeholders as written."""
     file = workspace / CONFIG_NAME
-    try:
-        document = yaml.safe_load(file.read_text(encoding="utf-8")) or {}
-    except FileNotFoundError:
-        document = {}
-    except yaml.YAMLError as exc:
-        raise PreviewError(f"{file} is invalid: {exc}") from exc
-    if not isinstance(document, dict):
-        raise PreviewError(f"{file} is invalid: it is not a mapping")
-    section = document.get("preview")
+    section = _factory_document(file).get("preview")
     if not section:
         raise PreviewNotConfigured(f"{file} has no preview section")
     try:
         return PreviewConfig.model_validate(section)
     except ValidationError as exc:
         raise PreviewError(f"The preview section of {file} is invalid: {exc}") from exc
+
+
+def _review_config(workspace: Path, config: PreviewConfig) -> PreviewConfig:
+    """*config* as a review preview runs it: it needs a `review_gate`, and waits only as long as the factory lets it."""
+    file = workspace / CONFIG_NAME
+    if config.review_gate is None:
+        raise PreviewError(f"The preview section of {file} has no review_gate, which a review preview needs")
+    review_section = _factory_document(file).get("review_preview")
+    factory_timeout_seconds = review_section.get("ready_timeout_s") if isinstance(review_section, dict) else None
+    if not isinstance(factory_timeout_seconds, int):
+        return config
+    ready_timeout_seconds = max(1, factory_timeout_seconds - REVIEW_TEARDOWN_SECONDS)
+    return config.model_copy(update={"ready_timeout_s": ready_timeout_seconds})
+
+
+def _factory_document(file: Path) -> dict:
+    """The parsed `factory.yaml` *file*, empty when there is none."""
+    try:
+        document = yaml.safe_load(file.read_text(encoding="utf-8")) or {}
+    except FileNotFoundError:
+        return {}
+    except yaml.YAMLError as exc:
+        raise PreviewError(f"{file} is invalid: {exc}") from exc
+    if not isinstance(document, dict):
+        raise PreviewError(f"{file} is invalid: it is not a mapping")
+    return document
 
 
 def _state_root() -> Path:
@@ -500,7 +621,7 @@ def _status(state: PreviewState) -> Preview:
             return Preview(state="failed", error=f"The preview process {process.name} is not running{_log_tail(process.log)}")
     started = {process.name for process in state.processes}
     # A name without a process: another worker is between two spawns, or died there.
-    pending = [name for name in state.ports if name not in started]
+    pending = [name for name in state.ports if name not in started and name not in state.extra_ports]
     silent = [process for process in state.processes if not _responds(process.ready_url)]
     pending += [process.name for process in silent]
     if not pending:
@@ -510,3 +631,25 @@ def _status(state: PreviewState) -> Preview:
         error = f"The preview was not ready after {state.ready_timeout_s} s: {', '.join(pending)}{log_tail}"
         return Preview(state="failed", error=error)
     return Preview(state="starting", url=through_gate(state.url))
+
+
+def _main(arguments: list[str]) -> int:
+    """`review-start` or `review-stop` the review preview of `FACTORY_TASK_ID`, the reviewed commit checked out in the
+    working directory. A start prints the URL as its only stdout line; errors go to stderr with exit 1."""
+    task_id = os.environ.get("FACTORY_TASK_ID", "")
+    if arguments not in (["review-start"], ["review-stop"]) or not task_id:
+        print("usage: FACTORY_TASK_ID=<task id> python -m lib.factory_preview review-start|review-stop", file=sys.stderr)
+        return 2
+    try:
+        if arguments == ["review-stop"]:
+            stop_review_preview(task_id)
+        else:
+            print(start_review_preview(task_id, Path.cwd()), flush=True)
+    except (PreviewError, PreviewNotConfigured) as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(_main(sys.argv[1:]))

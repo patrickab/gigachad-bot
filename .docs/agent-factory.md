@@ -199,6 +199,16 @@ Deeper behavior from here on.
   - previews of a task (ports 8100-8199, behind `preview_gate.py`, stopped after a successful `tasks.remove`): the
     processes run in an export of the task's code in the preview's state directory, exported at each start (the
     `preview.setup` commands run there before the processes); never in the task's worktree
+    - a preview runs the task's pi-host, backend and frontend; pi-host on its own ports and token files, without the OMP
+      gateway, connected to the one shared t3 engine (127.0.0.1:8310), which a preview never starts, restarts or stops
+    - its model calls are pinned to `mistral/mistral-5-0-nano` (`GIGACHAD_PREVIEW_MODEL`, contract preview-model-pin)
+  - the factory's review preview (`review_preview` in `factory.yaml`, `factory/preview.sh start|stop`, contract
+    review-preview): a review of a change to `user_visible` paths runs the reviewed commit's preview under the state key
+    `review-<task id>` (never the task's UI preview), plus a preview gate of its own on a port of the same range
+    - its URL, printed by `start` once every process answers, is that gate's loopback origin: the shared gate on 30185
+      refuses a browser without Tailnet headers in production
+    - `start` gives up 15 s before the factory's `ready_timeout_s` and then leaves nothing; `stop` frees processes,
+      ports, database and directory, and exits 0 when nothing runs
   - factory change notices (`lib/factory_changes.py`, `WS /api/factory/changes`): one watch of `~/.pi/agent/factory`
     (without `releases`, following symlinks only into the factory folder and the memory store) and the memory stores'
     brainstorm logs, sent as `factory_changed` at most once per 500 ms; the board, the task view and the Pi tab's

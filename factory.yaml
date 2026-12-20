@@ -38,18 +38,36 @@ task_gates:
   - [bash, factory/gates.sh, --changed, --reuse]
 # The browser reaches a preview only through the preview gate (`src/backend/preview_gate.py`), which picks it by the port in
 # the path: the frontend is served under `/preview/<port>`, its API base is the gate path of the backend (a path, resolved
-# against the gate's origin in the browser). Both processes listen on loopback only, they run agent-written code.
+# against the gate's origin in the browser). Every process listens on loopback only, they run agent-written code.
+# pi-host connects to the one shared t3 engine (its default URL and token) and binds nothing of the dev pi-host's.
 preview:
   # The preview runs in a plain export of the task's code, which has no `node_modules`.
   setup:
     - [cp, -a, --reflink=auto, "{repo_path}/src/frontend/node_modules", src/frontend/node_modules]
+    - [cp, -a, --reflink=auto, "{repo_path}/pi-host/node_modules", pi-host/node_modules]
+    # Nor submodules: the frontend imports deepfocus-ambient's source, taken at the main checkout's submodule commit.
+    - [bash, -c, 'set -o pipefail; mkdir -p "$2" && git -C "$1/$2" archive HEAD | tar -x -C "$2"', _, "{repo_path}", src/frontend/packages/deepfocus-ambient]
+    # The tool server writes its state there without creating it.
+    - [mkdir, -p, "{data_dir}/tools"]
   processes:
+    # Plain `bun`, not `bun run`, like run-pi-host.sh. First, so the backend's first requests find it.
+    - name: pi_host
+      argv: [bun, --cwd, pi-host, src/server.ts]
+      ready_url: "http://127.0.0.1:{port.pi_host}/health"
     - name: backend
       argv: ["{repo_path}/.venv/bin/python3", -m, uvicorn, src.backend.server:app, --host, 127.0.0.1, --port, "{port.backend}"]
       ready_url: "http://127.0.0.1:{port.backend}/healthz"
     - name: frontend
       argv: [npm, --prefix, src/frontend, exec, --, next, dev, --turbopack, -H, 127.0.0.1, -p, "{port.frontend}", src/frontend]
       ready_url: "http://127.0.0.1:{port.frontend}/preview/{port.frontend}"
+  # pi-host's tool server.
+  extra_ports: [tools]
+  # Only the factory's review preview (factory/preview.sh) runs it: a preview gate of its own, whose origin serves the
+  # frontend and the API, because the shared gate refuses a browser without a Tailnet login in production.
+  review_gate:
+    name: gate
+    argv: ["{repo_path}/.venv/bin/python3", -m, uvicorn, backend.preview_gate:app, --app-dir, src, --host, 127.0.0.1, --port, "{port.gate}", --no-access-log]
+    ready_url: "http://127.0.0.1:{port.gate}/preview/{port.frontend}"
   env:
     GIGACHAD_ENV: development
     GIGACHAD_DEV_USER: factory-preview
@@ -57,6 +75,23 @@ preview:
     GIGACHAD_BASE_DIR: "{data_dir}"
     NEXT_PUBLIC_BASE_PATH: "/preview/{port.frontend}"
     NEXT_PUBLIC_API_BASE: "/preview-api/{port.backend}/api"
+    GIGACHAD_PI_HOST_URL: "http://127.0.0.1:{port.pi_host}"
+    PI_HOST_PORT: "{port.pi_host}"
+    PI_HOST_TOKEN_FILE: "{data_dir}/pi-host.token"
+    PI_GATEWAY_TOKEN_FILE: "{data_dir}/pi-gateway.token"
+    PI_HOST_OMP_GATEWAY: "0"
+    GIGACHAD_TOOLS_PORT: "{port.tools}"
+    GIGACHAD_TOOLS_STATE_DIR: "{data_dir}/tools"
+    GIGACHAD_BACKEND_URL: "http://127.0.0.1:{port.backend}"
+    # Every model call of the preview's pi-host (contract preview-model-pin).
+    GIGACHAD_PREVIEW_MODEL: mistral/mistral-5-0-nano
   database: true
   url: "http://127.0.0.1:{port.frontend}/preview/{port.frontend}"
   ready_timeout_s: 180
+# The factory's review preview (contract review-preview): a review of a change to what users see runs the reviewed
+# commit's app through factory/preview.sh, so the reviewer checks it in a browser.
+review_preview:
+  start: [bash, factory/preview.sh, start]
+  stop: [bash, factory/preview.sh, stop]
+  user_visible: ["src/frontend/**", "src/frontend/packages/chat-ui/**", "pi-host/src/**", "src/backend/routes/**"]
+  ready_timeout_s: 120

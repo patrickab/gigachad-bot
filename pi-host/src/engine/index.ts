@@ -18,6 +18,10 @@
  * it when `createSession` fails; `deleteSession` revokes the thread's token. `connection` is this bridge's lazy connection
  * as an `Engine` for the tool server and its tools: no second connection.
  *
+ * Preview model pin (contract preview-model-pin): while `GIGACHAD_PREVIEW_MODEL` is set (`../gateway/previewModel.ts`),
+ * every `createSession`, every imported thread and every `setModel` naming a model reach the engine with the pinned
+ * model, whatever the role or caller asks; harness and thinking stay as they would be.
+ *
  * Thread deletion (contract session-browser): each `deleteSession` that succeeded is told to the one listener
  * `onSessionDeleted` set (`server.ts` hands it the browser sessions' `close`), after the token was revoked.
  */
@@ -28,6 +32,7 @@ import { connectT3 } from "harness-bridge/t3";
 import type { ToolServer } from "harness-bridge/tools";
 import { stateDir } from "../auth.ts";
 import { isRecord } from "../json.ts";
+import { PREVIEW_MODEL } from "../gateway/previewModel.ts";
 import { ROLES_DIRECTORY, roleSession, type RoleSession } from "./roleDefinition.ts";
 
 const ENGINE_URL = process.env.GIGACHAD_T3_URL ?? "http://127.0.0.1:8310";
@@ -101,9 +106,13 @@ export async function connectEngine(): Promise<Engine> {
 
 /**
  * A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read
- * from `rolesDirectory`.
+ * from `rolesDirectory`; `pinnedModel` replaces the model of every thread start and model change.
  */
-export function createEngineBridge(connect: () => Promise<Engine> = connectEngine, rolesDirectory = ROLES_DIRECTORY): EngineBridge {
+export function createEngineBridge(
+  connect: () => Promise<Engine> = connectEngine,
+  rolesDirectory = ROLES_DIRECTORY,
+  pinnedModel: string | undefined = PREVIEW_MODEL,
+): EngineBridge {
   let connection: Promise<Engine> | undefined;
   let toolServer: ToolServer | undefined;
   let sessionDeleted: ((session: SessionId) => void) | undefined;
@@ -142,8 +151,20 @@ export function createEngineBridge(connect: () => Promise<Engine> = connectEngin
     return new Response(encodeJson({ result: result ?? null }), { headers: { "content-type": "application/json" } });
   }
 
+  /** `input` with its model replaced by the pinned one, unchanged without a pin. */
+  function withPinnedModel(input: Record<string, unknown>): Record<string, unknown> {
+    return pinnedModel === undefined ? input : { ...input, model: pinnedModel };
+  }
+
+  /** A `setModel` naming a model names the pinned one instead; a thinking-only change passes as it is. */
+  function pinnedArguments(method: string, args: unknown[]): unknown[] {
+    const change = args[1];
+    const isModelChange = method === "setModel" && isRecord(change) && change.model !== undefined;
+    return isModelChange ? [args[0], withPinnedModel(change), ...args.slice(2)] : args;
+  }
+
   async function callEngine(method: string, args: unknown[]): Promise<unknown> {
-    const result = await invoke(await engine(), method, decodeArguments(method, args));
+    const result = await invoke(await engine(), method, decodeArguments(method, pinnedArguments(method, args)));
     if (method === "deleteSession") {
       await toolServer?.revoke(args[0] as SessionId);
       sessionDeleted?.(args[0] as SessionId);
@@ -156,7 +177,7 @@ export function createEngineBridge(connect: () => Promise<Engine> = connectEngin
     const { input, grant } = await definedSession(args[0], rolesDirectory, toolServer);
     let session: SessionSummary;
     try {
-      session = (await invoke(await engine(), "createSession", [input, ...args.slice(1)])) as SessionSummary;
+      session = (await invoke(await engine(), "createSession", [withPinnedModel(input), ...args.slice(1)])) as SessionSummary;
     } catch (error) {
       await grant?.revoke();
       throw error;
@@ -189,9 +210,14 @@ export function createEngineBridge(connect: () => Promise<Engine> = connectEngin
 
   /**
    * An imported session left on Pi's inherited "default" model shows no model name. Set the
-   * model and thinking level the session file last used, so the thread names the real model.
+   * model and thinking level the session file last used, so the thread names the real model. A pin
+   * sets the pinned model instead, on any imported session not already on it.
    */
   async function withSessionModel(session: SessionSummary, path: string): Promise<SessionSummary> {
+    if (pinnedModel !== undefined) {
+      if (session.model === pinnedModel) return session;
+      return (await invoke(await engine(), "setModel", [session.id, { model: pinnedModel }])) as SessionSummary;
+    }
     if (session.model !== PI_INHERITED_MODEL) return session;
     const last = await lastSessionModel(path);
     if (last.model === undefined) return session;
