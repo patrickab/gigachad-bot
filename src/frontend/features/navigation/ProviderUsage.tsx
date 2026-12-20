@@ -2,7 +2,8 @@
 "use client"
 
 import { useState } from "react"
-import { RefreshCw } from "lucide-react"
+import { BarChart3, RefreshCw } from "lucide-react"
+import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { cn } from "@/lib/utils"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { usePolling } from "@/hooks/usePolling"
@@ -10,6 +11,7 @@ import { useResource } from "@/hooks/useResource"
 import { providerUsageResource, refreshProviderUsage } from "@/lib/client"
 import type { ProviderUsageReport } from "@/lib/domain/types"
 import { useSidebar } from "./SidebarContext"
+import { UsageDashboard } from "./UsageDashboard"
 
 const REFRESH_INTERVAL_MS = 5 * 60_000
 const HIGH_USAGE_PERCENT = 100
@@ -24,9 +26,18 @@ export function formatReset(minutes: number): string {
 
 const isHigh = (percent: number) => percent >= HIGH_USAGE_PERCENT
 
-function UsagePercentage({ percent }: { percent: number | null }) {
+// A weekly limit never stands in for a missing 5-hour one: Anthropic omits it while no session runs.
+const WEEKLY_WINDOWS = ["7d", "week"]
+
+/** The window a row leads with: the 5-hour one, else the first that is not weekly (Mistral's monthly budget). */
+const primaryWindow = (report: ProviderUsageReport) =>
+  report.windows.find((window) => window.id === "5h") ?? report.windows.find((window) => !WEEKLY_WINDOWS.includes(window.id))
+
+const windowName = (id: string) => (id === "5h" ? "5-hour" : id)
+
+function UsagePercentage({ percent, label }: { percent: number | null; label: string }) {
   const rounded = percent == null ? null : Math.round(percent)
-  return <span aria-label={`5-hour usage: ${rounded == null ? "unavailable" : `${rounded}%`}`} className={cn("shrink-0 text-right tabular-nums", rounded != null && isHigh(rounded) ? "text-danger" : "text-ink-subtle")}>{rounded == null ? "—" : `${rounded}%`}</span>
+  return <span aria-label={`${label}: ${rounded == null ? "unavailable" : `${rounded}%`}`} className={cn("shrink-0 text-right tabular-nums", rounded != null && isHigh(rounded) ? "text-danger" : "text-ink-subtle")}>{rounded == null ? "—" : `${rounded}%`}</span>
 }
 
 function Meter({ percent }: { percent: number }) {
@@ -41,7 +52,7 @@ function AccountRow({ report }: { report: ProviderUsageReport }) {
     <span className="shrink-0 text-ink">{report.provider}</span>
     <span className="ml-auto shrink-0 text-ink-faint">unavailable</span>
   </div>
-  const window = report.windows.find((window) => window.id === "5h")
+  const window = primaryWindow(report)
   return <div>
     <button
       onClick={() => setOpen((value) => !value)} aria-expanded={open}
@@ -49,12 +60,12 @@ function AccountRow({ report }: { report: ProviderUsageReport }) {
       className="flex w-full items-baseline gap-2 rounded-md px-2 py-1 text-left text-xs hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
     >
       <span className="min-w-0 truncate text-ink-muted">{report.provider}</span>
-      <span className="ml-auto"><UsagePercentage percent={window?.percent ?? null} /></span>
+      <span className="ml-auto"><UsagePercentage percent={window?.percent ?? null} label={`${windowName(window?.id ?? "5h")} usage`} /></span>
     </button>
     {window && <div className="mx-2 mb-1"><Meter percent={window.percent} /></div>}
     {open && <ul className="mb-1 space-y-1 px-2">
-      {report.windows.map((window) => <li key={window.id} className="grid grid-cols-[1fr_2.5rem_5rem] items-baseline gap-2 text-[10px] text-ink-faint">
-        <span className="w-5 shrink-0 uppercase">{window.id}</span>
+      {report.windows.map((window) => <li key={window.id} className="grid grid-cols-[max-content_2.5rem_5rem] items-baseline gap-2 text-[10px] text-ink-faint">
+        <span className="min-w-5 shrink-0 uppercase">{window.id}</span>
         <span className={cn("text-right tabular-nums", isHigh(Math.round(window.percent)) && "text-danger")}>{Math.round(window.percent)}%</span>
         <span className="text-right">{window.resets_in_minutes != null && `in ${formatReset(window.resets_in_minutes)}`}</span>
       </li>)}
@@ -69,7 +80,7 @@ export function ProviderUsagePoll() {
   return null
 }
 
-/** Five-hour subscription usage with muted meters, expandable for other limits and reset times. */
+/** Subscription usage with muted meters, expandable for other limits and reset times. */
 export function ProviderUsage() {
   // `ProviderUsagePoll` loads the usage, so a failure shows here and never in the startup banner.
   const usage = useResource(null, providerUsageResource, false)
@@ -77,6 +88,7 @@ export function ProviderUsage() {
   const failed = usage?.failed ?? false
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useDeviceSetting(DEVICE_SETTINGS.providerUsageOpen)
+  const [dashboard, setDashboard] = useState(false)
 
   const refresh = async () => {
     setLoading(true)
@@ -86,7 +98,7 @@ export function ProviderUsage() {
 
   if (!failed && reports?.length === 0) return null
   const leastUsed = (reports ?? []).reduce<number | null>((least, report) => {
-    const window = report.unavailable ? undefined : report.windows.find((window) => window.id === "5h")
+    const window = report.unavailable ? undefined : primaryWindow(report)
     return window && (least == null || window.percent < least) ? window.percent : least
   }, null)
 
@@ -98,7 +110,7 @@ export function ProviderUsage() {
         className="flex min-w-0 flex-1 items-center justify-between gap-2 text-xs text-ink-subtle hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
       >
         <span className="font-medium">Usage</span>
-        {failed ? <span className="text-ink-faint">unavailable</span> : reports == null ? <span className="text-ink-faint">…</span> : <UsagePercentage percent={leastUsed} />}
+        {failed ? <span className="text-ink-faint">unavailable</span> : reports == null ? <span className="text-ink-faint">…</span> : <UsagePercentage percent={leastUsed} label="Least used" />}
       </button>
       <button
         aria-label="Refresh usage" disabled={loading} onClick={() => void refresh()}
@@ -106,7 +118,16 @@ export function ProviderUsage() {
       >
         <RefreshCw className={cn("h-3 w-3", loading && "animate-spin motion-reduce:animate-none")} />
       </button>
+      <button
+        aria-label="Usage dashboard" onClick={() => setDashboard(true)}
+        className="absolute left-[4.25rem] top-1 rounded p-1 text-ink-faint opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted group-hover/usage:opacity-100"
+      >
+        <BarChart3 className="h-3 w-3" />
+      </button>
     </div>
+    {dashboard && <FloatingWindow label="Usage dashboard" onClose={() => setDashboard(false)} panelClassName="h-[80vh] max-h-full w-[min(72rem,90vw)] max-w-full bg-surface p-4">
+      <UsageDashboard />
+    </FloatingWindow>}
     {open && <div className="mt-1 max-h-48 space-y-1 overflow-y-auto">{(reports ?? []).map((report, index) => <AccountRow key={`${report.provider}:${report.account ?? index}`} report={report} />)}</div>}
   </section>
 }

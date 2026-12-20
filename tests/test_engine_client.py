@@ -131,6 +131,15 @@ async def test_create_thread_without_a_role_starts_on_the_coding_role(monkeypatc
     ]
 
 
+async def test_an_idle_thread_is_never_asked_for_pending_dialogs(monkeypatch):
+    fake = _fake(monkeypatch, {"getSession": {**SESSION, "status": "idle"}, "pendingDialogs": [{"requestId": "d1"}]})
+
+    summary = await engine.get_thread(THREAD_ID)
+
+    assert summary.status == "idle"
+    assert fake.args_of("pendingDialogs") == []
+
+
 async def test_list_threads_leaves_unknown_threads_out(monkeypatch):
     def session(args: list) -> object:
         return SESSION if args[0] == THREAD_ID else (404, {"error": {"code": "not_found", "message": "unknown"}})

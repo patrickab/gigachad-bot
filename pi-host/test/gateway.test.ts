@@ -13,7 +13,7 @@ import {
 } from "@earendil-works/pi-ai";
 import { createGateway, type GatewayHandler } from "../src/gateway/index.ts";
 import { vibeQuotaPayload } from "../src/gateway/request.ts";
-import { mapAnthropicUsage } from "../src/gateway/usage.ts";
+import { mapAnthropicUsage, mapMistralUsage } from "../src/gateway/usage.ts";
 
 let faux: FauxProviderHandle;
 let gateway: GatewayHandler;
@@ -219,41 +219,133 @@ describe("GET /usage", () => {
     ]);
   });
 
-  test("without an OAuth login it is a 503 and never calls Anthropic", async () => {
+  // Mistral's /v1/billing/budget, as the Vibe CLI reads it: the Vibe budget's windows plus the API budget.
+  const budget = {
+    vibe_budget: {
+      usage_percentage: 5.04,
+      initial_budget: 127.5,
+      currency: "EUR",
+      reset_at: "2027-01-01T00:00:00Z",
+      payg_enabled: false,
+      windows: [{ name: "month", counts_for: "customer", amount: 127.5, used: 6.43, usage_percentage: 5.04, resets_at: "2027-01-01T00:00:00Z" }],
+    },
+    api_budget: {
+      usage_percentage: 100,
+      initial_budget: 12.74,
+      currency: "EUR",
+      reset_at: "2027-01-01T00:00:00Z",
+      payg_enabled: false,
+      windows: [{ name: "month", counts_for: "customer", amount: 12.74, used: 12.74, usage_percentage: 100, resets_at: "2027-01-01T00:00:00Z" }],
+    },
+    merged: false,
+  };
+
+  test("maps Mistral's budget: the Vibe windows keep their names, the API budget is one api window", () => {
+    expect(mapMistralUsage(budget)).toEqual([
+      { window: "month", usedPercent: 5.04, resetsAt: "2027-01-01T00:00:00.000Z" },
+      { window: "api", usedPercent: 100, resetsAt: "2027-01-01T00:00:00.000Z" },
+    ]);
+  });
+
+  test("maps a Vibe budget without windows from its top-level percentage, a missing budget is no limit", () => {
+    expect(mapMistralUsage({ vibe_budget: { usage_percentage: 3.5, reset_at: "2026-12-24T09:00:00Z" } })).toEqual([
+      { window: "month", usedPercent: 3.5, resetsAt: "2026-12-24T09:00:00.000Z" },
+    ]);
+    expect(mapMistralUsage({})).toEqual([]);
+  });
+
+  // Test seam: tokenFor and the Mistral key both read getAuth; neither login touches the network.
+  const logins = (ids: string[]) =>
+    ({
+      getAuth: async (id: string) => {
+        if (!ids.includes(id)) return undefined;
+        return id === "anthropic" ? { source: "OAuth", auth: { apiKey: "token" } } : { auth: { apiKey: "mstrl-key" } };
+      },
+    }) as unknown as Models;
+
+  test("without a login no provider is reported and upstream is never called", async () => {
     const response = await call("GET", "/usage");
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ fetchedAt: expect.any(String), reports: [] });
     expect(usageCalls).toBe(0);
   });
 
-  test("reports, caches for 60 s, refreshes on ?refresh=1 and keeps upstream 429", async () => {
-    // Test seam: tokenFor only reads getAuth, the faux registry has no OAuth login.
-    const oauth = { getAuth: async () => ({ source: "OAuth", auth: { apiKey: "token" } }) } as unknown as Models;
-    const seenTokens: string[] = [];
-    let reply: () => unknown = () => payload;
+  test("reports every configured provider, caches for 60 s, refreshes on ?refresh=1", async () => {
+    const seen: { url: string; token: string }[] = [];
     const handler = createGateway(
-      async () => oauth,
-      async (_url, token) => {
-        seenTokens.push(token);
-        return reply();
+      async () => logins(["anthropic", "mistral"]),
+      async (url, token) => {
+        seen.push({ url, token });
+        return url.includes("mistral") ? budget : payload;
       },
     );
     const usage = async (path: string) => (await handler(new Request(`http://pi-host${path}`), new URL(`http://pi-host${path}`)))!;
 
     const first = await usage("/usage");
     expect(first.status).toBe(200);
-    const report = await first.json();
-    expect(report.provider).toBe("anthropic");
-    expect(report.limits).toHaveLength(3);
-    expect(Number.isFinite(Date.parse(report.fetchedAt))).toBe(true);
-    await usage("/usage");
-    expect(seenTokens).toEqual(["token"]);
+    const body = await first.json();
+    expect(body.reports).toHaveLength(2);
+    expect(body.reports[0]).toEqual({ provider: "anthropic", limits: expect.any(Array) });
+    expect(body.reports[0].limits).toHaveLength(3);
+    expect(body.reports[1]).toEqual({
+      provider: "mistral",
+      limits: [
+        { window: "month", usedPercent: 5.04, resetsAt: "2027-01-01T00:00:00.000Z" },
+        { window: "api", usedPercent: 100, resetsAt: "2027-01-01T00:00:00.000Z" },
+      ],
+    });
+    expect(Number.isFinite(Date.parse(body.fetchedAt))).toBe(true);
+    expect(seen.sort((a, b) => a.url.localeCompare(b.url))).toEqual([
+      { url: "https://api.anthropic.com/api/oauth/usage", token: "token" },
+      { url: "https://api.mistral.ai/v1/billing/budget", token: "mstrl-key" },
+    ]);
 
-    reply = () => {
-      throw Object.assign(new Error("HTTP 429"), { status: 429 });
-    };
-    const limited = await usage("/usage?refresh=1");
-    expect(limited.status).toBe(429);
-    expect(seenTokens).toHaveLength(2);
+    await usage("/usage");
+    expect(seen).toHaveLength(2); // the 60 s cache
+    await usage("/usage?refresh=1");
+    expect(seen).toHaveLength(4); // refresh bypasses it
+  });
+
+  test("a provider whose endpoint refuses carries its error, the other still reports", async () => {
+    const seen: string[] = [];
+    const handler = createGateway(
+      async () => logins(["anthropic", "mistral"]),
+      async (url) => {
+        seen.push(url);
+        if (url.includes("mistral")) throw Object.assign(new Error("HTTP 429"), { status: 429 });
+        return payload;
+      },
+    );
+    const usage = async (path: string) => (await handler(new Request(`http://pi-host${path}`), new URL(`http://pi-host${path}`)))!;
+
+    const first = await usage("/usage");
+    expect(first.status).toBe(200);
+    const body = await first.json();
+    expect(body.reports).toEqual([
+      { provider: "anthropic", limits: expect.any(Array) },
+      { provider: "mistral", error: { message: "HTTP 429", status: 429 } },
+    ]);
+
+    await usage("/usage");
+    expect(seen).toHaveLength(2); // the failure is cached like a success, until the cache expires
+  });
+
+  test("a login that cannot be read is that provider's error, not a missing report", async () => {
+    const handler = createGateway(
+      async () =>
+        ({
+          getAuth: async (id: string) => {
+            if (id === "mistral") throw new Error("auth.json is locked");
+            return undefined;
+          },
+        }) as unknown as Models,
+      async () => payload,
+    );
+    const response = (await handler(new Request("http://pi-host/usage"), new URL("http://pi-host/usage")))!;
+
+    expect((await response.json()).reports).toEqual([
+      { provider: "mistral", error: { message: "auth.json is locked", status: 502 } },
+    ]);
   });
 });
 

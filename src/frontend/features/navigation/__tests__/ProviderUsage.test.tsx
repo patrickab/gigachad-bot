@@ -13,6 +13,9 @@ const reports: ProviderUsageReport[] = [
     { id: "5h", percent: 0, resets_in_minutes: 296 }, { id: "7d", percent: 28.4, resets_in_minutes: 9084 },
   ] },
   { provider: "anthropic", account: null, no_limits: false, windows: [{ id: "5h", percent: 91, resets_in_minutes: 30 }] },
+  { provider: "mistral", account: null, no_limits: false, windows: [
+    { id: "month", percent: 5.04, resets_in_minutes: 15 * 1440 }, { id: "api", percent: 100, resets_in_minutes: 15 * 1440 },
+  ] },
   { provider: "ollama", account: null, no_limits: true, windows: [] },
 ]
 
@@ -31,10 +34,10 @@ afterEach(() => {
 })
 
 describe("ProviderUsage", () => {
-  it("summarises the lowest five-hour usage and reveals other windows on demand", async () => {
+  it("summarises the lowest primary window and reveals other windows on demand", async () => {
     const view = renderApp()
 
-    expect(await view.findByRole("button", { name: /Usage.*5-hour usage: 0%/ })).toBeVisible()
+    expect(await view.findByRole("button", { name: /Usage.*Least used: 0%/ })).toBeVisible()
     expect(view.queryByText("openai-codex")).not.toBeInTheDocument()
 
     fireEvent.click(view.getByText("Usage"))
@@ -45,11 +48,32 @@ describe("ProviderUsage", () => {
     fireEvent.click(view.getByRole("button", { name: "openai-codex" }))
     expect(view.getByText("in 6d 7h")).toBeVisible()
     expect(view.getByText("28%")).toBeVisible()
+
+    // Mistral has no 5h window: the row leads with its monthly Vibe budget.
+    expect(view.getByText("5%")).toBeVisible()
+    fireEvent.click(view.getByRole("button", { name: "mistral" }))
+    expect(view.getByText("month")).toBeVisible()
+    expect(view.getByText("api")).toBeVisible()
+    expect(view.getAllByText("in 15d")).toHaveLength(2)
+  })
+
+  it("never leads a row with a weekly window while the 5-hour one is missing", async () => {
+    api.fetchProviderUsage.mockResolvedValue({ reports: [
+      { provider: "anthropic", account: null, no_limits: false, windows: [{ id: "7d", percent: 66, resets_in_minutes: 6000 }] },
+    ] })
+    const view = renderApp()
+
+    fireEvent.click(await view.findByText("Usage"))
+    expect(view.getByRole("button", { name: "anthropic" })).toHaveTextContent("—")
+    expect(view.getByLabelText("Least used: unavailable")).toBeVisible()
+
+    fireEvent.click(view.getByRole("button", { name: "anthropic" }))
+    expect(view.getByText("66%")).toBeVisible()
   })
 
   it("refreshes past the server cache and says so when usage cannot be read", async () => {
     const view = renderApp()
-    await view.findByRole("button", { name: /Usage.*5-hour usage: 0%/ })
+    await view.findByRole("button", { name: /Usage.*Least used: 0%/ })
 
     api.fetchProviderUsage.mockRejectedValueOnce(new Error("502"))
     fireEvent.click(view.getByRole("button", { name: "Refresh usage" }))

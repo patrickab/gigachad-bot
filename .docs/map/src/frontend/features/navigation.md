@@ -21,6 +21,7 @@
 | [`TabPicker.tsx`](navigation/TabPicker.tsx.md)                         | The tab picker (Space): every open tab grouped by project and category, with switch, close and new-tab actions and a… |
 | [`TopBar.tsx`](navigation/TopBar.tsx.md)                               | The floating single-row top bar and its control containers (`TopBarPill`, `TopBarTransparent`). |
 | [`TopBarSlots.tsx`](navigation/TopBarSlots.tsx.md)                     | ? |
+| [`UsageDashboard.tsx`](navigation/UsageDashboard.tsx.md)               | ? |
 | [`tabs.ts`](navigation/tabs.ts.md)                                     | Pure tab logic of the tab manager: new tabs, follow-ups to project moves and file renames, which open tab already shows… |
 | [`useArchivedDirectories.ts`](navigation/useArchivedDirectories.ts.md) | ? |
 | [`useCodeMounts.ts`](navigation/useCodeMounts.ts.md)                   | The Code section's data: the file mounts' tree, worktrees, git status and archive state, and each workspace's Pi… |
@@ -71,7 +72,7 @@
 | [`TopBarSlot`](navigation/TopBarSlots.tsx.md#interface-TopBarSlot) | function | ×2 | ×28 | Registers the element `children` puts `ref` on as the `name` slot of the nearest provider. | `src/frontend/features/navigation/TopBarSlots.tsx:31-35` |
 | [`useTopBarSlot`](navigation/TopBarSlots.tsx.md#interface-useTopBarSlot) | function | ×2 | ×6 | The element registered as the `name` slot, null while none is mounted. | `src/frontend/features/navigation/TopBarSlots.tsx:38-40` |
 | [`BranchProvider`](navigation/BranchContext.tsx.md#interface-BranchProvider) | function | ×1 | ×2 | Owns chat history list and branch metadata. | `src/frontend/features/navigation/BranchContext.tsx:42-106` |
-| [`ProviderUsagePoll`](navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:66-70` |
+| [`ProviderUsagePoll`](navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:77-81` |
 | [`Sidebar`](navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:51-185` |
 | [`SidebarProvider`](navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device. | `src/frontend/features/navigation/SidebarContext.tsx:18-30` |
 | [`TabManager`](navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:123-339` |
@@ -144,7 +145,7 @@ export function BranchProvider({ onFileClick, onHistoriesMoved, children }: {
 
 Owns chat history list and branch metadata.
 
-**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:66-70` · function · ×1 files · ×1 uses
+**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:77-81` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsagePoll()

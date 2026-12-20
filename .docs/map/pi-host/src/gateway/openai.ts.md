@@ -20,7 +20,7 @@ OpenAI chat-completions wire types the gateway accepts and the HTTP error it map
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HttpError`](#interface-HttpError) | class | ×6 | ×11 | An error that leaves the gateway with its own HTTP status. | `pi-host/src/gateway/openai.ts:45-52` |
+| [`HttpError`](#interface-HttpError) | class | ×6 | ×10 | An error that leaves the gateway with its own HTTP status. | `pi-host/src/gateway/openai.ts:45-52` |
 | [`OpenAIRequest`](#interface-OpenAIRequest) | type | ×3 | ×4 |  | `pi-host/src/gateway/openai.ts:31-42` |
 | [`OpenAIMessage`](#interface-OpenAIMessage) | type | ×1 | ×3 |  | `pi-host/src/gateway/openai.ts:18-24` |
 | [`OpenAIThinkingBlock`](#interface-OpenAIThinkingBlock) | type | ×1 | ×2 | LiteLLM's Anthropic convention: signed thinking carried across turns. | `pi-host/src/gateway/openai.ts:14-16` |
@@ -31,7 +31,7 @@ OpenAI chat-completions wire types the gateway accepts and the HTTP error it map
 
 <a id="interface-HttpError"></a>
 
-**`HttpError`** · `pi-host/src/gateway/openai.ts:45-52` · class · ×6 files · ×11 uses
+**`HttpError`** · `pi-host/src/gateway/openai.ts:45-52` · class · ×6 files · ×10 uses
 
 ```ts
 export class HttpError extends Error

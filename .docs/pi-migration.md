@@ -51,14 +51,14 @@ normal chats, LearnHarness -> gateway
 |---|---|
 | `files` (`pi-extensions/files.ts`) | `/files` picks a file the branch edited or wrote. In a thread it sends the custom message `open-file` (`details.path`), which reaches the thread as a `pi.custom/open-file` item; the thread view opens the file in the tab's file panel when the item arrives live and shows a row that opens it again. In the TUI it hands the terminal to `$EDITOR` |
 | Video paste (`~/.pi/agent/extensions/video-paste.ts`) | Turns an `@…/pastes/<video>` mention into frames picked at scene changes (ffmpeg) plus metadata and emits a `video-preview` custom message; the file arrives through `POST /api/pi/pastes` |
-| `pi-usage-meters` | pi-host depends on it (pinned, not installed in Pi). pi-host calls `GET /api/oauth/usage` itself with the core's `tokenFor`/`getJson` and maps `limits[]` to the backend's report shape: session -> `5h`, weekly -> `7d`, a model-scoped weekly limit keeps its model label. One process-wide cache; the backend keeps its stale-report fallback (429s carry no numbers) |
+| `pi-usage-meters` | pi-host depends on it (pinned, not installed in Pi). pi-host's `/usage` reads every configured provider's quota itself with the core's `tokenFor`/`getJson`: Anthropic's `GET /api/oauth/usage` (OAuth only; session -> `5h`, weekly -> `7d`, a model-scoped weekly limit keeps its model label) and Mistral's `GET /v1/billing/budget` with the stored API key (the Vibe Code budget's windows keep their names, the API budget is one `api` window; both reset monthly, `usage_percentage` is 0-100). One process-wide 60 s cache over the whole answer; a provider without a credential has no report, one whose endpoint refuses carries `error`. The backend keeps its stale-report fallback, now per provider (429s carry no numbers) |
 | JS tool | Pi's built-in `codemode` package (`defaultTools`) |
 
 - Pi extension toasts (`notify`) and status lines (`setStatus`) do not reach threads yet: harness-bridge does not expose them (a follow-up)
 
 ## Open risks
 
-- The `/api/oauth/usage` endpoint is undocumented.
+- The `/api/oauth/usage` and `/v1/billing/budget` endpoints are undocumented.
 - `Retry-After` is lost in the gateway; `pi-ai` does not retry.
 - Subscription chat completions depend on the `omp` binary and `~/.omp/agent/agent.db` (Gateway, "Subscription identity").
 - Pi is not pinned: `run-pi-host.sh` installs the Pi SDK of the version `pi --version` names at every start; `redeploy.sh` restarts pi-host when `pi --version` changes.

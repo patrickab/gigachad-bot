@@ -2,7 +2,7 @@
 
 Source of pi-host, the Bun service for the completion gateway, the engine bridge, the tool server and browser streams.
 
-server.ts serves every route behind one bearer and Origin check, plus a /health with the installed Pi's version for redeploy.sh, and serves the engine's event sockets and the thread browsers' stream sockets through one websocket handler. pi-host runs no Pi sessions (threads run in the t3 engine) and no factory action (the backend runs the factory CLI). gateway/, engine/ and tools/ share only json.ts and auth.ts from the rest.
+server.ts serves every route behind one bearer and Origin check, plus a /health with the installed Pi's version for redeploy.sh, and serves the engine's event sockets and the thread browsers' stream sockets through one websocket handler. pi-host runs no Pi sessions (threads run in the t3 engine) and no factory action (the backend runs the factory CLI); it calls the factory CLI only for the grants of agent-factory's tool server. gateway/, engine/ and tools/ share only json.ts and auth.ts from the rest.
 
 ## Parent
 
