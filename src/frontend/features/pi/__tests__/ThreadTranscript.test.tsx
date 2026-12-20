@@ -176,6 +176,17 @@ describe("ThreadTranscript UI parts", () => {
     expect(screen.getByText("exit 1 · output truncated · goes with the next message")).toBeTruthy()
   })
 
+  it("shows the agent working on a sent prompt until its first output, and not on an idle thread", () => {
+    const prompt: ThreadItem = { kind: "user", itemId: "u-new", text: "New prompt", images: [], contextLabels: [] }
+    const { rerender } = render(<ThreadTranscript transcript={{ ...transcriptOf([...history(1), prompt]), status: "running" }} fileLinks={fileLinks} />)
+    expect(screen.getByRole("status").textContent).toBe("Working…")
+    const answer: ThreadItem = { kind: "assistant", itemId: "a-new", text: "First words" }
+    rerender(<ThreadTranscript transcript={{ ...transcriptOf([...history(1), prompt, answer]), status: "running" }} fileLinks={fileLinks} />)
+    expect(screen.queryByRole("status")).toBeNull()
+    rerender(<ThreadTranscript transcript={transcriptOf([...history(1), prompt])} fileLinks={fileLinks} />)
+    expect(screen.queryByRole("status")).toBeNull()
+  })
+
   it("shows a part without a renderer as its content", () => {
     render(<ThreadTranscript transcript={transcriptOf([...history(1), part("unknown-tool", "plain words")])} fileLinks={fileLinks} />)
     expect(screen.getByText("plain words")).toBeTruthy()

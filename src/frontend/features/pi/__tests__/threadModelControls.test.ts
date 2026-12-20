@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import type { Harness } from "@/lib/client"
 
-import { threadModelControls } from "../ThreadView"
+import { fixedHarness, threadModelControls } from "../ThreadView"
 
 const piBare = {
   id: "pi-bare",
@@ -36,5 +36,10 @@ describe("threadModelControls", () => {
     const { harnessChoice } = threadModelControls([claude, piBare], { harness: "claude-bare", model: "claude-opus-5-5", thinking: null }, (model) => picked.push(model))
     harnessChoice?.onHarness("pi-bare")
     expect(picked).toEqual([expect.objectContaining({ harness: "pi-bare", model: "anthropic/claude-haiku-4-5" })])
+  })
+
+  it("offers a started thread only its own harness, which the engine never lets it leave", () => {
+    const { harnessChoice } = threadModelControls([claude, piBare], { harness: "pi-bare", model: "anthropic/claude-haiku-4-5", thinking: null }, () => {})
+    expect(fixedHarness(harnessChoice!).harnesses.map(({ id }) => id)).toEqual(["pi-bare"])
   })
 })

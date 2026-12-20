@@ -345,9 +345,9 @@ export type PiTopBarHeader = PiPanelHeader & {
   onOpenFactory?: () => void
 }
 
-/** The thread's harness as a pill; nothing while it has no other harness to switch to. */
+/** The thread's harness as a pill; a started thread's lists only its own harness, which it cannot leave. */
 function HarnessSelector({ choice }: { choice: HarnessChoice }) {
-  if (choice.harnesses.length < 2) return null
+  if (choice.harnesses.length === 0) return null
   const current = choice.harnesses.find((harness) => harness.id === choice.harness)
   const label = current?.label ?? choice.harness
   return <PopoverSelector
