@@ -190,6 +190,15 @@ class ThreadDraft {
       case "secret.requested":
         this.dialog = { type: "secret", request: event.request }
         return this.setStatus("waiting")
+      case "dialog.requested":
+        this.dialog = { type: "extension", request: event.request }
+        return this.setStatus("waiting")
+      case "dialog.ended": {
+        const isOpenDialog = this.dialog?.type === "extension" && this.dialog.request.requestId === event.requestId
+        if (!isOpenDialog) return
+        this.dialog = null
+        return this.setStatus("running")
+      }
     }
   }
 

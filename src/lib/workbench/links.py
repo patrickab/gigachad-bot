@@ -1,4 +1,8 @@
-"""The Pi `document` sessions linked to each workbench file or LaTeX project folder, one user's in `workbench/chats.json` (G4).
+"""The agent threads linked to each workbench file or LaTeX project folder, one user's in `workbench/chats.json` (G4).
+
+The stored and in-memory names say "session" for historical reasons: every id is an agent thread id (`lib.engine`).
+A stored id may name a thread the user no longer owns or the engine lost, or be a Pi session id stored before chats were
+threads (`rename` replaces it by its imported thread); the routes check, this module does not.
 
 Consumes the user's `DataStore`, read and written through `JsonDocs` against the revision read, and `FileRoots` to find
 the root file of a LaTeX project. Provides `Link`, `SessionLinks` and `owe_new_paths` for relocations.
@@ -6,8 +10,8 @@ the root file of a LaTeX project. Provides `Link`, `SessionLinks` and `owe_new_p
 Writers in one process take turns (`_WRITING`), so a first write, which no revision guards, never drops another's link.
 A write another process landed in between is read again and the change reapplied (`_ATTEMPTS`).
 
-Stored shape: absolute path -> `{"active", "sessions", "moved"}` (`moved` only when not empty), or a bare session id as
-stored before sessions were kept.
+Stored shape: absolute path -> `{"active", "sessions", "moved"}` (`moved` only when not empty), or a bare thread id as
+stored before every linked one was kept.
 """
 
 from __future__ import annotations
@@ -24,7 +28,7 @@ from lib.storage_namespace import WORKBENCH_CHATS
 from lib.workbench import kind_of
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Iterable, Mapping
 
     from lib.file_roots import FileRoots
 
@@ -34,7 +38,7 @@ _ATTEMPTS = 10
 
 @dataclass(frozen=True)
 class Link:
-    """The active session (None: a new one), every session the file had (first linked first) and those owed its new path."""
+    """The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path."""
 
     active: str | None = None
     sessions: tuple[str, ...] = ()
@@ -59,7 +63,7 @@ class Link:
 
 
 class SessionLinks:
-    """One user's session links (`WORKBENCH_CHATS`).
+    """One user's thread links (`WORKBENCH_CHATS`).
 
     Every change rereads the links and retries when another process wrote them meanwhile, raising
     `StorageConflictError` only when they keep changing.
@@ -104,6 +108,16 @@ class SessionLinks:
                 moved=tuple(owed for owed in current.moved if owed != session),
             )
         return self._update(path, discarded)
+
+    def rename(self, path: str, renamed: Mapping[str, str]) -> Link:
+        """Replace each linked id of the file *path* that *renamed* holds by its new id, its place and roles kept."""
+        def renaming(current: Link) -> Link:
+            return Link(
+                active=None if current.active is None else renamed.get(current.active, current.active),
+                sessions=tuple(dict.fromkeys(renamed.get(session, session) for session in current.sessions)),
+                moved=tuple(dict.fromkeys(renamed.get(owed, owed) for owed in current.moved)),
+            )
+        return self._update(path, renaming)
 
     def forget_inside(self, folders: list[Path]) -> None:
         """Remove the links of the *folders* and of the files inside them."""

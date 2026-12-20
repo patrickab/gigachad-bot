@@ -1,6 +1,6 @@
 // The engine-neutral thread model every agent view renders (contract thread-view): features import thread types from here,
 // never harness-bridge's wire types directly. `transcript.ts` builds these from the wire items of `lib/domain/threads.ts`.
-import type { Checkpoint, ContextUsage, Json, SecretRequest, ThreadImage, ThreadItem, ThreadStatus, TurnId, UiPart } from "@/lib/domain/threads"
+import type { Checkpoint, ContextUsage, DialogRequest, Json, SecretRequest, ThreadImage, ThreadItem, ThreadStatus, TurnId, UiPart } from "@/lib/domain/threads"
 
 export type {
   Capability, Checkpoint, CheckpointId, ContextUsage, Cursor, Harness, HarnessUsage, ImportedFrom, Json, Model, ModelRef, OutgoingImage,
@@ -8,8 +8,8 @@ export type {
   ThreadUsage, ToolResult, UiPart, UsageMeter,
 } from "@/lib/domain/threads"
 
-/** An open request for the user's answer; the engine sends secret requests so far. */
-export type Dialog = { type: "secret"; request: SecretRequest }
+/** An open request for the user's answer: a secret request or an extension dialog (select, confirm, input). */
+export type Dialog = { type: "secret"; request: SecretRequest } | { type: "extension"; request: DialogRequest }
 
 export interface Transcript {
   /** Finished items, oldest first, the thread's UI-only parts placed among them. */

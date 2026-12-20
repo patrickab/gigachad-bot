@@ -1,8 +1,11 @@
-// Workbench preparation, Pi chat and image routes.
+// Workbench preparation, chat and image routes (`backend/routes/workbench.py`, contract workbench-chat).
+// - A workbench chat is an agent thread of role `workbench-<kind>`; the link's ids are thread ids, its wire keys keep their session names
+// - Opening a chat also reads whether its thread already holds a user message (items, plus an imported thread's history): the lead depends on it
 import { toQuery } from "../urls"
 import { fileForm, post, request } from "./http"
-import type { PiSessionInfo, PiSessionOptions } from "./pi"
+import { fetchThreadHistory, fetchThreadItems } from "./threads"
 import type { StoredImage } from "@/lib/domain/latex"
+import type { ModelRef, ThreadSummary } from "@/lib/domain/threads"
 
 /** What `prepareWorkbench` resolves: the file's absolute disk path. The response's `kind` is not read, the client derives it from the path. */
 export interface PreparedWorkbench {
@@ -32,9 +35,9 @@ export function storeWorkbenchImage(path: string, image: Blob): Promise<StoredIm
 export type WorkbenchChatKind = "latex" | "markdown" | "pdf" | "canvas" | "notebook"
 
 /**
- * The Pi sessions of one file's chat (`workbench/chats.json`, G4): `active` is null before the first one, `sessionIds` lists every one, first linked first.
+ * The threads of one file's chat (`workbench/chats.json`, G4): `active` is null before the first one, `sessionIds` lists every one, first linked first.
  *
- * - `moved` are sessions the file moved away from (a rename): each is told the new path once, then `markWorkbenchChatInformed`
+ * - `moved` are threads the file moved away from (a rename): each is told the new path once, then `markWorkbenchChatInformed`
  */
 export interface WorkbenchChatLink {
   active: string | null
@@ -45,13 +48,16 @@ export interface WorkbenchChatLink {
 /** A PDF chat's extracted text: `ready` at an absolute path its first message names (`Text: <path>`, G3), or `pending` while it is extracted. */
 export type WorkbenchPdfText = { state: "ready"; path: string } | { state: "pending" }
 
-/** An opened workbench chat: its live Pi `document` session, the file's link, its kind, folder and, for a PDF, its text. */
+/** An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute folder of the template sets. */
 export interface OpenedWorkbenchChat {
-  session: PiSessionInfo
+  thread: ThreadSummary
+  /** The thread holds a user message, so it already got the lead naming the file. */
+  hasUserMessage: boolean
   link: WorkbenchChatLink
   kind: WorkbenchChatKind
   cwd: string
   pdfText: WorkbenchPdfText | null
+  templates: string | null
 }
 
 interface ChatLinkResponse {
@@ -65,28 +71,38 @@ function toChatLink(linked: ChatLinkResponse): WorkbenchChatLink {
 }
 
 /**
- * Open the Pi chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the file's active one.
+ * Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the file's active one.
  *
- * - *sessionId* resumes that session, *new* starts one, otherwise the active session resumes (a new one without)
- * - *model* and *thinking* apply to a new session only, a resumed one keeps its own
+ * - *threadId* resumes that thread, *new* starts one, otherwise the active thread resumes (a new one without)
+ * - *model* applies to a new thread only (none: the role's defaults), a resumed one keeps its own
  */
-export async function openWorkbenchChat({ path, sessionId, new: fresh = false, model, thinking }: { path: string; sessionId?: string; new?: boolean } & PiSessionOptions): Promise<OpenedWorkbenchChat> {
-  const opened = await post<{ session: PiSessionInfo; link: ChatLinkResponse; kind: WorkbenchChatKind; cwd: string; pdf_text: { state: "ready" | "pending"; path: string | null } | null }>(
+export async function openWorkbenchChat({ path, threadId, new: fresh = false, model }: { path: string; threadId?: string; new?: boolean; model?: ModelRef | null }): Promise<OpenedWorkbenchChat> {
+  const opened = await post<{ thread: ThreadSummary; link: ChatLinkResponse; kind: WorkbenchChatKind; cwd: string; pdf_text: { state: "ready" | "pending"; path: string | null } | null; templates: string | null }>(
     "/workbench/chat",
-    { path, session_id: sessionId ?? null, new: fresh, model: model ?? null, thinking: thinking ?? null },
+    { path, thread_id: threadId ?? null, new: fresh, model: model ?? null },
   )
   const pdf = opened.pdf_text
   const pdfText: WorkbenchPdfText | null = !pdf ? null : pdf.state === "ready" && pdf.path ? { state: "ready", path: pdf.path } : { state: "pending" }
-  return { session: opened.session, link: toChatLink(opened.link), kind: opened.kind, cwd: opened.cwd, pdfText }
+  const hasUserMessage = await threadHasUserMessage(opened.thread)
+  return { thread: opened.thread, hasUserMessage, link: toChatLink(opened.link), kind: opened.kind, cwd: opened.cwd, pdfText, templates: opened.templates }
 }
 
-/** The file's chat link and the linked Pi sessions pi-host still has, in link order. */
-export async function fetchWorkbenchChats(path: string): Promise<{ link: WorkbenchChatLink; sessions: PiSessionInfo[] }> {
-  const listed = await request<{ link: ChatLinkResponse; sessions: PiSessionInfo[] }>(`/workbench/chats${toQuery({ path })}`)
-  return { link: toChatLink(listed.link), sessions: listed.sessions }
+/** Whether *thread* holds a user message: in its items, or for a thread imported from a Pi session in the history before the import. */
+async function threadHasUserMessage(thread: ThreadSummary): Promise<boolean> {
+  const items = await fetchThreadItems(thread.threadId)
+  if (items.some((item) => item.type === "user")) return true
+  if (!thread.imported) return false
+  const history = await fetchThreadHistory(thread.threadId)
+  return history.items.some((item) => item.kind === "user")
 }
 
-/** Session *sessionId* was told where the file at *path* is now, so it leaves the link's `moved`. Resolves to the link. */
-export async function markWorkbenchChatInformed(path: string, sessionId: string): Promise<WorkbenchChatLink> {
-  return toChatLink(await post<ChatLinkResponse>("/workbench/chat/informed", { path, session_id: sessionId }))
+/** The file's chat link and its linked unarchived threads the user owns and the engine still has, in link order. */
+export async function fetchWorkbenchChats(path: string): Promise<{ link: WorkbenchChatLink; threads: ThreadSummary[] }> {
+  const listed = await request<{ link: ChatLinkResponse; threads: ThreadSummary[] }>(`/workbench/chats${toQuery({ path })}`)
+  return { link: toChatLink(listed.link), threads: listed.threads }
+}
+
+/** Thread *threadId* was told where the file at *path* is now, so it leaves the link's `moved`. Resolves to the link. */
+export async function markWorkbenchChatInformed(path: string, threadId: string): Promise<WorkbenchChatLink> {
+  return toChatLink(await post<ChatLinkResponse>("/workbench/chat/informed", { path, thread_id: threadId }))
 }

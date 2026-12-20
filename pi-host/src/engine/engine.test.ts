@@ -245,6 +245,44 @@ test("a role becomes its definition: extras of the session's harness only, absol
   });
 });
 
+test("a role without a harness starts on the role's defaults; a given harness keeps the caller's model", async () => {
+  const thinkingRole = CODING_ROLE.replace("name: coding", "name: thinking").replace("  model: m\n", "  model: m\n  thinking: high\n");
+  const roles = rolesFolder({ "coding.role.md": CODING_ROLE, "thinking.role.md": thinkingRole });
+  const workspace = temporaryFolder();
+  const { calls, call } = startBridge(undefined, roles);
+
+  const responses = [
+    await call("createSession", [{ role: "coding", workspace }]),
+    await call("createSession", [{ role: "thinking", harness: null, model: null, thinking: null, workspace }]),
+    await call("createSession", [{ role: "thinking", harness: "codex-bare", model: "gpt", workspace }]),
+  ];
+
+  expect(responses.map((response) => response.status)).toEqual([200, 200, 200]);
+  const chosen = calls.map(({ args }) => {
+    const { harness, model, thinking, agent } = args[0] as Record<string, unknown>;
+    return { harness, model, thinking, hasExtras: "extras" in (agent as object) };
+  });
+  expect(chosen).toEqual([
+    { harness: "pi-bare", model: "m", thinking: undefined, hasExtras: true },
+    { harness: "pi-bare", model: "m", thinking: "high", hasExtras: true },
+    { harness: "codex-bare", model: "gpt", thinking: undefined, hasExtras: false },
+  ]);
+});
+
+test("a role without defaults or role null without a harness fails invalid_input naming what is missing", async () => {
+  const roles = rolesFolder({ "plain.role.md": "---\nname: plain\ntools: [read]\n---\n" });
+  const { calls, call } = startBridge(undefined, roles);
+
+  const withoutDefaults = await call("createSession", [{ role: "plain", workspace: "/w" }]);
+  const nullWithoutHarness = await call("createSession", [{ role: null, model: "m", workspace: "/w" }]);
+
+  expect(withoutDefaults.status).toBe(400);
+  expect(await withoutDefaults.json()).toMatchObject({ error: { code: "invalid_input", message: expect.stringContaining("defaults") } });
+  expect(nullWithoutHarness.status).toBe(400);
+  expect(await nullWithoutHarness.json()).toMatchObject({ error: { code: "invalid_input", message: expect.stringContaining("harness") } });
+  expect(calls).toEqual([]);
+});
+
 test("an unknown, misnamed or invalid role fails invalid_input before the engine is called", async () => {
   const roles = rolesFolder({ "broken.role.md": "---\nname: broken\ntools: [teleport]\n---\n" });
   const { calls, call } = startBridge(undefined, roles);

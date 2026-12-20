@@ -141,3 +141,17 @@ describe("applying events", () => {
     expect(followed.transcript.streaming).toBeNull()
   })
 })
+
+describe("extension dialogs", () => {
+  const request = { requestId: "d1", session: THREAD, title: "Pick", message: null, timeoutMs: null, kind: "select" as const, options: ["a", "b"] }
+  const event = (rest: { type: "dialog.requested"; request: typeof request } | { type: "dialog.ended"; requestId: string; outcome: "answered" }): EngineEvent =>
+    ({ ...rest, cursor: "c-dialog", session: THREAD, at: base.at })
+
+  it("opens a dialog as waiting and clears it when it ends", () => {
+    const open = applyThreadEvents(emptyThreadState("running"), THREAD, [event({ type: "dialog.requested", request })])
+    expect(open.transcript).toMatchObject({ status: "waiting", dialog: { type: "extension", request: { requestId: "d1" } } })
+
+    const ended = applyThreadEvents(open, THREAD, [event({ type: "dialog.ended", requestId: "d1", outcome: "answered" })])
+    expect(ended.transcript).toMatchObject({ status: "running", dialog: null })
+  })
+})

@@ -1,3 +1,7 @@
+// The chat panel of a workbench file or viewed file: the docked `ThreadView` of the file's thread below a header holding the model
+// controls (`PiPanelBar`), the menu of the file's threads and New session. Data comes from `useDocumentChat`.
+// - Thread ids are what the menu lists, selects and archives (`POST /api/threads/{id}/archive`)
+// - A new thread starts on the shown thread's model (`header.summary.model`), on the role's defaults before it is read
 "use client"
 
 import { useState } from "react"
@@ -7,9 +11,10 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { MenuPopover } from "@/components/ui/MenuPopover"
 import { FilePanel } from "@/features/editor/FilePanel"
 import type { PiInsertion } from "@/features/pi/PiComposer"
-import { PiSessionView } from "@/features/pi/PiTab"
-import { PiPanelBar, type PiCatalogProps, type PiSessionControls, type PiSessionHeader } from "@/features/pi/PiTopBar"
-import { archivePiSession, fetchWorkbenchChats, type PiSessionInfo, type PiSessionOptions } from "@/lib/backend/api"
+import { PiPanelBar, type PiCatalogProps } from "@/features/pi/PiTopBar"
+import { ThreadView, type ThreadHeaderProps } from "@/features/pi/ThreadView"
+import { archiveThread, fetchWorkbenchChats } from "@/lib/backend/api"
+import type { ThreadSummary } from "@/lib/domain/threads"
 import { cn, errorMessage } from "@/lib/utils"
 import { withoutFileLead } from "./fileLead"
 import type { DocumentChat as DocumentChatState } from "./useDocumentChat"
@@ -17,42 +22,35 @@ import type { DocumentChat as DocumentChatState } from "./useDocumentChat"
 const CENTERED_NOTE = "flex flex-1 items-center justify-center text-xs text-ink-faint"
 const ICON_BUTTON = "rounded-md p-1 text-ink-subtle transition-colors hover:bg-surface-elevated hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
-/** A session's title in the menu: its name when it has one, else its first request without the lead that named the file. */
-function titleOf(session: PiSessionInfo): string {
-  return session.name?.trim() || withoutFileLead(session.firstMessage).trim() || "New session"
-}
-
-/** What a new session starts on: the shown session's model and thinking level. */
-function optionsOf(controls: PiSessionControls | null): PiSessionOptions {
-  if (!controls) return {}
-  const thinking = controls.thinkingLevel ?? undefined
-  return controls.model ? { model: { provider: controls.model.provider, id: controls.model.id }, thinking } : { thinking }
+/** A thread's title in the menu, without the lead that named the file. */
+function titleOf(thread: ThreadSummary): string {
+  return withoutFileLead(thread.title ?? "").trim() || "New session"
 }
 
 /**
- * The file's sessions and a button starting a new one, for the chat panel's header.
+ * The file's threads and a button starting a new one, for the chat panel's header.
  *
- * - The list loads when the menu opens: the sessions linked to the file that pi-host still has, newest first
- * - The trash button archives a session, archiving the shown one starts a new session
+ * - The list loads each time the menu opens (a new thread announces no list change): the file's linked threads, newest first
+ * - The trash button archives a thread, archiving the shown one starts a new thread
  */
 function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: () => void }) {
-  const [sessions, setSessions] = useState<PiSessionInfo[] | null>(null)
+  const [threads, setThreads] = useState<ThreadSummary[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const activeId = chat.opened?.session.sessionId ?? null
+  const activeId = chat.opened?.thread.threadId ?? null
   const load = () => {
     fetchWorkbenchChats(chat.path).then(
       (listed) => {
-        setSessions([...listed.sessions].sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt)))
+        setThreads([...listed.threads].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))
         setError(null)
       },
       (cause: unknown) => setError(errorMessage(cause, "Could not list the sessions of this file")),
     )
   }
-  const archive = async (sessionId: string) => {
+  const archive = async (threadId: string) => {
     try {
-      await archivePiSession(sessionId)
-      setSessions((listed) => listed?.filter((session) => session.sessionId !== sessionId) ?? null)
-      if (sessionId === activeId) onNew()
+      await archiveThread(threadId, true)
+      setThreads((listed) => listed?.filter((thread) => thread.threadId !== threadId) ?? null)
+      if (threadId === activeId) onNew()
     } catch (cause) {
       setError(errorMessage(cause, "Could not archive the session"))
     }
@@ -78,24 +76,24 @@ function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: () => vo
     >
       {(open, close) => open && (
         <ul className="absolute right-0 top-full z-50 mt-1 flex max-h-[60vh] w-72 max-w-[80vw] flex-col overflow-y-auto rounded-2xl border border-divider/50 bg-surface p-1 text-xs shadow-[var(--shadow-lg)]">
-          {sessions === null && !error && <li className="px-2.5 py-1.5 text-ink-faint">Loading…</li>}
-          {sessions?.map((session) => (
-            <li key={session.sessionId} className="group flex items-center rounded-xl transition-colors hover:bg-hover">
+          {threads === null && !error && <li className="px-2.5 py-1.5 text-ink-faint">Loading…</li>}
+          {threads?.map((thread) => (
+            <li key={thread.threadId} className="group flex items-center rounded-xl transition-colors hover:bg-hover">
               <button
                 type="button"
-                aria-current={session.sessionId === activeId ? "true" : undefined}
-                onClick={() => { close(); chat.select(session.sessionId) }}
+                aria-current={thread.threadId === activeId ? "true" : undefined}
+                onClick={() => { close(); chat.select(thread.threadId) }}
                 className={cn(
                   "min-w-0 flex-1 truncate rounded-xl px-2.5 py-1.5 text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted",
-                  session.sessionId === activeId ? "text-ink" : "text-ink-subtle",
+                  thread.threadId === activeId ? "text-ink" : "text-ink-subtle",
                 )}
               >
-                {titleOf(session)}
+                {titleOf(thread)}
               </button>
               <button
                 type="button"
-                aria-label={`Archive ${titleOf(session)}`}
-                onClick={() => void archive(session.sessionId)}
+                aria-label={`Archive ${titleOf(thread)}`}
+                onClick={() => void archive(thread.threadId)}
                 className={cn(ICON_BUTTON, "mr-1 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100")}
               >
                 <Trash2 aria-hidden className="h-3.5 w-3.5" />
@@ -113,13 +111,13 @@ function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: () => vo
 }
 
 /**
- * One file's Pi chat (`useDocumentChat`) in the tab's file panel: `PiSessionView` below a compact header.
+ * One file's chat (`useDocumentChat`) in the tab's file panel: the docked `ThreadView` below a compact header.
  *
- * - The header (`PiPanelBar` in the panel's top row) shows the session's live dot, thinking, model (the chats' dropdown over `modelProps`), name and
- *   context readout, then the file's sessions and New session
- * - A new session starts on the shown session's model and thinking level
- * - `insertion` (a quote, a canvas screenshot) goes into the composer once the session is ready
- * - A PDF whose text is still extracted shows that instead of the session until it is ready (`pending`)
+ * - The header (`PiPanelBar` in the panel's top row) shows the thread's live dot, harness, thinking, model (the chats' dropdown over `modelProps`)
+ *   and context readout, then the file's threads and New session
+ * - A new thread starts on the shown thread's model and thinking level
+ * - `insertion` (a quote, a canvas screenshot) goes into the composer once the thread is ready
+ * - A PDF whose text is still extracted shows that instead of the thread until it is ready (`pending`)
  */
 export function DocumentChat({ chat, width, onClose, modelProps, insertion, onInserted }: {
   chat: DocumentChatState
@@ -131,8 +129,8 @@ export function DocumentChat({ chat, width, onClose, modelProps, insertion, onIn
 }) {
   const [bar, setBar] = useState<HTMLDivElement | null>(null)
   const { opened, error, pending } = chat
-  const inBar = (header: PiSessionHeader | null) => bar && createPortal(
-    <PiPanelBar header={header} modelProps={modelProps} actions={<SessionMenu chat={chat} onNew={() => chat.reset(optionsOf(header?.controls ?? null))} />} />,
+  const inBar = (header: ThreadHeaderProps | null) => bar && createPortal(
+    <PiPanelBar header={header} modelProps={modelProps} actions={<SessionMenu chat={chat} onNew={() => chat.reset(header?.summary?.model ?? null)} />} />,
     bar,
   )
 
@@ -140,12 +138,10 @@ export function DocumentChat({ chat, width, onClose, modelProps, insertion, onIn
     <FilePanel label="Chat" bare onClose={onClose} width={width} actions={<div ref={setBar} className="flex min-w-0 flex-1" />}>
       {opened && error && <ErrorText className="px-4 pt-2">{error}</ErrorText>}
       {opened && !pending ? (
-        <PiSessionView
-          docked
-          key={opened.session.sessionId}
-          sessionId={opened.session.sessionId}
+        <ThreadView
+          key={opened.thread.threadId}
+          threadId={opened.thread.threadId}
           cwd={opened.cwd}
-          files={{ cwd: opened.cwd }}
           renderHeader={inBar}
           insertion={insertion}
           onInserted={onInserted}

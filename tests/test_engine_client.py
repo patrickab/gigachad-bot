@@ -112,6 +112,23 @@ async def test_import_refused_by_the_engine_raises_by_code(monkeypatch, tmp_path
         await engine.import_session(tmp_path / "session.jsonl")
 
 
+async def test_create_thread_without_a_model_sends_only_the_role(monkeypatch, tmp_path):
+    fake = _fake(monkeypatch, {"createSession": SESSION, "pendingDialogs": []})
+
+    await engine.create_thread(tmp_path, None, role="workbench-latex")
+
+    assert fake.args_of("createSession") == [[{"role": "workbench-latex", "workspace": str(tmp_path)}]]
+
+
+async def test_create_thread_without_a_model_or_role_raises_before_any_engine_call(monkeypatch, tmp_path):
+    fake = _fake(monkeypatch, {})
+
+    with pytest.raises(ValueError):
+        await engine.create_thread(tmp_path, None)
+
+    assert fake.calls == []
+
+
 async def test_list_threads_leaves_unknown_threads_out(monkeypatch):
     def session(args: list) -> object:
         return SESSION if args[0] == THREAD_ID else (404, {"error": {"code": "not_found", "message": "unknown"}})

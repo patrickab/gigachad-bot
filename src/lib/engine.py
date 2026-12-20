@@ -8,6 +8,7 @@
 - Errors map by the error body's `code`, never by status: `not_found` -> `ThreadNotFound`, `unsupported` ->
   `CapabilityUnsupported`, `unavailable` and connection failures -> `EngineUnavailable`, others -> `EngineRejected`
 - Never checks thread ownership: callers do (contract thread-ownership)
+- `create_thread` without a model sends no harness, model or thinking: pi-host starts the thread on the role's defaults
 - Context given by `inject_context` waits in this process until the thread's next `send`; a restart loses it
 - `image` reads pi-host's `GET /engine/images/{id}`, which serves any image id: callers check the thread is the user's
 - `thread_usage` keeps each ended turn's usage in this process, so it asks the engine (`awaitTurn`) once per turn; the
@@ -348,10 +349,19 @@ async def harnesses() -> list[Harness]:
     return await _call_as(list[Harness], "harnesses")
 
 
-async def create_thread(cwd: Path, model: ModelRef, role: str | None = None, title: str | None = None) -> ThreadSummary:
-    """A new thread in *cwd*; *role* names a role file, None is a plain coding thread."""
-    given: dict[str, JsonValue] = {"thinking": model.thinking, "title": title}
-    request: dict[str, JsonValue] = {"role": role, "harness": model.harness, "model": model.model, "workspace": str(cwd)}
+async def create_thread(
+    cwd: Path, model: ModelRef | None, role: str | None = None, title: str | None = None
+) -> ThreadSummary:
+    """A new thread in *cwd*; *role* names a role file, None is a plain coding thread.
+
+    *model* None starts on the role's defaults (pi-host reads them from the role file), so it needs a *role*.
+    """
+    if model is None and role is None:
+        raise ValueError("create_thread needs a model or a role whose defaults choose one")
+    request: dict[str, JsonValue] = {"role": role, "workspace": str(cwd)}
+    if model is not None:
+        request |= {"harness": model.harness, "model": model.model}
+    given: dict[str, JsonValue] = {"thinking": model.thinking if model else None, "title": title}
     request |= {name: value for name, value in given.items() if value is not None}
     session = await _call_as(_Session, "createSession", request, timeout=HARNESS_TIMEOUT_SECONDS)
     return await _thread_summary(session)
