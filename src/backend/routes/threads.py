@@ -24,7 +24,7 @@
   import has no engine thread, so its summary comes from its original file, engine actions answer 409
   (`engine_thread`), `items` is empty and a subscribe yields no events; `/{id}/history` answers the pre-import items
   of every import, and a continuable import's `items` leave out the engine's projected copy of them
-- `/importable` and `/import` (contract pi-tab-threads): interactive Pi/OMP files without a record, imported on demand
+- `/importable` and `/import` (contract pi-tab-threads): interactive Pi/OMP files that are no thread's, imported on demand
   through `thread_imports.import_session_file`; their roots are the `interactive_session_roots` dependency
 - `WS /ws`: one socket per page; each subscribe checks ownership itself and answers a refusal as an `error` frame
   - A subscription relays `engine.events` as `event` frames; an expired cursor becomes a `resync` frame
@@ -716,18 +716,27 @@ def _is_session_match(session: ImportableSession, archived: bool | None, cwd: st
     return is_archive_match and is_cwd_match
 
 
-def _importable(roots: tuple[Path, ...], imports: ThreadImports) -> list[pi_session_files.SessionListing]:
+def _importable(
+    roots: tuple[Path, ...], imports: ThreadImports, owners: ThreadOwners
+) -> list[pi_session_files.SessionListing]:
+    """Files no import records and no thread owns: the engine keeps a thread's own session (its id the thread's) in the
+    interactive roots, so an archived thread's file would list as a new session and importing it copy the thread."""
     recorded_paths = imports.recorded_paths()
-    return [listing for listing in pi_session_files.list_sessions(roots) if listing.path not in recorded_paths]
+    thread_ids = owners.registered()
+    return [
+        listing
+        for listing in pi_session_files.list_sessions(roots)
+        if listing.path not in recorded_paths and listing.header.session_id not in thread_ids
+    ]
 
 
 # Declared before the `/{thread_id}` routes, which would otherwise take `importable` for a thread id.
 @http_router.get("/importable")
 async def get_importable(
-    roots: InteractiveRoots, imports: Imports, archived: bool | None = None, cwd: str | None = None
+    roots: InteractiveRoots, imports: Imports, owners: Owners, archived: bool | None = None, cwd: str | None = None
 ) -> list[ImportableSession]:
-    """Interactive session files with no import record, newest first; a filter left out does not filter."""
-    listings = await asyncio.to_thread(_importable, roots, imports)
+    """Interactive session files that are no thread's, newest first; a filter left out does not filter."""
+    listings = await asyncio.to_thread(_importable, roots, imports, owners)
     importable = [ImportableSession.of(listing) for listing in listings]
     return [session for session in importable if _is_session_match(session, archived, cwd)]
 

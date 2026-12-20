@@ -52,7 +52,7 @@ export type Capability =
   /** The harness prunes tool outputs from its context, each a `context_pruned` item. */
   | "contextPrune"
 
-export type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh"
+export type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max"
 
 export type Model = Schemas["Model"]
 

@@ -8,6 +8,7 @@ import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { cn } from "@/lib/utils"
 import { FileTree, type FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import { useFileTree } from "@/components/ui/file-tree/useFileTree"
+import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import type { Mutate } from "./useArchitectureView"
 
 // The project's architecture as files: systems (a folder whose own file declares
@@ -43,7 +44,7 @@ export function ArchitectureTree({ slug, workspace, current, onOpen, mutate, flo
     ?? entry.path.split("/").pop()!
   // Every system starts open, so its modules are visible.
   const defaultExpanded = allSystems.map((entry) => entry.path)
-  const controller = useFileTree({ storageKey: "expanded_architecture_tree", defaultExpanded })
+  const controller = useFileTree({ storageKey: DEVICE_SETTINGS.architectureTree.key, defaultExpanded })
   // A refused name throws, which keeps the tree's name field open with the server's reason.
   const create = async (operation: ArchitectureOperation) => {
     const next = await mutate(() => applyArchitectureOperations(slug, [operation], null))

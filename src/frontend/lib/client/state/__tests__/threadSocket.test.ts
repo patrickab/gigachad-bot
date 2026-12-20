@@ -2,7 +2,7 @@
 import { act } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { EngineEvent, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
-import { liveThread } from "../liveThread"
+import { liveThread, seedThreadSummary } from "../liveThread"
 
 /** The backend's end of the page's socket: the real `threadSocket` talks to it. */
 class FakeSocket {
@@ -160,5 +160,16 @@ describe("the thread socket", () => {
 
     await waitForItems("r", ["r0", "r1", "r2", "r3", "r4"])
     expect(itemReads).toEqual(["r", "r"])
+  })
+})
+
+describe("a seeded summary", () => {
+  it("shows a new thread's summary before the first read, and never replaces a read one", () => {
+    const seeded = { ...summary("seeded"), model: { harness: "pi", model: "seeded-model", thinking: "high" } }
+
+    seedThreadSummary(seeded)
+    seedThreadSummary({ ...seeded, title: "later" })
+
+    expect(liveThread("seeded").store.get().summary).toEqual(seeded)
   })
 })

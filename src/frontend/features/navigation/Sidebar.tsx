@@ -7,6 +7,7 @@ import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { FileTree } from "@/components/ui/file-tree/FileTree"
 import { useFileTree, usePathTree } from "@/components/ui/file-tree/useFileTree"
+import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { useInlineRename } from "@/components/ui/file-tree/useInlineRename"
 import { useProject } from "@/contexts/ProjectContext"
 import { fileItem, itemOf, scratchItem, tabSurface, useTab, type WorkspaceItem } from "@/contexts/TabContext"
@@ -74,9 +75,9 @@ export function Sidebar(props: SidebarProps) {
     "shared", "shared:chats",
     ...projects.map((project) => `project:${project.slug}:chats`),
   ], [projects])
-  const stored = useFileTree({ storageKey: "expanded_workspace_projects", defaultExpanded })
-  // Folders on disk (ids are absolute paths) reopen collapsed, the rest keeps its saved expansion
-  const paths = usePathTree()
+  const stored = useFileTree({ storageKey: DEVICE_SETTINGS.workspaceTree.key, defaultExpanded })
+  // Folders on disk (ids are absolute paths): collapsing one collapses its contents
+  const paths = usePathTree(DEVICE_SETTINGS.diskFolders.key)
   const pick = (id: string) => id.startsWith("/") ? paths : stored
   const controller = {
     isExpanded: (id: string) => pick(id).isExpanded(id),

@@ -135,21 +135,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/config/animated-background": {
+    "/api/settings": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        /** Set Animated Background */
-        put: operations["set_animated_background_api_config_animated_background_put"];
+        /** Get Settings */
+        get: operations["get_settings_api_settings_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Update Settings */
+        patch: operations["update_settings_api_settings_patch"];
         trace?: never;
     };
     "/api/theme.css": {
@@ -2221,7 +2222,7 @@ export interface paths {
         };
         /**
          * Get Importable
-         * @description Interactive session files with no import record, newest first; a filter left out does not filter.
+         * @description Interactive session files that are no thread's, newest first; a filter left out does not filter.
          */
         get: operations["get_importable_api_threads_importable_get"];
         put?: never;
@@ -3231,11 +3232,6 @@ export interface components {
             /** Paths */
             paths: string[];
         };
-        /** AnimatedBackgroundRequest */
-        AnimatedBackgroundRequest: {
-            /** Enabled */
-            enabled: boolean;
-        };
         /**
          * AnnotationCanvas
          * @description The canvas key holding a PDF's annotations.
@@ -3364,8 +3360,6 @@ export interface components {
              * @default
              */
             sandbox_model: string;
-            /** Animated Background */
-            animated_background: boolean;
             /** Host Access */
             host_access: boolean;
             /** Neovim Available */
@@ -3926,6 +3920,16 @@ export interface components {
             /** Modified */
             modified: string;
         };
+        /**
+         * EnabledTools
+         * @description The chat tools enabled for new chats, and every tool known when they were saved, so a newly added default tool starts on.
+         */
+        EnabledTools: {
+            /** Enabled */
+            enabled: string[];
+            /** Known */
+            known: string[];
+        };
         /** Fact */
         Fact: {
             /** Id */
@@ -4287,6 +4291,18 @@ export interface components {
             theme: string | null;
             /** Primitives */
             primitives: components["schemas"]["LatexPrimitive"][];
+        };
+        /**
+         * LaunchModel
+         * @description The harness and model a new thread starts on, when it is not Pi.
+         */
+        LaunchModel: {
+            /** Harness */
+            harness: string;
+            /** Model */
+            model: string;
+            /** Thinking */
+            thinking?: string | null;
         };
         /** LearnSessionEntry */
         LearnSessionEntry: {
@@ -5751,6 +5767,32 @@ export interface components {
             /** Resetsat */
             resetsAt: string | null;
         };
+        /**
+         * UserSettings
+         * @description Every per-user setting; None means unset, the frontend's default applies.
+         */
+        UserSettings: {
+            /** Theme */
+            theme?: ("dark" | "light") | null;
+            /** Glass */
+            glass?: boolean | null;
+            /** Animated Background */
+            animated_background?: boolean | null;
+            /** Neovim */
+            neovim?: boolean | null;
+            launch_model?: components["schemas"]["LaunchModel"] | null;
+            /** Harness Models */
+            harness_models?: {
+                [key: string]: string[];
+            } | null;
+            enabled_tools?: components["schemas"]["EnabledTools"] | null;
+            /** Diff Layout */
+            diff_layout?: ("unified" | "split" | "auto") | null;
+            /** Plan Tree View */
+            plan_tree_view?: ("figures" | "timeline") | null;
+            /** Factory Panel Tab */
+            factory_panel_tab?: ("plans" | "analytics" | "docs") | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -6106,7 +6148,40 @@ export interface operations {
             };
         };
     };
-    set_animated_background_api_config_animated_background_put: {
+    get_settings_api_settings_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_settings_api_settings_patch: {
         parameters: {
             query?: never;
             header?: {
@@ -6119,16 +6194,18 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AnimatedBackgroundRequest"];
+                "application/json": components["schemas"]["UserSettings"];
             };
         };
         responses: {
             /** @description Successful Response */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["UserSettings"];
+                };
             };
             /** @description Validation Error */
             422: {

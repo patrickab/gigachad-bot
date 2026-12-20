@@ -1,0 +1,73 @@
+import { act, renderHook, waitFor } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { fetchUserSettings, updateUserSettings } from "@/lib/client"
+import { loadUserSettings, setUserSetting, useUserSetting, useUserSettingsReady } from "../userSettings"
+
+vi.mock("@/lib/client/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/api")>(),
+  fetchUserSettings: vi.fn(async () => ({})),
+  updateUserSettings: vi.fn(async (changes: object) => changes),
+}))
+
+const cache = () => JSON.parse(localStorage.getItem("user-settings") ?? "null")
+
+beforeEach(() => {
+  const stored = new Map<string, string>()
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => { stored.set(key, value) },
+    removeItem: (key: string) => { stored.delete(key) },
+    key: (index: number) => [...stored.keys()][index] ?? null,
+    get length() { return stored.size },
+  })
+  document.documentElement.className = ""
+  vi.mocked(fetchUserSettings).mockReset().mockResolvedValue({})
+  vi.mocked(updateUserSettings).mockReset().mockImplementation(async (changes) => changes)
+})
+
+afterEach(() => { vi.unstubAllGlobals() })
+
+describe("user settings", () => {
+  it("gives the default until set, then the value, stored on the server and in the cache", async () => {
+    const { result } = renderHook(() => useUserSetting("diff_layout"))
+    expect(result.current[0]).toBe("auto")
+    act(() => result.current[1]("split"))
+    expect(result.current[0]).toBe("split")
+    expect(cache()).toEqual({ diff_layout: "split" })
+    await waitFor(() => expect(updateUserSettings).toHaveBeenCalledWith({ diff_layout: "split" }))
+  })
+
+  it("takes the server's values on load and applies theme and glass to the document", async () => {
+    vi.mocked(fetchUserSettings).mockResolvedValue({ theme: "light", glass: true })
+    const { result } = renderHook(() => useUserSettingsReady())
+    expect(result.current).toBe(false)
+    await act(() => loadUserSettings())
+    expect(result.current).toBe(true)
+    expect(document.documentElement.classList.contains("light")).toBe(true)
+    expect(document.documentElement.classList.contains("glass")).toBe(true)
+    expect(cache()).toEqual({ theme: "light", glass: true })
+  })
+
+  it("keeps a change made while the load is in flight", async () => {
+    let answer: (value: object) => void = () => {}
+    vi.mocked(fetchUserSettings).mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    const loaded = loadUserSettings()
+    setUserSetting("plan_tree_view", "timeline")
+    answer({ plan_tree_view: "figures", neovim: true })
+    await loaded
+    expect(cache()).toEqual({ plan_tree_view: "timeline", neovim: true })
+  })
+
+  it("uploads settings this browser kept before they moved to the server, once, and drops their keys", async () => {
+    localStorage.setItem("theme", "light")
+    localStorage.setItem("harness-models:claudeAgent", JSON.stringify(["claude-opus-5-5"]))
+    localStorage.setItem("diff-layout", "split")
+    vi.mocked(fetchUserSettings).mockResolvedValue({ diff_layout: "unified" })
+    vi.mocked(updateUserSettings).mockImplementation(async (changes) => ({ diff_layout: "unified", ...changes }))
+    await loadUserSettings()
+    expect(updateUserSettings).toHaveBeenCalledWith({ theme: "light", harness_models: { claudeAgent: ["claude-opus-5-5"] } })
+    expect(cache()).toEqual({ diff_layout: "unified", theme: "light", harness_models: { claudeAgent: ["claude-opus-5-5"] } })
+    expect(localStorage.getItem("theme")).toBeNull()
+    expect(localStorage.getItem("harness-models:claudeAgent")).toBeNull()
+  })
+})

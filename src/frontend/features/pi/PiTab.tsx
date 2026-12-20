@@ -26,6 +26,7 @@ import { LegacySessionTab } from "./LegacySessionTab"
 import { imageOf, PiComposer, type Notice, type PiSubmit } from "./PiComposer"
 import { piModelFor, PiRepoLabel, PiTopBar, ThreadComposerUsage, type HarnessChoice, type PiCatalogProps, type PiModelControls, type PiTopBarSlots } from "./PiTopBar"
 import { useThreadSearch } from "./searchFocus"
+import { setUserSetting, useUserSetting } from "@/lib/settings/userSettings"
 import type { SubagentRow } from "./subagents"
 import { PendingPrompt, piModelOf, threadModelControls, ThreadView, type ThreadHeaderProps, type ThreadViewProps } from "./ThreadView"
 import { useThreadContextBreakdown } from "./useThreadContextBreakdown"
@@ -58,11 +59,21 @@ export interface LaunchHarness {
 }
 
 /** The empty chat's harness choice: Pi by default, on the chat's own model; another harness brings its own model list. */
+
+/**
+ * The harness and model a new thread starts on, picked in the model dropdown's Manage models.
+ *
+ * The pick is the user's `launch_model` setting: every launcher on every device shares it, and it stays until another harness is picked. Pi is the default.
+ * A kept harness the engine no longer offers falls back to Pi.
+ */
 export function useLaunchHarness(): LaunchHarness {
   const { harnesses } = useHarnessCatalog()
-  const [picked, setPicked] = useState<ModelRef | null>(null)
+  const [launchModel] = useUserSetting("launch_model")
+  const stored: ModelRef | null = launchModel && { ...launchModel, thinking: launchModel.thinking ?? null }
+  const setPicked = useCallback((next: ModelRef | null) => setUserSetting("launch_model", next), [])
   const selectable = selectableHarnesses(harnesses)
   if (selectable.length === 0) return { choice: null, controls: null, modelRef: null }
+  const picked = stored && selectable.some(({ id }) => id === stored.harness) ? stored : null
   const choice: HarnessChoice = {
     harness: picked?.harness ?? PI_HARNESS,
     harnesses: selectable.map(({ id, label }) => ({ id, label })),

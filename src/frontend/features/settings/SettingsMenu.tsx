@@ -17,9 +17,9 @@ import { cn } from "@/lib/utils"
 import { REASONING_LEVELS } from "@/lib/models"
 import { displayName, qualifiedModelIds } from "@/lib/models"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
-import { setGlassMode, useGlassMode } from "@/hooks/useGlassMode"
+import { useUserSetting } from "@/lib/settings/userSettings"
 import type { ModelsResponse } from "@/lib/domain/types"
-import { useAnimatedBackground, useHostAccess, useSetAnimatedBackground, useNeovimSetting, type TabConfig } from "@/contexts/SettingsContext"
+import { useAnimatedBackground, useHostAccess, useNeovimSetting, type TabConfig } from "@/contexts/SettingsContext"
 import { startRedeploy } from "@/lib/client"
 import { Switch } from "@/components/ui/Switch"
 import { platform } from "@/lib/platform"
@@ -80,10 +80,10 @@ export function SettingsMenu({
   const [researchOpen, setResearchOpen] = useState(false)
   const [promptOpen, setPromptOpen] = useState(false)
   const neovim = useNeovimSetting()
-  const glass = useGlassMode()
+  const [glass, setGlass] = useUserSetting("glass")
   const hostAccess = useHostAccess()
   const animatedBackground = useAnimatedBackground()
-  const setAnimatedBackground = useSetAnimatedBackground()
+  const [, setAnimatedBackground] = useUserSetting("animated_background")
   const [redeployStarted, setRedeployStarted] = useState(false)
   const redeploy = useAsyncAction(async () => {
     await startRedeploy()
@@ -231,7 +231,7 @@ export function SettingsMenu({
             <div className={cn(SECTION_CLASS, "flex flex-col")}>
               <SwitchRow icon={ImageDown} label="Downscale images" checked={config.downscaleImages} onToggle={() => onConfigChange({ downscaleImages: !config.downscaleImages })} />
 
-              <SwitchRow icon={Blend} label="Glass" checked={glass} onToggle={() => setGlassMode(!glass)} />
+              <SwitchRow icon={Blend} label="Glass" checked={glass} onToggle={() => setGlass(!glass)} />
 
               {animatedBackground !== null && (
                 <SwitchRow icon={Waves} label="Animated background" checked={animatedBackground} onToggle={() => setAnimatedBackground(!animatedBackground)} />

@@ -29,13 +29,23 @@ interface HeaderAction { icon: LucideIcon; label: string; onClick: () => void }
  *     Set -> tabs are draggable and report the new key order.
  * footer : ReactNode | undefined
  *     Extra content below the list, e.g. an error line.
+ * switcher : SelectorSwitch | undefined
+ *     A segmented row above `view` choosing what the settings screen configures, e.g. the harness whose models it lists.
  * headerAction : HeaderAction | undefined
  *     Icon button right of the tabs, e.g. a settings entry. Keeps the header visible with a single category.
  * view : ReactNode | undefined
- *     Replaces tabs, list and footer while set, e.g. a settings screen opened from the header action.
+ *     Replaces tabs, list and footer while set, e.g. a settings screen opened from the header action; `switcher` shows above it.
  * onClose : (() => void) | undefined
  *     Runs whenever the panel closes: selection, outside click or trigger toggle.
  */
+/** A segmented choice above a selector's settings view: `value` is the shown option's id. */
+export interface SelectorSwitch {
+  label: string
+  options: { id: string; label: string }[]
+  value: string
+  onChange: (id: string) => void
+}
+
 interface PopoverSelectorProps<T> {
   triggerLabel: string
   triggerContent: ReactNode
@@ -48,6 +58,7 @@ interface PopoverSelectorProps<T> {
   onSelect: (item: T) => void
   onReorderCategories?: (keys: string[]) => void
   footer?: ReactNode
+  switcher?: SelectorSwitch
   headerAction?: HeaderAction
   view?: ReactNode
   emptyText?: string
@@ -63,7 +74,7 @@ const tabClass = (active: boolean) => cn(
 
 export function PopoverSelector<T>({
   triggerLabel, triggerContent, triggerClassName, label, categories, itemKey, isSelected, renderItem, onSelect,
-  onReorderCategories, footer, headerAction, view, emptyText = "Nothing to select", placement = "above", panelClassName, onClose,
+  onReorderCategories, footer, switcher, headerAction, view, emptyText = "Nothing to select", placement = "above", panelClassName, onClose,
 }: PopoverSelectorProps<T>) {
   const [manualCategory, setManualCategory] = useState<string | null>(null)
   const popover = usePillPopover(useCallback(() => {
@@ -139,7 +150,16 @@ export function PopoverSelector<T>({
     panelClassName={cn(view === undefined && "overflow-hidden", panelClassName)}
     onKeyDown={onKeyDown}
   >
-    {view ?? <>
+    {view !== undefined ? <>
+      {switcher && <div role="radiogroup" aria-label={switcher.label} className="flex border-b border-divider p-1.5">
+        <div className="flex min-w-0 flex-1 overflow-x-auto rounded-lg bg-paper p-0.5 [scrollbar-width:none]">
+          {switcher.options.map((option) => <div key={option.id} className="flex-auto shrink-0">
+            <button type="button" role="radio" aria-checked={option.id === switcher.value} onClick={() => switcher.onChange(option.id)} className={tabClass(option.id === switcher.value)}>{option.label}</button>
+          </div>)}
+        </div>
+      </div>}
+      {view}
+    </> : <>
       {(tabs || headerAction) && <div className="flex items-center gap-1 border-b border-divider p-1.5">{tabs}{headerAction && <>{!tabs && <span className="flex-1" />}<IconButton {...headerAction} className="hover:bg-surface-elevated" /></>}</div>}
       {list}
       {footer && <div className="border-t border-divider p-1.5">{footer}</div>}
