@@ -33,6 +33,25 @@ describe("getApiBase in the desktop app", () => {
     const { SERVER_ORIGIN_STORAGE_KEY } = await import("@/lib/platform/desktop")
     stored.set(SERVER_ORIGIN_STORAGE_KEY, "https://host.tailnet.ts.net")
     expect(getApiBase()).toBe("https://host.tailnet.ts.net/api")
+
+    stored.set(SERVER_ORIGIN_STORAGE_KEY, "https://`https")
+    expect(() => getApiBase()).toThrow()
+  })
+})
+
+describe("normalizeServerOrigin", () => {
+  it.each([
+    ["`https://host.tailnet.ts.net`", "https://host.tailnet.ts.net"],
+    [" \"host.tailnet.ts.net/api\" ", "https://host.tailnet.ts.net"],
+    ["<http://127.0.0.1:8001/>", "http://127.0.0.1:8001"],
+  ])("strips what a pasted address carries around it: %s", async (input, origin) => {
+    const { normalizeServerOrigin } = await import("@/lib/platform/desktop")
+    expect(normalizeServerOrigin(input)).toBe(origin)
+  })
+
+  it("refuses a host no server can have", async () => {
+    const { normalizeServerOrigin } = await import("@/lib/platform/desktop")
+    expect(() => normalizeServerOrigin("https://ho`st.ts.net")).toThrow(/Not a server address/)
   })
 })
 
