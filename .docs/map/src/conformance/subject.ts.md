@@ -9,8 +9,9 @@ Consumes:
 
 Provides:
 - ConformanceSubject, ConformanceScenarios, LoadedDefinition, ReportedContextUsage, ReportedRow, ScenarioFold, useEngine, useHarnessCapabilities
-- Required scenarios: slowReply, reasoning, toolCall, writeFile, fail, busy, reply, loadedDefinition
-- Optional scenarios: holdSteer (steer tests of the pending messages suite), revealPrompt, revealSteer (needed with contextInjection), listServerTools, callServerTool (tool server suite), askDialog (dialogs), spawnSubagent (subagents)
+- Required scenarios: slowReply, reasoning, toolCall, writeFile, fail, busy, reportUsage, reply, loadedDefinition
+- reportUsage: reports token usage at least once while running (several times where the harness streams it), then runs until interrupted; used by the run hooks suite's onUsage tests
+- Optional scenarios: readFile (one built-in read tool call; needed with toolHooks), holdSteer (steer tests of the pending messages suite), revealPrompt, revealSteer (needed with contextInjection), listServerTools, callServerTool (tool server suite), askDialog (dialogs), spawnSubagent (subagents)
 - Optional thread-feature scenarios: setStatus, notify (statusItems), reportContextUsage (contextUsage where the harness reports numbers), foldContext (contextFold), pruneContext (contextPrune)
 - ScenarioFold: summary and 1-based turn range, plus optional title, ledger texts and freedTokens the harness records for the fold
 - ReportedContextUsage: harness-reported token counts per ContextBreakdown part (systemPrompt incl. skills, contextFiles by path, builtinTools, mcpServers by name), plus optional detail: per-server tool rows, builtinToolRows, skill rows, conversation category counts (user, assistant, thinking, toolCalls, toolResults, other) and compactionReserveTokens

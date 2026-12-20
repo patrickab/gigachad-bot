@@ -5,25 +5,56 @@
 //   stream ends `unavailable` (4500); `allowsBrowserDownload` lifts that for an opt-in real-browser test
 // - The server runs in its own process group; stop SIGTERMs that group by the PID captured at spawn,
 //   escalates to SIGKILL after a grace period, and removes the temp dirs: nothing is left behind
-// - The only place in this repository that names the fork checkout's path (env `T3_CHECKOUT`)
+// - The only place in this repository that names the fork checkout's path
+// - Fork checkout: a detached worktree of the fork repository (env `T3_FORK_REPO`) at the commit in `t3-fork.pin`,
+//   cached per commit under ~/.cache/harness-bridge/t3-fork and created (with the fork's install) on first start;
+//   a lock dir beside it serialises creation across concurrent test processes. No fallback to another checkout
+// - Env `T3_CHECKOUT` overrides the pinned checkout for local experiments; the rig then prints its path and commit once
 // - `openServerPreviewTab` makes a browser run for a thread from the test side (works offline: the tab is listed even
 //   when its browser cannot start), for conformance subjects that cannot rely on the agent's download-needing tool
 import { execFile, spawn, type ChildProcess } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 
 import { openWire } from "../../src/t3/wire";
 
-export const T3_CHECKOUT =
-  process.env.T3_CHECKOUT ?? "/home/noob/git/worktrees/gigachad-t3code/t3-engine";
+const PIN_PATH = join(import.meta.dir, "..", "..", "t3-fork.pin");
+const DEFAULT_FORK_REPOSITORY = join(homedir(), "git", "gigachad-t3code");
+const FORK_CACHE_DIR = join(homedir(), ".cache", "harness-bridge", "t3-fork");
+const FORK_INSTALL_ARGV = ["mise", "exec", "node@26.14.0", "pnpm@12.26.0", "--", "pnpm", "install", "--frozen-lockfile"];
+const FORK_INSTALL_COMMAND = FORK_INSTALL_ARGV.join(" ");
+const FORK_INSTALL_MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
+const LOCK_POLL_INTERVAL_MS = 200;
+const LOCK_TIMEOUT_MS = 15 * 60_000;
+const COMMIT_SHA_PATTERN = /^[0-9a-f]{40}$/;
+
+/** A detached worktree of the fork repository at one commit, created on demand. */
+export interface PinnedFork {
+  readonly repository: string;
+  readonly commit: string;
+  readonly checkoutPath: string;
+  /** Run in the checkout when its `node_modules` is missing. */
+  readonly installArgv: readonly string[];
+}
+
+const PINNED_COMMIT = readForkPin(PIN_PATH);
+const PINNED_FORK: PinnedFork = {
+  repository: process.env.T3_FORK_REPO ?? DEFAULT_FORK_REPOSITORY,
+  commit: PINNED_COMMIT,
+  checkoutPath: join(FORK_CACHE_DIR, PINNED_COMMIT),
+  installArgv: FORK_INSTALL_ARGV,
+};
+
+/** The fork checkout the rig runs: env `T3_CHECKOUT` when set, else the pinned cache worktree. */
+export const T3_CHECKOUT = process.env.T3_CHECKOUT ?? PINNED_FORK.checkoutPath;
 
 const NODE_VERSION = "node@26.14.0";
 const SERVER_ENTRY = "apps/server/src/bin.ts";
 const SETUP_ENTRY = "packages/gigachad-engine/src/setup.ts";
-const FORK_INSTALL_COMMAND = "mise exec node@26.14.0 pnpm@12.26.0 -- pnpm install --frozen-lockfile";
 const HEALTH_PATH = "/.well-known/t3/environment";
 const TOKEN_LABEL = "harness-bridge-test";
 // Only system directories: no harness CLI the host has installed elsewhere.
@@ -65,6 +96,7 @@ export interface T3ServerOptions {
 
 /** Starts the fork's server and resolves once it is ready for RPCs, with its URL and a token. */
 export async function startT3Server(options: T3ServerOptions = {}): Promise<T3Server> {
+  await prepareCheckout();
   const root = await mkdtemp(join(tmpdir(), "harness-bridge-t3-"));
   const baseDir = join(root, "base");
   const home = join(root, "home");
@@ -137,6 +169,92 @@ export function isProcessAlive(pid: number): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+/** Reads the full fork commit sha from a pin file. */
+export function readForkPin(pinPath: string): string {
+  const commit = readFileSync(pinPath, "utf8").trim();
+  if (!COMMIT_SHA_PATTERN.test(commit)) {
+    throw new Error(`${pinPath} must hold one full 40-hex fork commit sha, got "${commit}"`);
+  }
+  return commit;
+}
+
+/** Creates the fork's worktree at the pinned commit and installs it, unless done before. Safe to run concurrently. */
+export async function ensurePinnedCheckout(fork: PinnedFork): Promise<void> {
+  if (isCheckoutInstalled(fork.checkoutPath)) return;
+  await mkdir(dirname(fork.checkoutPath), { recursive: true });
+  await withLock(`${fork.checkoutPath}.lock`, async () => {
+    if (!existsSync(join(fork.checkoutPath, ".git"))) await addDetachedWorktree(fork);
+    if (!isCheckoutInstalled(fork.checkoutPath)) await installCheckout(fork);
+  });
+}
+
+let checkoutPreparation: Promise<void> | undefined;
+
+/** Once per process: ensures the pinned checkout, or reports the `T3_CHECKOUT` override in use. */
+function prepareCheckout(): Promise<void> {
+  checkoutPreparation ??= process.env.T3_CHECKOUT === undefined
+    ? ensurePinnedCheckout(PINNED_FORK)
+    : reportCheckoutOverride(T3_CHECKOUT);
+  return checkoutPreparation;
+}
+
+async function reportCheckoutOverride(checkoutPath: string): Promise<void> {
+  const { stdout } = await execFileAsync("git", ["-C", checkoutPath, "rev-parse", "HEAD"]);
+  console.info(`t3 rig: T3_CHECKOUT overrides t3-fork.pin: ${checkoutPath} at ${stdout.trim()}`);
+}
+
+function isCheckoutInstalled(checkoutPath: string): boolean {
+  return existsSync(join(checkoutPath, "node_modules"));
+}
+
+async function addDetachedWorktree(fork: PinnedFork): Promise<void> {
+  const hasCommit = await execFileAsync("git", ["-C", fork.repository, "cat-file", "-e", `${fork.commit}^{commit}`])
+    .then(() => true, () => false);
+  if (!hasCommit) {
+    throw new Error(
+      `t3-fork.pin pins ${fork.commit}, which ${fork.repository} lacks; fetch it: git -C ${fork.repository} fetch origin`,
+    );
+  }
+  await execFileAsync("git", ["-C", fork.repository, "worktree", "add", "--detach", fork.checkoutPath, fork.commit]);
+}
+
+async function installCheckout(fork: PinnedFork): Promise<void> {
+  const [command, ...args] = fork.installArgv;
+  if (command === undefined) throw new Error("The fork's install command is empty");
+  await execFileAsync(command, args, { cwd: fork.checkoutPath, maxBuffer: FORK_INSTALL_MAX_OUTPUT_BYTES })
+    .catch((error: { stderr?: string }) => {
+      throw new Error(
+        `\`${fork.installArgv.join(" ")}\` failed in ${fork.checkoutPath}\n${error.stderr ?? String(error)}`,
+      );
+    });
+}
+
+/** Runs `work` while holding a lock dir; `mkdir` is atomic, so one process at a time gets it. */
+async function withLock(lockPath: string, work: () => Promise<void>): Promise<void> {
+  const deadline = Date.now() + LOCK_TIMEOUT_MS;
+  while (!(await tryMakeDir(lockPath))) {
+    if (Date.now() > deadline) {
+      throw new Error(`Timed out waiting for the lock ${lockPath}; remove it if no test run holds it`);
+    }
+    await Bun.sleep(LOCK_POLL_INTERVAL_MS);
+  }
+  try {
+    await work();
+  } finally {
+    await rm(lockPath, { recursive: true, force: true });
+  }
+}
+
+async function tryMakeDir(path: string): Promise<boolean> {
+  try {
+    await mkdir(path);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+    throw error;
   }
 }
 

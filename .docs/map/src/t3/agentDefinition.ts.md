@@ -54,15 +54,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadDefinitions`](#interface-ThreadDefinitions) | class | ×4 | ×5 | The definitions this connection PUT to the fork, by thread id. | `src/t3/agentDefinition.ts:151-189` |
-| [`translateDefinition`](#interface-translateDefinition) | function | ×2 | ×2 | The fork's body for `agent` on `harness`; rejects what that harness cannot load exactly. | `src/t3/agentDefinition.ts:107-133` |
-| [`HeldDefinition`](#interface-HeldDefinition) | type | ×1 | ×2 | The definition parts a body was made from, each context file as the labelled block the harness gets. | `src/t3/agentDefinition.ts:94-96` |
-| [`isBareHarness`](#interface-isBareHarness) | function | ×1 | ×1 | Whether the fork launches `harness` bare, so a session can be created on it. | `src/t3/agentDefinition.ts:102-104` |
+| [`ThreadDefinitions`](#interface-ThreadDefinitions) | class | ×4 | ×5 | The definitions this connection PUT to the fork, by thread id. | `src/t3/agentDefinition.ts:156-194` |
+| [`translateDefinition`](#interface-translateDefinition) | function | ×2 | ×2 | The fork's body for `agent` on `harness`; rejects what that harness cannot load exactly. | `src/t3/agentDefinition.ts:112-138` |
+| [`HeldDefinition`](#interface-HeldDefinition) | type | ×1 | ×3 | The definition parts a body was made from, each context file as the labelled block the harness gets. | `src/t3/agentDefinition.ts:94-96` |
+| [`driverKindOf`](#interface-driverKindOf) | function | ×1 | ×1 | The driver that runs `harness` bare; `undefined` for a harness the fork does not launch bare. | `src/t3/agentDefinition.ts:102-104` |
+| [`isBareHarness`](#interface-isBareHarness) | function | ×1 | ×1 | Whether the fork launches `harness` bare, so a session can be created on it. | `src/t3/agentDefinition.ts:107-109` |
 | [`T3AgentDefinition`](#interface-T3AgentDefinition) | type | ×0 | ×0 | The body of the fork's agent-definition PUT. | `src/t3/agentDefinition.ts:84-91` |
 
 <a id="interface-ThreadDefinitions"></a>
 
-**`ThreadDefinitions`** · `src/t3/agentDefinition.ts:151-189` · class · ×4 files · ×5 uses
+**`ThreadDefinitions`** · `src/t3/agentDefinition.ts:156-194` · class · ×4 files · ×5 uses
 
 ```ts
 export class ThreadDefinitions
@@ -72,7 +73,7 @@ The definitions this connection PUT to the fork, by thread id.
 
 <a id="interface-translateDefinition"></a>
 
-**`translateDefinition`** · `src/t3/agentDefinition.ts:107-133` · function · ×2 files · ×2 uses
+**`translateDefinition`** · `src/t3/agentDefinition.ts:112-138` · function · ×2 files · ×2 uses
 
 ```ts
 export async function translateDefinition(harness: HarnessId, agent: AgentDefinition): Promise<T3AgentDefinition>
@@ -82,7 +83,7 @@ The fork's body for `agent` on `harness`; rejects what that harness cannot load 
 
 <a id="interface-HeldDefinition"></a>
 
-**`HeldDefinition`** · `src/t3/agentDefinition.ts:94-96` · type · ×1 files · ×2 uses
+**`HeldDefinition`** · `src/t3/agentDefinition.ts:94-96` · type · ×1 files · ×3 uses
 
 ```ts
 export type HeldDefinition
@@ -90,9 +91,19 @@ export type HeldDefinition
 
 The definition parts a body was made from, each context file as the labelled block the harness gets.
 
+<a id="interface-driverKindOf"></a>
+
+**`driverKindOf`** · `src/t3/agentDefinition.ts:102-104` · function · ×1 files · ×1 uses
+
+```ts
+export function driverKindOf(harness: HarnessId): DriverKind | undefined
+```
+
+The driver that runs `harness` bare; `undefined` for a harness the fork does not launch bare.
+
 <a id="interface-isBareHarness"></a>
 
-**`isBareHarness`** · `src/t3/agentDefinition.ts:102-104` · function · ×1 files · ×1 uses
+**`isBareHarness`** · `src/t3/agentDefinition.ts:107-109` · function · ×1 files · ×1 uses
 
 ```ts
 export function isBareHarness(harness: HarnessId): boolean

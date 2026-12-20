@@ -19,6 +19,7 @@ Consumers (gigachad-bot, agent-factory) hand their tools to one server; each thr
 | Name                                            | Description |
 | ----------------------------------------------- | --- |
 | [`index.ts`](tools/index.ts.md)                 | Entry `harness-bridge/tools`: the tool server kit, built on the engine contract only (no t3 adapter import). |
+| [`listTools.ts`](tools/listTools.ts.md)         | Lists the tools an HTTP MCP server offers, with the size of each tool's definition in characters. |
 | [`mcp.ts`](tools/mcp.ts.md)                     | The MCP side of the tool server (contract `tool-server`, "/mcp"), on the official `@modelcontextprotocol/sdk`: one… |
 | [`sessionEvents.ts`](tools/sessionEvents.ts.md) | Wake lines, UI-only parts, status lines and notices of sessions the engine does not wake (fixed-token clients), served… |
 | [`tokenStore.ts`](tools/tokenStore.ts.md)       | The tool server's tokens (contract `tool-server`, "Tokens"): issued tokens (one per thread, bound to its session) and… |
@@ -32,21 +33,31 @@ Consumers (gigachad-bot, agent-factory) hand their tools to one server; each thr
 ## Imported by
 
 - [`src/roles/`](roles.md)
+- [`src/t3/`](t3.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolServer`](tools/types.ts.md#interface-ToolServer) | interface | ×2 | ×2 |  | `src/tools/types.ts:83-97` |
-| [`ToolGrant`](tools/types.ts.md#interface-ToolGrant) | type | ×1 | ×3 |  | `src/tools/types.ts:99-106` |
+| [`ToolServer`](tools/types.ts.md#interface-ToolServer) | interface | ×2 | ×2 |  | `src/tools/types.ts:91-105` |
+| [`McpToolSize`](tools/listTools.ts.md#interface-McpToolSize) | type | ×1 | ×2 | A tool's name as the server lists it and the characters of its definition (name, description, input schema). | `src/tools/listTools.ts:10` |
+| [`ToolGrant`](tools/types.ts.md#interface-ToolGrant) | type | ×1 | ×3 |  | `src/tools/types.ts:107-114` |
 
-**`ToolServer`** · `src/tools/types.ts:83-97` · interface · ×2 files · ×2 uses
+**`ToolServer`** · `src/tools/types.ts:91-105` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface ToolServer
 ```
 
-**`ToolGrant`** · `src/tools/types.ts:99-106` · type · ×1 files · ×3 uses
+**`McpToolSize`** · `src/tools/listTools.ts:10` · type · ×1 files · ×2 uses
+
+```ts
+export type McpToolSize
+```
+
+A tool's name as the server lists it and the characters of its definition (name, description, input schema).
+
+**`ToolGrant`** · `src/tools/types.ts:107-114` · type · ×1 files · ×3 uses
 
 ```ts
 export type ToolGrant

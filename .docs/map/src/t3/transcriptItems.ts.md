@@ -2,12 +2,13 @@
 
 Pure mapping of one fork turn item to the contract's transcript items, for stored items and streamed ones.
 
-Maps by the fork item's `type`. Tool-like items (dynamic_tool, command_execution, file_change) become a tool_call plus, once ended, a tool_result; text kinds become user/assistant/reasoning; a subagent with a child thread becomes a subagent item; a system_notice becomes a notice item; Pi's fold and prune records become context_folded / context_pruned items through contextEdits.ts; every other kind passes through as a `native` item carrying the whole fork item.
+Maps by the fork item's `type`. Tool-like items (dynamic_tool, command_execution, file_change) become a tool_call plus, once ended, a tool_result; text kinds become user/assistant/reasoning; a subagent with a child thread becomes a subagent item; a system_notice becomes a notice item; Pi's fold and prune records become context_folded / context_pruned items through contextEdits.ts; a gated Pi session's tool approval request maps to nothing; every other kind passes through as a `native` item carrying the whole fork item.
 
 Consumes:
 - Fork turn item JSON as stored and as streamed in turn-item.updated (type, status, title, nativeItemRef, startedAt, updatedAt, kind-specific fields)
 - encodeTurnId and withoutContextReferences from mapping.ts
 - contextEditItems / isContextEditRecord / ContextEditRecord from contextEdits.ts
+- isPiToolApprovalItem from piToolHooks.ts
 
 Provides:
 - toTranscriptItems(item, harness, precedingItems, earlierFoldRecords): the session's mapped items and completed fold records before this one (required), read only by fold and prune records
@@ -18,8 +19,9 @@ Provides:
 Invariants:
 - system_notice (every harness) becomes a `notice` item: origin harness, no action, text = message, level warning/error kept, anything else or absent = info
 - A running pi.custom/context-fold or context-prune-summary record maps to no item; an ended one maps to context items, or to tool_call + tool_result when it is not completed or does not resolve
-- Other unmodelled fork item types (compaction, checkpoint, ...) are never dropped: they become `native` with kind = the fork type and data = the item
+- Other unmodelled fork item types (compaction, checkpoint, ...) are never dropped: they become `native` with kind = the fork type and data = the item; the only dropped kind is a Pi tool approval request (piToolHooks.ts)
 - A dynamic_tool's name is toolName, else title, else the type; its output is read as text (content blocks, {error}, or JSON.stringify of anything else)
+- A file_change result's output is empty, except a failed one with diffStr: then diffStr, where the fork puts Pi's error text (e.g. a blocking hook's reason) when the tool made no patch
 - isError of a tool_result is status !== completed
 - An item with runId null gets an empty run id in its encoded turn id
 

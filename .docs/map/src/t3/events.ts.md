@@ -7,6 +7,7 @@ Consumes:
 - orchestration.subscribeShell values: thread.updated and thread.removed are read; thread.patched and others are ignored
 - orchestration.getThreadProjection to tell a deleted thread (not_found) from an archived one on thread.removed
 - dialogs.ts: the mapping of dialog turn items and runtime requests to DialogRequest and dialog outcomes, and which harnesses carry dialog events
+- piToolHooks.ts isPiToolApprovalItem: which runtime requests are tool approvals of a gated Pi session, never dialogs
 - statusItems.ts: status line state and the status items a provider-session.attached / updated / detached value changes
 - pendingMessages.ts: the pending list rule and the tracking of queued runs' message texts (message.updated) and unread steer items
 - threadRuns.ts withRunResultFacts: a run's assistant-text and usage facts before turnResultOf maps it
@@ -25,7 +26,8 @@ Invariants:
 - context.usage events derive from provider turn tokenUsage via contextUsage.ts
 - Cursor resume the fork cannot replay rejects cursor_expired
 - dialog.requested comes once per runtime request, with its first waiting approval_request / user_input_request item; dialog.ended once, with the first runtime-request.updated that ends a request known open
-- The open and announced dialog request ids, the status lines seen, the queued runs' message texts and the unread steer items are carried in the session cursor, so their events replay exactly
+- A tool approval request of a gated Pi session raises neither dialog event: its id is kept in hiddenRequests (carried in the cursor) until it ends, whichever of its item and record arrives first
+- The open, announced and hidden request ids, the status lines seen, the queued runs' message texts and the unread steer items are carried in the session cursor, so their events replay exactly
 - Per-session state that must replay exactly joins ThreadState, is seeded in the snapshot branch of followSession, serialized in cursorStateOf (SessionCursor field) and rebuilt in resumeSession
 - pending.updated is appended after any value whose events changed the derived pending list, carrying the whole list
 - Status items: item.added for a key first seen (lines in the seeding snapshot count as seen), item.updated for every later change

@@ -4,18 +4,20 @@ Derives a session's context usage from the token usage the t3 fork records on it
 
 Consumes:
 - orchestration.getThreadProjection with fields providerTurns, attempts, runs
-- providerTurn.tokenUsage {usedTokens, maxTokens?, updatedAt} (not providerThread.contextUsage)
+- providerTurn.tokenUsage {usedTokens, maxTokens?, updatedAt, live counts} (not providerThread.contextUsage)
 
 Provides:
 - contextUsage(wire, id): latest non-rolled-back provider turn's usage; none yet answers {usedTokens 0, windowTokens null}
-- sessionContextUsage(records): the single rule events.ts reuses for context.usage events
+- sessionContextUsage(records): the single rule events.ts and runHooks.ts reuse for context.usage events and RunUsage.context
 - CAPABILITIES: contextUsage
 - Provider turn types, including turnTokenUsage (per-turn counts) that mapping.ts sums into a turn's usage
+- T3TokenUsage's optional live counts (inputTokens, cachedInputTokens, outputTokens), read only by mapping.ts's liveRunUsage
 
 Invariants:
 - Provider turns of runs with status rolled_back (linked via run attempt) are excluded
 - Newest by tokenUsage.updatedAt wins
 - The fork's turnTokenUsage.inputTokens includes cache reads and writes
+- Live tokenUsage counts are those of the latest model message (Codex: its last bucket); its inputTokens includes cachedInputTokens
 
 ## Directory
 
