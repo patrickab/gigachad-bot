@@ -30,7 +30,7 @@ from backend.identity import host_access_only
 from backend.routes.deps import get_file_roots, get_thread_imports, get_thread_owners
 from backend.routes.threads import list_user_threads
 import config
-from lib import engine, pi_models_json, pi_pastes, repository_index
+from lib import engine, pi_host, pi_models_json, pi_pastes, repository_index
 from lib.file_roots import FileRoots
 from lib.file_walk import walk_files
 from lib.thread_imports import ThreadImports
@@ -110,8 +110,15 @@ async def get_repositories(
     owners: Annotated[ThreadOwners, Depends(get_thread_owners)],
     imports: Annotated[ThreadImports, Depends(get_thread_imports)],
 ) -> list[RepositoryOut]:
-    """Start folders, the most recently used (newest thread activity) first, never-used ones after."""
-    repositories = await asyncio.to_thread(repository_index.list_repositories)
+    """Start folders, the most recently used (newest thread activity) first, never-used ones after.
+
+    Worktrees in `~/git/worktrees` are left out: the sidebar lists them under their clone, and their sessions belong to it.
+    """
+    worktrees = pi_host.REPOSITORIES_ROOT / "worktrees"
+    repositories = [
+        repository for repository in await asyncio.to_thread(repository_index.list_repositories)
+        if not Path(repository.path).is_relative_to(worktrees)
+    ]
     try:
         threads = await list_user_threads(owners, imports)
     except (engine.EngineUnavailable, engine.EngineBadResponse):

@@ -148,7 +148,10 @@ export function useWorktrees(mounts: string[]) {
     const base = list.default_base
     const defaultBranch = list.default_branch
     const defaultCheckout = list.worktrees.find((worktree) => worktree.branch === defaultBranch)
-    const children: FileTreeItem<string>[] = [...list.worktrees]
+    // Only the clone, the shown checkout and worktrees mounted on their own: agent worktrees would bury them.
+    const listed = list.worktrees.filter((worktree) =>
+      worktree.is_main || worktree === defaultCheckout || worktree.path === current?.path || mounts.includes(worktree.path))
+    const children: FileTreeItem<string>[] = listed
       .sort((left, right) => Number(right === defaultCheckout) - Number(left === defaultCheckout) || Number(right.is_main) - Number(left.is_main))
       .map((worktree) => ({
         id: `worktree:${worktree.path}`, label: worktree.branch ?? baseName(worktree.path), type: "element",

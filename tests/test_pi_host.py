@@ -11,7 +11,7 @@ import pytest
 from backend.identity import get_request_identity
 from backend.routes.deps import get_file_roots, get_thread_imports, get_thread_owners
 from backend.routes.pi import router
-from lib import engine, pi_host, upstream
+from lib import engine, pi_host, repository_index, upstream
 from tests.conftest import mounted_roots, request_identity, route_client
 
 TOKEN = "secret-token"
@@ -164,6 +164,16 @@ async def test_a_pi_host_that_does_not_answer_is_logged_with_the_call_and_the_ex
 
 def test_repositories_are_listed(monkeypatch, repositories):
     names = [repo["name"] for repo in _client().get("/api/pi/repos").json()]
+    assert names == ["app", "notes", "tool", "code/proj"]
+
+
+def test_worktrees_are_not_listed_as_repositories(monkeypatch, repositories):
+    (repositories / "worktrees" / "app" / "feature").mkdir(parents=True)
+    repository_index.sweep()  # finds `worktrees` itself, directly under `~/git`
+    repository_index.add(repositories / "worktrees" / "app" / "feature")
+
+    names = [repo["name"] for repo in _client().get("/api/pi/repos").json()]
+
     assert names == ["app", "notes", "tool", "code/proj"]
 
 
