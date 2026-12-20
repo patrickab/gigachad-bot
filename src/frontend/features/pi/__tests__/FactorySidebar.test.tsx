@@ -12,7 +12,7 @@ const api = vi.hoisted(() => {
   class ApiError extends Error {
     constructor(message: string, readonly status: number, readonly code?: string) { super(message) }
   }
-  return { callFactory: vi.fn(), loadFileViewerText: vi.fn(), writeRootFile: vi.fn(), listDecided: vi.fn(async () => []), ApiError }
+  return { callFactory: vi.fn(), loadFileViewerText: vi.fn(), writeRootFile: vi.fn(), listDecided: vi.fn(async () => []), updateUserSettings: vi.fn(async () => ({})), ApiError }
 })
 
 vi.mock("@/lib/client/api", () => api)
@@ -413,7 +413,7 @@ describe("FactorySidebar tabs", () => {
     expect(screen.getByRole("tabpanel", { name: "Analytics" })).toHaveTextContent("This session has no waves yet.")
   })
 
-  it("opens Plans when the stored tab is the removed Tree", async () => {
+  it("opens Plans when the tab stored before settings moved to the server is the removed Tree", async () => {
     localStorage.setItem("factory-panel-tab", "tree")
     renderPanel()
     expect(factoryTab("Plans")).toHaveAttribute("aria-selected", "true")

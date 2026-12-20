@@ -1,4 +1,4 @@
-// Backend config, provider usage, OCR stream, dictation and redeploy routes.
+// Backend config, user settings, provider usage, OCR stream, dictation and redeploy routes.
 // - Typed by the backend's schema through `apiClient`; the OCR stream (SSE) stays on the core's untyped path
 import type { SSEStreamResult } from "../http/sse"
 import type { components } from "../generated/openapi"
@@ -14,9 +14,16 @@ export async function fetchBackendConfig(signal?: AbortSignal): Promise<BackendC
   return dataOf(apiClient.GET("/api/config", { signal }))
 }
 
-/** Store whether the animated app background shows, for this user. */
-export async function saveAnimatedBackground(enabled: boolean): Promise<void> {
-  await dataOf(apiClient.PUT("/api/config/animated-background", { body: { enabled } }))
+export type UserSettingsData = components["schemas"]["UserSettings"]
+
+/** The signed-in user's settings; unset ones are absent. */
+export async function fetchUserSettings(signal?: AbortSignal): Promise<UserSettingsData> {
+  return dataOf(apiClient.GET("/api/settings", { signal }))
+}
+
+/** Change the named settings; `null` resets one to its default. Returns the stored settings. */
+export async function updateUserSettings(changes: UserSettingsData): Promise<UserSettingsData> {
+  return dataOf(apiClient.PATCH("/api/settings", { body: changes }))
 }
 
 export function createOCRStream(

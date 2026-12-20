@@ -19,7 +19,6 @@ from backend.routes.deps import (
     get_model_provider_store,
     get_project_store,
     get_prompt_store,
-    get_user_preferences,
 )
 from backend.server import widen_default_executor
 import lib.extract_queue as extract_queue
@@ -83,7 +82,6 @@ async def _assert_off_the_loop(store: BlockingStore, dependency: Any, method: st
         app.include_router(router)
     app.dependency_overrides[dependency] = lambda: store
     app.dependency_overrides[get_request_identity] = lambda: request_identity(has_host_access=False)
-    app.dependency_overrides[get_user_preferences] = lambda: SimpleNamespace(animated_background=lambda: True)
 
     @app.get("/ping")
     async def ping() -> dict[str, bool]:

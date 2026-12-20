@@ -10,6 +10,7 @@ import { LaTeXMarkdown, type FileLinks } from "@/components/content/LaTeXMarkdow
 import { ErrorText } from "@/components/ui/ErrorText"
 import { FileTree, type FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import { usePathTree } from "@/components/ui/file-tree/useFileTree"
+import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { FilePanel, useOpenFile } from "@/features/editor/FilePanel"
 import { useLoaded } from "@/hooks/useLoaded"
 import { useResource } from "@/hooks/useResource"
@@ -54,7 +55,7 @@ export function RepoWikiPanel({ docsFolder, onClose }: { docsFolder: FileTreeNod
   const nodes = useMemo(() => wikiTree(docsFolder), [docsFolder])
   const pages = useMemo(() => new Set(wikiPages(nodes)), [nodes])
   const [selectedPage, setSelectedPage] = useState<string | null>(() => wikiPages(nodes)[0] ?? null)
-  const controller = usePathTree()
+  const controller = usePathTree(DEVICE_SETTINGS.wikiTree(docsFolder.path).key)
   const openFile = useOpenFile()
   const { set: setExpanded } = controller
 

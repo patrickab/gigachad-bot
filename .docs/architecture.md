@@ -86,7 +86,10 @@ Every long-lived child ends with the backend, also when it dies without shutdown
 - Development identity needs `GIGACHAD_ENV=development` and `GIGACHAD_DEV_USER`; that login has host access.
 - `X-Device-Id` (UUID) is write attribution and echo suppression, never authorization; SSE may omit it.
 - `resolve_user` reads once per request and writes only for a new login, a new/reassigned device, or a device last seen over `DEVICE_SEEN_INTERVAL` (1 min) ago.
-- Per-user display preferences are `users` columns (`lib/user_preferences.py`), e.g. `animated_background` in `GET /api/config`, set by `PUT /api/config/animated-background`.
+- Settings have two homes, each one registry; a new setting goes into exactly one:
+  - Per user (follow the user to every device): `users.settings` jsonb holding only what the user changed (`lib/user_settings.py`, `GET`/`PATCH /api/settings`, `null` resets). The frontend registry `lib/settings/userSettings.ts` owns the defaults, applies changes at once and caches them in `localStorage` `user-settings`, which `app/layout.tsx` reads before paint for theme and glass.
+  - Per device (layout, open folders): `lib/settings/deviceSettings.ts`, `localStorage` only.
+  - A browser without the cache uploads the per-device keys older versions kept (theme, model picks, enabled tools ...) once on its first load, then drops them.
 - Production `GIGACHAD_CORS_ORIGINS` must not be wildcard/empty. WebSocket origins are validated explicitly; CORS does not protect sockets.
 
 | Operation | Policy |
@@ -111,7 +114,7 @@ Every long-lived child ends with the backend, also when it dies without shutdown
 | Uploads, PDF library, extracted Markdown/images | PostgreSQL assets, with a convenience filesystem mirror. Only read back: `GET /api/assets/Mineru/images/<stem>/<name>` for a host login restores a missing image from `Documents/Mineru/images/<stem>/<name>` or flat `Documents/Mineru/images/<name>` (`attachment_materialize.restore_library_image`) |
 | Mounted file contents | The disk files; projects/attachments reference them, no editable copies |
 | Architecture | Linked clone `docs/architecture/` when present, else PostgreSQL `graph/<slug>/` |
-| Diff notes/layout, per-device preferences, archived Code directories | Browser-local |
+| Diff notes, per-device settings, archived Code directories | Browser-local |
 | Workbench documents | Disk files under `config.WORKBENCH` (`GIGACHAD_BASE_DIR/workbench`), referenced by absolute path from `project.json`, or a LaTeX folder as one entry. Chat-to-Pi-session links: per-user `workbench/chats.json`, only via `lib/workbench/links.py`. PDFs are never copied. |
 | PDF annotations | Canvas `pdf-annotation/<sha256>.canvas` keyed by PDF bytes; created empty by `POST /api/fileviewer/annotations`. Same bytes share annotations, renames keep them, changed bytes start fresh. |
 
@@ -328,7 +331,7 @@ The factory is the agent-factory package; behaviour, states, checks and failures
 
 ## Neovim sessions
 
-- `neovim_available` from `/api/config` requires host access, `nvim` on the backend `PATH` and `$XDG_CONFIG_HOME/nvim` (default `~/.config/nvim`). Opt-in is per device. Treat as host code execution; WebSocket origins must match `GIGACHAD_CORS_ORIGINS` (loopback for dev `*`).
+- `neovim_available` from `/api/config` requires host access, `nvim` on the backend `PATH` and `$XDG_CONFIG_HOME/nvim` (default `~/.config/nvim`). Opt-in is per user. Treat as host code execution; WebSocket origins must match `GIGACHAD_CORS_ORIGINS` (loopback for dev `*`).
 - One `nvim -n` PTY per `WS /api/neovim/session`, rendered by xterm.js. Each document is a private temporary copy in its own directory with its own buffer; switching never saves. Cwd: innermost containing mount, home for database documents. Copies go on `:q`, close or disconnect; unsaved edits are lost.
 - `:w` goes over RPC to the browser's normal document API (architecture validation included): per-buffer `BufWriteCmd`, frame `save`. Rewritten text replaces the buffer; failure leaves it modified.
 - The session keeps `base` per document (text Neovim and storage last agreed on). `set_content` replaces an unmodified buffer and merges into a modified one with `text_merge.merge_theirs` (`git merge-file -p --theirs`), deliberately without conflict markers or notice, rewriting only changed hunks so the cursor stays. `:w` of a disk file whose disk text differs from `base` saves the merge; unreadable/non-UTF-8 disk text or a refused merge fails the save. `set_text` waits for a running `:w` of its document, `set_content` frames run as ordered tasks so a save's reply is never blocked.
