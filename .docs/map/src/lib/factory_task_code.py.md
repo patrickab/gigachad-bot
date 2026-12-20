@@ -20,7 +20,7 @@ A factory task's code and diff, computed from the repo's refs instead of the cor
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryTaskRef`](#interface-FactoryTaskRef) | class | ×2 | ×4 | What locates a task's code: its core view and the target branch of its timeline. | `src/lib/factory_task_code.py:31-39` |
+| [`FactoryTaskRef`](#interface-FactoryTaskRef) | class | ×2 | ×7 | What locates a task's code: its core view and the target branch of its timeline. | `src/lib/factory_task_code.py:31-39` |
 | [`TaskCodeUnavailable`](#interface-TaskCodeUnavailable) | class | ×2 | ×2 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_task_code.py:42-43` |
 | [`TaskDiff`](#interface-TaskDiff) | class | ×1 | ×1 |  | `src/lib/factory_task_code.py:54-59` |
 | [`export_task_code`](#interface-export_task_code) | function | ×1 | ×1 | Write the files of the task's head into *destination*, which must not exist yet. | `src/lib/factory_task_code.py:156-166` |
@@ -33,7 +33,7 @@ A factory task's code and diff, computed from the repo's refs instead of the cor
 
 <a id="interface-FactoryTaskRef"></a>
 
-**`FactoryTaskRef`** · `src/lib/factory_task_code.py:31-39` · class · ×2 files · ×4 uses
+**`FactoryTaskRef`** · `src/lib/factory_task_code.py:31-39` · class · ×2 files · ×7 uses
 
 ```python
 class FactoryTaskRef

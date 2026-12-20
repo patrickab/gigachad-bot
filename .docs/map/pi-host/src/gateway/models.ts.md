@@ -14,15 +14,26 @@ Model listing and lookup, limited to D13's providers.
 
 - [`pi-host/src/gateway/completions.ts`](completions.ts.md)
 - [`pi-host/src/gateway/index.ts`](index.ts.md)
+- [`pi-host/src/gateway/previewModel.ts`](previewModel.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`resolveModel`](#interface-resolveModel) | function | ×2 | ×2 | Look up `&lt;provider>/&lt;model>` (or a bare model id, first match) among the listed providers. | `pi-host/src/gateway/models.ts:36-45` |
 | [`modelsBody`](#interface-modelsBody) | function | ×1 | ×1 | The OpenAI model list with each model's Pi thinking ladder. | `pi-host/src/gateway/models.ts:48-71` |
-| [`resolveModel`](#interface-resolveModel) | function | ×1 | ×1 | Look up `&lt;provider>/&lt;model>` (or a bare model id, first match) among the listed providers. | `pi-host/src/gateway/models.ts:36-45` |
 | [`listedProvider`](#interface-listedProvider) | function | ×0 | ×0 | D13: Anthropic (subscription) plus providers with an API key (`models.json` custom ones like `ollama` too), never Codex. | `pi-host/src/gateway/models.ts:29-33` |
 | [`vibePlanModels`](#interface-vibePlanModels) | function | ×0 | ×0 | Mistral ids on the user's Vibe plan, written by `~/.os/scripts/sync-vibe-models.mjs`. Absent file means no restriction;… | `pi-host/src/gateway/models.ts:16-22` |
+
+<a id="interface-resolveModel"></a>
+
+**`resolveModel`** · `pi-host/src/gateway/models.ts:36-45` · function · ×2 files · ×2 uses
+
+```ts
+export async function resolveModel(models: Models, id: unknown): Promise<Model<Api>>
+```
+
+Look up `<provider>/<model>` (or a bare model id, first match) among the listed providers.
 
 <a id="interface-modelsBody"></a>
 
@@ -33,16 +44,6 @@ export async function modelsBody(models: Models)
 ```
 
 The OpenAI model list with each model's Pi thinking ladder.
-
-<a id="interface-resolveModel"></a>
-
-**`resolveModel`** · `pi-host/src/gateway/models.ts:36-45` · function · ×1 files · ×1 uses
-
-```ts
-export async function resolveModel(models: Models, id: unknown): Promise<Model<Api>>
-```
-
-Look up `<provider>/<model>` (or a bare model id, first match) among the listed providers.
 
 <a id="interface-listedProvider"></a>
 

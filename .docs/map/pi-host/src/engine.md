@@ -16,6 +16,7 @@
 ## Imports from
 
 - [`pi-host/src/`](../src.md)
+- [`pi-host/src/gateway/`](gateway.md)
 
 ## Imported by
 
@@ -26,25 +27,25 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EVENTS_PATH`](engine/index.ts.md#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `pi-host/src/engine/index.ts:63` |
-| [`EngineBridge`](engine/index.ts.md#interface-EngineBridge) | type | ×1 | ×1 |  | `pi-host/src/engine/index.ts:73-89` |
-| [`EngineSocketData`](engine/index.ts.md#interface-EngineSocketData) | type | ×1 | ×3 | The data of one `/engine/events` socket; `stop` ends its engine iteration. | `pi-host/src/engine/index.ts:69` |
+| [`EVENTS_PATH`](engine/index.ts.md#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `pi-host/src/engine/index.ts:68` |
+| [`EngineBridge`](engine/index.ts.md#interface-EngineBridge) | type | ×1 | ×1 |  | `pi-host/src/engine/index.ts:78-94` |
+| [`EngineSocketData`](engine/index.ts.md#interface-EngineSocketData) | type | ×1 | ×3 | The data of one `/engine/events` socket; `stop` ends its engine iteration. | `pi-host/src/engine/index.ts:74` |
 | [`ROLES_DIRECTORY`](engine/roleDefinition.ts.md#interface-ROLES_DIRECTORY) | constant | ×1 | ×1 | The repository's `roles/` folder. | `pi-host/src/engine/roleDefinition.ts:33` |
-| [`createEngineBridge`](engine/index.ts.md#interface-createEngineBridge) | function | ×1 | ×2 | A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read… | `pi-host/src/engine/index.ts:106-295` |
+| [`createEngineBridge`](engine/index.ts.md#interface-createEngineBridge) | function | ×1 | ×2 | A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read… | `pi-host/src/engine/index.ts:111-321` |
 
-**`EVENTS_PATH`** · `pi-host/src/engine/index.ts:63` · constant · ×1 files · ×1 uses
+**`EVENTS_PATH`** · `pi-host/src/engine/index.ts:68` · constant · ×1 files · ×1 uses
 
 ```ts
 export const EVENTS_PATH
 ```
 
-**`EngineBridge`** · `pi-host/src/engine/index.ts:73-89` · type · ×1 files · ×1 uses
+**`EngineBridge`** · `pi-host/src/engine/index.ts:78-94` · type · ×1 files · ×1 uses
 
 ```ts
 export type EngineBridge
 ```
 
-**`EngineSocketData`** · `pi-host/src/engine/index.ts:69` · type · ×1 files · ×3 uses
+**`EngineSocketData`** · `pi-host/src/engine/index.ts:74` · type · ×1 files · ×3 uses
 
 ```ts
 export type EngineSocketData
@@ -60,11 +61,15 @@ export const ROLES_DIRECTORY
 
 The repository's `roles/` folder.
 
-**`createEngineBridge`** · `pi-host/src/engine/index.ts:106-295` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `pi-host/src/engine/index.ts:111-321` · function · ×1 files · ×2 uses
 
 ```ts
-export function createEngineBridge(connect: () => Promise<Engine> = connectEngine, rolesDirectory = ROLES_DIRECTORY): EngineBridge
+export function createEngineBridge(
+  connect: () => Promise<Engine> = connectEngine,
+  rolesDirectory = ROLES_DIRECTORY,
+  pinnedModel: string | undefined = PREVIEW_MODEL,
+): EngineBridge
 ```
 
 A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read
-from `rolesDirectory`.
+from `rolesDirectory`; `pinnedModel` replaces the model of every thread start and model change.

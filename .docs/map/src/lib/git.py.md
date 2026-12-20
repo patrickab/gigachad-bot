@@ -22,17 +22,17 @@ One way to run git: captured output, a timeout, and a locale-independent environ
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GitError`](#interface-GitError) | class | ×8 | ×15 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/git.py:32-33` |
-| [`git_text`](#interface-git_text) | function | ×3 | ×13 | Stdout of ``git -C directory *args``. Any failure raises GitError carrying git's stderr (else stdout). | `src/lib/git.py:36-45` |
+| [`GitError`](#interface-GitError) | class | ×8 | ×16 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/git.py:32-33` |
+| [`git_text`](#interface-git_text) | function | ×4 | ×14 | Stdout of ``git -C directory *args``. Any failure raises GitError carrying git's stderr (else stdout). | `src/lib/git.py:36-45` |
 | [`run_git`](#interface-run_git) | function | ×3 | ×5 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment. | `src/lib/git.py:16-29` |
 | [`git_ok`](#interface-git_ok) | function | ×2 | ×2 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/git.py:48-54` |
+| [`main_checkout`](#interface-main_checkout) | function | ×2 | ×2 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/git.py:57-69` |
 | [`DEFAULT_TIMEOUT_SECONDS`](#interface-DEFAULT_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/git.py:13` |
-| [`main_checkout`](#interface-main_checkout) | function | ×1 | ×1 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/git.py:57-69` |
 | [`repository_top`](#interface-repository_top) | function | ×1 | ×3 | The top of the work tree holding *directory*, None outside one. | `src/lib/git.py:72-77` |
 
 <a id="interface-GitError"></a>
 
-**`GitError`** · `src/lib/git.py:32-33` · class · ×8 files · ×15 uses
+**`GitError`** · `src/lib/git.py:32-33` · class · ×8 files · ×16 uses
 
 ```python
 class GitError(RuntimeError)
@@ -42,7 +42,7 @@ A git command failed, with git's own message (or the timeout/OS error).
 
 <a id="interface-git_text"></a>
 
-**`git_text`** · `src/lib/git.py:36-45` · function · ×3 files · ×13 uses
+**`git_text`** · `src/lib/git.py:36-45` · function · ×4 files · ×14 uses
 
 ```python
 def git_text(
@@ -79,17 +79,9 @@ def git_ok(directory: Path, *args: str) -> bool
 
 Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe.
 
-<a id="interface-DEFAULT_TIMEOUT_SECONDS"></a>
-
-**`DEFAULT_TIMEOUT_SECONDS`** · `src/lib/git.py:13` · constant · ×1 files · ×1 uses
-
-```python
-DEFAULT_TIMEOUT_SECONDS
-```
-
 <a id="interface-main_checkout"></a>
 
-**`main_checkout`** · `src/lib/git.py:57-69` · function · ×1 files · ×1 uses
+**`main_checkout`** · `src/lib/git.py:57-69` · function · ×2 files · ×2 uses
 
 ```python
 def main_checkout(directory: Path) -> Path | None
@@ -99,6 +91,14 @@ The primary checkout of the repository whose work tree holds *directory*, None o
 
 - A linked worktree maps to the clone it branched off, so every worktree of a repository shares one answer
 - A repository without a `.git` folder (bare clone, separate git dir) has no primary checkout: its own top answers
+
+<a id="interface-DEFAULT_TIMEOUT_SECONDS"></a>
+
+**`DEFAULT_TIMEOUT_SECONDS`** · `src/lib/git.py:13` · constant · ×1 files · ×1 uses
+
+```python
+DEFAULT_TIMEOUT_SECONDS
+```
 
 <a id="interface-repository_top"></a>
 
