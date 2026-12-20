@@ -187,6 +187,14 @@ describe("ThreadTranscript UI parts", () => {
     expect(screen.queryByRole("status")).toBeNull()
   })
 
+  it("nests question and answer text the way the turn actions need to sit on their last line", () => {
+    // chat-ui turn.css places the actions on the last line only for a markdown root inside the content's last child
+    const { container } = render(<ThreadTranscript transcript={transcriptOf(history(1))} fileLinks={fileLinks} />)
+    const contents = [...container.querySelectorAll(".gc-turn-content")]
+    expect(contents.length).toBe(2)
+    for (const content of contents) expect(content.querySelector(":scope > :last-child [data-markdown-root]")).not.toBeNull()
+  })
+
   it("shows a part without a renderer as its content", () => {
     render(<ThreadTranscript transcript={transcriptOf([...history(1), part("unknown-tool", "plain words")])} fileLinks={fileLinks} />)
     expect(screen.getByText("plain words")).toBeTruthy()

@@ -290,7 +290,8 @@ interface ItemContext {
 
 function renderItem(item: ThreadItem, { live, fileLinks, openFile }: ItemContext): ReactNode {
   switch (item.kind) {
-    case "assistant": return <LaTeXMarkdown key={item.itemId} content={item.text} streaming={live} fileLinks={fileLinks} />
+    // The wrapper lets the turn's actions sit on the answer's last line (chat-ui turn.css matches a markdown root inside the content's last child)
+    case "assistant": return <div key={item.itemId} className="contents"><LaTeXMarkdown content={item.text} streaming={live} fileLinks={fileLinks} /></div>
     case "reasoning": return <ReasoningFold key={item.itemId} text={item.text} />
     case "toolCall": {
       const call = toolCallOf(item)
@@ -395,7 +396,7 @@ const ThreadTurnBody = memo(function ThreadTurnBody({ turn, streaming, fileLinks
     <>
       {prompt && (
         <TurnQuestion text={prompt.text} live={live} onCollapse={onCollapse} onEdit={edit}>
-          <LaTeXMarkdown content={prompt.text} fileLinks={fileLinks} />
+          <div className="contents"><LaTeXMarkdown content={prompt.text} fileLinks={fileLinks} /></div>
           {prompt.contextLabels.length > 0 && <p className="my-1 text-xs text-ink-faint">{prompt.contextLabels.join(" · ")}</p>}
           <ItemImages attachments={imageAttachments(prompt.images, "image")} />
         </TurnQuestion>
