@@ -670,14 +670,20 @@ def _is_session_match(session: ImportableSession, archived: bool | None, cwd: st
 def _importable(
     roots: tuple[Path, ...], imports: ThreadImports, owners: ThreadOwners
 ) -> list[pi_session_files.SessionListing]:
-    """Files no import records and no thread owns: the engine keeps a thread's own session (its id the thread's) in the
-    interactive roots, so an archived thread's file would list as a new session and importing it copy the thread."""
+    """The user's own session files that are no thread yet: a session shows either as its file or as its thread.
+
+    Left out: files an import records (their thread shows), files whose id is a thread's, and the engine's copies of
+    imported sessions (`imported_from` set). A copy outlives its thread and may belong to another backend's user, so
+    neither the import record nor the owner list catches every copy; listing one would import a thread's copy.
+    """
     recorded_paths = imports.recorded_paths()
     thread_ids = owners.registered()
     return [
         listing
         for listing in pi_session_files.list_sessions(roots)
-        if listing.path not in recorded_paths and listing.header.session_id not in thread_ids
+        if listing.path not in recorded_paths
+        and listing.header.session_id not in thread_ids
+        and listing.header.imported_from is None
     ]
 
 

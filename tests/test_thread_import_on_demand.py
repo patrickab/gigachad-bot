@@ -22,8 +22,16 @@ pytestmark = pytest.mark.usefixtures("clean_database")
 ENGINE_THREAD = "engine-thread"
 
 
-def _write_session(path: Path, session_id: str, *entries: dict[str, Any], title_line: str | None = None) -> Path:
+def _write_session(
+    path: Path,
+    session_id: str,
+    *entries: dict[str, Any],
+    title_line: str | None = None,
+    imported_from: str | None = None,
+) -> Path:
     header = {"type": "session", "version": 3, "id": session_id, "timestamp": "2026-01-01T10:00:00Z", "cwd": "/repo"}
+    if imported_from is not None:
+        header["importedFrom"] = imported_from
     lines = [] if title_line is None else [{"type": "title", "v": 1, "title": title_line}]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(json.dumps(line) + "\n" for line in (*lines, header, *entries)))
@@ -105,6 +113,8 @@ def test_importable_lists_only_unrecorded_interactive_files(fake, client, roots,
     # The engine's own file of a thread (archived ones included) is that thread, never a session to import
     _write_session(live / "f_engine.jsonl", "done")
     _write_session(live / "g_other_user.jsonl", "foreign")
+    # The engine's copy of an imported session outlives its thread and may be another backend's: never listed
+    _write_session(live / "h_engine_copy.jsonl", "copy", imported_from=str(live / "a_live.jsonl"))
     ThreadOwners(postgres_pool, create_user(postgres_pool)).register("foreign")
     ThreadOwners(postgres_pool, user).register("done")
     ThreadImports(postgres_pool).record(ImportedThread("done", "pi", recorded_file, True, None))

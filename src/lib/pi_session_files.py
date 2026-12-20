@@ -57,13 +57,18 @@ SessionSource = Literal["pi", "omp"]
 
 @dataclass(frozen=True)
 class SessionHeader:
-    """A session file's header line; `title` only where OMP stores one."""
+    """A session file's header line; `title` only where OMP stores one.
+
+    `imported_from` is set on the engine's own copy of an imported session (harness-bridge `importNative` names the
+    original there): that copy is a thread's file, never a session of the user's.
+    """
 
     session_id: str
     cwd: str
     timestamp: str
     source: SessionSource
     title: str | None
+    imported_from: str | None = None
 
 
 @dataclass(frozen=True)
@@ -403,6 +408,7 @@ def _header_from_line(line: dict[str, JsonValue], title_line_title: str | None) 
         timestamp=str(line.get("timestamp", "")),
         source="omp" if is_omp else "pi",
         title=_string_or_none(line.get("title")) or title_line_title,
+        imported_from=_string_or_none(line.get("importedFrom")),
     )
 
 
