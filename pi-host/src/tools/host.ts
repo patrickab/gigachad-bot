@@ -12,6 +12,8 @@
  * - Bound tokens persist in `$GIGACHAD_TOOLS_STATE_DIR/tool-server.json` (default pi-host's state dir), so threads keep their tools across restarts
  * - A UI-only part goes to the backend for a gigachad thread; the backend's 404 marks a session that is none (a
  *   terminal Pi's, whose kit event stream already holds tool-result parts), and the part is dropped
+ * - Every status line and notice a tool sets or raises goes to the backend's thread items route verbatim (origin
+ *   included), a 404 dropped the same way (contract thread-features-seams, "pi-host -> backend")
  * - Role secret restriction: a sidecar `roles/<role>.secrets` lists the names it may use, one per line; no sidecar,
  *   or role `supervisor`: every allow-listed name
  * - No secret value, and no handle (a model may pass a value where a handle belongs), enters a log or error message
@@ -20,7 +22,7 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { EngineError, type Cursor, type Engine, type SessionId, type SessionSummary } from "harness-bridge";
-import { createToolServer, type Tool, type ToolServer, type UiOnlyPart } from "harness-bridge/tools";
+import { createToolServer, type ThreadItemPart, type Tool, type ToolServer, type UiOnlyPart } from "harness-bridge/tools";
 import { ROLES_DIRECTORY } from "../engine/roleDefinition.ts";
 import { BackendError, createBackendClient, SecretValues, type BackendClient, type ThreadUiPart } from "./backend.ts";
 import type { KnownSession, SecretStore, ToolDeps, ToolFactory } from "./deps.ts";
@@ -79,6 +81,10 @@ export async function startToolHost({
       if (!server) throw new Error("the tool server is not started yet");
       return server.wake(session, line);
     },
+    status: (session, key, text) => {
+      if (!server) throw new Error("the tool server is not started yet");
+      server.status(session, key, text);
+    },
     publishUiOnly: (part) => publishUiPart(backend, { ...part, callId: `background-${randomUUID()}`, at: new Date().toISOString() }),
     secrets: secretStore(backend, secretValues, rolesDirectory),
   };
@@ -92,6 +98,7 @@ export async function startToolHost({
     statePath,
     fixedTokens,
     onUiOnly: (part: UiOnlyPart) => void publishUiPart(backend, part).catch(logPublishFailure(part)),
+    onThreadItem: (part: ThreadItemPart) => void publishThreadItem(backend, part).catch(logThreadItemFailure(part)),
   });
   const started = server;
   return {
@@ -130,8 +137,17 @@ async function listSessions(engine: Engine): Promise<KnownSession[]> {
 
 /** Hand a part to the backend; a session the backend does not know is no gigachad thread, so its part is dropped. */
 async function publishUiPart(backend: BackendClient, part: ThreadUiPart): Promise<void> {
+  await ignoringUnknownThread(backend.publishUiPart(part.session, part));
+}
+
+/** Hand a tool's status line or notice to the backend; dropped, like a UI-only part, for a session that is no thread. */
+async function publishThreadItem(backend: BackendClient, { session, at, item }: ThreadItemPart): Promise<void> {
+  await ignoringUnknownThread(backend.publishThreadItem(session, { at, item }));
+}
+
+async function ignoringUnknownThread(published: Promise<void>): Promise<void> {
   try {
-    await backend.publishUiPart(part.session, part);
+    await published;
   } catch (error) {
     if (error instanceof BackendError && error.status === NOT_FOUND) return;
     throw error;
@@ -140,6 +156,10 @@ async function publishUiPart(backend: BackendClient, part: ThreadUiPart): Promis
 
 function logPublishFailure(part: UiOnlyPart): (error: unknown) => void {
   return (error) => console.error(`pi-host: UI-only part of ${part.tool} for session ${part.session} lost: ${String(error)}`);
+}
+
+function logThreadItemFailure(part: ThreadItemPart): (error: unknown) => void {
+  return (error) => console.error(`pi-host: ${part.item.type} item for session ${part.session} lost: ${String(error)}`);
 }
 
 function secretStore(backend: BackendClient, secretValues: SecretValues, rolesDirectory: string): SecretStore {

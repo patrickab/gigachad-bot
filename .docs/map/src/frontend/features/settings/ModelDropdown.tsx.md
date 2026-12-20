@@ -28,12 +28,23 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelDropdown`](#interface-ModelDropdown) | function | ×3 | ×7 |  | `src/frontend/features/settings/ModelDropdown.tsx:67-112` |
+| [`HarnessChoice`](#interface-HarnessChoice) | interface | ×3 | ×11 | An agent thread's harness and the harnesses it may switch to. | `src/frontend/features/settings/ModelDropdown.tsx:16-20` |
+| [`ModelDropdown`](#interface-ModelDropdown) | function | ×3 | ×7 |  | `src/frontend/features/settings/ModelDropdown.tsx:79-125` |
+
+<a id="interface-HarnessChoice"></a>
+
+**`HarnessChoice`** · `src/frontend/features/settings/ModelDropdown.tsx:16-20` · interface · ×3 files · ×11 uses
+
+```tsx
+export interface HarnessChoice
+```
+
+An agent thread's harness and the harnesses it may switch to.
 
 <a id="interface-ModelDropdown"></a>
 
-**`ModelDropdown`** · `src/frontend/features/settings/ModelDropdown.tsx:67-112` · function · ×3 files · ×7 uses
+**`ModelDropdown`** · `src/frontend/features/settings/ModelDropdown.tsx:79-125` · function · ×3 files · ×7 uses
 
 ```tsx
-export function ModelDropdown({ models, pickModels, loadError, selectedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, placement = "above", chatColumn }: ModelDropdownProps)
+export function ModelDropdown({ models, pickModels, loadError, selectedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, placement = "above", chatColumn, settingsView, harnessChoice }: ModelDropdownProps)
 ```

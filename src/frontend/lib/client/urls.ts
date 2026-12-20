@@ -86,6 +86,11 @@ export function threadsSocketUrl(): string {
   return apiWsUrl("/threads/ws")
 }
 
+/** WebSocket streaming one thread's browser and taking the owner's input, see `backend/routes/threads.py`. */
+export function threadBrowserUrl(threadId: string): string {
+  return apiWsUrl(`/threads/${encodeURIComponent(threadId)}/browser`)
+}
+
 /** WebSocket that pushes the changes of watched disk files, see `backend/routes/file_watch.py`. */
 export function fileWatchUrl(): string {
   return apiWsUrl("/files/watch")

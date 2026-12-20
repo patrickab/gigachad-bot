@@ -103,6 +103,12 @@ class ThreadOwners:
             ).fetchall()
         return [row[0] for row in rows]
 
+    def registered(self) -> set[str]:
+        """Every registered thread id, of every user: an engine thread's own session file carries its id."""
+        with self._pool.connection() as connection:
+            rows = connection.execute("SELECT thread_id FROM agent_threads").fetchall()
+        return {row[0] for row in rows}
+
     def forget(self, thread_id: str) -> None:
         """Drop the user's ownership record after the thread is deleted."""
         with self._pool.connection() as connection:

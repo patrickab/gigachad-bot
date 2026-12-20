@@ -12,17 +12,18 @@ True for a plain JSON object (not null, not an array).
 - [`pi-host/src/engine/roleDefinition.ts`](engine/roleDefinition.ts.md)
 - [`pi-host/src/gateway/usage.ts`](gateway/usage.ts.md)
 - [`pi-host/src/tools/backend.ts`](tools/backend.ts.md)
+- [`pi-host/src/tools/browserStream.ts`](tools/browserStream.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isRecord`](#interface-isRecord) | function | ×3 | ×11 | True for a plain JSON object (not null, not an array). | `pi-host/src/json.ts:2-4` |
+| [`isRecord`](#interface-isRecord) | function | ×4 | ×12 | True for a plain JSON object (not null, not an array). | `pi-host/src/json.ts:2-4` |
 | [`asRecord`](#interface-asRecord) | function | ×1 | ×7 | `value` when it is a plain JSON object, else an empty one. | `pi-host/src/json.ts:7-9` |
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `pi-host/src/json.ts:2-4` · function · ×3 files · ×11 uses
+**`isRecord`** · `pi-host/src/json.ts:2-4` · function · ×4 files · ×12 uses
 
 ```ts
 export function isRecord(value: unknown): value is Record<string, unknown>

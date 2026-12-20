@@ -8,12 +8,16 @@
  *   turn's prompt and answers; a hit not found in the rendered text scrolls to its turn
  * - The thread view's search header is the hit bar (`SearchHitsBar`): next/previous step over the listed hits, wrapping;
  *   clear drops the focus, which removes the paint and the bar
+ * - Enter / Shift+Enter step and Escape clears while the tab is active and a search is set, from the page body or the
+ *   transcript only, never from an input, textarea, select, button or contenteditable element
  * - `seq` is new on every jump, so the transcript scrolls once per jump and not on every render
  */
 import { createElement, useMemo, useRef, useSyncExternalStore } from "react"
 import type { ConversationReveal } from "@/features/conversation/ConversationColumn"
 import { currentRange, scrollToRange, useTextHighlights, type TextFinder, type TextHighlight } from "@/features/conversation/useTextHighlights"
 import type { LiveThreadState, ThreadItem } from "@/lib/client"
+import { useTabActive } from "@/contexts/TabContext"
+import { useEventListener } from "@/hooks/useEventListener"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { SearchHitsBar } from "./PiSearchBar"
 import type { ThreadTranscriptSearch } from "./ThreadTranscript"
@@ -118,6 +122,15 @@ export function locateThreadHit(items: readonly ThreadItem[], hit: ThreadSearchH
   return null
 }
 
+const FIELD_SELECTOR = "input, textarea, select, button, [contenteditable]:not([contenteditable='false'])"
+
+/** Whether a key pressed in `target` belongs to the search: the page body or the transcript, not a field or button. */
+function isSearchKeyTarget(target: EventTarget | null, transcript: HTMLElement | null): boolean {
+  if (!(target instanceof Element)) return true
+  const isInPlace = target === document.body || (transcript?.contains(target) ?? false)
+  return isInPlace && !target.closest(FIELD_SELECTOR)
+}
+
 const selectItems = (state: LiveThreadState) => state.thread.transcript.items
 
 /** The thread view's `search`: jumps to and paints the hit `focusThreadSearchHit` set for `threadId`, with the hit bar as header. */
@@ -138,6 +151,14 @@ export function useThreadSearch(threadId: string): ThreadTranscriptSearch | unde
     current: turnKey === undefined || ordinal === undefined ? null : { value: turnKey, ordinal },
   }), [query, turnKey, ordinal])
   useTextHighlights(scrollRef, highlight)
+  const tabActive = useTabActive()
+  useEventListener("window", "keydown", (event) => {
+    if (!isSearchKeyTarget(event.target, scrollRef.current)) return
+    if (event.key === "Escape") clearThreadSearchHit()
+    else if (event.key === "Enter") stepThreadSearchHit(event.shiftKey ? -1 : 1)
+    else return
+    event.preventDefault()
+  }, { active: tabActive && search !== null })
   const searchSeq = search?.seq
   // Waits for the thread's items: nothing is loaded yet when a pick opens it
   const reveal = useMemo<ConversationReveal | null>(() => (highlight && turnKey !== undefined && searchSeq !== undefined ? {

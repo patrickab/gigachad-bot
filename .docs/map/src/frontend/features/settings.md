@@ -19,7 +19,7 @@
 | [`ReasoningSelector.tsx`](settings/ReasoningSelector.tsx.md)   | The reasoning effort selector and the levels each model accepts. |
 | [`ServerAddress.tsx`](settings/ServerAddress.tsx.md)           | The desktop app's server address (contract desktop-app): the first-start prompt shown instead of the app… |
 | [`SettingsMenu.tsx`](settings/SettingsMenu.tsx.md)             | The sidebar's settings popover: system prompt, Deep Research tuning, display switches, the desktop app's server… |
-| [`ThemeToggle.tsx`](settings/ThemeToggle.tsx.md)               | Light/dark theme toggle, remembered under the theme storage key the layout's startup script reads. |
+| [`ThemeToggle.tsx`](settings/ThemeToggle.tsx.md)               | Light/dark theme toggle: the per-user `theme` setting. |
 | [`useCompactLabel.ts`](settings/useCompactLabel.ts.md)         | ? |
 | [`useModelSettings.tsx`](settings/useModelSettings.tsx.md)     | State of the model admin view, kept for the dropdown's lifetime, and its save error line. |
 
@@ -32,6 +32,7 @@
 - [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
 - [`src/frontend/lib/platform/`](../lib/platform.md)
+- [`src/frontend/lib/settings/`](../lib/settings.md)
 
 ## Imported by
 
@@ -43,20 +44,29 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelDropdown`](settings/ModelDropdown.tsx.md#interface-ModelDropdown) | function | ×3 | ×7 |  | `src/frontend/features/settings/ModelDropdown.tsx:67-112` |
+| [`HarnessChoice`](settings/ModelDropdown.tsx.md#interface-HarnessChoice) | interface | ×3 | ×11 | An agent thread's harness and the harnesses it may switch to. | `src/frontend/features/settings/ModelDropdown.tsx:16-20` |
+| [`ModelDropdown`](settings/ModelDropdown.tsx.md#interface-ModelDropdown) | function | ×3 | ×7 |  | `src/frontend/features/settings/ModelDropdown.tsx:79-125` |
 | [`ReasoningSelector`](settings/ReasoningSelector.tsx.md#interface-ReasoningSelector) | function | ×3 | ×3 |  | `src/frontend/features/settings/ReasoningSelector.tsx:44-60` |
 | [`LazyPiPackageGallery`](settings/LazySettings.ts.md#interface-LazyPiPackageGallery) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:16-19` |
 | [`LazyPromptEditor`](settings/LazySettings.ts.md#interface-LazyPromptEditor) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: these open on demand, a static import would put them in the start page's… | `src/frontend/features/settings/LazySettings.ts:6-9` |
 | [`ServerAddressPrompt`](settings/ServerAddress.tsx.md#interface-ServerAddressPrompt) | function | ×1 | ×1 | Full-window prompt for the server address, shown by the desktop app before it reaches any backend. | `src/frontend/features/settings/ServerAddress.tsx:52-65` |
 | [`SettingsMenu`](settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:71-278` |
-| [`ThemeToggle`](settings/ThemeToggle.tsx.md#interface-ThemeToggle) | function | ×1 | ×5 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-37` |
+| [`ThemeToggle`](settings/ThemeToggle.tsx.md#interface-ThemeToggle) | function | ×1 | ×5 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-32` |
 | [`effectiveReasoningEffort`](settings/ReasoningSelector.tsx.md#interface-effectiveReasoningEffort) | function | ×1 | ×1 | Effort actually used for the model, derived so the stored choice survives model switches. | `src/frontend/features/settings/ReasoningSelector.tsx:38-42` |
 | [`useReasoningLevels`](settings/ReasoningSelector.tsx.md#interface-useReasoningLevels) | function | ×1 | ×1 | Reasoning levels `model` accepts, `[]` when it can't reason, undefined while loading. | `src/frontend/features/settings/ReasoningSelector.tsx:28-30` |
 
-**`ModelDropdown`** · `src/frontend/features/settings/ModelDropdown.tsx:67-112` · function · ×3 files · ×7 uses
+**`HarnessChoice`** · `src/frontend/features/settings/ModelDropdown.tsx:16-20` · interface · ×3 files · ×11 uses
 
 ```tsx
-export function ModelDropdown({ models, pickModels, loadError, selectedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, placement = "above", chatColumn }: ModelDropdownProps)
+export interface HarnessChoice
+```
+
+An agent thread's harness and the harnesses it may switch to.
+
+**`ModelDropdown`** · `src/frontend/features/settings/ModelDropdown.tsx:79-125` · function · ×3 files · ×7 uses
+
+```tsx
+export function ModelDropdown({ models, pickModels, loadError, selectedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, placement = "above", chatColumn, settingsView, harnessChoice }: ModelDropdownProps)
 ```
 
 **`ReasoningSelector`** · `src/frontend/features/settings/ReasoningSelector.tsx:44-60` · function · ×3 files · ×3 uses
@@ -101,7 +111,7 @@ export function SettingsMenu({
 }: SettingsMenuProps)
 ```
 
-**`ThemeToggle`** · `src/frontend/features/settings/ThemeToggle.tsx:10-37` · function · ×1 files · ×5 uses
+**`ThemeToggle`** · `src/frontend/features/settings/ThemeToggle.tsx:10-32` · function · ×1 files · ×5 uses
 
 ```tsx
 export function ThemeToggle()

@@ -9,6 +9,7 @@
 ## Imports
 
 - [`src/frontend/hooks/useStoredString.ts`](../../../hooks/useStoredString.ts.md)
+- [`src/frontend/lib/storage.ts`](../../../lib/storage.ts.md)
 
 ## Imported by
 
@@ -23,13 +24,13 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFileTree`](#interface-useFileTree) | function | ×3 | ×3 | Share persisted expansion across mounted tabs without activating their contents. | `src/frontend/components/ui/file-tree/useFileTree.ts:24-48` |
-| [`usePathTree`](#interface-usePathTree) | function | ×3 | ×3 | Unpersisted expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents. | `src/frontend/components/ui/file-tree/useFileTree.ts:51-64` |
-| [`FileBranchController`](#interface-FileBranchController) | interface | ×1 | ×2 |  | `src/frontend/components/ui/file-tree/useFileTree.ts:6-12` |
+| [`useFileTree`](#interface-useFileTree) | function | ×3 | ×3 | Share persisted expansion across mounted tabs without activating their contents. | `src/frontend/components/ui/file-tree/useFileTree.ts:25-49` |
+| [`usePathTree`](#interface-usePathTree) | function | ×3 | ×3 | Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents. With… | `src/frontend/components/ui/file-tree/useFileTree.ts:64-84` |
+| [`FileBranchController`](#interface-FileBranchController) | interface | ×1 | ×2 |  | `src/frontend/components/ui/file-tree/useFileTree.ts:7-13` |
 
 <a id="interface-useFileTree"></a>
 
-**`useFileTree`** · `src/frontend/components/ui/file-tree/useFileTree.ts:24-48` · function · ×3 files · ×3 uses
+**`useFileTree`** · `src/frontend/components/ui/file-tree/useFileTree.ts:25-49` · function · ×3 files · ×3 uses
 
 ```ts
 export function useFileTree({ storageKey, defaultExpanded = [] }: { storageKey?: string; defaultExpanded?: readonly string[] } = {}): FileBranchController
@@ -39,17 +40,18 @@ Share persisted expansion across mounted tabs without activating their contents.
 
 <a id="interface-usePathTree"></a>
 
-**`usePathTree`** · `src/frontend/components/ui/file-tree/useFileTree.ts:51-64` · function · ×3 files · ×3 uses
+**`usePathTree`** · `src/frontend/components/ui/file-tree/useFileTree.ts:64-84` · function · ×3 files · ×3 uses
 
 ```ts
-export function usePathTree(): FileBranchController
+export function usePathTree(storageKey?: string): FileBranchController
 ```
 
-Unpersisted expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents.
+Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents.
+With `storageKey` the open folders are kept in `localStorage` (a device setting, `lib/settings/deviceSettings.ts`).
 
 <a id="interface-FileBranchController"></a>
 
-**`FileBranchController`** · `src/frontend/components/ui/file-tree/useFileTree.ts:6-12` · interface · ×1 files · ×2 uses
+**`FileBranchController`** · `src/frontend/components/ui/file-tree/useFileTree.ts:7-13` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface FileBranchController

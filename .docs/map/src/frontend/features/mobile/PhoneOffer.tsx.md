@@ -9,6 +9,7 @@ The desktop root page's offer of the phone UI: a bottom banner linking to `/m`, 
 ## Imports
 
 - [`src/frontend/features/mobile/routes.ts`](routes.ts.md)
+- [`src/frontend/lib/settings/deviceSettings.ts`](../../lib/settings/deviceSettings.ts.md)
 
 ## Imported by
 
@@ -18,11 +19,11 @@ The desktop root page's offer of the phone UI: a bottom banner linking to `/m`, 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PhoneOffer`](#interface-PhoneOffer) | function | ×1 | ×1 | Banner offering the phone UI on phone-sized screens, until dismissed. | `src/frontend/features/mobile/PhoneOffer.tsx:30-56` |
+| [`PhoneOffer`](#interface-PhoneOffer) | function | ×1 | ×1 | Banner offering the phone UI on phone-sized screens, until dismissed. | `src/frontend/features/mobile/PhoneOffer.tsx:26-51` |
 
 <a id="interface-PhoneOffer"></a>
 
-**`PhoneOffer`** · `src/frontend/features/mobile/PhoneOffer.tsx:30-56` · function · ×1 files · ×1 uses
+**`PhoneOffer`** · `src/frontend/features/mobile/PhoneOffer.tsx:26-51` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PhoneOffer()

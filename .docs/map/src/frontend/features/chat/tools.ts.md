@@ -24,7 +24,7 @@
 | --- | --- | --- | --- | --- | --- |
 | [`availableTools`](#interface-availableTools) | function | ×2 | ×2 | The tools a login may enable: host-only tools need host access. | `src/frontend/features/chat/tools.ts:33-35` |
 | [`toolDisplay`](#interface-toolDisplay) | function | ×2 | ×2 | Icon and card label of a saved call's tool. Unknown saved names keep the raw name and a neutral icon. | `src/frontend/features/chat/tools.ts:43-46` |
-| [`TOOLS`](#interface-TOOLS) | constant | ×1 | ×4 | The one place tool labels, icons and defaults live: composer, tool card and mode label all read this table, in this… | `src/frontend/features/chat/tools.ts:20-30` |
+| [`TOOLS`](#interface-TOOLS) | constant | ×1 | ×3 | The one place tool labels, icons and defaults live: composer, tool card and mode label all read this table, in this… | `src/frontend/features/chat/tools.ts:20-30` |
 
 <a id="interface-availableTools"></a>
 
@@ -48,7 +48,7 @@ Icon and card label of a saved call's tool. Unknown saved names keep the raw nam
 
 <a id="interface-TOOLS"></a>
 
-**`TOOLS`** · `src/frontend/features/chat/tools.ts:20-30` · constant · ×1 files · ×4 uses
+**`TOOLS`** · `src/frontend/features/chat/tools.ts:20-30` · constant · ×1 files · ×3 uses
 
 ```ts
 export const TOOLS: readonly ToolMeta[]

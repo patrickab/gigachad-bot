@@ -50,7 +50,6 @@ normal chats, LearnHarness -> gateway
 | Extension | Use |
 |---|---|
 | `files` (`pi-extensions/files.ts`) | `/files` picks a file the branch edited or wrote. In a thread it sends the custom message `open-file` (`details.path`), which reaches the thread as a `pi.custom/open-file` item; the thread view opens the file in the tab's file panel when the item arrives live and shows a row that opens it again. In the TUI it hands the terminal to `$EDITOR` |
-| `context-usage` (`~/.pi/agent/extensions/context-usage/`) | Characters per context part next to Pi's tokens, as the `context_usage` widget; it reaches the thread as a `pi.widget/*` item, the context readout opens the breakdown (`ContextUsagePopover`) |
 | Video paste (`~/.pi/agent/extensions/video-paste.ts`) | Turns an `@…/pastes/<video>` mention into frames picked at scene changes (ffmpeg) plus metadata and emits a `video-preview` custom message; the file arrives through `POST /api/pi/pastes` |
 | `pi-usage-meters` | pi-host depends on it (pinned, not installed in Pi). pi-host calls `GET /api/oauth/usage` itself with the core's `tokenFor`/`getJson` and maps `limits[]` to the backend's report shape: session -> `5h`, weekly -> `7d`, a model-scoped weekly limit keeps its model label. One process-wide cache; the backend keeps its stale-report fallback (429s carry no numbers) |
 | JS tool | Pi's built-in `codemode` package (`defaultTools`) |

@@ -1,11 +1,14 @@
 // The engine-neutral thread model every agent view renders (contract thread-view): features import thread types from here,
 // never harness-bridge's wire types directly. `transcript.ts` builds these from the wire items of `lib/domain/threads.ts`.
-import type { Checkpoint, ContextUsage, DialogRequest, Json, SecretRequest, ThreadImage, ThreadItem, ThreadStatus, TurnId, UiPart } from "@/lib/domain/threads"
+import type {
+  Checkpoint, ContextUsage, DialogRequest, Json, PendingMessage, SecretRequest, ThreadImage, ThreadItem, ThreadStatus, ToolStatusLine,
+  TurnId, UiPart,
+} from "@/lib/domain/threads"
 
 export type {
-  Capability, Checkpoint, CheckpointId, ContextUsage, Cursor, Harness, HarnessUsage, ImportedFrom, Json, Model, ModelRef, OutgoingImage,
-  SendMode, ThinkingLevel, ThreadCommand, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadStatus, ThreadSummary,
-  ThreadUsage, ToolResult, UiPart, UsageMeter,
+  Capability, Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Cursor, Harness, HarnessUsage, ImportedFrom, Json, Model, ModelRef,
+  NoticeAction, NoticeLevel, OutgoingImage, PendingMessage, SendMode, ThinkingLevel, ThreadCommand, ThreadContextFold, ThreadId, ThreadImage, ThreadItem,
+  ThreadSearchResult, ThreadStatus, ThreadSummary, ThreadUsage, ToolResult, ToolStatusLine, TurnId, UiPart, UsageMeter,
 } from "@/lib/domain/threads"
 
 /** An open request for the user's answer: a secret request or an extension dialog (select, confirm, input). */
@@ -34,6 +37,19 @@ export interface ThreadState {
   itemTimes: ReadonlyMap<string, string>
   /** The thread's UI-only parts, oldest first; `transcript.items` holds them as `uiPart` items. */
   uiParts: UiPart[]
+  /** Status line key -> text, from engine `status` items and tool-server lines; a cleared line is absent. */
+  statusLines: Record<string, string>
+  /** Per key the latest engine `status` item, `text` null once cleared; `statusLines` is derived from it and `toolStatusLines`. */
+  engineStatusLines: ReadonlyMap<string, TimedStatusText>
+  /** The tool-server status lines of the last `/tool-status` read. */
+  toolStatusLines: ToolStatusLine[]
+  /** Messages waiting for delivery, oldest first. */
+  pending: PendingMessage[]
+}
+
+export interface TimedStatusText {
+  text: string | null
+  at: string
 }
 
 export interface ToolCallPair {

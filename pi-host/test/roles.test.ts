@@ -35,7 +35,7 @@ async function workspaceWithGuide(): Promise<string> {
 /** A tool server named like pi-host's whose grants hold a fixed MCP entry; nothing listens. */
 function fakeToolServer(): ToolServer {
   const grant = { mcpServer: { name: "gigachad", url: "http://127.0.0.1:1/mcp" }, bind: async () => {}, revoke: async () => {} };
-  return { name: "gigachad", url: "http://127.0.0.1:1", issue: () => grant, revoke: async () => {}, wake: async () => {}, close: async () => {} };
+  return { name: "gigachad", url: "http://127.0.0.1:1", issue: () => grant, revoke: async () => {}, wake: async () => {}, status: () => {}, notice: () => {}, close: async () => {} };
 }
 
 describe("role files", () => {
@@ -56,6 +56,12 @@ describe("role files", () => {
     expect(extensionPaths).toContain(GATEWAY_EXTENSION);
   });
 
+  test("coding drives its browser through gigachad's browser tool, not t3's server browser", async () => {
+    const role = await loadRole(join(ROLES_DIR, "coding.role.md"));
+    expect(role.serverTools.gigachad).toContain("browser");
+    expect(role.mcpServers).toEqual([]);
+  });
+
   test.each(WORKBENCH_KINDS)("workbench-%s is role coding plus its kind's prompt", async (kind) => {
     const coding = await loadRole(join(ROLES_DIR, "coding.role.md"));
     const workbench = await loadRole(join(ROLES_DIR, `workbench-${kind}.role.md`));
@@ -65,6 +71,8 @@ describe("role files", () => {
     expect(workbench.name).toBe(`workbench-${kind}`);
     expect(workbench.defaults).toEqual(coding.defaults);
     expect(workbench.tools).toEqual(coding.tools);
+    expect(workbench.serverTools).toEqual(coding.serverTools);
+    expect(workbench.mcpServers).toEqual(coding.mcpServers);
     expect(workbench.skills).toEqual(coding.skills);
     expect(workbench.harnessExtras).toEqual(coding.harnessExtras);
     expect(workbench.harnessContextFiles).toEqual(coding.harnessContextFiles);

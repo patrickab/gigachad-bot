@@ -53,14 +53,16 @@ export const metadata: Metadata = {
   },
 }
 
-// Runs before hydration so the saved theme and glass mode apply without a flash. Default is dark, without glass.
+// Runs before hydration so the user's theme and glass mode apply without a flash. Default is dark, without glass.
+// - Reads the per-user settings cached in the browser (lib/settings/userSettings.ts); the keys before that, on a browser without the cache
 const THEME_SCRIPT = `
   (function() {
     try {
-      var stored = localStorage.getItem('theme')
-      var theme = stored === 'light' ? 'light' : 'dark'
-      document.documentElement.classList.toggle('light', theme === 'light')
-      document.documentElement.classList.toggle('glass', localStorage.getItem('glass') === 'on')
+      var cached = JSON.parse(localStorage.getItem('user-settings') || 'null')
+      var light = cached ? cached.theme === 'light' : localStorage.getItem('theme') === 'light'
+      var glass = cached ? cached.glass === true : localStorage.getItem('glass') === 'on'
+      document.documentElement.classList.toggle('light', light)
+      document.documentElement.classList.toggle('glass', glass)
     } catch(e) {
       document.documentElement.classList.toggle('light', false)
     }

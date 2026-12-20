@@ -1,0 +1,233 @@
+// Per-user settings: the one registry of settings that follow the user to every device, stored on the server (`/api/settings`).
+// - Consumes `fetchUserSettings`/`updateUserSettings`; provides `useUserSetting`, `setUserSetting`, `loadUserSettings`
+// - The server keeps only what the user changed; the defaults live here, in `USER_SETTING_DEFAULTS`
+// - A copy is cached in the browser ("user-settings") so the layout's startup script applies theme and glass before the first paint
+// - Settings that belong to one device (widths, open folders) live in `deviceSettings.ts`, not here
+"use client"
+
+import { useSyncExternalStore } from "react"
+import { fetchUserSettings, updateUserSettings, type UserSettingsData } from "@/lib/client"
+import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
+
+type Stored<K extends keyof UserSettingsData> = NonNullable<UserSettingsData[K]>
+
+/** Every per-user setting with the value it has for the user. */
+export interface UserSettings {
+  theme: Stored<"theme">
+  glass: boolean
+  animated_background: boolean
+  /** Edit text documents in Neovim, where the platform and backend offer it. */
+  neovim: boolean
+  /** The harness and model a new thread starts on; null is Pi on the chat's own model. */
+  launch_model: Stored<"launch_model"> | null
+  /** Per proprietary harness, the model ids its pick list keeps; absent offers every model. */
+  harness_models: Stored<"harness_models">
+  /** The chat tools last enabled and the tools known then; null keeps each tool's default. */
+  enabled_tools: Stored<"enabled_tools"> | null
+  diff_layout: Stored<"diff_layout">
+  plan_tree_view: Stored<"plan_tree_view">
+  factory_panel_tab: Stored<"factory_panel_tab">
+}
+
+export type UserSettingName = keyof UserSettings
+
+export const USER_SETTING_DEFAULTS: UserSettings = {
+  theme: "dark",
+  glass: false,
+  animated_background: true,
+  neovim: false,
+  launch_model: null,
+  harness_models: {},
+  enabled_tools: null,
+  diff_layout: "auto",
+  plan_tree_view: "figures",
+  factory_panel_tab: "plans",
+}
+
+/** Browser key of the cached copy; `app/layout.tsx` reads it before hydration. */
+export const USER_SETTINGS_CACHE_KEY = "user-settings"
+
+interface State {
+  /** What the user changed, as last known: the cache, then the server's answer. */
+  stored: UserSettingsData
+  /** A value is known: from the cache or the server. */
+  ready: boolean
+}
+
+let state: State | null = null
+/** Settings imported from the browser keys used before settings moved to the server, sent on the first load. */
+let legacyImport: UserSettingsData | null = null
+/** Names changed while a load is in flight: the load must not overwrite them. */
+const changedDuringLoad = new Set<keyof UserSettingsData>()
+let loading: Promise<void> | null = null
+const listeners = new Set<() => void>()
+
+const SERVER_STATE: State = { stored: {}, ready: false }
+
+function current(): State {
+  if (state) return state
+  const cached = readCache()
+  if (cached) {
+    state = { stored: cached, ready: true }
+  } else {
+    legacyImport = readLegacySettings()
+    state = { stored: legacyImport, ready: false }
+  }
+  return state
+}
+
+function readCache(): UserSettingsData | null {
+  try {
+    const parsed: unknown = JSON.parse(readStorage(USER_SETTINGS_CACHE_KEY) ?? "null")
+    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? parsed as UserSettingsData : null
+  } catch {
+    return null
+  }
+}
+
+function commit(next: State) {
+  const previous = state
+  state = next
+  writeStorage(USER_SETTINGS_CACHE_KEY, JSON.stringify(next.stored))
+  applyToDocument(previous?.stored, next.stored)
+  listeners.forEach((listener) => listener())
+}
+
+function effective<K extends UserSettingName>(stored: UserSettingsData, name: K): UserSettings[K] {
+  return (stored[name] ?? USER_SETTING_DEFAULTS[name]) as UserSettings[K]
+}
+
+/** Theme and glass are classes on `<html>` (globals.css); the startup script sets them first from the cache. */
+function applyToDocument(previous: UserSettingsData | undefined, next: UserSettingsData) {
+  if (typeof document === "undefined") return
+  const root = document.documentElement
+  if (!previous || effective(previous, "theme") !== effective(next, "theme")) root.classList.toggle("light", effective(next, "theme") === "light")
+  if (!previous || effective(previous, "glass") !== effective(next, "glass")) root.classList.toggle("glass", effective(next, "glass"))
+}
+
+/** Reads the user's settings from the server, once per call; the first call also uploads settings kept by older versions in this browser. */
+export function loadUserSettings(): Promise<void> {
+  current()
+  loading ??= (async () => {
+    changedDuringLoad.clear()
+    try {
+      let server = await fetchUserSettings()
+      const imported = legacyImport && unsetIn(server, legacyImport)
+      if (imported) server = await updateUserSettings(imported)
+      if (legacyImport) removeLegacySettings()
+      legacyImport = null
+      const local = current().stored
+      const kept = Object.fromEntries([...changedDuringLoad].map((name) => [name, local[name]]))
+      commit({ stored: { ...server, ...kept }, ready: true })
+    } finally {
+      loading = null
+    }
+  })()
+  return loading
+}
+
+/** Changes one setting for the user: shown at once, stored on the server; a failed store reloads the server's value. */
+export function setUserSetting<K extends UserSettingName>(name: K, value: UserSettings[K]) {
+  const { stored, ready } = current()
+  if (loading) changedDuringLoad.add(name)
+  commit({ stored: { ...stored, [name]: value }, ready })
+  Promise.resolve()
+    .then(() => updateUserSettings({ [name]: value }))
+    .catch(() => { void loadUserSettings().catch(() => {}) })
+}
+
+/** Forgets the in-memory copy: the next read starts again from the browser's cache. Tests call it between cases. */
+export function resetUserSettings() {
+  state = null
+  legacyImport = null
+  loading = null
+  changedDuringLoad.clear()
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
+/** One setting's value for the user and its setter; re-renders when it changes. */
+export function useUserSetting<K extends UserSettingName>(name: K): [UserSettings[K], (value: UserSettings[K]) => void] {
+  const value = useSyncExternalStore(subscribe, () => effective(current().stored, name), () => USER_SETTING_DEFAULTS[name])
+  return [value, (next) => setUserSetting(name, next)]
+}
+
+/** A value is known, from this browser's cache or the server; false only on a browser's first visit until the load answers. */
+export function useUserSettingsReady(): boolean {
+  return useSyncExternalStore(subscribe, () => current().ready, () => SERVER_STATE.ready)
+}
+
+function unsetIn(server: UserSettingsData, local: UserSettingsData): UserSettingsData | null {
+  const missing = Object.fromEntries(Object.entries(local).filter(([name]) => server[name as keyof UserSettingsData] == null))
+  return Object.keys(missing).length > 0 ? missing : null
+}
+
+// Browser keys of settings that older versions kept per device. Read once on a browser without the cache, then removed.
+const LEGACY_KEYS = {
+  theme: "theme",
+  glass: "glass",
+  neovim: "neovim",
+  launch_model: "launch-harness",
+  enabled_tools: "gigachad-enabled-tools",
+  diff_layout: "diff-layout",
+  plan_tree_view: "gigachad.planTree.view",
+  factory_panel_tab: "factory-panel-tab",
+} as const
+const LEGACY_HARNESS_MODELS_PREFIX = "harness-models:"
+
+function legacyKeys(): string[] {
+  try {
+    return Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index) ?? "")
+  } catch {
+    return []
+  }
+}
+
+function parseJson(raw: string | null): unknown {
+  try {
+    return JSON.parse(raw ?? "null")
+  } catch {
+    return null
+  }
+}
+
+const isStrings = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string")
+
+function readLegacySettings(): UserSettingsData {
+  if (typeof window === "undefined") return {}
+  const read = (name: keyof typeof LEGACY_KEYS) => readStorage(LEGACY_KEYS[name])
+  const settings: UserSettingsData = {}
+  const theme = read("theme")
+  if (theme === "light" || theme === "dark") settings.theme = theme
+  const glass = read("glass")
+  if (glass === "on" || glass === "off") settings.glass = glass === "on"
+  const neovim = read("neovim")
+  if (neovim === "true" || neovim === "false") settings.neovim = neovim === "true"
+  const launch = parseJson(read("launch_model")) as Record<string, unknown> | null
+  if (launch && typeof launch.harness === "string" && typeof launch.model === "string") {
+    settings.launch_model = { harness: launch.harness, model: launch.model, thinking: typeof launch.thinking === "string" ? launch.thinking : null }
+  }
+  const tools = parseJson(read("enabled_tools")) as Record<string, unknown> | null
+  if (isStrings(tools)) settings.enabled_tools = { enabled: tools, known: tools }
+  else if (tools && isStrings(tools.enabled) && isStrings(tools.known)) settings.enabled_tools = { enabled: tools.enabled, known: tools.known }
+  const diff = read("diff_layout")
+  if (diff === "unified" || diff === "split" || diff === "auto") settings.diff_layout = diff
+  const view = read("plan_tree_view")
+  if (view === "figures" || view === "timeline") settings.plan_tree_view = view
+  const tab = read("factory_panel_tab")
+  if (tab === "plans" || tab === "analytics" || tab === "docs") settings.factory_panel_tab = tab
+  const harnessModels = Object.fromEntries(legacyKeys()
+    .filter((key) => key.startsWith(LEGACY_HARNESS_MODELS_PREFIX))
+    .map((key) => [key.slice(LEGACY_HARNESS_MODELS_PREFIX.length), parseJson(readStorage(key))] as const)
+    .filter((entry): entry is readonly [string, string[]] => isStrings(entry[1])))
+  if (Object.keys(harnessModels).length > 0) settings.harness_models = harnessModels
+  return settings
+}
+
+function removeLegacySettings() {
+  Object.values(LEGACY_KEYS).forEach(removeStorage)
+  legacyKeys().filter((key) => key.startsWith(LEGACY_HARNESS_MODELS_PREFIX)).forEach(removeStorage)
+}

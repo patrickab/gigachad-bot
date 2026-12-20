@@ -20,6 +20,7 @@ The wiki view of a repository's `.docs` (./repoWiki): opened from the repo label
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../lib/domain/files.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
+- [`src/frontend/lib/settings/deviceSettings.ts`](../../lib/settings/deviceSettings.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -30,12 +31,12 @@ The wiki view of a repository's `.docs` (./repoWiki): opened from the repo label
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RepoWikiPanel`](#interface-RepoWikiPanel) | function | ×1 | ×1 | `docsFolder`'s pages in the tab's file panel: the tree beside the selected page. | `src/frontend/features/pi/RepoWiki.tsx:53-88` |
-| [`useRepoDocsFolder`](#interface-useRepoDocsFolder) | function | ×1 | ×1 | The `.docs` folder of `repo` (a path or a repository name), null while unknown or when it has none. | `src/frontend/features/pi/RepoWiki.tsx:27-32` |
+| [`RepoWikiPanel`](#interface-RepoWikiPanel) | function | ×1 | ×1 | `docsFolder`'s pages in the tab's file panel: the tree beside the selected page. | `src/frontend/features/pi/RepoWiki.tsx:54-89` |
+| [`useRepoDocsFolder`](#interface-useRepoDocsFolder) | function | ×1 | ×1 | The `.docs` folder of `repo` (a path or a repository name), null while unknown or when it has none. | `src/frontend/features/pi/RepoWiki.tsx:28-33` |
 
 <a id="interface-RepoWikiPanel"></a>
 
-**`RepoWikiPanel`** · `src/frontend/features/pi/RepoWiki.tsx:53-88` · function · ×1 files · ×1 uses
+**`RepoWikiPanel`** · `src/frontend/features/pi/RepoWiki.tsx:54-89` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RepoWikiPanel({ docsFolder, onClose }: { docsFolder: FileTreeNode; onClose: () => void })
@@ -45,7 +46,7 @@ export function RepoWikiPanel({ docsFolder, onClose }: { docsFolder: FileTreeNod
 
 <a id="interface-useRepoDocsFolder"></a>
 
-**`useRepoDocsFolder`** · `src/frontend/features/pi/RepoWiki.tsx:27-32` · function · ×1 files · ×1 uses
+**`useRepoDocsFolder`** · `src/frontend/features/pi/RepoWiki.tsx:28-33` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useRepoDocsFolder(repo: string): FileTreeNode | null

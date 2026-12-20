@@ -12,7 +12,7 @@ import { itemOf, useTab } from "@/contexts/TabContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
-import { useStoredString } from "@/hooks/useStoredString"
+import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { exportLearnSession } from "@/lib/client"
 import type { LearnSession, LearnView } from "@/lib/domain/types"
 import { saveBlob } from "@/lib/download"
@@ -29,7 +29,6 @@ type SessionMeta = LearnFrameMessageOf<"session-meta">
 
 /** LearnHarness's sidebar kind filter, kept across reloads like upstream's (`lh:session-kind-filter`). */
 export type LearnKindFilter = "teach" | "practice" | "all"
-const KIND_FILTER_KEY = "learn_session_kind_filter"
 const KIND_FILTERS: readonly { value: LearnKindFilter; label: string }[] = [
   { value: "teach", label: "Teaching" },
   { value: "practice", label: "Practice" },
@@ -169,8 +168,7 @@ export function useLearnSidebar({ open, projects, sidebar }: {
   const drive = useLearnDrive()
   const { schedule, pending } = useUndoDelete()
   const [query, setQuery] = useState<string | null>(null)
-  const [storedKind, storeKind] = useStoredString(KIND_FILTER_KEY)
-  const kind: LearnKindFilter = KIND_FILTERS.some((filter) => filter.value === storedKind) ? storedKind as LearnKindFilter : "all"
+  const [kind, storeKind] = useDeviceSetting(DEVICE_SETTINGS.learnKindFilter)
   const [walk, setWalk] = useState<number | null>(null)
   const [focusRequest, setFocusRequest] = useState(0)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -330,7 +328,7 @@ function LearnFilter({ filter }: { filter: LearnFilterState }) {
 
 /** The sidebar's Learn section. */
 export function LearnSection({ section }: { section: LearnSectionState }) {
-  const controller = usePathTree()
+  const controller = usePathTree(DEVICE_SETTINGS.learnTree.key)
   const filtering = section.filter !== null
   return <>
     <FileTree label="Learn" items={section.items} controller={controller}

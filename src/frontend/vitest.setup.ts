@@ -29,6 +29,8 @@ vi.mock("framer-motion", async (importOriginal) => ({
 afterEach(() => { if (typeof sessionStorage !== "undefined") sessionStorage.clear() })
 // Shared backend values live at module level, one test's values must not leak into the next
 afterEach(resetResources)
+// Per-user settings are module state too; imported late so a test's `vi.mock` of the data layer still applies
+afterEach(async () => { (await import("@/lib/settings/userSettings")).resetUserSettings() })
 
 // jsdom has no layout: CodeMirror (the composer's editor) measures text ranges, which then have no boxes
 if (typeof Range !== "undefined" && !Range.prototype.getClientRects) {

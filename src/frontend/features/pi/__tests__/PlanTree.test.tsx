@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { ReactNode } from "react"
+
+vi.mock("@/lib/client/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/api")>(),
+  updateUserSettings: vi.fn(async () => ({})),
+}))
 import { AgentWindowContext } from "../agentWindow"
 import { PlanTree } from "../PlanTree"
 import type { PlanTree as PlanTreeModel, PlanTreeAgent, PlanTreeBranch, PlanTreeSummary, PlanTreeTask } from "../planTree"
@@ -78,11 +83,11 @@ describe("PlanTree", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Show timeline" })[0])
     expect(container.querySelectorAll("[data-bar]")).toHaveLength(2)
     expect(container.querySelector("[data-cell='figures']")).toBeNull()
-    expect(localStorage.getItem("gigachad.planTree.view")).toBe("timeline")
+    expect(JSON.parse(localStorage.getItem("user-settings") ?? "{}").plan_tree_view).toBe("timeline")
   })
 
   it("places bars by their span on the plan's axis, a running bar reaching now with a live end", () => {
-    localStorage.setItem("gigachad.planTree.view", "timeline")
+    localStorage.setItem("user-settings", JSON.stringify({ plan_tree_view: "timeline" }))
     const ended = agent("ended", { span: { startedMs: START_MS + 20_000, endedMs: START_MS + 50_000 } })
     const running = agent("running", { status: "running", span: { startedMs: START_MS + 60_000, endedMs: null } })
     renderTree(plan({ branches: [branch("s1", { tasks: [task("t1", [ended, running])] })] }))
@@ -94,7 +99,7 @@ describe("PlanTree", () => {
   })
 
   it("draws the now line only while the plan runs", () => {
-    localStorage.setItem("gigachad.planTree.view", "timeline")
+    localStorage.setItem("user-settings", JSON.stringify({ plan_tree_view: "timeline" }))
     const { container, unmount } = renderTree(plan())
     expect(container.querySelector("[data-now-line]")).not.toBeNull()
     unmount()

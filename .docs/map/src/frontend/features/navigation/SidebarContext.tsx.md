@@ -9,6 +9,7 @@
 ## Imports
 
 - [`src/frontend/hooks/useRequiredContext.ts`](../../hooks/useRequiredContext.ts.md)
+- [`src/frontend/lib/settings/deviceSettings.ts`](../../lib/settings/deviceSettings.ts.md)
 
 ## Imported by
 
@@ -22,12 +23,12 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSidebar`](#interface-useSidebar) | function | ×4 | ×4 |  | `src/frontend/features/navigation/SidebarContext.tsx:31-33` |
-| [`SidebarProvider`](#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab. | `src/frontend/features/navigation/SidebarContext.tsx:17-29` |
+| [`useSidebar`](#interface-useSidebar) | function | ×4 | ×4 |  | `src/frontend/features/navigation/SidebarContext.tsx:32-34` |
+| [`SidebarProvider`](#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device. | `src/frontend/features/navigation/SidebarContext.tsx:18-30` |
 
 <a id="interface-useSidebar"></a>
 
-**`useSidebar`** · `src/frontend/features/navigation/SidebarContext.tsx:31-33` · function · ×4 files · ×4 uses
+**`useSidebar`** · `src/frontend/features/navigation/SidebarContext.tsx:32-34` · function · ×4 files · ×4 uses
 
 ```tsx
 export function useSidebar()
@@ -35,10 +36,10 @@ export function useSidebar()
 
 <a id="interface-SidebarProvider"></a>
 
-**`SidebarProvider`** · `src/frontend/features/navigation/SidebarContext.tsx:17-29` · function · ×1 files · ×2 uses
+**`SidebarProvider`** · `src/frontend/features/navigation/SidebarContext.tsx:18-30` · function · ×1 files · ×2 uses
 
 ```tsx
 export function SidebarProvider({ children }: { children: ReactNode })
 ```
 
-Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab.
+Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device.

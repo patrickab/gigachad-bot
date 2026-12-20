@@ -6,34 +6,36 @@ Used by the workbench drawer (docked) and the Pi tab (layout "tab", composer lif
 
 Consumes:
 - useThreadSelector, useThreadActions (features/threads/useThread), useHarnesses (features/threads/threadLists), useThreadSecrets
-- modelRefFor, selectableHarnesses from @/lib/domain/threads (the catalog's model rules shared with the phone)
-- withLead, sendModeOf from @/lib/workbenchLead (the file lead rules shared with the phone's document chat)
-- fetchThreadCommands, LiveThreadState and the thread types from @/lib/client (the data layer)
-- ThreadTranscript, PiComposer, PiTopBar types, SecretRequestCard, isBtwCommand
-- useComposerDraft, piDraftKey (the composer's stored draft, to refill it after a failed edit)
-- useLiveOpenFileRequests (openFile.tsx) with the tab's useOpenFile: a Pi /files pick arriving live opens in the file panel
+- modelRefFor, selectableHarnesses from @/lib/domain/threads
+- withLead, sendModeOf from @/lib/workbenchLead
+- fetchThreadCommands, LiveThreadState (statusLines, pending, notices) and the thread types from @/lib/client
+- ThreadTranscript, PiComposer (and its Notice type), PiTopBar types, SecretRequestCard, isBtwCommand
+- useComposerDraft, piDraftKey (refill the draft after a failed edit)
+- useLiveOpenFileRequests (openFile.tsx) with the tab's useOpenFile
 
 Provides:
 - ThreadView, ThreadViewProps, ThreadHeaderProps (PiTopBarHeader + summary), ThreadFollowUps
-- threadModelControls, piModelOf, PendingPrompt
+- threadModelControls, piModelOf, fixedHarness, PendingPrompt
 
 Invariants:
-- The view's chrome reads only selected fields; only LiveThreadTranscript reads the transcript, so a streamed delta re-renders neither header nor composer (PiStreamingRenders test)
+- The chrome reads only selected fields; only LiveThreadTranscript reads the transcript, so a streamed delta re-renders neither header nor composer
 - Selectors must return stable values (fields or primitives), never new objects
-- threadModelControls finds a picked model by provider and id, so a control kept from an earlier render still applies
+- threadModelControls finds a picked model by provider and id
 - Send mode: prompt while idle, else steer, or followUp with Alt+Enter (held by `followUps` when given)
-- `lead` leads the next non-command prompt once; a lead already sent never leads a second prompt before the owner clears it, then onLeadSent
+- `lead` leads the next non-command prompt once
 - A listed /command runs through actions.command; /compact with Alt+Enter while running waits for the turn to end
 - Without `onShell`, `!` commands are refused with a notice
-- turnActions.onFork/onEdit may return a promise: a rejection shows in the error notice; handlers returning nothing are unaffected
-- A rejected onEdit also puts its text into the composer draft, only when the draft is empty; a rejected onFork only shows the notice
-- Connection is the data layer's state: the header tone is idle unless it is `open`; the closed notice shows only while `offline`
+- A rejected fork, edit or delete shows as the view's error notice; a rejected edit also refills the composer draft, only when the draft is empty
+- No harness-name check: the composer's status lines, notices and queue come from the thread's live state on every harness
 
 Facts:
-- Seams: followUps, turnActions (wrapped to report rejections, then passed to ThreadTranscript), search, onSideQuestion, onShell, contextBreakdown, composerRoster, aside
-- The transcript's charsPerToken (token counts of pruned and folded context) is contextBreakdown.totalChars / usedTokens, absent until Pi has measured
-- The transcript is rendered `interactive`: Alt+V switches the tab's factory events here, unlike a read-only session file (TaskSession)
-- firstSubmit is submitted once after the thread is loaded; pendingPrompt shows until the transcript holds a user item, then onPromptShown
+- Composer statusLines are thread.statusLines (engine status items merged with tool-server lines); the `agent-proc` key renders as PiComposer's inline running control
+- Composer queue: pending `steer` messages as steering; followUp is the view-held followUps.texts, then pending `queue` messages
+- Composer notices: the view's own (offline, read error, send/edit/delete failure) first, then LiveThreadState.notices (6 s toasts from the data layer)
+- A notice's `command` action runs actions.command(name, args ?? "") (failure shown as a notice); a `url` action opens a new tab with noopener
+- editorText stays null: harness-bridge exposes no neutral set-editor-text item
+- The context readout takes `contextBreakdown` as a prop from PiTab; no charsPerToken reaches the transcript, so pruned/folded estimates use 4 characters per token on every harness
+- Seams: followUps, turnActions (fork, edit, delete), search, onSideQuestion, onShell, contextBreakdown, composerRoster, aside; DocumentChat passes none of turnActions/search/contextBreakdown/followUps
 
 ## Directory
 
@@ -73,18 +75,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadHeaderProps`](#interface-ThreadHeaderProps) | type | ×2 | ×3 | What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. | `src/frontend/features/pi/ThreadView.tsx:47` |
-| [`ThreadView`](#interface-ThreadView) | function | ×2 | ×2 | One agent thread: its header (`renderHeader`), transcript and composer, with its open secret requests. | `src/frontend/features/pi/ThreadView.tsx:255-446` |
-| [`PendingPrompt`](#interface-PendingPrompt) | function | ×1 | ×1 | A prompt sent before its thread holds it (a chat's launch), shown as the transcript's own first turn card. | `src/frontend/features/pi/ThreadView.tsx:195-208` |
-| [`ThreadViewProps`](#interface-ThreadViewProps) | interface | ×1 | ×1 |  | `src/frontend/features/pi/ThreadView.tsx:210-246` |
+| [`ThreadHeaderProps`](#interface-ThreadHeaderProps) | type | ×2 | ×3 | What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. | `src/frontend/features/pi/ThreadView.tsx:50` |
+| [`ThreadView`](#interface-ThreadView) | function | ×2 | ×2 | One agent thread: its header (`renderHeader`), transcript and composer, with its open secret requests. | `src/frontend/features/pi/ThreadView.tsx:276-472` |
+| [`PendingPrompt`](#interface-PendingPrompt) | function | ×1 | ×1 | A prompt sent before its thread holds it (a chat's launch), shown as the transcript's own first turn card. | `src/frontend/features/pi/ThreadView.tsx:216-229` |
+| [`ThreadViewProps`](#interface-ThreadViewProps) | interface | ×1 | ×1 |  | `src/frontend/features/pi/ThreadView.tsx:231-267` |
 | [`piModelOf`](#interface-piModelOf) | function | ×1 | ×1 | A harness model as the Pi model controls name it: Pi's slug `&lt;provider>/&lt;id>` split at its first slash. | `src/frontend/features/pi/ThreadView.tsx:71-75` |
 | [`threadModelControls`](#interface-threadModelControls) | function | ×1 | ×2 | Model, thinking and harness controls over `harnesses`, showing `current` (none: nothing picked yet); a pick reaches… | `src/frontend/features/pi/ThreadView.tsx:87-121` |
-| [`ThreadFollowUps`](#interface-ThreadFollowUps) | interface | ×0 | ×0 | Follow-ups the view holds while the thread runs, listed above the composer and sent when the turn ends. | `src/frontend/features/pi/ThreadView.tsx:50-56` |
+| [`ThreadFollowUps`](#interface-ThreadFollowUps) | interface | ×0 | ×0 | Follow-ups the view holds while the thread runs, listed above the composer and sent when the turn ends. | `src/frontend/features/pi/ThreadView.tsx:53-59` |
 | [`fixedHarness`](#interface-fixedHarness) | function | ×0 | ×0 | A started thread's harness, shown but not offered for a switch: the engine refuses to move a thread to another harness. | `src/frontend/features/pi/ThreadView.tsx:78-80` |
 
 <a id="interface-ThreadHeaderProps"></a>
 
-**`ThreadHeaderProps`** · `src/frontend/features/pi/ThreadView.tsx:47` · type · ×2 files · ×3 uses
+**`ThreadHeaderProps`** · `src/frontend/features/pi/ThreadView.tsx:50` · type · ×2 files · ×3 uses
 
 ```tsx
 export type ThreadHeaderProps
@@ -94,7 +96,7 @@ What a thread view's header shows and changes: a Pi tab's top bar header plus th
 
 <a id="interface-ThreadView"></a>
 
-**`ThreadView`** · `src/frontend/features/pi/ThreadView.tsx:255-446` · function · ×2 files · ×2 uses
+**`ThreadView`** · `src/frontend/features/pi/ThreadView.tsx:276-472` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ThreadView({
@@ -112,7 +114,7 @@ One agent thread: its header (`renderHeader`), transcript and composer, with its
 
 <a id="interface-PendingPrompt"></a>
 
-**`PendingPrompt`** · `src/frontend/features/pi/ThreadView.tsx:195-208` · function · ×1 files · ×1 uses
+**`PendingPrompt`** · `src/frontend/features/pi/ThreadView.tsx:216-229` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PendingPrompt({ text, fileLinks, paddingBottom }: { text: string; fileLinks: FileLinks; paddingBottom?: number })
@@ -122,7 +124,7 @@ A prompt sent before its thread holds it (a chat's launch), shown as the transcr
 
 <a id="interface-ThreadViewProps"></a>
 
-**`ThreadViewProps`** · `src/frontend/features/pi/ThreadView.tsx:210-246` · interface · ×1 files · ×1 uses
+**`ThreadViewProps`** · `src/frontend/features/pi/ThreadView.tsx:231-267` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ThreadViewProps
@@ -154,7 +156,7 @@ A model pick keeps the thinking level where the new model offers it; a harness p
 
 <a id="interface-ThreadFollowUps"></a>
 
-**`ThreadFollowUps`** · `src/frontend/features/pi/ThreadView.tsx:50-56` · interface · ×0 files · ×0 uses
+**`ThreadFollowUps`** · `src/frontend/features/pi/ThreadView.tsx:53-59` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface ThreadFollowUps

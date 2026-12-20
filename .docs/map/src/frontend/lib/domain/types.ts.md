@@ -62,6 +62,7 @@ The frontend's shared domain types: chat usage and messages, model catalogs, wor
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](../../features/navigation/ProviderUsage.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
+- [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../../features/pi/ThreadTranscript.tsx.md)
 - [`src/frontend/features/settings/ModelDropdown.tsx`](../../features/settings/ModelDropdown.tsx.md)
 - [`src/frontend/features/settings/ModelSettingsPanel.tsx`](../../features/settings/ModelSettingsPanel.tsx.md)
@@ -90,8 +91,8 @@ The frontend's shared domain types: chat usage and messages, model catalogs, wor
 | --- | --- | --- | --- | --- | --- |
 | [`Attachment`](#interface-Attachment) | interface | ×23 | ×74 |  | `src/frontend/lib/domain/types.ts:19-34` |
 | [`Message`](#interface-Message) | type | ×14 | ×67 |  | `src/frontend/lib/domain/types.ts:166-173` |
+| [`ModelsResponse`](#interface-ModelsResponse) | type | ×10 | ×24 |  | `src/frontend/lib/domain/types.ts:186` |
 | [`LearnView`](#interface-LearnView) | type | ×9 | ×24 | What a learn tab shows in LearnHarness's shared frame. | `src/frontend/lib/domain/types.ts:213-217` |
-| [`ModelsResponse`](#interface-ModelsResponse) | type | ×9 | ×20 |  | `src/frontend/lib/domain/types.ts:186` |
 | [`Usage`](#interface-Usage) | type | ×9 | ×21 | `Usage` and `Message` are type aliases, not interfaces: only those fit the schema's loose dicts of a saved chat | `src/frontend/lib/domain/types.ts:13-17` |
 | [`ToolCallRecord`](#interface-ToolCallRecord) | interface | ×7 | ×16 | A tool invocation the model made on its own, rendered as its own chat element. Unlike a QA pair it has no user turn: it… | `src/frontend/lib/domain/types.ts:132-143` |
 | [`ChatRequest`](#interface-ChatRequest) | type | ×6 | ×12 | The chat stream's request (`POST /api/chat`). Narrowed from the schema: fields the backend defaults stay optional,… | `src/frontend/lib/domain/types.ts:182-184` |
@@ -104,7 +105,7 @@ The frontend's shared domain types: chat usage and messages, model catalogs, wor
 | [`ProviderUsageReport`](#interface-ProviderUsageReport) | type | ×3 | ×3 |  | `src/frontend/lib/domain/types.ts:199` |
 | [`PiView`](#interface-PiView) | type | ×2 | ×3 | What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null… | `src/frontend/lib/domain/types.ts:208-210` |
 | [`PromptMeta`](#interface-PromptMeta) | type | ×2 | ×5 |  | `src/frontend/lib/domain/types.ts:201` |
-| [`ToolName`](#interface-ToolName) | type | ×2 | ×11 | The tools this build can actually offer the model. | `src/frontend/lib/domain/types.ts:37` |
+| [`ToolName`](#interface-ToolName) | type | ×2 | ×9 | The tools this build can actually offer the model. | `src/frontend/lib/domain/types.ts:37` |
 | [`BackendConfig`](#interface-BackendConfig) | type | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:197` |
 | [`ReasoningLevels`](#interface-ReasoningLevels) | type | ×1 | ×1 | Ordered `reasoning_effort` values the model accepts, `none` = off, empty = can't reason. | `src/frontend/lib/domain/types.ts:189` |
 | [`SandboxOutputRecord`](#interface-SandboxOutputRecord) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:152-157` |
@@ -131,6 +132,14 @@ export interface Attachment
 export type Message
 ```
 
+<a id="interface-ModelsResponse"></a>
+
+**`ModelsResponse`** · `src/frontend/lib/domain/types.ts:186` · type · ×10 files · ×24 uses
+
+```ts
+export type ModelsResponse
+```
+
 <a id="interface-LearnView"></a>
 
 **`LearnView`** · `src/frontend/lib/domain/types.ts:213-217` · type · ×9 files · ×24 uses
@@ -140,14 +149,6 @@ export type LearnView
 ```
 
 What a learn tab shows in LearnHarness's shared frame.
-
-<a id="interface-ModelsResponse"></a>
-
-**`ModelsResponse`** · `src/frontend/lib/domain/types.ts:186` · type · ×9 files · ×20 uses
-
-```ts
-export type ModelsResponse
-```
 
 <a id="interface-Usage"></a>
 
@@ -269,7 +270,7 @@ export type PromptMeta
 
 <a id="interface-ToolName"></a>
 
-**`ToolName`** · `src/frontend/lib/domain/types.ts:37` · type · ×2 files · ×11 uses
+**`ToolName`** · `src/frontend/lib/domain/types.ts:37` · type · ×2 files · ×9 uses
 
 ```ts
 export type ToolName

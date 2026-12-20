@@ -10,12 +10,9 @@ defaults:
   thinking: medium
 # Pi's default tools; a bare launch with extensions keeps only the built-ins listed here.
 tools: [read, bash, edit, write]
-# gigachad's tool server (pi-host `src/tools/`) and the thread's own server browser (reserved entry of the fork).
+# gigachad's tool server (pi-host `src/tools/`), the thread's own browser among its tools.
 serverTools:
-  gigachad: [terminal, web_search, web_fetch, intercom, request_secret, list_secrets]
-mcpServers:
-  - name: browser
-    url: t3://browser
+  gigachad: [terminal, web_search, web_fetch, intercom, request_secret, list_secrets, browser]
 skills:
   - ~/.pi/agent/skills
 harness:

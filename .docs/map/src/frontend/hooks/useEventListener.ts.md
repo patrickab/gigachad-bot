@@ -42,6 +42,7 @@
 - [`src/frontend/features/navigation/TabPicker.tsx`](../features/navigation/TabPicker.tsx.md)
 - [`src/frontend/features/notebook/NotebookEditor.tsx`](../features/notebook/NotebookEditor.tsx.md)
 - [`src/frontend/features/pi/factoryView.tsx`](../features/pi/factoryView.tsx.md)
+- [`src/frontend/features/pi/searchFocus.ts`](../features/pi/searchFocus.ts.md)
 - [`src/frontend/hooks/useOutsidePress.ts`](useOutsidePress.ts.md)
 - [`src/frontend/hooks/useSelectionAction.ts`](useSelectionAction.ts.md)
 - [`src/frontend/hooks/useUndoRedoKeys.ts`](useUndoRedoKeys.ts.md)
@@ -50,11 +51,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEventListener`](#interface-useEventListener) | function | ×37 | ×58 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
+| [`useEventListener`](#interface-useEventListener) | function | ×38 | ×59 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
 
 <a id="interface-useEventListener"></a>
 
-**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×37 files · ×58 uses
+**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×38 files · ×59 uses
 
 ```ts
 export function useEventListener<K extends keyof WindowEventMap>(target: "window", type: K, handler: (event: WindowEventMap[K]) => void, options?: ListenerOptions): void

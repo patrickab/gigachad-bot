@@ -1,8 +1,8 @@
-// Light/dark theme toggle, remembered under the theme storage key the layout's startup script reads.
+// Light/dark theme toggle: the per-user `theme` setting.
 "use client"
 
 import { Sun, Moon } from "lucide-react"
-import { STORAGE_KEY_THEME } from "@/lib/storage"
+import { setUserSetting } from "@/lib/settings/userSettings"
 import { useThemeName } from "@/hooks/useThemeName"
 import { switchColors } from "@/lib/themeTransition"
 import { cn } from "@/lib/utils"
@@ -11,12 +11,7 @@ export function ThemeToggle() {
   const theme = useThemeName()
 
   function toggle() {
-    switchColors(() => {
-      const root = document.documentElement
-      const light = !root.classList.contains("light")
-      root.classList.toggle("light", light)
-      try { localStorage.setItem(STORAGE_KEY_THEME, light ? "light" : "dark") } catch { /* storage blocked: the theme still switches for this session */ }
-    })
+    switchColors(() => setUserSetting("theme", theme === "dark" ? "light" : "dark"))
   }
 
   const iconClass = "absolute inset-0 h-4 w-4 transition-[opacity,transform] ease-out motion-reduce:transition-none"

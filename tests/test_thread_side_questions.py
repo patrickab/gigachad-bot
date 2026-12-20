@@ -79,12 +79,12 @@ def user(postgres_pool, monkeypatch) -> UUID:
 
 @pytest.fixture
 def client(user, tmp_path: Path):
-    session_file = tmp_path / "sessions" / "old.jsonl"
-    session_file.parent.mkdir()
+    session_file = tmp_path / "sessions" / "--repo--" / "old.jsonl"
+    session_file.parent.mkdir(parents=True)
     header = {"type": "session", "version": 3, "id": "old-session", "timestamp": "2026-01-01T10:00:00Z", "cwd": "/repo"}
     session_file.write_text(json.dumps(header) + "\n")
     identity = RequestIdentity(user, "someone@example.test", None, has_host_access=True)
-    overrides = {get_request_identity: identity, threads.interactive_session_roots: (session_file.parent,)}
+    overrides = {get_request_identity: identity, threads.interactive_session_roots: (session_file.parent.parent,)}
     return route_client(threads.router, overrides=overrides)
 
 

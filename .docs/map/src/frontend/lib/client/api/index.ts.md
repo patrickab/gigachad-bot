@@ -65,6 +65,8 @@ The HTTP API of the backend, one module per route family: an `export` in a domai
 | [`fetchReasoningLevels`](models.ts.md#interface-fetchReasoningLevels) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:3` |
 | [`fetchThread`](threads.ts.md#interface-fetchThread) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`fetchThreadCheckpoints`](threads.ts.md#interface-fetchThreadCheckpoints) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
+| [`fetchThreadPending`](threads.ts.md#interface-fetchThreadPending) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
+| [`fetchThreadToolStatus`](threads.ts.md#interface-fetchThreadToolStatus) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`fetchThreadUiParts`](threads.ts.md#interface-fetchThreadUiParts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`fetchThreadUsage`](threads.ts.md#interface-fetchThreadUsage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`fetchWorktrees`](git.ts.md#interface-fetchWorktrees) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/api/index.ts:8` |
@@ -211,6 +213,18 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fe
 **`fetchThreadCheckpoints`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchThreadCheckpoints)
+
+<a id="interface-fetchThreadPending"></a>
+
+**`fetchThreadPending`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchThreadPending)
+
+<a id="interface-fetchThreadToolStatus"></a>
+
+**`fetchThreadToolStatus`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchThreadToolStatus)
 
 <a id="interface-fetchThreadUiParts"></a>
 

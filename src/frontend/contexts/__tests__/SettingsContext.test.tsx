@@ -10,8 +10,8 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
     neovim_available: false,
     learnharness_url: null,
     host_access: true,
-    animated_background: false,
   })),
+  fetchUserSettings: vi.fn(async () => ({})),
 }))
 
 function Probe() {

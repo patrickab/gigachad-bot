@@ -4,23 +4,26 @@
 // - Harness items render through the item renderer registry (`features/threads/renderers.ts`); an unregistered Pi `custom/*` item shows
 //   its text when displayed, every other unregistered one nothing (widgets feed the roster)
 // - UI-only parts render through their tool's renderer (`renderUiPart`); an unregistered one shows its content as text
-// - Importing this module registers the Pi item renderers (factory, btw, brainstorm diff, pruned context, subagents, video),
+// - Importing this module registers the Pi item renderers (factory, btw, brainstorm diff, subagents, video),
 //   the `factory` and memory tool rows, the `shell` part of a `!`/`!!` run and the row of a `/files` open (`openFile.tsx`)
-// - Folded context (`FoldedContext.tsx`): a closed fold hides its turns and stands in for them as one row before the next shown
-//   turn; a search revealing a hidden turn opens the folds over it. A fold naming no turns shows its row where its item sits
-// - Pruned context (`PrunedContext.tsx`): calls a prune summary covers, and the reasoning of their Pi
-//   message, hide while the summary is closed and show boxed while open; "Show in N answers" jumps to the first call
+// - Folded context (`FoldedContext.tsx`, `contextFolded` items of any harness): a closed fold hides its turns and stands in for
+//   them as one row before the next shown turn; a search revealing a hidden turn opens the folds over it
+// - Pruned context (`PrunedContext.tsx`, `contextPruned` items of any harness): calls a prune summary covers, and the reasoning
+//   of their message, hide while the summary is closed and show boxed while open; "Show in N answers" jumps to the first call
+// - A prompt opening with an expanded skill block (`<skill name=…>…</skill>`) shows it as a "Skill · name" fold, any harness;
+//   an edit keeps the block and replaces the text after it
 // - Factory events render inside the tab's factory view: Alt+V switches cards and agent text (`interactive` views only, not a
 //   read-only session file), a decision jumps to its notice
 // - Jumps (a pruned call, a factory notice) open the folds over their turn and hold until the search reveals another hit
-// - Turn actions (`turnActions`) show on settled turns only: fork needs the checkpoint of the turn's last item, edit a prompt
+// - Turn actions (`turnActions`) show on settled turns only: fork needs the checkpoint of the turn's last item, edit and delete a
+//   prompt; their confirmations count the turn cards after the turn, read when asked so a send leaves settled turns unrendered
 // - `reveal`, `scrollRef` and `header` pass to the column unchanged, for a search's jump, highlights and hit bar
 "use client"
 
 import "@gigachad/chat-ui/turn.css"
 import { createContext, Fragment, memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useTabActive, useTabId } from "@/contexts/TabContext"
-import { Brain, ChevronRight } from "lucide-react"
+import { Brain, ChevronRight, Sparkles, type LucideIcon } from "lucide-react"
 import { PREVIEW_HEAD_CHARS, previewHead, TurnPreview, TurnSurface } from "@gigachad/chat-ui"
 import { LaTeXMarkdown, type FileLinks } from "@/components/content/LaTeXMarkdown"
 import { Collapse } from "@/components/ui/Collapse"
@@ -38,10 +41,10 @@ import { factoryRulings } from "./factoryCard"
 import "./FactoryNotices"
 import "./FactoryTool"
 import { createNoticeKeys, FactoryViewProvider, useTabAgentText, type FactoryView } from "./factoryView"
-import { FOLD_TYPE, FoldRow, foldRows, foldsCovering, hiddenTurns, threadFoldIndex, type FoldContent } from "./FoldedContext"
+import { FoldRow, foldIndex, foldRows, foldsCovering, hiddenTurns } from "./FoldedContext"
 import "./MemoryTool"
 import { OpenFileContext } from "./openFile"
-import { createPrunedStore, PRUNE_SUMMARY_TYPE, PrunedBox, PrunedProvider, prunedIndex, usePrunedStates, type PrunedState, type PrunedStore, type Turn } from "./PrunedContext"
+import { createPrunedStore, PrunedBox, PrunedProvider, prunedIndex, PrunedSummaryRow, usePrunedStates, type PrunedState, type PrunedStore } from "./PrunedContext"
 import "./ShellOutput"
 import "./SubagentMessages"
 import "./VideoPreview"
@@ -50,7 +53,7 @@ import { piCustomText } from "@/lib/domain/threads"
 import type { Attachment } from "@/lib/domain/types"
 import { resolveLocalFileHref } from "@/lib/fileLinks"
 import { isRecord } from "@/lib/utils"
-import type { AgentMessage, AssistantMessage, CustomMessage, ToolCall, ToolResultMessage, ToolRun } from "./types"
+import type { AgentMessage, ToolCall, ToolRun } from "./types"
 
 /** The transcript this component draws, for features that may import `features/pi` but not `features/threads` (the factory). */
 export type { Transcript }
@@ -68,6 +71,8 @@ export interface ThreadTurnActions {
   onFork?: (checkpointId: CheckpointId) => void
   /** Replace the turn's `prompt` by `text`, dropping the turn and every later one. */
   onEdit?: (prompt: UserItem, text: string) => void
+  /** Drop the turn `prompt` opened and every later one. */
+  onDelete?: (prompt: UserItem) => void
 }
 
 /** Where a search points the column: the hit's turn to reveal, the scroll root its highlights paint in and its bar above the turns. */
@@ -84,11 +89,32 @@ function clip(text: string): string {
   return firstLine.length <= MAX_LABEL_LENGTH ? firstLine : `${firstLine.slice(0, MAX_LABEL_LENGTH)}\u2026`
 }
 
+/** A skill file a prompt loaded, as the harness expanded it at the prompt's start. */
+interface SkillBlock {
+  name: string
+  body: string
+  /** The block as sent, what an edit sends again before the new text. */
+  raw: string
+}
+
+const SKILL_BLOCK = /^(<skill name="([^"]*)"[^>]*>\n([\s\S]*?)\n<\/skill>)(?:\n\n([\s\S]*))?$/
+
+/** A prompt's text split into the skill block it opens with, if any, and the text after it. */
+function splitSkill(text: string): { skill?: SkillBlock; text: string } {
+  const match = SKILL_BLOCK.exec(text)
+  return match ? { skill: { raw: match[1], name: match[2], body: match[3] }, text: match[4] ?? "" } : { text }
+}
+
+function turnLabel(prompt: UserItem): string {
+  const { skill, text } = splitSkill(prompt.text)
+  return clip(text) || (skill ? `/skill:${skill.name}` : "(empty)")
+}
+
 function turnsOf(items: ThreadItem[]): Omit<ThreadTurn, "live">[] {
   const turns: Omit<ThreadTurn, "live">[] = []
   for (const item of items) {
     if (item.kind === "user") {
-      turns.push({ key: item.itemId, label: clip(item.text) || "(empty)", prompt: item, items: [] })
+      turns.push({ key: item.itemId, label: turnLabel(item), prompt: item, items: [] })
       continue
     }
     if (turns.length === 0) turns.push({ key: `before-${item.itemId}`, label: "", prompt: null, items: [] })
@@ -149,41 +175,13 @@ function isFactoryNotice(item: ThreadItem, noticeKey: string): boolean {
   return piCustomType(item) === "factory-notice" && isRecord(details) && details.key === noticeKey
 }
 
-/** The Pi messages of `item` that pruned context reads: a tool call with its result, a prune summary. */
-function prunedContextMessagesOf(item: ThreadItem): AgentMessage[] {
-  if (item.kind === "toolCall") {
-    const call: AssistantMessage = { role: "assistant", content: [toolCallOf(item)], provider: "", model: "", stopReason: "toolUse", timestamp: 0 }
-    if (!item.result) return [call]
-    const result: ToolResultMessage = {
-      role: "toolResult", toolCallId: item.callId, toolName: item.toolName, content: [{ type: "text", text: item.result.content }], isError: item.result.isError, timestamp: 0,
-    }
-    return [call, result]
-  }
-  if (piCustomType(item) !== PRUNE_SUMMARY_TYPE || item.kind !== "harness" || !isRecord(item.payload)) return []
-  const { content, details } = item.payload
-  const summaryContent = typeof content === "string" || Array.isArray(content) ? content as CustomMessage["content"] : ""
-  return [{ role: "custom", customType: PRUNE_SUMMARY_TYPE, content: summaryContent, display: false, details, timestamp: 0 }]
-}
-
-/** The pruned calls and summaries of `turns`, read through Pi's messages so the Pi tab's index applies unchanged. */
-function threadPrunedIndex(turns: readonly Omit<ThreadTurn, "live">[]) {
-  const messages: AgentMessage[] = []
-  const ranges: Turn[] = []
-  for (const turn of turns) {
-    const start = messages.length
-    for (const item of turn.items) messages.push(...prunedContextMessagesOf(item))
-    ranges.push({ start, end: messages.length })
-  }
-  return prunedIndex(messages, ranges)
-}
-
-/** A pruned item's state by its item id: a pruned call (with its call id) and the reasoning of its Pi message. */
+/** A pruned item's state by its item id: a pruned call (with its call id) and the reasoning of its message. */
 type PrunedItems = ReadonlyMap<string, PrunedState & { callId?: string }>
 
 const NO_PRUNED_ITEMS: PrunedItems = new Map()
 
 /**
- * Each item's Pi assistant message, by the id of the item that starts it. Thread items carry no message id: a message is
+ * Each item's assistant message, by the id of the item that starts it. Thread items carry no message id: a message is
  * read as its reasoning and text, then its tool calls, so reasoning or text after anything else starts the next one.
  */
 function assistantMessageKeys(items: readonly ThreadItem[]): Map<string, string> {
@@ -201,7 +199,7 @@ function assistantMessageKeys(items: readonly ThreadItem[]): Map<string, string>
 }
 
 /**
- * The agent's view of `items`, as the Pi tab shows it: a pruned call and the reasoning of its message are left out while their
+ * The agent's view of `items`: a pruned call and the reasoning of its message are left out while their
  * summary is closed; open, they stay and `pruned` names them, so they render boxed.
  */
 function usePrunedItems(items: ThreadItem[]): { items: ThreadItem[]; pruned: PrunedItems } {
@@ -248,39 +246,34 @@ function renderBoxed(items: ThreadItem[], pruned: PrunedItems, render: (item: Th
 
 const PreviewContext = createContext<(attachment: Attachment) => void>(() => {})
 
-/** The folds that name no turns, by their item's id, and which folds are open. */
-interface UnplacedFolds {
-  folds: ReadonlyMap<string, FoldContent[]>
-  open: ReadonlySet<string>
-  toggle: (id: string) => void
-}
-
-const UnplacedFoldsContext = createContext<UnplacedFolds>({ folds: new Map(), open: new Set(), toggle: () => {} })
-
-/** The rows of the folds a fold item holds that name no turns: shown where the item sits, hiding nothing. */
-function UnplacedFoldRows({ itemId }: { itemId: string }) {
-  const { folds, open, toggle } = useContext(UnplacedFoldsContext)
-  return folds.get(itemId)?.map((fold) => <FoldRow key={fold.id} fold={fold} open={open.has(fold.id)} onToggle={toggle} />) ?? null
-}
-
 function ItemImages({ attachments }: { attachments: Attachment[] }) {
   const open = useContext(PreviewContext)
   return attachments.length > 0 ? <MessageAttachments attachments={attachments} onClick={open} /> : null
 }
 
-const ReasoningFold = memo(function ReasoningFold({ text }: { text: string }) {
+/** A folded block: its icon and label, `children` on expand. */
+function Fold({ icon: Icon, label, children }: { icon: LucideIcon; label: ReactNode; children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false)
   return (
     <div className="my-1 text-xs text-ink-muted">
       <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen((value) => !value)} className="flex items-center gap-1.5 rounded px-1 py-0.5 hover:text-ink focus-visible:outline focus-visible:outline-1">
-        <Brain size={12} aria-hidden="true" />
+        <Icon size={12} aria-hidden="true" />
         <ChevronRight size={12} aria-hidden="true" className={isOpen ? "rotate-90 transition-transform" : "transition-transform"} />
-        Thinking
+        {label}
       </button>
-      <Collapse open={isOpen}><p className="mt-1 whitespace-pre-wrap pl-5 leading-5">{text}</p></Collapse>
+      <Collapse open={isOpen}>{children}</Collapse>
     </div>
   )
+}
+
+const ReasoningFold = memo(function ReasoningFold({ text }: { text: string }) {
+  return <Fold icon={Brain} label="Thinking"><p className="mt-1 whitespace-pre-wrap pl-5 leading-5">{text}</p></Fold>
 })
+
+/** The skill a prompt loaded, folded like "Thinking": its name, the skill file on expand. */
+function SkillFold({ skill, fileLinks }: { skill: SkillBlock; fileLinks: FileLinks }) {
+  return <Fold icon={Sparkles} label={`Skill · ${skill.name}`}><div className="mt-1 pl-5"><LaTeXMarkdown content={skill.body} fileLinks={fileLinks} /></div></Fold>
+}
 
 interface ItemContext {
   live: boolean
@@ -305,11 +298,11 @@ function renderItem(item: ThreadItem, { live, fileLinks, openFile }: ItemContext
       )
     }
     case "harness": return isSilentShellItem(item) ? null : (
-      <Fragment key={item.itemId}>
-        {renderHarnessItem(item, () => unrenderedHarnessItem(item, fileLinks))}
-        {piCustomType(item) === FOLD_TYPE && <UnplacedFoldRows itemId={item.itemId} />}
-      </Fragment>
+      <Fragment key={item.itemId}>{renderHarnessItem(item, () => unrenderedHarnessItem(item, fileLinks))}</Fragment>
     )
+    case "contextPruned": return <PrunedSummaryRow key={item.itemId} item={item} />
+    // Its row stands in before the first turn after the turns it folds
+    case "contextFolded": return null
     case "subagent": return <p key={item.itemId} className="my-1 text-xs text-ink-muted">{item.label}{item.status && ` · ${item.status}`}</p>
     case "notice": return <p key={item.itemId} className={item.level === "error" ? "my-1 text-xs text-danger" : "my-1 text-xs text-ink-muted"}>{item.text}</p>
     case "uiPart": return <Fragment key={item.itemId}>{renderUiPart(item, () => unrenderedUiPart(item))}</Fragment>
@@ -376,7 +369,7 @@ const ThreadTurnPreview = memo(function ThreadTurnPreview({ turn, fileLinks }: {
 })
 
 /** One open turn; memoized so a streamed delta re-renders the newest turn only. */
-const ThreadTurnBody = memo(function ThreadTurnBody({ turn, streaming, fileLinks, openFile, onCollapse, turnActions }: {
+const ThreadTurnBody = memo(function ThreadTurnBody({ turn, streaming, fileLinks, openFile, onCollapse, turnActions, laterTurnsOf }: {
   turn: ThreadTurn
   /** The item the running turn still writes, for the newest turn only. */
   streaming: ThreadItem | null
@@ -384,19 +377,25 @@ const ThreadTurnBody = memo(function ThreadTurnBody({ turn, streaming, fileLinks
   openFile: (path: string, line?: number) => void
   onCollapse?: () => void
   turnActions?: ThreadTurnActions
+  /** Counts the turns after the one keyed `key`, what an edit or delete removes with it. */
+  laterTurnsOf: (key: string) => number
 }) {
   const items = streaming ? [...turn.items, streaming] : turn.items
   const { prompt, live } = turn
   const context = { live, fileLinks, openFile }
   const forkCheckpoint = live ? undefined : forkCheckpointOf(turn.items)
-  const { onFork, onEdit } = turnActions ?? {}
+  const { onFork, onEdit, onDelete } = turnActions ?? {}
   const fork = onFork && forkCheckpoint ? () => onFork(forkCheckpoint) : undefined
-  const edit = onEdit && prompt && !live ? (text: string) => onEdit(prompt, text) : undefined
+  const settledPrompt = live ? null : prompt
+  const { skill, text: promptText } = splitSkill(prompt?.text ?? "")
+  const edit = onEdit && settledPrompt ? (text: string) => onEdit(settledPrompt, skill ? `${skill.raw}\n\n${text}` : text) : undefined
+  const remove = onDelete && settledPrompt ? () => onDelete(settledPrompt) : undefined
   return (
     <>
       {prompt && (
-        <TurnQuestion text={prompt.text} live={live} onCollapse={onCollapse} onEdit={edit}>
-          <div className="contents"><LaTeXMarkdown content={prompt.text} fileLinks={fileLinks} /></div>
+        <TurnQuestion text={promptText} live={live} onCollapse={onCollapse} onEdit={edit} onDelete={remove} laterTurns={() => laterTurnsOf(turn.key)} deleteDropsLaterTurns>
+          {skill && <SkillFold skill={skill} fileLinks={fileLinks} />}
+          {(promptText || !skill) && <div className="contents"><LaTeXMarkdown content={promptText} fileLinks={fileLinks} /></div>}
           {prompt.contextLabels.length > 0 && <p className="my-1 text-xs text-ink-faint">{prompt.contextLabels.join(" · ")}</p>}
           <ItemImages attachments={imageAttachments(prompt.images, "image")} />
         </TurnQuestion>
@@ -417,8 +416,11 @@ const ThreadTurnBody = memo(function ThreadTurnBody({ turn, streaming, fileLinks
  * A closed fold hides its turns; a `reveal` into a hidden turn opens the folds over it.
  */
 function useFoldedTurns(items: ThreadItem[], turns: ThreadTurn[], reveal: ThreadTranscriptSearch["reveal"]) {
-  const promptTurns = useMemo(() => turns.flatMap((turn, index) => (turn.prompt ? [index] : [])), [turns])
-  const folds = useMemo(() => threadFoldIndex(items, promptTurns), [items, promptTurns])
+  const turnOfItem = useMemo(() => new Map(turns.flatMap((turn, index) => {
+    const turnItems = turn.prompt ? [turn.prompt, ...turn.items] : turn.items
+    return turnItems.map((item) => [item.itemId, index] as const)
+  })), [turns])
+  const folds = useMemo(() => foldIndex(items, turnOfItem), [items, turnOfItem])
   const [openFolds, setOpenFolds] = useState<ReadonlySet<string>>(() => new Set())
   const toggleFold = useCallback((id: string) => setOpenFolds((open) => {
     const next = new Set(open)
@@ -429,8 +431,6 @@ function useFoldedTurns(items: ThreadItem[], turns: ThreadTurn[], reveal: Thread
   const shownTurns = useMemo(() => (hidden.size === 0 ? turns : turns.filter((_, index) => !hidden.has(index))), [turns, hidden])
   const rows = useMemo(() => foldRows(folds, openFolds, turns.length, hidden), [folds, openFolds, turns.length, hidden])
   const turnIndexOf = useMemo(() => new Map(turns.map((turn, index) => [turn.key, index])), [turns])
-
-  const unplacedFolds = useMemo<UnplacedFolds>(() => ({ folds: folds.unplaced, open: openFolds, toggle: toggleFold }), [folds, openFolds, toggleFold])
 
   // Read when a reveal moves to another turn, not on every new fold: a fold the user closes again stays closed
   const foldsRef = useRef(folds)
@@ -449,7 +449,7 @@ function useFoldedTurns(items: ThreadItem[], turns: ThreadTurn[], reveal: Thread
     const shown = index === undefined ? undefined : rows.get(index)
     return shown?.map((fold) => <FoldRow key={fold.id} fold={fold} open={openFolds.has(fold.id)} onToggle={toggleFold} />)
   }
-  return { shownTurns, renderFoldRows, showTurn, unplacedFolds }
+  return { shownTurns, renderFoldRows, showTurn }
 }
 
 /** Jumps into a turn: to the first item `isTarget` takes, scrolled to the element `selector` finds. */
@@ -482,12 +482,11 @@ function useTurnJumps(turns: readonly Omit<ThreadTurn, "live">[], showTurn: (tur
   return { reveal, jumpTo }
 }
 
-/** The transcript's pruned context: its index, the model's characters per token and the jump from a summary to its first call. */
-function usePrunedStore(turns: readonly Omit<ThreadTurn, "live">[], jumpTo: TurnJump, charsPerToken: number | undefined): PrunedStore {
+/** The transcript's pruned context: its index and the jump from a summary to its first call. */
+function usePrunedStore(turns: readonly Omit<ThreadTurn, "live">[], jumpTo: TurnJump): PrunedStore {
   const [store] = useState(createPrunedStore)
-  const index = useMemo(() => threadPrunedIndex(turns), [turns])
+  const index = useMemo(() => prunedIndex(turns), [turns])
   useLayoutEffect(() => store.setIndex(index), [store, index])
-  useLayoutEffect(() => { if (charsPerToken) store.setCharsPerToken(charsPerToken) }, [store, charsPerToken])
   useLayoutEffect(() => store.setReveal((callId) => jumpTo(
     (item) => item.kind === "toolCall" && item.callId === callId,
     `[data-pruned-call~="${CSS.escape(callId)}"]`,
@@ -517,8 +516,18 @@ function useFactoryView(items: ThreadItem[], openFile: (path: string, line?: num
   return useMemo(() => ({ agentText, openFile, revealNotice, notices }), [agentText, openFile, revealNotice, notices])
 }
 
+/** Counts the turns after the one keyed `key`; stable, reading the turns at call time so settled turns need not re-render. */
+function useLaterTurns(turns: readonly Omit<ThreadTurn, "live">[]): (key: string) => number {
+  const keysRef = useRef<string[]>([])
+  useLayoutEffect(() => { keysRef.current = turns.map((turn) => turn.key) }, [turns])
+  return useCallback((key: string) => {
+    const index = keysRef.current.indexOf(key)
+    return index < 0 ? 0 : keysRef.current.length - 1 - index
+  }, [])
+}
+
 /** A transcript as turn cards; the last turn is live while the thread runs or streams. */
-export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, charsPerToken, interactive = false }: {
+export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, interactive = false }: {
   transcript: Transcript
   fileLinks: FileLinks
   paddingBottom?: number
@@ -526,8 +535,6 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
   onColumnChange?: (column: HTMLDivElement | null) => void
   turnActions?: ThreadTurnActions
   search?: ThreadTranscriptSearch
-  /** The model's characters per token, for the token counts of pruned and folded context; 4 without one. */
-  charsPerToken?: number
   /** A live thread's view (not a read-only session file): only then does Alt+V switch the tab's factory events. */
   interactive?: boolean
 }) {
@@ -541,22 +548,22 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
   const openFile = useCallback((path: string, line?: number) => fileLinks.open(resolveLocalFileHref(path, fileLinks.base) ?? path, line), [fileLinks])
   const [preview, setPreview] = useState<Attachment | null>(null)
   const lastTurn = turns.at(-1)
-  const { shownTurns, renderFoldRows, showTurn, unplacedFolds } = useFoldedTurns(items, turns, search?.reveal)
+  const { shownTurns, renderFoldRows, showTurn } = useFoldedTurns(items, turns, search?.reveal)
   const { reveal, jumpTo } = useTurnJumps(settledTurns, showTurn, search?.reveal)
-  const prunedStore = usePrunedStore(settledTurns, jumpTo, charsPerToken)
+  const prunedStore = usePrunedStore(settledTurns, jumpTo)
+  const laterTurnsOf = useLaterTurns(settledTurns)
   const factoryView = useFactoryView(items, openFile, jumpTo, interactive)
   return (
     <PreviewContext.Provider value={setPreview}>
     <PrunedProvider store={prunedStore}>
     <FactoryViewProvider value={factoryView}>
-    <UnplacedFoldsContext.Provider value={unplacedFolds}>
     <OpenFileContext.Provider value={fileLinks}>
       <ConversationColumn
         turns={shownTurns}
         renderBefore={(turn) => renderFoldRows(turn.key)}
         renderPreview={(turn) => <ThreadTurnPreview turn={turn} fileLinks={fileLinks} />}
         renderBody={(turn, _index, collapse) => (
-          <ThreadTurnBody turn={turn} streaming={turn === lastTurn ? streaming : null} fileLinks={fileLinks} openFile={openFile} onCollapse={collapse} turnActions={turnActions} />
+          <ThreadTurnBody turn={turn} streaming={turn === lastTurn ? streaming : null} fileLinks={fileLinks} openFile={openFile} onCollapse={collapse} turnActions={turnActions} laterTurnsOf={laterTurnsOf} />
         )}
         footer={<>
           {renderFoldRows(null)}
@@ -569,7 +576,6 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
         header={search?.header}
       />
     </OpenFileContext.Provider>
-    </UnplacedFoldsContext.Provider>
     </FactoryViewProvider>
     </PrunedProvider>
     </PreviewContext.Provider>

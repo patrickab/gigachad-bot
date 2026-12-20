@@ -47,13 +47,13 @@ describe("mapping engine items", () => {
     ], "idle")
 
     expect(state.transcript.items).toEqual([
-      { kind: "harness", itemId: "x", harness: "pi", type, payload: { placement: "above", content: "hi", details: { n: 1 } } },
+      { kind: "harness", itemId: "x", turnId: "turn-1", harness: "pi", type, payload: { placement: "above", content: "hi", details: { n: 1 } } },
     ])
   })
 
   it("passes native items through as harness items", () => {
     const state = loadThreadState(THREAD, [{ ...base, id: "n", type: "native", harness: "claudeCode", kind: "compaction", data: { tokens: 3 } }], "idle")
-    expect(state.transcript.items).toEqual([{ kind: "harness", itemId: "n", harness: "claudeCode", type: "compaction", payload: { tokens: 3 } }])
+    expect(state.transcript.items).toEqual([{ kind: "harness", itemId: "n", turnId: "turn-1", harness: "claudeCode", type: "compaction", payload: { tokens: 3 } }])
   })
 
   it("shows a harness's error item as its message, and the failed turn adds no generic line", () => {
@@ -68,7 +68,7 @@ describe("mapping engine items", () => {
 
     const state = applyThreadEvents(loaded, THREAD, [failed])
 
-    expect(state.transcript.items).toEqual([{ kind: "notice", itemId: "e", level: "error", text: message }])
+    expect(state.transcript.items).toEqual([{ kind: "notice", itemId: "e", turnId: "turn-1", level: "error", text: message }])
   })
 
   it("strips context references from user text and keeps their labels", () => {
@@ -78,6 +78,55 @@ describe("mapping engine items", () => {
     }], "idle")
 
     expect(state.transcript.items[0]).toMatchObject({ kind: "user", text: "Fix this  please", contextLabels: ["main.py"], images: [{ mimeType: "image/jpeg" }] })
+  })
+})
+
+describe("harness-neutral items", () => {
+  it("keeps the title, ledger, nested children and estimated flag of folds and prunes", () => {
+    const child = { fromItemId: "u1", toItemId: "a1", summary: "First", freedTokens: 300 }
+    const state = loadThreadState(THREAD, [
+      {
+        ...base, id: "f", type: "context_folded", from: "u1", to: "a3", summary: "All", freedTokens: 900, freedTokensEstimated: true,
+        title: "Epoch", ledger: ["Use bun"], children: [child],
+      },
+      { ...base, id: "p", type: "context_pruned", callIds: ["k1"], summary: "Reads", freedTokens: 50, freedTokensEstimated: true },
+    ], "idle")
+
+    expect(state.transcript.items).toMatchObject([
+      { kind: "contextFolded", freedTokensEstimated: true, title: "Epoch", ledger: ["Use bun"], children: [child] },
+      { kind: "contextPruned", freedTokensEstimated: true },
+    ])
+  })
+
+  it("maps folded and pruned context to their items, each carrying its turn", () => {
+    const state = loadThreadState(THREAD, [
+      { ...base, id: "f", type: "context_folded", from: "u1", to: "a3", summary: "Explored the repo", freedTokens: 1200 },
+      { ...base, turn: "turn-2", id: "p", type: "context_pruned", callIds: ["k1", "k2"], summary: "Old reads", freedTokens: null },
+    ], "idle")
+
+    expect(state.transcript.items).toEqual([
+      { kind: "contextFolded", itemId: "f", turnId: "turn-1", fromItemId: "u1", toItemId: "a3", summary: "Explored the repo", freedTokens: 1200 },
+      { kind: "contextPruned", itemId: "p", turnId: "turn-2", callIds: ["k1", "k2"], summary: "Old reads", freedTokens: null },
+    ])
+  })
+
+  it("turns status and notice items into no ThreadItem", () => {
+    const harness = { kind: "harness" as const }
+    const state = loadThreadState(THREAD, [
+      { ...base, id: "s", type: "status", origin: harness, key: "agent-proc", text: "1 running" },
+      { ...base, id: "n", type: "notice", origin: harness, level: "warning", text: "Careful" },
+      { ...base, id: "a", type: "assistant", text: "ok" },
+    ], "idle")
+
+    expect(state.transcript.items.map((item) => item.itemId)).toEqual(["a"])
+  })
+
+  it("drops an item type it does not know and loads the rest", () => {
+    const unknown = { ...base, id: "x", type: "from_a_newer_bridge", data: 1 } as unknown as TranscriptItem
+    const state = loadThreadState(THREAD, [unknown, { ...base, id: "a", type: "assistant", text: "ok" }], "idle")
+    const added = applyThreadEvents(state, THREAD, [itemEvent("item.added", { ...unknown, id: "y" })])
+
+    expect(added.transcript.items.map((item) => item.itemId)).toEqual(["a"])
   })
 })
 

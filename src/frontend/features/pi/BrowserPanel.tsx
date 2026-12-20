@@ -1,0 +1,159 @@
+// The thread's browser as a pinned tab of the tab's file panel (`PinnedPanel`, a portal), contract session-browser.
+// - Pure view over `useThreadBrowser.tsx`'s `BrowserView`: the canvas it draws frames into, control status, take/release
+// - Reports whether it is shown from its own size (a hidden pinned tab is `display: none`, so 0x0): the stream runs only then
+// - The canvas fits the panel with the page's aspect kept; input is mapped to page coordinates
+//   (`x * deviceWidth / canvas CSS width`) and sent only while this view holds control
+"use client"
+
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject, type WheelEvent } from "react"
+import { Globe } from "lucide-react"
+import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
+import { PinnedPanel } from "@/features/editor/FilePanel"
+import type { BrowserStatus, MouseButton } from "@/lib/client"
+import type { BrowserView, DeviceSize } from "./useThreadBrowser"
+
+/** The file panel's pinned tab after the factory (0) and /btw (1). */
+const BROWSER_TAB_ORDER = 2
+const MOUSE_BUTTONS: Record<number, MouseButton> = { 0: "left", 1: "middle", 2: "right" }
+const BUTTON_CLASS = "rounded-md px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink disabled:opacity-40"
+
+type BrowserProps = { browser: BrowserView; onShownChange: (isShown: boolean) => void }
+
+/** The size of the element `ref` points at, kept current. */
+function useElementSize<T extends HTMLElement>(): [RefObject<T | null>, DeviceSize] {
+  const ref = useRef<T>(null)
+  const [size, setSize] = useState<DeviceSize>({ width: 0, height: 0 })
+  useEffect(() => {
+    const element = ref.current
+    if (!element) return
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      setSize((previous) => (previous.width === width && previous.height === height ? previous : { width, height }))
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  return [ref, size]
+}
+
+/** The largest size of `content` inside `box`, aspect kept. */
+function fitted(content: DeviceSize, box: DeviceSize): DeviceSize {
+  const scale = Math.min(box.width / content.width, box.height / content.height)
+  return { width: content.width * scale, height: content.height * scale }
+}
+
+function controlLabel(status: BrowserStatus): string {
+  if (status.isHeldByYou) return "You have control"
+  return status.holder === "human" ? "Another view has control" : "Agent has control"
+}
+
+function agentActivity(status: BrowserStatus): string | null {
+  if (status.isAgentActing) return "Agent acting"
+  if (!status.lastAgentActionAt) return null
+  return `Agent last acted ${new Date(status.lastAgentActionAt).toLocaleTimeString()}`
+}
+
+function StatusBar({ browser }: { browser: BrowserView }) {
+  const { connection, status, setControl } = browser
+  const isOpen = connection.state === "open"
+  const tone: StatusTone = connection.state === "refused" ? "error" : !isOpen ? "idle" : status?.isAgentActing ? "active" : "ready"
+  const connectionLabel = connection.state === "connecting" ? "Connecting…" : connection.state === "reconnecting" ? "Reconnecting…" : null
+  const activity = status && agentActivity(status)
+  return (
+    <div className="flex flex-col gap-1 px-3 py-2 text-xs text-ink-muted">
+      <div className="flex items-center gap-2">
+        <StatusDot tone={tone} />
+        <span className="min-w-0 flex-1 truncate">
+          {connectionLabel ?? (status ? controlLabel(status) : null)}
+          {activity && <span className="text-ink-subtle"> · {activity}</span>}
+        </span>
+        <button type="button" className={BUTTON_CLASS} disabled={!isOpen || !status} onClick={() => setControl(!status?.isHeldByYou)}>
+          {status?.isHeldByYou ? "Release control" : "Take control"}
+        </button>
+      </div>
+      {connection.closeReason && <p role="status" className="break-words text-danger">{connection.closeReason}</p>}
+    </div>
+  )
+}
+
+/** The page canvas; forwards mouse, wheel and keyboard input in page coordinates while this view holds control. */
+function BrowserCanvas({ browser, stageSize }: { browser: BrowserView; stageSize: DeviceSize }) {
+  const { canvasRef, sendInput, deviceSize } = browser
+  const isHeldByYou = browser.status?.isHeldByYou ?? false
+  // One canvas throughout: it holds the drawn page, hidden until the first frame names the page size
+  if (!deviceSize) return <canvas ref={canvasRef} hidden />
+  const size = fitted(deviceSize, stageSize)
+
+  const pagePoint = (event: MouseEvent<HTMLCanvasElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect()
+    return {
+      x: ((event.clientX - bounds.left) * deviceSize.width) / bounds.width,
+      y: ((event.clientY - bounds.top) * deviceSize.height) / bounds.height,
+    }
+  }
+  const onMouseButton = (eventType: "mousePressed" | "mouseReleased") => (event: MouseEvent<HTMLCanvasElement>) => {
+    const button = MOUSE_BUTTONS[event.button]
+    if (!isHeldByYou || !button) return
+    if (eventType === "mousePressed") event.currentTarget.focus()
+    sendInput({ type: "input_mouse", eventType, ...pagePoint(event), button, clickCount: event.detail })
+  }
+  const onMouseMove = (event: MouseEvent<HTMLCanvasElement>) => {
+    if (isHeldByYou) sendInput({ type: "input_mouse", eventType: "mouseMoved", ...pagePoint(event), button: "none" })
+  }
+  const onWheel = (event: WheelEvent<HTMLCanvasElement>) => {
+    if (isHeldByYou) sendInput({ type: "input_mouse", eventType: "mouseWheel", ...pagePoint(event), deltaX: event.deltaX, deltaY: event.deltaY })
+  }
+  const onKeyDown = (event: KeyboardEvent<HTMLCanvasElement>) => {
+    if (!isHeldByYou) return
+    event.preventDefault()
+    const { key, code } = event
+    const isCharacter = key.length === 1
+    sendInput({ type: "input_keyboard", eventType: "keyDown", key, code, ...(isCharacter && { text: key }) })
+  }
+  const onKeyUp = (event: KeyboardEvent<HTMLCanvasElement>) => {
+    if (!isHeldByYou) return
+    event.preventDefault()
+    sendInput({ type: "input_keyboard", eventType: "keyUp", key: event.key, code: event.code })
+  }
+
+  return (
+    <canvas
+      ref={canvasRef}
+      tabIndex={0}
+      aria-label="Agent browser"
+      style={{ width: size.width, height: size.height }}
+      className={isHeldByYou ? "cursor-default outline-none" : "cursor-not-allowed outline-none"}
+      onMouseDown={onMouseButton("mousePressed")}
+      onMouseUp={onMouseButton("mouseReleased")}
+      onMouseMove={onMouseMove}
+      onWheel={onWheel}
+      onKeyDown={onKeyDown}
+      onKeyUp={onKeyUp}
+      onContextMenu={(event) => { if (isHeldByYou) event.preventDefault() }}
+    />
+  )
+}
+
+/** The thread's browser: status and control on top, the live page below, fitted to the panel. */
+export function BrowserPanel({ browser, onShownChange }: BrowserProps) {
+  const [stageRef, stageSize] = useElementSize<HTMLDivElement>()
+  const isShown = stageSize.width > 0 && stageSize.height > 0
+  useEffect(() => onShownChange(isShown), [isShown, onShownChange])
+  return (
+    <section aria-label="Browser" className="flex min-h-0 flex-1 flex-col">
+      <StatusBar browser={browser} />
+      <div ref={stageRef} className="flex min-h-0 flex-1 items-center justify-center overflow-hidden">
+        <BrowserCanvas browser={browser} stageSize={stageSize} />
+      </div>
+    </section>
+  )
+}
+
+/** The browser as a tab of the file panel. */
+export function BrowserTab(props: BrowserProps) {
+  return (
+    <PinnedPanel id="browser" label="Browser" icon={Globe} order={BROWSER_TAB_ORDER}>
+      <BrowserPanel {...props} />
+    </PinnedPanel>
+  )
+}

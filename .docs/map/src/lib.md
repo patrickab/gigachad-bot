@@ -70,7 +70,7 @@
 | [`neovim_setup.lua`](lib/neovim_setup.lua.md)                   | ? |
 | [`ollama_models.py`](lib/ollama_models.py.md)                   | Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`. |
 | [`os_theme.py`](lib/os_theme.py.md)                             | The user's oh-lucy-evening scheme from `~/.config/theme/palette.json` (deployed by the ~/.os dotfiles), as CSS… |
-| [`pi_host.py`](lib/pi_host.py.md)                               | The backend's only client of pi-host: URL, bearer tokens, shared HTTP plumbing, secret hand-off and repository scan. |
+| [`pi_host.py`](lib/pi_host.py.md)                               | The backend's only client of pi-host: URL, tokens, HTTP plumbing, secret hand-off, browser stream, repository scan. |
 | [`pi_models.py`](lib/pi_models.py.md)                           | Pi as a model source: chats reach Pi's logins through pi-host's completion gateway. |
 | [`pi_models_json.py`](lib/pi_models_json.py.md)                 | Pi's `models.json`, where `ollama_models` keeps the provider `ollama`: the only thing this app writes into Pi's agent… |
 | [`pi_pastes.py`](lib/pi_pastes.py.md)                           | Videos pasted into a Pi composer, stored in the session folder's `.pi/pastes/` where the user's Pi extension… |
@@ -100,13 +100,14 @@
 | [`thread_owners.py`](lib/thread_owners.py.md)                   | Which user owns which agent thread: the one authoritative record, the `agent_threads` table. |
 | [`thread_secrets.py`](lib/thread_secrets.py.md)                 | Secrets an agent thread asks the user for: the request store and the resolution of the user's answer. |
 | [`thread_shell.py`](lib/thread_shell.py.md)                     | The Pi tab's `!` and `!!` on agent threads: a shell command run by gigachad, not by the harness (contract… |
+| [`thread_tool_status.py`](lib/thread_tool_status.py.md)         | Tool-server status lines and notices of agent threads (contract thread-features-seams, "Backend HTTP"). |
 | [`thread_ui_parts.py`](lib/thread_ui_parts.py.md)               | UI-only parts of agent threads: long tool output for people (contract gigachad-tool-server), never model context. |
 | [`tool_context.py`](lib/tool_context.py.md)                     | Request-owned settings and dependencies handed to one built-in tool call. |
 | [`toolcalling.py`](lib/toolcalling.py.md)                       | Offer, parse, dispatch, and answer with at most one tool call per turn. |
 | [`tools.py`](lib/tools.py.md)                                   | Bind Gigachad's built-in tools to the generic one-call runtime. |
 | [`ttl_cache.py`](lib/ttl_cache.py.md)                           | A single value cached for a fixed number of seconds. |
 | [`upstream.py`](lib/upstream.py.md)                             | Shared HTTP plumbing of the server-to-server adapters (LearnHarness, the factory engine, C4, the Jupyter Server). |
-| [`user_preferences.py`](lib/user_preferences.py.md)             | Per-user display preferences, columns of the `users` row. |
+| [`user_settings.py`](lib/user_settings.py.md)                   | Per-user settings: what follows a user to every device, kept in the `users.settings` jsonb column. |
 | [`web_search.py`](lib/web_search.py.md)                         | Plan queries and retrieve citation-ready Brave evidence. |
 | [`wiki_links.py`](lib/wiki_links.py.md)                         | Obsidian-style markdown to standard markdown: `![[embed]]`, `[[link]]` and relative images point at mounted files. |
 
@@ -134,8 +135,8 @@
 | [`InvalidStorageKey`](lib/data_store.py.md#interface-InvalidStorageKey) | class | ×4 | ×6 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/data_store.py:33-34` |
 | [`ModelProviderStore`](lib/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_provider_store.py:156-235` |
 | [`ThreadImports`](lib/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×11 | The `imported_threads` record of every user; ownership stays with `lib.thread_owners`. | `src/lib/thread_imports.py:78-129` |
-| [`ThreadNotOwned`](lib/thread_owners.py.md#interface-ThreadNotOwned) | class | ×4 | ×7 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:22-23` |
-| [`ThreadOwners`](lib/thread_owners.py.md#interface-ThreadOwners) | class | ×4 | ×14 | One user's view of thread ownership. | `src/lib/thread_owners.py:26-111` |
+| [`ThreadNotOwned`](lib/thread_owners.py.md#interface-ThreadNotOwned) | class | ×4 | ×9 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:22-23` |
+| [`ThreadOwners`](lib/thread_owners.py.md#interface-ThreadOwners) | class | ×4 | ×15 | One user's view of thread ownership. | `src/lib/thread_owners.py:26-117` |
 | [`UpstreamUnavailable`](lib/upstream.py.md#interface-UpstreamUnavailable) | class | ×4 | ×4 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
 | [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×4 | ×10 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
 | [`ArchitectureError`](lib/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/architecture_workspace.py:43-44` |
@@ -154,21 +155,23 @@
 | [`AttachResult`](lib/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/attachments.py:35-41` |
 | [`CanvasBatch`](lib/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/canvas_store.py:70-80` |
 | [`ChatStore`](lib/chat_store.py.md#interface-ChatStore) | class | ×2 | ×15 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:70-509` |
-| [`ContractModel`](lib/pi_host.py.md#interface-ContractModel) | class | ×2 | ×31 | pi-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/pi_host.py:75-78` |
+| [`ContractModel`](lib/pi_host.py.md#interface-ContractModel) | class | ×2 | ×42 | pi-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/pi_host.py:80-83` |
 | [`DocumentNameConflict`](lib/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/document_service.py:33-34` |
 | [`DocumentNotFound`](lib/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/document_service.py:29-30` |
 | [`KernelRef`](lib/jupyter.py.md#interface-KernelRef) | class | ×2 | ×4 |  | `src/lib/jupyter.py:148-150` |
 | [`KernelSpecList`](lib/jupyter.py.md#interface-KernelSpecList) | class | ×2 | ×4 |  | `src/lib/jupyter.py:143-145` |
 | [`NOTE`](lib/storage_namespace.py.md#interface-NOTE) | constant | ×2 | ×2 |  | `src/lib/storage_namespace.py:17` |
+| [`NoticeLevel`](lib/thread_tool_status.py.md#interface-NoticeLevel) | constant | ×2 | ×2 |  | `src/lib/thread_tool_status.py:37` |
 | [`PromptStore`](lib/prompt_store.py.md#interface-PromptStore) | class | ×2 | ×3 | Reads, resolves, and manages stored prompt definitions. The library is read on first use. | `src/lib/prompt_store.py:64-157` |
 | [`SandboxService`](lib/sandbox_service.py.md#interface-SandboxService) | class | ×2 | ×4 | Architecture & Behavior. | `src/lib/sandbox_service.py:168-493` |
 | [`SecretReferenceRefused`](lib/thread_secrets.py.md#interface-SecretReferenceRefused) | class | ×2 | ×2 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/thread_secrets.py:60-61` |
 | [`SecretRequestNotFound`](lib/thread_secrets.py.md#interface-SecretRequestNotFound) | class | ×2 | ×2 | No such request for the thread, or it is not in the state the operation needs. | `src/lib/thread_secrets.py:52-53` |
 | [`ShareLinks`](lib/share_links.py.md#interface-ShareLinks) | class | ×2 | ×5 | The owner's side: create, inspect and revoke the links of their own resources. | `src/lib/share_links.py:96-131` |
+| [`ToolNotice`](lib/thread_tool_status.py.md#interface-ToolNotice) | class | ×2 | ×2 | A notice of a thread's tool server; `notice_id` is unique per notice, `action` harness-bridge's `NoticeAction`. | `src/lib/thread_tool_status.py:49-57` |
 | [`UiPart`](lib/thread_ui_parts.py.md#interface-UiPart) | class | ×2 | ×2 | One tool call's output for people; `tool_call_id` is the harness's id of the call, where it sent one. | `src/lib/thread_ui_parts.py:35-42` |
 | [`UpstreamContractError`](lib/upstream.py.md#interface-UpstreamContractError) | class | ×2 | ×4 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
 | [`UpstreamRequestFailed`](lib/upstream.py.md#interface-UpstreamRequestFailed) | class | ×2 | ×3 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
-| [`UserPreferences`](lib/user_preferences.py.md#interface-UserPreferences) | class | ×2 | ×4 | The animated app background setting of one user, on by default. | `src/lib/user_preferences.py:13-27` |
+| [`UserSettingsStore`](lib/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×4 | One user's settings. | `src/lib/user_settings.py:69-89` |
 | [`forwardable_headers`](lib/upstream.py.md#interface-forwardable_headers) | function | ×2 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/upstream.py:63-66` |
 | [`is_neovim_installed`](lib/neovim_session.py.md#interface-is_neovim_installed) | function | ×2 | ×2 | `nvim` on PATH and a config (under `XDG_CONFIG_HOME`) to load. | `src/lib/neovim_session.py:86-89` |
 | [`kind_of`](lib/attachments.py.md#interface-kind_of) | function | ×2 | ×4 | What an attachment is, by *mime* when given, else by the suffix of *name* alone. | `src/lib/attachments.py:60-69` |
@@ -240,13 +243,16 @@
 | [`ShareTarget`](lib/share_links.py.md#interface-ShareTarget) | class | ×1 | ×2 | One shareable resource of a user: a document key or an asset path. | `src/lib/share_links.py:64-80` |
 | [`ShareTargetNotFound`](lib/share_links.py.md#interface-ShareTargetNotFound) | class | ×1 | ×1 | The owner has no such resource to share. | `src/lib/share_links.py:38-39` |
 | [`Snapshot`](lib/architecture_workspace.py.md#interface-Snapshot) | class | ×1 | ×1 | Workspace contents plus the revisions a commit must still match. | `src/lib/architecture_workspace.py:59-67` |
+| [`StatusLine`](lib/thread_tool_status.py.md#interface-StatusLine) | class | ×1 | ×1 |  | `src/lib/thread_tool_status.py:41-45` |
 | [`TaskCodeUnavailable`](lib/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×1 | ×1 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_task_code.py:42-43` |
 | [`TaskDiff`](lib/factory_task_code.py.md#interface-TaskDiff) | class | ×1 | ×1 |  | `src/lib/factory_task_code.py:54-59` |
 | [`ThreadSecrets`](lib/thread_secrets.py.md#interface-ThreadSecrets) | class | ×1 | ×3 | The secret requests of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_secrets.py:84-217` |
+| [`ThreadToolStatus`](lib/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×1 | ×3 | Every thread's tool-server status lines and notices; callers check thread ownership themselves. | `src/lib/thread_tool_status.py:60-109` |
 | [`ThreadUiParts`](lib/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×1 | ×3 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:45-102` |
 | [`ToolContext`](lib/tool_context.py.md#interface-ToolContext) | class | ×1 | ×1 | Provide one tool call with request-owned dependencies. | `src/lib/tool_context.py:34-52` |
 | [`ToolOptions`](lib/tool_context.py.md#interface-ToolOptions) | class | ×1 | ×2 | Hold the per-request settings the browser already owns. | `src/lib/tool_context.py:19-30` |
 | [`UsageUnavailable`](lib/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×1 | pi-host or the provider's usage endpoint did not answer, or answered something unreadable. | `src/lib/provider_usage.py:30-31` |
+| [`UserSettings`](lib/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/user_settings.py:38-53` |
 | [`View`](lib/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/share_links.py:35` |
 | [`aiter_in_thread`](lib/async_utils.py.md#interface-aiter_in_thread) | function | ×1 | ×1 | Iterate a blocking iterable, pulling each item in a worker thread. | `src/lib/async_utils.py:15-19` |
 | [`annotation_canvas`](lib/references.py.md#interface-annotation_canvas) | function | ×1 | ×1 | The annotation canvas key of the PDF with *sha256*, created empty on first use, recording the *host* file opened with… | `src/lib/references.py:154-168` |
@@ -384,7 +390,7 @@ class ThreadImports
 
 The `imported_threads` record of every user; ownership stays with `lib.thread_owners`.
 
-**`ThreadNotOwned`** · `src/lib/thread_owners.py:22-23` · class · ×4 files · ×7 uses
+**`ThreadNotOwned`** · `src/lib/thread_owners.py:22-23` · class · ×4 files · ×9 uses
 
 ```python
 class ThreadNotOwned(LookupError)
@@ -392,7 +398,7 @@ class ThreadNotOwned(LookupError)
 
 The user does not own the thread, or no such thread is registered.
 
-**`ThreadOwners`** · `src/lib/thread_owners.py:26-111` · class · ×4 files · ×14 uses
+**`ThreadOwners`** · `src/lib/thread_owners.py:26-117` · class · ×4 files · ×15 uses
 
 ```python
 class ThreadOwners
@@ -538,7 +544,7 @@ class ChatStore
 
 Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
 
-**`ContractModel`** · `src/lib/pi_host.py:75-78` · class · ×2 files · ×31 uses
+**`ContractModel`** · `src/lib/pi_host.py:80-83` · class · ×2 files · ×42 uses
 
 ```python
 class ContractModel(BaseModel)
@@ -578,6 +584,12 @@ class KernelSpecList(BaseModel)
 
 ```python
 NOTE
+```
+
+**`NoticeLevel`** · `src/lib/thread_tool_status.py:37` · constant · ×2 files · ×2 uses
+
+```python
+NoticeLevel
 ```
 
 **`PromptStore`** · `src/lib/prompt_store.py:64-157` · class · ×2 files · ×3 uses
@@ -627,6 +639,14 @@ class ShareLinks
 
 The owner's side: create, inspect and revoke the links of their own resources.
 
+**`ToolNotice`** · `src/lib/thread_tool_status.py:49-57` · class · ×2 files · ×2 uses
+
+```python
+class ToolNotice
+```
+
+A notice of a thread's tool server; `notice_id` is unique per notice, `action` harness-bridge's `NoticeAction`.
+
 **`UiPart`** · `src/lib/thread_ui_parts.py:35-42` · class · ×2 files · ×2 uses
 
 ```python
@@ -651,13 +671,13 @@ class UpstreamRequestFailed(Exception)
 
 The upstream service refused the request, `status` and `message` are its own.
 
-**`UserPreferences`** · `src/lib/user_preferences.py:13-27` · class · ×2 files · ×4 uses
+**`UserSettingsStore`** · `src/lib/user_settings.py:69-89` · class · ×2 files · ×4 uses
 
 ```python
-class UserPreferences
+class UserSettingsStore
 ```
 
-The animated app background setting of one user, on by default.
+One user's settings.
 
 **`forwardable_headers`** · `src/lib/upstream.py:63-66` · function · ×2 files · ×3 uses
 
@@ -1218,6 +1238,12 @@ class Snapshot
 
 Workspace contents plus the revisions a commit must still match.
 
+**`StatusLine`** · `src/lib/thread_tool_status.py:41-45` · class · ×1 files · ×1 uses
+
+```python
+class StatusLine
+```
+
 **`TaskCodeUnavailable`** · `src/lib/factory_task_code.py:42-43` · class · ×1 files · ×1 uses
 
 ```python
@@ -1239,6 +1265,14 @@ class ThreadSecrets
 ```
 
 The secret requests of every thread; callers check thread ownership themselves (`lib.thread_owners`).
+
+**`ThreadToolStatus`** · `src/lib/thread_tool_status.py:60-109` · class · ×1 files · ×3 uses
+
+```python
+class ThreadToolStatus
+```
+
+Every thread's tool-server status lines and notices; callers check thread ownership themselves.
 
 **`ThreadUiParts`** · `src/lib/thread_ui_parts.py:45-102` · class · ×1 files · ×3 uses
 
@@ -1271,6 +1305,14 @@ class UsageUnavailable(RuntimeError)
 ```
 
 pi-host or the provider's usage endpoint did not answer, or answered something unreadable.
+
+**`UserSettings`** · `src/lib/user_settings.py:38-53` · class · ×1 files · ×5 uses
+
+```python
+class UserSettings(BaseModel)
+```
+
+Every per-user setting; None means unset, the frontend's default applies.
 
 **`View`** · `src/lib/share_links.py:35` · constant · ×1 files · ×1 uses
 

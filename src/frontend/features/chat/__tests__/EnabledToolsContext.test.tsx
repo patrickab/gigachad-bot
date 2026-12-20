@@ -7,6 +7,11 @@ import { TOOLS } from "@/features/chat/tools"
 
 const login = vi.hoisted(() => ({ hostAccess: false }))
 vi.mock("@/contexts/SettingsContext", () => ({ useHostAccess: () => login.hostAccess }))
+vi.mock("@/lib/client/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/api")>(),
+  fetchUserSettings: vi.fn(async () => ({})),
+  updateUserSettings: vi.fn(async () => ({})),
+}))
 
 beforeEach(() => {
   const stored = new Map<string, string>()
@@ -57,7 +62,8 @@ describe("useEnabledTools", () => {
 
   it("enables a new default tool in a list saved before it existed, once", () => {
     login.hostAccess = true
-    localStorage.setItem("gigachad-enabled-tools", JSON.stringify(["web_search"]))
+    const known = TOOLS.map((tool) => tool.name).filter((name) => name !== "memory" && name !== "start_learn_session")
+    localStorage.setItem("user-settings", JSON.stringify({ enabled_tools: { enabled: ["web_search"], known } }))
 
     const before = renderTools()
     expect(before.result.current.enabledTools).toEqual(["web_search", "memory", "start_learn_session"])

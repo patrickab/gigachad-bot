@@ -6,6 +6,8 @@
 - Provides the gateway URL and tokens
 - Provides `put_secret_value`: a thread's secret answered by value goes to pi-host's tool server, which holds it in
   memory (contract gigachad-tool-server); the value travels only in the request body, which nothing here logs
+- Provides `open_browser_stream`: pi-host's `/browser/stream` socket of a thread's browser (contract session-browser),
+  opened with the full token; the backend relays it and never reaches an agent-browser port
 - Answers are validated against the contract models below, a changed shape fails loudly with the field name
 - Failures are `PiHostUnavailable` (503), `PiHostBadResponse` (502) or `PiHostRejected` (pi-host's own status and body)
 - Also scans the disk for the repositories a session may start in (`scan_repositories`, stored by `repository_index`)
@@ -16,10 +18,13 @@ import logging
 import os
 from pathlib import Path
 import time
+from urllib.parse import urlencode
 
 import httpx
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
+from websockets.asyncio.client import ClientConnection, connect
+from websockets.exceptions import WebSocketException
 
 from lib.upstream import (
     TIMEOUT_SECONDS,
@@ -202,6 +207,15 @@ async def put_secret_value(request_id: str, thread_id: str, value: str) -> None:
 
 async def health() -> Health:
     return await _request("GET", "/health", Health)
+
+
+async def open_browser_stream(thread_id: str) -> ClientConnection:
+    """pi-host's stream socket of the thread's browser (`/browser/stream`), `PiHostUnavailable` when it cannot be opened."""
+    url = "ws" + base_url().removeprefix("http") + "/browser/stream?" + urlencode({"session": thread_id})
+    try:
+        return await connect(url, additional_headers=_auth_headers(), max_size=None, compression=None, proxy=None)
+    except (OSError, WebSocketException, TimeoutError) as exc:
+        raise PiHostUnavailable(f"{LABEL} browser stream at {url} refused: {exc}") from exc
 
 
 

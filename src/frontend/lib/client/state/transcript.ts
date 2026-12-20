@@ -12,9 +12,15 @@
 // - UI-only parts (gigachad's, not the engine's) arrive apart from items (`withUiParts`) and are placed anew on every
 //   change: after the `toolCall` item whose `callId` is the part's `toolCallId`, else before the first item that is later
 //   than the part; items of unknown time (an imported history) never push a part behind them
+// - Every item mapped from an engine item carries its `turnId` (a merged tool item: the call's turn)
+// - Engine `status` items never become ThreadItems: the latest per key sets a status line, merged with the tool-server
+//   lines (`withToolStatusLines`) into `statusLines`, the later `at` winning on a key both set. Engine `notice` items
+//   become no ThreadItem either: `liveThread.ts` shows the live ones as toasts
+// - An item type this copy does not know (a newer harness-bridge) is dropped, never failing a load
+// - `pending` is replaced whole by every `pending.updated`; the read beside a reload sets it apart (`liveThread.ts`)
 import { threadImageUrl } from "../api"
-import type { Checkpoint, EngineEvent, ImageRef, Json, ThreadStatus, TranscriptItem, TurnId, UiPart } from "@/lib/domain/threads"
-import type { ThreadImage, ThreadItem, ThreadState, ToolCallPair } from "./threadTypes"
+import type { Checkpoint, EngineEvent, ImageRef, Json, ThreadStatus, ToolStatusLine, TranscriptItem, TurnId, UiPart } from "@/lib/domain/threads"
+import type { ThreadImage, ThreadItem, ThreadState, TimedStatusText, ToolCallPair } from "./threadTypes"
 
 const PI_EXTENSION_TOOL_PREFIXES = ["pi.custom/", "pi.entry/", "pi.widget/"]
 /** `[label](t3-context://v1/...)`: a context reference t3 writes into user text; the label is shown apart from the text. */
@@ -29,6 +35,10 @@ export function emptyThreadState(status: ThreadStatus = "idle"): ThreadState {
     itemTurns: new Map(),
     itemTimes: new Map(),
     uiParts: [],
+    statusLines: {},
+    engineStatusLines: new Map(),
+    toolStatusLines: [],
+    pending: [],
   }
 }
 
@@ -55,6 +65,13 @@ export function withCheckpoints(state: ThreadState, threadId: string, checkpoint
 export function withUiParts(state: ThreadState, threadId: string, parts: UiPart[]): ThreadState {
   const draft = new ThreadDraft(threadId, state)
   draft.setUiParts(parts)
+  return draft.finish()
+}
+
+/** `state` with the thread's tool-server status lines replaced and merged into `statusLines`. */
+export function withToolStatusLines(state: ThreadState, threadId: string, lines: ToolStatusLine[]): ThreadState {
+  const draft = new ThreadDraft(threadId, state)
+  draft.setToolStatusLines(lines)
   return draft.finish()
 }
 
@@ -139,6 +156,16 @@ function placeUiParts(items: ThreadItem[], parts: UiPart[], itemTimes: ReadonlyM
   return placed
 }
 
+/** Key -> text of the lines set now; on a key set by the engine and a tool server, the later `at` wins. */
+function mergeStatusLines(engineLines: ReadonlyMap<string, TimedStatusText>, toolLines: ToolStatusLine[]): Record<string, string> {
+  const latest = new Map(engineLines)
+  for (const line of toolLines) {
+    const current = latest.get(line.key)
+    if (current === undefined || !isEarlier(line.at, current.at)) latest.set(line.key, line)
+  }
+  return Object.fromEntries([...latest].flatMap(([key, { text }]) => text === null ? [] : [[key, text]]))
+}
+
 function checkpointsByTurn(checkpoints: Checkpoint[]): Map<TurnId, string> {
   return new Map(checkpoints.map((checkpoint) => [checkpoint.turn, checkpoint.id]))
 }
@@ -160,6 +187,12 @@ class ThreadDraft {
   private readonly itemTurns: Map<string, TurnId>
   private readonly itemTimes: Map<string, string>
   private uiParts: UiPart[]
+  private statusLines: Record<string, string>
+  private readonly engineStatusLines: Map<string, TimedStatusText>
+  private toolStatusLines: ToolStatusLine[]
+  /** An engine or tool-server line changed: `statusLines` is merged anew in `finish`. */
+  private haveStatusLinesChanged = false
+  private pending: ThreadState["pending"]
 
   constructor(private readonly threadId: string, state: ThreadState) {
     // UI-only parts are placed again in `finish`, so the draft works on the engine's items only
@@ -174,6 +207,10 @@ class ThreadDraft {
     this.itemTurns = new Map(state.itemTurns)
     this.itemTimes = new Map(state.itemTimes)
     this.uiParts = state.uiParts
+    this.statusLines = state.statusLines
+    this.engineStatusLines = new Map(state.engineStatusLines)
+    this.toolStatusLines = state.toolStatusLines
+    this.pending = state.pending
   }
 
   apply(event: EngineEvent): void {
@@ -206,6 +243,9 @@ class ThreadDraft {
         this.dialog = null
         return this.setStatus("running")
       }
+      case "pending.updated":
+        this.pending = event.pending
+        return
     }
   }
 
@@ -224,8 +264,16 @@ class ThreadDraft {
         if (pair.call) this.upsert(toolCallItem(item.callId, pair.call, result), pair.call.turn, pair.call.at)
         return
       }
-      default:
-        return this.upsert(this.map(item), item.turn, item.at)
+      case "status":
+        this.engineStatusLines.set(item.key, { text: item.text, at: item.at })
+        this.haveStatusLinesChanged = true
+        return
+      case "notice":
+        return
+      default: {
+        const mapped = this.map(item)
+        if (mapped !== null) this.upsert(mapped, item.turn, item.at)
+      }
     }
   }
 
@@ -240,6 +288,11 @@ class ThreadDraft {
     this.uiParts = parts
   }
 
+  setToolStatusLines(lines: ToolStatusLine[]): void {
+    this.toolStatusLines = lines
+    this.haveStatusLinesChanged = true
+  }
+
   finish(): ThreadState {
     const items = placeUiParts(this.items, this.uiParts, this.itemTimes)
     return {
@@ -250,10 +303,15 @@ class ThreadDraft {
       itemTurns: this.itemTurns,
       itemTimes: this.itemTimes,
       uiParts: this.uiParts,
+      statusLines: this.haveStatusLinesChanged ? mergeStatusLines(this.engineStatusLines, this.toolStatusLines) : this.statusLines,
+      engineStatusLines: this.engineStatusLines,
+      toolStatusLines: this.toolStatusLines,
+      pending: this.pending,
     }
   }
 
-  private map(item: Exclude<TranscriptItem, { type: "tool_call" | "tool_result" }>): ThreadItem {
+  /** The item's ThreadItem; null for a type this copy does not know. */
+  private map(item: Exclude<TranscriptItem, { type: "tool_call" | "tool_result" | "status" | "notice" }>): ThreadItem | null {
     switch (item.type) {
       case "user": {
         const contextLabels: string[] = []
@@ -278,6 +336,18 @@ class ThreadDraft {
         if (message !== undefined) return { kind: "notice", itemId: item.id, level: "error", text: message }
         return { kind: "harness", itemId: item.id, harness: item.harness, type: item.kind, payload: item.data }
       }
+      case "context_folded":
+        return {
+          kind: "contextFolded", itemId: item.id, fromItemId: item.from, toItemId: item.to, summary: item.summary, freedTokens: item.freedTokens,
+          freedTokensEstimated: item.freedTokensEstimated, title: item.title, ledger: item.ledger, children: item.children,
+        }
+      case "context_pruned":
+        return {
+          kind: "contextPruned", itemId: item.id, callIds: item.callIds, summary: item.summary, freedTokens: item.freedTokens,
+          freedTokensEstimated: item.freedTokensEstimated,
+        }
+      default:
+        return null
     }
   }
 
@@ -304,7 +374,7 @@ class ThreadDraft {
   private upsert(mappedItem: ThreadItem, turn: TurnId, at: string): void {
     this.itemTurns.set(mappedItem.itemId, turn)
     this.itemTimes.set(mappedItem.itemId, at)
-    const item = this.withCheckpoint(mappedItem)
+    const item = this.withCheckpoint({ ...mappedItem, turnId: turn })
     const index = this.items.findLastIndex((existing) => existing.itemId === item.itemId)
     if (index >= 0) {
       this.items[index] = item

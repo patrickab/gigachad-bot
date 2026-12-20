@@ -24,7 +24,7 @@
   import has no engine thread, so its summary comes from its original file, engine actions answer 409
   (`engine_thread`), `items` is empty and a subscribe yields no events; `/{id}/history` answers the pre-import items
   of every import, and a continuable import's `items` leave out the engine's projected copy of them
-- `/importable` and `/import` (contract pi-tab-threads): interactive Pi/OMP files without a record, imported on demand
+- `/importable` and `/import` (contract pi-tab-threads): interactive Pi/OMP files that are no thread's, imported on demand
   through `thread_imports.import_session_file`; their roots are the `interactive_session_roots` dependency
 - `WS /ws`: one socket per page; each subscribe checks ownership itself and answers a refusal as an `error` frame
   - A subscription relays `engine.events` as `event` frames; an expired cursor becomes a `resync` frame
@@ -32,14 +32,22 @@
     `session.updated` / `session.deleted` events of every listed thread (contract client-data-layer): a subscription's
     relay announces its thread, one all-threads engine stream (`engine.open_all_events`, held while any socket is
     open) the rest; when that stream cannot resume, every listed thread of each user with a socket is announced once
-  - `secrets_changed` and `ui_parts_changed` reach every socket subscribed to the thread on every worker: while any
-    socket is open, the process holds one Postgres LISTEN each (`ThreadSecrets.changes`, `ThreadUiParts.changes`),
-    ready before the first socket handles a frame
+  - `secrets_changed`, `ui_parts_changed`, `tool_status_changed` and `tool_notice` reach every socket subscribed to
+    the thread on every worker: while any socket is open, the process holds one Postgres LISTEN each
+    (`ThreadSecrets.changes`, `ThreadUiParts.changes`, `ThreadToolStatus.changes` and `.notices`), ready before the
+    first socket handles a frame
 - `/{id}/ui-parts` lists the thread's UI-only parts (`lib.thread_ui_parts`); pi-host adds them through
   `backend.routes.tool_server`
+- `/{id}/tool-status` lists the tool-server status lines set now (`lib.thread_tool_status`); pi-host sets them
+  through `backend.routes.tool_server`
+- `/{id}/remove-turn` drops a turn and every later one; only a real removal (not `dryRun`) announces the thread
 - `/{id}/shell` (the Pi tab's `!`/`!!`, `lib.thread_shell`) runs a command in the thread's cwd and records it as a
   UI part; `/{id}/send` takes the pending `!` parts once and prepends them to the text, marking them pending again
   when the engine refuses the send
+- `WS /{id}/browser` (contract session-browser) relays text frames, close codes and reasons unchanged between the
+  Browser panel and pi-host's `/browser/stream` of the thread; same gate as `/ws` (1008), a thread that is not the
+  login's closes with 4404 before pi-host is contacted, pi-host unreachable closes with 1011. Close codes no peer may
+  send (1005, 1006, 1015) become 1000 towards pi-host and 1011 towards the panel
 """
 
 import asyncio
@@ -59,6 +67,9 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from pydantic import Base64Bytes, JsonValue, SecretStr, TypeAdapter, ValidationError, model_validator
 from starlette import status
+from starlette.websockets import WebSocketState
+from websockets.asyncio.client import ClientConnection
+from websockets.exceptions import ConnectionClosed
 
 from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
@@ -72,6 +83,7 @@ from lib.project_store import ProjectStore
 from lib.thread_imports import ImportedThread, ThreadImports
 from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound, ThreadSecrets
+from lib.thread_tool_status import NoticeLevel, StatusLine, ThreadToolStatus, ToolNotice
 from lib.thread_ui_parts import ThreadUiParts, UiPart
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
@@ -86,6 +98,11 @@ SUMMARY_EVENT_TYPES = frozenset({"session.updated", "session.deleted"})
 IMAGE_MIME_PATTERN = r"^image/[A-Za-z0-9.+-]+$"
 SECRET_REQUEST_NOT_FOUND = "Secret request not found"
 CHANGES_LISTEN_RETRY_SECONDS = 5
+THREAD_NOT_OWNED_CLOSE_CODE = 4404
+# Codes that only report a missing or broken close frame: no peer may send them.
+UNSENDABLE_CLOSE_CODES = frozenset({1005, 1006, 1015})
+# A close frame's reason holds at most 123 bytes.
+MAX_CLOSE_REASON_LENGTH = 123  # bytes
 
 Frame = dict[str, JsonValue]
 OwnedThread = Annotated[str, Depends(owned_thread)]
@@ -175,6 +192,31 @@ class ForkBody(ContractModel):
 class RewindBody(ContractModel):
     checkpoint_id: str
     restore_files: bool
+
+
+class RemoveTurnBody(ContractModel):
+    turn: str
+    dry_run: bool = False
+    restore_files: bool = True
+
+
+class RemoveTurnAnswer(ContractModel):
+    dropped_turns: list[str]
+
+
+class StatusLineView(ContractModel):
+    server: str
+    key: str
+    text: str
+    at: datetime
+
+    @classmethod
+    def of(cls, line: StatusLine) -> "StatusLineView":
+        return cls(**asdict(line))
+
+
+class ToolStatusAnswer(ContractModel):
+    lines: list[StatusLineView]
 
 
 class ItemsAnswer(ContractModel):
@@ -347,18 +389,21 @@ ClientFrame = TypeAdapter[SubscribeFrame | UnsubscribeFrame](SubscribeFrame | Un
 _connections_by_user: dict[UUID, set[_ThreadConnection]] = {}
 
 
-ThreadChanges = Callable[[], AbstractAsyncContextManager[AsyncIterator[str]]]
-
-
-class _ChangeRelay:
+class _ChangeRelay[Payload]:
     """The process's one LISTEN for one kind of thread change, held while any thread socket is open.
 
-    Each changed thread id becomes a `{type: <frame_type>, threadId}` frame to the sockets subscribed to it.
+    Each payload becomes a frame to the sockets subscribed to its thread, through *frame_of*: `(thread id, frame)`.
     """
 
-    def __init__(self, frame_type: str, changes: ThreadChanges) -> None:
+    def __init__(
+        self,
+        frame_type: str,
+        changes: Callable[[], AbstractAsyncContextManager[AsyncIterator[Payload]]],
+        frame_of: Callable[[Payload], tuple[str, Frame]],
+    ) -> None:
         self._frame_type = frame_type
         self._changes = changes
+        self._frame_of = frame_of
         self._task: asyncio.Task[None] | None = None
 
     async def start(self) -> None:
@@ -380,28 +425,49 @@ class _ChangeRelay:
     async def _relay_forever(self, has_tried: asyncio.Event) -> None:
         while True:
             try:
-                async with self._changes() as changed_thread_ids:
+                async with self._changes() as payloads:
                     has_tried.set()
-                    async for thread_id in changed_thread_ids:
-                        self._announce(thread_id)
+                    async for payload in payloads:
+                        self._announce(*self._frame_of(payload))
             except Exception:
                 # Like `backend.sync`'s listener: a lost LISTEN is retried, sockets keep working meanwhile.
                 log.exception("Listening for %s failed; retrying", self._frame_type)
             has_tried.set()
             await asyncio.sleep(CHANGES_LISTEN_RETRY_SECONDS)
 
-    def _announce(self, thread_id: str) -> None:
+    def _announce(self, thread_id: str, frame: Frame) -> None:
         """Tell this process's sockets subscribed to the thread."""
         for connections in _connections_by_user.values():
             for connection in connections:
                 if thread_id in connection.subscriptions:
-                    connection.post({"type": self._frame_type, "threadId": thread_id})
+                    connection.post(frame)
+
+
+def _changed_frame(frame_type: str) -> Callable[[str], tuple[str, Frame]]:
+    """A changed thread id as its `{type: <frame_type>, threadId}` frame."""
+    return lambda thread_id: (thread_id, {"type": frame_type, "threadId": thread_id})
+
+
+class NoticeView(ContractModel):
+    id: str
+    level: NoticeLevel
+    text: str
+    action: JsonValue = None
+    at: datetime
+
+
+def _tool_notice_frame(notice: ToolNotice) -> tuple[str, Frame]:
+    view = NoticeView(id=notice.notice_id, level=notice.level, text=notice.text, action=notice.action, at=notice.at)
+    notice_json = view.model_dump(mode="json", by_alias=True, exclude_none=True)
+    return notice.thread_id, {"type": "tool_notice", "threadId": notice.thread_id, "notice": notice_json}
 
 
 # Each LISTEN opens on the pool of the moment it starts (tests swap the pool).
 _change_relays = (
-    _ChangeRelay("secrets_changed", lambda: get_thread_secrets().changes()),
-    _ChangeRelay("ui_parts_changed", lambda: get_thread_ui_parts().changes()),
+    _ChangeRelay("secrets_changed", lambda: get_thread_secrets().changes(), _changed_frame("secrets_changed")),
+    _ChangeRelay("ui_parts_changed", lambda: get_thread_ui_parts().changes(), _changed_frame("ui_parts_changed")),
+    _ChangeRelay("tool_status_changed", lambda: get_thread_tool_status().changes(), _changed_frame("tool_status_changed")),
+    _ChangeRelay("tool_notice", lambda: get_thread_tool_status().notices(), _tool_notice_frame),
 )
 
 
@@ -519,6 +585,13 @@ def get_thread_ui_parts() -> ThreadUiParts:
 
 
 UiParts = Annotated[ThreadUiParts, Depends(get_thread_ui_parts)]
+
+
+def get_thread_tool_status() -> ThreadToolStatus:
+    return ThreadToolStatus(deps.get_postgres_pool())
+
+
+ToolStatus = Annotated[ThreadToolStatus, Depends(get_thread_tool_status)]
 
 
 def _matches_filter(summary: engine.ThreadSummary, archived: bool | None, cwd: str | None) -> bool:
@@ -655,18 +728,33 @@ def _is_session_match(session: ImportableSession, archived: bool | None, cwd: st
     return is_archive_match and is_cwd_match
 
 
-def _importable(roots: tuple[Path, ...], imports: ThreadImports) -> list[pi_session_files.SessionListing]:
+def _importable(
+    roots: tuple[Path, ...], imports: ThreadImports, owners: ThreadOwners
+) -> list[pi_session_files.SessionListing]:
+    """The user's own session files that are no thread yet: a session shows either as its file or as its thread.
+
+    Left out: files an import records (their thread shows), files whose id is a thread's, and the engine's own files
+    (`pi_session_files.is_engine_file`). An engine file outlives its thread and may belong to another backend's user,
+    so neither the import record nor the owner list catches every one; listing one would import a thread's copy.
+    """
     recorded_paths = imports.recorded_paths()
-    return [listing for listing in pi_session_files.list_sessions(roots) if listing.path not in recorded_paths]
+    thread_ids = owners.registered()
+    return [
+        listing
+        for listing in pi_session_files.list_sessions(roots)
+        if listing.path not in recorded_paths
+        and listing.header.session_id not in thread_ids
+        and not pi_session_files.is_engine_file(listing, roots)
+    ]
 
 
 # Declared before the `/{thread_id}` routes, which would otherwise take `importable` for a thread id.
 @http_router.get("/importable")
 async def get_importable(
-    roots: InteractiveRoots, imports: Imports, archived: bool | None = None, cwd: str | None = None
+    roots: InteractiveRoots, imports: Imports, owners: Owners, archived: bool | None = None, cwd: str | None = None
 ) -> list[ImportableSession]:
-    """Interactive session files with no import record, newest first; a filter left out does not filter."""
-    listings = await asyncio.to_thread(_importable, roots, imports)
+    """Interactive session files that are no thread's, newest first; a filter left out does not filter."""
+    listings = await asyncio.to_thread(_importable, roots, imports, owners)
     importable = [ImportableSession.of(listing) for listing in listings]
     return [session for session in importable if _is_session_match(session, archived, cwd)]
 
@@ -824,6 +912,33 @@ async def get_context_usage(thread_id: EngineThread) -> JsonValue:
     return await engine.context_usage(thread_id)
 
 
+@http_router.get("/{thread_id}/context-breakdown", response_model_exclude_unset=True)
+async def get_context_breakdown(thread_id: EngineThread) -> engine.ContextBreakdown:
+    return await engine.context_breakdown(thread_id)
+
+
+@http_router.get("/{thread_id}/pending")
+async def get_pending(thread_id: EngineThread) -> list[engine.PendingMessage]:
+    """The messages waiting for delivery, oldest first."""
+    return await engine.pending_messages(thread_id)
+
+
+@http_router.post("/{thread_id}/remove-turn")
+async def post_remove_turn(thread_id: EngineThread, body: RemoveTurnBody, announce: AnnounceChanged) -> RemoveTurnAnswer:
+    """Remove the turn and every later one; a dry run only answers which, and announces nothing."""
+    dropped_turns = await engine.remove_turn(thread_id, body.turn, body.dry_run, body.restore_files)
+    if not body.dry_run:
+        announce(thread_id)
+    return RemoveTurnAnswer(dropped_turns=dropped_turns)
+
+
+@http_router.get("/{thread_id}/tool-status")
+async def get_tool_status(thread_id: OwnedThread, tool_status: ToolStatus) -> ToolStatusAnswer:
+    """The tool-server status lines set now on the thread."""
+    lines = await asyncio.to_thread(tool_status.lines, thread_id)
+    return ToolStatusAnswer(lines=[StatusLineView.of(line) for line in lines])
+
+
 @http_router.get("/{thread_id}/secrets")
 async def get_secrets(thread_id: OwnedThread, secrets: Secrets) -> SecretRequestsAnswer:
     """The thread's open secret requests, oldest first."""
@@ -946,6 +1061,71 @@ async def thread_socket(websocket: WebSocket, identity: Annotated[RequestIdentit
         return
     connection = _ThreadConnection(websocket, get_thread_owners(identity), get_thread_imports(), identity.user_id)
     await _serve(connection)
+
+
+def _sendable_close_code(code: int | None, fallback: int) -> int:
+    return fallback if code is None or code in UNSENDABLE_CLOSE_CODES else code
+
+
+async def _panel_to_browser_stream(websocket: WebSocket, upstream: ClientConnection) -> None:
+    """Forward the panel's text frames until it leaves, then close pi-host's socket with the panel's code."""
+    while True:
+        message = await websocket.receive()
+        if message["type"] == "websocket.disconnect":
+            code = _sendable_close_code(message.get("code"), status.WS_1000_NORMAL_CLOSURE)
+            await upstream.close(code, message.get("reason") or "")
+            return
+        if (text := message.get("text")) is not None:
+            await upstream.send(text)
+
+
+async def _browser_stream_to_panel(websocket: WebSocket, upstream: ClientConnection) -> None:
+    """Forward pi-host's text frames until it closes."""
+    async for message in upstream:
+        if isinstance(message, str):
+            await websocket.send_text(message)
+
+
+async def _relay_browser_stream(websocket: WebSocket, upstream: ClientConnection) -> None:
+    """Relay both ways until either side closes, then close the other with the same code and reason."""
+    relays = [
+        asyncio.create_task(_panel_to_browser_stream(websocket, upstream)),
+        asyncio.create_task(_browser_stream_to_panel(websocket, upstream)),
+    ]
+    try:
+        await asyncio.wait(relays, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        for relay in relays:
+            relay.cancel()
+        await asyncio.gather(*relays, return_exceptions=True)
+        await upstream.close()
+    if websocket.client_state == WebSocketState.CONNECTED:
+        code = _sendable_close_code(upstream.close_code, status.WS_1011_INTERNAL_ERROR)
+        with suppress(RuntimeError, ConnectionClosed):
+            await websocket.close(code, upstream.close_reason or "")
+
+
+@router.websocket(f"{PREFIX}/{{thread_id}}/browser")
+async def thread_browser_socket(
+    websocket: WebSocket, thread_id: str, identity: Annotated[RequestIdentity, Depends(get_request_identity)]
+) -> None:
+    # Refusals accept first, as `/ws` does: a close before the handshake reaches the browser as 1006 for every case.
+    await websocket.accept()
+    if not is_allowed_websocket(websocket, identity):
+        await websocket.close(code=POLICY_VIOLATION)
+        return
+    try:
+        await asyncio.to_thread(get_thread_owners(identity).require, thread_id)
+    except ThreadNotOwned:
+        await websocket.close(code=THREAD_NOT_OWNED_CLOSE_CODE, reason=THREAD_NOT_FOUND)
+        return
+    try:
+        upstream = await pi_host.open_browser_stream(thread_id)
+    except pi_host.PiHostUnavailable as exc:
+        reason = str(exc).encode()[:MAX_CLOSE_REASON_LENGTH].decode(errors="ignore")
+        await websocket.close(code=status.WS_1011_INTERNAL_ERROR, reason=reason)
+        return
+    await _relay_browser_stream(websocket, upstream)
 
 
 router.include_router(http_router, prefix=PREFIX)

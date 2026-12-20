@@ -1,6 +1,7 @@
 "use client"
 
 import { createContext, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { DEVICE_SETTINGS, readDeviceSetting, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { createPortal } from "react-dom"
 import dynamic from "next/dynamic"
 import { X, type LucideIcon } from "lucide-react"
@@ -19,8 +20,6 @@ const LazyRootFileView = dynamic(
   { ssr: false },
 )
 
-/** Panel share of the width it splits with the main surface, on every open. */
-const OPEN_SHARE = 0.5
 /** Widest drag, as a share of that width, so the main surface stays usable. */
 const MAX_SHARE = 0.8
 
@@ -167,7 +166,7 @@ export function FilePanelProvider({ children }: { children: ReactNode }) {
 /**
  * The panel itself, placed right after the tab's main surface: the right `SidePanel`.
  *
- * - Opens at half the width the two share, keeps a dragged width until closed, never wider than the drag limit
+ * - Opens at the share of the width the two share last dragged on this device (half at first), never wider than the drag limit
  * - Closed or collapsed it eases shut and stays mounted, so the slot keeps its portal content
  * - The owner's slot comes first: while a pinned tab shows, only the owner's header stays in it
  */
@@ -175,6 +174,7 @@ export function FilePanelSlot() {
   const { slot, setSlot, setPinnedSlot, ownerId, ownerWidth, pinnedTabs, shownTab, collapsed } = useFilePanelContext()
   const [sharedWidth, setSharedWidth] = useState(0)
   const [openWidth, setOpenWidth] = useState(0)
+  const [, setOpenShare] = useDeviceSetting(DEVICE_SETTINGS.filePanelShare)
   const shown = ownerId !== null || pinnedTabs.length > 0
   const expanded = shown && !collapsed
   const isPinnedShown = shownTab !== OWNER_TAB
@@ -184,7 +184,7 @@ export function FilePanelSlot() {
     const main = panel?.previousElementSibling
     if (!shown || !panel || !main) return
     const measureShared = () => Math.round(main.getBoundingClientRect().width + panel.getBoundingClientRect().width)
-    const openWidthOf = (shared: number) => ownerWidth ?? Math.round(shared * OPEN_SHARE)
+    const openWidthOf = (shared: number) => ownerWidth ?? Math.round(shared * readDeviceSetting(DEVICE_SETTINGS.filePanelShare))
     const opened = measureShared()
     // A tab hidden while its panel first shows measures 0: the open width is then taken once the tab is laid out
     if (opened > 0) {
@@ -203,8 +203,13 @@ export function FilePanelSlot() {
     return () => observer.disconnect()
   }, [shown, slot, ownerWidth])
 
+  const dragTo = (width: number) => {
+    setOpenWidth(width)
+    if (sharedWidth > 0 && ownerWidth === null) setOpenShare(Math.min(MAX_SHARE, width / sharedWidth))
+  }
+
   return (
-    <SidePanel side="right" open={expanded} width={openWidth} onWidthChange={setOpenWidth} maxWidth={Math.round(sharedWidth * MAX_SHARE)} label="File panel">
+    <SidePanel side="right" open={expanded} width={openWidth} onWidthChange={dragTo} maxWidth={Math.round(sharedWidth * MAX_SHARE)} label="File panel">
       <div ref={setSlot} className={cn("flex min-h-0 flex-col", !isPinnedShown && "flex-1")} />
       <div ref={setPinnedSlot} className={cn("min-h-0 flex-1 flex-col", isPinnedShown ? "flex" : "hidden")} />
     </SidePanel>

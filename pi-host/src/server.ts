@@ -6,24 +6,50 @@
  * - Provides: loopback only, bearer token (C1: the gateway token opens `/v1/*` only): the completion gateway `/v1/*` and
  *   `/usage` (`gateway/index.ts`); the engine bridge routes `/engine/*` (`engine/index.ts`, contract engine-host-api);
  *   the tool server's `PUT /tools/secret-values/*` (`tools/host.ts`, contract gigachad-tool-server); `GET /health`
- *   `{ok, piVersion}` for redeploy.sh
+ *   `{ok, piVersion}` for redeploy.sh; `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when
+ *   `startServer` got browser sessions
+ *
+ * One Bun websocket handler serves both socket kinds; a socket's data names its kind (`engineEvents` or
+ * `browserStream`) and picks the handler.
  *
  * The tool server (`tools/host.ts`) runs on its own port for pi-host's lifetime, over the engine bridge's connection;
  * the bridge issues threads' tool grants on it. Pi sessions run as threads in the t3 engine, not here; the factory CLI
  * is the backend's (`src/lib/factory_cli.py`).
  */
-import type { Server } from "bun";
+import type { Server, ServerWebSocket } from "bun";
 import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
 import { createEngineBridge, EVENTS_PATH, type EngineBridge, type EngineSocketData } from "./engine/index.ts";
 import { handleGateway } from "./gateway/index.ts";
 import { stopOmp } from "./gateway/omp.ts";
+import {
+  BROWSER_STREAM_PATH,
+  createBrowserStream,
+  type BrowserStreamSessions,
+  type BrowserStreamSocketData,
+} from "./tools/browserStream.ts";
 import { childEnv } from "./tools/childEnv.ts";
+import { browserSessions } from "./tools/browserSessions.ts";
 import { startToolHost, type ToolHost } from "./tools/host.ts";
 
 /** What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. */
 export type Health = { ok: true; piVersion: string };
 
-export type ServerOptions = { hostname: string; port: number; tokens: Tokens; health: Health; engine?: EngineBridge; tools?: ToolHost };
+export type ServerOptions = {
+  hostname: string;
+  port: number;
+  tokens: Tokens;
+  health: Health;
+  engine?: EngineBridge;
+  tools?: ToolHost;
+  /** Serves `WS /browser/stream`; without it that path answers 404. */
+  browserSessions?: BrowserStreamSessions;
+};
+
+type SocketData = EngineSocketData | BrowserStreamSocketData;
+
+function isBrowserSocket(ws: ServerWebSocket<SocketData>): ws is ServerWebSocket<BrowserStreamSocketData> {
+  return "browserStream" in ws.data;
+}
 
 const DEFAULT_PORT = 8300;
 /** A request answered slower than this is logged, so a stall names its route. */
@@ -57,8 +83,17 @@ export async function piVersion(piBin: string): Promise<string> {
 }
 
 /** Serve every route behind the Origin and bearer check (C3, C1). */
-export function startServer({ hostname, port, tokens, health, engine = createEngineBridge(), tools }: ServerOptions): Server<EngineSocketData> {
-  return Bun.serve<EngineSocketData>({
+export function startServer({
+  hostname,
+  port,
+  tokens,
+  health,
+  engine = createEngineBridge(),
+  tools,
+  browserSessions,
+}: ServerOptions): Server<SocketData> {
+  const browser = browserSessions && createBrowserStream(browserSessions);
+  return Bun.serve<SocketData>({
     hostname,
     port,
     idleTimeout: 0,
@@ -67,6 +102,7 @@ export function startServer({ hostname, port, tokens, health, engine = createEng
       const denied = authorize(request, url.pathname, tokens);
       if (denied) return denied;
       if (url.pathname === EVENTS_PATH) return engine.upgrade(request, url, server);
+      if (url.pathname === BROWSER_STREAM_PATH && browser) return browser.upgrade(request, url, server);
       if (url.pathname === "/health") return Response.json(health);
       const started = performance.now();
       const response =
@@ -78,7 +114,19 @@ export function startServer({ hostname, port, tokens, health, engine = createEng
       if (elapsed > SLOW_REQUEST_MS) console.warn(`pi-host: ${request.method} ${url.pathname} took ${(elapsed / 1000).toFixed(1)} s (${response.status})`);
       return response;
     },
-    websocket: engine.websocket,
+    websocket: {
+      open(ws) {
+        if (isBrowserSocket(ws)) browser?.websocket.open(ws);
+        else engine.websocket.open?.(ws as ServerWebSocket<EngineSocketData>);
+      },
+      message(ws, message) {
+        if (isBrowserSocket(ws)) browser?.websocket.message(ws, message);
+      },
+      close(ws, code, reason) {
+        if (isBrowserSocket(ws)) browser?.websocket.close(ws);
+        else engine.websocket.close?.(ws as ServerWebSocket<EngineSocketData>, code, reason);
+      },
+    },
   });
 }
 
@@ -95,6 +143,11 @@ if (import.meta.main) {
     process.exit(1);
   }
   engine.serveTools(tools.server);
+  engine.onSessionDeleted((session) => {
+    browserSessions.close(session).catch((error) => {
+      console.error(`pi-host: closing the browser of deleted thread ${session} failed: ${String(error)}`);
+    });
+  });
   /** Stop the omp gateway, the tool server and the engine connection, then exit. */
   async function shutdown(): Promise<never> {
     await tools.close();
@@ -109,6 +162,7 @@ if (import.meta.main) {
     health,
     engine,
     tools,
+    browserSessions,
   });
   console.log(`pi-host listening on http://${server.hostname}:${server.port}`);
   watchEventLoop();

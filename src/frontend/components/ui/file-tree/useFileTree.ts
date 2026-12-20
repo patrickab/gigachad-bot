@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react"
 import { useStoredString } from "@/hooks/useStoredString"
+import { readStorage } from "@/lib/storage"
 
 export interface FileBranchController {
   isExpanded: (id: string) => boolean
@@ -47,18 +48,37 @@ export function useFileTree({ storageKey, defaultExpanded = [] }: { storageKey?:
   return { isExpanded, toggleBranch, expand, set }
 }
 
-/** Unpersisted expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents. */
-export function usePathTree(): FileBranchController {
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set())
+function parsePaths(saved: string | null): ReadonlySet<string> {
+  try {
+    const parsed: unknown = JSON.parse(saved ?? "[]")
+    return new Set(Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [])
+  } catch {
+    return new Set()
+  }
+}
+
+/**
+ * Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents.
+ * With `storageKey` the open folders are kept in `localStorage` (a device setting, `lib/settings/deviceSettings.ts`).
+ */
+export function usePathTree(storageKey?: string): FileBranchController {
+  const [saved, save] = useStoredString(storageKey ?? null)
+  const [local, setLocal] = useState<ReadonlySet<string>>(() => new Set())
+  const expanded = useMemo(() => storageKey ? parsePaths(saved) : local, [storageKey, saved, local])
+  // Changes apply to the stored value of this moment, so two changes in one event both land
+  const update = useCallback((change: (current: ReadonlySet<string>) => ReadonlySet<string>) => {
+    if (storageKey) save(JSON.stringify([...change(parsePaths(readStorage(storageKey)))]))
+    else setLocal(change)
+  }, [storageKey, save])
   const isExpanded = useCallback((id: string) => expanded.has(id), [expanded])
-  const expand = useCallback((id: string) => setExpanded((current) => current.has(id) ? current : new Set(current).add(id)), [])
-  const toggleBranch = useCallback((id: string) => setExpanded((current) => current.has(id)
+  const expand = useCallback((id: string) => update((current) => current.has(id) ? current : new Set(current).add(id)), [update])
+  const toggleBranch = useCallback((id: string) => update((current) => current.has(id)
     ? new Set([...current].filter((other) => other !== id && !other.startsWith(`${id}/`)))
-    : new Set(current).add(id)), [])
-  const set = useCallback((changes: Record<string, boolean>) => setExpanded((current) => {
+    : new Set(current).add(id)), [update])
+  const set = useCallback((changes: Record<string, boolean>) => update((current) => {
     const next = new Set(current)
     for (const [id, open] of Object.entries(changes)) if (open) next.add(id); else next.delete(id)
     return next
-  }), [])
+  }), [update])
   return { isExpanded, toggleBranch, expand, set }
 }

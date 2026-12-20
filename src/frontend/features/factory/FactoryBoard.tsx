@@ -13,6 +13,7 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { InTopBar } from "@/features/navigation/TopBarSlots"
 import { useStoredJson } from "@/hooks/useStoredJson"
+import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { ApiError, callFactory } from "@/lib/client"
 import type { FactoryConfig, FactoryTask, FactoryTaskRemoval, FactoryWave } from "@/lib/domain/factory"
@@ -43,7 +44,6 @@ const CARD_MOTION = {
 const GAP_MAX = 64
 /** What one arrow key press moves the gap. */
 const GAP_STEP = 8
-const GAP_KEY = "gigachad:factory-column-gap"
 
 /** A stored gap clamped to `0..GAP_MAX`, the default when missing or not a number. */
 function parseGap(raw: unknown): number {
@@ -335,7 +335,7 @@ export function FactoryBoard({ repo, tasks, waves, error, refresh, onOpenTask, o
       onDeleteError={setDeleteError}
     />
   )
-  const [storedGap, updateGap] = useStoredJson(GAP_KEY, parseGap)
+  const [storedGap, updateGap] = useStoredJson(DEVICE_SETTINGS.factoryColumnGap.key, parseGap)
   /** The gap while a drag moves it, null otherwise: it is stored only once released. */
   const [dragGap, setDragGap] = useState<number | null>(null)
   const gap = dragGap ?? storedGap

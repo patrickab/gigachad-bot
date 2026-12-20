@@ -31,7 +31,7 @@ Implementation, persistence, access boundaries, contracts and failure semantics:
 - Startup reuses PostgreSQL credentials and data. If `POSTGRES_PASSWORD_DEV` is missing, setup asks before generating credentials and creating the database; declining stops startup without changes. Restore an existing database's original password rather than replacing it.
 - Provider credentials go in private `~/.secrets` or the environment; optional nonsecret configuration in `${XDG_CONFIG_HOME:-$HOME/.config}/gigachad-bot/env`.
 - Pi tabs need `pi` on `PATH`, pi-host and the t3 engine. `run.sh` starts pi-host (`GIGACHAD_PI_HOST=0` skips it) and the factory preview gate (`GIGACHAD_FACTORY=0` skips it).
-- Neovim, per device: host-access identity, `nvim` on backend `PATH`, and an existing `$XDG_CONFIG_HOME/nvim` directory (default `~/.config/nvim`). Otherwise the built-in editor is used.
+- Neovim, per user: host-access identity, `nvim` on backend `PATH`, and an existing `$XDG_CONFIG_HOME/nvim` directory (default `~/.config/nvim`). Otherwise the built-in editor is used.
 - Keep production backend services private. Development launchers are not production deployment. Host-access users can trigger a production redeploy from settings. Remote inference, identity and production setup are in the runbooks indexed in [AGENTS.md](../AGENTS.md#documentation).
 - Failed startup reads show a warning; retry reloads only failed data and keeps drafts.
 

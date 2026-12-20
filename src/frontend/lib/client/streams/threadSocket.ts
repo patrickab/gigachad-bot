@@ -8,10 +8,11 @@
 //   subscriber to `onReload`: it reads `items` after the subscribe is sent, so no event falls between the two
 // - An `error` frame is a drop of that thread: it resubscribes from its cursor with the same backoff, while the thread
 //   reads `reconnecting`
-// - `liveThread.ts` is the one per-thread subscriber (events, summary and `ui_parts_changed`); lists observe `threads_changed`
+// - `liveThread.ts` is the one per-thread subscriber (events, summary, `ui_parts_changed`, `tool_status_changed`,
+//   `tool_notice`); lists observe `threads_changed`
 //   and `features/threads/useThreadSecrets.ts` observes `secrets_changed` and cursorless subscribes through `observeThreadSocket`
 import { threadsSocketUrl } from "../urls"
-import type { Cursor, EngineEvent, ThreadClientFrame, ThreadId, ThreadServerFrame } from "@/lib/domain/threads"
+import type { Cursor, EngineEvent, ThreadClientFrame, ThreadId, ThreadServerFrame, ToolNotice } from "@/lib/domain/threads"
 import { createReconnectingStream, type ConnectionState, type StreamLink, type StreamTransport } from "./connection"
 
 export interface ThreadSubscriber {
@@ -22,6 +23,10 @@ export interface ThreadSubscriber {
   onSummaryChanged: () => void
   /** The thread's UI-only parts changed (`ui_parts_changed`). */
   onUiPartsChanged: () => void
+  /** The thread's tool-server status lines changed (`tool_status_changed`). */
+  onToolStatusChanged?: () => void
+  /** A tool server raised a notice on the thread (`tool_notice`). */
+  onToolNotice?: (notice: ToolNotice) => void
   /** The subscription failed (404 not owned or unknown, 503 engine down); it is retried from the cursor. */
   onError: (status: number, message: string) => void
   onConnection: (state: ConnectionState) => void
@@ -108,6 +113,10 @@ function receiveThreadFrame(frame: Exclude<ThreadServerFrame, { type: "threads_c
       return watched.subscriber.onEvent(frame.event)
     case "ui_parts_changed":
       return watched.subscriber.onUiPartsChanged()
+    case "tool_status_changed":
+      return watched.subscriber.onToolStatusChanged?.()
+    case "tool_notice":
+      return watched.subscriber.onToolNotice?.(frame.notice)
     case "resync":
       watched.cursor = undefined
       return sendSubscribe(frame.threadId, watched)

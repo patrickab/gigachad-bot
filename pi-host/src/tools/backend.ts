@@ -1,6 +1,6 @@
 /**
- * pi-host's side of the backend's secrets and UI-only parts (contract gigachad-tool-server, "Backend internal API for
- * pi-host" and "Secret answers by value").
+ * pi-host's side of the backend's secrets, UI-only parts and tool-server thread items (contract gigachad-tool-server,
+ * "Backend internal API for pi-host" and "Secret answers by value"; contract thread-features-seams, "pi-host -> backend").
  *
  * - Consumes: the backend's `/api/internal/tools/*` routes at `GIGACHAD_BACKEND_URL` (default `http://127.0.0.1:8001`),
  *   authenticated with pi-host's full token
@@ -11,6 +11,7 @@
  * - No secret value is logged or put into an error message; errors carry the backend's message and status only
  * - Values live in memory for pi-host's lifetime: after a restart a handle answered by value no longer resolves here
  */
+import type { ThreadItemPart } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
 
 export const BACKEND_URL = process.env.GIGACHAD_BACKEND_URL || "http://127.0.0.1:8001";
@@ -33,6 +34,9 @@ export type SecretRequestOutcome = { state: "answered"; handle: string } | { sta
 /** A UI-only part of a thread as the backend stores it (the kit's `UiOnlyPart`). */
 export type ThreadUiPart = { session: string; role: string; tool: string; callId: string; toolCallId?: string; at: string; content: unknown };
 
+/** A status line or notice a tool set or raised in a thread (the kit's `ThreadItemPart` without its session). */
+export type ThreadItem = { at: string; item: ThreadItemPart["item"] };
+
 export type BackendClient = {
   /** Open a secret request in the thread and wait until it settles. */
   requestSecret(threadId: string, name: string, purpose: string, signal: AbortSignal): Promise<SecretRequestOutcome>;
@@ -41,6 +45,7 @@ export type BackendClient = {
   /** The value of an allow-listed name, or of a request handle of the thread. */
   resolveSecret(secret: { name: string } | { threadId: string; handle: string }): Promise<string>;
   publishUiPart(threadId: string, part: ThreadUiPart): Promise<void>;
+  publishThreadItem(threadId: string, item: ThreadItem): Promise<void>;
 };
 
 export function createBackendClient(token: string, baseUrl: string = BACKEND_URL): BackendClient {
@@ -70,6 +75,9 @@ export function createBackendClient(token: string, baseUrl: string = BACKEND_URL
     },
     async publishUiPart(threadId, part) {
       await send("POST", `/threads/${encodeURIComponent(threadId)}/ui-parts`, part);
+    },
+    async publishThreadItem(threadId, item) {
+      await send("POST", `/threads/${encodeURIComponent(threadId)}/items`, item);
     },
   };
 }

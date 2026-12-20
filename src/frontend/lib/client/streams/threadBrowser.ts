@@ -1,0 +1,193 @@
+// A thread's browser stream (`WS /api/threads/{thread_id}/browser`, contract session-browser): the agent's Chrome as JPEG
+// frames, who holds control of it, and the owner's mouse and keyboard input.
+// - One socket per open session; the backend relays it unchanged to pi-host, which relays agent-browser's screencast
+// - Every frame is acked (`{type:"ack", seq}`) once the listener has drawn it: agent-browser paces its frames on the acks
+// - Input goes out only while the last `gigachad.status` says this socket holds control; otherwise it is dropped here
+// - Reconnects with capped backoff until `close()`: an upstream restart (1012) or a browser that cannot start (1011, its
+//   reason is reported) is retried; a refusal of the login or thread (1008, 4404) is final
+// - Its own small reconnect loop rather than `connection.ts`: a browser that fails to start must not mark the whole app offline
+import { threadBrowserUrl } from "../urls"
+
+export type BrowserHolder = "agent" | "human"
+
+/** Who controls the browser, as pi-host reports it on open and on every change. */
+export interface BrowserStatus {
+  holder: BrowserHolder
+  /** This socket holds control: its input reaches the browser. */
+  isHeldByYou: boolean
+  /** A `browser` tool call runs an action command right now. */
+  isAgentActing: boolean
+  /** ISO 8601 time the agent's last action finished; null: none since pi-host started. */
+  lastAgentActionAt: string | null
+}
+
+/** One screencast frame: a base64 JPEG of the page at its device size in CSS pixels. */
+export interface BrowserFrame {
+  seq: number
+  jpegBase64: string
+  deviceWidth: number
+  deviceHeight: number
+}
+
+export type MouseButton = "left" | "middle" | "right"
+
+/** Owner input in page coordinates, the shapes agent-browser's stream takes. */
+export type BrowserInput =
+  | { type: "input_mouse"; eventType: "mousePressed" | "mouseReleased"; x: number; y: number; button: MouseButton; clickCount: number }
+  | { type: "input_mouse"; eventType: "mouseMoved"; x: number; y: number; button: "none" }
+  | { type: "input_mouse"; eventType: "mouseWheel"; x: number; y: number; deltaX: number; deltaY: number }
+  | { type: "input_keyboard"; eventType: "keyDown"; key: string; code: string; text?: string }
+  | { type: "input_keyboard"; eventType: "keyUp"; key: string; code: string }
+
+/** `refused`: the backend will not serve this thread's browser to this login; no retry. */
+export type BrowserConnectionState = "connecting" | "open" | "reconnecting" | "refused"
+
+export interface BrowserConnection {
+  state: BrowserConnectionState
+  /** Why the last socket closed, when the server named a reason (e.g. the browser could not start). */
+  closeReason: string | null
+}
+
+export interface ThreadBrowserListener {
+  /** Draw `frame`; it is acked when the returned promise settles, or at once when nothing is returned. */
+  onFrame(frame: BrowserFrame): void | Promise<void>
+  /** The control status; null while disconnected. */
+  onStatus(status: BrowserStatus | null): void
+  onConnection(connection: BrowserConnection): void
+}
+
+export interface ThreadBrowserSession {
+  /** Send `input`; dropped unless this socket holds control. */
+  sendInput(input: BrowserInput): void
+  /** Take (`true`) or release (`false`) control; the next status tells whether it held. */
+  setControl(take: boolean): void
+  /** Close the socket and stop reconnecting. */
+  close(): void
+}
+
+const INITIAL_BACKOFF_MS = 1_000
+const MAX_BACKOFF_MS = 30_000
+const POLICY_VIOLATION_CODE = 1008
+const THREAD_NOT_FOUND_CODE = 4404
+const FINAL_CLOSE_CODES = new Set([POLICY_VIOLATION_CODE, THREAD_NOT_FOUND_CODE])
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null
+}
+
+function parseMessage(data: unknown): Record<string, unknown> | null {
+  if (typeof data !== "string") return null
+  try {
+    const message: unknown = JSON.parse(data)
+    return isRecord(message) ? message : null
+  } catch {
+    return null
+  }
+}
+
+function parseFrame(message: Record<string, unknown>): BrowserFrame | null {
+  const { seq, data, metadata } = message
+  if (typeof seq !== "number" || typeof data !== "string" || !isRecord(metadata)) return null
+  const { deviceWidth, deviceHeight } = metadata
+  if (typeof deviceWidth !== "number" || typeof deviceHeight !== "number") return null
+  return { seq, jpegBase64: data, deviceWidth, deviceHeight }
+}
+
+function parseStatus(message: Record<string, unknown>): BrowserStatus | null {
+  const { holder, isHeldByYou, isAgentActing, lastAgentActionAt } = message
+  const isHolder = holder === "agent" || holder === "human"
+  const isLastActionTime = lastAgentActionAt === null || typeof lastAgentActionAt === "string"
+  if (!isHolder || typeof isHeldByYou !== "boolean" || typeof isAgentActing !== "boolean" || !isLastActionTime) return null
+  return { holder, isHeldByYou, isAgentActing, lastAgentActionAt }
+}
+
+/** Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`. */
+export function openThreadBrowser(threadId: string, listener: ThreadBrowserListener): ThreadBrowserSession {
+  let socket: WebSocket | null = null
+  let isOpen = false
+  let isHeldByYou = false
+  let isClosed = false
+  let failedAttempts = 0
+  let reconnectTimer: ReturnType<typeof setTimeout> | undefined
+
+  function send(message: object): void {
+    if (socket && isOpen) socket.send(JSON.stringify(message))
+  }
+
+  function ackOnce(current: WebSocket, seq: number): void {
+    if (socket === current && isOpen) current.send(JSON.stringify({ type: "ack", seq }))
+  }
+
+  function receive(current: WebSocket, data: unknown): void {
+    const message = parseMessage(data)
+    if (message?.type === "frame") {
+      const frame = parseFrame(message)
+      if (!frame) return
+      const ack = () => ackOnce(current, frame.seq)
+      Promise.resolve(listener.onFrame(frame)).then(ack, ack)
+    } else if (message?.type === "gigachad.status") {
+      const status = parseStatus(message)
+      if (!status) return
+      isHeldByYou = status.isHeldByYou
+      listener.onStatus(status)
+    }
+  }
+
+  function closed(code: number, reason: string): void {
+    socket = null
+    isOpen = false
+    isHeldByYou = false
+    listener.onStatus(null)
+    const closeReason = reason || null
+    if (FINAL_CLOSE_CODES.has(code)) {
+      isClosed = true
+      listener.onConnection({ state: "refused", closeReason })
+      return
+    }
+    failedAttempts += 1
+    listener.onConnection({ state: "reconnecting", closeReason })
+    const delayMs = Math.min(INITIAL_BACKOFF_MS * 2 ** (failedAttempts - 1), MAX_BACKOFF_MS)
+    reconnectTimer = setTimeout(connect, delayMs)
+  }
+
+  function connect(): void {
+    reconnectTimer = undefined
+    const current = new WebSocket(threadBrowserUrl(threadId))
+    socket = current
+    current.onopen = () => {
+      if (socket !== current) return
+      isOpen = true
+      listener.onConnection({ state: "open", closeReason: null })
+    }
+    current.onmessage = (event) => {
+      if (socket === current) receive(current, event.data)
+    }
+    current.onclose = (event) => {
+      if (socket !== current) return
+      // A socket that opened resets the backoff, one that never did keeps growing it
+      if (isOpen) failedAttempts = 0
+      closed(event.code, event.reason)
+    }
+  }
+
+  listener.onConnection({ state: "connecting", closeReason: null })
+  connect()
+
+  return {
+    sendInput(input) {
+      if (isHeldByYou) send(input)
+    },
+    setControl(take) {
+      send({ type: "gigachad.control", take })
+    },
+    close() {
+      if (isClosed) return
+      isClosed = true
+      clearTimeout(reconnectTimer)
+      const closing = socket
+      socket = null
+      isOpen = false
+      closing?.close()
+    },
+  }
+}

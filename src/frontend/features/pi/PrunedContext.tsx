@@ -1,38 +1,34 @@
-// Pruned context: the tool calls pi-context-prune took out of what the model sees (`~/git/pi-context-prune`, from `~/.os`).
-// - Consumes its `context-prune-summary` messages: hidden in Pi, sent to the model as a user message. `details.toolCallRefs`
-//   (`{shortId, toolCallId}`, older ones `toolCallIds`) lists the calls a summary replaced; the session keeps them whole
+// Pruned context: tool calls a harness took out of what the model sees, from the neutral `contextPruned` thread items (a harness
+// with capability `contextPrune`; Pi's pi-context-prune today). No harness is named: the transcript follows the items.
+// - A `contextPruned` item names the calls it replaced (`callIds`); the thread keeps them whole. Its summary text may still be
+//   wrapped in pi-context-prune's tag and range header, which `cleanSummary` strips
 // - Provides `ThreadTranscript`'s view of the agent's context: pruned calls are hidden in their answers, the summary is one row
-//   where the prune ran. Opening it shows its text and brings its calls back in place, boxed as pruned context
-// - `prunedIndex` takes the transcript's turns as `Turn` ranges (`messages[start, end)`), defined here
+//   where the prune ran (`PrunedSummaryRow`). Opening it shows its text and brings its calls back in place, boxed as pruned context
+// - Token counts: the item's `freedTokens` (marked `~` when `freedTokensEstimated`), else 4 characters per token of the calls'
+//   arguments and results minus what the model still gets (`freedTokensLabel`, shared with folded context)
 // - Which summaries are open lives in one store (`PrunedStore`): an answer re-renders only when one of its own calls changes
 "use client"
 
-import { createContext, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
+import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react"
 import { ArrowUp, ChevronRight, Scissors } from "lucide-react"
 import { Collapse } from "@/components/ui/Collapse"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
-import { isRecord } from "@/lib/utils"
+import type { ThreadItem } from "@/lib/client"
 import { formatCount } from "./contextUsage"
-import { registerMessageRenderer } from "./renderers"
-import type { AgentMessage, AssistantMessage, CustomMessage, ToolResultMessage } from "./types"
 
-/** One prompt and everything up to the next: `messages[start, end)`, `start` the prompt (or a compaction). */
-export interface Turn {
-  start: number
-  end: number
-}
+export type PrunedItem = Extract<ThreadItem, { kind: "contextPruned" }>
 
-export const PRUNE_SUMMARY_TYPE = "context-prune-summary"
+/** The estimate for counts a harness does not report, as in every harness's breakdown. */
+const CHARS_PER_TOKEN = 4
 
-interface SummaryRef {
-  shortId: string
-  toolCallId: string
-}
+/** What a pruned call still sends: `{}` for its arguments and `[pruned]` for its result. */
+const STUB_CHARS = "{}[pruned]".length
+/** pi-context-prune's own tool: its call belongs to the summary it wrote, the next one. */
+const PRUNE_TOOL = "context_prune"
 
-/** A pruned call: the summary that replaced it (its key) and its short ref (`t142`), empty for older summaries. */
+/** A pruned call: the item id of the summary that replaced it. */
 export interface PrunedCall {
   summary: string
-  shortId: string
 }
 
 export interface PrunedSummaryInfo {
@@ -43,9 +39,10 @@ export interface PrunedSummaryInfo {
   answerCount: number
   /** Its earliest call still in the transcript, the jump target. */
   firstCall?: string
-  /** Characters the model got before the prune (its calls' arguments and results) and after (the summary and the stubs left). */
-  beforeChars: number
-  afterChars: number
+  freedTokens: number | null
+  freedTokensEstimated: boolean
+  /** Characters the prune took out of the context: its calls' arguments and results minus the summary and the stubs left. */
+  freedChars: number
 }
 
 export interface PrunedIndex {
@@ -55,97 +52,67 @@ export interface PrunedIndex {
 
 const EMPTY_INDEX: PrunedIndex = { calls: new Map(), summaries: new Map() }
 
-/** What a pruned call still sends: `{}` for its arguments and `[pruned]` for its result. */
-const STUB_CHARS = "{}[pruned]".length
-const PRUNE_TOOL = "context_prune"
-
-export function isPruneSummary(message: AgentMessage): boolean {
-  return message.role === "custom" && (message as CustomMessage).customType === PRUNE_SUMMARY_TYPE
-}
-
-function refsOf(message: CustomMessage): SummaryRef[] {
-  const details = isRecord(message.details) ? message.details : {}
-  if (Array.isArray(details.toolCallRefs)) {
-    return details.toolCallRefs.flatMap((ref): SummaryRef[] => (isRecord(ref) && typeof ref.toolCallId === "string"
-      ? [{ toolCallId: ref.toolCallId, shortId: typeof ref.shortId === "string" ? ref.shortId : "" }]
-      : []))
-  }
-  if (Array.isArray(details.toolCallIds)) return details.toolCallIds.flatMap((id): SummaryRef[] => (typeof id === "string" ? [{ toolCallId: id, shortId: "" }] : []))
-  return []
-}
-
-/** A summary's key: its first call's id, unique as a call is pruned once. */
-export function summaryKey(message: CustomMessage): string | undefined {
-  return refsOf(message)[0]?.toolCallId
-}
-
 const HEADER = /^\s*\[pruned [^\]]*\]\s*\n?/
 const FOOTER = /\n-{3,}\n\*\*Summarized tool refs\*\*[\s\S]*$/
 
-/** The summary's own text: the extension wraps it in a tag, heads it with its range and older ones end in a refs footer. */
+/** The summary's own text: pi-context-prune wraps it in a tag, heads it with its range and older ones end in a refs footer. */
 export function cleanSummary(text: string): string {
   return text.replace(/<\/?context-prune-summary>/g, "").trim().replace(HEADER, "").replace(FOOTER, "").trim()
 }
 
-function textContent(content: string | readonly unknown[]): string {
-  if (typeof content === "string") return content
-  return content.flatMap((block) => (isRecord(block) && block.type === "text" && typeof block.text === "string" ? [block.text] : [])).join("\n")
+/** `−1.2k tok`: freed tokens as reported, `~` when estimated; else `freedChars` at 4 characters per token; "" when nothing is known. */
+export function freedTokensLabel(freedTokens: number | null, isEstimated: boolean, freedChars: number): string {
+  if (freedTokens !== null) return `−${isEstimated ? "~" : ""}${formatCount(freedTokens)} tok`
+  if (freedChars <= 0) return ""
+  return `−~${formatCount(Math.round(freedChars / CHARS_PER_TOKEN))} tok`
 }
 
-/** Every pruned call and every summary of `messages`, with the answers (`turns`) its calls sit in. */
-export function prunedIndex(messages: readonly AgentMessage[], turns: readonly Turn[]): PrunedIndex {
-  const summaries = messages.filter(isPruneSummary) as CustomMessage[]
+/** Characters a tool call sent the model: its arguments and its result. */
+export function toolCallChars(item: Extract<ThreadItem, { kind: "toolCall" }>): number {
+  return JSON.stringify(item.args ?? {}).length + (item.result?.content.length ?? 0)
+}
+
+/** Every pruned call and every summary of the transcript's `turns`, with the answers (turns) its calls sit in. */
+export function prunedIndex(turns: readonly { items: readonly ThreadItem[] }[]): PrunedIndex {
+  const summaries = turns.flatMap((turn) => turn.items.filter((item): item is PrunedItem => item.kind === "contextPruned"))
   if (summaries.length === 0) return EMPTY_INDEX
   const calls = new Map<string, PrunedCall>()
-  const refs = new Map<string, SummaryRef[]>()
-  for (const message of summaries) {
-    const own = refsOf(message)
-    const key = own[0]?.toolCallId
-    if (!key) continue
-    refs.set(key, own)
-    for (const ref of own) calls.set(ref.toolCallId, { summary: key, shortId: ref.shortId })
-  }
-  // Where each call sits (its turn, in transcript order) and what it sent. A context_prune call belongs to the summary it
-  // wrote, the next one, even once a later prune covers it: the row stands in for it
+  for (const summary of summaries) for (const callId of summary.callIds) calls.set(callId, { summary: summary.itemId })
+
+  // Where each call sits and what it sent. A context_prune call belongs to the summary it wrote, even once a later prune covers it
   const located = new Map<string, number>()
   const sent = new Map<string, number>()
-  let turn = -1
+  const pruneCallOwners = new Map<string, string>()
   let pruneCall: string | undefined
-  messages.forEach((message, index) => {
-    while (turn + 1 < turns.length && turns[turn + 1].start <= index) turn++
-    if (message.role === "toolResult") {
-      const result = message as ToolResultMessage
-      if (calls.has(result.toolCallId)) sent.set(result.toolCallId, (sent.get(result.toolCallId) ?? 0) + textContent(result.content).length)
-      return
-    }
-    if (isPruneSummary(message)) {
-      const key = summaryKey(message as CustomMessage)
-      if (pruneCall && key) calls.set(pruneCall, { summary: key, shortId: "" })
-      pruneCall = undefined
-      return
-    }
-    if (message.role !== "assistant") return
-    for (const block of (message as AssistantMessage).content) {
-      if (block.type !== "toolCall") continue
-      if (block.name === PRUNE_TOOL) pruneCall = block.id
-      if (!calls.has(block.id)) continue
-      located.set(block.id, turn)
-      sent.set(block.id, (sent.get(block.id) ?? 0) + JSON.stringify(block.arguments ?? {}).length)
+  turns.forEach((turn, turnIndex) => {
+    for (const item of turn.items) {
+      if (item.kind === "contextPruned") {
+        if (pruneCall) pruneCallOwners.set(pruneCall, item.itemId)
+        pruneCall = undefined
+        continue
+      }
+      if (item.kind !== "toolCall") continue
+      if (item.toolName === PRUNE_TOOL) pruneCall = item.callId
+      if (!calls.has(item.callId)) continue
+      located.set(item.callId, turnIndex)
+      sent.set(item.callId, toolCallChars(item))
     }
   })
+  for (const [callId, summary] of pruneCallOwners) calls.set(callId, { summary })
+
   const infos = new Map<string, PrunedSummaryInfo>()
-  for (const message of summaries) {
-    const key = summaryKey(message)
-    const own = key ? refs.get(key) : undefined
-    if (!key || !own) continue
-    const present = own.filter((ref) => located.has(ref.toolCallId))
-    infos.set(key, {
-      text: cleanSummary(textContent(message.content)),
-      callCount: own.length,
-      answerCount: new Set(present.map((ref) => located.get(ref.toolCallId))).size,
-      firstCall: present[0]?.toolCallId,
-      beforeChars: own.reduce((sum, ref) => sum + (sent.get(ref.toolCallId) ?? 0), 0),
-      afterChars: textContent(message.content).length + own.length * STUB_CHARS,
+  for (const summary of summaries) {
+    const present = summary.callIds.filter((callId) => located.has(callId))
+    const sentChars = summary.callIds.reduce((sum, callId) => sum + (sent.get(callId) ?? 0), 0)
+    const keptChars = summary.summary.length + summary.callIds.length * STUB_CHARS
+    infos.set(summary.itemId, {
+      text: cleanSummary(summary.summary),
+      callCount: summary.callIds.length,
+      answerCount: new Set(present.map((callId) => located.get(callId))).size,
+      firstCall: present[0],
+      freedTokens: summary.freedTokens,
+      freedTokensEstimated: summary.freedTokensEstimated === true,
+      freedChars: sentChars - keptChars,
     })
   }
   return { calls, summaries: infos }
@@ -160,9 +127,6 @@ export interface PrunedStore {
   subscribe: (onChange: () => void) => () => void
   index: () => PrunedIndex
   setIndex: (index: PrunedIndex) => void
-  /** The session model's characters per token, from the context-usage measurement; 4 until it has one. */
-  charsPerToken: () => number
-  setCharsPerToken: (ratio: number) => void
   isOpen: (summary: string) => boolean
   toggle: (summary: string) => void
   /** Scrolls to a call in its answer, mounting and opening its turn; set by the transcript. */
@@ -174,7 +138,6 @@ export function createPrunedStore(): PrunedStore {
   let index = EMPTY_INDEX
   let open: ReadonlySet<string> = new Set()
   let reveal: (callId: string) => void = () => {}
-  let ratio = 4
   const listeners = new Set<() => void>()
   const notify = () => { for (const listener of listeners) listener() }
   return {
@@ -185,12 +148,6 @@ export function createPrunedStore(): PrunedStore {
     index: () => index,
     setIndex: (next) => {
       index = next
-      notify()
-    },
-    charsPerToken: () => ratio,
-    setCharsPerToken: (next) => {
-      if (!(next > 0) || next === ratio) return
-      ratio = next
       notify()
     },
     isOpen: (summary) => open.has(summary),
@@ -206,12 +163,6 @@ export function createPrunedStore(): PrunedStore {
 }
 
 const PrunedContext = createContext<PrunedStore>(createPrunedStore())
-
-/** The session model's characters per token, for token estimates outside the pruned rows (e.g. folds). */
-export function useCharsPerToken(): number {
-  const store = useContext(PrunedContext)
-  return useSyncExternalStore(store.subscribe, store.charsPerToken, () => 4)
-}
 
 export function PrunedProvider({ store, children }: { store: PrunedStore; children: ReactNode }) {
   return <PrunedContext.Provider value={store}>{children}</PrunedContext.Provider>
@@ -235,14 +186,13 @@ export function usePrunedStates(callIds: readonly string[]): ReadonlyMap<string,
   return useMemo(() => {
     const states = new Map<string, PrunedState>()
     if (!snapshot) return states
-    const { calls } = store.index()
     for (const part of snapshot.split("\u0001")) {
       if (!part) continue
       const [id, summary, open] = part.split("\u0000")
-      states.set(id, { summary, shortId: calls.get(id)?.shortId ?? "", open: open === "1" })
+      states.set(id, { summary, open: open === "1" })
     }
     return states
-  }, [snapshot, store])
+  }, [snapshot])
 }
 
 const HOLD_MS = 600
@@ -272,27 +222,24 @@ export function holdInPlace(element: HTMLElement) {
 }
 
 /** The row where a prune ran: one line while closed; open, its text and a jump to its calls, which reappear in place. */
-function PrunedSummaryRow({ message }: { message: CustomMessage }) {
+export function PrunedSummaryRow({ item }: { item: PrunedItem }) {
   const store = useContext(PrunedContext)
-  const key = summaryKey(message)
-  const open = useSyncExternalStore(store.subscribe, () => !!key && store.isOpen(key), () => false)
-  const info = useSyncExternalStore(store.subscribe, () => (key ? store.index().summaries.get(key) : undefined), () => undefined)
-  // Before the index has this summary (its first frame), read it from the message itself
-  const ratio = useSyncExternalStore(store.subscribe, store.charsPerToken, () => 4)
-  const [own] = useState(() => ({ text: cleanSummary(textContent(message.content)), callCount: refsOf(message).length }))
-  const shown = info ?? { ...own, answerCount: 0, firstCall: undefined, beforeChars: 0, afterChars: 0 }
-  const tokens = shown.beforeChars > 0
-    ? `${formatCount(Math.round(shown.beforeChars / ratio))} → ${formatCount(Math.round(shown.afterChars / ratio))} tok`
-    : ""
+  const key = item.itemId
+  const open = useSyncExternalStore(store.subscribe, () => store.isOpen(key), () => false)
+  const indexed = useSyncExternalStore(store.subscribe, () => store.index().summaries.get(key), () => undefined)
+  // Before the index has this summary (its first frame), read it from the item itself
+  const shown: PrunedSummaryInfo = indexed ?? {
+    text: cleanSummary(item.summary), callCount: item.callIds.length, answerCount: 0,
+    freedTokens: item.freedTokens, freedTokensEstimated: item.freedTokensEstimated === true, freedChars: 0,
+  }
+  const tokens = freedTokensLabel(shown.freedTokens, shown.freedTokensEstimated, shown.freedChars)
   const label = ["Pruned context", `${shown.callCount} tool call${shown.callCount === 1 ? "" : "s"}`, tokens].filter(Boolean).join(" · ")
   return (
     <div className="my-2 border-y border-dashed border-divider py-1 text-xs text-ink-muted" data-pruned-summary={key}>
       <button
         type="button"
         aria-expanded={open}
-        disabled={!key}
         onClick={(event) => {
-          if (!key) return
           holdInPlace(event.currentTarget)
           store.toggle(key)
         }}
@@ -330,5 +277,3 @@ export function PrunedBox({ callIds, children }: { callIds: string[]; children: 
     </div>
   )
 }
-
-registerMessageRenderer(PRUNE_SUMMARY_TYPE, (message) => <PrunedSummaryRow message={message} />)

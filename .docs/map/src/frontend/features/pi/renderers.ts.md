@@ -18,7 +18,6 @@ UI extension points of the Pi transcript (F2, F2b): native React UI for a tool o
 - [`src/frontend/features/pi/FactoryNotices.tsx`](FactoryNotices.tsx.md)
 - [`src/frontend/features/pi/FactoryTool.tsx`](FactoryTool.tsx.md)
 - [`src/frontend/features/pi/MemoryTool.tsx`](MemoryTool.tsx.md)
-- [`src/frontend/features/pi/PrunedContext.tsx`](PrunedContext.tsx.md)
 - [`src/frontend/features/pi/ShellNotices.tsx`](ShellNotices.tsx.md)
 - [`src/frontend/features/pi/SubagentMessages.tsx`](SubagentMessages.tsx.md)
 - [`src/frontend/features/pi/VideoPreview.tsx`](VideoPreview.tsx.md)
@@ -27,7 +26,7 @@ UI extension points of the Pi transcript (F2, F2b): native React UI for a tool o
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerMessageRenderer`](#interface-registerMessageRenderer) | function | ×6 | ×7 | Render `custom` messages of `customType` with `render`, in place of an earlier registration of that type. | `src/frontend/features/pi/renderers.ts:25-28` |
+| [`registerMessageRenderer`](#interface-registerMessageRenderer) | function | ×5 | ×6 | Render `custom` messages of `customType` with `render`, in place of an earlier registration of that type. | `src/frontend/features/pi/renderers.ts:25-28` |
 | [`textOf`](#interface-textOf) | function | ×3 | ×4 | Plain text of a user or custom message's content. | `src/frontend/features/pi/renderers.ts:45-48` |
 | [`registerToolRenderer`](../conversation/tools/renderers.ts.md#interface-registerToolRenderer) | re-export | ×2 | ×2 | from src/frontend/features/conversation/tools/renderers.ts | `src/frontend/features/pi/renderers.ts:18` |
 | [`MessageRenderer`](#interface-MessageRenderer) | type | ×0 | ×0 |  | `src/frontend/features/pi/renderers.ts:20` |
@@ -36,7 +35,7 @@ UI extension points of the Pi transcript (F2, F2b): native React UI for a tool o
 
 <a id="interface-registerMessageRenderer"></a>
 
-**`registerMessageRenderer`** · `src/frontend/features/pi/renderers.ts:25-28` · function · ×6 files · ×7 uses
+**`registerMessageRenderer`** · `src/frontend/features/pi/renderers.ts:25-28` · function · ×5 files · ×6 uses
 
 ```ts
 export function registerMessageRenderer(customType: string, render: MessageRenderer): void

@@ -5,6 +5,8 @@
 - Secret requests of a thread (`lib.thread_secrets`): open one and wait until it is answered, declined or timed out
 - Secrets by name come from the owner's allow list (`lib.secret_allow_list`), by handle from an answered request
 - UI-only parts of a thread (`lib.thread_ui_parts`): stored as pi-host sends them, already masked
+- Thread items of tool servers (`lib.thread_tool_status`): a `status` item sets or clears its line, a `notice` is
+  relayed live to the thread's sockets under a fresh id and never stored
 - `POST /secrets/resolve` is the one answer that carries a value: nothing here logs a body or puts a value into an
   error message
 """
@@ -12,18 +14,20 @@
 import asyncio
 from datetime import datetime
 import hmac
-from typing import Annotated
+from typing import Annotated, Literal
+import uuid
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import ConfigDict, Field, JsonValue
 
 from backend.http_plumbing import http_errors
-from backend.routes.threads import Secrets, UiParts
+from backend.routes.threads import Secrets, ToolStatus, UiParts
 from lib import pi_host, secret_allow_list
 from lib.pi_host import ContractModel
 from lib.secret_allow_list import AllowListRefused, SecretNameUnknown
 from lib.thread_owners import ThreadNotOwned
 from lib.thread_secrets import OutcomeState, SecretHandleUnusable, SecretReferenceRefused, SecretRequestNotFound
+from lib.thread_tool_status import NoticeLevel, ToolNotice
 from lib.thread_ui_parts import UiPart
 
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 600
@@ -86,6 +90,46 @@ class UiOnlyPartBody(ContractModel):
     content: JsonValue
 
 
+class ToolServerOrigin(ContractModel):
+    kind: Literal["toolServer"]
+    server: str
+
+
+class StatusItem(ContractModel):
+    type: Literal["status"]
+    origin: ToolServerOrigin
+    key: str
+    text: str | None
+
+
+class CommandAction(ContractModel):
+    label: str
+    kind: Literal["command"]
+    name: str
+    args: str | None = None
+
+
+class UrlAction(ContractModel):
+    label: str
+    kind: Literal["url"]
+    url: str
+
+
+class NoticeItem(ContractModel):
+    type: Literal["notice"]
+    origin: ToolServerOrigin
+    level: NoticeLevel
+    text: str
+    action: Annotated[CommandAction | UrlAction, Field(discriminator="kind")] | None = None
+
+
+class ThreadItemBody(ContractModel):
+    """harness-bridge's `ThreadItemPart` but its `session` (the path names the thread)."""
+
+    at: datetime
+    item: Annotated[StatusItem | NoticeItem, Field(discriminator="type")]
+
+
 @router.post("/threads/{thread_id}/secret-requests", response_model_exclude_none=True)
 async def post_secret_request(thread_id: str, body: SecretRequestBody, secrets: Secrets) -> SecretRequestAnswer:
     """Open a request in the thread's secrets card and answer once it settles or times out (then declined)."""
@@ -101,6 +145,19 @@ async def post_ui_part(thread_id: str, body: UiOnlyPartBody, ui_parts: UiParts) 
     part = UiPart(call_id=body.call_id, tool=body.tool, tool_call_id=body.tool_call_id, at=body.at, content=body.content)
     with http_errors((ThreadNotOwned, 404, "Thread not found")):
         await asyncio.to_thread(ui_parts.add, thread_id, part)
+
+
+@router.post("/threads/{thread_id}/items", status_code=204)
+async def post_thread_item(thread_id: str, body: ThreadItemBody, tool_status: ToolStatus) -> None:
+    """Set or clear a tool server's status line, or relay its notice; subscribed sockets hear of either."""
+    item = body.item
+    with http_errors((ThreadNotOwned, 404, "Thread not found")):
+        if isinstance(item, StatusItem):
+            await asyncio.to_thread(tool_status.set_line, thread_id, item.origin.server, item.key, item.text, body.at)
+            return
+        action = item.action.model_dump(by_alias=True, exclude_none=True) if item.action is not None else None
+        notice = ToolNotice(thread_id, uuid.uuid4().hex, item.level, item.text, action, body.at)
+        await asyncio.to_thread(tool_status.announce_notice, notice)
 
 
 @router.get("/secrets/names")

@@ -1,6 +1,6 @@
 ---
 # The chat of a PDF document (workbench chat kind `pdf`) on pi-bare: role coding's setup (defaults, tools, skills,
-# context files, server tools, MCP servers, extensions; this file mirrors coding.role.md) plus the kind's prompt, appended to Pi's default system
+# context files, server tools, extensions; this file mirrors coding.role.md) plus the kind's prompt, appended to Pi's default system
 # prompt as a context file. The body stays empty. Relative paths resolve against this folder, `~` to home.
 name: workbench-pdf
 defaults:
@@ -9,12 +9,9 @@ defaults:
   thinking: medium
 # Pi's default tools; a bare launch with extensions keeps only the built-ins listed here.
 tools: [read, bash, edit, write]
-# gigachad's tool server (pi-host `src/tools/`) and the thread's own server browser (reserved entry of the fork).
+# gigachad's tool server (pi-host `src/tools/`), the thread's own browser among its tools.
 serverTools:
-  gigachad: [terminal, web_search, web_fetch, intercom, request_secret, list_secrets]
-mcpServers:
-  - name: browser
-    url: t3://browser
+  gigachad: [terminal, web_search, web_fetch, intercom, request_secret, list_secrets, browser]
 skills:
   - ~/.pi/agent/skills
 contextFiles:

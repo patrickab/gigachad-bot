@@ -1,5 +1,5 @@
 /**
- * The model switch, commands, dialogs and thread deletion reach the engine through `POST /engine/call` (contract
+ * The model switch, commands, dialogs, thread deletion, pending messages, turn removal and the context breakdown reach the engine through `POST /engine/call` (contract
  * engine-host-api), over a fake `Engine` in place of `connectT3`: no capability placeholder answers them, and an engine
  * lacking one (an outdated harness-bridge install) is a server fault. The pin having them is checked by the types gate
  * through the bridge's `keyof Engine` method list.
@@ -18,6 +18,21 @@ const OPERATIONS: { method: string; args: unknown[]; answer: unknown }[] = [
   { method: "pendingDialogs", args: ["session-1"], answer: [{ requestId: "dialog-1", kind: "confirm" }] },
   { method: "answerDialog", args: ["dialog-1", { confirmed: true }], answer: null },
   { method: "deleteSession", args: ["session-1"], answer: null },
+  { method: "pendingMessages", args: ["session-1"], answer: [{ id: "m-1", delivery: "queue", text: "next", at: "2025-01-01T00:00:00Z" }] },
+  { method: "removeTurn", args: ["session-1", "turn-2", { dryRun: true, restoreFiles: false }], answer: ["turn-2", "turn-3"] },
+  {
+    method: "contextBreakdown",
+    args: ["session-1"],
+    answer: {
+      usedTokens: 1200,
+      windowTokens: 200000,
+      systemPrompt: { tokens: 300, estimated: false },
+      contextFiles: [{ path: "AGENTS.md", tokens: 100, estimated: true }],
+      builtinTools: { tokens: 400, estimated: false },
+      mcpServers: [{ name: "gigachad", tokens: 200, estimated: true }],
+      conversation: { tokens: 200, estimated: false },
+    },
+  },
 ];
 
 let server: Server<undefined> | undefined;
@@ -40,8 +55,9 @@ function fakeEngine(calls: Call[], missing?: string): Engine {
   return { ...Object.fromEntries(methods), close: async () => undefined } as unknown as Engine;
 }
 
-function serveBridge(calls: Call[], missing?: string): string {
+function serveBridge(calls: Call[], missing?: string, deleted: string[] = []): string {
   const bridge = createEngineBridge(async () => fakeEngine(calls, missing));
+  bridge.onSessionDeleted((session) => deleted.push(session));
   server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
@@ -64,6 +80,19 @@ test("each operation reaches the engine with its arguments and answers the engin
   }
 
   expect(calls).toEqual(OPERATIONS.map(({ method, args }) => ({ method, args })));
+});
+
+test("the deletion listener learns a session once deleteSession succeeded, and nothing when it failed", async () => {
+  const deleted: string[] = [];
+  const failing = serveBridge([], "deleteSession", deleted);
+  const failed = await fetch(`${failing}/engine/call`, { method: "POST", body: JSON.stringify({ method: "deleteSession", args: ["session-1"] }) });
+  expect({ status: failed.status, deleted }).toEqual({ status: 500, deleted: [] });
+  server?.stop(true);
+
+  const address = serveBridge([], undefined, deleted);
+  const response = await fetch(`${address}/engine/call`, { method: "POST", body: JSON.stringify({ method: "deleteSession", args: ["session-1"] }) });
+
+  expect({ status: response.status, deleted }).toEqual({ status: 200, deleted: ["session-1"] });
 });
 
 test("an engine lacking an operation fails as a server fault, not as an unsupported capability", async () => {

@@ -1,5 +1,6 @@
 """lib.engine against a faked pi-host: summaries and send modes map, items reads every page, events resume, errors map by code."""
 
+import asyncio
 import base64
 from collections.abc import Callable
 import json
@@ -139,6 +140,24 @@ async def test_list_threads_leaves_unknown_threads_out(monkeypatch):
     summaries = await engine.list_threads(["gone", THREAD_ID])
 
     assert [summary.thread_id for summary in summaries] == [THREAD_ID]
+
+
+async def test_list_threads_asks_for_a_bounded_number_of_summaries_at_once(monkeypatch):
+    in_flight = 0
+    most_in_flight = 0
+
+    async def summary_or_none(thread_id: str) -> None:
+        nonlocal in_flight, most_in_flight
+        in_flight += 1
+        most_in_flight = max(most_in_flight, in_flight)
+        await asyncio.sleep(0)
+        in_flight -= 1
+
+    monkeypatch.setattr(engine, "_thread_or_none", summary_or_none)
+
+    await engine.list_threads([f"thread-{index}" for index in range(engine.LIST_CONCURRENCY * 4)])
+
+    assert most_in_flight == engine.LIST_CONCURRENCY
 
 
 async def test_harness_capabilities_dump_as_a_string_list(monkeypatch):

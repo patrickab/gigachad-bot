@@ -4,8 +4,8 @@
 // - Every tab stays mounted (the others `hidden`), so its state survives a switch; a tab with nothing to show says so in one line.
 //   Docs mounts on its first visit only: its answer is large
 // - `error` (a failed panel read or brainstorm open) shows under the tab row, above every tab
-// - Each tab's scroll position is saved on the way out and restored on the way back; the open tab is stored in localStorage
-//   `factory-panel-tab`, read once at mount
+// - Each tab's scroll position is saved on the way out and restored on the way back; the open tab is the per-user
+//   `factory_panel_tab` setting
 // The brainstorm is the flat overview (contract brainstorm-overview): sections in model order, each a list of idea and plan
 // cards, and the repo's fast-lane tasks (./fastLaneCards, `useFastLaneTasks`) as cards of Building and Landed; a card or reference opens a document (BrainstormDocument.tsx) in place of the list (contract brainstorm-document),
 // with "Back to the list" above it.
@@ -42,6 +42,8 @@ import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { ApiError, listOpenAsks } from "@/lib/client"
 import type { Ask } from "@/lib/domain/decisions"
 import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
+import { useUserSetting } from "@/lib/settings/userSettings"
+import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { cn } from "@/lib/utils"
 import { FastLaneCardView, OverviewCardView, type OverviewActions } from "./BrainstormCards"
 import { BrainstormDocument } from "./BrainstormDocument"
@@ -63,10 +65,8 @@ import { WaveAnalytics } from "./WaveAnalytics"
 const FACTORY_TAB_ORDER = 0
 /** localStorage key prefix of the open document, followed by the brainstorm store. */
 const DOCUMENT_STORAGE_PREFIX = "brainstorm-document:"
-/** localStorage key of the panel's last open tab. */
-const PANEL_TAB_STORAGE_KEY = "factory-panel-tab"
 /** localStorage key of the owner's open and closed Plans groups. */
-const PLAN_GROUPS_STORAGE_KEY = "factory-plans-groups"
+const PLAN_GROUPS_STORAGE_KEY = DEVICE_SETTINGS.factoryPlanGroups.key
 /** How often the open structured asks are read again while the panel is mounted. */
 const ASK_POLL_MS = 10_000
 const BUTTON_CLASS = "flex items-center gap-1 rounded-md px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink"
@@ -82,11 +82,6 @@ const PANEL_TABS = [
 ] as const
 
 type PanelTab = (typeof PANEL_TABS)[number]["value"]
-
-function readStoredPanelTab(): PanelTab {
-  const stored = readStorage(PANEL_TAB_STORAGE_KEY)
-  return PANEL_TABS.find((tab) => tab.value === stored)?.value ?? "plans"
-}
 
 export type PlanGroup = "planning" | "building" | "landed"
 
@@ -175,11 +170,10 @@ export function FactorySidebar({ factory, origin = null, revealKey = null, error
 }) {
   const scroller = useRef<HTMLDivElement>(null)
   const tabIdPrefix = useId()
-  const [openTab, setOpenTab] = useState<PanelTab>(readStoredPanelTab)
-  const [isDocsVisited, setIsDocsVisited] = useState(openTab === "docs")
+  const [openTab, setOpenTab] = useUserSetting("factory_panel_tab")
+  const [isDocsVisited, setIsDocsVisited] = useState(false)
   const scrollTopByTab = useRef<Partial<Record<PanelTab, number>>>({})
 
-  useEffect(() => writeStorage(PANEL_TAB_STORAGE_KEY, openTab), [openTab])
   useLayoutEffect(() => {
     if (scroller.current !== null) scroller.current.scrollTop = scrollTopByTab.current[openTab] ?? 0
   }, [openTab])
@@ -213,7 +207,7 @@ export function FactorySidebar({ factory, origin = null, revealKey = null, error
         </FactoryTabPanel>
         <FactoryTabPanel {...panelProps("docs")}>
           {brainstorm
-            ? isDocsVisited && <FactoryDocs key={brainstorm.repo} repo={brainstorm.repo} />
+            ? (isDocsVisited || openTab === "docs") && <FactoryDocs key={brainstorm.repo} repo={brainstorm.repo} />
             : <EmptyTabNote>This session has no brainstorm, so no repository to show the map of.</EmptyTabNote>}
         </FactoryTabPanel>
       </SidePanelScroll>

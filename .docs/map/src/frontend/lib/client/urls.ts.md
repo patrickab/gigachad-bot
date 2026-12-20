@@ -26,6 +26,7 @@ URL builders for the backend: query strings, asset and media URLs, SSE streams a
 - [`src/frontend/lib/client/streams/canvas.ts`](streams/canvas.ts.md)
 - [`src/frontend/lib/client/streams/factoryChanges.ts`](streams/factoryChanges.ts.md)
 - [`src/frontend/lib/client/streams/fileWatch.ts`](streams/fileWatch.ts.md)
+- [`src/frontend/lib/client/streams/threadBrowser.ts`](streams/threadBrowser.ts.md)
 - [`src/frontend/lib/client/streams/threadSocket.ts`](streams/threadSocket.ts.md)
 
 ## Interfaces
@@ -40,11 +41,12 @@ URL builders for the backend: query strings, asset and media URLs, SSE streams a
 | [`chatFileUrl`](#interface-chatFileUrl) | function | ×2 | ×2 |  | `src/frontend/lib/client/urls.ts:47-49` |
 | [`encodePath`](#interface-encodePath) | function | ×2 | ×2 |  | `src/frontend/lib/client/urls.ts:10-12` |
 | [`canvasMutationStreamUrl`](#interface-canvasMutationStreamUrl) | function | ×1 | ×1 |  | `src/frontend/lib/client/urls.ts:65-67` |
-| [`fileWatchUrl`](#interface-fileWatchUrl) | function | ×1 | ×1 | WebSocket that pushes the changes of watched disk files, see `backend/routes/file_watch.py`. | `src/frontend/lib/client/urls.ts:90-92` |
+| [`fileWatchUrl`](#interface-fileWatchUrl) | function | ×1 | ×1 | WebSocket that pushes the changes of watched disk files, see `backend/routes/file_watch.py`. | `src/frontend/lib/client/urls.ts:95-97` |
 | [`latexPreviewUrl`](#interface-latexPreviewUrl) | function | ×1 | ×1 | URL of the preview image of slide primitive `id` (`&lt;group>/&lt;name>`) of template set `theme`, `version` changes whenever… | `src/frontend/lib/client/urls.ts:57-59` |
 | [`neovimSessionUrl`](#interface-neovimSessionUrl) | function | ×1 | ×1 | WebSocket for one Neovim terminal session, see `backend/routes/neovim.py`. | `src/frontend/lib/client/urls.ts:75-77` |
 | [`sandboxAssetUrl`](#interface-sandboxAssetUrl) | function | ×1 | ×2 |  | `src/frontend/lib/client/urls.ts:61-63` |
 | [`terminalSessionUrl`](#interface-terminalSessionUrl) | function | ×1 | ×1 | WebSocket for one shell terminal session, see `backend/routes/terminal.py`. | `src/frontend/lib/client/urls.ts:80-82` |
+| [`threadBrowserUrl`](#interface-threadBrowserUrl) | function | ×1 | ×1 | WebSocket streaming one thread's browser and taking the owner's input, see `backend/routes/threads.py`. | `src/frontend/lib/client/urls.ts:90-92` |
 | [`threadsSocketUrl`](#interface-threadsSocketUrl) | function | ×1 | ×1 | The page's one WebSocket for agent threads, every watched thread multiplexed by `threadId`, see… | `src/frontend/lib/client/urls.ts:85-87` |
 
 <a id="interface-fileViewerRawUrl"></a>
@@ -123,7 +125,7 @@ export function canvasMutationStreamUrl(endpoint: CanvasEndpoint, sinceRevision:
 
 <a id="interface-fileWatchUrl"></a>
 
-**`fileWatchUrl`** · `src/frontend/lib/client/urls.ts:90-92` · function · ×1 files · ×1 uses
+**`fileWatchUrl`** · `src/frontend/lib/client/urls.ts:95-97` · function · ×1 files · ×1 uses
 
 ```ts
 export function fileWatchUrl(): string
@@ -168,6 +170,16 @@ export function terminalSessionUrl(): string
 ```
 
 WebSocket for one shell terminal session, see `backend/routes/terminal.py`.
+
+<a id="interface-threadBrowserUrl"></a>
+
+**`threadBrowserUrl`** · `src/frontend/lib/client/urls.ts:90-92` · function · ×1 files · ×1 uses
+
+```ts
+export function threadBrowserUrl(threadId: string): string
+```
+
+WebSocket streaming one thread's browser and taking the owner's input, see `backend/routes/threads.py`.
 
 <a id="interface-threadsSocketUrl"></a>
 

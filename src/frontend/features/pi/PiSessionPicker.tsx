@@ -12,7 +12,7 @@ import { useHostAccess } from "@/contexts/SettingsContext"
 import { piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import {
-  archiveSessionRow, readSessionTranscript, searchSessionThreads, threadOfRow,
+  archiveSessionRow, deleteSessionRow, readSessionTranscript, searchSessionThreads, threadOfRow,
   type PiRepository, type SessionRow, type SessionStatus, type Transcript,
 } from "@/lib/client"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
@@ -49,6 +49,11 @@ function loadPreview(row: SessionRow): Promise<Transcript> {
   transcript.catch(() => { if (previews.get(row.key)?.transcript === transcript) previews.delete(row.key) })
   return transcript
 }
+
+/** The stop of the project filter that lists archived sessions, which every other stop leaves out. */
+const ARCHIVE_STOP = "Archive"
+
+const isArchived = (row: SessionRow) => (row.kind === "thread" ? row.thread.archived : row.session.archived)
 
 const isRunning = (row: SessionRow) => row.kind === "thread" && row.thread.status === "running"
 
@@ -138,7 +143,9 @@ function SessionRowView({ entry: { row, hit, first = true }, status, repositorie
  * - Tab / Shift+Tab cycles the project filter: All, then projects (repositories) by last use
  * - Typing filters by title and directory and searches the threads' transcripts, matches show their snippet
  * - A content match lists the thread's hits, picking one opens the thread at that hit (`focusThreadSearchHit`)
- * - Picking a session opens it, or switches to the tab already showing it; Delete at the search's end archives the highlighted one, the front tab showing it falls back to the start page, the picker stays open
+ * - Picking a session opens it, or switches to the tab already showing it
+ * - Delete at the search's end arms the highlighted row: Delete again deletes it, `a` archives it, any other key disarms. The front tab showing it falls back to the start page, the picker stays open
+ * - The last Tab stop, Archive, lists the archived sessions; picking one restores it (back to the other stops) and opens it
  */
 export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void }) {
   const hostAccess = useHostAccess()
@@ -148,38 +155,49 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   const now = useNowMs()
   const { tab, dropItem } = useTab()
   const [query, setQuery] = useState("")
-  const [archiving, setArchiving] = useState<ReadonlySet<string>>(() => new Set())
+  // Rows being removed from the list they are in, hidden at once: `<key>|<archived>`, so a restored row shows in its new list
+  const [removing, setRemoving] = useState<ReadonlySet<string>>(() => new Set())
+  // The row Delete armed: the next Delete or `a` acts on it, only while it is still the highlighted one
+  const [armed, setArmed] = useState<string | null>(null)
   const [actionError, setActionError] = useState("")
   const search = useDebouncedSearch(query.trim(), searchSessionThreads)
   const { open, close } = useAltKeyPicker("a", hostAccess)
   const projectOf = (row: SessionRow) => piSessionRepository(row, repositories)?.name ?? shortPath(row.cwd)
   // Projects by last use: the list is newest first, so first appearance orders them
-  const projects = [...new Set(listed.map(projectOf))]
-  const filter = useProjectFilter(projects)
-  const inProject = (row: SessionRow) => filter.active === null || projectOf(row) === filter.active
-  useResetOnChange(open, (isOpen) => { if (!isOpen) { setQuery(""); filter.reset() } })
+  const projects = [...new Set(listed.filter((row) => !isArchived(row)).map(projectOf))]
+  const filter = useProjectFilter(projects, [ARCHIVE_STOP])
+  const inArchive = filter.active === ARCHIVE_STOP
+  const removingKey = (row: SessionRow) => `${row.key}|${isArchived(row)}`
+  const inProject = (row: SessionRow) => isArchived(row) === inArchive && !removing.has(removingKey(row))
+    && (filter.active === null || inArchive || projectOf(row) === filter.active)
+  useResetOnChange(open, (isOpen) => { if (!isOpen) { setQuery(""); filter.reset(); setArmed(null) } })
   // The recent rows' previews are read ahead after load and whenever the list changes, so hovering shows them at once
   useEffect(() => (hostAccess ? prefetchPreviews(listed) : undefined), [hostAccess, listed])
   const rowsByKey = useMemo(() => new Map(listed.map((row) => [row.key, row])), [listed])
   if (!hostAccess || !open) return null
 
-  const rows = listed.filter((row) => !archiving.has(row.key) && inProject(row))
-  const archive = async (row: SessionRow) => {
+  const rows = listed.filter(inProject)
+  const remove = async (row: SessionRow, action: "archive" | "delete") => {
     setActionError("")
-    setArchiving((current) => new Set(current).add(row.key))
+    const hidden = removingKey(row)
+    setRemoving((current) => new Set(current).add(hidden))
     try {
-      const thread = await archiveSessionRow(row, true)
-      // The front tab showing the archived thread falls back to the start page
+      const thread = await (action === "archive" ? archiveSessionRow(row, true) : deleteSessionRow(row))
+      // The front tab showing the removed thread falls back to the start page
       if (piThreadOf(tab) === thread.threadId) dropItem()
     } catch (cause) {
-      setArchiving((current) => new Set([...current].filter((key) => key !== row.key)))
-      setActionError(errorMessage(cause, "Could not archive this session"))
+      setRemoving((current) => new Set([...current].filter((key) => key !== hidden)))
+      setActionError(errorMessage(cause, `Could not ${action} this session`))
     }
   }
   const openRow = async (row: SessionRow) => {
     setActionError("")
+    const hidden = removingKey(row)
     try {
-      onOpenItem(threadItem(await threadOfRow(row), null))
+      // An archived session is restored by opening it
+      const thread = isArchived(row) ? await archiveSessionRow(row, false) : await threadOfRow(row)
+      if (isArchived(row)) setRemoving((current) => new Set(current).add(hidden))
+      onOpenItem(threadItem(thread, null))
     } catch (cause) {
       setActionError(errorMessage(cause, "Could not open this session"))
     }
@@ -195,7 +213,7 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
     const shown = new Set(named.map((row) => row.key))
     const found = (search.hits ?? []).flatMap((result) => {
       const row = rowsByKey.get(result.threadId)
-      const isListed = row !== undefined && !shown.has(row.key) && !archiving.has(row.key) && inProject(row)
+      const isListed = row !== undefined && !shown.has(row.key) && inProject(row)
       return isListed && result.hits.length > 0 ? [{ row, hits: result.hits }] : []
     })
     groups.push(
@@ -216,9 +234,10 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
     searchPlaceholder="Search sessions…"
     query={query}
     onQueryChange={setQuery}
-    header={error || filter.bar
+    header={error || filter.bar || armed
       ? <>
         {error && <ErrorText className="text-[10px]">{error}</ErrorText>}
+        {armed && <span className="text-[10px] text-ink-subtle">Delete again to delete{inArchive ? "" : ", a to archive"}</span>}
         {filter.bar}
       </>
       : undefined}
@@ -227,11 +246,21 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
     renderPreview={(entry) => <SessionPreview row={entry.row} />}
     onKeyDown={(event, entry, list) => {
       if (filter.onKeyDown(event)) return true
-      if (!isRemoveRowKey(event) || !entry) return false
+      const key = entry ? entryKey(entry) : null
+      const wasArmed = armed !== null && armed === key
+      if (armed !== null) setArmed(null)
+      if (!entry || key === null) return false
+      const isDelete = isRemoveRowKey(event)
+      const isArchive = event.key === "a" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && !inArchive
+      if (!isDelete && !(wasArmed && isArchive)) return false
       event.preventDefault()
-      const neighbour = neighbourKey(list, entryKey(entry))
+      if (!wasArmed) {
+        setArmed(key)
+        return true
+      }
+      const neighbour = neighbourKey(list, key)
       if (neighbour) list.highlight(neighbour)
-      void archive(entry.row)
+      void remove(entry.row, isDelete ? "delete" : "archive")
       return true
     }}
     onPick={(entry) => {

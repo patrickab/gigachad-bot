@@ -17,7 +17,7 @@ Most routes declare pydantic response models (schemas.py and per-file models), s
 | [`assets.py`](routes/assets.py.md)                   | Authenticated byte serving for stored assets, always scoped to the requesting user's store. |
 | [`canvases.py`](routes/canvases.py.md)               | HTTP and SSE adapters for transactional collaborative canvas mutations. |
 | [`chat.py`](routes/chat.py.md)                       | ? |
-| [`config.py`](routes/config.py.md)                   | `/api/config`: the login's model defaults, preferences and host-only capabilities, plus the animated-background toggle. |
+| [`config.py`](routes/config.py.md)                   | `/api/config`: the login's model defaults and host-only capabilities. `/api/settings`: the user's settings. |
 | [`decisions.py`](routes/decisions.py.md)             | `/api/decisions/*`: decision asks and "Decided for you" entries for logins with host access (contract… |
 | [`deploy.py`](routes/deploy.py.md)                   | ? |
 | [`deps.py`](routes/deps.py.md)                       | FastAPI dependencies shared by the routes: per-request user stores, services and access checks. |

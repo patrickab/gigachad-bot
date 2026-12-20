@@ -3,7 +3,7 @@
 // - The tab's controls render into the tab bar's slots (`PiTopBar`): harness, thinking, model, context use; cost and cached share sit
 //   in the composer's row (`ThreadComposerUsage`), with the subagents' and factory agents' cost in brackets
 // - `ThreadTab` plugs the thread parts (contract thread-tab-parts) into `ThreadView`: shell, held follow-ups, turn actions, /btw,
-//   subagent roster, factory panel and header, context breakdown, search focus. Re-render trap: a streamed delta must re-render
+//   subagent roster, factory panel and header, browser panel, context breakdown, search focus. Re-render trap: a streamed delta must re-render
 //   neither the top bar nor the composer, so hooks that read the transcript's items sit in `ThreadTabView` over a memoized
 //   `ThreadView`, or in their own component (roster, cost readout); `ThreadTab` itself reads no items
 // - A thread a turn action opens (fork, edit before the first turn) and the thread a pre-switch tab's session became replace the tab's view
@@ -26,8 +26,10 @@ import { LegacySessionTab } from "./LegacySessionTab"
 import { imageOf, PiComposer, type Notice, type PiSubmit } from "./PiComposer"
 import { piModelFor, PiRepoLabel, PiTopBar, ThreadComposerUsage, type HarnessChoice, type PiCatalogProps, type PiModelControls, type PiTopBarSlots } from "./PiTopBar"
 import { useThreadSearch } from "./searchFocus"
+import { setUserSetting, useUserSetting } from "@/lib/settings/userSettings"
 import type { SubagentRow } from "./subagents"
 import { PendingPrompt, piModelOf, threadModelControls, ThreadView, type ThreadHeaderProps, type ThreadViewProps } from "./ThreadView"
+import { useThreadBrowser } from "./useThreadBrowser"
 import { useThreadContextBreakdown } from "./useThreadContextBreakdown"
 import { useThreadFactory, type ThreadFactory } from "./useThreadFactory"
 import { useThreadRoster } from "./useThreadRoster"
@@ -58,11 +60,21 @@ export interface LaunchHarness {
 }
 
 /** The empty chat's harness choice: Pi by default, on the chat's own model; another harness brings its own model list. */
+
+/**
+ * The harness and model a new thread starts on, picked in the model dropdown's Manage models.
+ *
+ * The pick is the user's `launch_model` setting: every launcher on every device shares it, and it stays until another harness is picked. Pi is the default.
+ * A kept harness the engine no longer offers falls back to Pi.
+ */
 export function useLaunchHarness(): LaunchHarness {
   const { harnesses } = useHarnessCatalog()
-  const [picked, setPicked] = useState<ModelRef | null>(null)
+  const [launchModel] = useUserSetting("launch_model")
+  const stored: ModelRef | null = launchModel && { ...launchModel, thinking: launchModel.thinking ?? null }
+  const setPicked = useCallback((next: ModelRef | null) => setUserSetting("launch_model", next), [])
   const selectable = selectableHarnesses(harnesses)
   if (selectable.length === 0) return { choice: null, controls: null, modelRef: null }
+  const picked = stored && selectable.some(({ id }) => id === stored.harness) ? stored : null
   const choice: HarnessChoice = {
     harness: picked?.harness ?? PI_HARNESS,
     harnesses: selectable.map(({ id, label }) => ({ id, label })),
@@ -181,7 +193,7 @@ function ThreadTabView({ threadId, ...props }: Omit<ThreadViewProps, "contextBre
 
 /**
  * A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo and its state left in the composer's
- * row, cost and cache share right; factory and /btw panels beside it. `openThread` puts a thread a turn action opened in its place.
+ * row, cost and cache share right; factory, /btw and browser panels beside it. `openThread` puts a thread a turn action opened in its place.
  */
 function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubmitted, pendingPrompt, onPromptShown, openThread }: {
   threadId: string
@@ -201,6 +213,7 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
   const turnActions = useThreadTurnActions(threadId, openThread)
   const sideQuestion = useThreadSideQuestion(threadId)
   const factory = useThreadFactory(threadId, repo)
+  const browser = useThreadBrowser(threadId)
   const composerRoster = useMemo(() => <ThreadRoster threadId={threadId} />, [threadId])
   return (
     <ThreadTabView
@@ -220,7 +233,7 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
       followUps={followUps}
       turnActions={turnActions}
       composerRoster={composerRoster}
-      aside={<>{factory.aside}{sideQuestion.panel}</>}
+      aside={<>{factory.aside}{sideQuestion.panel}{browser.panel}</>}
     />
   )
 }

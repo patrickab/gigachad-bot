@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { composerEditor, draftText, sendText as sendComposerText } from "@/components/ui/__tests__/composerDriver"
 import { registerItemRenderer } from "@/features/threads/renderers"
-import type { ThreadItem, Transcript } from "@/lib/client"
+import type { LiveNotice, PendingMessage, ThreadItem, Transcript } from "@/lib/client"
 import { ThreadView } from "../ThreadView"
 
 vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
@@ -22,12 +22,21 @@ vi.mock("@/features/threads/useThreadSecrets", () => ({
   useThreadSecrets: () => ({ requests: [], error: null, answer: async () => {}, decline: async () => {} }),
 }))
 
-const fake = vi.hoisted(() => ({ items: [] as unknown[], send: vi.fn(async () => {}) }))
+const fake = vi.hoisted(() => ({
+  items: [] as unknown[],
+  statusLines: {} as Record<string, string>,
+  pending: [] as unknown[],
+  notices: [] as unknown[],
+  send: vi.fn(async () => {}),
+  command: vi.fn(async () => {}),
+}))
 vi.mock("@/features/threads/useThread", () => {
-  const actions = { send: fake.send, interrupt: async () => {}, setModel: async () => {}, command: async () => {} }
+  const actions = { send: fake.send, interrupt: async () => {}, setModel: async () => {}, command: fake.command }
   const transcript = (): Transcript => ({ items: fake.items as ThreadItem[], streaming: null, status: "idle", dialog: null })
   const state = () => ({
-    summary: null, thread: { transcript: transcript(), contextUsage: null }, isLoaded: true, revision: 0, connection: "open", error: null,
+    summary: null,
+    thread: { transcript: transcript(), contextUsage: null, statusLines: fake.statusLines, pending: fake.pending },
+    isLoaded: true, revision: 0, connection: "open", error: null, notices: fake.notices,
   })
   return {
     useThread: () => ({ summary: null, transcript: transcript(), contextUsage: null, isLoaded: true, connection: "open", error: null, actions }),
@@ -45,6 +54,9 @@ function sendText(text: string) {
 describe("ThreadView", () => {
   beforeEach(() => {
     fake.items = []
+    fake.statusLines = {}
+    fake.pending = []
+    fake.notices = []
     const stored = new Map<string, string>()
     vi.stubGlobal("localStorage", {
       getItem: (key: string) => stored.get(key) ?? null,
@@ -144,6 +156,45 @@ describe("ThreadView", () => {
 
       expect(await screen.findByText("Could not fork")).toBeTruthy()
       expect(draftText(composerEditor())).toBe("")
+    })
+  })
+
+  describe("the thread's live state in the composer", () => {
+    it("shows status lines, the agent-proc line as the inline running control", () => {
+      fake.statusLines = { "agent-proc": "2 running", build: "compiling" }
+      render(<ThreadView threadId="t1" cwd="/work/pdf" />)
+
+      expect(screen.getByRole("button", { name: "2 running" }).title).toBe("Show the running agent processes")
+      expect(screen.getByText("compiling")).toBeTruthy()
+    })
+
+    it("shows pending steers as steering and pending follow-ups after the held ones", () => {
+      fake.pending = [
+        { id: "p1", delivery: "queue", text: "then write tests", at: "2025-01-01T00:00:00Z" },
+        { id: "p2", delivery: "steer", text: "use vitest", at: "2025-01-01T00:00:01Z" },
+      ] satisfies PendingMessage[]
+      const followUps = { texts: ["held follow-up"], hold: () => {}, takeBack: () => [] }
+      render(<ThreadView threadId="t1" cwd="/work/pdf" followUps={followUps} />)
+
+      const queued = screen.getAllByText(/^(Steer|Follow-up)$/).map((label) => label.parentElement?.textContent)
+      expect(queued).toEqual(["Steer use vitest", "Follow-up held follow-up", "Follow-up then write tests"])
+    })
+
+    it("shows live notices, a command action running the harness command", async () => {
+      fake.notices = [
+        { id: "n1", level: "warning", text: "Context almost full", action: { label: "Compact", kind: "command", name: "compact", args: "keep code" } },
+        { id: "n2", level: "info", text: "Docs updated", action: { label: "Open", kind: "url", url: "https://example.com/docs" } },
+      ] satisfies LiveNotice[]
+      const open = vi.fn()
+      vi.stubGlobal("open", open)
+      render(<ThreadView threadId="t1" cwd="/work/pdf" />)
+
+      expect(screen.getByText("Context almost full")).toBeTruthy()
+      fireEvent.click(screen.getByRole("button", { name: "Compact" }))
+      await waitFor(() => expect(fake.command).toHaveBeenCalledWith("compact", "keep code"))
+
+      fireEvent.click(screen.getByRole("button", { name: "Open" }))
+      expect(open).toHaveBeenCalledWith("https://example.com/docs", "_blank", "noopener,noreferrer")
     })
   })
 

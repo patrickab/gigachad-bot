@@ -14,6 +14,7 @@ const pi = vi.hoisted(() => {
     repositories: [] as PiRepository[],
     search: vi.fn<(query: string) => Promise<ThreadSearchResult[]>>(),
     archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(),
+    remove: vi.fn<(threadId: string) => Promise<void>>(),
     importSession: vi.fn<(sessionId: string) => Promise<ThreadSummary>>(),
     items: vi.fn(async () => []),
     focus: vi.fn(),
@@ -37,6 +38,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchPiRepositories: async () => pi.repositories,
   searchThreads: (query: string) => pi.search(query),
   archiveThread: (threadId: string, archived: boolean) => pi.archive(threadId, archived),
+  deleteThread: (threadId: string) => pi.remove(threadId),
   importSession: (sessionId: string) => pi.importSession(sessionId),
   fetchThreadItems: pi.items,
 }))
@@ -57,14 +59,19 @@ const tabShowing = (threadId: string): Tab => ({ ...TAB, workspaceItem: { kind: 
 
 const threadItemOf = (threadId: string, cwd = "/git/proj") => ({ kind: "pi", path: cwd.split("/").at(-1), projectSlug: null, pi: { threadId, repo: cwd } })
 
+/** Delete arms the highlighted row, `a` archives it. */
+async function archiveHighlighted() {
+  fireEvent.keyDown(searchBox(), { key: "Delete" })
+  await act(async () => { fireEvent.keyDown(searchBox(), { key: "a" }) })
+}
+
 /** The picker opened by Alt+A in `tab`, once its list is read. */
-async function renderPicker(onOpenItem = vi.fn(), tab: Tab = TAB, dropItem = vi.fn()) {
+async function renderPicker(onOpenItem = vi.fn(), tab: Tab = TAB, dropItem = vi.fn(), shown = pi.threads.length + pi.importables.length) {
   render(<TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem, setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
     <PiSessionPicker onOpenItem={onOpenItem} />
   </TabContext.Provider>)
   fireEvent.keyDown(window, { key: "a", altKey: true })
-  const listed = pi.threads.length + pi.importables.length
-  await waitFor(() => expect(screen.queryAllByRole("option")).toHaveLength(listed))
+  await waitFor(() => expect(screen.queryAllByRole("option")).toHaveLength(shown))
   return onOpenItem
 }
 
@@ -78,6 +85,7 @@ afterEach(() => {
   pi.repositories = []
   pi.search.mockReset()
   pi.archive.mockReset()
+  pi.remove.mockReset()
   pi.importSession.mockReset()
   pi.focus.mockReset()
 })
@@ -128,7 +136,7 @@ describe("PiSessionPicker", () => {
     await renderPicker(vi.fn(), tabShowing("current"), dropItem)
 
     // The front tab's thread starts highlighted, Delete archives it
-    await act(async () => { fireEvent.keyDown(searchBox(), { key: "Delete" }) })
+    await archiveHighlighted()
     expect(pi.archive).toHaveBeenCalledWith("current", true)
     expect(dropItem).toHaveBeenCalled()
     expect(screen.getByRole("dialog", { name: "Agents" })).toBeInTheDocument()
@@ -141,7 +149,7 @@ describe("PiSessionPicker", () => {
     await renderPicker(vi.fn(), tabShowing("current"), dropItem)
 
     fireEvent.keyDown(searchBox(), { key: "ArrowDown" })
-    await act(async () => { fireEvent.keyDown(searchBox(), { key: "Delete" }) })
+    await archiveHighlighted()
     expect(pi.archive).toHaveBeenCalledWith("other", true)
     expect(dropItem).not.toHaveBeenCalled()
   })
@@ -191,10 +199,40 @@ describe("PiSessionPicker", () => {
     pi.archive.mockResolvedValue()
     await renderPicker()
 
-    await act(async () => { fireEvent.keyDown(searchBox(), { key: "Delete" }) })
+    await archiveHighlighted()
     expect(pi.archive).toHaveBeenCalledWith("first", true)
     expect(screen.queryByRole("option", { name: /first/ })).not.toBeInTheDocument()
     expect(screen.getByRole("option", { name: /second/ })).toBeInTheDocument()
+  })
+
+  it("deletes the highlighted thread on a second Delete and disarms on any other key", async () => {
+    pi.threads = [thread("first", HOUR), thread("second", 2 * HOUR)]
+    pi.remove.mockResolvedValue()
+    await renderPicker()
+
+    fireEvent.keyDown(searchBox(), { key: "Delete" })
+    expect(screen.getByText(/Delete again to delete/)).toBeInTheDocument()
+    fireEvent.keyDown(searchBox(), { key: "ArrowDown" })
+    fireEvent.keyDown(searchBox(), { key: "Delete" })
+    expect(pi.remove).not.toHaveBeenCalled()
+    await act(async () => { fireEvent.keyDown(searchBox(), { key: "Delete" }) })
+    expect(pi.remove).toHaveBeenCalledWith("second")
+    expect(pi.archive).not.toHaveBeenCalled()
+  })
+
+  it("lists archived threads under the Archive stop only, and Enter restores and opens one", async () => {
+    pi.threads = [thread("live", HOUR), thread("old", 2 * HOUR, { archived: true })]
+    pi.archive.mockResolvedValue()
+    const onOpenItem = await renderPicker(vi.fn(), TAB, vi.fn(), 1)
+    expect(screen.queryByRole("option", { name: /old/ })).not.toBeInTheDocument()
+
+    // All, the project, then Archive
+    fireEvent.keyDown(searchBox(), { key: "Tab", shiftKey: true })
+    expect(screen.getByRole("option", { name: /old/ })).toBeInTheDocument()
+    expect(screen.queryByRole("option", { name: /live/ })).not.toBeInTheDocument()
+    await act(async () => { fireEvent.keyDown(searchBox(), { key: "Enter" }) })
+    expect(pi.archive).toHaveBeenCalledWith("old", false)
+    expect(onOpenItem).toHaveBeenCalledWith(threadItemOf("old"))
   })
 
   it("says why an archive failed and keeps the row", async () => {
@@ -202,7 +240,7 @@ describe("PiSessionPicker", () => {
     pi.archive.mockRejectedValue(new ApiError("Engine unavailable", 503))
     await renderPicker()
 
-    await act(async () => { fireEvent.keyDown(searchBox(), { key: "Delete" }) })
+    await archiveHighlighted()
     expect(screen.getByText("Engine unavailable")).toBeInTheDocument()
     expect(screen.getByRole("option", { name: /first/ })).toBeInTheDocument()
   })

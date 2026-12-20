@@ -4,7 +4,7 @@
 import { useState } from "react"
 import { RefreshCw } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { useStoredString } from "@/hooks/useStoredString"
+import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { usePolling } from "@/hooks/usePolling"
 import { useResource } from "@/hooks/useResource"
 import { providerUsageResource, refreshProviderUsage } from "@/lib/client"
@@ -12,7 +12,6 @@ import type { ProviderUsageReport } from "@/lib/domain/types"
 import { useSidebar } from "./SidebarContext"
 
 const REFRESH_INTERVAL_MS = 5 * 60_000
-const OPEN_STORAGE_KEY = "provider_usage_open"
 const HIGH_USAGE_PERCENT = 100
 
 export function formatReset(minutes: number): string {
@@ -77,8 +76,7 @@ export function ProviderUsage() {
   const reports = usage?.reports
   const failed = usage?.failed ?? false
   const [loading, setLoading] = useState(false)
-  const [storedOpen, setOpen] = useStoredString(OPEN_STORAGE_KEY)
-  const open = storedOpen === "true"
+  const [open, setOpen] = useDeviceSetting(DEVICE_SETTINGS.providerUsageOpen)
 
   const refresh = async () => {
     setLoading(true)
@@ -96,7 +94,7 @@ export function ProviderUsage() {
     <div className="relative flex h-7 items-center px-2">
       <button
         aria-expanded={open}
-        onClick={() => setOpen(String(!open))}
+        onClick={() => setOpen(!open)}
         className="flex min-w-0 flex-1 items-center justify-between gap-2 text-xs text-ink-subtle hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
       >
         <span className="font-medium">Usage</span>

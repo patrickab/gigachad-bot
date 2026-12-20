@@ -40,6 +40,9 @@ LABEL = "engine"
 # Starting a session, a turn or a command waits on the harness, like a Pi child's RPC behind pi-host.
 HARNESS_TIMEOUT_SECONDS = pi_host.CHILD_TIMEOUT_SECONDS
 TRANSCRIPT_PAGE_SIZE = 200
+# Summaries one list asks for at once. Hundreds at once queue in the HTTP pool, whose waiters block the event loop for
+# seconds (every other request stalls) and time out; a few lists at this bound stay under the pool's 100 connections.
+LIST_CONCURRENCY = 16
 DEFAULT_CONTEXT_LABEL = "Context"
 CONTEXT_REFERENCE_PREFIX = "t3-context://v1/gigachad-context/"
 # pi-host's status per error code (contract engine-host-api); used for codes arriving on the event socket.
@@ -163,6 +166,60 @@ class Checkpoint(ContractModel):
     id: str
     turn: str
     at: str
+
+
+class PendingMessage(ContractModel):
+    """harness-bridge's `PendingMessage`: a message waiting for delivery; `queue` is a follow-up."""
+
+    id: str
+    delivery: Literal["steer", "queue"]
+    text: str
+    at: str
+
+
+class TokenCount(ContractModel):
+    tokens: int
+    estimated: bool
+
+
+class ContextFileCount(TokenCount):
+    path: str
+
+
+class NamedTokenCount(TokenCount):
+    name: str
+
+
+class McpServerCount(NamedTokenCount):
+    tools: list[NamedTokenCount] | None = None
+
+
+class BuiltinToolsCount(TokenCount):
+    tools: list[NamedTokenCount] | None = None
+
+
+class ConversationParts(ContractModel):
+    user: TokenCount
+    assistant: TokenCount
+    thinking: TokenCount
+    tool_calls: TokenCount
+    tool_results: TokenCount
+    other: TokenCount | None = None
+
+
+class ContextBreakdown(ContractModel):
+    """harness-bridge's `ContextBreakdown`: where the thread's context tokens go."""
+
+    used_tokens: int
+    window_tokens: int | None
+    system_prompt: TokenCount
+    context_files: list[ContextFileCount]
+    builtin_tools: BuiltinToolsCount
+    mcp_servers: list[McpServerCount]
+    conversation: TokenCount
+    skills: list[NamedTokenCount] | None = None
+    conversation_parts: ConversationParts | None = None
+    compaction_reserve_tokens: int | None = None
 
 
 class UsageMeter(ContractModel):
@@ -395,7 +452,13 @@ async def _thread_or_none(thread_id: ThreadId) -> ThreadSummary | None:
 
 async def list_threads(thread_ids: Iterable[ThreadId]) -> list[ThreadSummary]:
     """The summaries of *thread_ids* in their order, unknown ids left out."""
-    summaries = await asyncio.gather(*(_thread_or_none(thread_id) for thread_id in thread_ids))
+    slots = asyncio.Semaphore(LIST_CONCURRENCY)
+
+    async def bounded(thread_id: ThreadId) -> ThreadSummary | None:
+        async with slots:
+            return await _thread_or_none(thread_id)
+
+    summaries = await asyncio.gather(*(bounded(thread_id) for thread_id in thread_ids))
     return [summary for summary in summaries if summary is not None]
 
 
@@ -533,6 +596,21 @@ async def rewind(thread_id: ThreadId, checkpoint_id: str, restore_files: bool) -
         await _call("rewind", thread_id, checkpoint_id, timeout=HARNESS_TIMEOUT_SECONDS)
         return
     await _call("rewind", thread_id, checkpoint_id, {"restoreFiles": False}, timeout=HARNESS_TIMEOUT_SECONDS)
+
+
+async def pending_messages(thread_id: ThreadId) -> list[PendingMessage]:
+    """The messages waiting for delivery, oldest first."""
+    return await _call_as(list[PendingMessage], "pendingMessages", thread_id)
+
+
+async def remove_turn(thread_id: ThreadId, turn: str, dry_run: bool, restore_files: bool) -> list[str]:
+    """Remove *turn* and every later turn, answering them oldest first; a *dry_run* only answers them."""
+    options: dict[str, JsonValue] = {"dryRun": dry_run, "restoreFiles": restore_files}
+    return await _call_as(list[str], "removeTurn", thread_id, turn, options, timeout=HARNESS_TIMEOUT_SECONDS)
+
+
+async def context_breakdown(thread_id: ThreadId) -> ContextBreakdown:
+    return await _call_as(ContextBreakdown, "contextBreakdown", thread_id)
 
 
 async def harness_usage() -> list[HarnessUsage]:

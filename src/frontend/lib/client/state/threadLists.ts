@@ -1,10 +1,12 @@
 // The user's thread lists and the harness catalog as shared resources; React binds them in `features/threads/threadLists.ts`.
 // - Lists stay live while watched: a `threads_changed` frame or a socket reopen after a drop (frames lost while down) re-reads every list
-// - `createThread` and `forkListedThread` re-read the lists themselves, so a new thread shows before its frame arrives
+// - `createThread` and `forkListedThread` re-read the lists themselves, so a new thread shows before its frame arrives, and seed
+//   its live summary, so the thread's first view shows its model before its subscription read it
 import {
   fetchHarnesses, fetchThreads, forkThread, postThread, type NewThread, type ThreadListFilter,
 } from "../api"
 import { observeThreadSocket } from "../streams/threadSocket"
+import { seedThreadSummary } from "./liveThread"
 import { createResource, resourceFamily, type Resource } from "./resource"
 import type { CheckpointId, Harness, ThreadSummary } from "./threadTypes"
 
@@ -35,6 +37,7 @@ export function watchThreadLists(): () => void {
 /** Start a thread, registered to the current user. */
 export async function createThread(thread: NewThread): Promise<ThreadSummary> {
   const summary = await postThread(thread)
+  seedThreadSummary(summary)
   invalidateThreadLists()
   return summary
 }
@@ -42,6 +45,7 @@ export async function createThread(thread: NewThread): Promise<ThreadSummary> {
 /** A new thread holding `threadId`'s transcript up to the checkpoint, registered to the current user. */
 export async function forkListedThread(threadId: string, checkpointId: CheckpointId): Promise<ThreadSummary> {
   const summary = await forkThread(threadId, checkpointId)
+  seedThreadSummary(summary)
   invalidateThreadLists()
   return summary
 }

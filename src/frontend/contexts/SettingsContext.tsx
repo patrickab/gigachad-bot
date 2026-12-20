@@ -1,15 +1,14 @@
-// App-wide settings: tab defaults from the backend config, the Neovim editor setting, host access and per-user toggles.
+// App-wide settings from the backend config: tab defaults, the Neovim editor setting, host access; loads the per-user settings.
 // - Neovim is available only where the platform hosts it (`platform.hasFeature`) and the backend runs it (`neovim_available`)
 // - The hooks other than `useSettings` fall back to "unavailable" outside a `SettingsProvider`
 "use client"
 
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react"
-import { saveAnimatedBackground, backendConfigResource } from "@/lib/client"
-import { STORAGE_KEY_NEOVIM } from "@/lib/storage"
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react"
+import { backendConfigResource } from "@/lib/client"
+import { loadUserSettings, useUserSetting, useUserSettingsReady } from "@/lib/settings/userSettings"
 import { useRequiredContext } from "@/hooks/useRequiredContext"
 import { useResource } from "@/hooks/useResource"
 import { platform } from "@/lib/platform"
-import { readStorage, writeStorage } from "@/lib/storage"
 
 export interface TabConfig {
   selectedModel: string
@@ -48,7 +47,7 @@ export const DEFAULT_TAB_CONFIG: TabConfig = {
 export interface NeovimSetting {
   /** The platform hosts Neovim and the backend runs it for this user: allow-listed, `nvim` installed, config present. */
   available: boolean
-  /** Edit text documents in Neovim: chosen on this device and available. */
+  /** Edit text documents in Neovim: chosen by the user and available. */
   enabled: boolean
   setPreferred: (preferred: boolean) => void
 }
@@ -64,9 +63,6 @@ interface SettingsValue {
   learnharnessUrl: string | null
   /** This login may use host-only features such as the factory. */
   hostAccess: boolean
-  /** Whether the animated background shows: stored per user, null until the backend config loaded. */
-  animatedBackground: boolean | null
-  setAnimatedBackground: (enabled: boolean) => void
 }
 
 const SettingsContext = createContext<SettingsValue | null>(null)
@@ -85,18 +81,10 @@ export function useHostAccess(): boolean {
   return useContext(SettingsContext)?.hostAccess ?? false
 }
 
-/** The user's animated background setting, null outside a `SettingsProvider` and until it loaded. */
+/** The user's animated background setting, null until a value is known (first visit of a browser, before the load answers). */
 export function useAnimatedBackground(): boolean | null {
-  return useContext(SettingsContext)?.animatedBackground ?? null
-}
-
-/** Stores the animated background setting, a no-op outside a `SettingsProvider`. */
-export function useSetAnimatedBackground(): (enabled: boolean) => void {
-  return useContext(SettingsContext)?.setAnimatedBackground ?? (() => {})
-}
-
-function readNeovimPreference(): boolean {
-  return readStorage(STORAGE_KEY_NEOVIM) === "true"
+  const [animated] = useUserSetting("animated_background")
+  return useUserSettingsReady() ? animated : null
 }
 
 /** Owns the defaults new tabs inherit, derived from the shared backend config. */
@@ -108,27 +96,17 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const neovimAvailable = platform.hasFeature("neovim") && (config?.neovim_available ?? false)
   const learnharnessUrl = config?.learnharness_url ?? null
   const hostAccess = config?.host_access ?? false
-  const [neovimPreferred, setNeovimPreferred] = useState(readNeovimPreference)
-  // The optimistic toggle, over the stored value until set.
-  const [animatedBackgroundChoice, setAnimatedBackgroundState] = useState<boolean | null>(null)
-  const animatedBackground = animatedBackgroundChoice ?? config?.animated_background ?? null
+  const [neovimPreferred, setNeovimPreferred] = useUserSetting("neovim")
+  useEffect(() => { void loadUserSettings().catch(() => {}) }, [])
 
   const neovim: NeovimSetting = {
     available: neovimAvailable,
     enabled: neovimAvailable && neovimPreferred,
-    setPreferred: (preferred) => {
-      setNeovimPreferred(preferred)
-      writeStorage(STORAGE_KEY_NEOVIM, String(preferred))
-    },
-  }
-
-  const setAnimatedBackground = (enabled: boolean) => {
-    setAnimatedBackgroundState(enabled)
-    saveAnimatedBackground(enabled).catch(() => setAnimatedBackgroundState(!enabled))
+    setPreferred: setNeovimPreferred,
   }
 
   return (
-    <SettingsContext.Provider value={{ tabDefaults, ocrModel, neovim, learnharnessUrl, hostAccess, animatedBackground, setAnimatedBackground }}>
+    <SettingsContext.Provider value={{ tabDefaults, ocrModel, neovim, learnharnessUrl, hostAccess }}>
       {children}
     </SettingsContext.Provider>
   )

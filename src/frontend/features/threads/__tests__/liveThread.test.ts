@@ -90,6 +90,10 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
       return jsonResponse({ items: thread.items })
     case "/checkpoints":
       return jsonResponse(thread.checkpoints)
+    case "/pending":
+      return jsonResponse([])
+    case "/tool-status":
+      return jsonResponse({ lines: [] })
     case "/rewind":
       rewind(threadId, JSON.parse(String(init?.body)).checkpointId)
       return new Response(null, { status: 204 })

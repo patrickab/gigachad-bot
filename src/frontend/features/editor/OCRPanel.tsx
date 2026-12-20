@@ -1,6 +1,7 @@
 "use client"
 
 import { useRef, useState, useCallback } from "react"
+import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { motion, AnimatePresence } from "framer-motion"
 import { X, Check, ChevronLeft, ChevronRight } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
@@ -25,7 +26,7 @@ export function OCRPanel({ image, model, onComplete, onClose }: OCRPanelProps) {
   const [img, setImg] = useState<string | null>(image)
   const { output, setOutput, streaming: isStreaming } = useOcrStream(img, model)
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [sidebarWidth, setSidebarWidth] = useState(340)
+  const [sidebarWidth, setSidebarWidth] = useDeviceSetting(DEVICE_SETTINGS.ocrSidebarWidth)
   // Set once confirmed so a second confirm cannot call onComplete again
   const confirmedRef = useRef(false)
 

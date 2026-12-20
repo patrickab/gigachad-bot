@@ -29,7 +29,8 @@
 //   columns are the shared tree look (components/ui/TreeGuides), also drawn by the Docs tab's map tree
 "use client"
 
-import { createContext, useContext, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type PointerEvent, type ReactNode } from "react"
+import { createContext, useContext, useRef, useState, type ComponentProps, type CSSProperties, type PointerEvent, type ReactNode } from "react"
+import { useUserSetting } from "@/lib/settings/userSettings"
 import { createPortal } from "react-dom"
 import { surfaceClass } from "@/components/ui/PillPopover"
 import { ChartGantt, Hash } from "lucide-react"
@@ -75,22 +76,9 @@ const TIMELINE_INSET_PX = 6
 const TIMELINE_LEFT_PX = LABEL_PX + TIMELINE_INSET_PX
 /** Figures: the tree with its figure columns and no bars. Timeline: the bars take the figure columns' width. */
 export type TreeView = "figures" | "timeline"
-const VIEW_KEY = "gigachad.planTree.view"
-const viewListeners = new Set<() => void>()
-/** The choice when storage is unavailable: it then lasts until reload. */
-let unstoredView: TreeView = "figures"
-function readView(): TreeView {
-  try { return localStorage.getItem(VIEW_KEY) === "timeline" ? "timeline" : "figures" } catch { return unstoredView }
-}
-function writeView(view: TreeView) {
-  unstoredView = view
-  try { localStorage.setItem(VIEW_KEY, view) } catch { /* kept in unstoredView */ }
-  viewListeners.forEach((listener) => listener())
-}
-/** The one view every plan card shows, remembered across reloads. */
+/** The one view every plan card shows: the per-user `plan_tree_view` setting. */
 export function useTreeView(): [TreeView, (view: TreeView) => void] {
-  const view = useSyncExternalStore((listener) => { viewListeners.add(listener); return () => { viewListeners.delete(listener) } }, readView, () => "figures" as const)
-  return [view, writeView]
+  return useUserSetting("plan_tree_view")
 }
 const ViewContext = createContext<TreeView>("figures")
 const figuresPx = (view: TreeView) => (view === "figures" ? FIGURES_PX : 0)

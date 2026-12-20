@@ -1,76 +1,65 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { cleanup, renderHook, waitFor } from "@testing-library/react"
-import { useThreadSelector } from "@/features/threads/useThread"
-import type { TranscriptItem } from "@/lib/domain/threads"
-import { parseContextUsage } from "../contextUsage"
+import { useThreadCapabilities, useThreadSelector } from "@/features/threads/useThread"
+import type { ContextBreakdown, Harness } from "@/lib/domain/threads"
 import { useThreadContextBreakdown } from "../useThreadContextBreakdown"
 import { backend, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
 
-const AT = "2026-01-01T00:00:00Z"
+const harness = (id: string, capabilities: string[]): Harness => ({ id, label: id, capabilities, available: true, models: [] } as Harness)
 
-const BREAKDOWN = {
-  model: "anthropic/claude-opus-5-5",
-  contextWindow: 1_000,
-  usedTokens: 400,
-  compaction: { enabled: true, reserveTokens: 100 },
-  categories: [
-    { id: "system", label: "System", group: "prompt", chars: 100, images: 0, items: [{ name: "rules", chars: 100 }] },
-    { id: "toolResults", label: "Tool results", group: "conversation", chars: 900, images: 2 },
-  ],
-}
+const breakdown = (usedTokens: number): ContextBreakdown => ({
+  usedTokens,
+  windowTokens: 1_000,
+  systemPrompt: { tokens: 40, estimated: false },
+  contextFiles: [],
+  builtinTools: { tokens: 60, estimated: true },
+  mcpServers: [],
+  conversation: { tokens: usedTokens - 100, estimated: false },
+})
 
-/** The lines the `context-usage` extension publishes on its widget, as the Pi tab read them from the session's widgets. */
-const widgetLines = (breakdown: object) => [JSON.stringify({ type: "context_usage", version: 1, breakdown })]
-
-/** A `setWidget` of the extension as the engine sends it: a `pi.widget/context_usage` tool item. */
-function widgetItems(id: string, lines: string[]): TranscriptItem[] {
-  return [
-    { id: `${id}-call`, turn: "turn-1", at: AT, type: "tool_call", callId: id, name: "pi.widget/context_usage", input: { key: "context_usage", lines, placement: "aboveEditor" } },
-    { id: `${id}-result`, turn: "turn-1", at: AT, type: "tool_result", callId: id, output: "", isError: false },
-  ]
-}
-
-/** The hook's answer once the thread's items are read. */
-async function breakdownOf(threadId: string) {
-  const { result } = renderHook(() => ({
+/** The hook's answers on `threadId`, once its items and its harness's capabilities are read. */
+async function renderBreakdown(threadId: string) {
+  const hook = renderHook(() => ({
     breakdown: useThreadContextBreakdown(threadId),
     isLoaded: useThreadSelector(threadId, (state) => state.isLoaded && state.summary !== null),
+    capabilityCount: useThreadCapabilities(threadId).size,
   }))
   socket()
-  await waitFor(() => expect(result.current.isLoaded).toBe(true))
-  return result.current.breakdown
+  await waitFor(() => expect(hook.result.current.isLoaded && hook.result.current.capabilityCount > 0).toBe(true))
+  return hook.result
 }
 
+const breakdownReads = (threadId: string) => backend.requests.filter((request) => request.path === `/threads/${threadId}/context-breakdown`)
+
 describe("useThreadContextBreakdown", () => {
-  beforeAll(() => installFakeThreadBackend())
+  beforeAll(() => {
+    installFakeThreadBackend()
+    backend.harnesses = [harness("pi-bare", ["contextUsage"]), harness("claude", ["contextUsage", "steer"]), harness("codex", ["steer"])]
+  })
   beforeEach(() => resetFakeThreadBackend())
   afterEach(() => cleanup())
 
-  it("gives the breakdown of the latest context_usage widget, as the Pi tab showed it", async () => {
-    const latest = widgetLines({ ...BREAKDOWN, usedTokens: 500 })
-    backend.threads.set("pi-1", {
-      summary: threadSummary("pi-1"),
-      items: [userItem("u1", "turn-1", "go"), ...widgetItems("w1", widgetLines(BREAKDOWN)), ...widgetItems("w2", latest)],
-    })
+  it.each(["pi-bare", "claude"])("gives a %s thread the fetched breakdown and reads it again after a turn ends", async (harnessId) => {
+    const threadId = `${harnessId}-1`
+    const summary = threadSummary(threadId, { harness: harnessId, model: { harness: harnessId, model: "m", thinking: null } })
+    backend.threads.set(threadId, { summary, items: [userItem("u1", "turn-1", "go")], contextBreakdown: breakdown(400) })
 
-    const breakdown = await breakdownOf("pi-1")
+    const result = await renderBreakdown(threadId)
+    await waitFor(() => expect(result.current.breakdown).toEqual(breakdown(400)))
 
-    expect(breakdown).toEqual(parseContextUsage(latest))
-    expect(breakdown?.usedTokens).toBe(500)
+    backend.threads.get(threadId)!.contextBreakdown = breakdown(700)
+    socket().emit(threadId, { type: "turn.ended", turn: "turn-1", result: { status: "completed", usage: null } })
+
+    await waitFor(() => expect(result.current.breakdown).toEqual(breakdown(700)))
   })
 
-  it("is null for another harness, even with the same widget items", async () => {
-    backend.threads.set("codex-1", {
-      summary: threadSummary("codex-1", { harness: "codex", model: { harness: "codex", model: "gpt", thinking: null } }),
-      items: widgetItems("w1", widgetLines(BREAKDOWN)),
-    })
+  it("is null for a harness without contextUsage, which it never asks", async () => {
+    const summary = threadSummary("codex-1", { harness: "codex", model: { harness: "codex", model: "gpt", thinking: null } })
+    backend.threads.set("codex-1", { summary, items: [userItem("u1", "turn-1", "go")], contextBreakdown: breakdown(400) })
 
-    expect(await breakdownOf("codex-1")).toBeNull()
-  })
+    const result = await renderBreakdown("codex-1")
 
-  it("is null for a Pi thread without the widget", async () => {
-    backend.threads.set("pi-2", { summary: threadSummary("pi-2"), items: [userItem("u1", "turn-1", "go")] })
-
-    expect(await breakdownOf("pi-2")).toBeNull()
+    expect(result.current.breakdown).toBeNull()
+    expect(breakdownReads("codex-1")).toEqual([])
   })
 })

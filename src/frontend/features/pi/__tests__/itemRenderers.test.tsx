@@ -4,7 +4,6 @@ import { renderHarnessItem, type HarnessItem } from "@/features/threads/renderer
 import type { Json } from "@/lib/client"
 import "../BrainstormDiffNotice"
 import "../FactoryNotices"
-import "../PrunedContext"
 import "../ShellNotices"
 import "../SubagentMessages"
 import "../VideoPreview"
@@ -15,7 +14,6 @@ const video = { path: "clip.mp4", durationSeconds: 3, width: 320, height: 240, f
 const piPayloads: [customType: string, payload: Json][] = [
   ["brainstorm-diff", { content: "question-3 added", details: { repo: "r", logs: { plan: { from_seq: 2, to_seq: 4 } } } }],
   ["factory-notice", { content: "factory: wave merged\nmore", display: true }],
-  ["context-prune-summary", { content: "pruned", details: null }],
   ["interactive-shell-transfer", { content: "Session build completed", details: { sessionId: "build", exitCode: 2 } }],
   ["intercom_message", { content: "**From worker**\nhello", details: { from: { name: "worker" }, bodyText: "hello" } }],
   ["subagent-notify", { content: "done", details: { runs: [{ agent: "scout", status: "done" }] } }],

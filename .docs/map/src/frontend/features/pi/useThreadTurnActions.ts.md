@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/useThreadTurnActions.ts`
 
-The Pi tab's turn actions on a thread (contracts thread-tab-parts, pi-tab-threads "Edit turn"): fork and edit.
+The Pi tab's turn actions on a thread (contracts thread-tab-parts, pi-tab-threads, thread-features-seams): fork, edit,…
 
 ## Directory
 
@@ -11,6 +11,7 @@ The Pi tab's turn actions on a thread (contracts thread-tab-parts, pi-tab-thread
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](ThreadTranscript.tsx.md)
 - [`src/frontend/features/threads/useThread.ts`](../threads/useThread.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -21,25 +22,14 @@ The Pi tab's turn actions on a thread (contracts thread-tab-parts, pi-tab-thread
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadTurnActions`](#interface-useThreadTurnActions) | function | ×1 | ×1 | Fork and edit for `threadId`'s settled turns; `openThread` opens a thread in the current tab's place. | `src/frontend/features/pi/useThreadTurnActions.ts:79-82` |
-| [`checkpointBefore`](#interface-checkpointBefore) | function | ×0 | ×0 | The checkpoint of the last item before `prompt`: rewinding to it drops `prompt`'s turn and every later one. | `src/frontend/features/pi/useThreadTurnActions.ts:45-49` |
+| [`useThreadTurnActions`](#interface-useThreadTurnActions) | function | ×1 | ×1 | Fork, edit and delete for `threadId`'s settled turns; `openThread` opens a thread in the current tab's place. | `src/frontend/features/pi/useThreadTurnActions.ts:70-74` |
 
 <a id="interface-useThreadTurnActions"></a>
 
-**`useThreadTurnActions`** · `src/frontend/features/pi/useThreadTurnActions.ts:79-82` · function · ×1 files · ×1 uses
+**`useThreadTurnActions`** · `src/frontend/features/pi/useThreadTurnActions.ts:70-74` · function · ×1 files · ×1 uses
 
 ```ts
 export function useThreadTurnActions(threadId: string, openThread: (threadId: string) => void): ThreadTurnActions
 ```
 
-Fork and edit for `threadId`'s settled turns; `openThread` opens a thread in the current tab's place.
-
-<a id="interface-checkpointBefore"></a>
-
-**`checkpointBefore`** · `src/frontend/features/pi/useThreadTurnActions.ts:45-49` · function · ×0 files · ×0 uses
-
-```ts
-export function checkpointBefore(items: ThreadItem[], prompt: UserItem): CheckpointId | null
-```
-
-The checkpoint of the last item before `prompt`: rewinding to it drops `prompt`'s turn and every later one.
+Fork, edit and delete for `threadId`'s settled turns; `openThread` opens a thread in the current tab's place.

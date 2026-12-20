@@ -15,6 +15,9 @@
 //   is started with that allowlist and the runner filters again, so no pi-host token or provider key reaches it
 // - pi-host additionally masks the values it holds in memory (lost on restart) in everything it sends, which also
 //   catches a value that escape sequences split in the raw log
+// - Each session's status line `agent-proc` (`<n> running`, null once none runs) goes out through `deps.status` only when
+//   the watcher sees its count change; the counts reported live in memory, so a restarted pi-host reports every session
+//   with runs again, clearing a line a dead tmux server left behind
 import { execFile, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
@@ -59,6 +62,8 @@ const DEFAULT_OPTIONS: ProcessToolsOptions = {
 };
 
 const TOOL_NAME = "terminal";
+/** The status line key PiComposer's inline "running" control reads. */
+const STATUS_KEY = "agent-proc";
 const RUNNER_FLAG = "--gigachad-terminal-runner";
 const WINDOW_PREFIX = "agent-";
 /** Starts every session's folder and tmux session name. */
@@ -131,6 +136,7 @@ const DESCRIPTION = [
 export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions): ProcessTools {
   const secretsByRun = new Map<string, Record<string, string>>();
   const notifyWatches = new Map<string, NotifyWatch>();
+  const reportedRunningCounts = new Map<SessionId, number>();
   let runningPoll: Promise<void> | undefined;
 
   const tmux = async (args: string[]): Promise<string> => {
@@ -339,16 +345,32 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     await deps.wake(record.session, toWakeLine(maskFor(record.session, record.name)(line))).catch(logFailure(`notify wake for agent-${record.name}`));
   }
 
+  /** Set the `agent-proc` line of every session whose count differs from the one last reported. */
+  function reportRunningCounts(runningCounts: Map<SessionId, number>): void {
+    for (const [session, count] of runningCounts) {
+      if (reportedRunningCounts.get(session) === count) continue;
+      try {
+        deps.status(session, STATUS_KEY, count > 0 ? `${count} running` : null);
+        reportedRunningCounts.set(session, count);
+      } catch (error) {
+        // Not recorded as reported: the next pass tries again
+        console.error(`terminal: status line of ${session} not set: ${errorMessage(error)}`);
+      }
+    }
+  }
+
   async function pollOnce(): Promise<void> {
     const entries = await readdir(options.stateDirectory).catch(() => [] as string[]);
     const sessionFolders = entries.filter((entry) => entry.startsWith(SESSION_FOLDER_PREFIX));
     const windows = await liveWindows();
+    const runningCounts = new Map<SessionId, number>();
     for (const folder of sessionFolders) {
       const directory = join(options.stateDirectory, folder);
       for (const record of await sessionRecords(directory).catch(() => [] as RunRecord[])) {
         const paths = runPaths(directory, record.name);
         try {
           const state = await runState(record, paths, windows);
+          runningCounts.set(record.session, (runningCounts.get(record.session) ?? 0) + (state.isRunning ? 1 : 0));
           const isReported = (await readOptional(paths.reported)) !== undefined;
           if (!state.isRunning && !isReported) await reportExit(record, paths, state.exit);
           if (state.isRunning) await checkNotify(record, paths);
@@ -357,6 +379,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
         }
       }
     }
+    reportRunningCounts(runningCounts);
   }
 
   const poll = (): Promise<void> => {

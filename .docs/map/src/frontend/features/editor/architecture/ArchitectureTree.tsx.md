@@ -14,6 +14,7 @@ The architecture window's tree of systems, modules and saved views, with create,
 - [`src/frontend/features/editor/architecture/useArchitectureView.ts`](useArchitectureView.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/architecture.ts`](../../../lib/domain/architecture.ts.md)
+- [`src/frontend/lib/settings/deviceSettings.ts`](../../../lib/settings/deviceSettings.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -24,11 +25,11 @@ The architecture window's tree of systems, modules and saved views, with create,
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureTree`](#interface-ArchitectureTree) | function | ×1 | ×1 | The project's architecture as files: systems (a folder whose own file declares one system) with their modules, saved… | `src/frontend/features/editor/architecture/ArchitectureTree.tsx:19-90` |
+| [`ArchitectureTree`](#interface-ArchitectureTree) | function | ×1 | ×1 | The project's architecture as files: systems (a folder whose own file declares one system) with their modules, saved… | `src/frontend/features/editor/architecture/ArchitectureTree.tsx:20-91` |
 
 <a id="interface-ArchitectureTree"></a>
 
-**`ArchitectureTree`** · `src/frontend/features/editor/architecture/ArchitectureTree.tsx:19-90` · function · ×1 files · ×1 uses
+**`ArchitectureTree`** · `src/frontend/features/editor/architecture/ArchitectureTree.tsx:20-91` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ArchitectureTree({ slug, workspace, current, onOpen, mutate, floating }: {

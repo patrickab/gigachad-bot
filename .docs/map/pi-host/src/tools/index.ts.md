@@ -8,6 +8,7 @@ The registry of gigachad's tool modules (contract gigachad-tool-server): every `
 
 ## Imports
 
+- [`pi-host/src/tools/browser.ts`](browser.ts.md)
 - [`pi-host/src/tools/deps.ts`](deps.ts.md)
 - [`pi-host/src/tools/intercom.ts`](intercom.ts.md)
 - [`pi-host/src/tools/process.ts`](process.ts.md)
@@ -22,11 +23,11 @@ The registry of gigachad's tool modules (contract gigachad-tool-server): every `
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TOOL_FACTORIES`](#interface-TOOL_FACTORIES) | constant | ×1 | ×1 |  | `pi-host/src/tools/index.ts:9` |
+| [`TOOL_FACTORIES`](#interface-TOOL_FACTORIES) | constant | ×1 | ×1 |  | `pi-host/src/tools/index.ts:10` |
 
 <a id="interface-TOOL_FACTORIES"></a>
 
-**`TOOL_FACTORIES`** · `pi-host/src/tools/index.ts:9` · constant · ×1 files · ×1 uses
+**`TOOL_FACTORIES`** · `pi-host/src/tools/index.ts:10` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_FACTORIES: readonly ToolFactory[]
