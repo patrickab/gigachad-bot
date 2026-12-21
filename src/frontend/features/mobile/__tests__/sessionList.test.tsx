@@ -2,7 +2,7 @@
 // running threads marked, server search filtering both, and every row leading to its route.
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
-import type { ThreadSummary } from "@/lib/domain/threads"
+import type { ImportableSession, ThreadSummary } from "@/lib/domain/threads"
 import type { ChatListing } from "@/lib/client"
 import { chatHref, threadHref } from "@/features/mobile/routes"
 import { MobileScreen } from "@/features/mobile/MobileScreen"
@@ -42,6 +42,7 @@ function chat(historyFile: string, updatedAt: string, projectSlug: string | null
 
 const backend = {
   threads: [] as ThreadSummary[],
+  importables: [] as ImportableSession[],
   chats: [] as ChatListing[],
   threadSearch: new Map<string, string[]>(),
   chatSearch: new Map<string, ChatListing[]>(),
@@ -61,6 +62,11 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   if (url.pathname.endsWith("/chat-histories/search")) {
     return json({ hits: (backend.chatSearch.get(query) ?? []).map((listing) => ({ ...listing, matches: [] })) })
   }
+  if (url.pathname.endsWith("/threads/importable")) return json(backend.importables)
+  if (url.pathname.endsWith("/threads/import")) {
+    const { sessionId } = (await request.json()) as { sessionId: string }
+    return json(thread(`imported-${sessionId}`, "2026-01-01T00:00:00Z"))
+  }
   if (url.pathname.endsWith("/threads")) return json(backend.threads)
   if (url.pathname.endsWith("/chat-histories/all")) return json({ chats: backend.chats })
   throw new Error(`Unexpected request ${url.pathname}`)
@@ -78,6 +84,7 @@ beforeEach(() => {
     thread("older", "2026-01-01T00:00:00Z"),
     thread("busy", "2026-01-04T00:00:00Z", { status: "running" }),
   ]
+  backend.importables = [{ sessionId: "file", source: "pi", cwd: "/work/repo", title: "Old file", updatedAt: "2026-01-02T00:00:00Z", archived: false }]
   backend.chats = [chat("notes/c1.json", "2026-01-03T00:00:00Z"), chat("c2.json", "2025-12-31T00:00:00Z", "physics")]
 })
 
@@ -102,7 +109,7 @@ async function rowTitles(count: number): Promise<string[]> {
 describe("mobile sessions list", () => {
   it("merges agent sessions and chats newest first and marks the running thread", async () => {
     render(<MobileSessionsPage />)
-    expect(await rowTitles(4)).toEqual(["Thread busy", "Chat notes/c1.json", "Thread older", "Chat c2.json"])
+    expect(await rowTitles(5)).toEqual(["Thread busy", "Chat notes/c1.json", "Old file", "Thread older", "Chat c2.json"])
     const busyRow = screen.getByRole("link", { name: /Thread busy/ })
     expect(within(busyRow).getByText("Running")).toBeInTheDocument()
     expect(screen.getAllByText("Running")).toHaveLength(1)
@@ -112,21 +119,24 @@ describe("mobile sessions list", () => {
     backend.threadSearch.set("needle", ["older"])
     backend.chatSearch.set("needle", [chat("c2.json", "2025-12-31T00:00:00Z", "physics")])
     render(<MobileSessionsPage />)
-    await rowTitles(4)
+    await rowTitles(5)
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Search sessions" }), { target: { value: "needle" } })
     await waitFor(() => expect(screen.queryByText("Thread busy")).not.toBeInTheDocument())
     expect(await rowTitles(2)).toEqual(["Thread older", "Chat c2.json"])
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Search sessions" }), { target: { value: "" } })
-    expect(await rowTitles(4)).toHaveLength(4)
+    expect(await rowTitles(5)).toHaveLength(5)
   })
 
-  it("links thread rows to the thread route, and chat rows to the chat route", async () => {
+  it("links thread rows to the thread route, chat rows to the chat route, and imports a session file before opening it", async () => {
     render(<MobileSessionsPage />)
-    await rowTitles(4)
+    await rowTitles(5)
     expect(screen.getByRole("link", { name: /Thread busy/ })).toHaveAttribute("href", threadHref("busy"))
     expect(screen.getByRole("link", { name: /Chat notes\/c1\.json/ })).toHaveAttribute("href", chatHref("notes/c1.json"))
     expect(screen.getByRole("link", { name: /Chat c2\.json/ })).toHaveAttribute("href", chatHref("c2.json"))
+
+    fireEvent.click(screen.getByRole("button", { name: /Old file/ }))
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith(threadHref("imported-file")))
   })
 })

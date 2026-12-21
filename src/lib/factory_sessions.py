@@ -1,36 +1,46 @@
-"""Factory agent sessions become engine threads, hidden from thread lists: a background sweep imports each new one.
+"""Factory agent sessions and terminal Pi sessions become engine threads: a background sweep imports each new one.
 
 - Consumes the agent-factory's state under `~/.pi/agent`: its registry (`factory/agents/*.jsonl`, one record per agent
   with role, caller and session) and the session files under `factory/` and renamed old `factory-old*/` folders
-- Provides `start(pool)`/`stop()` for the backend lifespan: `sweep(pool)` now and every `SWEEP_SECONDS`
+- Provides `start(pool, announce)`/`stop()` for the backend lifespan: `sweep(pool)` now and every `SWEEP_SECONDS`
 - A session is imported once it has been quiet for `QUIET_SECONDS`, so a running agent's file is not frozen half-written
+- Terminal Pi sessions (`TERMINAL_SESSION_ROOTS`, live `~/.pi/agent/sessions` only) are imported as threads lists
+  show, per `thread_imports.importable_sessions`: a session that is already a thread (clicked, swept before, the
+  engine's own file) is left out. Archived Pi and OMP sessions stay click-import rows
 - Each import is registered and hidden in one transaction (`ThreadOwners.mark_factory_session`), so it never shows in a
   thread list. Session files the registry does not name get a role from their path
-- The threads belong to the user who owns the factory threads already imported; a database without any imports none
+- All threads belong to the user who owns the factory threads already imported; a database without any imports none
 - The engine refuses a session whose working directory is gone, as every deleted factory worktree is: the sweep creates
   the missing directory for the import and removes it again
-- One backend worker sweeps at a time (a Postgres advisory lock); a file that fails is retried on the next sweep
+- One backend worker imports at a time (a Postgres advisory lock); a file that fails is retried on the next sweep
+- Following (contract terminal-session-import): every worker, lock or not, announces each listed imported thread whose
+  original file got new entries since its sweep last saw the file and is quiet for `QUIET_SECONDS`, through the
+  `announce` callback the backend hands to `start` (its sockets are per process); nothing is written anywhere
+  - The last entry time seen per file lives in this process; a file seen first is only noted, so changes made while
+    the backend was down are not announced
 """
 
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 import contextlib
 from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
 import json
 import logging
 from pathlib import Path
 import shutil
 import time
 from typing import TYPE_CHECKING, Any
+from uuid import UUID
 
 from lib import pi_session_files
-from lib.thread_imports import ThreadImports, import_session_file
+from lib.thread_imports import ThreadImports, import_session_file, importable_sessions, last_entry_time
 from lib.thread_owners import ThreadOwners
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
-    from uuid import UUID
 
     from psycopg_pool import ConnectionPool
 
@@ -40,6 +50,19 @@ SWEEP_SECONDS = 300
 QUIET_SECONDS = 600
 _AGENT_DIR = Path.home() / ".pi" / "agent"
 _LOCK_KEY = "factory_sessions.sweep"
+
+# Tells an owner's sockets that the thread's summary changed.
+Announce = Callable[[UUID, str], None]
+# Each imported thread's original file -> the last entry time this process's sweep saw in it.
+_seen_last_entries: dict[Path, str | None] = {}
+
+
+def terminal_session_roots(agent_dir: Path = _AGENT_DIR) -> tuple[Path, ...]:
+    """The live terminal Pi sessions the sweep imports; archived Pi and OMP sessions stay click-import rows."""
+    return (agent_dir / "sessions",)
+
+
+TERMINAL_SESSION_ROOTS = terminal_session_roots()
 
 
 def factory_roots(agent_dir: Path = _AGENT_DIR) -> list[Path]:
@@ -141,8 +164,58 @@ def _todo(pool: ConnectionPool, agent_dir: Path) -> list[tuple[Path, dict[str, A
     return [(path, record) for _, path, record in sorted(todo, key=lambda item: item[0])]
 
 
-async def sweep(pool: ConnectionPool, agent_dir: Path = _AGENT_DIR) -> int:
-    """Imports every quiet factory session not imported yet, oldest first; the number imported."""
+def _quiet_terminal_sessions(pool: ConnectionPool, owner: UUID, agent_dir: Path) -> list[Path]:
+    """The importable terminal session files quiet for `QUIET_SECONDS`, oldest first."""
+    quiet_since = datetime.now(UTC) - timedelta(seconds=QUIET_SECONDS)
+    roots = terminal_session_roots(agent_dir)
+    importable = importable_sessions(roots, ThreadImports(pool), ThreadOwners(pool, owner))
+    quiet = [listing for listing in importable if listing.updated_at < quiet_since]
+    return [listing.path for listing in sorted(quiet, key=lambda listing: listing.updated_at)]
+
+
+def _changed_imports(pool: ConnectionPool) -> list[tuple[UUID, str]]:
+    """(owner, thread) of each listed import whose original file got new entries since last seen and is quiet now."""
+    with pool.connection() as connection:
+        rows = connection.execute(
+            "SELECT owner.user_id, imported.thread_id, imported.path"
+            " FROM imported_threads imported JOIN agent_threads owner USING (thread_id)"
+        ).fetchall()
+    quiet_since = time.time() - QUIET_SECONDS
+    changed = []
+    for user_id, thread_id, path_text in rows:
+        path = Path(path_text)
+        last_entry = last_entry_time(path)
+        if path not in _seen_last_entries:
+            _seen_last_entries[path] = last_entry
+            continue
+        if last_entry == _seen_last_entries[path] or not _is_quiet(path, quiet_since):
+            continue
+        _seen_last_entries[path] = last_entry
+        if ThreadOwners(pool, user_id).is_listed(thread_id):
+            changed.append((user_id, thread_id))
+    return changed
+
+
+def _is_quiet(path: Path, quiet_since: float) -> bool:
+    try:
+        return path.stat().st_mtime < quiet_since
+    except OSError:
+        return False
+
+
+async def sweep(pool: ConnectionPool, agent_dir: Path = _AGENT_DIR, announce: Announce | None = None) -> int:
+    """Imports every quiet factory and terminal session not imported yet, oldest first; the number imported.
+
+    Then hands each changed import (`_changed_imports`) to *announce*, in every worker.
+    """
+    imported = await _import_locked(pool, agent_dir)
+    if announce is not None:
+        for user_id, thread_id in await asyncio.to_thread(_changed_imports, pool):
+            announce(user_id, thread_id)
+    return imported
+
+
+async def _import_locked(pool: ConnectionPool, agent_dir: Path) -> int:
     with pool.connection() as connection:
         (locked,) = connection.execute("SELECT pg_try_advisory_lock(hashtext(%s))", (_LOCK_KEY,)).fetchone()
         if not locked:
@@ -166,14 +239,21 @@ async def _sweep_locked(pool: ConnectionPool, agent_dir: Path) -> int:
             imported += 1
         except Exception as exc:  # noqa: BLE001 - one bad file must not stop the others; retried next sweep
             log.warning("Factory session %s did not import: %s: %s", path, type(exc).__name__, exc)
+    terminal_owners = ThreadOwners(pool, owner)
+    for path in await asyncio.to_thread(_quiet_terminal_sessions, pool, owner, agent_dir):
+        try:
+            await import_session_file(path, terminal_owners, imports, is_read_only_when_refused=True)
+            imported += 1
+        except Exception as exc:  # noqa: BLE001 - one bad file must not stop the others; retried next sweep
+            log.warning("Terminal session %s did not import: %s: %s", path, type(exc).__name__, exc)
     return imported
 
 
-async def _sweep_forever(pool: ConnectionPool) -> None:
+async def _sweep_forever(pool: ConnectionPool, announce: Announce) -> None:
     while True:
         try:
-            if count := await sweep(pool):
-                log.info("Imported %d factory sessions", count)
+            if count := await sweep(pool, announce=announce):
+                log.info("Imported %d factory and terminal sessions", count)
         except Exception:
             log.exception("Factory session sweep failed")
         await asyncio.sleep(SWEEP_SECONDS)
@@ -182,10 +262,10 @@ async def _sweep_forever(pool: ConnectionPool) -> None:
 _sweeper: asyncio.Task[None] | None = None
 
 
-def start(pool: ConnectionPool) -> None:
-    """Sweep now and every `SWEEP_SECONDS` in the background, for the backend's lifetime."""
+def start(pool: ConnectionPool, announce: Announce) -> None:
+    """Sweep now and every `SWEEP_SECONDS` in the background, for the backend's lifetime; *announce* tells owners."""
     global _sweeper
-    _sweeper = asyncio.create_task(_sweep_forever(pool), name="factory-session-sweep")
+    _sweeper = asyncio.create_task(_sweep_forever(pool, announce), name="factory-session-sweep")
 
 
 async def stop() -> None:

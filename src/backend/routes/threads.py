@@ -24,6 +24,11 @@
   import has no engine thread, so its summary comes from its original file, engine actions answer 409
   (`engine_thread`), `items` is empty and a subscribe yields no events; `/{id}/history` answers the pre-import items
   of every import, and a continuable import's `items` leave out the engine's projected copy of them
+- `/importable` and `/import` (contract terminal-session-import): interactive Pi/OMP files that are no thread yet
+  (`thread_imports.importable_sessions`, the rule the terminal-session sweep shares), imported on demand through
+  `thread_imports.import_session_file`; their roots are the `interactive_session_roots` dependency
+- A continuable import's listed `updatedAt` follows its original file (`thread_imports.with_imported`); the server
+  hands `announce_changed` to the session sweep, which announces imports whose original file got new entries
 - `WS /ws`: one socket per page; each subscribe checks ownership itself and answers a refusal as an `error` frame
   - A subscription relays `engine.events` as `event` frames; an expired cursor becomes a `resync` frame
   - `threads_changed` reaches only the owner's sockets of this process: sent after a route changed a summary and for
@@ -227,6 +232,30 @@ class LegacyItemsAnswer(ContractModel):
     complete: bool
 
 
+class ImportableSession(ContractModel):
+    session_id: str
+    source: pi_session_files.SessionSource
+    cwd: str
+    title: str
+    updated_at: datetime
+    archived: bool
+
+    @classmethod
+    def of(cls, listing: pi_session_files.SessionListing) -> "ImportableSession":
+        return cls(
+            session_id=listing.header.session_id,
+            source=listing.header.source,
+            cwd=listing.header.cwd,
+            title=listing.title,
+            updated_at=listing.updated_at,
+            archived=listing.is_archived,
+        )
+
+
+class ImportBody(ContractModel):
+    session_id: str
+
+
 class SecretAnswerBody(ContractModel):
     """Exactly one of a reference, a value or `decline: true`."""
 
@@ -330,7 +359,7 @@ class _ThreadConnection:
             async for event in engine.events(thread_id, cursor):
                 self.post({"type": "event", "threadId": thread_id, "event": event})
                 if event.get("type") in SUMMARY_EVENT_TYPES:
-                    _announce_changed(self.user_id, thread_id)
+                    announce_changed(self.user_id, thread_id)
         except engine.EngineRejected as exc:
             if exc.code == CURSOR_EXPIRED:
                 self.post({"type": "resync", "threadId": thread_id})
@@ -518,13 +547,13 @@ class _SummaryWatch:
             if _is_subscribed_by(user_id, thread_id):
                 continue
             if await asyncio.to_thread(_is_listed_for, user_id, thread_id):
-                _announce_changed(user_id, thread_id)
+                announce_changed(user_id, thread_id)
 
     async def _announce_all_listed(self) -> None:
         for user_id in _users_with_sockets():
             listed = await asyncio.to_thread(_listed_threads, user_id)
             if listed:
-                _announce_changed(user_id, *listed)
+                announce_changed(user_id, *listed)
 
 
 _summary_watch = _SummaryWatch()
@@ -534,15 +563,15 @@ def _error_frame(thread_id: str, error_status: int, message: str) -> Frame:
     return {"type": "error", "threadId": thread_id, "status": error_status, "message": message}
 
 
-def _announce_changed(user_id: UUID, *thread_ids: str) -> None:
-    """Tell the user's sockets that these threads' summaries changed."""
+def announce_changed(user_id: UUID, *thread_ids: str) -> None:
+    """Tell the user's sockets in this process that these threads' summaries changed; also the session sweep's announcer."""
     for connection in _connections_by_user.get(user_id, ()):
         connection.post({"type": "threads_changed", "threadIds": list(thread_ids)})
 
 
 def get_change_announcer(identity: Annotated[RequestIdentity, Depends(get_request_identity)]) -> Callable[[str], None]:
     """Announces a changed thread to the request user's sockets."""
-    return lambda thread_id: _announce_changed(identity.user_id, thread_id)
+    return lambda thread_id: announce_changed(identity.user_id, thread_id)
 
 
 AnnounceChanged = Annotated[Callable[[str], None], Depends(get_change_announcer)]
@@ -586,6 +615,13 @@ def _read_only_summaries(imports: list[ImportedThread]) -> list[engine.ThreadSum
     return [summary for summary in summaries if summary is not None]
 
 
+def _with_imports(
+    summaries: list[engine.ThreadSummary], imports_by_thread: dict[str, ImportedThread]
+) -> list[engine.ThreadSummary]:
+    """Engine summaries with their import facts; reads the original files of continuable imports."""
+    return [thread_imports.with_imported(summary, imports_by_thread.get(summary.thread_id)) for summary in summaries]
+
+
 async def _summaries(thread_ids: list[str], imports_by_thread: dict[str, ImportedThread]) -> list[engine.ThreadSummary]:
     """Summaries of the threads in *thread_ids* order: engine threads from the engine, read-only imports from files."""
     read_only_imports = [
@@ -596,10 +632,8 @@ async def _summaries(thread_ids: list[str], imports_by_thread: dict[str, Importe
     read_only_ids = {imported.thread_id for imported in read_only_imports}
     engine_summaries = await engine.list_threads([thread_id for thread_id in thread_ids if thread_id not in read_only_ids])
     read_only_summaries = await asyncio.to_thread(_read_only_summaries, read_only_imports)
-    summaries_by_id = {
-        summary.thread_id: thread_imports.with_imported(summary, imports_by_thread.get(summary.thread_id))
-        for summary in engine_summaries
-    }
+    engine_summaries = await asyncio.to_thread(_with_imports, engine_summaries, imports_by_thread)
+    summaries_by_id = {summary.thread_id: summary for summary in engine_summaries}
     summaries_by_id |= {summary.thread_id: summary for summary in read_only_summaries}
     return [summaries_by_id[thread_id] for thread_id in thread_ids if thread_id in summaries_by_id]
 
@@ -689,6 +723,51 @@ async def get_legacy_image(session_id: str, entry_id: str, image_index: int, roo
     return Response(content=image.data, media_type=image.mime_type, headers={"X-Content-Type-Options": "nosniff"})
 
 
+def interactive_session_roots() -> tuple[Path, ...]:
+    """Where importable session files are searched; factory sessions are never among them."""
+    return pi_session_files.INTERACTIVE_SESSION_ROOTS
+
+
+InteractiveRoots = Annotated[tuple[Path, ...], Depends(interactive_session_roots)]
+
+
+def _is_session_match(session: ImportableSession, archived: bool | None, cwd: str | None) -> bool:
+    is_archive_match = archived is None or session.archived == archived
+    is_cwd_match = cwd is None or session.cwd == cwd
+    return is_archive_match and is_cwd_match
+
+
+# Declared before the `/{thread_id}` routes, which would otherwise take `importable` for a thread id.
+@http_router.get("/importable")
+async def get_importable(
+    roots: InteractiveRoots, imports: Imports, owners: Owners, archived: bool | None = None, cwd: str | None = None
+) -> list[ImportableSession]:
+    """Interactive session files that are no thread's, newest first; a filter left out does not filter."""
+    listings = await asyncio.to_thread(thread_imports.importable_sessions, roots, imports, owners)
+    importable = [ImportableSession.of(listing) for listing in listings]
+    return [session for session in importable if _is_session_match(session, archived, cwd)]
+
+
+@http_router.post("/import")
+async def post_import(
+    body: ImportBody, roots: InteractiveRoots, owners: Owners, imports: Imports, announce: AnnounceChanged
+) -> engine.ThreadSummary:
+    """The interactive session file's thread, imported now when it has no record; 404 when no such file is the user's."""
+    session_file = await asyncio.to_thread(pi_session_files.find_session_file, body.session_id, roots)
+    if session_file is None:
+        raise HTTPException(status_code=404, detail=SESSION_NOT_FOUND)
+    with http_errors((ThreadNotOwned, 404, SESSION_NOT_FOUND)):
+        imported = await thread_imports.import_session_file(session_file, owners, imports, is_read_only_when_refused=True)
+    announce(imported.thread_id)
+    if imported.continuable:
+        summary = await engine.get_thread(imported.thread_id)
+        return await asyncio.to_thread(thread_imports.with_imported, summary, imported)
+    summary = await asyncio.to_thread(thread_imports.read_only_summary, imported)
+    if summary is None:
+        raise HTTPException(status_code=404, detail=SESSION_NOT_FOUND)
+    return summary
+
+
 # Declared before the `/{thread_id}` routes, which would otherwise take `usage` for a thread id.
 @http_router.get("/usage")
 async def get_harness_usage() -> list[engine.HarnessUsage]:
@@ -715,7 +794,8 @@ async def get_usage_report(
 async def get_thread(thread_id: OwnedThread, imports: Imports) -> engine.ThreadSummary:
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is None or not imported.is_read_only:
-        return thread_imports.with_imported(await engine.get_thread(thread_id), imported)
+        summary = await engine.get_thread(thread_id)
+        return await asyncio.to_thread(thread_imports.with_imported, summary, imported)
     summary = await asyncio.to_thread(thread_imports.read_only_summary, imported)
     if summary is None:
         raise HTTPException(status_code=404, detail=SESSION_NOT_FOUND)

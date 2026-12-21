@@ -260,6 +260,8 @@ stateDiagram-v2
   memory_store (`plan`).
 - **Sessions** live in `<agent dir>/factory/sessions/<repo dir name>/`, apart from the user's Pi sessions. gigachad
   imports each as a thread hidden from the picker and sidebar (`src/lib/factory_sessions.py`), for usage and history.
+  The same sweep imports each quiet terminal Pi session under `~/.pi/agent/sessions` that is no thread yet as a
+  visible thread of the same owner; archived Pi and OMP sessions stay click-import rows.
 
 ## Branches
 

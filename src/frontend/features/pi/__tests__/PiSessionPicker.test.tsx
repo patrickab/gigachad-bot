@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TabContext, type Tab } from "@/contexts/TabContext"
 import { ApiError, type PiRepository, resetResources } from "@/lib/client"
-import type { ThreadSearchResult, ThreadSummary } from "@/lib/domain/threads"
+import type { ImportableSession, ThreadSearchResult, ThreadSummary } from "@/lib/domain/threads"
 import { PiSessionPicker } from "../PiSessionPicker"
 
 const HOUR = 60 * 60 * 1000
@@ -10,10 +10,12 @@ const HOUR = 60 * 60 * 1000
 const pi = vi.hoisted(() => {
   return {
     threads: [] as ThreadSummary[],
+    importables: [] as ImportableSession[],
     repositories: [] as PiRepository[],
     search: vi.fn<(query: string) => Promise<ThreadSearchResult[]>>(),
     archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(),
     remove: vi.fn<(threadId: string) => Promise<void>>(),
+    importSession: vi.fn<(sessionId: string) => Promise<ThreadSummary>>(),
     items: vi.fn(async () => []),
     focus: vi.fn(),
   }
@@ -32,10 +34,12 @@ vi.mock("../searchFocus", () => ({ focusThreadSearchHit: (...args: unknown[]) =>
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchThreads: async () => pi.threads,
+  fetchImportableSessions: async () => pi.importables,
   fetchPiRepositories: async () => pi.repositories,
   searchThreads: (query: string) => pi.search(query),
   archiveThread: (threadId: string, archived: boolean) => pi.archive(threadId, archived),
   deleteThread: (threadId: string) => pi.remove(threadId),
+  importSession: (sessionId: string) => pi.importSession(sessionId),
   fetchThreadItems: pi.items,
 }))
 /** A socket that never opens: the lists are read over HTTP only. */
@@ -62,7 +66,7 @@ async function archiveHighlighted() {
 }
 
 /** The picker opened by Alt+A in `tab`, once its list is read. */
-async function renderPicker(onOpenItem = vi.fn(), tab: Tab = TAB, dropItem = vi.fn(), shown = pi.threads.length) {
+async function renderPicker(onOpenItem = vi.fn(), tab: Tab = TAB, dropItem = vi.fn(), shown = pi.threads.length + pi.importables.length) {
   render(<TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem, setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
     <PiSessionPicker onOpenItem={onOpenItem} />
   </TabContext.Provider>)
@@ -77,10 +81,12 @@ afterEach(() => {
   cleanup()
   resetResources()
   pi.threads = []
+  pi.importables = []
   pi.repositories = []
   pi.search.mockReset()
   pi.archive.mockReset()
   pi.remove.mockReset()
+  pi.importSession.mockReset()
   pi.focus.mockReset()
 })
 
@@ -102,6 +108,17 @@ describe("PiSessionPicker", () => {
 
     fireEvent.click(screen.getByRole("option", { name: /fresh/ }))
     await waitFor(() => expect(onOpenItem).toHaveBeenCalledWith(threadItemOf("fresh", "/git/worktrees/proj/feat")))
+  })
+
+  it("lists an old session file beside the threads and imports it when picked, opening its thread", async () => {
+    pi.threads = [thread("thread", 2 * HOUR)]
+    pi.importables = [{ sessionId: "file-1", source: "pi", cwd: "/git/proj", title: "From the terminal", updatedAt: new Date(Date.now() - HOUR).toISOString(), archived: false }]
+    pi.importSession.mockResolvedValue(thread("imported-thread", HOUR))
+    const onOpenItem = await renderPicker()
+
+    fireEvent.click(screen.getByRole("option", { name: /From the terminal/ }))
+    await waitFor(() => expect(onOpenItem).toHaveBeenCalledWith(threadItemOf("imported-thread")))
+    expect(pi.importSession).toHaveBeenCalledWith("file-1")
   })
 
   it("starts highlighted on the front tab's thread, not the newest one", async () => {

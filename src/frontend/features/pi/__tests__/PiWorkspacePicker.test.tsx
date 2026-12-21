@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { resetResources, sessionRows, type PiRepository, type SessionRow } from "@/lib/client"
-import type { ThreadSummary } from "@/lib/domain/threads"
+import type { ImportableSession, ThreadSummary } from "@/lib/domain/threads"
 import { piStartDirectories, PiWorkspacePicker } from "../PiWorkspacePicker"
 
 const pi = vi.hoisted(() => ({
@@ -17,6 +17,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fileRootTree: async () => ({ enabled: true, tree: [] }),
   fetchPiRepositories: async () => pi.repositories,
   fetchThreads: async () => [],
+  fetchImportableSessions: async () => [],
 }))
 /** A socket that never opens: the lists are read over HTTP only. */
 vi.stubGlobal("WebSocket", class { static OPEN = 1; readyState = 0; send() {} close() {} })
@@ -29,7 +30,12 @@ function threadRow(threadId: string, cwd: string, ageMs: number): SessionRow {
     threadId, title: threadId, cwd, harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
     createdAt: at, updatedAt: at, status: "idle", archived: false, pinned: false, parentThreadId: null, imported: null,
   }
-  return sessionRows([thread])[0]!
+  return sessionRows([thread], [])[0]!
+}
+
+function importableRow(sessionId: string, cwd: string, ageMs: number): SessionRow {
+  const session: ImportableSession = { sessionId, source: "omp", cwd, title: sessionId, updatedAt: new Date(Date.now() - ageMs).toISOString(), archived: false }
+  return sessionRows([], [session])[0]!
 }
 
 const REPOSITORIES: PiRepository[] = [
@@ -57,7 +63,7 @@ describe("piStartDirectories", () => {
     const sessions = [
       threadRow("old", "/home/u/git/gamma", 5 * HOUR),
       threadRow("new", "/home/u/git/worktrees/beta/feature", HOUR),
-      threadRow("mounted", "/mnt/notes/sub", 3 * HOUR),
+      importableRow("mounted", "/mnt/notes/sub", 3 * HOUR),
       threadRow("older", "/home/u/git/gamma/src", 9 * HOUR),
     ]
     const directories = piStartDirectories(REPOSITORIES, ["/mnt/notes/", "/home/u/git/alpha"], sessions)

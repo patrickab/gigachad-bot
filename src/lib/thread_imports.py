@@ -7,16 +7,23 @@
 - Read-only imports (the engine refused the file) exist only here: `read_only_summary` builds their summary and
   `read_history` the pre-import items of every import, both from the original file through `lib.pi_session_files`
 - Original files are only read; a file that is gone yields None, never an error
+- Following the terminal (contract terminal-session-import): a continuable import's summary takes the original file's
+  last entry time when it is later than the engine's, so the thread moves up after terminal turns. Display only: the
+  engine keeps its import-time copy of the file and is never written to, so continuing in the app resumes Pi from that
+  copy, without the terminal turns made after the import
 - `import_session_file` is the one on-demand import (Pi tab and workbench): idempotent by path, serialised per file in
   this process; an OMP file goes to the engine as its Pi translation under
   `${XDG_STATE_HOME:-~/.local/state}/gigachad-bot/imports/omp/`, the record keeps the original path
-- Used by `backend.routes.threads` and `backend.routes.workbench`
+- `importable_sessions` is the one never-both rule: the `/importable` list and the terminal-session sweep
+  (`lib.factory_sessions`) both take the files it answers, so a session shows either as a file or as its thread
+- Used by `backend.routes.threads`, `backend.routes.workbench` and `lib.factory_sessions`
 """
 
 from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+from datetime import UTC, datetime
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -134,6 +141,27 @@ def _imported_thread(row: tuple) -> ImportedThread:
     return ImportedThread(thread_id, source, Path(path), continuable, history_end_item_id, archived)
 
 
+def importable_sessions(
+    roots: Iterable[Path], imports: ThreadImports, owners: ThreadOwners
+) -> list[pi_session_files.SessionListing]:
+    """The session files under *roots* that are no thread yet, newest first: a session shows as its file or its thread.
+
+    Left out: files an import records (their thread shows), files whose id is a thread's, and the engine's own files
+    (`pi_session_files.is_engine_file`). An engine file outlives its thread and may belong to another backend's user,
+    so neither the import record nor the owner list catches every one; importing one would copy a thread.
+    """
+    roots = tuple(roots)
+    recorded_paths = imports.recorded_paths()
+    thread_ids = owners.registered()
+    return [
+        listing
+        for listing in pi_session_files.list_sessions(roots)
+        if listing.path not in recorded_paths
+        and listing.header.session_id not in thread_ids
+        and not pi_session_files.is_engine_file(listing, roots)
+    ]
+
+
 async def import_session_file(
     session_file: Path, owners: ThreadOwners, imports: ThreadImports, *, is_read_only_when_refused: bool
 ) -> ImportedThread:
@@ -227,10 +255,47 @@ def _translated_omp_file(session_file: Path) -> Path:
 
 
 def with_imported(summary: engine.ThreadSummary, imported: ImportedThread | None) -> engine.ThreadSummary:
-    """The summary carrying where its thread was imported from, unchanged for a thread that was not imported."""
+    """The summary carrying where its thread was imported from, unchanged for a thread that was not imported.
+
+    A continuable import's `updated_at` is the later of the engine's and its original file's last entry time.
+    """
     if imported is None:
         return summary
-    return summary.model_copy(update={"imported": imported.imported_from()})
+    update: dict[str, object] = {"imported": imported.imported_from()}
+    original_updated_at = last_entry_time(imported.path) if imported.continuable else None
+    if original_updated_at is not None and _is_later(original_updated_at, summary.updated_at):
+        update["updated_at"] = original_updated_at
+    return summary.model_copy(update=update)
+
+
+# Path -> its (size, mtime_ns) and last entry time: an original file is parsed again only after it changed.
+_last_entry_times: dict[Path, tuple[tuple[int, int], str | None]] = {}
+
+
+def last_entry_time(path: Path) -> str | None:
+    """The original file's last entry timestamp; None when the file is gone or no entry has one."""
+    try:
+        stat = path.stat()
+        stamp = (stat.st_size, stat.st_mtime_ns)
+        cached = _last_entry_times.get(path)
+        if cached is None or cached[0] != stamp:
+            cached = _last_entry_times[path] = (stamp, pi_session_files.read_session_facts(path).updated_at)
+    except OSError:
+        return None
+    return cached[1]
+
+
+def _is_later(file_timestamp: str, engine_timestamp: str) -> bool:
+    """Whether the file's timestamp is after the engine's; a file timestamp that does not parse never is."""
+    try:
+        file_time = _aware(datetime.fromisoformat(file_timestamp))
+    except ValueError:
+        return False
+    return file_time > _aware(datetime.fromisoformat(engine_timestamp))
+
+
+def _aware(moment: datetime) -> datetime:
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
 
 
 def read_only_summary(imported: ImportedThread) -> engine.ThreadSummary | None:

@@ -7,8 +7,11 @@
 //   a harness without checkpoints answers 409 and the thread has none
 // - The engine emits no item removal: after a rewind the caller `reread`s, which drops the rewound turns
 // - Streamed events are applied in one batch per display frame (a burst of deltas renders once), timed by the platform
-// - An imported thread's history (`/history`, contract imported-threads) is read once, on the first reload whose summary
-//   has `imported`, and kept in front of the items of every later reload: it never changes after the import
+// - An imported thread's history (`/history`, contract imported-threads) is read on the first reload whose summary has
+//   `imported` and kept in front of the items of every later reload; each summary re-read (`threads_changed`) of an
+//   imported thread reads it again and replaces the shown block, so terminal turns written after the import appear.
+//   A failed re-read keeps the last good history. This only follows the display: continuing the thread in the app
+//   resumes from the engine's import-time copy, without the later terminal turns (contract terminal-session-import)
 // - UI-only parts (`/ui-parts`) are read beside every reload and again on `ui_parts_changed`; the last read is placed
 //   among the items of every later reload and event batch, so a part never waits for its tool call's re-read
 // - Pending messages (`/pending`, 409: none) are read with every reload, then replaced by each `pending.updated`
@@ -125,6 +128,14 @@ function noticesAddedBy(event: EngineEvent): LiveNotice[] {
   return event.type === "item.added" && event.item.type === "notice" ? [liveNoticeOf(event.item)] : []
 }
 
+/** `state` with the imported history block `shown` replaced by `next` at the front of its items. */
+function withHistory(state: ThreadState, shown: ThreadItem[], next: ThreadItem[]): ThreadState {
+  if (shown === next) return state
+  const shownIds = new Set(shown.map(({ itemId }) => itemId))
+  const liveItems = state.transcript.items.filter(({ itemId }) => !shownIds.has(itemId))
+  return { ...state, transcript: { ...state.transcript, items: [...next, ...liveItems] } }
+}
+
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
@@ -139,6 +150,7 @@ function createLiveThread(threadId: string): LiveThread {
   let checkpointGeneration = 0
   let uiPartsGeneration = 0
   let toolStatusGeneration = 0
+  let historyGeneration = 0
   /** The last read UI-only parts, kept across reloads until a newer read answers. */
   let uiParts: UiPart[] = []
   /** The last read tool-server status lines, kept across reloads until a newer read answers. */
@@ -149,14 +161,14 @@ function createLiveThread(threadId: string): LiveThread {
   /** `error` holds the socket's failure of this thread's subscription, cleared once the thread reads again. */
   let hasStreamError = false
   let cancelFlush: (() => void) | null = null
-  /** The imported history once read; a failed read is forgotten, so the next reload retries it. */
-  let history: Promise<ThreadItem[]> | null = null
+  /** The imported history last shown; null until a read answers, so the next reload retries a failed first read. */
+  let history: ThreadItem[] | null = null
+
+  const readHistory = async (): Promise<ThreadItem[]> => (await fetchThreadHistory(threadId)).items
 
   const historyOf = (summary: ThreadSummary): Promise<ThreadItem[]> => {
     if (!summary.imported) return Promise.resolve([])
-    history ??= fetchThreadHistory(threadId).then(({ items }) => items)
-    history.catch(() => { history = null })
-    return history
+    return history ? Promise.resolve(history) : readHistory()
   }
 
   const update = (patch: Partial<LiveThreadState>) => store.set({ ...store.get(), ...patch })
@@ -194,7 +206,7 @@ function createLiveThread(threadId: string): LiveThread {
     ])
     const historyItems = await historyOf(summary)
     const thread = loadThreadState(threadId, items, summary.status, checkpoints, historyItems)
-    return { summary, thread: { ...thread, pending, contextUsage } }
+    return { summary, thread: { ...thread, pending, contextUsage }, historyItems }
   }
 
   const reload = (): Promise<void> => {
@@ -207,10 +219,13 @@ function createLiveThread(threadId: string): LiveThread {
     refreshUiParts()
     refreshToolStatus()
     return readThread().then(
-      ({ summary, thread }) => {
+      ({ summary, thread, historyItems }) => {
         if (generation !== reloadGeneration) return
         hasStreamError = false
-        const placed = withToolStatusLines(withUiParts(thread, threadId, uiParts), threadId, toolStatusLines)
+        // A history re-read may have answered while this reload ran: show the newest
+        if (summary.imported) history ??= historyItems
+        const withNewestHistory = history ? withHistory(thread, historyItems, history) : thread
+        const placed = withToolStatusLines(withUiParts(withNewestHistory, threadId, uiParts), threadId, toolStatusLines)
         update({ summary, thread: placed, isLoaded: true, revision: store.get().revision + 1, error: null })
         flush()
       },
@@ -230,8 +245,26 @@ function createLiveThread(threadId: string): LiveThread {
         const clearedError = hasStreamError ? { error: null } : {}
         hasStreamError = false
         update({ summary, ...clearedError })
+        if (summary.imported) refreshHistory()
       },
       (error: unknown) => { if (generation === summaryGeneration) update({ error: messageOf(error) }) },
+    )
+  }
+
+  /** Read the imported history again and replace the shown one; a failed read keeps it. */
+  const refreshHistory = () => {
+    const generation = ++historyGeneration
+    readHistory().then(
+      (items) => {
+        if (generation !== historyGeneration) return
+        const shownHistory = history ?? []
+        history = items
+        // A running reload shows `history` once it answers
+        if (!store.get().isLoaded) return
+        const thread = withHistory(store.get().thread, shownHistory, items)
+        update({ thread: withUiParts(thread, threadId, uiParts) })
+      },
+      (error: unknown) => { if (generation === historyGeneration) update({ error: messageOf(error) }) },
     )
   }
 
@@ -299,6 +332,8 @@ function createLiveThread(threadId: string): LiveThread {
     checkpointGeneration += 1
     uiPartsGeneration += 1
     toolStatusGeneration += 1
+    historyGeneration += 1
+    history = null
     uiParts = []
     toolStatusLines = []
     for (const timer of noticeTimers.values()) clearTimeout(timer)

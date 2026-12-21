@@ -5,7 +5,7 @@
 // - A `lib/domain/threads.ts` type narrower than its schema (each names why) is reached by a cast of the typed answer
 import type { components } from "../generated/openapi"
 import type {
-  Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Harness, HarnessUsage, ImageRef, Json, ModelRef, OpenSecretRequest,
+  Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Harness, HarnessUsage, ImageRef, ImportableSession, Json, ModelRef, OpenSecretRequest,
   OutgoingImage, PendingMessage, SendMode, ThreadCommand, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
   ToolStatusLine, TranscriptItem, TurnId, UiPart,
 } from "@/lib/domain/threads"
@@ -108,6 +108,16 @@ export async function fetchThreadHistory(threadId: ThreadId, signal?: AbortSigna
   const path = { thread_id: threadId }
   const { items, complete } = await dataOf(apiClient.GET("/api/threads/{thread_id}/history", { params: { path }, signal }))
   return { items: withImagesOnApiBase(items as unknown as ThreadItem[]), complete }
+}
+
+/** Interactive Pi and OMP session files not imported yet, newest first. */
+export function fetchImportableSessions(filter: ThreadListFilter = {}, signal?: AbortSignal): Promise<ImportableSession[]> {
+  return dataOf(apiClient.GET("/api/threads/importable", { params: { query: listQuery(filter) }, signal }))
+}
+
+/** The session file's thread, imported now when it was not yet; registered to the current user. */
+export function importSession(sessionId: string): Promise<ThreadSummary> {
+  return dataOf(apiClient.POST("/api/threads/import", { body: { sessionId } })) as Promise<ThreadSummary>
 }
 
 export function sendToThread(threadId: ThreadId, text: string, images: OutgoingImage[], mode: SendMode): Promise<void> {

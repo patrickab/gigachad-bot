@@ -1,5 +1,6 @@
-// The rows of the phone's sessions list: agent sessions (`SessionRow`) and chat sessions
+// The rows of the phone's sessions list: agent sessions (`SessionRow`, importable session files included) and chat sessions
 // (`ChatListing`) as one list, newest first, and the subset a server search found.
+// - Thread search finds threads only: an importable file not imported yet never matches a search
 // - A chat a search found shows even when the chat listing has not caught up with it
 import { searchChats, searchThreads, type ChatListing, type SessionRow } from "@/lib/client"
 import { abbreviatePath, dirName, shortPath } from "@/lib/paths"
@@ -42,7 +43,7 @@ export function sessionEntries(rows: readonly SessionRow[], chats: readonly Chat
 /** The listed agent sessions a search found, with the chats it found, newest first. */
 export function matchedEntries(rows: readonly SessionRow[], matches: readonly SessionMatch[]): SessionEntry[] {
   const matchedThreadIds = new Set(matches.flatMap((match) => (match.kind === "thread" ? [match.threadId] : [])))
-  const matchedRows = rows.filter((row) => matchedThreadIds.has(row.thread.threadId))
+  const matchedRows = rows.filter((row) => row.kind === "thread" && matchedThreadIds.has(row.thread.threadId))
   const matchedChats = matches.flatMap((match) => (match.kind === "chat" ? [match.chat] : []))
   return sessionEntries(matchedRows, matchedChats)
 }
