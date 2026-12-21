@@ -21,6 +21,7 @@ import { registerRunHookSuite } from "./runHooks";
 import { registerSessionDeletionSuite } from "./sessionDeletion";
 import { registerSessionImportSuite } from "./sessionImport";
 import { registerSessionListingSuite } from "./sessionListing";
+import { registerSessionResyncSuite } from "./sessionResync";
 import { registerStatusItemSuite } from "./statusItems";
 import { registerStructuredOutputSuite } from "./structuredOutput";
 import { registerSubagentSuite } from "./subagents";
@@ -42,6 +43,7 @@ export function runConformance(subject: ConformanceSubject): void {
   registerTranscriptSuite(subject);
   registerSessionListingSuite(subject);
   registerSessionImportSuite(subject);
+  registerSessionResyncSuite(subject);
   registerCheckpointSuite(subject);
   registerContextUsageSuite(subject);
   registerDefinitionSuite(subject);

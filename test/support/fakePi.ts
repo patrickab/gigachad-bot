@@ -7,7 +7,10 @@
 // - The session file is the one the fork names: `--session <path>` in argv, later `switch_session { sessionPath }`;
 //   without either a constant file in the cwd. A played turn appends its prompt (`user`) and answer (`assistant`) as
 //   Pi `message` entries before it settles, only when the file exists: the fake never creates a session file, so a
-//   workspace holds only what scenarios write into it
+//   workspace holds only what scenarios write into it. `appendNativePiExchange` appends an exchange the same way
+// - The conversation the process holds is the user / assistant message texts of its session file as read when it
+//   attached the file (at spawn, at `switch_session`), then the exchanges it played; `revealConversation` answers it.
+//   An attached file is never read again for it, as a real Pi keeps its context in memory
 // - A `prompt` is acknowledged, then played as a turn scripted by the directives in its text; a prompt without
 //   directives is answered by one assistant message `FAKE_PI_REPLY_PREFIX + <prompt text>`
 // - History the fork inlines ahead of the user's text (up to `User message:`) is context: its directives never play
@@ -166,6 +169,7 @@ type FakePiStep =
   | { kind: "listServerTools"; server: string }
   | { kind: "callServerTool"; server: string; tool: string; input: { [key: string]: Json } }
   | { kind: "revealPrompt" }
+  | { kind: "revealConversation" }
   | { kind: "revealSteer"; unreadMs: number }
   | { kind: "dialog"; request: PiRecord }
   | { kind: "extensionUi"; request: PiRecord }
@@ -266,6 +270,11 @@ export function callServerTool(server: string, tool: string, input: { [key: stri
 /** One assistant message holding the whole prompt text this turn received. */
 export function revealPrompt(): string {
   return directive({ kind: "revealPrompt" });
+}
+
+/** One assistant message holding the JSON array of the conversation's texts before this turn; see the header. */
+export function revealConversation(): string {
+  return directive({ kind: "revealConversation" });
 }
 
 /**
@@ -471,14 +480,53 @@ function piMessageEntry(role: "user" | "assistant", text: string, parentId: stri
   return { type: "message", id, parentId, timestamp: new Date().toISOString(), message };
 }
 
-/** Appends one played turn to the session file at `path` when it exists, chained to its last entry. */
-function appendPlayedTurn(path: string, prompt: string, answer: string): void {
-  if (!existsSync(path)) return;
+/** One finished exchange of a Pi session: a user message, then the assistant's answer. */
+export type PiExchange = { user: string; assistant: string };
+
+/**
+ * Appends `exchange` to the session file at `path` as Pi writes it: two `message` entries, the user's chained to the
+ * file's last entry. As when the session is continued outside the engine.
+ */
+export async function appendNativePiExchange(path: string, exchange: PiExchange): Promise<void> {
+  appendExchange(path, exchange);
+}
+
+/** Appends one played turn to the session file at `path` when it exists. */
+function appendPlayedTurn(path: string, exchange: PiExchange): void {
+  if (existsSync(path)) appendExchange(path, exchange);
+}
+
+function appendExchange(path: string, exchange: PiExchange): void {
   const lastLine = readFileSync(path, "utf8").trimEnd().split("\n").at(-1) ?? "";
   const lastEntryId = (JSON.parse(lastLine) as { id?: string }).id ?? null;
-  const question = piMessageEntry("user", prompt, lastEntryId);
-  const reply = piMessageEntry("assistant", answer, question.id);
+  const question = piMessageEntry("user", exchange.user, lastEntryId);
+  const reply = piMessageEntry("assistant", exchange.assistant, question.id);
   appendFileSync(path, `${JSON.stringify(question)}\n${JSON.stringify(reply)}\n`);
+}
+
+type PiMessageContent = string | { type: string; text?: string }[];
+
+/** The texts of the user and assistant messages of the session file at `path`, oldest first; none without a file. */
+function conversationIn(path: string): string[] {
+  if (!existsSync(path)) return [];
+  const lines = readFileSync(path, "utf8").split("\n").filter((line) => line.trim() !== "");
+  type Entry = { type?: string; message?: { role?: string; content?: PiMessageContent } };
+  const entries = lines.map((line) => JSON.parse(line) as Entry);
+  return entries.flatMap((entry) => {
+    const isConversationMessage = entry.message?.role === "user" || entry.message?.role === "assistant";
+    if (entry.type !== "message" || !isConversationMessage) return [];
+    return conversationTextsOf([textOf(entry.message?.content ?? "")]);
+  });
+}
+
+function textOf(content: PiMessageContent): string {
+  if (typeof content === "string") return content;
+  return content.map((part) => (part.type === "text" ? (part.text ?? "") : "")).join("");
+}
+
+/** The texts that count as conversation messages: Pi keeps no message without text. */
+function conversationTextsOf(texts: string[]): string[] {
+  return texts.filter((text) => text !== "");
 }
 
 /** Joins directives (and any plain text) into one prompt. */
@@ -606,6 +654,8 @@ class TurnPlayer {
     private readonly madeFolds: PiFold[],
     /** The loaded extensions' `tool_call` handlers, in load order. */
     private readonly toolCallHandlers: ToolCallHandler[],
+    /** The conversation's texts before this turn, oldest first. */
+    private readonly conversation: readonly string[],
   ) {}
 
   /** Plays the steps as one turn; ends it as settled, failed or aborted. */
@@ -671,6 +721,8 @@ class TurnPlayer {
       }
       case "revealPrompt":
         return this.streamText([this.promptText], 0);
+      case "revealConversation":
+        return this.streamText([JSON.stringify(this.conversation)], 0);
       case "revealSteer": {
         if (!(await this.steers.arrival(this.signal))) return;
         if (step.unreadMs > 0) await pause(step.unreadMs, this.signal);
@@ -882,7 +934,8 @@ function runFakePi(argv: string[]): void {
     return;
   }
   const namedSessionFile = valuesOf(argv, "--session").at(-1);
-  const session = { sessionFile: resolve(namedSessionFile ?? join(process.cwd(), ".fake-pi-session.jsonl")) };
+  const sessionFile = resolve(namedSessionFile ?? join(process.cwd(), ".fake-pi-session.jsonl"));
+  const session = { sessionFile, conversation: conversationIn(sessionFile) };
   let runningTurn: AbortController | null = null;
   let runningTurnSteers: SteerInbox | null = null;
   let playedTurnCount = 0;
@@ -940,6 +993,7 @@ function runFakePi(argv: string[]): void {
       }
       case "switch_session":
         session.sessionFile = resolve(String(request.sessionPath));
+        session.conversation = conversationIn(session.sessionFile);
         return { ...response, data: { cancelled: false } };
       case "clear_queue":
         return { ...response, data: { steering: runningTurnSteers?.takeAll() ?? [], followUp: [] } };
@@ -970,7 +1024,11 @@ function runFakePi(argv: string[]): void {
       emit(record);
     };
     const promptText = String(prompt.message ?? "");
-    const recordTurn = (answer: string) => appendPlayedTurn(session.sessionFile, promptText, answer);
+    const conversationBefore = [...session.conversation];
+    const recordTurn = (answer: string) => {
+      appendPlayedTurn(session.sessionFile, { user: promptText, assistant: answer });
+      session.conversation.push(...conversationTextsOf([promptText, answer]));
+    };
     const player = new TurnPlayer(
       emitWhileRunning,
       recordTurn,
@@ -983,6 +1041,7 @@ function runFakePi(argv: string[]): void {
       turnStartTimes,
       madeFolds,
       await toolCallHandlers,
+      conversationBefore,
     );
     await player.play(stepsOf(promptText));
   };

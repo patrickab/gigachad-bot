@@ -21,6 +21,7 @@ import { connectT3 } from "harness-bridge/t3";
 import { decodeTurnId } from "../../src/t3/mapping";
 import { openWire, type Wire } from "../../src/t3/wire";
 import {
+  appendNativePiExchange,
   askDialog,
   busyUntilAborted,
   callServerTool,
@@ -40,6 +41,7 @@ import {
   reasoning,
   reply,
   reportContextUsage,
+  revealConversation,
   revealPrompt,
   revealSteer,
   sendCustomMessage,
@@ -453,6 +455,55 @@ test("the fake reports the session file named by switch_session and appends a pl
     expect((await messagesIn(sessionFile)).slice(-2)).toEqual([
       { role: "user", text: "after the switch" },
       { role: "assistant", text: `${FAKE_PI_REPLY_PREFIX}after the switch` },
+    ]);
+  } finally {
+    await fakePi.stop();
+  }
+});
+
+test("the exchange appender chains a user and an assistant message to the file's last entry and keeps its bytes", async () => {
+  const sessionFile = await writeNativePiSession(root, await mkdtemp(join(root, "session-cwd-")));
+  const bytesBefore = await readFile(sessionFile, "utf8");
+
+  await appendNativePiExchange(sessionFile, { user: "outside question", assistant: "outside answer" });
+
+  const content = await readFile(sessionFile, "utf8");
+  expect(content.startsWith(bytesBefore)).toBe(true);
+  expect(content.endsWith("\n")).toBe(true);
+  type Entry = { id: string; parentId: string | null };
+  const entries = content.trimEnd().split("\n").map((line) => JSON.parse(line) as Entry);
+  const [lastBefore, user, assistant] = entries.slice(-3);
+  expect(user!.parentId).toBe(lastBefore!.id);
+  expect(assistant!.parentId).toBe(user!.id);
+  expect((await messagesIn(sessionFile)).slice(-2)).toEqual([
+    { role: "user", text: "outside question" },
+    { role: "assistant", text: "outside answer" },
+  ]);
+});
+
+test("revealConversation answers the attached file's messages and the played exchanges, never a later append", async () => {
+  const cwd = await mkdtemp(join(root, "session-cwd-"));
+  const sessionFile = await writeNativePiSession(root, cwd);
+  await appendNativePiExchange(sessionFile, { user: "before start", assistant: "seen at start" });
+  const fakePi = new FakePiProcess(cwd, ["--session", sessionFile]);
+  const revealedConversation = async () => {
+    await fakePi.playTurn(revealConversation());
+    const answer = fakePi.takeBuffered().filter((record) => record.type === "message_end").at(-1)!;
+    return JSON.parse((answer.message as { content: { text: string }[] }).content[0]!.text) as string[];
+  };
+  const loaded = ["What is in this workspace?", "Nothing yet.", "before start", "seen at start"];
+  try {
+    expect(await revealedConversation()).toEqual(loaded);
+
+    await fakePi.playTurn("played");
+    await appendNativePiExchange(sessionFile, { user: "behind the process", assistant: "unseen" });
+
+    expect(await revealedConversation()).toEqual([
+      ...loaded,
+      revealConversation(),
+      JSON.stringify(loaded),
+      "played",
+      `${FAKE_PI_REPLY_PREFIX}played`,
     ]);
   } finally {
     await fakePi.stop();

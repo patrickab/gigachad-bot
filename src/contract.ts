@@ -37,6 +37,8 @@ export type Capability =
   | "archive"
   | "pin"
   | "importSessions"
+  /** Sessions made by `importNative` can take the entries written to their original file since (`resyncNative`). */
+  | "resyncSessions"
   | "checkpoints"
   | "fork"
   | "contextInjection"
@@ -141,9 +143,13 @@ export function overlappingAgentDirEntry(path: string, entries: string[]): strin
   return entries.find(overlaps) ?? null;
 }
 
+/** Why an operation refused with `conflict`, where the operation names one. */
+export type ConflictReason = "running" | "diverged";
+
 /**
  * The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation
- * the engine or harness lacks) or `field` and `harness` (a definition field that harness cannot apply).
+ * the engine or harness lacks) or `field` and `harness` (a definition field that harness cannot apply). A `conflict`
+ * one may carry `conflict`, where the operation names a reason.
  */
 export class EngineError extends Error {
   override readonly name = "EngineError";
@@ -155,6 +161,7 @@ export class EngineError extends Error {
     message: string,
     readonly capability?: Capability,
     unappliedField?: UnappliedDefinitionField,
+    readonly conflict?: ConflictReason,
   ) {
     super(message);
     this.field = unappliedField?.field;
@@ -234,6 +241,11 @@ export type TurnResult =
   | { status: "completed"; output?: Json; usage: TurnUsage | null }
   | { status: "interrupted" }
   | { status: "failed"; reason: "error" | "output_invalid" | "output_missing"; message: string };
+
+export type ResyncResult = {
+  /** Native entries appended to the session; 0 when the original had nothing new. */
+  appendedEntries: number;
+};
 
 /** Who set a status line or raised a notice. */
 export type ItemOrigin = { kind: "harness" } | { kind: "toolServer"; server: string };
@@ -475,6 +487,11 @@ export interface Engine {
    * Idempotent per resolved `path`: while its first session exists, a repeat answers it and leaves out `agent`.
    */
   importNative(input: { harness: HarnessId; path: string; agent?: AgentDefinition }): Promise<SessionSummary>;
+  /**
+   * Appends to an idle session made by `importNative` the entries its original native file gained since the import
+   * or the last resync, matched by the native entry id. Capability `resyncSessions`.
+   */
+  resyncNative(id: SessionId): Promise<ResyncResult>;
   send(
     id: SessionId,
     input: {

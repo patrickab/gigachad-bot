@@ -10,6 +10,7 @@ import {
   type EngineEvent,
   type ErrorCode,
   type Capability,
+  type ConflictReason,
   type ContextBreakdown,
   type Cursor,
   type DialogAnswer,
@@ -23,6 +24,7 @@ import {
   type NoticeAction,
   type PendingMessage,
   type PiExtras,
+  type ResyncResult,
   type SessionId,
   type SessionSummary,
   type StatusLine,
@@ -201,9 +203,10 @@ function thinkingOf(summary: SessionSummary): ThinkingLevel | null {
 
 function describeError(
   error: unknown,
-): { code: ErrorCode; capability?: Capability; field?: string; harness?: HarnessId } | null {
+): { code: ErrorCode; capability?: Capability; field?: string; harness?: HarnessId; conflict?: ConflictReason } | null {
   if (!(error instanceof EngineError)) return null;
-  return { code: error.code, capability: error.capability, field: error.field, harness: error.harness };
+  const { code, capability, field, harness, conflict } = error;
+  return { code, capability, field, harness, conflict };
 }
 
 export async function useEveryMethod(engine: Engine, workspace: string): Promise<void> {
@@ -250,7 +253,13 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
   await engine.archive(session.id, true);
   await engine.pin(session.id, false);
   await engine.importNative({ harness: harness.id, path: "/abs/native.jsonl" });
-  await engine.importNative({ harness: harness.id, path: "/abs/native.jsonl", agent });
+  const imported = await engine.importNative({ harness: harness.id, path: "/abs/native.jsonl", agent });
+  const supportsResync: boolean = harness.capabilities.has("resyncSessions");
+  if (supportsResync) {
+    const resync: ResyncResult = await engine.resyncNative(imported.id);
+    const appendedEntries: number = resync.appendedEntries;
+    void appendedEntries;
+  }
 
   const turn = await engine.send(session.id, {
     message: [

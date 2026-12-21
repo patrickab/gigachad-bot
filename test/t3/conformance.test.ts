@@ -19,6 +19,7 @@ import { connectT3 } from "harness-bridge/t3";
 import { openWire } from "../../src/t3/wire";
 import { writeFakeClaudeLauncher } from "../support/fakeClaude";
 import {
+  appendNativePiExchange,
   askDialog,
   busyUntilAborted,
   callServerTool,
@@ -34,6 +35,7 @@ import {
   reasoning,
   reply,
   reportUsage,
+  revealConversation,
   revealPrompt,
   revealSteer,
   streamedText,
@@ -104,6 +106,7 @@ runConformance({
     reply,
     loadedDefinition,
     revealPrompt,
+    revealConversation,
     revealSteer,
     holdSteer,
     listServerTools,
@@ -118,6 +121,7 @@ runConformance({
     // Outside the server's home, so the original is never in the store the import copies into.
     write: (workspace) => writeNativePiSession(nativeSessionDirectory, workspace),
     continuedFile: piSessionFileOf,
+    appendExchange: appendNativePiExchange,
   },
   reportsTurnUsage: true,
   commands: FAKE_PI_COMMANDS,
@@ -206,6 +210,16 @@ test("only pi-bare declares importSessions", async () => {
   try {
     const importingHarnesses = (await engine.harnesses()).filter((harness) => harness.capabilities.has("importSessions"));
     expect(importingHarnesses.map((harness) => harness.id)).toEqual(["pi-bare" as HarnessId]);
+  } finally {
+    await engine.close();
+  }
+});
+
+test("only pi-bare declares resyncSessions", async () => {
+  const engine = await connectT3(server);
+  try {
+    const resyncingHarnesses = (await engine.harnesses()).filter((harness) => harness.capabilities.has("resyncSessions"));
+    expect(resyncingHarnesses.map((harness) => harness.id)).toEqual(["pi-bare" as HarnessId]);
   } finally {
     await engine.close();
   }

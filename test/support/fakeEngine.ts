@@ -120,6 +120,7 @@ export class FakeEngine implements Engine {
   archive = unsupported<Engine["archive"]>("archive");
   pin = unsupported<Engine["pin"]>("pin");
   importNative = unsupported<Engine["importNative"]>("importNative");
+  resyncNative = unsupported<Engine["resyncNative"]>("resyncNative");
   interrupt = unsupported<Engine["interrupt"]>("interrupt");
   image = unsupported<Engine["image"]>("image");
   contextUsage = unsupported<Engine["contextUsage"]>("contextUsage");

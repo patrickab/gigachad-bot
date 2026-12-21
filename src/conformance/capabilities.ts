@@ -43,6 +43,7 @@ const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
   importSessions: [
     ({ engine, subject, workspace }) => engine.importNative({ harness: subject.harness, path: `${workspace}/session` }),
   ],
+  resyncSessions: [({ engine, session }) => engine.resyncNative(session)],
   checkpoints: [
     ({ engine, session }) => engine.checkpoints(session),
     ({ engine, session }) => engine.rewind(session, UNKNOWN_CHECKPOINT),

@@ -26,7 +26,7 @@
 //   (the union of the groups' `UNPROVEN_CAPABILITIES_BY_HARNESS` for it), every other harness none, since no
 //   session can be created on it. A group declares its capabilities in its own module; this file is not edited for it.
 //   `harnesses()` lists it, and an operation group handed it rejects `unsupported` on a session whose harness lacks
-//   a capability the call uses (`turnControl.ts`'s `send`, `nativeImport.ts`'s `importNative`)
+//   a capability the call uses (`turnControl.ts`'s `send`, `nativeImport.ts`'s `importNative` and `resyncNative`)
 // - `answerSecret` rejects `unsupported` here
 // Works with `wire.ts` (transport), `mapping.ts` (shapes), `threadRuns.ts` (following runs),
 // `agentDefinition.ts` (what a definition may be) and `errors.ts`.
@@ -53,6 +53,7 @@ import {
   type ModelId,
   type Page,
   type PendingMessage,
+  type ResyncResult,
   type RunHooks,
   type SearchMatch,
   type SessionId,
@@ -295,6 +296,10 @@ export class T3Engine implements Engine {
       definitions: this.definitions,
       projectFor: (workspace) => this.projectFor(workspace),
     });
+  }
+
+  resyncNative(id: SessionId): Promise<ResyncResult> {
+    return nativeImportGroup.resyncNative(this.wire, id, capabilitiesOfHarness);
   }
 
   checkpoints(id: SessionId): Promise<Checkpoint[]> {

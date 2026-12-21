@@ -65,6 +65,11 @@ export type ConformanceScenarios = {
    * steer. Needed for the steer tests of the pending messages suite.
    */
   holdSteer?(): string;
+  /**
+   * Completes with one assistant message whose text is the JSON array of the texts of the user and assistant messages
+   * the harness holds as the session's conversation before this turn, oldest first; needed with `resyncSessions`.
+   */
+  revealConversation?(): string;
   /** Completes with one assistant message holding the whole prompt the harness received; needed with `contextInjection`. */
   revealPrompt?(): string;
   /** Runs until a steer arrives, then completes with one assistant message holding the steer as the harness received it; needed with `contextInjection`. */
@@ -157,6 +162,11 @@ export type ConformanceSubject = {
     write(workspace: string): Promise<string>;
     /** The native session file the engine continues the imported `session` on. */
     continuedFile(session: SessionId): Promise<string>;
+    /**
+     * Appends one finished exchange (a user message `user`, then an assistant message `assistant`) to the native session
+     * file at `path`, as the harness does when the session is continued outside the engine; needed with `resyncSessions`.
+     */
+    appendExchange?(path: string, exchange: { user: string; assistant: string }): Promise<void>;
   };
   /** Whether the `extras` of the subject's harness are `PiExtras`; the definitions suite then checks that invalid `agentDirEntries` and `agentDirFiles` keys are refused. */
   readsPiExtras?: boolean;
