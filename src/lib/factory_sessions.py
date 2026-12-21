@@ -9,7 +9,8 @@
   engine's own file) is left out. Archived Pi and OMP sessions stay click-import rows
 - Each factory import is registered and hidden in one transaction (`ThreadOwners.mark_factory_session`), so it never shows in a
   thread list. Session files the registry does not name get a role from their path
-- All threads belong to the user who owns the factory threads already imported; a database without any imports none
+- All threads belong to the install's one user (gigachad is single-owner, `users` fills on first request): with no
+  user or more than one, the sweep logs a warning naming why and imports and resyncs nothing, never guessing
 - The engine refuses a session whose working directory is gone, as every deleted factory worktree is: the sweep creates
   the missing directory for the import and removes it again
 - One backend worker imports at a time (a Postgres advisory lock); a file that fails is retried on the next sweep
@@ -155,12 +156,14 @@ def _existing_cwd(session_file: Path) -> Iterator[None]:
 
 
 def _owner(pool: ConnectionPool) -> UUID | None:
+    """The single user in `users`; None with a warning when there is none or more than one."""
     with pool.connection() as connection:
-        row = connection.execute(
-            "SELECT owner.user_id FROM thread_factory_sessions factory"
-            " JOIN agent_threads owner USING (thread_id) ORDER BY factory.created_at DESC LIMIT 1"
-        ).fetchone()
-    return None if row is None else row[0]
+        user_ids = [row[0] for row in connection.execute("SELECT id FROM users LIMIT 2").fetchall()]
+    if len(user_ids) == 1:
+        return user_ids[0]
+    reason = "no user exists yet" if not user_ids else "more than one user exists"
+    log.warning("Session sweep skipped: no owner, %s", reason)
+    return None
 
 
 def _todo(pool: ConnectionPool, agent_dir: Path) -> list[tuple[Path, dict[str, Any]]]:

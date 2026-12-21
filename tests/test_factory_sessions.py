@@ -147,6 +147,31 @@ async def test_a_quiet_terminal_session_is_imported_once_as_a_listed_thread(post
     assert ThreadImports(postgres_pool).by_path(done).thread_id == "thread-1"
 
 
+async def test_the_single_user_owns_terminal_sessions_without_any_earlier_import(postgres_pool, tmp_path, imported) -> None:
+    owners = ThreadOwners(postgres_pool, create_user(postgres_pool))
+    done = _session(tmp_path / "sessions" / "--home-repo--" / "2026-12-20T10-00-00-000Z_t1.jsonl", "t1", tmp_path)
+
+    assert await factory_sessions.sweep(postgres_pool, tmp_path) == 1
+    assert imported == [str(done)]
+    assert owners.listed() == ["thread-1"]
+
+
+@pytest.mark.parametrize("user_count", [0, 2])
+async def test_without_a_single_user_the_sweep_warns_and_imports_nothing(
+    postgres_pool, tmp_path, imported, caplog, user_count
+) -> None:
+    for _ in range(user_count):
+        create_user(postgres_pool)
+    _session(tmp_path / "sessions" / "--home-repo--" / "2026-12-20T10-00-00-000Z_t1.jsonl", "t1", tmp_path)
+
+    with caplog.at_level("WARNING", logger=factory_sessions.log.name):
+        assert await factory_sessions.sweep(postgres_pool, tmp_path) == 0
+
+    assert imported == []
+    sweep_records = [record for record in caplog.records if record.name == factory_sessions.log.name]
+    assert [record.levelname for record in sweep_records] == ["WARNING"]
+
+
 async def test_sessions_that_are_threads_already_are_not_imported_as_listed_threads(
     postgres_pool, tmp_path, imported
 ) -> None:
