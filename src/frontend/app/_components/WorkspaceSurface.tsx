@@ -220,10 +220,8 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
         left: null,
         center: <TopBarSlot name="drawing">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
         right: <>
-          <TopBarPill>
-            <TopBarSlot name="view">{(ref) => <div ref={ref} className="contents" />}</TopBarSlot>
-            <ThemeToggle />
-          </TopBarPill>
+          <TopBarSlot name="view">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>
+          <TopBarPill><ThemeToggle /></TopBarPill>
           {canvasChatPath
             ? !canvasChatOpen && openChat(() => setCanvasChatOpen(true))
             : filePanelToggle}

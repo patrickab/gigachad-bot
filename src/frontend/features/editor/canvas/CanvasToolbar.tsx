@@ -50,11 +50,11 @@ function ColorPicker({ color, onChange, presets = PRESET_COLORS }: {
   return (
     <div className="relative" ref={ref}>
       <button
+        aria-label="Color"
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1.5 rounded px-2 py-1 text-[10px] font-medium hover:bg-hover transition-colors"
-        style={{ color: inkColor(color) }}
+        className={toolButton(open)}
       >
-        Color
+        <span className="block h-2.5 w-2.5 rounded-full border border-divider" style={{ backgroundColor: inkColor(color) }} />
       </button>
       {open && (
         <div className="absolute top-full left-0 mt-1 z-10 rounded-lg border border-divider bg-paper shadow-[var(--shadow-lg)] p-2 min-w-[100px]">
@@ -150,7 +150,7 @@ interface CanvasToolbarProps {
   zoomPercent: number
 }
 
-export const toolButton = (active: boolean) => cn("rounded p-1 transition-colors", active ? "text-ink bg-hover" : "text-ink-subtle hover:text-ink hover:bg-hover")
+export const toolButton = (active: boolean) => cn("rounded-full p-1.5 transition-colors", active ? "text-ink bg-hover" : "text-ink-subtle hover:text-ink hover:bg-hover")
 
 /** Icon-only toolbar button. `active` styles it as the selected tool, `toggle` also reports that as aria-pressed. */
 export function ToolButton({ icon: Icon, label, active = false, toggle = false, ...props }: {
@@ -161,7 +161,7 @@ export function ToolButton({ icon: Icon, label, active = false, toggle = false, 
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "aria-pressed" | "className" | "children">) {
   return (
     <button type="button" aria-label={label} aria-pressed={toggle ? active : undefined} className={toolButton(active)} {...props}>
-      <Icon className="h-3.5 w-3.5" />
+      <Icon className="h-4 w-4" />
     </button>
   )
 }
@@ -175,8 +175,8 @@ export function UndoRedoButtons({ onUndo, onRedo, canUndo, canRedo, separator }:
   separator?: ReactNode
 }) {
   const historyButton = (label: string, Icon: LucideIcon, onClick: () => void, enabled: boolean) => (
-    <button aria-label={label} onClick={onClick} disabled={!enabled} className="rounded p-1 text-ink-subtle hover:text-ink hover:bg-hover disabled:opacity-30 transition-colors">
-      <Icon className="h-3.5 w-3.5" />
+    <button aria-label={label} onClick={onClick} disabled={!enabled} className="rounded-full p-1.5 text-ink-subtle hover:text-ink hover:bg-hover disabled:opacity-30 transition-colors">
+      <Icon className="h-4 w-4" />
     </button>
   )
   return <>{historyButton("Undo", Undo2, onUndo, canUndo)}{separator}{historyButton("Redo", Redo2, onRedo, canRedo)}</>
@@ -189,7 +189,7 @@ export function CanvasToolbar({
 }: CanvasToolbarProps) {
   const inTopBar = useHasTopBarSlot("drawing", "view")
   const drawingTools = (
-    <div className="flex items-center gap-1 shrink-0 min-w-0">
+    <div className="flex items-center gap-1 shrink-0 min-w-0 px-1">
       {addMenu}
       {SEPARATOR}
       <InkTools ink={ink} />
@@ -202,13 +202,13 @@ export function CanvasToolbar({
   )
 
   const viewTools = (
-    <div className="flex items-center gap-1 shrink-0">
+    <div className="flex items-center gap-1 shrink-0 px-1">
       {tool === "screenshot" && <span className="text-[10px] text-ink-faint mr-1">(drag to capture)</span>}
       <ToolButton icon={Camera} label="Capture canvas" active={tool === "screenshot"} onClick={() => onToggleTool("screenshot")} />
       {SEPARATOR}
       <UndoRedoButtons onUndo={onUndo} onRedo={onRedo} canUndo={canUndo} canRedo={canRedo} separator={SEPARATOR} />
       {SEPARATOR}
-      <span className="text-[10px] text-ink-faint tabular-nums">{zoomPercent}%</span>
+      <span className="px-1.5 text-[10px] text-ink-faint tabular-nums">{zoomPercent}%</span>
     </div>
   )
 
