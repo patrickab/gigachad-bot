@@ -42,7 +42,7 @@ Shared HTTP plumbing of the server-to-server adapters (LearnHarness, the factory
 | [`forwardable_headers`](#interface-forwardable_headers) | function | ×3 | ×4 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/upstream.py:63-66` |
 | [`upstream_url`](#interface-upstream_url) | function | ×3 | ×3 | Base URL from environment variable *env*, else *default*, without a trailing slash. | `src/lib/upstream.py:47-49` |
 | [`validate_answer`](#interface-validate_answer) | function | ×3 | ×4 | The JSON *content* of *label*'s answer to *path* as *result*, `UpstreamContractError` naming the first bad field… | `src/lib/upstream.py:83-90` |
-| [`TIMEOUT_SECONDS`](#interface-TIMEOUT_SECONDS) | constant | ×2 | ×5 |  | `src/lib/upstream.py:21` |
+| [`TIMEOUT_SECONDS`](#interface-TIMEOUT_SECONDS) | constant | ×2 | ×7 |  | `src/lib/upstream.py:21` |
 | [`error_message`](#interface-error_message) | function | ×2 | ×4 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/upstream.py:52-60` |
 | [`unreachable`](#interface-unreachable) | function | ×2 | ×4 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/upstream.py:70-75` |
 | [`HOP_BY_HOP_HEADERS`](#interface-HOP_BY_HOP_HEADERS) | constant | ×0 | ×0 |  | `src/lib/upstream.py:18-20` |
@@ -130,7 +130,7 @@ The JSON *content* of *label*'s answer to *path* as *result*, `UpstreamContractE
 
 <a id="interface-TIMEOUT_SECONDS"></a>
 
-**`TIMEOUT_SECONDS`** · `src/lib/upstream.py:21` · constant · ×2 files · ×5 uses
+**`TIMEOUT_SECONDS`** · `src/lib/upstream.py:21` · constant · ×2 files · ×7 uses
 
 ```python
 TIMEOUT_SECONDS

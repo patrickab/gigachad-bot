@@ -5,6 +5,7 @@
 # - Only the backend or the frontend ending ends the run; cleanup then stops this run's own cgroup, so factory
 #   runners (own systemd scopes) and the t3 engine's systemd unit survive a restart of the stack
 # - Frees ports an earlier killed run left behind, syncs Python and frontend deps once before any service starts
+# - Activates the repository's git hooks (.githooks) in the shared git config
 # - Works with deploy/lib.sh (helpers) and the run-*.sh launchers
 set -euo pipefail
 
@@ -63,6 +64,9 @@ trap 'exit 0' INT TERM
 for port in 2999 8001 8011; do
     free_orphaned_port "$port" "$root_dir"
 done
+
+# The repository's git hooks (.githooks/pre-commit: API types in step with the backend), for every worktree.
+git -C "$root_dir" config core.hooksPath .githooks
 
 # Sync the shared venv once before the services start. The scripts started below skip their
 # own sync, which would race this one.

@@ -36,6 +36,7 @@ Facts:
 
 ## Imported by
 
+- [`src/backend/routes/pi.py`](../backend/routes/pi.py.md)
 - [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](../backend/routes/tool_server.py.md)
 - [`src/lib/completions.py`](completions.py.md)
@@ -50,7 +51,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ContractModel`](#interface-ContractModel) | class | ×3 | ×63 | pi-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/pi_host.py:80-83` |
+| [`ContractModel`](#interface-ContractModel) | class | ×3 | ×61 | pi-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/pi_host.py:80-83` |
 | [`Repository`](#interface-Repository) | class | ×1 | ×10 |  | `src/lib/pi_host.py:92-94` |
 | [`CHILD_TIMEOUT_SECONDS`](#interface-CHILD_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/pi_host.py:44` |
 | [`DEFAULT_URL`](#interface-DEFAULT_URL) | constant | ×0 | ×0 |  | `src/lib/pi_host.py:40` |
@@ -78,7 +79,7 @@ Facts:
 
 <a id="interface-ContractModel"></a>
 
-**`ContractModel`** · `src/lib/pi_host.py:80-83` · class · ×3 files · ×63 uses
+**`ContractModel`** · `src/lib/pi_host.py:80-83` · class · ×3 files · ×61 uses
 
 ```python
 class ContractModel(BaseModel)
