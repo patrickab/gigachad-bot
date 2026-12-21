@@ -58,7 +58,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-SWEEP_SECONDS = 300
+SWEEP_SECONDS = 30
 QUIET_SECONDS = 600
 _AGENT_DIR = Path.home() / ".pi" / "agent"
 _LOCK_KEY = "factory_sessions.sweep"
