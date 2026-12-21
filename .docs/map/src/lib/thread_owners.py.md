@@ -24,7 +24,7 @@ Which user owns which agent thread: the one authoritative record, the `agent_thr
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×7 | ×12 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:29-30` |
-| [`ThreadOwners`](#interface-ThreadOwners) | class | ×6 | ×23 | One user's view of thread ownership. | `src/lib/thread_owners.py:33-137` |
+| [`ThreadOwners`](#interface-ThreadOwners) | class | ×6 | ×24 | One user's view of thread ownership. | `src/lib/thread_owners.py:33-137` |
 
 <a id="interface-ThreadNotOwned"></a>
 
@@ -38,7 +38,7 @@ The user does not own the thread, or no such thread is registered.
 
 <a id="interface-ThreadOwners"></a>
 
-**`ThreadOwners`** · `src/lib/thread_owners.py:33-137` · class · ×6 files · ×23 uses
+**`ThreadOwners`** · `src/lib/thread_owners.py:33-137` · class · ×6 files · ×24 uses
 
 ```python
 class ThreadOwners
