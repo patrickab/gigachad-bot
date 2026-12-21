@@ -7,7 +7,7 @@
 - Terminal Pi sessions (`TERMINAL_SESSION_ROOTS`, live `~/.pi/agent/sessions` only) are imported as threads lists
   show, per `thread_imports.importable_sessions`: a session that is already a thread (clicked, swept before, the
   engine's own file) is left out. Archived Pi and OMP sessions stay click-import rows
-- Each import is registered and hidden in one transaction (`ThreadOwners.mark_factory_session`), so it never shows in a
+- Each factory import is registered and hidden in one transaction (`ThreadOwners.mark_factory_session`), so it never shows in a
   thread list. Session files the registry does not name get a role from their path
 - All threads belong to the user who owns the factory threads already imported; a database without any imports none
 - The engine refuses a session whose working directory is gone, as every deleted factory worktree is: the sweep creates
