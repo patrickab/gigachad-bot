@@ -8,9 +8,12 @@
   `read_history` the pre-import items of every import, both from the original file through `lib.pi_session_files`
 - Original files are only read; a file that is gone yields None, never an error
 - Following the terminal (contract terminal-session-import): a continuable import's summary takes the original file's
-  last entry time when it is later than the engine's, so the thread moves up after terminal turns. Display only: the
-  engine keeps its import-time copy of the file and is never written to, so continuing in the app resumes Pi from that
-  copy, without the terminal turns made after the import
+  last entry time when it is later than the engine's, so the thread moves up after terminal turns
+- Resync (contract engine-resync): `synced_last_entry` is the original's last entry time the engine copy holds, set at
+  import. `resync_engine_copy` (run by the sweep in `lib.factory_sessions`) appends the terminal turns to the engine
+  copy, so continuing in the app resumes Pi with them; it then moves `history_end_item_id` to the engine's last item,
+  since `read_history` shows those turns from the original already. A conflict refusal (running, or continued in the
+  app) only advances the marker, so the thread is not retried until its file changes again
 - `import_session_file` is the one on-demand import (Pi tab and workbench): idempotent by path, serialised per file in
   this process; an OMP file goes to the engine as its Pi translation under
   `${XDG_STATE_HOME:-~/.local/state}/gigachad-bot/imports/omp/`, the record keeps the original path
@@ -48,7 +51,7 @@ _importing: KeyedLocks[Path] = KeyedLocks()
 READ_ONLY_HARNESS = "pi"
 # The model id of a file with no `model_change` entry
 UNKNOWN_MODEL = ""
-_COLUMNS = "thread_id, source, path, continuable, history_end_item_id, archived"
+_COLUMNS = "thread_id, source, path, continuable, history_end_item_id, archived, synced_last_entry"
 
 
 class DuplicateImport(ValueError):
@@ -57,7 +60,10 @@ class DuplicateImport(ValueError):
 
 @dataclass(frozen=True)
 class ImportedThread:
-    """One import; `archived` is the read-only thread's own state (continuable threads archive in the engine)."""
+    """One import; `archived` is the read-only thread's own state (continuable threads archive in the engine).
+
+    `synced_last_entry` is the original file's last entry time the engine copy holds; None when not known.
+    """
 
     thread_id: str
     source: SessionSource
@@ -65,6 +71,7 @@ class ImportedThread:
     continuable: bool
     history_end_item_id: str | None
     archived: bool = False
+    synced_last_entry: str | None = None
 
     @property
     def is_read_only(self) -> bool:
@@ -93,7 +100,7 @@ class ThreadImports:
         try:
             with self._pool.connection() as connection:
                 connection.execute(
-                    f"INSERT INTO imported_threads ({_COLUMNS}) VALUES (%s, %s, %s, %s, %s, %s)",
+                    f"INSERT INTO imported_threads ({_COLUMNS}) VALUES (%s, %s, %s, %s, %s, %s, %s)",
                     (
                         imported.thread_id,
                         imported.source,
@@ -101,6 +108,7 @@ class ThreadImports:
                         imported.continuable,
                         imported.history_end_item_id,
                         imported.archived,
+                        imported.synced_last_entry,
                     ),
                 )
         except errors.UniqueViolation as exc:
@@ -130,6 +138,14 @@ class ThreadImports:
         with self._pool.connection() as connection:
             connection.execute("UPDATE imported_threads SET archived = %s WHERE thread_id = %s", (archived, thread_id))
 
+    def set_synced(self, thread_id: str, synced_last_entry: str | None, history_end_item_id: str | None) -> None:
+        """How far the continuable import's engine copy follows its original, and where its projected history ends."""
+        with self._pool.connection() as connection:
+            connection.execute(
+                "UPDATE imported_threads SET synced_last_entry = %s, history_end_item_id = %s WHERE thread_id = %s",
+                (synced_last_entry, history_end_item_id, thread_id),
+            )
+
     def _one(self, condition: str, value: str) -> ImportedThread | None:
         with self._pool.connection() as connection:
             row = connection.execute(f"SELECT {_COLUMNS} FROM imported_threads WHERE {condition}", (value,)).fetchone()
@@ -137,8 +153,8 @@ class ThreadImports:
 
 
 def _imported_thread(row: tuple) -> ImportedThread:
-    thread_id, source, path, continuable, history_end_item_id, archived = row
-    return ImportedThread(thread_id, source, Path(path), continuable, history_end_item_id, archived)
+    thread_id, source, path, continuable, history_end_item_id, archived, synced_last_entry = row
+    return ImportedThread(thread_id, source, Path(path), continuable, history_end_item_id, archived, synced_last_entry)
 
 
 def importable_sessions(
@@ -211,17 +227,44 @@ async def _continuable_import(session_file: Path, header: SessionHeader | None, 
     source: SessionSource = "pi" if header is None else header.source
     is_omp = source == "omp"
     pi_file = await asyncio.to_thread(_translated_omp_file, session_file) if is_omp else session_file
+    # Read before the engine copies the file: an entry written meanwhile then reads as not synced yet.
+    synced_last_entry = await asyncio.to_thread(last_entry_time, session_file)
     thread = await engine.import_session(pi_file)
     await asyncio.to_thread(owners.register, thread.thread_id)
-    projected_history = await engine.items(thread.thread_id)
-    history_end_item_id = projected_history[-1].get("id") if projected_history else None
     return ImportedThread(
         thread_id=thread.thread_id,
         source=source,
         path=session_file,
         continuable=True,
-        history_end_item_id=history_end_item_id if isinstance(history_end_item_id, str) else None,
+        history_end_item_id=await _last_item_id(thread.thread_id),
+        synced_last_entry=synced_last_entry,
     )
+
+
+async def _last_item_id(thread_id: str) -> str | None:
+    items = await engine.items(thread_id)
+    last_item_id = items[-1].get("id") if items else None
+    return last_item_id if isinstance(last_item_id, str) else None
+
+
+async def resync_engine_copy(imported: ImportedThread, imports: ThreadImports) -> int:
+    """Append the original file's new entries to the continuable import's engine copy; the number appended.
+
+    - Success records the file's last entry time as synced and, when entries were appended, the engine's last item as
+      the history end
+    - A `conflict` refusal (running, or continued in the app) records only the last entry time, then escapes
+    """
+    # Read before the call: an entry written meanwhile then reads as not synced yet.
+    last_entry = await asyncio.to_thread(last_entry_time, imported.path)
+    try:
+        appended = await engine.resync_thread(imported.thread_id)
+    except engine.EngineRejected as exc:
+        if exc.code == "conflict":
+            await asyncio.to_thread(imports.set_synced, imported.thread_id, last_entry, imported.history_end_item_id)
+        raise
+    history_end_item_id = await _last_item_id(imported.thread_id) if appended else imported.history_end_item_id
+    await asyncio.to_thread(imports.set_synced, imported.thread_id, last_entry, history_end_item_id)
+    return appended
 
 
 async def _first_recorded(imported: ImportedThread, owners: ThreadOwners, imports: ThreadImports) -> ImportedThread:

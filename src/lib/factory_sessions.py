@@ -18,6 +18,10 @@
   `announce` callback the backend hands to `start` (its sockets are per process); nothing is written anywhere
   - The last entry time seen per file lives in this process; a file seen first is only noted, so changes made while
     the backend was down are not announced
+- Resync (contract engine-resync), in the worker holding the lock only: each listed continuable Pi import whose quiet
+  original's last entry time differs from the record's `synced_last_entry` (persisted, so restarts lose nothing and
+  call nothing anew) and whose engine thread is idle gets `thread_imports.resync_engine_copy`. A thread not idle or a
+  failed call is retried next sweep; a conflict refusal is logged once and left until the file changes again
 """
 
 from __future__ import annotations
@@ -35,8 +39,15 @@ import time
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from lib import pi_session_files
-from lib.thread_imports import ThreadImports, import_session_file, importable_sessions, last_entry_time
+from lib import engine, pi_session_files
+from lib.thread_imports import (
+    ImportedThread,
+    ThreadImports,
+    import_session_file,
+    importable_sessions,
+    last_entry_time,
+    resync_engine_copy,
+)
 from lib.thread_owners import ThreadOwners
 
 if TYPE_CHECKING:
@@ -203,10 +214,47 @@ def _is_quiet(path: Path, quiet_since: float) -> bool:
         return False
 
 
+def _due_resyncs(pool: ConnectionPool) -> list[ImportedThread]:
+    """Each listed continuable Pi import whose original file is quiet and has entries its engine copy may lack."""
+    with pool.connection() as connection:
+        rows = connection.execute(
+            "SELECT owner.user_id, imported.thread_id"
+            " FROM imported_threads imported JOIN agent_threads owner USING (thread_id)"
+            " WHERE imported.continuable AND imported.source = 'pi'"
+        ).fetchall()
+    listed = [thread_id for user_id, thread_id in rows if ThreadOwners(pool, user_id).is_listed(thread_id)]
+    quiet_since = time.time() - QUIET_SECONDS
+    recorded = ThreadImports(pool).by_threads(listed).values()
+    return [imported for imported in recorded if _is_resync_due(imported, quiet_since)]
+
+
+def _is_resync_due(imported: ImportedThread, quiet_since: float) -> bool:
+    last_entry = last_entry_time(imported.path)
+    has_unsynced_entries = last_entry is not None and last_entry != imported.synced_last_entry
+    return has_unsynced_entries and _is_quiet(imported.path, quiet_since)
+
+
+async def _resync_imports(pool: ConnectionPool) -> None:
+    """Brings each due import's engine copy up to its original file (`_due_resyncs`); an engine thread not idle waits."""
+    imports = ThreadImports(pool)
+    for imported in await asyncio.to_thread(_due_resyncs, pool):
+        try:
+            thread = await engine.get_thread(imported.thread_id)
+            if thread.status == "idle":
+                await resync_engine_copy(imported, imports)
+        except Exception as exc:  # noqa: BLE001 - one bad thread must not stop the others; retried next sweep
+            is_conflict = isinstance(exc, engine.EngineRejected) and exc.code == "conflict"
+            if is_conflict:
+                log.warning("Imported thread %s keeps its engine copy of %s: %s", imported.thread_id, imported.path, exc)
+            else:
+                log.warning("Imported thread %s did not resync: %s: %s", imported.thread_id, type(exc).__name__, exc)
+
+
 async def sweep(pool: ConnectionPool, agent_dir: Path = _AGENT_DIR, announce: Announce | None = None) -> int:
     """Imports every quiet factory and terminal session not imported yet, oldest first; the number imported.
 
-    Then hands each changed import (`_changed_imports`) to *announce*, in every worker.
+    The worker holding the lock then resyncs due imports (`_resync_imports`); every worker hands each changed import
+    (`_changed_imports`) to *announce*.
     """
     imported = await _import_locked(pool, agent_dir)
     if announce is not None:
@@ -246,6 +294,7 @@ async def _sweep_locked(pool: ConnectionPool, agent_dir: Path) -> int:
             imported += 1
         except Exception as exc:  # noqa: BLE001 - one bad file must not stop the others; retried next sweep
             log.warning("Terminal session %s did not import: %s: %s", path, type(exc).__name__, exc)
+    await _resync_imports(pool)
     return imported
 
 
