@@ -57,7 +57,14 @@ function summary(threadId: string): ThreadSummary {
   }
 }
 
+const NEWER_HISTORY: ThreadItem[] = [
+  ...HISTORY,
+  { kind: "user", itemId: "history:u2", text: "terminal question", contextLabels: [], images: [] },
+]
+
 const historyReads: string[] = []
+/** The `/history` answers still to give, oldest first; once spent, every read answers `HISTORY`. */
+const historyAnswers: (() => Response)[] = []
 
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })
@@ -73,7 +80,7 @@ async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
   if (rest === "/items") return jsonResponse({ items: [assistant(`${threadId}-live0`)] })
   if (rest === "/history") {
     historyReads.push(threadId)
-    return jsonResponse({ items: HISTORY, complete: true })
+    return historyAnswers.shift()?.() ?? jsonResponse({ items: HISTORY, complete: true })
   }
   return jsonResponse(summary(threadId))
 }
@@ -103,6 +110,7 @@ beforeAll(() => {
 afterEach(() => {
   releases.splice(0).forEach((release) => release())
   historyReads.length = 0
+  historyAnswers.length = 0
 })
 
 describe("an imported thread's history", () => {
@@ -126,6 +134,23 @@ describe("an imported thread's history", () => {
     await vi.waitFor(() => expect(itemIds("imported-2")).toContain("history:u1"))
     const [user] = items("imported-2")
     expect(user.kind === "user" && user.images[0].url).toMatch(/^https?:\/\/.+\/threads\/legacy\/s\/images\/u1\/0$/)
+  })
+
+  it("is replaced by a re-read after threads_changed, and kept when the re-read fails", async () => {
+    releases.push(liveThread("imported-3").attach())
+    const socket = openSocket()
+    await vi.waitFor(() => expect(itemIds("imported-3")).toEqual(["history:u1", "history:t1", "history:c1", "imported-3-live0"]))
+
+    historyAnswers.push(() => jsonResponse({ items: NEWER_HISTORY, complete: true }))
+    socket.emit({ type: "threads_changed", threadIds: ["imported-3"] })
+    const withTerminalTurn = ["history:u1", "history:t1", "history:c1", "history:u2", "imported-3-live0"]
+    await vi.waitFor(() => expect(itemIds("imported-3")).toEqual(withTerminalTurn))
+
+    historyAnswers.push(() => new Response("down", { status: 500 }))
+    socket.emit({ type: "threads_changed", threadIds: ["imported-3"] })
+    await vi.waitFor(() => expect(historyReads).toHaveLength(3))
+    await vi.waitFor(() => expect(liveThread("imported-3").store.get().error).not.toBeNull())
+    expect(itemIds("imported-3")).toEqual(withTerminalTurn)
   })
 
   it("never reads history for a thread that is not imported", async () => {

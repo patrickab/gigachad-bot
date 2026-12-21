@@ -65,7 +65,7 @@
 | [`PdfFileView`](mobile/files/PdfFileView.tsx.md#interface-PdfFileView) | function | ×1 | ×1 | A PDF at phone width with pinch and button zoom. | `src/frontend/features/mobile/files/PdfFileView.tsx:27-80` |
 | [`PdfFileView`](mobile/files/PdfFileView.tsx.md#interface-PdfFileView) | re-export | ×1 | ×1 | from src/frontend/features/mobile/files/PdfFileView.tsx | `src/frontend/features/mobile/files/index.ts:4` |
 | [`PhoneOffer`](mobile/PhoneOffer.tsx.md#interface-PhoneOffer) | function | ×1 | ×1 | Banner offering the phone UI on phone-sized screens, until dismissed. | `src/frontend/features/mobile/PhoneOffer.tsx:26-51` |
-| [`SessionList`](mobile/sessions/SessionList.tsx.md#interface-SessionList) | function | ×1 | ×1 | Agent sessions and chats, newest first, searchable across both. | `src/frontend/features/mobile/sessions/SessionList.tsx:79-103` |
+| [`SessionList`](mobile/sessions/SessionList.tsx.md#interface-SessionList) | function | ×1 | ×1 | Agent sessions and chats, newest first, searchable across both. | `src/frontend/features/mobile/sessions/SessionList.tsx:95-120` |
 | [`ThreadConversation`](mobile/thread/ThreadConversation.tsx.md#interface-ThreadConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:57-103` |
 | [`WORKBENCH_HREF`](mobile/routes.ts.md#interface-WORKBENCH_HREF) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/routes.ts:10` |
 | [`WorkbenchList`](mobile/workbench/WorkbenchList.tsx.md#interface-WorkbenchList) | function | ×1 | ×1 | Every active project's workbench documents, grouped by project. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:45-56` |
@@ -173,7 +173,7 @@ export function PhoneOffer()
 
 Banner offering the phone UI on phone-sized screens, until dismissed.
 
-**`SessionList`** · `src/frontend/features/mobile/sessions/SessionList.tsx:79-103` · function · ×1 files · ×1 uses
+**`SessionList`** · `src/frontend/features/mobile/sessions/SessionList.tsx:95-120` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionList()

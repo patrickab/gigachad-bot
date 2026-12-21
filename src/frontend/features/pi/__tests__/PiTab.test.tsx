@@ -256,14 +256,16 @@ describe("PiTab", () => {
     expect(await screen.findByText(/^0\.16\$/)).toHaveTextContent("0.16$·75% cached")
   })
 
+  it("imports the pre-thread Pi session a tab names, opening no thread of its own meanwhile", async () => {
+    render(<PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
+    expect(screen.getByText("Opening session…")).toBeInTheDocument()
+    await waitFor(() => expect(bodiesOf("POST", "/threads/import")).toEqual([{ sessionId: "s1" }]))
+    expect(backend.requests.filter((request) => request.method === "POST" && request.path === "/threads")).toEqual([])
+  })
+
   it("rewrites a pre-thread tab to the thread its session was imported as", async () => {
-    backend.threads.set("imported-s1", {
-      summary: threadSummary("imported-s1", { imported: { source: "pi", path: "/home/u/.pi/agent/sessions/-w-repo/2026-01-01T00-00-00-000Z_s1.jsonl", continuable: true } }),
-      items: [],
-    })
     const onViewChange = vi.fn()
     render(<PiTab view={{ repo: "/w/repo", sessionId: "s1" }} onViewChange={onViewChange} modelProps={MODEL_PROPS} />)
-    expect(screen.getByText("Opening session…")).toBeInTheDocument()
     await waitFor(() => expect(onViewChange).toHaveBeenCalledWith({ repo: "/w/repo", threadId: "imported-s1" }))
   })
 

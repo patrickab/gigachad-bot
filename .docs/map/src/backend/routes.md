@@ -46,7 +46,7 @@ Most routes declare pydantic response models (schemas.py and per-file models), s
 | [`sync.py`](routes/sync.py.md)                       | Server-sent delivery of the Postgres change log. |
 | [`terminal.py`](routes/terminal.py.md)               | Shell terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`). |
 | [`theme.py`](routes/theme.py.md)                     | ? |
-| [`threads.py`](routes/threads.py.md)                 | `/api/threads`: the browser's agent-thread routes and socket over `lib.engine` (contract threads-http-api). |
+| [`threads.py`](routes/threads.py.md)                 | The browser's /api/threads HTTP routes and sockets over the engine client, incl. imported threads and session import. |
 | [`tool_server.py`](routes/tool_server.py.md)         | `/api/internal/tools`: what pi-host's MCP tool server asks the backend for (contract gigachad-tool-server). |
 | [`upstream.py`](routes/upstream.py.md)               | ? |
 | [`workbench.py`](routes/workbench.py.md)             | Workbench files on disk (`lib.workbench`) and the chat sessions of each, for logins with host access. |

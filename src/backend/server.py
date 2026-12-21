@@ -102,7 +102,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     await get_change_broker().start(database_url())
     usage_report.start(get_postgres_pool())
     engine.start_directory()
-    factory_sessions.start(get_postgres_pool())
+    factory_sessions.start(get_postgres_pool(), threads.announce_changed)
     yield
     await factory_sessions.stop()
     await engine.stop_directory()

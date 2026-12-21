@@ -26,16 +26,16 @@ One agent thread's live state on the shared socket (`threadSocket.ts`): summary,
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveThreadState`](#interface-LiveThreadState) | interface | ×12 | ×30 |  | `src/frontend/lib/client/state/liveThread.ts:44-55` |
-| [`liveThread`](#interface-liveThread) | function | ×7 | ×8 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:74-81` |
-| [`LiveNotice`](#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:37-42` |
-| [`LiveThread`](#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:57-63` |
-| [`seedThreadSummary`](#interface-seedThreadSummary) | function | ×1 | ×2 | Show `summary` for its thread until the first read answers, when none is read yet. | `src/frontend/lib/client/state/liveThread.ts:89-92` |
-| [`NOTICE_DURATION_MS`](#interface-NOTICE_DURATION_MS) | constant | ×0 | ×0 | How long a live notice shows: the old Pi tab's toast time. | `src/frontend/lib/client/state/liveThread.ts:69` |
+| [`LiveThreadState`](#interface-LiveThreadState) | interface | ×12 | ×30 |  | `src/frontend/lib/client/state/liveThread.ts:47-58` |
+| [`liveThread`](#interface-liveThread) | function | ×7 | ×8 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:77-84` |
+| [`LiveNotice`](#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:40-45` |
+| [`LiveThread`](#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:60-66` |
+| [`seedThreadSummary`](#interface-seedThreadSummary) | function | ×1 | ×2 | Show `summary` for its thread until the first read answers, when none is read yet. | `src/frontend/lib/client/state/liveThread.ts:92-95` |
+| [`NOTICE_DURATION_MS`](#interface-NOTICE_DURATION_MS) | constant | ×0 | ×0 | How long a live notice shows: the old Pi tab's toast time. | `src/frontend/lib/client/state/liveThread.ts:72` |
 
 <a id="interface-LiveThreadState"></a>
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:44-55` · interface · ×12 files · ×30 uses
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:47-58` · interface · ×12 files · ×30 uses
 
 ```ts
 export interface LiveThreadState
@@ -43,7 +43,7 @@ export interface LiveThreadState
 
 <a id="interface-liveThread"></a>
 
-**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:74-81` · function · ×7 files · ×8 uses
+**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:77-84` · function · ×7 files · ×8 uses
 
 ```ts
 export function liveThread(threadId: string): LiveThread
@@ -53,7 +53,7 @@ The thread's live state, shared by every view of it.
 
 <a id="interface-LiveNotice"></a>
 
-**`LiveNotice`** · `src/frontend/lib/client/state/liveThread.ts:37-42` · interface · ×1 files · ×1 uses
+**`LiveNotice`** · `src/frontend/lib/client/state/liveThread.ts:40-45` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface LiveNotice
@@ -63,7 +63,7 @@ A notice shown live, as a toast: from the harness or a tool server.
 
 <a id="interface-LiveThread"></a>
 
-**`LiveThread`** · `src/frontend/lib/client/state/liveThread.ts:57-63` · interface · ×1 files · ×1 uses
+**`LiveThread`** · `src/frontend/lib/client/state/liveThread.ts:60-66` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface LiveThread
@@ -71,7 +71,7 @@ export interface LiveThread
 
 <a id="interface-seedThreadSummary"></a>
 
-**`seedThreadSummary`** · `src/frontend/lib/client/state/liveThread.ts:89-92` · function · ×1 files · ×2 uses
+**`seedThreadSummary`** · `src/frontend/lib/client/state/liveThread.ts:92-95` · function · ×1 files · ×2 uses
 
 ```ts
 export function seedThreadSummary(summary: ThreadSummary): void
@@ -84,7 +84,7 @@ once instead of an empty top bar that fills only once the subscription read the 
 
 <a id="interface-NOTICE_DURATION_MS"></a>
 
-**`NOTICE_DURATION_MS`** · `src/frontend/lib/client/state/liveThread.ts:69` · constant · ×0 files · ×0 uses
+**`NOTICE_DURATION_MS`** · `src/frontend/lib/client/state/liveThread.ts:72` · constant · ×0 files · ×0 uses
 
 ```ts
 export const NOTICE_DURATION_MS

@@ -1,8 +1,8 @@
 // A Pi tab that still names a Pi session instead of a thread: a tab persisted before agent threads (`PiView.sessionId`), or a
 // factory board's "Open … session" for a session that is no thread. The one place that reads a Pi session id.
-// - Resolves the session to its listed thread (`threadOfSession`: the thread itself or the one its file was imported as) and reports it once
+// - Resolves the session to its thread (`threadOfSession`: listed, or the interactive file imported now) and reports it once
 //   through `onOpened`, which rewrites the tab to the thread (contract thread-tab-parts)
-// - A session no thread carries stays a read-only transcript (contract legacy-session-transcript)
+// - A factory agent's session has no interactive file: it stays a read-only transcript (contract legacy-session-transcript)
 //   and never calls `onOpened`
 "use client"
 

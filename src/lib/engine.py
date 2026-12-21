@@ -9,6 +9,8 @@
 - Errors map by the error body's `code`, never by status: `not_found` -> `ThreadNotFound`, `unsupported` ->
   `CapabilityUnsupported`, `unavailable` and connection failures -> `EngineUnavailable`, others -> `EngineRejected`
 - Never checks thread ownership: callers do (contract thread-ownership)
+- `resync_thread` (contract engine-resync) brings an imported thread's engine copy up to its original file; callers
+  decide when and keep the import record
 - `create_thread` without a model sends no harness, model or thinking: pi-host starts the thread on the role's defaults
 - Context given by `inject_context` waits in this process until the thread's next `send`; a restart loses it
 - `image` reads pi-host's `GET /engine/images/{id}`, which serves any image id: callers check the thread is the user's
@@ -32,7 +34,7 @@ from urllib.parse import quote, urlencode
 import uuid
 
 import httpx
-from pydantic import JsonValue, TypeAdapter, ValidationError
+from pydantic import JsonValue, NonNegativeInt, TypeAdapter, ValidationError
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosedError, WebSocketException
 
@@ -288,6 +290,12 @@ class _Session(ContractModel):
     parent: ThreadId | None = None
 
 
+class _ResyncResult(ContractModel):
+    """harness-bridge's `resyncNative` answer."""
+
+    appended_entries: NonNegativeInt
+
+
 class _Dialog(ContractModel):
     request_id: str
 
@@ -455,6 +463,15 @@ async def import_session(file: Path) -> ThreadSummary:
     request: dict[str, JsonValue] = {"harness": "pi-bare", "path": str(file.resolve()), "role": IMPORT_ROLE}
     session = await _call_as(_Session, "importNative", request, timeout=HARNESS_TIMEOUT_SECONDS)
     return await _thread_summary(session)
+
+
+async def resync_thread(thread_id: ThreadId) -> int:
+    """Append the entries an imported thread's original file got since its import (contract engine-resync); their count.
+
+    Refused as `EngineRejected` with code `conflict` while the thread runs or once it holds entries its original lacks.
+    """
+    result = await _call_as(_ResyncResult, "resyncNative", thread_id, timeout=HARNESS_TIMEOUT_SECONDS)
+    return result.appended_entries
 
 
 async def get_thread(thread_id: ThreadId) -> ThreadSummary:

@@ -60,6 +60,7 @@ const api = vi.hoisted(() => ({
   removeWorktree: vi.fn<typeof import("@/lib/client/api").removeWorktree>(async () => {}),
   deleteWorktreeBranch: vi.fn<typeof import("@/lib/client/api").deleteWorktreeBranch>(async () => {}),
   fetchThreads: vi.fn<typeof import("@/lib/client/api").fetchThreads>(async () => pi.threads),
+  fetchImportableSessions: vi.fn<typeof import("@/lib/client/api").fetchImportableSessions>(async () => []),
   fetchPiRepositories: vi.fn<typeof import("@/lib/client/api").fetchPiRepositories>(async () => pi.repositories),
   deleteThread: vi.fn<typeof import("@/lib/client/api").deleteThread>(async () => {}),
   pinThread: vi.fn<typeof import("@/lib/client/api").pinThread>(async () => {}),

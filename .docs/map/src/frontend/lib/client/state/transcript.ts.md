@@ -27,7 +27,7 @@ Pure mapping of the engine's transcript items and events onto `ThreadItem`s (con
 | [`emptyThreadState`](#interface-emptyThreadState) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/transcript.ts:29-43` |
 | [`withCheckpoints`](#interface-withCheckpoints) | function | ×1 | ×1 | `state` with the thread's checkpoints replaced, every item's `checkpointId` set from them. | `src/frontend/lib/client/state/transcript.ts:58-62` |
 | [`withToolStatusLines`](#interface-withToolStatusLines) | function | ×1 | ×2 | `state` with the thread's tool-server status lines replaced and merged into `statusLines`. | `src/frontend/lib/client/state/transcript.ts:72-76` |
-| [`withUiParts`](#interface-withUiParts) | function | ×1 | ×2 | `state` with the thread's UI-only parts replaced and placed among its items. | `src/frontend/lib/client/state/transcript.ts:65-69` |
+| [`withUiParts`](#interface-withUiParts) | function | ×1 | ×3 | `state` with the thread's UI-only parts replaced and placed among its items. | `src/frontend/lib/client/state/transcript.ts:65-69` |
 
 <a id="interface-loadThreadState"></a>
 
@@ -81,7 +81,7 @@ export function withToolStatusLines(state: ThreadState, threadId: string, lines:
 
 <a id="interface-withUiParts"></a>
 
-**`withUiParts`** · `src/frontend/lib/client/state/transcript.ts:65-69` · function · ×1 files · ×2 uses
+**`withUiParts`** · `src/frontend/lib/client/state/transcript.ts:65-69` · function · ×1 files · ×3 uses
 
 ```ts
 export function withUiParts(state: ThreadState, threadId: string, parts: UiPart[]): ThreadState

@@ -12,7 +12,8 @@ Consumes:
 - PREVIEW_MODEL from ../gateway/previewModel.ts (contract preview-model-pin), the default of createEngineBridge's pinnedModel
 
 Provides:
-- POST /engine/call {method, args[]} -> {result}; method must be in CALLABLE_METHOD_NAMES (includes pendingMessages, removeTurn, contextBreakdown)
+- POST /engine/call {method, args[]} -> {result}; method must be in CALLABLE_METHOD_NAMES (includes pendingMessages, removeTurn, contextBreakdown, resyncNative)
+- resyncNative(id) passes straight to Engine.resyncNative (contract engine-resync): no role or grant handling, refusals use the standard error body
 - GET /engine/images/{imageId}?mime=
 - WS /engine/events?session=<id>|all=1&from=<cursor>: every EngineEvent forwarded unfiltered, JSON with Sets as arrays
 - connection: lazy Engine proxy for the tool server

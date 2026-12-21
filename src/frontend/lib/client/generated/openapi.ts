@@ -2215,6 +2215,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/importable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Importable
+         * @description Interactive session files that are no thread's, newest first; a filter left out does not filter.
+         */
+        get: operations["get_importable_api_threads_importable_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Import
+         * @description The interactive session file's thread, imported now when it has no record; 404 when no such file is the user's.
+         */
+        post: operations["post_import_api_threads_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/usage": {
         parameters: {
             query?: never;
@@ -4113,6 +4153,32 @@ export interface components {
             harness: string;
             /** Meters */
             meters: components["schemas"]["UsageMeter"][];
+        };
+        /** ImportBody */
+        ImportBody: {
+            /** Sessionid */
+            sessionId: string;
+        };
+        /** ImportableSession */
+        ImportableSession: {
+            /** Sessionid */
+            sessionId: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "pi" | "omp";
+            /** Cwd */
+            cwd: string;
+            /** Title */
+            title: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+            /** Archived */
+            archived: boolean;
         };
         /** ImportedFrom */
         ImportedFrom: {
@@ -10439,6 +10505,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_importable_api_threads_importable_get: {
+        parameters: {
+            query?: {
+                archived?: boolean | null;
+                cwd?: string | null;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportableSession"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_import_api_threads_import_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadSummary"];
                 };
             };
             /** @description Validation Error */

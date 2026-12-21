@@ -1,10 +1,12 @@
 """The `imported_threads` record: found by thread and path, one record per file, gone with the thread's ownership."""
 
+import json
 from pathlib import Path
 
 import pytest
 
-from lib.thread_imports import DuplicateImport, ImportedThread, ThreadImports
+from lib import engine
+from lib.thread_imports import DuplicateImport, ImportedThread, ThreadImports, with_imported
 from lib.thread_owners import ThreadOwners
 from tests.conftest import create_user
 
@@ -48,6 +50,43 @@ def test_a_second_record_of_a_path_is_rejected(postgres_pool, owners):
     with pytest.raises(DuplicateImport):
         imports.record(_continued(thread_id="other"))
     assert imports.by_thread("other") is None
+
+
+def _engine_summary(updated_at: str) -> engine.ThreadSummary:
+    return engine.ThreadSummary(
+        thread_id="continued",
+        title=None,
+        cwd="/repo",
+        harness="pi",
+        model=engine.ModelRef(harness="pi", model="m"),
+        created_at="2026-11-01T09:00:00Z",
+        updated_at=updated_at,
+        status="idle",
+        archived=False,
+        pinned=False,
+    )
+
+
+@pytest.mark.parametrize(
+    ("engine_updated_at", "listed_updated_at"),
+    [
+        ("2026-11-01T10:00:00Z", "2026-11-02T08:00:00.000Z"),
+        ("2026-11-03T10:00:00Z", "2026-11-03T10:00:00Z"),
+    ],
+)
+def test_a_continuable_import_is_listed_at_the_later_of_engine_and_original_file(
+    tmp_path, engine_updated_at, listed_updated_at
+):
+    original = tmp_path / "2026-11-01_abc.jsonl"
+    entries = [
+        {"type": "session", "version": 3, "id": "abc", "cwd": "/repo", "timestamp": "2026-11-01T09:00:00Z"},
+        {"type": "message", "id": "e1", "timestamp": "2026-11-02T08:00:00.000Z"},
+    ]
+    original.write_text("".join(json.dumps(entry) + "\n" for entry in entries))
+
+    listed = with_imported(_engine_summary(engine_updated_at), _continued(original))
+
+    assert listed.updated_at == listed_updated_at
 
 
 def test_the_record_disappears_with_the_threads_ownership(postgres_pool, owners):

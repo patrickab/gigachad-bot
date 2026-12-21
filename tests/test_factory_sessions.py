@@ -1,7 +1,11 @@
-"""Factory agent sessions: the sweep imports each quiet new one once, hidden from lists, owned like the earlier ones."""
+"""The session sweep: each quiet new factory session once, hidden from lists; each quiet new terminal session once, listed.
+
+Also the resync of imports whose original file got quiet new entries, against a stubbed engine.
+"""
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import time
@@ -11,6 +15,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from lib import engine, factory_sessions
+from lib.thread_imports import ImportedThread, ThreadImports
 from lib.thread_owners import ThreadOwners
 from tests.conftest import create_user
 
@@ -20,9 +25,12 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.usefixtures("clean_database")
 
 
-def _session(path: Path, session_id: str, cwd: Path, *, quiet: bool = True) -> Path:
+def _session(path: Path, session_id: str, cwd: Path, *, quiet: bool = True, imported_from: str | None = None) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"type": "session", "version": 3, "id": session_id, "cwd": str(cwd)}) + "\n")
+    header = {"type": "session", "version": 3, "id": session_id, "cwd": str(cwd), "timestamp": "2026-12-20T10:00:00Z"}
+    if imported_from:
+        header["importedFrom"] = imported_from
+    path.write_text(json.dumps(header) + "\n")
     if quiet:
         old = time.time() - factory_sessions.QUIET_SECONDS - 60
         os.utime(path, (old, old))
@@ -41,9 +49,44 @@ def imported(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     async def items(thread_id: str) -> list:
         return []
 
+    async def get_thread(thread_id: str) -> SimpleNamespace:
+        return SimpleNamespace(thread_id=thread_id, status="idle")
+
+    async def resync_thread(thread_id: str) -> int:
+        return 0
+
     monkeypatch.setattr(engine, "import_session", import_session)
     monkeypatch.setattr(engine, "items", items)
+    monkeypatch.setattr(engine, "get_thread", get_thread)
+    monkeypatch.setattr(engine, "resync_thread", resync_thread)
     return files
+
+
+class _EngineCopy:
+    """Fakes the engine's resync: records each call, answers `appended` or raises `refusal`, then lists `items`."""
+
+    def __init__(self) -> None:
+        self.resynced: list[str] = []
+        self.appended = 0
+        self.refusal: Exception | None = None
+        self.items: list[dict] = []
+
+    async def resync_thread(self, thread_id: str) -> int:
+        self.resynced.append(thread_id)
+        if self.refusal is not None:
+            raise self.refusal
+        return self.appended
+
+    async def list_items(self, thread_id: str) -> list[dict]:
+        return self.items
+
+
+@pytest.fixture
+def engine_copy(monkeypatch: pytest.MonkeyPatch, imported: list[str]) -> _EngineCopy:
+    copy = _EngineCopy()
+    monkeypatch.setattr(engine, "resync_thread", copy.resync_thread)
+    monkeypatch.setattr(engine, "items", copy.list_items)
+    return copy
 
 
 async def test_a_quiet_new_session_is_imported_once_and_hidden(postgres_pool, tmp_path, imported) -> None:
@@ -83,8 +126,163 @@ async def test_a_session_outside_the_registry_gets_its_role_from_its_path(postgr
     assert role == "scout"
 
 
+def _factory_owner(postgres_pool) -> ThreadOwners:
+    owners = ThreadOwners(postgres_pool, create_user(postgres_pool))
+    owners.mark_factory_session("earlier", "/old/session.jsonl", "coder", "task", "t0")
+    return owners
+
+
+async def test_a_quiet_terminal_session_is_imported_once_as_a_listed_thread(postgres_pool, tmp_path, imported) -> None:
+    owners = _factory_owner(postgres_pool)
+    terminal = tmp_path / "sessions" / "--home-repo--"
+    done = _session(terminal / "2026-12-20T10-00-00-000Z_t1.jsonl", "t1", tmp_path)
+    _session(terminal / "2026-12-20T11-00-00-000Z_t2.jsonl", "t2", tmp_path, quiet=False)
+
+    first = await factory_sessions.sweep(postgres_pool, tmp_path)
+    again = await factory_sessions.sweep(postgres_pool, tmp_path)
+
+    assert (first, again) == (1, 0)
+    assert imported == [str(done)]
+    assert owners.listed() == ["thread-1"]
+    assert ThreadImports(postgres_pool).by_path(done).thread_id == "thread-1"
+
+
+async def test_the_single_user_owns_terminal_sessions_without_any_earlier_import(postgres_pool, tmp_path, imported) -> None:
+    owners = ThreadOwners(postgres_pool, create_user(postgres_pool))
+    done = _session(tmp_path / "sessions" / "--home-repo--" / "2026-12-20T10-00-00-000Z_t1.jsonl", "t1", tmp_path)
+
+    assert await factory_sessions.sweep(postgres_pool, tmp_path) == 1
+    assert imported == [str(done)]
+    assert owners.listed() == ["thread-1"]
+
+
+@pytest.mark.parametrize("user_count", [0, 2])
+async def test_without_a_single_user_the_sweep_warns_and_imports_nothing(
+    postgres_pool, tmp_path, imported, caplog, user_count
+) -> None:
+    for _ in range(user_count):
+        create_user(postgres_pool)
+    _session(tmp_path / "sessions" / "--home-repo--" / "2026-12-20T10-00-00-000Z_t1.jsonl", "t1", tmp_path)
+
+    with caplog.at_level("WARNING", logger=factory_sessions.log.name):
+        assert await factory_sessions.sweep(postgres_pool, tmp_path) == 0
+
+    assert imported == []
+    sweep_records = [record for record in caplog.records if record.name == factory_sessions.log.name]
+    assert [record.levelname for record in sweep_records] == ["WARNING"]
+
+
+async def test_sessions_that_are_threads_already_are_not_imported_as_listed_threads(
+    postgres_pool, tmp_path, imported
+) -> None:
+    owners = _factory_owner(postgres_pool)
+    terminal = tmp_path / "sessions" / "--home-repo--"
+    clicked = _session(terminal / "2026-12-20T10-00-00-000Z_t1.jsonl", "t1", tmp_path)
+    owners.register("clicked")
+    ThreadImports(postgres_pool).record(ImportedThread("clicked", "pi", clicked, True, None))
+    _session(terminal / "2026-12-20T10-00-00-000Z_t2.jsonl", "t2", tmp_path, imported_from="/elsewhere/t2.jsonl")
+    factory = _session(tmp_path / "factory" / "sessions" / "repo" / "2026-12-20T10-00-00-000Z_f1.jsonl", "f1", tmp_path)
+
+    assert await factory_sessions.sweep(postgres_pool, tmp_path) == 1
+    assert imported == [str(factory)]
+    assert owners.listed() == ["clicked"]
+
+
+def _append_entry(path: Path, timestamp: str, *, quiet: bool) -> None:
+    with path.open("a") as file:
+        file.write(json.dumps({"type": "message", "id": timestamp, "timestamp": timestamp}) + "\n")
+    modified = time.time() - factory_sessions.QUIET_SECONDS - 60 if quiet else time.time()
+    os.utime(path, (modified, modified))
+
+
+async def test_an_import_whose_original_file_got_quiet_new_entries_is_announced_once(
+    postgres_pool, tmp_path, imported
+) -> None:
+    owners = _factory_owner(postgres_pool)
+    original = _session(tmp_path / "elsewhere" / "2026-12-20T10-00-00-000Z_t1.jsonl", "t1", tmp_path)
+    owners.register("followed")
+    ThreadImports(postgres_pool).record(ImportedThread("followed", "pi", original, True, None))
+    announced: list[str] = []
+
+    async def sweep() -> list[str]:
+        announced.clear()
+        await factory_sessions.sweep(postgres_pool, tmp_path, lambda user_id, thread_id: announced.append(thread_id))
+        return list(announced)
+
+    first_sight = await sweep()
+    unchanged = await sweep()
+    _append_entry(original, "2026-12-21T10:00:00Z", quiet=False)
+    still_written = await sweep()
+    _append_entry(original, "2026-12-21T10:05:00Z", quiet=True)
+    quiet_with_new_entries = await sweep()
+    seen_already = await sweep()
+
+    assert (first_sight, unchanged, still_written) == ([], [], [])
+    assert quiet_with_new_entries == ["followed"]
+    assert seen_already == []
+
+
+def _followed_import(postgres_pool, tmp_path) -> Path:
+    """A listed import whose engine copy holds its original file's one entry."""
+    owners = _factory_owner(postgres_pool)
+    original = _session(tmp_path / "elsewhere" / "2026-12-20T10-00-00-000Z_t1.jsonl", "t1", tmp_path)
+    _append_entry(original, "2026-12-21T10:00:00Z", quiet=True)
+    owners.register("followed")
+    synced = ImportedThread("followed", "pi", original, True, "item-1", synced_last_entry="2026-12-21T10:00:00Z")
+    ThreadImports(postgres_pool).record(synced)
+    return original
+
+
+async def test_an_import_whose_original_got_quiet_new_entries_is_resynced_once(
+    postgres_pool, tmp_path, engine_copy
+) -> None:
+    original = _followed_import(postgres_pool, tmp_path)
+    _append_entry(original, "2026-12-21T11:00:00Z", quiet=True)
+    engine_copy.appended = 1
+    engine_copy.items = [{"id": "item-1"}, {"id": "item-2"}]
+
+    await factory_sessions.sweep(postgres_pool, tmp_path)
+    await factory_sessions.sweep(postgres_pool, tmp_path)
+
+    assert engine_copy.resynced == ["followed"]
+    record = ThreadImports(postgres_pool).by_thread("followed")
+    assert (record.history_end_item_id, record.synced_last_entry) == ("item-2", "2026-12-21T11:00:00Z")
+
+
+async def test_a_conflict_refusal_only_advances_the_marker_and_is_not_retried(
+    postgres_pool, tmp_path, engine_copy
+) -> None:
+    original = _followed_import(postgres_pool, tmp_path)
+    _append_entry(original, "2026-12-21T11:00:00Z", quiet=True)
+    engine_copy.refusal = engine.EngineRejected(409, "thread diverged", "conflict")
+    before = ThreadImports(postgres_pool).by_thread("followed")
+
+    await factory_sessions.sweep(postgres_pool, tmp_path)
+    await factory_sessions.sweep(postgres_pool, tmp_path)
+
+    assert engine_copy.resynced == ["followed"]
+    after = ThreadImports(postgres_pool).by_thread("followed")
+    assert after == dataclasses.replace(before, synced_last_entry="2026-12-21T11:00:00Z")
+
+
+async def test_an_import_whose_original_has_no_new_entries_is_not_resynced(
+    postgres_pool, tmp_path, imported, engine_copy
+) -> None:
+    _followed_import(postgres_pool, tmp_path)
+    terminal = _session(tmp_path / "sessions" / "--home-repo--" / "2026-12-20T10-00-00-000Z_t2.jsonl", "t2", tmp_path)
+    _append_entry(terminal, "2026-12-21T09:00:00Z", quiet=True)
+
+    await factory_sessions.sweep(postgres_pool, tmp_path)  # imports the terminal session
+    await factory_sessions.sweep(postgres_pool, tmp_path)
+
+    assert imported == [str(terminal)]
+    assert engine_copy.resynced == []
+
+
 async def test_nothing_is_imported_before_any_factory_thread_has_an_owner(postgres_pool, tmp_path, imported) -> None:
     _session(tmp_path / "factory" / "sessions" / "repo" / "2026-12-20T10-00-00-000Z_s1.jsonl", "s1", tmp_path)
+
+    _session(tmp_path / "sessions" / "--home-repo--" / "2026-12-20T10-00-00-000Z_t1.jsonl", "t1", tmp_path)
 
     assert await factory_sessions.sweep(postgres_pool, tmp_path) == 0
     assert imported == []

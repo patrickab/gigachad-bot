@@ -7,16 +7,26 @@
 - Read-only imports (the engine refused the file) exist only here: `read_only_summary` builds their summary and
   `read_history` the pre-import items of every import, both from the original file through `lib.pi_session_files`
 - Original files are only read; a file that is gone yields None, never an error
+- Following the terminal (contract terminal-session-import): a continuable import's summary takes the original file's
+  last entry time when it is later than the engine's, so the thread moves up after terminal turns
+- Resync (contract engine-resync): `synced_last_entry` is the original's last entry time the engine copy holds, set at
+  import. `resync_engine_copy` (run by the sweep in `lib.factory_sessions`) appends the terminal turns to the engine
+  copy, so continuing in the app resumes Pi with them; it then moves `history_end_item_id` to the engine's last item,
+  since `read_history` shows those turns from the original already. A conflict refusal (running, or continued in the
+  app) only advances the marker, so the thread is not retried until its file changes again
 - `import_session_file` is the one on-demand import (Pi tab and workbench): idempotent by path, serialised per file in
   this process; an OMP file goes to the engine as its Pi translation under
   `${XDG_STATE_HOME:-~/.local/state}/gigachad-bot/imports/omp/`, the record keeps the original path
-- Used by `backend.routes.threads` and `backend.routes.workbench`
+- `importable_sessions` is the one never-both rule: the `/importable` list and the terminal-session sweep
+  (`lib.factory_sessions`) both take the files it answers, so a session shows either as a file or as its thread
+- Used by `backend.routes.threads`, `backend.routes.workbench` and `lib.factory_sessions`
 """
 
 from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+from datetime import UTC, datetime
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -41,7 +51,7 @@ _importing: KeyedLocks[Path] = KeyedLocks()
 READ_ONLY_HARNESS = "pi"
 # The model id of a file with no `model_change` entry
 UNKNOWN_MODEL = ""
-_COLUMNS = "thread_id, source, path, continuable, history_end_item_id, archived"
+_COLUMNS = "thread_id, source, path, continuable, history_end_item_id, archived, synced_last_entry"
 
 
 class DuplicateImport(ValueError):
@@ -50,7 +60,10 @@ class DuplicateImport(ValueError):
 
 @dataclass(frozen=True)
 class ImportedThread:
-    """One import; `archived` is the read-only thread's own state (continuable threads archive in the engine)."""
+    """One import; `archived` is the read-only thread's own state (continuable threads archive in the engine).
+
+    `synced_last_entry` is the original file's last entry time the engine copy holds; None when not known.
+    """
 
     thread_id: str
     source: SessionSource
@@ -58,6 +71,7 @@ class ImportedThread:
     continuable: bool
     history_end_item_id: str | None
     archived: bool = False
+    synced_last_entry: str | None = None
 
     @property
     def is_read_only(self) -> bool:
@@ -86,7 +100,7 @@ class ThreadImports:
         try:
             with self._pool.connection() as connection:
                 connection.execute(
-                    f"INSERT INTO imported_threads ({_COLUMNS}) VALUES (%s, %s, %s, %s, %s, %s)",
+                    f"INSERT INTO imported_threads ({_COLUMNS}) VALUES (%s, %s, %s, %s, %s, %s, %s)",
                     (
                         imported.thread_id,
                         imported.source,
@@ -94,6 +108,7 @@ class ThreadImports:
                         imported.continuable,
                         imported.history_end_item_id,
                         imported.archived,
+                        imported.synced_last_entry,
                     ),
                 )
         except errors.UniqueViolation as exc:
@@ -123,6 +138,14 @@ class ThreadImports:
         with self._pool.connection() as connection:
             connection.execute("UPDATE imported_threads SET archived = %s WHERE thread_id = %s", (archived, thread_id))
 
+    def set_synced(self, thread_id: str, synced_last_entry: str | None, history_end_item_id: str | None) -> None:
+        """How far the continuable import's engine copy follows its original, and where its projected history ends."""
+        with self._pool.connection() as connection:
+            connection.execute(
+                "UPDATE imported_threads SET synced_last_entry = %s, history_end_item_id = %s WHERE thread_id = %s",
+                (synced_last_entry, history_end_item_id, thread_id),
+            )
+
     def _one(self, condition: str, value: str) -> ImportedThread | None:
         with self._pool.connection() as connection:
             row = connection.execute(f"SELECT {_COLUMNS} FROM imported_threads WHERE {condition}", (value,)).fetchone()
@@ -130,8 +153,29 @@ class ThreadImports:
 
 
 def _imported_thread(row: tuple) -> ImportedThread:
-    thread_id, source, path, continuable, history_end_item_id, archived = row
-    return ImportedThread(thread_id, source, Path(path), continuable, history_end_item_id, archived)
+    thread_id, source, path, continuable, history_end_item_id, archived, synced_last_entry = row
+    return ImportedThread(thread_id, source, Path(path), continuable, history_end_item_id, archived, synced_last_entry)
+
+
+def importable_sessions(
+    roots: Iterable[Path], imports: ThreadImports, owners: ThreadOwners
+) -> list[pi_session_files.SessionListing]:
+    """The session files under *roots* that are no thread yet, newest first: a session shows as its file or its thread.
+
+    Left out: files an import records (their thread shows), files whose id is a thread's, and the engine's own files
+    (`pi_session_files.is_engine_file`). An engine file outlives its thread and may belong to another backend's user,
+    so neither the import record nor the owner list catches every one; importing one would copy a thread.
+    """
+    roots = tuple(roots)
+    recorded_paths = imports.recorded_paths()
+    thread_ids = owners.registered()
+    return [
+        listing
+        for listing in pi_session_files.list_sessions(roots)
+        if listing.path not in recorded_paths
+        and listing.header.session_id not in thread_ids
+        and not pi_session_files.is_engine_file(listing, roots)
+    ]
 
 
 async def import_session_file(
@@ -183,17 +227,44 @@ async def _continuable_import(session_file: Path, header: SessionHeader | None, 
     source: SessionSource = "pi" if header is None else header.source
     is_omp = source == "omp"
     pi_file = await asyncio.to_thread(_translated_omp_file, session_file) if is_omp else session_file
+    # Read before the engine copies the file: an entry written meanwhile then reads as not synced yet.
+    synced_last_entry = await asyncio.to_thread(last_entry_time, session_file)
     thread = await engine.import_session(pi_file)
     await asyncio.to_thread(owners.register, thread.thread_id)
-    projected_history = await engine.items(thread.thread_id)
-    history_end_item_id = projected_history[-1].get("id") if projected_history else None
     return ImportedThread(
         thread_id=thread.thread_id,
         source=source,
         path=session_file,
         continuable=True,
-        history_end_item_id=history_end_item_id if isinstance(history_end_item_id, str) else None,
+        history_end_item_id=await _last_item_id(thread.thread_id),
+        synced_last_entry=synced_last_entry,
     )
+
+
+async def _last_item_id(thread_id: str) -> str | None:
+    items = await engine.items(thread_id)
+    last_item_id = items[-1].get("id") if items else None
+    return last_item_id if isinstance(last_item_id, str) else None
+
+
+async def resync_engine_copy(imported: ImportedThread, imports: ThreadImports) -> int:
+    """Append the original file's new entries to the continuable import's engine copy; the number appended.
+
+    - Success records the file's last entry time as synced and, when entries were appended, the engine's last item as
+      the history end
+    - A `conflict` refusal (running, or continued in the app) records only the last entry time, then escapes
+    """
+    # Read before the call: an entry written meanwhile then reads as not synced yet.
+    last_entry = await asyncio.to_thread(last_entry_time, imported.path)
+    try:
+        appended = await engine.resync_thread(imported.thread_id)
+    except engine.EngineRejected as exc:
+        if exc.code == "conflict":
+            await asyncio.to_thread(imports.set_synced, imported.thread_id, last_entry, imported.history_end_item_id)
+        raise
+    history_end_item_id = await _last_item_id(imported.thread_id) if appended else imported.history_end_item_id
+    await asyncio.to_thread(imports.set_synced, imported.thread_id, last_entry, history_end_item_id)
+    return appended
 
 
 async def _first_recorded(imported: ImportedThread, owners: ThreadOwners, imports: ThreadImports) -> ImportedThread:
@@ -227,10 +298,47 @@ def _translated_omp_file(session_file: Path) -> Path:
 
 
 def with_imported(summary: engine.ThreadSummary, imported: ImportedThread | None) -> engine.ThreadSummary:
-    """The summary carrying where its thread was imported from, unchanged for a thread that was not imported."""
+    """The summary carrying where its thread was imported from, unchanged for a thread that was not imported.
+
+    A continuable import's `updated_at` is the later of the engine's and its original file's last entry time.
+    """
     if imported is None:
         return summary
-    return summary.model_copy(update={"imported": imported.imported_from()})
+    update: dict[str, object] = {"imported": imported.imported_from()}
+    original_updated_at = last_entry_time(imported.path) if imported.continuable else None
+    if original_updated_at is not None and _is_later(original_updated_at, summary.updated_at):
+        update["updated_at"] = original_updated_at
+    return summary.model_copy(update=update)
+
+
+# Path -> its (size, mtime_ns) and last entry time: an original file is parsed again only after it changed.
+_last_entry_times: dict[Path, tuple[tuple[int, int], str | None]] = {}
+
+
+def last_entry_time(path: Path) -> str | None:
+    """The original file's last entry timestamp; None when the file is gone or no entry has one."""
+    try:
+        stat = path.stat()
+        stamp = (stat.st_size, stat.st_mtime_ns)
+        cached = _last_entry_times.get(path)
+        if cached is None or cached[0] != stamp:
+            cached = _last_entry_times[path] = (stamp, pi_session_files.read_session_facts(path).updated_at)
+    except OSError:
+        return None
+    return cached[1]
+
+
+def _is_later(file_timestamp: str, engine_timestamp: str) -> bool:
+    """Whether the file's timestamp is after the engine's; a file timestamp that does not parse never is."""
+    try:
+        file_time = _aware(datetime.fromisoformat(file_timestamp))
+    except ValueError:
+        return False
+    return file_time > _aware(datetime.fromisoformat(engine_timestamp))
+
+
+def _aware(moment: datetime) -> datetime:
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
 
 
 def read_only_summary(imported: ImportedThread) -> engine.ThreadSummary | None:

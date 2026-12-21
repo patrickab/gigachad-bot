@@ -81,6 +81,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchPromptRaw: async () => ({ content: "old" }),
   // The Pi session lists answer at once
   fetchThreads: async () => [],
+  fetchImportableSessions: async () => [],
   fetchPiRepositories: async () => [],
 }))
 // Only the chat histories load, which a save reads again.
