@@ -201,17 +201,25 @@ fn open_dev_window(
     Ok(())
 }
 
-fn grant_remote_page(app: &AppHandle, server_origin: &str) -> tauri::Result<()> {
+/// The URL pattern the grant is limited to: exactly the server's origin.
+fn remote_grant_pattern(server_origin: &str) -> String {
+    server_origin.to_string()
+}
+
+fn remote_page_capability(server_origin: &str) -> CapabilityBuilder {
     let capability = CapabilityBuilder::new(REMOTE_GRANT_IDENTIFIER)
         .local(false)
-        .remote(server_origin.to_string())
+        .remote(remote_grant_pattern(server_origin))
         .window(MAIN_WINDOW_LABEL);
-    let capability = REMOTE_PAGE_PERMISSIONS
+    REMOTE_PAGE_PERMISSIONS
         .iter()
         .fold(capability, |capability, permission| {
             capability.permission(*permission)
-        });
-    app.add_capability(capability)
+        })
+}
+
+fn grant_remote_page(app: &AppHandle, server_origin: &str) -> tauri::Result<()> {
+    app.add_capability(remote_page_capability(server_origin))
 }
 
 fn dev_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
@@ -438,7 +446,9 @@ mod tests {
 
     #[test]
     fn the_remote_grant_matches_exactly_the_origin() {
-        let pattern: UrlPattern = "https://host.example:9443".parse().unwrap();
+        let pattern: UrlPattern = remote_grant_pattern("https://host.example:9443")
+            .parse()
+            .unwrap();
         assert!(pattern.test(&Url::parse("https://host.example:9443/m/chat?x=1").unwrap()));
         assert!(!pattern.test(&Url::parse("https://host.example/").unwrap()));
         assert!(!pattern.test(&Url::parse("https://other.example:9443/").unwrap()));

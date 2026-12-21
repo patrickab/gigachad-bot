@@ -3,7 +3,7 @@
 // - The prerender knows no platform, so it renders the app; the prompt decision happens on the client
 // - Hydrating the app would run its effects, and with them backend requests, before the switch to the prompt: the app
 //   sits in a boundary that suspends while no address is chosen, so its server HTML stays dehydrated until replaced
-// - The answer never changes while a page lives: choosing an address reloads the app (`@/lib/platform`)
+// - The answer never changes while a page lives: choosing an address restarts the app (`desktop_settings_set`, `@/lib/platform`)
 // - `next dev` loads `AppEntry.dev.tsx` in this file's place (`next.config.mjs`); it renders this entry in the browser
 //   only
 "use client"
