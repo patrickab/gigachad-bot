@@ -49,6 +49,7 @@ import {
 import { translateDefinition, type ThreadDefinitions } from "./agentDefinition";
 import { translatingWireErrors, unsupported } from "./errors";
 import { toSessionSummary } from "./mapping";
+import { sessionSummary } from "./sessionListing";
 import type { HarnessCapabilities, UnprovenCapabilitiesByHarness } from "./turnControl";
 import type { Wire } from "./wire";
 import type { T3Project, T3ThreadProjection } from "./wireTypes";
@@ -137,10 +138,7 @@ export async function resyncNative(
   id: SessionId,
   capabilitiesOf: HarnessCapabilities,
 ): Promise<ResyncResult> {
-  const projection = await translatingWireErrors(
-    wire.call<T3ThreadProjection>("orchestration.getThreadProjection", { threadId: id, fields: ["runs"] }),
-  );
-  const session = toSessionSummary(projection);
+  const session = await sessionSummary(wire, id);
   if (!capabilitiesOf(session.harness).has("resyncSessions")) throw unsupported("resyncSessions");
   if (session.status === "running") throw conflict("running", `Session ${id} is running a turn`);
 
@@ -204,7 +202,7 @@ async function appendNativeEntries(
   );
   if (response.ok) return;
   const errorTag = await response.json().then(
-    (refusal: { error?: unknown }) => String(refusal.error),
+    (refusal: { error?: unknown } | null) => String(refusal?.error),
     () => "no JSON body",
   );
   const refusal = NATIVE_ENTRIES_REFUSALS[errorTag]?.(id);

@@ -110,7 +110,7 @@ export async function pin(wire: Wire, id: SessionId, pinned: boolean): Promise<v
 }
 
 /** The summary `getSession` answers; rejects `not_found` for an unknown thread. */
-async function sessionSummary(wire: Wire, id: string): Promise<SessionSummary> {
+export async function sessionSummary(wire: Wire, id: string): Promise<SessionSummary> {
   const projection = await translatingWireErrors(
     wire.call<T3ThreadProjection>("orchestration.getThreadProjection", { threadId: id, fields: ["runs"] }),
   );

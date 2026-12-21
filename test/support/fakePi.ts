@@ -511,22 +511,24 @@ function conversationIn(path: string): string[] {
   if (!existsSync(path)) return [];
   const lines = readFileSync(path, "utf8").split("\n").filter((line) => line.trim() !== "");
   type Entry = { type?: string; message?: { role?: string; content?: PiMessageContent } };
-  const entries = lines.map((line) => JSON.parse(line) as Entry);
+  const entries = lines.flatMap((line) => {
+    try {
+      return [JSON.parse(line) as Entry];
+    } catch {
+      return []; // a line cut off mid-write, which Pi skips
+    }
+  });
   return entries.flatMap((entry) => {
     const isConversationMessage = entry.message?.role === "user" || entry.message?.role === "assistant";
     if (entry.type !== "message" || !isConversationMessage) return [];
-    return conversationTextsOf([textOf(entry.message?.content ?? "")]);
+    const text = textOf(entry.message?.content ?? "");
+    return text === "" ? [] : [text]; // Pi keeps no message without text
   });
 }
 
 function textOf(content: PiMessageContent): string {
   if (typeof content === "string") return content;
   return content.map((part) => (part.type === "text" ? (part.text ?? "") : "")).join("");
-}
-
-/** The texts that count as conversation messages: Pi keeps no message without text. */
-function conversationTextsOf(texts: string[]): string[] {
-  return texts.filter((text) => text !== "");
 }
 
 /** Joins directives (and any plain text) into one prompt. */
@@ -1027,7 +1029,7 @@ function runFakePi(argv: string[]): void {
     const conversationBefore = [...session.conversation];
     const recordTurn = (answer: string) => {
       appendPlayedTurn(session.sessionFile, { user: promptText, assistant: answer });
-      session.conversation.push(...conversationTextsOf([promptText, answer]));
+      session.conversation.push(...[promptText, answer].filter((text) => text !== ""));
     };
     const player = new TurnPlayer(
       emitWhileRunning,
