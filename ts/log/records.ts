@@ -6,8 +6,9 @@
  * narrowed by field values, and add and edit answer one line `<op> <id> seq <n>`. A Log given a `Fold` keeps the
  * folded state of its actions in `<base>.fold`, written under the append's lock; it is only a cache of the log, and
  * `folded()` rebuilds it whenever it is missing, stale or of another version.
- * Reading is strict: every line ending in a newline must be a JSON object, else the read throws `corrupt` naming the
- * file and line. Only the unterminated last line is ignored: an append writes its lines, each ending in "\n", in one
+ * Reading is strict: every non-blank line ending in a newline must be an action (a JSON object with seq number, at and
+ * by strings and a known op; id, based_on_seq, data and reason typed when present), else the read throws `corrupt`
+ * naming the file and its 1-based line number; blank committed lines are skipped. Only the unterminated last line is ignored: an append writes its lines, each ending in "\n", in one
  * `appendFile` under the lock, so a crash or full disk can tear only that tail, and a lock-free reader may see an append
  * in progress there. The next append, holding the lock, truncates a torn tail before writing.
  * Consumes `ts/lock.ts` (`withLock`) and `ts/util.ts` (`jsonLines`, `ifMissing`, `writeAtomic`, `MemoryStoreError`).
@@ -597,11 +598,11 @@ const foldActions = <S>(fold: Pick<Fold<S>, "initial" | "step">, actions: Action
 
 const lastSeq = (actions: Action[]): number => actions.at(-1)?.seq ?? 0;
 
-/** The seq of the last committed line, parsing only that line; throws `corrupt` when it is malformed. */
+/** The seq of the last non-blank committed line, parsing only that line; throws `corrupt` when it is no action. */
 function lastLineSeq(file: string, fileText: string): number {
   const fileLines = committedLines(fileText);
-  const lastLine = fileLines.at(-1);
-  return lastLine === undefined ? 0 : parseAction(file, lastLine, fileLines.length).seq;
+  const lastIndex = fileLines.findLastIndex((fileLine) => !isBlank(fileLine));
+  return lastIndex === -1 ? 0 : parseAction(file, fileLines[lastIndex], lastIndex + 1).seq;
 }
 
 /** The lines of `fileText` that end in a newline; the unterminated tail is an append in progress or torn. */
@@ -609,15 +610,35 @@ function committedLines(fileText: string): string[] {
   return fileText.split("\n").slice(0, -1);
 }
 
-/** The actions of a log's text; a committed line that is not a JSON object throws `corrupt` naming file and line. */
+const isBlank = (fileLine: string): boolean => fileLine === "";
+
+/** The actions of a log's text; blank committed lines are skipped, any other that is no action throws `corrupt`. */
 function parseActions(file: string, fileText: string): Action[] {
-  return committedLines(fileText).map((fileLine, index) => parseAction(file, fileLine, index + 1));
+  return committedLines(fileText).flatMap((fileLine, index) => (isBlank(fileLine) ? [] : [parseAction(file, fileLine, index + 1)]));
 }
 
+/** `lineNumber` is the line's 1-based number in the file, blank lines counted. */
 function parseAction(file: string, fileLine: string, lineNumber: number): Action {
-  const [action] = jsonLines<Action>(fileLine);
-  if (!action) throw new MemoryStoreError("corrupt", `log ${file} line ${lineNumber} is not a JSON object`);
-  return action;
+  const [value] = jsonLines<Record<string, unknown>>(fileLine);
+  if (!value || !isAction(value)) {
+    throw new MemoryStoreError("corrupt", `log ${file} line ${lineNumber} is no action; expected a JSON object with seq, at, by and op`);
+  }
+  return value;
+}
+
+const OPS: ReadonlySet<string> = new Set<Op>(["add", "edit", "remove", "purge", "event"]);
+
+const isJsonObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** True for the shape of `Action`: seq, at, by and a known op always; id, based_on_seq, data and reason typed when present. */
+function isAction(value: Record<string, unknown>): value is Action {
+  const hasRequiredFields = typeof value.seq === "number" && typeof value.at === "string" && typeof value.by === "string" && OPS.has(value.op as string);
+  const hasValidOptionalFields =
+    (value.id === undefined || typeof value.id === "string") &&
+    (value.based_on_seq === undefined || typeof value.based_on_seq === "number") &&
+    (value.data === undefined || isJsonObject(value.data)) &&
+    (value.reason === undefined || typeof value.reason === "string");
+  return hasRequiredFields && hasValidOptionalFields;
 }
 
 /** The live items after applying `actions` in order. */

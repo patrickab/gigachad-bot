@@ -106,6 +106,73 @@ test("a malformed committed line fails the read with the file and its line numbe
   await expect(log.add({ title: "c", size: 1 }, "user")).rejects.toMatchObject(corrupt);
 });
 
+const validAction = { seq: 1, at: "t", by: "u", op: "add", id: "idea-1", data: { title: "a", size: 1 } };
+const withoutKey = (key: keyof typeof validAction): string => JSON.stringify(Object.fromEntries(Object.entries(validAction).filter(([name]) => name !== key)));
+const withValue = (key: string, value: unknown): string => JSON.stringify({ ...validAction, [key]: value });
+
+const linesThatAreNoAction: [string, string][] = [
+  ["broken JSON", "{broken"],
+  ["a JSON array", "[1,2]"],
+  ["a JSON scalar", "42"],
+  ["an object without seq", withoutKey("seq")],
+  ["an object without at", withoutKey("at")],
+  ["an object without by", withoutKey("by")],
+  ["an unknown op", withValue("op", "rename")],
+  ["an id that is no string", withValue("id", 1)],
+  ["a based_on_seq that is no number", withValue("based_on_seq", "1")],
+  ["data that is no object", withValue("data", ["a"])],
+  ["a reason that is no string", withValue("reason", 3)],
+];
+
+const everyRead = (log: Log<typeof idea.fields>): [string, () => Promise<unknown>][] => [
+  ["state", () => log.state()],
+  ["get", () => log.get("idea-1")],
+  ["query", () => log.query(() => true)],
+  ["since", () => log.since(0)],
+  ["lastSeq", () => log.lastSeq()],
+  ["appendWith", () => log.appendWith(() => null, "user")],
+  ["add", () => log.add({ title: "c", size: 1 }, "user")],
+];
+
+test.each(linesThatAreNoAction)("%s on a committed line fails every read with the file and its line number", async (_, noAction) => {
+  const fileText = `${JSON.stringify(validAction)}\n\n${noAction}\n${withValue("seq", 2)}\n`;
+  await writeFile(file, fileText);
+  const corrupt = { code: "corrupt", message: expect.stringContaining(`${file} line 3`) };
+  for (const [, read] of everyRead(newLog())) await expect(read()).rejects.toMatchObject(corrupt);
+  expect(await readFile(file, "utf8")).toBe(fileText);
+});
+
+test("every action shape reads and blank committed lines are skipped", async () => {
+  const actions = [
+    { seq: 1, at: "t", by: "u", op: "add", id: "idea-1", data: { title: "a", body: "", rank: 0, owner: "", note: "", size: 1 } },
+    { seq: 2, at: "t", by: "u", op: "edit", id: "idea-1", based_on_seq: 1, data: { body: "b" }, reason: "why" },
+    { seq: 3, at: "t", by: "u", op: "add", id: "idea-2", data: { title: "c", body: "", rank: 0, owner: "", note: "", size: 1 } },
+    { seq: 4, at: "t", by: "u", op: "remove", id: "idea-2" },
+    { seq: 5, at: "t", by: "u", op: "purge", id: "idea-3" },
+    { seq: 6, at: "t", by: "u", op: "event", data: { kind: "tick" } },
+  ];
+  await writeFile(file, `\n${actions.map((action) => JSON.stringify(action)).join("\n\n")}\n\n`);
+  const log = newLog();
+  expect(await log.since(0)).toEqual(actions as Action[]);
+  expect(await log.lastSeq()).toBe(6);
+  expect((await log.state()).map((item) => [item.id, item.body])).toEqual([["idea-1", "b"]]);
+});
+
+test("an unterminated malformed last line is ignored by every read", async () => {
+  await writeFile(file, `${JSON.stringify(validAction)}\n["torn`);
+  const log = newLog();
+  expect(await log.lastSeq()).toBe(1);
+  expect((await log.state()).map((item) => item.id)).toEqual(["idea-1"]);
+});
+
+test("a missing file reads as no actions", async () => {
+  const log = newLog();
+  expect(await log.since(0)).toEqual([]);
+  expect(await log.state()).toEqual([]);
+  expect(await log.lastSeq()).toBe(0);
+  expect(await Bun.file(file).exists()).toBe(false);
+});
+
 test("a torn last line is truncated by the next add, not kept inside the log", async () => {
   const log = newLog();
   await log.add({ title: "a", size: 1 }, "user");
