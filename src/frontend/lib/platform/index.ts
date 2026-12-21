@@ -4,7 +4,9 @@
 // - Desktop is chosen when Tauri injected its globals; during the static prerender (no `window`) it is the browser
 // - Importing it in the desktop app installs the external-link handler (`desktop.ts`)
 import { browserPlatform } from "./browser"
-import { createDesktopPlatform, tauriInternals } from "./desktop"
+import { createDesktopPlatform, tauriInternals, type DesktopMode } from "./desktop"
+
+export type { DesktopMode }
 
 export type PlatformKind = "browser" | "desktop"
 /** Features that need a desktop-class client; the backend's own checks (host access, Neovim installed) still apply on top. */
@@ -16,8 +18,12 @@ export interface Platform {
   hasFeature(feature: PlatformFeature): boolean
   /** The server origin the user chose (`https://host.tailnet.ts.net`, scheme + host [+ port], no path, no trailing slash); always null in the browser, null in the app before the first choice. Synchronous. */
   serverOrigin(): string | null
-  /** Desktop only (throws in the browser): store `origin` (normalized to the shape above) and reload the app, so every HTTP, SSE and WebSocket client reconnects to it. */
-  setServerOrigin(origin: string): void
+  /** Desktop only (rejects in the browser): store `origin` (normalized to the shape above) and restart the app, so every client reconnects to it. Settles only with a refusal, whose message says why. */
+  setServerOrigin(origin: string): Promise<void>
+  /** Desktop only (throws in the browser): `prod` shows the bundled app, `dev` loads the server origin's own frontend. */
+  mode(): DesktopMode
+  /** Desktop only (rejects in the browser): switch the mode and restart the app; `dev` needs a stored server origin. Settles only with a refusal. */
+  setMode(mode: DesktopMode): Promise<void>
   /** Open an http(s) URL outside the app: a new browser tab, or the system browser in the desktop app. */
   openExternal(url: string): Promise<void>
   /** Show a system notification. */

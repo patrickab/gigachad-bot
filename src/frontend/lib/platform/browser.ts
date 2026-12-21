@@ -28,8 +28,14 @@ export const browserPlatform: Platform = {
   kind: "browser",
   hasFeature: () => true,
   serverOrigin: () => null,
-  setServerOrigin: () => {
+  setServerOrigin: async () => {
     throw new Error("The browser talks to its own server: only the desktop app chooses a server origin")
+  },
+  mode: () => {
+    throw new Error("Only the desktop app has a prod or dev mode")
+  },
+  setMode: async () => {
+    throw new Error("Only the desktop app has a prod or dev mode")
   },
   openExternal: async (url) => {
     window.open(url, "_blank", "noopener,noreferrer")

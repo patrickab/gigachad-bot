@@ -1,4 +1,5 @@
-# Linux desktop shell of GigaChad Bot: one Tauri window over the frontend's static export (.docs/desktop.md).
+# Linux desktop shell of GigaChad Bot: one Tauri window over the frontend's static export or, in dev mode, a server's
+# live page (.docs/desktop.md).
 [package]
 name = "gigachad-bot-desktop"
 version = "0.1.0"
@@ -15,8 +16,11 @@ tauri-plugin-opener = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-updater = "2.14.1"
 serde = { version = "1.0.230", features = ["derive"] }
-# Not named in src/: tauri::generate_context! emits serde_json code once tauri.conf.json has a plugins block
 serde_json = "1.0.157"
+# The dev-mode probe; both crates and exactly these features already come with tauri-plugin-updater,
+# so they add nothing to Cargo.lock: keep them in step with the updater's
+reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "rustls-no-provider", "system-proxy"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 
 [profile.release]
 strip = true

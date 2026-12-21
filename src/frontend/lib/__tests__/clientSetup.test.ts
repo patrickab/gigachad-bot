@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-type TauriTestWindow = Window & { __TAURI_INTERNALS__?: unknown }
+type TauriTestWindow = Window & { __TAURI_INTERNALS__?: unknown; __GIGACHAD_DESKTOP__?: { mode: string; serverOrigin: string | null } }
 
 /** `getApiBase` as a fresh load of the config and platform modules resolves it now. */
 async function loadGetApiBase() {
@@ -17,25 +17,23 @@ function openBrowserPage(url: string) {
 afterEach(() => {
   // eslint-disable-next-line no-restricted-properties -- the test fakes the globals Tauri injects
   delete (window as TauriTestWindow).__TAURI_INTERNALS__
+  delete (window as TauriTestWindow).__GIGACHAD_DESKTOP__
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
 })
 
 describe("getApiBase in the desktop app", () => {
-  it("answers the stored server origin plus /api, and refuses before one is chosen", async () => {
-    const stored = new Map<string, string>()
-    vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value) } })
+  it("answers the injected server origin plus /api, and refuses before one is chosen", async () => {
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {}, removeItem: () => {} })
+    const desktopWindow = window as TauriTestWindow
     // eslint-disable-next-line no-restricted-properties -- the test fakes the globals Tauri injects
-    ;(window as TauriTestWindow).__TAURI_INTERNALS__ = { invoke: vi.fn(async () => undefined) }
+    desktopWindow.__TAURI_INTERNALS__ = { invoke: vi.fn(async () => undefined) }
+    desktopWindow.__GIGACHAD_DESKTOP__ = { mode: "prod", serverOrigin: null }
     const getApiBase = await loadGetApiBase()
 
     expect(() => getApiBase()).toThrow()
-    const { SERVER_ORIGIN_STORAGE_KEY } = await import("@/lib/platform/desktop")
-    stored.set(SERVER_ORIGIN_STORAGE_KEY, "https://host.tailnet.ts.net")
+    desktopWindow.__GIGACHAD_DESKTOP__ = { mode: "prod", serverOrigin: "https://host.tailnet.ts.net" }
     expect(getApiBase()).toBe("https://host.tailnet.ts.net/api")
-
-    stored.set(SERVER_ORIGIN_STORAGE_KEY, "https://`https")
-    expect(() => getApiBase()).toThrow()
   })
 })
 

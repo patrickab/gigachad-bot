@@ -1,13 +1,15 @@
-// The desktop app's server address (contract desktop-app): the first-start prompt shown instead of the app
-// (`app/_components/AppEntry.tsx`), and the settings row that changes it (`SettingsMenu.tsx`).
-// - Both store the address through `@/lib/platform`, which normalizes it and reloads the app, so every client
-//   reconnects; an address it refuses stays in the form with the reason
+// The desktop app's server address and mode (contracts desktop-app, desktop-mode): the first-start prompt shown instead
+// of the app (`app/_components/AppEntry.tsx`), and the settings rows that change them (`SettingsMenu.tsx`).
+// - All store through `@/lib/platform`, which restarts the app on success, so every client reconnects; a refused
+//   address or mode switch stays in the form with the reason
+// - The dev mode loads the server origin's own frontend, so it is unavailable while no server origin is stored
 // - The prompt renders before any backend request: nothing here may call the backend
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { Pencil, Server } from "lucide-react"
+import { Code2, Pencil, Server } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { Switch } from "@/components/ui/Switch"
 import { platform } from "@/lib/platform"
 import { cn } from "@/lib/utils"
 
@@ -15,22 +17,27 @@ const ADDRESS_EXAMPLE = "https://host.tailnet.ts.net"
 const INPUT_CLASS = "w-full rounded-md border border-divider bg-surface px-2 py-1 text-xs text-ink placeholder:text-ink-faint outline-none focus:border-divider-strong"
 const BUTTON_CLASS = "rounded-full border border-divider bg-surface-elevated px-3 py-1 text-xs font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink-muted disabled:opacity-40"
 
-/** Address input that stores what the user submits; the app reloads on success. */
+/** The reason a refused setting carries. */
+function refusalMessage(refusal: unknown): string {
+  return refusal instanceof Error ? refusal.message : String(refusal)
+}
+
+/** Address input that stores what the user submits; the app restarts on success. */
 function ServerAddressForm({ initialAddress, autoFocus }: { initialAddress: string; autoFocus?: boolean }) {
   const [address, setAddress] = useState(initialAddress)
   const [error, setError] = useState<string | null>(null)
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault()
     try {
-      platform.setServerOrigin(address)
+      await platform.setServerOrigin(address)
     } catch (refusal) {
-      setError(refusal instanceof Error ? refusal.message : String(refusal))
+      setError(refusalMessage(refusal))
     }
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2">
+    <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <input
           aria-label="Server address"
@@ -81,6 +88,35 @@ export function ServerAddressSetting({ rowClassName, labelClassName }: { rowClas
         </button>
       </div>
       {isEditing && <div className="pt-1 pb-1"><ServerAddressForm initialAddress={serverOrigin} autoFocus /></div>}
+    </div>
+  )
+}
+
+/** Settings row that shows whether the app runs the server's dev frontend and switches the mode; the app restarts. */
+export function DesktopModeSetting({ rowClassName, labelClassName }: { rowClassName: string; labelClassName: string }) {
+  const [error, setError] = useState<string | null>(null)
+  const isDevMode = platform.mode() === "dev"
+  const hasServerOrigin = platform.serverOrigin() !== null
+
+  const toggle = async () => {
+    setError(null)
+    try {
+      await platform.setMode(isDevMode ? "prod" : "dev")
+    } catch (refusal) {
+      setError(refusalMessage(refusal))
+    }
+  }
+
+  return (
+    <div>
+      <div className={rowClassName}>
+        <div className={labelClassName}>
+          <Code2 className="h-3.5 w-3.5" />
+          Dev mode
+        </div>
+        <Switch label="Dev mode" checked={isDevMode} disabled={!isDevMode && !hasServerOrigin} onToggle={() => void toggle()} />
+      </div>
+      <ErrorText>{error}</ErrorText>
     </div>
   )
 }
