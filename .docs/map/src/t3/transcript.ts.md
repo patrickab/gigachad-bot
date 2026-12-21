@@ -1,6 +1,22 @@
 # `src/t3/transcript.ts`
 
-A session's transcript on the t3 fork and the images it references.
+Reads a t3 session's stored transcript over HTTP, maps fork turn items to contract items, appends current status lines.
+
+The transcript is the whole `GET /api/orchestration/threads/:id/transcript` list (fork `projection.visibleTurnItems`, run-less items included) mapped through transcriptItems.ts; cursors are offsets into the mapped list.
+
+Consumes:
+- HTTP GET /api/orchestration/threads/:id/transcript with header x-t3-orchestration-protocol: 2
+- Wire `orchestration.getThreadProjection` fields [runs, providerSessions]
+
+Provides:
+- transcript(wire,id,opts) -> Page<TranscriptItem>
+- storedTranscript, mapStoredItems, mapStoredHistory
+- image(wire,id)
+
+Invariants:
+- Items are mapped in order, each with the items before it
+- Status lines are appended after stored items, so a cursor into them shifts when stored items are added
+- Fork answer 400 maps to invalid_input (thread_transcript_too_large), 404 to not_found
 
 ## Directory
 

@@ -1,6 +1,15 @@
 # `src/conformance/sessionImport.ts`
 
-Conformance suite: `importNative` turns a native session file of the subject's harness into an idle session that…
+Conformance suite for importNative: idle session on a copy, turns continue on it, given file unchanged.
+
+Runs only when the subject harness declares importSessions; native files come from the subject's nativeSession.write and continuedFile.
+
+Consumes:
+- ConformanceSubject.nativeSession (write, continuedFile)
+- definitions.ts helpers
+
+Provides:
+- registerSessionImportSuite(subject)
 
 ## Directory
 

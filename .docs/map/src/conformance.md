@@ -29,8 +29,9 @@
 | [`removeTurn.ts`](conformance/removeTurn.ts.md)             | Conformance suite: `removeTurn` on a harness declaring `checkpoints`. One session runs three file-writing turns; its… |
 | [`runHooks.ts`](conformance/runHooks.ts.md)                 | Conformance suite: run hooks (`createSession`'s `hooks`, `attachHooks`) on every subject. `onRunEnd` is checked against… |
 | [`sessionDeletion.ts`](conformance/sessionDeletion.ts.md)   | Conformance suite: `deleteSession` on a session with a running turn, a written workspace file and (with `fork`) a fork.… |
-| [`sessionImport.ts`](conformance/sessionImport.ts.md)       | Conformance suite: `importNative` turns a native session file of the subject's harness into an idle session that… |
+| [`sessionImport.ts`](conformance/sessionImport.ts.md)       | Conformance suite for importNative: idle session on a copy, turns continue on it, given file unchanged. |
 | [`sessionListing.ts`](conformance/sessionListing.ts.md)     | Conformance suite: `list` (order, paging, filters), `archive` and `pin` (flags in `getSession` and `list`) and `search`… |
+| [`sessionResync.ts`](conformance/sessionResync.ts.md)       | Conformance suite: `resyncNative` appends to an idle session made by `importNative` the exchanges written to its… |
 | [`statusItems.ts`](conformance/statusItems.ts.md)           | Conformance suite: `status` items a harness declaring `statusItems` emits, live and in the transcript. A key's first… |
 | [`structuredOutput.ts`](conformance/structuredOutput.ts.md) | Conformance suite: a turn sent with an output schema ends with the typed value, or fails `output_invalid` /… |
 | [`subagents.ts`](conformance/subagents.ts.md)               | Conformance suite: a harness's own subagent shows in the spawning session as a `subagent` item, in the stored… |

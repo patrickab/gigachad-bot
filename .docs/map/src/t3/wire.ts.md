@@ -37,14 +37,14 @@ The t3 adapter's client for the fork's wire: one authenticated WebSocket speakin
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Wire`](#interface-Wire) | interface | ×22 | ×82 |  | `src/t3/wire.ts:35-46` |
+| [`Wire`](#interface-Wire) | interface | ×22 | ×85 |  | `src/t3/wire.ts:35-46` |
 | [`WireError`](#interface-WireError) | class | ×1 | ×2 |  | `src/t3/wire.ts:22-33` |
 | [`openWire`](#interface-openWire) | function | ×1 | ×1 | Opens one authenticated connection to the t3 server at `url` (`http://host:port`). | `src/t3/wire.ts:66-71` |
 | [`WireErrorKind`](#interface-WireErrorKind) | type | ×0 | ×0 | Why a wire operation failed. | `src/t3/wire.ts:20` |
 
 <a id="interface-Wire"></a>
 
-**`Wire`** · `src/t3/wire.ts:35-46` · interface · ×22 files · ×82 uses
+**`Wire`** · `src/t3/wire.ts:35-46` · interface · ×22 files · ×85 uses
 
 ```ts
 export interface Wire

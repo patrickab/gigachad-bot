@@ -15,6 +15,7 @@ Provides:
 - T3Engine class implementing Engine
 - harnesses(): provider instances that are enabled and installed, each with capabilitiesOfHarness
 - importNative delegates to nativeImport.ts, handing it capabilitiesOfHarness, this connection's ThreadDefinitions and projectFor
+- resyncNative delegates to nativeImport.ts with capabilitiesOfHarness
 - usage, setModel, commands, runCommand, pendingDialogs, answerDialog, deleteSession, browser, pendingMessages, removeTurn delegate as group.operation(wire, capabilitiesOfHarness, ...args)
 - contextBreakdown delegates to contextBreakdown.ts with capabilitiesOfHarness and this connection's ThreadDefinitions
 - rewind passes its restoreFiles option through to checkpoints.rewind
@@ -74,11 +75,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`T3Engine`](#interface-T3Engine) | class | ×1 | ×1 |  | `src/t3/engine.ts:159-415` |
+| [`T3Engine`](#interface-T3Engine) | class | ×1 | ×1 |  | `src/t3/engine.ts:160-420` |
 
 <a id="interface-T3Engine"></a>
 
-**`T3Engine`** · `src/t3/engine.ts:159-415` · class · ×1 files · ×1 uses
+**`T3Engine`** · `src/t3/engine.ts:160-420` · class · ×1 files · ×1 uses
 
 ```ts
 export class T3Engine implements Engine

@@ -49,12 +49,12 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`translatingWireErrors`](#interface-translatingWireErrors) | function | ×20 | ×51 | Resolves as `operation` does, rejecting a `WireError` as the matching `EngineError`. | `src/t3/errors.ts:16-22` |
-| [`unsupported`](#interface-unsupported) | function | ×11 | ×12 |  | `src/t3/errors.ts:24-26` |
+| [`translatingWireErrors`](#interface-translatingWireErrors) | function | ×20 | ×52 | Resolves as `operation` does, rejecting a `WireError` as the matching `EngineError`. | `src/t3/errors.ts:16-22` |
+| [`unsupported`](#interface-unsupported) | function | ×11 | ×13 |  | `src/t3/errors.ts:24-26` |
 
 <a id="interface-translatingWireErrors"></a>
 
-**`translatingWireErrors`** · `src/t3/errors.ts:16-22` · function · ×20 files · ×51 uses
+**`translatingWireErrors`** · `src/t3/errors.ts:16-22` · function · ×20 files · ×52 uses
 
 ```ts
 export async function translatingWireErrors<Result>(operation: Promise<Result>): Promise<Result>
@@ -64,7 +64,7 @@ Resolves as `operation` does, rejecting a `WireError` as the matching `EngineErr
 
 <a id="interface-unsupported"></a>
 
-**`unsupported`** · `src/t3/errors.ts:24-26` · function · ×11 files · ×12 uses
+**`unsupported`** · `src/t3/errors.ts:24-26` · function · ×11 files · ×13 uses
 
 ```ts
 export function unsupported(capability: Capability, detail = `requires capability "${capability}"`): EngineError

@@ -37,7 +37,7 @@ Turn control on the t3 fork: starting a turn with its delivery (`send`, `steer`,
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`UnprovenCapabilitiesByHarness`](#interface-UnprovenCapabilitiesByHarness) | type | ×12 | ×12 | Per bare harness id, capabilities of a group's `CAPABILITIES` that harness does not declare. | `src/t3/turnControl.ts:50` |
-| [`HarnessCapabilities`](#interface-HarnessCapabilities) | type | ×11 | ×16 | The capabilities a session of `harness` supports. | `src/t3/turnControl.ts:58` |
+| [`HarnessCapabilities`](#interface-HarnessCapabilities) | type | ×11 | ×17 | The capabilities a session of `harness` supports. | `src/t3/turnControl.ts:58` |
 | [`requireSessionCapability`](#interface-requireSessionCapability) | function | ×6 | ×7 | Rejects `not_found` for an unknown session and `unsupported` when its harness does not declare `capability`. | `src/t3/turnControl.ts:186-195` |
 | [`interrupt`](#interface-interrupt) | function | ×2 | ×3 |  | `src/t3/turnControl.ts:111-126` |
 | [`projectionOf`](#interface-projectionOf) | function | ×2 | ×3 |  | `src/t3/turnControl.ts:201-205` |
@@ -59,7 +59,7 @@ Per bare harness id, capabilities of a group's `CAPABILITIES` that harness does 
 
 <a id="interface-HarnessCapabilities"></a>
 
-**`HarnessCapabilities`** · `src/t3/turnControl.ts:58` · type · ×11 files · ×16 uses
+**`HarnessCapabilities`** · `src/t3/turnControl.ts:58` · type · ×11 files · ×17 uses
 
 ```ts
 export type HarnessCapabilities

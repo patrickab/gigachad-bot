@@ -1,6 +1,6 @@
 # `src/t3/sessionListing.ts`
 
-Lists, searches, archives and pins sessions on the t3 fork.
+Lists, searches, archives and pins sessions on the t3 fork, and looks up one session's summary.
 
 Reads the fork's active shell snapshot over HTTP and the archived snapshot over RPC, then filters, sorts and pages them locally. Only top-level sessions are listed: a harness subagent's child thread is dropped before paging.
 
@@ -11,6 +11,7 @@ Consumes:
 
 Provides:
 - list, search, archive, pin
+- sessionSummary(wire, id): the summary getSession answers, not_found for an unknown thread; also used by nativeImport.ts resync
 - CAPABILITIES: search, archive, pin
 
 Invariants:
@@ -37,16 +38,28 @@ Facts:
 ## Imported by
 
 - [`src/t3/engine.ts`](engine.ts.md)
+- [`src/t3/nativeImport.ts`](nativeImport.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`sessionSummary`](#interface-sessionSummary) | function | ×1 | ×1 | The summary `getSession` answers; rejects `not_found` for an unknown thread. | `src/t3/sessionListing.ts:113-118` |
 | [`CAPABILITIES`](#interface-CAPABILITIES) | constant | ×0 | ×0 |  | `src/t3/sessionListing.ts:32` |
 | [`archive`](#interface-archive) | function | ×0 | ×0 |  | `src/t3/sessionListing.ts:100-104` |
 | [`list`](#interface-list) | function | ×0 | ×0 |  | `src/t3/sessionListing.ts:56-68` |
 | [`pin`](#interface-pin) | function | ×0 | ×0 |  | `src/t3/sessionListing.ts:106-110` |
 | [`search`](#interface-search) | function | ×0 | ×0 |  | `src/t3/sessionListing.ts:70-98` |
+
+<a id="interface-sessionSummary"></a>
+
+**`sessionSummary`** · `src/t3/sessionListing.ts:113-118` · function · ×1 files · ×1 uses
+
+```ts
+export async function sessionSummary(wire: Wire, id: string): Promise<SessionSummary>
+```
+
+The summary `getSession` answers; rejects `not_found` for an unknown thread.
 
 <a id="interface-CAPABILITIES"></a>
 
