@@ -2064,6 +2064,8 @@ export interface paths {
         /**
          * Get Repositories
          * @description Start folders, the most recently used (newest thread activity) first, never-used ones after.
+         *
+         *     Worktrees in `~/git/worktrees` are left out: the sidebar lists them under their clone, and their sessions belong to it.
          */
         get: operations["get_repositories_api_pi_repos_get"];
         put?: never;
