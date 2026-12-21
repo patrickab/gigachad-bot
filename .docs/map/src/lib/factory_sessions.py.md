@@ -1,6 +1,6 @@
 # `src/lib/factory_sessions.py`
 
-Factory agent sessions become engine threads, hidden from thread lists: a background sweep imports each new one.
+Factory agent sessions and terminal Pi sessions become engine threads: a background sweep imports each new one.
 
 ## Directory
 
@@ -20,18 +20,29 @@ Factory agent sessions become engine threads, hidden from thread lists: a backgr
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`QUIET_SECONDS`](#interface-QUIET_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_sessions.py:40` |
-| [`SWEEP_SECONDS`](#interface-SWEEP_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_sessions.py:39` |
-| [`factory_roots`](#interface-factory_roots) | function | ×0 | ×0 | The factory's state folders, with renamed old ones (`factory-old-*`), whose sessions may predate the registry. | `src/lib/factory_sessions.py:45-47` |
-| [`factory_sessions`](#interface-factory_sessions) | function | ×0 | ×0 | Each existing factory session file with its latest registry record (role, caller). | `src/lib/factory_sessions.py:50-71` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/factory_sessions.py:37` |
-| [`start`](#interface-start) | function | ×0 | ×0 | Sweep now and every `SWEEP_SECONDS` in the background, for the backend's lifetime. | `src/lib/factory_sessions.py:185-188` |
-| [`stop`](#interface-stop) | function | ×0 | ×0 |  | `src/lib/factory_sessions.py:191-197` |
-| [`sweep`](#interface-sweep) | function | ×0 | ×0 | Imports every quiet factory session not imported yet, oldest first; the number imported. | `src/lib/factory_sessions.py:144-153` |
+| [`Announce`](#interface-Announce) | constant | ×0 | ×0 |  | `src/lib/factory_sessions.py:55` |
+| [`QUIET_SECONDS`](#interface-QUIET_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_sessions.py:50` |
+| [`SWEEP_SECONDS`](#interface-SWEEP_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_sessions.py:49` |
+| [`TERMINAL_SESSION_ROOTS`](#interface-TERMINAL_SESSION_ROOTS) | constant | ×0 | ×0 |  | `src/lib/factory_sessions.py:65` |
+| [`factory_roots`](#interface-factory_roots) | function | ×0 | ×0 | The factory's state folders, with renamed old ones (`factory-old-*`), whose sessions may predate the registry. | `src/lib/factory_sessions.py:68-70` |
+| [`factory_sessions`](#interface-factory_sessions) | function | ×0 | ×0 | Each existing factory session file with its latest registry record (role, caller). | `src/lib/factory_sessions.py:73-94` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/factory_sessions.py:47` |
+| [`start`](#interface-start) | function | ×0 | ×0 | Sweep now and every `SWEEP_SECONDS` in the background, for the backend's lifetime; *announce* tells owners. | `src/lib/factory_sessions.py:265-268` |
+| [`stop`](#interface-stop) | function | ×0 | ×0 |  | `src/lib/factory_sessions.py:271-277` |
+| [`sweep`](#interface-sweep) | function | ×0 | ×0 | Imports every quiet factory and terminal session not imported yet, oldest first; the number imported. | `src/lib/factory_sessions.py:206-215` |
+| [`terminal_session_roots`](#interface-terminal_session_roots) | function | ×0 | ×0 | The live terminal Pi sessions the sweep imports; archived Pi and OMP sessions stay click-import rows. | `src/lib/factory_sessions.py:60-62` |
+
+<a id="interface-Announce"></a>
+
+**`Announce`** · `src/lib/factory_sessions.py:55` · constant · ×0 files · ×0 uses
+
+```python
+Announce
+```
 
 <a id="interface-QUIET_SECONDS"></a>
 
-**`QUIET_SECONDS`** · `src/lib/factory_sessions.py:40` · constant · ×0 files · ×0 uses
+**`QUIET_SECONDS`** · `src/lib/factory_sessions.py:50` · constant · ×0 files · ×0 uses
 
 ```python
 QUIET_SECONDS
@@ -39,15 +50,23 @@ QUIET_SECONDS
 
 <a id="interface-SWEEP_SECONDS"></a>
 
-**`SWEEP_SECONDS`** · `src/lib/factory_sessions.py:39` · constant · ×0 files · ×0 uses
+**`SWEEP_SECONDS`** · `src/lib/factory_sessions.py:49` · constant · ×0 files · ×0 uses
 
 ```python
 SWEEP_SECONDS
 ```
 
+<a id="interface-TERMINAL_SESSION_ROOTS"></a>
+
+**`TERMINAL_SESSION_ROOTS`** · `src/lib/factory_sessions.py:65` · constant · ×0 files · ×0 uses
+
+```python
+TERMINAL_SESSION_ROOTS
+```
+
 <a id="interface-factory_roots"></a>
 
-**`factory_roots`** · `src/lib/factory_sessions.py:45-47` · function · ×0 files · ×0 uses
+**`factory_roots`** · `src/lib/factory_sessions.py:68-70` · function · ×0 files · ×0 uses
 
 ```python
 def factory_roots(agent_dir: Path = _AGENT_DIR) -> list[Path]
@@ -57,7 +76,7 @@ The factory's state folders, with renamed old ones (`factory-old-*`), whose sess
 
 <a id="interface-factory_sessions"></a>
 
-**`factory_sessions`** · `src/lib/factory_sessions.py:50-71` · function · ×0 files · ×0 uses
+**`factory_sessions`** · `src/lib/factory_sessions.py:73-94` · function · ×0 files · ×0 uses
 
 ```python
 def factory_sessions(agent_dir: Path = _AGENT_DIR) -> dict[Path, dict[str, Any]]
@@ -67,7 +86,7 @@ Each existing factory session file with its latest registry record (role, caller
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/factory_sessions.py:37` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/factory_sessions.py:47` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -75,17 +94,17 @@ log
 
 <a id="interface-start"></a>
 
-**`start`** · `src/lib/factory_sessions.py:185-188` · function · ×0 files · ×0 uses
+**`start`** · `src/lib/factory_sessions.py:265-268` · function · ×0 files · ×0 uses
 
 ```python
-def start(pool: ConnectionPool) -> None
+def start(pool: ConnectionPool, announce: Announce) -> None
 ```
 
-Sweep now and every `SWEEP_SECONDS` in the background, for the backend's lifetime.
+Sweep now and every `SWEEP_SECONDS` in the background, for the backend's lifetime; *announce* tells owners.
 
 <a id="interface-stop"></a>
 
-**`stop`** · `src/lib/factory_sessions.py:191-197` · function · ×0 files · ×0 uses
+**`stop`** · `src/lib/factory_sessions.py:271-277` · function · ×0 files · ×0 uses
 
 ```python
 async def stop() -> None
@@ -93,10 +112,22 @@ async def stop() -> None
 
 <a id="interface-sweep"></a>
 
-**`sweep`** · `src/lib/factory_sessions.py:144-153` · function · ×0 files · ×0 uses
+**`sweep`** · `src/lib/factory_sessions.py:206-215` · function · ×0 files · ×0 uses
 
 ```python
-async def sweep(pool: ConnectionPool, agent_dir: Path = _AGENT_DIR) -> int
+async def sweep(pool: ConnectionPool, agent_dir: Path = _AGENT_DIR, announce: Announce | None = None) -> int
 ```
 
-Imports every quiet factory session not imported yet, oldest first; the number imported.
+Imports every quiet factory and terminal session not imported yet, oldest first; the number imported.
+
+Then hands each changed import (`_changed_imports`) to *announce*, in every worker.
+
+<a id="interface-terminal_session_roots"></a>
+
+**`terminal_session_roots`** · `src/lib/factory_sessions.py:60-62` · function · ×0 files · ×0 uses
+
+```python
+def terminal_session_roots(agent_dir: Path = _AGENT_DIR) -> tuple[Path, ...]
+```
+
+The live terminal Pi sessions the sweep imports; archived Pi and OMP sessions stay click-import rows.

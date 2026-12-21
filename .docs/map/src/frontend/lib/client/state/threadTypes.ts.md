@@ -24,8 +24,8 @@ The engine-neutral thread model every agent view renders (contract thread-view):
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Transcript`](#interface-Transcript) | interface | ×9 | ×17 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
-| [`ThreadState`](#interface-ThreadState) | interface | ×2 | ×16 | The transcript plus the call bookkeeping that merges tool calls with their results. | `src/frontend/lib/client/state/threadTypes.ts:27-48` |
-| [`ThreadSummary`](../../domain/threads.ts.md#interface-ThreadSummary) | re-export | ×2 | ×15 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:11` |
+| [`ThreadState`](#interface-ThreadState) | interface | ×2 | ×18 | The transcript plus the call bookkeeping that merges tool calls with their results. | `src/frontend/lib/client/state/threadTypes.ts:27-48` |
+| [`ThreadSummary`](../../domain/threads.ts.md#interface-ThreadSummary) | re-export | ×2 | ×16 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:11` |
 | [`CheckpointId`](../../domain/threads.ts.md#interface-CheckpointId) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
 | [`Dialog`](#interface-Dialog) | type | ×1 | ×1 | An open request for the user's answer: a secret request or an extension dialog (select, confirm, input). | `src/frontend/lib/client/state/threadTypes.ts:15` |
 | [`Harness`](../../domain/threads.ts.md#interface-Harness) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
@@ -71,7 +71,7 @@ export interface Transcript
 
 <a id="interface-ThreadState"></a>
 
-**`ThreadState`** · `src/frontend/lib/client/state/threadTypes.ts:27-48` · interface · ×2 files · ×16 uses
+**`ThreadState`** · `src/frontend/lib/client/state/threadTypes.ts:27-48` · interface · ×2 files · ×18 uses
 
 ```ts
 export interface ThreadState
@@ -81,7 +81,7 @@ The transcript plus the call bookkeeping that merges tool calls with their resul
 
 <a id="interface-ThreadSummary"></a>
 
-**`ThreadSummary`** · `src/frontend/lib/client/state/threadTypes.ts:11` · re-export · ×2 files · ×15 uses
+**`ThreadSummary`** · `src/frontend/lib/client/state/threadTypes.ts:11` · re-export · ×2 files · ×16 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#interface-ThreadSummary)
 

@@ -28,13 +28,13 @@ The project dropdown of an empty chat's composer: picks the folder the first mes
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiWorkspacePicker`](#interface-PiWorkspacePicker) | function | ×1 | ×1 | Dropdown that picks the directory a chat's first message starts a Pi session in, `None` keeps a plain chat. | `src/frontend/features/pi/PiWorkspacePicker.tsx:70-206` |
-| [`PiStartDirectory`](#interface-PiStartDirectory) | interface | ×0 | ×0 | A directory a Pi session can be asked to start in, with the newest session that ran in it or below it. | `src/frontend/features/pi/PiWorkspacePicker.tsx:21-25` |
-| [`piStartDirectories`](#interface-piStartDirectories) | function | ×0 | ×0 | Directories a chat's first message can start a Pi session in: every checkout under `~/git` and every file mount, the… | `src/frontend/features/pi/PiWorkspacePicker.tsx:44-60` |
+| [`PiWorkspacePicker`](#interface-PiWorkspacePicker) | function | ×1 | ×1 | Dropdown that picks the directory a chat's first message starts a Pi session in, `None` keeps a plain chat. | `src/frontend/features/pi/PiWorkspacePicker.tsx:71-209` |
+| [`PiStartDirectory`](#interface-PiStartDirectory) | interface | ×0 | ×0 | A directory a Pi session can be asked to start in, with the newest session (thread or importable file) that ran in it… | `src/frontend/features/pi/PiWorkspacePicker.tsx:22-26` |
+| [`piStartDirectories`](#interface-piStartDirectories) | function | ×0 | ×0 | Directories a chat's first message can start a Pi session in: every checkout under `~/git` and every file mount, the… | `src/frontend/features/pi/PiWorkspacePicker.tsx:45-61` |
 
 <a id="interface-PiWorkspacePicker"></a>
 
-**`PiWorkspacePicker`** · `src/frontend/features/pi/PiWorkspacePicker.tsx:70-206` · function · ×1 files · ×1 uses
+**`PiWorkspacePicker`** · `src/frontend/features/pi/PiWorkspacePicker.tsx:71-209` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiWorkspacePicker({ folder, onChange, onOpenThread }: {
@@ -53,17 +53,17 @@ Dropdown that picks the directory a chat's first message starts a Pi session in,
 
 <a id="interface-PiStartDirectory"></a>
 
-**`PiStartDirectory`** · `src/frontend/features/pi/PiWorkspacePicker.tsx:21-25` · interface · ×0 files · ×0 uses
+**`PiStartDirectory`** · `src/frontend/features/pi/PiWorkspacePicker.tsx:22-26` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PiStartDirectory
 ```
 
-A directory a Pi session can be asked to start in, with the newest session that ran in it or below it.
+A directory a Pi session can be asked to start in, with the newest session (thread or importable file) that ran in it or below it.
 
 <a id="interface-piStartDirectories"></a>
 
-**`piStartDirectories`** · `src/frontend/features/pi/PiWorkspacePicker.tsx:44-60` · function · ×0 files · ×0 uses
+**`piStartDirectories`** · `src/frontend/features/pi/PiWorkspacePicker.tsx:45-61` · function · ×0 files · ×0 uses
 
 ```tsx
 export function piStartDirectories(repositories: readonly PiRepository[], mounts: readonly string[], sessions: readonly SessionRow[]): PiStartDirectory[]

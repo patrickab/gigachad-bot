@@ -231,7 +231,7 @@
 │   │   │   ├── sync.py                           Server-sent delivery of the Postgres change log.
 │   │   │   ├── terminal.py                       Shell terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`).
 │   │   │   ├── theme.py                          ?
-│   │   │   ├── threads.py                        `/api/threads`: the browser's agent-thread routes and socket over `lib.engine` (contract threads-http-api).
+│   │   │   ├── threads.py                        The browser's /api/threads HTTP routes and sockets over the engine client, incl. imported threads and session import.
 │   │   │   ├── tool_server.py                    `/api/internal/tools`: what pi-host's MCP tool server asks the backend for (contract gigachad-tool-server).
 │   │   │   ├── upstream.py                       ?
 │   │   │   └── workbench.py                      Workbench files on disk (`lib.workbench`) and the chat sessions of each, for logins with host access.
@@ -672,7 +672,7 @@
 │   │   │   │   ├── routes.ts                     Href builders of the phone UI's routes under `/m` (contract mobile-ui): the one place that names their paths and query…
 │   │   │   │   ├── sessions/                     ?
 │   │   │   │   │   ├── SessionList.tsx           The phone's sessions list (`/m/sessions`): agent sessions and chats in one list, newest first, filtered by the server…
-│   │   │   │   │   └── sessionEntries.ts         The rows of the phone's sessions list: agent sessions (`SessionRow`) and chat sessions (`ChatListing`) as one list,…
+│   │   │   │   │   └── sessionEntries.ts         The rows of the phone's sessions list: agent sessions (`SessionRow`, importable session files included) and chat…
 │   │   │   │   ├── thread/                       ?
 │   │   │   │   │   ├── ThreadConversation.tsx    One agent thread at phone width (contract mobile-ui): live transcript, open dialog and secret requests, held follow-ups…
 │   │   │   │   │   ├── ThreadModelPicker.tsx     The phone's model picker of an agent thread: a native select over the harness catalog's models, grouped by harness.
@@ -1082,7 +1082,7 @@
 │       ├── factory_images.py                     Images attached to a factory task's request or message, stored on the host where the coder's `read` tool opens them.
 │       ├── factory_preview.py                    On-demand previews of a factory task's code, and where the browser reaches them.
 │       ├── factory_revert.py                     Drop a merged factory task's code from its repository before the task is deleted.
-│       ├── factory_sessions.py                   Factory agent sessions become engine threads, hidden from thread lists: a background sweep imports each new one.
+│       ├── factory_sessions.py                   Factory agent sessions and terminal Pi sessions become engine threads: a background sweep imports each new one.
 │       ├── factory_task_code.py                  A factory task's code and diff, computed from the repo's refs instead of the core's worktree folder.
 │       ├── file_roots.py                         Access seam for file roots: directories of Attachment-compatible files.
 │       ├── file_roots_repository.py              Where a user's file root registry lives. File root file contents never pass through here.
