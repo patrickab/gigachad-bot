@@ -11,6 +11,8 @@
 │   └── agents/                                   ?
 │       ├── coder.md                              ?
 │       └── reviewer.md                           ?
+├── .githooks/                                    ?
+│   └── pre-commit                                Refuses a commit that leaves the frontend's API types (src/frontend/lib/client/generated/openapi.ts) behind the…
 ├── .github/                                      ?
 │   ├── dependabot.yml                            .github/dependabot.yml Every update PR is a supply-chain change: review the lockfile diff before merging. The 7-day…
 │   └── workflows/                                ?
@@ -181,7 +183,6 @@
 ├── scripts/                                      ?
 │   ├── check.sh                                  Moved to factory/gates.sh. Kept for factory tasks started before the move: their `factory.yaml` still names this path.
 │   ├── dev-db-from-prod.sh                       Replace the dev database with a copy of production's, so the dev stack can try anything on real data. Reads production…
-│   ├── import_all_sessions.py                    One-time move of every old Pi and OMP session into a t3 engine thread, with the session's own timestamps.
 │   ├── migrate_memory.py                         One-time move of every login's old memories (the Postgres `memory/*` documents) into its memory-store root.
 │   ├── setup-postgres.sh                         Bootstrap only the development database, never the application servers.
 │   └── sync-factory-answers.sh                   Copies the installed factory release's answer types into src/frontend/lib/factory-answers/, which the frontend imports…
@@ -670,7 +671,7 @@
 │   │   │   │   ├── routes.ts                     Href builders of the phone UI's routes under `/m` (contract mobile-ui): the one place that names their paths and query…
 │   │   │   │   ├── sessions/                     ?
 │   │   │   │   │   ├── SessionList.tsx           The phone's sessions list (`/m/sessions`): agent sessions and chats in one list, newest first, filtered by the server…
-│   │   │   │   │   └── sessionEntries.ts         The rows of the phone's sessions list: agent sessions (`SessionRow`, importable session files included) and chat…
+│   │   │   │   │   └── sessionEntries.ts         The rows of the phone's sessions list: agent sessions (`SessionRow`) and chat sessions (`ChatListing`) as one list,…
 │   │   │   │   ├── thread/                       ?
 │   │   │   │   │   ├── ThreadConversation.tsx    One agent thread at phone width (contract mobile-ui): live transcript, open dialog and secret requests, held follow-ups…
 │   │   │   │   │   ├── ThreadModelPicker.tsx     The phone's model picker of an agent thread: a native select over the harness catalog's models, grouped by harness.
@@ -1080,6 +1081,7 @@
 │       ├── factory_images.py                     Images attached to a factory task's request or message, stored on the host where the coder's `read` tool opens them.
 │       ├── factory_preview.py                    On-demand previews of a factory task's code, and where the browser reaches them.
 │       ├── factory_revert.py                     Drop a merged factory task's code from its repository before the task is deleted.
+│       ├── factory_sessions.py                   Factory agent sessions become engine threads, hidden from thread lists: a background sweep imports each new one.
 │       ├── factory_task_code.py                  A factory task's code and diff, computed from the repo's refs instead of the core's worktree folder.
 │       ├── file_roots.py                         Access seam for file roots: directories of Attachment-compatible files.
 │       ├── file_roots_repository.py              Where a user's file root registry lives. File root file contents never pass through here.
@@ -1258,6 +1260,7 @@
 ## Pages
 
 - [`.factory/`](map/.factory.md)
+- [`.githooks/`](map/.githooks.md)
 - [`.github/`](map/.github.md)
 - [`.gitignore`](map/.gitignore.md)
 - [`.gitmodules`](map/.gitmodules.md)

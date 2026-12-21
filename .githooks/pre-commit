@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Refuses a commit that leaves the frontend's API types (src/frontend/lib/client/generated/openapi.ts) behind the
+# backend's OpenAPI schema: the same check as factory/gates.sh's `openapi` step, before the commit instead of after.
+#
+# - Active through `core.hooksPath=.githooks` (run.sh sets it in the repository's shared config, so every worktree
+#   runs its own copy); tested by tests/test_pre_commit_hook.py
+# - Runs only when the staged change touches what the schema is generated from (src/backend/, src/lib/, the Python
+#   dependencies) or the generated file and its generator's version (src/frontend's package files); else exits at once
+# - Checks the working tree, as the gate does, and never regenerates or stages anything
+# - Never blocks when the check cannot run: no .venv here or in the main checkout (factory worktrees have none), no
+#   src/frontend/node_modules, or a generator that fails for another reason: one warning line, exit 0
+set -euo pipefail
+
+fix='npm --prefix src/frontend run openapi:generate'
+schema_sources='^(src/backend/|src/lib/|pyproject\.toml$|uv\.lock$|src/frontend/lib/client/generated/openapi\.ts$|src/frontend/package(-lock)?\.json$)'
+
+git diff --cached --name-only --no-renames | grep -qE "$schema_sources" || exit 0
+
+cd -- "$(git rev-parse --show-toplevel)"
+primary="$(dirname -- "$(cd -- "$(git rev-parse --git-common-dir)" && pwd)")"
+
+warn() {
+    printf 'pre-commit: %s, API types not checked\n' "$1" >&2
+    exit 0
+}
+
+python=""
+for candidate in "$PWD/.venv/bin/python3" "$primary/.venv/bin/python3"; do
+    [[ -x $candidate ]] && { python="$candidate"; break; }
+done
+[[ -n $python ]] || warn 'no .venv here or in the main checkout'
+[[ -x src/frontend/node_modules/.bin/openapi-typescript ]] || warn 'src/frontend/node_modules is missing'
+
+# Hermetic like the gate: neither the shell's GIGACHAD_* nor git's GIT_* variables reach the backend's import.
+if output="$(cd src/frontend && env -i HOME="$HOME" PATH="$PATH" LANG="${LANG:-C.UTF-8}" PYTHON="$python" \
+    npm run --silent openapi:generate -- --check 2>&1)"; then
+    exit 0
+fi
+grep -q 'not up-to-date' <<<"$output" || warn 'the generator failed'
+printf 'pre-commit: src/frontend/lib/client/generated/openapi.ts lags behind the backend: run `%s` and stage it\n' "$fix" >&2
+exit 1

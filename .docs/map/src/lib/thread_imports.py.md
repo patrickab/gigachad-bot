@@ -19,19 +19,20 @@ Threads made from old Pi and OMP session files: the `imported_threads` record an
 - [`src/backend/routes/pi.py`](../backend/routes/pi.py.md)
 - [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
 - [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
+- [`src/lib/factory_sessions.py`](factory_sessions.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadImports`](#interface-ThreadImports) | class | ×4 | ×11 | The `imported_threads` record of every user; ownership stays with `lib.thread_owners`. | `src/lib/thread_imports.py:78-129` |
+| [`ThreadImports`](#interface-ThreadImports) | class | ×5 | ×11 | The `imported_threads` record of every user; ownership stays with `lib.thread_owners`. | `src/lib/thread_imports.py:78-129` |
 | [`ImportedThread`](#interface-ImportedThread) | class | ×1 | ×2 | One import; `archived` is the read-only thread's own state (continuable threads archive in the engine). | `src/lib/thread_imports.py:52-75` |
+| [`import_session_file`](#interface-import_session_file) | function | ×1 | ×1 | The import of the session file, made now when it has none; its thread is registered to the user first. | `src/lib/thread_imports.py:137-151` |
 | [`DuplicateImport`](#interface-DuplicateImport) | class | ×0 | ×0 | The file or the thread is already recorded as an import. | `src/lib/thread_imports.py:47-48` |
 | [`HISTORY_ITEM_PREFIX`](#interface-HISTORY_ITEM_PREFIX) | constant | ×0 | ×0 |  | `src/lib/thread_imports.py:37` |
 | [`READ_ONLY_HARNESS`](#interface-READ_ONLY_HARNESS) | constant | ×0 | ×0 |  | `src/lib/thread_imports.py:41` |
 | [`READ_ONLY_ID_PREFIX`](#interface-READ_ONLY_ID_PREFIX) | constant | ×0 | ×0 |  | `src/lib/thread_imports.py:38` |
 | [`UNKNOWN_MODEL`](#interface-UNKNOWN_MODEL) | constant | ×0 | ×0 |  | `src/lib/thread_imports.py:43` |
-| [`import_session_file`](#interface-import_session_file) | function | ×0 | ×0 | The import of the session file, made now when it has none; its thread is registered to the user first. | `src/lib/thread_imports.py:137-151` |
 | [`omp_translation_directory`](#interface-omp_translation_directory) | function | ×0 | ×0 |  | `src/lib/thread_imports.py:215-217` |
 | [`read_history`](#interface-read_history) | function | ×0 | ×0 | The original file's items, ids prefixed so they never meet engine ids; None when the file is gone. | `src/lib/thread_imports.py:257-264` |
 | [`read_only_summary`](#interface-read_only_summary) | function | ×0 | ×0 | A read-only import's summary from its original file; None when the file is gone or no session file. | `src/lib/thread_imports.py:236-254` |
@@ -40,7 +41,7 @@ Threads made from old Pi and OMP session files: the `imported_threads` record an
 
 <a id="interface-ThreadImports"></a>
 
-**`ThreadImports`** · `src/lib/thread_imports.py:78-129` · class · ×4 files · ×11 uses
+**`ThreadImports`** · `src/lib/thread_imports.py:78-129` · class · ×5 files · ×11 uses
 
 ```python
 class ThreadImports
@@ -57,6 +58,22 @@ class ImportedThread
 ```
 
 One import; `archived` is the read-only thread's own state (continuable threads archive in the engine).
+
+<a id="interface-import_session_file"></a>
+
+**`import_session_file`** · `src/lib/thread_imports.py:137-151` · function · ×1 files · ×1 uses
+
+```python
+async def import_session_file(
+    session_file: Path, owners: ThreadOwners, imports: ThreadImports, *, is_read_only_when_refused: bool
+) -> ImportedThread
+```
+
+The import of the session file, made now when it has none; its thread is registered to the user first.
+
+- The engine refusing the file: with `is_read_only_when_refused` it becomes the read-only `pi-import:<sessionId>`
+  thread, else `EngineRejected` escapes and nothing is recorded; `CapabilityUnsupported` always escapes
+- Raises `ThreadNotOwned` when another user's thread holds the file
 
 <a id="interface-DuplicateImport"></a>
 
@@ -99,22 +116,6 @@ READ_ONLY_ID_PREFIX
 ```python
 UNKNOWN_MODEL
 ```
-
-<a id="interface-import_session_file"></a>
-
-**`import_session_file`** · `src/lib/thread_imports.py:137-151` · function · ×0 files · ×0 uses
-
-```python
-async def import_session_file(
-    session_file: Path, owners: ThreadOwners, imports: ThreadImports, *, is_read_only_when_refused: bool
-) -> ImportedThread
-```
-
-The import of the session file, made now when it has none; its thread is registered to the user first.
-
-- The engine refusing the file: with `is_read_only_when_refused` it becomes the read-only `pi-import:<sessionId>`
-  thread, else `EngineRejected` escapes and nothing is recorded; `CapabilityUnsupported` always escapes
-- Raises `ThreadNotOwned` when another user's thread holds the file
 
 <a id="interface-omp_translation_directory"></a>
 
