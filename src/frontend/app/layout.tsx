@@ -8,7 +8,6 @@ import localFont from "next/font/local"
 import "./globals.css"
 import { appPath } from "@/lib/paths"
 import { LOCAL_BACKEND_API_BASE, LOOPBACK_HOSTNAMES } from "@/lib/clientSetup"
-import { SERVER_ORIGIN_STORAGE_KEY } from "@/lib/platform/desktop"
 
 // Latin subsets self-hosted from Google Fonts, so builds never fetch fonts over the network.
 const outfit = localFont({
@@ -72,13 +71,13 @@ const THEME_SCRIPT = `
 // The ~/.os color scheme from the backend, overriding the fallback in chat-ui scheme.css; 404 (ignored) without it.
 // - Written into the head while it is parsed, so the stylesheet blocks the first paint as a static <link> would
 // - The URL follows the API base of `lib/clientSetup.ts`, which no module can answer this early. The desktop check
-//   mirrors lib/platform/index.ts (Tauri injects its globals before any page script); without a chosen server it writes
+//   mirrors lib/platform (Tauri injects its globals and the server origin before any page script); without a chosen server it writes
 //   nothing, the app shows the server-address prompt
 const THEME_STYLESHEET_SCRIPT = `
   (function() {
     var base
     if (window.__TAURI_INTERNALS__) {
-      var serverOrigin = localStorage.getItem(${JSON.stringify(SERVER_ORIGIN_STORAGE_KEY)})
+      var serverOrigin = window.__GIGACHAD_DESKTOP__ && window.__GIGACHAD_DESKTOP__.serverOrigin
       if (!serverOrigin) return
       base = serverOrigin + '/api'
     } else {

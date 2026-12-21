@@ -1,14 +1,14 @@
 // The sidebar's settings popover: system prompt, Deep Research tuning, display switches, the desktop app's server
 // address, and the host-access actions (Pi packages, redeploy).
 // - Rows that depend on the backend (host access, Neovim, Pi resume) show only once `SettingsContext` knows them
-// - The server-address row shows only in the desktop app (`@/lib/platform`, `ServerAddress.tsx`)
+// - The server-address and dev-mode rows show only in the desktop app (`@/lib/platform`, `ServerAddress.tsx`)
 "use client"
 
 import { useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { Blend, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, BookOpen, Pencil, Telescope, SquareTerminal, Package, Rocket, type LucideIcon } from "lucide-react"
 import { ParamSlider } from "./ParamSlider"
-import { ServerAddressSetting } from "./ServerAddress"
+import { DesktopModeSetting, ServerAddressSetting } from "./ServerAddress"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { Field } from "@/components/ui/Field"
@@ -245,6 +245,7 @@ export function SettingsMenu({
             {platform.kind === "desktop" && (
               <div className={SECTION_CLASS}>
                 <ServerAddressSetting rowClassName={ROW_CLASS} labelClassName={ROW_LABEL_CLASS} />
+                <DesktopModeSetting rowClassName={ROW_CLASS} labelClassName={ROW_LABEL_CLASS} />
               </div>
             )}
 

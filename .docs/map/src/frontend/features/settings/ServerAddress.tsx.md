@@ -1,6 +1,6 @@
 # `src/frontend/features/settings/ServerAddress.tsx`
 
-The desktop app's server address (contract desktop-app): the first-start prompt shown instead of the app…
+The desktop app's server address and mode (contracts desktop-app, desktop-mode): the first-start prompt shown instead…
 
 ## Directory
 
@@ -9,6 +9,7 @@ The desktop app's server address (contract desktop-app): the first-start prompt 
 ## Imports
 
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/components/ui/Switch.tsx`](../../components/ui/Switch.tsx.md)
 - [`src/frontend/lib/platform/index.ts`](../../lib/platform/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -21,12 +22,23 @@ The desktop app's server address (contract desktop-app): the first-start prompt 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ServerAddressPrompt`](#interface-ServerAddressPrompt) | function | ×1 | ×1 | Full-window prompt for the server address, shown by the desktop app before it reaches any backend. | `src/frontend/features/settings/ServerAddress.tsx:52-65` |
-| [`ServerAddressSetting`](#interface-ServerAddressSetting) | function | ×1 | ×1 | Settings row with the current server address and a form to change it; for the desktop app, where one is stored. | `src/frontend/features/settings/ServerAddress.tsx:68-86` |
+| [`DesktopModeSetting`](#interface-DesktopModeSetting) | function | ×1 | ×1 | Settings row that shows whether the app runs the server's dev frontend and switches the mode; the app restarts. | `src/frontend/features/settings/ServerAddress.tsx:96-122` |
+| [`ServerAddressPrompt`](#interface-ServerAddressPrompt) | function | ×1 | ×1 | Full-window prompt for the server address, shown by the desktop app before it reaches any backend. | `src/frontend/features/settings/ServerAddress.tsx:59-72` |
+| [`ServerAddressSetting`](#interface-ServerAddressSetting) | function | ×1 | ×1 | Settings row with the current server address and a form to change it; for the desktop app, where one is stored. | `src/frontend/features/settings/ServerAddress.tsx:75-93` |
+
+<a id="interface-DesktopModeSetting"></a>
+
+**`DesktopModeSetting`** · `src/frontend/features/settings/ServerAddress.tsx:96-122` · function · ×1 files · ×1 uses
+
+```tsx
+export function DesktopModeSetting({ rowClassName, labelClassName }: { rowClassName: string; labelClassName: string })
+```
+
+Settings row that shows whether the app runs the server's dev frontend and switches the mode; the app restarts.
 
 <a id="interface-ServerAddressPrompt"></a>
 
-**`ServerAddressPrompt`** · `src/frontend/features/settings/ServerAddress.tsx:52-65` · function · ×1 files · ×1 uses
+**`ServerAddressPrompt`** · `src/frontend/features/settings/ServerAddress.tsx:59-72` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ServerAddressPrompt()
@@ -36,7 +48,7 @@ Full-window prompt for the server address, shown by the desktop app before it re
 
 <a id="interface-ServerAddressSetting"></a>
 
-**`ServerAddressSetting`** · `src/frontend/features/settings/ServerAddress.tsx:68-86` · function · ×1 files · ×1 uses
+**`ServerAddressSetting`** · `src/frontend/features/settings/ServerAddress.tsx:75-93` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ServerAddressSetting({ rowClassName, labelClassName }: { rowClassName: string; labelClassName: string })

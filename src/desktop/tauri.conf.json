@@ -12,6 +12,7 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "title": "GigaChad Bot",
         "width": 1440,
         "height": 900,

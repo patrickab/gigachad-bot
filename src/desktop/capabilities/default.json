@@ -1,10 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What the frontend's platform module calls: open http(s) URLs in the system browser, show notifications, set the page zoom, check for and install an app update.",
+  "description": "What the frontend's platform module calls: open http(s) URLs in the system browser, show notifications, set the page zoom, check for and install an app update, change the desktop mode and server origin. The bundled page only: the dev-mode page gets its grant at runtime (src/mode.rs).",
   "windows": ["main"],
   "permissions": ["opener:default", "notification:default", "core:webview:allow-set-webview-zoom",
     "allow-desktop-update-check",
-    "allow-desktop-update-install"
+    "allow-desktop-update-install",
+    "allow-desktop-settings-set"
   ]
 }

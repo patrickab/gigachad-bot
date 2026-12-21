@@ -25,16 +25,16 @@ The shared core of every stream client (contract client-data-layer, "Streams" an
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ConnectionState`](#interface-ConnectionState) | type | ×6 | ×9 |  | `src/frontend/lib/client/streams/connection.ts:11` |
-| [`StreamLink`](#interface-StreamLink) | interface | ×5 | ×5 | How a transport reports one connection to the core. | `src/frontend/lib/client/streams/connection.ts:19-30` |
-| [`StreamTransport`](#interface-StreamTransport) | interface | ×5 | ×5 |  | `src/frontend/lib/client/streams/connection.ts:32-34` |
-| [`createReconnectingStream`](#interface-createReconnectingStream) | function | ×5 | ×5 | Build one stream client on the shared core; nothing connects before the first `subscribe`. | `src/frontend/lib/client/streams/connection.ts:97-273` |
-| [`ConnectionStateSource`](#interface-ConnectionStateSource) | interface | ×3 | ×3 | A connection state, readable now and subscribable. | `src/frontend/lib/client/streams/connection.ts:54-57` |
-| [`connectionState`](#interface-connectionState) | function | ×1 | ×1 | The worst state among streams with subscribers, `open` when none has any. | `src/frontend/lib/client/streams/connection.ts:72-76` |
-| [`subscribeConnectionState`](#interface-subscribeConnectionState) | function | ×1 | ×1 | Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe. | `src/frontend/lib/client/streams/connection.ts:79-84` |
+| [`StreamLink`](#interface-StreamLink) | interface | ×5 | ×5 | How a transport reports one connection to the core. | `src/frontend/lib/client/streams/connection.ts:20-31` |
+| [`StreamTransport`](#interface-StreamTransport) | interface | ×5 | ×5 |  | `src/frontend/lib/client/streams/connection.ts:33-35` |
+| [`createReconnectingStream`](#interface-createReconnectingStream) | function | ×5 | ×5 | Build one stream client on the shared core; nothing connects before the first `subscribe`. | `src/frontend/lib/client/streams/connection.ts:98-277` |
+| [`ConnectionStateSource`](#interface-ConnectionStateSource) | interface | ×3 | ×3 | A connection state, readable now and subscribable. | `src/frontend/lib/client/streams/connection.ts:55-58` |
+| [`connectionState`](#interface-connectionState) | function | ×1 | ×1 | The worst state among streams with subscribers, `open` when none has any. | `src/frontend/lib/client/streams/connection.ts:73-77` |
+| [`subscribeConnectionState`](#interface-subscribeConnectionState) | function | ×1 | ×1 | Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe. | `src/frontend/lib/client/streams/connection.ts:80-85` |
 | [`MAX_FAILED_ATTEMPTS`](#interface-MAX_FAILED_ATTEMPTS) | constant | ×0 | ×0 | Consecutive failed attempts after which a stream reads `offline`, one bound for every stream. | `src/frontend/lib/client/streams/connection.ts:14` |
-| [`ReconnectingStream`](#interface-ReconnectingStream) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/connection.ts:59-64` |
-| [`StreamDefinition`](#interface-StreamDefinition) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/connection.ts:36-45` |
-| [`StreamSubscriber`](#interface-StreamSubscriber) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/connection.ts:47-51` |
+| [`ReconnectingStream`](#interface-ReconnectingStream) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/connection.ts:60-65` |
+| [`StreamDefinition`](#interface-StreamDefinition) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/connection.ts:37-46` |
+| [`StreamSubscriber`](#interface-StreamSubscriber) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/connection.ts:48-52` |
 
 <a id="interface-ConnectionState"></a>
 
@@ -46,7 +46,7 @@ export type ConnectionState
 
 <a id="interface-StreamLink"></a>
 
-**`StreamLink`** · `src/frontend/lib/client/streams/connection.ts:19-30` · interface · ×5 files · ×5 uses
+**`StreamLink`** · `src/frontend/lib/client/streams/connection.ts:20-31` · interface · ×5 files · ×5 uses
 
 ```ts
 export interface StreamLink<Frame, Cursor>
@@ -56,7 +56,7 @@ How a transport reports one connection to the core.
 
 <a id="interface-StreamTransport"></a>
 
-**`StreamTransport`** · `src/frontend/lib/client/streams/connection.ts:32-34` · interface · ×5 files · ×5 uses
+**`StreamTransport`** · `src/frontend/lib/client/streams/connection.ts:33-35` · interface · ×5 files · ×5 uses
 
 ```ts
 export interface StreamTransport
@@ -64,7 +64,7 @@ export interface StreamTransport
 
 <a id="interface-createReconnectingStream"></a>
 
-**`createReconnectingStream`** · `src/frontend/lib/client/streams/connection.ts:97-273` · function · ×5 files · ×5 uses
+**`createReconnectingStream`** · `src/frontend/lib/client/streams/connection.ts:98-277` · function · ×5 files · ×5 uses
 
 ```ts
 export function createReconnectingStream<Frame, Cursor = never>(
@@ -76,7 +76,7 @@ Build one stream client on the shared core; nothing connects before the first `s
 
 <a id="interface-ConnectionStateSource"></a>
 
-**`ConnectionStateSource`** · `src/frontend/lib/client/streams/connection.ts:54-57` · interface · ×3 files · ×3 uses
+**`ConnectionStateSource`** · `src/frontend/lib/client/streams/connection.ts:55-58` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface ConnectionStateSource
@@ -86,7 +86,7 @@ A connection state, readable now and subscribable.
 
 <a id="interface-connectionState"></a>
 
-**`connectionState`** · `src/frontend/lib/client/streams/connection.ts:72-76` · function · ×1 files · ×1 uses
+**`connectionState`** · `src/frontend/lib/client/streams/connection.ts:73-77` · function · ×1 files · ×1 uses
 
 ```ts
 export function connectionState(): ConnectionState
@@ -96,7 +96,7 @@ The worst state among streams with subscribers, `open` when none has any.
 
 <a id="interface-subscribeConnectionState"></a>
 
-**`subscribeConnectionState`** · `src/frontend/lib/client/streams/connection.ts:79-84` · function · ×1 files · ×1 uses
+**`subscribeConnectionState`** · `src/frontend/lib/client/streams/connection.ts:80-85` · function · ×1 files · ×1 uses
 
 ```ts
 export function subscribeConnectionState(listener: (state: ConnectionState) => void): () => void
@@ -116,7 +116,7 @@ Consecutive failed attempts after which a stream reads `offline`, one bound for 
 
 <a id="interface-ReconnectingStream"></a>
 
-**`ReconnectingStream`** · `src/frontend/lib/client/streams/connection.ts:59-64` · interface · ×0 files · ×0 uses
+**`ReconnectingStream`** · `src/frontend/lib/client/streams/connection.ts:60-65` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ReconnectingStream<Frame, Cursor> extends ConnectionStateSource
@@ -124,7 +124,7 @@ export interface ReconnectingStream<Frame, Cursor> extends ConnectionStateSource
 
 <a id="interface-StreamDefinition"></a>
 
-**`StreamDefinition`** · `src/frontend/lib/client/streams/connection.ts:36-45` · interface · ×0 files · ×0 uses
+**`StreamDefinition`** · `src/frontend/lib/client/streams/connection.ts:37-46` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface StreamDefinition<Frame, Cursor>
@@ -132,7 +132,7 @@ export interface StreamDefinition<Frame, Cursor>
 
 <a id="interface-StreamSubscriber"></a>
 
-**`StreamSubscriber`** · `src/frontend/lib/client/streams/connection.ts:47-51` · interface · ×0 files · ×0 uses
+**`StreamSubscriber`** · `src/frontend/lib/client/streams/connection.ts:48-52` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface StreamSubscriber<Frame>

@@ -50,7 +50,9 @@ FastAPI app assembly: middleware, routers and lifespan of the backend. Works wit
 - [`src/lib/c4_service.py`](../lib/c4_service.py.md)
 - [`src/lib/data_store.py`](../lib/data_store.py.md)
 - [`src/lib/db_schema.py`](../lib/db_schema.py.md)
+- [`src/lib/engine.py`](../lib/engine.py.md)
 - [`src/lib/extract_queue.py`](../lib/extract_queue.py.md)
+- [`src/lib/factory_sessions.py`](../lib/factory_sessions.py.md)
 - [`src/lib/jupyter_service.py`](../lib/jupyter_service.py.md)
 - [`src/lib/mineru.py`](../lib/mineru.py.md)
 - [`src/lib/ollama_models.py`](../lib/ollama_models.py.md)
@@ -65,9 +67,9 @@ FastAPI app assembly: middleware, routers and lifespan of the backend. Works wit
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:78` |
-| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:116` |
-| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:144-145` |
-| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:89-113` |
+| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:120` |
+| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:148-149` |
+| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:89-117` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:68` |
 | [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:81-85` |
 
@@ -81,7 +83,7 @@ DEFAULT_EXECUTOR_WORKERS
 
 <a id="interface-app"></a>
 
-**`app`** · `src/backend/server.py:116` · constant · ×0 files · ×0 uses
+**`app`** · `src/backend/server.py:120` · constant · ×0 files · ×0 uses
 
 ```python
 app
@@ -89,7 +91,7 @@ app
 
 <a id="interface-healthz"></a>
 
-**`healthz`** · `src/backend/server.py:144-145` · function · ×0 files · ×0 uses
+**`healthz`** · `src/backend/server.py:148-149` · function · ×0 files · ×0 uses
 
 ```python
 async def healthz() -> dict[str, str]
@@ -97,7 +99,7 @@ async def healthz() -> dict[str, str]
 
 <a id="interface-lifespan"></a>
 
-**`lifespan`** · `src/backend/server.py:89-113` · function · ×0 files · ×0 uses
+**`lifespan`** · `src/backend/server.py:89-117` · function · ×0 files · ×0 uses
 
 ```python
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]

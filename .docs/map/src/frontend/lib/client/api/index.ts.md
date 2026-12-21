@@ -44,7 +44,7 @@ The HTTP API of the backend, one module per route family: an `export` in a domai
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ApiError`](../http/request.ts.md#interface-ApiError) | re-export | ×3 | ×3 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:2` |
+| [`ApiError`](../http/request.ts.md#interface-ApiError) | re-export | ×2 | ×2 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:2` |
 | [`ThreadListFilter`](threads.ts.md#interface-ThreadListFilter) | re-export | ×2 | ×7 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`fetchThreadHistory`](threads.ts.md#interface-fetchThreadHistory) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`fetchThreadItems`](threads.ts.md#interface-fetchThreadItems) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
@@ -56,8 +56,6 @@ The HTTP API of the backend, one module per route family: an `export` in a domai
 | [`fetchBranchMeta`](chat.ts.md#interface-fetchBranchMeta) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:5` |
 | [`fetchHarnessUsage`](threads.ts.md#interface-fetchHarnessUsage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`fetchHarnesses`](threads.ts.md#interface-fetchHarnesses) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`fetchImportableSessions`](threads.ts.md#interface-fetchImportableSessions) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`fetchLegacySessionItems`](threads.ts.md#interface-fetchLegacySessionItems) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`fetchModels`](models.ts.md#interface-fetchModels) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:3` |
 | [`fetchPiCatalog`](models.ts.md#interface-fetchPiCatalog) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:3` |
 | [`fetchPrompts`](models.ts.md#interface-fetchPrompts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:3` |
@@ -74,7 +72,6 @@ The HTTP API of the backend, one module per route family: an `export` in a domai
 | [`fileRootTree`](fileroots.ts.md#interface-fileRootTree) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:7` |
 | [`fileRootsEnabled`](fileroots.ts.md#interface-fileRootsEnabled) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:7` |
 | [`forkThread`](threads.ts.md#interface-forkThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`importSession`](threads.ts.md#interface-importSession) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`listAllDocuments`](documents.ts.md#interface-listAllDocuments) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:9` |
 | [`listChatHistories`](chat.ts.md#interface-listChatHistories) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:5` |
 | [`listNotes`](documents.ts.md#interface-listNotes) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:9` |
@@ -91,7 +88,7 @@ The HTTP API of the backend, one module per route family: an `export` in a domai
 
 <a id="interface-ApiError"></a>
 
-**`ApiError`** · `src/frontend/lib/client/api/index.ts:2` · re-export · ×3 files · ×3 uses
+**`ApiError`** · `src/frontend/lib/client/api/index.ts:2` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md#interface-ApiError)
 
@@ -160,18 +157,6 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fe
 **`fetchHarnesses`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchHarnesses)
-
-<a id="interface-fetchImportableSessions"></a>
-
-**`fetchImportableSessions`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchImportableSessions)
-
-<a id="interface-fetchLegacySessionItems"></a>
-
-**`fetchLegacySessionItems`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchLegacySessionItems)
 
 <a id="interface-fetchModels"></a>
 
@@ -268,12 +253,6 @@ Defined in [`src/frontend/lib/client/api/fileroots.ts`](fileroots.ts.md#interfac
 **`forkThread`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-forkThread)
-
-<a id="interface-importSession"></a>
-
-**`importSession`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×2 uses
-
-Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-importSession)
 
 <a id="interface-listAllDocuments"></a>
 

@@ -26,11 +26,11 @@ Git worktrees of the mounted roots: listing, switching, creating and removing th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWorktrees`](#interface-useWorktrees) | function | ×1 | ×1 | Worktrees of every clone mount: which one each mount shows, and its sidebar "Worktrees" folder. Every tab shares the… | `src/frontend/features/navigation/useWorktrees.tsx:65-188` |
+| [`useWorktrees`](#interface-useWorktrees) | function | ×1 | ×1 | Worktrees of every clone mount: which one each mount shows, and its sidebar "Worktrees" folder. Every tab shares the… | `src/frontend/features/navigation/useWorktrees.tsx:65-191` |
 
 <a id="interface-useWorktrees"></a>
 
-**`useWorktrees`** · `src/frontend/features/navigation/useWorktrees.tsx:65-188` · function · ×1 files · ×1 uses
+**`useWorktrees`** · `src/frontend/features/navigation/useWorktrees.tsx:65-191` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useWorktrees(mounts: string[])

@@ -4,7 +4,12 @@
 // - Creating it installs the one external-link handler: clicks on links and `window.open` calls to http(s) URLs of
 //   another origin open in the system browser; the opener plugin's own link handler must stay off in Rust, or a
 //   link opens twice
-// - The server origin lives in the webview's `localStorage`, so reading it needs no startup await
+// - Mode and server origin (contract desktop-mode) come from `window.__GIGACHAD_DESKTOP__`, which the Tauri side defines
+//   before any page script, so reading them needs no startup await; they are written only through the
+//   `desktop_settings_set` command, which restarts the app: the calling page may be gone before it settles, only a
+//   rejection (the refusal's reason) ever comes back
+// - Migration, once: a page with no injected server origin but the old `localStorage` key passes it to
+//   `desktop_settings_set` and drops the key; nothing else reads that key
 // - Creating it applies the stored page zoom (`core:webview:allow-set-webview-zoom`) and installs Ctrl+= / Ctrl+- /
 //   Ctrl+0 to change it; the zoom lives in `localStorage` too
 // - Creating it with a stored server origin runs the one update check of this page load (`desktop_update_check`, no arguments), and
@@ -18,8 +23,21 @@ export interface TauriInternals {
   invoke(command: string, args?: Record<string, unknown>): Promise<unknown>
 }
 
-type TauriWindow = Window & { __TAURI_INTERNALS__?: TauriInternals }
+export type DesktopMode = "prod" | "dev"
 
+/** What the Tauri side injects as `window.__GIGACHAD_DESKTOP__` (contract desktop-mode). */
+export interface DesktopSettings {
+  mode: DesktopMode
+  serverOrigin: string | null
+}
+
+type TauriWindow = Window & { __TAURI_INTERNALS__?: TauriInternals; __GIGACHAD_DESKTOP__?: DesktopSettings }
+
+// The contract's reading of a missing settings file; the bundled page and the app ship together, so the global is
+// absent only in tests that fake no settings
+const DEFAULT_DESKTOP_SETTINGS: DesktopSettings = { mode: "prod", serverOrigin: null }
+
+/** The old place of the server origin, read once for the migration only. */
 export const SERVER_ORIGIN_STORAGE_KEY = "server-origin"
 export const ZOOM_STORAGE_KEY = "page-zoom"
 // WebKitGTK renders at the desktop's scale only; the app's own default is a step larger so text stays readable
@@ -59,15 +77,32 @@ export function normalizeServerOrigin(input: string): string {
   return url.origin
 }
 
-/** The stored server origin, null when none is stored or the stored one is no valid address, so the app asks again. */
-function storedServerOrigin(): string | null {
-  const stored = localStorage.getItem(SERVER_ORIGIN_STORAGE_KEY)
-  if (stored === null) return null
+/** The settings the Tauri side injected for this page load. */
+function injectedSettings(page: Window): DesktopSettings {
+  return (page as TauriWindow).__GIGACHAD_DESKTOP__ ?? DEFAULT_DESKTOP_SETTINGS
+}
+
+/** Store settings through the Tauri side, which restarts the app; rejects with the refusal's reason as an Error. */
+async function setDesktopSettings(internals: TauriInternals, settings: Partial<DesktopSettings>): Promise<void> {
   try {
-    return normalizeServerOrigin(stored)
-  } catch {
-    return null
+    await internals.invoke("desktop_settings_set", settings)
+  } catch (refusal) {
+    throw refusal instanceof Error ? refusal : new Error(String(refusal))
   }
+}
+
+/** Hand an old `localStorage` server origin to the Tauri side once, when none is injected; an invalid one is dropped. */
+function migrateStoredServerOrigin(page: Window, internals: TauriInternals): void {
+  const stored = localStorage.getItem(SERVER_ORIGIN_STORAGE_KEY)
+  if (stored === null || injectedSettings(page).serverOrigin !== null) return
+  localStorage.removeItem(SERVER_ORIGIN_STORAGE_KEY)
+  let serverOrigin: string
+  try {
+    serverOrigin = normalizeServerOrigin(stored)
+  } catch {
+    return
+  }
+  setDesktopSettings(internals, { serverOrigin }).catch((error) => console.warn("server origin migration failed", error))
 }
 
 /** `url` resolved against `base`, null when it is no URL. */
@@ -217,15 +252,17 @@ export function createDesktopPlatform(page: Window, internals: TauriInternals): 
   }
   installExternalLinkHandler(page, openExternal)
   installZoom(page, internals)
-  if (storedServerOrigin()) void updateApp(page, internals)
+  migrateStoredServerOrigin(page, internals)
+  if (injectedSettings(page).serverOrigin) void updateApp(page, internals)
   return {
     kind: "desktop",
     hasFeature: () => true,
-    serverOrigin: () => storedServerOrigin(),
-    setServerOrigin: (origin) => {
-      localStorage.setItem(SERVER_ORIGIN_STORAGE_KEY, normalizeServerOrigin(origin))
-      page.location.reload()
+    serverOrigin: () => injectedSettings(page).serverOrigin,
+    setServerOrigin: async (origin) => {
+      await setDesktopSettings(internals, { serverOrigin: normalizeServerOrigin(origin) })
     },
+    mode: () => injectedSettings(page).mode,
+    setMode: (mode) => setDesktopSettings(internals, { mode }),
     openExternal,
     notify: notifyThroughWebApi,
     pickFiles: pickFilesThroughInput,

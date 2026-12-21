@@ -13,7 +13,6 @@ The Tauri desktop platform, over the globals Tauri injects (no `@tauri-apps/*` p
 
 ## Imported by
 
-- [`src/frontend/app/layout.tsx`](../../app/layout.tsx.md)
 - [`src/frontend/lib/platform/index.ts`](index.ts.md)
 - [`src/frontend/lib/settings/deviceSettings.ts`](../settings/deviceSettings.ts.md)
 
@@ -21,28 +20,40 @@ The Tauri desktop platform, over the globals Tauri injects (no `@tauri-apps/*` p
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SERVER_ORIGIN_STORAGE_KEY`](#interface-SERVER_ORIGIN_STORAGE_KEY) | constant | ×2 | ×2 |  | `src/frontend/lib/platform/desktop.ts:23` |
-| [`ZOOM_STORAGE_KEY`](#interface-ZOOM_STORAGE_KEY) | constant | ×1 | ×1 |  | `src/frontend/lib/platform/desktop.ts:24` |
-| [`createDesktopPlatform`](#interface-createDesktopPlatform) | function | ×1 | ×1 |  | `src/frontend/lib/platform/desktop.ts:210-233` |
-| [`tauriInternals`](#interface-tauriInternals) | function | ×1 | ×1 | Tauri's internals when the page runs inside the desktop app, else undefined. | `src/frontend/lib/platform/desktop.ts:41-43` |
-| [`DEFAULT_ZOOM`](#interface-DEFAULT_ZOOM) | constant | ×0 | ×0 | WebKitGTK renders at the desktop's scale only; the app's own default is a step larger so text stays readable | `src/frontend/lib/platform/desktop.ts:26` |
-| [`TauriInternals`](#interface-TauriInternals) | interface | ×0 | ×0 | The part of `window.__TAURI_INTERNALS__` this platform calls. | `src/frontend/lib/platform/desktop.ts:17-19` |
-| [`UPDATING_INDICATOR_ID`](#interface-UPDATING_INDICATOR_ID) | constant | ×0 | ×0 |  | `src/frontend/lib/platform/desktop.ts:36` |
-| [`normalizeServerOrigin`](#interface-normalizeServerOrigin) | function | ×0 | ×0 | `input` as scheme + host [+ port]: https when no scheme is typed, any path (`/`, `/api`) dropped. | `src/frontend/lib/platform/desktop.ts:46-60` |
-| [`storedZoom`](#interface-storedZoom) | function | ×0 | ×0 | The stored page zoom, the default when none or no valid one is stored. | `src/frontend/lib/platform/desktop.ts:111-114` |
-| [`zoomForKey`](#interface-zoomForKey) | function | ×0 | ×0 |  | `src/frontend/lib/platform/desktop.ts:121-134` |
+| [`DesktopMode`](#interface-DesktopMode) | type | ×1 | ×2 |  | `src/frontend/lib/platform/desktop.ts:26` |
+| [`SERVER_ORIGIN_STORAGE_KEY`](#interface-SERVER_ORIGIN_STORAGE_KEY) | constant | ×1 | ×1 | The old place of the server origin, read once for the migration only. | `src/frontend/lib/platform/desktop.ts:41` |
+| [`ZOOM_STORAGE_KEY`](#interface-ZOOM_STORAGE_KEY) | constant | ×1 | ×1 |  | `src/frontend/lib/platform/desktop.ts:42` |
+| [`createDesktopPlatform`](#interface-createDesktopPlatform) | function | ×1 | ×1 |  | `src/frontend/lib/platform/desktop.ts:245-270` |
+| [`tauriInternals`](#interface-tauriInternals) | function | ×1 | ×1 | Tauri's internals when the page runs inside the desktop app, else undefined. | `src/frontend/lib/platform/desktop.ts:59-61` |
+| [`DEFAULT_ZOOM`](#interface-DEFAULT_ZOOM) | constant | ×0 | ×0 | WebKitGTK renders at the desktop's scale only; the app's own default is a step larger so text stays readable | `src/frontend/lib/platform/desktop.ts:44` |
+| [`DesktopSettings`](#interface-DesktopSettings) | interface | ×0 | ×0 | What the Tauri side injects as `window.__GIGACHAD_DESKTOP__` (contract desktop-mode). | `src/frontend/lib/platform/desktop.ts:29-32` |
+| [`TauriInternals`](#interface-TauriInternals) | interface | ×0 | ×0 | The part of `window.__TAURI_INTERNALS__` this platform calls. | `src/frontend/lib/platform/desktop.ts:22-24` |
+| [`UPDATING_INDICATOR_ID`](#interface-UPDATING_INDICATOR_ID) | constant | ×0 | ×0 |  | `src/frontend/lib/platform/desktop.ts:54` |
+| [`normalizeServerOrigin`](#interface-normalizeServerOrigin) | function | ×0 | ×0 | `input` as scheme + host [+ port]: https when no scheme is typed, any path (`/`, `/api`) dropped. | `src/frontend/lib/platform/desktop.ts:64-78` |
+| [`storedZoom`](#interface-storedZoom) | function | ×0 | ×0 | The stored page zoom, the default when none or no valid one is stored. | `src/frontend/lib/platform/desktop.ts:146-149` |
+| [`zoomForKey`](#interface-zoomForKey) | function | ×0 | ×0 |  | `src/frontend/lib/platform/desktop.ts:156-169` |
+
+<a id="interface-DesktopMode"></a>
+
+**`DesktopMode`** · `src/frontend/lib/platform/desktop.ts:26` · type · ×1 files · ×2 uses
+
+```ts
+export type DesktopMode
+```
 
 <a id="interface-SERVER_ORIGIN_STORAGE_KEY"></a>
 
-**`SERVER_ORIGIN_STORAGE_KEY`** · `src/frontend/lib/platform/desktop.ts:23` · constant · ×2 files · ×2 uses
+**`SERVER_ORIGIN_STORAGE_KEY`** · `src/frontend/lib/platform/desktop.ts:41` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SERVER_ORIGIN_STORAGE_KEY
 ```
 
+The old place of the server origin, read once for the migration only.
+
 <a id="interface-ZOOM_STORAGE_KEY"></a>
 
-**`ZOOM_STORAGE_KEY`** · `src/frontend/lib/platform/desktop.ts:24` · constant · ×1 files · ×1 uses
+**`ZOOM_STORAGE_KEY`** · `src/frontend/lib/platform/desktop.ts:42` · constant · ×1 files · ×1 uses
 
 ```ts
 export const ZOOM_STORAGE_KEY
@@ -50,7 +61,7 @@ export const ZOOM_STORAGE_KEY
 
 <a id="interface-createDesktopPlatform"></a>
 
-**`createDesktopPlatform`** · `src/frontend/lib/platform/desktop.ts:210-233` · function · ×1 files · ×1 uses
+**`createDesktopPlatform`** · `src/frontend/lib/platform/desktop.ts:245-270` · function · ×1 files · ×1 uses
 
 ```ts
 export function createDesktopPlatform(page: Window, internals: TauriInternals): Platform
@@ -58,7 +69,7 @@ export function createDesktopPlatform(page: Window, internals: TauriInternals): 
 
 <a id="interface-tauriInternals"></a>
 
-**`tauriInternals`** · `src/frontend/lib/platform/desktop.ts:41-43` · function · ×1 files · ×1 uses
+**`tauriInternals`** · `src/frontend/lib/platform/desktop.ts:59-61` · function · ×1 files · ×1 uses
 
 ```ts
 export function tauriInternals(page: Window): TauriInternals | undefined
@@ -68,7 +79,7 @@ Tauri's internals when the page runs inside the desktop app, else undefined.
 
 <a id="interface-DEFAULT_ZOOM"></a>
 
-**`DEFAULT_ZOOM`** · `src/frontend/lib/platform/desktop.ts:26` · constant · ×0 files · ×0 uses
+**`DEFAULT_ZOOM`** · `src/frontend/lib/platform/desktop.ts:44` · constant · ×0 files · ×0 uses
 
 ```ts
 export const DEFAULT_ZOOM
@@ -76,9 +87,19 @@ export const DEFAULT_ZOOM
 
 WebKitGTK renders at the desktop's scale only; the app's own default is a step larger so text stays readable
 
+<a id="interface-DesktopSettings"></a>
+
+**`DesktopSettings`** · `src/frontend/lib/platform/desktop.ts:29-32` · interface · ×0 files · ×0 uses
+
+```ts
+export interface DesktopSettings
+```
+
+What the Tauri side injects as `window.__GIGACHAD_DESKTOP__` (contract desktop-mode).
+
 <a id="interface-TauriInternals"></a>
 
-**`TauriInternals`** · `src/frontend/lib/platform/desktop.ts:17-19` · interface · ×0 files · ×0 uses
+**`TauriInternals`** · `src/frontend/lib/platform/desktop.ts:22-24` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface TauriInternals
@@ -88,7 +109,7 @@ The part of `window.__TAURI_INTERNALS__` this platform calls.
 
 <a id="interface-UPDATING_INDICATOR_ID"></a>
 
-**`UPDATING_INDICATOR_ID`** · `src/frontend/lib/platform/desktop.ts:36` · constant · ×0 files · ×0 uses
+**`UPDATING_INDICATOR_ID`** · `src/frontend/lib/platform/desktop.ts:54` · constant · ×0 files · ×0 uses
 
 ```ts
 export const UPDATING_INDICATOR_ID
@@ -96,7 +117,7 @@ export const UPDATING_INDICATOR_ID
 
 <a id="interface-normalizeServerOrigin"></a>
 
-**`normalizeServerOrigin`** · `src/frontend/lib/platform/desktop.ts:46-60` · function · ×0 files · ×0 uses
+**`normalizeServerOrigin`** · `src/frontend/lib/platform/desktop.ts:64-78` · function · ×0 files · ×0 uses
 
 ```ts
 export function normalizeServerOrigin(input: string): string
@@ -106,7 +127,7 @@ export function normalizeServerOrigin(input: string): string
 
 <a id="interface-storedZoom"></a>
 
-**`storedZoom`** · `src/frontend/lib/platform/desktop.ts:111-114` · function · ×0 files · ×0 uses
+**`storedZoom`** · `src/frontend/lib/platform/desktop.ts:146-149` · function · ×0 files · ×0 uses
 
 ```ts
 export function storedZoom(): number
@@ -116,7 +137,7 @@ The stored page zoom, the default when none or no valid one is stored.
 
 <a id="interface-zoomForKey"></a>
 
-**`zoomForKey`** · `src/frontend/lib/platform/desktop.ts:121-134` · function · ×0 files · ×0 uses
+**`zoomForKey`** · `src/frontend/lib/platform/desktop.ts:156-169` · function · ×0 files · ×0 uses
 
 ```ts
 export function zoomForKey(

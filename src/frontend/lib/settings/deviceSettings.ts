@@ -74,7 +74,7 @@ export const DEVICE_SETTINGS = {
   chatColumnWidth: ownedBy("chat-column-width"),
   factoryColumnGap: ownedBy("gigachad:factory-column-gap"),
   agentsTable: ownedBy("gigachad:agents-table"),
-  /** Desktop app only: the page zoom (the web app leaves zoom to the browser) and the server it connects to. */
+  /** Desktop app only: the page zoom (the web app leaves zoom to the browser); the server address is a legacy key, read once for migration. */
   desktopZoom: ownedBy(ZOOM_STORAGE_KEY),
   desktopServerOrigin: ownedBy(SERVER_ORIGIN_STORAGE_KEY),
 

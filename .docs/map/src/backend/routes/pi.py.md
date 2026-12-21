@@ -16,6 +16,7 @@
 - [`src/lib/engine.py`](../../lib/engine.py.md)
 - [`src/lib/file_roots.py`](../../lib/file_roots.py.md)
 - [`src/lib/file_walk.py`](../../lib/file_walk.py.md)
+- [`src/lib/pi_host.py`](../../lib/pi_host.py.md)
 - [`src/lib/pi_models_json.py`](../../lib/pi_models_json.py.md)
 - [`src/lib/pi_pastes.py`](../../lib/pi_pastes.py.md)
 - [`src/lib/repository_index.py`](../../lib/repository_index.py.md)
@@ -37,11 +38,11 @@
 | [`MAX_COMPLETION_FILES`](#interface-MAX_COMPLETION_FILES) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:40` |
 | [`PastedVideo`](#interface-PastedVideo) | class | ×0 | ×0 | A stored paste: `path` absolute, `mention` relative to the session folder (what the composer puts after `@`). | `src/backend/routes/pi.py:65-69` |
 | [`RepositoryOut`](#interface-RepositoryOut) | class | ×0 | ×0 |  | `src/backend/routes/pi.py:49-51` |
-| [`get_files`](#interface-get_files) | function | ×0 | ×0 | Files of *repo*, or of the absolute folder *cwd* of a workbench chat, for `@` completion: unranked (the UI ranks it),… | `src/backend/routes/pi.py:145-157` |
+| [`get_files`](#interface-get_files) | function | ×0 | ×0 | Files of *repo*, or of the absolute folder *cwd* of a workbench chat, for `@` completion: unranked (the UI ranks it),… | `src/backend/routes/pi.py:152-164` |
 | [`get_packages`](#interface-get_packages) | function | ×0 | ×0 |  | `src/backend/routes/pi.py:104-105` |
-| [`get_repositories`](#interface-get_repositories) | function | ×0 | ×0 | Start folders, the most recently used (newest thread activity) first, never-used ones after. | `src/backend/routes/pi.py:109-123` |
+| [`get_repositories`](#interface-get_repositories) | function | ×0 | ×0 | Start folders, the most recently used (newest thread activity) first, never-used ones after. | `src/backend/routes/pi.py:109-130` |
 | [`http_router`](#interface-http_router) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:46` |
-| [`post_paste`](#interface-post_paste) | function | ×0 | ×0 | Store a video pasted into the composer of a session in *repo* or the absolute folder *cwd* as… | `src/backend/routes/pi.py:161-185` |
+| [`post_paste`](#interface-post_paste) | function | ×0 | ×0 | Store a video pasted into the composer of a session in *repo* or the absolute folder *cwd* as… | `src/backend/routes/pi.py:168-192` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:45` |
 
 <a id="interface-FileList"></a>
@@ -108,7 +109,7 @@ class RepositoryOut(BaseModel)
 
 <a id="interface-get_files"></a>
 
-**`get_files`** · `src/backend/routes/pi.py:145-157` · function · ×0 files · ×0 uses
+**`get_files`** · `src/backend/routes/pi.py:152-164` · function · ×0 files · ×0 uses
 
 ```python
 async def get_files(
@@ -132,7 +133,7 @@ async def get_packages() -> list[InstalledPackage]
 
 <a id="interface-get_repositories"></a>
 
-**`get_repositories`** · `src/backend/routes/pi.py:109-123` · function · ×0 files · ×0 uses
+**`get_repositories`** · `src/backend/routes/pi.py:109-130` · function · ×0 files · ×0 uses
 
 ```python
 async def get_repositories(
@@ -142,6 +143,8 @@ async def get_repositories(
 ```
 
 Start folders, the most recently used (newest thread activity) first, never-used ones after.
+
+Worktrees in `~/git/worktrees` are left out: the sidebar lists them under their clone, and their sessions belong to it.
 
 <a id="interface-http_router"></a>
 
@@ -153,7 +156,7 @@ http_router
 
 <a id="interface-post_paste"></a>
 
-**`post_paste`** · `src/backend/routes/pi.py:161-185` · function · ×0 files · ×0 uses
+**`post_paste`** · `src/backend/routes/pi.py:168-192` · function · ×0 files · ×0 uses
 
 ```python
 async def post_paste(

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-type TauriTestWindow = Window & { __TAURI_INTERNALS__?: unknown }
+type DesktopSettings = { mode: "prod" | "dev"; serverOrigin: string | null }
+type TauriTestWindow = Window & { __TAURI_INTERNALS__?: unknown; __GIGACHAD_DESKTOP__?: DesktopSettings }
 
 /** The platform module as a fresh load would resolve it now. */
 async function loadPlatform() {
@@ -10,34 +11,85 @@ async function loadPlatform() {
 
 // One `invoke` for every load: each load installs its link handler on the same document, the first one takes the click
 const invoke = vi.fn(async (_command: string, _args?: Record<string, unknown>) => undefined)
-// jsdom cannot navigate: `location.reload` is replaced, the rest of `location` is copied
-const reload = vi.fn()
 
-/** Fake the globals Tauri injects, with an `invoke` that records its calls. */
-function fakeTauri() {
+/** Fake the globals Tauri injects: an `invoke` that records its calls, and the stored desktop settings. */
+function fakeTauri(settings: DesktopSettings = { mode: "prod", serverOrigin: null }) {
   invoke.mockClear()
   ;(window as TauriTestWindow).__TAURI_INTERNALS__ = { invoke }
+  ;(window as TauriTestWindow).__GIGACHAD_DESKTOP__ = settings
   return invoke
 }
 
+const settingsCalls = () => invoke.mock.calls.filter(([command]) => command === "desktop_settings_set")
+
 beforeEach(() => {
   const stored = new Map<string, string>()
-  reload.mockClear()
-  vi.stubGlobal("location", { href: window.location.href, origin: window.location.origin, reload })
-  vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value) } })
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => { stored.set(key, value) },
+    removeItem: (key: string) => { stored.delete(key) },
+  })
 })
 
 afterEach(() => {
   delete (window as TauriTestWindow).__TAURI_INTERNALS__
+  delete (window as TauriTestWindow).__GIGACHAD_DESKTOP__
+  invoke.mockImplementation(async () => undefined)
   vi.unstubAllGlobals()
 })
 
 describe("browser platform", () => {
-  it("has no server origin and refuses to set one", async () => {
+  it("has no server origin and refuses to set one or the mode", async () => {
     const platform = await loadPlatform()
     expect(platform.kind).toBe("browser")
     expect(platform.serverOrigin()).toBeNull()
-    expect(() => platform.setServerOrigin("https://host.example")).toThrow()
+    await expect(platform.setServerOrigin("https://host.example")).rejects.toThrow()
+    expect(() => platform.mode()).toThrow()
+    await expect(platform.setMode("dev")).rejects.toThrow()
+  })
+})
+
+describe("desktop settings", () => {
+  it("reads mode and server origin from the injected global", async () => {
+    fakeTauri({ mode: "dev", serverOrigin: "https://host.example" })
+    const platform = await loadPlatform()
+    expect(platform.mode()).toBe("dev")
+    expect(platform.serverOrigin()).toBe("https://host.example")
+  })
+
+  it("switches the mode through desktop_settings_set", async () => {
+    fakeTauri({ mode: "prod", serverOrigin: "https://host.example" })
+    await (await loadPlatform()).setMode("dev")
+    expect(settingsCalls()).toEqual([["desktop_settings_set", { mode: "dev" }]])
+  })
+
+  it.each([
+    ["mode", (platform: Awaited<ReturnType<typeof loadPlatform>>) => platform.setMode("dev")],
+    ["server origin", (platform: Awaited<ReturnType<typeof loadPlatform>>) => platform.setServerOrigin("https://host.example")],
+  ])("passes the command's refusal of a %s to the caller", async (_setting, set) => {
+    fakeTauri()
+    invoke.mockImplementation(async (command: string) => {
+      if (command === "desktop_settings_set") throw "no server origin stored"
+      return undefined
+    })
+    await expect(set(await loadPlatform())).rejects.toThrow("no server origin stored")
+  })
+
+  it("migrates an old localStorage server origin once and drops the key", async () => {
+    localStorage.setItem("server-origin", "https://host.example/")
+    fakeTauri()
+    await loadPlatform()
+    expect(settingsCalls()).toEqual([["desktop_settings_set", { serverOrigin: "https://host.example" }]])
+    expect(localStorage.getItem("server-origin")).toBeNull()
+    await loadPlatform()
+    expect(settingsCalls()).toHaveLength(1)
+  })
+
+  it("leaves the old key unread when the global has a server origin", async () => {
+    localStorage.setItem("server-origin", "https://old.example")
+    fakeTauri({ mode: "prod", serverOrigin: "https://host.example" })
+    await loadPlatform()
+    expect(settingsCalls()).toEqual([])
   })
 })
 
@@ -55,17 +107,14 @@ describe("desktop platform", () => {
     ["localhost:8001", "https://localhost:8001"],
   ])("stores %j as %j", async (typed, stored) => {
     fakeTauri()
-    const platform = await loadPlatform()
-    platform.setServerOrigin(typed)
-    expect(platform.serverOrigin()).toBe(stored)
-    expect(reload).toHaveBeenCalled()
+    await (await loadPlatform()).setServerOrigin(typed)
+    expect(settingsCalls()).toEqual([["desktop_settings_set", { serverOrigin: stored }]])
   })
 
   it.each(["", "ftp://host.example", "https://"])("refuses %j as a server address", async (typed) => {
     fakeTauri()
-    const platform = await loadPlatform()
-    expect(() => platform.setServerOrigin(typed)).toThrow()
-    expect(platform.serverOrigin()).toBeNull()
+    await expect((await loadPlatform()).setServerOrigin(typed)).rejects.toThrow()
+    expect(settingsCalls()).toEqual([])
   })
 
   it("opens external URLs through the opener plugin", async () => {
@@ -119,8 +168,8 @@ describe("desktop update on load", () => {
   const updateCalls = () => invoke.mock.calls.filter(([command]) => command.startsWith("desktop_update_"))
 
   /** Answer the update commands with `check` and `install`, everything else with nothing. */
-  function fakeUpdater(check: () => Promise<unknown>, install: () => Promise<unknown> = () => new Promise(() => {})) {
-    fakeTauri()
+  function fakeUpdater(serverOrigin: string | null, check: () => Promise<unknown>, install: () => Promise<unknown> = () => new Promise(() => {})) {
+    fakeTauri({ mode: "prod", serverOrigin })
     invoke.mockImplementation(async (command: string) => {
       if (command === "desktop_update_check") return check() as Promise<undefined>
       if (command === "desktop_update_install") return install() as Promise<undefined>
@@ -137,15 +186,14 @@ describe("desktop update on load", () => {
   })
 
   it("does not check without a stored origin", async () => {
-    fakeUpdater(async () => ({ kind: "available", version: "2.0.0" }))
+    fakeUpdater(null, async () => ({ kind: "available", version: "2.0.0" }))
     await loadPlatform()
     await settle()
     expect(updateCalls()).toEqual([])
   })
 
   it("installs nothing when no update is available", async () => {
-    localStorage.setItem("server-origin", ORIGIN)
-    fakeUpdater(async () => ({ kind: "none" }))
+    fakeUpdater(ORIGIN, async () => ({ kind: "none" }))
     await loadPlatform()
     await settle()
     expect(updateCalls()).toEqual([["desktop_update_check"]])
@@ -153,8 +201,7 @@ describe("desktop update on load", () => {
   })
 
   it("shows the Updating state and installs an available update, checking once", async () => {
-    localStorage.setItem("server-origin", ORIGIN)
-    fakeUpdater(async () => ({ kind: "available", version: "2.0.0" }))
+    fakeUpdater(ORIGIN, async () => ({ kind: "available", version: "2.0.0" }))
     await loadPlatform()
     await settle()
     expect(updateCalls()).toEqual([
@@ -168,9 +215,8 @@ describe("desktop update on load", () => {
     ["check", () => Promise.reject("offline"), () => Promise.resolve()],
     ["install", () => Promise.resolve({ kind: "available", version: "2.0.0" }), () => Promise.reject("bad signature")],
   ])("warns and removes the Updating state when the %s fails", async (_step, check, install) => {
-    localStorage.setItem("server-origin", ORIGIN)
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-    fakeUpdater(check, install)
+    fakeUpdater(ORIGIN, check, install)
     await loadPlatform()
     await settle()
     expect(warn).toHaveBeenCalled()

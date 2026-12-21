@@ -26,7 +26,7 @@ What the data layer needs from the platform it runs on (contract client-data-lay
 | [`configureClient`](#interface-configureClient) | function | ×5 | ×6 | Install the platform every request and stream of the layer uses; call once, before the first request. | `src/frontend/lib/client/setup.ts:39-41` |
 | [`getApiBase`](#interface-getApiBase) | function | ×5 | ×13 |  | `src/frontend/lib/client/setup.ts:50-52` |
 | [`clientPlatform`](#interface-clientPlatform) | function | ×3 | ×4 | The installed platform; throws before `configureClient`. | `src/frontend/lib/client/setup.ts:44-48` |
-| [`onForeground`](#interface-onForeground) | function | ×2 | ×2 | `listener` on every return to the foreground; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:75-77` |
+| [`onForeground`](#interface-onForeground) | function | ×3 | ×3 | `listener` on every return to the foreground; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:75-77` |
 | [`onOnline`](#interface-onOnline) | function | ×2 | ×2 | `listener` on every network return; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:65-67` |
 | [`ClientPlatform`](#interface-ClientPlatform) | interface | ×1 | ×1 |  | `src/frontend/lib/client/setup.ts:14-30` |
 | [`onOffline`](#interface-onOffline) | function | ×1 | ×1 | `listener` on every network loss; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:70-72` |
@@ -64,7 +64,7 @@ The installed platform; throws before `configureClient`.
 
 <a id="interface-onForeground"></a>
 
-**`onForeground`** · `src/frontend/lib/client/setup.ts:75-77` · function · ×2 files · ×2 uses
+**`onForeground`** · `src/frontend/lib/client/setup.ts:75-77` · function · ×3 files · ×3 uses
 
 ```ts
 export function onForeground(listener: () => void): () => void

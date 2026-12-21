@@ -1228,6 +1228,8 @@ dependencies = [
 name = "gigachad-bot-desktop"
 version = "0.1.0"
 dependencies = [
+ "reqwest",
+ "rustls",
  "serde",
  "serde_json",
  "tauri",

@@ -1,8 +1,8 @@
 # Desktop app (Linux, Tauri 2)
 
-`src/desktop/` wraps the frontend's static export (`src/frontend/out`) in one native window. The app holds no
-application logic: it shows the export through Tauri's asset protocol (page origin `tauri://localhost`) and talks to
-the server the user chooses at runtime. The frontend's only Tauri-aware code is `src/frontend/lib/platform/`.
+`src/desktop/` wraps the frontend in one native window. The app holds no application logic: in production mode it
+shows the bundled static export (`src/frontend/out`), in dev mode a server's live frontend (see [Modes](#modes)), and
+talks to the server the user chooses at runtime. The frontend's only Tauri-aware code is `src/frontend/lib/platform/`.
 
 ## What the app grants
 
@@ -15,6 +15,8 @@ the server the user chooses at runtime. The frontend's only Tauri-aware code is 
 | `csp: null` | `tauri.conf.json` | The webview may fetch, open SSE/WebSockets and load frames from any origin chosen at runtime |
 | Updater plugin, `plugins.updater` (`pubkey`, one fixed `endpoints` URL) | `src/main.rs`, `tauri.conf.json` | Self-update from the release `desktop-latest`; the plugin itself grants nothing to the webview (no `updater:*`) |
 | App commands `desktop_update_check`, `desktop_update_install` (no arguments), permissions `allow-desktop-update-*` | `src/updates.rs`, `capabilities/default.json` | The frontend's only way to updates; see [Updates](#updates) |
+| App command `desktop_settings_set` (`{ mode?, serverOrigin? }`), permission `allow-desktop-settings-set` | `src/mode.rs`, `capabilities/default.json` | The frontend's only way to change mode and server address; see [Modes](#modes) |
+| Runtime capability `dev-server-origin` for the dev page | `src/mode.rs` | `default.json` covers the bundled page only; see [The dev page's grant](#the-dev-pages-grant) |
 
 - Any other IPC command is refused by the ACL (checked: `plugin:fs|read_file` → "not allowed by ACL")
 - A new plugin or permission goes into the `desktop-app` contract first
@@ -47,6 +49,8 @@ From the repository root:
   (`.next/dev/types` → `.next/types`); do not commit that change
 - `cargo tauri build` embeds `src/frontend/out` into the binary: it fails when the export is missing, and a changed export
   needs a rebuild
+- `cargo test` in `src/desktop` needs `src/frontend/out` to exist (the build step embeds it); the desktop gate builds
+  but does not run the tests
 - Cargo's target directory: `src/desktop/target/` (ignored, as is the generated `src/desktop/gen/`)
 - Output:
   - Binary: `src/desktop/target/release/gigachad-bot`
@@ -70,14 +74,57 @@ From the repository root:
 - Another Linux machine (checked on Arch with Hyprland): copy the binary, and install the system libraries
   `webkit2gtk-4.1 glib-networking gst-plugins-base gst-plugins-good gst-plugin-pipewire`
   - Without the GStreamer audio plugins (`autoaudiosink not found` on stderr) the WebKitWebProcess crashes
-- Against the dev backend: enter `http://127.0.0.1:8001` as server address
+- Against the dev backend: enter `http://127.0.0.1:8001` as server address (prod mode only: it serves no frontend, so
+  dev mode's probe refuses it)
   - The backend trusts the app's origin `tauri://localhost` without configuration (contract `desktop-app`)
 - Against the host's server over Tailscale: with Tailscale up on this machine, enter `https://<host>.<tailnet>.ts.net`
   - Tailscale Serve routes `/api` on that origin to the backend
 - Zoom: Ctrl+= / Ctrl+- in 10% steps, Ctrl+0 back to the default 125%; the level is kept in the webview's storage (`page-zoom`)
-- Changing the server address reloads the app; the choice lives in the webview's `localStorage` in the app's data
-  directory (`~/.local/share/dev.gigachad-bot.desktop/`), under the key `SERVER_ORIGIN_STORAGE_KEY` of
-  `src/frontend/lib/platform/desktop.ts`
+
+## Modes
+
+| Mode | Main window loads | Menu bar | Page origin |
+|---|---|---|---|
+| `prod` (default) | The bundled export | None | `tauri://localhost` |
+| `dev` | The entered server origin's root, after a probe | "Desktop › Switch to production mode" | The server origin itself |
+
+- Dev mode is for a server that serves the frontend and `/api` on one origin (a dev instance's `next dev`): frontend
+  edits show live through its hot reload, no rebuild of the app
+  - The probe: a GET of the origin root must answer a success status with an HTML page, within 90 s (a first
+    `next dev` compile is slow); meanwhile a loading view names the origin
+  - A failed probe (unreachable, error status, no HTML such as an API-only backend, timeout) shows an error view with
+    the origin, the reason and a "Switch to production mode" link; the reason is also logged on stderr
+  - Loading and error views are the Tauri side's own pages; the export has none
+- Every page load (bundled or remote) gets `window.__GIGACHAD_DESKTOP__ = { mode, serverOrigin }` before its scripts
+
+**Where the settings live**
+- `desktop-settings.json` in the app config dir (`{"mode", "serverOrigin"}`), written only by the Tauri side; never in
+  the page's `localStorage`, whose origin differs between the modes
+- A missing or unreadable file, or a stored origin that is not an http(s) address, reads as prod with no address
+- Addresses are normalized to scheme, host and port; a path, query or fragment is dropped, other schemes are refused
+- Migration: an address an older build kept in the bundled page's `localStorage` (`server-origin`) is handed to
+  `desktop_settings_set` once by the frontend, and the key dropped
+- Zoom stays in the page's `localStorage`, so each mode (each origin) keeps its own level
+
+**How to switch**
+- Settings menu: "Dev mode" switch (disabled while no server address is stored) and the server address row
+- Dev mode only: app menu "Desktop › Switch to production mode", which works whatever the page shows
+- The error view's "Switch to production mode" link
+
+**Every switch or address change restarts the app**
+- The settings are stored, then the process restarts: the window closes and reopens after about a second
+- A refused change (bad address, dev without an address) stores nothing and shows its reason in the form
+- Under `cargo tauri dev` the relaunched process is detached from the CLI: stopping the CLI no longer stops the app
+- First start after the migration: the address prompt shows briefly until the migration's restart
+
+### The dev page's grant
+
+- `capabilities/default.json` is local only: it grants the bundled page and never a remote one
+- At startup in dev mode only, the app adds a capability for exactly the stored origin and the main window, with the
+  same permissions as `default.json` (opener, notification, zoom, update and settings commands); prod adds none
+- The bare origin covers every path on it; no other host, port or scheme (tested in `src/mode.rs`)
+- Tauri cannot remove an added capability: the restart on every change is what leaves a previous origin with no grant
+- A permission name that does not resolve panics at startup in dev mode only, so the first dev start is its check
 
 ## Updates
 
@@ -91,6 +138,7 @@ Only the AppImage updates itself, from the rolling GitHub release `desktop-lates
   - Silent: no prompt; on `available` a small "Updating…" pill (element id `desktop-updating`) shows and stays until the relaunch
   - On failure: `console.warn`, the pill goes, the current version keeps running
   - Never later in a session, so a running turn is never interrupted; the browser platform has no update path
+- Works in both modes: the dev page holds the update permissions through its runtime grant
 
 **Publishing** (`.github/workflows/desktop.yml`)
 - Runs on every push to `master` touching `src/frontend/**` or `src/desktop/**`, and by `workflow_dispatch`; on `ubuntu-22.04` so the AppImage runs on newer glibc
@@ -126,7 +174,14 @@ The app has no GUI test harness here (no WebKitWebDriver). Run these by hand in 
 - [ ] The presentation (`/present`) and share (`/share`) pages open
 - [ ] First start with no stored address shows the server-address prompt and makes no backend request before an
       address is chosen
-- [ ] Changing the address in Settings reloads the app against the new server
+- [ ] Changing the address in Settings restarts the app against the new server
+- [ ] Dev mode, with a dev instance serving frontend and `/api` on one origin:
+  - Switching on in Settings restarts into the loading view, then the server's page; the app starts at all (a wrong
+    permission name in the runtime grant panics here) and the page has Tauri's IPC globals (zoom keys, an external
+    link opening in the system browser)
+  - A frontend edit shows in the window without a rebuild
+  - An API-only origin (a backend without frontend) or an unreachable one shows the error view; its link returns to prod
+  - "Desktop › Switch to production mode" returns to the bundled page
 - [ ] The theme colours load from the chosen server: `<origin>/api/theme.css` arrives with no flash of the fallback
       colours. In the browser, also check that the console shows no hydration warning about `<head>`
 
