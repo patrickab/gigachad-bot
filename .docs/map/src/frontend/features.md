@@ -134,9 +134,9 @@
 | [`ProviderUsagePoll`](features/navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:77-81` |
 | [`RawFileView`](features/editor/RawFileView.tsx.md#interface-RawFileView) | function | ×1 | ×1 | Image and PDF render from the raw file URL, the way the file finder previews them. | `src/frontend/features/editor/RawFileView.tsx:7-15` |
 | [`ReasoningSelector`](features/settings/ReasoningSelector.tsx.md#interface-ReasoningSelector) | function | ×1 | ×1 |  | `src/frontend/features/settings/ReasoningSelector.tsx:44-60` |
-| [`ServerAddressPrompt`](features/settings/ServerAddress.tsx.md#interface-ServerAddressPrompt) | function | ×1 | ×1 | Full-window prompt for the server address, shown by the desktop app before it reaches any backend. | `src/frontend/features/settings/ServerAddress.tsx:52-65` |
+| [`ServerAddressPrompt`](features/settings/ServerAddress.tsx.md#interface-ServerAddressPrompt) | function | ×1 | ×1 | Full-window prompt for the server address, shown by the desktop app before it reaches any backend. | `src/frontend/features/settings/ServerAddress.tsx:59-72` |
 | [`SessionList`](features/mobile/sessions/SessionList.tsx.md#interface-SessionList) | function | ×1 | ×1 | Agent sessions and chats, newest first, searchable across both. | `src/frontend/features/mobile/sessions/SessionList.tsx:79-103` |
-| [`SettingsMenu`](features/settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:71-278` |
+| [`SettingsMenu`](features/settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:71-279` |
 | [`ShellTerminals`](features/editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:206-248` |
 | [`Sidebar`](features/navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:51-185` |
 | [`SidebarProvider`](features/navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device. | `src/frontend/features/navigation/SidebarContext.tsx:18-30` |
@@ -146,7 +146,7 @@
 | [`ThemeToggle`](features/settings/ThemeToggle.tsx.md#interface-ThemeToggle) | function | ×1 | ×5 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-32` |
 | [`ThreadConversation`](features/mobile/thread/ThreadConversation.tsx.md#interface-ThreadConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:57-103` |
 | [`TopBar`](features/navigation/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | Single-row app toolbar floating over the workspace, so content scrolls on underneath it. | `src/frontend/features/navigation/TopBar.tsx:161-186` |
-| [`TopBarPill`](features/navigation/TopBar.tsx.md#interface-TopBarPill) | function | ×1 | ×23 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/features/navigation/TopBar.tsx:191-195` |
+| [`TopBarPill`](features/navigation/TopBar.tsx.md#interface-TopBarPill) | function | ×1 | ×24 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/features/navigation/TopBar.tsx:191-195` |
 | [`TopBarSlot`](features/navigation/TopBarSlots.tsx.md#interface-TopBarSlot) | function | ×1 | ×24 | Registers the element `children` puts `ref` on as the `name` slot of the nearest provider. | `src/frontend/features/navigation/TopBarSlots.tsx:31-35` |
 | [`TopBarSlotProvider`](features/navigation/TopBarSlots.tsx.md#interface-TopBarSlotProvider) | function | ×1 | ×4 | A scope of top-bar slots: consumers below see only the slots registered inside it, so a nested provider hides the outer… | `src/frontend/features/navigation/TopBarSlots.tsx:20-28` |
 | [`TopBarTransparent`](features/navigation/TopBar.tsx.md#interface-TopBarTransparent) | function | ×1 | ×13 | Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot.… | `src/frontend/features/navigation/TopBar.tsx:198-200` |
@@ -787,7 +787,7 @@ Image and PDF render from the raw file URL, the way the file finder previews the
 export function ReasoningSelector({ levels, reasoningEffort, onReasoningChange, placement = "above" }: ReasoningSelectorProps)
 ```
 
-**`ServerAddressPrompt`** · `src/frontend/features/settings/ServerAddress.tsx:52-65` · function · ×1 files · ×1 uses
+**`ServerAddressPrompt`** · `src/frontend/features/settings/ServerAddress.tsx:59-72` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ServerAddressPrompt()
@@ -803,7 +803,7 @@ export function SessionList()
 
 Agent sessions and chats, newest first, searchable across both.
 
-**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:71-278` · function · ×1 files · ×1 uses
+**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:71-279` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SettingsMenu({
@@ -916,7 +916,7 @@ keep their places. Only when a side outgrows its half does the middle move over,
 3. Even collapsed they would: the bar keeps only its pills, in full and without a card behind them (`data-fit="card"`).
    The surface below starts under the bar and the column clips its cards there with an edge rounded like their corners, so nothing scrolls under the controls.
 
-**`TopBarPill`** · `src/frontend/features/navigation/TopBar.tsx:191-195` · function · ×1 files · ×23 uses
+**`TopBarPill`** · `src/frontend/features/navigation/TopBar.tsx:191-195` · function · ×1 files · ×24 uses
 
 ```tsx
 export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; raised?: boolean })

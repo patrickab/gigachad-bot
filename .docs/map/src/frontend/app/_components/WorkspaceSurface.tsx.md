@@ -52,7 +52,7 @@ The workspace's top bar and the surface of the tab's current mode (chat, Pi, can
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ModelProps`](#interface-ModelProps) | type | ×1 | ×1 | Model picker props shared by the chat, document, learn and Pi top bars. | `src/frontend/app/_components/WorkspaceSurface.tsx:48` |
-| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 | The top bar and the surface of the tab's current mode. | `src/frontend/app/_components/WorkspaceSurface.tsx:140-394` |
+| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 | The top bar and the surface of the tab's current mode. | `src/frontend/app/_components/WorkspaceSurface.tsx:140-392` |
 
 <a id="interface-ModelProps"></a>
 
@@ -66,7 +66,7 @@ Model picker props shared by the chat, document, learn and Pi top bars.
 
 <a id="interface-WorkspaceSurface"></a>
 
-**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:140-394` · function · ×1 files · ×1 uses
+**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:140-392` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasoningEffort, chat, chatColumn, chatBody, launch, onLaunched, launchHarness }: WorkspaceSurfaceProps)

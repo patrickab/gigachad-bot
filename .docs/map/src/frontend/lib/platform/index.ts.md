@@ -29,14 +29,15 @@ The frontend's one platform seam: the browser or the Tauri desktop app, resolved
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`platform`](#interface-platform) | constant | ×9 | ×13 |  | `src/frontend/lib/platform/index.ts:34` |
-| [`Platform`](#interface-Platform) | interface | ×2 | ×2 |  | `src/frontend/lib/platform/index.ts:13-27` |
-| [`PlatformFeature`](#interface-PlatformFeature) | type | ×0 | ×0 | Features that need a desktop-class client; the backend's own checks (host access, Neovim installed) still apply on top. | `src/frontend/lib/platform/index.ts:11` |
-| [`PlatformKind`](#interface-PlatformKind) | type | ×0 | ×0 |  | `src/frontend/lib/platform/index.ts:9` |
+| [`platform`](#interface-platform) | constant | ×9 | ×16 |  | `src/frontend/lib/platform/index.ts:40` |
+| [`Platform`](#interface-Platform) | interface | ×2 | ×2 |  | `src/frontend/lib/platform/index.ts:15-33` |
+| [`DesktopMode`](desktop.ts.md#interface-DesktopMode) | re-export | ×0 | ×0 | from src/frontend/lib/platform/desktop.ts | `src/frontend/lib/platform/index.ts:9` |
+| [`PlatformFeature`](#interface-PlatformFeature) | type | ×0 | ×0 | Features that need a desktop-class client; the backend's own checks (host access, Neovim installed) still apply on top. | `src/frontend/lib/platform/index.ts:13` |
+| [`PlatformKind`](#interface-PlatformKind) | type | ×0 | ×0 |  | `src/frontend/lib/platform/index.ts:11` |
 
 <a id="interface-platform"></a>
 
-**`platform`** · `src/frontend/lib/platform/index.ts:34` · constant · ×9 files · ×13 uses
+**`platform`** · `src/frontend/lib/platform/index.ts:40` · constant · ×9 files · ×16 uses
 
 ```ts
 export const platform: Platform
@@ -44,15 +45,21 @@ export const platform: Platform
 
 <a id="interface-Platform"></a>
 
-**`Platform`** · `src/frontend/lib/platform/index.ts:13-27` · interface · ×2 files · ×2 uses
+**`Platform`** · `src/frontend/lib/platform/index.ts:15-33` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface Platform
 ```
 
+<a id="interface-DesktopMode"></a>
+
+**`DesktopMode`** · `src/frontend/lib/platform/index.ts:9` · re-export · ×0 files · ×0 uses
+
+Defined in [`src/frontend/lib/platform/desktop.ts`](desktop.ts.md#interface-DesktopMode)
+
 <a id="interface-PlatformFeature"></a>
 
-**`PlatformFeature`** · `src/frontend/lib/platform/index.ts:11` · type · ×0 files · ×0 uses
+**`PlatformFeature`** · `src/frontend/lib/platform/index.ts:13` · type · ×0 files · ×0 uses
 
 ```ts
 export type PlatformFeature
@@ -62,7 +69,7 @@ Features that need a desktop-class client; the backend's own checks (host access
 
 <a id="interface-PlatformKind"></a>
 
-**`PlatformKind`** · `src/frontend/lib/platform/index.ts:9` · type · ×0 files · ×0 uses
+**`PlatformKind`** · `src/frontend/lib/platform/index.ts:11` · type · ×0 files · ×0 uses
 
 ```ts
 export type PlatformKind

@@ -19,13 +19,13 @@ The browser platform, and the Web API helpers the desktop platform shares with i
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`browserPlatform`](#interface-browserPlatform) | constant | ×1 | ×1 |  | `src/frontend/lib/platform/browser.ts:27-39` |
+| [`browserPlatform`](#interface-browserPlatform) | constant | ×1 | ×1 |  | `src/frontend/lib/platform/browser.ts:27-45` |
 | [`notifyThroughWebApi`](#interface-notifyThroughWebApi) | function | ×1 | ×1 | Show a notification through the Web Notification API, asking for permission once; skipped when refused or absent. | `src/frontend/lib/platform/browser.ts:7-12` |
 | [`pickFilesThroughInput`](#interface-pickFilesThroughInput) | function | ×1 | ×1 | Open the file chooser and resolve with the chosen files, none when cancelled. | `src/frontend/lib/platform/browser.ts:15-25` |
 
 <a id="interface-browserPlatform"></a>
 
-**`browserPlatform`** · `src/frontend/lib/platform/browser.ts:27-39` · constant · ×1 files · ×1 uses
+**`browserPlatform`** · `src/frontend/lib/platform/browser.ts:27-45` · constant · ×1 files · ×1 uses
 
 ```ts
 export const browserPlatform: Platform
