@@ -14,6 +14,7 @@
 
 ## Packages
 
+- The root `package.json` is a bun workspace of `pi-host` and `packages/*`: one `bun.lock` and one `node_modules` at the root (`bun install` there). A package under `packages/` keeps its own README, types and tests; pi-host imports it as `workspace:*`.
 - Keep the `package.json` overrides `@jupyter/web-components` and `@jupyter/react-components` at `^0.17.1`: without them the page freezes.
 - No patch-package: production installs with `npm ci --ignore-scripts`. Library fixes go into `next.config.mjs`, in both the `turbopack` and the `webpack` block.
 

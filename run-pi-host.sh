@@ -44,18 +44,21 @@ if port_open "$bind"; then
     exit 0
 fi
 
-# Install when node_modules is missing or older than the manifest or lockfile.
-if [[ ! -d "$pi_host_dir/node_modules" || "$pi_host_dir/package.json" -nt "$pi_host_dir/node_modules" \
-    || "$pi_host_dir/bun.lock" -nt "$pi_host_dir/node_modules" ]]; then
-    printf 'Installing pi-host deps\n'
-    (cd -- "$pi_host_dir" && bun install --frozen-lockfile)
-    touch "$pi_host_dir/node_modules"
+# pi-host is a bun workspace of the repository root (package.json there, with packages/*): one lockfile and one
+# node_modules at the root. Install when it is missing or older than a manifest or the lockfile.
+workspace_dir="$(cd -- "$pi_host_dir/.." && pwd)"
+if [[ ! -d "$workspace_dir/node_modules" || "$pi_host_dir/package.json" -nt "$workspace_dir/node_modules" \
+    || "$workspace_dir/package.json" -nt "$workspace_dir/node_modules" \
+    || "$workspace_dir/bun.lock" -nt "$workspace_dir/node_modules" ]]; then
+    printf 'Installing workspace deps\n'
+    (cd -- "$workspace_dir" && bun install --frozen-lockfile)
+    touch "$workspace_dir/node_modules"
 fi
 
 # The Pi SDK follows the installed Pi: the gateway shares Pi's auth.json and models files with the t3 engine's Pi
 # threads, so it reads them with the SDK of the Pi that writes them. Not saved: the manifest names no version. A failed fetch (offline) leaves the SDK that is installed.
 pi_version="$("${PI_HOST_PI_BIN:-pi}" --version 2>/dev/null | awk 'END { print $NF }')" || pi_version=''
-sdk_version="$(sed -n 's/^[[:space:]]*"version": "\(.*\)",\{0,1\}$/\1/p' "$pi_host_dir/node_modules/@earendil-works/pi-coding-agent/package.json" | head -n 1)"
+sdk_version="$(sed -n 's/^[[:space:]]*"version": "\(.*\)",\{0,1\}$/\1/p' "$workspace_dir/node_modules/@earendil-works/pi-coding-agent/package.json" | head -n 1)"
 if [[ -n "$pi_version" && "$pi_version" != "$sdk_version" ]]; then
     printf 'Pi is %s, the Pi SDK %s: installing the SDK of %s\n' "$pi_version" "${sdk_version:-missing}" "$pi_version"
     (cd -- "$pi_host_dir" && bun add --no-save --exact "@earendil-works/pi-coding-agent@$pi_version" "@earendil-works/pi-ai@$pi_version") \
@@ -70,7 +73,7 @@ pi_host_settled() {
 }
 
 printf 'Starting pi-host on %s\n' "$bind"
-# Plain `bun`, not `bun run`: that puts pi-host/node_modules/.bin first on PATH, so /health would report the npm
+# Plain `bun`, not `bun run`: that puts node_modules/.bin first on PATH, so /health would report the npm
 # package's `pi` (cli.js) instead of the installed binary, and the tool server's shells would see pi-host's tools
 (cd -- "$pi_host_dir" && exec bun src/server.ts) &
 owned_pid=$!

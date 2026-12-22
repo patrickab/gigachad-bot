@@ -39,7 +39,7 @@ function commandEnvironment(root: string): Record<string, string | undefined> {
 
 function runCommand(args: readonly string[], cwd: string, root: string): { exitCode: number; stdout: string; stderr: string } {
   const result = Bun.spawnSync(["bun", CLI_PATH, ...args], { cwd, env: commandEnvironment(root) });
-  return { exitCode: result.exitCode, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
+  return { exitCode: result.exitCode ?? -1, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
 }
 
 /** The StaticDocument a static copy in `outputDir` holds. */

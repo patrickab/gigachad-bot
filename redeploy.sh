@@ -6,7 +6,7 @@
 #   redeploy.sh landed gigachad <repo> <branch> <commit>     push a landed plan, deploy what it needs
 #   redeploy.sh landed <upstream> <repo> <branch> <commit>   make an upstream's landing live (deploy_upstream):
 #                                                            agent-factory, pi-context-prune, gigachad-t3code,
-#                                                            harness-bridge, memory-store
+#                                                            harness-bridge
 #   redeploy.sh restart-pi-host <report file>                the deferred pi-host restart job
 #
 # Full and landed runs hold $HOME/.local/state/gigachad-bot/deploy.lock and write a report
@@ -79,7 +79,7 @@ script="$(realpath -- "${BASH_SOURCE[0]}")"
 source "$(dirname -- "$script")/deploy/lib.sh"
 
 usage() {
-    printf "usage: %s\n       %s landed <gigachad|agent-factory|pi-context-prune|gigachad-t3code|harness-bridge|memory-store> <repo dir> <branch> <commit>\n       %s restart-pi-host <report file>\n" \
+    printf "usage: %s\n       %s landed <gigachad|agent-factory|pi-context-prune|gigachad-t3code|harness-bridge> <repo dir> <branch> <commit>\n       %s restart-pi-host <report file>\n" \
         "$0" "$0" "$0" >&2
     exit 2
 }
@@ -536,7 +536,8 @@ commit_pin() {
 # - agent-factory: promotes the release (open Pi sessions keep theirs until /reload)
 # - pi-context-prune: `pi update` of the package (applies on /reload)
 # - gigachad-t3code: restarts the engine, which runs straight from that checkout (ends running turns)
-# - harness-bridge, memory-store: pins the commit in gigachad (pi-host/package.json, pi-host/bun.lock), pushes, deploys master
+# - harness-bridge: pins the commit in gigachad (pi-host/package.json, the root bun.lock), pushes, deploys master
+# (memory-store is packages/memory-store of this repository: its changes land as gigachad's own)
 deploy_upstream() {
     local kind=$1 repo=$2 branch=$3 commit=$4
     start_report landed "$kind $branch $(short "$repo" "$commit")"
@@ -561,12 +562,12 @@ deploy_upstream() {
             wait_until 300 1 t3_engine_up || fail "$kind" "$t3_engine_unit did not come up within 5 min"
             report ran "$kind" "engine restarted at $(short "$repo" "$commit")"
             ;;
-        harness-bridge | memory-store)
+        harness-bridge)
             local full
             full="$(git -C "$repo" rev-parse "$commit")"
             sed -i -E "s|($kind\.git#)[0-9a-f]{40}|\1$full|" "$main_dir/pi-host/package.json"
-            (cd "$main_dir/pi-host" && bun install) || fail "$kind" "bun install in pi-host failed"
-            commit_pin "pi-host: $kind ${full:0:9}" pi-host/package.json pi-host/bun.lock
+            (cd "$main_dir" && bun install) || fail "$kind" "bun install in $main_dir failed"
+            commit_pin "pi-host: $kind ${full:0:9}" pi-host/package.json bun.lock
             deploy_master
             ;;
     esac
@@ -582,7 +583,7 @@ case ${1:-} in
         [[ $# -eq 5 ]] || usage
         case $2 in
             gigachad) mode=landed ;;
-            agent-factory | pi-context-prune | gigachad-t3code | harness-bridge | memory-store) mode=upstream ;;
+            agent-factory | pi-context-prune | gigachad-t3code | harness-bridge) mode=upstream ;;
             *) usage ;;
         esac
         ;;

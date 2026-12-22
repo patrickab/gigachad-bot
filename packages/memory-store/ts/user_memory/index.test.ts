@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { callUserMemoryTool, editTopics, readTopic, topicTree, userMemoryPromptBlock } from "./index.ts";
 
 const REPOSITORY = join(import.meta.dir, "..", "..");
@@ -70,10 +70,12 @@ test(
 
     const typeCheck = Bun.spawn(
       [
-        join(REPOSITORY, "node_modules", ".bin", "tsc"),
+        process.execPath,
+        Bun.resolveSync("typescript/bin/tsc", REPOSITORY),
         ...["--noEmit", "--strict", "--target", "ESNext", "--module", "Preserve", "--moduleResolution", "bundler"],
         ...["--allowImportingTsExtensions", "--skipLibCheck", "--types", "bun"],
-        ...["--typeRoots", join(REPOSITORY, "node_modules", "@types")],
+        // Resolved, not under REPOSITORY/node_modules: in a workspace the packages sit at the workspace root.
+        ...["--typeRoots", dirname(dirname(Bun.resolveSync("@types/bun/package.json", REPOSITORY)))],
         join(directory, "consumer.ts"),
         join(directory, "pages.ts"),
       ],

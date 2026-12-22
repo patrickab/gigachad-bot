@@ -24,7 +24,7 @@ function createCommittedRepository(): string {
 
 function runCommand(args: readonly string[], cwd: string, root: string): { exitCode: number; stdout: string; stderr: string } {
   const result = Bun.spawnSync(["bun", CLI_PATH, "render", ...args], { cwd, env: { ...process.env, MEMORY_STORE_ROOT: root } });
-  return { exitCode: result.exitCode, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
+  return { exitCode: result.exitCode ?? -1, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
 }
 
 /** Every file under `directory`, relative to it, POSIX, sorted. */

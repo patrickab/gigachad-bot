@@ -26,7 +26,7 @@ interface CommandRun { exitCode: number; stdout: string; stderr: string }
 /** Run the command as a process with `args` in `cwd`, its store root set to `root`. */
 function runCommand(args: readonly string[], cwd: string, root: string): CommandRun {
   const result = Bun.spawnSync(["bun", CLI_PATH, ...args], { cwd, env: { ...process.env, MEMORY_STORE_ROOT: root } });
-  return { exitCode: result.exitCode, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
+  return { exitCode: result.exitCode ?? -1, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
 }
 
 /** A committed repository with a root file and the folder `ts`, plus an empty store root. */

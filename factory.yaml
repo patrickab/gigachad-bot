@@ -20,7 +20,7 @@ hooks:
   after_merge:
     - [uv, sync, --locked]
     - [npm, install, --prefix, src/frontend, --no-save, --ignore-scripts, --prefer-offline, --no-audit, --no-fund]
-    - [bun, install, --cwd, pi-host, --frozen-lockfile]
+    - [bun, install, --frozen-lockfile]
 # After every coder turn only the quick checks (lint, types) of what the change reaches. The tests run once, in the
 # merge queue: on the branch rebased onto the target, one task of the repo at a time, before the fast-forward.
 # --reuse skips a step that passed on the same tree: a merge whose rebase moved nothing repeats no lint or types.
@@ -44,9 +44,9 @@ preview:
   # The preview runs in a plain export of the task's code, which has no `node_modules`.
   setup:
     - [cp, -a, --reflink=auto, "{repo_path}/src/frontend/node_modules", src/frontend/node_modules]
-    - [cp, -a, --reflink=auto, "{repo_path}/pi-host/node_modules", pi-host/node_modules]
+    - [cp, -a, --reflink=auto, "{repo_path}/node_modules", node_modules]
     # The main checkout's packages may predate the task's lockfile (a dependency this change adds).
-    - [bash, -c, 'cmp -s "$1/pi-host/bun.lock" pi-host/bun.lock || bun install --cwd pi-host --frozen-lockfile', _, "{repo_path}"]
+    - [bash, -c, 'cmp -s "$1/bun.lock" bun.lock || bun install --frozen-lockfile', _, "{repo_path}"]
     # Nor submodules: the frontend imports deepfocus-ambient's source, taken at the main checkout's submodule commit.
     - [bash, -c, 'set -o pipefail; mkdir -p "$2" && git -C "$1/$2" archive HEAD | tar -x -C "$2"', _, "{repo_path}", src/frontend/packages/deepfocus-ambient]
     # The tool server writes its state there without creating it.

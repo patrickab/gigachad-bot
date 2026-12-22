@@ -26,7 +26,7 @@ function runCommand(args: readonly string[], root: string): { exitCode: number; 
     cwd: createTemporaryDirectory(),
     env: { ...process.env, MEMORY_STORE_ROOT: root },
   });
-  return { exitCode: result.exitCode, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
+  return { exitCode: result.exitCode ?? -1, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
 }
 
 test.each([
